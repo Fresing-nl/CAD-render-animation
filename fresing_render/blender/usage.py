@@ -326,6 +326,36 @@ def go(context, fid: str) -> str:
     return "shown"
 
 
+def open_menu(context, fid: str) -> str:
+    """Task 0710 – the search's Go there for a menu function: its menu (or top-bar box) opens in the main window and
+    NOTHING runs (an explanation row's button saved the project, rendered or started Update now). Returns the sentence
+    that says where the line is ("Fresing menu (top bar) › Save"); a header button cannot open, the sentence says
+    where to look."""
+    f = F.FUNCTIONS[fid]
+    line = f.text
+    if not line and "." in f.button:                       # the line's own words (an explanation row's short
+        try:                                               # name is not what its menu line says)
+            area, _, name = f.button.partition(".")
+            line = getattr(getattr(bpy.ops, area), name).get_rna_type().name
+        except Exception:  # noqa: BLE001
+            line = ""
+    where = f"{F.MENUS.get(f.panel, f.panel)} › {(line or label(fid)).rstrip('…').strip()}"
+    kind = "_MT_" if "_MT_" in f.panel else "_PT_" if "_PT_" in f.panel else ""
+    if kind and not bpy.app.background:
+        try:
+            from . import ops_setup
+            win, area, region = ops_setup.main_view(context)
+            override = {"window": win, "screen": win.screen, "area": area, "region": region} if win else {}
+            with context.temp_override(**override):
+                if kind == "_MT_":
+                    bpy.ops.wm.call_menu(name=f.panel)
+                else:
+                    bpy.ops.wm.call_panel(name=f.panel, keep_open=False)
+        except Exception as exc:  # noqa: BLE001 - the sentence still says where it is
+            print("Fresing Render (usage): the menu did not open:", exc)
+    return ("It is in the " if kind else "Look for it in the ") + where
+
+
 def _go_timer():
     if _S["go"] and time.monotonic() - _S["go_t"] >= GO_SECONDS - 0.05:
         _end_go()

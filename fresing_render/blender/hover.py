@@ -73,6 +73,7 @@ _S: dict = {"op": None, "prompt": "", "hover": None, "mouse": None, "area": 0, "
 # ---------------------------------------------------------------------------
 
 TIE = 1e-4                          # m: two hits this close along the ray are a tie (task 0561)
+TIE_BUILD_MAX = 5000                # objects: up to this the fallback's tie look makes the boxes at once (task 0707)
 _B: dict = {"gen": 0, "index": None, "seen": None, "boxes": 0, "fallback": 0, "builds": 0, "build_s": 0.0}
 _MBOX: dict = {}                    # mesh session id -> (vertex count, local lo, local hi)
 _SETS: dict = {}                    # mesh session id -> (face-set text, the sets): merged objects' members
@@ -245,7 +246,7 @@ def box_index(scene, depsgraph, build_now: bool = False):
     except (AttributeError, ReferenceError, RuntimeError, ValueError):
         _B["index"] = None
         return None
-    _B.update(index=got, seen=key, builds=_B["builds"] + 1, build_s=got.seconds)
+    _B.update(index=got, last=got, seen=key, builds=_B["builds"] + 1, build_s=got.seconds)
     return got
 
 
@@ -261,7 +262,84 @@ def ray(scene, depsgraph, origin, direction):
     hit, loc, normal, i, ob, m = scene.ray_cast(depsgraph, origin, direction)
     if hit and ob is not None:
         ob = getattr(ob, "original", ob)
+        return _tie_after(scene, depsgraph, origin, direction, (hit, loc, normal, i, ob, m))
     return hit, loc, normal, i, ob, m
+
+
+def _local_box(ob, depsgraph):
+    """(lo, hi) of what the ray meets of ``ob`` in its own coordinates, as ``_Index.fill`` reads it; None = nothing."""
+    if len(ob.modifiers):
+        c = np.array([tuple(v) for v in ob.evaluated_get(depsgraph).bound_box], dtype=np.float64)
+        return (c.min(axis=0), c.max(axis=0)) if len(c) else None
+    me = ob.data
+    if me is None or not len(me.polygons):
+        return None
+    return _mesh_box(me)
+
+
+def _box_size(ob, depsgraph) -> float:
+    """The diagonal of ``ob``'s world box, the same number the boxes' tie rule compares (``_Index.size``)."""
+    from ..core import boxes
+    got = _local_box(ob, depsgraph)
+    if got is None:
+        return float("inf")
+    m = np.array(ob.matrix_world, dtype=np.float64).reshape(1, 4, 4)
+    wlo, whi = boxes.world_boxes(got[0].reshape(1, 3), got[1].reshape(1, 3), m)
+    return float(np.linalg.norm(whi[0] - wlo[0]))
+
+
+def _tie_after(scene, depsgraph, origin, direction, res):
+    """Task 0707 (0668 D 3): Blender's whole-scene ray (the first ray after any change) takes whichever of two flush
+    parts its tree meets first; the boxes take the smaller part, then the first name (task 0561). Give Blender's hit
+    the same rule: the parts whose last boxes – even stale ones, only to find candidates – the ray crosses up to the
+    hit are asked one by one with their place NOW (``Object.ray_cast``, exact); those whose face lies within ``TIE`` of
+    Blender's hit tie with it. No boxes of this scene yet: they are made now (the next ray would make them anyway) and
+    answer – up to ``TIE_BUILD_MAX`` objects (a big model's are made by the warm-up after a load). Anything else stays Blender's answer."""
+    hit, loc, _normal, _i, ob, _m = res
+    o = Vector(origin)
+    d = Vector(direction)
+    if d.length <= 0.0:
+        return res
+    d = d.normalized()
+    t_hit = (Vector(loc) - o).dot(d)
+    try:
+        uid = scene.session_uid
+        last = _B.get("last")
+        if last is None or last.key[1] != uid:
+            if len(scene.objects) > TIE_BUILD_MAX:
+                return res                                     # a big model: its boxes are made while it stands still
+            idx = box_index(scene, depsgraph, build_now=True)
+            got = idx.ray(depsgraph, o, d) if idx is not None else None
+            return got if got is not None and got[0] else res
+        idx_, entry = last.boxes.crossing(o, d)
+        ties = [(t_hit, _box_size(ob, depsgraph), ob.name, res)]
+        for i, t_in in zip(idx_.tolist(), entry.tolist()):
+            if t_in > t_hit + TIE:
+                break
+            other = last.objs[i]
+            try:
+                if other == ob or other.type != "MESH" or not other.visible_get():
+                    continue
+                mw = other.matrix_world.copy()
+                mi = mw.inverted()
+            except (ReferenceError, ValueError):
+                continue                                       # removed, or squashed flat
+            ld = mi.to_3x3() @ d
+            if ld.length <= 0.0:
+                continue
+            h, lloc, nrm, index = other.ray_cast(mi @ o, ld.normalized(), depsgraph=depsgraph)
+            if not h:
+                continue
+            wl = mw @ lloc
+            t = (wl - o).dot(d)
+            if abs(t - t_hit) <= TIE:
+                wn = (mi.to_3x3().transposed() @ nrm).normalized()
+                ties.append((t, _box_size(other, depsgraph), other.name, (True, wl, wn, index, other, mw)))
+    except (AttributeError, ReferenceError, RuntimeError, ValueError):
+        return res
+    if len(ties) == 1:
+        return res
+    return min(ties, key=lambda h: (h[1], h[2]))[3]
 
 
 def stats() -> dict:
@@ -345,7 +423,7 @@ def warm_step():
                     break
         except StopIteration:
             idx = state["idx"]
-            _B.update(index=idx, seen=key, builds=_B["builds"] + 1, build_s=idx.seconds, warmed=_B.get("warmed", 0) + 1)
+            _B.update(index=idx, last=idx, seen=key, builds=_B["builds"] + 1, build_s=idx.seconds, warmed=_B.get("warmed", 0) + 1)
             return None
         except (AttributeError, ReferenceError, RuntimeError, ValueError):
             state["key"] = None                               # an object went away: start again at the next step
@@ -620,6 +698,7 @@ def start(context, op, prompt: str, refuse=None, point: bool = False, note=None)
     that spot (drawn in red with the reason). ``point=True``: a point picker (see ``look_point``; ``refuse`` then gets
     ``(part, location, normal)``)."""
     end(None, context)                                       # one pick at a time
+    watch(op)                                                # task 0681: Ctrl+Z ends it (``undo_asked``)
     _S.update(op=op, prompt=prompt, hover=None, mouse=None, area=0, batches={}, status=None, refuse=refuse,
               point=point, note=note)
     _add_handlers()
@@ -897,6 +976,113 @@ def _draw_text() -> None:
 
 
 # ---------------------------------------------------------------------------
+# a pick ends on undo (task 0681)
+# ---------------------------------------------------------------------------
+#
+# The owner's pick (0670 choice 2): a pick ends itself when Ctrl+Z is pressed – end the pick, then undo, as Blender's
+# own tools do. A modal that let Ctrl+Z through kept what its ``invoke`` held (a property group, a part) and read it
+# at the next mouse move, after the undo had freed it: Blender stopped (0670's C1, 3 of 3). Every modal of the app's
+# picks starts with::
+#
+#     asked = hover.undo_asked(self, event)
+#     if asked:
+#         self._end(context)                    # 'done': only the drawing, the cursor, the status bar
+#         return hover.passed(asked, changed=<the pick changed the project since its start>)
+#
+# ``undo_asked`` says "key" for the undo / redo keys of the keymap (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Alt+Z – read from
+# the user's keymap, so a changed key counts too): the modal ends, and ``passed`` hands the key on, so Blender's undo
+# runs right after the pick ended. A pick that changed the project returns FINISHED with it: its own undo step goes
+# in first (its UNDO flag), and the key's undo takes it away again – the project as before the pick, and
+# Ctrl+Shift+Z brings the pick's work back. One that changed nothing returns CANCELLED: the key undoes what came
+# before, as it would without the pick. "done" is the backstop: an undo or a redo already ran while the modal waited
+# (Edit > Undo, a script) – ``_before_undo`` counted it and took the highlight and its callbacks away before Blender
+# loaded the step; the modal ends at its next event, touching nothing it kept from before.
+
+_UNDO = [0]                           # undo / redo steps Blender has loaded (counted before each one is loaded)
+UNDO_OPS = ("ed.undo", "ed.redo", "ed.undo_history")
+_UNDO_KEYS: dict = {}                 # keyconfig name -> the undo / redo keys: (type, ctrl, shift, alt, oskey)
+_FALLBACK_KEYS = (("Z", 1, 0, 0, 0), ("Z", 1, 1, 0, 0), ("Z", 1, 0, 1, 0))
+
+
+def watch(op) -> None:
+    """A modal starts that ends when the user undoes (``hover.start`` does it for every hover pick)."""
+    try:
+        op._fr_undo_at = _UNDO[0]
+    except (AttributeError, ReferenceError, TypeError):
+        pass
+
+
+def undo_count() -> int:
+    """How many undo / redo steps were loaded since the app started (tests)."""
+    return _UNDO[0]
+
+
+def _undo_keys() -> tuple:
+    try:
+        kc = bpy.context.window_manager.keyconfigs.user
+        name = kc.name
+    except (AttributeError, ReferenceError, RuntimeError):
+        return _FALLBACK_KEYS
+    keys = _UNDO_KEYS.get(name)
+    if keys is None:
+        found = []
+        try:
+            for km in kc.keymaps:
+                for kmi in km.keymap_items:
+                    if kmi.idname in UNDO_OPS and kmi.active and kmi.value in {"PRESS", "ANY"}:
+                        found.append((kmi.type, -1 if kmi.any else int(kmi.ctrl), -1 if kmi.any else int(kmi.shift),
+                                      -1 if kmi.any else int(kmi.alt), -1 if kmi.any else int(kmi.oskey)))
+        except (AttributeError, ReferenceError, RuntimeError):
+            found = []
+        keys = _UNDO_KEYS[name] = tuple(found) or _FALLBACK_KEYS
+    return keys
+
+
+def undo_key(event) -> bool:
+    """The event is a press of a key the keymap gives to undo, redo or the undo history."""
+    try:
+        if event.value != "PRESS":
+            return False
+        typ, mods = event.type, (event.ctrl, event.shift, event.alt, event.oskey)
+    except (AttributeError, ReferenceError):
+        return False
+    for k in _undo_keys():
+        if k[0] == typ and all(m == -1 or bool(m) == bool(e) for m, e in zip(k[1:], mods)):
+            return True
+    return False
+
+
+def undo_asked(op, event) -> str:
+    """'' – go on; 'key' – the event is the undo / redo key: end the pick now and return ``passed(...)``; 'done' – an
+    undo or redo already ran since the pick started: end now and touch nothing kept from before (a part, a property
+    group item: look up names again – or better, nothing)."""
+    at = getattr(op, "_fr_undo_at", None)
+    if at is None:
+        watch(op)
+    elif at != _UNDO[0]:
+        return "done"
+    return "key" if undo_key(event) else ""
+
+
+def passed(asked: str, changed: bool = False) -> set:
+    """What a modal returns once it ended for ``undo_asked``: on the key, FINISHED (``changed``: its undo step goes in
+    and the key's undo takes it away) or CANCELLED, both with PASS_THROUGH so the key reaches Blender's undo; after an
+    undo that already ran, CANCELLED (a FINISHED step then would wipe what Ctrl+Shift+Z could bring back)."""
+    if asked == "key":
+        return {"FINISHED", "PASS_THROUGH"} if changed else {"CANCELLED", "PASS_THROUGH"}
+    return {"CANCELLED"}
+
+
+@persistent
+def _before_undo(_dummy=None):
+    """Before Blender loads an undo / redo step: every watched modal is over (``undo_asked`` says 'done'), and the
+    running pick's highlight goes with the callbacks its ``invoke`` gave (they may hold what the undo frees)."""
+    _UNDO[0] += 1
+    if _S.get("op") is not None or _S.get("hover") is not None:
+        end(None)
+
+
+# ---------------------------------------------------------------------------
 # undo, another file
 # ---------------------------------------------------------------------------
 
@@ -917,6 +1103,7 @@ def _after_load(_dummy=None):
 @persistent
 def _before_load(_dummy=None):
     end(None)
+    _UNDO_KEYS.clear()                                       # (another project may come with its own keymap)
     stale()
     _MESH.clear()
     _FACE.clear()
@@ -946,7 +1133,7 @@ def _on_frame(_scene=None, _depsgraph=None):
     stale()
 
 
-_HANDLERS = (("undo_post", _after_undo), ("redo_post", _after_undo), ("load_pre", _before_load), ("load_post", _after_load),
+_HANDLERS = (("undo_pre", _before_undo), ("redo_pre", _before_undo), ("undo_post", _after_undo), ("redo_post", _after_undo), ("load_pre", _before_load), ("load_post", _after_load),
              ("depsgraph_update_post", _on_update), ("frame_change_post", _on_frame))
 
 

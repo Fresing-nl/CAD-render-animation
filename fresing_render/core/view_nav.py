@@ -14,7 +14,8 @@ round a point the user is not looking at (findings in ``tasks/0564-view-navigati
 * ``turn`` – Blender's own turn (turntable or trackball, the same numbers as its ``view3d.rotate``) about any point:
   the point under the pointer when the drag starts.
 * ``clip_range`` – a near / far clip that fits the model's size and the view's distance (depth precision far away, no
-  cut part close up); Blender's own values are kept while they fit.
+  cut part close up); Blender's own values are kept while they fit. ``clip_near_lower`` – at a wheel tick only ever
+  lower (task 0707).
 * ``frame`` – the pivot and distance that show a box whole (Show the whole model).
 
 Quaternions are (w, x, y, z) tuples, vectors (x, y, z); everything in metres. Blender's C code works with the inverse
@@ -265,6 +266,17 @@ def clip_near(start: float, depth: float) -> float:
         return start
     lo, hi = CLIP_NEAR[0] * depth, CLIP_NEAR[1] * depth
     if lo <= start <= hi:
+        return start
+    return max(CLIP_NEAR_MIN, CLIP_NEAR_SET * depth)
+
+
+def clip_near_lower(start: float, depth: float) -> float:
+    """The near clip after a wheel tick, a pan or a turn over something ``depth`` m in front of the eye (task 0707):
+    only ever LOWERED (to 1/100 of the depth when Blender's value is more than 1/20 of it), never raised – the point
+    under the pointer may be a far part (a turbine 1 km off) while another part is a metre from the eye, and raising
+    the clip to the far part's depth cut that one away (0668 D 1: 0.01 -> 9.9 m). Show the whole model
+    (``clip_range``) still fits it both ways."""
+    if not depth > 0.0 or start <= CLIP_NEAR[1] * depth:
         return start
     return max(CLIP_NEAR_MIN, CLIP_NEAR_SET * depth)
 

@@ -416,11 +416,10 @@ class FRESING_OT_ctx_zoom(_OnPart, bpy.types.Operator):
             area, region, rv3d = _view(context)
             if region is None:
                 return {"CANCELLED"}
-            if rv3d.view_perspective == "CAMERA":
-                rv3d.view_perspective = "PERSP"
+            # task 0712: the app's Show the whole model (the model only), not Blender's Frame All, which takes the
+            # sea, the hall and the props for scale too (the crane became a speck)
             with context.temp_override(area=area, region=region):
-                bpy.ops.view3d.view_all(center=False)
-            return {"FINISHED"}
+                return bpy.ops.fresing.view_whole()
         ob = self._ob(context)
         if ob is None or not frame(context, _subtree(context.scene, ob)):
             return {"CANCELLED"}

@@ -116,3 +116,14 @@ def test_the_web_clip_reads_a_turning_piece_often_enough():
     m = W.moments([(0.0, 0.5)], turning=[((0.0, 0.5), t)])
     assert len(m) >= int(t.turns * U.STEPS_PER_TURN) + 3
     assert np.all(np.diff(m) > 0) and m[0] == 0.0 and m[-1] == 1.0
+
+
+def test_words_count_screws_and_nuts_apart():
+    """Task 0696 (review 0667 anim #18): two nuts said "2 screws and nuts turn out"."""
+    assert U.words(2, 0, nuts=2) == "2 nuts turn out"
+    assert U.words(1, 0, nuts=1) == "1 nut turns out"
+    assert U.words(1, 0, nuts=0) == "1 screw turns out"
+    assert U.words(5, 1, nuts=1) == "4 screws and 1 nut turn out (at most 8 turns shown)"
+    assert U.words(3, 0, nuts=0) == "3 screws turn out"
+    assert U.words(0, 0, nuts=0).startswith("no screw")
+    assert U.thread_of("ISO 4032 M16", extent=0.013).nut and not U.thread_of("ISO 4762 M8x30", extent=0.038).nut

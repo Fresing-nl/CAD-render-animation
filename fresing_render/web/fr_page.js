@@ -2229,7 +2229,21 @@
   // the row's window and easing (rule 1); of two entries for one joint the one whose window started last at or before
   // the position wins (rule 2); 4 levels at most, a loop is left out (core/web3d_lead.motion_values is the twin).
   function kidOf(r, path) {
-    return path.indexOf(r.m) >= 0 || path.length >= 4 ? null : leadMotions[r.m] || null;
+    if (path.indexOf(r.m) >= 0 || path.length >= 4 || !leadMotions[r.m]) return null;
+    var reach = reachOf(r.m);              // task 0695: it runs one on the way – the whole loop is left out
+    for (var i = 0; i < path.length; i++) if (reach[path[i]]) return null;
+    return leadMotions[r.m];
+  }
+  function reachOf(k) {                    // every lead motion k runs at any depth (core/web3d_lead._reach)
+    var out = {}, todo = [k];
+    while (todo.length) {
+      var m = leadMotions[todo.pop()];
+      if (!m) continue;
+      m.rows.forEach(function (r) {
+        if (r.m !== undefined && leadMotions[r.m] && !out[r.m]) { out[r.m] = true; todo.push(r.m); }
+      });
+    }
+    return out;
   }
   function motionValues(m, pct, out, path) {
     path = path || [m.k];
