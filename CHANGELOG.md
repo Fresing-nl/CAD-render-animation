@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.542 – 14 Dec 2026 – Copy, paste and Add model from project on big models (task 0708)
+
+- **Copy** is instant on a big model: the copy is written to the clipboard file only when another Fresing Render asks for it, or when this project is closed (it took over a second at 25,000 parts).
+- **Paste** into the project it came from no longer writes or reads a file. Pasting into another app that is busy says so and asks you to try again in a moment.
+- **Paste** and **Add model from project** use this project's own colours and looks when they are the same, so no more "FR Colour …001" copies, and the same part shapes are shared.
+- **Add model from project** no longer rebuilds 2 Structure's whole list or reads every part's box one by one: the new model's rows are added at the end.
+- **Save** writes the list of models (what Add model from project shows) only when the models changed.
+
 ## 0.2.541 – 14 Dec 2026 – Search: sentences, and Go there that never runs a menu line (task 0710)
 
 - The search (Fresing > Search… and the user guide's own search box) now understands sentences: "put our logo on the
