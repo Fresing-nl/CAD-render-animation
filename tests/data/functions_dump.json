@@ -3881,7 +3881,8 @@
 "prop": "",
 "guide": "lay-line",
 "tour": [
-"lay_line"
+"lay_line",
+"lay_whole"
 ],
 "pccheck": [
 "cables.lay_line",
@@ -3889,7 +3890,7 @@
 ],
 "lesson": "lay:3",
 "since": "0.2.403",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4230,7 +4231,7 @@
 "pccheck": [],
 "lesson": "ws_cnc:2",
 "since": "0.2.30",
-"changed": "",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4494,7 +4495,7 @@
 ],
 "lesson": "",
 "since": "0.2.52",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4542,7 +4543,7 @@
 ],
 "lesson": "",
 "since": "0.2.34",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4566,7 +4567,7 @@
 ],
 "lesson": "",
 "since": "0.2.48",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5012,7 +5013,7 @@
 "maker.looks"
 ],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5044,7 +5045,7 @@
 ],
 "pccheck": [],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5109,7 +5110,7 @@
 ],
 "lesson": "",
 "since": "0.2.515",
-"changed": "next",
+"changed": "0.2.526",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6089,7 +6090,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "",
+"changed": "0.2.530",
 "workspaces": [
 "lifting"
 ],
@@ -6141,7 +6142,7 @@
 ],
 "lesson": "",
 "since": "0.2.161",
-"changed": "",
+"changed": "0.2.528",
 "workspaces": [
 "lifting"
 ],
@@ -7638,7 +7639,7 @@
 "scene.screen_step"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.526",
 "changed": "",
 "workspaces": [
 "cnc",

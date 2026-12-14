@@ -4436,7 +4436,7 @@
   {
    "id": "maker.looks",
    "title": "Surroundings maker: workshop looks that are real – cladding, brick, roofs, floors, weather",
-   "since": "0.2.517",
+   "since": "0.2.529",
    "modes": [
     "full"
    ],
@@ -4532,7 +4532,7 @@
   {
    "id": "scene.screen_step",
    "title": "Screen steps: an animation plays, pauses and switches off the screen",
-   "since": "next",
+   "since": "0.2.526",
    "modes": [
     "full"
    ],
@@ -6877,6 +6877,7 @@
     "tour.sea_cable",
     "tour.lay_line",
     "tour.lay_touchdown",
+    "tour.lay_whole",
     "tour.vessel_work",
     "tour.moving_cable",
     "tour.sea_bends",
