@@ -1175,7 +1175,8 @@ def test_unknown_keys_are_kept():
     d["rooms"][1]["crane_ready"] = True
     d["openings"][2]["lock"] = {"code": 1234}
     d["columns"] = [{"id": "c1", "x": 3.0, "y": 4.0, "section": "", "height": None, "turn": 0.0, "painted": "yes"}]
-    d["mezzanines"] = [{"id": "m1", "room": "hall", "outline": [[0, 0], [5, 0], [5, 4]], "level": 3.2}]
+    d["mezzanines"] = [{"id": "m1", "x": 13.0, "y": 18.0, "length": 10.0, "depth": 4.0, "deck": 3.2,   # prep 0624: the
+                        "stairs": [{"edge": "front", "at": 0.0, "width": 1.0}], "lift": "goods"}]          # real shape
     d["cranes"] = [{"span": 25.4}]
     d["markings"] = [{"kind": "walkway", "points": [[1, 1], [9, 1]]}]
     d["plan"] = {"file": "plan.dxf", "scale": 0.001}
