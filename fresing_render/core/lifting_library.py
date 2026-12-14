@@ -69,6 +69,7 @@ KINDS = (
     "mobile_crane", "crawler_crane", "knuckle_boom_crane", "other_crane", "offshore_crane", "vessel_crane", "overhead_crane",
     "tower_crane", "forklift", "telehandler", "chain_hoist", "spreader_beam", "lifting_frame", "sling", "shackle",
     "hook_block", "lifting_tool",
+    "sling_standard",            # task 0657 (prep): a company's sling table – no gear piece, written as 1.1
 ) + KINDS_1_1
 FIELDS = (
     "format", "format_version", "kind", "class", "name", "units", "mass", "cog", "rig", "charts", "hook_blocks",
@@ -76,6 +77,7 @@ FIELDS = (
     "footprint",                 # task 0203: an own crane without outriggers or tracks – its support area (m)
     "reeving",                   # task 0232: the hoist rope's falls over head and block sheaves, the winch drum (mm)
     "rigging",                   # task 0232: a sling set's, shackle's or spreader's own numbers (core/lifting_gear)
+    "slings", "id", "version",   # task 0657 (prep): a sling table (core/sling_standard)
 )
 SAMPLE_STILL = ("These are still the sample's charts: the SAMPLE mark stays. Enter the chart of your real equipment "
                 "first.")
@@ -336,6 +338,9 @@ def validate(data, builtin: bool = False) -> Item:
         p.append("'source' must be text.")
     if data.get("kind") == "rigging_set":
         _check_set(data, p)
+    if data.get("kind") == "sling_standard":                # task 0657 (prep): a company's sling table
+        from . import sling_standard as SS
+        p += SS.problems(data)
     if data.get("kind") in OWN_KINDS:                       # task 0605: own gear's additions
         _check_own(data, p)
     charts = _read_charts(data, mass, length, p)
@@ -355,7 +360,7 @@ def version_for(data: dict) -> str:
     """The format version a file is written in (task 0479): 1.1 for the kinds 1.1 added, else 1.0."""
     if isinstance(data, dict) and own_1_1(data):            # task 0605: own gear's additions
         return READS
-    return READS if isinstance(data, dict) and data.get("kind") in KINDS_1_1 else FORMAT_VERSION
+    return READS if isinstance(data, dict) and data.get("kind") in KINDS_1_1 + ("sling_standard",) else FORMAT_VERSION
 
 
 def _check_set(data: dict, problems: list) -> None:
