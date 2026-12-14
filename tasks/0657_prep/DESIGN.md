@@ -1,7 +1,7 @@
 # 0657 prep – A company's own sling colours and sizes – DESIGN
 
 **Prep session:** Claude Code on the web, 14 Dec 2026, branch `claude/task-0657-prep-z2a5ba` (this folder on `main`),
-prototype on **`prep/0657-company-slings`** (never merged). Draft – lead review.
+prototype on **`prep/0657-company-slings`** (`99a2427`, never merged). Draft – lead review.
 
 **What the owner asked (11 Dec, on 0603's pictures):** "is it also possible to have different sizes and colours for
 the different strengths and allowing a company to set their own standards for colour and size?" 0603 made the shapes
