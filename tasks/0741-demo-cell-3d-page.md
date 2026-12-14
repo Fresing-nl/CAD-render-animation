@@ -1,6 +1,6 @@
 # 0741 – Demo 3D page: the automated cell (robot loads the mill, two blocks cut) from the 0594 prototype
 
-**Who:** worker · **Status:** open – can start · **Branch:** `demo/0741-cell-3d-page` (made from
+**Who:** worker · **Status:** running · **Branch:** `demo/0741-cell-3d-page` (made from
 `claude/pensive-volta-4anr74`, study 0594's branch; **never merged**)
 **Started by:** lead, 14 Dec 2026 23:4x – owner: "the test with a CNC mill and a robot arm – could that be made into a
 3D web page?" · **Model:** Opus · effort Medium · **Place:** Claude Code on the web
