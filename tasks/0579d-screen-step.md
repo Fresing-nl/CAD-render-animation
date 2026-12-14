@@ -1,0 +1,149 @@
+# 0579d – Screens S4: the Screen step + the Screens window's "When"
+
+**Who:** worker · **Status:** open – can start (0585g merged, 0.2.524) · **Branch:** `task/0579d-screen-step`
+**Started by:** lead, 14 Dec 2026 (study 0579 pick 10; prep `tasks/0579d_prep/`; prototype on `prep/0579d-on-0585g`)
+**Model:** Opus · effort High – **one session**: P0 yourself first, then P1 (Opus · Medium) and P2 (Sonnet · Medium) as
+subagents (CLAUDE.md section 2 "Subagents"), one owner per file as listed below
+**Area:** `blender/steps/screen.py` (new), `blender/ops_screen_steps.py` (new), `blender/steps/__init__.py` (three
+optional hooks), `blender/animation.py` (three call sites), `blender/props.py` (fields appended to `FRAnimBlock`),
+`blender/screens.py`, `blender/ui_screens_window.py`, `tests/data/compat/fields.json`, `tests/test_step_kinds_0585g.py`;
+P2: the tour set "operator", `pccheck/lines/scene.py`, `core/functions/animation.py`, two guide files, search words
+
+## Lead's review (14 Dec 2026)
+
+- **The owner (14 Dec, ★):** O1 – one still picture per screen (a picture per step later, if he asks); O2 – only a
+  **built** animation's Screen steps move the screens; not built = the start state.
+- **L1:** keep today's rule – a step's time change marks the animation stale ("Build again"); Does / From / Speed do
+  not. **L2:** the three hooks go into 0585g's registry in this task. **L3:** no `fr_client_view` on
+  `screen_step_jump` (the window is not in the Client view; 0579f may add it).
+- The prototype read 0585g at 8bd73c3cc; 0585g merged as 0.2.524 (14 Dec 09:29) – re-check every name against `main`.
+
+**Running beside it (14 Dec) – the four app tasks of this wave:** 0579d (`blender/steps/`, `animation.py`, `props.py` `FRAnimBlock`, screens), 0584c (merge tools: `tools/stamps.py`, `ci_precheck.py`, `tour_versions.py`, CLAUDE.md), 0585f (`prefs.py`, `ui_settings.py`, the General / Look pages' feature modules), 0621f (`ui_maker_looks.py`, `pccheck/lines/scene.py`, `core/functions/scene.py`, the dumps) – no shared code file between them; the shared dumps (`tests/data/*dump*.json`, `tour_versions.json`, `guide_questions.json`): whoever merges second merges `main` and records them again. **If 0584c merges before your claim, follow the paste line in its report** (`since="next"`, `tools/stamps.py --land`). Findings only beside it: 0669, 0670, 0676, 0679, 0680.
+
+
+## Goal
+
+A **Screen step** in 6 Animation: at a moment of the video a screen on the model plays from a time in its video,
+pauses, goes on, shows its picture, goes to standby or off. Build writes every screen's keys from all its steps;
+Stop puts the screens back to their start. The Screens window shows each screen's steps under "When" – jump to one,
+change it, remove it, add one at the playhead.
+
+## Background
+
+- Study 0579 §6 and pick 10 ("a Screen step now: play from, pause, go on, picture, standby, off"); the screen and its
+  keys are 0579b0's (`blender/screens.py`: `plan_of`, `write_plan_keys`, `write_keys`, `shows`; `core/screens.py`:
+  `Plan`, `Event`, `plan_keys`). The owner's answer 4 of 0579b: one still picture per screen.
+- **0585g** made the step kinds a registry: one file per kind in `blender/steps/` with `KINDS = (Kind(...),)`, the
+  next free number, fields appended to `FRAnimBlock`, no `kind ==` branch in `animation.py` / `ui_motion.py` /
+  `ops_motion.py`, a kind file imports only the registry at its top.
+- **The prototype** (`prep/0579d-on-0585g`, read with `git show origin/prep/0579d-on-0585g:<file>`, never merge it)
+  has all of P0 and P1 working on 0585g's branch, with 11 tests (a Cycles read-back of the frame code 7 / 7). Take
+  from it: `fresing_render/blender/steps/screen.py`, `fresing_render/blender/ops_screen_steps.py`, the diffs of
+  `steps/__init__.py`, `animation.py`, `props.py`, `screens.py`, `ui_screens_window.py`, `tests/data/compat/fields.json`,
+  `tests/test_step_kinds_0585g.py`, and `tests/test_screen_step_prep.py` (rename it `tests/test_screen_step.py`).
+  Re-check every name against `main` first – the prototype read 0585g at 8bd73c3cc and `main` at fccccf3b5.
+- DESIGN.md has the rules (start state = the first event; events at **Build's** frame, `(animation.frame_of(anim,
+  b.start) − 1) / fps` – the core's own rounding lands 1 frame late on 2,329 of 30,005 typed times; the built
+  animation's steps only; live keys when a step changes while built; the kept name map), the saved fields with their
+  `fields.json` kinds, the costs and the risks.
+
+## The pieces
+
+```
+P0 the step (alone) ──► P1 the window's "When" ∥ P2 visible
+```
+
+### P0 – the step (Opus · High)
+
+Owns: `steps/__init__.py`, `animation.py`, `steps/screen.py`, `props.py`, `screens.py`, `fields.json`,
+`test_step_kinds_0585g.py`, `tests/test_screen_step.py`.
+
+- Three optional hooks on `steps.Kind`: `after(scene, anim, blocks, warnings)` – once per Build after the markers,
+  with this kind's steps that are on (also an empty list); `cleared(scene)` – Stop / Build's own clear of a built
+  animation; `retimed(scene, b)` – a step of this kind got another start or was switched on / off. Their call sites in
+  `animation._bake`, `clear_keys` (inside `if was_baked`), `timing_changed` (after the `_BAKING` check). (L2: or a tiny
+  task before.)
+- `steps/screen.py`: kind `SCREEN`, **number 17**, icon `FILE_MOVIE`, instant, `new_duration` 0; label
+  `<screen name>: play from 0:03 × 2` · `: pause` · `: go on` · `: picture` · `: standby` · `: off`, `Screen ?: …` when
+  the screen is gone; the box: Screen, Does, (Play:) From and Speed, one grey line always (the panel stays still), a
+  "Screens…" button; a new step's guesses (start at the playhead; the screen plays there → Pause, paused → Go on, else
+  Play from 0:00); Build's warnings (screen gone, no video, no still picture, From past the video's end).
+- Fields at the end of `FRAnimBlock`: `scr_key` (choice), `scr_pick` (get / set, derived), `scr_do` (PLAY 0 … OFF 5,
+  choice), `scr_at` (choice), `scr_speed` 0.25–4 (choice); `update=` functions above the class.
+  `tools/compat_fields.py --record`, then mark them – before the claim.
+- `screens.plan_of(scene, item, anim=<built>)`, `write_keys(item, scene, anim=, built=)`; the label's name map
+  forgotten on rename / undo / redo / load. Nothing that runs at a redraw calls `screens.all_screens` / `find`
+  (227 / 109 ms at 100,000 objects).
+- 0585g's freeze tests take the new kind: 16 kind files, `SCREEN` instant, `new_duration` 0, "every kind bakes" →
+  `bake or after`, the dump test compares the 17 kinds its file holds and only the settings in the file (its dump file
+  is not recorded again).
+- Tests (from the prototype + new): kind 17 and the old numbers; every frame against the markers; the change on the
+  marker's frame; Stop; live edits; screen gone; a new step's guesses; the Cycles read-back; the label after rename /
+  remove; **new:** an fps change after Build keeps the steps (0579b's KEYS_STAMP handler); a step's screen kept through
+  a model update; two animations – only the built one's steps; the render queue's background copy renders a step
+  (as `tests/screens_queue_child.py`).
+- An **independent tester** (did not write it) on P0: Build, Stop, Undo after an edit, a screen removed and added
+  again, two screens on one part used twice.
+
+### P1 – the window's "When" (Opus · Medium)
+
+Owns: `ops_screen_steps.py`, `ui_screens_window.py`, `tests/test_screen_step_window.py`.
+
+- `fresing.screen_step_add(key)` (a step at the playhead in the active animation), `fresing.screen_step_jump(anim,
+  index, key)` (frame of the step, selects it in 6 Animation), `fresing.screen_step_remove(anim, index)`; `CLASSES`.
+  Tooltips in the style guide. L3: no `fr_client_view` unless 0579f wants it.
+- `draw_when(layout, context, item)` replaces 0579b2's grey line: "When – in '<animation>'", "0:00 At the start: …",
+  a row per step (jump button m:ss, words, remove X), the open step's fields under its row, "Add a step at m:ss",
+  "N more in other animations", a hint when nothing is built.
+- Real-app check: `tools/ui_test_screens_window.py` gets the "When" rows (a click on a time moves the playhead).
+  Picture of the window for the guide (`tools/guide_screens.py`, `FRESING_WORKSPACE_START="All functions"`).
+
+### P2 – visible (Sonnet · Medium)
+
+Owns: `blender/tour_sets/operator.py`, `pccheck/lines/scene.py`, `core/functions/animation.py`, `docs/guide/110-animation.md`,
+`docs/guide/100-scene/140-props.md`, `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`.
+
+- Tour stop `screen_step` in the set "operator" (after `screen`, `order=` between): the panel's screen plays from 0:03
+  at 1 s, pauses at 2 s; "what you should see" names the frame code at two frames; `check` = the frame code read from
+  the keys. Version fields (`since=`, the set's `changed=`, `tools/tour_versions.py --record`).
+- PC-check line `scene.screen_step` (`modes=(F,)`): Build an animation with Play / Pause / Off steps on the test panel,
+  a small render at two frames, `ctx.picture`; raise with a plain reason when the frame code is wrong.
+- Function entry `animation.screen_step` (family animation, panel `FRESING_PT_animation`, button
+  `fresing.block_add`, guide `screen-step`, tour, PC-check line, `since=`); `scene.screens_window` gets the "When"
+  in its title / `changed=`.
+- Guide: section `<a id="screen-step"></a>` in 6 Animation (what each Does means, "it lasts until the screen's next
+  step", Build & play to see it); the Screens window section gets "When". A search-words line ("play / pause the
+  video on the screen"); a question in `guide_questions.json` (top 3).
+- Lesson: none (screens are not on the crane or mill sets).
+
+## Done when
+
+- [ ] A Screen step in 6 Animation (kind 17), its six actions, its box and label; Build keys every screen from all its
+      steps, Stop puts them back; a change while built moves the screen at once
+- [ ] The Screens window's "When": rows, jump, remove, add at the playhead
+- [ ] The old 17 step kinds unchanged (0585g's dump test green); `fields.json` recorded and marked
+- [ ] Tests added (P0, P1); the independent tester's findings fixed or listed
+- [ ] (UI) screenshots of the step box and the window checked
+- [ ] Tour stop, PC-check line, function entry, guide sections, search words (P2); version fields
+- [ ] One `[full run]` green (P0 edits `animation.py`), then the claim, catch-up, merge, release
+- [ ] Report below filled in
+
+## Not in this task
+
+- Client view Pause screens (0579f – DESIGN.md "What 0579f needs" has the hold), lead-motion pages per stop (later),
+  the 3D page's video (0579g).
+- A picture per step (O1 – later, if the owner wants it).
+- Weather / Vessel work onto the `after` hook (a cleanup later).
+- The Screens panel's ~15 ms per redraw at 100,000 objects (`ui_screens.rows`) – a Screens-lane follow-up.
+
+---
+
+## Report (filled in by the chat that did the task)
+
+**Chat / date:**
+
+**What changed:**
+
+**Tested and measured** (name the machine and the model):
+
+**Open points / follow-up tasks:**
