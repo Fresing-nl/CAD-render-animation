@@ -1,0 +1,14 @@
+{
+ "after_restart": {
+  "app_template": "fresing_render",
+  "ui_scale": 1.25,
+  "text_size_file": 1.25,
+  "use_zoom_to_mouse": true,
+  "use_online_access": true,
+  "view_pointer": false,
+  "backup_folder": "/tmp/claude-0/s/457734046528/scratchpad/E share \u00e9",
+  "backup_minutes": 17,
+  "blender_switch": true,
+  "blender_switch_file": true
+ }
+}
