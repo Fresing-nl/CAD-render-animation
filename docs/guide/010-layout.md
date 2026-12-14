@@ -56,8 +56,11 @@ you go back to.
 
 **Finding things in this guide.** The box at the top of the contents (left) searches the whole guide: press
 <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> anywhere on the page, or click it, and type a word or two – a button's
-name, a part of the machine, or your own word ("arrow" finds **Labels**, "STL" finds **Export mesh**). Every word you
-type must be in the section; the start of a word is enough ("cyl" finds **Cylinders**). Only when that finds little
+name, a part of the machine, or your own word ("arrow" finds **Labels**, "STL" finds **Export mesh**). You can also
+type a sentence: "put our logo on the machine", "where did my video go" – small words (put, our, the, did …) are left
+out, "flying" counts as "fly", "moved" as "move", and a word nearly every section holds ("machine", "part") need not
+be in it. Every other word you type must be in the section; the start of a word is enough ("cyl" finds
+**Cylinders**). One letter alone finds nothing. Only when that finds little
 does it also try words one letter off (two letters swapped in "turntable" still find **Turntable video**, with a line
 "close to: turntable").
 <kbd>↑</kbd> <kbd>↓</kbd> choose, <kbd>Enter</kbd> opens the section, <kbd>Esc</kbd> closes the list. The contents

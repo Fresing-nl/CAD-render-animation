@@ -36,15 +36,17 @@ own things in one place, whatever workspace you are in (also in the Client view)
 my renders* – and the rows come while you type, in three groups:
 
 - **Functions** – what the app can do, with where it sits ("Side panel: 5 Scene & Render > Turntable"). **Go there**
-  opens that section of the side panel and points at the button for a few seconds. A function of a menu (Settings…,
-  My usage…) opens as its menu line does.
+  opens that section of the side panel and points at the button for a few seconds. For a function of a menu
+  (Settings…, My usage…) it opens that menu and says which line it is ("It is in the File menu › Save") – it never
+  runs the line itself: you click it.
 - **User guide** – sections of this guide that explain no single function ("Where are my renders?"). **Guide** opens
   the guide in your web browser at that section; a function's row has **Guide** too.
 - **Lessons** – steps of the lessons on the sample projects. **Show me** opens the lesson at that step in a new
   project and the app does the step while you watch (your open project is not changed – save it first). A function
   without a lesson that the Learning hub shows gets **Show me** too: it opens the Learning hub at its stop.
 
-It finds the way this guide's own search box does – the same words, the same list of words people type (*colour*
+It finds the way this guide's own search box does – sentences too (*where did my video go*), the same words, the same
+list of words people type (*colour*
 finds the materials, *see-through* the X-ray look), and help with a typing slip (one letter wrong, missing or two swapped) only when the exact
 words find little ("Nothing exact – close to: …"). When the guide's best answer is a section without a function, the User
 guide group comes first.
@@ -56,8 +58,9 @@ work like the other function windows; Fresing > Search… again brings it to the
 The **Learning hub** on the left panel has the same search as a field: type and press Return – the window opens with
 your words.
 
-**Workspaces:** Go there opens what your workspace shows. A function your workspace hides keeps its row with Go there
-greyed; its tooltip names a workspace that shows it (Workspace at the top of the left panel switches). In **Full
+**Workspaces:** Go there opens what your workspace shows. For a function your workspace hides, Go there first asks
+"Switch to the workspace “All functions”?" – with **Switch and go there** the project shows every function and the
+function opens (Workspace at the top of the left panel switches back). In **Full
 access** every function shows. In the **Client view** Go there and Guide work; Show me is greyed – it would open another
 project, and the Client view stays in the customer's project.
 
