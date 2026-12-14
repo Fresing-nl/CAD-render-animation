@@ -596,7 +596,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0683 | **Quick look and the crane set-up push their undo steps; Check as a job (C2, C4, C6, E3)** (fix wave 14 Dec) | worker | Opus · Medium | running (worker, 14 Dec) | tasks/0683-quick-look-crane-setup-undo.md |
 | 0684 | **Small: the usage box's icon, Measure's empty kind, picture helpers stop with the app (E1, E2, E5)** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0684-crash-hunt-small.md |
 | 0685 | **Undo in running jobs: lead-motion play and free ways (the 0565 rule)** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0685-undo-running-jobs.md |
-| 0686 | **Big models G2: scoped CAD pose, rules, bounds and wake for new objects** (fix wave 14 Dec) | worker | Opus · High | open – can start (brief 14 Dec) | tasks/0686-scoped-core-passes.md |
+| 0686 | **Big models G2: scoped CAD pose, rules, bounds and wake for new objects** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, claude/vigilant-mayer-esi9bn) | tasks/0686-scoped-core-passes.md |
 | 0687 | **Big models G1: a library crane touches only the crane** (fix wave 14 Dec) | worker | Opus · High | open – waits: 0686's `## Interfaces` section on `main` (not its merge) (brief 14 Dec) | tasks/0687-library-cranes-scoped.md |
 | 0688 | **Multi-crane: hook loads right and Propose / Delete fast** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0688-multi-crane-loads-speed.md |
 | 0689 | **Lifting ratings: rounded corners, basket, 4-leg sets** (fix wave 14 Dec) | worker | Opus · High | open – can start (brief 14 Dec) | tasks/0689-lifting-ratings.md |

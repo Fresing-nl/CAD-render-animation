@@ -1,6 +1,6 @@
 # 0686 – Big models G2: scoped CAD pose, rules, bounds and wake for new objects
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0686-scoped-core-passes`
+**Who:** worker · **Status:** running · **Branch:** `claude/vigilant-mayer-esi9bn` (the session's branch; tools get `--task 0686`)
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `blender/joints.py` (`cad_pose` / `_whole_cad_pose` for joints made in one batch, `free_moves` / `_same`, `refresh_couplings` on the create path – 0699 owns the remove path, 0694 `rest_hints`), `blender/logic.py` (`apply_rules(objs=)`, `sort_plan`, `awake(objs=)`, bounds of one root), `blender/states.py` (`capture_pose` of one model), `blender/import_settings.py` (`adjust` of one model – 0714 owns the window's width), tests
 **Not:** `lifting.py`, `sheet.py`, `paths.py`, `lifting_multi*.py` (0687 / 0688)
