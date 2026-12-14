@@ -1,0 +1,5 @@
+[E-UNDO] {'at': 'before Place…', 'objects': 26, 'cranes': 0}
+[E-UNDO] {'at': 'Place… invoked', 'res': ['RUNNING_MODAL'], 'objects': 26, 'cranes': 0}
+[E-UNDO] {'at': 'crane placing (follows the mouse)', 'objects': 152, 'cranes': 1}
+[E-UNDO] {'at': 'Ctrl+Z 1 sent', 'objects': 152, 'cranes': 1}
+Segmentation fault

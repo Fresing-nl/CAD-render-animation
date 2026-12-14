@@ -10,7 +10,8 @@ not to confirm the work. Findings only: you change no app code that stays.
   `git show v0.2.NNN:path`, `git diff v0.2.(N-1) v0.2.N -- <paths>`, `git log v0.2.(N-1)..v0.2.N`; if you must run old code,
   `git worktree add --detach /tmp/claude-0/s/457734046528/scratchpad/wt-<area>-<v> v0.2.NNN` (remove it when done).
   `main` today = 0.2.523+ (the working tree). Every release has a tag `v0.2.NNN`.
-- Write ONLY inside `tasks/0668/<your area folder>/`: `FINDINGS.md` + your repro scripts / small outputs (no .blend over
+- Write ONLY inside `tasks/0668/<your area folder>/`: your repro scripts / small outputs (the worker writes
+  `FINDINGS.md` from your final report – give the full FINDINGS text there) (no .blend over
   1 MB, no pictures of the owner's files – there are none here; test models only).
 - Tools: `~/venv/bin/python` (bpy as a module, pytest), real Blender `~/blender-5.2.3/blender-5.2.3-linux-x64/blender`
   under `xvfb-run -a -s "-screen 0 1920x1200x24"`, wheels `~/linux-wheels`. Real-app scripts: see `tools/ci_real_app.py`
@@ -45,4 +46,4 @@ Checked and fine: <short list of what you tried that held>.
 ## Summary
 - counts per severity; the 3 worst; files each fix would touch (for grouping into fix tasks).
 ```
-Return to the caller: a ≤ 15-line summary (worst first, with file names) – the details are in FINDINGS.md.
+Return to the caller: a ≤ 15-line summary (worst first, with file names), then the full FINDINGS.md text.
