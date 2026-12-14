@@ -193,7 +193,6 @@ def test_the_outputs_in_the_projects_units_0536k(lift):
     sc, c, ld, wall, d = lift
     metric = PL.write_dxf(sc, os.path.join(d, "dxf metric"))
     before = _pdf_text(open(PL.write_pdf(sc, os.path.join(d, "plan metric.pdf"))["path"], "rb").read())
-    was = sc.get(UC.PLAN_KEY)
     UC.set_output(U.Choice(U.IMPERIAL, decimal="."))
     try:
         assert PL.units(sc).unit("distance").key == "ft"
@@ -219,10 +218,6 @@ def test_the_outputs_in_the_projects_units_0536k(lift):
         assert "Lengths in ft" in page and "radius (ft)" in page and " kPa" not in page
     finally:
         UC.set_output(None)
-        if was is None:
-            del sc[UC.PLAN_KEY]
-        else:
-            sc[UC.PLAN_KEY] = was
     after = _pdf_text(open(PL.write_pdf(sc, os.path.join(d, "plan metric 2.pdf"))["path"], "rb").read())
     strip = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d")
     assert strip.sub("", after) == strip.sub("", before)

@@ -16,9 +16,67 @@ from bpy.props import EnumProperty, IntProperty, StringProperty
 
 from ..core import lead_motions as core
 from ..core.words import plural
-from . import lead_motions
+from . import lead_motions, longjob
 
 _PLAYING: dict = {}                 # lead motion name -> the play's token (a newer ▶ on it stops the older one)
+_UNDONE: set = set()                # tokens of plays an undo / redo ended (task 0685): they end with no step of their own
+
+
+# ---------------------------------------------------------------------------
+# undo while a play runs (task 0685, the 0565 rule; owner's pick 0670 #2: a running job ends itself at Ctrl+Z)
+# ---------------------------------------------------------------------------
+# ▶, a stop chip and Test are modals with the UNDO flag that let every key through. Before 0685 a Ctrl+Z while one
+# played undid an EARLIER step (the play's changes were in no step yet), the play went on on the undone state and its own
+# step at the end wiped the redo: the steps before it were lost. Now Ctrl+Z / Ctrl+Shift+Z ends the play first – its
+# step holds where the slider got to – and then goes on to Blender's undo, which undoes exactly the play. An undo the
+# play cannot see as a key (Edit > Undo) ends it from Blender's undo_pre / redo_pre: it stops at its next tick with no
+# step of its own, so the redo stays. The handlers are only there while a play runs.
+
+def _on_undo(*_args):
+    _UNDONE.update(_PLAYING.values())
+
+
+def _hook(on: bool) -> None:
+    for h in (bpy.app.handlers.undo_pre, bpy.app.handlers.redo_pre):
+        if on and _on_undo not in h:
+            h.append(_on_undo)
+        elif not on and _on_undo in h:
+            h.remove(_on_undo)
+
+
+def _start(op, context, lm) -> None:
+    op._name = lm.name
+    op._t0 = time.perf_counter()
+    op._token = object()
+    op._moved = False
+    _PLAYING[lm.name] = op._token
+    _hook(True)
+    op._timer = context.window_manager.event_timer_add(1.0 / 30.0, window=context.window)
+    context.window_manager.modal_handler_add(op)
+
+
+def _end_play(op, context) -> None:
+    try:
+        context.window_manager.event_timer_remove(op._timer)
+    except (AttributeError, ReferenceError, ValueError):
+        pass
+    if _PLAYING.get(op._name) is op._token:
+        _PLAYING.pop(op._name, None)
+    _UNDONE.discard(op._token)
+    if not _PLAYING:
+        _hook(False)
+
+
+def _undo_first(op, context, event):
+    """The play's answer to an undo before its tick: None = go on playing."""
+    if op._token in _UNDONE:                     # an undo from the Edit menu: stop, no step of our own
+        _end_play(op, context)
+        return {"CANCELLED"}
+    if longjob.is_undo(event):                   # Ctrl+Z / Ctrl+Shift+Z: end the play (its step), then the key undoes
+        _end_play(op, context)
+        _redraw(context)
+        return {"FINISHED", "PASS_THROUGH"} if op._moved else {"CANCELLED", "PASS_THROUGH"}
+    return None
 
 
 def _lm(context, index: int):
@@ -41,7 +99,7 @@ def _redraw(context=None) -> None:
 
 class FRESING_OT_lead_play(bpy.types.Operator):
     """Plays this lead motion to 100 % over its seconds (from where its slider is). Pressed again at 100 %: plays it
-    back to 0 %"""
+    back to 0 %. Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_play"
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
@@ -88,24 +146,16 @@ class FRESING_OT_lead_play(bpy.types.Operator):
             return {"CANCELLED"}
         if bpy.app.background or context.window is None:
             return self.execute(context)
-        self._name = lm.name
         self._legs_left = self._legs(lm)
-        self._t0 = time.perf_counter()
-        self._token = object()
-        _PLAYING[lm.name] = self._token
-        self._timer = context.window_manager.event_timer_add(1.0 / 30.0, window=context.window)
-        context.window_manager.modal_handler_add(self)
+        _start(self, context, lm)
         return {"RUNNING_MODAL"}
 
-    def _end(self, context):
-        try:
-            context.window_manager.event_timer_remove(self._timer)
-        except (AttributeError, ReferenceError, ValueError):
-            pass
-        if _PLAYING.get(self._name) is self._token:
-            _PLAYING.pop(self._name, None)
+    _end = _end_play
 
     def modal(self, context, event):
+        first = _undo_first(self, context, event)
+        if first is not None:
+            return first
         if event.type != "TIMER":
             return {"PASS_THROUGH"}
         s = context.scene.fresing
@@ -117,6 +167,7 @@ class FRESING_OT_lead_play(bpy.types.Operator):
         t = time.perf_counter() - self._t0
         p = core.play_position(a, b, lm.seconds, t, "LINEAR")
         lead_motions.set_position(lm, p)
+        self._moved = True
         if abs(p - b) < 1e-6:
             self._legs_left.pop(0)
             self._t0 = time.perf_counter()
@@ -130,7 +181,7 @@ class FRESING_OT_lead_play(bpy.types.Operator):
 
 class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
     """Plays this lead motion from where its slider is to the named stop, at the lead motion's own pace (task 0572d,
-    pick 6). Click the stop's chip under the slider"""
+    pick 6). Click the stop's chip under the slider. Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_play_to_stop"
     fr_client_view = "a stop chip plays the lead motion's slider to a named place, like ▶ – the model is only moved (task 0572d)"
@@ -147,7 +198,8 @@ class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
     @classmethod
     def description(cls, context, props):
         try:
-            return f"Plays this lead motion to its stop \u201c{props.stop}\u201d, at its own pace"
+            return (f"Plays this lead motion to its stop \u201c{props.stop}\u201d, at its own pace. Ctrl+Z while it "
+                    "plays stops it and undoes it")
         except (AttributeError, ReferenceError):
             return " ".join((cls.__doc__ or "").split())
 
@@ -168,18 +220,16 @@ class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
             return {"CANCELLED"}
         if bpy.app.background or context.window is None:
             return self.execute(context)
-        self._name = lm.name
         self._a, self._b = float(lm.position), self._target(lm)
-        self._t0 = time.perf_counter()
-        self._token = object()
-        _PLAYING[lm.name] = self._token
-        self._timer = context.window_manager.event_timer_add(1.0 / 30.0, window=context.window)
-        context.window_manager.modal_handler_add(self)
+        _start(self, context, lm)
         return {"RUNNING_MODAL"}
 
-    _end = FRESING_OT_lead_play._end
+    _end = _end_play
 
     def modal(self, context, event):
+        first = _undo_first(self, context, event)
+        if first is not None:
+            return first
         if event.type != "TIMER":
             return {"PASS_THROUGH"}
         lm = context.scene.fresing.lead_motions.get(self._name)
@@ -188,6 +238,7 @@ class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
             return {"FINISHED"}
         p = core.play_position(self._a, self._b, lm.seconds, time.perf_counter() - self._t0, "LINEAR")
         lead_motions.set_position(lm, p)
+        self._moved = True
         _redraw(context)
         if abs(p - self._b) < 1e-6:
             self._end(context)
@@ -197,7 +248,7 @@ class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
 
 class FRESING_OT_lead_test(bpy.types.Operator):
     """Plays this lead motion from 0 to 100 % and back to 0 %, so you see the whole function once. It moves the model,
-    so a built animation comes off first (Build & play brings it back)"""
+    so a built animation comes off first (Build & play brings it back). Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_test"
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"

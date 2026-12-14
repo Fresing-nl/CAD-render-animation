@@ -35,7 +35,10 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
-STOP = frozenset("a an the of to in on my i how do does is are where what can it and or with for".split())
+STOP = frozenset("a an the of to in on my i how do does is are where what can it and or with for "
+                 # task 0710: the everyday fillers of a sentence ("put our logo on the machine")
+                 "put our we us me you your make get did go want should there this that at by from be so into "
+                 "each other will would could let".split())
 
 FIELDS = ("t", "k", "o", "x")              # title, function names, own words, text
 WEIGHT = {"t": 4, "k": 3, "o": 2, "x": 1}
@@ -46,6 +49,9 @@ LEVEL = {2: 30, 3: 15, 4: 5, 5: 0}       # a chapter, a section, a sub-section, 
 COVER = 30                               # all of the title's words typed; a share of it for a share of them
 TYPO_GATE = 3                            # typos only when the tiers above give fewer entries than this
 LIMIT = 12                               # results shown
+MIN_LETTERS = 2                          # task 0710: fewer letters typed than this → no rows ("e", "é", "x")
+COMMON = 3                               # task 0710: a word in more than 1/COMMON of the entries need not be found
+PHRASE = 100                             # task 0710: an own words' phrase (2+ words) typed whole puts its section first
 
 _MARKS = re.compile(r"[̀-ͯ]")
 _JOIN = re.compile(r"([a-z0-9])-(?=[a-z0-9])")
@@ -59,18 +65,41 @@ def norm(text: str) -> str:
     return _JOIN.sub(r"\1", text)
 
 
+_VOWEL = re.compile(r"[aeiouy]")
+
+
 def stem(w: str) -> str:
-    """hoses → hose, assemblies → assembly; ``ss`` stays (press, process)."""
+    """hoses → hose, assemblies → assembly; ``ss`` stays (press, process). Task 0710: an ``-ing`` / ``-ed`` ending goes
+    too (flying → fly, hitting → hit, moved → mov – a start of "move"), when at least 3 letters with a vowel are left
+    (string, thing, used stay) and not after ``ee`` (speed, feed); a doubled last letter is single again (hitt → hit),
+    except l, s, z (filled → fill)."""
     if len(w) > 4 and w.endswith("ies"):
-        return w[:-3] + "y"
-    if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
-        return w[:-1]
+        w = w[:-3] + "y"
+    elif len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+        w = w[:-1]
+    for end in ("ing", "ed"):
+        if w.endswith(end) and not w.endswith("e" + end):
+            base = w[:-len(end)]
+            if len(base) >= 3 and _VOWEL.search(base):
+                if len(base) >= 4 and base[-1] == base[-2] and base[-1] not in "aeiouylsz":
+                    base = base[:-1]
+                return base
     return w
 
 
 def words(text: str) -> list:
     """The words of a text as the search compares them (stop words left out)."""
     return [stem(w) for w in _WORD.findall(norm(text)) if w not in STOP]
+
+
+def bare(w: str) -> str:
+    """A word without its last ``e`` (move → mov), the form ``stem`` leaves of moving / moved; 4+ letters, not ``ee``."""
+    return w[:-1] if len(w) >= 4 and w.endswith("e") and not w.endswith("ee") else w
+
+
+def phrase(text: str) -> str:
+    """A text's words as typed, every word kept (no stop list, no stem): how a line of the own words is matched whole."""
+    return " ".join(_WORD.findall(norm(text)))
 
 
 def near(a: str, b: str) -> bool:
@@ -260,7 +289,8 @@ def cover(title_words: list, typed: list) -> int:
     """``COVER`` points for a title whose words were all typed, a share of them for a share."""
     if not title_words:
         return 0
-    hit = sum(1 for w in title_words if any(w == t or (len(t) >= START_MIN and w.startswith(t)) for t in typed))
+    hit = sum(1 for w in title_words if any(w == t or w == bare(t) or (len(t) >= START_MIN and w.startswith(t))
+                                            for t in typed))
     return COVER * hit // len(title_words)
 
 
@@ -286,11 +316,19 @@ class Search:
             self.title_words.append((sorted(set(words(e["t"]))), sorted(set(words(name(e["t"]))))))
         self.vocab = sorted(self.post)
         self.size = sum(1 for e in entries if "alias" not in e)
+        self.phrases = {}                        # an own words' line, every word kept → its entries
+        for i, e in enumerate(entries):
+            for t in ("" if "alias" in e else e.get("o", "")).split(","):
+                k = phrase(t)
+                if " " in k:                     # one word is found by the tiers already
+                    self.phrases.setdefault(k, set()).add(i)
 
     def _matches(self, q: str, typos: bool) -> dict:
         """{entry: (points, matched words, typo words)} for one typed word."""
         got = {}
         cands = [(q, SAME)] if q in self.post else []
+        if bare(q) != q and bare(q) in self.post:         # move = mov(ing / ed), task 0710
+            cands.append((bare(q), SAME))
         if len(q) >= START_MIN:
             cands += [(w, START) for w in self.vocab if w != q and w.startswith(q)]
         if typos and len(q) >= TYPO_MIN:
@@ -307,8 +345,11 @@ class Search:
         rare = rarity(len(got), self.size)
         return {i: (rare * (best + min(text, TEXT_CAP)), ws, ty) for i, (best, text, ws, ty) in got.items()}
 
-    def _score(self, qs: list, typos: bool) -> list:
-        """[(score, entry, words matched, typo words, typed words matched)] of every entry with at least one word."""
+    def _score(self, qs: list, typos: bool, need=None, typed: str = "") -> list:
+        """[(score, entry, words matched, typo words, needed typed words matched)] of every entry with at least one
+        word; ``typed`` = the whole text typed (its own words' line, ``PHRASE``)."""
+        need = qs if need is None else need
+        whole = self.phrases.get(phrase(typed), ())
         per = [self._matches(q, typos) for q in qs]
         found = {}
         for qn, m in enumerate(per):
@@ -317,12 +358,12 @@ class Search:
                 s[0] += pts
                 s[1] += ws
                 s[2] += [w for w in ty if w not in s[2]]
-                s[3] += 1
+                s[3] += 1 if qs[qn] in need else 0
                 s[4].append(qs[qn])
         out = []
         for i, (pts, ws, ty, n, typed) in found.items():
             pts += max(cover(tw, typed) for tw in self.title_words[i])
-            pts += LEVEL[self.entries[i]["l"]]
+            pts += LEVEL[self.entries[i]["l"]] + (PHRASE if i in whole else 0)
             out.append((pts, i, ws, ty, n))
         return out
 
@@ -331,20 +372,21 @@ class Search:
         for q in words(text):
             if q not in qs:
                 qs.append(q)
-        if not qs:
+        if not qs or len("".join(_WORD.findall(norm(text)))) < MIN_LETTERS:
             return []
+        need = [q for q in qs if len(self._matches(q, False)) * COMMON <= self.size] or qs
 
         def order(rows):
             return sorted(rows, key=lambda r: (-r[0], r[1]))
 
-        exact = order([r for r in self._score(qs, False) if r[4] == len(qs)])
+        exact = order([r for r in self._score(qs, False, need, text) if r[4] == len(need)])
         rows = [(r, False, False) for r in exact]
         if len(exact) < TYPO_GATE:
             seen = {r[1] for r in exact}
-            more = order([r for r in self._score(qs, True) if r[4] == len(qs) and r[1] not in seen])
+            more = order([r for r in self._score(qs, True, need, text) if r[4] == len(need) and r[1] not in seen])
             rows += [(r, True, False) for r in more]
         if not rows:
-            part = sorted(self._score(qs, True), key=lambda r: (-r[4], -r[0], r[1]))
+            part = sorted(self._score(qs, True, need, text), key=lambda r: (-r[4], -r[0], r[1]))
             rows = [(r, bool(r[3]), True) for r in part]
         return [self._result(r, typo, partial) for r, typo, partial in rows[:limit]]
 

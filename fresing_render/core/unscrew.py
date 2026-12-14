@@ -62,6 +62,7 @@ class Thread:
     turns: float
     left: bool = False
     kind: str = ""
+    nut: bool = False            # task 0696: a nut (the window's words count screws and nuts apart)
 
     @property
     def capped(self) -> bool:
@@ -122,7 +123,7 @@ def thread_of(name: str, extent: float, diameter: float | None = None) -> Thread
         length = SHANK * extent
     if length <= 0:
         return None
-    return Thread(pitch, length, min(length / pitch, CAP), is_left(name), info.kind)
+    return Thread(pitch, length, min(length / pitch, CAP), is_left(name), info.kind, info.family == "nut")
 
 
 def along(offset, axis_dir) -> int:
@@ -173,11 +174,18 @@ def key_shares(window, thread: Thread, a: float = 0.0, z: float = 1.0) -> list:
     return out
 
 
-def words(n: int, capped: int) -> str:
-    """The window's row: what turns."""
+def words(n: int, capped: int, nuts: int | None = None) -> str:
+    """The window's row: what turns – ``n`` fasteners, ``nuts`` of them nuts (task 0696, review 0667 anim #18: two
+    nuts read "2 screws and nuts turn out"; None = not known)."""
+    from .words import plural
     if n <= 0:
         return "no screw or nut leaves along its thread"
-    s = f"{n} screw{'s' if n != 1 else ''} and nuts turn out" if n != 1 else "1 screw or nut turns out"
+    if nuts is None:
+        s = f"{n} screws and nuts turn out" if n != 1 else "1 screw or nut turns out"
+    else:
+        nuts = max(0, min(int(nuts), n))
+        parts = [plural(k, w) for k, w in ((n - nuts, "screw"), (nuts, "nut")) if k]
+        s = " and ".join(parts) + (" turns out" if n == 1 else " turn out")
     if capped:
         s += f" (at most {CAP:.0f} turns shown)"
     return s

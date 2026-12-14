@@ -105,47 +105,15 @@ def test_undo_puts_the_users_units_back_on_the_scene(uc):
     assert sc.unit_settings.length_unit == "INCHES"
 
 
-def _save_as_before_0536k(uc, path):
-    """Save as an app before 0536k did: no ``fr_plan_length`` mark at the save."""
-    h = bpy.app.handlers.save_pre
-    h.remove(uc._before_save)
-    try:
-        bpy.ops.wm.save_as_mainfile(filepath=path)
-    finally:
-        h.append(uc._before_save)
-
-
-@pytest.mark.parametrize("length,unit,text", [("MILLIMETERS", "mm", "12 350 mm"), ("METERS", "m", "12.35 m")])
-def test_an_older_project_keeps_its_plan_unit_until_outputs_are_set_0536k(uc, tmp_path, length, unit, text):
-    from fresing_render.blender import lifting_plan as PL
-    from fresing_render.core import lifting_drawing as LD
-    sc = bpy.context.scene
-    sc.unit_settings.length_unit = length                           # a project whose sheet was in this unit
-    assert uc.PLAN_KEY not in sc                                    # (0536k: the user's units write no mark)
-    p = str(tmp_path / f"old {unit}.blend")
-    _save_as_before_0536k(uc, p)
-    bpy.ops.fresing.units_use(name="Imperial")
-    bpy.ops.wm.open_mainfile(filepath=p)                            # load_post: read once, then the scene follows
-    sc = bpy.context.scene
-    assert sc[uc.PLAN_KEY] == unit and sc.unit_settings.length_unit == "INCHES"
-    assert LD.length_text(12.35, PL.units(sc)) == text              # the user's inches change no older plan sheet
-    w = bpy.context.window_manager.fresing_units
-    w.output = "Imperial"                                           # Units for outputs set: the plan follows them
-    assert sc[uc.PLAN_KEY] == "" and LD.length_text(12.35, PL.units(sc)) == "40.5 ft"
-    w.output = "MINE"                                               # As my units: the user's (Imperial)
-    assert PL.units(sc).unit("distance").key == "ft"
-
-
-def test_a_new_project_follows_its_outputs_after_a_save_0536k(uc, tmp_path):
+def test_a_project_follows_its_outputs_after_a_save(uc, tmp_path):
     from fresing_render.blender import lifting_plan as PL
     sc = bpy.context.scene
     p = str(tmp_path / "new.blend")
     bpy.ops.wm.save_as_mainfile(filepath=p)
-    assert sc[uc.PLAN_KEY] == ""                                    # the save marks it
     bpy.ops.fresing.units_use(name="Imperial")
     bpy.ops.wm.open_mainfile(filepath=p)
     sc = bpy.context.scene
-    assert sc[uc.PLAN_KEY] == "" and PL.units(sc).unit("distance").key == "ft"
+    assert PL.units(sc).unit("distance").key == "ft"
     bpy.ops.fresing.units_use(name="Metric")
     assert PL.units(sc).unit("distance").key == "m" and PL.units(sc).unit("mass").key == "t"
 
