@@ -12,6 +12,7 @@ task 0687 · claude/zen-pasteur-3xgwke · queued 14 Dec 18:15 · seen 14 Dec 18:
 task 0701 · task/0701-plan-terrain · queued 14 Dec 18:20 · seen 14 Dec 18:32
 task 0712 · claude/cad-render-animation-0712-yq32c4 · queued 14 Dec 18:30 · seen 14 Dec 18:30
 task 0707 · claude/cad-render-task-0707-wmubre · queued 14 Dec 18:30 · seen 14 Dec 18:30
+task 0696 · claude/cad-render-animation-0696-rz4n9v · queued 14 Dec 18:34 · seen 14 Dec 18:34
 
 ## Left the queue
 
