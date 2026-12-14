@@ -2187,6 +2187,71 @@ def screen_step_line(ctx):
     return f"play from 0:03 reads {got[36][0]}, paused reads {got[70][0]}, Off is dark"
 
 
+@line("scene.screens_pause", "Screens: Pause the screens holds the picture; a project saved paused opens playing",
+      "next",
+      what="Lead motions (top bar) > Pause the screens: the test mill's control panel screen plays the shipped test "
+           "video; at frame 30 the button pauses every screen and the time line goes on to frame 60 – a small render "
+           "(processor) there must read back the same video frame as at frame 30; Play the screens again and frame 60 "
+           "reads its own frame. The project is saved while paused and opened again: it must play. Judge the "
+           "picture (frame 60, paused): a bright display, its frame number blocks reading about 30, not black or pink",
+      order=2592)
+def screens_pause_line(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import screens
+    from ...core import screens as core
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    it = screens.set_up_test_model(scene)
+    key = it.key
+    scene.frame_start, scene.frame_end = 1, 100
+    cam = bpy.data.objects.new("PC check screen pause", bpy.data.cameras.new("PC check screen pause"))
+    scene.collection.objects.link(cam)
+    cam.data.type, cam.data.ortho_scale = "ORTHO", 0.31
+    cam.location = (1.52, -1.2, 1.565)             # in front of the panel, looking along +y with z up
+    cam.rotation_euler = (np.pi / 2, 0.0, 0.0)
+    scene.camera = cam
+    r = scene.render
+    r.engine = "CYCLES"
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 1, False, "CPU"
+    r.resolution_x, r.resolution_y, r.resolution_percentage = 320, 180, 100
+    scene.view_settings.view_transform = "Standard"
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("PC check world")
+    scene.world.color = (0, 0, 0)
+
+    def code(frame, tag):
+        scene.frame_set(frame)
+        path = os.path.join(ctx.work, f"screens_pause_{tag}.png")
+        r.filepath = path
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(path, check_existing=False)
+        w, h = img.size
+        px = np.empty(w * h * 4, np.float32)
+        img.pixels.foreach_get(px)
+        bpy.data.images.remove(img)
+        return core.frame_code(px.reshape(h, w, 4)[::-1, :, :3]), path
+
+    at30, _p = code(30, "30")
+    scene.frame_set(30)
+    _check(bpy.ops.fresing.screen_pause_all() == {"FINISHED"} and screens.paused(), "Pause the screens did nothing")
+    held, keep = code(60, "60_paused")
+    _check(held == at30, f"paused at frame 30 (video frame {at30}), frame 60 reads video frame {held}")
+    blend = os.path.join(ctx.work, "screens_paused.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)
+    _check(screens.paused(), "saving took the pause off the open project")
+    bpy.ops.fresing.screen_pause_all()
+    playing, _p = code(60, "60_playing")
+    _check(playing == screens.shows(scene, screens.find(key)[1], 60).video_frame,
+           f"after Play the screens frame 60 reads {playing}, its keys say "
+           f"{screens.shows(scene, screens.find(key)[1], 60).video_frame}")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    _check(not screens.paused(), "the project saved while paused opened paused")
+    ctx.picture(keep, "screens_pause", "The screen paused at frame 30, shown at frame 60 (processor, 320 px)",
+                model_check=False)
+    return f"paused at {at30}, frame 60 holds {held}; playing again {playing}; the saved project opens playing"
+
+
 @line("scene.screens_shape", "Screens: Shape – a corner of the screen dragged, it stays on its face, Ctrl+Z", "0.2.521",
       what="Fresing > 5 Scene & Render > Screens > Shape in the view: the screen on the test mill's control panel has a "
            "corner dragged by Shape's own call – inwards with its shape kept, then far out with a free shape (Shift). "

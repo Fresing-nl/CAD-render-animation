@@ -109,6 +109,38 @@ stop("screen", MACH, "operator", "A screen plays a video",
      check=_check_screen, order=1051)
 
 
+def _pause_screens(scene):
+    """Task 0579f: at frame 30 every screen is paused (the Lead motions drop-down's "Pause the screens"), then the
+    time line goes back to its first frame – the picture of frame 30 stays."""
+    import bpy
+    from .. import screens
+    screens.go_on_all()
+    scene.frame_set(30)
+    bpy.ops.fresing.screen_pause_all()
+    scene.frame_set(scene.frame_start)
+
+
+def _check_screen_pause(scene):
+    from .. import screens
+    _p, it = [h for h in screens.all_screens(scene) if not screens._ready_made(h[1])][0]
+    if not screens.paused():
+        raise RuntimeError("the screens are not paused")
+    held, want = screens.held_frame(it), screens.shows(scene, it, 30).video_frame
+    if held != want:
+        raise RuntimeError(f"the paused screen holds video frame {held}, frame 30 showed {want}")
+    return f"every screen paused; at the first frame the panel's screen still shows video frame {held} (frame 30's)"
+
+
+stop("screen_pause", MACH, "operator", "Pause all screens (Client view)",
+     "The panel's screen paused at frame 30, then the time line put back to its first frame: the frame-number "
+     "blocks along its bottom edge still read about 30, as they did at frame 30 (playing, they would read about 0). Step "
+     "through the time line: the picture stays. Open Lead motions on the top bar: 'Play the screens' (▶) "
+     "lets them play on with the animation, 'Pause the screens' (⏸) holds them again. It works in the Client view "
+     "too, and a project saved while paused opens playing.",
+     where="Lead motions (top bar) > Pause the screens", since="next", shot="Tour screen",
+     setup=_pause_screens, check=_check_screen_pause, order=1051.2)
+
+
 def _shape_screen(scene):
     """Task 0579c: the panel's screen fitted again, then its top-right corner pulled in with a free shape (what a drag
     with Shift held does) – the same every Go."""

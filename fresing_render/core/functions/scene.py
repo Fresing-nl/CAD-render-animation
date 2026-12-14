@@ -50,6 +50,10 @@ fn(id="scene.screens_window", order=1496, title="Screens window: click through t
    pccheck=("scene.screens",), since="0.2.515", changed="0.2.526", short="Screens window",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 300, "step through the screens of a model and set each one's glass, brightness and start"))   # task 0579b4
+fn(id="scene.screens_pause", order=1499, title="Pause the screens in the Client view and play them on again",
+   family="scene", panel="TOPBAR_PT_fresing_lead", button="fresing.screen_pause_all", guide="screens-pause",
+   tour=("screen_pause",), pccheck=("scene.screens_pause",), since="next", short="Pause screens",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0579f
 fn(id="scene.screens_shape", order=1497, title="Shape a screen: drag its corners, edges or middle on its face",
    family="scene", panel="FRESING_PT_screens", button="fresing.screen_shape", guide="screens-shape",
    tour=("screen_shape",), pccheck=("scene.screens_shape",), since="0.2.521", short="Shape a screen",
