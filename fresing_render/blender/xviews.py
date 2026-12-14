@@ -31,6 +31,7 @@ from bpy.app.handlers import persistent
 from bpy.props import FloatProperty, StringProperty
 from mathutils import Matrix, Vector
 
+from ..core import axis_radii
 from ..core import xviews as X
 from . import build, logic
 
@@ -402,13 +403,23 @@ def _measure(ob, axis):
         a = np.array(list(rows), float).reshape(-1, 7)
         p0, d0 = np.asarray(axis[0], float), np.asarray(axis[1], float)
         on = []
-        for r in a:
+        for i, r in enumerate(a):
             d = r[3:6] / (np.linalg.norm(r[3:6]) or 1.0)
             v = r[:3] - p0
             if abs(float(d @ d0)) > 0.999 and np.linalg.norm(v - (v @ d0) * d0) < max(1e-4, 0.05 * r[6]):
-                on.append(float(r[6]))
+                on.append(i)
         if on:
-            dia = 2.0 * min(on)
+            # task 0696 (review 0667 anim #16): the line's row holds its LARGEST radius (a cap screw's head); the thread
+            # is the smallest round face of its own on the line (``fr_axis_radii``, task 0608)
+            radii = [float(a[i, 6]) for i in on]
+            own = axis_radii.of_mesh(me)
+            if own is not None:
+                af = np.asarray(me["fr_axis_faces"], np.int64).ravel()
+                af = af[:len(af) // 3 * 3].reshape(-1, 3)
+                mine = [r for r, k in zip(own, af[:, 2]) if int(k) in set(on) and r > 1e-6]
+                if mine:
+                    radii = mine
+            dia = 2.0 * min(radii)
     _THREADS[key] = (extent, dia)
     return extent, dia
 
@@ -473,7 +484,7 @@ def unscrew_words(scene, view) -> str:
     if view != active_view(scene) or _S["plan"] is None:
         return ""
     sp = _S["spins"]
-    return unscrew.words(len(sp), sum(1 for v in sp.values() if v[2].capped))
+    return unscrew.words(len(sp), sum(1 for v in sp.values() if v[2].capped), sum(1 for v in sp.values() if v[2].nut))
 
 
 def placed(ob, offset, share: float, sp=None) -> Matrix:
@@ -765,7 +776,18 @@ def plan_of(scene, view, windows: dict | None = None, spins: dict | None = None)
 
 def show_view(scene, view, shown: float) -> int:
     """Task 0480f: a saved scene (or the turntable) shows ``view`` at ``shown`` (0 … 1): it becomes the active view and
-    the window's slider follows, so the window shows what stands."""
+    the window's slider follows, so the window shows what stands. Under the Client view's lock (task 0696, review 0667
+    anim #1) nothing of the project changes: ``view`` itself is shown (``show(view=)``, as the lock's sliders do) – the
+    active view and the window's slider stay, and the lock puts the model back when it goes off."""
+    if locked(scene):
+        from . import xview_client
+        xview_client.shown_by_app(scene)
+        if _S["touched"] and _S.get("view") != view.name:
+            reset(scene)                       # another view stands: plan this one from the CAD places (as a slider)
+            bpy.context.view_layer.update()
+        _S["plan"] = None
+        _S["key"] = None
+        return show(scene, shown, view)
     _S["quiet"] = True
     try:
         for i, v in enumerate(views(scene)):
@@ -885,6 +907,13 @@ def show(scene, shown: float | None = None, view=None) -> int:
 
 def reset(scene) -> int:
     """Every piece a view moved back where it was before (the CAD place, or a pose's free move)."""
+    if not _S["touched"]:
+        # task 0696 (study 0669 G3): nothing moved – no model of the whole project (1.7 s at 100k objects on every Build)
+        _S["put"].clear()
+        _S["names"].clear()
+        _S["stand"] = None
+        _S["batch"]["key"] = None
+        return 0
     mdl = model(scene)
     n = 0
     for uid, m in list(_S["touched"].items()):

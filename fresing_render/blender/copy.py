@@ -82,6 +82,8 @@ def register():
         bpy.app.handlers.load_post.append(_on_load)
     if _before_save not in bpy.app.handlers.save_pre:
         bpy.app.handlers.save_pre.append(_before_save)
+    from . import clip_file
+    clip_file.register()                    # task 0708: a waiting Copy is written when another project opens
 
 
 def unregister():
@@ -89,6 +91,8 @@ def unregister():
         bpy.app.handlers.load_post.remove(_on_load)
     while _before_save in bpy.app.handlers.save_pre:
         bpy.app.handlers.save_pre.remove(_before_save)
+    from . import clip_file
+    clip_file.unregister()
 
 
 def _name(ob) -> str:
@@ -788,21 +792,22 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
     # 4. beside the original (or where the mouse was), or where it stands in its own project; Back to where it was
     # imported = here
     from . import place
-    placed: list = []
+    boxes = _boxes(scene) if land == "beside" and at is None else None   # every model's box once (task 0708)
     for one in p["copies"]:
         top = one["_top"]
-        D = _landing(scene, top, at, placed) if land == "beside" else None
+        D = _landing(scene, top, at, boxes) if land == "beside" else None
         if D is not None:
             place.move(scene, [top], D)
+            if boxes is not None and top.name in boxes:
+                lo, hi = boxes[top.name]
+                boxes[top.name] = (lo + D.translation, hi + D.translation)
         build.set_mat(top, build.PROP_REST_BASIS, top.matrix_basis)
-        if land == "beside":
-            placed.append(place.bounds(scene, top))
     # 5. cables and drums (task 0374): read again on the copied parts once the copy stands beside the original (the
     # reading looks for the round parts near the cable: on top of the original it would find the original's too)
     for one in p["copies"]:
         p["notes"] += _cables(scene, one, p)
     p["cables"], p["drums"] = p.get("cables_made", 0), p.get("drums_made", 0)
-    _tidy(scene)
+    _tidy(scene, new_roots=[one["_top"] for one in p["copies"]])
     _public(p)
     LAST.clear()
     LAST.update(p)
@@ -1053,29 +1058,38 @@ def _copy_raw(src, dst) -> None:
         dst[k] = v
 
 
-def _landing(scene, top, at, placed) -> Matrix | None:
+def _boxes(scene) -> dict:
+    """{model root's name: (lowest, highest corner)} of every model here, read in one pass (task 0708)."""
+    from . import place
+    roots = list(build.model_roots(scene))
+    return {r.name: b for r, b in zip(roots, place.bounds_many(scene, roots))}
+
+
+def _landing(scene, top, at, boxes=None) -> Matrix | None:
     """The move that puts the copy beside the original (+X, past the original, the other models and earlier copies,
     a gap of a tenth of its width between – task 0523) or – ``at`` – its box's middle over that point, standing on
-    it."""
+    it. ``boxes``: ``_boxes`` read once for several copies (kept up to date by the caller as they move)."""
     from . import place
-    lo, hi = place.bounds(scene, top)
+    if boxes is None:
+        boxes = _boxes(scene) if at is None else {}
+    lo, hi = boxes.get(top.name) or place.bounds(scene, top)
     if at is not None:
         at = Vector(at)
         mid = (lo + hi) / 2.0
         return Matrix.Translation(Vector((at.x - mid.x, at.y - mid.y, at.z - lo.z)))
     width = max(hi.x - lo.x, 0.01)
     gap = max(0.1 * width, 0.1)
-    boxes = [place.bounds(scene, r) for r in build.model_roots(scene) if r is not top] + placed
+    others = [b for n, b in boxes.items() if n != top.name]
     for k in range(1, 200):
         dx = k * (width + gap)
         a, b = lo + Vector((dx, 0, 0)), hi + Vector((dx, 0, 0))
         if not any(a.x < bh.x and b.x > bl.x and a.y < bh.y and b.y > bl.y and a.z < bh.z and b.z > bl.z
-                   for bl, bh in boxes):
+                   for bl, bh in others):
             return Matrix.Translation(Vector((dx, 0.0, 0.0)))
     return Matrix.Translation(Vector((width + gap, 0.0, 0.0)))
 
 
-def _tidy(scene, structure: bool = True) -> None:
+def _tidy(scene, structure: bool = True, new_roots=None) -> None:
     """After a paste: the view updated, the part tree (2 Structure) made again once – ``structure`` False: not yet –,
     the model's size worked out again when it is next asked (task 0551c: never a pass over every part here)."""
     from . import hover
@@ -1083,7 +1097,7 @@ def _tidy(scene, structure: bool = True) -> None:
     bpy.context.view_layer.update()
     logic.drop_tree_cache()
     if structure:
-        logic.rebuild_tree(scene)
+        logic.rebuild_tree(scene, new_roots)
     scene.fresing.bounds_valid = False
 
 
@@ -1176,29 +1190,38 @@ class _Linked:
         if not ids:
             return []
         users = bpy.data.user_map(subset=ids)
-        keep = {i for i, us in users.items() if any(u.library is None for u in us)} | {i for i in also if i in users}
+        same = {}                           # task 0708 (review 0668 H 7): the app's looks this project has already
+        meshes = _Meshes()
+        for i in ids:
+            here = _same_look_here(i) or meshes.same(i)
+            if here is not None:
+                same[i] = here
+        keep = {i for i, us in users.items() if i not in same and any(u.library is None for u in us)} | \
+            {i for i in also if i in users and i not in same}
         grown = True
         while grown:                        # what a kept one uses (a material's pictures, a mesh's materials …)
             grown = False
             for i, us in users.items():
-                if i not in keep and any(u in keep for u in us):
+                if i not in keep and i not in same and any(u in keep for u in us):
                     keep.add(i)
                     grown = True
-        if not keep:
+        if not keep and not same:
             return []
         new = {i: i.copy() for i in keep}
         for i, c in new.items():
             if getattr(c, "use_fake_user", False):
                 c.use_fake_user = False
-        local_users = {u for i in keep for u in users[i] if u.library is None} | set(new.values())
+        swap = dict(new)
+        swap.update(same)
+        local_users = {u for i in list(keep) + list(same) for u in users[i] if u.library is None} | set(new.values())
         for u in local_users:
-            _rewire(u, new)
-        left = bpy.data.user_map(subset=list(keep))
+            _rewire(u, swap)
+        left = bpy.data.user_map(subset=list(keep) + list(same))
         for i, us in left.items():          # a use the rewiring does not know (rare): Blender's own remap
             if any(u.library is None for u in us):
-                i.user_remap(new[i])
-        self.made = {i.as_pointer(): c for i, c in new.items()}
-        return list(new.values())
+                i.user_remap(swap[i])
+        self.made = {i.as_pointer(): c for i, c in swap.items()}
+        return list(new.values())          # (only what was made: a roll-back never removes this project's own)
 
     def close(self) -> None:
         from . import hover
@@ -1216,6 +1239,82 @@ class _Linked:
                         pass
         self.libs, self.scene = [], None
         logic.drop_tree_cache()
+
+
+def _same_look_here(i):
+    """Task 0708 (review 0668 H 7): this project's own copy of the app's look ``i`` (a material "FR …" of the other
+    project) when it is exactly the same – the same name and the same stored look (every custom property: the
+    material id, colour, wear, rust, finish, adjustments, look version, cut / fade wraps) – else None. A Paste or a bring
+    of the crane into a project with the crane made "FR Colour #333333.001", ".002" … before: the same look two or three
+    times in the Materials list."""
+    if not isinstance(i, bpy.types.Material) or not i.name.startswith("FR ") or "fr_material" not in i:
+        return None
+    here = bpy.data.materials.get((i.name, None))
+    if here is None or here.library is not None:
+        return None
+    a, b = set(i.keys()), set(here.keys())
+    if a != b:
+        return None
+    try:
+        if any(_plain(i[k]) != _plain(here[k]) for k in a):
+            return None
+    except (TypeError, ValueError):
+        return None
+    return here
+
+
+class _Meshes:
+    """Task 0708 (review 0668 H 7): this project's own part meshes by their content key (``build.MESH_KEY``), so a
+    Paste or a bring of a model this project has too shares its meshes instead of a copy of each (the crane pasted
+    twice: 14 -> 27 -> 40 meshes). Only a mesh exactly as the import made it on both sides: the same key, made under its
+    own name (not a copy the app changed – milling's), the same stored settings (painted faces …), the same faces and
+    material slots, no logos on it."""
+
+    def __init__(self):
+        self.by_key = None
+
+    def same(self, i):
+        if not isinstance(i, bpy.types.Mesh) or not _plain_mesh(i):
+            return None
+        if self.by_key is None:
+            self.by_key = {}
+            for me in bpy.data.meshes:
+                if me.library is None and _plain_mesh(me):
+                    self.by_key.setdefault(me[build.MESH_KEY], []).append(me)
+        for here in self.by_key.get(i[build.MESH_KEY], ()):
+            if _same_mesh(i, here):
+                return here
+        return None
+
+
+def _plain_mesh(me) -> bool:
+    return isinstance(me.get(build.MESH_KEY), str) and bool(me.get(build.MESH_KEY)) and me.get(build.MESH_OF) == me.name
+
+
+def _same_mesh(a, b) -> bool:
+    import numpy as np
+    if len(a.vertices) != len(b.vertices) or len(a.polygons) != len(b.polygons) or len(a.loops) != len(b.loops):
+        return False
+    if len(getattr(a, "fresing_decals", ())) or len(getattr(b, "fresing_decals", ())):
+        return False
+    ka = set(a.keys()) - {build.MESH_OF}
+    if ka != set(b.keys()) - {build.MESH_OF}:
+        return False
+    try:
+        if any(_plain(a[k]) != _plain(b[k]) for k in ka):
+            return False
+    except (TypeError, ValueError):
+        return False
+    if [m.name if m else "" for m in a.materials] != [m.name if m else "" for m in b.materials]:
+        return False
+    ia, ib = np.empty(len(a.polygons), np.int32), np.empty(len(b.polygons), np.int32)
+    a.polygons.foreach_get("material_index", ia)
+    b.polygons.foreach_get("material_index", ib)
+    return bool(np.array_equal(ia, ib))
+
+
+def _plain(v):
+    return v.to_dict() if hasattr(v, "to_dict") else v.to_list() if hasattr(v, "to_list") else v
 
 
 def _swap(owner, attr: str, new: dict) -> None:
@@ -1362,12 +1461,23 @@ def read_project(path: str, again: bool = False, quick: bool = False) -> dict:
     return keep_listing(path, got)
 
 
+def listing_key() -> tuple:
+    """What the saved model list depends on, cheaply (task 0708, review 0668 H 9): the file's object count, its scenes,
+    and the part tree ``logic`` keeps – the same tree object while only places, the selection or looks changed (a
+    re-parent, a new, removed or renamed object, an import, a model update, undo and a load drop it: then the list is
+    worked out again). With no tree kept, its generation (raised at any change, a move too)."""
+    tree = logic._TREE.get("tree")
+    return (len(bpy.data.objects), tuple(sc.name for sc in bpy.data.scenes if sc.library is None),
+            ("tree", tree) if tree is not None else ("gen", logic._TREE.get("gen")))
+
+
 @persistent
 def _before_save(*_args):
-    """Task 0551c: every save writes the project's model list into it (after the format stamp)."""
+    """Task 0551c: every save writes the project's model list into it (after the format stamp) – task 0708: only when
+    the models may have changed since the last save (``listing_key``)."""
     try:
         from . import models_listing
-        models_listing.write()
+        models_listing.write(key=listing_key())
     except Exception as exc:  # noqa: BLE001 - never stop a save
         print("Fresing Render: the project's model list was not written:", exc)
 
@@ -1696,7 +1806,7 @@ def land_beside(scene, root) -> bool:
         return False
     from . import place
     bpy.context.view_layer.update()
-    D = _landing(scene, root, None, [])
+    D = _landing(scene, root, None)
     if D is None:
         return False
     place.move(scene, [root], D)

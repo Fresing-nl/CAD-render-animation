@@ -119,6 +119,20 @@ class T:
         self.uv()
         return self._obj
 
+    def generated(self):
+        """(x, y, z) of the Generated coordinate: 0 … 1 across the object's own box (task 0621f: a wall's top and ends)."""
+        if getattr(self, "_gen", None) is None:
+            tc = self.n("ShaderNodeTexCoord")
+            sep = self.n("ShaderNodeSeparateXYZ", Vector=tc.outputs["Generated"])
+            self._gen = (sep.outputs["X"], sep.outputs["Y"], sep.outputs["Z"])
+        return self._gen
+
+    def obj_random(self):
+        """0 … 1, one value per object (Object Info's Random; task 0621f: each wall streaks at other places)."""
+        if getattr(self, "_orand", None) is None:
+            self._orand = self.n("ShaderNodeObjectInfo").outputs["Random"]
+        return self._orand
+
     def vec(self, x, y, z=0.0):
         return self.n("ShaderNodeCombineXYZ", X=x, Y=y, Z=z).outputs[0]
 

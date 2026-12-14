@@ -906,6 +906,22 @@
    "code": "469c0d8e56233ad0"
   },
   {
+   "id": "joints.sits_on",
+   "title": "Joints: a new trolley joint is offered to sit on the boom",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A trolley slide joint made on its own says it rests on the boom; its Sits on button makes it ride the boom",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_sits_on",
+   "code": "5d30402f4ba735d7"
+  },
+  {
    "id": "joints.show",
    "title": "Joints: a clicked joint shows what it moves",
    "since": "0.2.224",
@@ -4434,6 +4450,22 @@
    "code": "fd9568adaea1f10e"
   },
   {
+   "id": "maker.looks",
+   "title": "Surroundings maker: workshop looks that are real – cladding, brick, roofs, floors, weather",
+   "since": "0.2.517",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More: the made-up hall round the test mill with the standard looks (grey-white sandwich panels RAL 9002 on a concrete plinth, anthracite trapezoid roof RAL 7016, concrete floor); every face wears a look, not a plain colour; one wall's Outside set to Brick and back, the roof's colour to RAL 5010 and back, Weather Old and back – none builds a mesh again; rendered small from the front-left corner with the looks and with plain colours (processor, draft): judge the panels' joints, the corner flashing, the plinth and the roof's edge; the looks may cost at most 1.3 x the plain render",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_looks",
+   "code": "8f08b0ccc124526a"
+  },
+  {
    "id": "maker.doors",
    "title": "Surroundings maker: doors that open – roller, sectional, double and personnel doors",
    "since": "0.2.499",
@@ -4516,7 +4548,7 @@
   {
    "id": "scene.screen_step",
    "title": "Screen steps: an animation plays, pauses and switches off the screen",
-   "since": "next",
+   "since": "0.2.526",
    "modes": [
     "full"
    ],
@@ -5717,6 +5749,7 @@
   "_ob_v",
   "_own_time_test",
   "_per_frame",
+  "_plain_looks",
   "_player_check",
   "_queue_job",
   "_rotary_why",
@@ -5817,6 +5850,7 @@
   "joints_mechanism",
   "joints_rotate",
   "joints_show",
+  "joints_sits_on",
   "joints_stack",
   "lead_bars",
   "lead_motion",
@@ -5863,6 +5897,7 @@
   "make_instructions",
   "make_parts_list",
   "maker_doors",
+  "maker_looks",
   "maker_plan",
   "maker_terrain",
   "maker_workshop",
@@ -6078,6 +6113,7 @@
    "workspace.round3",
    "joints.rotate",
    "joints.stack",
+   "joints.sits_on",
    "joints.show",
    "motion.joint_arrows",
    "view.part_show",
@@ -6292,6 +6328,7 @@
    "scene.overhead_crane",
    "maker.plan",
    "maker.workshop",
+   "maker.looks",
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
@@ -6522,6 +6559,7 @@
     "workspace.round3",
     "joints.rotate",
     "joints.stack",
+    "joints.sits_on",
     "joints.show",
     "motion.joint_arrows",
     "view.part_show",
@@ -6736,6 +6774,7 @@
     "scene.overhead_crane",
     "maker.plan",
     "maker.workshop",
+    "maker.looks",
     "maker.doors",
     "lifting.own_gear_use",
     "maker.terrain",
@@ -6813,6 +6852,7 @@
     "tour.maker_workshop",
     "tour.outdoor_terrain",
     "tour.maker_workshop_inside",
+    "tour.maker_workshop_looks",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -6895,6 +6935,7 @@
     "tour.paste_across",
     "tour.basics_place",
     "tour.basics_flight",
+    "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_doors",
     "tour.operator",
@@ -7041,6 +7082,7 @@
    "workspace.round3",
    "joints.rotate",
    "joints.stack",
+   "joints.sits_on",
    "joints.show",
    "motion.joint_arrows",
    "view.part_show",
@@ -7255,6 +7297,7 @@
    "scene.overhead_crane",
    "maker.plan",
    "maker.workshop",
+   "maker.looks",
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",

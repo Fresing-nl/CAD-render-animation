@@ -1,8 +1,8 @@
 """Test tour set "maker": Your floor plan under the mill – its build and its stops.
 
 Task 0619 (one file per set, task 0585d3): the Surroundings maker's Plan step; task 0620e: the Workshop tab – the hall
-built from the plan's layers round the mill, seen from outside and inside. ``order=`` puts the set and its stops at
-their place in the tour."""
+built from the plan's layers round the mill, seen from outside and inside; task 0621f: its looks close up at a corner.
+``order=`` puts the set and its stops at their place in the tour."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import os
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.486",
+@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.529",
           order=495)
 def build_maker(b: Build):
     """Task 0619: the Surroundings maker's Plan step – a made-up hall of 40.3 x 22.3 m (a DXF) loaded under the test
@@ -34,6 +34,10 @@ def build_maker(b: Build):
     _shot(b, "@maker_workshop")
     b.scene.camera = inside
     _shot(b, "@maker_workshop_inside")
+    # task 0621f: the looks close up – the standard hall's sandwich panels, plinth, corner flashing, roof edge
+    from .. import ui_maker_looks
+    b.scene.camera = ui_maker_looks.corner_camera(b.scene)
+    _shot(b, "@maker_workshop_looks")
     _workshop_shown(b.scene, False)              # the plan's stop (and the set's start) without the hall
 
 
@@ -57,6 +61,11 @@ def _with_workshop(scene):
 def _check_workshop(scene):
     from .. import maker_workshop
     return maker_workshop.check_test(scene)
+
+
+def _check_ws_looks(scene):
+    from .. import maker_workshop, ui_maker_looks
+    return maker_workshop.check_test(scene) + "; " + ui_maker_looks.check_test(scene)
 
 
 def _check_maker(scene):
@@ -87,3 +96,13 @@ stop("maker_workshop_inside", LOOK, "maker", "Inside the workshop",
      "wall. Step 7 Building switches Shell (walls, roofs, floor) and Full (also columns and lamps).",
      where="Fresing > Surroundings maker… (Workshop, More, 7 Building)", since="0.2.486", check=_check_workshop,
      setup=_with_workshop, order=297)
+
+stop("maker_workshop_looks", LOOK, "maker", "The workshop's looks close up",
+     "A corner of the hall from a few metres at eye height: grey-white sandwich panels (RAL 9002) laid flat with a "
+     "joint every metre and a fine rib, an L-shaped flashing round the corner, a concrete plinth with a drip on top, "
+     "a little dirt at the foot, the anthracite trapezoid roof's edge (RAL 7016) with its gutter. Pick a wall in "
+     "Fresing > Surroundings maker…, Workshop, More, 2 Walls: Outside and Inside choose the look and its RAL colour, "
+     "Same for every wall copies them; 3 Rooms has Roof and Floor, 4 Doors and windows the door's or glass's look, "
+     "7 Building the Weather New · Used · Old. A look change rebuilds nothing: only the faces change.",
+     where="Fresing > Surroundings maker… (Workshop, More, 2 Walls)", since="0.2.529", check=_check_ws_looks,
+     setup=_with_workshop, order=298)

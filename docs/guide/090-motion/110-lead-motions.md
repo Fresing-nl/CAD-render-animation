@@ -12,7 +12,8 @@ drags: the whole function moves, live, in the right order. The joint box and pos
 
 - one row per lead motion: its name, a **slider** from 0 % to 100 % (the ends show the joint's own values when it
   moves one joint, for example 0° … 35°), **▶** and **+**;
-- **▶** plays it to 100 % in its own seconds; pressed again at 100 % it plays back to 0 %;
+- **▶** plays it to 100 % in its own seconds; pressed again at 100 % it plays back to 0 %; **Ctrl+Z** while it plays
+  stops it and undoes the play (the same for a stop chip and **Test**), **Ctrl+Shift+Z** brings it back where it stopped;
 - **+** adds it to the animation picked in 6 Animation (0 → 100 % at the end, its seconds long);
 - **Back to start** puts every lead motion at 0 %; **Keep open** shows the same sliders in a small window that stays
   open (drag it beside the model or onto a second screen); **Show every function** adds one step per lead motion, out
@@ -123,7 +124,8 @@ slider in this menu under the lift's name. The slider runs each crane's own lead
 and moves the load where the cranes hang it. Moved a crane by hand afterwards (a slew, a pose)? The slider puts every
 joint of the lift's cranes back where the lift has it. Under the slider each crane has a
 bar: its share of the load (tonnes and %), how much of its tandem limit it uses (of its chart when no limit was
-entered), its rope off plumb in degrees; a red row is a check over its limit. The moments the app found (Off the
+entered), its rope off plumb in degrees; a red row is a check over its limit. A crane's hook load is its share of the
+load (the contingency counted once), its own legs' part of the slings and shackles, and its hook block. The moments the app found (Off the
 ground, each hand-over, set down) are the slider's stops, under the names you gave them. In the Client view the bars
 are shown, read-only. The load follows the slider in an animation, in the render queue and with scripts off too.
 After reopening a project the bars say **Working out the lift…** for a moment. Changed a crane's lead motion by hand?

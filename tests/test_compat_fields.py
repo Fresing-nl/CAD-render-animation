@@ -260,3 +260,20 @@ def test_the_summary_reads_painted_faces_gcode_copies_and_pack_records(fresh):
     lines = core.compare(before, compat.summary())
     assert any("texts.FR program part.nc.sha" in x for x in lines)
     assert any(faces.PROP_SETS in x for x in lines)
+
+
+def test_record_keeps_the_json_mark_and_the_mark_is_only_on_choices():
+    """Task 0671a: ``"json": true`` marks a choice stored as JSON text; ``--record`` keeps it, and a mark on derived
+    data is refused (derived data is never upgraded: no kept example is needed)."""
+    from fresing_render.core import compat_fields as cf
+    listed = {"fields": {"G.a": {"type": "STRING", "default": "", "kind": "choice", "json": True}},
+              "keys": {"fr_x": {"files": ["a.py"], "kind": "choice", "json": True},
+                       "fr_y": {"files": ["a.py"], "kind": "derived", "json": True}}}
+    new, _said = cf.record(listed, {"G.a": {"type": "STRING", "default": ""}},
+                           {"fr_x": {"files": ["a.py"], "seen": {"key"}}, "fr_y": {"files": ["a.py"], "seen": {"key"}}})
+    assert new["fields"]["G.a"]["json"] is True and new["keys"]["fr_x"]["json"] is True
+    assert cf.json_marked(new) == (["G.a"], ["fr_x", "fr_y"])
+    assert cf.json_problems(new) == [f"fr_y in {cf.LIST} is marked json but is no choice: take the mark off"]
+    real = cf.load(os.path.join(ROOT, cf.LIST))
+    assert cf.json_problems(real) == []
+    assert len(cf.json_marked(real)[0]) + len(cf.json_marked(real)[1]) >= 27

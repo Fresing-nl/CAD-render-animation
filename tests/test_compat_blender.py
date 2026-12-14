@@ -327,3 +327,66 @@ def test_no_format_line_while_blender_data_cannot_be_read(app, capsys, monkeypat
     compat._on_load("")
     out = capsys.readouterr().out
     assert out.count("the project's format could not be read: the stamp is not a number") == 2
+
+
+def _save_old(path, stamp, app_data=True):
+    """A project as a test version before the baseline saved it: stamped ``stamp`` (None = no stamp at all)."""
+    from fresing_render.blender import compat
+    from fresing_render.core import compat as core
+    bpy.ops.wm.read_homefile(use_empty=True)
+    compat.check_open()
+    sc = bpy.context.scene
+    if app_data:
+        ob = bpy.data.objects.new("PART", None)
+        sc.collection.objects.link(ob)
+        ob["fr_name"] = "PART"
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    for k in (core.STAMP, core.STAMP_APP, core.STAMP_APP_OLD):
+        if k in sc:
+            del sc[k]
+    if stamp is not None:
+        sc[core.STAMP], sc[core.STAMP_APP] = stamp, "0.2.400"
+    bpy.app.handlers.save_pre.remove(compat._before_save)      # the stamps as the old version wrote them
+    try:
+        bpy.ops.wm.save_mainfile()
+    finally:
+        bpy.app.handlers.save_pre.insert(0, compat._before_save)
+
+
+@pytest.mark.parametrize("stamp", [1, None], ids=["stamped 1", "no stamp"])
+def test_a_project_from_before_the_baseline_says_so_in_one_line(fresh, tmp_path, monkeypatch, stamp):
+    """Task 0671a (0671 choice 2 ★): from the baseline on, a project stamped below it, or holding the app's data with
+    no stamp, opens with one plain line – its first save stamps it like any other, so the line is the only sign."""
+    from fresing_render.core import compat as core
+    compat = fresh
+    monkeypatch.setattr(core, "FORMAT", 2)
+    monkeypatch.setattr(core, "BASELINE_FORMAT", 2)
+    p = str(tmp_path / "old.blend")
+    _save_old(p, stamp)
+    bpy.ops.wm.open_mainfile(filepath=p)
+    note = compat.old()
+    assert note.endswith("it opens, but re-import the model or Build again if something looks wrong."), note
+    assert ("test version 0.2.400" in note) == (stamp is not None), note
+    assert bpy.context.scene.fresing.last_message == note
+    assert compat.newer() is None and compat.blocked() == ""        # it opens for work, nothing is refused
+    bpy.ops.wm.save_mainfile()
+    assert bpy.context.scene[core.STAMP] == 2
+    bpy.ops.wm.open_mainfile(filepath=p)
+    assert compat.old() == ""                                        # saved at the baseline: no line any more
+
+
+def test_no_pre_baseline_line_before_the_baseline_or_for_a_plain_blender_file(fresh, tmp_path, monkeypatch):
+    from fresing_render.core import compat as core
+    compat = fresh
+    p = str(tmp_path / "old.blend")
+    _save_old(p, 1)
+    bpy.ops.wm.open_mainfile(filepath=p)
+    if core.BASELINE_FORMAT is None:
+        assert compat.old() == ""                                    # before the baseline every project is "old"
+    monkeypatch.setattr(core, "FORMAT", 2)
+    monkeypatch.setattr(core, "BASELINE_FORMAT", 2)
+    q = str(tmp_path / "plain.blend")
+    _save_old(q, None, app_data=False)
+    bpy.ops.wm.open_mainfile(filepath=q)
+    assert compat.old() == ""                                        # a plain Blender file: nothing to say
+    assert compat.old_note(2) == "" and compat.old_note(3) == ""

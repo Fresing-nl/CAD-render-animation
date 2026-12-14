@@ -138,3 +138,97 @@ def test_the_check_names_a_part_the_boxes_skipped(scene):
     verdict, text = hover_same(a, (False, Vector(), Vector(), -1, None, None), o, d)
     assert verdict == "differ" and text == "Blender Front plate at 3.9900 m, the boxes nothing"
     assert hover_same(a, boxes_ray(scene, o, d), o, d)[0] == "same"
+
+
+# ---------------------------------------------------------------------------
+# task 0707 (0668 area D rows 1–3)
+# ---------------------------------------------------------------------------
+
+def _part(ob):
+    from fresing_render.blender import build
+    ob[build.PROP_KIND] = "part"
+    ob[build.PROP_NAME] = ob.name
+    return ob
+
+
+@pytest.mark.parametrize("names", [("A big", "Z small"), ("Z big", "A small")])
+def test_the_first_ray_after_a_change_keeps_the_tie_rule(scene, names):
+    """0668 D 3: the first ray after a change went to Blender's whole-scene ray, which took the other one of two flush
+    parts than the boxes' tie rule (the smaller part). Both name orders, with and without earlier boxes."""
+    big = cube(names[0], (2.0, 2.0, 2.0), (0.0, 5.0, 0.0))        # front face at y = 4
+    small = cube(names[1], (0.5, 0.5, 0.5), (0.0, 4.25, 0.0))      # front face at y = 4 too: a bolt head on a plate
+    o, d = Vector((0.05, 0, 0.07)), Vector((0, 1, 0))
+    for earlier_boxes in (False, True):
+        if earlier_boxes:
+            hover.box_index(scene, dg(), build_now=True)
+        hover.stale()
+        hover._B["seen"] = None
+        first = hover.ray(scene, dg(), o, d)                       # Blender's ray (the boxes are stale)
+        second = hover.ray(scene, dg(), o, d)                      # the boxes
+        assert first[0] and second[0]
+        assert first[4] is small and second[4] is small, (first[4].name, second[4].name, big.name)
+        assert abs(first[1].y - 4.0) < 1e-5
+
+
+def test_the_first_ray_after_a_change_is_blenders_where_there_is_no_tie(scene):
+    """The fallback's tie look never changes an ordinary hit: a part moved since the last boxes is hit where it is now."""
+    front = cube("Front", (1.0, 1.0, 1.0), (0.0, 3.0, 0.0))
+    cube("Back", (1.0, 1.0, 1.0), (0.0, 6.0, 0.0))
+    hover.box_index(scene, dg(), build_now=True)
+    front.location.y = 8.0                                         # moved behind the other one
+    bpy.context.view_layer.update()
+    hover.stale()
+    hover._B["seen"] = None
+    res = hover.ray(scene, dg(), Vector((0, 0, 0)), Vector((0, 1, 0)))
+    assert res[0] and res[4].name == "Back" and abs(res[1].y - 5.5) < 1e-5
+
+
+def test_a_wheel_tick_over_a_far_part_never_cuts_a_near_one(scene):
+    """0668 D 1: one wheel tick (zoom in, zoom out or pan) over a part 1 km away raised the near clip 0.01 -> 9.9 m and
+    cut away a part 1.75 m from the eye. The near clip is only ever lowered at a hit."""
+    from mathutils import Vector as V3
+    from fresing_render.blender import view_nav
+    from fresing_render.core import view_nav as core
+    _part(cube("NEAR", (0.5, 0.5, 0.5), (1.0, 2.0, 0.0)))
+    _part(cube("FAR", (20.0, 20.0, 20.0), (0.0, 1000.0, 0.0)))
+    view_nav._S.update(size=None, count=None)
+    rot = tuple(V3((0, 0, -1)).rotation_difference(V3((0, 1, 0))))
+    for zoom_in in (True, False):
+        class Space:
+            clip_start = 0.01
+            clip_end = 1000.0
+        space = Space()
+        view = view_nav.StandIn((0.0, 5.0, 0.0), rot, 5.0)
+        eye = V3(core.eye(view.view_location, rot, view.view_distance))
+        to_far = (V3((0, 990, 0)) - eye).normalized()
+        view_nav.pivot_step(scene, dg(), view, eye, to_far, zoom_in=zoom_in, space=space)
+        assert view.view_distance > 900                            # the pivot did go to the far part
+        assert space.clip_start <= 0.01, space.clip_start
+    # close up the near clip still goes down (a part 5 cm from the eye is not cut by 1 cm)
+    space = Space()
+    view = view_nav.StandIn((1.0, 6.70, 0.0), rot, 5.0)          # the eye 5 cm in front of the near part
+    eye = V3(core.eye(view.view_location, rot, view.view_distance))
+    view_nav.pivot_step(scene, dg(), view, eye, V3((0, 1, 0)), zoom_in=True, space=space)
+    assert space.clip_start < 0.01
+
+
+def test_no_box_making_at_a_wheel_tick_while_the_animation_plays(scene, monkeypatch):
+    """0668 D 2: above 5,000 objects every wheel tick while playing made the boxes again (the frame change makes them
+    stale): 136–153 ms a tick at 30,000 parts. While playing the pivot stays; the boxes wait for the view to stand."""
+    from fresing_render.blender import view_nav
+    _part(cube("Plate", (2.0, 2.0, 0.02), (0, 0, 0)))
+    monkeypatch.setattr(view_nav, "SMALL", 0)                      # as a big model
+    monkeypatch.setattr(view_nav, "_count", lambda sc: 10)
+    hover.box_index(scene, dg(), build_now=True)                   # made once: cheap, so the wheel may make them
+    o, d = Vector((0.1, 0.1, 5.0)), Vector((0, 0, -1))
+    hover._on_frame()                                              # a frame change: stale
+    builds = hover._B["builds"]
+    monkeypatch.setattr(view_nav, "playing", lambda: True, raising=False)
+    for _k in range(5):
+        assert view_nav.hit_under(scene, dg(), o, d) is None       # the pivot stays
+        hover._on_frame()
+    assert hover._B["builds"] == builds
+    monkeypatch.setattr(view_nav, "playing", lambda: False, raising=False)
+    got = view_nav.hit_under(scene, dg(), o, d)                    # standing still: made at the event, as before
+    assert got is not None and abs(got[0][2] - 0.01) < 1e-5
+    assert hover._B["builds"] == builds + 1
