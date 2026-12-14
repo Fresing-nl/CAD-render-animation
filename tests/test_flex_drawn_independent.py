@@ -63,7 +63,7 @@ from mathutils import Vector  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools"))
 import fresing_render  # noqa: E402
 from fresing_render.blender import (animation, build, clash, drawn, flex, hover, joints, logic,  # noqa: E402
-                                    ops_drawn, paths, web3d)
+                                    ops_drawn, paths, paths_sea, web3d)
 
 HOSES_A = os.path.join(HERE, "data", "test_flex_hoses_a.step")
 HOSES_B = os.path.join(HERE, "data", "test_flex_hoses_b.step")
@@ -655,7 +655,9 @@ def test_a_cable_ending_on_a_flat_face_ends_there_and_follows_a_luff(winch):
     end = deck(sc)
     item, _n = paths.draw_cable(sc, drum(sc), [sheave(sc, 1), sheave(sc, 2)], end, name="To the deck",
                                 diameter=0.02)
-    assert item.drawn and paths.broken(sc, item) == "" and paths.status(sc, item)[1] == "OK"
+    assert item.drawn and paths.broken(sc, item) == ""
+    # OK, or only the 10 x Ø default MBR's note (task 0693: on deck too) – the test sheaves are small
+    assert paths.status(sc, item)[1] == "OK" or paths_sea.default_mbr_note(item.problem), item.problem
     want = np.asarray(end["point"]) + np.asarray(end["dir"]) * 0.01                # one radius off the face
     line = paths.shape_now(sc, item)
     assert len(line) and np.all(np.isfinite(line))
@@ -664,7 +666,7 @@ def test_a_cable_ending_on_a_flat_face_ends_there_and_follows_a_luff(winch):
                          name="Luff")
     set_joint(sc, luff.name, math.radians(-8))
     item = paths.find(sc, "To the deck")
-    assert paths.status(sc, item)[1] == "OK"
+    assert paths.status(sc, item)[1] == "OK" or paths_sea.default_mbr_note(item.problem), item.problem
     line = paths.shape_now(sc, item)
     assert min(np.linalg.norm(line[0] - want), np.linalg.norm(line[-1] - want)) < 0.002     # the deck stays
 

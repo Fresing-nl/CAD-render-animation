@@ -227,8 +227,8 @@ in red.
 
 - **"bends tighter than its smallest bend (MBR … mm)"**: the cable is bent round a sheave tighter than the maker
   allows; the warning names the sheave. Change **Min. bend (MBR)** (in **More**; the unit shown beside it) to the
-  value of the data sheet (0 = no check; a cable into the sea takes 10 × its diameter and says so), then use a bigger sheave or a
-  smaller motion.
+  value of the data sheet (0 = the default, 10 × its diameter, on deck and in the sea alike: the field shows
+  "(default)" beside it and the warning says "10 × Ø, from the diameter"), then use a bigger sheave or a smaller motion.
 - **"no longer touches 'SHEAVE 2'"**: at that frame the cable lifts off a sheave and is drawn straight past it.
   Check the motion, or take the sheave off the list with **Remove**.
 - **"goes 250° round 'SHEAVE 1' … check its side and the order of the contacts"**: the cable goes much further
@@ -269,7 +269,9 @@ direction is the horn's, without a kink. Under **4 Motion > Cables and paths**, 
    to 50 m of water) or **Bottom tension** (the pull along the seabed in kN) with the **Weight in water** (kg/m; 0
    = worked out from the diameter, about 38 kg/m for a 200 mm power cable). The box below shows the other numbers:
    layback, the angle at which it leaves the horn, the tension at the seabed and at the top, how much hangs and how
-   much lies on the seabed.
+   much lies on the seabed. The top tension is what the tensioner holds: the cable under water counts at its weight
+   in water, the piece between the waterline and the horn or chute at its weight in air (heavier – the water it
+   pushes aside is not there to carry it).
 4. **On the seabed**: how much cable already lies there behind the touch-down. **Water depth** 0 takes the sea's.
    Water depth, layback and the cable on the seabed are typed and shown **in your unit of Distances** (the label names it: "(m)" in Metric, "(ft)" in Imperial).
 5. **Vessel speed**: **With the lay** – the vessel moves as fast as the cable pays out, so the touch-down stays the
@@ -310,7 +312,8 @@ against:
 - **Bend at '…'**: the tightest chute, horn or sheave the cable goes round (rollers it only runs over are left out);
 - **Bend at the touch-down**: the radius of the curve where it reaches the seabed;
 - **Smallest bend (MBR)**: the cable's minimum bend radius. Type it from the cable's data sheet in **Min. bend
-  (m)**; at 0 the app takes 10 × the cable's diameter and says so ("= 10 × Ø, from the diameter").
+  (m)**; at 0 the app takes 10 × the cable's diameter and says so ("= 10 × Ø, from the diameter", and "(default)"
+  beside the field) – the same on deck.
 
 A bend below the MBR turns its line red ("– under the MBR") and the cable warns at once, in the list and above the
 fold: **"bends tighter than its smallest bend at 'SHEAVE': 0.5 m – MBR 1.2 m"**. Use a bigger sheave or chute, or

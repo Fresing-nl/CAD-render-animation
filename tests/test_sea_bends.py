@@ -58,8 +58,9 @@ def test_the_half_metre_sheave_warns_at_once(moving):
         in it.problem, it.problem
     assert paths.status(moving, it) == (it.problem, "WARN")
     assert paths_sea.default_mbr_note(it.problem)
-    # the lift wire (not into the sea, no MBR typed) is not checked against a default
-    assert paths.find(moving, paths.MOVING_WIRE).problem == ""
+    # the lift wire (not into the sea, no MBR typed) is checked against the same default since task 0693
+    wire = paths.find(moving, paths.MOVING_WIRE)
+    assert wire.problem == "" or paths_sea.default_mbr_note(wire.problem), wire.problem
 
 
 def test_the_bend_radii(moving):

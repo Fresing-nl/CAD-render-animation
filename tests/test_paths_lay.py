@@ -189,7 +189,7 @@ def test_the_sea_numbers_are_the_study_s(line):
     n = paths_sea.numbers(sc, paths.find(sc, made["cable"]))
     assert n["layback"] == pytest.approx(30.0, abs=0.05)
     assert n["hang_off"] == "STERN CHUTE"
-    assert n["top"] == pytest.approx(6.12, abs=0.02) and n["bottom"] == pytest.approx(3.04, abs=0.02)
+    assert n["top"] == pytest.approx(6.46, abs=0.02) and n["bottom"] == pytest.approx(3.04, abs=0.02)
 
 
 def _station_tops():
