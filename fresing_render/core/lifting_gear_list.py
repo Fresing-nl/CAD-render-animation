@@ -99,7 +99,7 @@ def wrap_label(base: str, end: dict, factor) -> str:
 
 
 def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = None, lookup=None,
-         hitch: dict | None = None) -> Gear:
+         hitch: dict | None = None, multi: str = "rigid") -> Gear:
     """The set's list. ``angles`` / ``load_kg`` as ``lifting_set.rate``'s (the window's: the Put-on angles, the load's
     mass); ``name`` overrides the set's own. ``hitch`` (task 0604e): {end id: factor} of the slings round a part as
     the hang worked them out (``lifting_set.rate``'s) – each such sling is listed with its hitch and factor."""
@@ -110,7 +110,7 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
     r = None
     if g.nodes and not probs:
         try:
-            r = LS.rate(g, angles=angles, load=load_kg, lookup=lookup, hitch=hitch)
+            r = LS.rate(g, angles=angles, load=load_kg, lookup=lookup, hitch=hitch, multi=multi)   # task 0689
         except Exception as exc:  # noqa: BLE001 – a set G1 cannot rate: said, never a crash
             probs = [f"Not rated: {exc}"]
     if r is not None and not r.rating:

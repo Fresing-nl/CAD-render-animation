@@ -1,6 +1,6 @@
 # 0696 – Exploded views × the Client view and unscrew; Build skips an untouched reset
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0696-xviews-client-unscrew`
+**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-animation-0696-rz4n9v`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/xviews.py` (incl. G3: `reset` returns at once when no piece moved), `blender/xview_client.py`, `blender/ops_xviews.py`, `core/unscrew.py`, tests
 **Not:** `animation.py` (0694 / 0697 – the call in `animation._bake` stays)

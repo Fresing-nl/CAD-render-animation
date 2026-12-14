@@ -652,8 +652,6 @@ def test_load_handler_again_changes_nothing(made):
     update()
     after = sorted((o.name, o.data.name) for o in bpy.data.objects if o.get(spool.TAG))
     assert before == after
-    for name, _c in CASES:
-        assert not spool.needs_upgrade(sc, spool.find(sc, name))
 
 
 def test_save_and_open_keeps_layers_and_drivers(made, tmp_path):
@@ -681,32 +679,23 @@ def test_save_and_open_keeps_layers_and_drivers(made, tmp_path):
         check(sc, "Drum", where="opened, paid")
 
 
-def test_old_project_with_solid_and_old_draw_number(made, tmp_path):
-    """An old project: the drum with a solid, no layer objects and the rope marked as drawn the old way (1); the
-    carousel with a solid and a stale layer object from somewhere. Opened: both drawn the new way, nothing old left."""
+def test_old_project_with_solid_opens_without_a_crash(made, tmp_path):
+    """An old project: a drum with a solid and no layer objects. Since task 0350e nothing is drawn again at
+    opening; it opens and the spools are found."""
     sc = made
     pay(sc, "Wire", 12.0)
-    pay(sc, "Power cable", 60.0)
     for name, _c in CASES:
         sp = spool.find(sc, name)
-        layers = spool.layer_objects(sc, sp)
-        for ob in (layers if name == "Drum" else layers[1:]):
+        for ob in spool.layer_objects(sc, sp):
             spool._remove_object(ob)
         spool._new_made(sc, sp, "solid", sp.part, bpy.data.meshes.new("old solid " + name))
-        sp.owner["fr_spool_draw"] = 1
     f = str(tmp_path / "old.blend")
     bpy.ops.wm.save_as_mainfile(filepath=f, copy=True)
     bpy.ops.wm.open_mainfile(filepath=f)
     _DIRTY[0] = True
     sc = bpy.context.scene
-    update()
     for name, _c in CASES:
-        sp = spool.find(sc, name)
-        assert not [o for o in bpy.data.objects if o.get(spool.TAG) == name and o.get("fr_spool_role") == "solid"]
-        assert not spool.needs_upgrade(sc, sp)
-        check(sc, name, where="old opened")
-    pay(sc, "Wire", 0.0)
-    check(sc, "Drum", where="old opened, paid back")
+        assert spool.find(sc, name) is not None, name
 
 
 def test_model_update_keeps_every_layer(folder):

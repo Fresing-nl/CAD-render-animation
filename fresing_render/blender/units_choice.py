@@ -13,11 +13,6 @@
 * **A project's "Units for outputs"** (pick 2): the scene's ID property ``fr_output_units`` (``units_store.OUTPUT_KEY``)
   = the units themselves as JSON (``Choice.as_units``), "" = As my units; written on every local scene of the file (one
   project, one choice), read by ``output_choice`` – 0536i's plan sheet, drawings, 3D page and video labels ask it.
-* **The plan sheet's old unit** (task 0536k): ``fr_plan_length`` on a scene is "mm" / "m" only in a project saved
-  before 0536k that holds no Units for outputs – its plan sheet keeps the length unit it had (``plan_once`` reads it
-  once, at the load: the scene's own length unit as it was saved); "" = the plan follows the Units for outputs (written
-  at every save and when the outputs are set). ``lifting_plan.units`` reads it.
-
 No Scene property with ``update=`` (task 0498: ~150 ms a set at 25k objects); the Settings page's fields are a window
 manager property group with ``get`` / ``set`` over the store (nothing kept in a project).
 """
@@ -34,7 +29,6 @@ from ..core import units as U
 from ..core import units_store as S
 
 ENV = "FRESING_UNITS_FILE"
-PLAN_KEY = "fr_plan_length"         # "mm" / "m": the scene's own length unit before the user's units first replaced it
 _S: dict = {"store": None, "metric_here": False, "applied": 0, "org_gen": None, "org_lines": []}
 
 
@@ -242,40 +236,8 @@ def start_outputs(scene=None) -> bool:
     return True
 
 
-def plan_once() -> int:
-    """Task 0536k: a project saved before 0536k without Units for outputs keeps its plan sheet's length unit – the
-    scene's own length unit as it was saved ("mm" for millimetres, else "m"), read once here, before the user's units
-    are put on the scene; a project with outputs set follows them (""). The number of scenes marked."""
-    if not bpy.data.filepath:
-        return 0
-    local = [sc for sc in bpy.data.scenes if sc.library is None]
-    chosen = any(S.OUTPUT_KEY in sc for sc in local)
-    n = 0
-    for sc in local:
-        if PLAN_KEY in sc:
-            continue
-        sc[PLAN_KEY] = "" if chosen else ("mm" if sc.unit_settings.length_unit == "MILLIMETERS" else "m")
-        n += 1
-    return n
-
-
-@persistent
-def _before_save(_dummy=None):
-    """A project saved from 0536k on says its plan sheet follows its Units for outputs (unless it kept an old unit)."""
-    try:
-        for sc in bpy.data.scenes:
-            if sc.library is None and PLAN_KEY not in sc:
-                sc[PLAN_KEY] = ""
-    except Exception as exc:  # noqa: BLE001 - never stops a save
-        print("Fresing Render: the plan sheet's units were not marked:", exc)
-
-
 @persistent
 def _after_load(_dummy=None):
-    try:
-        plan_once()
-    except Exception as exc:  # noqa: BLE001
-        print("Fresing Render: the plan sheet's old unit was not read:", exc)
     try:
         start_outputs()
     except Exception as exc:  # noqa: BLE001
@@ -313,7 +275,6 @@ def set_output(choice: U.Choice | None) -> None:
     for scene in bpy.data.scenes:
         if scene.library is not None:
             continue
-        scene[PLAN_KEY] = ""                       # task 0536k: the plan sheet follows the outputs from now on
         if text:
             scene[S.OUTPUT_KEY] = text
         elif S.OUTPUT_KEY in scene:
@@ -696,11 +657,7 @@ def check() -> str:
             need((us.system, us.length_unit) == ("IMPERIAL", "INCHES"),
                  f"Blender's own fields did not follow: {us.system} {us.length_unit}")
             from . import lifting_plan
-            sc[PLAN_KEY] = "mm"                    # a project from before 0536k: its plan sheet keeps millimetres
-            need(lifting_plan.units(sc).unit("distance").key == "mm",
-                 "the plan sheet of an older project left millimetres for an Imperial screen")
             sc[S.OUTPUT_KEY] = S.output_text(st.choice())
-            sc[PLAN_KEY] = ""
             out = U.output_choice(S.output_units(sc[S.OUTPUT_KEY]), U.Choice(U.METRIC))
             need(out.unit("size").key == "in", "the project's Units for outputs were not kept")
             need(lifting_plan.units(sc).unit("distance").key == "ft",
@@ -766,7 +723,7 @@ CLASSES = (FRUnitsUI, FRESING_OT_units_use, FRESING_OT_units_save, FRESING_OT_un
 def HANDLERS():
     h = bpy.app.handlers
     return ((h.load_post, _after_load), (h.load_factory_startup_post, _after_load), (h.undo_post, _after_undo),
-            (h.redo_post, _after_undo), (h.save_pre, _before_save))
+            (h.redo_post, _after_undo))
 
 
 def register():

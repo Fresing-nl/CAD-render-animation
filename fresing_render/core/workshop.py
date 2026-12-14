@@ -2840,6 +2840,74 @@ def column_points(ws: Workshop, rid: str) -> list:
     return _column_points(T, sh) if sh is not None else []
 
 
+@dataclass
+class RoomFrame:
+    """A room as built, in its own directions (task 0623a: what a crane's runway is laid out from – read this, never
+    the topology's privates). u runs along the ridge (or the long side), v across; ``umin`` … ``vmax`` bound the
+    room's outline (the walls' centre lines) in those directions. Metres, z above the floor."""
+    id: str
+    name: str
+    roof: str                       # ROOFS
+    eaves: float
+    ux: float
+    uy: float
+    vx: float
+    vy: float
+    umin: float
+    umax: float
+    vmin: float
+    vmax: float
+    wall_gap: float                 # half the thickest wall round it: a wall's inner face lies this far in
+    columns: list                   # its own columns (setting ``columns``): (x, y, top)
+    section: tuple                  # their H section (depth across the room, flange width, web, flange)
+    lamps: str                      # LAMP_KINDS
+    lamp_drop: float                # how far the lamps hang under the eaves (the size table's when not set)
+    lamp_drop_set: float | None     # the room's own setting (None: by the size table)
+    outline: list                   # its corners (x, y), the walls' centre lines
+    holes: list                     # the outlines of the rooms standing in it
+    spurs: list                     # ((x0, y0), (x1, y1), half its thickness) of the wall pieces that end inside it
+    inside: str | None              # the room it stands in
+    _frame: object = field(default=None, repr=False)
+
+    @property
+    def vm(self) -> float:
+        return (self.vmin + self.vmax) / 2.0
+
+    def under(self, v: float) -> float:
+        """The roof's underside at v across the room (an open room: its eaves)."""
+        return self._frame.under(v) if self.roof != "open" else self.eaves
+
+    def uv(self, x: float, y: float) -> tuple:
+        return (x * self.ux + y * self.uy, x * self.vx + y * self.vy)
+
+    def xy(self, u: float, v: float) -> tuple:
+        return (u * self.ux + v * self.vx, u * self.uy + v * self.vy)
+
+
+def _room_frames(T: _Topo) -> dict:
+    out = {}
+    for sh in T.shapes:
+        fr, r = sh.frame, sh.r
+        drop = r.lamp_drop if r.lamp_drop is not None else sizes(r.eaves).lamp_drop
+        spurs = [((T.segs[j].ax, T.segs[j].ay), (T.segs[j].bx, T.segs[j].by), T.segs[j].h) for j, fwd in sh.spurs
+                 if fwd]
+        out[r.id] = RoomFrame(r.id, r.name, r.roof, r.eaves, fr.ux, fr.uy, fr.vx, fr.vy, fr.umin, fr.umax, fr.vmin,
+                              fr.vmax, _wall_gap(T, sh), _column_points(T, sh), _section(r.column_section, r.eaves),
+                              r.lamps, drop, r.lamp_drop, list(sh.poly), [list(h) for h in sh.holes], spurs,
+                              sh.inside.r.id if sh.inside is not None else None, fr)
+    return out
+
+
+def room_frames(ws: Workshop) -> dict:
+    """{room id: ``RoomFrame``} of every room as built (one pass over the walls)."""
+    return _room_frames(_Topo(ws))
+
+
+def room_frame(ws: Workshop, rid: str) -> RoomFrame | None:
+    """The ``RoomFrame`` of one room as built (None: no closed face of the walls is that room)."""
+    return room_frames(ws).get(rid)
+
+
 # ----------------------------------------------------------------------------------------------------------------------
 # checks in plain words
 # ----------------------------------------------------------------------------------------------------------------------
@@ -2905,10 +2973,14 @@ def check(ws: Workshop) -> list:
     """What is wrong with the workshop, each as a ``Problem`` with a plain sentence. Empty = it can be built as
     drawn. Never raises on a workshop made of the classes here, whatever their settings hold."""
     try:
-        return _check(ws)
+        out = _check(ws)
     except (TypeError, ValueError, KeyError, IndexError, AttributeError, ArithmeticError, RecursionError):
         return [Problem("broken", "This workshop cannot be checked: one of its settings holds something that is "
                                   "not a number, a text or a choice.", ("workshop", ""))]
+    if isinstance(getattr(ws, "cranes", None), list) and ws.cranes:
+        from . import workshop_runway                    # task 0623a: the cranes on their runways (lazy: it imports us)
+        out += workshop_runway.check(ws)
+    return out
 
 
 def _unfit(out: list, obj, what: str, where: tuple, codes: dict | None = None) -> None:
