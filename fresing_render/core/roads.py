@@ -84,6 +84,9 @@ SURFACES = ("ribbon", "paint")
 MARKINGS = ("none", "centre", "edges", "edges_centre")
 
 
+GRADE_PASSES = 6          # rounding + clipping of the levels (fit)
+
+
 def _cr(levels: np.ndarray, u: np.ndarray) -> np.ndarray:
     """Catmull-Rom through uniform ``levels`` at fractional index ``u`` (clipped): arithmetic only."""
     n = len(levels)
@@ -463,12 +466,15 @@ def fit(t: T.Terrain, road: Road) -> dict:
     n = max(2, int(math.ceil(ln.length / LEVEL_STEP)) + 1)
     st = np.linspace(0.0, ln.length, n)
     lv = np.interp(st, s, z)
-    g = 0.95 * road.max_grade * (st[1] - st[0])             # the levels' own grade, a little inside the limit:
-    for _ in range(2):                                      # Catmull-Rom between them stays within it
-        for i in range(1, n):
-            lv[i] = min(max(lv[i], lv[i - 1] - g), lv[i - 1] + g)
-        for i in range(n - 2, -1, -1):
-            lv[i] = min(max(lv[i], lv[i + 1] - g), lv[i + 1] + g)
+    g = 0.95 * road.max_grade * (st[1] - st[0])             # the levels' own grade, a little inside the limit;
+    for k in range(GRADE_PASSES):                           # a sharp change of grade is rounded (a vertical curve)
+        if k:                                               # and clipped again: Catmull-Rom through a V of clipped
+            lv[1:-1] = 0.25 * lv[:-2] + 0.5 * lv[1:-1] + 0.25 * lv[2:]   # levels overshoots by 4/3
+        for _ in range(2):
+            for i in range(1, n):
+                lv[i] = min(max(lv[i], lv[i - 1] - g), lv[i - 1] + g)
+            for i in range(n - 2, -1, -1):
+                lv[i] = min(max(lv[i], lv[i + 1] - g), lv[i + 1] + g)
     ks = ln.knot_s
     for _ in range(3):                                      # the pins exact (a smooth bump round each)
         for i, v in road.pins:
@@ -700,7 +706,10 @@ def hidden_faces(t: T.Terrain, rds, tx: int, ty: int) -> np.ndarray:
         if x1 < X[0, 0] or x0 > X[0, -1] or y1 < Y[0, 0] or y0 > Y[-1, 0]:
             continue
         s, o, a, near = r.locate(X, Y, far=r.edge + 1.0)
-        inside |= near & (a <= 0.0) & (np.abs(o) <= r.edge - HIDE_IN)
+        lim = np.full(X.shape, r.edge - HIDE_IN)
+        for g0, g1, side in _gaps(r, rds):                # a mouth: no pavement there, the side road covers it
+            lim = np.where((s >= g0) & (s <= g1) & (o * side > 0), r.half - HIDE_IN, lim)
+        inside |= near & (a <= 0.0) & (np.abs(o) <= lim)
     return inside[:-1, :-1] & inside[1:, :-1] & inside[:-1, 1:] & inside[1:, 1:]
 
 
