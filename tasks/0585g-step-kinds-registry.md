@@ -90,7 +90,7 @@ an animation "Steps 0585g" with one step of every kind (the + of 6 Animation), a
 `is_instant`, end, the list row and the whole 6 Animation panel as drawn into a recording layout (every call and every
 setting, in order), and per animation Build & play's warnings, frame range and every keyed curve (owner, path, index,
 key count, hash of the keys rounded to 5 decimals). Run on `main` before any change → `tests/data/steps_0585g/`
-(gzip); `tests/test_steps_dump_0585g.py` runs it per set on the moved code and compares.
+(gzip); `tests/test_step_kinds_0585g.py` (`test_the_dump_equals_the_one_made_on_main_before_the_move`) runs it on the moved code and compares.
 
 **`fresing_render/blender/steps/`** – a package:
 - `__init__.py` (no `bpy` at import): `Kind` (a frozen dataclass) – `id`, `number`, `label`, `description`, `icon`,
