@@ -1,0 +1,16 @@
+08:09:54 start 0.2.523 11228 parts 11542 objects
+08:09:57 -- action joints_from_sheet
+08:09:59 ACTION make the sheet's joints (once) median 1.1869 draw 0.4288 peak 1875 8 joints
+08:10:00 -- action multicrane
+08:10:32 ACTION multi-crane: two cranes + the beam placed, the lift made median 31.694 draw 0.5178 peak 2053 
+08:10:51 PROFILE multi-crane: place one crane (AT-100 from the library) 19.223 python 22.615
+08:10:56 ACTION multi-crane: remove one crane median 4.7425 draw 0.5062 peak 2082 
+08:11:00 ACTION multi-crane: Propose median 3.1459 draw 0.4875 peak 2081 
+08:11:01 ACTION multi-crane: master slider, one step (position + update) median 0.0247 draw None peak 0 median of 20 steps
+08:11:03 ACTION multi-crane: master slider, one step drawn median 0.4475 draw 0.4087 peak 0 s = position + update + draw
+08:11:05 ACTION multi-crane: Delete the lift median 1.5296 draw 0.4725 peak 2072 
+08:11:06 -- action sling
+08:11:07 ACTION sling: the part made a load + the card '2 slings round a part' median 0.7312 draw 0.5232 peak 2072 pipe SPOOL 300 008-01; ['FINISHED']
+08:11:09 ACTION sling: one spot picked by a ray (a click on the part) median 0.1123 draw 0.4574 peak 2152 spots tried along the pipe: [0.25, 0.75, 0.5, 0.15] (a ray that hits another part first is refused, as a click would be)
+08:11:11 ACTION sling: Put on the load median 0.6517 draw 1.2673 peak 2155 
+08:11:12 DONE

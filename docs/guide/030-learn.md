@@ -1,0 +1,158 @@
+<a id="learn"></a>
+## Learn – lessons on the sample projects
+
+**Fresing > Learn…** opens a window with the lessons, in three chapters: **Basics** first, then the **Sample
+projects** (the projects of the [Learning hub](#tour), each one small model with its own surroundings), then
+**Workspaces**. There are three ways to learn each lesson:
+
+- **View** – the finished project: the Learning hub opens at that sample, its first stop set up (when the Learning hub is not
+  made yet, it is made first – a few minutes in the background – then press View again).
+- **Show me** – the app does each step itself while you watch.
+- **Build it yourself** – you do each step; the app shows you where and goes on once the project shows it is done.
+
+<img class="panel" src="img/learn_window.png" alt="The Learn window: Basics first with its seven lessons, then the sample projects, then the folded Workspaces chapter">
+
+<a id="learn-basics"></a>
+### Basics – how the app works
+
+Seven short lessons on the test crane, for your first hour with the app. Each one starts a new project with the plain
+crane:
+
+| Lesson | What you learn |
+| --- | --- |
+| How the app works | the left panel, the side panel's sections 1 to 8, workspaces, Make, saving and the backups |
+| Move the view | turn, slide and zoom the view with the mouse or a touchpad, look from the front, frame what is selected |
+| Select parts | click a part in the view, pick a subassembly in 2 Structure, hide what is in the way |
+| Move and turn a model | unlock the crane, move it 1 m and turn it a quarter turn with 2 Structure > Place, lock it again |
+| Place a camera and save a view | a camera from a ready-made side, then a saved scene to come back to |
+| Animate a camera | two more cameras, an animation whose camera flies a path through them, Build & play |
+| Render a picture | Render this view: a picture of what the 3D view shows |
+
+**Move the view** watches the view itself, not your keys: any way that turns, slides or zooms it counts (the mouse,
+a touchpad, the gizmo at the top right of the view, the View menu).
+
+Some steps only show you something – a part of the screen glows and the card says what it is for. In **Build it
+yourself** such a step waits as long as you like; press **Got it** in the Lesson panel when you have read it.
+
+<a id="learn-workspaces"></a>
+### Workspaces – one short lesson each
+
+The folded chapter **Workspaces** has a three-step lesson for every workspace (not All functions and not the Client
+view): switch to it, look at the one thing it is for, and switch back to All functions. It has no View: open the
+lesson with **Show me** or **Build it yourself**. Any way you switch counts – the Workspace switcher on the left panel,
+or a project that is already in that workspace.
+
+<a id="learn-samples"></a>
+### Sample projects
+
+**Crane** (12 steps: a light look, a rotate joint and a joint on it, a camera, a saved scene, an animation with a step,
+Build & play, an exploded view, a picture in the render queue and a lead motion), **Milling a slot** (13 steps: three
+slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of
+the cut), **Weather and time of day** and **Lay vessel** have a lesson now. The other samples have **View**; their
+lessons follow with later updates.
+
+<a id="learn-lay"></a>
+**Lay vessel** (9 steps) lays one power cable from a workboat: import the lay line, a turning joint for the loading
+arm, the cable drawn from the carousel through the guide sheave, both tensioners and over the stern chute, the sea and
+the cable's end on the seabed (20 m deep, 30 m layback), both tensioners gripping, a cable motor that pays out 2 m,
+Build & play, a camera under water that looks at the touch-down point with the sea cut away, and a Draft picture in the
+render queue. While it plays the carousel turns, the arm swings with the layers and the tensioners' tracks run with the
+cable. The model is the lay line alone (no quadrant): the import gives exactly what the lesson works on.
+
+<img src="img/lesson_lay.jpg" alt="Lay vessel: the touch-down camera under water – the cable hangs from the stern chute to the seabed and lies along it towards the camera">
+
+After **Save** and **Open**, **Build & play** puts back the camera of the first Build (the import's view). To look at
+the touch-down again, click **Touch-down** in the camera list of 5 Scene & Render > Camera.
+
+Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
+project is not changed – save it first. The new project is not saved until you save it.
+
+<a id="learning-hub"></a>
+### The Learning hub switch: View · Show me · Build it yourself
+
+<img class="panel" src="img/left_hub.png" alt="The Learning hub on the left panel: View, Show me and Build it yourself, the sample's name">
+
+At the top of the left panel's **Learning hub** three buttons switch between the three ways to learn, in one click. The
+way you are in shows pressed, also after the project is opened again.
+
+- **In a sample project** (one the Learning hub or a lesson opened): **View** opens the finished sample with its stops;
+  **Show me** and **Build it yourself** start its lesson. Between Show me and Build it yourself the lesson switches at
+  once, at the step you are on. Opening another project asks first when this one has unsaved changes. A sample without
+  a lesson shows Show me and Build it yourself greyed: **Lesson coming**.
+- **In your own project** the block has **Open the Learning hub**, and the three buttons open the **Learn** window with
+  that way chosen – pick a sample there.
+
+<a id="learn-show-me"></a>
+### Show me
+
+The app points at the button of each step – the button stands out in the side panel (the rest is dimmed, as set in
+**Fresing > Settings… > Lessons**), the parts it works on are shown in the 3D view and
+a card beside them says what happens. At the start, and at every step that works on parts, the 3D view turns to those
+parts (or the whole model) so they fill its left part and the card stands beside them, never on them. After a moment the
+app presses the button itself: a new joint swings out and back once so you see what it does, an exploded view comes
+apart for a moment, and **Build and play** plays the animation (if it cannot, the card says to press **Build & play**).
+Then it waits for **Next** in the **Lesson** panel on the left panel.
+
+<img class="panel" src="img/lesson_show_me.jpg" alt="Show me points at Add rotate joint: the button is clear in the dimmed side panel, the boom is shown, the card beside it says what happens">
+
+- **Back**, **Next** and **Play on** sit at the top of the Lesson panel, above the step's text, and stay in the same
+  place from step to step: you can click **Next** again and again without moving the mouse.
+- **Play on** lets the lesson go on by itself after a short pause. The app remembers it for your
+  next lessons.
+- **More …** shows a longer text about the step; **This in the user guide** opens its section here.
+- **Back** takes the last step back (the same as **Ctrl+Z**) and shows it again.
+- **Go on as Build it yourself** goes on in the other way from the step you are on – the card and the Lesson panel say
+  "Goes on from step 10 – Exploded view", and **Start again yourself** opens a new project with the plain model so you
+  do every step yourself (what Show me made is not kept). **Stop the lesson** ends it – everything made so far stays in
+  the project.
+
+<a id="learn-build"></a>
+### Build it yourself
+
+The app points the same way, but **you** press the button – or do the step your own way: any way that leaves the project
+showing the step done counts (a joint made from the list's **+**, a camera from another view, a scene under your own
+name). The card turns to **Done** and the next step follows by itself. **Do it for me** does the step for you, as Show me
+would. A step that only shows you something has **Got it** instead: press it when you have read the card.
+
+The lesson checks that what you made does what the step asks. A joint that points the wrong way is not accepted: the
+card says **Not yet:** and why – for example "'Boom' turns the boom down with a plus angle: click Flip" or "'Trolley'
+does not run along the boom". A flat face gives the direction straight out of it, so for the trolley click the boom's
+flat **end**, at its tip; a click on its top or side gives an axis across it. **Do it for me** puts your joint right
+(flips it or gives it the lesson's direction) instead of making a second one. In the same way a Move joint step must
+move the right joint the right way (the boom up; in the mill the head down on Z and the table along X).
+
+What the lesson adds to your own work by itself: in the mill, once your three axes are right the two Y way covers follow
+Y, and once the block is the workpiece the finished part and the second bit are hidden (the bit would cut them too). The
+Raw steel step picks the block's group in the list first. The mill's cut is shown about 15 x faster than a real one; its
+card gives the real numbers: a Ø10 four-flute carbide end mill in steel at 3,820 rpm (120 m/min), **0.05 mm per tooth**
+(760 mm/min) and **5 mm depth per pass** – the 25 mm deep slot in 5 passes, about 37 s. Its last step puts a quick **Draft** picture in
+the render queue, and the card says so – only when you do that step in Show me or Build it yourself; View's finished
+sample has an empty queue.
+
+Where the lesson is, is read from the project: the first step it does not show done yet. So **Back** and **Ctrl+Z**
+move the lesson back too, and a project you saved half-way and open again shows the **Lesson** panel with **Show me** and
+**Build it yourself** to go on where you stopped (**Forget the lesson** takes the panel away).
+
+From your [learning list](#learning-list) (**Show me**, **Build**) and from the question about a panel you never use
+(**Show me in a lesson**), a function that has a lesson opens it at its own step: the steps before it are done for you.
+
+
+<a id="learn-fresing-projects"></a>
+### Fresing projects
+
+When the **Fresing assets pack** is installed, the Learn window ends with a list **Fresing projects**: projects Fresing made
+to learn from, each with an **Open a copy** button. The list sits right under the lessons; the long list of other sample
+projects below it is folded (click its title to open it). **Open a copy** makes a **new file** in *Documents\Fresing Render\Learning projects*
+and opens it – the file in the pack is never opened or changed. Change the copy and save it (Ctrl+S) as you like: opening
+a copy again makes another file ("… (2)"), it never writes over the one you saved. Save your open project first: the
+copy replaces it.
+
+Without the pack (or with the pack switched off in the settings) the list is not there, and everything else in the Learn
+window works as before. The sample projects of View, Show me and Build it yourself give the same steps and the same numbers
+with and without the pack.
+
+When the pack is there, the **small looks** also come from it, in a project that uses the pack's looks: the tool marks on
+cut faces, the marine growth, the weld beads and heat zones, the chips and the ready-made stickers. A project made before
+the pack keeps its looks. Without the pack the app draws all of them itself, as
+before.
+

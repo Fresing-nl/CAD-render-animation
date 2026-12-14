@@ -170,8 +170,10 @@ def test_the_self_test_the_windows_job_and_the_docs_know_it():
     assert 'check("Windows: Uninstall shortcut in the install folder"' in _text("fresing_render", "selftest.py")
     ci = _text("tools", "ci_windows_install.ps1")
     assert "Uninstall Fresing Render.lnk" in ci and "Check-UninstallLinks" in ci
-    for doc in (("docs", "README-install.txt"), ("docs", "USER-GUIDE.md"), ("docs", "COMPANY-USE.md")):
+    for doc in (("docs", "README-install.txt"), ("docs", "COMPANY-USE.md")):
         assert "Uninstall Fresing Render" in _text(*doc), doc
+    from fresing_render.core import guide_source                # task 0537b: the guide is docs/guide/
+    assert "Uninstall Fresing Render" in guide_source.text(ROOT)
 
 
 # ---- task 0339: the shortcut and Uninstall.bat ask Y/N first --------------------------------------------------------

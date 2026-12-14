@@ -251,6 +251,8 @@ def ph(addon, tmp_path, monkeypatch):
     monkeypatch.setattr(L, "root", lambda: str(tmp_path / "cache" / "ph"))
     monkeypatch.setattr(L, "_version", lambda: "0.2.999")
     monkeypatch.setattr(material_picker, "window_open", lambda: True)
+    from fresing_render.blender import lib_ambientcg
+    monkeypatch.setattr(lib_ambientcg, "allowed", lambda: False)         # task 0510: ambientCG is not under test here
     pages = _lists()
     made = tmp_path / "made"
     bodies = {}

@@ -39,6 +39,7 @@ linked from the app: Fresing > About Fresing Render).
 | **cadquery-ocp-proxy** | 8.0.1.1.0 | Apache-2.0 (package metadata) | https://pypi.org/project/cadquery-ocp-proxy/ | as above |
 | **manifold3d** (mesh booleans for milling) | 3.5.4 | **Apache-2.0** (`LICENSE` and `AUTHORS` inside the wheel's `dist-info`); © 2022–2026 the Manifold authors, Google LLC | https://github.com/elalish/manifold | as above; its `LICENSE` stays inside the installed package |
 | the Microsoft Visual C++ runtime libraries (`msvcp140*.dll`, `vcomp140*.dll`) inside the two wheels above | – | Microsoft's redistribution terms for the Visual C++ runtime | https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files | inside the wheels (put there by their makers) |
+| **pypdfium2** (a page of a PDF as a floor plan, task 0619; Python bindings with PDFium's own library `pdfium.dll` inside) | 5.15.2 (PDFium 159.0.8149.0, built by pdfium-binaries) | pypdfium2: **Apache-2.0 or BSD-3-Clause** (our choice: BSD-3-Clause); **PDFium**: BSD-3-Clause (© 2014 The PDFium Authors); the PDFium build by **pdfium-binaries**: MIT (© 2014–2026 Benoit Blanchon) – checked at the source on 10 Dec 2026: pypdfium2's `README.md` (Licensing), `REUSE.toml` and `LICENSES/`, its `BUILD_LICENSES/` (byte for byte the texts in the wheel's `dist-info/licenses/`, line endings apart), pdfium-binaries' `LICENSE` | https://pypi.org/project/pypdfium2/ – https://github.com/pypdfium2-team/pypdfium2 – https://pdfium.googlesource.com/pdfium/ – https://github.com/bblanchon/pdfium-binaries | as above; its licence texts stay inside the installed package (`pypdfium2-5.15.2.dist-info/licenses/`) |
 
 LGPL notes for OpenCascade: the libraries are separate `.dll` files next to the bindings, not linked into a program of
 ours, so a user can replace them; the source is at the OCCT address above, version tag matching 8.0.1.
@@ -53,6 +54,14 @@ libpng (libpng-2.0), libjpeg (IJG / BSD-style), libtiff (libtiff), libwebp / lib
 (LGPL-2.1 or CDDL-1.0). The Linux build of the same wheel (used only in the tests) lists the same family
 (`auditwheel` SBOM inside it). Their licence texts ship since 0.2.162 (task 0206): `licenses/third-party/` inside the
 extension and the install folder (`SOURCES.txt` there says where each came from).
+
+**Libraries inside PDFium's `pdfium.dll`** (pypdfium2's wheel, task 0619; their licence texts ship inside the wheel's
+`dist-info/licenses/BUILD_LICENSES/`, as pypdfium2's README asks of a binary distribution): abseil (Apache-2.0), Anti-Grain
+Geometry 2.3 (AGG licence: permissive), dragonbox (Apache-2.0 with LLVM exception or Boost-1.0), fast_float (MIT /
+Apache-2.0 / Boost-1.0), FreeType (FreeType Licence), HarfBuzz (MIT-style "Old MIT"), Highway (Apache-2.0 or BSD-3-Clause),
+ICU (Unicode licence), Little CMS (MIT), libjpeg-turbo (IJG + BSD-3-Clause), OpenJPEG (BSD-2-Clause), libpng (libpng-2.0),
+libtiff (libtiff), simdutf (Apache-2.0 or MIT), zlib (Zlib), LLVM libc (Apache-2.0 with LLVM exception) – all permissive,
+compatible with GPL-3.0. Never **PyMuPDF** (AGPL-3.0; owner's pick pdf=yes, study 0571).
 
 ### 2.2 The web viewer (`fresing_render/web/`, written into every Web 3D page the app makes)
 
@@ -69,7 +78,7 @@ extension and the install folder (`SOURCES.txt` there says where each came from)
 All other code, the test models in `fresing_render/data/` (made by the makers in `tools/`: invented machines, written by
 Fresing Render's own test-model makers; the glTF and OBJ test files say "Fresing test models (invented), CC BY 4.0"),
 the built-in crane classes (`data/lifting/`, invented classes), `data/sample-house.hpscene` (a made-up house from
-`Fresing-nl/house-scene-format`), the user guide (built from `docs/USER-GUIDE.md` with the Python package `markdown`,
+`Fresing-nl/house-scene-format`), the user guide (built from `docs/guide/` with the Python package `markdown`,
 BSD-3-Clause – only its output is shipped) and the brand files (see the brand note above).
 
 **The Toolbox format's reference code** (task 0217, tag `v0.2` since task 0437): `fresing_render/core/tbf/` holds `names.py`, `detect.py` and
@@ -97,6 +106,7 @@ the app; `docs/SURROUNDINGS.md` only links to where free ones can be found.)
 | `tests/data/house/hsf-v1.0.2/` – a pinned copy of the house scene format's checker, schemas and made-up samples (and the example house, `fresing_render/data/example-house.hpscene`) | the owner's own repository `Fresing-nl/house-scene-format` (**MIT, © Fresing**, tag v1.0.2; `LICENSE` in the pinned copy) | https://github.com/Fresing-nl/house-scene-format | invented samples only |
 | Development and test tools, **not shipped and not copied**: `bpy` 5.2.3 (GPL-3.0), `numpy` 2.5.4 (BSD-3-Clause and others), `pillow` 13.0.0 (MIT-CMU), `pytest` 9.2.0 (MIT), `markdown` 3.11.2 (BSD-3-Clause), `jsonschema` 4.26.0 (MIT); `esbuild` and `three` through npm, only to rebuild `three-viewer.min.js` (`tools/build_web_viewer.py`) | as stated (metadata of the installed packages) | PyPI / npm | `tools/requirements-dev.txt` |
 | `tests/data/polyhaven/` (task 0509) – stand-in answers in the shape of Poly Haven's public API (`api.polyhaven.com`), written by hand for the tests | Fresing's own (GPL-3.0-or-later) | the API's shape from https://github.com/Poly-Haven/Public-API (`swagger.yml`, commit a923789, read 8 Dec 2026) | **no Poly Haven asset, picture or text is in the repository or the app**: the user downloads CC0 assets from Poly Haven in the app (`docs/COMPANY-USE.md` row 10) |
+| `tests/data/ambientcg/` (task 0510) – stand-in answers in the shape of ambientCG's open API v3 (`ambientcg.com/api/v3/assets`), written by hand for the tests | Fresing's own (GPL-3.0-or-later) | the API's shape from https://docs.ambientcg.com/api/v3/assets/ and one real answer, read 10 Dec 2026 | **no ambientCG asset, picture or text is in the repository or the app**: the user downloads CC0 assets from ambientCG in the app (`docs/COMPANY-USE.md` row 11); their licence (CC0 1.0, https://docs.ambientcg.com/license/) lets anyone use them, credit appreciated, not required |
 | The documentation pictures (`docs/img/`, `tasks/*/img/`) show Blender's own interface and Fresing's invented test models | Fresing's own; the Blender interface in them is the program's | – | – |
 
 ## 4. Needs the owner (nothing was deleted or moved because of these)

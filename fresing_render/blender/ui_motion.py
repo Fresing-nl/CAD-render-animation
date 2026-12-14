@@ -10,7 +10,8 @@ import math
 
 import bpy
 
-from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue, workspaces
+from . import animation, build, cylinders, joint_show, joints, linkages, queue, workspaces
+from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
 from ..core import units
 from ..core.words import plural
@@ -890,63 +891,11 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
 # 6 Animation
 # =============================================================================
 
-def _pick_row(layout, context, name: str, empty: str, op: str) -> None:
-    """The part a step works on, with the button that takes the selected one under it. Nothing picked yet: the
-    prompt in the name's place (beside the button it was cut off). The same rows either way (task 0422, 0457 row 11:
-    the rows under it moved up when a part was picked, and the next click landed in Duration)."""
-    if not name:
-        wrap(layout, context, empty, icon="ERROR", inset=12)
-    else:
-        layout.label(text=name, icon="OBJECT_DATA")
-    layout.operator(op, text="Use selected", icon="EYEDROPPER")
-
-
-def _draw_camera_step(context, box, b) -> None:
-    """The settings of a Camera step: the six modes in two rows, then the mode's own settings (task 0087)."""
-    for modes in (("CUT", "MOVE", "ORBIT"), ("RIDE", "PATH", "AIM")):
-        row = box.row(align=True)
-        for m in modes:
-            row.prop_enum(b, "camera_mode", m)
-    mode = b.camera_mode
-    if mode == "ORBIT":
-        split_props(box).prop(b, "orbit_angle", text="Turn")
-    elif mode in ("CUT", "MOVE"):
-        split_props(box).prop(b, "camera", text="To camera")
-    elif mode == "RIDE":
-        box.label(text="Ride on:")
-        _pick_row(box, context, b.target_name, "Pick the part it rides on", "fresing.block_target")
-        col = split_props(box)
-        col.prop(b, "ride_camera", text="Seat camera")
-        col.prop(b, "ride_look", text="Look")
-        if b.ride_look == "WITH":
-            col.prop(b, "ride_level", text="Keep level")
-    elif mode == "PATH":
-        n = len(b.path_points)
-        box.label(text=f"Path: {plural(n, 'point')}" + ("" if n else " – make it below"), icon="CURVE_PATH")
-        big(box, "fresing.path_from_cameras", "Make path from saved cameras", "OUTLINER_OB_CAMERA")
-        row = box.row(align=True)
-        row.operator("fresing.path_add_view", text="Add this view", icon="ADD")
-        row.operator("fresing.path_remove_point", text="", icon="REMOVE")
-        row.operator("fresing.path_clear", text="", icon="TRASH")
-        box.operator("fresing.path_edit", text="Edit in the view", icon="CURVE_BEZCURVE")   # task 0528
-        col = split_props(box)
-        col.prop(b, "path_from_here", text="From where it is")
-        col.prop(b, "path_closed", text="Closed loop")              # task 0551d
-        col.prop(b, "path_look", text="Look")
-    if mode in ("MOVE", "ORBIT", "RIDE"):                   # task 0528: a built step's camera as a curve to edit
-        box.operator("fresing.path_make_curve", text="Make it a curve", icon="CURVE_BEZCURVE")
-    if mode == "AIM" or (mode == "RIDE" and b.ride_look == "PART") or (mode == "PATH" and b.path_look == "PART"):
-        box.label(text="Keep in the middle:")
-        _pick_row(box, context, b.aim_name, "Pick the part to keep in the middle", "fresing.aim_target")
-
-
 BUILD_HINT = "Not built yet: Build & play is at the top left."     # task 0278: on the left panel only
 
-_KIND_ICON = {"JOINT": "CON_PIVOT", "POSE": "ARMATURE_DATA", "CAMERA": "VIEW_CAMERA", "SHOW": "HIDE_OFF",
-              "HIDE": "HIDE_ON", "MOTOR": "FORCE_VORTEX", "CYLINDER": "CON_STRETCHTO", "MECHANISM": "SORT_DESC",
-              "GCODE": "FILE_SCRIPT", "FADE_OUT": "MOD_OPACITY", "FADE_IN": "MATSHADERBALL",
-              "SEQUENCE": "MOD_EXPLODE", "WEATHER": "OUTLINER_DATA_LIGHTPROBE", "CAD": "LOOP_BACK",
-              "VESSEL": "MOD_OCEAN", "LEAD": "CON_ACTION", "XVIEW": "FULLSCREEN_ENTER"}
+def _kind_icon(kind: str) -> str:
+    """The icon of a step kind (task 0585g: its file in ``blender/steps/`` says it)."""
+    return step_kinds.icon(kind)
 
 
 def _beyond_limits(j, b) -> str:
@@ -972,159 +921,6 @@ def _follower_note(context, box, scene, j) -> bool:
     wrap(box, context, f"'{j.name}' follows another joint and moves with it: pick {who} here instead",
          icon="ERROR", alert=True, inset=12)
     return True
-
-
-def _draw_fade(context, box, b) -> None:
-    """The settings of a Fade out / Fade in step (task 0073)."""
-    col = split_props(box)
-    col.prop(b, "fade_stop", text="Stop at" if b.kind == "FADE_OUT" else "Start at", slider=True)
-    box.prop(b, "fade_xray", text="Fade to X-ray" if b.kind == "FADE_OUT" else "Fade in from X-ray")
-    if b.fade_xray:
-        col = split_props(box)
-        col.prop(b, "fade_color", text="X-ray colour")
-        col.prop(b, "fade_strength", text="Strength", slider=True)
-    if b.fade_xray:
-        text = "The parts turn see-through with glowing edges; the mechanism inside shows"
-    elif b.fade_stop < 0.5:
-        text = ("Gone at the end: hidden from then on" if b.kind == "FADE_OUT"
-                else "Hidden until the step starts, then fades in")
-    else:
-        text = f"A {b.fade_stop:.0f} % ghost stays"
-    wrap(box, context, text + ". Shows in rendered view, pictures and videos", icon="INFO", inset=12)
-
-
-def _draw_weather(context, box, scene, a, b) -> None:
-    """The settings of a Weather & time step (task 0109): the weather at its end."""
-    from ..core import weather as wx_core
-    from . import weather
-    if not weather.enabled(scene):
-        wrap(box, context, f"Weather & time is off ({where('weather')}): Build & play switches it on.", icon="INFO",
-             inset=12)
-    st = weather.state_before(scene, a, b)
-    hint(box, context, "From " + wx_core.words(st, weather.place(scene)) + ". To:", inset=12)
-    col = split_props(box)
-    col.prop(b, "wx_preset", text="To")
-    col.prop(b, "wx_hour", text=f"Time ({wx_core.clock(b.wx_hour)})")
-    col.prop(b, "wx_clouds", text="Clouds")
-    col.prop(b, "wx_low_clouds", text="Low clouds")
-    col.prop(b, "wx_visibility", text="Visibility (m)")
-    col.prop(b, "wx_rain", text="Rain")
-    col.prop(b, "wx_wet", text="Wet")
-    col.prop(b, "wx_snow", text="Snow")
-    col.prop(b, "wx_snow_cover", text="Snow layer")
-    col.prop(b, "wx_wind", text="Wind (Bft)")
-    col.prop(b, "wx_wind_from", text="Wind from")
-    col.prop(b, "wx_drop_size", text="Drop size (mm)")       # task 0299
-    col.prop(b, "wx_hail", text="Hail")
-    col.prop(b, "wx_mist", text="Sea mist")
-    col.prop(b, "wx_heat", text="Heat")
-    col.prop(b, "wx_lightning", text="Lightning")
-    col.prop(b, "wx_flash_at", text="Flash at (s)")
-
-
-def _draw_vessel(context, box, scene, a, b) -> None:
-    """The settings of a Vessel at work step (task 0154): what the vessel does at its end."""
-    from ..core import vessel_work as vw_core
-    from . import vessel_work
-    st = vessel_work.state_before(scene, a, b)
-    hint(box, context, "From " + vw_core.words(st).lower() + ". To:", inset=12)
-    box.row(align=True).prop(b, "vw_mode", expand=True)
-    col = split_props(box)
-    if b.vw_mode == "AHEAD":
-        col.prop(b, "vw_speed", text="Speed (kn)")
-    elif b.vw_mode in ("DP", "TURN"):
-        col.row(align=True).prop(b, "vw_side", text="Bow to" if b.vw_mode == "TURN" else "Push to", expand=True)
-        col.prop(b, "vw_thrust", text="Thrust", slider=True)
-    if not len(scene.fresing.vessel_work.thrusters):
-        wrap(box, context, f"No thrusters yet ({where('vessel_work')}): the water changes, no propeller "
-                           "turns.", icon="INFO", inset=12)
-
-
-def _draw_sequence(context, box, b) -> None:
-    """The settings of an Assembly sequence step (task 0100)."""
-    row = box.row(align=True)
-    row.prop_enum(b, "seq_mode", "APART")
-    row.prop_enum(b, "seq_mode", "TOGETHER")
-    col = split_props(box)
-    col.prop(b, "seq_order", text="Order")
-    col.prop(b, "seq_direction", text="Direction")
-    if b.seq_direction == "AXIS":
-        col.row(align=True).prop(b, "seq_axis", expand=True)
-    col.prop(b, "seq_by_size", text="Distance by size")
-    if not b.seq_by_size:
-        col.prop(b, "seq_distance", text="Distance")
-    col.prop(b, "seq_part_time", text="Per part (s)")
-    col.prop(b, "seq_overlap", text="Overlap", slider=True)
-    col.prop(b, "seq_end", text="At the end")
-    col.prop_search(b, "seq_view", context.scene.fresing, "exploded_views", text="Ends in",       # task 0480f (S1)
-                    icon="FULLSCREEN_ENTER")
-    box.prop(b, "seq_trails", text="Trail lines (one per part)")
-    n = b.seq_count
-    if b.target_uid:
-        text = f"{plural(n, 'part')} {'move' if n != 1 else 'moves'} · {b.duration:.1f} s"
-        if b.seq_order == "OUTSIDE_IN" and b.seq_fasteners:
-            text += f" · {plural(b.seq_fasteners, 'fastener')} first"
-        wrap(box, context, text, icon="INFO", inset=12)
-        if b.seq_left_out:
-            wrap(box, context, f"{plural(b.seq_left_out, 'hose or chain link', 'hoses or chain links')} left out: "
-                               "they follow the parts they hang on", icon="INFO", inset=12)
-        if b.seq_hidden:
-            wrap(box, context, f"{plural(b.seq_hidden, 'hidden part')} left out: "
-                               f"{'it stays' if b.seq_hidden == 1 else 'they stay'} hidden ({where('structure')})",
-                 icon="INFO", inset=12)
-        if b.seq_riders:
-            wrap(box, context, f"{plural(b.seq_riders, 'part rides', 'parts ride')} on another part (a joint "
-                               f"carries {'it' if b.seq_riders == 1 else 'them'}) and "
-                               f"{'leaves' if b.seq_riders == 1 else 'leave'} before it", icon="INFO", inset=12)
-    gap(box, size=0.5)
-    sub = box.row(align=True)
-    sub.prop(b, "seq_preview", text="Preview", slider=True)
-    if b.seq_preview > 0.0:
-        wrap(box, context, "Preview only: back to 0 % (or Build & play) puts the parts back", icon="INFO", inset=12)
-    elif context.scene.fresing.anim_baked:
-        wrap(box, context, "Moving the preview takes the built animation off (Build & play again after)",
-             icon="INFO", inset=12)
-
-
-def _draw_cad(context, box, b) -> None:
-    """The settings of a Back to CAD step (task 0129)."""
-    box.prop(b, "cad_whole", text="Whole model")
-    if not b.cad_whole:
-        row = box.row(align=True)
-        row.label(text=b.target_name or "Nothing picked", icon="OBJECT_DATA")
-        row.operator("fresing.block_target", text="Use selected", icon="EYEDROPPER")
-    wrap(box, context, "Every joint goes back to its CAD value (a motor to its nearest whole turn) and moved parts "
-                       "to their places, over the step's duration", icon="INFO", inset=12)
-    s = context.scene.fresing
-    anim = s.animations[s.animations_index] if 0 <= s.animations_index < len(s.animations) else None
-    apart = animation.apart_before(anim, b) if anim is not None else None
-    if apart is not None:
-        wrap(box, context, f"Right after '{animation.block_label(apart)}': plays it backwards first (last part out "
-                           "first in), so no part flies through another", icon="LOOP_BACK", inset=12).active = False
-
-
-def _draw_xview(context, box, b) -> None:
-    """The settings of an Explode to view step (task 0480f): the view, From % → To %, and what it moves – always the
-    same rows (the panel stays still)."""
-    from ..core import xview_play
-    s = context.scene.fresing
-    col = split_props(box)
-    col.prop_search(b, "xview", s, "exploded_views", text="View", icon="FULLSCREEN_ENTER")
-    row = col.row(align=True)
-    row.prop(b, "xview_from", text="From", slider=True)
-    row.prop(b, "xview_to", text="To", slider=True)
-    view = s.exploded_views.get(b.xview) if b.xview else None
-    if view is not None:
-        text, icon, alert = (f"Moves the pieces of '{view.name}' (0 % = the CAD places, 100 % = the view); Back to "
-                             "CAD brings them back"), "INFO", False
-    elif b.xview:
-        text, icon, alert = xview_play.gone_words(b.xview)[:1].upper() + xview_play.gone_words(b.xview)[1:], \
-            "ERROR", True
-    elif len(s.exploded_views):
-        text, icon, alert = "Pick one of your exploded views", "ERROR", False
-    else:
-        text, icon, alert = "No exploded view yet: make one in Fresing > Exploded views…", "ERROR", False
-    wrap(box, context, text, icon=icon, alert=alert, inset=12)
 
 
 class FRESING_UL_anims(bpy.types.UIList):
@@ -1156,11 +952,12 @@ def _time_row(col, by_rule: bool, alert: bool = False):
 class FRESING_UL_blocks(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
-        if item.kind in ("JOINT", "MOTOR") and item.joint:
+        kind = step_kinds.get(item.kind)
+        if kind is not None and kind.picks_joint and item.joint:
             j = context.scene.fresing.joints.get(item.joint)
             row.alert = j is not None and bool(j.follows)          # it would do nothing: the details say why
         row.prop(item, "enabled", text="")
-        row.label(text=animation.block_label(item), icon=_KIND_ICON.get(item.kind, "DOT"))
+        row.label(text=animation.block_label(item), icon=_kind_icon(item.kind))
         sub = row.row()
         sub.alignment = "RIGHT"
         if not animation.is_instant(item):
@@ -1263,119 +1060,11 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
             b = a.blocks[a.blocks_index]
             gap(layout)
             box = layout.box()
-            wrap(box, context, animation.block_label(b), icon=_KIND_ICON.get(b.kind, "DOT"), inset=12)
+            wrap(box, context, animation.block_label(b), icon=_kind_icon(b.kind), inset=12)
             col = split_props(box)
-            if b.kind == "MOTOR":
-                col.prop_search(b, "joint", s, "joints", text="Joint", icon="FORCE_VORTEX")
-                j = s.joints.get(b.joint)
-                if j is not None and not _follower_note(context, box, scene, j):
-                    col = split_props(box)
-                    sub = col.row(align=True)
-                    sub.scale_y = MEDIUM
-                    if j.kind == "ROTATE":
-                        sub.prop(b, "speed_rpm", text="Speed (rpm)")
-                        turns = animation.motor_total(j, b) / joints.TURN
-                        text = f"{turns:.2f} turns in this step"
-                        if not joints.is_motor(j) and abs(turns) > 0.5:
-                            text += f". Tick 'Motor' on the joint in {where('joints')} so it can turn without end"
-                    elif paths.is_cable_joint(scene, j):       # a cable's speed is given in m/min (task 0078)
-                        sub.prop(b, "speed_mmin", text="Speed (m/min)")
-                        text = f"{animation.motor_total(j, b):.2f} m of cable in this step"
-                    else:
-                        sub.prop(b, "speed_mms", text="Speed (mm/s)")
-                        text = f"{units.show(animation.motor_total(j, b), 'size', mdec=0)} in this step"
-                    wrap(box, context, text, icon="INFO", inset=12)
-                    n = len(joints.all_followers(scene, j))
-                    if n:
-                        wrap(box, context, f"{plural(n, 'joint')} follow{'s' if n == 1 else ''} it",
-                             icon="LINKED", inset=12)
-            elif b.kind == "JOINT":
-                col.prop_search(b, "joint", s, "joints", text="Joint", icon="CON_PIVOT")
-                j = s.joints.get(b.joint)
-                if j is not None and not _follower_note(context, box, scene, j):
-                    col.prop(b, "use_from", text="From where it is")
-                    if j.kind == "ROTATE":
-                        if not b.use_from:
-                            col.prop(b, "from_angle", text="From")
-                        sub = col.row(align=True)
-                        sub.scale_y = MEDIUM
-                        sub.prop(b, "to_angle", text="To")
-                    else:
-                        if not b.use_from:
-                            col.prop(b, "from_dist", text="From")
-                        sub = col.row(align=True)
-                        sub.scale_y = MEDIUM
-                        sub.prop(b, "to_dist", text="To")
-                    if j.use_limits:
-                        lo, hi = joints.limits(j)
-                        unit = joints.unit_label(j.kind)
-                        text = (f"Limits {joints.to_display(j.kind, lo):.0f} … "
-                                f"{joints.to_display(j.kind, hi):.0f} {unit}")
-                        # task 0460 (B4 row 24): a To (or From) beyond the limits is said on this line, which is
-                        # always there; Build stops the joint at the limit
-                        beyond = _beyond_limits(j, b)
-                        if beyond:
-                            text += f" – {beyond}"
-                        wrap(box, context, text, icon="ERROR" if beyond else "NONE", alert=bool(beyond), inset=12)
-            elif b.kind == "CYLINDER":
-                col.prop_search(b, "cylinder", s, "cylinders", text="Cylinder", icon="CON_STRETCHTO")
-                c = s.cylinders.get(b.cylinder)
-                if c is not None:
-                    j, reason = cylinders.arm_joint(scene, c)
-                    if j is None:
-                        wrap(box, context, reason, icon="ERROR", alert=True, inset=12)
-                    else:
-                        col = split_props(box)
-                        col.prop(b, "use_from", text="From where it is")
-                        if not b.use_from:
-                            col.prop(b, "from_stroke", text="From")
-                        sub = col.row(align=True)
-                        sub.scale_y = MEDIUM
-                        sub.prop(b, "to_stroke", text="To")
-                        wrap(box, context, f"Stroke 0 … {_mm(c.full_stroke)}; moves '{j.name}'", inset=12)
-            elif b.kind == "MECHANISM":
-                col.prop_search(b, "mechanism", s, "mechanisms", text="Lift", icon="SORT_DESC")
-                m = s.mechanisms.get(b.mechanism)
-                if m is not None:
-                    if not linkages.is_valid(m) or not linkages.has_height(m):
-                        wrap(box, context, "Only a scissor lift has a height: pick one" if linkages.is_valid(m)
-                             else "This mechanism is broken", icon="ERROR", alert=True, inset=12)
-                    else:
-                        col = split_props(box)
-                        col.prop(b, "use_from", text="From where it is")
-                        if not b.use_from:
-                            col.prop(b, "from_height", text="From")
-                        sub = col.row(align=True)
-                        sub.scale_y = MEDIUM
-                        sub.prop(b, "to_height", text="To")
-                        lo, hi = linkages.height_range(scene, m)
-                        box.label(text=f"Height {_mm(lo)} … {_mm(hi)}")
-            elif b.kind == "GCODE":
-                from .ui_gcode import draw_step
-                draw_step(context, box, scene, a, b)
-            elif b.kind == "POSE":
-                col.prop_search(b, "pose", s, "poses", text="Pose", icon="ARMATURE_DATA")
-            elif b.kind == "LEAD":                       # task 0309
-                from .ui_lead_motions import draw_step
-                draw_step(context, box, scene, a, b)
-            elif b.kind == "CAMERA":
-                _draw_camera_step(context, box, b)
-            elif b.kind == "WEATHER":
-                _draw_weather(context, box, scene, a, b)
-            elif b.kind == "VESSEL":
-                _draw_vessel(context, box, scene, a, b)
-            elif b.kind == "CAD":
-                _draw_cad(context, box, b)
-            elif b.kind == "XVIEW":
-                _draw_xview(context, box, b)
-            else:
-                row = box.row(align=True)
-                row.label(text=b.target_name or "Nothing picked", icon="OBJECT_DATA")
-                row.operator("fresing.block_target", text="Use selected", icon="EYEDROPPER")
-                if b.kind in ("FADE_OUT", "FADE_IN"):
-                    _draw_fade(context, box, b)
-                elif b.kind == "SEQUENCE":
-                    _draw_sequence(context, box, b)
+            kind = step_kinds.get(b.kind)                 # task 0585g: each kind draws its own rows (blender/steps/)
+            if kind is not None and kind.draw is not None:
+                kind.draw(context, box, col, scene, a, b)
             gap(box, size=0.5)
             col = split_props(box)
             by_start, by_length = animation.follows_rules(b)        # task 0480b: Starts / Lasts beside the times
@@ -1383,32 +1072,23 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
             rule, time = _time_row(col, by_start)
             rule.prop(b, "start_rule", text="Starts")
             time.prop(b, "start", text="")
-            if b.kind == "GCODE":
+            length = kind.length if kind is not None else step_kinds.LASTS
+            if length == step_kinds.PROGRAM:
                 pass                                # its length follows from the program (shown above)
-            elif b.kind == "SEQUENCE":
+            elif length == step_kinds.PARTS:
                 col.prop(b, "easing", text="Motion")        # its length follows from the parts (shown above)
-            elif b.kind not in ("SHOW", "HIDE") and not (b.kind == "CAMERA" and b.camera_mode == "CUT"):
+            elif not animation.is_instant(b):
                 rule, time = _time_row(col, by_length, alert=bool(problem))
                 rule.prop(b, "length_rule", text="Lasts")
                 time.prop(b, "duration", text="")
-                new_cam = b.kind == "CAMERA" and b.camera_mode in ("RIDE", "PATH", "AIM")
-                if new_cam and b.camera_mode == "PATH":            # task 0528: even speed, two ticks for the ramps
-                    row = col.row(align=True)
-                    row.prop(b, "path_slow_start", toggle=True)
-                    row.prop(b, "path_slow_stop", toggle=True)
-                    sub = col.row()
-                    sub.active = b.easing != "LINEAR"               # (always drawn: the rows under it stay still)
-                    sub.prop(b, "ramp", text="Ramp (s)")
-                elif not new_cam:                                  # a ride or a turn follows its part
+                if kind is not None and kind.draw_motion is not None:
+                    kind.draw_motion(col, b)        # (a camera's path ticks and blend, a motor's ramp)
+                else:
                     col.prop(b, "easing", text="Motion")
-                if b.kind == "MOTOR" and b.easing != "LINEAR":
-                    col.prop(b, "ramp", text="Ramp (s)")
-                if new_cam:
-                    col.prop(b, "cam_blend", text="Blend in (s)")
             col.prop(b, "name", text="Label")
             if problem:                             # (rare: at the bottom of the box, so nothing above it moves)
                 wrap(box, context, problem, icon="ERROR", alert=True, inset=12)
-            if b.kind != "JOINT":                   # task 0558: a joint step says it on its Limits line already
+            if kind is None or not kind.own_limits_line:      # task 0558: a joint step says it on its Limits line
                 from . import clamps
                 for said in clamps.for_step(scene, b):          # (after a Build only: at the bottom of the box)
                     wrap(box, context, said, icon="ERROR", alert=True, inset=12)

@@ -111,7 +111,7 @@ def load(p=None) -> bool:
                     print(f"Fresing Render: setting {name} not restored:", exc)
             try:
                 if app_colour.moved(p, res.values, res.version):     # an older file's own lesson colour -> the highlight colour
-                    print("Fresing Render: your lesson colour is now your highlight colour (Settings > Colours)")
+                    print("Fresing Render: your lesson colour is now your highlight colour (Settings > Look)")
             except Exception as exc:  # noqa: BLE001
                 print("Fresing Render: lesson colour not moved:", exc)
         try:

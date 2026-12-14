@@ -19,6 +19,17 @@ crops round each arrow, the dark edge on / off on the yellow boom, the label –
         -p 0 0 1800 1300 --app-template fresing_render --enable-event-simulate --python tools/ui_test_joint_arrows.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "jointarrows",
+    "checks": 24,
+    "run": "app",
+    "about": ("Real app: the clicked joint's arrow in each of the 8 styles (task 0502) changes the view only at the "
+              "arrow and its label, the label reads the joint's name and value, Fainter draws it fainter behind the "
+              'column, the settings are kept in the settings file (ui_test_joint_arrows.py)'),
+}
+
 import importlib
 import json
 import math

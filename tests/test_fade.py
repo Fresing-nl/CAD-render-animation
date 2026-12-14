@@ -1,6 +1,7 @@
 """Fade step, X-ray look and trail lines (task 0073)."""
 
 import math
+import pickrow  # noqa: E402
 import os
 
 import numpy as np
@@ -411,7 +412,7 @@ def test_xray_operators_and_decals_go_along():
     bpy.ops.object.select_all(action="DESELECT")
     panel.select_set(True)
     bpy.context.view_layer.objects.active = panel
-    sc.fresing.pick_mode = "PART"
+    pickrow.set_level("PART")
     assert bpy.ops.fresing.xray_selected() == {"FINISHED"}
     assert panel.get(fade.LOOK) and sticker[0].get(fade.LOOK) and sticker[0][fade.FADE] == 1.0
     assert fade.is_wrapped(sticker[0].material_slots[0].material)
@@ -438,7 +439,7 @@ def test_operator_adds_fade_step(scene):
     bpy.ops.object.select_all(action="DESELECT")
     cover.select_set(True)
     bpy.context.view_layer.objects.active = cover
-    scene.fresing.pick_mode = "PART"
+    pickrow.set_level("PART")
     assert bpy.ops.fresing.block_add(kind="FADE_OUT") == {"FINISHED"}
     a = animation.active(scene)
     b = a.blocks[-1]

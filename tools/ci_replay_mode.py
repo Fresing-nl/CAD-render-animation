@@ -18,7 +18,7 @@ import ci_precheck as P  # noqa: E402
 
 
 def log_of(run: str) -> str:
-    jobs = P.gh_api(f"repos/{P.REPO}/actions/runs/{run}/jobs?per_page=100")["jobs"]
+    jobs = P.run_jobs(P.gh_api, run)
     pre = [j for j in jobs if j["name"].startswith("Precheck")][0]
     r = subprocess.run(["gh", "api", f"repos/{P.REPO}/actions/jobs/{pre['id']}/logs"], capture_output=True,
                        text=True, encoding="utf-8", errors="replace")

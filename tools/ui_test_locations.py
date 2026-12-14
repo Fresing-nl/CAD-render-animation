@@ -11,6 +11,19 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_locations.log go to $UITEST_OUT (default ~/fresing_ui_test_locations).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "locations",
+    "checks": 17,
+    "run": "app",
+    "about": ("Real app: Locations and Exports – two set-up files (company copied, department linked) and the user's "
+              'own folder: a logo and a rule set of each with its badge, the same name twice shown twice, a company '
+              'rule set used, saving asks where, Settings opens on Locations / Exports, a renamed newer set-up updates '
+              'with its change list, a dead server does not slow the start, Save to and also a copy '
+              '(ui_test_locations.py)'),
+}
+
 import os
 import subprocess
 import tempfile

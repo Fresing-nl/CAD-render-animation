@@ -21,6 +21,7 @@ class FRESING_OT_light_look(bpy.types.Operator):
     (Turn light, Brightness, colour)"""
 
     bl_idname = "fresing.light_look"
+    fr_client_view = "the light and background are the Client view's own looks"
     bl_label = "Light look"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -147,6 +148,7 @@ class FRESING_OT_turntable(bpy.types.Operator):
     the size, shape or frame rate in 6 Animation, 'Turntable'"""
 
     bl_idname = "fresing.turntable"
+    fr_client_view = "renders a picture or a video – changes nothing in the model"
     bl_label = "Make turntable video"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -202,6 +204,7 @@ class FRESING_OT_output_time_test(bpy.types.Operator):
     button does"""
 
     bl_idname = "fresing.output_time_test"
+    fr_client_view = "renders a picture or a video – changes nothing in the model"
     bl_label = "Time test (2 frames)"
     bl_options = {"REGISTER", "UNDO"}
 

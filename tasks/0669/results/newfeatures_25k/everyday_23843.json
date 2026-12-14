@@ -1,0 +1,997 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 2.9533,
+     "peak MB": 2561,
+     "draw s": 0.4593,
+     "extra": 12
+    }
+   ],
+   "median s": 2.9533,
+   "median draw s": 0.4593,
+   "peak MB": 2561,
+   "note": "12 joints",
+   "limit s": null
+  },
+  "click at pick level PART": {
+   "runs": [
+    {
+     "s": 0.4793,
+     "peak MB": 2566,
+     "draw s": 0.3478,
+     "extra": {
+      "selected": 1
+     }
+    },
+    {
+     "s": 0.1857,
+     "peak MB": 2566,
+     "draw s": 0.3213,
+     "extra": {
+      "selected": 1
+     }
+    },
+    {
+     "s": 0.196,
+     "peak MB": 2566,
+     "draw s": 0.35,
+     "extra": {
+      "selected": 1
+     }
+    }
+   ],
+   "median s": 0.196,
+   "median draw s": 0.3478,
+   "peak MB": 2566,
+   "note": "part CRANE HOUSE CH-40",
+   "limit s": 0.3
+  },
+  "click at pick level SUB": {
+   "runs": [
+    {
+     "s": 0.2462,
+     "peak MB": 2566,
+     "draw s": 0.3246,
+     "extra": {
+      "selected": 220
+     }
+    },
+    {
+     "s": 0.2274,
+     "peak MB": 2566,
+     "draw s": 0.3846,
+     "extra": {
+      "selected": 220
+     }
+    },
+    {
+     "s": 0.229,
+     "peak MB": 2566,
+     "draw s": 0.3314,
+     "extra": {
+      "selected": 220
+     }
+    }
+   ],
+   "median s": 0.229,
+   "median draw s": 0.3314,
+   "peak MB": 2566,
+   "note": "part CRANE HOUSE CH-40",
+   "limit s": 0.3
+  },
+  "click at pick level L1": {
+   "runs": [
+    {
+     "s": 0.2258,
+     "peak MB": 2568,
+     "draw s": 0.3618,
+     "extra": {
+      "selected": 343
+     }
+    },
+    {
+     "s": 0.2023,
+     "peak MB": 2568,
+     "draw s": 0.3484,
+     "extra": {
+      "selected": 343
+     }
+    },
+    {
+     "s": 0.2243,
+     "peak MB": 2568,
+     "draw s": 0.359,
+     "extra": {
+      "selected": 343
+     }
+    }
+   ],
+   "median s": 0.2243,
+   "median draw s": 0.359,
+   "peak MB": 2568,
+   "note": "part CRANE HOUSE CH-40",
+   "limit s": 0.3
+  },
+  "click at pick level L2": {
+   "runs": [
+    {
+     "s": 0.2162,
+     "peak MB": 2568,
+     "draw s": 0.3548,
+     "extra": {
+      "selected": 220
+     }
+    },
+    {
+     "s": 0.1849,
+     "peak MB": 2568,
+     "draw s": 0.3403,
+     "extra": {
+      "selected": 220
+     }
+    },
+    {
+     "s": 0.2188,
+     "peak MB": 2568,
+     "draw s": 0.4203,
+     "extra": {
+      "selected": 220
+     }
+    }
+   ],
+   "median s": 0.2162,
+   "median draw s": 0.3548,
+   "peak MB": 2568,
+   "note": "part CRANE HOUSE CH-40",
+   "limit s": 0.3
+  },
+  "click at pick level L3": {
+   "runs": [
+    {
+     "s": 0.197,
+     "peak MB": 2568,
+     "draw s": 0.3353,
+     "extra": {
+      "selected": 1
+     }
+    },
+    {
+     "s": 0.208,
+     "peak MB": 2568,
+     "draw s": 0.3638,
+     "extra": {
+      "selected": 1
+     }
+    },
+    {
+     "s": 0.2262,
+     "peak MB": 2568,
+     "draw s": 0.3819,
+     "extra": {
+      "selected": 1
+     }
+    }
+   ],
+   "median s": 0.208,
+   "median draw s": 0.3638,
+   "peak MB": 2568,
+   "note": "part CRANE HOUSE CH-40",
+   "limit s": 0.3
+  },
+  "click at pick level TOP": {
+   "runs": [
+    {
+     "s": 0.4336,
+     "peak MB": 2572,
+     "draw s": 0.4513,
+     "extra": {
+      "selected": 24911
+     }
+    },
+    {
+     "s": 0.3061,
+     "peak MB": 2570,
+     "draw s": 0.3991,
+     "extra": {
+      "selected": 24911
+     }
+    },
+    {
+     "s": 0.3302,
+     "peak MB": 2570,
+     "draw s": 0.508,
+     "extra": {
+      "selected": 24911
+     }
+    }
+   ],
+   "median s": 0.3302,
+   "median draw s": 0.4513,
+   "peak MB": 2572,
+   "note": "part CRANE HOUSE CH-40",
+   "limit s": 0.3
+  },
+  "Show the whole model (fresing.view_whole)": {
+   "runs": [
+    {
+     "s": 0.644,
+     "peak MB": 2570,
+     "draw s": 1.0942,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.6978,
+     "peak MB": 2606,
+     "draw s": 1.0566,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.605,
+     "peak MB": 2606,
+     "draw s": 0.9569,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 0.644,
+   "median draw s": 1.0566,
+   "peak MB": 2606,
+   "note": "",
+   "limit s": 0.3
+  },
+  "guide search: the index made (first search of a session)": {
+   "runs": [
+    {
+     "s": 0.2852,
+     "peak MB": 2604
+    },
+    {
+     "s": 0.3815,
+     "peak MB": 2608
+    },
+    {
+     "s": 0.2876,
+     "peak MB": 2608
+    }
+   ],
+   "median s": 0.2876,
+   "median draw s": null,
+   "peak MB": 2608,
+   "note": "source index",
+   "limit s": null
+  },
+  "guide search: ten questions": {
+   "runs": [
+    {
+     "s": 0.0489,
+     "peak MB": 2608
+    },
+    {
+     "s": 0.0384,
+     "peak MB": 2608
+    },
+    {
+     "s": 0.0393,
+     "peak MB": 2608
+    }
+   ],
+   "median s": 0.0393,
+   "median draw s": null,
+   "peak MB": 2608,
+   "note": "s = all ten",
+   "limit s": null
+  },
+  "lead motion: make it (a row per joint)": {
+   "runs": [
+    {
+     "s": 0.1923,
+     "peak MB": 2608,
+     "draw s": 1.1647
+    }
+   ],
+   "median s": 0.1923,
+   "median draw s": 1.1647,
+   "peak MB": 2608,
+   "note": "12 rows",
+   "limit s": null
+  },
+  "lead motion: one slider step (position + scene update)": {
+   "runs": [
+    {
+     "s": 0.0799,
+     "extra": {
+      "slowest": 0.107,
+      "apply ms": 0.47085899950616295
+     }
+    },
+    {
+     "s": 0.0784,
+     "extra": {
+      "slowest": 0.0823,
+      "apply ms": 0.4969419996996294
+     }
+    },
+    {
+     "s": 0.0776,
+     "extra": {
+      "slowest": 0.0848,
+      "apply ms": 0.4155349997745361
+     }
+    }
+   ],
+   "median s": 0.0784,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "12 joints; median of 20 steps",
+   "limit s": 0.3
+  },
+  "lead motion: one slider step drawn": {
+   "runs": [
+    {
+     "s": 1.205,
+     "draw s": 1.11
+    },
+    {
+     "s": 1.2413,
+     "draw s": 1.1329
+    },
+    {
+     "s": 1.2187,
+     "draw s": 1.1015
+    }
+   ],
+   "median s": 1.2187,
+   "median draw s": 1.11,
+   "peak MB": 0,
+   "note": "s = position + update + draw",
+   "limit s": null
+  },
+  "multi-crane: two cranes + the beam placed, the lift made": {
+   "runs": [
+    {
+     "s": 73.0363,
+     "peak MB": 2895,
+     "draw s": 1.4862
+    }
+   ],
+   "median s": 73.0363,
+   "median draw s": 1.4862,
+   "peak MB": 2895,
+   "note": "",
+   "limit s": 5.0
+  },
+  "multi-crane: remove one crane": {
+   "runs": [
+    {
+     "s": 11.3264,
+     "peak MB": 2899,
+     "draw s": 1.4815
+    }
+   ],
+   "median s": 11.3264,
+   "median draw s": 1.4815,
+   "peak MB": 2899,
+   "note": "",
+   "limit s": null
+  },
+  "multi-crane: Propose": {
+   "runs": [
+    {
+     "s": 7.1252,
+     "peak MB": 2899,
+     "draw s": 1.4651,
+     "extra": {
+      "problems": []
+     }
+    }
+   ],
+   "median s": 7.1252,
+   "median draw s": 1.4651,
+   "peak MB": 2899,
+   "note": "",
+   "limit s": 2.0
+  },
+  "multi-crane: master slider, one step (position + update)": {
+   "runs": [
+    {
+     "s": 0.0868,
+     "extra": {
+      "slowest": 0.11
+     }
+    },
+    {
+     "s": 0.0838,
+     "extra": {
+      "slowest": 0.098
+     }
+    },
+    {
+     "s": 0.088,
+     "extra": {
+      "slowest": 0.1108
+     }
+    }
+   ],
+   "median s": 0.0868,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "median of 20 steps",
+   "limit s": 0.3
+  },
+  "multi-crane: master slider, one step drawn": {
+   "runs": [
+    {
+     "s": 1.3965,
+     "draw s": 1.3016
+    },
+    {
+     "s": 1.1277,
+     "draw s": 1.039
+    },
+    {
+     "s": 1.2206,
+     "draw s": 1.137
+    }
+   ],
+   "median s": 1.2206,
+   "median draw s": 1.137,
+   "peak MB": 0,
+   "note": "s = position + update + draw",
+   "limit s": null
+  },
+  "multi-crane: Delete the lift": {
+   "runs": [
+    {
+     "s": 3.3966,
+     "peak MB": 2888,
+     "draw s": 1.1069
+    }
+   ],
+   "median s": 3.3966,
+   "median draw s": 1.1069,
+   "peak MB": 2888,
+   "note": "",
+   "limit s": null
+  },
+  "sling: the part made a load + the card '2 slings round a part'": {
+   "runs": [
+    {
+     "s": 1.4802,
+     "peak MB": 2888,
+     "draw s": 1.3031
+    }
+   ],
+   "median s": 1.4802,
+   "median draw s": 1.3031,
+   "peak MB": 2888,
+   "note": "pipe SPOOL 150 D02-01; ['FINISHED']",
+   "limit s": null
+  },
+  "sling: one spot picked by a ray (a click on the part)": {
+   "runs": [
+    {
+     "s": 0.2965,
+     "peak MB": 2945,
+     "draw s": 1.1858,
+     "extra": {
+      "got": [
+       "A",
+       ""
+      ]
+     }
+    },
+    {
+     "s": 0.3576,
+     "peak MB": 3046,
+     "draw s": 1.2545,
+     "extra": {
+      "got": [
+       "B",
+       ""
+      ]
+     }
+    }
+   ],
+   "median s": 0.327,
+   "median draw s": 1.2201,
+   "peak MB": 3046,
+   "note": "spots tried along the pipe: [0.25, 0.75] (a ray that hits another part first is refused, as a click would be)",
+   "limit s": null
+  },
+  "sling: Put on the load": {
+   "runs": [
+    {
+     "s": 0.7387,
+     "peak MB": 3049,
+     "draw s": 3.0984,
+     "extra": {
+      "blocked": false,
+      "objects": 2,
+      "words": []
+     }
+    }
+   ],
+   "median s": 0.7387,
+   "median draw s": 3.0984,
+   "peak MB": 3049,
+   "note": "",
+   "limit s": 1.0
+  },
+  "screens: a monitor + a 2x2 video wall added, video set": {
+   "runs": [
+    {
+     "s": 4.6424,
+     "peak MB": 3120,
+     "draw s": 1.2256
+    }
+   ],
+   "median s": 4.6424,
+   "median draw s": 1.2256,
+   "peak MB": 3120,
+   "note": "",
+   "limit s": 1.0
+  },
+  "screens: playing, one frame (frame_set, no draw)": {
+   "runs": [
+    {
+     "s": 0.14295
+    },
+    {
+     "s": 0.13819
+    },
+    {
+     "s": 0.14172
+    }
+   ],
+   "median s": 0.1417,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "50 frames per run",
+   "limit s": null
+  },
+  "screens: playing, one frame drawn": {
+   "runs": [
+    {
+     "s": 1.17076
+    },
+    {
+     "s": 1.1917
+    },
+    {
+     "s": 1.28712
+    }
+   ],
+   "median s": 1.1917,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "20 frames per run (Solid view: the screens' video is drawn in Material / Rendered view only)",
+   "limit s": null
+  },
+  "workshop: Make (Simple page, round the model)": {
+   "runs": [
+    {
+     "s": 5.5357,
+     "peak MB": 3155,
+     "draw s": 1.3706,
+     "extra": {
+      "build_geometry": 0.022541258000273956,
+      "build_meshes": 1.3201062680000177,
+      "build_lamps": 0.015418871999827388,
+      "parts": 16,
+      "made": 16,
+      "changed": 0,
+      "lamps": 209,
+      "problems": []
+     }
+    }
+   ],
+   "median s": 5.5357,
+   "median draw s": 1.3706,
+   "peak MB": 3155,
+   "note": "150 x 90 m, eaves 42 m; Made a workshop of 150.00 m by 90.00 m, eaves 42.00 m.",
+   "limit s": 2.0
+  },
+  "workshop: move a corner (rebuild what it touches)": {
+   "runs": [
+    {
+     "s": 2.1739,
+     "peak MB": 3163,
+     "draw s": 1.2054,
+     "extra": {
+      "rebuild_geometry": 0.022650722000435053,
+      "rebuild_meshes": 0.030281104000096093,
+      "rebuilt": 16,
+      "made": 0,
+      "changed": 16,
+      "problems": []
+     }
+    },
+    {
+     "s": 2.0068,
+     "peak MB": 3164,
+     "draw s": 1.1851,
+     "extra": {
+      "rebuild_geometry": 0.01637032799953886,
+      "rebuild_meshes": 0.022643527000582253,
+      "rebuilt": 16,
+      "made": 0,
+      "changed": 16,
+      "problems": []
+     }
+    },
+    {
+     "s": 2.0043,
+     "peak MB": 3168,
+     "draw s": 1.2217,
+     "extra": {
+      "rebuild_geometry": 0.027603825000369397,
+      "rebuild_meshes": 0.030057906999900297,
+      "rebuilt": 16,
+      "made": 0,
+      "changed": 16,
+      "problems": []
+     }
+    }
+   ],
+   "median s": 2.0068,
+   "median draw s": 1.2054,
+   "peak MB": 3168,
+   "note": "",
+   "limit s": 0.5
+  },
+  "workshop: change the eaves (room setting)": {
+   "runs": [
+    {
+     "s": 0.8781,
+     "peak MB": 3170,
+     "draw s": 1.3611,
+     "extra": {
+      "rebuild_geometry": 0.02466514499974437,
+      "rebuild_meshes": 0.030932007000046724,
+      "rebuilt": 16,
+      "made": 0,
+      "changed": 16,
+      "problems": []
+     }
+    },
+    {
+     "s": 0.8915,
+     "peak MB": 3166,
+     "draw s": 1.4113,
+     "extra": {
+      "rebuild_geometry": 0.024456782000015664,
+      "rebuild_meshes": 0.030988356999841926,
+      "rebuilt": 16,
+      "made": 0,
+      "changed": 16,
+      "problems": []
+     }
+    },
+    {
+     "s": 0.7251,
+     "peak MB": 3166,
+     "draw s": 1.2368,
+     "extra": {
+      "rebuild_geometry": 0.017506719999801135,
+      "rebuild_meshes": 0.018941162999908556,
+      "rebuilt": 16,
+      "made": 0,
+      "changed": 16,
+      "problems": []
+     }
+    }
+   ],
+   "median s": 0.8781,
+   "median draw s": 1.3611,
+   "peak MB": 3170,
+   "note": "",
+   "limit s": 0.5
+  },
+  "workshop: Rebuild all": {
+   "runs": [
+    {
+     "s": 0.6986,
+     "peak MB": 3170,
+     "draw s": 1.3293,
+     "extra": {
+      "build_geometry": 0.01537803500013979,
+      "build_meshes": 0.020758071999807726,
+      "build_lamps": 0.00127800100017339,
+      "parts": 16,
+      "made": 0,
+      "changed": 16,
+      "lamps": 209,
+      "problems": []
+     }
+    },
+    {
+     "s": 0.6773,
+     "peak MB": 3166,
+     "draw s": 1.3308,
+     "extra": {
+      "build_geometry": 0.016563903000132996,
+      "build_meshes": 0.02178143299988733,
+      "build_lamps": 0.001759959999617422,
+      "parts": 16,
+      "made": 0,
+      "changed": 16,
+      "lamps": 209,
+      "problems": []
+     }
+    },
+    {
+     "s": 0.8317,
+     "peak MB": 3166,
+     "draw s": 1.4468,
+     "extra": {
+      "build_geometry": 0.021969250999973156,
+      "build_meshes": 0.028035354999701667,
+      "build_lamps": 0.0018469550004738267,
+      "parts": 16,
+      "made": 0,
+      "changed": 16,
+      "lamps": 209,
+      "problems": []
+     }
+    }
+   ],
+   "median s": 0.6986,
+   "median draw s": 1.3308,
+   "peak MB": 3170,
+   "note": "",
+   "limit s": 2.0
+  },
+  "workshop: detail FULL": {
+   "runs": [
+    {
+     "s": 0.7954,
+     "peak MB": 3166,
+     "draw s": 1.2351,
+     "extra": {
+      "build_geometry": 0.01809825100008311,
+      "build_meshes": 0.024064247999376676,
+      "build_lamps": 0.0015610480004397687,
+      "parts": 16,
+      "made": 0,
+      "changed": 16,
+      "lamps": 209,
+      "problems": []
+     }
+    }
+   ],
+   "median s": 0.7954,
+   "median draw s": 1.2351,
+   "peak MB": 3166,
+   "note": "",
+   "limit s": 2.0
+  },
+  "workshop: detail SHELL": {
+   "runs": [
+    {
+     "s": 2.5547,
+     "peak MB": 3167,
+     "draw s": 1.1085,
+     "extra": {
+      "build_geometry": 0.002136485000846733,
+      "build_meshes": 0.7876871159996881,
+      "build_lamps": 6.352899981720839e-05,
+      "parts": 6,
+      "made": 0,
+      "changed": 6,
+      "lamps": 0,
+      "problems": []
+     }
+    }
+   ],
+   "median s": 2.5547,
+   "median draw s": 1.1085,
+   "peak MB": 3167,
+   "note": "",
+   "limit s": 2.0
+  },
+  "workshop: Place the machine (in the room's middle)": {
+   "runs": [
+    {
+     "s": 0.003,
+     "peak MB": 3146,
+     "draw s": 1.4072,
+     "extra": {
+      "moved": 3
+     }
+    },
+    {
+     "s": 0.0022,
+     "peak MB": 3146,
+     "draw s": 1.2534,
+     "extra": {
+      "moved": 3
+     }
+    },
+    {
+     "s": 0.0024,
+     "peak MB": 3146,
+     "draw s": 1.3356,
+     "extra": {
+      "moved": 3
+     }
+    }
+   ],
+   "median s": 0.0024,
+   "median draw s": 1.3356,
+   "peak MB": 3146,
+   "note": "",
+   "limit s": 0.5
+  },
+  "terrain: make (round the model, 0.5 m)": {
+   "runs": [
+    {
+     "s": 2.8813,
+     "peak MB": 3201,
+     "draw s": 1.4331
+    }
+   ],
+   "median s": 2.8813,
+   "median draw s": 1.4331,
+   "peak MB": 3201,
+   "note": "200 x 200 m",
+   "limit s": 2.0
+  },
+  "terrain: a ground layer's kind changed": {
+   "runs": [
+    {
+     "s": 0.0001,
+     "peak MB": 3252,
+     "draw s": 1.2927
+    }
+   ],
+   "median s": 0.0001,
+   "median draw s": 1.2927,
+   "peak MB": 3252,
+   "note": "",
+   "limit s": 0.5
+  },
+  "terrain: paint stroke, one mouse point": {
+   "runs": [
+    {
+     "s": 0.2905,
+     "extra": {
+      "dabs": 47,
+      "ms a dab": 208.9637229166025,
+      "worst ms": 345.74246000011044
+     }
+    },
+    {
+     "s": 0.2875,
+     "extra": {
+      "dabs": 47,
+      "ms a dab": 206.32121106659724,
+      "worst ms": 325.8228719996623
+     }
+    },
+    {
+     "s": 0.2727,
+     "extra": {
+      "dabs": 47,
+      "ms a dab": 195.07244673338087,
+      "worst ms": 322.9717320000418
+     }
+    }
+   ],
+   "median s": 0.2875,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "30 points per stroke; s = a point",
+   "limit s": 0.1
+  },
+  "terrain: raise stroke, one mouse point": {
+   "runs": [
+    {
+     "s": 0.269,
+     "extra": {
+      "dabs": 47,
+      "ms a dab": 191.80403231665272,
+      "worst ms": 298.00297700057854
+     }
+    },
+    {
+     "s": 0.2563,
+     "extra": {
+      "dabs": 47,
+      "ms a dab": 182.45497139987492,
+      "worst ms": 295.15158199956204
+     }
+    },
+    {
+     "s": 0.2814,
+     "extra": {
+      "dabs": 47,
+      "ms a dab": 201.30894385006286,
+      "worst ms": 313.7689710001723
+     }
+    }
+   ],
+   "median s": 0.269,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "30 points per stroke; s = a point",
+   "limit s": 0.1
+  },
+  "terrain: the window drawn with terrain + workshop": {
+   "runs": [
+    {
+     "s": 0.0,
+     "peak MB": 3226,
+     "draw s": 1.3576
+    },
+    {
+     "s": 0.0,
+     "peak MB": 3227,
+     "draw s": 1.0463
+    },
+    {
+     "s": 0.0,
+     "peak MB": 3227,
+     "draw s": 1.2518
+    }
+   ],
+   "median s": 0.0,
+   "median draw s": 1.2518,
+   "peak MB": 3227,
+   "note": "s = nothing; draw s = the redraw",
+   "limit s": null
+  }
+ },
+ "notes": [
+  "screens add over 1 s (no profile: the objects would be made twice)",
+  "workshop objects: 16"
+ ],
+ "opts": {},
+ "version": "0.2.523",
+ "parts": 23843,
+ "objects": 24913,
+ "blend": "/tmp/w/nf_project.blend",
+ "profiles": {
+  "click at pick level TOP": {
+   "file": "prof_click_at_pick_level_TOP.txt",
+   "wall s": 0.392,
+   "python s": 0.392
+  },
+  "Show the whole model (fresing.view_whole)": {
+   "file": "prof_Show_the_whole_model__fresing_view_whole_.txt",
+   "wall s": 0.758,
+   "python s": 0.758
+  },
+  "multi-crane: place one crane (AT-100 from the library)": {
+   "file": "prof_multi_crane__place_one_crane__AT_100_from_the_library_.txt",
+   "wall s": 43.113,
+   "python s": 51.649
+  },
+  "workshop: move a corner": {
+   "file": "prof_workshop__move_a_corner.txt",
+   "wall s": 2.189,
+   "python s": 2.189
+  },
+  "workshop: change the eaves": {
+   "file": "prof_workshop__change_the_eaves.txt",
+   "wall s": 0.991,
+   "python s": 0.991
+  },
+  "terrain: make": {
+   "file": "prof_terrain__make.txt",
+   "wall s": 4.832,
+   "python s": 4.832
+  },
+  "terrain: paint stroke": {
+   "file": "prof_terrain__paint_stroke.txt",
+   "wall s": 9.047,
+   "python s": 9.047
+  }
+ }
+}

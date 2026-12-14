@@ -27,6 +27,7 @@ import json
 import re
 import statistics
 import subprocess
+import time
 import os
 import sys
 from collections import defaultdict
@@ -34,16 +35,22 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
 from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ci_status import TASK_NO  # noqa: E402  (task 0654: one task-number pattern – 0585d3 too)
 REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 WORKFLOW = "tests.yml"
 TEST_PREFIXES = ("Linux - test suite", "Linux - real app", "Windows - install", "Linux - real assets pack")
 
 
-def gh(path: str):
-    r = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if r.returncode != 0:
-        raise RuntimeError(f"gh api {path}: {r.stderr.strip() or r.stdout.strip()}")
-    return json.loads(r.stdout)
+def gh(path: str, tries: int = 3):
+    """One GitHub API call; a failing call is asked twice more (task 0653: a 502 on one job page ended the report)."""
+    for n in range(tries):
+        r = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode == 0:
+            return json.loads(r.stdout)
+        if n < tries - 1:
+            time.sleep(3 * (n + 1))
+    raise RuntimeError(f"gh api {path}: {r.stderr.strip() or r.stdout.strip()}")
 
 
 def ts(s: str | None) -> datetime | None:
@@ -67,9 +74,9 @@ def fetch(since: str, until: str | None) -> list[dict]:
     for r in runs:
         jobs, jp = [], 1
         while True:
-            jd = gh(f"repos/{REPO}/actions/runs/{r['id']}/jobs?per_page=100&page={jp}&filter=latest")
+            jd = gh(f"repos/{REPO}/actions/runs/{r['id']}/jobs?per_page=50&page={jp}&filter=latest")  # 0583d: 100 gave 502
             jobs += jd.get("jobs", [])
-            if len(jd.get("jobs", [])) < 100:
+            if len(jd.get("jobs", [])) < 50:
                 break
             jp += 1
         out.append({
@@ -121,8 +128,8 @@ def minutes(a: datetime | None, b: datetime | None) -> float:
 
 
 def task_of(run: dict) -> str:
-    m = re.search(r"\b(?:Task|task|Study)[ /-]?(\d{4}[a-z]?)", run["message"]) or \
-        re.search(r"(\d{4}[a-z]?)", run["branch"] or "")
+    m = re.search(rf"\b(?:Task|task|Study)[ /-]?({TASK_NO})(?![0-9A-Za-z])", run["message"]) or \
+        re.search(rf"(?<![0-9A-Za-z])({TASK_NO})(?![0-9A-Za-z])", run["branch"] or "")
     return m.group(1) if m else "?"
 
 
@@ -170,6 +177,28 @@ def merge_wait(run: dict) -> tuple[float, float, float] | None:
 
 def busiest(runs: list[dict], top: int = 8) -> list[tuple[datetime, int, int]]:
     """Every minute of the window: jobs running and jobs waiting; the `top` busiest minutes."""
+    rows = minute_rows(runs)
+    return sorted(rows, key=lambda r: (-r[1] - r[2], r[0]))[:top]
+
+
+LIFTED_AT = 100                    # task 0653: more than this many jobs at once = GitHub's limit (~75) looks lifted
+
+
+def jobs_at_once(runs: list[dict]) -> tuple[list[tuple[datetime, int, int, datetime]], datetime | None]:
+    """Task 0653: per hour (UTC) the most jobs running at one minute, how many waited at that minute, and that minute;
+    plus the first hour in which more than LIFTED_AT ran at once (None: never)."""
+    hours: dict[datetime, tuple[int, int, datetime]] = {}
+    for t, rn, wn in minute_rows(runs):
+        h = t.replace(minute=0)
+        if h not in hours or rn > hours[h][0]:
+            hours[h] = (rn, wn, t)
+    rows = [(h, *hours[h]) for h in sorted(hours)]
+    lifted = next((h for h, rn, _, _ in rows if rn > LIFTED_AT), None)
+    return rows, lifted
+
+
+def minute_rows(runs: list[dict]) -> list[tuple[datetime, int, int]]:
+    """Every minute of the window, in order: (minute, jobs running, jobs waiting)."""
     spans = []
     for r in runs:
         for j in r["jobs"]:
@@ -187,11 +216,12 @@ def busiest(runs: list[dict], top: int = 8) -> list[tuple[datetime, int, int]]:
         wait_n = sum(1 for c, s, e in spans if c <= t and (s is None or s > t) and (e is None or e > t))
         rows.append((t, run_n, wait_n))
         t += timedelta(minutes=1)
-    return sorted(rows, key=lambda r: (-r[1] - r[2], r[0]))[:top]
+    return rows
 
 
-CLAIM_RE = re.compile(r"Version claim: (?:(\d+\.\d+\.\d+) for|no version for) task (\d{4}[a-z]?)")
-FREE_RE = re.compile(r"(?:Version claim: free again \(task (\d{4}[a-z]?)|Task (\d{4}[a-z]?): .*version claim emptied)")
+CLAIM_RE = re.compile(rf"Version claim: (?:(\d+\.\d+\.\d+) for|no version for) task ({TASK_NO})\b")
+FREE_RE = re.compile(rf"(?:Version claim: (?:free again \(task|taken out for task|taken back by task) ({TASK_NO})\b"
+                     rf"|Task ({TASK_NO}): .*version claim emptied)")
 
 
 def claims(since: datetime, ref: str = "origin/main") -> list[dict]:
@@ -317,7 +347,25 @@ def report(runs: list[dict], out=sys.stdout) -> dict:
     p("Busiest minutes (UTC): jobs running / jobs waiting")
     for t, rn, wn in busiest(runs):
         p(f"- {t:%d %b %H:%M}: {rn} running, {wn} waiting")
+    p("")
+    jobs_at_once_report(runs, out)
     return {"modes": dict(by_mode), "tasks": dict(by_task), "merge": merge_rows}
+
+
+def jobs_at_once_report(runs: list[dict], out=sys.stdout) -> None:
+    """Task 0653: the section "Jobs at once" (this repository's test runs only – the precheck counts the organization)."""
+    p = lambda *a: print(*a, file=out)
+    rows, lifted = jobs_at_once(runs)
+    p("Jobs at once (task 0653): per hour (UTC) the most jobs of this workflow running at one minute, and how many "
+      "waited then")
+    p("")
+    p("| Hour (UTC) | Most running | Waiting then | At |")
+    p("| --- | ---: | ---: | --- |")
+    for h, rn, wn, t in rows:
+        p(f"| {h:%d %b %H}h | {rn} | {wn} | {t:%H:%M} |")
+    p("")
+    p(f"The limit looks lifted from {lifted:%d %b %H}h UTC (more than {LIFTED_AT} jobs at once)." if lifted else
+      f"No hour with more than {LIFTED_AT} jobs at once: the limit is not seen lifted.")
 
 
 def main(argv=None) -> int:

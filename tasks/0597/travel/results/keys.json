@@ -1,0 +1,270 @@
+{
+ "machine": "Claude Code web machine, 4 cores, no graphics card, SHARED with other agents (one rendering on cores 2-3); timed runs pinned to core 1 (taskset -c 1)",
+ "tolerance": "1 mm (places, heave), 0.01\u00b0 (roll, pitch, heading)",
+ "runs": {
+  "60 s, turn 90\u00b0 at 10 kn": {
+   "frames": 1501,
+   "per_frame_keys_total": 9006,
+   "channels": {
+    "loc_x": {
+     "kept": 105,
+     "half_frame_error_thinned": 1.0071,
+     "half_frame_error_every_frame": 0.0135,
+     "unit": "mm"
+    },
+    "loc_y": {
+     "kept": 168,
+     "half_frame_error_thinned": 1.0185,
+     "half_frame_error_every_frame": 0.0271,
+     "unit": "mm"
+    },
+    "loc_z": {
+     "kept": 191,
+     "half_frame_error_thinned": 1.0297,
+     "half_frame_error_every_frame": 0.0564,
+     "unit": "mm"
+    },
+    "rot_x": {
+     "kept": 73,
+     "half_frame_error_thinned": 0.01,
+     "half_frame_error_every_frame": 0.0002,
+     "unit": "deg"
+    },
+    "rot_y": {
+     "kept": 78,
+     "half_frame_error_thinned": 0.01,
+     "half_frame_error_every_frame": 0.0001,
+     "unit": "deg"
+    },
+    "rot_z": {
+     "kept": 7,
+     "half_frame_error_thinned": 0.01,
+     "half_frame_error_every_frame": 0.0002,
+     "unit": "deg"
+    }
+   },
+   "thinned_keys_total": 622,
+   "thin_time_s": 0.027
+  },
+  "60 s, straight 10 kn, head sea": {
+   "frames": 1501,
+   "per_frame_keys_total": 9006,
+   "channels": {
+    "loc_x": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "mm"
+    },
+    "loc_y": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "mm"
+    },
+    "loc_z": {
+     "kept": 199,
+     "half_frame_error_thinned": 1.0263,
+     "half_frame_error_every_frame": 0.0704,
+     "unit": "mm"
+    },
+    "rot_x": {
+     "kept": 62,
+     "half_frame_error_thinned": 0.01,
+     "half_frame_error_every_frame": 0.0001,
+     "unit": "deg"
+    },
+    "rot_y": {
+     "kept": 60,
+     "half_frame_error_thinned": 0.01,
+     "half_frame_error_every_frame": 0.0001,
+     "unit": "deg"
+    },
+    "rot_z": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "deg"
+    }
+   },
+   "thinned_keys_total": 327,
+   "thin_time_s": 0.016
+  },
+  "60 s, lying still (DP)": {
+   "frames": 1501,
+   "per_frame_keys_total": 9006,
+   "channels": {
+    "loc_x": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "mm"
+    },
+    "loc_y": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "mm"
+    },
+    "loc_z": {
+     "kept": 186,
+     "half_frame_error_thinned": 1.0363,
+     "half_frame_error_every_frame": 0.0483,
+     "unit": "mm"
+    },
+    "rot_x": {
+     "kept": 95,
+     "half_frame_error_thinned": 0.0101,
+     "half_frame_error_every_frame": 0.0003,
+     "unit": "deg"
+    },
+    "rot_y": {
+     "kept": 77,
+     "half_frame_error_thinned": 0.01,
+     "half_frame_error_every_frame": 0.0002,
+     "unit": "deg"
+    },
+    "rot_z": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "deg"
+    }
+   },
+   "thinned_keys_total": 364,
+   "thin_time_s": 0.017
+  },
+  "600 s, turn 90\u00b0 at 10 kn": {
+   "frames": 15001,
+   "per_frame_keys_total": 90006,
+   "channels": {
+    "loc_x": {
+     "kept": 248,
+     "half_frame_error_thinned": 1.0071,
+     "half_frame_error_every_frame": 0.0179,
+     "unit": "mm"
+    },
+    "loc_y": {
+     "kept": 248,
+     "half_frame_error_thinned": 1.0185,
+     "half_frame_error_every_frame": 0.0271,
+     "unit": "mm"
+    },
+    "loc_z": {
+     "kept": 2178,
+     "half_frame_error_thinned": 1.038,
+     "half_frame_error_every_frame": 0.0964,
+     "unit": "mm"
+    },
+    "rot_x": {
+     "kept": 1024,
+     "half_frame_error_thinned": 0.0103,
+     "half_frame_error_every_frame": 0.0003,
+     "unit": "deg"
+    },
+    "rot_y": {
+     "kept": 890,
+     "half_frame_error_thinned": 0.0101,
+     "half_frame_error_every_frame": 0.0002,
+     "unit": "deg"
+    },
+    "rot_z": {
+     "kept": 12,
+     "half_frame_error_thinned": 0.01,
+     "half_frame_error_every_frame": 0.0002,
+     "unit": "deg"
+    }
+   },
+   "thinned_keys_total": 4600,
+   "thin_time_s": 0.228
+  },
+  "600 s, straight 10 kn, head sea": {
+   "frames": 15001,
+   "per_frame_keys_total": 90006,
+   "channels": {
+    "loc_x": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "mm"
+    },
+    "loc_y": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "mm"
+    },
+    "loc_z": {
+     "kept": 1990,
+     "half_frame_error_thinned": 1.0381,
+     "half_frame_error_every_frame": 0.0896,
+     "unit": "mm"
+    },
+    "rot_x": {
+     "kept": 742,
+     "half_frame_error_thinned": 0.0101,
+     "half_frame_error_every_frame": 0.0002,
+     "unit": "deg"
+    },
+    "rot_y": {
+     "kept": 641,
+     "half_frame_error_thinned": 0.01,
+     "half_frame_error_every_frame": 0.0002,
+     "unit": "deg"
+    },
+    "rot_z": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "deg"
+    }
+   },
+   "thinned_keys_total": 3379,
+   "thin_time_s": 0.156
+  },
+  "600 s, lying still (DP)": {
+   "frames": 15001,
+   "per_frame_keys_total": 90006,
+   "channels": {
+    "loc_x": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "mm"
+    },
+    "loc_y": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "mm"
+    },
+    "loc_z": {
+     "kept": 2053,
+     "half_frame_error_thinned": 1.0381,
+     "half_frame_error_every_frame": 0.076,
+     "unit": "mm"
+    },
+    "rot_x": {
+     "kept": 962,
+     "half_frame_error_thinned": 0.0101,
+     "half_frame_error_every_frame": 0.0003,
+     "unit": "deg"
+    },
+    "rot_y": {
+     "kept": 793,
+     "half_frame_error_thinned": 0.01,
+     "half_frame_error_every_frame": 0.0002,
+     "unit": "deg"
+    },
+    "rot_z": {
+     "kept": 2,
+     "half_frame_error_thinned": 0.0,
+     "half_frame_error_every_frame": 0.0,
+     "unit": "deg"
+    }
+   },
+   "thinned_keys_total": 3814,
+   "thin_time_s": 0.128
+  }
+ }
+}

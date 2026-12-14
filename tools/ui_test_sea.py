@@ -10,6 +10,17 @@ back. Pictures (cropped) of the panel go to $UITEST_OUT.
         -p 0 0 1800 1300 --app-template fresing_render --enable-event-simulate --python tools/ui_test_sea.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "sea",
+    "checks": 37,
+    "run": "app",
+    "about": ("Real app: the Sea's rows – Custom keeps the old drop-down, an ocean type shows 9 Simple rows (Hs, Tp up "
+              "front) and 16 in the fold More, '(changed)' and Back to the type, the status row stays put "
+              '(ui_test_sea.py)'),
+}
+
 import importlib
 import os
 import subprocess

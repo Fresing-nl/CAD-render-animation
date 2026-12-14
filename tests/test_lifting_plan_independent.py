@@ -352,7 +352,8 @@ def test_no_forbidden_words_anywhere_the_user_reads(tmp_path):
             texts.append(p.description)
             if p.type == "ENUM":
                 texts += [i.description + " " + i.name for i in p.enum_items]
-    guide = open(os.path.join(ROOT, "docs", "USER-GUIDE.md"), encoding="utf-8").read()
+    from fresing_render.core import guide_source
+    guide = guide_source.text(ROOT)                            # task 0537b: docs/guide/ joined
     start = guide.find('id="lifting')
     assert start >= 0
     chapter = guide[start:]

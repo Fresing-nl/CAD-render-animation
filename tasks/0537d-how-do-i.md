@@ -1,6 +1,6 @@
 # 0537d – A "How do I …" chapter at the top of the guide: Sales, Engineers, Animators
 
-**Who:** worker · **Status:** waits – after **0537b** (it writes into the split guide) · **Branch:** your own
+**Who:** worker · **Status:** done – 0.2.519 · **Branch:** your own
 (`task/0537d-how-do-i` or the session's)
 **Started by:** lead, 7 Dec 2026 18:4x (the owner's pick 5 on the 0537 page, 18:37) · **Model:** Sonnet · effort Medium
 **Area:** one new chapter file at the start of `docs/guide/` (after "How the app is laid out", before "Start here"),
@@ -28,6 +28,24 @@ chapters. The questions also test the search.
 
 ## Done when
 
-- [ ] the chapter (~30 questions, three groups), links all resolve (0537a's test), every question found in the top 3
-- [ ] the usual release steps; report with an **"Owner's check"** (open the guide, read three answers, follow one)
-- [ ] TASKS.md: this row done
+- [x] the chapter (~30 questions, three groups), links all resolve (0537a's test), every question found in the top 3
+- [x] the usual release steps; report with an **"Owner's check"** (open the guide, read three answers, follow one)
+- [x] TASKS.md: this row done
+
+## Report
+
+**What changed:** new chapter `docs/guide/015-how-do-i.md` (between "How the app is laid out" and "Start here"): 32
+questions – Sales 9, Engineers 11, Animators 12 – each with an anchor `how-…`, 3–6 steps, button names taken from the
+guide's own sections (no new buttons), links into the reference sections, "Next:" to a lesson where one fits.
+32 questions added to `tests/data/guide_questions.json` (all in the top 3). Three older questions ("new revision of
+the model", "hydraulic cylinder", "hydrualic") and two of mine accept the matching `how-…` answer as well as the
+reference section, because the new chapter now ranks first for them. The new anchors are in `READING`
+(`core/functions/__init__.py`); `tests/data/functions_dump.json` rewritten (`--write`); `CHAPTERS` in
+`tests/test_user_guide.py` has `how-do-i`. The contents rows are 2 px tighter (`tools/build_guide.py`): the extra chapter
+row made the open contents 1052 px, over one screen.
+**Not done:** no new pictures, no app code, no other chapter's text, no SEARCH-WORDS lines needed.
+**Runs:** 3 full runs: first red (function-list dump), second red on real-app `liftdrawing` (task 0660's known
+timing test; re-run of that job green), then the catch-up green (10.8 min). GitHub was short of runners: the second run
+queued 1.5 h.
+**Owner's check:** open the guide (Help > Fresing Render user guide), press Ctrl+K and type "turntable for a client",
+read "How do I make a turntable video for a client?", and follow its steps in the app.

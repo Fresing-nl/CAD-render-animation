@@ -59,6 +59,10 @@ _S: dict = {"lesson": None, "mode": "SHOW", "step": 0, "phase": "", "t_phase": 0
 # lessons and steps
 # ---------------------------------------------------------------------------
 
+METRIC_NOTE = ("This lesson is in metric, like every Learning hub project; your own units come back when you leave "
+               "it.")                                   # task 0536j: ONE text for every step that types a number with a unit
+
+
 @dataclass
 class Step:
     function: str                                  # core/functions.py id: what the step teaches, where it points
@@ -1300,3 +1304,17 @@ def register():
 def unregister():
     stop()
     _remove_handlers()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Show me's Play on (lesson_play_on): its preference (drawn on Settings > Lessons, highlight.py).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import BoolProperty  # noqa: E402
+
+PREFS = {
+    "lesson_play_on": BoolProperty(
+        name="Play on", default=False,
+        description="Show me goes on to the next step by itself after a short pause, instead of waiting for Next. "
+                    "Remembered for your next lessons"),
+}

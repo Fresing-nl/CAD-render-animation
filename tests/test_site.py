@@ -31,15 +31,33 @@ def built(tmp_path_factory):
     return out, version, open(os.path.join(out, "index.html"), encoding="utf-8").read()
 
 
-def test_page_has_version_date_and_download(built):
+def _built_pages(out):
+    for root, _dirs, files in os.walk(out):
+        rel = os.path.relpath(root, out)
+        if rel.split(os.sep)[0] in ("media", "vendor", "guide") or (rel.split(os.sep)[0] == "model" and rel != "model"):
+            continue                      # 3D viewers = full-screen players; the guide is built from docs/ (not this task)
+        for f in files:
+            if f.endswith(".html"):
+                yield os.path.normpath(os.path.join(rel, f)), open(os.path.join(root, f), encoding="utf-8").read()
+
+
+def test_page_says_in_development_and_offers_no_download(built):
+    """Task 0652: a banner on every page, no download button or release link, nothing that says it is free, the
+    licence still named and linked."""
     out, version, page = built
-    entry = build_site.changelog_entry(version)
-    url = f"https://github.com/{build_site.REPO}/releases/download/v{version}/FresingRender-{version}-windows.zip"
-    assert f'href="{url}"' in page
-    assert f"Version {version} · {entry['date']} · 52 MB" in page
-    assert "{{" not in page
-    install = open(os.path.join(out, "install", "index.html"), encoding="utf-8").read()
-    assert f'href="{url}"' in install and f"What's new in {version}" in install and "{{" not in install
+    pages = dict(_built_pages(out))
+    assert "index.html" in pages and os.path.join("how-it-works", "index.html") in pages
+    assert not os.path.exists(os.path.join(out, "install"))
+    assert f"Current development version {version}" in page and "{{" not in page
+    for name, text in pages.items():
+        if text.lstrip().startswith("<!doctype html>") and "<header" in text and "http-equiv" not in text:
+            assert "In development \u2013 not released yet." in text, name
+            assert "Licensing and pricing will be announced at release." in text, name
+            assert "GPL-3.0-or-later" in text and "/blob/main/LICENSE" in text, name
+        assert "releases/download" not in text and "Download for Windows" not in text, name
+        for bad in ("Free for", "free software", "Free \u00b7", "Free and open"):
+            assert bad not in text, (name, bad)
+    assert "Blender</a>, the free and open-source 3D software" in pages[os.path.join("what", "index.html")]
 
 
 def test_page_checks_pass(built):
@@ -566,11 +584,11 @@ def test_every_menu_button_is_a_page_of_its_own(built):
     out, _version, page = built
     media = build_site.load_media()
     menu = re.findall(r'<a href="([^"#]+)"[^>]*>([^<]+)</a>', page[page.index("<nav"):page.index("</nav>")])
-    assert [h for h, _ in menu] == ["who/", "what/", "model/", "how-it-works/", "install/", "guide/"][:len(menu)]
+    assert [h for h, _ in menu] == ["who/", "what/", "model/", "how-it-works/", "guide/"][:len(menu)]
     assert "#" not in page[page.index("<nav"):page.index("</nav>")]
-    for key in ("who", "what", "install"):
+    for key in ("who", "what"):
         assert f'href="{key}/"' in page.split("</header>")[1]            # the start page links to it
-    for rel, folder in (("who", "who/"), ("what", "what/"), ("install", "install/"), ("how-it-works", "how-it-works/")):
+    for rel, folder in (("who", "who/"), ("what", "what/"), ("how-it-works", "how-it-works/")):
         p = open(os.path.join(out, rel, "index.html"), encoding="utf-8").read()
         bar = p[p.index('<header class="bar">'):p.index("</header>")]
         assert build_site.tools_html(build_site.load_tools(), "../") in bar

@@ -1,0 +1,975 @@
+{
+ "walk": "mill",
+ "model": "test_gantry.step",
+ "rows": [
+  {
+   "walk": "mill",
+   "where": "1 Import",
+   "what": "Import STEP\u2026, pick the file, Import",
+   "kind": "pick",
+   "stage": "import",
+   "thing": "model"
+  },
+  {
+   "walk": "mill",
+   "where": "1 Import",
+   "what": "Import STEP\u2026, pick the file, Import",
+   "kind": "pick",
+   "stage": "import",
+   "thing": "model"
+  },
+  {
+   "walk": "mill",
+   "where": "1 Import",
+   "what": "Import STEP\u2026, pick the file, Import",
+   "kind": "pick",
+   "stage": "import",
+   "thing": "model"
+  },
+  {
+   "walk": "mill",
+   "where": "section tabs",
+   "what": "4 (open 4 Motion)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "open the fold Joints",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "click the joint 'X' in the list",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "Distance: type -100",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 4
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "click the joint 'Y' in the list",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "Distance: type -80",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 3
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "open the fold Poses & exploded views",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "+ (save pose: opens the Save pose window)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "Save pose window",
+   "what": "Name: type Left front",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 10
+  },
+  {
+   "walk": "mill",
+   "where": "Save pose window",
+   "what": "Save",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose",
+   "how": "fresing.pose_save called with the name (EXEC: what the window's Save runs); the window itself was not opened"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "click the joint 'X' in the list",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "Distance: type 100",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 3
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "click the joint 'Y' in the list",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "Distance: type 80",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 2
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "click the joint 'Z' in the list",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Joints",
+   "what": "Distance: type -20",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 3
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "+ (save pose: opens the Save pose window)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "Save pose window",
+   "what": "Name: type Right back",
+   "kind": "type",
+   "stage": "make",
+   "thing": "pose",
+   "chars": 10
+  },
+  {
+   "walk": "mill",
+   "where": "Save pose window",
+   "what": "Save",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose",
+   "how": "fresing.pose_save called with the name (EXEC: what the window's Save runs); the window itself was not opened"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion",
+   "what": "Everything back to CAD position",
+   "kind": "click",
+   "stage": "make",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "4 Motion > Poses & exploded views",
+   "what": "Exploded views\u2026 (opens its window)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "Exploded views window",
+   "what": "Explode (no view yet: makes one of the whole model)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "3D view",
+   "what": "click SPINDLE",
+   "kind": "view",
+   "stage": "make",
+   "thing": "xview",
+   "how": "the object selected + xviews.clicked() \u2013 the function the click's selection ends in"
+  },
+  {
+   "walk": "mill",
+   "where": "Exploded views window",
+   "what": "Level row: Z.ASM (of Y.ASM > X.ASM > Z.ASM > SPINDLE)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "Exploded views window",
+   "what": "Use clicked (this view explodes only that sub-assembly)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "3D view",
+   "what": "click SERVO MOTOR Z",
+   "kind": "view",
+   "stage": "make",
+   "thing": "xview",
+   "how": "the object selected + xviews.clicked() \u2013 the function the click's selection ends in"
+  },
+  {
+   "walk": "mill",
+   "where": "Exploded views window",
+   "what": "Level row: SERVO MOTOR Z (of Y.ASM > X.ASM > SERVO MOTOR Z)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "Exploded views window",
+   "what": "Z mm (the clicked piece's place): type 150",
+   "kind": "type",
+   "stage": "make",
+   "thing": "xview",
+   "chars": 3
+  },
+  {
+   "walk": "mill",
+   "where": "Exploded views window",
+   "what": "close the window (its \u00d7)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "section tabs",
+   "what": "5 (open 5 Scene & Render)",
+   "kind": "click",
+   "stage": "make",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "5 Scene & Render > Camera",
+   "what": "open the fold Camera",
+   "kind": "click",
+   "stage": "make",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "5 Scene & Render > Camera",
+   "what": "Add a camera: Isometric",
+   "kind": "click",
+   "stage": "make",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "section tabs",
+   "what": "6 (open 6 Animation)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "film"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation",
+   "what": "+ (new animation)",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "film"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Go to pose",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Go to pose",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Pose: open the search list, pick Left front",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Pose: open the search list, pick Left front",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 6",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "pose",
+   "chars": 1
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Go to pose",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Go to pose",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "pose"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 6",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "pose",
+   "chars": 1
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Explode to view",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Explode to view",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 5",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "xview",
+   "chars": 1
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Explode to view",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Explode to view",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "xview"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "From: type 100",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "xview",
+   "chars": 3
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "To: type 0",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "xview",
+   "chars": 1
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 5",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "xview",
+   "chars": 1
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Back to CAD",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "cad"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Back to CAD",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "cad"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Lasts: type 6",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "cad",
+   "chars": 1
+  },
+  {
+   "walk": "mill",
+   "where": "time line",
+   "what": "drag the bar of the second 'Explode to view' step 3 s to the right (the hold)",
+   "kind": "drag",
+   "stage": "animate",
+   "thing": "hold",
+   "how": "ops_anim_bars.Drag(...).to(dx).finish() \u2013 the logic of fresing.anim_bar_drag without the mouse"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Camera",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > Steps",
+   "what": "+ (Add step) -> Camera",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "mode Orbit",
+   "kind": "click",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Turn: type 90",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "camera",
+   "chars": 2
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Starts: open the list, pick At a time",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Starts: open the list, pick At a time",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Start: type 0",
+   "kind": "type",
+   "stage": "animate",
+   "thing": "camera",
+   "chars": 1
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Lasts: open the list, pick To the end",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "6 Animation > step",
+   "what": "Lasts: open the list, pick To the end",
+   "kind": "pick",
+   "stage": "animate",
+   "thing": "camera"
+  },
+  {
+   "walk": "mill",
+   "where": "left panel",
+   "what": "Build & play",
+   "kind": "click",
+   "stage": "build",
+   "thing": "film"
+  }
+ ],
+ "notes": [
+  {
+   "key": "xview_click_level",
+   "text": "A click on the spindle picks 'Y.ASM' \u2013 the top sub-assembly it sits in (2 Structure's pick setting), here the whole gantry: Use clicked would explode that. The Z unit is one of 4 buttons of the Level row (Y.ASM > X.ASM > Z.ASM > SPINDLE), names cut at 16 characters; the row appears only after a click and only when there is more than one level."
+  },
+  {
+   "key": "bar_drag_rule",
+   "text": "Dragging a bar on the time line makes the hold without a typed number, and the step under it ('Back to CAD', Starts After above) follows. The dragged step is switched to 'At a time' (message: \"'Together from Exploded view 1' starts at 20.00 s (it started after the one above)\"): from then on it no longer follows the steps before it."
+  },
+  {
+   "key": "camera_whole_film",
+   "text": "A camera move that should run under the whole film is added last (the + always adds at the end, 'After above') and then needs three settings: Starts 'At a time', Start 0, Lasts 'To the end'. Nothing offers 'for the whole animation' in one pick."
+  }
+ ],
+ "result": {
+  "app_version": "0.2.449",
+  "poses": {
+   "Left front": {
+    "Y": -0.08,
+    "X": -0.1,
+    "Z": 0.0
+   },
+   "Right back": {
+    "Y": 0.08,
+    "X": 0.1,
+    "Z": -0.02
+   }
+  },
+  "xv_window": "{'FINISHED'}",
+  "click_picks": "Y.ASM",
+  "xview": {
+   "name": "Exploded view 1",
+   "kind": "STACK",
+   "explodes": "Z.ASM",
+   "pieces": 2
+  },
+  "hand_move": {
+   "piece": "SERVO MOTOR Z",
+   "mm": [
+    0.0,
+    0.0,
+    150.0
+   ]
+  },
+  "xv_window_open": true,
+  "spindle_after_window": [
+   0.0,
+   -0.0,
+   -0.3341
+  ],
+  "bar_drag": {
+   "message": "'Together from Exploded view 1' starts at 20.00 s (it started after the one above)",
+   "before": [
+    [
+     0.0,
+     "AFTER"
+    ],
+    [
+     6.0,
+     "AFTER"
+    ],
+    [
+     12.0,
+     "AFTER"
+    ],
+    [
+     17.0,
+     "AFTER"
+    ],
+    [
+     22.0,
+     "AFTER"
+    ]
+   ],
+   "after": [
+    [
+     0.0,
+     "AFTER"
+    ],
+    [
+     6.0,
+     "AFTER"
+    ],
+    [
+     12.0,
+     "AFTER"
+    ],
+    [
+     20.0,
+     "AT"
+    ],
+    [
+     25.0,
+     "AFTER"
+    ]
+   ]
+  },
+  "build": "{'FINISHED'}",
+  "build_s": 0.02,
+  "seconds": 32.0,
+  "frames": 801,
+  "fps": "25",
+  "message": "'Animation': 32.0 s, 801 frames",
+  "steps": [
+   {
+    "label": "To pose Left front",
+    "kind": "POSE",
+    "start": 0.0,
+    "duration": 6.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "To pose Right back",
+    "kind": "POSE",
+    "start": 6.0,
+    "duration": 6.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Explode to Exploded view 1",
+    "kind": "XVIEW",
+    "start": 12.0,
+    "duration": 5.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Together from Exploded view 1",
+    "kind": "XVIEW",
+    "start": 20.0,
+    "duration": 5.0,
+    "starts": "AT",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Back to CAD",
+    "kind": "CAD",
+    "start": 25.0,
+    "duration": 6.0,
+    "starts": "AFTER",
+    "lasts": "OWN"
+   },
+   {
+    "label": "Orbit 90\u00b0",
+    "kind": "CAMERA",
+    "start": 0.0,
+    "duration": 31.0,
+    "starts": "AT",
+    "lasts": "WHOLE"
+   }
+  ],
+  "samples": [
+   {
+    "t": 0.0,
+    "frame": 1,
+    "joints": {
+     "Y": 0.0,
+     "X": 0.0,
+     "Z": 0.0
+    },
+    "SPINDLE": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "SERVO MOTOR Z": [
+     -0.0,
+     0.178,
+     0.829
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      4.443,
+      -4.2,
+      3.08
+     ]
+    ]
+   },
+   {
+    "t": 6.0,
+    "frame": 151,
+    "joints": {
+     "Y": -0.08,
+     "X": -0.1,
+     "Z": 0.0
+    },
+    "SPINDLE": [
+     -0.1,
+     -0.08,
+     -0.0
+    ],
+    "SERVO MOTOR Z": [
+     -0.1,
+     0.098,
+     0.829
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      4.989,
+      -3.556,
+      3.08
+     ]
+    ]
+   },
+   {
+    "t": 12.0,
+    "frame": 301,
+    "joints": {
+     "Y": 0.08,
+     "X": 0.1,
+     "Z": -0.02
+    },
+    "SPINDLE": [
+     0.1,
+     0.08,
+     -0.02
+    ],
+    "SERVO MOTOR Z": [
+     0.1,
+     0.258,
+     0.829
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      5.951,
+      -1.554,
+      3.08
+     ]
+    ]
+   },
+   {
+    "t": 17.0,
+    "frame": 426,
+    "joints": {
+     "Y": 0.08,
+     "X": 0.1,
+     "Z": -0.02
+    },
+    "SPINDLE": [
+     0.1,
+     0.08,
+     -0.3541
+    ],
+    "SERVO MOTOR Z": [
+     0.1,
+     0.258,
+     0.979
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      6.105,
+      0.778,
+      3.08
+     ]
+    ]
+   },
+   {
+    "t": 19.0,
+    "frame": 476,
+    "joints": {
+     "Y": 0.08,
+     "X": 0.1,
+     "Z": -0.02
+    },
+    "SPINDLE": [
+     0.1,
+     0.08,
+     -0.3541
+    ],
+    "SERVO MOTOR Z": [
+     0.1,
+     0.258,
+     0.979
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      5.915,
+      1.681,
+      3.08
+     ]
+    ]
+   },
+   {
+    "t": 25.0,
+    "frame": 626,
+    "joints": {
+     "Y": 0.08,
+     "X": 0.1,
+     "Z": -0.02
+    },
+    "SPINDLE": [
+     0.1,
+     0.08,
+     -0.02
+    ],
+    "SERVO MOTOR Z": [
+     0.1,
+     0.258,
+     0.829
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      4.91,
+      3.661,
+      3.08
+     ]
+    ]
+   },
+   {
+    "t": 31.0,
+    "frame": 776,
+    "joints": {
+     "Y": 0.0,
+     "X": 0.0,
+     "Z": 0.0
+    },
+    "SPINDLE": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "SERVO MOTOR Z": [
+     -0.0,
+     0.178,
+     0.829
+    ],
+    "camera": [
+     "Animation camera",
+     [
+      4.35,
+      4.293,
+      3.08
+     ]
+    ]
+   }
+  ]
+ },
+ "actions": 67,
+ "kinds": {
+  "click": 38,
+  "type": 17,
+  "pick": 9,
+  "view": 2,
+  "drag": 1
+ },
+ "by_stage_thing": {
+  "import/model": {
+   "actions": 3,
+   "typed": 0
+  },
+  "make/pose": {
+   "actions": 20,
+   "typed": 7
+  },
+  "make/xview": {
+   "actions": 9,
+   "typed": 1
+  },
+  "make/camera": {
+   "actions": 3,
+   "typed": 0
+  },
+  "animate/film": {
+   "actions": 2,
+   "typed": 0
+  },
+  "animate/pose": {
+   "actions": 8,
+   "typed": 2
+  },
+  "animate/xview": {
+   "actions": 8,
+   "typed": 4
+  },
+  "animate/cad": {
+   "actions": 3,
+   "typed": 1
+  },
+  "animate/hold": {
+   "actions": 1,
+   "typed": 0
+  },
+  "animate/camera": {
+   "actions": 9,
+   "typed": 2
+  },
+  "build/film": {
+   "actions": 1,
+   "typed": 0
+  }
+ },
+ "visited": [
+  "1 Import",
+  "section tabs",
+  "4 Motion",
+  "Save pose window",
+  "Exploded views window",
+  "3D view",
+  "5 Scene & Render",
+  "6 Animation",
+  "time line",
+  "left panel"
+ ]
+}

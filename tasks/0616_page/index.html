@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>0616 – Cranes on a ship's deck</title>
+<style>
+:root{color-scheme:light}
+html,body{background:#fff;color:#1c2430}
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 150px;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+h3{font-size:17px}
+.lead{color:#4a5566}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0;background:#fff}
+.choice h3{margin:0 0 6px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}
+.star{color:#b06f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:5}
+#bar code{flex:1;min-width:200px;background:#2c3646;color:#fff;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap;user-select:all}
+#bar input{width:220px;max-width:100%;padding:5px;background:#fff;color:#1c2430}#bar button{padding:7px 16px;font-weight:600;cursor:pointer;background:#fff;color:#1c2430;border:0;border-radius:4px}
+#bar small{color:#c3ccd9}
+table{border-collapse:collapse;font-size:14px;margin:8px 0}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}
+th{background:#f3f5f9}
+.scroll{overflow-x:auto}
+figure{margin:10px 0}figure img,figure video{max-width:100%;height:auto;border:1px solid #d6dbe4;border-radius:4px;background:#fff}
+figcaption{font-size:13px;color:#4a5566}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:12px;border-radius:9px;padding:0 7px;border:1px solid #b7c0cc;color:#4a5566;white-space:nowrap}
+.tag.read{border-color:#9bc7a8;color:#24734a;background:#eef8f0}
+/* the mock-ups */
+.mock{border:2px solid #c9d1dd;border-radius:8px;background:#f4f6f9;padding:12px;display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.panel{background:#fff;border:1px solid #cfd6e0;border-radius:6px;padding:10px 12px;min-width:0;box-sizing:border-box}
+.dd{flex:0 0 340px}.view{flex:1 1 440px}
+.panel h4{margin:0 0 8px;font-size:15px}
+.step{border-top:1px solid #edf0f4;padding:7px 0 5px;font-size:13px}
+.step b{display:block;font-size:13px;margin-bottom:3px}
+.step .n{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:9px;background:#2f6db5;color:#fff;text-align:center;font-size:12px;margin-right:5px}
+.row{display:flex;align-items:center;gap:6px;font-size:13px;margin:3px 0;flex-wrap:wrap}
+.row .lb{flex:0 0 92px;color:#4a5566}
+.row select,.row input[type=number],.row input[type=text]{font:inherit;font-size:13px;padding:1px 3px;background:#fff;color:#1c2430;border:1px solid #b7c0cc;border-radius:3px}
+.row input[type=number]{width:54px}
+input[type=range]{flex:1;min-width:80px;margin:4px 0;accent-color:#2f6db5}
+.val{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dis{opacity:.4;pointer-events:none}
+.say{min-height:38px;font-size:13px;border-radius:4px;padding:4px 8px;margin-top:6px;color:#2e6b3a;background:#eef8f0;border:1px solid #c5e3cc}
+.say.warn{color:#8a4b00;background:#fff8e6;border-color:#f0d9a8}.say.bad{color:#9b1c14;background:#fdeceb;border-color:#f1c2be}
+.hint{font-size:12px;color:#6a7484}
+svg{display:block;width:100%;height:auto}
+.seg{display:flex;gap:0;margin:2px 0 6px}
+.seg label{flex:1;text-align:center;font-size:13px;font-weight:600;border:1px solid #b7c0cc;padding:4px 2px;cursor:pointer;background:#fff;margin-left:-1px}
+.seg label:first-child{border-radius:4px 0 0 4px;margin-left:0}.seg label:last-child{border-radius:0 4px 4px 0}
+.seg input{position:absolute;opacity:0;width:0;height:0}
+.seg label.on{background:#2f6db5;color:#fff;border-color:#2f6db5}
+.btn{font:inherit;font-size:13px;padding:3px 9px;border:1px solid #b7c0cc;background:#fff;color:#1c2430;border-radius:4px;cursor:pointer}
+.meter{position:relative;flex:1;min-width:80px;height:12px;background:#edf0f4;border-radius:3px}
+.meter .fill{position:absolute;top:0;bottom:0;border-radius:3px;background:#4f8fd1}
+.meter .fill.red{background:#c43b2f}
+.meter .lim{position:absolute;top:-3px;bottom:-3px;width:2px;background:#c43b2f}
+.meter .mid{position:absolute;top:-2px;bottom:-2px;left:50%;width:1px;background:#6a7484}
+.big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;align-items:center}#zoom,#astern{max-height:330px}
+@media (max-width:700px){body{padding:14px 12px 210px}h1{font-size:21px}.dd{flex:1 1 100%}.view{flex:1 1 100%}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>0616 – Cranes on a ship's deck</h1>
+<p class="lead">Study, findings only – nothing in the app has changed. Which cranes and lifting frames stand on a ship, how
+heave compensation works and how far it gets, and how you would set up one or several of them in Fresing Render.
+10 Dec 2026. Every crane, vessel and number here is invented; the maths is the prototype's (28 tests against hand
+calculations), measured on the 4-core web session – not on your PC.</p>
+
+<h2>In short</h2>
+<ul>
+<li><b>Nine kinds</b> cover a ship's deck: knuckle-boom, stiff-boom and lattice-boom pedestal cranes, heavy-lift mast / leg cranes,
+deck gantries, A-frames, davits, launch-and-recovery systems and moonpool towers. The app already has what three of them
+need. <b>The A-frame needs a kind of its own</b>: it tilts and has a winch, but does not slew – and its hook moves 2.7 m
+when the frame tilts out and the winch stands still.</li>
+<li><b>A ship changes four things for a crane</b>: the boom head moves (in the app's Rough sea ±2.2 m, 1.5 m/s, at a boom head 11 m
+outside the side), a plumb rope leans in the crane's own frame (4° off-lead, 1.5° side-lead), the load weighs up to
+11 % more for a moment, and the chart depends on the wave height. None of these is in the app's checks today.</li>
+<li><b>Heave compensation, measured in the prototype</b>: a passive unit (a gas spring in the line) takes out 82 %, an active winch
+93 % – as long as the winch is fast enough. With the hook on two falls the same winch gets 49 %, on four falls 3 %. In a
+sea 1.5 × Rough the passive unit hits its end stops and is <b>worse than nothing</b>; the active winch reaches its limits
+and leaves ±1.1 m.</li>
+<li><b>Two cranes of one ship on one load</b> is the easy case: both hooks ride the same deck, the shares move by 0.1–0.4 %. A ship
+crane together with a <b>quay crane</b> tilts the load by up to 9° – that needs constant tension or active compensation.</li>
+<li><b>My recommendation:</b> ship cranes are kinds in today's "Set up a crane" plus one step "Stands on a vessel" – not a second
+set-up. Seven build tasks; the offshore step L9 of the Lifting lane splits into "ship cranes" and "foundation tools".</li>
+</ul>
+
+<h2>The kinds</h2>
+<figure><a href="img/kinds.png"><img src="img/kinds.png" alt="Nine kinds of cranes and lifting frames on a ship, with their joints" width="1600" height="925"></a>
+<figcaption>What moves (orange) and how each is rated. Sketches of invented shapes – click for the large picture.</figcaption></figure>
+<div class="scroll"><table>
+<tr><th>Kind</th><th>Joints</th><th>How it is rated</th><th>Sizes the sources name</th><th>In the app today</th></tr>
+<tr><td>Knuckle-boom crane (also folding / telescopic)</td><td>slew, luff, knuckle, (telescope), hoist</td><td>radius chart per wave height; subsea duty with AHC</td><td>to 32 t / 30 m foldable; subsea 150–250 t; rope-luffed 400–1,000 t</td><td>Kind exists; library KB-20 … 200 are truck cranes</td></tr>
+<tr><td>Stiff-boom pedestal crane, ram-luffed</td><td>slew, luff, hoist</td><td>radius chart per wave height</td><td>30–100 t, booms 36–55 m</td><td>"Other" kind fits the joints</td></tr>
+<tr><td>Lattice-boom pedestal crane, wire-luffed</td><td>slew, luff (winch), main + aux hoist</td><td>radius chart per wave height, harbour / sea / subsea charts</td><td>30–2,000 t, booms 36–72 m</td><td>Crawler kind's joints fit; no pedestal, no Hs chart</td></tr>
+<tr><td>Heavy-lift mast crane / crane round a jack-up leg</td><td>slew, luff, two or three hooks</td><td>chart per wave height, off-lead / side-lead, hook speed</td><td>mast to 8,000 t; round a leg 1,500 t at 34 m and above 3,000 t</td><td>Planned in L9 (HV-800 … 3000)</td></tr>
+<tr><td>Gantry crane on deck rails</td><td>travel, trolley, hoist</td><td>one SWL</td><td>hatch covers 3–40 t, pipes to 122 t</td><td>L8's overhead / gantry crane</td></tr>
+<tr><td><b>A-frame</b>, stern or side</td><td>tilt (2 cylinders), winch on deck – <b>no slew</b></td><td>SWL static and while tilting, line pull</td><td>stern 5–400 t; one range read: 0.8–12 t, 6–10.6 m high, outreach 3.6–6.1 m</td><td>Moves as joints + cylinders + a cable; not a crane to the checks</td></tr>
+<tr><td>Davit</td><td>swing out, hoist</td><td>one SWL; boats: lifesaving rules</td><td>–</td><td>Motion only. Boats with people: named, not planned</td></tr>
+<tr><td>Launch and recovery system (ROV)</td><td>tilt, docking head (latch, turn, damp), umbilical winch</td><td>SWL at the docking head, sea state</td><td>–</td><td>Motion only</td></tr>
+<tr><td>Moonpool / module-handling tower</td><td>hoist, cursor on rails, skidding</td><td>SWL of hoist and cursor</td><td>150 t SWL (195 t dynamic)</td><td>Motion only</td></tr>
+</table></div>
+<p class="hint">Named, not designed (the brief): lifting people – personnel baskets and walk-to-work gangways have their own rules
+(a crane must be marked "suitable for lifting people"; gangways have their own DNV standard).</p>
+
+<h2>Heave compensation</h2>
+<figure><video src="img/ahc.mp4" poster="img/ahc_frame.png" controls loop muted playsinline width="1280" height="720"></video>
+<figcaption>The prototype, 30 s of the app's Rough sea: the invented vessel CV-95 from astern, 8 t on the deck crane just above its
+landing frame. Off – the hook goes with the boom head. Passive – a gas spring in the line. Active – the winch pays out and
+hauls in.</figcaption></figure>
+<div class="scroll"><table>
+<tr><th>Way</th><th>What it is</th><th>Prototype, Rough (boom head ±2.17 m)</th><th>Where it ends</th></tr>
+<tr><td><b>Off</b></td><td>The winch stands still.</td><td class="num">hook ±2.17 m</td><td>–</td></tr>
+<tr><td><b>Passive</b></td><td>A cylinder on a gas bottle in the line: a soft spring, no power, no sensor.</td><td class="num">±0.38 m · 82 % out</td><td>Only for waves much shorter than its own period (30 s here; at 16 s it takes out 11 %, at 12 s it makes it worse). Stroke: ±2.5 m used up at Rough.</td></tr>
+<tr><td><b>Active (AHC)</b></td><td>A motion sensor measures the ship; the winch pays out and hauls in against it.</td><td class="num">±0.15 m · 93 % out</td><td>The winch's speed (asks 1.5 of 2.0 m/s), acceleration and reaction time (0.1 s here; at 0.4 s only 73 %). 1,700 m of rope over the drum an hour – the rope wears.</td></tr>
+<tr><td><b>Constant tension</b></td><td>The winch holds a set pull, so the hook follows whatever it stands on.</td><td class="num">supply boat alongside: ±2.5 m between the decks, 0.18 m not followed</td><td>For lift-off and landing on another deck or the seabed – not for holding a height.</td></tr>
+<tr><td><b>Combined</b></td><td>A passive unit carries the weight, a small active part trims it.</td><td>not modelled</td><td>Named by the sources for deep, heavy lifts.</td></tr>
+<tr><td><b>3-D tip compensation</b></td><td>The boom itself keeps the tip still (sideways too).</td><td>not modelled (the tip moves ±1.4 m sideways here)</td><td>Small loads; named.</td></tr>
+</table></div>
+<figure><a href="img/compensation.png"><img src="img/compensation.png" alt="Hook height, rope speed and rope paid out over 70 s, Rough and Rough × 1.5" width="1600" height="950"></a>
+<figcaption>Left: Rough. Right: 1.5 × Rough – the passive unit bounces between its end stops (orange), the active winch runs into its
+speed and acceleration limits once (green bump).</figcaption></figure>
+<figure><a href="img/limits.png"><img src="img/limits.png" alt="Share taken out against winch speed, falls, reaction time and the passive unit's period" width="1600" height="438"></a>
+<figcaption>What decides it. The hook on two falls needs twice the rope speed: the same winch then takes out half.</figcaption></figure>
+
+<h2>Try it – two mock-ups</h2>
+<p class="lead">Mock-ups of what the app could show – not the app. The numbers are the prototype's; the chart per wave height is
+invented for the mock-up.</p>
+
+<h3>A · Set up a crane on a deck</h3>
+<div class="mock" id="mock1">
+ <div class="panel dd">
+  <h4>Set up a crane <span class="hint">(today's window + one step)</span></h4>
+  <div class="step"><b><span class="n">1</span>Kind</b>
+   <div class="row"><select id="kind" aria-label="Kind"><option value="kb">Knuckle-boom crane</option><option value="stiff">Stiff-boom crane</option><option value="af">A-frame</option></select></div>
+   <div class="hint" id="roles"></div></div>
+  <div class="step"><b><span class="n">2</span>Stands on</b>
+   <div class="row"><select id="stands" aria-label="Stands on"><option value="ship">Vessel CV-95 – rides its motion</option><option value="ground">The ground (as today)</option></select></div></div>
+  <div class="step" id="slewstep"><b><span class="n">3</span>Slew range and where it may not slew</b>
+   <div class="row"><label><input type="checkbox" id="round" checked> all the way round</label>
+    <span id="fromto" class="dis">from <input type="number" id="from" value="-150" step="5" aria-label="Slew from"> ° to <input type="number" id="to" value="150" step="5" aria-label="Slew to"> °</span></div>
+   <div class="row"><label><input type="checkbox" id="s1on" checked> Accommodation</label> <input type="number" id="s1a" value="150" step="5" aria-label="Accommodation from"> ° … <input type="number" id="s1b" value="210" step="5" aria-label="Accommodation to"> °</div>
+   <div class="row"><label><input type="checkbox" id="s2on" checked> Crane 2's pedestal</label> <input type="number" id="s2a" value="-12" step="2" aria-label="Crane 2 from"> ° … <input type="number" id="s2b" value="12" step="2" aria-label="Crane 2 to"> °</div>
+   <div class="hint">0° = towards the stern, 90° = starboard.</div></div>
+  <div class="step"><b><span class="n">4</span>Chart and winch</b>
+   <div class="row"><span class="lb">Wave height</span><select id="hs" aria-label="Chart column"><option value="1">harbour (no waves)</option><option value="0.85">Hs 1.0 m</option><option value="0.75" selected>Hs 2.0 m</option><option value="0.55">Hs 3.0 m</option></select></div>
+   <div class="row"><span class="lb">Winch</span><select id="wmode" aria-label="Winch mode"><option>Off</option><option>Passive</option><option selected>Active (AHC)</option><option>Constant tension</option></select></div>
+   <div class="row"><span class="lb">Rope speed</span><span class="val">2.0 m/s · 1 fall</span></div></div>
+ </div>
+ <div class="panel view">
+  <h4>The deck from above <span class="hint">bow to the left</span></h4>
+  <svg id="deck" viewBox="-54 -27 112 54" role="img" aria-label="The vessel from above with the crane's slew range"></svg>
+  <div id="kbrows">
+   <div class="row"><span class="lb">Slew</span><input type="range" id="slew" min="-180" max="180" value="90" aria-label="Slew"><span class="val" id="slewv"></span></div>
+   <div class="row"><span class="lb">Radius</span><input type="range" id="rad" min="5" max="16" step="0.5" value="14" aria-label="Radius"><span class="val" id="radv"></span></div>
+  </div>
+  <div id="afrows" style="display:none">
+   <div class="row"><span class="lb">Tilt</span><input type="range" id="tilt" min="-20" max="45" value="30" aria-label="Tilt"><span class="val" id="tiltv"></span></div>
+  </div>
+  <div class="say" id="say1"></div>
+ </div>
+</div>
+
+<h3>B · The winch's mode, on the sea you see</h3>
+<div class="mock" id="mock2">
+ <div class="panel dd">
+  <h4>Hoist winch</h4>
+  <div class="row"><span class="lb">Sea</span><select id="sea" aria-label="Sea"><option>Calm</option><option selected>Rough</option><option>Rough × 1.5</option></select></div>
+  <div class="seg" id="modes">
+   <label><input type="radio" name="mode" value="off"> Off</label>
+   <label><input type="radio" name="mode" value="passive"> Passive</label>
+   <label class="on"><input type="radio" name="mode" value="active" checked> Active</label>
+  </div>
+  <div class="row"><span class="lb">Hook now</span><span class="big" id="hk"></span></div>
+  <div class="row"><span class="lb">Worst, 10 min</span><span class="val" id="worst"></span></div>
+  <div class="row"><span class="lb">Taken out</span><span class="val" id="outp"></span></div>
+  <div class="row"><span class="lb">Rope speed</span><div class="meter"><div class="mid"></div><div class="lim" style="left:0"></div><div class="lim" style="right:0"></div><div class="fill" id="spf"></div></div><span class="val" id="spd"></span></div>
+  <div class="row"><span class="lb">Rope paid out</span><span class="val" id="pay"></span></div>
+  <div class="say" id="say2"></div>
+ </div>
+ <div class="panel view">
+  <h4>CV-95 from astern, 8 t near the seabed <span class="hint" id="tm"></span></h4>
+  <div class="two">
+   <svg id="astern" viewBox="-16 -27 48 40" role="img" aria-label="The vessel from astern"></svg>
+   <svg id="zoom" viewBox="-3.4 -4.8 6.8 9.6" role="img" aria-label="The load above its landing frame"></svg>
+  </div>
+  <div class="row"><button class="btn" id="play" aria-label="Play">▶</button><input type="range" id="time" min="0" max="299" value="93" aria-label="Time"></div>
+ </div>
+</div>
+
+<h2>The lift on a moving ship</h2>
+<figure><a href="img/leads.png"><img src="img/leads.png" alt="Off-lead and side-lead per boom direction and sea, and the swing per rope length" width="1600" height="488"></a>
+<figcaption>A plumb rope leans in the crane's own frame when the ship rolls: off-lead when the boom points over the side, side-lead
+over the stern. Right: with 16–30 m of rope in air the load swings in step with the ship (its swing period equals the
+8 s heave or the 11 s roll) – the linear estimate runs away there, so the plan should warn, not give a number.</figcaption></figure>
+<figure><a href="img/a_frame.png"><img src="img/a_frame.png" alt="The invented A-frame at three tilts and its ratings against tilt" width="1600" height="575"></a>
+<figcaption>The invented stern A-frame AF-25. Tilted in over the deck its cylinders carry the most: they can move 20.5 t at −20°, the
+frame's 25 t only from upright outwards. With the winch still, the hook rises 2.7 m between upright and 30° out.</figcaption></figure>
+<figure><a href="img/two_cranes.png"><img src="img/two_cranes.png" alt="Share of hook 1 and the load's tilt over two minutes for three cases" width="1600" height="650"></a>
+<figcaption>One 12 t spool on two hooks 14 m apart, Rough. Two cranes of one ship: the shares hardly move. One on the ship, one on the
+quay: the load tilts ±9° and the hooks come 0.6 m closer and further apart.</figcaption></figure>
+<figure><a href="img/deck_plan.png"><img src="img/deck_plan.png" alt="The deck from above with three cranes, their slew ranges and no-slew sectors, and the A-frame" width="1600" height="625"></a>
+<figcaption>What a plan would draw for several cranes on one ship.</figcaption></figure>
+<p><b>The rows a ship adds to a crane's check</b> (all worked in the prototype, on the sea you see):</p>
+<div class="scroll"><table>
+<tr><th>Row</th><th>What it compares</th><th>Prototype, Rough, 8 t at 14 m</th></tr>
+<tr><td>Chart at this wave height</td><td>the load against the chart's column for the sea's wave height (the dynamic factor is inside such a chart)</td><td>70 % in harbour – the column decides</td></tr>
+<tr><td>Off-lead and side-lead</td><td>the rope's lean in the crane's frame against the crane's own limits</td><td class="num">4.0° and 1.5° over the side</td></tr>
+<tr><td>Winch speed</td><td>what the boom head asks against the rope speed ÷ falls</td><td class="num">1.50 of 2.0 m/s</td></tr>
+<tr><td>What is left at the hook</td><td>the hook's motion with the chosen winch mode</td><td class="num">±0.15 m active, ±0.38 m passive</td></tr>
+<tr><td>Weight for a moment</td><td>the boom head's up-and-down acceleration on the load (for the rigging, when the chart has no wave column)</td><td class="num">× 1.11</td></tr>
+<tr><td>Swing warning</td><td>the rope's swing period against the ship's roll and heave periods</td><td>warns from 16 to 30 m of rope in air</td></tr>
+<tr><td>Through the water surface</td><td>–</td><td>not calculated: said so on the plan</td></tr>
+</table></div>
+
+<h2>The choices</h2>
+<p class="lead">★ = my recommendation. Each choice says what you would see.</p>
+
+<div class="choice"><h3>1 · Where you set up a ship's crane</h3>
+<div class="opt"><label><input type="radio" name="q1" value="same-window" checked> <span class="star">★</span> In today's "Set up a crane", with one step more: "Stands on a vessel"</label>
+<p>One window to learn. A knuckle-boom crane is the same machine on a truck and on a deck – what differs is where it stands.
+Mock-up A.</p></div>
+<div class="opt"><label><input type="radio" name="q1" value="own-setup"> A "Set up a ship's crane" window of its own</label>
+<p>Room for ship-only steps, but two windows that do nearly the same, and twice the upkeep.</p></div></div>
+
+<div class="choice"><h3>2 · Which kinds first</h3>
+<div class="opt"><label><input type="radio" name="q2" value="three" checked> <span class="star">★</span> Knuckle-boom, stiff / lattice boom on a pedestal, A-frame</label>
+<p>The three you find on nearly every work vessel. Gantries come with L8, the heavy mast / leg cranes with the foundation tools.</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="plus-davit-lars"> Those + davit and launch-and-recovery system (docking head)</label>
+<p>About a third more work; the docking head is a tool of its own (latch, turn, damp).</p></div>
+<div class="opt"><label><input type="radio" name="q2" value="all-nine"> All nine at once</label>
+<p>The moonpool tower and the two-hook heavy-lift cranes are the big ones; this roughly doubles the work.</p></div></div>
+
+<div class="choice"><h3>3 · The A-frame</h3>
+<div class="opt"><label><input type="radio" name="q3" value="own-kind" checked> <span class="star">★</span> A kind of its own: tilt + winch, no slew</label>
+<p>The set-up asks the hinge, the two cylinders, the sheave and the winch. Rated by tilt (standing still / while tilting). The hook
+keeps its height while the frame tilts, because the app pays the winch out for you (a tick: "Hold the hook's height").</p></div>
+<div class="opt"><label><input type="radio" name="q3" value="as-other"> Use the "Other" kind and leave slew empty</label>
+<p>No new kind, but the checks would not know the cylinders' limit or the hook's rise.</p></div></div>
+
+<div class="choice"><h3>4 · Ready-made ship cranes in the library</h3>
+<div class="opt"><label><input type="radio" name="q4" value="samples" checked> <span class="star">★</span> A few invented SAMPLE classes, as the land cranes have</label>
+<p>For example pedestal cranes OP-10 / 50 / 150, subsea knuckle-booms SK-50 / 150 with an AHC winch, A-frames AF-10 / 25 / 60 –
+each with an invented chart per wave height, marked SAMPLE.</p></div>
+<div class="opt"><label><input type="radio" name="q4" value="own-only"> None – you set up your own crane model</label>
+<p>Less to build, but nothing to try the checks on.</p></div></div>
+
+<div class="choice"><h3>5 · How the crane comes to stand on the ship</h3>
+<div class="opt"><label><input type="radio" name="q5" value="click-deck" checked> <span class="star">★</span> Click the spot on the deck; the crane then belongs to that vessel</label>
+<p>It rides that vessel's motion, shows in that vessel's list of cranes, and its checks use that vessel's motion. A crane that is
+already part of your ship's CAD model: pick it and say "this is a crane of this vessel".</p></div>
+<div class="opt"><label><input type="radio" name="q5" value="tick"> Place it anywhere; a tick "rides the vessel's motion"</label>
+<p>As props do today. Simple, but with two vessels the app cannot tell whose crane it is.</p></div></div>
+
+<div class="choice"><h3>6 · Slew limits and where a crane may not slew</h3>
+<div class="opt"><label><input type="radio" name="q6" value="typed-and-propose" checked> <span class="star">★</span> A slew range + named no-slew sectors you type, and a button "Propose from the ship"</label>
+<p>The button looks where the boom would hit the ship's own parts and offers sectors; you rename and change them. Drawn on the deck
+plan (mock-up A); the lift path turns red inside one.</p></div>
+<div class="opt"><label><input type="radio" name="q6" value="typed"> Typed only</label>
+<p>Less to build. You work out the angles yourself.</p></div>
+<div class="opt"><label><input type="radio" name="q6" value="clash-only"> No sectors – the clearance check finds it</label>
+<p>Nothing to set up, but "may not slew over the accommodation with a load" is a rule, not a collision.</p></div></div>
+
+<div class="choice"><h3>7 · Winch modes offered</h3>
+<div class="opt"><label><input type="radio" name="q7" value="four" checked> <span class="star">★</span> Off · Passive · Active · Constant tension</label>
+<p>Per hoist winch, and it can change along the lift (constant tension at lift-off, active near the seabed).</p></div>
+<div class="opt"><label><input type="radio" name="q7" value="off-active"> Off · Active only</label>
+<p>What most people mean by "AHC"; passive units and landings on another deck stay out.</p></div></div>
+
+<div class="choice"><h3>8 · What "Active" shows</h3>
+<div class="opt"><label><input type="radio" name="q8" value="winch-limits" checked> <span class="star">★</span> The winch with its own limits: rope speed, acceleration, reaction time</label>
+<p>You see what is left at the hook and when the winch cannot keep up (mock-up B, Rough × 1.5). Limits you do not know: an invented
+default, marked as such.</p></div>
+<div class="opt"><label><input type="radio" name="q8" value="ideal"> The hook stands perfectly still</label>
+<p>Looks clean in a video, but hides the one thing a plan should show.</p></div>
+<div class="opt"><label><input type="radio" name="q8" value="typed-share"> You type "takes out 90 %"</label>
+<p>Simple and honest about being an estimate; says nothing about the winch's speed.</p></div></div>
+
+<div class="choice"><h3>9 · What the hook holds still against</h3>
+<div class="opt"><label><input type="radio" name="q9" value="seabed-or-deck" checked> <span class="star">★</span> The seabed (the world) – or a deck you pick</label>
+<p>Pick another vessel's deck or the quay and the hook follows that instead: what a landing on a supply boat needs.</p></div>
+<div class="opt"><label><input type="radio" name="q9" value="seabed"> The seabed only</label>
+<p>Enough for subsea work.</p></div></div>
+
+<div class="choice"><h3>10 · The check rows a ship adds</h3>
+<div class="opt"><label><input type="radio" name="q10" value="all-rows" checked> <span class="star">★</span> All of the table above</label>
+<p>Chart at this wave height, off-lead and side-lead, winch speed, what is left at the hook, weight for a moment, swing warning –
+and the line "through the water surface: not calculated".</p></div>
+<div class="opt"><label><input type="radio" name="q10" value="chart-and-leads"> Chart at this wave height + off-lead / side-lead only</label>
+<p>The rows a crane's own papers have limits for.</p></div></div>
+
+<div class="choice"><h3>11 · Which sea the check uses</h3>
+<div class="opt"><label><input type="radio" name="q11" value="sea-you-see" checked> <span class="star">★</span> The sea and heading of your scene: the worst in a stretch of time you set (10 min offered)</label>
+<p>What you see is what is checked, and the plan names the sea, the heading and the stretch. You can also type a wave height to
+check against without changing the scene.</p></div>
+<div class="opt"><label><input type="radio" name="q11" value="typed"> Only typed limits (roll, pitch, heave)</label>
+<p>As a marine warranty surveyor's table. No link to the picture.</p></div></div>
+
+<div class="choice"><h3>12 · Two cranes of one ship on one load</h3>
+<div class="opt"><label><input type="radio" name="q12" value="same-item" checked> <span class="star">★</span> The multi-crane lift of 0573, unchanged, with the ship's rows added</label>
+<p>Same window, same master slider. Added per crane: weight for a moment and the load's tilt from the ship.</p></div>
+<div class="opt"><label><input type="radio" name="q12" value="own"> A "ship tandem" of its own</label>
+<p>Nothing in the numbers asks for it.</p></div></div>
+
+<div class="choice"><h3>13 · A ship's crane together with a quay crane or another vessel's crane</h3>
+<div class="opt"><label><input type="radio" name="q13" value="allow-and-warn" checked> <span class="star">★</span> Allowed; the plan shows how the two hooks move against each other and turns red without constant tension or active compensation</label>
+<p>Prototype: ±9° tilt of the load, hooks 13.7–14.3 m apart.</p></div>
+<div class="opt"><label><input type="radio" name="q13" value="refuse"> Refused: "these cranes stand on different things"</label>
+<p>Safe and simple; such lifts then cannot be shown.</p></div></div>
+
+<div class="choice"><h3>14 · The passive unit</h3>
+<div class="opt"><label><input type="radio" name="q14" value="gear" checked> <span class="star">★</span> A piece of lifting gear in the gear window (in the line under the hook) – and a winch mode for built-in ones</label>
+<p>With its stroke, load range and own period; the check says "on its end stops" (mock-up B, Passive, Rough × 1.5).</p></div>
+<div class="opt"><label><input type="radio" name="q14" value="winch-mode"> A winch mode only</label>
+<p>Less to build; the unit is not on the gear list.</p></div></div>
+
+<div class="choice"><h3>15 · The Lifting lane's offshore step (L9)</h3>
+<div class="opt"><label><input type="radio" name="q15" value="split" checked> <span class="star">★</span> Split: "ship cranes" (this study) first, "foundation tools" after</label>
+<p>Ship cranes need the sea's vessel motion (0403); monopile and transition-piece tools need ship cranes. Two smaller steps.</p></div>
+<div class="opt"><label><input type="radio" name="q15" value="one"> Keep L9 as one step</label>
+<p>One very large task.</p></div></div>
+
+<div class="choice"><h3>16 · The load going through the water surface</h3>
+<div class="opt"><label><input type="radio" name="q16" value="say-so" checked> <span class="star">★</span> Not calculated; the plan says so and has a field for the factor your engineer gives</label>
+<p>Waves slamming on a load and the water it drags along need the load's shape and a method of its own (DNV-RP-N103).</p></div>
+<div class="opt"><label><input type="radio" name="q16" value="study"> A study of its own later: DNV's simplified method for simple shapes</label>
+<p>Possible for boxes and cylinders; a guess for anything else.</p></div></div>
+
+<h2>What the sources say</h2>
+<p class="lead">This session could open only a few sites; most lines below come from search results' excerpts
+(<span class="tag">excerpt</span>) – to be checked at the source before a sentence goes into the app. <span class="tag read">read</span> = read on the page.</p>
+<div class="scroll"><table>
+<tr><th>Source</th><th>Date</th><th>Free?</th><th>What it gives</th><th></th></tr>
+<tr><td>DNV-ST-0378 Offshore and platform lifting appliances</td><td>Jul 2019, amended Oct 2021</td><td>free PDF after sign-in</td><td>dynamic factor from the hook's speed against the deck; at least 1.3 up to 2,500 kN</td><td><span class="tag">excerpt</span></td></tr>
+<tr><td>DNV-ST-0377 Shipboard lifting appliances</td><td>Feb 2022</td><td>free PDF after sign-in</td><td>harbour cranes on ships</td><td><span class="tag">excerpt</span></td></tr>
+<tr><td>DNV-ST-N001 Marine operations and marine warranty</td><td>Dec 2023</td><td>paid</td><td>lift factors (weight, skew, dynamic); the app's offshore preset comes from its free forerunner of 2014</td><td><span class="tag">excerpt</span></td></tr>
+<tr><td>DNV-RP-N103 Modelling and analysis of marine operations</td><td>2017, amended 2021</td><td>its 2011 forerunner (RP-H103) is a free PDF</td><td>lifting through the wave zone, the simplified method</td><td><span class="tag">excerpt</span></td></tr>
+<tr><td>DNV-RP-N201 / RP-N202</td><td>2019 / Jun 2024</td><td>free PDF after sign-in</td><td>subsea lifting appliances incl. A-frames and winches / heave-compensating systems</td><td><span class="tag">excerpt</span></td></tr>
+<tr><td>EN 13852-1 Offshore cranes – general purpose</td><td>2025 (replaces 2013)</td><td>paid</td><td>off-lead and side-lead from the wave height, hook speed for lift-off</td><td><span class="tag">excerpt</span> of the 2013 text</td></tr>
+<tr><td>API Spec 2C Offshore pedestal-mounted cranes</td><td>8th ed. Oct 2020</td><td>paid; the 2004 edition is public</td><td>off-lead and side-lead forces, least hook speed from the wave height</td><td><span class="tag">excerpt</span></td></tr>
+<tr><td>BV NR526 Lifting appliances</td><td>–</td><td>free PDF</td><td>off-lead / side-lead at the water surface</td><td><span class="tag">excerpt</span></td></tr>
+<tr><td>HSE HSG221 Technical guidance on the safe use of lifting equipment offshore</td><td>2007</td><td>free</td><td>slew limit devices, charts reduced per sea state, "suitable for lifting people"</td><td><span class="tag read">read</span></td></tr>
+<tr><td>MCA MGN 332, MSN 1676, MSIS 27 ch. 10 (UK)</td><td>MGN 332 Amendment 3 (withdrawn 8 Jan 2026 for Amendment 4, not read)</td><td>free</td><td>two lifting appliances on one load need coordination; davits: list 20°, trim 10°</td><td><span class="tag read">read</span></td></tr>
+<tr><td>Woodacre, Bauer, Irani – review of heave compensation, Ocean Engineering</td><td>2015</td><td>paid journal</td><td>passive systems rarely take out more than 80 %</td><td><span class="tag">excerpt</span></td></tr>
+<tr><td>Makers' pages and datasheets (A-frames, launch-and-recovery, winches)</td><td>2024–2026</td><td>free</td><td>size ranges, docking heads, "active winch ±2.5 m at 8.5 s with 2 m/s"</td><td>two <span class="tag read">read</span>, rest <span class="tag">excerpt</span></td></tr>
+</table></div>
+<p class="hint">The prototype's 82 % (passive) and 93 % (active) land where the literature puts them (about 80 % and above 90 %) – with an
+invented winch, so this agreement is a sanity check, not a proof.</p>
+
+<h2>What would be built</h2>
+<div class="scroll"><table>
+<tr><th>Task</th><th>What</th><th>Model · effort</th><th>Waits for</th></tr>
+<tr><td>SC1 · the core</td><td>A point's motion on a vessel, off-lead / side-lead, the winch follower, the passive unit, constant tension, the new check rows, slew range and sectors – the prototype with its tests, in plain Python</td><td>Opus · High</td><td>nothing (new file)</td></tr>
+<tr><td>SC2 · kinds and set-up</td><td>The A-frame kind, "Stands on a vessel", slew range and sectors, the winch's limits and the chart columns per wave height in the equipment file and in "Set up a crane"</td><td>Opus · High</td><td>SC1; a free turn in the Lifting lane</td></tr>
+<tr><td>SC3 · sample ship cranes</td><td>Invented SAMPLE classes with charts per wave height</td><td>Opus · Medium</td><td>SC2</td></tr>
+<tr><td>SC4 · riding the vessel + winch modes in the app</td><td>The crane belongs to a vessel; the hoist follows Off / Passive / Active / Constant tension while you pose and in a built animation</td><td>Opus · High</td><td>SC2 and 0403 (the vessel moves with the real sea)</td></tr>
+<tr><td>SC5 · the lift's checks and the plan</td><td>The ship's rows live and at the worst moment of the lift path; plan sheet rows (sea, heading, winch mode, what is left); the deck plan with slew sectors</td><td>Opus · High</td><td>SC1, SC4</td></tr>
+<tr><td>SC6 · two cranes of a ship, ship + quay</td><td>The ship's rows on 0573's multi-crane lift; the warning for cranes on different things</td><td>Opus · Medium</td><td>0609, 0610 and SC4</td></tr>
+<tr><td>SC7 · the passive unit as gear</td><td>One gear item with stroke, load range, own period</td><td>Sonnet · Medium</td><td>SC1 and the own-gear tasks 0605–0607</td></tr>
+<tr><td>L9b · foundation tools</td><td>The rest of L9 (upending with hook + hinge, monopile and transition-piece tools)</td><td>Opus · High</td><td>SC5</td></tr>
+</table></div>
+
+<div id="bar"><code id="out"></code><input id="note" placeholder="a note (optional)" aria-label="Note"><button id="copy">Copy</button><small id="fb">Copy the line and paste it in the lead chat.</small></div>
+
+<script>
+/* ---------- the prototype's numbers (tasks/0616/make_page.py writes this line) ---------- */
+var DATA = /*DATA*/{"frames":{"dt":0.2,"t0":300.0,"limit":2.0,"accel":1.5,"delay":0.1,"passive":{"period":30.0,"stroke":5.0},"seas":{"Calm":{"roll":[0.18,0.182,0.184,0.184,0.183,0.18,0.173,0.162,0.147,0.127,0.102,0.071,0.035,-0.006,-0.051,-0.101,-0.153,-0.208,-0.264,-0.32,-0.375,-0.427,-0.475,-0.517,-0.553,-0.58,-0.599,-0.608,-0.606,-0.592,-0.567,-0.531,-0.483,-0.423,-0.354,-0.276,-0.189,-0.096,0.002,0.102,0.204,0.306,0.404,0.497,0.582,0.659,0.725,0.779,0.819,0.844,0.854,0.847,0.824,0.784,0.729,0.659,0.575,0.479,0.373,0.258,0.137,0.012,-0.115,-0.24,-0.362,-0.479,-0.586,-0.684,-0.768,-0.839,-0.893,-0.931,-0.951,-0.953,-0.937,-0.903,-0.852,-0.785,-0.703,-0.608,-0.502,-0.386,-0.264,-0.138,-0.01,0.118,0.242,0.361,0.472,0.574,0.664,0.741,0.803,0.85,0.881,0.897,0.896,0.879,0.847,0.802,0.743,0.673,0.594,0.506,0.413,0.315,0.215,0.115,0.016,-0.08,-0.171,-0.256,-0.334,-0.403,-0.464,-0.515,-0.556,-0.587,-0.609,-0.621,-0.624,-0.619,-0.607,-0.588,-0.563,-0.533,-0.499,-0.462,-0.423,-0.382,-0.341,-0.299,-0.257,-0.216,-0.175,-0.136,-0.097,-0.059,-0.021,0.015,0.052,0.089,0.126,0.163,0.201,0.239,0.278,0.317,0.357,0.396,0.435,0.473,0.509,0.542,0.572,0.598,0.619,0.635,0.643,0.644,0.637,0.621,0.596,0.561,0.516,0.462,0.398,0.325,0.244,0.156,0.061,-0.039,-0.143,-0.248,-0.354,-0.459,-0.56,-0.656,-0.745,-0.825,-0.895,-0.952,-0.996,-1.025,-1.038,-1.036,-1.016,-0.98,-0.926,-0.857,-0.773,-0.675,-0.564,-0.442,-0.311,-0.173,-0.031,0.113,0.256,0.397,0.532,0.659,0.776,0.88,0.97,1.044,1.1,1.138,1.156,1.154,1.133,1.092,1.033,0.957,0.864,0.757,0.637,0.508,0.371,0.229,0.085,-0.059,-0.2,-0.335,-0.462,-0.579,-0.684,-0.774,-0.849,-0.907,-0.948,-0.97,-0.975,-0.962,-0.931,-0.885,-0.824,-0.75,-0.664,-0.57,-0.468,-0.361,-0.251,-0.141,-0.032,0.072,0.171,0.262,0.345,0.417,0.477,0.526,0.562,0.586,0.598,0.598,0.587,0.565,0.535,0.496,0.452,0.402,0.349,0.294,0.238,0.183,0.13,0.079,0.033,-0.009,-0.046,-0.077,-0.103,-0.124,-0.139,-0.15,-0.157,-0.16,-0.161,-0.16,-0.157,-0.155,-0.152,-0.151,-0.152,-0.154,-0.158,-0.165,-0.175,-0.186,-0.2,-0.214,-0.229,-0.244,-0.258,-0.27,-0.28,-0.286,-0.287,-0.283],"rise":[0.014,0.028,0.041,0.054,0.067,0.078,0.088,0.097,0.103,0.107,0.109,0.108,0.104,0.098,0.089,0.078,0.065,0.05,0.034,0.018,0.001,-0.015,-0.03,-0.045,-0.058,-0.069,-0.077,-0.084,-0.088,-0.089,-0.088,-0.084,-0.077,-0.068,-0.056,-0.042,-0.026,-0.008,0.011,0.03,0.051,0.071,0.09,0.107,0.122,0.135,0.144,0.15,0.152,0.149,0.142,0.131,0.116,0.097,0.074,0.048,0.02,-0.009,-0.04,-0.071,-0.101,-0.13,-0.157,-0.181,-0.202,-0.22,-0.232,-0.24,-0.243,-0.24,-0.232,-0.219,-0.201,-0.179,-0.152,-0.122,-0.09,-0.055,-0.02,0.016,0.051,0.084,0.115,0.143,0.167,0.188,0.204,0.216,0.223,0.225,0.223,0.216,0.205,0.191,0.173,0.152,0.129,0.104,0.078,0.052,0.026,0.001,-0.022,-0.043,-0.061,-0.076,-0.087,-0.094,-0.098,-0.097,-0.092,-0.085,-0.074,-0.062,-0.048,-0.033,-0.018,-0.004,0.008,0.019,0.027,0.032,0.035,0.034,0.031,0.024,0.015,0.004,-0.009,-0.024,-0.04,-0.056,-0.073,-0.089,-0.104,-0.118,-0.13,-0.141,-0.148,-0.152,-0.153,-0.151,-0.145,-0.135,-0.121,-0.104,-0.083,-0.059,-0.033,-0.005,0.024,0.054,0.083,0.111,0.138,0.161,0.182,0.199,0.212,0.22,0.224,0.223,0.217,0.206,0.191,0.173,0.151,0.125,0.098,0.069,0.04,0.01,-0.019,-0.047,-0.073,-0.097,-0.117,-0.134,-0.147,-0.156,-0.161,-0.162,-0.159,-0.153,-0.143,-0.13,-0.115,-0.097,-0.078,-0.058,-0.037,-0.016,0.004,0.024,0.042,0.059,0.073,0.084,0.093,0.098,0.1,0.098,0.093,0.084,0.073,0.059,0.042,0.024,0.005,-0.015,-0.035,-0.053,-0.071,-0.086,-0.099,-0.108,-0.115,-0.119,-0.119,-0.116,-0.11,-0.102,-0.091,-0.078,-0.062,-0.046,-0.028,-0.01,0.009,0.027,0.046,0.063,0.08,0.095,0.108,0.119,0.128,0.134,0.137,0.138,0.135,0.13,0.122,0.112,0.099,0.085,0.07,0.053,0.036,0.019,0.003,-0.013,-0.027,-0.04,-0.052,-0.061,-0.069,-0.074,-0.078,-0.08,-0.079,-0.077,-0.074,-0.068,-0.062,-0.055,-0.046,-0.038,-0.029,-0.02,-0.012,-0.004,0.003,0.008,0.013,0.015,0.017,0.017,0.015,0.013,0.009,0.004,-0.001,-0.007,-0.012,-0.019,-0.025,-0.03,-0.036,-0.041,-0.046,-0.05,-0.053,-0.055,-0.057,-0.057,-0.057,-0.055,-0.051,-0.047],"tip":[0.084,0.098,0.113,0.126,0.138,0.148,0.156,0.16,0.161,0.157,0.149,0.136,0.119,0.097,0.07,0.04,0.007,-0.029,-0.066,-0.104,-0.142,-0.178,-0.212,-0.243,-0.27,-0.291,-0.307,-0.317,-0.32,-0.317,-0.306,-0.288,-0.262,-0.23,-0.192,-0.148,-0.098,-0.045,0.012,0.071,0.13,0.188,0.245,0.298,0.346,0.388,0.423,0.449,0.466,0.473,0.469,0.455,0.431,0.397,0.353,0.301,0.241,0.175,0.104,0.029,-0.048,-0.125,-0.2,-0.273,-0.341,-0.403,-0.457,-0.502,-0.538,-0.563,-0.576,-0.578,-0.568,-0.546,-0.513,-0.47,-0.418,-0.357,-0.29,-0.218,-0.142,-0.064,0.014,0.091,0.165,0.234,0.298,0.355,0.405,0.446,0.478,0.5,0.513,0.516,0.51,0.495,0.472,0.441,0.403,0.359,0.311,0.259,0.206,0.152,0.098,0.046,-0.004,-0.049,-0.09,-0.126,-0.157,-0.182,-0.202,-0.216,-0.225,-0.23,-0.231,-0.23,-0.225,-0.22,-0.213,-0.205,-0.198,-0.191,-0.185,-0.18,-0.176,-0.173,-0.171,-0.17,-0.17,-0.17,-0.17,-0.171,-0.17,-0.169,-0.166,-0.162,-0.155,-0.145,-0.132,-0.116,-0.095,-0.071,-0.043,-0.011,0.025,0.064,0.105,0.148,0.192,0.236,0.279,0.32,0.358,0.391,0.42,0.443,0.459,0.468,0.468,0.461,0.446,0.422,0.39,0.351,0.304,0.251,0.193,0.13,0.064,-0.004,-0.073,-0.142,-0.208,-0.272,-0.332,-0.386,-0.433,-0.473,-0.506,-0.529,-0.543,-0.548,-0.543,-0.529,-0.506,-0.475,-0.435,-0.388,-0.334,-0.275,-0.212,-0.145,-0.076,-0.007,0.062,0.129,0.192,0.251,0.304,0.351,0.39,0.421,0.444,0.457,0.462,0.458,0.446,0.425,0.398,0.364,0.324,0.28,0.232,0.182,0.13,0.077,0.024,-0.027,-0.077,-0.123,-0.166,-0.205,-0.239,-0.268,-0.291,-0.308,-0.318,-0.322,-0.32,-0.311,-0.296,-0.276,-0.251,-0.222,-0.19,-0.155,-0.118,-0.081,-0.044,-0.008,0.027,0.059,0.088,0.114,0.136,0.155,0.169,0.18,0.187,0.19,0.189,0.185,0.178,0.168,0.157,0.143,0.128,0.111,0.095,0.078,0.061,0.045,0.03,0.017,0.005,-0.006,-0.015,-0.022,-0.028,-0.032,-0.036,-0.038,-0.04,-0.041,-0.043,-0.044,-0.046,-0.048,-0.05,-0.054,-0.058,-0.063,-0.07,-0.076,-0.084,-0.093,-0.102,-0.111,-0.121,-0.131,-0.14,-0.148,-0.155,-0.16,-0.163,-0.164,-0.161,-0.155],"passive":[-0.023,-0.022,-0.02,-0.017,-0.015,-0.012,-0.008,-0.005,-0.001,0.004,0.008,0.012,0.017,0.021,0.025,0.029,0.032,0.035,0.037,0.039,0.039,0.039,0.038,0.037,0.034,0.031,0.027,0.022,0.017,0.011,0.005,-0.002,-0.009,-0.015,-0.022,-0.028,-0.034,-0.039,-0.044,-0.047,-0.05,-0.052,-0.052,-0.051,-0.049,-0.046,-0.042,-0.036,-0.029,-0.022,-0.013,-0.004,0.005,0.015,0.025,0.034,0.043,0.052,0.06,0.067,0.073,0.078,0.081,0.083,0.083,0.082,0.079,0.075,0.069,0.062,0.054,0.045,0.034,0.023,0.012,-0.0,-0.012,-0.024,-0.036,-0.046,-0.057,-0.066,-0.074,-0.081,-0.086,-0.091,-0.093,-0.095,-0.094,-0.093,-0.09,-0.085,-0.08,-0.073,-0.066,-0.058,-0.049,-0.039,-0.03,-0.02,-0.01,-0.001,0.009,0.017,0.026,0.033,0.04,0.046,0.052,0.056,0.06,0.063,0.065,0.067,0.068,0.068,0.068,0.067,0.066,0.064,0.062,0.06,0.057,0.054,0.05,0.047,0.043,0.038,0.034,0.029,0.024,0.018,0.013,0.007,0.001,-0.006,-0.012,-0.019,-0.026,-0.033,-0.04,-0.046,-0.053,-0.059,-0.065,-0.07,-0.075,-0.079,-0.082,-0.085,-0.086,-0.086,-0.086,-0.084,-0.081,-0.077,-0.071,-0.065,-0.057,-0.049,-0.039,-0.029,-0.018,-0.007,0.004,0.016,0.027,0.038,0.049,0.059,0.068,0.076,0.083,0.089,0.094,0.097,0.099,0.099,0.098,0.095,0.091,0.086,0.079,0.072,0.063,0.053,0.043,0.032,0.021,0.01,-0.001,-0.012,-0.022,-0.032,-0.041,-0.049,-0.056,-0.062,-0.067,-0.071,-0.073,-0.074,-0.073,-0.071,-0.069,-0.065,-0.06,-0.054,-0.047,-0.04,-0.033,-0.025,-0.017,-0.009,-0.002,0.006,0.013,0.019,0.025,0.03,0.034,0.038,0.04,0.042,0.043,0.043,0.042,0.04,0.037,0.034,0.03,0.026,0.021,0.016,0.011,0.006,0.001,-0.004,-0.009,-0.014,-0.018,-0.021,-0.024,-0.027,-0.029,-0.03,-0.031,-0.031,-0.031,-0.03,-0.029,-0.028,-0.026,-0.023,-0.021,-0.018,-0.015,-0.012,-0.009,-0.005,-0.002,0.001,0.004,0.006,0.009,0.011,0.014,0.016,0.018,0.019,0.021,0.022,0.023,0.024,0.025,0.026,0.027,0.027,0.027,0.028,0.028,0.027,0.027,0.026,0.026,0.025,0.023,0.022,0.02,0.018,0.015,0.012,0.009,0.006,0.002,-0.002,-0.006,-0.011,-0.016,-0.021],"active":[0.007,0.007,0.007,0.007,0.006,0.005,0.003,0.002,-0.0,-0.002,-0.005,-0.007,-0.009,-0.012,-0.014,-0.016,-0.017,-0.018,-0.019,-0.019,-0.019,-0.018,-0.017,-0.015,-0.013,-0.01,-0.007,-0.004,-0.001,0.003,0.006,0.01,0.013,0.017,0.02,0.023,0.025,0.027,0.029,0.029,0.03,0.029,0.028,0.026,0.023,0.02,0.016,0.012,0.007,0.002,-0.003,-0.008,-0.013,-0.018,-0.023,-0.027,-0.031,-0.034,-0.036,-0.038,-0.038,-0.038,-0.038,-0.036,-0.033,-0.03,-0.026,-0.022,-0.016,-0.011,-0.005,0.001,0.007,0.012,0.018,0.023,0.027,0.031,0.034,0.037,0.038,0.039,0.039,0.038,0.036,0.034,0.031,0.028,0.024,0.019,0.015,0.01,0.005,0.0,-0.004,-0.009,-0.013,-0.016,-0.02,-0.022,-0.025,-0.026,-0.027,-0.027,-0.027,-0.026,-0.024,-0.022,-0.02,-0.017,-0.015,-0.012,-0.009,-0.006,-0.004,-0.002,-0.0,0.001,0.002,0.003,0.004,0.004,0.004,0.003,0.003,0.002,0.002,0.001,0.001,0.0,0.0,-0.0,-0.0,-0.0,0.0,0.001,0.002,0.003,0.004,0.005,0.007,0.009,0.011,0.013,0.015,0.016,0.018,0.02,0.021,0.022,0.022,0.022,0.021,0.02,0.018,0.016,0.014,0.011,0.007,0.003,-0.001,-0.005,-0.009,-0.013,-0.017,-0.021,-0.024,-0.027,-0.03,-0.032,-0.033,-0.034,-0.035,-0.034,-0.033,-0.031,-0.029,-0.026,-0.023,-0.019,-0.015,-0.011,-0.006,-0.001,0.003,0.008,0.013,0.017,0.021,0.024,0.028,0.03,0.032,0.034,0.035,0.035,0.034,0.033,0.031,0.029,0.026,0.022,0.019,0.014,0.01,0.006,0.001,-0.003,-0.007,-0.011,-0.015,-0.018,-0.02,-0.023,-0.024,-0.025,-0.026,-0.026,-0.026,-0.026,-0.024,-0.023,-0.021,-0.019,-0.016,-0.014,-0.011,-0.008,-0.004,-0.001,0.002,0.005,0.008,0.011,0.013,0.015,0.017,0.018,0.018,0.019,0.018,0.018,0.017,0.016,0.014,0.013,0.011,0.009,0.007,0.005,0.003,0.001,-0.001,-0.002,-0.004,-0.005,-0.006,-0.007,-0.008,-0.008,-0.008,-0.008,-0.008,-0.008,-0.007,-0.007,-0.006,-0.005,-0.004,-0.003,-0.003,-0.002,-0.002,-0.001,-0.001,-0.001,-0.001,-0.001,-0.001,-0.001,-0.001,-0.002,-0.002,-0.003,-0.003,-0.004,-0.004,-0.004,-0.005,-0.005,-0.005,-0.005,-0.004,-0.004,-0.003,-0.002,-0.001,0.0,0.002,0.004],"speed":[0.069,0.071,0.071,0.067,0.06,0.05,0.037,0.021,0.002,-0.019,-0.042,-0.065,-0.089,-0.112,-0.133,-0.152,-0.168,-0.18,-0.187,-0.19,-0.188,-0.181,-0.169,-0.153,-0.132,-0.107,-0.079,-0.048,-0.014,0.021,0.056,0.092,0.128,0.162,0.194,0.223,0.248,0.269,0.284,0.294,0.297,0.293,0.282,0.264,0.24,0.208,0.171,0.129,0.082,0.032,-0.019,-0.072,-0.124,-0.174,-0.221,-0.263,-0.301,-0.333,-0.357,-0.375,-0.384,-0.385,-0.378,-0.362,-0.339,-0.308,-0.27,-0.225,-0.175,-0.121,-0.064,-0.006,0.053,0.111,0.167,0.218,0.264,0.305,0.338,0.363,0.381,0.39,0.391,0.384,0.369,0.347,0.318,0.284,0.245,0.203,0.157,0.11,0.062,0.014,-0.033,-0.078,-0.12,-0.158,-0.191,-0.22,-0.242,-0.259,-0.268,-0.272,-0.269,-0.26,-0.246,-0.227,-0.204,-0.179,-0.152,-0.124,-0.096,-0.07,-0.045,-0.024,-0.005,0.01,0.021,0.03,0.035,0.037,0.036,0.034,0.03,0.026,0.02,0.015,0.009,0.005,0.001,-0.001,-0.002,-0.001,0.001,0.006,0.014,0.023,0.035,0.049,0.066,0.084,0.103,0.122,0.142,0.161,0.179,0.194,0.207,0.216,0.22,0.22,0.215,0.204,0.189,0.168,0.142,0.112,0.079,0.042,0.003,-0.038,-0.08,-0.121,-0.161,-0.199,-0.234,-0.266,-0.293,-0.315,-0.331,-0.342,-0.346,-0.343,-0.334,-0.318,-0.296,-0.269,-0.236,-0.199,-0.158,-0.115,-0.069,-0.022,0.025,0.072,0.117,0.161,0.201,0.237,0.27,0.297,0.319,0.335,0.344,0.347,0.344,0.333,0.317,0.294,0.265,0.232,0.194,0.153,0.11,0.066,0.021,-0.022,-0.064,-0.104,-0.14,-0.172,-0.199,-0.222,-0.24,-0.253,-0.261,-0.264,-0.263,-0.257,-0.247,-0.233,-0.215,-0.194,-0.169,-0.142,-0.113,-0.082,-0.05,-0.018,0.014,0.045,0.075,0.102,0.126,0.147,0.163,0.175,0.183,0.186,0.185,0.18,0.172,0.16,0.145,0.129,0.111,0.092,0.072,0.052,0.032,0.014,-0.004,-0.021,-0.036,-0.049,-0.06,-0.069,-0.076,-0.081,-0.084,-0.084,-0.083,-0.079,-0.074,-0.068,-0.06,-0.052,-0.044,-0.036,-0.029,-0.022,-0.016,-0.012,-0.009,-0.007,-0.006,-0.007,-0.008,-0.011,-0.014,-0.018,-0.022,-0.026,-0.031,-0.035,-0.039,-0.043,-0.046,-0.048,-0.049,-0.048,-0.046,-0.041,-0.035,-0.026,-0.014,-0.001,0.015,0.032],"line":[0.077,0.091,0.106,0.119,0.132,0.143,0.152,0.158,0.161,0.159,0.154,0.143,0.128,0.108,0.084,0.056,0.024,-0.011,-0.048,-0.085,-0.123,-0.16,-0.196,-0.228,-0.257,-0.281,-0.3,-0.313,-0.32,-0.319,-0.312,-0.298,-0.276,-0.247,-0.212,-0.17,-0.124,-0.072,-0.017,0.041,0.1,0.159,0.217,0.272,0.323,0.368,0.406,0.437,0.458,0.47,0.472,0.464,0.444,0.415,0.376,0.328,0.272,0.209,0.14,0.067,-0.009,-0.086,-0.163,-0.237,-0.308,-0.373,-0.431,-0.481,-0.522,-0.552,-0.571,-0.579,-0.574,-0.558,-0.531,-0.493,-0.445,-0.389,-0.324,-0.254,-0.18,-0.103,-0.025,0.053,0.128,0.2,0.267,0.328,0.381,0.426,0.463,0.49,0.508,0.516,0.514,0.504,0.485,0.457,0.422,0.382,0.336,0.286,0.233,0.179,0.124,0.071,0.021,-0.027,-0.07,-0.109,-0.142,-0.17,-0.192,-0.209,-0.221,-0.228,-0.231,-0.231,-0.228,-0.223,-0.216,-0.209,-0.202,-0.195,-0.188,-0.182,-0.178,-0.174,-0.172,-0.17,-0.17,-0.17,-0.17,-0.171,-0.171,-0.17,-0.168,-0.164,-0.159,-0.15,-0.139,-0.124,-0.106,-0.084,-0.057,-0.027,0.007,0.044,0.084,0.126,0.17,0.214,0.257,0.299,0.339,0.375,0.406,0.432,0.452,0.464,0.469,0.466,0.454,0.435,0.407,0.371,0.328,0.279,0.223,0.162,0.098,0.03,-0.039,-0.108,-0.175,-0.241,-0.303,-0.359,-0.41,-0.454,-0.491,-0.518,-0.537,-0.547,-0.547,-0.538,-0.519,-0.492,-0.456,-0.412,-0.362,-0.305,-0.244,-0.179,-0.111,-0.042,0.028,0.096,0.161,0.222,0.278,0.329,0.372,0.407,0.434,0.452,0.461,0.461,0.453,0.436,0.412,0.381,0.345,0.303,0.256,0.207,0.156,0.103,0.05,-0.002,-0.052,-0.1,-0.145,-0.186,-0.223,-0.255,-0.28,-0.3,-0.314,-0.321,-0.322,-0.316,-0.304,-0.287,-0.264,-0.237,-0.206,-0.172,-0.137,-0.1,-0.062,-0.026,0.01,0.043,0.074,0.101,0.126,0.146,0.163,0.175,0.184,0.189,0.19,0.187,0.182,0.174,0.163,0.15,0.135,0.12,0.103,0.086,0.069,0.053,0.038,0.023,0.011,-0.001,-0.01,-0.019,-0.025,-0.03,-0.034,-0.037,-0.039,-0.041,-0.042,-0.043,-0.045,-0.047,-0.049,-0.052,-0.056,-0.061,-0.066,-0.073,-0.08,-0.088,-0.097,-0.107,-0.116,-0.126,-0.135,-0.144,-0.152,-0.158,-0.162,-0.164,-0.163,-0.158],"peaks":{"off":0.68,"passive":0.12,"active":0.045,"passive_out":0.821,"active_out":0.933,"passive_at_end":0.0,"at_limit":0.0,"speed":0.45}},"Rough":{"roll":[0.687,0.716,0.739,0.752,0.753,0.741,0.713,0.668,0.606,0.526,0.428,0.313,0.182,0.036,-0.124,-0.295,-0.475,-0.661,-0.851,-1.04,-1.225,-1.401,-1.565,-1.712,-1.837,-1.936,-2.005,-2.04,-2.038,-1.996,-1.914,-1.79,-1.626,-1.422,-1.183,-0.911,-0.613,-0.293,0.042,0.385,0.728,1.065,1.388,1.689,1.963,2.204,2.406,2.565,2.678,2.742,2.755,2.717,2.629,2.49,2.304,2.073,1.8,1.49,1.148,0.779,0.391,-0.011,-0.418,-0.823,-1.218,-1.594,-1.945,-2.261,-2.537,-2.764,-2.939,-3.056,-3.113,-3.107,-3.039,-2.909,-2.721,-2.479,-2.188,-1.855,-1.487,-1.094,-0.683,-0.263,0.157,0.567,0.961,1.33,1.669,1.971,2.231,2.447,2.615,2.733,2.802,2.82,2.79,2.712,2.59,2.427,2.226,1.992,1.73,1.445,1.142,0.829,0.51,0.192,-0.118,-0.417,-0.697,-0.954,-1.184,-1.385,-1.552,-1.686,-1.785,-1.851,-1.884,-1.886,-1.861,-1.813,-1.744,-1.658,-1.561,-1.455,-1.343,-1.229,-1.115,-1.003,-0.894,-0.788,-0.686,-0.588,-0.492,-0.398,-0.305,-0.211,-0.116,-0.019,0.081,0.184,0.29,0.4,0.512,0.628,0.746,0.865,0.985,1.105,1.224,1.34,1.453,1.56,1.66,1.751,1.831,1.897,1.946,1.976,1.983,1.965,1.918,1.842,1.733,1.591,1.414,1.205,0.963,0.691,0.393,0.073,-0.265,-0.614,-0.968,-1.321,-1.665,-1.993,-2.299,-2.576,-2.818,-3.02,-3.177,-3.286,-3.343,-3.348,-3.298,-3.195,-3.038,-2.829,-2.571,-2.267,-1.922,-1.539,-1.126,-0.687,-0.229,0.239,0.71,1.176,1.628,2.059,2.458,2.819,3.133,3.395,3.598,3.737,3.809,3.812,3.746,3.612,3.413,3.152,2.837,2.472,2.067,1.63,1.169,0.695,0.217,-0.256,-0.715,-1.152,-1.558,-1.929,-2.257,-2.538,-2.768,-2.944,-3.064,-3.128,-3.136,-3.089,-2.988,-2.837,-2.639,-2.399,-2.122,-1.814,-1.481,-1.13,-0.768,-0.404,-0.044,0.303,0.632,0.936,1.208,1.444,1.641,1.794,1.904,1.969,1.991,1.971,1.914,1.822,1.7,1.554,1.389,1.21,1.023,0.833,0.645,0.462,0.289,0.129,-0.017,-0.147,-0.26,-0.355,-0.432,-0.492,-0.535,-0.563,-0.577,-0.579,-0.57,-0.552,-0.529,-0.501,-0.471,-0.441,-0.415,-0.393,-0.379,-0.373,-0.377,-0.392,-0.418,-0.454,-0.499,-0.552,-0.61,-0.67,-0.728,-0.78,-0.823,-0.853],"rise":[-0.006,0.04,0.086,0.132,0.175,0.216,0.252,0.282,0.307,0.325,0.336,0.34,0.336,0.326,0.308,0.285,0.255,0.221,0.181,0.139,0.093,0.045,-0.003,-0.052,-0.099,-0.145,-0.186,-0.224,-0.255,-0.28,-0.296,-0.304,-0.302,-0.29,-0.267,-0.233,-0.189,-0.136,-0.075,-0.007,0.066,0.142,0.218,0.292,0.362,0.424,0.477,0.518,0.546,0.558,0.554,0.534,0.497,0.443,0.374,0.291,0.197,0.092,-0.019,-0.135,-0.253,-0.369,-0.481,-0.585,-0.679,-0.761,-0.828,-0.879,-0.912,-0.925,-0.919,-0.892,-0.846,-0.78,-0.697,-0.597,-0.483,-0.358,-0.223,-0.082,0.062,0.205,0.344,0.476,0.597,0.705,0.797,0.871,0.925,0.957,0.968,0.957,0.924,0.872,0.801,0.715,0.615,0.505,0.388,0.267,0.146,0.029,-0.083,-0.185,-0.276,-0.353,-0.414,-0.459,-0.487,-0.497,-0.491,-0.469,-0.434,-0.386,-0.328,-0.263,-0.194,-0.123,-0.053,0.013,0.072,0.122,0.161,0.187,0.2,0.197,0.181,0.15,0.107,0.052,-0.012,-0.083,-0.159,-0.236,-0.311,-0.382,-0.445,-0.498,-0.54,-0.567,-0.579,-0.574,-0.553,-0.516,-0.464,-0.397,-0.318,-0.228,-0.13,-0.027,0.079,0.186,0.29,0.388,0.48,0.562,0.632,0.689,0.732,0.759,0.771,0.767,0.747,0.711,0.661,0.597,0.522,0.436,0.342,0.242,0.138,0.034,-0.069,-0.167,-0.259,-0.342,-0.414,-0.473,-0.517,-0.547,-0.561,-0.559,-0.543,-0.512,-0.47,-0.416,-0.355,-0.287,-0.216,-0.143,-0.072,-0.005,0.058,0.113,0.16,0.198,0.227,0.245,0.255,0.255,0.246,0.231,0.208,0.181,0.148,0.112,0.073,0.033,-0.009,-0.051,-0.092,-0.132,-0.171,-0.206,-0.239,-0.266,-0.289,-0.306,-0.315,-0.318,-0.312,-0.298,-0.275,-0.244,-0.205,-0.159,-0.107,-0.05,0.01,0.071,0.132,0.19,0.244,0.292,0.332,0.365,0.387,0.4,0.404,0.398,0.383,0.361,0.332,0.298,0.26,0.22,0.179,0.138,0.099,0.062,0.028,-0.003,-0.03,-0.053,-0.073,-0.09,-0.103,-0.114,-0.122,-0.128,-0.132,-0.134,-0.135,-0.134,-0.131,-0.127,-0.122,-0.116,-0.109,-0.102,-0.095,-0.088,-0.082,-0.077,-0.074,-0.073,-0.074,-0.077,-0.083,-0.09,-0.1,-0.11,-0.122,-0.133,-0.143,-0.152,-0.159,-0.163,-0.163,-0.16,-0.154,-0.143,-0.129,-0.112,-0.092,-0.071,-0.047,-0.023,0.001,0.025],"tip":[0.263,0.32,0.375,0.426,0.47,0.507,0.532,0.547,0.548,0.536,0.51,0.469,0.415,0.348,0.269,0.178,0.078,-0.029,-0.142,-0.259,-0.376,-0.493,-0.605,-0.711,-0.807,-0.89,-0.959,-1.009,-1.04,-1.048,-1.033,-0.992,-0.926,-0.835,-0.719,-0.581,-0.422,-0.245,-0.055,0.144,0.349,0.553,0.752,0.94,1.113,1.265,1.394,1.494,1.563,1.598,1.598,1.563,1.492,1.386,1.247,1.078,0.881,0.661,0.421,0.166,-0.098,-0.367,-0.635,-0.895,-1.142,-1.371,-1.576,-1.752,-1.894,-1.999,-2.063,-2.084,-2.061,-1.994,-1.884,-1.733,-1.544,-1.321,-1.071,-0.798,-0.509,-0.211,0.089,0.384,0.667,0.932,1.173,1.386,1.567,1.712,1.819,1.887,1.916,1.907,1.862,1.782,1.671,1.533,1.371,1.19,0.995,0.791,0.582,0.373,0.169,-0.027,-0.209,-0.375,-0.523,-0.648,-0.751,-0.829,-0.884,-0.914,-0.923,-0.91,-0.88,-0.834,-0.777,-0.712,-0.643,-0.574,-0.508,-0.448,-0.397,-0.357,-0.33,-0.316,-0.315,-0.327,-0.349,-0.379,-0.415,-0.453,-0.492,-0.526,-0.553,-0.57,-0.575,-0.565,-0.538,-0.494,-0.433,-0.354,-0.258,-0.147,-0.023,0.111,0.254,0.403,0.554,0.704,0.85,0.989,1.118,1.234,1.334,1.416,1.477,1.516,1.531,1.52,1.482,1.418,1.327,1.21,1.068,0.904,0.718,0.515,0.298,0.071,-0.162,-0.396,-0.625,-0.846,-1.052,-1.24,-1.406,-1.546,-1.656,-1.735,-1.781,-1.795,-1.775,-1.724,-1.642,-1.533,-1.399,-1.243,-1.069,-0.881,-0.682,-0.476,-0.267,-0.058,0.147,0.346,0.535,0.711,0.873,1.018,1.144,1.249,1.332,1.391,1.426,1.436,1.42,1.38,1.314,1.225,1.115,0.984,0.836,0.674,0.501,0.321,0.138,-0.044,-0.22,-0.388,-0.542,-0.681,-0.801,-0.901,-0.978,-1.033,-1.065,-1.074,-1.062,-1.029,-0.979,-0.912,-0.831,-0.739,-0.638,-0.529,-0.416,-0.3,-0.184,-0.069,0.043,0.15,0.251,0.345,0.43,0.504,0.568,0.62,0.659,0.686,0.699,0.699,0.687,0.663,0.628,0.583,0.529,0.469,0.403,0.334,0.263,0.193,0.125,0.059,-0.002,-0.057,-0.107,-0.15,-0.186,-0.217,-0.241,-0.259,-0.273,-0.283,-0.289,-0.293,-0.295,-0.296,-0.295,-0.294,-0.294,-0.293,-0.293,-0.294,-0.295,-0.297,-0.3,-0.303,-0.307,-0.311,-0.315,-0.319,-0.321,-0.322,-0.321,-0.317,-0.309,-0.296],"passive":[-0.086,-0.081,-0.076,-0.069,-0.06,-0.05,-0.039,-0.027,-0.014,-0.0,0.014,0.028,0.043,0.057,0.071,0.084,0.096,0.106,0.114,0.121,0.125,0.127,0.126,0.123,0.117,0.108,0.097,0.083,0.067,0.05,0.03,0.009,-0.013,-0.035,-0.056,-0.078,-0.098,-0.116,-0.132,-0.145,-0.155,-0.161,-0.164,-0.163,-0.157,-0.147,-0.133,-0.116,-0.094,-0.07,-0.042,-0.012,0.019,0.052,0.085,0.117,0.149,0.179,0.207,0.231,0.252,0.269,0.281,0.288,0.29,0.286,0.276,0.261,0.241,0.216,0.186,0.152,0.115,0.075,0.032,-0.011,-0.055,-0.098,-0.14,-0.18,-0.217,-0.25,-0.279,-0.303,-0.323,-0.337,-0.345,-0.348,-0.345,-0.337,-0.324,-0.306,-0.284,-0.258,-0.23,-0.198,-0.165,-0.131,-0.096,-0.061,-0.026,0.007,0.039,0.068,0.096,0.12,0.142,0.16,0.176,0.188,0.197,0.203,0.207,0.208,0.207,0.204,0.199,0.193,0.186,0.178,0.169,0.16,0.151,0.141,0.132,0.122,0.111,0.1,0.089,0.077,0.065,0.051,0.037,0.021,0.004,-0.014,-0.032,-0.052,-0.073,-0.094,-0.116,-0.137,-0.159,-0.179,-0.199,-0.217,-0.234,-0.248,-0.26,-0.269,-0.274,-0.277,-0.276,-0.271,-0.262,-0.249,-0.233,-0.213,-0.19,-0.163,-0.133,-0.101,-0.067,-0.031,0.007,0.044,0.082,0.119,0.154,0.188,0.22,0.248,0.273,0.293,0.31,0.322,0.329,0.331,0.328,0.32,0.307,0.29,0.269,0.244,0.216,0.185,0.153,0.118,0.083,0.047,0.011,-0.023,-0.057,-0.088,-0.117,-0.144,-0.167,-0.187,-0.204,-0.217,-0.226,-0.231,-0.232,-0.229,-0.222,-0.212,-0.199,-0.183,-0.164,-0.143,-0.12,-0.096,-0.071,-0.046,-0.021,0.003,0.026,0.047,0.066,0.083,0.097,0.108,0.116,0.121,0.123,0.122,0.118,0.112,0.103,0.092,0.078,0.064,0.048,0.031,0.014,-0.004,-0.021,-0.038,-0.054,-0.069,-0.083,-0.096,-0.107,-0.116,-0.123,-0.128,-0.132,-0.133,-0.132,-0.13,-0.125,-0.119,-0.111,-0.102,-0.092,-0.081,-0.068,-0.056,-0.043,-0.03,-0.016,-0.004,0.009,0.02,0.031,0.042,0.051,0.059,0.067,0.073,0.079,0.083,0.087,0.09,0.092,0.093,0.093,0.092,0.091,0.089,0.087,0.084,0.08,0.076,0.071,0.065,0.059,0.053,0.045,0.038,0.029,0.021,0.011,0.001,-0.009,-0.02,-0.031,-0.043,-0.054,-0.066],"active":[0.029,0.028,0.027,0.025,0.021,0.017,0.012,0.006,-0.001,-0.008,-0.015,-0.022,-0.029,-0.035,-0.041,-0.046,-0.051,-0.055,-0.057,-0.059,-0.059,-0.058,-0.055,-0.052,-0.047,-0.04,-0.032,-0.023,-0.013,-0.001,0.011,0.023,0.036,0.049,0.061,0.072,0.082,0.09,0.097,0.101,0.102,0.102,0.098,0.093,0.084,0.074,0.061,0.046,0.03,0.013,-0.004,-0.022,-0.04,-0.057,-0.073,-0.088,-0.102,-0.113,-0.122,-0.129,-0.133,-0.135,-0.133,-0.129,-0.122,-0.112,-0.099,-0.084,-0.067,-0.047,-0.027,-0.005,0.017,0.039,0.06,0.081,0.099,0.115,0.129,0.139,0.146,0.15,0.15,0.146,0.14,0.13,0.117,0.103,0.086,0.068,0.049,0.029,0.01,-0.009,-0.027,-0.044,-0.059,-0.072,-0.084,-0.092,-0.099,-0.103,-0.105,-0.104,-0.101,-0.096,-0.089,-0.081,-0.071,-0.06,-0.048,-0.036,-0.024,-0.012,-0.001,0.009,0.017,0.024,0.03,0.033,0.035,0.035,0.032,0.029,0.024,0.018,0.012,0.005,-0.001,-0.007,-0.012,-0.016,-0.019,-0.019,-0.019,-0.016,-0.013,-0.007,-0.001,0.007,0.015,0.024,0.033,0.042,0.05,0.057,0.063,0.069,0.072,0.075,0.076,0.075,0.072,0.068,0.063,0.056,0.048,0.039,0.028,0.016,0.004,-0.009,-0.022,-0.035,-0.049,-0.062,-0.074,-0.085,-0.095,-0.104,-0.11,-0.115,-0.117,-0.117,-0.114,-0.109,-0.101,-0.092,-0.08,-0.066,-0.051,-0.036,-0.019,-0.003,0.014,0.03,0.044,0.058,0.07,0.08,0.089,0.096,0.101,0.104,0.105,0.104,0.102,0.098,0.093,0.087,0.079,0.07,0.06,0.05,0.039,0.027,0.014,0.002,-0.011,-0.024,-0.036,-0.047,-0.058,-0.068,-0.076,-0.083,-0.088,-0.091,-0.092,-0.09,-0.087,-0.082,-0.076,-0.067,-0.058,-0.047,-0.036,-0.024,-0.013,-0.002,0.009,0.019,0.027,0.035,0.042,0.047,0.052,0.055,0.057,0.058,0.058,0.057,0.056,0.053,0.05,0.046,0.041,0.036,0.03,0.024,0.018,0.012,0.005,-0.001,-0.008,-0.014,-0.019,-0.024,-0.028,-0.031,-0.033,-0.035,-0.035,-0.035,-0.034,-0.032,-0.03,-0.027,-0.024,-0.021,-0.017,-0.014,-0.011,-0.009,-0.006,-0.004,-0.003,-0.002,-0.001,-0.0,0.0,0.0,0.0,0.0,-0.0,-0.0,-0.001,-0.001,-0.001,-0.002,-0.002,-0.002,-0.002,-0.002,-0.001,-0.0,0.001,0.003,0.005,0.007],"speed":[0.284,0.286,0.275,0.254,0.221,0.178,0.127,0.068,0.004,-0.064,-0.135,-0.205,-0.274,-0.339,-0.4,-0.455,-0.501,-0.539,-0.567,-0.584,-0.589,-0.582,-0.561,-0.526,-0.478,-0.415,-0.338,-0.249,-0.148,-0.036,0.084,0.209,0.336,0.463,0.585,0.698,0.8,0.887,0.954,1.001,1.023,1.021,0.993,0.939,0.861,0.759,0.635,0.493,0.337,0.168,-0.007,-0.186,-0.364,-0.537,-0.702,-0.854,-0.991,-1.109,-1.205,-1.278,-1.325,-1.345,-1.337,-1.3,-1.235,-1.14,-1.019,-0.872,-0.703,-0.514,-0.31,-0.095,0.126,0.347,0.562,0.767,0.955,1.121,1.261,1.371,1.449,1.492,1.5,1.473,1.413,1.321,1.202,1.058,0.894,0.716,0.526,0.332,0.137,-0.055,-0.237,-0.408,-0.563,-0.699,-0.815,-0.909,-0.979,-1.025,-1.047,-1.045,-1.02,-0.974,-0.909,-0.827,-0.731,-0.623,-0.507,-0.387,-0.266,-0.147,-0.035,0.067,0.157,0.231,0.288,0.327,0.347,0.347,0.33,0.298,0.252,0.195,0.132,0.066,0.001,-0.059,-0.112,-0.153,-0.181,-0.194,-0.191,-0.171,-0.135,-0.084,-0.02,0.055,0.137,0.224,0.312,0.399,0.482,0.557,0.623,0.677,0.718,0.744,0.755,0.75,0.73,0.694,0.642,0.577,0.497,0.405,0.302,0.188,0.067,-0.061,-0.193,-0.328,-0.461,-0.592,-0.716,-0.83,-0.933,-1.02,-1.09,-1.139,-1.166,-1.168,-1.147,-1.1,-1.03,-0.937,-0.823,-0.691,-0.545,-0.388,-0.224,-0.058,0.106,0.265,0.416,0.554,0.677,0.785,0.874,0.945,0.998,1.031,1.046,1.044,1.025,0.991,0.942,0.88,0.806,0.72,0.625,0.521,0.409,0.291,0.168,0.043,-0.084,-0.21,-0.333,-0.45,-0.56,-0.658,-0.744,-0.815,-0.868,-0.902,-0.915,-0.909,-0.882,-0.835,-0.771,-0.69,-0.597,-0.493,-0.382,-0.268,-0.153,-0.04,0.067,0.167,0.258,0.338,0.407,0.464,0.51,0.544,0.567,0.579,0.582,0.575,0.559,0.536,0.504,0.466,0.421,0.371,0.316,0.256,0.194,0.129,0.064,-0.001,-0.064,-0.124,-0.179,-0.228,-0.27,-0.304,-0.33,-0.346,-0.353,-0.352,-0.342,-0.326,-0.303,-0.276,-0.246,-0.214,-0.181,-0.149,-0.119,-0.092,-0.068,-0.048,-0.031,-0.018,-0.008,-0.002,0.002,0.004,0.004,0.002,-0.0,-0.003,-0.007,-0.01,-0.014,-0.017,-0.019,-0.02,-0.02,-0.018,-0.013,-0.006,0.006,0.021,0.041,0.066],"line":[0.234,0.291,0.348,0.401,0.449,0.49,0.521,0.541,0.549,0.544,0.524,0.491,0.444,0.383,0.31,0.225,0.129,0.026,-0.085,-0.2,-0.318,-0.435,-0.55,-0.659,-0.76,-0.85,-0.927,-0.986,-1.027,-1.047,-1.043,-1.016,-0.962,-0.884,-0.78,-0.653,-0.504,-0.336,-0.152,0.044,0.246,0.451,0.653,0.847,1.029,1.192,1.333,1.447,1.532,1.584,1.602,1.585,1.532,1.443,1.321,1.166,0.983,0.774,0.543,0.295,0.035,-0.233,-0.501,-0.766,-1.021,-1.26,-1.477,-1.668,-1.828,-1.952,-2.036,-2.079,-2.078,-2.033,-1.944,-1.813,-1.643,-1.436,-1.199,-0.936,-0.655,-0.361,-0.061,0.237,0.527,0.802,1.056,1.284,1.481,1.644,1.77,1.858,1.907,1.917,1.889,1.826,1.73,1.605,1.454,1.282,1.094,0.894,0.686,0.477,0.27,0.07,-0.12,-0.295,-0.452,-0.588,-0.702,-0.793,-0.86,-0.902,-0.921,-0.919,-0.897,-0.859,-0.807,-0.745,-0.678,-0.608,-0.54,-0.477,-0.421,-0.376,-0.342,-0.322,-0.314,-0.32,-0.336,-0.363,-0.396,-0.434,-0.473,-0.509,-0.54,-0.563,-0.574,-0.572,-0.553,-0.518,-0.466,-0.395,-0.308,-0.204,-0.087,0.043,0.182,0.328,0.478,0.629,0.778,0.921,1.055,1.178,1.286,1.377,1.449,1.5,1.527,1.528,1.504,1.454,1.376,1.272,1.142,0.989,0.813,0.619,0.408,0.185,-0.045,-0.279,-0.511,-0.737,-0.951,-1.149,-1.326,-1.479,-1.604,-1.699,-1.762,-1.792,-1.789,-1.753,-1.687,-1.591,-1.469,-1.323,-1.158,-0.976,-0.782,-0.579,-0.372,-0.162,0.045,0.247,0.441,0.625,0.794,0.948,1.083,1.199,1.293,1.365,1.412,1.434,1.431,1.403,1.35,1.273,1.173,1.052,0.912,0.756,0.588,0.412,0.23,0.047,-0.133,-0.305,-0.467,-0.614,-0.744,-0.854,-0.943,-1.009,-1.052,-1.072,-1.07,-1.048,-1.006,-0.947,-0.873,-0.787,-0.689,-0.584,-0.473,-0.358,-0.242,-0.126,-0.013,0.097,0.202,0.299,0.389,0.468,0.538,0.596,0.641,0.674,0.694,0.701,0.695,0.677,0.647,0.606,0.557,0.5,0.436,0.369,0.299,0.228,0.158,0.091,0.028,-0.03,-0.083,-0.129,-0.169,-0.202,-0.229,-0.251,-0.267,-0.279,-0.287,-0.292,-0.294,-0.295,-0.295,-0.295,-0.294,-0.293,-0.293,-0.294,-0.294,-0.296,-0.298,-0.301,-0.305,-0.309,-0.313,-0.317,-0.32,-0.322,-0.322,-0.32,-0.314,-0.303],"peaks":{"off":2.17,"passive":0.38,"active":0.15,"passive_out":0.822,"active_out":0.933,"passive_at_end":0.0,"at_limit":0.0,"speed":1.5}},"Rough × 1.5":{"roll":[1.03,1.074,1.108,1.128,1.13,1.111,1.069,1.002,0.909,0.789,0.642,0.47,0.273,0.054,-0.185,-0.442,-0.712,-0.992,-1.276,-1.56,-1.837,-2.102,-2.348,-2.568,-2.756,-2.904,-3.008,-3.06,-3.057,-2.994,-2.871,-2.685,-2.438,-2.133,-1.774,-1.367,-0.919,-0.439,0.063,0.577,1.093,1.598,2.081,2.534,2.945,3.306,3.609,3.847,4.016,4.112,4.132,4.076,3.943,3.735,3.456,3.109,2.7,2.235,1.721,1.169,0.586,-0.016,-0.627,-1.235,-1.827,-2.392,-2.917,-3.392,-3.805,-4.147,-4.409,-4.584,-4.669,-4.661,-4.558,-4.364,-4.082,-3.718,-3.282,-2.782,-2.231,-1.641,-1.024,-0.394,0.235,0.851,1.441,1.995,2.503,2.956,3.347,3.67,3.922,4.1,4.203,4.23,4.185,4.069,3.885,3.64,3.339,2.988,2.595,2.167,1.713,1.243,0.765,0.288,-0.178,-0.625,-1.045,-1.431,-1.777,-2.077,-2.329,-2.529,-2.678,-2.776,-2.826,-2.829,-2.792,-2.719,-2.616,-2.488,-2.341,-2.182,-2.014,-1.844,-1.673,-1.505,-1.341,-1.183,-1.03,-0.882,-0.738,-0.597,-0.457,-0.317,-0.174,-0.029,0.121,0.276,0.435,0.599,0.769,0.942,1.119,1.298,1.478,1.658,1.836,2.01,2.179,2.34,2.49,2.627,2.747,2.846,2.919,2.964,2.974,2.947,2.877,2.763,2.599,2.386,2.122,1.807,1.444,1.037,0.59,0.109,-0.398,-0.921,-1.453,-1.982,-2.497,-2.99,-3.448,-3.864,-4.227,-4.53,-4.765,-4.929,-5.015,-5.022,-4.948,-4.792,-4.557,-4.244,-3.857,-3.401,-2.883,-2.309,-1.688,-1.03,-0.344,0.358,1.065,1.764,2.443,3.088,3.687,4.228,4.7,5.092,5.396,5.605,5.713,5.718,5.619,5.418,5.119,4.729,4.255,3.708,3.101,2.445,1.754,1.043,0.326,-0.384,-1.072,-1.727,-2.338,-2.893,-3.385,-3.807,-4.151,-4.416,-4.596,-4.692,-4.704,-4.633,-4.482,-4.255,-3.959,-3.599,-3.183,-2.72,-2.221,-1.695,-1.153,-0.606,-0.067,0.455,0.948,1.404,1.812,2.166,2.461,2.691,2.856,2.954,2.986,2.957,2.871,2.733,2.55,2.331,2.083,1.815,1.535,1.25,0.967,0.694,0.434,0.193,-0.026,-0.221,-0.39,-0.532,-0.648,-0.738,-0.803,-0.845,-0.866,-0.868,-0.855,-0.829,-0.793,-0.751,-0.706,-0.662,-0.622,-0.59,-0.569,-0.56,-0.566,-0.588,-0.627,-0.681,-0.749,-0.828,-0.915,-1.004,-1.092,-1.17,-1.235,-1.279],"rise":[-0.009,0.06,0.13,0.198,0.263,0.323,0.377,0.423,0.46,0.487,0.504,0.51,0.504,0.489,0.463,0.427,0.383,0.331,0.272,0.208,0.139,0.068,-0.005,-0.078,-0.149,-0.217,-0.28,-0.336,-0.383,-0.42,-0.445,-0.456,-0.453,-0.434,-0.4,-0.35,-0.284,-0.205,-0.112,-0.01,0.099,0.213,0.327,0.439,0.543,0.637,0.716,0.778,0.819,0.837,0.832,0.801,0.745,0.665,0.561,0.437,0.295,0.138,-0.029,-0.203,-0.379,-0.554,-0.721,-0.878,-1.019,-1.142,-1.243,-1.319,-1.367,-1.387,-1.378,-1.338,-1.268,-1.17,-1.045,-0.896,-0.725,-0.537,-0.334,-0.123,0.092,0.307,0.516,0.714,0.896,1.058,1.196,1.307,1.387,1.436,1.452,1.435,1.386,1.308,1.202,1.072,0.923,0.758,0.582,0.401,0.22,0.043,-0.124,-0.278,-0.414,-0.529,-0.621,-0.688,-0.73,-0.746,-0.737,-0.704,-0.651,-0.579,-0.492,-0.395,-0.291,-0.184,-0.079,0.019,0.108,0.183,0.241,0.281,0.299,0.296,0.271,0.226,0.161,0.078,-0.018,-0.125,-0.238,-0.353,-0.466,-0.572,-0.667,-0.747,-0.809,-0.85,-0.868,-0.861,-0.83,-0.774,-0.695,-0.595,-0.476,-0.342,-0.195,-0.04,0.119,0.279,0.435,0.583,0.72,0.842,0.948,1.033,1.098,1.139,1.157,1.151,1.12,1.067,0.992,0.896,0.783,0.654,0.513,0.363,0.208,0.051,-0.103,-0.251,-0.389,-0.513,-0.621,-0.709,-0.776,-0.82,-0.841,-0.839,-0.814,-0.768,-0.704,-0.624,-0.532,-0.43,-0.323,-0.215,-0.108,-0.007,0.087,0.17,0.24,0.297,0.34,0.368,0.382,0.382,0.37,0.346,0.313,0.271,0.222,0.168,0.11,0.049,-0.013,-0.076,-0.138,-0.199,-0.256,-0.31,-0.358,-0.4,-0.434,-0.459,-0.473,-0.477,-0.468,-0.447,-0.413,-0.366,-0.308,-0.238,-0.16,-0.075,0.015,0.107,0.198,0.285,0.366,0.438,0.499,0.547,0.581,0.601,0.606,0.597,0.575,0.541,0.498,0.446,0.39,0.33,0.268,0.207,0.148,0.093,0.042,-0.004,-0.045,-0.08,-0.11,-0.135,-0.155,-0.171,-0.183,-0.192,-0.198,-0.201,-0.202,-0.201,-0.197,-0.191,-0.183,-0.174,-0.164,-0.153,-0.142,-0.132,-0.123,-0.116,-0.111,-0.109,-0.111,-0.116,-0.124,-0.135,-0.149,-0.165,-0.182,-0.199,-0.215,-0.228,-0.238,-0.244,-0.245,-0.241,-0.23,-0.215,-0.194,-0.168,-0.139,-0.106,-0.071,-0.035,0.002,0.038],"tip":[0.397,0.483,0.566,0.642,0.71,0.764,0.804,0.825,0.828,0.81,0.771,0.71,0.629,0.528,0.408,0.272,0.121,-0.041,-0.211,-0.387,-0.564,-0.74,-0.909,-1.067,-1.212,-1.337,-1.44,-1.516,-1.562,-1.574,-1.55,-1.489,-1.389,-1.252,-1.078,-0.87,-0.631,-0.366,-0.081,0.218,0.524,0.83,1.127,1.408,1.666,1.893,2.084,2.233,2.334,2.386,2.386,2.332,2.226,2.068,1.861,1.609,1.316,0.988,0.63,0.25,-0.145,-0.547,-0.947,-1.338,-1.711,-2.056,-2.366,-2.632,-2.848,-3.008,-3.106,-3.14,-3.107,-3.006,-2.84,-2.612,-2.327,-1.99,-1.611,-1.199,-0.763,-0.313,0.138,0.582,1.007,1.404,1.765,2.082,2.351,2.565,2.723,2.823,2.865,2.85,2.78,2.66,2.494,2.287,2.046,1.777,1.487,1.183,0.872,0.561,0.257,-0.035,-0.307,-0.556,-0.777,-0.966,-1.121,-1.24,-1.322,-1.369,-1.383,-1.365,-1.32,-1.252,-1.167,-1.069,-0.965,-0.861,-0.761,-0.671,-0.594,-0.534,-0.493,-0.471,-0.469,-0.486,-0.518,-0.563,-0.617,-0.675,-0.732,-0.783,-0.823,-0.849,-0.856,-0.84,-0.8,-0.734,-0.642,-0.524,-0.381,-0.215,-0.03,0.172,0.386,0.608,0.834,1.058,1.276,1.484,1.677,1.85,2.0,2.122,2.214,2.272,2.294,2.278,2.222,2.127,1.991,1.817,1.605,1.359,1.082,0.778,0.453,0.112,-0.237,-0.588,-0.934,-1.266,-1.578,-1.863,-2.114,-2.325,-2.494,-2.614,-2.686,-2.707,-2.679,-2.602,-2.479,-2.313,-2.11,-1.874,-1.611,-1.325,-1.024,-0.713,-0.397,-0.082,0.227,0.524,0.807,1.07,1.31,1.524,1.709,1.862,1.982,2.067,2.116,2.129,2.104,2.043,1.946,1.815,1.652,1.46,1.242,1.003,0.748,0.482,0.21,-0.061,-0.324,-0.576,-0.809,-1.018,-1.201,-1.353,-1.472,-1.556,-1.606,-1.622,-1.605,-1.557,-1.482,-1.381,-1.259,-1.119,-0.965,-0.8,-0.628,-0.452,-0.276,-0.101,0.069,0.231,0.383,0.524,0.65,0.762,0.856,0.932,0.99,1.028,1.046,1.046,1.027,0.991,0.938,0.871,0.792,0.702,0.605,0.503,0.399,0.294,0.192,0.095,0.004,-0.079,-0.153,-0.218,-0.274,-0.319,-0.356,-0.385,-0.406,-0.421,-0.43,-0.436,-0.438,-0.438,-0.438,-0.436,-0.435,-0.434,-0.433,-0.434,-0.436,-0.44,-0.444,-0.449,-0.455,-0.462,-0.468,-0.474,-0.478,-0.48,-0.479,-0.472,-0.46,-0.44],"passive":[1.579,1.698,1.814,1.927,2.038,2.145,2.25,2.35,2.447,2.54,2.629,2.712,2.79,2.862,2.885,2.749,2.598,2.436,2.266,2.09,1.91,1.725,1.536,1.343,1.146,0.946,0.744,0.538,0.331,0.123,-0.086,-0.294,-0.501,-0.705,-0.906,-1.102,-1.293,-1.476,-1.653,-1.821,-1.979,-1.69,-1.377,-1.06,-0.739,-0.415,-0.089,0.24,0.569,0.898,1.226,1.551,1.873,2.189,2.499,2.802,3.095,3.377,3.107,2.727,2.332,1.93,1.523,1.112,0.697,0.279,-0.143,-0.566,-0.992,-1.417,-1.841,-2.264,-2.682,-3.096,-3.502,-3.9,-4.288,-4.513,-4.134,-3.722,-3.286,-2.836,-2.382,-1.923,-1.46,-0.993,-0.524,-0.052,0.421,0.895,1.368,1.839,2.307,2.77,3.227,3.676,4.116,4.545,4.523,4.254,3.964,3.66,3.349,3.033,2.713,2.389,2.061,1.73,1.396,1.06,0.723,0.384,0.046,-0.291,-0.627,-0.959,-1.288,-1.612,-1.931,-2.243,-2.548,-2.845,-3.133,-3.19,-3.094,-2.994,-2.89,-2.782,-2.672,-2.56,-2.446,-2.33,-2.213,-2.096,-1.979,-1.861,-1.744,-1.627,-1.51,-1.394,-1.278,-1.162,-1.045,-0.928,-0.811,-0.692,-0.572,-0.449,-0.325,-0.199,-0.07,0.062,0.197,0.335,0.475,0.618,0.763,0.91,1.059,1.208,1.359,1.509,1.658,1.805,1.949,2.09,2.226,2.357,2.48,2.597,2.704,2.589,2.24,1.886,1.527,1.165,0.799,0.429,0.057,-0.317,-0.693,-1.069,-1.444,-1.817,-2.187,-2.553,-2.913,-3.266,-3.611,-3.946,-4.133,-3.848,-3.547,-3.235,-2.919,-2.598,-2.272,-1.943,-1.61,-1.274,-0.934,-0.592,-0.249,0.096,0.442,0.787,1.131,1.472,1.81,2.144,2.473,2.795,3.11,3.416,3.712,3.48,3.225,2.959,2.687,2.41,2.129,1.845,1.556,1.264,0.97,0.673,0.375,0.075,-0.224,-0.522,-0.819,-1.113,-1.403,-1.689,-1.969,-2.243,-2.51,-2.768,-3.018,-2.975,-2.794,-2.609,-2.42,-2.227,-2.03,-1.829,-1.626,-1.419,-1.21,-0.999,-0.786,-0.573,-0.359,-0.145,0.068,0.28,0.49,0.697,0.901,1.101,1.297,1.487,1.673,1.852,2.025,2.192,2.352,2.397,2.311,2.22,2.126,2.028,1.927,1.822,1.715,1.604,1.492,1.378,1.261,1.143,1.024,0.904,0.783,0.661,0.539,0.416,0.294,0.171,0.05,-0.072,-0.192,-0.312,-0.43,-0.548,-0.663,-0.778,-0.89,-1.0,-1.107,-1.212],"active":[0.043,0.043,0.041,0.037,0.032,0.026,0.018,0.009,-0.001,-0.012,-0.022,-0.033,-0.043,-0.053,-0.062,-0.07,-0.077,-0.082,-0.086,-0.088,-0.089,-0.087,-0.084,-0.078,-0.07,-0.06,-0.048,-0.034,-0.019,-0.002,0.016,0.035,0.055,0.073,0.091,0.108,0.123,0.135,0.145,0.151,0.153,0.152,0.147,0.138,0.126,0.109,0.09,0.069,0.045,0.019,-0.007,-0.033,-0.06,-0.085,-0.109,-0.131,-0.151,-0.168,-0.182,-0.192,-0.199,-0.202,-0.203,-0.195,-0.184,-0.169,-0.15,-0.127,-0.101,-0.072,-0.041,-0.004,0.039,0.089,0.145,0.204,0.259,0.306,0.335,0.35,0.387,0.436,0.487,0.531,0.556,0.553,0.514,0.432,0.3,0.142,-0.013,-0.167,-0.318,-0.466,-0.609,-0.742,-0.861,-0.96,-1.034,-1.076,-1.079,-1.037,-0.952,-0.863,-0.767,-0.659,-0.532,-0.381,-0.214,-0.073,0.043,0.135,0.202,0.246,0.263,0.251,0.207,0.13,0.085,0.068,0.06,0.055,0.05,0.044,0.037,0.028,0.018,0.008,-0.001,-0.01,-0.018,-0.024,-0.028,-0.029,-0.028,-0.025,-0.019,-0.011,-0.001,0.011,0.023,0.036,0.049,0.062,0.074,0.085,0.095,0.103,0.108,0.112,0.113,0.112,0.108,0.102,0.094,0.084,0.072,0.058,0.042,0.025,0.006,-0.013,-0.033,-0.053,-0.073,-0.092,-0.11,-0.127,-0.142,-0.155,-0.165,-0.172,-0.175,-0.175,-0.172,-0.164,-0.153,-0.138,-0.121,-0.101,-0.078,-0.054,-0.03,-0.004,0.021,0.044,0.067,0.088,0.106,0.122,0.135,0.145,0.152,0.157,0.158,0.157,0.153,0.147,0.139,0.129,0.117,0.103,0.089,0.073,0.056,0.038,0.02,0.002,-0.017,-0.035,-0.053,-0.07,-0.085,-0.099,-0.112,-0.122,-0.129,-0.134,-0.136,-0.135,-0.131,-0.124,-0.114,-0.102,-0.088,-0.072,-0.055,-0.038,-0.021,-0.004,0.012,0.028,0.041,0.053,0.063,0.072,0.079,0.084,0.087,0.088,0.088,0.087,0.084,0.08,0.075,0.069,0.061,0.054,0.045,0.036,0.026,0.017,0.007,-0.003,-0.012,-0.02,-0.028,-0.035,-0.041,-0.046,-0.049,-0.051,-0.052,-0.052,-0.051,-0.048,-0.045,-0.041,-0.036,-0.031,-0.026,-0.022,-0.017,-0.013,-0.01,-0.007,-0.004,-0.002,-0.001,0.0,0.001,0.001,0.001,0.0,-0.0,-0.001,-0.001,-0.002,-0.002,-0.003,-0.003,-0.003,-0.003,-0.003,-0.002,-0.001,0.001,0.004,0.007,0.011],"speed":[0.426,0.428,0.414,0.382,0.333,0.27,0.193,0.105,0.008,-0.095,-0.201,-0.308,-0.412,-0.511,-0.603,-0.685,-0.756,-0.813,-0.855,-0.88,-0.888,-0.876,-0.844,-0.792,-0.718,-0.623,-0.508,-0.373,-0.221,-0.053,0.127,0.315,0.507,0.697,0.88,1.05,1.202,1.331,1.432,1.5,1.533,1.528,1.485,1.403,1.283,1.13,0.944,0.732,0.497,0.247,-0.015,-0.281,-0.545,-0.802,-1.046,-1.272,-1.475,-1.651,-1.796,-1.906,-1.979,-2.0,-2.0,-1.96,-1.861,-1.721,-1.541,-1.323,-1.069,-0.785,-0.485,-0.185,0.115,0.415,0.715,1.015,1.315,1.615,1.915,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,2.0,1.7,1.4,1.1,0.8,0.5,0.2,-0.1,-0.4,-0.7,-1.0,-1.3,-1.6,-1.9,-2.0,-2.0,-2.0,-2.0,-2.0,-2.0,-1.787,-1.487,-1.187,-0.887,-0.587,-0.287,0.013,0.313,0.613,0.72,0.595,0.562,0.552,0.537,0.504,0.452,0.382,0.297,0.202,0.102,0.004,-0.087,-0.166,-0.229,-0.271,-0.29,-0.285,-0.255,-0.201,-0.124,-0.029,0.083,0.206,0.336,0.468,0.598,0.722,0.834,0.932,1.013,1.074,1.113,1.129,1.122,1.091,1.037,0.96,0.862,0.743,0.605,0.451,0.282,0.101,-0.09,-0.288,-0.488,-0.688,-0.882,-1.068,-1.24,-1.394,-1.526,-1.632,-1.707,-1.749,-1.756,-1.726,-1.659,-1.555,-1.417,-1.247,-1.05,-0.83,-0.593,-0.346,-0.094,0.156,0.398,0.627,0.837,1.026,1.189,1.325,1.432,1.511,1.56,1.581,1.574,1.542,1.486,1.408,1.311,1.195,1.063,0.917,0.76,0.592,0.417,0.236,0.052,-0.132,-0.315,-0.494,-0.664,-0.823,-0.968,-1.095,-1.2,-1.281,-1.335,-1.359,-1.354,-1.318,-1.253,-1.16,-1.044,-0.906,-0.752,-0.586,-0.414,-0.241,-0.07,0.093,0.246,0.385,0.509,0.615,0.704,0.775,0.827,0.862,0.881,0.884,0.872,0.847,0.809,0.76,0.699,0.63,0.552,0.467,0.377,0.283,0.186,0.089,-0.007,-0.099,-0.187,-0.267,-0.339,-0.4,-0.45,-0.487,-0.512,-0.523,-0.522,-0.509,-0.486,-0.453,-0.414,-0.369,-0.322,-0.274,-0.226,-0.182,-0.14,-0.104,-0.073,-0.047,-0.026,-0.011,-0.001,0.005,0.008,0.007,0.005,0.001,-0.005,-0.011,-0.017,-0.022,-0.027,-0.031,-0.033,-0.032,-0.028,-0.021,-0.009,0.009,0.033,0.063,0.101],"line":[0.355,0.44,0.525,0.605,0.677,0.739,0.786,0.817,0.829,0.822,0.793,0.743,0.672,0.581,0.47,0.342,0.198,0.042,-0.125,-0.299,-0.476,-0.652,-0.825,-0.99,-1.142,-1.277,-1.392,-1.482,-1.543,-1.572,-1.566,-1.524,-1.444,-1.325,-1.169,-0.978,-0.754,-0.501,-0.226,0.068,0.371,0.678,0.98,1.27,1.541,1.784,1.994,2.164,2.289,2.367,2.393,2.366,2.286,2.153,1.971,1.741,1.468,1.156,0.812,0.443,0.054,-0.345,-0.745,-1.143,-1.526,-1.887,-2.215,-2.505,-2.747,-2.936,-3.066,-3.136,-3.146,-3.096,-2.986,-2.816,-2.586,-2.296,-1.946,-1.549,-1.149,-0.749,-0.349,0.051,0.451,0.851,1.251,1.651,2.051,2.424,2.737,2.99,3.183,3.316,3.389,3.402,3.355,3.248,3.081,2.854,2.567,2.22,1.824,1.424,1.024,0.624,0.224,-0.176,-0.563,-0.893,-1.164,-1.374,-1.525,-1.615,-1.646,-1.616,-1.527,-1.382,-1.252,-1.137,-1.025,-0.916,-0.811,-0.715,-0.631,-0.562,-0.511,-0.479,-0.468,-0.475,-0.5,-0.539,-0.589,-0.646,-0.703,-0.758,-0.805,-0.838,-0.855,-0.851,-0.823,-0.771,-0.692,-0.586,-0.455,-0.301,-0.125,0.069,0.278,0.496,0.721,0.946,1.168,1.382,1.583,1.766,1.928,2.065,2.172,2.247,2.288,2.291,2.255,2.179,2.064,1.909,1.715,1.486,1.224,0.933,0.617,0.284,-0.062,-0.413,-0.762,-1.102,-1.425,-1.724,-1.993,-2.225,-2.415,-2.56,-2.657,-2.703,-2.699,-2.646,-2.546,-2.401,-2.216,-1.996,-1.745,-1.47,-1.176,-0.869,-0.555,-0.239,0.073,0.377,0.668,0.941,1.193,1.42,1.62,1.789,1.926,2.029,2.096,2.127,2.121,2.078,1.999,1.884,1.737,1.559,1.354,1.125,0.877,0.616,0.346,0.074,-0.194,-0.452,-0.695,-0.917,-1.113,-1.281,-1.416,-1.518,-1.586,-1.618,-1.617,-1.585,-1.523,-1.434,-1.323,-1.191,-1.044,-0.884,-0.715,-0.541,-0.364,-0.188,-0.015,0.151,0.308,0.455,0.589,0.708,0.811,0.896,0.963,1.011,1.04,1.049,1.039,1.011,0.966,0.906,0.833,0.748,0.655,0.555,0.451,0.346,0.243,0.143,0.049,-0.039,-0.117,-0.187,-0.247,-0.298,-0.339,-0.371,-0.396,-0.414,-0.426,-0.433,-0.437,-0.439,-0.438,-0.437,-0.435,-0.434,-0.433,-0.434,-0.435,-0.438,-0.442,-0.447,-0.452,-0.459,-0.465,-0.471,-0.476,-0.48,-0.48,-0.476,-0.467,-0.451],"peaks":{"off":3.27,"passive":4.99,"active":1.081,"passive_out":-0.453,"active_out":0.916,"passive_at_end":0.059,"at_limit":0.01,"speed":2.0}}},"head":[18.0,22.0,18.965],"foot":[18.0,8.0,10.158],"pedestal":[18.0,8.0,7.0]},"a":{"rows":[{"tilt":-20,"outreach":-4.42,"sheave_z":14.4,"cylinder":5.509,"force_per_10t_kN":157.5,"moved_by_rams_t":20.5,"hook_rise":-3.87},{"tilt":-10,"outreach":-2.74,"sheave_z":14.85,"cylinder":6.206,"force_per_10t_kN":140.6,"moved_by_rams_t":23.0,"hook_rise":-1.74},{"tilt":0,"outreach":-1.0,"sheave_z":15.0,"cylinder":6.86,"force_per_10t_kN":120.0,"moved_by_rams_t":25.0,"hook_rise":-0.0},{"tilt":10,"outreach":0.74,"sheave_z":14.85,"cylinder":7.464,"force_per_10t_kN":95.2,"moved_by_rams_t":25.0,"hook_rise":1.33},{"tilt":20,"outreach":2.42,"sheave_z":14.4,"cylinder":8.013,"force_per_10t_kN":65.3,"moved_by_rams_t":25.0,"hook_rise":2.24},{"tilt":30,"outreach":4.0,"sheave_z":13.66,"cylinder":8.502,"force_per_10t_kN":28.8,"moved_by_rams_t":25.0,"hook_rise":2.72},{"tilt":40,"outreach":5.43,"sheave_z":12.66,"cylinder":8.929,"force_per_10t_kN":-17.4,"moved_by_rams_t":25.0,"hook_rise":2.78},{"tilt":45,"outreach":6.07,"sheave_z":12.07,"cylinder":9.117,"force_per_10t_kN":-45.7,"moved_by_rams_t":25.0,"hook_rise":2.66}]}}/*END*/;
+function $(id) { return document.getElementById(id); }
+function el(n, a, t) { var e = document.createElementNS("http://www.w3.org/2000/svg", n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; }
+function clear(s) { while (s.firstChild) s.removeChild(s.firstChild); }
+function sgn(v, n) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(n); }
+var INK = "#1c2430", BLUE = "#2f6db5", RED = "#c43b2f", GREY = "#6a7484", SEA = "#cfe3fb", STEEL = "#9ca3af";
+
+/* ---------- mock-up A: the deck ---------- */
+var CR = { x: 18, y: 8, reach: 16 }, LOAD = 8.0, BLOCK = 0.4;
+function norm(a) { a = ((a + 180) % 360 + 360) % 360 - 180; return a; }
+function within(a, from, to) { var span = ((to - from) % 360 + 360) % 360; if (span === 0 && to !== from) span = 360; return ((a - from) % 360 + 360) % 360 <= span; }
+function P(cx, cy, r, a) { a = a * Math.PI / 180; return [cx + r * Math.cos(a), -(cy + r * Math.sin(a))]; }
+function wedge(cx, cy, r, a0, a1) {
+  var span = ((a1 - a0) % 360 + 360) % 360, p0 = P(cx, cy, r, a0), p1 = P(cx, cy, r, a1);
+  return "M" + cx + " " + (-cy) + "L" + p0[0].toFixed(2) + " " + p0[1].toFixed(2) + "A" + r + " " + r + " 0 " + (span > 180 ? 1 : 0) + " 0 " + p1[0].toFixed(2) + " " + p1[1].toFixed(2) + "Z";
+}
+function capacity(r) { return Math.min(20, 168 / r); }
+function afAt(t) {
+  var R = DATA.a.rows, i = 0; while (i < R.length - 2 && t > R[i + 1].tilt) i++;
+  var a = R[i], b = R[i + 1], f = (t - a.tilt) / (b.tilt - a.tilt), o = {};
+  ["outreach", "moved_by_rams_t", "hook_rise", "force_per_10t_kN"].forEach(function (k) { o[k] = a[k] + (b[k] - a[k]) * f; });
+  return o;
+}
+function sectors() {
+  var s = [];
+  if ($("s1on").checked) s.push({ name: "Accommodation", a: +$("s1a").value, b: +$("s1b").value });
+  if ($("s2on").checked) s.push({ name: "Crane 2's pedestal", a: +$("s2a").value, b: +$("s2b").value });
+  return s;
+}
+function showDeck() {
+  var kind = $("kind").value, ship = $("stands").value === "ship", af = kind === "af", s = $("deck");
+  clear(s);
+  $("roles").textContent = "Joints asked: " + (af ? "tilt (hinge + 2 cylinders) · winch – no slew" : kind === "kb" ? "slew · luff · knuckle · hoist" : "slew · luff · hoist");
+  $("slewstep").className = "step" + (af ? " dis" : "");
+  $("fromto").className = $("round").checked ? "dis" : "";
+  $("kbrows").style.display = af ? "none" : ""; $("afrows").style.display = af ? "" : "none";
+  $("hs").disabled = !ship; $("wmode").disabled = !ship;
+  s.appendChild(el("rect", { x: -54, y: -27, width: 112, height: 54, fill: ship ? SEA : "#eef0f3" }));
+  if (ship) {
+    s.appendChild(el("path", { d: "M-47.5 0L-40 8L-30 11L47.5 11L47.5 -11L-30 -11L-40 -8Z", fill: "#e5e7eb", stroke: INK, "stroke-width": 0.35 }));
+    s.appendChild(el("rect", { x: -36, y: -8, width: 16, height: 16, fill: "#cbd5e1", stroke: INK, "stroke-width": 0.25 }));
+    s.appendChild(el("text", { x: -28, y: 0.8, "font-size": 2.2, "text-anchor": "middle", fill: INK }, "accommodation"));
+    s.appendChild(el("circle", { cx: 32, cy: -8, r: 1.1, fill: STEEL, stroke: INK, "stroke-width": 0.2 }));
+    s.appendChild(el("text", { x: 32, y: -4.6, "font-size": 2, "text-anchor": "middle", fill: GREY }, "crane 2"));
+  }
+  var say = $("say1"), cls = "say", txt;
+  if (af) {
+    var t = +$("tilt").value, v = afAt(t), sx = 46.5 + v.outreach + 1.0;
+    $("tiltv").textContent = sgn(t, 0) + "°";
+    s.appendChild(el("rect", { x: 46, y: -5.5, width: 1, height: 11, fill: STEEL, stroke: INK, "stroke-width": 0.2 }));
+    s.appendChild(el("path", { d: "M46.5 -5.5L" + sx.toFixed(2) + " -1L" + sx.toFixed(2) + " 1L46.5 5.5", fill: "none", stroke: BLUE, "stroke-width": 0.9 }));
+    s.appendChild(el("circle", { cx: 30, cy: 0, r: 1.5, fill: STEEL, stroke: INK, "stroke-width": 0.2 }));
+    s.appendChild(el("line", { x1: 31.5, y1: 0, x2: sx, y2: 0, stroke: INK, "stroke-width": 0.2 }));
+    s.appendChild(el("circle", { cx: sx, cy: 0, r: 0.8, fill: "#f5c542", stroke: INK, "stroke-width": 0.2 }));
+    s.appendChild(el("text", { x: 30, y: 4.2, "font-size": 2, "text-anchor": "middle", fill: GREY }, "winch"));
+    var can = v.moved_by_rams_t, use = (LOAD + BLOCK) / can;
+    txt = "A-frame AF-25 (invented), tilt " + sgn(t, 0) + "°: the rope hangs " + (v.outreach >= 0 ? v.outreach.toFixed(2) + " m behind the stern" : (-v.outreach).toFixed(2) + " m in over the deck")
+      + " · the cylinders can move " + can.toFixed(1) + " t here (" + (use * 100).toFixed(0) + " % with " + LOAD + " t) · with the winch still the hook is " + sgn(v.hook_rise, 2) + " m from where it was upright.";
+    $("af").textContent = v.outreach.toFixed(2) + " | " + can.toFixed(1) + " | " + sgn(v.hook_rise, 2);
+  } else {
+    var a = +$("slew").value, r = +$("rad").value, round = $("round").checked, from = +$("from").value, to = +$("to").value;
+    $("slewv").textContent = a + "°"; $("radv").textContent = r.toFixed(1) + " m";
+    if (round) s.appendChild(el("circle", { cx: CR.x, cy: -CR.y, r: CR.reach, fill: BLUE, "fill-opacity": 0.12, stroke: BLUE, "stroke-width": 0.2 }));
+    else s.appendChild(el("path", { d: wedge(CR.x, CR.y, CR.reach, from, to), fill: BLUE, "fill-opacity": 0.12, stroke: BLUE, "stroke-width": 0.2 }));
+    var sec = sectors(), hit = null;
+    sec.forEach(function (q) {
+      s.appendChild(el("path", { d: wedge(CR.x, CR.y, CR.reach, q.a, q.b), fill: RED, "fill-opacity": 0.28, stroke: RED, "stroke-width": 0.25 }));
+      if (within(a, q.a, q.b)) hit = q.name;
+    });
+    var h = P(CR.x, CR.y, r, a);
+    s.appendChild(el("line", { x1: CR.x, y1: -CR.y, x2: h[0], y2: h[1], stroke: BLUE, "stroke-width": 1.1, "stroke-linecap": "round" }));
+    s.appendChild(el("circle", { cx: CR.x, cy: -CR.y, r: 1.2, fill: BLUE, stroke: INK, "stroke-width": 0.2 }));
+    s.appendChild(el("circle", { cx: h[0], cy: h[1], r: 0.9, fill: "#f5c542", stroke: INK, "stroke-width": 0.2 }));
+    var f = ship ? +$("hs").value : 1, cap = capacity(r) * f, use2 = (LOAD + BLOCK) / cap;
+    var col = ship ? $("hs").options[$("hs").selectedIndex].text : "on the ground";
+    txt = "Slew " + a + "° · radius " + r.toFixed(1) + " m · chart (" + col + "): " + cap.toFixed(1) + " t → " + (use2 * 100).toFixed(0) + " % with " + LOAD + " t + block"
+      + (ship ? " · winch: " + $("wmode").value : "") + ".";
+    if (!round && !within(a, from, to)) { cls = "say bad"; txt = "Outside the crane's slew range (" + from + "° … " + to + "°). " + txt; }
+    else if (hit) { cls = "say bad"; txt = "May not slew over: " + hit + ". " + txt; }
+    else if (use2 > 1) { cls = "say bad"; txt = "Over the chart at this wave height. " + txt; }
+    else if (use2 > 0.9) { cls = "say warn"; txt = "Close to the chart at this wave height. " + txt; }
+    $("use").textContent = (use2 * 100).toFixed(0);
+  }
+  say.className = cls; say.textContent = txt;
+}
+["kind", "stands", "round", "from", "to", "s1on", "s1a", "s1b", "s2on", "s2a", "s2b", "hs", "wmode", "slew", "rad", "tilt"].forEach(function (id) {
+  $(id).addEventListener("input", showDeck); $(id).addEventListener("change", showDeck);
+});
+
+/* ---------- mock-up B: the winch ---------- */
+var F = DATA.frames, timer = null, pos = 93;
+function mode() { return document.querySelector("input[name=mode]:checked").value; }
+function at(arr, x) { var i = Math.floor(x), f = x - i; if (i >= arr.length - 1) return arr[arr.length - 1]; return arr[i] + (arr[i + 1] - arr[i]) * f; }
+function showWinch() {
+  var S = F.seas[$("sea").value], m = mode(), pk = S.peaks;
+  document.querySelectorAll("#modes label").forEach(function (l) { l.className = l.querySelector("input").checked ? "on" : ""; });
+  var roll = at(S.roll, pos) * Math.PI / 180, rise = at(S.rise, pos), z = at(m === "off" ? S.tip : S[m], pos);
+  var speed = m === "active" ? at(S.speed, pos) : 0, line = m === "active" ? at(S.line, pos) : 0;
+  $("tm").textContent = "t = " + (pos * F.dt).toFixed(1) + " s of 60";
+  $("hk").textContent = sgn(z, 2) + " m";
+  $("worst").textContent = "±" + pk[m].toFixed(2) + " m";
+  var out = m === "off" ? 0 : pk[m + "_out"];
+  $("outp").textContent = m === "off" ? "0 %" : out < 0 ? "worse than off" : (out * 100).toFixed(0) + " %";
+  $("spd").textContent = m === "active" ? sgn(speed, 2) + " of " + F.limit.toFixed(1) + " m/s" : m === "passive" ? "winch stands still" : "winch stands still";
+  var half = Math.min(1, Math.abs(speed) / F.limit) * 50, fill = $("spf");
+  fill.style.left = (speed >= 0 ? 50 : 50 - half) + "%"; fill.style.width = half + "%";
+  fill.className = "fill" + (Math.abs(speed) >= F.limit - 1e-3 ? " red" : "");
+  $("pay").textContent = m === "active" ? sgn(line, 2) + " m" : "–";
+  var cls = "say", txt;
+  if (m === "off") { cls = pk.off > 1 ? "say warn" : "say"; txt = "The hook goes with the boom head: ±" + pk.off.toFixed(2) + " m in this sea."; }
+  else if (m === "passive") {
+    if (pk.passive_at_end > 0) { cls = "say bad"; txt = "On its end stops " + (pk.passive_at_end * 100).toFixed(0) + " % of the time (stroke " + F.passive.stroke + " m): ±" + pk.passive.toFixed(2) + " m – worse than Off."; }
+    else txt = "Gas spring with a " + F.passive.period + " s period: " + (out * 100).toFixed(0) + " % taken out, ±" + pk.passive.toFixed(2) + " m left.";
+  } else {
+    if (pk.at_limit > 0) { cls = "say warn"; txt = "The winch reaches its limits (" + F.limit.toFixed(1) + " m/s, " + F.accel + " m/s²): ±" + pk.active.toFixed(2) + " m left at worst."; }
+    else txt = "The winch keeps up: at most " + pk.speed.toFixed(2) + " of " + F.limit.toFixed(1) + " m/s. " + (out * 100).toFixed(0) + " % taken out, ±" + pk.active.toFixed(2) + " m left.";
+  }
+  if (z - 2.0 < -3.05) { cls = "say bad"; txt = "At this moment the load would hit its landing frame. " + txt; }
+  $("say2").className = cls; $("say2").textContent = txt;
+  /* the ship from astern */
+  var s = $("astern"), c = Math.cos(roll), sn = Math.sin(roll);
+  function W(y, zz) { return [(y * c - zz * sn).toFixed(2), (-(y * sn + zz * c + rise)).toFixed(2)]; }
+  clear(s);
+  s.appendChild(el("rect", { x: -16, y: 0, width: 48, height: 13, fill: SEA }));
+  s.appendChild(el("polygon", { points: [W(-11, 5), W(11, 5), W(11, -2), W(8, -5), W(-8, -5), W(-11, -2)].join(" "), fill: "#d1d5db", stroke: INK, "stroke-width": 0.25 }));
+  s.appendChild(el("polyline", { points: [W(-6, 5), W(-6, 11), W(2, 11), W(2, 5)].join(" "), fill: "none", stroke: GREY, "stroke-width": 0.2 }));
+  var pd = F.pedestal, ft = F.foot, hd = F.head, kn = [ft[1] + 0.45 * (hd[1] - ft[1]), ft[2] + 0.45 * (hd[2] - ft[2]) + 4.5];
+  s.appendChild(el("polyline", { points: [W(pd[1], 5), W(ft[1], ft[2])].join(" "), stroke: STEEL, "stroke-width": 1.2, fill: "none" }));
+  s.appendChild(el("polyline", { points: [W(ft[1], ft[2]), W(kn[0], kn[1]), W(hd[1], hd[2])].join(" "), stroke: BLUE, "stroke-width": 0.8, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  var H = W(hd[1], hd[2]);
+  s.appendChild(el("line", { x1: H[0], y1: H[1], x2: H[0], y2: 13, stroke: INK, "stroke-width": 0.18 }));
+  s.appendChild(el("line", { x1: hd[1] - 3, y1: -hd[2], x2: hd[1] + 3, y2: -hd[2], stroke: GREY, "stroke-width": 0.12, "stroke-dasharray": "0.5 0.5" }));
+  s.appendChild(el("text", { x: -15, y: -24, "font-size": 1.7, fill: BLUE }, "roll " + sgn(roll * 180 / Math.PI, 1) + "° · boom head " + sgn(at(S.tip, pos), 2) + " m"));
+  /* the load near the seabed */
+  var q = $("zoom"), colr = m === "off" ? RED : m === "passive" ? "#d07a1f" : "#15803d";
+  clear(q);
+  q.appendChild(el("rect", { x: -3.4, y: -4.8, width: 6.8, height: 9.6, fill: "#fff", stroke: colr, "stroke-width": 0.12 }));
+  q.appendChild(el("rect", { x: -3.4, y: 3.4, width: 6.8, height: 1.4, fill: "#d6c7a1" }));
+  q.appendChild(el("rect", { x: -1.6, y: 3.05, width: 3.2, height: 0.35, fill: STEEL, stroke: INK, "stroke-width": 0.04 }));
+  q.appendChild(el("line", { x1: -3.4, y1: 2, x2: 3.4, y2: 2, stroke: GREY, "stroke-width": 0.04, "stroke-dasharray": "0.15 0.15" }));
+  q.appendChild(el("line", { x1: 0, y1: -(z + 0.2), x2: 0, y2: -4.8, stroke: INK, "stroke-width": 0.06 }));
+  q.appendChild(el("rect", { x: -1.2, y: -(z + 0.2), width: 2.4, height: 2.2, fill: "#fde68a", stroke: INK, "stroke-width": 0.06 }));
+  q.appendChild(el("text", { x: 0, y: 4.45, "font-size": 0.7, "text-anchor": "middle", fill: colr, "font-weight": 700 }, sgn(z, 2) + " m"));
+}
+$("time").addEventListener("input", function () { pos = +$("time").value; showWinch(); });
+$("sea").addEventListener("change", showWinch);
+document.querySelectorAll("input[name=mode]").forEach(function (e) { e.addEventListener("change", showWinch); });
+$("play").onclick = function () {
+  if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶"; return; }
+  if (pos >= 299) pos = 0;
+  $("play").textContent = "❚❚";
+  timer = setInterval(function () { pos = Math.min(299, pos + 0.25); $("time").value = Math.round(pos); showWinch();
+    if (pos >= 299) { clearInterval(timer); timer = null; $("play").textContent = "▶"; } }, 50);
+};
+
+/* hidden read-outs for the page check */
+(function () { ["af", "use"].forEach(function (id) { var e = document.createElement("span"); e.id = id; e.hidden = true; document.body.appendChild(e); }); })();
+showDeck(); showWinch();
+
+/* ---------- picks ---------- */
+var N = 16;
+function line() {
+  var s = "0616 pick:";
+  for (var i = 1; i <= N; i++) { var r = document.querySelector('input[name=q' + i + ']:checked'); s += (i > 1 ? " ·" : "") + " " + i + " " + (r ? r.value : "-"); }
+  var n = $("note").value.trim(); return s + " · note: " + (n || "-");
+}
+function showPick() { $("out").textContent = line(); }
+document.querySelectorAll('.choice input[type=radio],#note').forEach(function (e) { e.addEventListener('input', showPick); });
+$("copy").onclick = function () {
+  var t = line(), b = $("copy");
+  var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+  var fallback = function () { var r = document.createRange(); r.selectNodeContents($("out")); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    $("fb").textContent = "Selected – press Ctrl+C"; };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(done, fallback); } else { fallback(); }
+};
+showPick();
+</script>
+</body>
+</html>

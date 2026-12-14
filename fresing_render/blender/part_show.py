@@ -227,25 +227,36 @@ def _edges_of(g) -> np.ndarray:
 
 def member_faces(ob, ks) -> tuple:
     """(triangles, sharp edges) – point-index arrays – of the members ``ks`` of the merged object ``ob`` (task 0341:
-    the polygons whose face set (``fr_set`` - 1) belongs to one of those members). Kept per mesh and member set."""
+    the polygons whose face set (``fr_set`` - 1) belongs to one of those members). Kept per mesh and member set.
+    Task 0658: a number ``-1 - k`` in ``ks`` is face set k itself – on any part (a part's sets are its material
+    slots k + 1): "Find in › Painted faces" shows only those faces."""
     from . import faces, merged
     me = ob.data
     g = _geom(me)
     key = tuple(sorted(set(int(k) for k in ks)))
-    hit = g["mem"].get(key)
+    painted = any(k < 0 for k in key)               # task 0658: face sets change with every paint – never kept
+    hit = None if painted else g["mem"].get(key)
     if hit is not None:
         return hit
     if g["poly"] is None:
         poly = np.empty(len(me.loop_triangles), np.int32)
         me.loop_triangles.foreach_get("polygon_index", poly)
         g["poly"] = poly
-        g["sets"] = merged._sets_of(me)
-    wanted = [i for i, st in enumerate(faces.get_sets(me)) if st.get("member") in key]
+    if painted or g.get("sets") is None:
+        if me.attributes.get(merged.SET_ATTR) is not None:
+            g["sets"] = merged._sets_of(me)
+        else:                                       # task 0658: a part's painted faces: set k is slot k + 1
+            mi = np.zeros(len(me.polygons), np.int32)
+            me.polygons.foreach_get("material_index", mi)
+            g["sets"] = mi
+    # a member k >= 0 brings all its sets; task 0658: -1 - k names face set k itself (a part's painted faces)
+    wanted = [i for i, st in enumerate(faces.get_sets(me)) if st.get("member") in key] + [-1 - k for k in key if k < 0]
     tset = g["sets"][g["poly"]] - 1
     mask = np.isin(tset, np.array(wanted, np.int32)) if wanted else np.zeros(len(tset), bool)
     tri = g["tri"][mask]
     hit = (tri, core.sharp_edges(g["co"], tri))
-    g["mem"][key] = hit
+    if not painted:
+        g["mem"][key] = hit
     return hit
 
 
@@ -703,6 +714,17 @@ def _lines(batch, region, width, rgba, matrix, halo: bool, faint: bool) -> None:
         batch.draw(sh)
 
 
+def _sheet() -> tuple:
+    """The fade sheet on the 3D view in use (asked at every draw): today's grey on a dark view, the view's own grey
+    with today's alpha on a lighter one."""
+    try:
+        from ..core import ui_colours as U
+        from . import ui_colours
+        return U.sheet(ui_colours.ground(), core.SHEET)
+    except Exception:  # noqa: BLE001 - no theme: today's value
+        return core.SHEET
+
+
 def _faded(b, matrix) -> None:
     """Rest faded: a grey sheet over the whole view, then the row's parts on top in their own colour (their own depth
     only: the depth buffer is cleared under them). Never a pass over the other parts."""
@@ -715,7 +737,7 @@ def _faded(b, matrix) -> None:
         gpu.matrix.load_projection_matrix(Matrix.Identity(4))
         gpu.state.depth_test_set("NONE")
         flat.bind()
-        flat.uniform_float("color", core.SHEET)
+        flat.uniform_float("color", _sheet())
         batch_for_shader(flat, "TRI_FAN", {"pos": [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]}).draw(flat)
     gpu.state.active_framebuffer_get().clear(depth=1.0)
     gpu.state.depth_test_set("LESS_EQUAL")
@@ -873,6 +895,7 @@ class FRESING_OT_part_show_clear(bpy.types.Operator):
     """Stop showing the clicked row's parts in the view"""
 
     bl_idname = "fresing.part_show_clear"
+    fr_client_view = "Esc ends a list row's picture (task 0476a)"
     bl_label = "Stop showing the row's parts"
     bl_options = {"INTERNAL"}
 
@@ -939,3 +962,64 @@ def unregister() -> None:
     for lst, fn in ((bpy.app.handlers.load_pre, _on_load), (bpy.app.handlers.render_init, _on_render)):
         while fn in lst:
             lst.remove(fn)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: show a row's parts (task 0476a): the ten looks' preferences and Settings > Look > Show a row's parts (order 50).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import EnumProperty  # noqa: E402
+
+from ..core.settings_pages import Section  # noqa: E402
+
+
+def _part_show_changed(self, context):
+    restyle()
+
+
+def _part_show_look(kind):
+    """Task 0476a: one drop-down per kind of list (Fresing Settings > Look > Show a row's parts): the five looks
+    (+ Selection for Structure), the owner's standard as default, the tooltip naming its lists."""
+    k = core.BY_KEY[kind]
+    items = [(key, title, tip) for key, title, tip in core.LOOKS]
+    if k.selection:
+        items.insert(0, core.SELECTION_LOOK)
+    return EnumProperty(
+        name=k.name, default=k.standard, update=_part_show_changed, items=items,
+        description=f"How a click on a row of {k.lists} shows its parts in the 3D view – a picture over the view, "
+                    "never a selection. Kept for you, never in a project")
+
+
+PREFS = {
+    "part_show_structure": _part_show_look("structure"),
+    "part_show_groups": _part_show_look("groups"),
+    "part_show_welds": _part_show_look("welds"),
+    "part_show_joints": _part_show_look("joints"),
+    "part_show_lead": _part_show_look("lead"),
+    "part_show_cables": _part_show_look("cables"),
+    "part_show_cuts": _part_show_look("cuts"),
+    "part_show_lifting": _part_show_look("lifting"),
+    "part_show_visibility": _part_show_look("visibility"),
+    "part_show_single": _part_show_look("single"),
+}
+
+
+def draw_settings(layout, context, p) -> None:
+    """Task 0476a (owner's picks 4 Dec 2026): how a click on a list row shows its parts in the view – one drop-down per
+    kind of list, the owner's standards, Reset to standard; kept per user like the colours."""
+    from . import ui
+    col = layout.column()
+    col.label(text="Show a row's parts", icon="RESTRICT_SELECT_OFF")
+    ui.hint(col, context, "A click on a row of a list (a paint group, a joint, a cable …) shows its parts in the view "
+                          "in the highlight colour – a picture, never a selection. Esc or a click in the view ends it")
+    sp = ui.split_props(col)
+    for k in core.KINDS:
+        sp.prop(p, core.setting(k.key))
+    ui.hint(col, context, "Rest faded looks like a lesson pointing at a part. Very big rows are drawn simpler: tint + "
+                          "boxes, then boxes")
+    row = col.row()
+    row.enabled = not is_standard(p)
+    row.operator("fresing.settings_part_show_reset", text="Reset to standard", icon="LOOP_BACK")
+
+
+SETTINGS_SECTIONS = (Section("colours", "part_show", 50, draw_settings),)

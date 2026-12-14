@@ -194,6 +194,17 @@ def _set(self, values):
             return
 
 
+def shown_by_app(scene) -> None:
+    """Task 0696: the app showed a view under the lock (Use scene, the turntable – ``xviews.show_view``): the model is
+    put back when the lock goes off, as after a slider."""
+    snap = SNAP.get(getattr(scene, "name", ""))
+    if snap is None and scene is not None and hasattr(scene, "fresing"):
+        lock_on(scene)
+        snap = SNAP.get(scene.name)
+    if snap is not None:
+        snap["moved"] = True
+
+
 def slide(scene, index: int, pct: float) -> bool:
     """Show view ``index`` at ``pct`` (0–100). Writes nothing of the project."""
     from . import xviews
@@ -298,6 +309,15 @@ def _stand_off() -> None:
         _DRAW["handler"] = None
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_stand() -> None:
     from . import form_window, xviews
     st = xviews._S["stand"]
@@ -321,6 +341,11 @@ def _draw_stand() -> None:
         gpu.state.depth_test_set("LESS_EQUAL")
         sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
         sh.uniform_float("viewportSize", (context.region.width, context.region.height))
+        under = _under()
+        if under is not None:
+            sh.uniform_float("lineWidth", 5.5)
+            sh.uniform_float("color", under)
+            batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)
         sh.uniform_float("lineWidth", 1.5)
         sh.uniform_float("color", (*main, 0.9))
         batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)
@@ -369,6 +394,7 @@ class FRESING_OT_xv_slide(bpy.types.Operator):
     """Plays this exploded view: its pieces move apart to 100 % (at 100 %: back together). Shows the view only – the
     project keeps every place, nothing is saved. Press again to stop"""
     bl_idname = "fresing.xv_slide"
+    fr_client_view = "an exploded view's slider shows it, stores nothing (task 0480g)"
     bl_label = "Play the exploded view"
     bl_options = {"INTERNAL"}
 

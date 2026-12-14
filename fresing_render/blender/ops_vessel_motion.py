@@ -5,6 +5,7 @@ from __future__ import annotations
 import bpy
 from mathutils import Vector
 
+from ..core import units_text as ut
 from . import build, vessel_motion
 
 
@@ -78,7 +79,7 @@ def _chain(ob):
 
 
 def _where(p) -> str:
-    return f"x {p.x:.1f} m, y {p.y:.1f} m, z {p.z:.1f} m"
+    return f"x {ut.m(p.x, 1)}, y {ut.m(p.y, 1)}, z {ut.m(p.z, 1)}"
 
 
 def _set_pivot(scene, point) -> None:
@@ -156,4 +157,29 @@ class FRESING_OT_vessel_still_remove(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_vessel_pivot_pick, FRESING_OT_vessel_still_add, FRESING_OT_vessel_still_remove)
+class FRESING_OT_vessel_waves_from(bpy.types.Operator):
+    """Turns the waves of the ocean type to come from the bow, the bow quarter, the side, the stern quarter or astern,
+    seen from the vessel. It is the same setting as the sea's own 'Waves from' (Background & surroundings > Sea): the
+    vessel moves with the sea as it is drawn"""
+
+    bl_idname = "fresing.vessel_waves_from"
+    bl_label = "Waves from"
+    bl_options = {"REGISTER", "UNDO"}
+
+    heading: bpy.props.EnumProperty(
+        name="Waves from", description="Where the waves come from, seen from the vessel",
+        items=[(k, v[0], v[2]) for k, v in vessel_motion.core.HEADINGS.items()])
+
+    @classmethod
+    def poll(cls, context):
+        s = context.scene.fresing
+        return vessel_motion.effective(context.scene) and s.sea.type != "CUSTOM"
+
+    def execute(self, context):
+        vessel_motion.set_waves_from(context.scene, self.heading)
+        _redraw(context)
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_vessel_pivot_pick, FRESING_OT_vessel_still_add, FRESING_OT_vessel_still_remove,
+           FRESING_OT_vessel_waves_from)

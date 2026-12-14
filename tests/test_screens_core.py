@@ -283,3 +283,167 @@ def test_drag_corner_random_never_leaves_the_face():
         assert fixed in r2.corners()                            # the opposite corner stays
         if keep and r2.h > 0:
             assert math.isclose(r2.w / r2.h, 16 / 9, rel_tol=1e-9)
+
+
+# ---------------------------------------------------------------------- 0579b0 (from prep 0579b): what Blender needs
+def test_light_classes_and_holes_in_a_face():
+    assert S.light_class("DARK", "COLOR") == S.NIGHT
+    assert S.light_class("SKY", "SKY", "SUN") == S.OUTDOOR
+    assert S.light_class("PRODUCT", "SEA", "SUN") == S.OUTDOOR
+    assert S.light_class("SKY", "SKY", "OVERCAST") == S.DAY                       # owner's answer 3: overcast = day
+    assert S.light_class("STUDIO", "FACTORY") == S.DAY
+    outer = [(0, 0), (1, 0), (1, 0.6), (0, 0.6)]
+    hole = [(0.45, 0.25), (0.55, 0.25), (0.55, 0.35), (0.45, 0.35)]
+    r = S.fit_in(outer, 16 / 9, holes=[hole])
+    assert S.rect_in(r, outer, [hole]) and r.w > 0.3
+    assert not (r.x0 < 0.5 < r.x1 and r.y0 < 0.3 < r.y1)             # never over the hole
+    segs = [((0, 0), (0.5, 0)), ((0.5, 0), (1, 0)), ((1, 0), (1, 0.6)), ((1, 0.6), (0, 0.6)), ((0, 0.6), (0, 0))]
+    segs += [(hole[i], hole[(i + 1) % 4]) for i in range(4)]
+    got_outer, got_holes = S.face_outline(segs[::-1])
+    assert abs(S.loop_area(got_outer)) == pytest.approx(0.6) and len(got_outer) == 4    # the split edge joined
+    assert len(got_holes) == 1 and abs(S.loop_area(got_holes[0])) == pytest.approx(0.01)
+
+
+def test_a_rectangle_over_a_hole_is_refused_and_no_outline_is_none():
+    outer = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    hole = [(0.4, 0.4), (0.6, 0.4), (0.6, 0.6), (0.4, 0.6)]
+    assert not S.rect_in(S.Rect(0.1, 0.1, 0.9, 0.9), outer, [hole])            # covers it whole
+    assert not S.rect_in(S.Rect(0.5, 0.1, 0.9, 0.9), outer, [hole])            # covers half of it
+    assert S.rect_in(S.Rect(0.6, 0.1, 0.9, 0.9), outer, [hole])                # touches its edge only
+    assert S.face_outline([((0, 0), (1, 0)), ((1, 0), (1, 1))]) is None         # no closed loop
+
+
+def test_the_standby_picture_is_calm_and_drawn_by_the_app():
+    a = S.standby_art(None)
+    w, h = S.STANDBY_SIZE
+    assert a.shape == (h, w, 3) and a.dtype.name == "float32"
+    assert a.max() <= max(S.STANDBY_INK) + 1e-6 and a.min() >= min(S.STANDBY_FIELD) - 1e-6     # dim: no glare
+    mid = a[int(h * 0.42) - int(h * 0.16):int(h * 0.42) + int(h * 0.16), w // 2 - int(h * 0.16):w // 2 + int(h * 0.16)]
+    assert (mid[..., 2] > 0.1).mean() > 0.05                                     # the power mark is there
+    assert (a[:20, :20] == a[0, 0]).all()                                        # a plain field round it
+
+
+def test_view_straight_in_front_of_a_screen():
+    from fresing_render.core import view_nav as V
+    loc, q, d = V.in_front((1, 2, 3), (0, -1, 0), (0, 0, 1), 0.6, 0.34, 0.5, 0.28, fill=0.8)
+    assert V.forward(q) == pytest.approx((0, 1, 0), abs=1e-9)                  # looks into the screen
+    assert V.q_rotate(q, (0, 1, 0)) == pytest.approx((0, 0, 1), abs=1e-9)      # its up stays up
+    assert d == pytest.approx(max(0.3 / (0.5 * 0.8), 0.17 / (0.28 * 0.8)))
+    loc, q, d = V.in_front((0, 0, 0), (0, 0, 1), (0, 1, 0), 0.6, 0.34, 0.5, 0.28)   # a screen facing up
+    assert V.forward(q) == pytest.approx((0, 0, -1), abs=1e-9) and V.eye(loc, q, d)[2] == pytest.approx(d)
+    for cols in (((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((0, 0, 1), (0, 1, 0), (-1, 0, 0)),
+                 ((-1, 0, 0), (0, -1, 0), (0, 0, 1)), ((1, 0, 0), (0, 0, -1), (0, 1, 0))):
+        q = V.q_from_matrix(cols)
+        for axis, col in zip(((1, 0, 0), (0, 1, 0), (0, 0, 1)), cols):
+            assert V.q_rotate(q, axis) == pytest.approx(col, abs=1e-9)
+
+
+# ---------------------------------------------------------------------- 0579c: Shape – the handles of a screen
+HOLE = [(0.18, 0.10), (0.22, 0.10), (0.22, 0.14), (0.18, 0.14)]
+
+
+def test_handles_and_picking():
+    r = S.Rect(0.1, 0.05, 0.3, 0.15)
+    pts = S.handle_points(r)
+    assert len(pts) == 9 and pts[S.MIDDLE] == (0.2, 0.1) and pts[5] == (0.3, 0.1) and pts[6] == (0.2, 0.15)
+    px = [(x * 1000, y * 1000) for x, y in pts]
+    assert S.pick_handle((303, 152), px) == 2
+    assert S.pick_handle((200, 100), px) == S.MIDDLE
+    assert S.pick_handle((600, 600), px) == -1
+    assert S.pick_handle((0, 0), [None] * 9) == -1
+    small = [(0, 0)] * 4 + [(5, 0)] * 4 + [(3, 0)]          # a tiny screen: a corner wins over the nearer middle
+    assert S.pick_handle((3, 0), small) != S.MIDDLE
+
+
+def test_corner_keeps_the_shape_shift_frees_it_and_holes_stop_it():
+    r = S.Rect(0.02, 0.02, 0.18, 0.11)                     # 16:9
+    r2, how = S.drag_handle(r, r, 2, (0.12, 0.20), SQ)
+    assert abs(r2.w / r2.h - 16 / 9) < 1e-9 and (r2.x0, r2.y0) == (0.02, 0.02)
+    r3, _ = S.drag_handle(r, r, 2, (0.12, 0.20), SQ, keep_shape=False)
+    assert abs(r3.x1 - 0.12) < 1e-12 and abs(r3.y1 - 0.20) < 1e-12
+    # over a hole: it stops at the hole, it does not jump past it
+    r4, how = S.drag_handle(r, r, 2, (0.35, 0.25), SQ, [HOLE], keep_shape=False)
+    assert how == "clamped" and S.rect_in(r4, SQ, [HOLE]) and r4.x1 <= 0.18 + 1e-9 or r4.y1 <= 0.10 + 1e-9
+    # never smaller than 20 mm, never turned inside out
+    r5, _ = S.drag_handle(r, r, 2, (-0.5, -0.5), SQ, keep_shape=False)
+    assert r5.w >= S.MIN_SIZE - 1e-12 and r5.h >= S.MIN_SIZE - 1e-12 and r5.x1 > r5.x0
+
+
+def test_snaps_to_corners_edges_and_middle_lines_and_ctrl_turns_them_off():
+    r = S.Rect(0.02, 0.02, 0.18, 0.11)
+    r2, how = S.drag_handle(r, r, 2, (0.395, 0.25), SQ, keep_shape=False, tol=0.006)
+    assert how == "edge" and r2.x1 == 0.4
+    r3, how = S.drag_handle(r, r, 2, (0.203, 0.25), SQ, keep_shape=False, tol=0.006)
+    assert how == "middle" and r3.x1 == 0.2
+    r4, how = S.drag_handle(r, r, 2, (0.203, 0.25), SQ, keep_shape=False, tol=0.0)
+    assert how is None and abs(r4.x1 - 0.203) < 1e-12
+    assert S.snap((0.198, 0.5), SQ, 0.006) == ((0.198, 0.5), None)
+    assert S.snap((0.198, 0.5), SQ, 0.006, middle=True) == ((0.2, 0.5), "middle")
+
+
+def test_an_edge_moves_one_side_and_stops_at_a_hole():
+    r = S.Rect(0.02, 0.02, 0.15, 0.09)
+    r2, how = S.drag_handle(r, r, 5, (0.25, 0.5), SQ)                   # right edge: only x1
+    assert (r2.x0, r2.y0, r2.y1) == (0.02, 0.02, 0.09) and abs(r2.x1 - 0.25) < 1e-12
+    r3, how = S.drag_handle(r, r, 6, (0.0, 0.29), SQ, [HOLE])          # top edge: up to y1, free of the hole (x 0.02–0.15)
+    assert how is None and abs(r3.y1 - 0.29) < 1e-12
+    wide = S.Rect(0.02, 0.02, 0.30, 0.08)
+    r4, how = S.drag_handle(wide, wide, 6, (0.0, 0.29), SQ, [HOLE])    # under the hole: stops at its bottom (0.10)
+    assert how == "clamped" and abs(r4.y1 - 0.10) < 1e-6 and S.rect_in(r4, SQ, [HOLE])
+    r5, how = S.drag_handle(r, r, 7, (0.5, 0.0), SQ)                    # past the opposite edge: 20 mm left
+    assert abs(r5.w - S.MIN_SIZE) < 1e-12 and r5.x1 == 0.15
+    r6, how = S.drag_handle(r, r, 5, (0.9, 0.0), SQ)                    # off the face: at its border
+    assert how == "clamped" and abs(r6.x1 - 0.4) < 1e-6
+
+
+def test_the_middle_moves_slides_along_a_border_and_never_jumps_a_hole():
+    r = S.Rect(0.02, 0.02, 0.10, 0.06)
+    g = (0.06, 0.04)
+    r2, how = S.drag_handle(r, r, S.MIDDLE, (0.16, 0.14), SQ, grab=g)
+    assert abs(r2.x0 - 0.12) < 1e-12 and abs(r2.y0 - 0.12) < 1e-12 and r2.w == r.w
+    r3, how = S.drag_handle(r, r, S.MIDDLE, (0.9, 0.14), SQ, grab=g)     # far right: slides up, stops at the edge
+    assert how == "clamped" and abs(r3.x1 - 0.4) < 1e-6 and abs(r3.y0 - 0.12) < 1e-12
+    # a hole in the way: a step at a time from where it is, it stops at the hole
+    cur = r
+    for k in range(1, 21):
+        cur, _ = S.drag_handle(cur, r, S.MIDDLE, (0.06 + 0.02 * k, 0.12), [(0, 0), (0.4, 0), (0.4, 0.3), (0, 0.3)],
+                               [HOLE], grab=g)
+        assert S.rect_in(cur, SQ, [HOLE])
+    assert cur.x1 <= 0.18 + 1e-6
+    # a hole exactly as high as the screen, edge on edge, is still a hole (rect_in, task 0579c)
+    assert not S.rect_in(S.Rect(0.14, 0.10, 0.26, 0.14), SQ, [HOLE])
+    r4, how = S.drag_handle(r, r, S.MIDDLE, (0.198 + 0.0, 0.153), SQ, grab=g, tol=0.006)   # middle snaps to the middle
+    assert how == "middle" and abs((r4.x0 + r4.x1) / 2 - 0.2) < 1e-12 and abs((r4.y0 + r4.y1) / 2 - 0.15) < 1e-12
+
+
+def test_random_drags_never_leave_the_face_or_cover_a_hole():
+    rnd = random.Random(579)
+    holes = [HOLE]
+    for poly in (SQ, L):
+        hs = holes if poly is SQ else []
+        r = S.fit_in(poly, 16 / 9, margin=0.01, holes=hs)
+        for _ in range(250):
+            k = rnd.randrange(9)
+            to = (rnd.uniform(-0.2, 0.6), rnd.uniform(-0.2, 0.5))
+            grab = S.handle_points(r)[k]
+            r2, _how = S.drag_handle(r, r, k, to, poly, hs, keep_shape=rnd.random() < 0.5,
+                                     tol=rnd.choice([0, 0.006]), grab=grab)
+            assert S.rect_in(r2, poly, hs), (k, to, r, r2)
+            assert r2.w >= min(S.MIN_SIZE, r.w) - 1e-9 and r2.h >= min(S.MIN_SIZE, r.h) - 1e-9
+            if rnd.random() < 0.5:
+                r = r2
+
+
+def test_shape_text_names_size_and_inches():
+    from fresing_render.core import units
+
+    t = S.shape_text(S.Rect(0, 0, 0.485, 0.303))
+    assert "485" in t and "303" in t and t.endswith("22.5″")
+
+
+def test_a_corner_dragged_out_stops_at_the_border_and_never_shrinks_the_screen():
+    r = S.Rect(0.02, 0.02, 0.15, 0.08)                       # free of the hole (0.18 – 0.22, 0.10 – 0.14)
+    for keep in (True, False):
+        r2, how = S.drag_handle(r, r, 2, (0.9, 0.9), SQ, [HOLE], keep_shape=keep)
+        assert how == "clamped" and S.rect_in(r2, SQ, [HOLE]) and r2.w >= r.w - 1e-9 and r2.h >= r.h - 1e-9
+        assert (r2.x0, r2.y0) == (0.02, 0.02)

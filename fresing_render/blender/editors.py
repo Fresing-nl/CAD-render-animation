@@ -38,7 +38,7 @@ SETUP_MARK = "fr_setup"      # the Set-up window's screen (task 0062): never tou
 # ---------------------------------------------------------------------------
 
 def fresh() -> dict:
-    return {"editors": "hidden", "overlap_off": False}
+    return {"editors": "hidden", "overlap_off": False, "switch": False}   # task 0647: the Blender switch, off
 
 
 def read(path: str) -> dict:
@@ -54,6 +54,8 @@ def read(path: str) -> dict:
             out["editors"] = data["editors"]
         if isinstance(data.get("overlap_off"), bool):
             out["overlap_off"] = data["overlap_off"]
+        if isinstance(data.get("switch"), bool):
+            out["switch"] = data["switch"]
     return out
 
 
@@ -365,6 +367,7 @@ class FRESING_OT_blender_editors(bpy.types.Operator):
     is kept for every project and the next start"""
 
     bl_idname = "fresing.blender_editors"
+    fr_client_view = "its own poll greys it in the Client view, with the reason (task 0221)"
     bl_label = "Show Blender's editors"
 
     @classmethod

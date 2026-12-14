@@ -13,6 +13,7 @@ from __future__ import annotations
 import bpy
 from bpy.props import StringProperty
 
+from ..core import units_text as ut
 from ..core.words import plural
 from . import hover, joints, tracks
 from .ops_flex import _name, _say, _select
@@ -285,7 +286,7 @@ class FRESING_OT_track_motor_step(_NeedsItem, bpy.types.Operator):
         item = _item(context)
         a, b = add_motor_step(context.scene, item)
         _say(context, self, f"Step 'Run motor' added to animation '{a.name}': '{tracks.lead_name(item)}' runs the "
-             f"chain at {MOTOR_SPEED:.0f} m/min for {b.duration:.0f} s. Set it in 6 Animation, then press Build & play")
+             f"chain at {ut.old(MOTOR_SPEED / 60.0, 'speed', 'm_min', 0)} for {b.duration:.0f} s. Set it in 6 Animation, then press Build & play")
         return {"FINISHED"}
 
 
@@ -308,7 +309,7 @@ class FRESING_OT_track_drive_radius(_NeedsItem, bpy.types.Operator):
         item = _item(context)
         w = item.wheels[item.wheels_index]
         item.drive_radius = 1.0 / float(w.rate)          # (one tooth per link: the chain's run per radian)
-        _say(context, self, f"Radius {item.drive_radius * 1000.0:.1f} mm, from '{w.name}'")
+        _say(context, self, f"Radius {ut.mm(item.drive_radius, 1)}, from '{w.name}'")
         return {"FINISHED"}
 
 

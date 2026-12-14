@@ -19,6 +19,19 @@ On the test crane in the workspace All functions, the boom clicked in the view (
         --enable-event-simulate --python tools/ui_test_move.py
 The log goes to $UITEST_OUT (default ~/fresing_ui_test_move)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "move",
+    "checks": 27,
+    "run": "app",
+    "about": ('Real app: G / R in the 3D view – on the fresh import the boom is locked in place: G moves nothing and '
+              'the status bar says how to unlock it; the Unlock popup by the mouse (Esc / outside / × close it, Unlock '
+              "moves at once) and Lock it again top left (5 s, a click, its button; UI scale 2); the right-click menu's"
+              ' Unlock so it can move; then G, X, 100, Enter, G with the mouse and R, Z, 30, Enter move and turn it and'
+              ' it stays; after Build the message, after Stop it moves again (ui_test_move.py)'),
+}
+
 import importlib
 import math
 import os

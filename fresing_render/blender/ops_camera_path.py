@@ -23,7 +23,7 @@ import bpy
 import numpy as np
 
 from ..core.words import plural
-from . import camera_path
+from . import camera_path, hover
 from ..core import units_text as ut
 from .ops_route import hot, screen
 
@@ -63,6 +63,15 @@ def _dots(b) -> np.ndarray:
     return np.array([tuple(p.co) for p in b.path_points], dtype=float).reshape(-1, 3)
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_view():
     import gpu
     from gpu_extras.batch import batch_for_shader
@@ -77,9 +86,14 @@ def _draw_view():
     sh = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.depth_test_set("NONE")
     gpu.state.blend_set("ALPHA")
+    under = _under()
     if len(line) >= 2:
-        gpu.state.line_width_set(2.0)
         bt = batch_for_shader(sh, "LINE_STRIP", {"pos": line})
+        if under is not None:
+            gpu.state.line_width_set(6.0)
+            sh.uniform_float("color", under)
+            bt.draw(sh)
+        gpu.state.line_width_set(2.0)
         sh.uniform_float("color", (1.0, 1.0, 1.0, 0.55))
         bt.draw(sh)
     if pts:
@@ -157,6 +171,7 @@ class FRESING_OT_path_edit(bpy.types.Operator):
         self._slow = False                      # the last re-key took longer than SLOW: wait for the release
         _start_drawing(self._where)
         self._say(context, HELP)
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         _redraw(context)
         return {"RUNNING_MODAL"}
@@ -196,6 +211,10 @@ class FRESING_OT_path_edit(bpy.types.Operator):
         self._slow = time.perf_counter() - t0 > SLOW
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)         # task 0681: Ctrl+Z / Ctrl+Shift+Z ends the edit, then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked, changed=self._moved)
         scene = context.scene
         b = _find(scene, self._where)
         if b is None:

@@ -1,0 +1,96 @@
+# 0669 profile of 'multi-crane: Delete the lift': wall 1.594 s, Python (profiled) 1.800 s, rest = Blender's own (C) work
+
+         557927 function calls (557922 primitive calls) in 1.800 seconds
+
+   Ordered by: cumulative time
+   List reduced from 288 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.641    0.641    0.644    0.644 /root/fr_user/extensions/user_default/fresing_render/blender/lifting.py:1582(_update)
+        1    0.000    0.000    0.614    0.614 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:834(refresh_couplings)
+        1    0.605    0.605    0.607    0.607 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:962(_update)
+        7    0.239    0.034    0.240    0.034 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:357(show)
+       19    0.004    0.000    0.206    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:95(joint_parts)
+        8    0.001    0.000    0.200    0.025 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:505(clear)
+        6    0.000    0.000    0.199    0.033 /root/fr_user/extensions/user_default/fresing_render/blender/part_rows.py:442(parts_of)
+        6    0.000    0.000    0.199    0.033 /root/fr_user/extensions/user_default/fresing_render/blender/part_rows.py:234(_lead)
+        6    0.000    0.000    0.198    0.033 /root/fr_user/extensions/user_default/fresing_render/blender/part_rows.py:188(_joints)
+       18    0.002    0.000    0.198    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/part_rows.py:179(_joint)
+      122    0.008    0.000    0.194    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:80(_meshes)
+     1152    0.012    0.000    0.180    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:57(children_recursive)
+     1152    0.107    0.000    0.160    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:42(_children_map)
+      2/1    0.000    0.000    0.046    0.046 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:37(set)
+      3/1    0.000    0.000    0.046    0.046 /root/fr_user/extensions/user_default/fresing_render/blender/part_rows.py:535(clicked)
+        1    0.028    0.028    0.045    0.045 /root/fr_user/extensions/user_default/fresing_render/blender/lifting_multi_table.py:488(remove_objects)
+      3/1    0.000    0.000    0.029    0.029 /root/fr_user/extensions/user_default/fresing_render/blender/part_rows.py:455(show_row)
+   245506    0.029    0.000    0.029    0.000 {method 'append' of 'list' objects}
+   225224    0.028    0.000    0.028    0.000 {method 'setdefault' of 'dict' objects}
+    32814    0.023    0.000    0.023    0.000 {method 'get' of 'bpy_struct' objects}
+        7    0.000    0.000    0.018    0.003 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:399(_make)
+        1    0.000    0.000    0.017    0.017 /root/fr_user/extensions/user_default/fresing_render/blender/lifting_multi_table.py:481(detach)
+        1    0.000    0.000    0.017    0.017 /root/fr_user/extensions/user_default/fresing_render/blender/lifting_multi.py:123(body_objects)
+        1    0.007    0.007    0.017    0.017 /root/fr_user/extensions/user_default/fresing_render/blender/lifting_multi_sets.py:505(spreader_objects)
+        1    0.007    0.007    0.017    0.017 /root/fr_user/extensions/user_default/fresing_render/blender/lifting_multi_table.py:366(tagged)
+       13    0.005    0.000    0.014    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:293(arrays)
+     1744    0.010    0.000    0.010    0.000 {built-in method builtins.len}
+      172    0.006    0.000    0.007    0.000 /root/fr_user/extensions/user_default/fresing_render/core/part_show.py:208(transform)
+       38    0.000    0.000    0.007    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:155(all_riders)
+      208    0.006    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:136(riders)
+        7    0.000    0.000    0.006    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:164(_hold)
+       54    0.001    0.000    0.005    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:732(_write_one)
+        2    0.000    0.000    0.004    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        2    0.000    0.000    0.004    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+      258    0.000    0.000    0.003    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:263(_tri_edges)
+        7    0.003    0.000    0.003    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:335(_sel_sig)
+    10902    0.002    0.000    0.002    0.000 {method 'get' of 'dict' objects}
+      258    0.000    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:201(_geom)
+        4    0.000    0.000    0.002    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:658(_table_driver)
+     9162    0.002    0.000    0.002    0.000 {method 'extend' of 'list' objects}
+        7    0.000    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:278(count)
+     1214    0.002    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:113(members)
+      258    0.001    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:194(_mesh_key)
+     9452    0.001    0.000    0.001    0.000 {method 'add' of 'set' objects}
+     9334    0.001    0.000    0.001    0.000 {method 'pop' of 'list' objects}
+
+
+
+
+==== by own time ====
+         557927 function calls (557922 primitive calls) in 1.800 seconds
+
+   Ordered by: internal time
+   List reduced from 288 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.641    0.641    0.644    0.644 /root/fr_user/extensions/user_default/fresing_render/blender/lifting.py:1582(_update)
+        1    0.605    0.605    0.607    0.607 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:962(_update)
+        7    0.239    0.034    0.240    0.034 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:357(show)
+     1152    0.107    0.000    0.160    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:42(_children_map)
+   245506    0.029    0.000    0.029    0.000 {method 'append' of 'list' objects}
+        1    0.028    0.028    0.045    0.045 /root/fr_user/extensions/user_default/fresing_render/blender/lifting_multi_table.py:488(remove_objects)
+   225224    0.028    0.000    0.028    0.000 {method 'setdefault' of 'dict' objects}
+    32814    0.023    0.000    0.023    0.000 {method 'get' of 'bpy_struct' objects}
+     1152    0.012    0.000    0.180    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:57(children_recursive)
+     1744    0.010    0.000    0.010    0.000 {built-in method builtins.len}
+      122    0.008    0.000    0.194    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:80(_meshes)
+        1    0.007    0.007    0.017    0.017 /root/fr_user/extensions/user_default/fresing_render/blender/lifting_multi_sets.py:505(spreader_objects)
+        1    0.007    0.007    0.017    0.017 /root/fr_user/extensions/user_default/fresing_render/blender/lifting_multi_table.py:366(tagged)
+      208    0.006    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:136(riders)
+      172    0.006    0.000    0.007    0.000 /root/fr_user/extensions/user_default/fresing_render/core/part_show.py:208(transform)
+       13    0.005    0.000    0.014    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:293(arrays)
+       19    0.004    0.000    0.206    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/joint_show.py:95(joint_parts)
+        7    0.003    0.000    0.003    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:335(_sel_sig)
+    10902    0.002    0.000    0.002    0.000 {method 'get' of 'dict' objects}
+     9162    0.002    0.000    0.002    0.000 {method 'extend' of 'list' objects}
+       18    0.002    0.000    0.198    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/part_rows.py:179(_joint)
+     1214    0.002    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:113(members)
+      258    0.001    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:194(_mesh_key)
+     9452    0.001    0.000    0.001    0.000 {method 'add' of 'set' objects}
+     9334    0.001    0.000    0.001    0.000 {method 'pop' of 'list' objects}
+      400    0.001    0.000    0.001    0.000 {built-in method numpy.asarray}
+        4    0.001    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:640(table_keys)
+       68    0.001    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:716(_scripted)
+       54    0.001    0.000    0.005    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:732(_write_one)
+      133    0.001    0.000    0.001    0.000 {method 'get' of 'bpy_prop_collection' objects}
+
+

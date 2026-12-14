@@ -1,6 +1,6 @@
 # 0297 – Study + prototype (findings only): a Blender / Fresing Render switch button at the top right, with slide options and their lag
 
-**Who:** worker · **Status:** done (findings, branch only) · **Branch:** `task/0297-study-switch-button` (branch only, never merged;
+**Who:** worker · **Status:** done (findings, branch only) · **picked 10 Dec 23:1x → 0647** · **Branch:** `task/0297-study-switch-button` (branch only, never merged;
 every push `[skip ci]`)
 **Started by:** lead, 23 Nov 2026 (owner's list, 23 Nov 19:39, with a screenshot of 0.2.212's top bar, an area marked at
 its far right: "Add a separate Blender button to the top right corner of the menu. When in full Blender mode the button
@@ -9,6 +9,20 @@ show them to me and the lag it adds)") · **Model:** Opus · effort Medium
 **Area:** findings only. Prototype code in new files on the branch; reads `blender/ui_topbar.py`, `blender/quiet.py`
 (the top bar's right part), `lock.blender_ui`, `fresing.blender_all`, 0279's Fr mark. Clips and the page in
 `tasks/0297_page/`. Not a code slot.
+
+
+## The owner's picks (10 Dec 2026 23:1x)
+
+`0297 pick: look B · slide 150 ms · logo words` – note: "The performance should be very good also in heavy models".
+The report and the page stay on the branch `task/0297-study-switch-button`.
+
+**Notes agreed with the picks (lead's advice, 10 Dec 23:2x):** the slide could not be seen on the web machine – a
+PC-check line counts its frames on the owner's PC; the fallback is the pill without the slide (the lead decides from the
+numbers); the filled half follows the app colour; hidden in the Client view; `lock._topbar_redraw` (no repaint after a
+switch) fixed in the same task; the fit re-checked at 1920 px in full Blender. **Logo rules read 10 Dec on
+blender.org/about/logo:** a sold product needs the Blender Foundation's explicit permission; the logo only whole with the
+word "blender" → words + the Fr mark. The heavy-model note → the switch measured on the Stress model, nothing that grows
+with the part count, the undo push measured, a Stress line. → **0647**.
 
 ## What to find out
 

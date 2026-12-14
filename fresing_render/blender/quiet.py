@@ -59,7 +59,7 @@ _SEEN_LOUD = [False]          # task 0332: Blender's own drawing was on since th
 KEEP = "fr_ws_before_all"     # per scene: the workspace Show all of Blender came from (JSON of the three fields)
 DRAWN = {"header": 0, "header_blender": 0, "splash": 0, "file_new": 0, "edit": 0, "file_context": 0, "image": 0,
          "file": 0, "render": 0, "window": 0, "help": 0, "help_blender": 0, "render_blender": 0, "status_quiet": 0,
-         "image_compact": 0}   # draws counted (tests, the PC check)
+         "image_compact": 0, "view": 0}   # draws counted (tests, the PC check)
 LOCKED_TEXT = "Not in the Client view – Fresing > Unlock… leaves the customer view"   # task 0449
 SHOW_TEXT = "Show all of Blender"
 BACK_TEXT = "Back to the Fresing window"
@@ -661,7 +661,46 @@ def _classes():
             (getattr(t, "TOPBAR_MT_window", None), _window),                 # ``file_menu``)
             (getattr(t, "TOPBAR_MT_help", None), _help),
             (getattr(t, "STATUSBAR_HT_header", None), _status),              # task 0388: no "Anim Player" while quiet
+            (getattr(t, "VIEW3D_MT_view", None), _view_menu),                # task 0712: Frame All = the whole model
             (getattr(t, "VIEW3D_PT_tools_active", None), _no_tools))      # task 0260: the left panel without Blender's tools
+
+
+def _view_menu(self, context):
+    """The 3D view's View menu (task 0712): Blender's own, but Frame All is the app's Show the whole model (the model
+    only – Blender's takes the sea, hall and props for scale too). Another mode than Object Mode: Blender's own."""
+    orig = blender_draw(bpy.types.VIEW3D_MT_view)
+    if context.mode != "OBJECT" or not _has("fresing.view_whole"):
+        if orig is not None:
+            return orig(self, context)
+    DRAWN["view"] += 1
+    layout = self.layout
+    view = context.space_data
+    for prop in ("show_region_toolbar", "show_region_ui", "show_region_tool_header", "show_region_asset_shelf",
+                 "show_region_hud"):
+        layout.prop(view, prop)
+    layout.separator()
+    layout.operator("view3d.view_selected", text="Frame Selected")
+    if view.region_quadviews:
+        layout.operator("view3d.view_selected", text="Frame Selected (Quad View)").use_all_regions = True
+    layout.operator("fresing.view_whole", text="Show the whole model")
+    layout.operator("view3d.view_persportho", text="Perspective/Orthographic")
+    layout.menu("VIEW3D_MT_view_local")
+    layout.prop(view, "show_viewer", text="Viewer Node")
+    layout.separator()
+    layout.menu("VIEW3D_MT_view_cameras", text="Cameras")
+    layout.separator()
+    layout.menu("VIEW3D_MT_view_viewpoint")
+    layout.menu("VIEW3D_MT_view_navigation")
+    layout.menu("VIEW3D_MT_view_align")
+    layout.separator()
+    layout.operator_context = "INVOKE_REGION_WIN"
+    layout.menu("VIEW3D_MT_view_regions", text="View Regions")
+    layout.separator()
+    layout.operator("screen.animation_play", text="Play Animation")
+    layout.separator()
+    layout.operator("render.opengl", text="Render Viewport Preview", icon="RENDER_STILL")
+    layout.separator()
+    layout.menu("INFO_MT_area")
 
 
 def _no_tools(self, context):
@@ -1086,6 +1125,14 @@ def menu_text(scene=None) -> str:
     return BACK_TEXT if all_shown(scene) else SHOW_TEXT
 
 
+def _remember(scene) -> None:
+    try:
+        from . import blender_switch
+        blender_switch.remember(scene)
+    except Exception as exc:  # noqa: BLE001 - never stop the switch over undo's bookkeeping
+        print("Fresing Render: the switch not kept for Undo:", exc)
+
+
 class FRESING_OT_blender_all(bpy.types.Operator):
     """Shows all of Blender: its menus (Object, Add, Select), tools, workspace tabs, keys and the full splash – for
     users who know Blender. It switches the project to Workspace Full access; your model and settings are not
@@ -1093,7 +1140,8 @@ class FRESING_OT_blender_all(bpy.types.Operator):
 
     bl_idname = "fresing.blender_all"
     bl_label = "Show all of Blender"
-    bl_options = {"REGISTER", "UNDO"}
+    bl_options = {"REGISTER"}     # task 0647: no undo step – a view switch (46 ms of undo on the 11,228-part Stress
+    #                               model, the switch itself ~2 ms); blender_switch keeps it through a later Ctrl+Z
 
     @classmethod
     def poll(cls, context):
@@ -1146,6 +1194,7 @@ class FRESING_OT_blender_all(bpy.types.Operator):
             if workspaces.blender_ui(scene):          # the remembered one was Full access itself
                 workspaces.switch(scene, W.DEFAULT)
                 name = W.DEFAULT
+            _remember(scene)
             self.report({"INFO"}, f"Back to the Fresing window (workspace {workspaces.name_of(scene)}). "
                                   "Fresing > Show all of Blender brings Blender's menus back")
             return {"FINISHED"}
@@ -1158,6 +1207,7 @@ class FRESING_OT_blender_all(bpy.types.Operator):
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         lock.blender_ui(True, toolbar=True)
+        _remember(scene)
         self.report({"INFO"}, "All of Blender shown (Workspace Full access). Fresing > Back to the Fresing window "
                               "hides it again")
         return {"FINISHED"}

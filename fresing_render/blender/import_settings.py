@@ -1488,6 +1488,8 @@ class FRESING_OT_import_settings(bpy.types.Operator):
     welds, the detail and the up axis. Continue imports it, Cancel imports nothing"""
 
     bl_idname = "fresing.import_settings"
+    fr_client_view = "the import settings of a file before it is read (task 0340)"
+    fr_form = "window"
     bl_label = "Import settings"
     bl_options = {"INTERNAL"}              # Continue starts Import STEP, which makes its own undo step; not in F3
 
@@ -1631,6 +1633,7 @@ class FRESING_OT_import_row_look(bpy.types.Operator):
     material of the library, your own included. Type to search"""
 
     bl_idname = "fresing.import_row_look"
+    fr_client_view = "the import settings of a file before it is read (task 0340)"
     bl_label = "Look of this colour"
     bl_property = "look"
     bl_options = {"INTERNAL"}
@@ -1664,6 +1667,7 @@ class FRESING_OT_import_row_pick(bpy.types.Operator):
     """Selects this colour: its look and why it has its default show under the list"""
 
     bl_idname = "fresing.import_row_pick"
+    fr_client_view = "the import settings of a file before it is read (task 0340)"
     bl_label = "Colour"
     bl_options = {"INTERNAL"}
 
@@ -1690,6 +1694,7 @@ class FRESING_OT_import_row_look_clear(bpy.types.Operator):
     """Back to the default look for the selected colour: Paint in the Paint look, or each part's own material"""
 
     bl_idname = "fresing.import_row_look_clear"
+    fr_client_view = "the import settings of a file before it is read (task 0340)"
     bl_label = "Default look"
     bl_options = {"INTERNAL"}
 
@@ -1798,3 +1803,39 @@ def unregister():
             delattr(bpy.types.WindowManager, attr)
     for c in reversed(PROP_CLASSES):
         bpy.utils.unregister_class(c)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: the import's two preferences (task 0342) and Settings > General > Import (order 40).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from ..core.settings_pages import Section  # noqa: E402
+
+PREFS = {
+    "import_ask": BoolProperty(                                   # task 0342
+        name="Ask for import settings at each import", default=True,
+        description="On: the import settings window opens after you pick or drop a STEP file (paint, part size, bolts, "
+                    "sub-assemblies, floor). Off: the file comes in with the settings you saved with \"Use these next "
+                    "time without asking\" – a model update or Import again with the model's own settings"),
+    "import_saved": StringProperty(                               # task 0342: the saved choices (JSON), never per file
+        name="Saved import settings", default="", options={"HIDDEN"},
+        description="The import settings saved with \"Use these next time without asking\": finish, paint look, welds, "
+                    "detail, up axis, part size, bolts, floor"),
+}
+
+
+def draw_settings(layout, context, p) -> None:
+    """Task 0342: "Ask for import settings at each import" and, when they are saved, what they are."""
+    from . import ui
+    col = layout.column()
+    col.label(text="Import", icon="IMPORT")
+    col.prop(p, "import_ask")
+    line = saved_line()
+    if line:
+        ui.hint(col, context, line)
+        col.operator("fresing.import_saved_clear", icon="X")
+    elif not p.import_ask:
+        ui.hint(col, context, "Nothing saved yet: files come in with the default settings")
+
+
+SETTINGS_SECTIONS = (Section("general", "import", 40, draw_settings),)

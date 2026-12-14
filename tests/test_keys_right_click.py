@@ -155,6 +155,9 @@ class Layout:
         self.items.append((idname, text))
         return type("Props", (), {})()
 
+    def menu(self, idname, text="", icon="NONE"):             # task 0658: Find in ›
+        self.items.append((idname, text))
+
 
 def drawn(scene):
     lay = Layout()
@@ -189,9 +192,9 @@ def test_the_menu_on_a_part_on_empty_space_and_in_the_client_view(crane):
     try:
         _right_click(crane, boom(crane))
         texts = drawn(crane)[0]
-        # task 0333: no "Show in 2 Structure" while 2 Structure is hidden in the Client view
+        # task 0658: no "Find in" while the Client view shows none of its lists (task 0333: Show in 2 Structure)
         assert texts == [t for t in context_menu.ON_PART
-                         if t not in context_menu.CLIENT_DROPS + ("Show all", "Show in 2 Structure")]
+                         if t not in context_menu.CLIENT_DROPS + ("Show all", "Find in")]
         assert not bpy.context.selected_objects                    # the lock: nothing is selected
     finally:
         workspaces.switch(crane, "All functions")
@@ -289,7 +292,7 @@ def test_the_menu_offers_only_what_the_workspace_shows(crane):
     try:
         _right_click(crane, boom(crane))
         texts = drawn(crane)[0]
-        for gone in ("Show in 2 Structure", "Add a label here", "Add joint here…", "Weld to another part…",
+        for gone in ("Add a label here", "Add joint here…", "Weld to another part…",
                      "Move / turn…", "Copy", "Remove…"):
             assert gone not in texts, gone
         assert "Zoom to it" in texts and "Hide" in texts
@@ -298,5 +301,5 @@ def test_the_menu_offers_only_what_the_workspace_shows(crane):
         workspaces.switch(crane, "All functions")
     _right_click(crane, boom(crane))
     texts = drawn(crane)[0]
-    for there in ("Show in 2 Structure", "Add a label here", "Add joint here…", "Remove…"):
+    for there in ("Find in", "Add a label here", "Add joint here…", "Remove…"):
         assert there in texts, there

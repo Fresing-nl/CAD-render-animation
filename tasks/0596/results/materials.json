@@ -1,0 +1,3690 @@
+{
+ "skid": {
+  "words": "RAL 5010 frame, hot-dip galvanised platform and grating, yellow RAL 1003 handrails, stainless covers, black rubber hoses",
+  "stages": {
+   "names only": {
+    "placed_right": 239,
+    "placed": 332,
+    "names_right": 24,
+    "names": 55,
+    "placed_pct": 72,
+    "names_pct": 44
+   },
+   "+ STEP paint": {
+    "placed_right": 246,
+    "placed": 332,
+    "names_right": 28,
+    "names": 55,
+    "placed_pct": 74,
+    "names_pct": 51
+   },
+   "+ words, rules in the app": {
+    "placed_right": 287,
+    "placed": 332,
+    "names_right": 45,
+    "names": 55,
+    "placed_pct": 86,
+    "names_pct": 82
+   },
+   "+ words, model (stand-in by hand)": {
+    "placed_right": 303,
+    "placed": 332,
+    "names_right": 48,
+    "names": 55,
+    "placed_pct": 91,
+    "names_pct": 87
+   },
+   "+ one answer to its question (stand-in)": {
+    "placed_right": 313,
+    "placed": 332,
+    "names_right": 52,
+    "names": 55,
+    "placed_pct": 94,
+    "names_pct": 95
+   }
+  },
+  "parts": [
+   {
+    "name": "SKID BASE FRAME",
+    "asm": "SKID-FRAME.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Steel, Mild",
+     "steel_plate",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "HEA200 L=4000",
+    "asm": "SKID-FRAME.ASM",
+    "n": 2,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "S355J2",
+     "steel_plate",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "HEA200 L=2400",
+    "asm": "SKID-FRAME.ASM",
+    "n": 3,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "S355J2",
+     "steel_plate",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "UNP120 crossmember",
+    "asm": "SKID-FRAME.ASM",
+    "n": 4,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Welded frames & structures #13447C",
+     "paint_satin",
+     "#13447C",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "Lifting lug 20t",
+    "asm": "SKID-FRAME.ASM",
+    "n": 4,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Lifting gear & wire ropes",
+     "galvanized",
+     "",
+     false
+    ],
+    "step": [
+     "Lifting gear & wire ropes",
+     "galvanized",
+     "",
+     false
+    ],
+    "rules": [
+     "galvanized",
+     "",
+     false
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "Gusset plate 10mm",
+    "asm": "SKID-FRAME.ASM",
+    "n": 8,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     false
+    ],
+    "step": [
+     "Steel, Mild",
+     "steel_plate",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "Onderstel balk",
+    "asm": "SKID-FRAME.ASM",
+    "n": 2,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "No CAD colour – Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "Rahmen Quertraeger",
+    "asm": "SKID-FRAME.ASM",
+    "n": 2,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "No CAD colour – Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "Part47",
+    "asm": "SKID-FRAME.ASM",
+    "n": 2,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Colour #13447C",
+     "paint_satin",
+     "#13447C",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "Forklift pocket",
+    "asm": "SKID-FRAME.ASM",
+    "n": 2,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Colour #13447C",
+     "paint_satin",
+     "#13447C",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5010",
+     true
+    ]
+   },
+   {
+    "name": "OIL TANK 400L",
+    "asm": "HPU.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#13447C"
+    ],
+    "names_only": [
+     "Hydraulic components",
+     "paint_satin",
+     "RAL 9005",
+     false
+    ],
+    "step": [
+     "Hydraulic components #13447C",
+     "paint_satin",
+     "#13447C",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "#13447C",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "#13447C",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "#13447C",
+     true
+    ]
+   },
+   {
+    "name": "GRATING 30x3 MW34x38",
+    "asm": "PLATFORM.ASM",
+    "n": 6,
+    "truth": [
+     "galv",
+     ""
+    ],
+    "names_only": [
+     "Gratings, stairs & railings",
+     "galvanized",
+     "",
+     true
+    ],
+    "step": [
+     "Gratings, stairs & railings #13447C",
+     "paint_satin",
+     "#13447C",
+     false
+    ],
+    "rules": [
+     "galvanized",
+     "",
+     true
+    ],
+    "model": [
+     "galvanized",
+     "",
+     true
+    ],
+    "answer": [
+     "galvanized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Roosterplaat 1000x800",
+    "asm": "PLATFORM.ASM",
+    "n": 2,
+    "truth": [
+     "galv",
+     ""
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     false
+    ],
+    "step": [
+     "No CAD colour – Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     false
+    ],
+    "rules": [
+     "galvanized",
+     "",
+     true
+    ],
+    "model": [
+     "galvanized",
+     "",
+     true
+    ],
+    "answer": [
+     "galvanized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Kickplate 100x4",
+    "asm": "PLATFORM.ASM",
+    "n": 4,
+    "truth": [
+     "galv",
+     ""
+    ],
+    "names_only": [
+     "Gratings, stairs & railings",
+     "galvanized",
+     "",
+     true
+    ],
+    "step": [
+     "No CAD colour – Gratings, stairs & railings",
+     "galvanized",
+     "",
+     true
+    ],
+    "rules": [
+     "galvanized",
+     "",
+     true
+    ],
+    "model": [
+     "galvanized",
+     "",
+     true
+    ],
+    "answer": [
+     "galvanized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Grating clip",
+    "asm": "PLATFORM.ASM",
+    "n": 24,
+    "truth": [
+     "galv",
+     ""
+    ],
+    "names_only": [
+     "Gratings, stairs & railings",
+     "galvanized",
+     "",
+     true
+    ],
+    "step": [
+     "No CAD colour – Gratings, stairs & railings",
+     "galvanized",
+     "",
+     true
+    ],
+    "rules": [
+     "galvanized",
+     "",
+     true
+    ],
+    "model": [
+     "galvanized",
+     "",
+     true
+    ],
+    "answer": [
+     "galvanized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Platform stringer UNP140",
+    "asm": "PLATFORM.ASM",
+    "n": 2,
+    "truth": [
+     "galv",
+     ""
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Welded frames & structures #13447C",
+     "paint_satin",
+     "#13447C",
+     false
+    ],
+    "rules": [
+     "galvanized",
+     "",
+     true
+    ],
+    "model": [
+     "galvanized",
+     "",
+     true
+    ],
+    "answer": [
+     "galvanized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "HANDRAIL POST",
+    "asm": "HANDRAIL.ASM",
+    "n": 8,
+    "truth": [
+     "paint",
+     "#F9A800"
+    ],
+    "names_only": [
+     "Shafts, pins & spacers",
+     "steel_ground",
+     "",
+     false
+    ],
+    "step": [
+     "Machined steel parts",
+     "steel_machined",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ]
+   },
+   {
+    "name": "Handrail tube D42.4",
+    "asm": "HANDRAIL.ASM",
+    "n": 4,
+    "truth": [
+     "paint",
+     "#F9A800"
+    ],
+    "names_only": [
+     "Pipes",
+     "stainless_brushed",
+     "",
+     false
+    ],
+    "step": [
+     "Pipes",
+     "stainless_brushed",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ]
+   },
+   {
+    "name": "Knee rail D33.7",
+    "asm": "HANDRAIL.ASM",
+    "n": 4,
+    "truth": [
+     "paint",
+     "#F9A800"
+    ],
+    "names_only": [
+     "Linear guides & ball screws",
+     "steel_ground",
+     "",
+     false
+    ],
+    "step": [
+     "Linear guides & ball screws",
+     "steel_ground",
+     "",
+     false
+    ],
+    "rules": [
+     "steel_ground",
+     "",
+     false
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ]
+   },
+   {
+    "name": "Leuning hoek",
+    "asm": "HANDRAIL.ASM",
+    "n": 2,
+    "truth": [
+     "paint",
+     "#F9A800"
+    ],
+    "names_only": [
+     "Gratings, stairs & railings",
+     "galvanized",
+     "",
+     false
+    ],
+    "step": [
+     "No CAD colour – Gratings, stairs & railings",
+     "galvanized",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ]
+   },
+   {
+    "name": "Toe board",
+    "asm": "HANDRAIL.ASM",
+    "n": 4,
+    "truth": [
+     "paint",
+     "#F9A800"
+    ],
+    "names_only": [
+     "Gratings, stairs & railings",
+     "galvanized",
+     "",
+     false
+    ],
+    "step": [
+     "Gratings, stairs & railings #F9A800",
+     "paint_satin",
+     "#F9A800",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "#F9A800",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ]
+   },
+   {
+    "name": "Self-closing gate",
+    "asm": "HANDRAIL.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#F9A800"
+    ],
+    "names_only": [
+     "Gratings, stairs & railings",
+     "galvanized",
+     "",
+     false
+    ],
+    "step": [
+     "No CAD colour – Gratings, stairs & railings",
+     "galvanized",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 1003",
+     true
+    ]
+   },
+   {
+    "name": "COVER MOTOR",
+    "asm": "COVERS.ASM",
+    "n": 1,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Steel, Mild",
+     "steel_plate",
+     "",
+     false
+    ],
+    "rules": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "model": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "answer": [
+     "stainless_brushed",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Afdekkap pomp",
+    "asm": "COVERS.ASM",
+    "n": 1,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Profile caps & covers",
+     "plastic_matte",
+     "RAL 9005",
+     false
+    ],
+    "step": [
+     "Profile caps & covers",
+     "plastic_matte",
+     "RAL 9005",
+     false
+    ],
+    "rules": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "model": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "answer": [
+     "stainless_brushed",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Abdeckblech links",
+    "asm": "COVERS.ASM",
+    "n": 1,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "rules": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "model": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "answer": [
+     "stainless_brushed",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Abdeckblech rechts",
+    "asm": "COVERS.ASM",
+    "n": 1,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "rules": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "model": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "answer": [
+     "stainless_brushed",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Inspection hatch",
+    "asm": "COVERS.ASM",
+    "n": 2,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "rules": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "model": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "answer": [
+     "stainless_brushed",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Cover plate 2mm RVS",
+    "asm": "COVERS.ASM",
+    "n": 2,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Stainless steel parts",
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "step": [
+     "Stainless steel parts",
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "rules": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "model": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "answer": [
+     "stainless_brushed",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "HOSE 1/2\" 2SN L=1200",
+    "asm": "HOSES.ASM",
+    "n": 4,
+    "truth": [
+     "rubber",
+     ""
+    ],
+    "names_only": [
+     "Hoses & tubing",
+     "cable_black",
+     "",
+     true
+    ],
+    "step": [
+     "Hoses & tubing",
+     "cable_black",
+     "",
+     true
+    ],
+    "rules": [
+     "rubber_black",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "hose_hydraulic",
+     "RAL 9005",
+     true
+    ],
+    "answer": [
+     "hose_hydraulic",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Hydraulic hose DN16",
+    "asm": "HOSES.ASM",
+    "n": 2,
+    "truth": [
+     "rubber",
+     ""
+    ],
+    "names_only": [
+     "Hoses & tubing",
+     "cable_black",
+     "",
+     true
+    ],
+    "step": [
+     "Hoses & tubing",
+     "cable_black",
+     "",
+     true
+    ],
+    "rules": [
+     "rubber_black",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "hose_hydraulic",
+     "RAL 9005",
+     true
+    ],
+    "answer": [
+     "hose_hydraulic",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Slang retour",
+    "asm": "HOSES.ASM",
+    "n": 2,
+    "truth": [
+     "rubber",
+     ""
+    ],
+    "names_only": [
+     "Hoses & tubing",
+     "cable_black",
+     "",
+     true
+    ],
+    "step": [
+     "Hoses & tubing",
+     "cable_black",
+     "",
+     true
+    ],
+    "rules": [
+     "rubber_black",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "hose_hydraulic",
+     "RAL 9005",
+     true
+    ],
+    "answer": [
+     "hose_hydraulic",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Schlauchleitung",
+    "asm": "HOSES.ASM",
+    "n": 2,
+    "truth": [
+     "rubber",
+     ""
+    ],
+    "names_only": [
+     "Hoses & tubing",
+     "cable_black",
+     "",
+     true
+    ],
+    "step": [
+     "Hoses & tubing",
+     "cable_black",
+     "",
+     true
+    ],
+    "rules": [
+     "rubber_black",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "hose_hydraulic",
+     "RAL 9005",
+     true
+    ],
+    "answer": [
+     "hose_hydraulic",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Hose fitting DKOL 16L",
+    "asm": "HOSES.ASM",
+    "n": 8,
+    "truth": [
+     "zinc",
+     ""
+    ],
+    "names_only": [
+     "Fittings",
+     "nickel_plated",
+     "",
+     true
+    ],
+    "step": [
+     "Fittings",
+     "nickel_plated",
+     "",
+     true
+    ],
+    "rules": [
+     "rubber_black",
+     "RAL 9005",
+     false
+    ],
+    "model": [
+     "nickel_plated",
+     "",
+     true
+    ],
+    "answer": [
+     "nickel_plated",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "ELECTRIC MOTOR 37kW IE3",
+    "asm": "HPU.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#373F43"
+    ],
+    "names_only": [
+     "Motors & gearboxes",
+     "paint_satin",
+     "RAL 7016",
+     true
+    ],
+    "step": [
+     "Motors & gearboxes",
+     "paint_satin",
+     "RAL 7016",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7016",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7016",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 7016",
+     true
+    ]
+   },
+   {
+    "name": "Axial piston pump 71cc",
+    "asm": "HPU.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#0A0A0D"
+    ],
+    "names_only": [
+     "Hydraulic components",
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "step": [
+     "No CAD colour – Hydraulic components",
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Bell housing",
+    "asm": "HPU.ASM",
+    "n": 1,
+    "truth": [
+     "aluminium",
+     ""
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "step": [
+     "No CAD colour – Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "rules": [
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "model": [
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "answer": [
+     "aluminium_machined",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Coupling half",
+    "asm": "HPU.ASM",
+    "n": 2,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Couplings & brakes",
+     "steel_machined",
+     "",
+     true
+    ],
+    "step": [
+     "Couplings & brakes",
+     "steel_machined",
+     "",
+     true
+    ],
+    "rules": [
+     "steel_machined",
+     "",
+     true
+    ],
+    "model": [
+     "steel_machined",
+     "",
+     true
+    ],
+    "answer": [
+     "steel_machined",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Directional valve NG10",
+    "asm": "HPU.ASM",
+    "n": 3,
+    "truth": [
+     "paint",
+     "#0A0A0D"
+    ],
+    "names_only": [
+     "Hydraulic components",
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "step": [
+     "No CAD colour – Hydraulic components",
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Valve manifold block",
+    "asm": "HPU.ASM",
+    "n": 1,
+    "truth": [
+     "aluminium",
+     ""
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "step": [
+     "Aluminum 6061",
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "rules": [
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "model": [
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "answer": [
+     "aluminium_machined",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Return filter",
+    "asm": "HPU.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#0A0A0D"
+    ],
+    "names_only": [
+     "Hydraulic components",
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "step": [
+     "No CAD colour – Hydraulic components",
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Pressure gauge D63",
+    "asm": "HPU.ASM",
+    "n": 2,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Sensors & switches",
+     "plastic_matte",
+     "RAL 7021",
+     false
+    ],
+    "step": [
+     "Sensors & switches",
+     "plastic_matte",
+     "RAL 7021",
+     false
+    ],
+    "rules": [
+     "plastic_matte",
+     "RAL 7021",
+     false
+    ],
+    "model": [
+     "plastic_matte",
+     "RAL 7021",
+     false
+    ],
+    "answer": [
+     "stainless_brushed",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Electric cabinet 600x600",
+    "asm": "HPU.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#CBD0CC"
+    ],
+    "names_only": [
+     "Electrical enclosures",
+     "powder_coat",
+     "RAL 7035",
+     true
+    ],
+    "step": [
+     "Electrical enclosures",
+     "powder_coat",
+     "RAL 7035",
+     true
+    ],
+    "rules": [
+     "powder_coat",
+     "RAL 7035",
+     true
+    ],
+    "model": [
+     "powder_coat",
+     "RAL 7035",
+     true
+    ],
+    "answer": [
+     "powder_coat",
+     "RAL 7035",
+     true
+    ]
+   },
+   {
+    "name": "Cable gland M25",
+    "asm": "HPU.ASM",
+    "n": 6,
+    "truth": [
+     "plastic",
+     "#0A0A0D"
+    ],
+    "names_only": [
+     "Cable glands",
+     "plastic_matte",
+     "RAL 7001",
+     false
+    ],
+    "step": [
+     "Cable glands",
+     "plastic_matte",
+     "RAL 7001",
+     false
+    ],
+    "rules": [
+     "plastic_matte",
+     "RAL 7001",
+     false
+    ],
+    "model": [
+     "plastic_matte",
+     "RAL 7001",
+     false
+    ],
+    "answer": [
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "HYDRAULIC CYLINDER BARREL",
+    "asm": "RAMP.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#0A0A0D"
+    ],
+    "names_only": [
+     "Hydraulic cylinders",
+     "paint_satin",
+     "RAL 9005",
+     true
+    ],
+    "step": [
+     "Hydraulic cylinders #1A1A1A",
+     "paint_satin",
+     "#1A1A1A",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "#1A1A1A",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "#1A1A1A",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "#1A1A1A",
+     true
+    ]
+   },
+   {
+    "name": "PISTON ROD D50",
+    "asm": "RAMP.ASM",
+    "n": 1,
+    "truth": [
+     "chrome",
+     ""
+    ],
+    "names_only": [
+     "Chrome rods & linear shafts",
+     "chrome_rod",
+     "",
+     true
+    ],
+    "step": [
+     "Chrome rods & linear shafts",
+     "chrome_rod",
+     "",
+     true
+    ],
+    "rules": [
+     "chrome_rod",
+     "",
+     true
+    ],
+    "model": [
+     "chrome_rod",
+     "",
+     true
+    ],
+    "answer": [
+     "chrome_rod",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Clevis pin D40",
+    "asm": "RAMP.ASM",
+    "n": 2,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Fasteners default",
+     "zinc_plated",
+     "",
+     false
+    ],
+    "step": [
+     "Fasteners default",
+     "zinc_plated",
+     "",
+     false
+    ],
+    "rules": [
+     "zinc_plated",
+     "",
+     false
+    ],
+    "model": [
+     "zinc_plated",
+     "",
+     false
+    ],
+    "answer": [
+     "zinc_plated",
+     "",
+     false
+    ]
+   },
+   {
+    "name": "Ramp plate",
+    "asm": "RAMP.ASM",
+    "n": 1,
+    "truth": [
+     "galv",
+     ""
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     false
+    ],
+    "step": [
+     "Plates, blocks & brackets #13447C",
+     "paint_satin",
+     "#13447C",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "#13447C",
+     false
+    ],
+    "model": [
+     "paint_satin",
+     "#13447C",
+     false
+    ],
+    "answer": [
+     "galvanized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "ISO 4017 M16 x 50 - 8.8 HDG",
+    "asm": "SKID.ASM",
+    "n": 48,
+    "truth": [
+     "galv",
+     ""
+    ],
+    "names_only": [
+     "Fasteners galvanized",
+     "galvanized",
+     "",
+     true
+    ],
+    "step": [
+     "Fasteners galvanized",
+     "galvanized",
+     "",
+     true
+    ],
+    "rules": [
+     "galvanized",
+     "",
+     true
+    ],
+    "model": [
+     "galvanized",
+     "",
+     true
+    ],
+    "answer": [
+     "galvanized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "ISO 4032 M16 - 8 HDG",
+    "asm": "SKID.ASM",
+    "n": 48,
+    "truth": [
+     "galv",
+     ""
+    ],
+    "names_only": [
+     "Fasteners galvanized",
+     "galvanized",
+     "",
+     true
+    ],
+    "step": [
+     "Fasteners galvanized",
+     "galvanized",
+     "",
+     true
+    ],
+    "rules": [
+     "galvanized",
+     "",
+     true
+    ],
+    "model": [
+     "galvanized",
+     "",
+     true
+    ],
+    "answer": [
+     "galvanized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "DIN 125 A 17 HDG",
+    "asm": "SKID.ASM",
+    "n": 48,
+    "truth": [
+     "galv",
+     ""
+    ],
+    "names_only": [
+     "Fasteners galvanized",
+     "galvanized",
+     "",
+     true
+    ],
+    "step": [
+     "Fasteners galvanized",
+     "galvanized",
+     "",
+     true
+    ],
+    "rules": [
+     "galvanized",
+     "",
+     true
+    ],
+    "model": [
+     "galvanized",
+     "",
+     true
+    ],
+    "answer": [
+     "galvanized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "ISO 4762 M10 x 30 - A4-70",
+    "asm": "COVERS.ASM",
+    "n": 24,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Fasteners stainless",
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "step": [
+     "Fasteners stainless",
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "rules": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "model": [
+     "stainless_brushed",
+     "",
+     true
+    ],
+    "answer": [
+     "stainless_brushed",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "ISO 4762 M8 x 20",
+    "asm": "HPU.ASM",
+    "n": 16,
+    "truth": [
+     "zinc",
+     ""
+    ],
+    "names_only": [
+     "Fasteners black",
+     "black_oxide",
+     "",
+     false
+    ],
+    "step": [
+     "Fasteners black",
+     "black_oxide",
+     "",
+     false
+    ],
+    "rules": [
+     "black_oxide",
+     "",
+     false
+    ],
+    "model": [
+     "black_oxide",
+     "",
+     false
+    ],
+    "answer": [
+     "black_oxide",
+     "",
+     false
+    ]
+   },
+   {
+    "name": "Rubber buffer D80",
+    "asm": "SKID-FRAME.ASM",
+    "n": 4,
+    "truth": [
+     "rubber",
+     ""
+    ],
+    "names_only": [
+     "Rubber parts",
+     "rubber_black",
+     "",
+     true
+    ],
+    "step": [
+     "Rubber parts",
+     "rubber_black",
+     "",
+     true
+    ],
+    "rules": [
+     "rubber_black",
+     "",
+     true
+    ],
+    "model": [
+     "rubber_black",
+     "",
+     true
+    ],
+    "answer": [
+     "rubber_black",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Nameplate",
+    "asm": "SKID-FRAME.ASM",
+    "n": 1,
+    "truth": [
+     "aluminium",
+     ""
+    ],
+    "names_only": [
+     "Labels & signs",
+     "plastic_gloss",
+     "RAL 9016",
+     false
+    ],
+    "step": [
+     "Labels & signs",
+     "plastic_gloss",
+     "RAL 9016",
+     false
+    ],
+    "rules": [
+     "plastic_gloss",
+     "RAL 9016",
+     false
+    ],
+    "model": [
+     "plastic_gloss",
+     "RAL 9016",
+     false
+    ],
+    "answer": [
+     "aluminium_machined",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Part112",
+    "asm": "HPU.ASM",
+    "n": 1,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 7035",
+     false
+    ]
+   }
+  ],
+  "answer": "the ramp plate is galvanised too, gauges stainless, cable glands black, the nameplate aluminium",
+  "clauses": [
+   {
+    "clause": "RAL 5010 frame",
+    "look": [
+     "",
+     "RAL 5010"
+    ],
+    "part_words": [
+     "frame"
+    ]
+   },
+   {
+    "clause": "hot-dip galvanised platform and grating",
+    "look": [
+     "galvanized",
+     ""
+    ],
+    "part_words": [
+     "platform",
+     "grating"
+    ]
+   },
+   {
+    "clause": "yellow RAL 1003 handrails",
+    "look": [
+     "",
+     "RAL 1003"
+    ],
+    "part_words": [
+     "handrail"
+    ]
+   },
+   {
+    "clause": "stainless covers",
+    "look": [
+     "stainless_brushed",
+     ""
+    ],
+    "part_words": [
+     "cover"
+    ]
+   },
+   {
+    "clause": "black rubber hoses",
+    "look": [
+     "rubber_black",
+     "RAL 9005"
+    ],
+    "part_words": [
+     "hose"
+    ]
+   }
+  ],
+  "left_after_model": [
+   "Pressure gauge D63",
+   "Cable gland M25",
+   "Clevis pin D40",
+   "Ramp plate",
+   "ISO 4762 M8 x 20",
+   "Nameplate",
+   "Part112"
+  ],
+  "left_after_answer": [
+   "Clevis pin D40",
+   "ISO 4762 M8 x 20",
+   "Part112"
+  ]
+ },
+ "router": {
+  "words": "light grey RAL 7035 bed and covers, the gantry in RAL 5015 sky blue, clear anodised aluminium profiles and table, black bellows and energy chains, polycarbonate windows",
+  "stages": {
+   "names only": {
+    "placed_right": 376,
+    "placed": 403,
+    "names_right": 28,
+    "names": 41,
+    "placed_pct": 93,
+    "names_pct": 68
+   },
+   "+ STEP paint": {
+    "placed_right": 382,
+    "placed": 403,
+    "names_right": 31,
+    "names": 41,
+    "placed_pct": 95,
+    "names_pct": 76
+   },
+   "+ words, rules in the app": {
+    "placed_right": 384,
+    "placed": 403,
+    "names_right": 33,
+    "names": 41,
+    "placed_pct": 95,
+    "names_pct": 80
+   },
+   "+ words, model (stand-in by hand)": {
+    "placed_right": 385,
+    "placed": 403,
+    "names_right": 34,
+    "names": 41,
+    "placed_pct": 96,
+    "names_pct": 83
+   },
+   "+ one answer to its question (stand-in)": {
+    "placed_right": 394,
+    "placed": 403,
+    "names_right": 38,
+    "names": 41,
+    "placed_pct": 98,
+    "names_pct": 93
+   }
+  },
+  "parts": [
+   {
+    "name": "MACHINE BED WELDMENT",
+    "asm": "BED.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#CBD0CC"
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "step": [
+     "Steel, Mild",
+     "steel_plate",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ]
+   },
+   {
+    "name": "Bed side member",
+    "asm": "BED.ASM",
+    "n": 2,
+    "truth": [
+     "paint",
+     "#CBD0CC"
+    ],
+    "names_only": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "step": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ]
+   },
+   {
+    "name": "Stand leg",
+    "asm": "BED.ASM",
+    "n": 4,
+    "truth": [
+     "paint",
+     "#CBD0CC"
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "step": [
+     "Welded frames & structures #CBD0CC",
+     "paint_satin",
+     "#CBD0CC",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ]
+   },
+   {
+    "name": "Levelling foot M20",
+    "asm": "BED.ASM",
+    "n": 4,
+    "truth": [
+     "zinc",
+     ""
+    ],
+    "names_only": [
+     "Levelling feet",
+     "zinc_plated",
+     "",
+     true
+    ],
+    "step": [
+     "Levelling feet",
+     "zinc_plated",
+     "",
+     true
+    ],
+    "rules": [
+     "zinc_plated",
+     "",
+     true
+    ],
+    "model": [
+     "zinc_plated",
+     "",
+     true
+    ],
+    "answer": [
+     "zinc_plated",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "GANTRY BEAM",
+    "asm": "GANTRY.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#2874B2"
+    ],
+    "names_only": [
+     "Welded frames & structures",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Welded frames & structures #2874B2",
+     "paint_satin",
+     "#2874B2",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ]
+   },
+   {
+    "name": "Gantry side plate L",
+    "asm": "GANTRY.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#2874B2"
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     false
+    ],
+    "step": [
+     "Plates, blocks & brackets #2874B2",
+     "paint_satin",
+     "#2874B2",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ]
+   },
+   {
+    "name": "Gantry side plate R",
+    "asm": "GANTRY.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#2874B2"
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     false
+    ],
+    "step": [
+     "Aluminum 6061",
+     "aluminium_machined",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ]
+   },
+   {
+    "name": "Portal Traverse",
+    "asm": "GANTRY.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#2874B2"
+    ],
+    "names_only": [
+     "Lifting gear & wire ropes",
+     "galvanized",
+     "",
+     false
+    ],
+    "step": [
+     "Lifting gear & wire ropes",
+     "galvanized",
+     "",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 5015",
+     true
+    ]
+   },
+   {
+    "name": "Hood Z axis",
+    "asm": "Z.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#2874B2"
+    ],
+    "names_only": [
+     "Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Covers & panels #2874B2",
+     "paint_satin",
+     "#2874B2",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "model": [
+     "paint_satin",
+     "#2874B2",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "#2874B2",
+     true
+    ]
+   },
+   {
+    "name": "Profile 45x90 L=1500",
+    "asm": "BED.ASM",
+    "n": 4,
+    "truth": [
+     "aluminium",
+     ""
+    ],
+    "names_only": [
+     "Aluminium profiles",
+     "aluminium_profile",
+     "",
+     true
+    ],
+    "step": [
+     "Aluminium profiles",
+     "aluminium_profile",
+     "",
+     true
+    ],
+    "rules": [
+     "aluminium_anodized",
+     "",
+     true
+    ],
+    "model": [
+     "aluminium_anodized",
+     "",
+     true
+    ],
+    "answer": [
+     "aluminium_anodized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Profiel 45x45 L=800",
+    "asm": "BED.ASM",
+    "n": 6,
+    "truth": [
+     "aluminium",
+     ""
+    ],
+    "names_only": [
+     "Aluminium profiles",
+     "aluminium_profile",
+     "",
+     true
+    ],
+    "step": [
+     "Aluminium profiles",
+     "aluminium_profile",
+     "",
+     true
+    ],
+    "rules": [
+     "aluminium_anodized",
+     "",
+     true
+    ],
+    "model": [
+     "aluminium_anodized",
+     "",
+     true
+    ],
+    "answer": [
+     "aluminium_anodized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Nutenprofil 40x80",
+    "asm": "GANTRY.ASM",
+    "n": 2,
+    "truth": [
+     "aluminium",
+     ""
+    ],
+    "names_only": [
+     "Aluminium profiles",
+     "aluminium_profile",
+     "",
+     true
+    ],
+    "step": [
+     "Aluminium profiles",
+     "aluminium_profile",
+     "",
+     true
+    ],
+    "rules": [
+     "aluminium_anodized",
+     "",
+     true
+    ],
+    "model": [
+     "aluminium_anodized",
+     "",
+     true
+    ],
+    "answer": [
+     "aluminium_anodized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "T-SLOT TABLE 1500x1000",
+    "asm": "BED.ASM",
+    "n": 1,
+    "truth": [
+     "aluminium",
+     ""
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "step": [
+     "Aluminum 6061",
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "rules": [
+     "aluminium_anodized",
+     "",
+     true
+    ],
+    "model": [
+     "aluminium_anodized",
+     "",
+     true
+    ],
+    "answer": [
+     "aluminium_anodized",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Spoilboard MDF",
+    "asm": "BED.ASM",
+    "n": 1,
+    "truth": [
+     "wood",
+     ""
+    ],
+    "names_only": [
+     "Wood parts",
+     "wood",
+     "",
+     true
+    ],
+    "step": [
+     "Wood parts",
+     "wood",
+     "",
+     true
+    ],
+    "rules": [
+     "wood",
+     "",
+     true
+    ],
+    "model": [
+     "wood",
+     "",
+     true
+    ],
+    "answer": [
+     "wood",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "LINEAR RAIL 25 L=1600",
+    "asm": "BED.ASM",
+    "n": 2,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Linear guides & ball screws",
+     "steel_ground",
+     "",
+     true
+    ],
+    "step": [
+     "Linear guides & ball screws",
+     "steel_ground",
+     "",
+     true
+    ],
+    "rules": [
+     "steel_ground",
+     "",
+     true
+    ],
+    "model": [
+     "steel_ground",
+     "",
+     true
+    ],
+    "answer": [
+     "steel_ground",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Guide block 25",
+    "asm": "GANTRY.ASM",
+    "n": 8,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Linear guides & ball screws",
+     "steel_ground",
+     "",
+     true
+    ],
+    "step": [
+     "Linear guides & ball screws",
+     "steel_ground",
+     "",
+     true
+    ],
+    "rules": [
+     "steel_ground",
+     "",
+     true
+    ],
+    "model": [
+     "steel_ground",
+     "",
+     true
+    ],
+    "answer": [
+     "steel_ground",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "BALL SCREW 2510",
+    "asm": "Z.ASM",
+    "n": 3,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Linear guides & ball screws",
+     "steel_ground",
+     "",
+     true
+    ],
+    "step": [
+     "Linear guides & ball screws",
+     "steel_ground",
+     "",
+     true
+    ],
+    "rules": [
+     "steel_ground",
+     "",
+     true
+    ],
+    "model": [
+     "steel_ground",
+     "",
+     true
+    ],
+    "answer": [
+     "steel_ground",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Rack m2 L=1000",
+    "asm": "BED.ASM",
+    "n": 2,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "answer": [
+     "steel_ground",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Pinion m2 z20",
+    "asm": "GANTRY.ASM",
+    "n": 2,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Gears & sprockets",
+     "steel_machined",
+     "",
+     true
+    ],
+    "step": [
+     "Gears & sprockets",
+     "steel_machined",
+     "",
+     true
+    ],
+    "rules": [
+     "steel_machined",
+     "",
+     true
+    ],
+    "model": [
+     "steel_machined",
+     "",
+     true
+    ],
+    "answer": [
+     "steel_machined",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "SERVO MOTOR 750W",
+    "asm": "GANTRY.ASM",
+    "n": 4,
+    "truth": [
+     "paint",
+     "#0A0A0D"
+    ],
+    "names_only": [
+     "Motors & gearboxes",
+     "paint_satin",
+     "RAL 7016",
+     false
+    ],
+    "step": [
+     "Motors & gearboxes",
+     "paint_satin",
+     "RAL 7016",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7016",
+     false
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7016",
+     false
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Planetary gearbox i=10",
+    "asm": "GANTRY.ASM",
+    "n": 2,
+    "truth": [
+     "paint",
+     "#0A0A0D"
+    ],
+    "names_only": [
+     "Motors & gearboxes",
+     "paint_satin",
+     "RAL 7016",
+     false
+    ],
+    "step": [
+     "Motors & gearboxes",
+     "paint_satin",
+     "RAL 7016",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7016",
+     false
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7016",
+     false
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "SPINDLE 2.2kW ER20",
+    "asm": "Z.ASM",
+    "n": 1,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Tool holders & tools",
+     "steel_machined",
+     "",
+     false
+    ],
+    "step": [
+     "Tool holders & tools",
+     "steel_machined",
+     "",
+     false
+    ],
+    "rules": [
+     "steel_machined",
+     "",
+     false
+    ],
+    "model": [
+     "steel_machined",
+     "",
+     false
+    ],
+    "answer": [
+     "stainless_brushed",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Spindle clamp",
+    "asm": "Z.ASM",
+    "n": 1,
+    "truth": [
+     "aluminium",
+     ""
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "step": [
+     "No CAD colour – Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "rules": [
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "model": [
+     "aluminium_machined",
+     "",
+     true
+    ],
+    "answer": [
+     "aluminium_machined",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Collet nut ER20",
+    "asm": "Z.ASM",
+    "n": 1,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Fasteners default",
+     "zinc_plated",
+     "",
+     false
+    ],
+    "step": [
+     "Fasteners default",
+     "zinc_plated",
+     "",
+     false
+    ],
+    "rules": [
+     "zinc_plated",
+     "",
+     false
+    ],
+    "model": [
+     "zinc_plated",
+     "",
+     false
+    ],
+    "answer": [
+     "zinc_plated",
+     "",
+     false
+    ]
+   },
+   {
+    "name": "Endmill D6",
+    "asm": "Z.ASM",
+    "n": 1,
+    "truth": [
+     "bright",
+     ""
+    ],
+    "names_only": [
+     "Tool holders & tools",
+     "steel_machined",
+     "",
+     true
+    ],
+    "step": [
+     "Tool holders & tools",
+     "steel_machined",
+     "",
+     true
+    ],
+    "rules": [
+     "steel_machined",
+     "",
+     true
+    ],
+    "model": [
+     "steel_machined",
+     "",
+     true
+    ],
+    "answer": [
+     "steel_machined",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Faltenbalg X",
+    "asm": "BED.ASM",
+    "n": 2,
+    "truth": [
+     "rubber",
+     ""
+    ],
+    "names_only": [
+     "Rubber parts",
+     "rubber_black",
+     "",
+     true
+    ],
+    "step": [
+     "Rubber parts",
+     "rubber_black",
+     "",
+     true
+    ],
+    "rules": [
+     "rubber_black",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "rubber_black",
+     "",
+     true
+    ],
+    "answer": [
+     "rubber_black",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Bellows Y",
+    "asm": "GANTRY.ASM",
+    "n": 2,
+    "truth": [
+     "rubber",
+     ""
+    ],
+    "names_only": [
+     "Rubber parts",
+     "rubber_black",
+     "",
+     true
+    ],
+    "step": [
+     "Rubber parts",
+     "rubber_black",
+     "",
+     true
+    ],
+    "rules": [
+     "rubber_black",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "rubber_black",
+     "",
+     true
+    ],
+    "answer": [
+     "rubber_black",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Energy chain 25x38",
+    "asm": "CABLES.ASM",
+    "n": 3,
+    "truth": [
+     "plastic",
+     "#0A0A0D"
+    ],
+    "names_only": [
+     "Cable chains",
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ],
+    "step": [
+     "Cable chains",
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ],
+    "rules": [
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ],
+    "answer": [
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Kabelrups",
+    "asm": "CABLES.ASM",
+    "n": 1,
+    "truth": [
+     "plastic",
+     "#0A0A0D"
+    ],
+    "names_only": [
+     "Cable chains",
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ],
+    "step": [
+     "Cable chains",
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ],
+    "rules": [
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ],
+    "model": [
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ],
+    "answer": [
+     "plastic_matte",
+     "RAL 9005",
+     true
+    ]
+   },
+   {
+    "name": "Cover sheet front",
+    "asm": "BED.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#CBD0CC"
+    ],
+    "names_only": [
+     "Sheet metal parts",
+     "powder_coat",
+     "RAL 7035",
+     true
+    ],
+    "step": [
+     "Sheet metal parts #CBD0CC",
+     "powder_coat",
+     "#CBD0CC",
+     true
+    ],
+    "rules": [
+     "powder_coat",
+     "RAL 7035",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ]
+   },
+   {
+    "name": "Afdekplaat achter",
+    "asm": "BED.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#CBD0CC"
+    ],
+    "names_only": [
+     "Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "step": [
+     "No CAD colour – Covers & panels",
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ]
+   },
+   {
+    "name": "Window PC 4mm",
+    "asm": "GUARD.ASM",
+    "n": 2,
+    "truth": [
+     "clear",
+     ""
+    ],
+    "names_only": [
+     "Windows & clear parts",
+     "polycarbonate_clear",
+     "",
+     true
+    ],
+    "step": [
+     "Windows & clear parts",
+     "polycarbonate_clear",
+     "",
+     true
+    ],
+    "rules": [
+     "polycarbonate_clear",
+     "",
+     true
+    ],
+    "model": [
+     "polycarbonate_clear",
+     "",
+     true
+    ],
+    "answer": [
+     "polycarbonate_clear",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Control box",
+    "asm": "BED.ASM",
+    "n": 1,
+    "truth": [
+     "paint",
+     "#CBD0CC"
+    ],
+    "names_only": [
+     "Electrical enclosures",
+     "powder_coat",
+     "RAL 7035",
+     true
+    ],
+    "step": [
+     "Electrical enclosures #CBD0CC",
+     "powder_coat",
+     "#CBD0CC",
+     true
+    ],
+    "rules": [
+     "powder_coat",
+     "#CBD0CC",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ]
+   },
+   {
+    "name": "Emergency stop",
+    "asm": "BED.ASM",
+    "n": 1,
+    "truth": [
+     "plastic",
+     "#C1121C"
+    ],
+    "names_only": [
+     "Emergency stops",
+     "plastic_gloss",
+     "RAL 3020",
+     true
+    ],
+    "step": [
+     "Emergency stops",
+     "plastic_gloss",
+     "RAL 3020",
+     true
+    ],
+    "rules": [
+     "plastic_gloss",
+     "RAL 3020",
+     true
+    ],
+    "model": [
+     "plastic_gloss",
+     "RAL 3020",
+     true
+    ],
+    "answer": [
+     "plastic_gloss",
+     "RAL 3020",
+     true
+    ]
+   },
+   {
+    "name": "Proximity sensor M12",
+    "asm": "BED.ASM",
+    "n": 6,
+    "truth": [
+     "stainless",
+     ""
+    ],
+    "names_only": [
+     "Sensors & switches",
+     "plastic_matte",
+     "RAL 7021",
+     false
+    ],
+    "step": [
+     "Sensors & switches",
+     "plastic_matte",
+     "RAL 7021",
+     false
+    ],
+    "rules": [
+     "plastic_matte",
+     "RAL 7021",
+     false
+    ],
+    "model": [
+     "plastic_matte",
+     "RAL 7021",
+     false
+    ],
+    "answer": [
+     "plastic_matte",
+     "RAL 7021",
+     false
+    ]
+   },
+   {
+    "name": "ISO 4762 M8 x 25 - 12.9",
+    "asm": "ROUTER.ASM",
+    "n": 120,
+    "truth": [
+     "black",
+     ""
+    ],
+    "names_only": [
+     "Fasteners black",
+     "black_oxide",
+     "",
+     true
+    ],
+    "step": [
+     "Fasteners black",
+     "black_oxide",
+     "",
+     true
+    ],
+    "rules": [
+     "black_oxide",
+     "",
+     true
+    ],
+    "model": [
+     "black_oxide",
+     "",
+     true
+    ],
+    "answer": [
+     "black_oxide",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "ISO 7380 M6 x 12 - 10.9",
+    "asm": "ROUTER.ASM",
+    "n": 60,
+    "truth": [
+     "black",
+     ""
+    ],
+    "names_only": [
+     "Fasteners black",
+     "black_oxide",
+     "",
+     true
+    ],
+    "step": [
+     "Fasteners black",
+     "black_oxide",
+     "",
+     true
+    ],
+    "rules": [
+     "black_oxide",
+     "",
+     true
+    ],
+    "model": [
+     "black_oxide",
+     "",
+     true
+    ],
+    "answer": [
+     "black_oxide",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "T-nut M8",
+    "asm": "ROUTER.ASM",
+    "n": 60,
+    "truth": [
+     "zinc",
+     ""
+    ],
+    "names_only": [
+     "Fasteners default",
+     "zinc_plated",
+     "",
+     true
+    ],
+    "step": [
+     "Fasteners default",
+     "zinc_plated",
+     "",
+     true
+    ],
+    "rules": [
+     "zinc_plated",
+     "",
+     true
+    ],
+    "model": [
+     "zinc_plated",
+     "",
+     true
+    ],
+    "answer": [
+     "zinc_plated",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "DIN 125 A 8.4",
+    "asm": "ROUTER.ASM",
+    "n": 80,
+    "truth": [
+     "zinc",
+     ""
+    ],
+    "names_only": [
+     "Fasteners default",
+     "zinc_plated",
+     "",
+     true
+    ],
+    "step": [
+     "Fasteners default",
+     "zinc_plated",
+     "",
+     true
+    ],
+    "rules": [
+     "zinc_plated",
+     "",
+     true
+    ],
+    "model": [
+     "zinc_plated",
+     "",
+     true
+    ],
+    "answer": [
+     "zinc_plated",
+     "",
+     true
+    ]
+   },
+   {
+    "name": "Part23",
+    "asm": "GANTRY.ASM",
+    "n": 2,
+    "truth": [
+     "aluminium",
+     ""
+    ],
+    "names_only": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "step": [
+     "Unsorted",
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 5015",
+     false
+    ],
+    "model": [
+     "paint_satin",
+     "RAL 7035",
+     false
+    ],
+    "answer": [
+     "paint_satin",
+     "RAL 7035",
+     false
+    ]
+   },
+   {
+    "name": "Bracket 012",
+    "asm": "BED.ASM",
+    "n": 4,
+    "truth": [
+     "paint",
+     "#CBD0CC"
+    ],
+    "names_only": [
+     "Plates, blocks & brackets",
+     "aluminium_machined",
+     "",
+     false
+    ],
+    "step": [
+     "Plates, blocks & brackets #CBD0CC",
+     "paint_satin",
+     "#CBD0CC",
+     true
+    ],
+    "rules": [
+     "paint_satin",
+     "RAL 7035",
+     true
+    ],
+    "model": [
+     "paint_satin",
+     "#CBD0CC",
+     true
+    ],
+    "answer": [
+     "paint_satin",
+     "#CBD0CC",
+     true
+    ]
+   }
+  ],
+  "answer": "servo motors and gearboxes black, the spindle stainless, the rack bright steel",
+  "clauses": [
+   {
+    "clause": "light grey RAL 7035 bed and covers",
+    "look": [
+     "",
+     "RAL 7035"
+    ],
+    "part_words": [
+     "cover",
+     "bed"
+    ]
+   },
+   {
+    "clause": "the gantry in RAL 5015 sky blue",
+    "look": [
+     "",
+     "RAL 5015"
+    ],
+    "part_words": [
+     "gantry"
+    ]
+   },
+   {
+    "clause": "clear anodised aluminium profiles and table",
+    "look": [
+     "aluminium_anodized",
+     ""
+    ],
+    "part_words": [
+     "profile",
+     "table"
+    ]
+   },
+   {
+    "clause": "black bellows and energy chains",
+    "look": [
+     "",
+     "RAL 9005"
+    ],
+    "part_words": [
+     "bellows",
+     "energy chain"
+    ]
+   },
+   {
+    "clause": "polycarbonate windows",
+    "look": [
+     "polycarbonate_clear",
+     ""
+    ],
+    "part_words": [
+     "window"
+    ]
+   }
+  ],
+  "left_after_model": [
+   "Rack m2 L=1000",
+   "SERVO MOTOR 750W",
+   "Planetary gearbox i=10",
+   "SPINDLE 2.2kW ER20",
+   "Collet nut ER20",
+   "Proximity sensor M12",
+   "Part23"
+  ],
+  "left_after_answer": [
+   "Collet nut ER20",
+   "Proximity sensor M12",
+   "Part23"
+  ]
+ }
+}

@@ -1,0 +1,1051 @@
+{
+ "hull": [
+  124.0,
+  28.0
+ ],
+ "picture": "2560 px wide, 35 mm lens, 36 mm sensor: m per pixel = distance x 0.000402",
+ "vessel": "lying still, waves from the bow quarter, peaks over 10 min at 10 fps",
+ "types": {
+  "NORTH_SEA": {
+   "hs": 2.04,
+   "longest_wave_m": 167.6,
+   "largest_wave_m": 69.2,
+   "largest_wave_fades_from_m": 346.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.007,
+       "heave_gap_m": 0.006,
+       "pixels": 0.2
+      },
+      "300 m": {
+       "gap_m": 0.576,
+       "heave_gap_m": 0.263,
+       "pixels": 4.8
+      },
+      "600 m": {
+       "gap_m": 0.621,
+       "heave_gap_m": 0.284,
+       "pixels": 2.6
+      },
+      "1000 m": {
+       "gap_m": 0.621,
+       "heave_gap_m": 0.284,
+       "pixels": 1.5
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.007,
+      "300 m": 0.095,
+      "600 m": 0.489,
+      "1000 m": 0.597
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.2,
+      "300 m": 0.8,
+      "600 m": 2.0,
+      "1000 m": 1.5
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 0.99,
+      "300 m": 1.03,
+      "600 m": 0.74,
+      "1000 m": 0.12
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.007,
+       "heave_gap_m": 0.006,
+       "pixels": 0.2
+      },
+      "300 m": {
+       "gap_m": 0.095,
+       "heave_gap_m": 0.049,
+       "pixels": 0.8
+      },
+      "600 m": {
+       "gap_m": 0.489,
+       "heave_gap_m": 0.135,
+       "pixels": 2.0
+      },
+      "1000 m": {
+       "gap_m": 0.621,
+       "heave_gap_m": 0.284,
+       "pixels": 1.5
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.007,
+      "300 m": 0.095,
+      "600 m": 0.489,
+      "1000 m": 0.597
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.2,
+      "300 m": 0.8,
+      "600 m": 2.0,
+      "1000 m": 1.5
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 0.99,
+      "300 m": 1.03,
+      "600 m": 0.74,
+      "1000 m": 0.12
+     }
+    }
+   }
+  },
+  "ATLANTIC": {
+   "hs": 2.81,
+   "longest_wave_m": 418.1,
+   "largest_wave_m": 252.2,
+   "largest_wave_fades_from_m": 1261.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.006,
+       "heave_gap_m": 0.005,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 1.662,
+       "heave_gap_m": 0.862,
+       "pixels": 13.8
+      },
+      "600 m": {
+       "gap_m": 1.793,
+       "heave_gap_m": 0.93,
+       "pixels": 7.4
+      },
+      "1000 m": {
+       "gap_m": 1.793,
+       "heave_gap_m": 0.93,
+       "pixels": 4.5
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.006,
+      "300 m": 0.063,
+      "600 m": 0.261,
+      "1000 m": 0.9
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 0.5,
+      "600 m": 1.1,
+      "1000 m": 2.2
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.99,
+      "600 m": 0.97,
+      "1000 m": 0.81
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.006,
+       "heave_gap_m": 0.005,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 0.063,
+       "heave_gap_m": 0.041,
+       "pixels": 0.5
+      },
+      "600 m": {
+       "gap_m": 0.261,
+       "heave_gap_m": 0.079,
+       "pixels": 1.1
+      },
+      "1000 m": {
+       "gap_m": 1.793,
+       "heave_gap_m": 0.93,
+       "pixels": 4.5
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.006,
+      "300 m": 0.063,
+      "600 m": 0.261,
+      "1000 m": 0.9
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 0.5,
+      "600 m": 1.1,
+      "1000 m": 2.2
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.99,
+      "600 m": 0.97,
+      "1000 m": 0.81
+     }
+    }
+   }
+  },
+  "BALTIC": {
+   "hs": 1.38,
+   "longest_wave_m": 92.6,
+   "largest_wave_m": 39.0,
+   "largest_wave_fades_from_m": 195.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.003,
+       "heave_gap_m": 0.003,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 0.153,
+       "heave_gap_m": 0.068,
+       "pixels": 1.3
+      },
+      "600 m": {
+       "gap_m": 0.157,
+       "heave_gap_m": 0.071,
+       "pixels": 0.7
+      },
+      "1000 m": {
+       "gap_m": 0.157,
+       "heave_gap_m": 0.071,
+       "pixels": 0.4
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.003,
+      "300 m": 0.1,
+      "600 m": 0.156,
+      "1000 m": 0.157
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 0.8,
+      "600 m": 0.6,
+      "1000 m": 0.4
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.65,
+      "600 m": 0.02,
+      "1000 m": 0.0
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.003,
+       "heave_gap_m": 0.003,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 0.1,
+       "heave_gap_m": 0.042,
+       "pixels": 0.8
+      },
+      "600 m": {
+       "gap_m": 0.156,
+       "heave_gap_m": 0.071,
+       "pixels": 0.6
+      },
+      "1000 m": {
+       "gap_m": 0.157,
+       "heave_gap_m": 0.071,
+       "pixels": 0.4
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.003,
+      "300 m": 0.1,
+      "600 m": 0.156,
+      "1000 m": 0.157
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 0.8,
+      "600 m": 0.6,
+      "1000 m": 0.4
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.65,
+      "600 m": 0.02,
+      "1000 m": 0.0
+     }
+    }
+   }
+  },
+  "HARBOUR": {
+   "hs": 0.12,
+   "longest_wave_m": 68.4,
+   "largest_wave_m": 51.8,
+   "largest_wave_fades_from_m": 259.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "300 m": {
+       "gap_m": 0.017,
+       "heave_gap_m": 0.004,
+       "pixels": 0.1
+      },
+      "600 m": {
+       "gap_m": 0.018,
+       "heave_gap_m": 0.004,
+       "pixels": 0.1
+      },
+      "1000 m": {
+       "gap_m": 0.018,
+       "heave_gap_m": 0.004,
+       "pixels": 0.0
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.0,
+      "300 m": 0.006,
+      "600 m": 0.018,
+      "1000 m": 0.018
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.1,
+      "1000 m": 0.0
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.72,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "300 m": {
+       "gap_m": 0.006,
+       "heave_gap_m": 0.004,
+       "pixels": 0.0
+      },
+      "600 m": {
+       "gap_m": 0.018,
+       "heave_gap_m": 0.004,
+       "pixels": 0.1
+      },
+      "1000 m": {
+       "gap_m": 0.018,
+       "heave_gap_m": 0.004,
+       "pixels": 0.0
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.0,
+      "300 m": 0.006,
+      "600 m": 0.018,
+      "1000 m": 0.018
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.1,
+      "1000 m": 0.0
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.72,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     }
+    }
+   }
+  },
+  "FJORD": {
+   "hs": 0.09,
+   "longest_wave_m": 6.6,
+   "largest_wave_m": 2.5,
+   "largest_wave_fades_from_m": 13.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "300 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "600 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "1000 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "300 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "600 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "1000 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     }
+    }
+   }
+  },
+  "TROPICAL": {
+   "hs": 1.42,
+   "longest_wave_m": 205.7,
+   "largest_wave_m": 158.6,
+   "largest_wave_fades_from_m": 793.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.003,
+       "heave_gap_m": 0.002,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 0.611,
+       "heave_gap_m": 0.191,
+       "pixels": 5.1
+      },
+      "600 m": {
+       "gap_m": 0.659,
+       "heave_gap_m": 0.205,
+       "pixels": 2.7
+      },
+      "1000 m": {
+       "gap_m": 0.659,
+       "heave_gap_m": 0.205,
+       "pixels": 1.6
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.003,
+      "300 m": 0.05,
+      "600 m": 0.183,
+      "1000 m": 0.397
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 0.4,
+      "600 m": 0.8,
+      "1000 m": 1.0
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 1.02,
+      "600 m": 0.92,
+      "1000 m": 0.49
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.003,
+       "heave_gap_m": 0.002,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 0.05,
+       "heave_gap_m": 0.029,
+       "pixels": 0.4
+      },
+      "600 m": {
+       "gap_m": 0.183,
+       "heave_gap_m": 0.056,
+       "pixels": 0.8
+      },
+      "1000 m": {
+       "gap_m": 0.659,
+       "heave_gap_m": 0.205,
+       "pixels": 1.6
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.003,
+      "300 m": 0.05,
+      "600 m": 0.183,
+      "1000 m": 0.397
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 0.4,
+      "600 m": 0.8,
+      "1000 m": 1.0
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 1.02,
+      "600 m": 0.92,
+      "1000 m": 0.49
+     }
+    }
+   }
+  },
+  "STORM": {
+   "hs": 6.45,
+   "longest_wave_m": 293.0,
+   "largest_wave_m": 147.7,
+   "largest_wave_fades_from_m": 738.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.009,
+       "heave_gap_m": 0.008,
+       "pixels": 0.2
+      },
+      "300 m": {
+       "gap_m": 3.772,
+       "heave_gap_m": 1.338,
+       "pixels": 31.3
+      },
+      "600 m": {
+       "gap_m": 4.077,
+       "heave_gap_m": 1.44,
+       "pixels": 16.9
+      },
+      "1000 m": {
+       "gap_m": 4.077,
+       "heave_gap_m": 1.44,
+       "pixels": 10.1
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.009,
+      "300 m": 0.133,
+      "600 m": 1.281,
+      "1000 m": 2.976
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.2,
+      "300 m": 1.1,
+      "600 m": 5.3,
+      "1000 m": 7.4
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 1.01,
+      "600 m": 0.97,
+      "1000 m": 0.39
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.009,
+       "heave_gap_m": 0.008,
+       "pixels": 0.2
+      },
+      "300 m": {
+       "gap_m": 0.133,
+       "heave_gap_m": 0.086,
+       "pixels": 1.1
+      },
+      "600 m": {
+       "gap_m": 1.281,
+       "heave_gap_m": 0.386,
+       "pixels": 5.3
+      },
+      "1000 m": {
+       "gap_m": 4.077,
+       "heave_gap_m": 1.44,
+       "pixels": 10.1
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.009,
+      "300 m": 0.133,
+      "600 m": 1.281,
+      "1000 m": 2.976
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.2,
+      "300 m": 1.1,
+      "600 m": 5.3,
+      "1000 m": 7.4
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 1.01,
+      "600 m": 0.97,
+      "1000 m": 0.39
+     }
+    }
+   }
+  },
+  "SEVERE_STORM": {
+   "hs": 11.4,
+   "longest_wave_m": 414.6,
+   "largest_wave_m": 230.9,
+   "largest_wave_fades_from_m": 1154.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.006,
+       "heave_gap_m": 0.005,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 6.866,
+       "heave_gap_m": 3.286,
+       "pixels": 57.0
+      },
+      "600 m": {
+       "gap_m": 7.408,
+       "heave_gap_m": 3.541,
+       "pixels": 30.7
+      },
+      "1000 m": {
+       "gap_m": 7.408,
+       "heave_gap_m": 3.541,
+       "pixels": 18.4
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.006,
+      "300 m": 0.241,
+      "600 m": 1.865,
+      "1000 m": 4.145
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 2.0,
+      "600 m": 7.7,
+      "1000 m": 10.3
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.99,
+      "600 m": 0.93,
+      "1000 m": 0.71
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.006,
+       "heave_gap_m": 0.005,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 0.241,
+       "heave_gap_m": 0.193,
+       "pixels": 2.0
+      },
+      "600 m": {
+       "gap_m": 1.865,
+       "heave_gap_m": 0.886,
+       "pixels": 7.7
+      },
+      "1000 m": {
+       "gap_m": 7.408,
+       "heave_gap_m": 3.541,
+       "pixels": 18.4
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.006,
+      "300 m": 0.241,
+      "600 m": 1.865,
+      "1000 m": 4.145
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 2.0,
+      "600 m": 7.7,
+      "1000 m": 10.3
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.99,
+      "600 m": 0.93,
+      "1000 m": 0.71
+     }
+    }
+   }
+  },
+  "GLASSY": {
+   "hs": 1.4,
+   "longest_wave_m": 319.5,
+   "largest_wave_m": 211.2,
+   "largest_wave_fades_from_m": 1056.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "300 m": {
+       "gap_m": 0.912,
+       "heave_gap_m": 0.421,
+       "pixels": 7.6
+      },
+      "600 m": {
+       "gap_m": 0.984,
+       "heave_gap_m": 0.455,
+       "pixels": 4.1
+      },
+      "1000 m": {
+       "gap_m": 0.984,
+       "heave_gap_m": 0.455,
+       "pixels": 2.4
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.0,
+      "300 m": 0.009,
+      "600 m": 0.068,
+      "1000 m": 0.277
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.0,
+      "300 m": 0.1,
+      "600 m": 0.3,
+      "1000 m": 0.7
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.99,
+      "600 m": 0.99,
+      "1000 m": 0.92
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "300 m": {
+       "gap_m": 0.009,
+       "heave_gap_m": 0.002,
+       "pixels": 0.1
+      },
+      "600 m": {
+       "gap_m": 0.068,
+       "heave_gap_m": 0.034,
+       "pixels": 0.3
+      },
+      "1000 m": {
+       "gap_m": 0.984,
+       "heave_gap_m": 0.455,
+       "pixels": 2.4
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.0,
+      "300 m": 0.009,
+      "600 m": 0.068,
+      "1000 m": 0.277
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.0,
+      "300 m": 0.1,
+      "600 m": 0.3,
+      "1000 m": 0.7
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.0,
+      "300 m": 0.99,
+      "600 m": 0.99,
+      "1000 m": 0.92
+     }
+    }
+   }
+  },
+  "LAKE": {
+   "hs": 0.14,
+   "longest_wave_m": 8.3,
+   "largest_wave_m": 3.2,
+   "largest_wave_fades_from_m": 16.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "300 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "600 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "1000 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "300 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "600 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      },
+      "1000 m": {
+       "gap_m": 0.0,
+       "heave_gap_m": 0.0,
+       "pixels": 0.0
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 0.0,
+      "300 m": 0.0,
+      "600 m": 0.0,
+      "1000 m": 0.0
+     }
+    }
+   }
+  },
+  "SHALLOW": {
+   "hs": 1.65,
+   "longest_wave_m": 92.6,
+   "largest_wave_m": 38.9,
+   "largest_wave_fades_from_m": 195.0,
+   "nears": {
+    "40 m model (near 200 m)": {
+     "geometry_flat_beyond_m": 320,
+     "at": {
+      "100 m": {
+       "gap_m": 0.004,
+       "heave_gap_m": 0.003,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 0.332,
+       "heave_gap_m": 0.156,
+       "pixels": 2.8
+      },
+      "600 m": {
+       "gap_m": 0.355,
+       "heave_gap_m": 0.165,
+       "pixels": 1.5
+      },
+      "1000 m": {
+       "gap_m": 0.355,
+       "heave_gap_m": 0.165,
+       "pixels": 0.9
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.004,
+      "300 m": 0.113,
+      "600 m": 0.344,
+      "1000 m": 0.355
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 0.9,
+      "600 m": 1.4,
+      "1000 m": 0.9
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.01,
+      "300 m": 0.95,
+      "600 m": 0.05,
+      "1000 m": 0.0
+     }
+    },
+    "124 m ship as the model (near 620 m)": {
+     "geometry_flat_beyond_m": 992,
+     "at": {
+      "100 m": {
+       "gap_m": 0.004,
+       "heave_gap_m": 0.003,
+       "pixels": 0.1
+      },
+      "300 m": {
+       "gap_m": 0.113,
+       "heave_gap_m": 0.05,
+       "pixels": 0.9
+      },
+      "600 m": {
+       "gap_m": 0.344,
+       "heave_gap_m": 0.163,
+       "pixels": 1.4
+      },
+      "1000 m": {
+       "gap_m": 0.355,
+       "heave_gap_m": 0.165,
+       "pixels": 0.9
+      }
+     },
+     "cured_near_to_vessel": {
+      "100 m": 0.004,
+      "300 m": 0.113,
+      "600 m": 0.344,
+      "1000 m": 0.355
+     },
+     "cured_near_to_vessel_pixels": {
+      "100 m": 0.1,
+      "300 m": 0.9,
+      "600 m": 1.4,
+      "1000 m": 0.9
+     },
+     "drawn_only_share_of_motion": {
+      "100 m": 1.01,
+      "300 m": 0.95,
+      "600 m": 0.05,
+      "1000 m": 0.0
+     }
+    }
+   }
+  }
+ },
+ "ring_points_detailed_by_near": {
+  "200": 73729,
+  "620": 84993,
+  "1124": 90625,
+  "1700": 94721
+ },
+ "ring_points_note": "points of the Detailed sea mesh by near: the waves group works on every point each frame; stretching near to a vessel 1 km away (1124 m) adds this many"
+}

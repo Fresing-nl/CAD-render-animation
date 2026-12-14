@@ -1,49 +1,21 @@
-"""Add-on preferences: default template, rule set and workspace, update checks, … (the folders: locations.py)."""
+"""Add-on preferences: default template, rule set, update checks, backups … (the folders: locations.py). Task 0585f: a
+feature declares its own preferences in its module (``PREFS``), put on the class by ``gather`` before it is registered."""
 
 from __future__ import annotations
 
 import os
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, FloatVectorProperty, IntProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
 
 from ..core import places
 
 ADDON_ID = __package__.rsplit(".", 1)[0]
 
 
-def _colour_changed(self, context):
-    from . import app_colour
-    app_colour.on_change(self, context)
-
-
 def _side_lines_changed(self, context):
     from . import side_look
     side_look.reset()
-
-
-def _arrow_changed(self, context):
-    from . import joint_show
-    joint_show.redraw()
-
-
-def _part_show_changed(self, context):
-    from . import part_show
-    part_show.restyle()
-
-
-def _part_show_look(kind):
-    """Task 0476a: one drop-down per kind of list (Fresing Settings > Colours > Show a row's parts): the five looks
-    (+ Selection for Structure), the owner's standard as default, the tooltip naming its lists."""
-    from ..core import part_show as P
-    k = P.BY_KEY[kind]
-    items = [(key, title, tip) for key, title, tip in P.LOOKS]
-    if k.selection:
-        items.insert(0, P.SELECTION_LOOK)
-    return EnumProperty(
-        name=k.name, default=k.standard, update=_part_show_changed, items=items,
-        description=f"How a click on a row of {k.lists} shows its parts in the 3D view – a picture over the view, "
-                    "never a selection. Kept for you, never in a project")
 
 
 class FRESING_AP_prefs(bpy.types.AddonPreferences):
@@ -69,20 +41,6 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
                     "Needs Blender's online access (System > Network)")
 
     # ---- the side panel (task 0062) ----
-    default_workspace: StringProperty(
-        name="Workspace for new projects", default="",
-        description="The workspace a new project starts in, and the one a project from before workspaces opens in "
-                    "(with everything it uses shown). Empty: not chosen yet – new projects start in Essentials. "
-                    "Pick it in the Fresing tab: Workspace > Use for new projects")
-    ask_colleague_workspace: BoolProperty(
-        name="Say when a colleague's project opens in my workspace", default=True,
-        description="A project that someone else saved in another workspace opens in your own workspace. With this "
-                    "on, a small window says so and offers 'Switch to theirs'. Off: it opens in yours without the "
-                    "window")
-    workspace_stars: StringProperty(
-        default="", options={"HIDDEN"},
-        description="Task 0294: the workspaces you starred, in the order you starred them – they sit at the top of "
-                    "the Workspace drop-down")
     keep_sections: BoolProperty(
         name="Keep sections as I left them", default=False,
         description=f"Off: sections 1 to {len(places.SECTIONS)} start folded every time the app starts or a project opens, so the side "
@@ -104,112 +62,10 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
     knows_ctrl_click: BoolProperty(
         default=False, options={"HIDDEN"},
         description="You have used Ctrl+click on a section title: the grey hint about it is no longer shown")
-    lesson_button: EnumProperty(
-        name="Button", default="C",
-        description="How a lesson shows the button to press. Try both and keep the one you find clearer",
-        items=[("C", "Spotlight", "The rest of the side panel is dimmed, the button stays clear with a thin outline"),
-               ("D", "Bar and tint", "A bar on the button's left edge and the button tinted, breathing slowly")])
-    lesson_section: EnumProperty(
-        name="Folded section", default="5",
-        description="How a lesson shows a folded section or sub-panel that must be opened",
-        items=[("5", "Title in colour", "The title in the colour and a fold arrow that nods slowly"),
-               ("4", "Bar", "A bar on the left edge of the title row")])
-    lesson_part: EnumProperty(
-        name="Part", default="3",
-        description="How a lesson shows the part to click in the 3D view",
-        items=[("3", "Rest faded", "Everything else is faded, the part stays clear in its own colour"),
-               ("1", "Glow", "The part is covered in a see-through glow that breathes slowly")])
-    lesson_play_on: BoolProperty(
-        name="Play on", default=False,
-        description="Show me goes on to the next step by itself after a short pause, instead of waiting for Next. "
-                    "Remembered for your next lessons")
-    lesson_colour: FloatVectorProperty(
-        name="Highlight colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
-        update=_colour_changed,
-        description="The highlight colour when it is not the app colour: a joint's parts in the view and the lesson "
-                    "highlight. Click to pick any colour (task 0477a: Fresing Settings > Colours; it keeps its old "
-                    "name, so an older settings file keeps your lesson colour)")
 
-    # ---- colours (task 0477a): kept per user in the settings file, never in a project ----
-    app_colour: FloatVectorProperty(
-        name="App colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
-        update=_colour_changed,
-        description="The app's colour: menus, the main button of each section, ticked boxes, the picked list row, the "
-                    "section tabs and Make's icons. Click to pick any colour; the app works out a darker shade for "
-                    "buttons with white text and a lighter one for lines on the dark panel")
-    highlight_same: BoolProperty(
-        name="Highlight in the app colour", default=True, update=_colour_changed,
-        description="On: a joint's parts in the view and the lesson highlight show in the app colour. Off: pick a "
-                    "highlight colour of its own below – e.g. one that stands out from your models' paint")
-    # ---- joint arrows (task 0502): how a clicked joint's arrow is drawn in the view; per user, never in a project ----
-    joint_arrow_slide: EnumProperty(
-        name="Slide joint", default="LIMITS", update=_arrow_changed,
-        description="How a clicked slide joint's arrow looks in the view. The arrow follows the joint's value live",
-        items=[("LIMITS", "Both ways + limits", "A straight arrow with heads at both ends, a short bar at the lowest and "
-                "the highest limit and a dot where the joint is now. Without limits: the two-way arrow round now"),
-               ("LINE", "Line arrow", "A thin arrow along the axis, as before task 0502"),
-               ("SOLID", "Solid 3D arrow", "A shaded shaft and cone from where the joint is now, like a CAD move "
-                "handle"),
-               ("BAR", "Travel bar", "A rail from the lowest to the highest limit, filled up to where the joint is "
-                "now, a mark at now and a + at the positive end. Without limits: the two-way arrow")])
-    joint_arrow_rotate: EnumProperty(
-        name="Rotate joint", default="LIMITS", update=_arrow_changed,
-        description="How a clicked rotate joint's arrow looks in the view. The arrow follows the joint's value live",
-        items=[("LIMITS", "Curved + limits", "A three-quarter curved arrow round the axis, its head the positive way, "
-                "a small cross at the pivot, a see-through wedge from the lowest to the highest angle and a line at "
-                "the angle now. Without limits: the curved arrow alone"),
-               ("CURVED", "Curved arrow", "The curved arrow round the axis and the cross at the pivot, no range"),
-               ("RING", "Axis arrow + ring", "A straight arrow along the axis with a ring round it, as before task "
-                "0502"),
-               ("SOLID", "Solid curved arrow", "A shaded band with a head round the axis, like a CAD turn handle")])
-    joint_arrow_edge: BoolProperty(
-        name="Dark edge round it", default=True, update=_arrow_changed,
-        description="A thin dark rim under every line and shape of the arrow, so the yellow arrow reads on yellow and "
-                    "green paint. Untick it for the bare yellow")
-    joint_arrow_behind: EnumProperty(
-        name="Where it passes behind parts", default="FAINT", update=_arrow_changed,
-        description="How the arrow looks where a part is in front of it",
-        items=[("FAINT", "Fainter", "Full strength where nothing is in front of it, about a third where a part is in "
-                "front: you see where the axis runs through the model"),
-               ("OVER", "Over all", "Drawn over everything at full strength, as before task 0502")])
-    joint_arrow_label: EnumProperty(
-        name="Label beside it", default="NAME_VALUE", update=_arrow_changed,
-        description="A small dark box near the arrow's tip with the joint's name and its value",
-        items=[("NAME_VALUE", "Name + value", "\"Boom · 35.0°\", \"Trolley · 300.0 mm\" – the value as the joint's "
-                "panel shows it, live"),
-               ("NONE", "None", "No label")])
-    joint_arrow_size: EnumProperty(
-        name="Size", default="AUTO", update=_arrow_changed,
-        description="How big the arrow is drawn",
-        items=[("AUTO", "Auto", "About a third of the moved parts' size"),
-               ("SMALL", "Small", "60 % of Auto"),
-               ("LARGE", "Large", "160 % of Auto")])
-    # ---- show a row's parts (task 0476a): the look per kind of list; per user, never in a project ----
-    part_show_structure: _part_show_look("structure")
-    part_show_groups: _part_show_look("groups")
-    part_show_welds: _part_show_look("welds")
-    part_show_joints: _part_show_look("joints")
-    part_show_lead: _part_show_look("lead")
-    part_show_cables: _part_show_look("cables")
-    part_show_cuts: _part_show_look("cuts")
-    part_show_lifting: _part_show_look("lifting")
-    part_show_visibility: _part_show_look("visibility")
-    part_show_single: _part_show_look("single")
-    import_ask: BoolProperty(                                   # task 0342
-        name="Ask for import settings at each import", default=True,
-        description="On: the import settings window opens after you pick or drop a STEP file (paint, part size, bolts, "
-                    "sub-assemblies, floor). Off: the file comes in with the settings you saved with \"Use these next "
-                    "time without asking\" – a model update or Import again with the model's own settings")
-    import_saved: StringProperty(                               # task 0342: the saved choices (JSON), never per file
-        name="Saved import settings", default="", options={"HIDDEN"},
-        description="The import settings saved with \"Use these next time without asking\": finish, paint look, welds, "
-                    "detail, up axis, part size, bolts, floor")
-    hover_highlight: BoolProperty(
-        name="Highlight what is under the mouse when picking", default=True,
-        description="While you click on the model to pick something (an axis for a joint, a cylinder's pins, the sharp "
-                    "spot, a label's point, a decal, a trail point, the CNC zero, a nozzle, a tool-changer pocket), the "
-                    "face a click would use lights up in magenta with a short note, before you click. Switch it off "
-                    "if it ever gets in the way; the clicks work the same")
+    # Task 0585f: the General, Look and Lessons pages' preferences are declared in their feature modules (``PREFS``,
+    # gathered onto this class by ``gather`` below): view_nav, import_settings, own_gear, hover, project_name,
+    # workspaces, modes, app_colour, joint_show, part_show, highlight, lesson. Same names, same settings file.
 
     lifting_understood: BoolProperty(
         name="Lifting plans: planning aid understood", default=False,
@@ -223,7 +79,7 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
                     "the project (a project never saved: Documents\\Fresing Render\\Backups\\Unsaved projects). "
                     "Fresing > Restore a backup… puts one back. Untick it for none, e.g. on a very big project")
     backup_minutes: IntProperty(
-        name="Every (minutes)", default=5, min=1, max=60,
+        name="Every (minutes)", default=5, min=1, max=30,
         description="How often a backup is made while something changes. Nothing changed: no new file. Saving the "
                     "project yourself starts the time again")
     backup_keep: IntProperty(
@@ -234,22 +90,18 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         description="Also keeps the newest backup of each of these last days (today counts as one). 0: only the "
                     "last backups above")
 
+    backup_folder: StringProperty(
+        name="Backup folder", default="", subtype="DIR_PATH",
+        description="Task 0525: where the backups go instead of the Backups folder next to the project, for example a "
+                    "folder on a company share. Each project gets a folder of its own inside it. Empty: the usual "
+                    "place. A folder that cannot be reached: the backups go to the usual place, with one line saying so")
+
     # ---- the Fresing assets pack (task 0357) ----
     assets_use: BoolProperty(
         name="Use the Fresing assets pack for new projects", default=True,
         description="Use the Fresing assets pack for new projects: new projects get Fresing's own looks from the pack. "
                     "Untick it for a slow PC or for testing – new projects then use the app's built-in looks. "
                     "Projects you open keep the looks they were made with")
-
-    # ---- project names (task 0291) ----
-    new_project_name: EnumProperty(
-        name="Name of a new project",
-        items=(("model", "First model's name", "The first save of a new project proposes the name of the first model "
-                "you imported (without an Inventor version like \" v8\"), in that model's folder"),
-               ("empty", "Leave empty", "The first save of a new project proposes no name: you type one")),
-        default="model",
-        description="What the first save of a new project proposes as its file name. Save as on a saved project "
-                    "always proposes its name with (1), (2) …")
 
     left_folded: BoolProperty(
         name="Left panel folded", default=False, options={"HIDDEN"},
@@ -283,6 +135,19 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         name="Window places", default="", options={"HIDDEN"},
         description="Where the app's own windows were and how big (Make, Fresing Settings, the function windows), "
                     "so each opens there again (task 0282: kept in the settings file)")
+
+    # task 0553b: the level a click picks – with the user, every project, after a restart (settings_store keeps it)
+    pick_level: EnumProperty(
+        name="Pick", default="L1",
+        description="What a click on the model selects: the part, its sub-assembly, level 1 / 2 / 3 under the model's "
+                    "top, or the whole model. Click the same part again to go one level deeper. Page Up / Page Down "
+                    "go one level up / down (Fn + Up / Down on many compact and laptop keyboards)",
+        items=[("PART", "Part", "A click selects the one part under the pointer", 0),
+               ("SUB", "Sub", "A click selects the sub-assembly the part is in", 1),
+               ("L1", "1", "A click selects the first level under the model's top", 2),
+               ("L2", "2", "A click selects the second level under the model's top", 3),
+               ("L3", "3", "A click selects the third level under the model's top", 4),
+               ("TOP", "Top", "A click selects the whole model", 5)])
 
     def draw(self, context):
         """Task 0271: the settings live in the Fresing Settings window; this page only points there (the
@@ -337,20 +202,6 @@ def draw_side_panel(layout, p) -> None:
     col.prop(p, "keep_howto")
 
 
-def draw_lessons(layout, p) -> None:
-    """Settings > Lessons (task 0271): how a lesson points at a button, a section and a part."""
-    col = layout.column()
-    col.label(text="Lesson highlight", icon="LIGHT")
-    col.prop(p, "lesson_button")
-    col.prop(p, "lesson_section")
-    col.prop(p, "lesson_part")
-    row = col.row(align=True)                   # task 0477a: the colour is the highlight colour of the Colours tab
-    row.label(text="Colour: the highlight colour", icon="COLOR")
-    row.operator("fresing.settings_tab", text="Colours", icon="RIGHTARROW").tab = "colours"
-    col.separator()
-    col.prop(p, "lesson_play_on")
-
-
 def draw_backups(layout, p) -> None:
     """The "Backups" box of the preferences (task 0246): the switch, the three numbers, the folder's size."""
     box = layout.box()
@@ -361,6 +212,8 @@ def draw_backups(layout, p) -> None:
     row.prop(p, "backup_minutes")
     row.prop(p, "backup_keep")
     row.prop(p, "backup_days")
+    box.prop(p, "backup_folder")
+    box.operator("fresing.backup_now", text="Back up now", icon="FILE_BACKUP")
     try:
         from ..core import backups as core
         from . import backups, ui
@@ -429,6 +282,55 @@ def library_dir(sub: str = "") -> str:
     from . import locations
     k = L.BY_SUB.get(sub.casefold()) if sub else None
     return locations.first_path(k.key) if k else ""
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: preferences declared in their feature's own module. A module of blender/ with a line ``PREFS = {...}``
+# (name -> a bpy.props property; its update function defined ABOVE the dict) gets those settings on FRESING_AP_prefs
+# before the class is registered – same names, same settings file (settings_store reads the registered class, and
+# writes the file sorted). ``gather`` is called by registry.classes() once every module with CLASSES is imported.
+# A PREFS module never imports prefs at its top (it is imported by gather while prefs is being used).
+# ---------------------------------------------------------------------------------------------------------------------
+
+import importlib  # noqa: E402
+
+PREFS_LINE = r"^PREFS\s*[:=]"
+OWN = frozenset(FRESING_AP_prefs.__annotations__)          # the names declared in this file
+FROM: dict = {}                                              # name -> the module that declares it (after gather)
+
+
+def prefs_modules() -> list:
+    """The modules of blender/ whose text has a line ``PREFS =`` (the registry's one read of the texts)."""
+    from . import registry
+    return [n for n in registry.declaring(PREFS_LINE) if n != "prefs"]
+
+
+def gather(cls=None, modules=None, package: str | None = None) -> dict:
+    """Put every module's ``PREFS`` on ``cls`` (FRESING_AP_prefs), before it is registered; {name: module}. Called
+    again: nothing changes. A name declared twice (two modules, or a module and this file) and a module with a line
+    ``PREFS =`` but no dict after its import stop the start with a plain sentence."""
+    cls = cls or FRESING_AP_prefs
+    package = package or __package__
+    own = frozenset(OWN) if cls is FRESING_AP_prefs else frozenset()
+    seen = FROM if cls is FRESING_AP_prefs else {}
+    ann = cls.__dict__.get("__annotations__")
+    if ann is None:
+        ann = {}
+        cls.__annotations__ = ann
+    for name in (prefs_modules() if modules is None else modules):
+        mod = importlib.import_module(f"{package}.{name}")
+        got = getattr(mod, "PREFS", None)
+        if not isinstance(got, dict):
+            raise RuntimeError(f"Fresing preferences: {name}.py has a line PREFS = but no PREFS dict after its import "
+                               "(does it import prefs at its top?)")
+        for key, prop in got.items():
+            owner = seen.get(key)
+            if key in own or (owner and owner != name):
+                raise RuntimeError(f"Fresing preferences: {key!r} is declared twice ({owner or 'prefs'}.py and "
+                                   f"{name}.py) – give one another name")
+            seen[key] = name
+            ann[key] = prop
+    return dict(seen)
 
 
 CLASSES = (FRESING_AP_prefs,)

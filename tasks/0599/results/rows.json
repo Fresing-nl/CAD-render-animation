@@ -1,0 +1,99 @@
+{
+ "SITE": {
+  "today": {
+   "make_s": 0.256,
+   "kit_triangles": 5972,
+   "skin_triangles": 5320,
+   "per_item": {
+    "coverall": 108,
+    "vest": 2012,
+    "boots": 1696,
+    "gloves": 168,
+    "hat": 1504,
+    "chinstrap": 164,
+    "glasses": 320
+   }
+  },
+  "lowpoly": {
+   "make_s": 0.021,
+   "kit_triangles": 1052,
+   "skin_triangles": 764,
+   "per_item": {
+    "coverall": 28,
+    "vest": 288,
+    "boots": 328,
+    "gloves": 72,
+    "hat": 156,
+    "chinstrap": 52,
+    "glasses": 128
+   }
+  },
+  "realistic": {
+   "make_s": 0.453,
+   "kit_triangles": 17648,
+   "skin_triangles": 11964,
+   "per_item": {
+    "coverall": 11784,
+    "vest": 2012,
+    "boots": 1696,
+    "gloves": 168,
+    "hat": 1504,
+    "chinstrap": 164,
+    "glasses": 320
+   }
+  },
+  "render_2m_s": 117.4,
+  "render_6m_s": 120.9,
+  "render_20m_s": 70.5
+ },
+ "HEIGHT": {
+  "today": {
+   "make_s": 0.101,
+   "kit_triangles": 7840,
+   "skin_triangles": 5320,
+   "per_item": {
+    "coverall": 1500,
+    "boots": 1696,
+    "gloves": 168,
+    "hat": 1556,
+    "chinstrap": 164,
+    "glasses": 320,
+    "harness": 1664,
+    "lanyard": 772
+   }
+  },
+  "lowpoly": {
+   "make_s": 0.029,
+   "kit_triangles": 1872,
+   "skin_triangles": 764,
+   "per_item": {
+    "coverall": 412,
+    "boots": 328,
+    "gloves": 72,
+    "hat": 124,
+    "chinstrap": 52,
+    "glasses": 128,
+    "harness": 464,
+    "lanyard": 292
+   }
+  },
+  "realistic": {
+   "make_s": 0.382,
+   "kit_triangles": 19516,
+   "skin_triangles": 11964,
+   "per_item": {
+    "coverall": 13176,
+    "boots": 1696,
+    "gloves": 168,
+    "hat": 1556,
+    "chinstrap": 164,
+    "glasses": 320,
+    "harness": 1664,
+    "lanyard": 772
+   }
+  },
+  "render_2m_s": 117.6,
+  "render_6m_s": 104.7,
+  "render_20m_s": 70.2
+ }
+}

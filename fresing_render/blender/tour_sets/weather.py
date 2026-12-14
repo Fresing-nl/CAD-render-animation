@@ -1,0 +1,254 @@
+"""Test tour set "weather": Weather and time of day – its build and its stops.
+
+Task 0585d3: one file per set, loaded by ``blender/tour.py`` (the framework); ``order=`` puts the set and
+each stop at their place in the tour."""
+
+from __future__ import annotations
+
+from ..tour import (  # noqa: F401
+    Build, LOOK, _animation, _camera, _channel, _check, _look, _points_of, _shot, _update, find, frame_for, stop,
+    tour_set)
+
+
+def _roots(scene):
+    from .. import build
+    return build.model_roots(scene)
+
+
+WEATHER_ANIM = "Weather changes"
+
+# task 0299: the new presets, each a saved scene of the quay (stop id, preset)
+WEATHER_PRESET_STOPS = (("wx_sunrise", "SUNRISE"), ("wx_sunset", "SUNSET"), ("wx_mist", "SEA_MIST"),
+                        ("wx_hail", "HAIL"), ("wx_heat", "HOT_CALM"))
+
+STORM_SHOT = "Storm coming"
+
+# where Go shows the thunderstorm: its set flash (Change to puts it at 80 % of the 4 s change: 3.2 s) in 4 s + 1 s tail
+STORM_AT = 3.2 / 5.0
+
+
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.370", order=520)
+def build_weather(b: Build):
+    """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
+    Thunderstorm at the playhead), then the tour's own scenes."""
+    from .. import lesson, weather
+    from ..lessons import weather as wx_lesson
+    sc, s = b.scene, b.s
+    lesson.run(sc, "weather")
+    _look("PRODUCT")
+    s.env_detail = "SIMPLE"
+    s.background = "QUAY"
+    _update()
+    _camera(b, "ISO", "Tour quay", lens=28.0)
+    s.weather.enabled = True
+    weather.use_preset(sc, "GREY_NORTH_SEA")
+    _update()
+    _shot(b, "@weather")
+    weather.use_preset(sc, "NIGHT_SHIFT")
+    s.weather.flood_strength = 4.0               # task 0233: at 400 px the picture was almost black
+    _update()
+    # task 0434: the picture holds a mast and its light, not only the crane
+    import numpy as np
+    from mathutils import Vector
+    day = sc.camera
+    masts = [o for o in sc.objects if o.get("fr_weather") == "mast"]
+    if masts:
+        pts = [tuple(masts[0].matrix_world @ Vector(c)) for c in masts[0].bound_box]
+        _camera(b, "ISO", "Tour night", lens=28.0, points=np.vstack([_points_of(r) for r in _roots(sc)] + [np.array(pts)]))
+    _shot(b, "@night")
+    sc.camera = day
+    for stop_id, preset in WEATHER_PRESET_STOPS:            # task 0299
+        weather.use_preset(sc, preset)
+        _update()
+        _shot(b, "@" + stop_id)
+    # the lesson's thunderstorm: from a clear day (the weather the project is left in, so Go puts back nothing), seen
+    # low so the sky (and the bolts) show
+    quay = sc.camera
+    _camera(b, "LOW", "Tour storm", lens=22.0)
+    weather.use_preset(sc, "CLEAR_DAY")
+    _update()
+    storm = s.animations[wx_lesson.ANIM]
+    storm.tail, storm.quality, storm.out_resolution, storm.out_format = 1.0, "draft", "preview", "presentation"
+    storm.start_shot = _shot(b, STORM_SHOT).name
+    sc.camera = quay
+    weather.use_preset(sc, "CLEAR_DAY")
+    _update()
+    a = _animation(b, WEATHER_ANIM)
+    blk = a.blocks.add()
+    blk.kind, blk.start, blk.duration, blk.easing = "WEATHER", 0.5, 4.0, "LINEAR"
+    weather.step_init(sc, a, blk)
+    blk.wx_hour, blk.wx_clouds, blk.wx_low_clouds, blk.wx_rain, blk.wx_wet = 18.5, 0.9, 0.4, 0.6, 0.8
+    blk.wx_visibility, blk.wx_wind = 6000.0, 6.0
+    blk.name = "Day to dusk, rain starting"
+    a.start_shot = _shot(b, "Clear day").name
+
+
+def _check_weather(scene):
+    from .. import weather
+    _check(weather.enabled(scene), "Weather & time is off")
+    _check(scene.fresing.background == "QUAY", "the background is not the quayside")
+    if scene.fresing.anim_baked:
+        scene.frame_set(1)
+        rain0, day0 = _channel(scene, "rain"), _channel(scene, "day")
+        scene.frame_set(scene.frame_end)
+        rain1, day1 = _channel(scene, "rain"), _channel(scene, "day")
+        _check(rain0 < 0.01 < rain1, f"the rain does not start (rain {rain0:.2f} -> {rain1:.2f})")
+        _check(day1 < day0, f"it does not get darker (daylight {day0:.2f} -> {day1:.2f})")
+        return f"rain {rain0:.2f} -> {rain1:.2f}, daylight {day0:.2f} -> {day1:.2f}"
+    _check(_channel(scene, "wet") > 0.3, "the machine is not wet")
+    _check(_channel(scene, "rain") > 0.05, "no rain falls")
+    _check(any(o.get("fr_weather") == "rain" for o in scene.objects), "the rain object is missing")
+    return weather.header(scene)
+
+
+def _check_start_scene(scene):
+    """Task 0160: the weather shown is not the start scene's: Build would put it back, and the panel says so."""
+    from .. import states
+    a = scene.fresing.animations.get(WEATHER_ANIM)
+    _check(a is not None and a.start_shot, "the weather video has no start scene")
+    scene.fresing.animations_index = list(scene.fresing.animations).index(a)
+    changes = states.start_scene_changes(scene, a.start_shot, ["weather"])
+    _check(changes, f"the weather shown is the start scene's '{a.start_shot}': nothing to save into it")
+    return f"Build puts back '{a.start_shot}': {states.start_scene_words(changes)}"
+
+
+def _check_night(scene):
+    from .. import weather
+    _check(weather.enabled(scene), "Weather & time is off")
+    _check(_channel(scene, "night") > 0.9, f"it is not dark (night {_channel(scene, 'night'):.2f})")
+    _check(_channel(scene, "flood") > 0.5, "the floodlights are off")
+    lamps = [o for o in scene.objects if o.type == "LIGHT" and o.get("fr_weather")]
+    _check(len(lamps) >= 2, f"only {len(lamps)} night lamps")
+    return weather.header(scene)
+
+
+def _check_preset(name: str, extra=None):
+    """A stop's check for a weather preset (task 0299): Weather & time on with the preset's values, its channels as
+    the preset says, and ``extra(scene)`` -> a few words."""
+    def check(scene):
+        from ...core import weather as core
+        from .. import weather
+        _check(weather.enabled(scene), "Weather & time is off")
+        w = scene.fresing.weather
+        _check(w.preset == name, f"the preset is {w.preset}, not {name}")
+        want = core.derive(core.preset(name, weather.state(scene)), weather.place(scene))
+        for ch in ("sun_el", "rain", "hail", "mist", "heat", "lightning"):
+            _check(abs(_channel(scene, ch) - want[ch]) < 1e-3, f"{ch} is {_channel(scene, ch):.3f}, not "
+                                                             f"{want[ch]:.3f}")
+        words = extra(scene) if extra is not None else ""
+        return weather.header(scene) + (f" · {words}" if words else "")
+    return check
+
+
+def _sun_low(morning: bool):
+    def extra(scene):
+        el = _channel(scene, "sun_el")
+        _check(0.0 < el < 8.0, f"the sun stands at {el:.1f}°, not low over the horizon")
+        hour = scene.fresing.weather.hour
+        _check((hour < 12.0) == morning, f"{hour:.2f} h is not in the {'morning' if morning else 'evening'}")
+        _check(_channel(scene, "flood") < 0.01, "the floodlights are on")
+        return f"sun {el:.1f}° up"
+    return extra
+
+
+def _mist_on(scene):
+    from .. import weather_sky
+    ng = scene.compositing_node_group
+    _check(ng is not None and ng.name == weather_sky.FOG_GROUP, "the mist is not laid over the picture")
+    _check(scene.view_layers[0].use_pass_position, "the mist has no Position pass")
+    return f"mist {_channel(scene, 'mist'):.0f} per km at the water"
+
+
+def _hail_on(scene):
+    roles = {o.get("fr_weather") for o in scene.objects}
+    _check("hail" in roles and "bounce" in roles, "the falling or bouncing hail is missing")
+    return "hail falls and bounces"
+
+
+def _heat_on(scene):
+    from .. import weather_sky
+    ng = scene.compositing_node_group
+    _check(ng is not None and ng.name == weather_sky.FOG_GROUP, "no heat shimmer over the picture")
+    return "heat shimmer on"
+
+
+def _check_storm(scene):
+    """The lesson's thunderstorm video: the storm comes, lightning flashes only once it is there (task 0299)."""
+    from .. import weather
+    from ..lessons import weather as wx_lesson
+    _check(weather.enabled(scene), "Weather & time is off")
+    a = scene.fresing.animations.get(wx_lesson.ANIM)
+    _check(a is not None and any(b.kind == "WEATHER" for b in a.blocks), "the thunderstorm video has no weather step")
+    _check(scene.fresing.anim_baked == wx_lesson.ANIM, "the thunderstorm video is not built")
+    frames = range(scene.frame_start, scene.frame_end + 1)
+    rows = []
+    shown = scene.frame_current
+    for f in frames:
+        scene.frame_set(f)
+        rows.append((_channel(scene, "lightning"), _channel(scene, "flash"), _channel(scene, "rain")))
+    scene.frame_set(shown)                       # (the stop's picture is the flash)
+    flashes = [f for f, r in zip(frames, rows) if r[1] > 0.3]
+    _check(frame_for(scene, find("wx_thunder")) in flashes, "Go does not show the flash")
+    _check(rows[0][0] < 0.01 and rows[-1][0] > 0.5, f"lightning {rows[0][0]:.2f} -> {rows[-1][0]:.2f}")
+    _check(flashes, "no lightning flash")
+    _check(all(rows[f - scene.frame_start][0] > 0.0 for f in flashes), "a flash before the storm came")
+    roles = [o.get("fr_weather") for o in scene.objects]
+    _check(roles.count("bolt") == 4 and "lightning" in roles, "the bolts or the lightning lamp are missing")
+    return f"{len(flashes)} frames with a flash; rain {rows[0][2]:.2f} -> {rows[-1][2]:.2f}"
+
+
+stop("weather", LOOK, "weather", "Weather: grey North Sea",
+     "The crane on the quay in grey North Sea weather: overcast, a strong breeze, drizzle slanting in the wind and "
+     "haze in the distance; the crane and the quay look wet (darker, glossy, puddles on flat parts).",
+     where="5 Scene & Render > Weather & time", since="0.2.88", check=_check_weather, order=190)
+
+stop("weather_step", LOOK, "weather", "Weather changes in a video",
+     "A Weather & time step: a clear late morning turns into a wet dusk over four seconds – the sun sinks and "
+     "turns orange, clouds come in, the rain starts and the crane gets wet. Go shows it about halfway: the light is "
+     "already lower and the rain is just starting. Press Play (Space) to watch the whole change.",
+     where="6 Animation > Weather & time step", since="0.2.88", animation=WEATHER_ANIM, at=0.6, play=False,
+     check=_check_weather, auto="clip", changed="0.2.370", order=200)
+
+stop("start_scene", LOOK, "weather", "Save into start scene",
+     "Weather & time shows a box under its tick: \"Build puts back the start scene 'Clear day': Weather Grey sea "
+     "→ Clear day …\" with the button Save into start scene. Clicking it would keep the grey weather at Build (leave it "
+     "here: the Learning hub's weather video starts from a clear day).", where="5 Scene & Render > Weather & time",
+     since="0.2.125", changed="0.2.330", shot="Weather: grey North Sea", check=_check_start_scene, order=210)
+
+stop("night", LOOK, "weather", "Night shift",
+     "The quay at night: a dark sky with stars and the moon, floodlights on masts light the crane, a damp sheen "
+     "on the quay (turned up to 4 for the picture).", where="5 Scene & Render > Weather & time (Night shift)", since="0.2.88", check=_check_night, changed="0.2.199",
+     order=220)
+
+stop("wx_thunder", LOOK, "weather", "Thunderstorm in a video",
+     "Change to Thunderstorm at the playhead (the weather lesson's last step): a clear day over the sea turns into a "
+     "thunderstorm over four seconds – dark clouds, a downpour – and a lightning flash lights the whole quay while a "
+     "bolt strikes in the distance. Go stands at the moment of the flash; press Play (Space) to watch the storm come.",
+     where="5 Scene & Render > Weather & time > Change to … Add at playhead", since="0.2.228",
+     animation="Weather", at=STORM_AT, play=False, check=_check_storm, auto="clip", changed="0.2.370", order=230)
+
+stop("wx_sunrise", LOOK, "weather", "Sunrise",
+     "The quay just after sunrise: a low golden sun from the east, long shadows across the quay, a few clouds lit "
+     "from below, dew on the crane.", where="5 Scene & Render > Weather & time > Presets (Sunrise)",
+     since="0.2.228", check=_check_preset("SUNRISE", _sun_low(True)), order=240)
+
+stop("wx_sunset", LOOK, "weather", "Sunset",
+     "The quay at sunset: the sun low in the west, orange light on the crane's boom, long shadows.",
+     where="5 Scene & Render > Weather & time > Presets (Sunset)", since="0.2.228",
+     check=_check_preset("SUNSET", _sun_low(False)), order=250)
+
+stop("wx_mist", LOOK, "weather", "Sea mist",
+     "Thick mist lying on the quay and the water: the far quay and the sea are gone, the crane's far end is paler "
+     "than its foot. In a video banks of it drift by and the crane fades in and out.",
+     where="5 Scene & Render > Weather & time > Presets (Sea mist); Sea mist", since="0.2.228",
+     changed="0.2.330", check=_check_preset("SEA_MIST", _mist_on), order=260)
+
+stop("wx_hail", LOOK, "weather", "Hail / sleet",
+     "A cold shower: white hail stones and sleet falling, small stones bouncing on the quay and the crane's top "
+     "faces, grey light, everything wet, a little slush.", where="5 Scene & Render > Weather & time > Presets "
+     "(Hail / sleet); Hail", since="0.2.228", check=_check_preset("HAIL", _hail_on), order=270)
+
+stop("wx_heat", LOOK, "weather", "Hot and calm",
+     "A hot afternoon without wind: bright sun, a pale warm haze over the far sea; in a render the horizon wavers "
+     "with heat shimmer.", where="5 Scene & Render > Weather & time > Presets (Hot and calm); Heat",
+     since="0.2.228", changed="0.2.330", check=_check_preset("HOT_CALM", _heat_on), order=280)

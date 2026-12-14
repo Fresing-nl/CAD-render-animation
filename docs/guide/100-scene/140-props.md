@@ -1,0 +1,114 @@
+<a id="props"></a>
+### Props for scale
+
+<img class="panel" src="img/panel_5_props.png" alt="Props for scale">
+
+Things everyone knows the size of, made in detail so they hold up in a close shot: **Person**, **20 ft
+container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxes), **Safety barrier**, **IBC tank**
+(1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
+brand names or logos anywhere.
+
+1. Click one: it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
+   When it would be cut off – or, next to a small product, fill the picture – the camera moves back until both fit (the
+   person keeps its real size). Without a camera it stands in a row along the machine's right-hand side.
+2. Move it with the arrows in the view (or press G); R turns it, X deletes it. **Fit model in frame** (5 Scene &
+   Render > Camera) counts the props that are shown.
+3. **Show props** hides or shows them all (a saved scene remembers it); **Remove all** takes them out of the project.
+
+<img class="shot" src="img/props_lineup.jpg" alt="Every prop and three people">
+
+**A person** is a figure in work clothes, safety shoes and (if you like) a helmet and gloves – a face without
+anybody's likeness. Click the person in the view and choose under **Selected person**:
+
+- **Pose**: Standing, Walking, Pointing, Hands on a panel, Kneeling, Operator at a machine. The feet stay on the
+  floor (kneeling: the knee), and the person keeps its place and turn.
+- **Height**: 1.65, 1.75 or 1.85 m (top of the head, without a helmet).
+- **Clothes**: Workshop (navy overalls), Offshore (orange coverall with reflective bands), Office / visitor (shirt,
+  trousers and a yellow high-visibility vest).
+- **Helmet**, **Gloves**, and **Look** (0–3: another skin tone and hair, so two people side by side differ).
+
+<img class="shot" src="img/props_people.jpg" alt="The people's poses and clothes">
+
+<a id="props-detail"></a>
+**Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
+light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
+the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
+
+<a id="screens"></a>
+#### Screens
+
+A video playing on a display of your machine – an HMI panel, a control desk, a monitor – in the view and in renders.
+In **5 Scene & Render > Screens** press **Add screen…** and click a flat face of a part: the screen is made as large as
+fits on that face (16:9, upright, clear of holes) and plays its video from the start of the animation. A round face is
+refused ("Screens go on flat faces"). On a part used several times the screen goes on every copy; tick **Only this
+copy** first for one copy only.
+
+The list shows every screen of the project; click one to open its settings below it: its video, **Shape** (16:9,
+16:10, 4:3, 21:9 or your own) with the turn button for a portrait screen, **Fit** (black bars, fill or stretch),
+**Glass** (matt, glossy, film, rugged cover glass, dark tint or bare), **Brightness**, what it shows **At the start**
+(the video from **Start at**, at a **Speed**, looped or not; a standby picture; a still; off) and **Off**. Without a
+video a screen shows a calm standby picture. A video up to 100 MB is kept inside the project, so it travels with it.
+
+<img class="shot" src="img/screens.jpg" alt="The test mill's control panel with a screen playing a machine display">
+
+<img class="panel" src="img/panel_5_screens.png" alt="5 Scene & Render > Screens with a screen picked">
+
+<a id="screens-shape"></a>
+**Shape.** A new screen fills the largest rectangle of its face. To make it smaller, move it or give it another shape,
+press **Shape in the view** under its settings: handles show on its four corners, its four edges and its middle.
+
+1. Drag a **corner**: the screen grows or shrinks and keeps its shape (16:9 stays 16:9); the opposite corner stays.
+   Hold **Shift** for any shape.
+2. Drag an **edge**: only that edge moves (the shape changes). Drag the **middle**: the whole screen moves.
+3. It **snaps** to the face's corners and edges and to the face's middle lines (a small ring shows it); hold **Ctrl**
+   for no snap. It never leaves its face and never covers a hole: the handle stops at the border. It is never
+   smaller than 20 mm a side.
+4. While you drag, the bar at the bottom shows its size, e.g. "485 × 303 mm · 22.5″". **Esc** or a right-click while
+   dragging puts that drag back.
+5. **Ctrl+Z** takes one whole drag back. **F** makes it as large as fits again. **Enter**, or a click beside the
+   screen: done.
+
+After a drag with Shift or of an edge, the screen's **Shape** reads **Own** with its width and height in mm, so a new
+video or **F** keeps that shape. A model update keeps the shape you gave it.
+
+<img class="shot" src="img/screens_shape.jpg" alt="A screen on a door panel with its nine handles, the top-right corner lit">
+
+<a id="screens-ready"></a>
+**Ready-made screens.** No display in your model? **Add ready-made screen** (next to **Add screen…**) makes one:
+- **Monitor ▸** – a *desktop monitor* on its foot, an *HMI touch panel* with a sturdy frame, a thin *wall TV*, a
+  hand-held *pendant / tablet* with its emergency stop and grip, or a small *status display*. Click where it goes: on
+  a table or the floor it stands on its foot facing you; on a wall or the side of a part its back lies on that face.
+- **Control desk…** – a sloped console with an HMI in its top and two or three monitors on a shelf behind.
+- **Video wall…** – 3 × 3 wall TVs with thin black seams, flat on a wall or on two feet on the floor.
+
+Each is one part of its own (in the collection "Ready-made screens"; the sorting and a model update leave it alone).
+Its screens are ordinary screens: pick its video, glass and brightness as above. Click it in the list to change it:
+type its **Size** – "24" (inches), "610 mm" or "2 ft" – or press one of the usual sizes; it is made again in place and
+keeps its videos. The list and the Screens window name it with both sizes ("Desktop monitor 24″ · 610 mm"). **Shape**
+(16:9, 16:10, 4:3, 21:9), **Turn 90°** (flat on a face: landscape ↔ portrait, the picture stays upright; on its
+foot: it faces the next way round), **Put elsewhere…** and the bin. A control desk has 2 or 3 monitors; a video wall
+1 – 6 columns and rows and **One video over the whole wall** – off, each TV plays its own video. A video on a wall of many
+TVs plays in EEVEE one frame per picture: several TVs with the same video all show the same frame, as they should.
+The frame keeps its millimetres when you change the size, so a 7″ HMI keeps its sturdy edge and a 55″ TV its thin one.
+
+<img class="shot" src="img/screens_ready.jpg" alt="Ready-made screens: the five monitor styles, a control desk and a video wall">
+
+<a id="screens-window"></a>
+**The Screens window.** **Fresing menu > Screens…** opens a window with every screen of the project, grouped by the
+part it sits on. Click a screen: its picture shows what the screen shows at the frame you are on – the video's frame,
+the standby picture, your still or dark glass – and its settings (video, glass, brightness, what it plays at the start)
+are beside it. **View** puts the 3D view straight in front of that screen, so you can judge it where it sits. Nothing
+you click in the window selects a part or moves the camera, except View.
+
+**When.** Under a screen's settings the window shows its **When**: the Screen steps of the animation you are in
+(6 Animation > Screen step), one row each – the time, then what the screen does ("0:01 Play from 0:03", "0:02 Pause").
+Click the time to go there: the playhead jumps to that moment, the picture shows what the screen shows then and the
+step's fields open under its row. **X** removes the step; press **Add a step at m:ss** to put a new one at the frame you
+are on (it pauses a playing screen and goes on with a paused one). "**N more in other animations**" counts the screen's
+steps in your other animations. Nothing shows until the animation is built: press **Build & play** in 6 Animation.
+
+<img class="panel" src="img/screens_window.png" alt="The Screens window: When with two steps, the Pause opened">
+
+After a model update a screen moves with its part. When its face changed it stays in the list, off, with a line in the
+update's report: press **Place again** and click a flat face of its part.
+

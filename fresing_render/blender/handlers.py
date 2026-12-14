@@ -1,6 +1,6 @@
 """Click-to-select-subassembly behaviour (Inventor-like) via Blender's message bus.
 
-When "Click selects: Subassembly" is on, clicking a part also selects the rest of
+When the header row (Pick) is on a sub-assembly level, clicking a part also selects the rest of
 its subassembly. The clicked part stays the active object, so the part info in the
 Looks panel and "Rule from active part" keep working.
 
@@ -201,6 +201,7 @@ def _on_load(_dummy=None):
     tagged.bump()                            # task 0555: a loaded file may hold other stamped objects
     logic.drop_tree_cache()
     logic.drop_driven()
+    logic.forget_bounds()                    # task 0686: the kept boxes of each model are this file's no more
     _IGNORE.clear()
     _subscribe()
     for sc in bpy.data.scenes:               # what a reload does not keep (Paint faces is off after an open)
@@ -254,6 +255,7 @@ def _after_undo(_dummy=None):
     tagged.bump()                            # task 0555
     logic.drop_tree_cache()
     logic.drop_driven()
+    logic.forget_bounds()                    # task 0686
     try:
         from . import queue
         if queue.pc_mode():                  # task 0515: an undo of Add / Remove, then the PC queue as it is

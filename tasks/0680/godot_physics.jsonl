@@ -1,0 +1,18 @@
+{"case":"empty","engine":"Jolt Physics","load_y":0.0,"n":0,"physics_ms_median":0.293,"physics_ms_p95":0.419,"swing_period_s":0.0}
+{"case":"pendulum","engine":"Jolt Physics","load_y":3.35277700424194,"n":1,"physics_ms_median":0.299,"physics_ms_p95":0.368,"swing_period_s":2.51666666666667}
+{"case":"boxes","engine":"Jolt Physics","load_y":0.0,"n":200,"physics_ms_median":0.003,"physics_ms_p95":0.603,"swing_period_s":0.0}
+{"case":"boxes","engine":"Jolt Physics","load_y":0.0,"n":1000,"physics_ms_median":0.279,"physics_ms_p95":4.022,"swing_period_s":0.0}
+{"case":"empty","engine":"GodotPhysics3D","load_y":0.0,"n":0,"physics_ms_median":0.003,"physics_ms_p95":0.004,"swing_period_s":0.0}
+{"case":"pendulum","engine":"GodotPhysics3D","load_y":3.35278797149658,"n":1,"physics_ms_median":0.111,"physics_ms_p95":0.138,"swing_period_s":2.51666666666667}
+{"case":"boxes","engine":"GodotPhysics3D","load_y":0.0,"n":200,"physics_ms_median":1.263,"physics_ms_p95":1.821,"swing_period_s":0.0}
+{"case":"boxes","engine":"GodotPhysics3D","load_y":0.0,"n":1000,"physics_ms_median":14.548,"physics_ms_p95":18.195,"swing_period_s":0.0}
+{"case":"rope","engine":"Jolt Physics","link_mass":2.0,"load_y":-688.631042480469,"n":10,"physics_ms_median":0.248,"physics_ms_p95":0.347,"swing_period_s":0.0}
+{"case":"rope","engine":"Jolt Physics","link_mass":2.0,"load_y":-702.83154296875,"n":30,"physics_ms_median":0.211,"physics_ms_p95":0.287,"swing_period_s":0.0}
+{"case":"rope","engine":"Jolt Physics","link_mass":2.0,"load_y":-704.748474121094,"n":100,"physics_ms_median":0.402,"physics_ms_p95":0.506,"swing_period_s":0.0}
+{"case":"rope","engine":"GodotPhysics3D","link_mass":2.0,"load_y":-86.6899490356445,"n":10,"physics_ms_median":0.136,"physics_ms_p95":0.17,"swing_period_s":0.0}
+{"case":"rope","engine":"GodotPhysics3D","link_mass":2.0,"load_y":-473.214141845703,"n":30,"physics_ms_median":0.188,"physics_ms_p95":0.236,"swing_period_s":0.0}
+{"case":"rope","engine":"GodotPhysics3D","link_mass":2.0,"load_y":-644.371337890625,"n":100,"physics_ms_median":0.388,"physics_ms_p95":0.8,"swing_period_s":0.0}
+{"case":"rope","engine":"Jolt Physics","link_mass":50.0,"load_y":2.94871401786804,"n":10,"physics_ms_median":0.232,"physics_ms_p95":0.373,"swing_period_s":2.67222222222222}
+{"case":"rope","engine":"Jolt Physics","link_mass":150.0,"load_y":3.22738027572632,"n":10,"physics_ms_median":0.246,"physics_ms_p95":0.439,"swing_period_s":2.34583333333333}
+{"case":"rope","engine":"Jolt Physics","link_mass":150.0,"load_y":-623.694030761719,"n":30,"physics_ms_median":0.241,"physics_ms_p95":0.357,"swing_period_s":0.0}
+{"case":"rope","engine":"Jolt Physics","link_mass":500.0,"load_y":-585.255798339844,"n":30,"physics_ms_median":0.23,"physics_ms_p95":0.341,"swing_period_s":0.0}

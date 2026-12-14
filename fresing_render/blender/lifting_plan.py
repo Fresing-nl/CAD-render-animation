@@ -47,12 +47,35 @@ _CW = re.compile(r"counter\s*weight|ballast|\bcw\b", re.I)
 PIECE = re.compile(r"\s+\d+\s*/\s*\d+(\s+[a-z]+)?$")  # the pieces of one proposed movement (+ its joint's word)
 
 
-def units(scene) -> str:
-    """"mm" when the project's lengths are millimetres (an import sets them), else "m"."""
+def units(scene):
+    """The units the plan sheets, drawings and DXF files are written in (a ``core.units.Choice``; task 0536k): the
+    project's Units for outputs (task 0350d: the older ``fr_plan_length`` mark is no longer read)."""
+    from ..core import units as U
+    from . import units_choice as UC
     try:
-        return "mm" if scene.unit_settings.length_unit == "MILLIMETERS" else "m"
+        return UC.output_choice(scene)
     except Exception:  # noqa: BLE001
-        return "m"
+        return U.METRIC_CHOICE
+
+
+def stored_rows(scene, out) -> list:
+    """The checked path's rows in the sheet's units ``out``: written in the screen units of the moment the path was
+    checked (``units`` in the result; before 0536k: the screen units now) and written again (``units_text.retext``)."""
+    from ..core import units as U
+    from ..core import units_text as UT
+    from . import lifting_path as LP
+    from . import units_choice as UC
+    rows = LP.rows(scene)
+    r = LP.result(scene) or {}
+    src = UC.screen_choice()
+    if isinstance(r.get("units"), dict):
+        src = U.output_choice(r["units"], src)
+    if U.same(src, out):
+        return rows
+    for row in rows:
+        row.value, row.limit, row.words = (UT.retext(row.value, src, out), UT.retext(row.limit, src, out),
+                                           UT.retext(row.words, src, out))
+    return rows
 
 
 def _sphere(n: int) -> np.ndarray:
@@ -65,13 +88,23 @@ def _sphere(n: int) -> np.ndarray:
 _DIRS = _sphere(SUPPORT_DIRECTIONS)
 
 
+SUPPORT_BLOCK = 1 << 22               # numbers worked out at once in ``support`` (32 MB): the memory stays small
+
+
 def support(points) -> np.ndarray:
-    """The points of a set that are furthest in one of ``SUPPORT_DIRECTIONS`` directions: what its outline needs."""
+    """The points of a set that are furthest in one of ``SUPPORT_DIRECTIONS`` directions: what its outline needs.
+    Task 0661: the directions are the rows (each direction's numbers lie side by side, so its furthest point is read
+    in one pass) and a block of directions at a time – the same points, ~25 x faster than the points as rows (an
+    engine's 1,600 parts beside a crane: 10.4 s -> 0.43 s on the web machine)."""
     p = np.asarray(points, float).reshape(-1, 3)
     if len(p) <= SUPPORT_DIRECTIONS // 2:
         return p
-    c = p.mean(axis=0)
-    return p[np.unique(np.argmax((p - c) @ _DIRS.T, axis=0))]
+    q = (p - p.mean(axis=0)).T
+    step = max(1, SUPPORT_BLOCK // len(p))
+    idx = np.empty(SUPPORT_DIRECTIONS, np.int64)
+    for a in range(0, SUPPORT_DIRECTIONS, step):
+        idx[a:a + step] = np.argmax(_DIRS[a:a + step] @ q, axis=1)
+    return p[np.unique(idx)]
 
 
 def _verts(ob) -> np.ndarray:
@@ -81,6 +114,27 @@ def _verts(ob) -> np.ndarray:
     M = np.array(logic.world(ob))            # task 0381a: also a part disabled in viewports
     v = v.reshape(-1, 3).astype(np.float64)
     return v @ M[:3, :3].T + M[:3, 3]
+
+
+_SUPPORT: dict = {}                      # task 0661: mesh -> (its vertex count, its support points in its own space)
+
+
+def _support_of(ob) -> np.ndarray:
+    """``support`` of a part's points, world: worked out once per mesh in the mesh's own space (a bolt used 400 times
+    once) and put in place – the corners of its outline stay corners when it is moved, turned or scaled."""
+    me = ob.data
+    key = getattr(me, "session_uid", None) or me.name
+    n = len(me.vertices)
+    got = _SUPPORT.get(key)
+    if got is None or got[0] != n:
+        if len(_SUPPORT) > 20000:
+            _SUPPORT.clear()
+        v = np.empty(n * 3, np.float32)
+        me.vertices.foreach_get("co", v)
+        got = (n, support(v.reshape(-1, 3).astype(np.float64)))
+        _SUPPORT[key] = got
+    M = np.array(logic.world(ob))            # task 0381a: also a part disabled in viewports
+    return got[1] @ M[:3, :3].T + M[:3, 3]
 
 
 def _ancestry(ob):
@@ -132,7 +186,7 @@ class Parts:
                 jn = None
             if not len(ob.data.vertices):
                 continue
-            pw = support(_verts(ob))
+            pw = _support_of(ob)
             G = self.motion(jn, vals) if jn else np.eye(4)
             z = (pw - G[:3, 3]) @ G[:3, :3]
             self.items.append((str(ob.get(build.PROP_NAME, ob.name)), _kind_of(ob, jn, self.rig, groups), jn, z))
@@ -146,9 +200,10 @@ class Parts:
             for ob, kind in parts:
                 if not len(ob.data.vertices):
                     continue
-                pw = support(_verts(ob))
+                pw = _support_of(ob)
                 z = (pw - G[:3, 3]) @ G[:3, :3]
                 self.items.append((load.name if kind == "load" else "Rigging", kind, hoist, z))
+        self.items = _merged(self.items)
 
     def groups(self, vals) -> list:
         """[LD.Group] at the joint values ``vals``: one per (kind, joint)."""
@@ -167,11 +222,82 @@ class Parts:
         return out
 
 
-def _obstacles(clr) -> list:
+MERGE_KINDS = ("load", "rigging")
+
+
+def _merged(items) -> list:
+    """Task 0661: the load's parts (and the rigging's) as ONE item – the support of their points together, which is
+    all their outline needs (an engine of 1,752 parts as the load: one outline of ~1,000 points instead of 270,000
+    points read again at every pose). The crane's parts keep one item each (a boom's outline stays exact)."""
+    by: dict = {}
+    for i, (name, kind, jn, z) in enumerate(items):
+        key = (kind, jn) if kind in MERGE_KINDS else i
+        if key in by:
+            by[key][3].append(z)
+        else:
+            by[key] = [name, kind, jn, [z]]
+    return [(name, kind, jn, zs[0] if len(zs) == 1 else support(np.vstack(_reaching(zs))))
+            for name, kind, jn, zs in by.values()]
+
+
+def _reaching(zs) -> list:
+    """The point sets of ``zs`` that can hold a furthest point of their union in one of the ``SUPPORT_DIRECTIONS``
+    directions: a set whose box does not reach as far as another set's own points in ANY direction (a piston inside
+    the engine block) cannot, and is left out – the same support, without reading it."""
+    zs = [np.asarray(z, float).reshape(-1, 3) for z in zs if len(z)]
+    if len(zs) <= 2:
+        return zs
+    P = np.concatenate(zs)                                                       # every set at once (11,000 sets: one pass)
+    starts = np.r_[0, np.cumsum([len(z) for z in zs])[:-1]]
+    lo = np.minimum.reduceat(P, starts, axis=0)
+    hi = np.maximum.reduceat(P, starts, axis=0)
+    # the sets' own points furthest along +-x, +-y, +-z: where the points really reach at least
+    seg = np.repeat(np.arange(len(zs)), np.diff(np.r_[starts, len(P)]))
+    own = P[np.any((P == lo[seg]) | (P == hi[seg]), axis=1)]
+    reach = (own @ _DIRS.T).max(axis=0)                                          # (directions,) reached for sure
+    # how far each set's box reaches along each direction: its middle's + its half size's along |d| (= its furthest
+    # corner, exactly)
+    mid, half, absd = (lo + hi) / 2.0, (hi - lo) / 2.0, np.abs(_DIRS).T
+    keep = np.empty(len(zs), bool)
+    for i in range(0, len(zs), 1024):                                            # (sets, directions) a block at a time
+        up = mid[i:i + 1024] @ _DIRS.T + half[i:i + 1024] @ absd
+        keep[i:i + 1024] = np.any(up >= reach[None, :] - 1e-9, axis=1)
+    return [z for z, k in zip(zs, keep) if k]
+
+
+_OBST: dict = {}                         # task 0661: an obstacle's (name, points) -> its support points
+
+
+def _flat(v) -> np.ndarray:
+    """The corners of a still part's outline seen from above (x, y and its lowest z): Blender's own 2-D convex hull
+    (C), exact – what the 3D view's outlines draw of an obstacle (0.07 s for 1,600 parts against 10 s for the 3-D
+    support)."""
+    xy = v[:, :2]
+    try:
+        from mathutils.geometry import convex_hull_2d
+        idx = np.asarray(convex_hull_2d(xy.tolist()), np.int64)
+    except Exception:  # noqa: BLE001 - no Blender (a test of the module): the outline's own corners
+        o = np.asarray(LD.outline(xy), float).reshape(-1, 2)
+        return np.c_[o, np.full(len(o), float(v[:, 2].min()))]
+    return np.c_[xy[idx], np.full(len(idx), float(v[:, 2].min()))]
+
+
+def _obstacles(clr, flat: bool = False) -> list:
+    """The obstacles as outline groups. Obstacles stand still: each one's points are worked out once and kept while
+    its points are the same (a crane moved, a joint dragged, a load picked: the 1,600 parts beside it are not read
+    again). ``flat``: only what the outline from above needs (``_flat``) – the 3D view; the drawings' side views need
+    the 3-D support."""
     ob = getattr(clr, "obstacles", None)
     out = []
     for name, v, _t in getattr(ob, "parts", []) or []:
-        out.append(LD.Group(name, "obstacle", support(np.asarray(v, float))))
+        v = np.ascontiguousarray(v, dtype=float).reshape(-1, 3)
+        key = (name, v.shape, hash(v.tobytes()), flat)
+        got = _OBST.get(key)
+        if got is None:
+            if len(_OBST) > 20000:
+                _OBST.clear()
+            got = _OBST[key] = _flat(v) if flat else support(v)
+        out.append(LD.Group(name, "obstacle", got))
     return out
 
 
@@ -365,9 +491,31 @@ def gear_of(load):
             return None
         got = GW._load_input(load)
         kg, angles = got if got is not None else (None, 30.0)
-        return GL.gear(g, angles=angles, load_kg=kg)
+        from . import lifting_rig as RG
+        hitch = None
+        if RG.has_wraps(load):              # task 0604e: the ends' parts and spots, the hang's own hitch factors
+            from . import lifting_wrap as LW
+            g = LW.filled(g, load)
+            r = RG.result(load) if load.rig_state != "NONE" else None
+            hitch = {w["end"]: w["factor"] for w in (r or {}).get("wraps", [])} or None
+            if r is not None and r.get("legs"):
+                angles = {}
+                ends = {w["end"]: w["name"] for w in r["wraps"]}
+                for leg, end, _f in _wrapped_legs(g):
+                    a = [lg["angle"] for lg in r["legs"] if lg.get("sling") == ends.get(end["id"])]
+                    if a:
+                        angles[leg] = max(a)
+                angles = angles or 30.0
+        return GL.gear(g, angles=angles, load_kg=kg, lookup=RG.lookup(), hitch=hitch,   # task 0607
+                       multi=RG.multi_of(load))                                       # task 0689: as C3
     except Exception:  # noqa: BLE001 – the sheet still prints, with the old words
         return None
+
+
+def _wrapped_legs(g) -> list:
+    """(leg id, end node, factor) of each sling round a part (``lifting_set._wrapped_legs``)."""
+    from ..core import lifting_set as LS
+    return LS._wrapped_legs(LS.as_graph(g), None)
 
 
 def rigging_words(load, gear=None) -> str:
@@ -397,6 +545,9 @@ def rigging_words(load, gear=None) -> str:
         got = {}
     legs = got.get("legs") or []
     words = "; ".join(parts)
+    from ..core import units as U
+    from ..core import units_text as UT
+    words = UT.retext(words, U.METRIC_CHOICE, U.current())   # task 0536k: the gear's labels are written in t
     if legs:
         taut = sum(1 for lg in legs if lg.get("taut", True))
         words += ("; " if words else "") + f"{len(legs)} legs ({taut} taut)"
@@ -436,18 +587,14 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
                     contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg, rigging_kg=ck.plan.rigging_kg)
     r = LP.result(scene)
     fresh = r is not None and not LP.stale(scene)
-    if fresh:
-        rows = LP.rows(scene)
-    else:
-        rows = LP.live_rows(scene, crane, load, force=True)
-        rows = rows if isinstance(rows, list) else []
     u = units(scene)
+    rows = sheet_rows(scene, crane, load, u, fresh)
     m, _how = lifting.load_mass(scene, load) if load is not None else (0.0, "")
     gear = gear_of(load)
     rig_words = rigging_words(load, gear)
     chart_words = chart_line(rows, steps or [], ro, u)
     lines = [("Crane", f"{crane.name} – {lifting.boom_words(crane)}"), ("Chart", chart_words),
-             ("Load", f"{load.name}, {core.tonnes(m):.2f} t" + (f" x {float(load.contingency):g} contingency"
+             ("Load", f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" + (f" x {float(load.contingency):g} contingency"
                                                               if load is not None and float(load.contingency) != 1.0
                                                               else "") if load else "none"),
              ("Rigging", rig_words),
@@ -456,7 +603,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
                           f"({r['evaluations']} moments)") if fresh else "the pose shown"),
              ("Clearance needed", LZ.needed_line(scene, u)),
              ("Exclusion zone margin", LD.length_text(float(L.zone_margin), u)),
-             ("Allowable ground pressure", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
+             ("Allowable ground pressure", LD.pressure_text(L.allowable_kpa, u) if L.allowable_kpa > 0 else "not entered"),
              ("Mat", (f"{LD.length_text(L.mat_size[0], u)} x {LD.length_text(L.mat_size[1], u)}"
                       if min(L.mat_size) > 0 else "none (the pad)"))]
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this plan is a planning aid.",
@@ -465,7 +612,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
              "Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating "
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",
              "The views: outlines of the parts as seen from above and from the side, one per joint; measured from the "
-             "model (the crane's own kinematics at each step). Dimensions in " + ("mm" if u == "mm" else "m") + "."]
+             "model (the crane's own kinematics at each step). " + LD.legend(u) + "."]
     sample = bool(ro.sample)
     if sample:
         notes.insert(0, core.SAMPLE_MARK)
@@ -474,9 +621,30 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     if fresh and r.get("anim") and r.get("anim") != lift:
         lift += f" ('{r.get('anim')}')"
     return LS.Info(title=f"Lift plan – {load.name if load else crane.name}", project=proj, lift=lift,
-                   crane=crane.name, load=(f"{load.name}, {core.tonnes(m):.2f} t" if load else "none"),
+                   crane=crane.name, load=(f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
                    rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
                    lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene), gear=gear)
+
+
+def sheet_rows(scene, crane, load, out, fresh: bool) -> list:
+    """The check rows a sheet prints, in its units ``out``: the checked path's (``stored_rows``) or the pose shown's –
+    worked out (or kept, ``lifting_path``'s live rows) in the screen units and written again in ``out``."""
+    from ..core import units as U
+    from ..core import units_text as UT
+    from . import lifting_path as LP
+    from . import units_choice as UC
+    if fresh:
+        return stored_rows(scene, out)
+    src = UC.screen_choice()
+    with U.using(src):
+        rows = LP.live_rows(scene, crane, load, force=True)
+    rows = rows if isinstance(rows, list) else []
+    if U.same(src, out):
+        return rows
+    from ..core import lifting_path as P
+    return [P.Row(**{**{k: getattr(x, k) for k in ("id", "title", "status", "use", "amber_at", "t", "measure")},
+                     "value": UT.retext(x.value, src, out), "limit": UT.retext(x.limit, src, out),
+                     "words": UT.retext(x.words, src, out)}) for x in rows]
 
 
 def signoff(scene) -> list:
@@ -489,12 +657,18 @@ def signoff(scene) -> list:
 def write_pdf(scene, path: str | None = None, paper: str | None = None, with_picture: bool = True) -> dict:
     """Write the printed lift plan. Returns {"path", "pages", "steps", "seconds", "picture"}."""
     import time
+    from . import lifting_multi_plan as MP
+    it = MP.lift_of(scene)
+    if it is not None:                      # task 0612: a load in a multi-crane lift gets that lift's set
+        return MP.write_pdf(scene, it, paper=paper, folder=os.path.dirname(path) if path else None)
     t0 = time.perf_counter()
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None:
         raise ValueError("No crane yet: place one under Equipment.")
+    from ..core import units as U
     st, words = steps(scene, crane, load)
-    inf = info(scene, crane, load, words, st)
+    with U.using(units(scene)):             # task 0536k: every text in the project's Units for outputs
+        inf = info(scene, crane, load, words, st)
     pic, note = picture(scene) if with_picture else (None, "")
     inf.picture = pic
     inf.picture_note = "" if pic is not None else note
@@ -517,6 +691,9 @@ def _count(st: list) -> int:
 
 def count_words(got: dict) -> str:
     """"4 steps and the pick" / "1 step" (the pose shown) – one wording for every message about the files."""
+    if got.get("multi"):
+        from . import lifting_multi_plan as MP
+        return MP.count_words(got)
     n = got["n_steps"]
     return f"{n} step{'s' if n != 1 else ''}" + (" and the pick" if got["steps"] > n else "")
 
@@ -530,6 +707,10 @@ def write_dxf(scene, folder: str | None = None, paper: str | None = None) -> dic
     """Write one DXF per view per step into ``folder`` (made; its old DXF files of this kind replaced). Returns
     {"folder", "files", "steps", "seconds"}."""
     import time
+    from . import lifting_multi_plan as MP
+    it = MP.lift_of(scene)
+    if it is not None:                      # task 0612: the multi-crane lift's drawings, one pair per event
+        return MP.write_dxf(scene, it, folder=folder, paper=paper)
     t0 = time.perf_counter()
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None:
@@ -564,6 +745,10 @@ def write_dxf(scene, folder: str | None = None, paper: str | None = None) -> dic
 
 def summary(scene) -> dict:
     """For tests and the PC check: the steps' numbers (no files)."""
+    from . import lifting_multi_plan as MP
+    it = MP.lift_of(scene)
+    if it is not None:                      # task 0612
+        return MP.summary(scene, it)
     st, words = steps(scene)
     return {"words": words, "steps": [LD.measures(s) for s in st]}
 
@@ -571,31 +756,92 @@ def summary(scene) -> dict:
 # ---------------------------------------------------------------------------------------------------------------------
 # the outlines in the 3D view (8 Lifting plan > Clearance & zones > Outlines from above)
 
-_LIVE: dict = {"pkey": None, "parts": None, "key": None, "data": None, "at": 0.0}
+_LIVE: dict = {"pkey": None, "parts": None, "root": None, "key": None, "data": None, "at": 0.0, "obs": None,
+               "groups": {}}
+THIN = 32                              # directions of the first, cheap look at a point set (task 0660)
+
+
+def _thin(points2d) -> np.ndarray:
+    """Task 0660: the points that can be on the convex outline – those not strictly inside the polygon of the
+    furthest points in ``THIN`` directions (Akl–Toussaint). ``LD.outline`` of what is left is the outline of all of
+    them, exactly: a point strictly inside the polygon is never the furthest in any direction. A crane's groups have
+    tens of thousands of points; the outline's 1,440 directions over all of them cost ~0.3 s a look."""
+    p = np.asarray(points2d, float).reshape(-1, 2)
+    p = p[np.isfinite(p).all(axis=1)]
+    if len(p) <= 4 * THIN:
+        return p
+    a = np.linspace(0.0, 2.0 * math.pi, THIN, endpoint=False)
+    idx = np.argmax(p @ np.stack([np.cos(a), np.sin(a)]), axis=0)
+    keep = []
+    for i in idx:                                 # in turn round the outline: drop repeats
+        if not keep or keep[-1] != i:
+            keep.append(int(i))
+    if len(keep) > 1 and keep[0] == keep[-1]:
+        keep.pop()
+    if len(keep) < 3:
+        return p
+    poly = p[keep]
+    inside = np.ones(len(p), bool)
+    for k in range(len(poly)):                    # counter-clockwise: inside = left of every edge
+        q0, q1 = poly[k], poly[(k + 1) % len(poly)]
+        e = q1 - q0
+        inside &= (e[0] * (p[:, 1] - q0[1]) - e[1] * (p[:, 0] - q0[0])) > 1e-9 * (1.0 + float(np.abs(p).max()))
+    return p[~inside]
+
+
+def outline(points2d) -> list:
+    """``LD.outline`` of the points, thinned first (the same outline, ~100 x quicker on a crane's boom)."""
+    return LD.outline(_thin(points2d))
 
 
 def outlines(scene, crane, load, vals=None) -> dict:
     """The plan view's outlines at ``vals`` (default: now) as world x-y polygons: {"z": the ground, "crane": [...],
-    "load": [...], "obstacles": [...]} – what the 3D view draws on the ground."""
+    "load": [...], "obstacles": [...]} – what the 3D view draws on the ground. Task 0660: the crane's parts are read
+    once per scene state (a crane moved as a whole carries them along), the obstacles' outlines are made once per
+    clearance (they do not move) and kept while the crane moves."""
     from . import lifting_zones as LZ
     pkey = LZ.fingerprint(scene, crane, load)
-    if _LIVE["pkey"] != pkey or _LIVE["parts"] is None:
-        _LIVE.update(pkey=pkey, parts=Parts(scene, crane, load))
+    R = np.array(crane.root.matrix_world, float)
+    if _LIVE["pkey"] is None or _LIVE["parts"] is None or _LIVE["pkey"][:-1] != pkey[:-1]:
+        _LIVE.update(parts=Parts(scene, crane, load), root=R)
+    _LIVE["pkey"] = pkey
     parts = _LIVE["parts"]
+    D = R @ np.linalg.inv(_LIVE["root"])          # the crane moved as a whole since its parts were read
+    moved = not np.allclose(D, np.eye(4), atol=1e-9)
     vals = vals if vals is not None else lifting.values(scene, crane)
     rig = parts.rig
     ground = float(LZ._flat_to_world(crane, rig, (0.0, 0.0))[2])
     out = {"z": ground + LZ.LIFT_GAP, "crane": [], "load": [], "obstacles": []}
+    seen = _LIVE.setdefault("groups", {})
     for g in parts.groups(vals):
-        o = LD.outline(np.asarray(g.points)[:, :2])
+        pts = np.asarray(g.points, float)
+        if moved:
+            pts = pts @ D[:3, :3].T + D[:3, 3]
+        gk = (g.kind, g.name, len(pts), np.round(pts[::max(1, len(pts) // 8)], 6).tobytes())
+        o = seen.get(gk)
+        if o is None:                         # this group moved (or is new): its outline again
+            o = outline(pts[:, :2])
+            if len(seen) > 256:
+                seen.clear()
+            seen[gk] = o
         if len(o) >= 3:
             out["load" if g.kind in LD.LOAD_KINDS else "crane"].append(o)
+    kept = _LIVE["obs"]
+    if kept is not None and LZ.moving():
+        out["obstacles"] = kept[1]                # the crane is moving: the obstacles as they were
+        return out
     try:
         clr = LZ.clearance_for(scene, crane, load)
-        for g in _obstacles(clr):
-            o = LD.outline(np.asarray(g.points)[:, :2])
-            if len(o) >= 3:
-                out["obstacles"].append(o)
+        if kept is not None and kept[0] is clr:
+            out["obstacles"] = kept[1]
+        else:
+            obs = []
+            for g in _obstacles(clr, flat=True):          # task 0661: from above only (exact, C)
+                o = outline(np.asarray(g.points)[:, :2])
+                if len(o) >= 3:
+                    obs.append(o)
+            _LIVE["obs"] = (clr, obs)            # the clearance held: its id stays its own
+            out["obstacles"] = obs
     except Exception:  # noqa: BLE001 - no clearance: no obstacles drawn
         pass
     return out
@@ -606,26 +852,36 @@ def live_outlines(scene):
     change; None without a crane."""
     import time
     from . import lifting_path as LP
+    from . import lifting_zones as LZ
     now = time.perf_counter()
     if _LIVE["data"] is not None and now - _LIVE["at"] < LP.LIVE_EVERY:
         return _LIVE["data"]
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None or crane.root is None:
         return None
-    try:
-        key = LP._live_key(scene, crane, load)
-    except Exception:  # noqa: BLE001
-        return None
-    _LIVE["at"] = now
-    if key == _LIVE["key"] and _LIVE["data"] is not None:
-        return _LIVE["data"]
-    try:
-        data = outlines(scene, crane, load)
-    except Exception:  # noqa: BLE001 - a crane being set up, a broken file: nothing drawn
-        data = None
+    with LZ.live_look():
+        try:
+            key = LP._live_key(scene, crane, load)
+        except Exception:  # noqa: BLE001
+            return None
+        _LIVE["at"] = now
+        if key == _LIVE["key"] and _LIVE["data"] is not None:
+            return _LIVE["data"]
+        try:
+            data = outlines(scene, crane, load)
+        except Exception:  # noqa: BLE001 - a crane being set up, a broken file: nothing drawn
+            data = None
+        LZ.COUNT["outlines"] += 1
     _LIVE.update(key=key, data=data)
     return data
 
 
 def forget() -> None:
-    _LIVE.update(pkey=None, parts=None, key=None, data=None, at=0.0)
+    _LIVE.update(pkey=None, parts=None, root=None, key=None, data=None, at=0.0, obs=None, groups={})
+
+
+def forget_meshes() -> None:
+    """Task 0661: the points kept per mesh and per obstacle – at a load, undo or redo (``lifting.forget``): another
+    project's mesh may have the same name and size."""
+    _SUPPORT.clear()
+    _OBST.clear()

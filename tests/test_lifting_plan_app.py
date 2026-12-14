@@ -180,3 +180,44 @@ def test_the_sheet_words_0500(lift):
     assert "Boom, chart row" in text and "Œ" not in text
     assert not re.search(r"Frame \d+\.\d", text)
     assert "set for this plan" in text and "from power lines up to 50 kV" not in text.split("Clearance needed:")[-1][:200]
+
+
+def test_the_outputs_in_the_projects_units_0536k(lift):
+    """Task 0536k: with the project's Units for outputs Imperial, the PDF (checks, steps, pads, data), the DXF files
+    (inches, their header says so – the same drawing as the metric one) and the HTML sheet speak ft / lb / kip / psi;
+    "As my units" again: metric as before."""
+    import re
+    BL, LP, PL, LZ = _mods()
+    from fresing_render.blender import units_choice as UC
+    from fresing_render.core import units as U
+    sc, c, ld, wall, d = lift
+    metric = PL.write_dxf(sc, os.path.join(d, "dxf metric"))
+    before = _pdf_text(open(PL.write_pdf(sc, os.path.join(d, "plan metric.pdf"))["path"], "rb").read())
+    UC.set_output(U.Choice(U.IMPERIAL, decimal="."))
+    try:
+        assert PL.units(sc).unit("distance").key == "ft"
+        text = _pdf_text(open(PL.write_pdf(sc, os.path.join(d, "plan ft.pdf"))["path"], "rb").read())
+        text = text.replace("\\(", "(").replace("\\)", ")")
+        assert "Lengths in ft · masses in lb · forces in kip · ground pressure in psi" in text
+        assert re.search(r"\d ft\b", text) and re.search(r"\d lb\b", text) and re.search(r"\d psi\b", text)
+        assert re.search(r"Shackle [\d\u00a0 .]+ lb", text) and " t per leg" not in text   # the rigging's words
+        bad = re.findall(r".{12}\d (?:t|m|mm|kN|kPa)\)? Tj", text)
+        assert not bad, bad[:6]
+        got = PL.write_dxf(sc, os.path.join(d, "dxf ft"))
+        assert len(got["files"]) == len(metric["files"])
+        for fm, fi in zip(sorted(metric["files"]), sorted(got["files"])):
+            tm, ti = open(fm, encoding="ascii").read(), open(fi, encoding="ascii").read()
+            assert "$INSUNITS\n 70\n1\n" in ti.replace("\r\n", "\n") and "lengths in in" in ti
+            assert "$INSUNITS\n 70\n4\n" in tm.replace("\r\n", "\n") and "lengths in mm" in tm
+            a = [e for e in dxf.read(tm) if e["type"] == "CIRCLE"]
+            b = [e for e in dxf.read(ti) if e["type"] == "CIRCLE"]
+            assert len(a) == len(b)
+            for ea, eb in zip(a, b):
+                assert eb[40] == pytest.approx(ea[40] / 25.4, rel=1e-5, abs=1e-4)
+        page = open(LZ.plan_sheet(sc, os.path.join(d, "sheet ft.html")), encoding="utf-8").read()
+        assert "Lengths in ft" in page and "radius (ft)" in page and " kPa" not in page
+    finally:
+        UC.set_output(None)
+    after = _pdf_text(open(PL.write_pdf(sc, os.path.join(d, "plan metric 2.pdf"))["path"], "rb").read())
+    strip = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d")
+    assert strip.sub("", after) == strip.sub("", before)

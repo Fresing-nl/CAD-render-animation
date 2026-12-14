@@ -12,6 +12,7 @@ import math
 
 import bpy
 
+from .. import lead_motions
 from ..lesson import Lesson, Step, import_model, lesson
 
 BOOM_UP = math.radians(35)
@@ -321,6 +322,30 @@ def _slide_lead(scene, t):
         lm.position = 0.0 if t >= 1.0 else 100.0 * math.sin(math.pi * max(0.0, t))
 
 
+STOP = "Out"                     # the stop the lesson puts on its lead motion (task 0572d)
+STOP_AT = 60.0
+
+
+def _stop(scene):
+    """The stop chip: a stop "Out" on the lesson's lead motion and the slider on it."""
+    s = scene.fresing
+    lm = s.lead_motions.get(LEAD)
+    if lm is None:
+        raise RuntimeError("The lesson's lead motion is not there")
+    if lm.stops.get(STOP) is None:
+        st = lm.stops.add()
+        st.name, st.at = STOP, STOP_AT
+    # the chip's own operator also moves the model, which takes a built animation off (step 8's check): the lesson's
+    # recipe puts the slider on the stop only, as View and Build it yourself must make one project
+    lead_motions.set_position(lm, STOP_AT, move=False)
+
+
+def _at_stop(scene) -> bool:
+    lm = scene.fresing.lead_motions.get(LEAD)
+    st = lm.stops.get(STOP) if lm is not None else None
+    return st is not None and abs(lm.position - st.at) < 0.05
+
+
 CRANE = lesson(Lesson(
     "crane", "Crane: from the plain import to a video",
     "Light look, rotate and stacked joints, a camera, a saved scene, an animation, an exploded view, the render queue",
@@ -390,4 +415,10 @@ CRANE = lesson(Lesson(
              more="Anyone can then open Lead motions on the top bar and drag the slider – also in the Client view. "
                   "The + next to it adds the motion to the animation.",
              parts=("BOOM.ASM", "TROLLEY.ASM"), do=_lead, done=_has_lead, show=_slide_lead),
+        Step("motion.lead_motions", "Click the stop chip \u201cOut\u201d in the Lead motions menu",
+             "A lead motion can have named stops (Edit lead motions… > Stops): in the Lead motions menu each is a "
+             "small button under the slider. Click the chip \u201cOut\u201d: the slider plays there.",
+             more="Stops are also chips in the Client view and on the 3D page: one click plays the whole machine to "
+                  "that place.",
+             parts=("BOOM.ASM", "TROLLEY.ASM"), do=_stop, done=_at_stop),
     ]))

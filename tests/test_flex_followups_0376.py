@@ -236,20 +236,6 @@ def test_id_band_numbers_attribute_and_nodes(folder):
     assert not kinds.has_band(a) and cable_looks.BAND_PROP not in a.part
 
 
-def test_an_older_hydraulic_look_gets_the_band_nodes_when_a_band_is_picked(folder):
-    sc = load(folder, HOSES_A)
-    flex.set_up_test_hoses(sc)
-    a = next(it for it in sc.fresing.flex if it.kind == "HOSE")
-    a.hose_kind = "HYDRAULIC"
-    mat = a.part.material_slots[0].material
-    nt = mat.node_tree                       # as built by 0.2.182 … 0.2.286: no band nodes
-    for n in [n for n in nt.nodes if n.name in (cable_looks.NODE_BAND, "FR hose band colour", "FR hose length")]:
-        nt.nodes.remove(n)
-    assert cable_looks.NODE_BAND not in cable_looks.nodes_of(mat)
-    a.id_band = "YELLOW"
-    assert cable_looks.NODE_BAND in cable_looks.nodes_of(a.part.material_slots[0].material)
-
-
 # ---- A: Client view, queue render, web export ------------------------------------------------------------------
 
 def _build(sc, a):
@@ -474,7 +460,7 @@ def test_a_drawn_or_kindless_cable_still_checks_every_sheave():
     Item.size_id, Item.cable_kind = "R20", "NONE"
     assert kinds.mbr_checked(Item, wheels) == [True, True, True]
     Item.cable_kind = "ROPE"
-    words = kinds.mbr_words(Item, "Sheave 1", 0.15, lambda m: f"{m * 1000.0:.0f}")
+    words = kinds.mbr_words(Item, "Sheave 1", 0.15, lambda m: f"{m * 1000.0:.0f} mm")
     assert words.startswith("bends tighter than its smallest bend (MBR 200 mm) at 'Sheave 1': 150 mm")
     assert "Ø 20.0 mm rope, sheave D/d 15.0" in words
 

@@ -1,0 +1,4 @@
+o14 {'kind': 'sectional'}: joint 'Roller door o14' -> 'Sectional door o14'  (same name: False); 'Open the doors' row follows: True
+o2 {'hand': 'right'}: joint 'Personnel door o2' -> 'Personnel door o2'  (same name: True); 'Open the doors' row follows: True
+o15 {'kind': 'gate'}: joint 'Double door o15' -> 'Gate o15'  (same name: False); 'Open the doors' row follows: True
+o3 sectional -> roller: the animation step 'Move joint' names 'Sectional door o3'; that joint exists: False; the door's joint is now 'Roller door o3'

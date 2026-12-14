@@ -243,6 +243,7 @@ class FRESING_OT_render_when_cool(bpy.types.Operator):
     under Render image stops the wait"""
 
     bl_idname = "fresing.render_when_cool"
+    fr_client_view = "the graphics card's pace – the PC's, never the model (task 0567)"
     bl_label = "Wait until the card is cooler"
     bl_options = {"INTERNAL"}
 
@@ -265,6 +266,7 @@ class FRESING_OT_render_wait_cancel(bpy.types.Operator):
     """Stops waiting for the graphics card to cool: the picture is not rendered"""
 
     bl_idname = "fresing.render_wait_cancel"
+    fr_client_view = "the graphics card's pace – the PC's, never the model (task 0567)"
     bl_label = "Cancel the wait"
 
     def execute(self, context):
@@ -419,7 +421,7 @@ def ui_values(context=None):
 
 
 def draw_settings(layout, context) -> None:
-    """Settings > General > Graphics card while rendering (one call in ``ui_settings.draw_general``)."""
+    """Settings > General > Graphics card while rendering (its section, order 60: ``SETTINGS_SECTIONS`` below)."""
     v = ui_values(context)
     col = layout.column()
     col.label(text="Graphics card while rendering", icon="MEMORY")
@@ -491,6 +493,7 @@ class FRESING_OT_render_pace_reset(bpy.types.Operator):
     queue is done. Jobs already in the queue keep what they were given"""
 
     bl_idname = "fresing.render_pace_reset"
+    fr_client_view = "the graphics card's pace – the PC's, never the model (task 0567)"
     bl_label = "Back to full speed"
 
     def execute(self, context):
@@ -507,6 +510,7 @@ class FRESING_OT_queue_pace(bpy.types.Operator):
     the quiet hours' gentler limits at every hour. A job that is rendering keeps what it started with"""
 
     bl_idname = "fresing.queue_pace"
+    fr_client_view = "the graphics card's pace – the PC's, never the model (task 0567)"
     bl_label = "Graphics card for this job"
 
     key: EnumProperty(name="Graphics card", items=[(k, label, tip) for k, label, tip in CHOICES])
@@ -540,6 +544,7 @@ class FRESING_OT_queue_end_cancel(bpy.types.Operator):
     """Stops the sleep or shut-down that the render queue started when it was done: the PC stays on"""
 
     bl_idname = "fresing.queue_end_cancel"
+    fr_client_view = "the graphics card's pace – the PC's, never the model (task 0567)"
     bl_label = "Cancel"
 
     def execute(self, context):
@@ -629,3 +634,17 @@ def unregister() -> None:
         del bpy.types.WindowManager.fresing_render_pace
     except AttributeError:
         pass
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Settings > General > Graphics card while rendering, declared here (order 60).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from ..core.settings_pages import Section  # noqa: E402
+
+
+def _settings_section(layout, context, p) -> None:
+    draw_settings(layout, context)                  # task 0567: load, max °C, quiet hours, when the queue is done
+
+
+SETTINGS_SECTIONS = (Section("general", "render_pace", 60, _settings_section),)

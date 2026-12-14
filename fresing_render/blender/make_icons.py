@@ -18,27 +18,39 @@ from ..core import make_icons as drawings
 _IDS: dict = {}
 
 
-def register(accent=None) -> None:
+def _palette():
+    """(accent, ink) of the palette in use (task 0549a: ``ui_colours``): the app colour's ``icon`` shade and the ink of
+    the ground; (None, None) = the drawings' own."""
+    try:
+        from ..core import colours
+        from . import ui_colours
+        p = ui_colours.palette()
+        return colours.rgb(p.app.icon), tuple(p.ink)
+    except Exception:  # noqa: BLE001 - no settings yet: the drawings' own colours
+        return None, None
+
+
+def register(accent=None, ink=None) -> None:
     """Make the icons; ``accent`` = the detail's colour (r, g, b) 0 … 255 – task 0477a: the app colour's ``icon`` shade
-    (``app_colour`` makes them again when the colour changes, ~0.1 s, once). None: the app colour now."""
+    – and ``ink`` the rest (task 0549a: the ground's). ``app_colour`` makes them again when the colour or the ground
+    changes (~0.1 s, once). None: the palette in use."""
     unregister()
-    if accent is None:
-        try:
-            from ..core import colours
-            from . import app_colour
-            accent = colours.rgb(app_colour.shades().icon)
-        except Exception:  # noqa: BLE001 - no settings yet: the drawings' own colour
-            accent = None
+    if accent is None or ink is None:
+        pa, pi = _palette()
+        accent = pa if accent is None else accent
+        ink = pi if ink is None else ink
     _IDS["accent"] = tuple(accent) if accent is not None else None
+    _IDS["ink"] = tuple(ink) if ink is not None else None
     for key in drawings.KEYS:
         try:
-            _IDS[key] = bpy.app.icons.new_triangles((0, drawings.SIZE), *drawings.icon(key, accent))
+            _IDS[key] = bpy.app.icons.new_triangles((0, drawings.SIZE), *drawings.icon(key, accent, ink))
         except Exception as exc:  # noqa: BLE001 - Blender's own icons are used instead
             print(f"Fresing Render: the large Make icon '{key}' was not made:", exc)
 
 
 def unregister() -> None:
     _IDS.pop("accent", None)
+    _IDS.pop("ink", None)
     for icon_id in _IDS.values():
         try:
             bpy.app.icons.release(icon_id)
@@ -52,17 +64,18 @@ def accent():
     return _IDS.get("accent")
 
 
-def remake(accent) -> None:
-    """The icons again in ``accent`` – only when it differs from what they were made with, and only where they were
-    made (never in a background run)."""
-    if not _IDS or tuple(accent) == _IDS.get("accent"):
+def remake(accent, ink=None) -> None:
+    """The icons again in ``accent`` (and ``ink``) – only when they differ from what they were made with, and only
+    where they were made (never in a background run)."""
+    ink = tuple(ink) if ink is not None else _IDS.get("ink")
+    if not _IDS or (tuple(accent) == _IDS.get("accent") and ink == _IDS.get("ink")):
         return
-    register(accent)
+    register(accent, ink)
 
 
 def icon_id(key: str) -> int:
     """The large icon of output ``key``; 0 when there is none."""
-    return int(_IDS.get(key, 0) or 0) if key != "accent" else 0
+    return int(_IDS.get(key, 0) or 0) if key not in ("accent", "ink") else 0
 
 
 def icon_button(layout, operator: str, key: str, fallback: str, text: str = "", depress: bool = False):

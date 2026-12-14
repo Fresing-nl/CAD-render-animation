@@ -211,7 +211,7 @@ FAMILY_DATA = {             # family (core/functions.FAMILIES) -> does a project
     "house": True,          # a house scene's import and bake settings
     "lifting": True,        # the lifting plan: cranes, loads, rigging
     "help": False,          # self-test, PC check, updates, guide: nothing in the project
-    "panel": True,          # the project's workspace and its ticks
+    "panel": True,          # the project's workspace and its ticks; Make's forms (parts list, assembly instructions)
 }
 
 

@@ -45,7 +45,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Matrix
 
-from ..core import spool as S, units
+from ..core import spool as S, units_text as ut
 from ..core.words import plural
 from . import build, cable_looks, flex, idprops, joints
 
@@ -59,7 +59,6 @@ VERSION = 2
 LAYER_TREE = "FR spool layer"       # the tree of a full layer's static tube (task 0174)
 LAYER_MOD = "FR spool layer"
 LAYER_VERSION = 1
-DRAW = 2                            # on the rope object: 2 = every layer as rope (task 0174); older projects: a solid
 S_ATTR = "fr_L"                     # on the shapes' points: the metres from the anchor (the look's s = L - Wound)
 OFF = "fr_off"                      # on a made object: 1 hides it (the spool is off)
 SIDES = {"DRUM": 12, "CAROUSEL": 8}
@@ -200,13 +199,14 @@ def _unique(scene, base: str) -> str:
     return name
 
 
-def _mm(metres: float) -> str:
-    return units.show(metres, "size", unit="mm", decimals=1 if abs(metres * 1000.0) < 10.0 else 0, word=False,
-                      choice=units.PLAIN)
+def _mmu(metres: float) -> str:
+    """A length in the user's Sizes unit; "12 mm" / "4.5 mm" on the Metric standard (task 0536f)."""
+    return ut.mm(metres, 1 if abs(metres * 1000.0) < 10.0 else 0)
 
 
-def _metres(metres: float) -> str:
-    return f"{metres:.2f}" if abs(metres) < 10.0 else f"{metres:.1f}" if abs(metres) < 1000.0 else f"{metres:.0f}"
+def _mu(metres: float) -> str:
+    """A cable length in the user's Distances unit; "4.25 m" / "125.5 m" / "2880 m" on the Metric standard (task 0536f)."""
+    return ut.m(metres, 2 if abs(metres) < 10.0 else 1 if abs(metres) < 1000.0 else 0)
 
 
 # ---------------------------------------------------------------------------
@@ -235,9 +235,9 @@ def pitch_warning(scene, sp) -> str:
     d = diameter(scene, sp)
     if d <= 0.0 or float(sp.pitch) >= TIGHT_PITCH * d - 1e-6:   # (stored in 32 bits)
         return ""
-    return (f"A groove pitch of {float(sp.pitch) * 1000:.1f} mm is nearly as narrow as the cable ({d * 1000:.1f} mm): "
+    return (f"A groove pitch of {ut.mm(float(sp.pitch), 1)} is nearly as narrow as the cable ({ut.mm(d, 1)}): "
             f"the wraps lean in the crossovers and come a little closer than the cable's diameter. "
-            f"Use at least {TIGHT_PITCH * d * 1000:.1f} mm")
+            f"Use at least {ut.mm(TIGHT_PITCH * d, 1)}")
 
 
 RIDE = "fr_spool_ride"  # on a spool item: 1 = its drum is wound with layers riding over each other (task 0409)
@@ -689,7 +689,7 @@ def _read(scene, sp, item, j, memo: dict, hit=None) -> dict:
             flange = min(flange, float(rho[big][a > a_L].max()))
     if not (np.isfinite(lo) and np.isfinite(hi)):
         if float(sp.barrel) > 0.0 and _flanges_over(scene, turning, coil, inv, memo, float(sp.barrel) + 0.005, a_L):
-            raise SpoolError(f"The cable is too thick for this drum: its diameter ({d * 1000:.0f} mm) leaves no room "
+            raise SpoolError(f"The cable is too thick for this drum: its diameter ({ut.mm(d, 0)}) leaves no room "
                              "between the barrel and the flanges' edge – set a smaller Diameter in 4 Motion > Cables "
                              "and paths")
         raise SpoolError(f"No flanges found on both sides of where the cable leaves '{sp.part.name}': is it the "
@@ -1527,20 +1527,22 @@ def _write_window(scene, sp, p_lo: float, p_hi: float, M=None) -> None:
     pts, Ls = polyline_of(scene, sp)
     i0, i1 = _window(scene, sp, p_lo, p_hi)
     pts, Ls = pts[i0:i1], Ls[i0:i1]
-    sh = _made(scene, sp, "shapes") or _new_made(scene, sp, "shapes", None)
+    sh = _made(scene, sp, "shapes")
+    if sh is None:
+        sh = _new_made(scene, sp, "shapes", None)
+        flex._made_live()                       # (made by a live update: an undo step follows it, task 0682)
     n = len(pts)
-    me = bpy.data.meshes.new(sh.name)
-    me.vertices.add(n)
+    me = sh.data                                # the same mesh, rewritten in place: the cable's live update writes it
+    if me is None:                              # after the last undo step (task 0682, crash hunt 0670 C3 / C4)
+        me = bpy.data.meshes.new(sh.name)
+        sh.data = me
+        flex._made_live()
+    flex.fit_points(me, n, ((S_ATTR, "FLOAT"),), edges=max(n - 1, 0))
     me.vertices.foreach_set("co", np.ascontiguousarray(flex._at(M, pts), np.float32).reshape(-1))
-    me.edges.add(max(n - 1, 0))
     e = np.c_[np.arange(n - 1), np.arange(1, n)].astype(np.int32)
     me.edges.foreach_set("vertices", e.reshape(-1))
-    me.attributes.new(S_ATTR, "FLOAT", "POINT").data.foreach_set("value", Ls.astype(np.float32))
+    me.attributes[S_ATTR].data.foreach_set("value", Ls.astype(np.float32))
     me.update()
-    old = sh.data
-    sh.data = me
-    if old is not None and old.users == 0:
-        bpy.data.meshes.remove(old)
     sh["fr_window"] = [float(Ls[0]), float(Ls[-1])]
     sh["fr_window_key"] = repr(_cache_key(scene, sp))
 
@@ -1601,7 +1603,6 @@ def _draw(scene, sp) -> None:
     rope[OFF] = 0 if sp.enabled else 1
     _materials(scene, sp, rope)
     rope.update_tag()
-    rope["fr_spool_draw"] = DRAW
     rope["fr_draw_key"] = repr(_key(scene, sp))     # (a cable's new diameter: ``after_draw`` draws it again)
     # every full layer below: a static object each (task 0174); a solid of an older project goes
     old = _made(scene, sp, "solid")
@@ -2115,7 +2116,7 @@ def _fleet_over(sp, lo: float, hi: float) -> bool:
 
 
 def fleet_text(sp, lo: float, hi: float) -> str:
-    return f"fleet angle {math.degrees(max(lo, hi)):.1f}° {flange_name(sp, lo >= hi)}"
+    return f"fleet angle {ut.deg(math.degrees(max(lo, hi)), 1)} {flange_name(sp, lo >= hi)}"
 
 
 def status(scene, sp, write: bool = True) -> tuple[str, str]:
@@ -2139,12 +2140,12 @@ def status(scene, sp, write: bool = True) -> tuple[str, str]:
     if too_thick(sp, diameter(scene, sp)):
         problem = "the cable is too thick for this drum: its first layer would lie past the flanges – set a smaller Diameter"
     elif st == "empty":
-        problem = f"runs empty: {_metres(-on)} m more is paid out than it held"
+        problem = f"runs empty: {_mu(-on)} more is paid out than it held"
     elif st == "full":
-        problem = f"overfills: {_metres(on - float(path.total))} m more than it holds ({_metres(path.total)} m)"
+        problem = f"overfills: {_mu(on - float(path.total))} more than it holds ({_mu(path.total)})"
     elif sp.kind == "DRUM" and _fleet_over(sp, lo, hi):
         problem = (f"{fleet_text(sp, lo, hi)} (more than "
-                   f"{math.degrees(sp.fleet_limit):.1f}°): the cable may not spool well – add a level wind, or move "
+                   f"{ut.deg(math.degrees(sp.fleet_limit), 1)}): the cable may not spool well – add a level wind, or move "
                    "the sheave further away")
     k, n = int(np.asarray(layer).reshape(-1)[0]) + 1, int(path.layer_count)
     if write:
@@ -2162,7 +2163,7 @@ def status(scene, sp, write: bool = True) -> tuple[str, str]:
             pass
     if problem:
         return problem[0].upper() + problem[1:], "ERROR"
-    return (f"{_metres(on)} m on it, layer {k} of {n}; holds {_metres(path.total)} m", "CHECKMARK")
+    return (f"{_mu(on)} on it, layer {k} of {n}; holds {_mu(path.total)}", "CHECKMARK")
 
 
 def after_draw(scene, item) -> None:
@@ -2216,14 +2217,14 @@ def bake(scene, anim) -> list[str]:
             _write_window(scene, sp, float(p.min()), float(p.max()))     # what the animation shows (no Python later)
             on = float(sp.wound) - p
             if (on < -1e-6).any():
-                out.append(f"Drum or carousel '{label(sp)}' runs empty in this animation: {_metres(-on.min())} m "
+                out.append(f"Drum or carousel '{label(sp)}' runs empty in this animation: {_mu(-on.min())} "
                            "more is paid out than it holds")
             elif (on > float(path.total) + 1e-6).any():
                 out.append(f"Drum or carousel '{label(sp)}' overfills in this animation")
             lo, hi = fleet(scene, sp)
             if sp.kind == "DRUM" and _fleet_over(sp, lo, hi):
                 out.append(f"Drum '{label(sp)}': {fleet_text(sp, lo, hi)} (more than "
-                           f"{math.degrees(sp.fleet_limit):.1f}°)")
+                           f"{ut.deg(math.degrees(sp.fleet_limit), 1)})")
         except Exception as exc:                    # a Build never fails over a spool
             out.append(f"Drum or carousel '{label(sp)}' could not be checked ({exc or type(exc).__name__})")
     return out
@@ -2304,42 +2305,9 @@ def forget() -> None:
     _STATE["inputs"].clear()
 
 
-def needs_upgrade(scene, sp) -> bool:
-    """A spool drawn before task 0174 (a solid under the top layers, no layer objects): it is drawn again."""
-    if not sp.enabled:
-        return False
-    rope = _made(scene, sp, "rope")
-    return _made(scene, sp, "solid") is not None or (rope is not None and rope.get("fr_spool_draw") != DRAW)
-
-
-def upgrade(scene) -> int:
-    """Older projects open with every layer drawn as rope (task 0174): each spool that still has its solid is drawn
-    again. Returns how many."""
-    n = 0
-    for i in range(len(scene.fresing.spools)):
-        sp = scene.fresing.spools[i]
-        if not needs_upgrade(scene, sp):
-            continue
-        _STATE["busy"] += 1
-        try:
-            _draw(scene, sp)
-            n += 1
-        except Exception as exc:                    # (an old project always opens)
-            print(f"Fresing Render: drum or carousel '{label(sp)}' could not be drawn again: {exc}")
-        finally:
-            _STATE["busy"] -= 1
-    return n
-
-
 @persistent
 def _on_load(_dummy=None):
     forget()
-    for scene in bpy.data.scenes:
-        try:
-            if hasattr(scene, "fresing") and len(scene.fresing.spools):
-                upgrade(scene)
-        except Exception:                           # (never in the way of opening a file)
-            pass
 
 
 def _handlers():
@@ -2368,8 +2336,8 @@ def unregister() -> None:
 
 def summary(scene, sp) -> str:
     """One line for a report: kind, layers, length."""
-    return (f"{label(sp)}: {sp.kind.lower()}, {plural(int(sp.layers), 'layer')}, {_metres(sp.on_spool)} m on it, "
-            f"holds {_metres(sp.capacity)} m")
+    return (f"{label(sp)}: {sp.kind.lower()}, {plural(int(sp.layers), 'layer')}, {_mu(sp.on_spool)} on it, "
+            f"holds {_mu(sp.capacity)}")
 
 
 # ---------------------------------------------------------------------------

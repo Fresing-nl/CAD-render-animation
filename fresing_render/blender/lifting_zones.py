@@ -48,6 +48,8 @@ def changed(scene) -> None:
 
 def forget() -> None:
     _CLEAR.clear()
+    _WALK.update(value=None, scene=None, pose=None, last=None, changed=0.0, at=0.0, seen=0.0, moving=False)
+    _BATCH.update(key=None, items=None)
     _VIEW.update(key=None, data=None, at=0.0)
     _LIVE_CLR.update(key=None, row=None, row_key=None)
     from . import lifting_plan
@@ -288,20 +290,97 @@ def _helper(ob) -> bool:
             and ob.get("fr_prop") is None)
 
 
-def fingerprint(scene, crane, load) -> tuple:
-    """A cheap key of everything the clearance depends on but the joint values: every object's own place (its local
-    matrix – a joint's motion, a part hung on the hook or drawn by the rigging keep theirs while the crane moves; the
-    joints' own empties left out), what is shown, the meshes' sizes, the clearance needed, the crane's place."""
+def _walk(scene) -> tuple:
+    """(hash of every object's own place, shown state and mesh size; the objects' own obstacle kinds): ONE pass over
+    the scene's objects – the part of ``fingerprint`` that costs (~13 µs an object: 17 ms at 1,340 objects)."""
     obs = []
+    kinds = []
     for ob in scene.objects:
+        k = ob.get(KIND_TAG)
+        if k is not None:
+            kinds.append((ob.name, k))
         if ob.get(build.PROP_KIND) == "joint" or (ob.type != "MESH" and ob.parent is not None) or _helper(ob):
             continue                     # joints' and cylinders' empties turn with the crane: meshes and roots count;
                                          # the app's own drawn helpers (the rope on the drum) are no obstacles
         m = tuple(round(x, 5) for row in ob.matrix_basis for x in row)     # turned or scaled in place counts too
         obs.append((ob.name, m, ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if ob.type == "MESH" else -1))
+    COUNT["walk"] += 1
+    return hash(tuple(obs)), tuple(kinds)
+
+
+# task 0660: the live drawings and rows look at the pose every LIVE_EVERY s, and each look asked for the fingerprint
+# several times (the rows' key, the checks' key, the view's key, the outlines' key) – a pass over every object of the
+# scene each time: on the owner's crane beside a 1,170-part model ~17 ms a pass, up to ~100 ms a look, a hitch every
+# 0.2 s of a drag. Inside a live look (``live_look``) the pass is made at most once a look, and while the crane's pose
+# keeps changing (a joint dragged, the crane moved) not at all: the rest of the scene is looked at again once the pose
+# has stood still ``LIVE_STILL`` s (a timer asks for that look). Outside a live look – a check, the plan sheet, a test –
+# every call passes over the scene, as before.
+COUNT: dict = {"walk": 0, "view": 0, "outlines": 0, "batches": 0}
+_WALK: dict = {"value": None, "scene": None, "pose": None, "last": None, "changed": 0.0, "at": 0.0, "seen": 0.0,
+               "deferred": 0, "moving": False}
+_LOOK = [0]
+SAME_LOOK = 0.1                        # s: calls this close together, at the pose of the last pass, are one look
+DEFER = [None]                         # tests: True / False; None = in the app only (never in a background Blender)
+
+
+class live_look:
+    """``with live_look():`` – the work of one live look (rows, view, outlines, the panel's counts): the scene is
+    passed over at most once, and not at all while the crane's pose keeps changing."""
+
+    def __enter__(self):
+        _LOOK[0] += 1
+        return self
+
+    def __exit__(self, *_exc):
+        _LOOK[0] -= 1
+        return False
+
+
+def _defer() -> bool:
+    return (not bpy.app.background) if DEFER[0] is None else bool(DEFER[0])
+
+
+def _pose(scene, crane) -> tuple:
+    return (crane.name, tuple(sorted((k, round(v, 4)) for k, v in lifting.values(scene, crane).items())),
+            tuple(np.round(np.array(crane.root.matrix_world), 5).ravel()))
+
+
+def _scene_part(scene, crane) -> tuple:
+    W = _WALK
+    now = time.perf_counter()
+    if _LOOK[0] and _defer() and W["value"] is not None and W["scene"] == scene.name:
+        pose = _pose(scene, crane)
+        if pose != W["pose"]:
+            if pose != W.get("last"):                                 # moved since the last look (however long ago)
+                W["last"], W["changed"] = pose, now
+            if now - W.get("changed", 0.0) < LIVE_STILL:             # the crane is moving: the rest waits
+                W["seen"] = now
+                W["deferred"] += 1
+                W["moving"] = True
+                _later()
+                return W["value"]
+        if pose == W["pose"] and now - W["at"] < SAME_LOOK:          # the same look
+            W["seen"] = now
+            return W["value"]
+    value = _walk(scene)
+    pose = _pose(scene, crane)
+    W.update(value=value, scene=scene.name, pose=pose, last=pose, changed=now, at=now, seen=now, moving=False)
+    return value
+
+
+def moving() -> bool:
+    """The last live look found the crane's pose changing (the rest of the scene not looked at): what depends on the
+    rest of the scene (the obstacles, their counts) keeps its last answer until the pose stands still."""
+    return bool(_LOOK[0] and _WALK.get("moving"))
+
+
+def fingerprint(scene, crane, load) -> tuple:
+    """A cheap key of everything the clearance depends on but the joint values: every object's own place (its local
+    matrix – a joint's motion, a part hung on the hook or drawn by the rigging keep theirs while the crane moves; the
+    joints' own empties left out), what is shown, the meshes' sizes, the clearance needed, the crane's place."""
+    h, kinds = _scene_part(scene, crane)
     rk = (load.name, load.rig_state, load.hung_on) if load is not None else None
-    kinds = tuple((ob.name, ob.get(KIND_TAG)) for ob in scene.objects if ob.get(KIND_TAG) is not None)
-    return (crane.name, required(scene), kinds, rk, hash(tuple(obs)),
+    return (crane.name, required(scene), kinds, rk, h,
             tuple(np.round(np.array(crane.root.matrix_world), 5).ravel()))
 
 
@@ -543,22 +622,24 @@ def live_view(scene):
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None or crane.root is None:
         return None
-    try:
-        key = (LP._live_key(scene, crane, load), round(float(lifting.plan(scene).zone_margin), 4),
-               lifting.plan(scene).path_result[:64], len(lifting.plan(scene).path_result))
-    except Exception:  # noqa: BLE001
-        return None
-    _VIEW["at"] = now
-    if key == _VIEW["key"]:
-        return _VIEW["data"]
-    r = LP.result(scene)
-    path = None
-    if r is not None and not LP.stale(scene):
-        path = [np.array(p) for p in (r.get("view") or {}).get("path_world", [])] or None
-    try:
-        data = view_data(scene, crane, load, path=path)
-    except Exception:  # noqa: BLE001 - a crane being set up, a broken file: nothing drawn
-        data = None
+    with live_look():
+        try:
+            key = (LP._live_key(scene, crane, load), round(float(lifting.plan(scene).zone_margin), 4),
+                   lifting.plan(scene).path_result[:64], len(lifting.plan(scene).path_result))
+        except Exception:  # noqa: BLE001
+            return None
+        _VIEW["at"] = now
+        if key == _VIEW["key"]:
+            return _VIEW["data"]
+        r = LP.result(scene)
+        path = None
+        if r is not None and not LP.stale(scene):
+            path = [np.array(p) for p in (r.get("view") or {}).get("path_world", [])] or None
+        try:
+            data = view_data(scene, crane, load, path=path)
+        except Exception:  # noqa: BLE001 - a crane being set up, a broken file: nothing drawn
+            data = None
+        COUNT["view"] += 1
     _VIEW.update(key=key, data=data)
     return data
 
@@ -594,6 +675,80 @@ RGBA = {core.OK: (0.30, 0.69, 0.31, 0.55), core.AMBER: (0.98, 0.66, 0.15, 0.65),
         core.NOT_CHECKED: (0.6, 0.6, 0.6, 0.5)}
 
 
+def ground_on(scene) -> bool:
+    """Task 0660: the header's ground-drawing button is on and one of the four ticks with it."""
+    L = lifting.plan(scene)
+    return bool(getattr(L, "show_ground", False)) and bool(L.show_reach or L.show_zone or L.show_footprint
+                                                          or L.show_outlines)
+
+
+_BATCH: dict = {"key": None, "items": None}
+
+
+def _segments(loops, z, closed=True) -> list:
+    """Polylines as one list of segment ends (one batch of LINES for all of them)."""
+    out = []
+    for pts in loops:
+        if len(pts) < 2:
+            continue
+        seq = [(float(x), float(y), z) for x, y in pts]
+        if closed:
+            seq.append(seq[0])
+        for a, b in zip(seq, seq[1:]):
+            out += [a, b]
+    return out
+
+
+def _items(L, d, o) -> list:
+    """What to draw, as (kind, primitive, points, colour, width): made once per change of the data (task 0660: one
+    batch per polyline at every redraw cost ~0.1 ms a line – 1,170 obstacle outlines made each redraw slow)."""
+    z = d["z"]
+    out = []
+    if L.show_zone and len(d["zone"]) >= 3:
+        cx = sum(p[0] for p in d["zone"]) / len(d["zone"])
+        cy = sum(p[1] for p in d["zone"]) / len(d["zone"])
+        tris = []
+        for a, b in zip(d["zone"], d["zone"][1:] + d["zone"][:1]):
+            tris += [(cx, cy, z - 0.005), (a[0], a[1], z - 0.005), (b[0], b[1], z - 0.005)]
+        out.append(("fill", tris, (0.9, 0.2, 0.2, 0.10), 0.0))
+        out.append(("line", _segments([d["zone"]], z), (0.85, 0.1, 0.1, 0.95), 3.0))
+    if L.show_reach:
+        for r, st in d["rings"]:
+            out.append(("line", _segments([Z.circle(d["slew"], r, 128)], z), RGBA[st][:3] + (0.95,), 2.5))
+    if L.show_footprint:
+        edges = []
+        for pt in d["patches"]:
+            c = pt["corners"]
+            out.append(("fill", [(c[0][0], c[0][1], z), (c[1][0], c[1][1], z), (c[2][0], c[2][1], z),
+                                 (c[0][0], c[0][1], z), (c[2][0], c[2][1], z), (c[3][0], c[3][1], z)],
+                        RGBA[pt["status"]], 0.0))
+            edges.append(c)
+        out.append(("line", _segments(edges, z), (0.1, 0.1, 0.1, 0.8), 1.0))
+    if L.show_outlines and o:                 # task 0412: the plan view's outlines (the same data as the drawings)
+        out.append(("line", _segments(o.get("obstacles") or (), z), (0.35, 0.40, 0.45, 0.9), 1.5))
+        out.append(("line", _segments(o.get("crane") or (), z), (0.13, 0.30, 0.60, 0.95), 2.0))
+        out.append(("line", _segments(o.get("load") or (), z), (0.90, 0.45, 0.05, 0.95), 2.0))
+    return [it for it in out if it[1]]
+
+
+def drawing(scene):
+    """(plan, view data, outlines or None) of the drawing on the ground, or None when nothing is drawn – then nothing
+    of it is worked out (task 0660: the header's button off)."""
+    if not ground_on(scene):
+        return None
+    if not lifting.cog_shown(scene) or not lifting.understood():
+        return None
+    L = lifting.plan(scene)
+    d = live_view(scene)
+    if d is None:
+        return None
+    o = None
+    if L.show_outlines:
+        from . import lifting_plan
+        o = lifting_plan.live_outlines(scene)
+    return L, d, o
+
+
 def _draw():
     ctx = bpy.context
     scene = getattr(ctx, "scene", None)
@@ -602,68 +757,35 @@ def _draw():
     rv3d = ctx.region_data
     if rv3d is None:                            # task 0533 (T3): a camera view too, never a render
         return
-    if not lifting.cog_shown(scene) or not lifting.understood():
+    got = drawing(scene)
+    if got is None:
         return
-    L = lifting.plan(scene)
-    if not (L.show_reach or L.show_zone or L.show_footprint or L.show_outlines):
-        return
-    d = live_view(scene)
-    if d is None:
-        return
+    L, d, o = got
     import gpu
     from gpu_extras.batch import batch_for_shader
-    z = d["z"]
+    flat = gpu.shader.from_builtin("UNIFORM_COLOR")
+    line = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
+    key = (id(d), id(o), L.show_zone, L.show_reach, L.show_footprint, L.show_outlines)
+    if _BATCH["key"] != key or _BATCH["items"] is None:
+        made = []
+        for kind, pts, col, width in _items(L, d, o):
+            sh = flat if kind == "fill" else line
+            made.append((kind, batch_for_shader(sh, "TRIS" if kind == "fill" else "LINES", {"pos": pts}), col,
+                         width))
+        _BATCH.update(key=key, items=made, d=d, o=o)        # d, o held: their ids stay theirs
+        COUNT["batches"] += 1
     gpu.state.blend_set("ALPHA")
     gpu.state.depth_test_set("LESS_EQUAL")
-    flat = gpu.shader.from_builtin("UNIFORM_COLOR")
-
-    def fill(tris, col):
-        if not tris:
-            return
-        b = batch_for_shader(flat, "TRIS", {"pos": tris})
-        flat.uniform_float("color", col)
-        b.draw(flat)
-
-    line = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
     vp = gpu.state.viewport_get()
     line.uniform_float("viewportSize", (vp[2], vp[3]))
-
-    def loop(pts, col, width=2.0):
-        if len(pts) < 2:
-            return
-        seq = [(x, y, z) for x, y in pts] + [(pts[0][0], pts[0][1], z)]
-        b = batch_for_shader(line, "LINE_STRIP", {"pos": seq})
-        line.uniform_float("lineWidth", width)
-        line.uniform_float("color", col)
-        b.draw(line)
-
-    if L.show_zone and len(d["zone"]) >= 3:
-        cx = sum(p[0] for p in d["zone"]) / len(d["zone"])
-        cy = sum(p[1] for p in d["zone"]) / len(d["zone"])
-        tris = []
-        for a, b in zip(d["zone"], d["zone"][1:] + d["zone"][:1]):
-            tris += [(cx, cy, z - 0.005), (a[0], a[1], z - 0.005), (b[0], b[1], z - 0.005)]
-        fill(tris, (0.9, 0.2, 0.2, 0.10))
-        loop(d["zone"], (0.85, 0.1, 0.1, 0.95), 3.0)
-    if L.show_reach:
-        for r, st in d["rings"]:
-            loop(Z.circle(d["slew"], r, 128), RGBA[st][:3] + (0.95,), 2.5)
-    if L.show_footprint:
-        for pt in d["patches"]:
-            c = pt["corners"]
-            fill([(c[0][0], c[0][1], z), (c[1][0], c[1][1], z), (c[2][0], c[2][1], z),
-                  (c[0][0], c[0][1], z), (c[2][0], c[2][1], z), (c[3][0], c[3][1], z)], RGBA[pt["status"]])
-            loop(c, (0.1, 0.1, 0.1, 0.8), 1.0)
-    if L.show_outlines:                       # task 0412: the plan view's outlines (the same data as the drawings)
-        from . import lifting_plan
-        o = lifting_plan.live_outlines(scene)
-        if o:
-            for pts in o.get("obstacles") or ():
-                loop(pts, (0.35, 0.40, 0.45, 0.9), 1.5)
-            for pts in o.get("crane") or ():
-                loop(pts, (0.13, 0.30, 0.60, 0.95), 2.0)
-            for pts in o.get("load") or ():
-                loop(pts, (0.90, 0.45, 0.05, 0.95), 2.0)
+    for kind, b, col, width in _BATCH["items"]:
+        if kind == "fill":
+            flat.uniform_float("color", col)
+            b.draw(flat)
+        else:
+            line.uniform_float("lineWidth", width)
+            line.uniform_float("color", col)
+            b.draw(line)
     gpu.state.depth_test_set("NONE")
     gpu.state.blend_set("NONE")
 
@@ -699,17 +821,31 @@ def sheet_path(scene) -> str:
 
 
 def kind_counts(scene, crane, load) -> dict:
-    """How many obstacles of each kind the clearance looks at."""
+    """How many obstacles of each kind the clearance looks at (the panel's line: one live look)."""
     try:
-        return clearance_for(scene, crane, load).counts()
+        with live_look():
+            got = _CLEAR.get(crane.name) if crane is not None else None
+            if got is not None:
+                fingerprint(scene, crane, load)          # looks at the pose: is the crane moving?
+                if moving():
+                    return got[1].counts()
+            return clearance_for(scene, crane, load).counts()
     except Exception:  # noqa: BLE001 - no clearance: none
         return {k: 0 for k in Z.KINDS}
 
 
-def needed_line(scene, units: str = "m") -> str:
-    """'power lines 3.05 m · machines 3.05 m · structures 3.05 m' (the plan's data line)."""
+def needed_line(scene, units="m") -> str:
+    """'power lines 3.05 m · machines 3.05 m · structures 3.05 m' (the plan's data line); ``units`` "m" / "mm" or the
+    project's Units for outputs (task 0536k)."""
+    from ..core import lifting_drawing as LD
+    from ..core import units as U
+    ch = LD.sheet_units(units)
+    key = ch.unit("distance").key
+
     def f(x):
-        return f"{x * 1000:.0f} mm" if units == "mm" else f"{x:.2f} m"
+        if LD._old_metric(ch) and key in ("mm", "m"):
+            return f"{x * 1000:.0f} mm" if key == "mm" else f"{x:.2f} m"
+        return U.show(x, "distance", choice=ch)
     return " · ".join(f"{Z.KIND_PLURAL[k]} {f(m)}" for k, m in zip(Z.KINDS, required(scene)))
 
 
@@ -727,8 +863,19 @@ def _names(scene, crane, load) -> list:
 
 def plan_sheet(scene, path: str | None = None) -> str:
     """Write the plan sheet (HTML): the checked path's rows and view when they are fresh, else the pose shown.
-    Returns the file's path."""
+    Returns the file's path. Task 0536k: in the project's Units for outputs."""
+    from ..core import units as U
+    from . import lifting_plan
+    u = lifting_plan.units(scene)
+    with U.using(u):
+        return _plan_sheet(scene, path, u)
+
+
+def _plan_sheet(scene, path, u) -> str:
+    from ..core import lifting_drawing as LD
+    from ..core import units as U
     from . import lifting_path as LP
+    from . import lifting_plan
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None:
         raise ValueError("No crane yet: place one under Equipment.")
@@ -736,14 +883,12 @@ def plan_sheet(scene, path: str | None = None) -> str:
     rig = lifting.rig_of(crane)
     r = LP.result(scene)
     fresh = r is not None and not LP.stale(scene)
+    rows = lifting_plan.sheet_rows(scene, crane, load, u, fresh)
     if fresh:
-        rows = LP.rows(scene)
         v = r.get("view") or {}
         view = dict(v) if v else view_data(scene, crane, load)
         when = f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} ({r['evaluations']} moments)"
     else:
-        rows = LP.live_rows(scene, crane, load, force=True)
-        rows = rows if isinstance(rows, list) else []
         view = view_data(scene, crane, load)
         when = "the pose shown (the path is not checked" + (" – changed since" if r is not None else "") + ")"
     vals = lifting.values(scene, crane)
@@ -755,16 +900,24 @@ def plan_sheet(scene, path: str | None = None) -> str:
     chart_rows = list(zip(ro.chart.radius, ro.chart.capacity)) if ro.chart is not None else []
     re = view.get("reach") or {}
     rng = Z.range_svg(curve, chart_rows, re.get("full"), re.get("amber"), hook=tuple(view.get("hook") or ()) or None,
-                      path=[tuple(p) for p in view.get("side") or []])
-    plan = Z.plan_svg(view)
+                      path=[tuple(p) for p in view.get("side") or []], units=u)
+    plan = Z.plan_svg(view, units=u)
     m = lifting.load_mass(scene, load)[0] if load is not None else 0.0
-    lines = [("Crane:", f"{crane.name}"), ("Load:", f"{load.name}, {core.tonnes(m):.2f} t" if load else "none"),
-             ("Checked:", when), ("Chart:", (ro.chart.name + f" – at the pose shown: boom {ro.boom:.1f} m" + (f", chart row {ro.row:g} m radius" if ro.row
-                                                                                       else "")) if ro.chart is not None
-                else "none applies"),
-             ("Clearance needed:", needed_line(scene)), ("Exclusion zone margin:", f"{L.zone_margin:.2f} m"),
-             ("Allowable ground pressure:", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
-             ("Mat:", f"{L.mat_size[0]:g} × {L.mat_size[1]:g} m" if min(L.mat_size) > 0 else "none (the pad)"),
+    old = LD._old_metric(u) and u.unit("distance").key == "m"       # Metric: the sheet's words as they always were
+
+    def dist(x, fmt):
+        return f"{x:{fmt}} m" if old else U.show(x, "distance", choice=u, trim=fmt == "g")
+
+    lines = [("Crane:", f"{crane.name}"), ("Load:", f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
+             ("Checked:", when), ("Chart:", (ro.chart.name + f" – at the pose shown: boom {dist(ro.boom, '.1f')}"
+                                             + (f", chart row {dist(ro.row, 'g')} radius" if ro.row else ""))
+                                  if ro.chart is not None else "none applies"),
+             ("Clearance needed:", needed_line(scene, u)), ("Exclusion zone margin:", dist(L.zone_margin, ".2f")),
+             ("Allowable ground pressure:", LD.pressure_text(L.allowable_kpa, u) if L.allowable_kpa > 0 else "not entered"),
+             ("Mat:", (f"{L.mat_size[0]:g} × {L.mat_size[1]:g} m" if old else
+                       f"{dist(L.mat_size[0], 'g')} × {dist(L.mat_size[1], 'g')}") if min(L.mat_size) > 0
+              else "none (the pad)"),
+             ("Units:", LD.legend(u)),
              ("Made:", datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))]
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this sheet is a planning aid.",
              f"Clearance needed: {needed_words(scene, crane, load)}. A clearance is measured from points 5 cm apart on "

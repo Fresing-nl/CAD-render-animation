@@ -8,6 +8,7 @@ A button that refuses reports an error; pressed from a script that is a RuntimeE
 """
 
 import math
+import pickrow  # noqa: E402
 import os
 import sys
 
@@ -53,7 +54,7 @@ def model(folder):
     """The test model as the user finds it: imported, no cable in the list, nothing selected."""
     sc = T.load(folder, T.MODEL_A)
     ui_paths.forget()
-    sc.fresing.pick_mode = "PART"
+    pickrow.set_level("PART")
     sc.fresing.last_message = ""
     pick([])
     return sc
@@ -483,10 +484,10 @@ def test_the_panel_draws_empty_and_with_a_cable(model, monkeypatch):
     assert "Animate it in 6 Animation with the step Run motor: speed in m/min" in joined
     for label in ("Add cable", "Add a Run motor step", "Look", "Lay length", "From CAD cable again",
                   "What it touches (6)", "Add", "Remove", "Flip side", "More", "Diameter", "Min. bend (MBR) (m)",
-                  "Free at end",
+                  "Free at end (m)",
                   "Runs the other way", "Stays as drawn", "Turns with the cable"):
         assert label in texts, label
-    assert not any(t in texts for t in ("Stripe distance", "Free at start", "Add all 1 found by name"))
+    assert not any(t in texts for t in ("Stripe distance", "Free at start (m)", "Add all 1 found by name"))
     # (task 0263: "WIRE ON DRUM" is longer: both end rows wrap at the default width, nothing cut off)
     assert "Start: lies on WIRE ON" in texts and "End: free, stays with" in texts
     assert "DRUM" in texts and "CHUTE" in texts
@@ -539,7 +540,7 @@ def test_the_panel_draws_empty_and_with_a_cable(model, monkeypatch):
 
     assert bpy.ops.fresing.cable_end(end="B", part=T.ob(sc, "CHUTE STAND").name) == {"FINISHED"}
     texts = draw_panel()[0]
-    assert "End on: CHUTE STAND" in texts and "Free at end" not in texts
+    assert "End on: CHUTE STAND" in texts and "Free at end (m)" not in texts
 
     bpy.data.objects.remove(cable(sc).part)                          # its part gone from the model
     paths.forget()

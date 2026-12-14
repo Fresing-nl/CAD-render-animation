@@ -48,6 +48,7 @@ class FRESING_OT_toolbox_not_now(bpy.types.Operator):
     later. Nothing is imported"""
 
     bl_idname = "fresing.toolbox_not_now"
+    fr_client_view = "a status-bar line; turning a job down (task 0217)"
     bl_label = "Not now"
     bl_options = {"REGISTER"}
 
@@ -89,6 +90,7 @@ class FRESING_OT_toolbox_arrived(bpy.types.Operator):
     turns it down. Click elsewhere to close it: the job still waits in 5 Scene & Render"""
 
     bl_idname = "fresing.toolbox_arrived"
+    fr_form = "popup"                 # task 0472: a job that just arrived – the side panel's box (Import now / Not now) in the middle of the window
     bl_label = "From Fresing ToolBox"
     bl_options = {"INTERNAL"}
 
@@ -115,6 +117,7 @@ class FRESING_OT_toolbox_report(bpy.types.Operator):
     """Shows a line about the Toolbox inbox in the status bar"""
 
     bl_idname = "fresing.toolbox_report"
+    fr_client_view = "a status-bar line; turning a job down (task 0217)"
     bl_label = "Toolbox"
     bl_options = {"INTERNAL"}
 

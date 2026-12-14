@@ -1,6 +1,6 @@
 """Judge a PC check run for the automatic tests on GitHub (task 0032).
 
-    python tools/ci_check_pccheck.py <last_run.txt> [--title "Windows PC check"] [--min-lines 27]
+    python tools/ci_check_pccheck.py <last_run.txt> [--title "Windows PC check"] [--min-lines 27] [--mode full]
 
 Reads the text block the PC check writes next to its history (<settings>/config/fresing_pccheck/
 last_run.txt, the same text the owner copies into the lead chat). Passes (exit code 0) when:
@@ -8,7 +8,11 @@ last_run.txt, the same text the owner copies into the lead chat). Passes (exit c
   - no line FAILED,
   - every skipped line says "no graphics card" (GitHub's runners have none) - a line skipped because
     the line it needs failed, or for any other reason, is a problem,
-  - there are at least --min-lines lines (a line that silently disappears fails).
+  - there are at least --min-lines lines, and (``--mode full | heavy | tour``, also the default when no --min-lines is
+    given) every line id the code declares for that mode is in the block (a line that silently disappears fails).
+Task 0585a: there is no count to raise here any more – the ids are read from the code at the same commit
+(``ci_pccheck_lines.declared``), and the precheck refuses a line that vanished without an entry in
+``tools/pccheck_removed.txt``.
 The verdict goes to the console, the GitHub job summary and error annotations.
 """
 
@@ -21,13 +25,18 @@ import sys
 
 ROW = re.compile(r"^(?:NEW )?\[(?P<tag> OK |FAIL|SKIP)\] (?P<id>[\w.]+) (?P<secs>[\d.]+) s(?P<rest>.*)$")
 ALLOWED_SKIP = "no graphics card"
-MIN_LINES_FULL = 244          # raise it when the check gets new lines
-MIN_LINES_HEAVY = 26         # the Heavy lines (task 0033)
-MIN_LINES_TOUR = 181          # the test tour: Make test tour project + one line per stop (task 0059)
 
 
-def judge(text: str, min_lines: int = MIN_LINES_FULL) -> tuple[list[tuple[str, str, str, str]], list[str]]:
-    """Return (rows, problems). Rows: (state, line id, seconds, detail)."""
+def declared(mode: str = "full") -> list[str]:
+    """Task 0585a: the line ids the code declares for a run of ``mode`` ("full", "heavy", "tour")."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ci_pccheck_lines
+    return ci_pccheck_lines.declared()[mode]
+
+
+def judge(text: str, min_lines: int = 0, want=None) -> tuple[list[tuple[str, str, str, str]], list[str]]:
+    """Return (rows, problems). Rows: (state, line id, seconds, detail). ``want``: line ids that must each be in the
+    block (task 0585a)."""
     rows, problems = [], []
     lines = text.splitlines()
     if not lines or not lines[0].startswith("Fresing Render PC check"):
@@ -52,6 +61,12 @@ def judge(text: str, min_lines: int = MIN_LINES_FULL) -> tuple[list[tuple[str, s
             rows.append(("OK", lid, secs, detail))
     if len(rows) < min_lines:
         problems.append(f"only {len(rows)} lines, at least {min_lines} expected")
+    if want is not None and lines and lines[0].startswith("Fresing Render PC check"):
+        seen = {r[1] for r in rows}
+        missing = [i for i in want if i not in seen]
+        if missing:
+            problems.append(f"{len(missing)} line(s) the code declares are not in the report: "
+                            f"{', '.join(missing[:12])}{' …' if len(missing) > 12 else ''}")
     return rows, problems
 
 
@@ -68,7 +83,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("block")
     ap.add_argument("--title", default="PC check")
-    ap.add_argument("--min-lines", type=int, default=MIN_LINES_FULL)
+    ap.add_argument("--min-lines", type=int, default=None)
+    ap.add_argument("--mode", choices=("full", "heavy", "tour"), default=None,
+                    help="want every line id the code declares for this mode (the default: full, without --min-lines)")
     args = ap.parse_args(argv)
     try:
         with open(args.block, encoding="utf-8") as fh:
@@ -76,7 +93,8 @@ def main(argv=None) -> int:
     except OSError as exc:
         text = ""
         print(f"cannot read {args.block}: {exc}")
-    rows, problems = judge(text, args.min_lines)
+    mode = args.mode or (None if args.min_lines is not None else "full")
+    rows, problems = judge(text, args.min_lines or 0, declared(mode) if mode else None)
     out = [f"### {args.title}: {'FAILED' if problems else 'passed'}", "", "| Line | Result | Time | Detail |",
            "| --- | --- | --- | --- |"]
     for state, lid, secs, detail in rows:

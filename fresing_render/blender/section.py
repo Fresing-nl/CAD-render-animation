@@ -115,7 +115,7 @@ def _decals_of(ob) -> list:
     """Decals and welds (task 0319) on a part: they are cut with it, never capped (thin sheets / open shells). Inside
     ``tree_maps.operation()`` (``sync``) from its one map (task 0431)."""
     from . import tree_maps
-    return [c for c in tree_maps.children(ob) if c.get(build.PROP_KIND) in ("decal", "weld", "weld_heat")]
+    return [c for c in tree_maps.children(ob) if c.get(build.PROP_KIND) in ("decal", "weld", "weld_heat", "screen")]
 
 
 def target_parts(scene, cut, tree=None) -> list:
@@ -601,7 +601,7 @@ def sync(scene) -> int:
         ob = by_name.get(name)
         if ob is None:
             continue
-        if ob.get(build.PROP_KIND) in ("decal", "weld", "weld_heat") and not ob.get(NOCAP):
+        if ob.get(build.PROP_KIND) in ("decal", "weld", "weld_heat", "screen") and not ob.get(NOCAP):
             ob[NOCAP] = 1.0
         _wrap_object(ob, ng)
     if any(c.enabled for c in s.cuts):
@@ -733,7 +733,7 @@ def make_joint(scene, cut, frame_world: Matrix, root, value: float = 0.0, limits
     j.slide_min, j.slide_max = lo, hi
     joints.apply_limits(j, size)
     j.motion.id_properties_ui(joints.VALUE).update(
-        description="How far the cut has slid along its arrow, in mm (0 = where you put it). A Move joint step with "
+        description="How far the cut has slid along its arrow (0 = where you put it). A Move joint step with "
                     "this joint slides it in a video")
     cut.joint = j.name
     if cut.shape is not None:

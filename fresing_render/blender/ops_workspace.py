@@ -236,6 +236,7 @@ class FRESING_OT_family_toggle(bpy.types.Operator):
     project uses asks first"""
 
     bl_idname = "fresing.family_toggle"
+    fr_form = "popup"                 # a question: hide a family the project uses
     bl_label = "Show or hide a function family"
     bl_options = {"UNDO"}         # task 0332 (0328 row 28): no redo panel offering the choice again
 
@@ -318,6 +319,7 @@ class FRESING_OT_workspace_save(bpy.types.Operator):
     folder. Saving under the name of one of your own workspaces replaces it"""
 
     bl_idname = "fresing.workspace_save"
+    fr_form = "window"
     bl_label = "Save as my own workspace"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -364,6 +366,7 @@ class FRESING_OT_workspace_rename(bpy.types.Operator):
     use it keep their own copy under the old name"""
 
     bl_idname = "fresing.workspace_rename"
+    fr_form = "window"
     bl_label = "Rename my workspace"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -507,6 +510,7 @@ class FRESING_OT_colleague_workspace(bpy.types.Operator):
     """Says that a colleague's project was opened in your own workspace, and lets you switch to theirs"""
 
     bl_idname = "fresing.colleague_workspace"
+    fr_form = "popup"                 # a notice when a colleague's project opens: OK or Switch to theirs (task 0333)
     bl_label = "A colleague's project"
     bl_options = {"INTERNAL"}
 

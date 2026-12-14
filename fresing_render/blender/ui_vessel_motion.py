@@ -3,9 +3,12 @@ ui.py."""
 
 from __future__ import annotations
 
+import math
+
 import bpy
 
-from . import sea_settings
+from ..core import units, units_text as ut
+from . import units_fields as UF
 from . import vessel_motion, vessel_work
 from .ui import (_has_model, _Panel, fold, gap, header_status, hint, list_rows, missing, split_props, steps, where,
                  wrap)
@@ -61,20 +64,23 @@ class FRESING_PT_vessel_motion(_Panel, bpy.types.Panel):
         # -- the sea and how much it moves the vessel
         gap(layout)
         col = split_props(layout)
-        if s.sea.type != "CUSTOM":                          # task 0402: an ocean type is drawn; the motion still
-            col.prop(s.sea, "type", text="Sea")              # follows Calm / Rough / From the wind (S3, task 0403)
-            col.prop(s, "sea_state", text="Moves as")
+        if s.sea.type != "CUSTOM":                          # task 0403: the vessel moves by the ocean type's sea
+            col.prop(s.sea, "type", text="Sea")
+            heading, deg = vessel_motion.waves_from(scene)
+            label = (vessel_motion.core.HEADINGS[heading][0] if heading is not None
+                     else f"Own angle {ut.deg(deg, 0)}")
+            sp = col.split(factor=0.4, align=True)           # (as a split property row: the label on the left)
+            lab = sp.row()
+            lab.alignment = "RIGHT"
+            lab.label(text="Waves from")
+            sp.operator_menu_enum("fresing.vessel_waves_from", "heading", text=label)
         else:
             col.prop(s, "sea_state", text="Sea")            # a drop-down: side by side "From the wind" is cut off
-        from .ops_scene import draw_start_scene             # Build puts the start scene's sea back (task 0160)
-        draw_start_scene(col, context, ["sea_state"])
-        col.prop(v, "heading", text="Waves from")
+            from .ops_scene import draw_start_scene         # Build puts the start scene's sea back (task 0160)
+            draw_start_scene(col, context, ["sea_state"])
+            col.prop(v, "heading", text="Waves from")
         col.prop(v, "strength", text="Strength")
         text = vessel_motion.words(scene)
-        if s.sea.type != "CUSTOM":
-            text = (f"The sea is drawn as '{sea_settings.title(scene)}'; the vessel still moves as "
-                    f"'{s.sea_state.title() if s.sea_state != 'WIND' else 'From the wind'}' until a later version. "
-                    + (text or ""))
         if text:
             wrap(layout, context, text, icon="INFO")
         if s.env_detail != "DETAILED":
@@ -96,10 +102,10 @@ class FRESING_PT_vessel_motion(_Panel, bpy.types.Panel):
             col.prop(v, "auto_size", text="Size from the model")
             if v.auto_size:
                 length, beam = vessel_motion.size(scene)
-                body.label(text=f"Length {length:.0f} m, beam {beam:.0f} m", icon="BLANK1")
+                body.label(text=f"Length {ut.m(length, 0)}, beam {ut.m(beam, 0)}", icon="BLANK1")
             else:
-                col.prop(v, "length", text="Length")
-                col.prop(v, "beam", text="Beam")
+                UF.prop(col, v, "length", text="Length")
+                UF.prop(col, v, "beam", text="Beam")
             col = split_props(body)
             col.prop(v, "roll_period", text="Roll period (s)")
             row = body.row(align=True)
@@ -107,7 +113,7 @@ class FRESING_PT_vessel_motion(_Panel, bpy.types.Panel):
             row.operator("fresing.vessel_pivot_pick", text="", icon="EYEDROPPER")
             if v.pivot_mode == "PICK":
                 p = v.pivot
-                body.label(text=f"x {p[0]:.1f}  y {p[1]:.1f}  z {p[2]:.1f} m", icon="PIVOT_CURSOR")
+                body.label(text=f"x {ut.m(p[0], 1)}  y {ut.m(p[1], 1)}  z {ut.m(p[2], 1)}", icon="PIVOT_CURSOR")
 
         # -- parts that keep their place
         n = len(v.still)
@@ -170,7 +176,7 @@ class FRESING_PT_vessel_work(_Panel, bpy.types.Panel):
         layout.row(align=True).prop(vw, "mode", expand=True)
         col = split_props(layout)
         if vw.mode == "AHEAD":
-            col.prop(s.weather, "vessel_speed", text="Speed (kn)")
+            UF.prop(col, s.weather, "vessel_speed", text="Speed")
         elif vw.mode in ("DP", "TURN"):
             col.row(align=True).prop(vw, "side", text="Bow to" if vw.mode == "TURN" else "Push to", expand=True)
             col.prop(vw, "thrust", text="Thrust", slider=True)
@@ -204,6 +210,17 @@ class FRESING_PT_vessel_work(_Panel, bpy.types.Panel):
                     col.prop(th, "reverse", text="Turns the other way")
             else:
                 wrap(body, context, "Or pick a propeller's joint in 4 Motion > Joints and press +.", icon="INFO")
+
+        # -- more (task 0403)
+        gap(layout)
+        body = fold(layout, "fr_vessel_work_more", "More", "PREFERENCES")
+        if body:
+            split_props(body).prop(vw, "trail_from", text="Trail from")
+            cu, cv = vessel_work.current_uv(scene)
+            if cu or cv:
+                wrap(body, context, f"The sea's current here: {units.show(math.hypot(cu, cv), 'sea_speed')}.", icon="INFO")
+            else:
+                hint(body, context, "Only an ocean type with a current (Background & surroundings > Sea) has one.")
 
 
 PANELS = (FRESING_PT_vessel_motion, FRESING_PT_vessel_work)

@@ -1,0 +1,46 @@
+{
+ "open_s": 1.5,
+ "objects": 11547,
+ "poses": [
+  "A",
+  "B",
+  "C"
+ ],
+ "joints": [
+  "J1 rotate",
+  "J2 slide"
+ ],
+ "update_idle_ms": 0.0,
+ "today_add_step_ms": 113.3,
+ "write_start_typed_ms": 97.15,
+ "write_start_stored_ms": 0.0,
+ "six_typed_writes_one_update_ms": 102.24,
+ "drop_ms__write_then_update": [
+  [
+   0.44,
+   102.05
+  ],
+  [
+   0.48,
+   102.01
+  ],
+  [
+   0.53,
+   101.14
+  ]
+ ],
+ "build_first_s": 1.42,
+ "build_frames": 226,
+ "build_again_s": 2.17,
+ "build_after_one_more_drop_s": 1.88,
+ "max_error_at_keys": 0.0,
+ "scrub_built_ms": 14.61,
+ "build_s_by_number_of_keys": {
+  "1": 1.75,
+  "2": 1.12,
+  "4": 1.22,
+  "8": 1.56
+ },
+ "scrub_without_build_ms": 52.13,
+ "rss_gb": 1.12
+}

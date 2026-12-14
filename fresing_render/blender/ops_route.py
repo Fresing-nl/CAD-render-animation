@@ -19,7 +19,7 @@ import bpy
 import numpy as np
 
 from ..core.words import plural
-from . import flex, flex_route
+from . import flex, flex_route, hover
 
 PICK = 12.0                     # px: a dot or the line counts as under the mouse this close
 HELP = ("Drag a white dot to move the hose.  Click on the line to add a via point.  X: remove the dot under the mouse."
@@ -69,6 +69,15 @@ def hot(mouse, dots: np.ndarray, line: np.ndarray, pick: float = PICK) -> tuple:
     return (None,)
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_view():
     """The route: the middle line, the ends, clips and via points (the hot one orange)."""
     import gpu
@@ -86,9 +95,14 @@ def _draw_view():
     sh = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.depth_test_set("NONE")
     gpu.state.blend_set("ALPHA")
+    under = _under()
     if len(line) >= 2:
-        gpu.state.line_width_set(2.0)
         b = batch_for_shader(sh, "LINE_STRIP", {"pos": [tuple(p) for p in line]})
+        if under is not None:
+            gpu.state.line_width_set(6.0)
+            sh.uniform_float("color", under)
+            b.draw(sh)
+        gpu.state.line_width_set(2.0)
         sh.uniform_float("color", (1.0, 1.0, 1.0, 0.55))
         b.draw(sh)
     vias = flex_route.via_indices(item)
@@ -162,6 +176,7 @@ class FRESING_OT_flex_route(bpy.types.Operator):
         self._moved = False
         _start_drawing(item.name)
         self._say(context, HELP)
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         _redraw(context)
         return {"RUNNING_MODAL"}
@@ -198,6 +213,10 @@ class FRESING_OT_flex_route(bpy.types.Operator):
         return np.array(p, dtype=float)
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)         # task 0681: Ctrl+Z / Ctrl+Shift+Z ends the edit, then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked, changed=self._moved)
         scene = context.scene
         item = flex.find(scene, self._name)
         if item is None or flex.broken(scene, item):

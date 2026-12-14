@@ -98,7 +98,7 @@ FULL_FILES = {
     "fresing_render/core/__init__.py", "fresing_render/blender/props.py", "fresing_render/blender/ui.py",
     "fresing_render/blender/reimport.py", "fresing_render/blender/animation.py", "fresing_render/blender/handlers.py",
     "fresing_render/blender/tour.py", "fresing_render/blender/build.py", "fresing_render/blender/ops_tour.py",
-    "fresing_render/blender/ui_tour.py", "fresing_render/core/functions.py",
+    "fresing_render/blender/ui_tour.py", "fresing_render/core/functions/__init__.py",
     "tools/build_release.py", "tools/release_tools.py", "tools/requirements-dev.txt", "tools/web_setup.sh",
     "tests/conftest.py",
 }
@@ -128,13 +128,17 @@ LANE_WINDOWS = ("u", "i", "p")                     # task 0583a: the Windows par
 # check, the CI counts). When MAIN brings one in a catch-up, it ran every test on main already; what is new is only its
 # meeting with the branch, so it gets its own checks instead of a full run: (test files, real-app tests).
 CATCHUP_REGISTRY = {
-    "fresing_render/core/functions.py": ({"tests/test_functions.py"}, set()),
-    "fresing_render/blender/tour.py": ({"tests/test_tour.py", "tests/test_tour_clash.py", "tests/test_tour_versions.py"},
-                                       {"tour"}),
+    "fresing_render/core/functions/__init__.py": ({"tests/test_functions.py", "tests/test_functions_split.py"}, set()),
+    "fresing_render/blender/tour.py": ({"tests/test_tour.py", "tests/test_tour_clash.py", "tests/test_tour_versions.py",
+                                        "tests/test_tour_split.py"}, {"tour"}),
     "fresing_render/blender/ops_tour.py": ({"tests/test_tour.py"}, {"tour"}),
     "fresing_render/blender/ui_tour.py": ({"tests/test_tour.py"}, {"tour"}),
 }
+TOUR_SETS = "fresing_render/blender/tour_sets/"    # task 0585d3: one file per test tour set – checked like tour.py
+FUNCTION_FILES = "fresing_render/core/functions/"  # task 0585d2: one file per family of the function list – like __init__
 CATCHUP_REGISTRY_PREFIXES = {
+    TOUR_SETS: CATCHUP_REGISTRY["fresing_render/blender/tour.py"],
+    FUNCTION_FILES: CATCHUP_REGISTRY["fresing_render/core/functions/__init__.py"],
     "fresing_render/pccheck/heavy": ({"tests/test_pccheck.py"}, {"pccheckheavy"}),
     "fresing_render/pccheck/": ({"tests/test_pccheck.py"}, {"pccheck"}),
     "tools/ci_": ({"tests/test_ci_tools.py"}, set()),
@@ -151,6 +155,11 @@ LANE_REGISTRY_EXTRA = {"fresing_render/core/places.py": ({"tests/test_places.py"
 ADDITIVE_FILES = {"fresing_render/__init__.py", "fresing_render/blender/props.py", "fresing_render/blender/ui.py"}
 ADDITIVE_TESTS = {"tests/test_blender.py", "tests/test_places.py", "tests/test_functions.py"}
 IMPORT_HOPS = 2                                    # a file no test names: follow the files that import it this far
+# Task 0585f: a module that declares a Settings section or preferences by a marker line (found by name at the start,
+# so no test names it for that) also runs these checks in a lane run – two sections with one order on a page, a name
+# declared twice, every page drawing (pattern on the file's text, test files)
+LANE_MARKS = ((re.compile(r"^(SETTINGS_SECTIONS|SETTINGS_PAGES|PREFS)\s*[:=]", re.M),
+               {"tests/test_settings_sections.py"}),)
 
 
 def lane_registry(path: str) -> tuple[set, set] | None:
@@ -310,7 +319,7 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
                 why.append(f"{f}: only adds ({', '.join(sorted(mods)[:4]) or 'no module named'}): "
                            f"{len(hit)} test file{'s' if len(hit) != 1 else ''}")
                 continue
-        if f in FULL_FILES or f.startswith(FULL_PREFIXES) or f in LANE_REGISTRY_FILES:
+        if f in FULL_FILES or f.startswith(FULL_PREFIXES) or f in LANE_REGISTRY_FILES or f.startswith((TOUR_SETS, FUNCTION_FILES)):
             reg = catchup_registry(f) if catchup else lane_registry(f)
             if reg is None:
                 if f in LANE_REGISTRY_FILES:           # not shared after all (places.py in a catch-up): as any file
@@ -341,6 +350,14 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
             picked.add(f)
             why.append(f"{f}: itself")
             continue
+        if f.endswith(".py") and f.startswith("fresing_render/"):
+            text = None
+            for mark, checks in LANE_MARKS:                # task 0585f: declared by a marker line
+                text = _read(root, f) if text is None else text
+                got = {t for t in checks if t in texts} if mark.search(text) else set()
+                if got:
+                    picked |= got
+                    why.append(f"{f}: declares Settings sections / preferences → {', '.join(sorted(got))}")
         keys = _keys(f)
         hit = {t for t, txt in texts.items() if _strict(txt, keys)}
         hit_real = {k for k, txt in script_text.items() if _strict(txt, keys) or os.path.basename(f) == scripts[k]}

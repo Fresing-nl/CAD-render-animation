@@ -1,0 +1,230 @@
+{
+ "today_hull": {
+  "render_s": 343.4,
+  "with_build_s": 353.5,
+  "size": [
+   1920,
+   1080
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "view": "hull",
+  "camera_z_m": -4.4,
+  "prototype": false,
+  "effects": [],
+  "kb": 120
+ },
+ "under_hull": {
+  "render_s": 637.8,
+  "with_build_s": 646.7,
+  "size": [
+   1920,
+   1080
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "view": "hull",
+  "camera_z_m": -4.4,
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ],
+  "kb": 73
+ },
+ "split_day": {
+  "render_s": 422.1,
+  "with_build_s": 431.4,
+  "size": [
+   1920,
+   1080
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 20.0,
+  "view": "split",
+  "camera_z_m": -0.55,
+  "prototype": true,
+  "effects": [
+   "dome",
+   "caustics",
+   "specks"
+  ],
+  "kb": 81
+ },
+ "split_today_640": {
+  "render_s": 34.7,
+  "with_build_s": 43.3,
+  "size": [
+   640,
+   360
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 20.0,
+  "view": "split",
+  "camera_z_m": -0.55,
+  "prototype": false,
+  "effects": [],
+  "kb": 18
+ },
+ "under_bed": {
+  "render_s": 630.6,
+  "with_build_s": 640.2,
+  "size": [
+   1920,
+   1080
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "view": "bed",
+  "camera_z_m": -5.0,
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ],
+  "kb": 68
+ },
+ "under_shafts": {
+  "render_s": 540.2,
+  "with_build_s": 550.6,
+  "size": [
+   1280,
+   720
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "view": "sun",
+  "camera_z_m": -4.0,
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks",
+   "shafts"
+  ],
+  "kb": 41
+ },
+ "clarity_4": {
+  "render_s": 74.2,
+  "with_build_s": 83.2,
+  "size": [
+   640,
+   360
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 4.0,
+  "view": "hull",
+  "camera_z_m": -4.4,
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ],
+  "kb": 8
+ },
+ "clarity_12": {
+  "render_s": 69.7,
+  "with_build_s": 78.3,
+  "size": [
+   640,
+   360
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "view": "hull",
+  "camera_z_m": -4.4,
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ],
+  "kb": 12
+ },
+ "clarity_30": {
+  "render_s": 75.6,
+  "with_build_s": 85.0,
+  "size": [
+   640,
+   360
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 30.0,
+  "view": "hull",
+  "camera_z_m": -4.4,
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ],
+  "kb": 20
+ },
+ "tropical": {
+  "render_s": 278.3,
+  "with_build_s": 288.0,
+  "size": [
+   1280,
+   720
+  ],
+  "samples": 16,
+  "threads": 1,
+  "core": 0,
+  "sea": "TROPICAL",
+  "clarity_m": 30.0,
+  "view": "hull",
+  "camera_z_m": -4.4,
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ],
+  "kb": 56
+ },
+ "under.mp4": {
+  "render_s": 1599.9,
+  "per_frame_s": 33.3,
+  "with_build_s": 1623.3,
+  "frames": 48,
+  "fps": 12,
+  "size": [
+   480,
+   270
+  ],
+  "samples": 12,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "effects": [
+   "dome",
+   "caustics",
+   "specks"
+  ],
+  "kb": 69
+ }
+}

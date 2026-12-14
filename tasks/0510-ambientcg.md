@@ -64,10 +64,12 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 10 Dec and 13 Dec 2026.
 
-**What changed:**
+**What changed (0.2.522):** ambientCG is a source in the Assets window, built like Poly Haven (0509): its materials (box-mapped, 1 m per picture – the API gives no real size) and 360° photos, resolution 1k–8k, CC0, "from ambientCG", short link as source, **Copy credit line** button (optional). Gentle on their server: list read once a day in pages of 500 with a pause, filtered on the PC (no search words sent), one request at a time, back-off after a failure (10 min doubling to 6 h), pictures only for visible tiles, the one zip only on Use / Keep, allowed hosts only (a redirect to another host is refused), our User-Agent. Down server = one grey line, "On this PC" stays usable. Nothing asked with online access off or the company switch. New: `core/ambientcg.py` (shares a few helpers with `core/polyhaven.py`), `blender/lib_ambientcg.py` (operators `fresing.ambientcg_resolution`, `fresing.ambientcg_credit`), function entry `scene.ambientcg`, PC-check line `assets.ambientcg` (offline-safe), guide section in `docs/guide/080-looks.md`, COMPANY-USE network row 11, notices row, 22 tests with recorded answers (`tests/data/ambientcg/`). `tests/test_polyhaven.py` now switches the ambientCG source off (its tests hung on real requests otherwise).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card): 22 ambientCG tests, Poly Haven, libraries, functions, guide and PC-check tests green; the PC-check line passes in the real runner. GitHub: full run green (148 jobs, 11.4 min on the last run), catch-up green, `main` = e36636b1d. **Not tested:** a real ambientCG zip – the sandbox blocks their download host; the zip contents (file names inside, the photo zip's .exr/.hdr name) follow ambientCG's documentation and made-up zips.
 
-**Open points / follow-up tasks:**
+**Runs:** 3 full runs on the branch (2 red: PC-check line imports one level too shallow after the restructuring; function `order=` clash and two re-written dumps), then one catch-up (green).
+
+**Open points / follow-up tasks:** no tour stop added (brief did not list one); Patreon token field not built (follow-up); props not offered (ambientCG has no usable models); task 0585c's declared lines for the two new operators were not checked – the lead should look at `fr_client_view` for them. **Owner's check:** on your PC, Assets window > ambientCG > pick a floor material (e.g. a planks or tiles one) > Use, put it on a hall floor and render; also try a 360° photo, and say if the zip downloads.

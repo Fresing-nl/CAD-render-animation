@@ -351,6 +351,7 @@ class FRESING_OT_assets_use_new(bpy.types.Operator):
     into a project that already uses the pack"""
 
     bl_idname = "fresing.assets_use_new"
+    fr_form = "window"
     bl_label = "Use the new Fresing looks…"
     bl_options = {"REGISTER", "UNDO"}
 

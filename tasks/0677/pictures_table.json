@@ -1,0 +1,2342 @@
+[
+ {
+  "name": "air_blast.jpg",
+  "kind": "render",
+  "version": "0.2.201",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "app_after_import.png",
+  "kind": "side panel",
+  "version": "0.2.200",
+  "verdict": "retake",
+  "why": "retaken now: 5% of pixels differ (1920x1200 -> 1920x1200)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "backups_window.png",
+  "kind": "window",
+  "version": "0.2.213",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "blender_switch.png",
+  "kind": "window",
+  "version": "0.2.474",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "carbon.jpg",
+  "kind": "render",
+  "version": "0.2.232",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "coolant.jpg",
+  "kind": "render",
+  "version": "0.2.201",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "coolant_liquid.jpg",
+  "kind": "render",
+  "version": "0.2.258",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "cutaway.jpg",
+  "kind": "render",
+  "version": "0.2.200",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "decals.jpg",
+  "kind": "render",
+  "version": "0.2.200",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "demo_overview.jpg",
+  "kind": "render",
+  "version": "0.2.184",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "150-demo.md"
+  ]
+ },
+ {
+  "name": "dialog_8_make_crane.png",
+  "kind": "window",
+  "version": "0.2.213",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "finishes_sheet.jpg",
+  "kind": "render",
+  "version": "0.2.220",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "first_setup_company.png",
+  "kind": "window",
+  "version": "0.2.311",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "first_setup_done.png",
+  "kind": "window",
+  "version": "0.2.311",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "first_setup_hub.png",
+  "kind": "window",
+  "version": "0.2.311",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "first_setup_pc.png",
+  "kind": "window",
+  "version": "0.2.311",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "first_setup_welcome.png",
+  "kind": "window",
+  "version": "0.2.311",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "first_setup_work.png",
+  "kind": "window",
+  "version": "0.2.474",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "form_workspace_save.png",
+  "kind": "window",
+  "version": "0.2.213",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "gear_window.png",
+  "kind": "window",
+  "version": "0.2.402",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "gear_wrap.png",
+  "kind": "render",
+  "version": "0.2.492",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "gear_wrap_crop.jpg",
+  "kind": "render",
+  "version": "0.2.492",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "help_menu.png",
+  "kind": "side panel",
+  "version": "0.2.150",
+  "verdict": "retake",
+  "why": "retaken now: 18% of pixels differ (560x350 -> 560x350)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "hub_card_progress.png",
+  "kind": "window",
+  "version": "0.2.211",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "140-tour.md"
+  ]
+ },
+ {
+  "name": "hub_card_ready.png",
+  "kind": "window",
+  "version": "0.2.211",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "140-tour.md"
+  ]
+ },
+ {
+  "name": "instructions_step.png",
+  "kind": "window",
+  "version": "0.2.469",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "lead_bars.png",
+  "kind": "side panel",
+  "version": "0.2.469",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/110-lead-motions.md"
+  ]
+ },
+ {
+  "name": "lead_motions_editor.png",
+  "kind": "window",
+  "version": "0.2.469",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "090-motion/110-lead-motions.md"
+  ]
+ },
+ {
+  "name": "lead_motions_menu.png",
+  "kind": "window",
+  "version": "0.2.493",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "090-motion/110-lead-motions.md"
+  ]
+ },
+ {
+  "name": "learn_question.png",
+  "kind": "window",
+  "version": "0.2.158",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "040-usage.md"
+  ]
+ },
+ {
+  "name": "learn_window.png",
+  "kind": "window",
+  "version": "0.2.340",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "030-learn.md"
+  ]
+ },
+ {
+  "name": "learning_list.png",
+  "kind": "window",
+  "version": "0.2.213",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "040-usage.md"
+  ]
+ },
+ {
+  "name": "left_hub.png",
+  "kind": "window",
+  "version": "0.2.194",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "030-learn.md"
+  ]
+ },
+ {
+  "name": "left_panel.png",
+  "kind": "window",
+  "version": "0.2.194",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "lesson_lay.jpg",
+  "kind": "render",
+  "version": "0.2.517",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "030-learn.md"
+  ]
+ },
+ {
+  "name": "lesson_show_me.jpg",
+  "kind": "render",
+  "version": "0.2.182",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "030-learn.md"
+  ]
+ },
+ {
+  "name": "lifting_marks_camera.png",
+  "kind": "render",
+  "version": "0.2.361",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "lifting_plan_dxf.png",
+  "kind": "window",
+  "version": "0.2.293",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "lifting_plan_gear.png",
+  "kind": "window",
+  "version": "0.2.422",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "lifting_plan_sheet.png",
+  "kind": "window",
+  "version": "0.2.304",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "look_fresing_light.png",
+  "kind": "window",
+  "version": "0.2.492",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "looks.jpg",
+  "kind": "render",
+  "version": "0.2.200",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/010-light-look.md"
+  ]
+ },
+ {
+  "name": "make_strip_narrow.png",
+  "kind": "window",
+  "version": "0.2.220",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "make_strip_wide.png",
+  "kind": "window",
+  "version": "0.2.220",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "maker_doors.jpg",
+  "kind": "render",
+  "version": "0.2.492",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/070-workshop-doors.md"
+  ]
+ },
+ {
+  "name": "maker_plan.png",
+  "kind": "window",
+  "version": "0.2.449",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "100-scene/040-surroundings-maker.md"
+  ]
+ },
+ {
+  "name": "maker_scale.png",
+  "kind": "window",
+  "version": "0.2.449",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "100-scene/040-surroundings-maker.md"
+  ]
+ },
+ {
+  "name": "maker_terrain.png",
+  "kind": "window",
+  "version": "0.2.466",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "100-scene/090-outdoor-terrain.md"
+  ]
+ },
+ {
+  "name": "maker_terrain_map.png",
+  "kind": "window",
+  "version": "0.2.466",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "100-scene/090-outdoor-terrain.md"
+  ]
+ },
+ {
+  "name": "maker_workshop_inside.jpg",
+  "kind": "render",
+  "version": "0.2.469",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/080-workshop-machine.md"
+  ]
+ },
+ {
+  "name": "maker_workshop_outside.jpg",
+  "kind": "render",
+  "version": "0.2.469",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/050-workshop.md"
+  ]
+ },
+ {
+  "name": "maker_workshop_rooms.png",
+  "kind": "window",
+  "version": "0.2.469",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "100-scene/060-workshop-rooms.md"
+  ]
+ },
+ {
+  "name": "maker_workshop_simple.png",
+  "kind": "window",
+  "version": "0.2.469",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "100-scene/050-workshop.md"
+  ]
+ },
+ {
+  "name": "material_picker.png",
+  "kind": "window",
+  "version": "0.2.293",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "material_sheet.jpg",
+  "kind": "render",
+  "version": "0.2.232",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "measure_menu.png",
+  "kind": "window",
+  "version": "0.2.286",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/120-measure.md"
+  ]
+ },
+ {
+  "name": "milling_marks.jpg",
+  "kind": "render",
+  "version": "0.2.201",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "own_gear_use.jpg",
+  "kind": "render",
+  "version": "0.2.474",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "own_gear_use_crop.jpg",
+  "kind": "render",
+  "version": "0.2.474",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "own_gear_window.png",
+  "kind": "window",
+  "version": "0.2.463",
+  "verdict": "keep",
+  "why": "taken after the look changes",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "panel_1_import.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x866 -> 399x866)",
+  "where": [
+   "060-import.md"
+  ]
+ },
+ {
+  "name": "panel_1_import_start.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x364 -> 399x364)",
+  "where": [
+   "050-start.md"
+  ]
+ },
+ {
+  "name": "panel_1_imported_models.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x445 -> 399x445)",
+  "where": [
+   "060-import.md"
+  ]
+ },
+ {
+  "name": "panel_2_cleanup.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x480 -> 399x480)",
+  "where": [
+   "070-structure.md"
+  ]
+ },
+ {
+  "name": "panel_2_place.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1361 -> 399x1361)",
+  "where": [
+   "070-structure.md"
+  ]
+ },
+ {
+  "name": "panel_2_structure.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "retake",
+  "why": "retaken now: 20% of pixels differ (399x927 -> 399x920)",
+  "where": [
+   "070-structure.md"
+  ]
+ },
+ {
+  "name": "panel_2_visibility.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 2% of pixels differ (399x278 -> 399x278)",
+  "where": [
+   "070-structure.md"
+  ]
+ },
+ {
+  "name": "panel_3_cutaway.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1135 -> 399x1135)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_decals.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1593 -> 399x1593)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_faces.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x482 -> 399x482)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_find.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 1% of pixels differ (399x587 -> 399x587)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_looks.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1738 -> 399x1738)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_rule_sets.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x518 -> 399x518)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_rules.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x780 -> 399x780)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_schemes.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "retake",
+  "why": "retaken now: 15% of pixels differ (399x474 -> 399x516)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_welds.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_welds_cad.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_3_xray.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x525 -> 399x525)",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "panel_4_air.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/140-cnc.md"
+  ]
+ },
+ {
+  "name": "panel_4_chips.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "panel_4_cnc.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/140-cnc.md"
+  ]
+ },
+ {
+  "name": "panel_4_coolant.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "panel_4_coupling.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1074 -> 399x1074)",
+  "where": [
+   "090-motion/010-couplings.md"
+  ]
+ },
+ {
+  "name": "panel_4_cylinders.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1032 -> 399x1032)",
+  "where": [
+   "090-motion/020-cylinders.md"
+  ]
+ },
+ {
+  "name": "panel_4_flex.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/050-hoses.md"
+  ]
+ },
+ {
+  "name": "panel_4_flex_chain.png",
+  "kind": "side panel",
+  "version": "0.2.286",
+  "verdict": "retake",
+  "why": "taken before 0.2.440: the side panel's look (0481a: bars, shaded rows, green line)",
+  "where": [
+   "090-motion/050-hoses.md"
+  ]
+ },
+ {
+  "name": "panel_4_flex_empty.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/050-hoses.md"
+  ]
+ },
+ {
+  "name": "panel_4_milling.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "panel_4_motion.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x912 -> 399x912)",
+  "where": [
+   "090-motion/000-motion.md"
+  ]
+ },
+ {
+  "name": "panel_4_motion_start.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x435 -> 399x435)",
+  "where": [
+   "090-motion/000-motion.md"
+  ]
+ },
+ {
+  "name": "panel_4_poses.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x575 -> 399x575)",
+  "where": [
+   "090-motion/090-poses.md"
+  ]
+ },
+ {
+  "name": "panel_4_rotary.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/140-cnc.md"
+  ]
+ },
+ {
+  "name": "panel_4_toolchange_arm.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/160-tool-changes.md"
+  ]
+ },
+ {
+  "name": "panel_4_toolchange_atc.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/160-tool-changes.md"
+  ]
+ },
+ {
+  "name": "panel_4_toolchange_manual.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/160-tool-changes.md"
+  ]
+ },
+ {
+  "name": "panel_4_toolpath.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "panel_4_tools.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/150-tools.md"
+  ]
+ },
+ {
+  "name": "panel_4_waycover.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/040-way-covers.md"
+  ]
+ },
+ {
+  "name": "panel_5_camera.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x757 -> 399x757)",
+  "where": [
+   "100-scene/170-camera.md"
+  ]
+ },
+ {
+  "name": "panel_5_house.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "100-scene/160-house.md"
+  ]
+ },
+ {
+  "name": "panel_5_output.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x475 -> 399x475)",
+  "where": [
+   "100-scene/190-image-size.md"
+  ]
+ },
+ {
+  "name": "panel_5_props.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x823 -> 399x823)",
+  "where": [
+   "100-scene/140-props.md"
+  ]
+ },
+ {
+  "name": "panel_5_scene.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "retake",
+  "why": "retaken now: 38% of pixels differ (399x940 -> 399x1047)",
+  "where": [
+   "100-scene/010-light-look.md"
+  ]
+ },
+ {
+  "name": "panel_5_screens.png",
+  "kind": "side panel",
+  "version": "0.2.517",
+  "verdict": "retake",
+  "why": "retaken now: 25% of pixels differ (399x827 -> 399x869)",
+  "where": [
+   "100-scene/140-props.md"
+  ]
+ },
+ {
+  "name": "panel_5_shots.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 3% of pixels differ (399x746 -> 399x746)",
+  "where": [
+   "100-scene/180-saved-scenes.md"
+  ]
+ },
+ {
+  "name": "panel_5_surroundings.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "retake",
+  "why": "retaken now: 38% of pixels differ (399x1262 -> 399x1369)",
+  "where": [
+   "100-scene/030-surroundings.md"
+  ]
+ },
+ {
+  "name": "panel_5_turntable.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x488 -> 399x488)",
+  "where": [
+   "100-scene/200-turntable.md"
+  ]
+ },
+ {
+  "name": "panel_5_vessel_motion.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x650 -> 399x650)",
+  "where": [
+   "100-scene/120-vessel-motion.md"
+  ]
+ },
+ {
+  "name": "panel_5_vessel_work.png",
+  "kind": "side panel",
+  "version": "0.2.469",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "100-scene/130-vessel-work.md"
+  ]
+ },
+ {
+  "name": "panel_5_weather.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "retake",
+  "why": "retaken now: 19% of pixels differ (399x2207 -> 399x2249)",
+  "where": [
+   "100-scene/110-weather.md"
+  ]
+ },
+ {
+  "name": "panel_5_web3d.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "retake",
+  "why": "retaken now: 21% of pixels differ (399x2009 -> 399x2039)",
+  "where": [
+   "100-scene/210-web3d.md"
+  ]
+ },
+ {
+  "name": "panel_6_animation.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1756 -> 399x1756)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_back_to_cad.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x2069 -> 399x2069)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_brand.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_camera_path.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x2370 -> 399x2370)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_camera_ride.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1991 -> 399x1991)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_cards.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_clash.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_fade.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1937 -> 399x1937)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_finishing.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x590 -> 399x590)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_gcode.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_gcode_air.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_gcode_coolant.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "panel_6_gcode_toolchange.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/160-tool-changes.md"
+  ]
+ },
+ {
+  "name": "panel_6_labels.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_lead_step.png",
+  "kind": "side panel",
+  "version": "0.2.323",
+  "verdict": "retake",
+  "why": "taken before 0.2.440: the side panel's look (0481a: bars, shaded rows, green line)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_motor.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1738 -> 399x1738)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_music.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_people.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_product_video.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x2302 -> 399x2302)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_sequence.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x2115 -> 399x2115)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_trails.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x756 -> 399x756)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_6_watermark.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "panel_7_queue.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "retake",
+  "why": "retaken now: 23% of pixels differ (399x997 -> 399x1057)",
+  "where": [
+   "120-queue.md"
+  ]
+ },
+ {
+  "name": "panel_8_lifting.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "panel_8_lifting_equipment.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "panel_8_lifting_hook.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "panel_8_lifting_load.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "panel_8_lifting_path.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "panel_8_lifting_plan.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "panel_8_lifting_rigging.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "panel_8_lifting_zones.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "panel_cable_sea.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/060-cables.md"
+  ]
+ },
+ {
+  "name": "panel_cables.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/060-cables.md"
+  ]
+ },
+ {
+  "name": "panel_spools.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/070-drums.md"
+  ]
+ },
+ {
+  "name": "panel_top_make.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "retake",
+  "why": "retaken now: 1% of pixels differ (399x172 -> 399x218)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "panel_top_tabs.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x158 -> 399x158)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "panel_top_workspace.png",
+  "kind": "side panel",
+  "version": "0.2.150",
+  "verdict": "retake",
+  "why": "retaken now: 21% of pixels differ (399x855 -> 435x6369)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "panel_tour.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "140-tour.md"
+  ]
+ },
+ {
+  "name": "panel_tracks.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "090-motion/080-tracks.md"
+  ]
+ },
+ {
+  "name": "panel_update.png",
+  "kind": "side panel",
+  "version": "0.2.150",
+  "verdict": "retake",
+  "why": "taken before 0.2.440: the side panel's look (0481a: bars, shaded rows, green line)",
+  "where": [
+   "050-start.md"
+  ]
+ },
+ {
+  "name": "panel_update_done.png",
+  "kind": "side panel",
+  "version": "0.2.150",
+  "verdict": "retake",
+  "why": "taken before 0.2.440: the side panel's look (0481a: bars, shaded rows, green line)",
+  "where": [
+   "050-start.md"
+  ]
+ },
+ {
+  "name": "people_meet.jpg",
+  "kind": "render",
+  "version": "0.2.200",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "pick_row.png",
+  "kind": "side panel",
+  "version": "0.2.469",
+  "verdict": "check",
+  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "where": [
+   "070-structure.md"
+  ]
+ },
+ {
+  "name": "props_lineup.jpg",
+  "kind": "render",
+  "version": "0.2.122",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/140-props.md"
+  ]
+ },
+ {
+  "name": "props_people.jpg",
+  "kind": "render",
+  "version": "0.2.122",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/140-props.md"
+  ]
+ },
+ {
+  "name": "quiet_header.png",
+  "kind": "side panel",
+  "version": "0.2.181",
+  "verdict": "retake",
+  "why": "retaken now: 12% of pixels differ (1918x54 -> 1918x54)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "quiet_menus.png",
+  "kind": "window",
+  "version": "0.2.261",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "quiet_splash.png",
+  "kind": "side panel",
+  "version": "0.2.181",
+  "verdict": "keep",
+  "why": "retaken now: 1% of pixels differ (518x447 -> 518x447)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "render_crane.jpg",
+  "kind": "render",
+  "version": "0.2.200",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "000-head.md"
+  ]
+ },
+ {
+  "name": "render_view_window.png",
+  "kind": "window",
+  "version": "0.2.333",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "rust.jpg",
+  "kind": "render",
+  "version": "0.2.232",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "screens.jpg",
+  "kind": "render",
+  "version": "0.2.512",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/140-props.md"
+  ]
+ },
+ {
+  "name": "screens_ready.jpg",
+  "kind": "render",
+  "version": "0.2.517",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/140-props.md"
+  ]
+ },
+ {
+  "name": "screens_shape.jpg",
+  "kind": "render",
+  "version": "0.2.517",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/140-props.md"
+  ]
+ },
+ {
+  "name": "search_window.png",
+  "kind": "window",
+  "version": "0.2.422",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_about.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_assets.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_backups.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_colours.png",
+  "kind": "window",
+  "version": "0.2.389",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_exports.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_general.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_keys.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_keys_changed.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_lessons.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_libraries.png",
+  "kind": "window",
+  "version": "0.2.374",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_locations.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_panel.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_part_show.png",
+  "kind": "window",
+  "version": "0.2.389",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "settings_updates.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "tab strip says \"Colours\"; since 0.2.513 (0549b) it is \"Look\"",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "setup_crane_chart.png",
+  "kind": "window",
+  "version": "0.2.156",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "setup_crane_luff.png",
+  "kind": "window",
+  "version": "0.2.156",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "setup_crane_masses.png",
+  "kind": "window",
+  "version": "0.2.156",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "setup_crane_other.png",
+  "kind": "window",
+  "version": "0.2.156",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "130-lifting.md"
+  ]
+ },
+ {
+  "name": "setup_window.png",
+  "kind": "window",
+  "version": "0.2.150",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "sidebar_sections.png",
+  "kind": "side panel",
+  "version": "0.2.440",
+  "verdict": "retake",
+  "why": "retaken now: 19% of pixels differ (399x800 -> 399x846)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "step_bars.png",
+  "kind": "side panel",
+  "version": "0.2.389",
+  "verdict": "retake",
+  "why": "taken before 0.2.440: the side panel's look (0481a: bars, shaded rows, green line)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "steps_together.jpg",
+  "kind": "render",
+  "version": "0.2.374",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "steps_together_crop.png",
+  "kind": "render",
+  "version": "0.2.374",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "toolchange_person.jpg",
+  "kind": "render",
+  "version": "0.2.193",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/160-tool-changes.md"
+  ]
+ },
+ {
+  "name": "toolchange_person_trolley.jpg",
+  "kind": "render",
+  "version": "0.2.193",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/160-tool-changes.md"
+  ]
+ },
+ {
+  "name": "tools.jpg",
+  "kind": "render",
+  "version": "0.2.34",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/150-tools.md"
+  ]
+ },
+ {
+  "name": "usage_bar.png",
+  "kind": "window",
+  "version": "0.2.202",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "040-usage.md"
+  ]
+ },
+ {
+  "name": "usage_window.png",
+  "kind": "window",
+  "version": "0.2.359",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "040-usage.md"
+  ]
+ },
+ {
+  "name": "use_new_looks.png",
+  "kind": "window",
+  "version": "0.2.357",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "view_cables_looks.jpg",
+  "kind": "render",
+  "version": "0.2.216",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/060-cables.md"
+  ]
+ },
+ {
+  "name": "view_cables_luffed.jpg",
+  "kind": "render",
+  "version": "0.2.216",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/060-cables.md"
+  ]
+ },
+ {
+  "name": "view_cables_rope.jpg",
+  "kind": "render",
+  "version": "0.2.216",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/060-cables.md"
+  ]
+ },
+ {
+  "name": "view_cables_served.jpg",
+  "kind": "render",
+  "version": "0.2.123",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/060-cables.md"
+  ]
+ },
+ {
+  "name": "view_cables_winch.jpg",
+  "kind": "render",
+  "version": "0.2.216",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/060-cables.md"
+  ]
+ },
+ {
+  "name": "view_chain_types.jpg",
+  "kind": "render",
+  "version": "0.2.213",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/050-hoses.md"
+  ]
+ },
+ {
+  "name": "view_clash.png",
+  "kind": "3D view",
+  "version": "0.2.273",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "110-animation.md"
+  ]
+ },
+ {
+  "name": "view_drawn_cable.jpg",
+  "kind": "render",
+  "version": "0.2.216",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/060-cables.md"
+  ]
+ },
+ {
+  "name": "view_drawn_hose.jpg",
+  "kind": "render",
+  "version": "0.2.210",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/050-hoses.md"
+  ]
+ },
+ {
+  "name": "view_find_in.png",
+  "kind": "side panel",
+  "version": "0.2.470",
+  "verdict": "retake",
+  "why": "retaken now: 6% of pixels differ (571x328 -> 800x377)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "view_flex_avoid.jpg",
+  "kind": "render",
+  "version": "0.2.220",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/050-hoses.md"
+  ]
+ },
+ {
+  "name": "view_flex_before_after.jpg",
+  "kind": "render",
+  "version": "0.2.210",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/050-hoses.md"
+  ]
+ },
+ {
+  "name": "view_flex_chains.jpg",
+  "kind": "render",
+  "version": "0.2.213",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/050-hoses.md"
+  ]
+ },
+ {
+  "name": "view_flex_kinds.jpg",
+  "kind": "render",
+  "version": "0.2.210",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/050-hoses.md"
+  ]
+ },
+ {
+  "name": "view_hover.png",
+  "kind": "3D view",
+  "version": "0.2.200",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/000-motion.md"
+  ]
+ },
+ {
+  "name": "view_joint_shown.png",
+  "kind": "3D view",
+  "version": "0.2.374",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/000-motion.md"
+  ]
+ },
+ {
+  "name": "view_joints.png",
+  "kind": "side panel",
+  "version": "0.2.200",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (660x590 -> 660x590)",
+  "where": [
+   "090-motion/000-motion.md"
+  ]
+ },
+ {
+  "name": "view_part_show_looks.png",
+  "kind": "3D view",
+  "version": "0.2.389",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "view_right_click.png",
+  "kind": "side panel",
+  "version": "0.2.470",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (554x473 -> 554x473)",
+  "where": [
+   "020-start-here.md"
+  ]
+ },
+ {
+  "name": "view_rotary.png",
+  "kind": "3D view",
+  "version": "0.2.205",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/140-cnc.md"
+  ]
+ },
+ {
+  "name": "view_sea_cutaway.jpg",
+  "kind": "render",
+  "version": "0.2.99",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/060-cables.md"
+  ]
+ },
+ {
+  "name": "view_spools.jpg",
+  "kind": "render",
+  "version": "0.2.216",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/070-drums.md"
+  ]
+ },
+ {
+  "name": "view_spools_full.jpg",
+  "kind": "render",
+  "version": "0.2.310",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/070-drums.md"
+  ]
+ },
+ {
+  "name": "view_toolchange_arm.png",
+  "kind": "3D view",
+  "version": "0.2.205",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/160-tool-changes.md"
+  ]
+ },
+ {
+  "name": "view_toolchange_atc.png",
+  "kind": "3D view",
+  "version": "0.2.213",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/160-tool-changes.md"
+  ]
+ },
+ {
+  "name": "view_toolchange_hand.png",
+  "kind": "3D view",
+  "version": "0.2.213",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/160-tool-changes.md"
+  ]
+ },
+ {
+  "name": "view_toolpath.png",
+  "kind": "3D view",
+  "version": "0.2.193",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/130-milling.md"
+  ]
+ },
+ {
+  "name": "view_tracks.jpg",
+  "kind": "render",
+  "version": "0.2.99",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/080-tracks.md"
+  ]
+ },
+ {
+  "name": "view_waycover.png",
+  "kind": "3D view",
+  "version": "0.2.273",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/040-way-covers.md"
+  ]
+ },
+ {
+  "name": "web3d_motions.png",
+  "kind": "window",
+  "version": "0.2.238",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "100-scene/210-web3d.md"
+  ]
+ },
+ {
+  "name": "web3d_phone.jpg",
+  "kind": "render",
+  "version": "0.2.139",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "100-scene/210-web3d.md"
+  ]
+ },
+ {
+  "name": "welds.jpg",
+  "kind": "render",
+  "version": "0.2.220",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "080-looks.md"
+  ]
+ },
+ {
+  "name": "window_import_options.png",
+  "kind": "window",
+  "version": "0.2.324",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "060-import.md"
+  ]
+ },
+ {
+  "name": "window_import_settings.png",
+  "kind": "window",
+  "version": "0.2.310",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "060-import.md"
+  ]
+ },
+ {
+  "name": "workspace_stars.png",
+  "kind": "window",
+  "version": "0.2.237",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "010-layout.md"
+  ]
+ },
+ {
+  "name": "xviews_drag.png",
+  "kind": "render",
+  "version": "0.2.374",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/100-exploded-views.md"
+  ]
+ },
+ {
+  "name": "xviews_inside.jpg",
+  "kind": "render",
+  "version": "0.2.374",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/100-exploded-views.md"
+  ]
+ },
+ {
+  "name": "xviews_trails.jpg",
+  "kind": "render",
+  "version": "0.2.446",
+  "verdict": "keep",
+  "why": "a render: the UI look does not show; retake only when its feature's look changed",
+  "where": [
+   "090-motion/100-exploded-views.md"
+  ]
+ },
+ {
+  "name": "xviews_window.png",
+  "kind": "window",
+  "version": "0.2.374",
+  "verdict": "retake",
+  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "where": [
+   "090-motion/100-exploded-views.md"
+  ]
+ }
+]

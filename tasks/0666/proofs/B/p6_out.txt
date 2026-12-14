@@ -1,0 +1,10 @@
+Fresing Render: reading test_crane_a.step (draft)
+Info: Imported test_crane_a.step
+hall objects: 66 env_floor CLEAN
+Info: Imported test_crane_a.step (from cache: file unchanged since last import)
+hall objects: 66 env_floor CLEAN
+action                                      0 extra: wall / CPU s    25000 extra: wall / CPU s
+Background -> Warehouse (first build)         1.264 /   1.113           4.599 /   4.940
+Floor Used -> Clean                           0.131 /   0.145           3.456 /   3.563
+Floor Clean -> Used                           0.166 /   0.155           3.331 /   3.344
+Floor Used -> Clean (2nd)                     0.171 /   0.144           3.736 /   3.480

@@ -10,6 +10,15 @@ FRESING_RULE_SETS_DIR keeps the test away from a real library. Screenshots and u
 go to $UITEST_OUT (default ~/fresing_ui_test_rule_sets).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "rulesets",
+    "checks": 19,
+    "run": "app",
+    "about": ('Real app: rule sets – copy, save, switch, undo (ui_test_rule_sets.py)'),
+}
+
 import json
 import os
 import subprocess

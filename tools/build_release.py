@@ -48,6 +48,7 @@ WHEELS = [
     ("cadquery-ocp-novtk", "8.0.1.1.0", "cadquery_ocp_novtk-8.0.1.1.0-cp313-cp313-win_amd64.whl"),
     ("cadquery-ocp-proxy", "8.0.1.1.0", "cadquery_ocp_proxy-8.0.1.1.0-py3-none-any.whl"),
     ("manifold3d", "3.5.4", "manifold3d-3.5.4-cp313-cp313-win_amd64.whl"),      # milling (task 0027)
+    ("pypdfium2", "5.15.2", "pypdfium2-5.15.2-py3-none-win_amd64.whl"),          # a PDF page as a floor plan (0619)
 ]
 
 

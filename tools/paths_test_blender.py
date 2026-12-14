@@ -4,6 +4,15 @@ The folder D must hold copies of tests/data/test_crane_a.step and test_crane_b.s
 "Kraan ontwerp – rev A é.step" and "Kraan ontwerp – rev B é.step" (tools/ci_real_app.py sets this up).
 D defaults to the folder below; PATHS_TEST_DIR overrides it.
 """
+
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "paths",
+    "checks": 8,
+    "run": "background",
+    "about": ("Paths with spaces, accents, ' and – (paths_test_blender.py)"),
+}
 import os, sys, time, math, importlib, addon_utils, traceback
 import bpy
 from mathutils import Vector

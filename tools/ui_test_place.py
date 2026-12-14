@@ -15,6 +15,18 @@ On the test crane with the crane lesson's joints, cylinder and animation, in the
         --enable-event-simulate --python tools/ui_test_place.py
 The log goes to $UITEST_OUT (default ~/fresing_ui_test_place)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "place",
+    "checks": 22,
+    "run": "app",
+    "about": ("Real app: Place and Remove – the boom's lock opened, Place open shows the arrows and rings, a + step "
+              'moves the boom and its joint and Ctrl+Z puts both back, Move with mouse X 100 Enter moves it 100 mm and '
+              'it stays; Delete opens the Remove window (nothing gone yet), Remove takes the crane with its joints and '
+              'cylinder, Ctrl+Z brings everything back; the Client view swallows Delete (ui_test_place.py)'),
+}
+
 import importlib
 import math
 import os

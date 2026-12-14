@@ -1,0 +1,87 @@
+# 0669 profile of 'screens: 20 frames played': wall 2.704 s, Python (profiled) 2.704 s, rest = Blender's own (C) work
+
+         1042 function calls in 2.704 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    2.700    2.700    2.704    2.704 /home/user/CAD-render-animation/tasks/0669/newfeatures.py:397(<lambda>)
+       20    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/flex.py:3115(_on_frame)
+       20    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:1698(_on_frame)
+       40    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:1070(_draw_frame)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:1096(_on_frame)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/measure.py:1100(_frame_changed)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid.py:1418(_on_frame_pre)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/paths.py:5151(_on_frame)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid.py:1395(_draw)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:98(is_active)
+      160    0.000    0.000    0.000    0.000 {built-in method builtins.hasattr}
+       40    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:69(is_on)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/paths.py:5121(_follow)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:94(is_set_up)
+       20    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:1101(_on_frame_pre)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/flex.py:3089(_follow)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid.py:83(runtime)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:89(workpiece)
+       40    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:645(parent)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid_lab.py:435(_on_frame_pre)
+       40    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:944(_on_frame)
+       40    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:65(settings)
+       40    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_struct' objects}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:55(settings)
+       40    0.000    0.000    0.000    0.000 {method 'rpartition' of 'str' objects}
+       20    0.000    0.000    0.000    0.000 {method 'setdefault' of 'dict' objects}
+       40    0.000    0.000    0.000    0.000 {built-in method builtins.len}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:274(stale)
+       40    0.000    0.000    0.000    0.000 {method 'clear' of 'dict' objects}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid.py:102(asked)
+       40    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/machining.py:59(available)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid.py:93(settings)
+       20    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+
+
+
+
+==== by own time ====
+         1042 function calls in 2.704 seconds
+
+   Ordered by: internal time
+   List reduced from 37 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    2.700    2.700    2.704    2.704 /home/user/CAD-render-animation/tasks/0669/newfeatures.py:397(<lambda>)
+       20    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/flex.py:3115(_on_frame)
+      160    0.000    0.000    0.000    0.000 {built-in method builtins.hasattr}
+       20    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:1698(_on_frame)
+       20    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/measure.py:1100(_frame_changed)
+       40    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:1070(_draw_frame)
+       40    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:69(is_on)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/paths.py:5121(_follow)
+       40    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:65(settings)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/flex.py:3089(_follow)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid.py:83(runtime)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid_lab.py:435(_on_frame_pre)
+       40    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+       40    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_struct' objects}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/paths.py:5151(_on_frame)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:55(settings)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid.py:1395(_draw)
+       40    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:645(parent)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:89(workpiece)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/machining.py:98(is_active)
+       40    0.000    0.000    0.000    0.000 {method 'rpartition' of 'str' objects}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:944(_on_frame)
+       20    0.000    0.000    0.000    0.000 {method 'setdefault' of 'dict' objects}
+       40    0.000    0.000    0.000    0.000 {built-in method builtins.len}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/hover.py:274(stale)
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:1096(_on_frame)
+       40    0.000    0.000    0.000    0.000 {method 'clear' of 'dict' objects}
+       20    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/liquid.py:1418(_on_frame_pre)
+
+

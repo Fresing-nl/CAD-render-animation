@@ -165,6 +165,7 @@ class FRESING_OT_user_guide(bpy.types.Operator):
     step by step, with pictures. Works without internet"""
 
     bl_idname = "fresing.user_guide"
+    fr_client_view = "opens the user guide in the browser"
     bl_label = "Fresing Render user guide"
 
     def execute(self, context):

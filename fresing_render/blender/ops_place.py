@@ -160,12 +160,13 @@ def set_lock(ob, on: bool, tree=None) -> None:
 # Move / Turn with the mouse
 # ---------------------------------------------------------------------------
 
-HINT = {"MOVE": "Move: X / Y / Z locks the axis, type a number (mm), click to place, Esc cancels",
+HINT = {"MOVE": "Move: X / Y / Z locks the axis, type a number ({unit}), click to place, Esc cancels",
         "TURN": "Turn: X / Y / Z picks the axis (Z when none), type a number (degrees), click to place, Esc cancels"}
 NUMBER_KEYS = {"ZERO": "0", "ONE": "1", "TWO": "2", "THREE": "3", "FOUR": "4", "FIVE": "5", "SIX": "6",
                "SEVEN": "7", "EIGHT": "8", "NINE": "9", "NUMPAD_0": "0", "NUMPAD_1": "1", "NUMPAD_2": "2",
                "NUMPAD_3": "3", "NUMPAD_4": "4", "NUMPAD_5": "5", "NUMPAD_6": "6", "NUMPAD_7": "7", "NUMPAD_8": "8",
-               "NUMPAD_9": "9", "PERIOD": ".", "NUMPAD_PERIOD": ".", "MINUS": "-", "NUMPAD_MINUS": "-"}
+               "NUMPAD_9": "9", "PERIOD": ".", "NUMPAD_PERIOD": ".", "MINUS": "-", "NUMPAD_MINUS": "-",
+               "COMMA": ","}                # task 0536d: 2,5 and 2.5 alike (units.read)
 RUNNING = [""]                     # "MOVE" / "TURN" while one runs (tests)
 
 
@@ -334,14 +335,18 @@ class FRESING_OT_place_mouse(bpy.types.Operator):
         self._text(context)
 
     def _text(self, context) -> None:
-        unit = "mm" if self.mode == "MOVE" else "°"
+        from . import units_fields as UF
         axis = "XYZ"[self.axis] if self.axis >= 0 else ("free" if self.mode == "MOVE" else "Z")
-        value = self._typed or f"{self.value:.1f}"
+        if self.mode == "MOVE":                 # task 0536d: mm stored, shown and typed in the user's unit of sizes
+            unit = UF.unit_word("size", "mm")
+            value = self._typed or UF.show_number(self.value, "size", "mm", 1)
+        else:
+            unit, value = "°", self._typed or f"{self.value:.1f}"
         head = f"{'Move' if self.mode == 'MOVE' else 'Turn'} {axis}: {value} {unit}"
         if self._area is not None:
             self._area.header_text_set(head)
         try:
-            context.workspace.status_text_set(HINT[self.mode])
+            context.workspace.status_text_set(HINT[self.mode].format(unit=UF.unit_word("size", "mm")))
         except AttributeError:
             pass
 
@@ -397,10 +402,13 @@ class FRESING_OT_place_mouse(bpy.types.Operator):
             return {"RUNNING_MODAL"}
         if t in NUMBER_KEYS or t == "BACK_SPACE":
             self._typed = self._typed[:-1] if t == "BACK_SPACE" else self._typed + NUMBER_KEYS[t]
-            try:
-                self.value = float(self._typed) if self._typed not in ("", "-", ".", "-.") else 0.0
-            except ValueError:
+            from . import units_fields as UF
+            got = (UF.typed_number(self._typed, "size", "mm") if self.mode == "MOVE"
+                   else UF.typed_number(self._typed, "angle", "°"))
+            if got is None:
                 self._typed = self._typed[:-1]
+            else:
+                self.value = got
             if self.mode == "MOVE" and self.axis < 0:
                 self.axis = 0
             if not self._typed:
@@ -535,6 +543,7 @@ class FRESING_OT_place_window(bpy.types.Operator):
     Back to the CAD place. The window stays open while you click in the view (select something else: it follows)"""
 
     bl_idname = "fresing.place_window"
+    fr_form = "window"
     bl_label = "Move / turn…"
 
     @classmethod
@@ -561,6 +570,7 @@ class FRESING_OT_remove(bpy.types.Operator):
     first. Ctrl+Z brings it all back; the import stays (1 Import > Imported models). Clean-up only hides parts"""
 
     bl_idname = "fresing.remove"
+    fr_form = "window"
     bl_label = "Remove…"
     bl_options = {"REGISTER", "UNDO"}
 

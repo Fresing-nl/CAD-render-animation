@@ -14,6 +14,18 @@
         tools/ui_test_lesson_basics.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "lessonb",
+    "checks": 30,
+    "run": "app",
+    "about": ("Real app: the Learn window's Basics chapter (task 0304) – Basics first, How the app works to the end "
+              'with Got it and a workspace switched another way, Move the view done by a real middle-mouse drag, Shift-'
+              'drag, the wheel, Numpad 1 and Numpad ., Move and place with Show me to the end '
+              '(ui_test_lesson_basics.py)'),
+}
+
 import importlib
 import os
 import subprocess

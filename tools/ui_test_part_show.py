@@ -27,6 +27,19 @@ a screen at least 2700 px wide).
         -p 0 0 1800 1300 --app-template fresing_render --enable-event-simulate --python tools/ui_test_part_show.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "partshow",
+    "checks": 53,
+    "run": "app",
+    "about": ('Real app: a list row shows its parts (task 0476a) – each of the five looks changes the view only on the '
+              "row's parts and the label (Rest faded greys the rest), Edges only keeps the paint within dE 2 away from "
+              "the edges, the edges read on a RAL 6018 crane, the mill's guides fainter under the way covers, the size "
+              "fallbacks' label, a joint drawn through it, Esc / a selection / a render / another project end it, a "
+              'Cycles and an EEVEE picture the same with it, the Client view (ui_test_part_show.py)'),
+}
+
 import importlib
 import math
 import os

@@ -1,0 +1,99 @@
+# DRAFT – lead review. 0606 – Own lifting gear O2: the "Make lifting gear" window
+
+*Written by the prep session P0606 (10 Dec 2026) from `tasks/0606_prep/DESIGN.md`. The lead checks it, settles the
+questions in DESIGN.md section 8 with the owner, and turns it into `tasks/0606-own-gear-window.md`. Option A of
+DESIGN.md section 6 (one task with subagents) is written out; option B's pieces are in DESIGN.md.*
+
+**Who:** worker · **Status:** open · **Branch:** `task/0606-own-gear-window`
+**Model:** Opus · effort High · **Place:** Claude Code on the web
+**Started by:** – · **Area:** new `blender/own_gear.py`, `own_gear_view.py`, `ops_own_gear.py`, `ui_own_gear.py`;
+shared: `props.py` (additive), `prefs.py` + `ui_settings.py` (one row), `ui_lifting.py` (one button),
+`ops_setup.py` / `panels.py` / `ops_make.py` (one line each), `__init__.py`, the function list, places, tour, PC check,
+guide. **Waits for:** 0605 merged (its core `core/lifting_own.py`); 0525 merged (prefs / Settings).
+
+## Goal
+
+The owner makes his own lifting gear (a spreader, a lifting frame, a yoke) from its STEP file or from parts already in
+the project, in one window that fits his 1080p screen: the app proposes where it hangs and where loads hang, he types
+the WLL from the plate (one per hole position for an adjustable spreader) and clicks **Use once** – or **Save to my
+library**, whichever he made the default in Settings.
+
+## Background
+
+- Study 0505, picks `1 both · 2 proposed · 3 use-once · 4 four · 5 model-or-plate`; the owner's note: the default of
+  pick 3 changeable in Settings; fits 1080p (steps fold); a WLL per hole position and a top sling angle limit; his check
+  = one of his own gear models on his PC.
+- 0605's core: `tasks/0605/OWN-GEAR-API.md`, `core/lifting_own.py`, the test gear `test_gear_*.step` (invented).
+- **Start from the prototype** on branch `prep/0606-own-gear-window` (32 / 32 real-app checks on the web machine):
+  `git checkout origin/prep/0606-own-gear-window -- fresing_render/blender/own_gear.py fresing_render/blender/ops_own_gear.py fresing_render/blender/ui_own_gear.py tools/ui_test_own_gear.py`,
+  then take its small shared-file lines by hand (`git diff origin/main origin/prep/0606-own-gear-window -- fresing_render/blender/props.py …`).
+  Do **not** merge the prep branch (it holds 0605's branch as of 10 Dec).
+- Design, measurements, interfaces, saved fields, risks: `tasks/0606_prep/DESIGN.md`; pictures `tasks/0606_prep/img/`.
+
+## Design (the worker commits the final split here before spawning)
+
+- The state API `own_gear.py` (DESIGN 4.2) is fixed first; the window and its drawing move to `own_gear_view.py`.
+- Subagents (at most 3 at a time, `isolation: "worktree"`, first line of each brief: "`git merge task/0606-own-gear-window`
+  in your worktree first"): **B** the gear's view (`own_gear_view.py`), **C** the page + operators (`ui_own_gear.py`,
+  `ops_own_gear.py`), **D** independent tests written from DESIGN.md and this brief by an agent that did not write the
+  code (`tests/test_own_gear_independent.py`, new real-app checks) – its findings go back to B / C; **E** guide text
+  and pictures at the end (`sonnet`). Shared files stay with the worker.
+
+## Done when
+
+- [ ] **Make lifting gear…** opens the window from 8 Lifting plan > Equipment; its size and place are kept; it fits
+      1920 × 1080 at UI scale 1 (measured: the window ≤ 1920 × 1000 px with its title bar); at a larger UI scale it is
+      capped to the main window and the page scrolls.
+- [ ] **Door 1:** *Pick a STEP file…* reads the file in the background (draft, `ImportJob`; nothing enters the project;
+      progress in the page, Cancel); **door 2:** *Use the selected parts* takes the selected parts and their children.
+- [ ] The gear's own view shows only the gear (every object type off in that view); points proposed and ticked by
+      0605's finder (green top, blue bottom, CoG); hovering a round hole lights it; a click ticks / unticks a point or
+      adds a hole; a click on nothing says why in a line; **the window's own Ctrl+Z** undoes each click (50 steps);
+      Ctrl+Z over the main window is Blender's.
+- [ ] Steps 1–5 fold, one open at a time, and the page opens the first step not done by itself; "6 Keep it" is always in
+      view with at most two red and two amber lines from `LO.checks`.
+- [ ] 4 WLL and mass: the WLL is typed (red until typed, never guessed), **one per position** for an adjustable
+      spreader (positions proposed by `LO.propose_positions`, named, the other positions' holes shown dim); own mass
+      from the model, mass on the plate; **top sling angle limit** (as the owner answers DESIGN question 1).
+- [ ] **Use once** adds one `FROwnGear` row (data = `LO.project_copy`, the model as a mesh of the project, no object) in
+      **one undo step**; **Save to my library** writes the item (format 1.1) + its STEP (door 2: + the model as the owner
+      answers question 2) into Mine's "Lifting equipment" (`locations.save_folder("lifting")`); a name already there asks
+      before it replaces.
+- [ ] **Settings > General > Own lifting gear:** which of the two is the default (`prefs.own_gear_keep`, default *Use
+      once*), kept over a restart; the page shows the default first and blue and says where to change it. (A registered
+      section if 0585f is on `main`.)
+- [ ] The gear's picture is made from its model (`gear_pictures.draw`) and shown in step 5.
+- [ ] Saved fields in `tests/data/compat/fields.json` (DESIGN section 5); the window-manager pointer has no `fr_` name.
+- [ ] `tests/test_own_gear.py` (state API, no window) and `tools/ui_test_own_gear.py` in `TESTS` / `MIN_CHECKS`; the
+      test points the Mine folder at a temp folder (DESIGN 7).
+- [ ] Function list entry (`lifting_own_gear`, family lifting, guide anchor, tour stop, PC-check line), `core/places.py`
+      if the page counts as a panel there, tooltips (`tools/tooltip_report.py` clean for the new buttons).
+- [ ] Tour stop in the `lifting` set (the H-frame made and used once; check = 1 top · 4 bottom · 1 row); PC-check line
+      `lifting.own_gear` (Full; state API in the background, the window only with a screen); `MIN_LINES_*` raised.
+- [ ] Guide: a section "Make your own lifting gear" with the window's picture (test gear only), search words, a guide
+      question.
+- [ ] Independent tester (subagent D) ran; its findings fixed or listed.
+- [ ] **Owner's check** (his PC, his own gear model, numbered steps in the report): the window fits his screen at his
+      scale, the proposed points are right or fixed in two clicks, Use once works.
+- [ ] Report filled in, merged (section 2 order: `[full run]` → claim → catch-up → fast-forward → unclaim).
+
+## Not in this task
+
+- The rigging drawing the gear's own model, the set graph, "a newer one is in your library" (0607).
+- The bore of each hole / the shackle fit (0608: importer, `CACHE_VERSION`).
+- The gear window (0546) and its nodes (`gear_window.py`, `ops_gear.py`, `gear_nodes.py`: 0604 works there) – only, after
+  0604 is merged, a *Make lifting gear…* button on its cards strip if the lead wants it here.
+- `core/lifting_own.py` (0605) – a fault found there goes back to the lead as a follow-up, not fixed on the side.
+- The shared window table (DESIGN 4.4) unless the lead puts it in this task.
+
+---
+
+## Report (filled in by the chat that did the task)
+
+**Chat / date:**
+
+**What changed:**
+
+**Tested and measured** (name the machine and the model):
+
+**Open points / follow-up tasks:**

@@ -1,0 +1,14 @@
+offered: /tmp/pytest-of-root/pytest-4/test_a_colleagues_unsaved_back0/team share é/Unsaved projects/Unsaved project backup 2026-12-13 22-52.blend
+mine: /tmp/pytest-of-root/pytest-4/test_my_backup_cleaning_delete0/team share é/Unsaved projects/Unsaved project backup 2026-12-13 23-02.blend
+colleague's files left: 0 of 3
+probe writes on the share in 10 redraws: 10; project folder made by drawing: True
+___________ test_a_colleagues_unsaved_backup_is_offered_at_my_start ____________
+    def test_a_colleagues_unsaved_backup_is_offered_at_my_start(share):
+        print("offered:", b.path if b else None)
+>       assert b is None or b.path != theirs, "a colleague's never-saved work is offered to me at my start"
+E       AssertionError: a colleague's never-saved work is offered to me at my start
+        print("mine:", mine)
+        print(f"colleague's files left: {len(left)} of {len(theirs)}")
+        print(f"probe writes on the share in 10 redraws: {len(calls)}; project folder made by drawing: "
+FAILED tasks/0668/E_settings/test_e_backups_share.py::test_a_colleagues_unsaved_backup_is_offered_at_my_start
+3 failed in 2.34s

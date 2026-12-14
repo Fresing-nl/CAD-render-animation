@@ -14,7 +14,8 @@ round a point the user is not looking at (findings in ``tasks/0564-view-navigati
 * ``turn`` – Blender's own turn (turntable or trackball, the same numbers as its ``view3d.rotate``) about any point:
   the point under the pointer when the drag starts.
 * ``clip_range`` – a near / far clip that fits the model's size and the view's distance (depth precision far away, no
-  cut part close up); Blender's own values are kept while they fit.
+  cut part close up); Blender's own values are kept while they fit. ``clip_near_lower`` – at a wheel tick only ever
+  lower (task 0707).
 * ``frame`` – the pivot and distance that show a box whole (Show the whole model).
 
 Quaternions are (w, x, y, z) tuples, vectors (x, y, z); everything in metres. Blender's C code works with the inverse
@@ -269,6 +270,17 @@ def clip_near(start: float, depth: float) -> float:
     return max(CLIP_NEAR_MIN, CLIP_NEAR_SET * depth)
 
 
+def clip_near_lower(start: float, depth: float) -> float:
+    """The near clip after a wheel tick, a pan or a turn over something ``depth`` m in front of the eye (task 0707):
+    only ever LOWERED (to 1/100 of the depth when Blender's value is more than 1/20 of it), never raised – the point
+    under the pointer may be a far part (a turbine 1 km off) while another part is a metre from the eye, and raising
+    the clip to the far part's depth cut that one away (0668 D 1: 0.01 -> 9.9 m). Show the whole model
+    (``clip_range``) still fits it both ways."""
+    if not depth > 0.0 or start <= CLIP_NEAR[1] * depth:
+        return start
+    return max(CLIP_NEAR_MIN, CLIP_NEAR_SET * depth)
+
+
 def clip_range(start: float, end: float, size: float, distance: float):
     """(near, far) after Show the whole model: the model ``size`` m across seen from ``distance`` m. The near clip
     fits the depth to the model's near side; the far clip reaches well past its far side (room to step back)."""
@@ -287,3 +299,35 @@ def frame(lo, hi, lens_mm: float = 50.0, sensor_mm: float = 36.0):
     half = math.atan(sensor_mm / (2.0 * (lens_mm or 50.0)))
     mid = _mul(_add(lo, hi), 0.5)
     return mid, radius / math.sin(half) * FRAME_MARGIN
+
+
+def q_from_matrix(cols):
+    """The quaternion (w, x, y, z) of a rotation given as three columns (the turned x, y, z axes)."""
+    (xx, xy, xz), (yx, yy, yz), (zx, zy, zz) = cols
+    m = ((xx, yx, zx), (xy, yy, zy), (xz, yz, zz))          # rows
+    tr = m[0][0] + m[1][1] + m[2][2]
+    if tr > 0:
+        s = math.sqrt(tr + 1.0) * 2
+        q = (0.25 * s, (m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s)
+    elif m[0][0] > m[1][1] and m[0][0] > m[2][2]:
+        s = math.sqrt(1.0 + m[0][0] - m[1][1] - m[2][2]) * 2
+        q = ((m[2][1] - m[1][2]) / s, 0.25 * s, (m[0][1] + m[1][0]) / s, (m[0][2] + m[2][0]) / s)
+    elif m[1][1] > m[2][2]:
+        s = math.sqrt(1.0 + m[1][1] - m[0][0] - m[2][2]) * 2
+        q = ((m[0][2] - m[2][0]) / s, (m[0][1] + m[1][0]) / s, 0.25 * s, (m[1][2] + m[2][1]) / s)
+    else:
+        s = math.sqrt(1.0 + m[2][2] - m[0][0] - m[1][1]) * 2
+        q = ((m[1][0] - m[0][1]) / s, (m[0][2] + m[2][0]) / s, (m[1][2] + m[2][1]) / s, 0.25 * s)
+    return q_norm(q)
+
+
+def in_front(centre, normal, up, width: float, height: float, tan_x: float, tan_y: float, fill: float = 0.8):
+    """(location, rotation, distance) of a view straight in front of a flat rectangle (prep 0579b: a screen's View;
+    0580: a camera's picture): the pivot on the rectangle's middle, the view looking against ``normal`` with the
+    rectangle's ``up`` up, far enough that the rectangle fills ``fill`` of the view's width or height, whichever binds.
+    ``tan_x`` / ``tan_y`` = the view's half-angle tangents (``1 / window_matrix[0][0]``, ``[1][1]``)."""
+    z = _unit(normal)
+    y = _unit(_sub(up, _mul(z, _dot(up, z))))
+    x = _cross(y, z)
+    dist = max(width / 2 / (tan_x * fill), height / 2 / (tan_y * fill))
+    return tuple(centre), q_from_matrix((x, y, z)), dist

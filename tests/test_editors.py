@@ -73,9 +73,11 @@ def test_the_split_gives_blenders_default_width():
 
 def test_the_choice_file(tmp_path):
     path = str(tmp_path / "Ünïcode folder" / editors.FILE_NAME)
-    assert editors.read(path) == {"editors": "hidden", "overlap_off": False}          # a new settings folder: hidden
-    editors.write(path, {"editors": "shown", "overlap_off": True})
-    assert editors.read(path) == {"editors": "shown", "overlap_off": True}
+    assert editors.read(path) == {"editors": "hidden", "overlap_off": False, "switch": False}   # a new folder: hidden
+    editors.write(path, {"editors": "shown", "overlap_off": True})                     # before task 0647: no switch
+    assert editors.read(path) == {"editors": "shown", "overlap_off": True, "switch": False}
+    editors.write(path, {"editors": "shown", "overlap_off": True, "switch": True})
+    assert editors.read(path)["switch"] is True
     for junk in ("", "[1, 2]", "{\"editors\": \"maybe\", \"overlap_off\": 1}", "not json"):
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(junk)

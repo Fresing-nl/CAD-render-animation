@@ -1,6 +1,6 @@
 # 0300 – Study + prototype (findings only): soft and springy parts – rubber that squeezes, springs that compress – set up in a few clicks
 
-**Who:** worker · **Status:** done 23 Nov (findings, report and page on the branch, not merged) · **Branch:** `task/0300-study-soft-parts` (branch only, never merged;
+**Who:** worker · **Status:** done 23 Nov (findings, report and page on the branch, not merged) · **picked 10 Dec 23:1x → 0648–0651** · **Branch:** `task/0300-study-soft-parts` (branch only, never merged;
 every push `[skip ci]`)
 **Started by:** lead, 23 Nov 2026 (owner's list, 23 Nov 19:39: "Simulated materials like rubber getting squished, spring
 and such. And again, a way to add it with a few clicks or possibly a popup window with a few steps.") · **Model:** Opus ·
@@ -8,6 +8,21 @@ effort High
 **Area:** findings only; prototype code in new files on the branch (e.g. `tools/soft_proto/`); reads `cylinders.py`,
 `joints.py`, `flex.py`, `core/part_types_data.py` ("Springs", "Gas springs & shock absorbers"), 0282's `form_window.py`.
 Clips and the page in `tasks/0300_page/`. Not a code slot.
+
+
+## The owner's picks (10 Dec 2026 23:1x)
+
+`0300 pick: A B C F` (the study's ★) – the owner cannot send example springs / bellows today, another day.
+The report and the page stay on the branch `task/0300-study-soft-parts`.
+
+**Agreed with the picks (lead's advice, 10 Dec 23:2x):** order A → B ∥ C → F; **D** not now; **E** (tyres) to the
+Vehicles lane with 0598's picks; **G / H** later. Clips for the owner's OK before each claim. The spring reader was tried
+on 4 invented springs only → 2–3 real catalogue springs / bellows from the owner (attached in a chat, never committed)
+before A's design is fixed – the prep widens the invented set meanwhile. Finer rubber meshes only for parts set up as soft,
+not a cache change for every model. A warning above a count of soft parts (≈ 0.1 s a frame for 200 on the web machine).
+A prep session (**P0648**) re-checks the study (23 Nov) on today's app and drafts A's brief.
+→ **0648** A springs and bellows · **0649** B rubber that squeezes · **0650** C gas springs and dampers as cylinders ·
+**0651** F soft parts in the web 3D model.
 
 ## What to find out
 

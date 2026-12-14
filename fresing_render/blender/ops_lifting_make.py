@@ -134,6 +134,7 @@ class FRESING_OT_lifting_make(bpy.types.Operator):
     """Makes a ready-rigged crane from numbers: pick a type, start from a built-in class, change the numbers you care
     about, press Make. It is drawn in the background and lands in your library with a SAMPLE chart"""
     bl_idname = "fresing.lifting_make"
+    fr_form = "window"
     bl_label = "Make a crane"
     bl_options = {"REGISTER"}
 

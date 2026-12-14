@@ -1,0 +1,10 @@
+{
+ "basis": "trial renders 640 x 360, 16 samples, 1 thread on 1 core (web machine, shared, +-10 %): today 48-51 s, prototype (water body + caustics + specks) 70-75 s, + light shafts x 2.1; split 65 s. Finals = x 16 pixels x 1.5 samples (24) = x 24; 4 threads taken as x 3.5.",
+ "per_still_4_cores_s": {"today_twin": 340, "prototype": 515, "prototype_with_shafts": 1030},
+ "stills": {"count": 9, "today_twins": 3, "prototype": 5, "with_shafts": 1, "total_min": 78},
+ "clip": {"frames": 96, "size": [640, 360], "samples": 16, "per_frame_4_cores_s": 21, "total_min": 34},
+ "scene_builds_min": 4,
+ "total_min_4_cores": 116,
+ "with_--samples_16_for_the_stills_min": 90,
+ "dry_run": "render_final.py --small (320 x 180, 4 samples, 6-frame clip, 1 thread): all 9 stills + clip ran, results/renders_small.json"
+}

@@ -6,6 +6,7 @@ tools/ui_test_flex.py.
 """
 
 import math
+import pickrow  # noqa: E402
 import os
 import sys
 
@@ -49,7 +50,7 @@ def strip(sc):
     """The joints of the test set-up stay, its hoses and chains go: the model as the user finds it."""
     while len(flex.items(sc)):
         flex.remove(sc, 0)
-    sc.fresing.pick_mode = "PART"
+    pickrow.set_level("PART")
     sc.fresing.last_message = ""
     return sc
 
@@ -82,7 +83,7 @@ def pick(sc, obs, active=None):
 def click(sc, part):
     """A click on ``part`` with 'Click selects: Subassembly': its whole subassembly is selected, the part itself
     is the active object (what blender/handlers.py does after a real click)."""
-    sc.fresing.pick_mode = "SUBASSEMBLY"
+    pickrow.set_level("SUBASSEMBLY")
     tree = logic.Tree(sc)
     sub = logic.subassembly_for_pick(part, tree)
     pick(sc, [part] if sub is part else [sub] + logic.descendants(sub, tree), active=part)

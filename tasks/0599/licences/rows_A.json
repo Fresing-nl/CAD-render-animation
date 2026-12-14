@@ -1,0 +1,747 @@
+[
+ {
+  "group": "Bodies and characters",
+  "source": "Blender Human Base Meshes bundle - realistic bodies, heads and plain parts",
+  "links": [
+   [
+    "Blender Studio terms",
+    "https://studio.blender.org/terms-and-conditions/"
+   ],
+   [
+    "Bundle downloads (file list)",
+    "https://download.blender.org/demo/asset-bundles/human-base-meshes/"
+   ],
+   [
+    "Earlier realistic male base mesh (CC-BY)",
+    "https://studio.blender.org/training/realistic-human-research/use-of-base-meshes/"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "The bundle's own licence line is on blender.org, which refuses tools: not read. Blender Studio's default is CC-BY 4.0 unless a page says otherwise.",
+  "a": "not read - the bundle's licence line could not be read",
+  "b": "not read - the bundle's licence line could not be read",
+  "c": "not read - the bundle's licence line could not be read",
+  "asks": "Not read for the bundle. Blender Studio's default (CC-BY 4.0) asks for credit; logos and trademarks are kept out.",
+  "own": "not read - yes if it is CC0 as a search result says",
+  "verdict": "not read - no verdict",
+  "note": "A person must open blender.org/download/demo-files in a browser and save the page. The zip has no licence file. An earlier realistic male body was published as CC-BY."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Blender Human Base Meshes bundle - stylised bodies based on Rain / Snow",
+  "links": [
+   [
+    "Rain rig page (CC-BY)",
+    "https://studio.blender.org/characters/rain/v4/"
+   ],
+   [
+    "Snow rig page (CC-BY)",
+    "https://studio.blender.org/characters/snow/v4/"
+   ],
+   [
+    "Blender Studio: remixing",
+    "https://studio.blender.org/remixing/"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Not read for these bodies. Rain and Snow themselves are CC-BY with a fixed credit line. No page read says the bodies based on them are CC0.",
+  "a": "not read - no page read gives these bodies a licence",
+  "b": "not read - no page read gives these bodies a licence",
+  "c": "not read - no page read gives these bodies a licence",
+  "asks": "Rain and Snow rigs: credit 'Rain Rig (CC) Blender Foundation | studio.blender.org' (Snow alike). For the bundle's bodies: not read.",
+  "own": "not read - if they keep Rain's or Snow's CC-BY: only the changes",
+  "verdict": "not read - no verdict",
+  "note": "Ask Blender Studio in writing (its remixing page names cloudsupport@blender.org) or leave these two out. That they are based on Rain / Snow is not on any page read."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Blender Studio - Julien Kaspar's base meshes (training page, forerunner of the bundle)",
+  "links": [
+   [
+    "Base Meshes page (License CC-0)",
+    "https://studio.blender.org/training/stylized-character-workflow/base-meshes/"
+   ],
+   [
+    "Blender Studio terms",
+    "https://studio.blender.org/terms-and-conditions/"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "The page says 'License CC-0'. Made 'in preparation for the Blender Asset bundle'. A Blender 3.1 file.",
+  "a": "yes - CC-0 asks nothing",
+  "b": "yes - CC-0 asks nothing",
+  "c": "yes - CC-0 asks nothing",
+  "asks": "Nothing stated. Trademarks and logos of Blender are kept out by the site's terms.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Also the pack. The licence is one line on the page; which bodies are in the file was not looked at. A comment on the page is dated April 2023."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "MakeHuman / MPFB - base mesh, targets, skins, system assets pack and the CC0 asset packs",
+  "links": [
+   [
+    "MakeHuman licence page",
+    "https://static.makehumancommunity.org/about/license.html"
+   ],
+   [
+    "MPFB2 LICENSE.md",
+    "https://raw.githubusercontent.com/makehumancommunity/mpfb2/master/LICENSE.md"
+   ],
+   [
+    "System assets pack (94 rows, all CC0)",
+    "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC0 1.0 Universal. 'You do not need to pay anything, include any copyright notices nor give attribution.'",
+  "a": "yes - CC0, no conditions",
+  "b": "yes - CC0; building your own character generator is 'perfectly fine'",
+  "c": "yes - exports, renders and saved models are named as the user's own",
+  "asks": "Nothing: no credit, no share-alike, no ban on redistribution. AI training not mentioned. CC0 does not clear other persons' rights.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Also the pack. Work clothes: only male_worksuit01 is CC0 - no hard hat, hi-vis vest or safety boots in any pack. The site blocks download bots: fetch the packs once and keep them."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "MakeHuman community asset packs marked CC-BY (clothes, hair, equipment by named authors)",
+  "links": [
+   [
+    "Asset packs FAQ (CC0 and CC-BY explained)",
+    "https://static.makehumancommunity.org/assets/assetpacks/faq.html"
+   ],
+   [
+    "MakeHuman LICENSE.md",
+    "https://raw.githubusercontent.com/makehumancommunity/makehuman/master/LICENSE.md"
+   ],
+   [
+    "MPFB FAQ: selling models",
+    "https://static.makehumancommunity.org/mpfb/faq/can_i_sell_models.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC-BY per asset, stated in each pack page's table. The CC-BY version per asset is not given (the FAQ links CC-BY 2.5 Sweden).",
+  "a": "yes - with a credit to each asset's author",
+  "b": "yes - with a credit to each asset's author",
+  "c": "yes - with a credit to each author, also on a 3D web page",
+  "asks": "Credit to the author. No share-alike. 'It is your responsibility to fulfill the obligations of that license.'",
+  "own": "only the changes - the author's credit stays",
+  "verdict": "user's own download only",
+  "note": "Could go in the pack with a credits list. The old asset repository is offline since Oct 2026, so the pack page tables are the only licence statement left. Coveralls: elvs_male_coveralls_1."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Quaternius - CC0 kits: Universal Base Characters, Universal Animation Library 1 and 2 (82 of 84 kits)",
+  "links": [
+   [
+    "Universal Base Characters (License CC0)",
+    "https://quaternius.com/packs/universalbasecharacters.html"
+   ],
+   [
+    "Quaternius FAQ",
+    "https://quaternius.com/faq.html"
+   ],
+   [
+    "Universal Animation Library (License CC0)",
+    "https://quaternius.com/packs/universalanimationlibrary.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC0, stated on each kit's own page: 'Free to use in personal, educational and commercial projects. (CC0 License)'.",
+  "a": "yes - CC0, no conditions",
+  "b": "yes - CC0, no conditions",
+  "c": "yes - CC0, no conditions",
+  "asks": "Nothing required; 'credit is always appreciated'. No AI used: 'all handmade by a human using Blender'.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Also the pack. Keep the licence .txt from the exact download: new kits may come under the stricter QAL (new since 28 Aug 2026). The itch.io pages were not read."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Quaternius - QAL kits (today: Bestiary Dungeon Monsters Kit, Characters Fantasy Races)",
+  "links": [
+   [
+    "Quaternius Asset License v1.0",
+    "https://quaternius.com/license.html"
+   ],
+   [
+    "Quaternius FAQ",
+    "https://quaternius.com/faq.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Quaternius Asset License (QAL) v1.0, last updated 28 Aug 2026. Free for commercial products; the assets themselves may not be passed on.",
+  "a": "no - a public repository hands out the files themselves",
+  "b": "no - no asset pack, 'regardless of how much the Assets have been modified'",
+  "c": "yes - renders and video; a 3D web page with the mesh: the text does not say",
+  "asks": "No credit. No redistribution as assets, free or paid, changed or not. No false claim that Quaternius endorses you. No AI-training clause.",
+  "own": "no - Quaternius keeps all rights",
+  "verdict": "user's own download only",
+  "note": "Only two kits today, neither a human worker nor an animation library. The licence says it applies to future releases and not backwards."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Mesh2Motion - models, rigs and animations",
+  "links": [
+   [
+    "Mesh2Motion site",
+    "https://mesh2motion.org/"
+   ],
+   [
+    "App repository (README, LICENSE-CC0)",
+    "https://github.com/scottpetrovic/mesh2motion-app"
+   ],
+   [
+    "Assets repository README",
+    "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-assets/main/README.md"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC0 1.0 for 'all 3d models, blend files, rigs, animations'. Site: 'Free for personal or commercial use. Licensed under CC0.'",
+  "a": "yes - CC0, no conditions",
+  "b": "yes - CC0, no conditions",
+  "c": "yes - CC0, no conditions",
+  "asks": "Nothing required. The site says no AI: models hand-crafted, animations hand-keyed.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Also the pack. The site says many human animations come from Quaternius (CC0 there); there is no list of who made which animation."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Kenney - character packs on kenney.nl",
+  "links": [
+   [
+    "One Kenney starter kit on GitHub (speaks only for that kit)",
+    "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-3D-Platformer/main/README.md"
+   ]
+  ],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "Not read: kenney.nl refuses tools (403 on every address). One Kenney kit on GitHub says its assets are CC0; a search result says the same for the packs.",
+  "a": "not read - site refuses tools",
+  "b": "not read - site refuses tools",
+  "c": "not read - site refuses tools",
+  "asks": "Not read.",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "A person must read kenney.nl/support and the License.txt inside the pack in a browser. Stylised low-poly figures."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "KayKit (Kay Lousberg) - free character packs on GitHub",
+  "links": [
+   [
+    "Adventurers pack LICENSE.txt",
+    "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/main/LICENSE.txt"
+   ],
+   [
+    "Skeletons pack LICENSE.txt",
+    "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0/main/LICENSE.txt"
+   ],
+   [
+    "KayKit on GitHub",
+    "https://github.com/KayKit-Game-Assets"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Creative Commons Zero (CC0): 'free to use in personal, educational and commercial projects'.",
+  "a": "yes - CC0, no conditions",
+  "b": "yes - CC0, no conditions",
+  "c": "yes - CC0, no conditions",
+  "asks": "Credit 'is not mandatory'. Nothing else.",
+  "own": "yes",
+  "verdict": "ship in the app",
+  "note": "Also the pack. Cartoon figures, of little use for a realistic worker. The paid tiers on itch.io were not read."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Microsoft Rocketbox Avatar Library (115 rigged characters, 417 animations)",
+  "links": [
+   [
+    "LICENSE.md (MIT)",
+    "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/LICENSE.md"
+   ],
+   [
+    "README",
+    "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/README.md"
+   ],
+   [
+    "Professions folder",
+    "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Professions"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "MIT License, Copyright (c) 2020 Microsoft. No extra terms in the licence or the README.",
+  "a": "yes - MIT fits the GPL; its notice goes with the files",
+  "b": "yes - 'sublicense, and/or sell' is granted; the MIT notice stays",
+  "c": "yes - a file with the mesh must carry the MIT notice; renders not mentioned",
+  "asks": "The MIT copyright and permission notice with every copy or substantial part. Nothing on AI, endorsement or likeness.",
+  "own": "only the changes - Microsoft's notice stays on what comes from it",
+  "verdict": "ship in the pack",
+  "note": "Has 9 construction and 10 firefighter characters (folder names only; what they wear was not looked at). Could also go in the app. Look of older game characters."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "MB-Lab characters (also the MB-Lab female / male inside CharMorph)",
+  "links": [
+   [
+    "MB-Lab license.txt",
+    "https://raw.githubusercontent.com/animate1978/MB-Lab/master/license.txt"
+   ],
+   [
+    "CharMorph license.txt",
+    "https://raw.githubusercontent.com/Upliner/CharMorph/master/license.txt"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "All data (meshes, pictures, settings) GNU AGPL 3. Every model made from it 'must be distributed under AGPL 3'. The add-on code is GPL 3.",
+  "a": "yes - but the characters stay AGPL 3, which is not the app's GPL",
+  "b": "no - AGPL carries over to every derived model",
+  "c": "yes - 2D renders and video; a 3D web page with the mesh only under AGPL 3",
+  "asks": "Copyright notice; share-alike (AGPL) on every model. 2D pictures and videos are free of it.",
+  "own": "no",
+  "verdict": "no",
+  "note": "MB-Lab is finished ('development has moved onto Charmorph'). A user who installs it himself may sell his renders."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "CharMorph characters Antonia and Reom",
+  "links": [
+   [
+    "CharMorph license.txt",
+    "https://raw.githubusercontent.com/Upliner/CharMorph/master/license.txt"
+   ],
+   [
+    "CharMorph character database",
+    "https://github.com/Upliner/CharMorph-db"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Antonia: CC-BY 3.0. Reom: CC-BY (no version given). 'Each character has its own license'. The CharMorph code is GPL 3.",
+  "a": "yes - with credit to the characters' authors",
+  "b": "yes - with credit; the item stays 'based on ... by ...'",
+  "c": "yes - with credit, also on a 3D web page",
+  "asks": "Credit to several authors per character. No share-alike.",
+  "own": "only the changes - the credit stays",
+  "verdict": "user's own download only",
+  "note": "The database has no licence file of its own: a character's licence is one line in its settings file. Several authors to credit."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Blender Studio film characters (Rain, Snow and the open films' characters)",
+  "links": [
+   [
+    "Blender Studio terms",
+    "https://studio.blender.org/terms-and-conditions/"
+   ],
+   [
+    "Blender Studio: remixing",
+    "https://studio.blender.org/remixing/"
+   ],
+   [
+    "Rain rig page",
+    "https://studio.blender.org/characters/rain/v4/"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "CC-BY 4.0 by default ('unless notified otherwise'); each asset page shows its own licence. Rain and Snow: CC-BY with a fixed credit line.",
+  "a": "yes - with the credit line kept",
+  "b": "yes - with the credit line and a note of what was changed",
+  "c": "yes - with the credit on every output",
+  "asks": "Credit in fixed words per character; no suggestion that Blender endorses you; logos and trademarks kept out. AI not mentioned.",
+  "own": "only the changes - the Blender Foundation's credit stays",
+  "verdict": "user's own download only",
+  "note": "Stylised, recognisable film characters - not neutral workers - and a credit on every output."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "SMPL-Model and SMPL-X (the full body models with their shape space)",
+  "links": [
+   [
+    "SMPL-Model License",
+    "https://smpl.is.tue.mpg.de/modellicense.html"
+   ],
+   [
+    "SMPL-X LICENSE",
+    "https://raw.githubusercontent.com/vchoutas/smplx/main/LICENSE"
+   ],
+   [
+    "SMPL FAQ",
+    "https://smpl.is.tue.mpg.de/faq.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Max Planck's licence 'for non-commercial scientific research purposes'. 'Any other use, in particular any use for commercial purposes, is prohibited.' No distribution.",
+  "a": "no - no distribution, non-commercial only",
+  "b": "no - no distribution, non-commercial only",
+  "c": "no - commercial artefacts are prohibited without Meshcapade's paid licence",
+  "asks": "Cite the paper. No copying or passing on. No training of AI for commercial use. No pornographic use.",
+  "own": "no",
+  "verdict": "no",
+  "note": "Commercial licence only through Meshcapade (its terms and prices were not read). Learned from scans of real people; an average, not one person."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "SMPL-Body (one single body: mesh, rig, pose shapes - without the shape space)",
+  "links": [
+   [
+    "SMPL-Body License",
+    "https://smpl.is.tue.mpg.de/bodylicense.html"
+   ],
+   [
+    "SMPL-Model License (for comparison)",
+    "https://smpl.is.tue.mpg.de/modellicense.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Creative Commons Attribution 4.0 International. May be shared as OBJ or animated FBX files.",
+  "a": "yes - with credit, licence link and a note of changes",
+  "b": "yes - with credit; CC-BY 4.0 allows selling and changes",
+  "c": "yes - with credit, also on a 3D web page",
+  "asks": "Credit to the Max Planck Institute for Intelligent Systems; no suggestion of endorsement. AI not mentioned for the Body.",
+  "own": "only the changes - the credit stays",
+  "verdict": "user's own download only",
+  "note": "The page names a US patent on the model and does not say the licence covers it. The download needs an account. MakeHuman's body is CC0 without either."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Meshcapade sample bodies (male and female OBJ with SMPL topology)",
+  "links": [
+   [
+    "Meshcapade wiki: SMPL",
+    "https://raw.githubusercontent.com/Meshcapade/wiki/main/wiki/SMPL.md"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "'Made available under CC-BY 4.0 License' - for the two sample bodies with sample textures only.",
+  "a": "yes - with credit, for those sample files only",
+  "b": "yes - with credit and a note of changes",
+  "c": "yes - with credit",
+  "asks": "Credit; no suggestion of endorsement (CC-BY 4.0). AI not mentioned.",
+  "own": "only the changes - the credit to Meshcapade stays",
+  "verdict": "user's own download only",
+  "note": "One line in a wiki; the files themselves (on Box) were not opened. Where the textures come from is not stated."
+ },
+ {
+  "group": "Bodies and characters",
+  "source": "Open Source Avatars registry / Polygonal Mind '100 Avatars'",
+  "links": [
+   [
+    "Registry LICENSE",
+    "https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/LICENSE"
+   ],
+   [
+    "Registry README",
+    "https://raw.githubusercontent.com/ToxSam/open-source-avatars/main/README.md"
+   ],
+   [
+    "100Avatars README (older)",
+    "https://raw.githubusercontent.com/PolygonalMind/100Avatars/master/README.md"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Two pages of the same maker disagree: the registry lists 100Avatars as CC0; the older repository has no licence file and asks not to sell them directly.",
+  "a": "yes - if the registry's CC0 is taken",
+  "b": "yes - registry: CC0; older page: only with 'major modification'",
+  "c": "yes - under both readings",
+  "asks": "No credit. The older page: 'you can't sell them directly'. AI not mentioned.",
+  "own": "yes - under the registry's CC0",
+  "verdict": "user's own download only",
+  "note": "Cartoon / VRChat figures made by hand in 2018, rigged 'using Mixamo' - a Mixamo skeleton inside a CC0 file is a question the pages do not answer."
+ },
+ {
+  "group": "Rigs and tools",
+  "source": "MPFB 2 - the add-on's code (MakeHuman for Blender)",
+  "links": [
+   [
+    "MPFB2 LICENSE.md",
+    "https://raw.githubusercontent.com/makehumancommunity/mpfb2/master/LICENSE.md"
+   ],
+   [
+    "MakeHuman licence page",
+    "https://static.makehumancommunity.org/about/license.html"
+   ],
+   [
+    "MPFB FAQ: AI toolchains",
+    "https://static.makehumancommunity.org/mpfb/faq/ai_use_legally.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "GPL version 3 'or (at your option) any later version'. The bundled assets are CC0 (own row).",
+  "a": "yes - GPLv3 or later fits GPL-3.0-or-later",
+  "b": "no - GPL code stays GPL; it belongs in the app, not the sold pack",
+  "c": "yes - the makers claim nothing over exports, renders, saved files",
+  "asks": "Share-alike for the code (GPL). No AI functions planned; use in AI toolchains is legal by its FAQ.",
+  "own": "only the changes - the code stays GPL",
+  "verdict": "ship in the app",
+  "note": "MakeHuman's own program code is AGPL - not for the app. MPFB needs the system assets pack (267 MB, CC0) as a separate download."
+ },
+ {
+  "group": "Rigs and tools",
+  "source": "Mesh2Motion - the web tool's code",
+  "links": [
+   [
+    "App repository (README, LICENSE-MIT)",
+    "https://github.com/scottpetrovic/mesh2motion-app"
+   ],
+   [
+    "Mesh2Motion site",
+    "https://mesh2motion.org/"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "MIT, Copyright (c) 2025 Scott Petrovic.",
+  "a": "yes - MIT fits the GPL; keep its notice",
+  "b": "no - code, not a pack item",
+  "c": "yes - nothing asked of what users make",
+  "asks": "Keep the copyright and permission notice. Nothing else.",
+  "own": "only the changes - the MIT notice stays",
+  "verdict": "ship in the app",
+  "note": "A web tool in JavaScript / TypeScript: its rigs and animations (own row, CC0) are the useful part for a Blender app."
+ },
+ {
+  "group": "Rigs and tools",
+  "source": "Rigify (Blender's rig maker) and the rigs it generates",
+  "links": [
+   [
+    "Rigify source header",
+    "https://raw.githubusercontent.com/blender/blender/main/scripts/addons_core/rigify/__init__.py"
+   ],
+   [
+    "Blender copyright.txt",
+    "https://raw.githubusercontent.com/blender/blender/main/release/text/copyright.txt"
+   ],
+   [
+    "Blender manual: licence",
+    "https://docs.blender.org/manual/en/latest/copyright.html"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Rigify's files: GPL-2.0-or-later. What Blender says about files you make with it is on blender.org/about/license, which refuses tools: not read.",
+  "a": "yes - GPL-2.0-or-later fits GPL-3.0-or-later",
+  "b": "not read - the page about output was not read; the rig's UI script is GPL",
+  "c": "not read - the page about output was not read",
+  "asks": "Share-alike for code (GPL). For output: not read.",
+  "own": "not read - the script inside a generated rig stays GPL in any case",
+  "verdict": "ship in the app",
+  "note": "A generated rig carries a Python text (rig_ui.py) built from GPL code: a sold pack item needs the rig without it. A person should read blender.org/about/license."
+ },
+ {
+  "group": "Rigs and tools",
+  "source": "Anny (NAVER LABS Europe) - parametric body tool on MakeHuman data",
+  "links": [
+   [
+    "Anny LICENSE",
+    "https://raw.githubusercontent.com/naver/anny/main/LICENSE"
+   ],
+   [
+    "Anny README",
+    "https://raw.githubusercontent.com/naver/anny/main/README.md"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Code Apache License 2.0; its body data is MakeHuman's, CC0 1.0. An optional 'smplx' part is 'for non-commercial use only'.",
+  "a": "yes - Apache 2.0 code may join a GPL-3 work; keep its notices",
+  "b": "yes - for bodies from the default CC0 data; never the smplx part",
+  "c": "yes - the default data is CC0",
+  "asks": "Apache notice for the code; nothing for the CC0 data. AI not mentioned.",
+  "own": "yes - for the CC0 body data",
+  "verdict": "user's own download only",
+  "note": "Gives nothing MPFB does not already give. Trap: 'the free install may download non-commercial only assets when needed'. A Python tool, not a Blender add-on."
+ },
+ {
+  "group": "Rigs and tools",
+  "source": "SOMA-X (NVIDIA) - shared body and hand topology with a rig",
+  "links": [
+   [
+    "SOMA-X LICENSE",
+    "https://raw.githubusercontent.com/NVlabs/SOMA-X/main/LICENSE"
+   ],
+   [
+    "SOMA-X README",
+    "https://raw.githubusercontent.com/NVlabs/SOMA-X/main/README.md"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Apache-2.0. 'Optional third-party models and dependencies retain their own license terms.'",
+  "a": "yes - Apache 2.0 with its notices, for SOMA's own files only",
+  "b": "yes - with the Apache notice; its data files were not checked one by one",
+  "c": "yes - for SOMA's own data",
+  "asks": "Apache notice; state changes; no use of its trademarks. AI not mentioned.",
+  "own": "only the changes - the Apache notice stays",
+  "verdict": "user's own download only",
+  "note": "A research library, not a ready dressed person. Its list of data files was not read. Built with help of SMPL-Body."
+ },
+ {
+  "group": "Paid / closed character systems",
+  "source": "Adobe Mixamo (characters and animations)",
+  "links": [
+   [
+    "Mixamo FAQ",
+    "https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html"
+   ],
+   [
+    "Mixamo Additional Terms (PDF)",
+    "https://www.adobe.com/content/dam/cc/en/legal/servicetou/Mixamo-Addl-Terms-en_US-20210623.pdf"
+   ],
+   [
+    "Adobe General Terms of Use",
+    "https://www.adobe.com/legal/terms.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Adobe General Terms + Mixamo Additional Terms. Characters and animations 'royalty free for personal, commercial, and non-profit projects' (films, games, graphics).",
+  "a": "no - Adobe's files may never be distributed 'on a stand-alone basis'",
+  "b": "no - a pack is the files on a stand-alone basis",
+  "c": "yes - renders and video; a 3D web page with the mesh: the text does not say",
+  "asks": "No stand-alone redistribution. No use to 'create, train, test, or otherwise improve' any AI - also not with the output.",
+  "own": "no",
+  "verdict": "user's own download only",
+  "note": "The user animates his own figure with his own Adobe ID and brings the file in; nothing of Mixamo ships. The General Terms do not name Mixamo; mixamo.com itself was not read."
+ },
+ {
+  "group": "Paid / closed character systems",
+  "source": "Epic MetaHuman",
+  "links": [
+   [
+    "MetaHuman licence page",
+    "https://www.metahuman.com/license"
+   ],
+   [
+    "MetaHuman: information on AI",
+    "https://www.metahuman.com/ai-info"
+   ],
+   [
+    "Fab licence summary",
+    "https://www.fab.com/eula"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Under the Unreal Engine licence: free below US$1 million revenue; 'can be used with any engine or creative software'. The binding EULA: not read.",
+  "a": "no - a closed licence; nothing read allows a public repository",
+  "b": "not read - the EULA decides and its site refuses tools",
+  "c": "yes - renders in any software with the user's own Unreal licence; mesh on a web page: not said",
+  "asks": "No use to 'train or test' AI - characters, animation curves, and renders made to copy MetaHuman. Above US$1 million: a paid Unreal seat.",
+  "own": "no",
+  "verdict": "user's own download only",
+  "note": "Built 'from real-world scan data'. Every answer on the page ends in the Unreal Engine EULA, which no tool could read: a person should read it before more is built on it."
+ },
+ {
+  "group": "Paid / closed character systems",
+  "source": "Reallusion Character Creator / ActorCore content",
+  "links": [
+   [
+    "Content License Policy",
+    "https://www.reallusion.com/license/content.html"
+   ],
+   [
+    "Content EULA",
+    "https://www.reallusion.com/Content/EULA/EULA.htm"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Reallusion's own content licence, three levels (iContent, Standard, Enterprise). Both pages updated 1 November 2026.",
+  "a": "no - content may not be passed to any third party",
+  "b": "no - no 'online market for 3D models', no standalone asset packs",
+  "c": "yes - renders and video only; a mesh visitors can extract is forbidden (6.3)",
+  "asks": "No redistribution; nothing that competes with Reallusion; AI training and use inside an app only with the Enterprise licence.",
+  "own": "no",
+  "verdict": "user's own download only",
+  "note": "A web 3D export with a Reallusion character breaks its licence: the app should warn. Changed five weeks ago; the older text was not read."
+ },
+ {
+  "group": "Paid / closed character systems",
+  "source": "Human Generator (HumGen3D)",
+  "links": [
+   [
+    "HumGen3D README",
+    "https://raw.githubusercontent.com/OliverJPost/HumGen3D/main/README.md"
+   ],
+   [
+    "Shop page",
+    "https://superhivemarket.com/products/humgen3d"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Code GPL 3.0. Assets come with a purchase and 'a royalty free license' - that licence text was not read (its site redirects to a host not allowed).",
+  "a": "not read - the assets' licence text; the code alone is GPL 3.0",
+  "b": "not read - the assets' licence text",
+  "c": "not read - a 'commercial use' price level exists; its text was not read",
+  "asks": "Not read.",
+  "own": "no - bought assets",
+  "verdict": "user's own download only",
+  "note": "The maker's two pages disagree (shop table says 'GPL', README says 'royalty free' for assets). Two price levels: personal $68, commercial $128."
+ },
+ {
+  "group": "Paid / closed character systems",
+  "source": "Ready Player Me",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "Not read: host not allowed. News in search results say the service was to close on 31 January 2026 - not confirmed.",
+  "a": "not read - host not allowed",
+  "b": "not read - host not allowed",
+  "c": "not read - host not allowed",
+  "asks": "Not read.",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "By search results only: bought by Netflix and wound down in January 2026 - if true it is no longer a source."
+ },
+ {
+  "group": "Paid / closed character systems",
+  "source": "Daz 3D",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "Not read: host not allowed.",
+  "a": "not read - host not allowed",
+  "b": "not read - host not allowed",
+  "c": "not read - host not allowed",
+  "asks": "Not read.",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "By search results only: renders need no extra licence; passing on the 3D content in an application needs a paid 'Interactive License' per product."
+ },
+ {
+  "group": "Paid / closed character systems",
+  "source": "Universal Human (Chris Jones) - rigs, base meshes, textures",
+  "links": [],
+  "read": "not read",
+  "date": "10 Dec 2026",
+  "licence": "Not read: hosts not allowed. A search result shows a paid product with its own licence agreement - not a free Blender Studio asset.",
+  "a": "not read - host not allowed",
+  "b": "not read - host not allowed",
+  "c": "not read - host not allowed",
+  "asks": "Not read.",
+  "own": "not read",
+  "verdict": "not read - no verdict",
+  "note": "The study's 'free Universal Human' does not match what the search shows: it is sold (body rig from $79), owned by its maker."
+ }
+]

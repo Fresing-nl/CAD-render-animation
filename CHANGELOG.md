@@ -5,6 +5,965 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.542 – 14 Dec 2026 – Copy, paste and Add model from project on big models (task 0708)
+
+- **Copy** is instant on a big model: the copy is written to the clipboard file only when another Fresing Render asks for it, or when this project is closed (it took over a second at 25,000 parts).
+- **Paste** into the project it came from no longer writes or reads a file. Pasting into another app that is busy says so and asks you to try again in a moment.
+- **Paste** and **Add model from project** use this project's own colours and looks when they are the same, so no more "FR Colour …001" copies, and the same part shapes are shared.
+- **Add model from project** no longer rebuilds 2 Structure's whole list or reads every part's box one by one: the new model's rows are added at the end.
+- **Save** writes the list of models (what Add model from project shows) only when the models changed.
+
+## 0.2.541 – 14 Dec 2026 – Search: sentences, and Go there that never runs a menu line (task 0710)
+
+- The search (Fresing > Search… and the user guide's own search box) now understands sentences: "put our logo on the
+  machine", "where did my video go", "parts hitting each other", "camera flying around the machine" find the right
+  section. Small words are left out, "flying" counts as "fly", and a word almost every section holds ("machine")
+  need not be in the answer. Of 30 everyday questions, 30 now have the right answer in the first three (was 19).
+- More everyday words, also a few Dutch and German ones ("kabel", "kraan", "Schlauch").
+- One letter alone ("e") no longer gives a list of unrelated rows: the window says "Type at least 2 letters".
+- Go there on a menu line (for example "A colleague's file") opens that menu and says which line it is – it no longer
+  saves your project, renders or starts Update now by itself.
+- Go there on a function your workspace hides is no longer greyed: it asks to switch to All functions and then goes
+  there.
+- Typing in the search window no longer redraws the whole app at every key, and the window is ready the moment it
+  opens.
+
+## 0.2.540 – 14 Dec 2026 – Exploded views: the Client view, Duplicate and unscrewing put right; a quicker Build (task 0696)
+
+- In the Client view, **Use** on a saved scene with an exploded view (and the turntable) now shows that scene's own
+  view at its %. Before, it showed the other, active view at that % – up to 1.3 m off on the test crane.
+- **Duplicate** in the Exploded views window now copies every choice of the view: the trail lines (on, dashed, width,
+  colour) and **Unscrew fasteners** came out reset before.
+- Unscrewing reads a screw's or nut's own thread size: a cap screw with no size in its name was measured at its head
+  (M8 read as 13 mm) and got too coarse a pitch; a nut at its outside.
+- The window's line counts screws and nuts apart ("4 screws and 1 nut turn out"; two nuts no longer say "2 screws and
+  nuts").
+- **Build** no longer works through the whole model for exploded views when no view has moved anything (study 0669:
+  about 1.7 s off every Build on a 100,000-part model).
+
+## 0.2.539 – 14 Dec 2026 – Zoom never hides near parts; one part for two flush faces (task 0707)
+
+- **Zoom and turn where the pointer is**: one wheel tick over a part far away (a turbine, the quay) no longer cuts away
+  the parts close to you – the near edge of the view is only ever moved closer, never further out.
+- **Picking a part**: where two parts' faces lie flush (a bolt head on a plate), the first click or hover after a change
+  now takes the same part as every click after it – the smaller one.
+- **Big models**: the mouse wheel stays quick while an animation plays (about 140 ms a tick at 30,000 parts before).
+
+## 0.2.538 – 14 Dec 2026 – Show everything shows the model (task 0712)
+
+- **3D view**: right-click on empty space > **Zoom to all** and the header's **View** menu now show the whole model, like Home and the double-click of the middle mouse button – the sea, hall and props for scale no longer shrink the crane to a speck. In Full access the View menu stays Blender's own **Frame All**.
+- **Big models**: **Show the whole model** takes 0.08 s instead of ~3 s on a model of 100,000 parts.
+
+## 0.2.537 – 14 Dec 2026 – Floor plan safe and fast; terrain fixes (task 0701)
+
+- **Surroundings maker > Plan**: a DXF whose blocks repeat in arrays inside arrays (millions of lines from a tiny file)
+  is refused in one sentence instead of hanging the app (more than 2,000,000 lines).
+- Typing the plan's **X**, **Y**, **Turn** or **Scale** now moves the walls drawn over it too, as Move and Turn did.
+- Set the scale's snap no longer reads the whole DXF at every mouse move (100,000 lines: 101 ms → 1–2 ms a move); the
+  plan's fields no longer make Blender work the whole scene out again at every change.
+- **Load plan…** opens on the folder of your last plan (or the project's), with no file name filled in.
+- **Outdoor > Remove** terrain puts the background's floor and the studio background back. **Make terrain** says
+  when it changed the light look ("Outdoor sun now, not Dark studio").
+- Painted ground kinds show in the plain (solid) 3D view, each in its own colour – not only in the Map view.
+- **Make terrain** measures the machine from what the app already knows (100,000 parts: 2.1 → 1.3 s; made again
+  10.6 → 4.4 s on the test machine).
+
+## 0.2.536 – 14 Dec 2026 – Placing and removing a library crane is many times quicker beside a big model (task 0687)
+
+- **8 Lifting plan > Equipment > Place…** now works on the crane alone: its parts, joints, cylinders, poses and hoist
+  rope are made in a scene that holds only the crane, and the project is brought up to date once at the end (it was
+  about 20 times). The crane itself is the same as before.
+- Measured on the test machine with two AT-100 cranes beside an invented model: 11,000 parts 20 s → 2.6 s a crane,
+  25,000 parts 40 s → 4.5 s, 100,000 parts 205 s → 16 s.
+- **Remove** takes the crane, its rope and its joints out in one go: 9 s → 1.8 s, 21 s → 4.2 s and 80 s → 13 s on the
+  same three models.
+
+## 0.2.535 – 14 Dec 2026 – Three small fixes found by the crash hunt (task 0684)
+
+- **Fresing menu > My usage > Clear my usage data**: the question shows its text again (it was empty).
+- **Measure** started from a menu or key outside a 3D view now says it needs a 3D view instead of failing.
+- The helper programs that make the material pictures now stop when the app stops – also after a crash – so they no longer keep memory.
+
+## 0.2.534 – 14 Dec 2026 – Big models: dragging steps and sliders no longer stalls (task 0697)
+
+- **6 Animation**: dragging a step's bar on the time line, and a step's Start, Duration and an Explode to view step's
+  From / To %, no longer make the whole model update at every mouse move – on a model of 25,000 parts one drag step
+  took 160–245 ms, now under 1 ms.
+- **Exploded views**: the trail lines' Width and Colour follow the mouse at once on a big model (were 165–250 ms a
+  step at 25,000 parts).
+- **Lead motions**: a row's Joint, Starts at / Ends at, Motion, Runs, Lead motion and From / To no longer update the
+  whole model at every change (175 ms at 25,000 parts, now under 1 ms); the model still follows the slider at once.
+- The Explode to view step's count of moved pieces (PC check line "anim.xview") counts pieces again, not the keys of a
+  screw that turns out.
+
+## 0.2.533 – 14 Dec 2026 – Ctrl+Z while a lead motion plays or the ways out are worked out (task 0685)
+
+- **Lead motions**: Ctrl+Z while ▶, a stop chip or **Test** plays now stops the play and undoes it – the model, the
+  slider and a built animation are as before the play; Ctrl+Shift+Z brings it back where it stopped. Before, Ctrl+Z
+  undid an earlier step while the play went on, and the steps before it were lost.
+- **Exploded views – Realistic**: Ctrl+Z while **Working out the ways out …** runs stops the work (nothing is placed)
+  and undoes your last step as usual. Before, the work went on, placed the pieces on the undone project and the step
+  before Explode was lost.
+
+## 0.2.532 – 14 Dec 2026 – Multi-crane lift: right hook loads, quicker Propose and Delete (task 0688)
+
+- **Multi-crane lift – hook load per crane**: each crane now carries its share of the load (the contingency counted
+  once) plus only its own part of the slings and shackles, and its hook block. Before, the contingency was counted twice
+  and every crane carried all the rigging: a 12 t beam on two AT-100s with contingency 1.10 showed 8.33 t per hook
+  instead of 7.63 t. The crane use, the tandem limit row, the share bars and the plan sheets follow.
+- **Share bars**: a crane with no tandem limit entered shows the use of its chart again (it showed "use –").
+- **Propose again and Delete the lift** are quicker on a big project: next to a 100,000-part model Propose again took
+  23 s and now 3 s, Delete 13 s and now 7 s (measured on the 4-core test machine).
+
+## 0.2.531 – 14 Dec 2026 – Lifting ratings: rounded corners, the basket, 4-leg sets (task 0689)
+
+- **Slings round a part – rounded corners**: a box or beam whose corners are rounded is now read as four rounded
+  corners of their own radius, however finely the model is faceted. Before, finely faceted corners made the whole part
+  read as one round pipe – its edges were never checked (a chain over R 12 mm corners kept its full rating instead of
+  70 %, a round sling on R 5 mm corners asked no pads) – and coarse ones read as sharp edges (too strict).
+- **Slings round a part – basket**: a basket's use is the load's mass against its rating (1.4 × the sling with the
+  legs up to 45° – that factor already holds the legs' angle). Before, the angle was counted twice: 55 % instead of
+  48 %, and a basket at 93 % showed red and could not be put on.
+- **Lifting gear window – 3 or 4 legs**: rated as the plan's C3 row rates them (8 Lifting plan > Rigging, 3 / 4 legs;
+  *Two legs carry* by default). The window, the plan's gear list and C3 now give the same number: a 4-leg set with its
+  balance point off centre showed green at 76 % beside C3's red 104 %. Put on says it in words.
+- **Lifting gear window**: when equal legs set the rating it says "limited by the 4 chain legs, two carry" instead of
+  naming one leg (which could be the slack one). A choke at 119.6° says "119.6°", not "120° (below 120°)". The words
+  page no longer reads the part's whole mesh at every redraw.
+
+## 0.2.530 – 14 Dec 2026 – Ctrl+Z while you click in the view no longer stops the app (task 0681)
+
+- **Ctrl+Z while you click in the view** ends the clicking first, then undoes – as Blender's own tools do. Before,
+  Ctrl+Z during **Set work zero**, **Coolant nozzle** or **Air nozzle** (4 Motion > CNC machine) stopped the app at the
+  next mouse move, and Ctrl+Z while **Lifting > Place…** placed a crane stopped it at once.
+- What the clicking already did (parts picked for a cylinder, a decal or a crane moved, path or lift points added) is
+  one step: Ctrl+Z takes it back, **Ctrl+Shift+Z** brings it back. This holds for every pick of 4 Motion (CNC machine,
+  Cylinders, Double-arm tool changer, Shape the route of a hose), Logos and stickers, People, the camera path's
+  **Edit in the view** and the Lifting plan's picks.
+- **Check rotary axes** (4 Motion > CNC machine > Rotary axes) is one undo step again: Ctrl+Z after it no longer also
+  undoes what you did before it.
+
+## 0.2.529 – 14 Dec 2026 – Workshop looks you can pick (task 0621f)
+
+- **Surroundings maker › Workshop**: pick the look of every wall, roof, floor, door and window – sandwich panel,
+  trapezoid or corrugated sheet, brick, concrete, block, timber; roofs and floors too – in 2 Walls, 3 Rooms and
+  4 Doors and windows. A change only repaints the surfaces: the hall is not built again.
+- **7 Building › Weather**: New · Used · Old – rain streaks under some seams, fixings and flashings, dirt at the foot
+  of the walls and faded colours, on every look at once.
+- The test tour has a stop for the looks, the PC check a line `maker.looks`, and the user guide a section
+  "Workshop: looks".
+
+## 0.2.528 – 14 Dec 2026 – Quick look and the crane set-up: undo without a crash, Check with Cancel (task 0683)
+
+- **Make > Animation › Quick look**: Ctrl+Z and Ctrl+Shift+Z after a Quick look that built the film first no longer
+  stop the app; Ctrl+Z takes that Build back.
+- **Set up a crane › Save** and **› Check**: each is one undo step – Ctrl+Z after it goes back to before it, without a
+  crash (crash hunt 0670).
+- **Set up a crane › Check** no longer freezes the window for about a minute: the step shows **Checking … %** and
+  **Cancel** (or Esc); Cancel puts the crane back as it was. Ctrl+Z while it runs says "press Cancel first".
+- A Check after an undo or redo in the set-up no longer stops with "Object has been removed".
+
+## 0.2.527 – 14 Dec 2026 – Ctrl+Z after moving hoses and cables no longer closes the app (task 0682)
+
+- Fixed: **Ctrl+Z** right after **Shape the route** (4 Motion > Hoses and drag chains) and two clicks on parts could close the app, and so could **Ctrl+Z** after the crane set-up's **Save**. The hoses and cables that follow the motion now update their own shapes in place instead of making new ones behind undo's back, and they wait while an undo or redo is loading.
+- Nothing else changes: hoses, drag chains, cables and drums follow their ends live as before.
+
+## 0.2.526 – 14 Dec 2026 – Screen steps: play, pause or switch a screen in the film (task 0579d)
+
+- **6 Animation > Add step > Screen**: a new step that tells one screen on your model what to do from that moment on – **Play from** a time in its video (at a speed you choose), **Pause**, **Go on**, **Show a picture**, **Standby** or **Off**. It lasts until the same screen's next step.
+- **Build & play** to see it: the screens follow the built animation's steps, exactly on the step's frame; **Stop** puts every screen back to its own start. Change a step after Build and the screen follows at once.
+- **The Screens window** (Fresing > Screens…) shows each screen's steps under **When**: click a time to go there, **X** removes a step, **Add a step at m:ss** puts one at the frame you are on.
+- Fixed: Ctrl+Z after changing a screen twice could close the app; a looping video that ran past its end stood still on its last frame.
+
+## 0.2.525 – 14 Dec 2026 – Fresing Settings tidied behind the scenes (task 0585f)
+
+Nothing you see changes: every tab of Fresing Settings shows the same rows, and your kept settings keep every name.
+Behind the scenes the General, Look and Lessons pages are now drawn by the parts of the app they belong to, so later
+updates can add a setting without waiting for each other.
+
+## 0.2.524 – 14 Dec 2026 – Animation steps tidied behind the scenes (task 0585g)
+
+- Nothing changes in what you see or get: every animation step (Move joint, Go to pose, Camera move, Show / Hide,
+  Motor, Cylinder, Mechanism, G-code, Fade out / in, Assembly sequence, Weather, Back to CAD, Vessel at work, Lead
+  motion, X-ray view) adds, shows, labels and builds exactly as before – checked on 16 test projects with every kind of
+  step. Inside the app each kind of step is now one file of its own, so new kinds of steps (the Screen step is next)
+  are quicker and safer to add.
+
+## 0.2.523 – 13 Dec 2026 – Lesson "Lay vessel" (task 0535)
+
+- **Learn > Lay vessel**: a new sample with a 9-step lesson (View, Show me, Build it yourself). A workboat's lay line
+  lays one power cable: a turning joint for the loading arm, the cable drawn from the small carousel through the guide
+  sheave, both tensioners and over the stern chute, its end on the seabed (20 m deep, 30 m layback), both tensioners
+  gripping, a cable motor that pays out 2 m, Build & play – the carousel turns, the arm swings, the tracks run –, a
+  camera under water that looks at the touch-down with the sea cut away, and a Draft picture in the render queue.
+- New test-tour set **Lay vessel** (2 stops) and PC-check line **Lesson Lay vessel**.
+
+## 0.2.522 – 13 Dec 2026 – ambientCG in the Assets window (task 0510)
+
+- **Assets window**: a new source, **ambientCG** (free, CC0): its floor, wall and other materials and its 360° photos
+  show next to Poly Haven. Pick a resolution (1k · 2k · 4k · 8k), then **Use** or **Keep**; only that one file is
+  downloaded. The list is fetched once a day, and a pause or a down server gives one plain line – what is on this PC
+  still works.
+- The item says "from ambientCG"; **Copy credit line** gives their line for your video or report (optional, CC0).
+- Not yet: the Patreon token field.
+
+## 0.2.521 – 13 Dec 2026 – Shape a screen: drag its corners in the view (task 0579c)
+
+- **5 Scene & Render > Screens**: each screen has a button **Shape in the view**. Handles show on its four corners, its
+  four edges and its middle. Drag a corner to make it smaller or larger – it keeps its shape (hold **Shift** for any
+  shape) –, an edge to move only that edge, the middle to move the whole screen.
+- It snaps to the face's corners, edges and middle lines (hold **Ctrl** for no snap), never leaves its face, never
+  covers a hole and is never smaller than 20 mm. The bar at the bottom shows its size while you drag
+  ("485 × 303 mm · 22.5″").
+- **Ctrl+Z** takes one whole drag back, **Esc** or a right-click puts a drag back while you drag, **F** makes it as
+  large as fits again. A model update keeps the shape. New in the user guide, the PC check and the test tour.
+
+## 0.2.520 – 13 Dec 2026 – Ready-made screens: monitors, a control desk and a video wall (task 0579e)
+
+- No display in your model? **5 Scene & Render > Screens > Add ready-made screen** makes one and you click where it
+  goes: a **monitor** in five styles – desktop monitor on its foot, HMI touch panel, wall TV, hand-held pendant / tablet
+  with its emergency stop, small status display –, a **control desk** (a sloped console with an HMI and 2 or 3
+  monitors) or a **video wall** (3 × 3 TVs with thin seams, one video over the whole wall or one per TV).
+- On a table or the floor it stands on its foot facing you; on a wall or the side of a part its back lies on the face.
+- Type its size – "24" (inches), "610 mm" or "2 ft" – or press one of the usual sizes: it is made again in place and
+  keeps its video. Lists name it with both sizes ("Desktop monitor 24″ · 610 mm"). Shape (16:9, 16:10, 4:3, 21:9),
+  Turn 90°, Put elsewhere and the bin are beside it.
+- Its screens are ordinary screens: video, glass, brightness and the Screens window work as before. It is kept
+  through Save / Open and a model update. Guide: 5 Scene & Render > Screens > Ready-made screens.
+
+## 0.2.519 – 13 Dec 2026 – A "How do I …" chapter in the guide (task 0537d)
+
+- The user guide has a new chapter at the start, **How do I …?**: 32 short answers in three groups – **Sales** (a picture
+  for a quote, a customer's colour and logo, a turntable, a 3D page, an e-mail clip), **Engineers** (joints, cylinders,
+  exploded views, clash check, lifting plan, model update, slice, measure) and **Animators** (first animation, product
+  video, labels, camera flight, fading a cover, the render queue overnight). Each has 3–6 steps and links into the
+  full sections. The guide's search finds each question.
+
+## 0.2.518 – 13 Dec 2026 – Tooltips and guide follow your units (task 0536j)
+
+- The tooltips of the fields that show your units (joint limits, cylinder strokes, hoses, cables, drums, way covers,
+  slices, the cable speed …) no longer say "in mm" or "in metres": the label beside the field names your unit.
+- The guide's **Units** section now lists what follows your units, what stays metric on purpose (Learning hub, PC
+  check, camera lens, file formats) and what is not converted yet.
+- The lessons that type a length or a depth say that they are in metric, like every Learning hub project.
+
+## 0.2.517 – 13 Dec 2026 – Lift plans, drawings and DXF in the project's units (task 0536k)
+
+- The **plan sheet** (PDF) of a lift, the multi-crane sheets, the **drawings (DXF)** and the HTML plan sheet of
+  Clearance & zones are now written in the project's **Units for outputs**: with Imperial in feet, lb, kip and psi,
+  with your decimal sign. Every page's title block says which units it uses, in one line.
+- A DXF's coordinates follow the output unit of Sizes (mm with Metric, inches with Imperial), and the file says so, so
+  Inventor or AutoCAD opens it at the right size.
+- With Metric, the sheets and drawings read as before (only the new units line is added). A project saved before this
+  version keeps the unit its plan had (mm or m) until you pick Units for outputs.
+
+## 0.2.516 – 13 Dec 2026 – The user guide's source in one file per chapter (task 0537b)
+
+- Nothing changes in the app or the guide you open from **Help > Fresing Render user guide** – it is the same page.
+  Behind it, the guide is now written in one file per chapter (4 Motion and 5 Scene & Render one per section), so work
+  on different chapters no longer collides.
+
+## 0.2.515 – 13 Dec 2026 – Screens: a video playing on your machine's display (task 0579b)
+
+- **Screens.** In 5 Scene & Render > Screens press **Add screen…**, click a flat face of a part (an HMI panel, a
+  control desk, a monitor) and a screen plays your video there – in the view and in renders. The screen is as large as
+  fits the face, clear of holes. A video up to 100 MB is kept inside the project; a bigger one stays in a folder beside
+  it, and **Make a lighter copy** makes a smaller one.
+- **Screens window.** Fresing menu > **Screens…** lists every screen: click one to see what it shows at the frame you
+  are on, set its glass, brightness and what it plays at the start, and press **View** to look straight at it.
+- A screen follows its part in a model update, and the 3D web model shows a still of what it plays.
+
+## 0.2.514 – 13 Dec 2026 – Workshop walls that look real (task 0621b)
+
+- The workshop maker's walls have their real looks: **sandwich panels, trapezoid and corrugated sheet, brick,
+  painted blocks, precast concrete panels, timber boards**, the white panel liner inside and the concrete plinth.
+- Not one even tone any more: each panel or sheet a shade of its own and now and then one from another batch; rows of
+  screw heads, a dent or two, rain streaks under the panel joints and a dirty band at the foot.
+- **New · Used · Old** each look different; brick keeps its courses from 30 m away, galvanised sheet its fine spangle
+  only up close; inside, the liner is a little darker and the wall's foot has a dark kerb.
+- The looks render at most 1.3 x the time of plain colours (measured on the web machine, processor only).
+
+## 0.2.513 – 13 Dec 2026 – Look: Dark, Fresing Light or Follow Windows (task 0549b)
+
+- **Fresing > Look** has three choices: **Dark** (as before, the standard), **Fresing Light** (light grey panels with
+  black text) and **Follow Windows** (light or dark as Windows' own apps; it looks again every 10 seconds while picked).
+- Your choice is kept for you over a restart and never saved in a project; Ctrl+Z does not change it.
+- Fresing Settings' tab **Colours** is now called **Look**, with the three choices on top and the app colour and
+  highlight colour under them as before.
+
+## 0.2.512 – 13 Dec 2026 – Lead motions menu: shorter, with ◆ and stop chips (task 0572d)
+
+- The Lead motions menu on the top bar lists only the lead motions that have **Show in the menu** ticked (Edit lead
+  motions…, under the name); a line says how many more are not shown. Show every function skips those too.
+- A lead motion made of other lead motions has a **◆** before its name.
+- Named stops are small buttons under the slider: one click plays the slider there at its own pace – also in the
+  Client view. The button of the stop the slider stands at is pressed.
+- The crane lesson has one more step: click a stop chip.
+
+## 0.2.511 – 13 Dec 2026 – Numbers in your units, the unit in the label (task 0536d)
+
+- Site-scale settings now show in the units you picked under Fresing > Units, with the unit in the label: water depth,
+  layback and cable lengths, vessel length and beam, sling legs and clearances, the zone margin and the outdoor terrain
+  in feet ("Water depth (ft)"); masses in pounds, CNC feeds and rapids in in/min, axis travels and accelerations in
+  inches, the cable tension in kip, vessel speeds in knots, wave heights in feet. Type a plain number in the unit the
+  label names.
+- In Metric nothing looks different apart from the unit now written in the label: every field keeps the unit it had.
+- Nothing stored changes: switching units only changes what you see.
+- Place and Exploded views read a typed number in your unit, with a comma or a point.
+
+## 0.2.510 – 13 Dec 2026 – A hole shows its own size (task 0608)
+
+- **A hole shows its own size.** When you pick an axis (Add joint, the lifting gear window) the text under the mouse
+  now gives the round face's own diameter: a padeye's Ø76 hole says "Hole Ø76", not the size of its rounded end on the
+  same line (it said Ø240 before). Joints still turn about the same line as before.
+- Models are read again once at their next import or update (the stored import cache changed).
+
+## 0.2.509 – 12 Dec 2026 – The 3D page and video labels in your output units (task 0536i)
+
+- **The web 3D page speaks your output units.** The measure tool, the part cards' sizes and a slice's move field show
+  the units picked in Settings > Units for outputs (for example inches and feet, or a decimal comma). A new unit button
+  in the measure tool switches the page between **as exported**, **Metric** and **Imperial** while you look.
+- **Labels follow "Units for outputs" too** – in videos, stills and the page's Film: a live value such as the load or
+  the radius shows in tonnes or pounds, metres or feet, as picked. The data in the files stays in metres.
+- **The Web 3D model export window** shows which units the page will use, with a link to change them.
+
+## 0.2.508 – 12 Dec 2026 – A crane moves smoothly; its drawing on the ground has a button (task 0660)
+
+- **Moving a crane is smooth again.** With the lifting plan's drawing on the ground on, every slew or boom step waited
+  for the outlines of every part (up to 0.4–0.7 s a step, with a jerk every fifth of a second); the outlines are now
+  worked out from a few points of each part (the same outline) and kept, and the model beside the crane is looked at
+  once the crane stands still. An AT-500 beside a 1,170-part model, a slew step: 666 ms before, 7 ms now (measured
+  on the 4-core test machine).
+- **A new button in the 3D view's header** (the grid, beside Show the whole model; only with a crane) turns the drawing
+  on the ground on and off – exclusion zone, outlines, reach rings, footprint. **It is off in every project**, also in
+  one made before; while it is off nothing of the drawing is worked out. The four ticks in 8 Lifting plan > Clearance &
+  zones still say what it draws (greyed while it is off). It works in the Client view too.
+
+## 0.2.507 – 12 Dec 2026 – No more white screen after an import into a crane project (task 0661)
+
+- **Importing a model into a project with a crane no longer freezes the app.** The crane's outlines on the ground
+  were worked out again for every part of the new model; on a test model of 1,643 parts the window stood still for
+  16.5 s after "Import finished" (2.4 s now – an empty project takes 1.9 s), on the 11,228-part stress model 51 s (10 s now).
+- **Use selected parts on a big model takes seconds.** Making a 1,643-part model the load took about 5 minutes
+  (the app was "Not Responding"); now about 4 s. The load is drawn as one outline.
+- PC check Heavy: a new line times both (**Big machine: imported into a crane project, then made the load**).
+
+## 0.2.506 – 12 Dec 2026 – Your company's unit presets (task 0536c)
+
+- **A company or department can bring its own units.** Its set-up file (`.frsetup`) may now hold unit presets – e.g.
+  "US site": imperial, kips – a standard and a decimal sign. They show in **Fresing > Units ▸** and on the tab
+  **Units** under the set-up's badge (**Company** / **Department**) with a lock: use one as it is, or press **Copy to
+  mine** to get your own "… (copy)" that you can change and save.
+- **The standard for whoever has not chosen.** As long as you have not picked your own units, you use the department's
+  standard, else the company's, else Metric. The decimal sign goes the same way, then your PC's Windows setting. Your own
+  choice always wins on your screen.
+- **A new project's Units for outputs start on the standard** (plan sheet, drawings, 3D page, video labels).
+- **Removing the set-up file never changes your numbers:** a preset of it in use stays as your own "… (kept)", and the
+  app says so once.
+- **Save as a set-up file… / Edit this set-up file…** have a **Units** row: which of your presets go in, the standard
+  and the decimal sign.
+
+## 0.2.505 – 12 Dec 2026 – Cable, sea and weather texts in your units (task 0536f)
+
+- **Cables, hoses, tracks, drums, the sea, vessel motion and weather now speak your units.** Their messages and panel
+  lines – a cable's length and diameter, groove pitches, pads closed, layback, touch-down, tensions, wave heights,
+  wavelengths, heave, visibility, fleet and wrap angles – follow Fresing > Units: metres and millimetres in Metric
+  (read as before), feet, inches and kips in Imperial, with your decimal sign.
+- **Speeds at sea in knots, with your knot symbol.** The vessel's speed through the water and **the sea's current** are
+  shown in knots in both systems ("Current 1.2 kn …"; the current used to say m/s). Choose "kt" in Settings > Units and
+  they say "kt".
+
+## 0.2.504 – 12 Dec 2026 – PC check Stress can run on a whole invented ship (task 0659c)
+
+- **Stress on a big ship, by hand.** The PC check's Stress test can now run on an invented work vessel of about
+  100,000 parts (or 25,000 for a quicker look) instead of the usual 11,000-part model. Set the Windows variable
+  `FRESING_PCCHECK_STRESS_MODEL` to `ship-100k` (or `ship-25k`), then start the PC check Stress shortcut. It takes
+  about 1 to 1.5 hours and needs a PC with 32 GB; the user guide's PC check section has the steps.
+- The ship is made once (about 1.5 minutes) and kept in the import cache folder, so the next run starts at once.
+- When the PC has too little free memory for the ship, the run stops with one plain line instead of running out.
+- Ship runs are kept apart from normal Stress runs in the history, so they are only compared with each other.
+
+## 0.2.503 – 12 Dec 2026 – The update window looks like Fresing and closes once the app is open (task 0662)
+
+- The small **Fresing Render update** window now has Fresing's look: a dark window with the Fr mark, "Fresing Render
+  update" in the title band, a Fresing-green bar and a green-edged **Close** button. It is sharp at 125–200 % display
+  scaling too, and Esc or Enter closes it.
+- It now closes by itself once the new version is open, in more ways than one: the app tells it when it starts and once
+  more five seconds later, and if that word never reaches it, the window sees the restarted app running and closes
+  anyway. It also closes when you start Fresing Render yourself after an update stopped half-way. A failure still stays
+  until you close it.
+- The side panel and the window now say the same: the same "79 of 83 MB" and the same sentence – "Then Fresing Render
+  saves your project, closes and opens again with the new version."
+
+## 0.2.502 – 12 Dec 2026 – Plan sheets for a multi-crane lift (task 0612)
+
+- **Plan sheet (PDF)…** on a load lifted by two or three cranes together now writes **one sheet per crane** and **one
+  combined sheet**. A crane's sheet shows its share of the load along the lift's slider, its use of the chart with the
+  tandem limit as a red line (red above it) and who entered it, its rope off plumb, and each check's worst moment.
+  When no tandem limit is entered for a crane, its sheet says "not entered" and that it cannot be signed.
+- The **combined sheet** shows every crane's share on one chart with the hand-over band, the distance between the
+  cranes, the events under the names you gave them, "Lift directed by: ____" and the sign-off boxes – then a plan
+  and a side view at every event.
+- **Drawings (DXF)…** writes the plan and side view of every event as DXF files. Nothing is saved in the project.
+
+## 0.2.501 – 12 Dec 2026 – Lifting texts in your units (task 0536e)
+
+- **Every lifting number you read follows your units** (Fresing menu > Units): check rows, warnings, the readout, the
+  gear window, rigging, slings round a part, own gear, zones and clearances, reach, multi-crane share bars. In Imperial
+  masses read in lb, forces in kip, load moments in kip·ft, ground pressure in psi, sizes in inches and distances in
+  feet – a check's value and its limit always in the same unit. Your decimal sign is used too. On Metric everything
+  reads as before (large numbers are grouped by a space from five digits, "12 500 kg", no longer by a comma).
+- **Make a crane…** shows its numbers in your units when you are not on Metric (or use a decimal comma): type "100 ft"
+  or "88 000 lb" – any unit you type is read, and the crane is made as before.
+- Not changed: gear and shape names ("Bow shackle 4.75 t"), the words of the load-chart file, the plan sheet (comes with
+  its own task), the test tour and the PC check (they stay metric).
+
+## 0.2.500 – 12 Dec 2026 – Slings round a part: test tour, PC check and guide (task 0604f)
+
+- **Slings round a part** can now be found and checked: the test tour has a stop "Lifting: slings round a part" (a
+  pipe on two round slings choked round it, hung on the AT-40's hook), the PC check a line `lifting.wrap` with a
+  small picture, and the user guide a section "Slings round a part (choke, basket)" under the Lifting gear window –
+  search for "choke", "basket" or "round a pipe".
+- The scene's Detail setting for props (Detailed / Light / Auto) now also switches the slings drawn round a part.
+
+## 0.2.499 – 12 Dec 2026 – Workshop: doors that open in the test tour, the PC check and the guide (task 0622d)
+
+- **Open the doors** is now on the Surroundings maker's Workshop page, under the list of doors and windows (step 4): one
+  click makes the lead motion "Open the doors", which opens every door of the workshop one after the other.
+- The user guide explains the doors that open (roller, sectional, personnel and double doors, gates) and their rows
+  Open, Hinges, Gate, Opens to and Roll, with a picture.
+- New test tour stop **Doors that open**: a two-room workshop round the test mill, its seven doors opening in turn.
+- New PC-check line **maker.doors**: every door opened by its joint and checked where it should stand, with a small
+  picture; the big-machine check now times a door added and a door's Open slider too.
+
+## 0.2.498 – 12 Dec 2026 – Screens: a video on a display of your machine (task 0579b1)
+
+- New in **5 Scene & Render > Screens**: press **Add screen…** and click a flat face of a part – an HMI panel, a
+  monitor, a control desk. The screen is made as large as fits on that face and plays its video from the start of the
+  animation, in the view and in renders. A round face is refused with the reason. On a part used several times it goes
+  on every copy; tick **Only this copy** first for one copy.
+- The list shows every screen of the project; click one for its settings: the video, shape (16:9 … or your own, turn it
+  for a portrait screen), fit, glass, brightness, what it shows at the start, Off, Remove.
+- After a model update a screen moves with its part; when its face changed it waits, off, with a line in the report –
+  **Place again** puts it on a face of its part.
+
+## 0.2.497 – 12 Dec 2026 – PC check: "built-in graphics only" is no longer an error (task 0659a)
+
+- **A PC without a graphics card** (only the processor's built-in graphics, as in many office laptops): the PC check's
+  and the self-test's graphics-card steps now say **"skipped: built-in graphics only – Cycles renders on the processor
+  here"** instead of failing with "Update the NVIDIA driver". The top of the PC check's report says that renders use the
+  processor on this PC.
+- **A PC that has a graphics card the app cannot find** still shows FAILED – now with the driver to update for that
+  card's maker (NVIDIA, AMD or Intel Arc), not always the NVIDIA text.
+
+## 0.2.496 – 12 Dec 2026 – PC check: the nights archive (task 0659b)
+
+- Nothing changes on screen. The PC check's history now keeps the unit of every measured number, and a small program inside the app (`pccheck/nights.py`) compares tonight's PC check with earlier nights: what fails newly, what got slower two nights in a row. It is for the test machine; older history files still work.
+
+## 0.2.495 – 12 Dec 2026 – Workshop floors worn where people and trucks go (task 0621e)
+
+- In a workshop made with the **Workshop** tab, the **floors** (concrete, grey and green epoxy) are now used floors:
+  worn and darker in lanes from every door a truck or a person comes through (none from a window), in an aisle along
+  each room a truck drives into, most of all just inside the doors, with dirt carried in at the doors, tyre marks along
+  the truck lanes, dust along every wall, oil stains near the walls and columns, saw-cut joints and cracks. The epoxy is
+  worn through to the concrete in the lanes. It is the same floor as the halls' **Floor: Used**, but it follows your
+  workshop's own doors and rooms – move a door and its lane moves with it. New / Used / Old make it less or more worn.
+- The one-click halls' floors look exactly as before.
+
+## 0.2.494 – 12 Dec 2026 – Workshop roofs that look real (task 0621c)
+
+- In a workshop made with the **Workshop** tab, **sheet roofs** (the standard anthracite trapezoid, roof sandwich
+  panels, corrugated sheet) now show their real ribs, sheets that differ a little in tone, a row of fixings on every
+  purlin, paint that the sun has bleached, dirt running down the valleys and a dirty band at the eaves – with moss on
+  an old roof. Galvanised corrugated sheet shines when New and turns a matt grey with white and red rust when Old.
+- **Flat roofs** (bitumen) show their 1 m rolls with welded laps, the light rings of dried puddles and, on an old
+  roof, darker repair patches. **Fibre-cement** roofs get their big waves, the sheets' laps, lichen spots, black
+  streaks and moss at the eaves.
+- **Inside**, the roof's liner is less white (it no longer glows), with dust on the lower ribs; the **roof lights**
+  have their joining bars and get dirtier with age, so less daylight comes in on an old roof. **Gutters** and
+  downpipes get dirt runs.
+- The workshop's weather (New · Used · Old) changes all of these. A render costs at most about 1.2 × the plain colours
+  (measured on the test workshops).
+
+## 0.2.493 – 12 Dec 2026 – Workshop doors, windows, columns and lamps that look real (task 0621d)
+
+- In a workshop made with the **Workshop** tab, **roller doors** now show their 100 mm steel slats (a dark groove at
+  every joint, each slat a touch another tone), **sectional doors** their ribbed, embossed panels, **steel doors** a
+  powder-coated sheet with scuffs low down and a grimy band at handle height.
+- **Columns** get knocks and dirt at the foot, **door guides, tracks and base plates** look galvanised, **window glass**
+  gets a thin film of dirt when the workshop is Used or Old, and **lamp housings** some dust on top.
+- Roller and sectional doors that open now wear their own look – before, every one of them showed a plain steel door.
+  A door's own colour choice now reaches its leaves too.
+- The patterns ride with a door as it opens, and fine lines fade away in the distance, so nothing flickers. Renders take
+  no longer than before (measured).
+
+## 0.2.492 – 12 Dec 2026 – A door's own settings on the Workshop page (task 0622b)
+
+- **Pick a door** in 4 Doors and windows: it now has its own rows – **Hinges** (left or right, for a single door and a
+  sliding gate), **Gate** (two leaves that swing, or one that slides along the wall), **Opens to** (how far the leaves
+  can swing, 30° to 180°) and **Roll** (a roller door's roll on show, or in a closed box). A change shows at once.
+- **Open** moves the picked door straight away (it no longer only draws it open), quickly also in a big project.
+  When you change a door's kind or hinge side, the new door stands open as far as the old one did.
+- Rows that do not apply to the picked door are greyed, so the page does not jump when you change the kind.
+
+## 0.2.491 – 12 Dec 2026 – Open the doors: one lead motion for the workshop's doors (task 0622c)
+
+- **Open the doors** makes one lead motion that opens every door of the workshop one after the other (roller and
+  sectional doors all the way up, hinged doors to 90°). Pressed again it brings the same lead motion up to date. The
+  button comes on the Workshop page with the next doors task.
+- When a door is made again (a roller door becomes a sectional door, another gate style or hinge side), every lead
+  motion keeps moving it: its rows go to the door's new joint, fully open stays fully open.
+- A lead motion whose door got smaller says so beside its name ("past the limits of …").
+
+## 0.2.490 – 12 Dec 2026 – Round a part and Web sling on the gear canvas (task 0604b)
+
+- The Lifting gear window's canvas and gear strip now have **Round a part** (under "Ends", beside Lift point) and
+  **Web sling** (under "Legs and slings"), each with its own picture. Before, a set with them lost both pieces on
+  the canvas.
+- A round-part node reads "A · choke · picked" or "A · pick the spot"; its dot turns amber until the spot is picked,
+  red when its part left the model.
+- The canvas only lets you build sets the app can work out: a round part hangs right below a sling (round, web or
+  chain) and nothing hangs below it or between them. For now a set uses lift points or slings round a part, not
+  both, and slings round a part do not hang from a spreader – the canvas says so in words.
+
+## 0.2.489 – 12 Dec 2026 – Pick where a sling goes round a part (task 0604c)
+
+- In the **Lifting gear window**, select a "Round a part" end on the canvas and move the mouse over the load on the
+  right: the cut through the part under the mouse lights up – the line where the sling will lie. **One click** puts the
+  sling's spot there (a lettered marker); click again to move it, **Ctrl+Z** takes it back.
+- **Put on the load** then draws the slings round their parts and hangs the load from them; only a red check stops it,
+  and the words say which.
+- Plain refusals beside the mouse: a part that is not the load, a spot where the cut is not closed, lift points and
+  slings round a part in one set ("for now"), slings from a spreader's hooks ("come later").
+
+## 0.2.488 – 12 Dec 2026 – The settings of a sling round a part (task 0604d)
+
+- In the **Lifting gear window**, a selected "Round a part" end now shows its few choices under the canvas: **Choke or
+  Basket**, **Once or Twice** round, the **turn of the plane** (‹ 15° ›), the **choke point** (towards the hook, or
+  where you put it), **Pads on the edges**, **Over the balance point** (moves the sling along the part until the load
+  hangs level) and **Pick the spot again**. Each button is one Ctrl+Z.
+- Two new cards in the window's strip: **Sling round a part** and **2 slings round a part**.
+
+## 0.2.487 – 12 Dec 2026 – Slings round a part hang on the crane's hook (task 0604e)
+
+- A load whose **Lifting gear set** has slings round a part (choke or basket, once or twice round) now hangs on the
+  crane's hook with **Hang on the hook**: the slings are worked out round the part with the crane's own hook, drawn
+  round the part up to the hook, and they ride with the load when the hook moves – along a lift path too.
+- **8 Lifting plan > Rigging** lists each sling, e.g. "Sling A round PIPE – choke 120°, 1.60 t", and checks each one
+  against its rating in that hitch (the plan's C4 row).
+- The printed plan's gear list names web slings and gives each sling round a part its hitch and factor
+  ("Web sling – choke × 0.80").
+- Not yet, said in plain words: lift points and slings round a part in one set, slings round a part under a spreader,
+  and a load with slings round a part on two cranes.
+- The window's buttons for slings round a part come with the next updates; until then this is groundwork.
+
+## 0.2.486 – 12 Dec 2026 – The workshop in the test tour, the PC check and the guide (task 0620e)
+
+- The **Workshop** tab of the Surroundings maker is now in the user guide (Simple, More, walls drawn or read from your
+  plan's layers, rooms and roofs, doors and windows, placing the machine), and the guide's search finds it by words
+  like "hall", "roof", "roller door" and "put the machine in the hall".
+- The test tour's set **"Your floor plan and workshop round the mill"** has two new stops: a hall made from the plan's
+  layers round the mill (walls, a roller door, a pitched roof, high-bay lamps) seen from outside and from inside.
+- The **PC check** has a new line that makes that hall, moves a corner and changes a room's eaves (with two small
+  pictures), and a Heavy line that builds a workshop round the big machine and times the same edits.
+- The **travel check** lists the workshop as one item ("workshop") and keeps it: it is a building, not your drawing.
+- A **Simple** workshop now stands round the model (its middle on the machine), not with its corner at the origin.
+
+## 0.2.485 – 12 Dec 2026 – Workshop doors that open (task 0622a)
+
+- **The workshop's doors open.** Every door and gate the workshop maker draws is now a moving part with its own joint
+  in the project: a single door or a double door swings on its hinges (both leaves of a pair together), a sliding gate
+  slides, a roller door winds its curtain onto the roll above it, and a sectional door runs its panels up along the
+  track. Drag the joint (4 Motion > Joints) and the door opens and closes – in the view, in poses and in animations.
+- **They stay right when you change the workshop.** Move a corner, make a wall longer or a door wider: the door moves
+  and grows with its opening and keeps its joint, its name and how far it is open. Change a door's kind, a gate's style
+  or which side it hinges on, and it is made again; take the door away (or make it a window) and its moving parts go
+  with it.
+- **Out of the way of the machine.** The doors sit under their own model "Workshop doors": they are left out of the
+  clash check, of Place the machine and of Sort parts into groups and the looks, so your machine's work stays as it was.
+- **The workshop's problem line also names door problems** – for example a sectional door that has no room above its
+  opening to run its panels up.
+
+## 0.2.484 – 12 Dec 2026 – Right-click a part: Find in (task 0658)
+
+Right-click a part in the 3D view: right under its name is **Find in ›**. It lists every place the part is used – its
+place in 2 Structure, its paint group, its painted faces, the joints that move it or carry it, and every other list it
+is in (welds, labels, visibility sets, lead motions, persons …). A click on a line opens that panel, picks the row and
+shows its parts in the view. More than 12 places: the last line opens a window with all of them and a filter box. Lists
+your workspace hides are greyed ("not in this workspace"). It replaces "Show in 2 Structure", which is now its first
+line. It opens at once, also on a model of 100,000 parts, and the right-click menu itself got faster on big models.
+
+## 0.2.483 – 12 Dec 2026 – A click on a big level is fast (task 0553d)
+
+- **A click that selects a big level is quicker.** The app keeps each level's list of parts and changes only the parts
+  whose selection really changes. On the 11,500-part stress model the app's own work for a click on the top level fell
+  from 28 to 15 ms, and for level 1 from 8.5 to 5.3 ms (4-core test machine; Blender's own update after a selection,
+  about 75 ms there, is unchanged).
+- **The mouse stays quick after a click.** Before, every selection made the next hover or click search the whole
+  scene (13 ms on the stress model, ~117 ms on a 100,000-part ship); now it stays on the app's own index (0.5 / 3 ms).
+- **Right after opening a project** the index is built in small pieces while the app is idle, so the first hover is
+  quick too.
+- New PC-check line "Stress model: a click on a big level, ms" (`stress.click_level`): the app's work, Blender's
+  update, the undo step and the redraw of a click on a part, on level 1 and on the top.
+
+## 0.2.482 – 12 Dec 2026 – Assembly instructions as a PDF (task 0534)
+
+- **Make > Assembly instructions (PDF)…** opens a window of its own: pick a Realistic take-apart view, the camera, the
+  quality and paper size (A4 / A3), one or two steps a page, and whether parts get item numbers. A line shows what
+  you will get ("7 steps · 8 pictures · about N min"); **Make** puts it in the render queue.
+- **The PDF:** page 1 shows the whole assembly with the parts list; each step shows the parts fitted before in their
+  place, the new parts a short way off with trail lines, later parts not shown, and the step's own parts list. Item
+  numbers on the pictures match the lists. Every picture is also saved as a PNG next to the PDF.
+- The project is left exactly as it was: camera, hidden parts, part places and the take-apart view you were showing.
+## 0.2.481 – 12 Dec 2026 – The level row in the 3D view's header (task 0553b)
+
+- **Pick: Part · Sub · 1 · 2 · 3 · Top** – a row in the 3D view's header. It says what a click on a part picks: the part itself, its sub-assembly, an assembly level, or the whole model. The level you set stays after a restart.
+- **Breadcrumb** next to the row: the chain of the picked part, one name per level; click a name to pick that level.
+- **Page Up / Page Down** go one level up or down from what is picked. You can give them other keys in Fresing Settings > Keys.
+- 2 Structure no longer has the "Click selects" row; the row in the header replaces it.
+
+## 0.2.480 – 12 Dec 2026 – Units: metric or imperial on your screen (task 0536b)
+
+- **Fresing > Units ▸** switches what the screen shows between Metric, Imperial and your own named sets. Save keeps a
+  change to the set in use; Save as… makes a new set with your own name.
+- **Fresing Settings > Units** (a new tab): the unit and decimals of each of the 13 kinds of measurement (sizes, weights,
+  forces, speeds …), comma or point as decimal sign, kn or kt for knots, feet and inches as a fraction. Your own sets
+  can be renamed or deleted there.
+- Your choice is kept over a restart, and Blender's own fields (sizes, distances) follow your unit of sizes.
+- **Units for outputs** per project: a project can keep its own units for what it makes, apart from your screen.
+- The first-start set-up has a Units row, a one-time tip tells where to switch to a decimal comma, and the PC check's
+  report says its numbers are metric.
+- More panels show their numbers in your units in the next updates (task 0536c onward).
+
+## 0.2.479 – 12 Dec 2026 – The vessel, its wake and sea cables follow the ocean type (task 0403)
+
+- With an **ocean type** picked (North Sea, Atlantic, Severe storm …), **Vessel motion** now rides that sea: the
+  ship rolls, pitches and heaves with the same waves you see, and more as the sea gets rougher. A small boat
+  moves more than a big ship in the same sea: set the vessel's size in the panel.
+- The **Heading** row becomes **Waves from** (Head, Bow quarter, Beam, Stern quarter, Following, or your own
+  angle): the sea turns round the ship, so the waves always come from where you said.
+- **Sea cables lean in the type's current**: the part under water drifts with the current, and the cable's box
+  says how far ("Current 0.6 m/s across the lay: the span leans 1.7 m to port").
+- **The wake drifts with the current**. A ship standing still in a current now shows a faint trail; **Trail from**
+  (Vessel at work > More, standard 0.5 m/s) says from which current on.
+- A **Custom** sea is unchanged.
+- Projects whose ship points its bow along +x see their ocean type's sea turned round by 180° once, the first
+  time they open (it was drawn for the other way).
+
+## 0.2.478 – 12 Dec 2026 – Bars on the lead slider (task 0572c)
+
+- **Edit lead motions…** now shows each motion as a bar along the slider, at the bottom of the window. Drag a bar
+  to move it, drag its ends to make it start earlier or end later, drag a stop's tick to move the stop. Shift
+  snaps to the other bars' ends; Esc puts the bar back; one Undo takes back one drag.
+- **All at once** and **One after another** (at each motion's own pace, or overlapping) set the bars in one
+  click; **Add pause after** leaves a gap; **Backwards** turns a lead motion round and **Make the way back** adds
+  its return.
+- **Record bars**: move the sliders by hand and the bars follow what you did.
+- A line under the bars always says whether two motions fight over the same joint; **Put it after** moves the
+  later one behind the first.
+- A **Stops** list names the places the slider stops at.
+
+## 0.2.477 – 12 Dec 2026 – Tensioners grip the cable (task 0532c)
+
+- **A tensioner now grips the cable.** Once both tracks of a tensioner are made (4 Motion > Tracks and belts), it
+  grips the lay line's cable by itself: the cable's list shows it as "Grips the cable", its pads close on the cable's
+  Ø (also after you change the Ø), and the cable runs straight between them in every frame of the animation.
+- **Its own rollers join the route.** The tensioner's inlet and outlet rollers are added to the cable's route.
+- **Tension steps.** Each tensioner holds part of the pull: from a "Back tension" (2 kN by default) the tension rises
+  evenly at each tensioner, shown in the cable's list.
+- **A plain note when something is missing:** a cable that bends into a tensioner says by how much and which roller is
+  not in its route. Untick "Grips the cable" to let the cable run free through a tensioner.
+
+## 0.2.476 – 12 Dec 2026 – One place for the app's own colours (task 0549a)
+
+- **Nothing changes in the dark look you use today.** The app now keeps every colour it draws itself (the boxes of the
+  Learning hub and of Place, the lesson's dim sheet, the tick in the Set-up window, the animation bars' words, the
+  gear window's messages, the lines and words drawn over the 3D view, Make's icons and the Fr mark in the top bar) in
+  one place, which asks the Blender theme how light the panels are.
+- **Groundwork for a light look.** With a light Blender theme, Make's icons are drawn in dark ink, the top bar shows the
+  colour Fr mark, the app's own boxes are light grey like Blender's menus, the lesson's dim sheet becomes a light veil,
+  and words and lines over a light 3D view get a thin dark edge so they stay readable. The light look itself, with its
+  switch, comes in a later update.
+
+## 0.2.475 – 12 Dec 2026 – Halls: a floor that is worked on, warehouse racks that differ (task 0637)
+
+- **A hall's floor looks used.** New setting **Floor: Used / Clean** in 5 Scene & Render > Background & surroundings
+  (Factory hall, CNC hall, Assembly hall, Warehouse). **Used** is the standard: darker, smoother lanes where people and
+  trucks go, faint forklift tyre tracks along the lanes with a wide turn towards the sides here and there, oil stains,
+  lighter repaired patches, the slab's saw-cut joints with a hairline crack now and then, dust along the walls, and
+  scuffed floor lines. **Clean** gives the floor of before.
+- **The warehouse's racks differ.** The racks are copies of 10 different bays (boxes, wrapped loads, crates, bins, drums,
+  empty pallets); no bay is like the one beside or behind it. Building the hall again takes 0.10 s instead of 0.15 s
+  (4-core test machine).
+- **Render time** (4-core test machine, no graphics card, test crane, 1280 x 720 Preview): 1.15–1.24 x the clean floor;
+  the Assembly hall at 1920 px Final 1.29 x. A close shot in which the floor fills the picture took 1.38 x.
+- **To know:** a project made before this version gets the used floor in its halls at the next build – one click on
+  Clean puts the old floor back. A saved scene or a template does not keep the Floor choice yet.
+- New test tour stop "A used hall floor, racks differ" and PC-check line "Halls: a floor that is worked on, the
+  warehouse from bay copies".
+
+## 0.2.474 – 12 Dec 2026 – The ground round the machine: the Outdoor tab (task 0627b)
+
+- The Surroundings maker has a new tab, **Outdoor**: make a piece of ground round your machine – Small 128 m, Site
+  256 m or Big 512 m, or your own size – with gentle hills that are kept flat where the machine stands.
+- Shape it with brushes: raise, lower, smooth, flatten to a height and noise, dragged on the ground with the mouse.
+  One undo step per stroke.
+- Paint it with up to 8 ground kinds (grass, gravel, sand, asphalt, concrete, mud, rock, soil); snow and wet ground
+  are a weather setting on top.
+- A concrete pad under the machine at one click, and a **Map** view from above, next to 3D and Camera.
+- The ground is saved small: a 256 m site adds about 2–3 MB to the project, and opens again exactly as it was.
+- The ground is left out of the clash check, the Structure list and model updates.
+
+## 0.2.473 – 12 Dec 2026 – Workshop looks: the groundwork (task 0621a)
+
+- A workshop made with the Workshop tab now wears real looks on every face: sandwich panels in RAL 9002 on a concrete
+  plinth, a trapezoid roof in RAL 7016, a concrete floor and silver roller doors in RAL 9006 – the standard look. A
+  low lean-to or shop beside the hall gets its own fitting standard (a flat roof is bitumen).
+- Every wall, roof and floor kind takes any RAL colour; a choice the app cannot read falls back to the standard and
+  says so in one line.
+- New: corner flashings and a drip over the plinth along every wall, and a weather setting – New, Used (standard) or
+  Old – saved with the workshop.
+- This is the groundwork: the detailed materials of each kind follow in the next tasks; today's looks are simple
+  stand-ins in the right colours.
+
+## 0.2.472 – 12 Dec 2026 – The Blender switch (task 0647)
+
+- A two-part switch **Fresing Render | Blender** at the right end of the top bar: the green half shows where you are, a
+  click on the other half shows all of Blender or brings the Fresing window back (the green slides across).
+- It is off at first. Turn it on in **Fresing Settings > Colours > Show the Blender switch**, or tick **I already know
+  Blender** on step 2 of the first start. It never shows in the Client view; on a narrow screen it reads
+  "Fresing | Blender".
+- Switching is quicker on big models (1.8 ms instead of 11.6 ms on an 11,228-part model) and is no longer an undo step
+  of its own: Ctrl+Z after a switch keeps the window you are in.
+- The top bar now shows a change at once, without moving the mouse over it.
+
+## 0.2.471 – 12 Dec 2026 – Your own lifting gear in a plan (task 0607)
+
+- Lifting gear you made with **Make lifting gear** (a spreader, frame or yoke) now shows in 8 Lifting plan > Rigging
+  like the built-in gear: gear kept in this project with "Use once" comes first ("In this project"), then your library.
+- On the hook it is drawn with its own model, its lifting points under the sling legs.
+- The checks get a row "Own gear" with its WLL and each point's share; Hang on the hook refuses when one point would
+  carry more than its own WLL. The plan sheet names the gear, its WLL and the angle limit.
+- When your library has a newer version of gear the project keeps, the panel says so: **Use the new one** swaps it in
+  one step (Ctrl+Z puts the old one back).
+
+## 0.2.470 – 11 Dec 2026 – Slings round a part: the groundwork (task 0604a)
+
+Nothing to see yet: the app can now keep a sling that goes round a part of the load (a pipe, a beam) in the project,
+work out how it hangs, draw it with the sling's own look and keep it through a model update. It can also slide one
+such sling along its part until the load hangs level. The buttons, the picture in the Lifting gear window and the
+clicks on the load follow in the next tasks.
+
+## 0.2.469 – 11 Dec 2026 – The function list in one file per family (task 0585d2)
+
+Nothing changes for you: the list of the app's functions moved from one 1,600-line file into one file per family
+(Import, Looks, Motion, …), so the next tasks can add their functions without getting in each other's way. The list is
+the same, in the same order.
+
+## 0.2.468 – 11 Dec 2026 – The PC check's lines in one file per area (task 0585d1)
+
+Nothing changes for you: the PC check's lines moved from one 12,000-line file into ten files, one per area, so
+the next tasks can add their lines without getting in each other's way. The check runs the same lines in the same order.
+
+## 0.2.467 – 11 Dec 2026 – Multi-crane lift: one slider for the whole lift (task 0610)
+
+- **New: a multi-crane lift in your project.** Propose works out each crane's lead motions for the lift and gives the
+  lift ONE slider in the Lead motions menu, under the lift's name. Drag it and both cranes move together and the load
+  hangs where their hooks put it (within 1 mm, also in an animation, in the render queue and with scripts off).
+- Under the slider each crane has a bar: its share of the load in tonnes and %, how much of its tandem limit (or its
+  chart) it uses, and its rope off plumb – in the Client view too, read-only.
+- Check puts the lift's moments (off the ground, each hand-over, set down) on the slider as stops; names you give them
+  are kept after a new Check and after reopening the project.
+- Changed or deleted one of the cranes' lead motions by hand? The lift says so. Deleting the lift's slider asks first,
+  then deletes the whole lift and puts the load back where it stood. A load in a lift cannot be hung on one crane.
+- New PC check line: Multi-crane lift – one slider moves two cranes and the load.
+
+## 0.2.466 – 11 Dec 2026 – Make your own lifting gear (task 0606)
+
+- **New: Make lifting gear…** (8 Lifting plan > Equipment) makes your own spreader beam, lifting frame, yoke or special
+  tool from its STEP file – or from parts already in your project – in a window of its own that fits a 1080p screen.
+  The app proposes where it hangs (green) and where loads hang (blue); click a marker to untick it or a hole to add
+  one, Ctrl+Z over the window takes a click back. You type the WLL from its plate (never guessed), one per position
+  for an adjustable spreader (positions named by width: 4 m, 3 m …), and the top sling angle from the plumb or from
+  the level.
+- **Use once** keeps it in this project only (it opens on any PC); **Save to my library** puts it in your Lifting
+  equipment folder with its model and picture. Which of the two comes first: Fresing Settings > General > Own lifting
+  gear. **Edit…** opens a kept gear again with its points and WLLs.
+
+## 0.2.465 – 11 Dec 2026 – An overhead crane made by the app (task 0617)
+
+- **New: an overhead crane (bridge crane) for workshop scenes.** The app makes it from a few numbers – span (5–35 m),
+  runway length, rail height, capacity (1–50 t), single or double girder – at real sizes: runway beams with rails,
+  clips and red end stops, end carriages with wheels and buffers, box or rolled girders, a trolley with its rope
+  drum, gearbox and motor, 2, 4 or 8 falls of rope down to a hook block with a latch, a walkway with handrail on the
+  bigger ones, and a plate with the capacity you entered.
+- **It moves.** Three joints with end positions – bridge, trolley, hoist – in 4 Motion > Joints; the rope gets longer
+  and shorter with the hook and always hangs plumb. The lead motion **Lift and move** takes the hook up, across and
+  down with one slider, and plays in an animation. The clash check finds nothing in it.
+- **A colour per section.** Bridge, trolley, hook block and runway each have their own colour; in 3 Looks they are
+  the groups "Crane paint", "Crane trolley", "Crane hook block" and "Crane runway".
+- **Pendant or radio remote.** With radio control a hand-held remote lies on a small stand beside the runway; you
+  may move it (into a person's hands) or leave it out of the scene.
+- **Where to see it:** Fresing menu > Open the Learning hub > stop **Overhead crane** – a 10 t crane over the test
+  mill. The window in which you draw the runway and pick the numbers and colours comes with the workshop maker.
+- Not in this version: the rope and the load do not swing when the crane speeds up or stops (planned as its own
+  task). The capacity only sets the sizes and the plate; lift checks stay in 8 Lifting plan.
+- PC check: a new line "Overhead crane made by the app" with a picture.
+
+## 0.2.464 – 11 Dec 2026 – Slings that look real (task 0603)
+
+- **Round slings and web slings are drawn as they are.** A round sling is an endless loop: two strands side by side
+  under the part and over the hook, one bight through the other at a choke, turn beside turn in a double wrap. A web
+  sling is a flat band with a sewn eye at each end; at a choke one eye goes round the band.
+- **They follow the part.** A sling lies flat on a face, bends round a corner or a pipe without folds, and leaves the
+  part straight to the hook. Plain pads lie under a web sling at sharp edges.
+- **Two new looks: "Round sling" and "Web sling".** The woven cover shows close up and fades to a plain colour far
+  away. The colour and the width follow the sling's working load (planning numbers: one black stripe per tonne on a
+  web sling). A sling can also take its own colour.
+- **Light on big jobs.** Far away a sling is drawn with far fewer triangles: a set of 40 slings is about 218,000
+  triangles close up and 48,000 far away (measured on the 4-core test machine).
+- The lifting plan does not use these shapes yet – that comes with the next tasks of the lifting lane.
+
+## 0.2.463 – 11 Dec 2026 – Backups for a team, and a zoom switch (task 0525)
+
+- **Backups: your own folder, your own interval.** In Fresing Settings > Backups you can now pick a folder for the
+  backups – a share the whole team can reach. If the share is not there, the app uses the local Backups folder and
+  tells you in one line. The interval goes from 1 to 30 minutes, and **Back up now** makes one at once.
+- **Every backup says why it was made.** The list in Restore a backup… has a new column: saved, before Restore,
+  before model update, before new looks, or automatic. After a crash, the question to restore says how old the newest
+  backup is.
+- **Zoom where the mouse points.** Fresing Settings > General > View has the switch for Blender's own "Zoom to mouse
+  position", and a second one – "Turn and zoom around the point under the pointer" – that you can turn off to get
+  Blender's own pivot back.
+
+## 0.2.462 – 11 Dec 2026 – Foam only round what floats (task 0578)
+
+- **Foam only round what floats.** On the open sea the white foam strip at the waterline went round everything near
+  the water at once: with a wind park loaded it became a white band kilometres long round the turbines' feet. Now each
+  floating model (a ship, a work boat, a barge) gets its own strip round its own hull, and fixed piles, monopiles,
+  jackets and models marked as scenery or Still get none. A ship on its own looks exactly as before.
+
+## 0.2.461 – 11 Dec 2026 – Faster automatic tests (about 125 short jobs) (task 0583d)
+
+The automatic tests on GitHub are cut into about 125 short jobs that all run at once, so – when GitHub has the machines free – a full test run takes about
+11 minutes instead of about 16. Nothing changes in the app itself, apart from the PC check:
+
+- **PC check:** the line "Learning hub: its projects are made, every stop's Go works" is now six lines, "Learning hub
+  (1 of 6)" … "Learning hub (6 of 6)". Each makes the projects of a sixth of the stops and tries those stops; together
+  they do exactly what the one line did. Your PC check's text block therefore has five more lines.
+
+## 0.2.460 – 11 Dec 2026 – Slings round a part: the groundwork (task 0602)
+
+- **Slings round a part – the groundwork.** The app can now work out how a sling lies when it goes *round* a part
+  instead of hanging from a lift point: choked, in a basket or wrapped twice, with a round sling, a new flat **web
+  sling** (EN 1492-1, colours by WLL) or a chain. It takes the part's own shape at the spot (only that part), finds
+  where a choke settles (120° on its own, or where you put it if friction holds it there), hangs the load with it and
+  rates the sling in that hitch: choke 0.8, basket 2.0 / 1.4 / 1.0 by the legs' angle, less for a tight choke angle or
+  a chain over a sharp edge. The checks say in plain words when an edge needs protection (ticked pads turn that line
+  green), when a single basket round a round part may roll out, when a sling is too short or carries more than its
+  rating – only red lines will stop "Put on the load". An endless round sling is reckoned as the two flattened strands
+  it really is. Nothing shows in the app yet: drawing the slings and the click on the part follow in the next tasks.
+
+## 0.2.459 – 11 Dec 2026 – Exploded views: dragging no longer traps the mouse (task 0600)
+
+- **Drag in the view lets the mouse go.** Pressed in the Exploded views window, the drag used to hold the mouse inside
+  that window. Now the mouse moves freely (also to a second screen); the drag happens in the 3D view, and the piece
+  no longer jumps when the mouse comes in. While it runs, the button's row says "Move to the 3D view and drag ·
+  click: keep · Esc / right-click: put back".
+- **Any button ends it first.** A click on another button in the window keeps the move and then does its own work
+  (Ctrl+Z takes back one step at a time); Esc or a right-click in the window puts the piece back.
+- **New: press on the piece and drag.** In the 3D view, press on the piece the window shows and drag it straight away;
+  let go and it stays. A press on empty space still draws the selection box.
+
+## 0.2.458 – 11 Dec 2026 – Surroundings maker: your floor plan under the floor (task 0619)
+
+- **Fresing > Surroundings maker…** opens a new window: the steps on the left, the floor seen from above on the right,
+  tabs **Outdoor** (comes with a later update) and **Workshop**, **Simple | More**. It keeps its size and place.
+- **Workshop > 1 Floor plan:** **Load plan…** lays a drawing of your hall on the floor under the machine – a photo or
+  scan of a paper plan, a **PDF** page (pick the page) or a **DXF** (its layers listed with a tick each; texts,
+  hatches and dimensions are left out and named). A DXF lands to scale; for a photo or PDF click the two ends of a
+  wall you know, type its length (40.3 m, 40300 mm, 132 ft) and **Set the scale**. Then **Move**, **Turn**, **Fade**,
+  **Show in the picture** (off by default) or **Remove**.
+- The plan is kept inside the project (a PDF page as a picture, a DXF as its own text): send the project and the plan
+  goes with it. The travel check lists it as "floor plan".
+- PDF pages are read by **pypdfium2** (free, BSD / Apache licence), now part of the installer. The self-test checks it.
+- New: a test tour stop "Your floor plan under the floor", a PC check line, a user guide section.
+
+## 0.2.457 – 11 Dec 2026 – Workshop maker: the groundwork for walls, rooms and roofs (task 0618)
+
+Nothing new to see in the app yet. This version brings the part of the coming **Surroundings maker > Workshop** that
+works a workshop out from its settings: walls with clean corners, rooms, flat / pitched / mono-pitch roofs with roof
+lights, doors and windows, columns and lamps – and the step that finds the walls and door gaps on the wall layer of a
+floor plan. The window, the drawing tools and the looks follow in the next versions.
+
+## 0.2.456 – 11 Dec 2026 – Groundwork for lifts with two or three cranes (task 0609)
+
+- **Nothing new to see yet.** This version holds the calculation behind lifts with more than one crane; the window,
+  the buttons and the plan sheet come in the next versions.
+- **What it works out:** each crane's share of the load from where the hooks really are (2 or 3 cranes; 4 hooks are
+  refused, because statics cannot say), how the shares grow while the load leaves its supports, where one crane hands
+  the load over to the other, each crane's own checks with its share, the tandem limit you enter per crane, how far a
+  rope pulls off plumb, and the distance between the cranes.
+- **It proposes the cranes' motions from the load's way:** you say where the load goes, the app works out each crane's
+  motion so the ropes stay within 1° of plumb.
+- Checked against the study's example (a 20 t column upended by two cranes): 10.67 t and 9.33 t at lift-off, the
+  hand-over at 85 % of the lift.
+
+## 0.2.455 – 11 Dec 2026 – Groundwork for your own lifting gear (task 0605)
+
+- **Nothing new to click yet.** This version lays the groundwork under "Make lifting gear" (your own spreader beam,
+  lifting frame, yoke or special tool as a piece of lifting equipment); its window comes with the next task.
+- **The app can find the lift points in a model of your own gear:** where it hangs (top points) and where loads hang
+  from it (hooks, padeyes, holes in plates) – by the shapes, not by the part names, so gear welded as one part and
+  named "Part1" is read too. What it is not sure of becomes a grey row to tick by hand, never a ticked point: bolt
+  patterns, blind holes, holes with a bolt in them, bushes, a carrying handle.
+- **A WLL per hole position and a top sling angle limit.** An adjustable beam can hold a WLL for each hole position
+  and the largest angle its top slings may stand at, as its plate states them. The app never guesses these numbers:
+  they stay empty until you type them from the plate.
+- **The hole's real size is kept per lift point**, so a plan can later say "The Ø70 mm shackle pin does not fit the
+  Ø64 mm hole".
+- Lifting equipment made by an older version reads exactly as before.
+
+## 0.2.454 – 11 Dec 2026 – The app finds its own parts by name (task 0585e)
+
+- Nothing you can see changes: every button, panel and window is where it was. Inside, the app now finds each of its
+  modules by name when it starts, instead of a long hand-kept list – so several improvements can be built at the same
+  time without getting in each other's way.
+
+## 0.2.453 – 11 Dec 2026 – Lead motions made of lead motions on the 3D page (task 0572e)
+
+- A lead motion made of other lead motions (for example "Set up for work" = "Boom up", then "Trolley out") now moves on the
+  web 3D page exactly as in the app: each child runs over the part of its range the bar says, and the children's sliders
+  follow it ("moved by …").
+- A lead motion whose "Show in the menu" is off has no row on the page, but still moves inside the composite that uses it.
+- Stops you named in the app are small buttons under the slider: a click plays there and stays.
+- Pages with plain lead motions are unchanged.
+- The link to a page (`lead=`) keeps the positions of a composite too.
+
+## 0.2.452 – 11 Dec 2026 – Inner change: the test tour in one file per test model (task 0585d3)
+
+- Inner change – no difference for the user. The Learning hub's test models and their stops now live in one file each
+  instead of one big file, so several improvements can be worked on at the same time. The stops, their order and what
+  each one shows are exactly as before.
+
+## 0.2.451 – 10 Dec 2026 – Inner change: each button says itself whether it works in the Client view (task 0585c)
+
+- Inner change – no difference for the user. Which buttons still work in the Client view, and which forms open in a
+  window of their own, is now written on each button's own code instead of in two shared lists. The Client view
+  allows exactly the same buttons as before (checked by a test that holds today's list).
+
+## 0.2.450 – 10 Dec 2026 – Alike legs folded on the lifting gear canvas (task 0548)
+
+- **Fold alike legs.** In the Lifting gear window, three or more legs under one piece that are the same (same parts,
+  numbers and links) are now drawn once, with a blue **× 4** badge. Two alike legs stay open, and a leg that differs in
+  any number is never folded. A big set of 190 pieces now fits in 2 columns instead of 52.
+- **One change for all legs.** A swivel, shackle, paste or delete on the folded leg goes onto every leg it stands for,
+  and one Ctrl+Z takes it back from all of them; the words say so ("On all 4 shackles.").
+- **Unfold to change one.** A click on the badge unfolds the legs; **Fold alike** at the top of the canvas folds them
+  again. A leg changed on its own after unfolding no longer folds with the others.
+- Pointing at or picking a folded leg lights the lifting points of all its legs on the load. Folding is a view only:
+  nothing in the project changes.
+
 ## 0.2.449 – 10 Dec 2026 – Screws and nuts unscrew as a view comes apart (task 0480j)
 
 - **Unscrew fasteners.** In a realistic take-apart (Fresing > Exploded views…, Kind Realistic take-apart) the screws,

@@ -3,6 +3,15 @@
 Run: xvfb-run -a -s "-screen 0 1800x2600x24" blender --app-template fresing_render --enable-event-simulate --python ui_test2.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "ui2",
+    "checks": 50,
+    "run": "app",
+    "about": ('Real app: remaining buttons, undo/redo (ui_test_app2.py)'),
+}
+
 import math
 import os
 import subprocess
@@ -643,7 +652,7 @@ def s_couple():
     op("fresing.anim_clear")
     slide = joints.find(sc, j1name)
     joints.set_value(slide, 0.0)
-    s.pick_mode = "PART"
+    mod("blender.pick").set_row("PART", create=True)
     select_only(find("WHEEL", 0))
     r = op("fresing.joint_add", kind="ROTATE", axis="Y", origin="CENTER")
     w = s.joints[-1]
@@ -668,7 +677,7 @@ def s_couple():
     check("coupling: following each other is refused with the reason", sl.follows == "" and
           "cannot follow each other" in sl.get("_follow_error", ""), sl.get("_follow_error", ""))
     s.joints_index = list(s.joints).index(joints.find(sc, wname))
-    s.pick_mode = "SUBASSEMBLY"
+    mod("blender.pick").set_row("L1", create=True)
     wiggle()
     with override():
         bpy.ops.ed.undo_push(message="coupled")

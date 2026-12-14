@@ -1,0 +1,45 @@
+{
+ "machine": "web machine, 4 cores, Cycles CPU, 640 x 360, 24 samples",
+ "A_app_looks": {
+  "high": 3.08,
+  "low": 1.83
+ },
+ "set_look_s": {
+  "forrest_ground_01 (slot 0)": 0.089,
+  "gravel_floor_02 (slot 1)": 0.102,
+  "aerial_rocks_02 (slot 5)": 0.085
+ },
+ "B0_photo_plain_metal_linked": {
+  "high": 6.38,
+  "low": 3.64
+ },
+ "B_photo_plain": {
+  "high": 3.62,
+  "low": 2.38
+ },
+ "rebuild_3_groups_s": 0.118,
+ "C_photo_breaker": {
+  "high": 5.58,
+  "low": 3.08
+ },
+ "D_photo_breaker_colour_only": {
+  "high": 4.14,
+  "low": 2.42
+ },
+ "B0_photo_plain_metal_linked_x_app": {
+  "high": 2.07,
+  "low": 1.99
+ },
+ "B_photo_plain_x_app": {
+  "high": 1.18,
+  "low": 1.3
+ },
+ "C_photo_breaker_x_app": {
+  "high": 1.81,
+  "low": 1.68
+ },
+ "D_photo_breaker_colour_only_x_app": {
+  "high": 1.34,
+  "low": 1.32
+ }
+}

@@ -14,6 +14,20 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_search.log go to $UITEST_OUT (default ~/fresing_ui_test_search).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "search",
+    "checks": 23,
+    "run": "app",
+    "about": ('Real app: one search inside the app (task 0537c) – Fresing > Search… opens its window, "turntabel" typed'
+              ' gives the Turntable first (a slip), Return twice = Go there opens its panel and points at the button, '
+              'Guide opens its section, "where are my renders" gives the guide\'s section first, arrows pick a row, the '
+              "Learning hub's field fills the window, Show me opens the crane lesson at its step, Esc closes; task "
+              "0710: the index is made as the window opens, a keystroke redraws only the search window, Go there on a "
+              'menu row runs nothing (ui_test_search.py)'),
+}
+
 import os
 import subprocess
 import sys
@@ -164,6 +178,7 @@ def s_open():
     learning = mod("blender.learning")
     S["open_guide"] = learning.open_guide
     learning.open_guide = lambda anchor: S["guide"].append(anchor) or "file"      # no browser in the test
+    sw()._IDX["idx"] = None                                           # task 0710: made as the window opens
     with override():
         r = bpy.ops.fresing.search("INVOKE_DEFAULT")
     check("Fresing > Search… opens its window", r == {"FINISHED"}, str(r))
@@ -176,6 +191,15 @@ wait_until("the window opens", lambda: form_shots.ready_one(wins()))
 @step
 def s_type():
     win = wins()[0]
+    check("the index is made as the window opens (not at the first key)", sw()._IDX["idx"] is not None)
+    ops_setup = mod("blender.ops_setup")
+    S["redraw_all"] = ops_setup.redraw_all
+    S["redraws"] = 0
+
+    def counted():
+        S["redraws"] += 1
+        S["redraw_all"]()
+    ops_setup.redraw_all = counted
     check("the guide's index came from the file beside the guide", sw()._IDX["source"] in ("", "index")
           and (sw().index() is not None) and sw()._IDX["source"] == "index", sw()._IDX["source"])
     x, y = field_point(win)
@@ -199,6 +223,8 @@ def s_type2():
 def s_typed():
     d = data()
     check("typing goes into the field", d.text == "turntabel", repr(d.text))
+    mod("blender.ops_setup").redraw_all = S["redraw_all"]
+    check("a keystroke redraws only the search window (not every window)", S["redraws"] == 0, str(S["redraws"]))
     rows = sw().find(d.text)
     first = rows[0] if rows else None
     check("turntabel finds the Turntable's function first, as a slip", first is not None and first.kind == "function"
@@ -239,6 +265,12 @@ def s_went():
         bpy.ops.fresing.search_do("EXEC_DEFAULT", how="GUIDE", anchor=S["first"].guide)
     check("Guide opens the guide at its section", S["guide"] == ["turntable"], str(S["guide"]))
     check("the guide is shipped inside the extension", os.path.isfile(mod("blender.welcome").guide_file()))
+    dirty = bpy.data.is_dirty
+    with override():
+        bpy.ops.fresing.search_do("EXEC_DEFAULT", how="GO", fid="help.save_in_use")
+    msg = sw()._STATE["msg"]
+    check("Go there on a menu row runs nothing and says where its line is", msg.startswith("It is in the File menu › Save")
+          and bpy.data.is_dirty == dirty and not bpy.data.filepath, msg)
     data().text = "where are my renders"
     return 0.8
 

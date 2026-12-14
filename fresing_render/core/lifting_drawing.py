@@ -21,6 +21,11 @@ picks its scale (1:N, ``SCALES``) for a box on paper; texts and arrows are sized
 ``to_dxf`` writes a drawing as DXF (``core/dxf``: R12, mm, dimensions as lines + text), ``draw_pdf`` puts it on a
 page of ``core/pdf``. ``measures`` = the numbers on their own (the sheet's table, the tests). Units: m and kg inside;
 texts in m or mm (``units``) as the project's.
+
+Task 0536k: ``units`` may also be a ``core.units.Choice`` – the project's Units for outputs: lengths in its Distances
+unit, forces and pressures in its own, the DXF's coordinates in its **Sizes** unit (mm, cm, m, in or ft; feet + inches
+draws in inches) with a header ``$INSUNITS`` / ``$MEASUREMENT`` that says so. "mm" / "m" (the plan's unit before 0536k)
+and the Metric choice write exactly what they wrote before.
 """
 
 from __future__ import annotations
@@ -32,6 +37,8 @@ import numpy as np
 
 from . import dxf as D
 from . import lifting
+from . import units as U
+from . import units_text as UT
 
 LAYERS = ("CRANE", "LOAD", "OBSTACLES", "ZONE", "PADS", "PATH", "DIMENSIONS", "NOTES")
 ACI = {"CRANE": 5, "LOAD": 30, "OBSTACLES": 8, "ZONE": 1, "PADS": 3, "PATH": 4, "DIMENSIONS": 7, "NOTES": 7}
@@ -202,6 +209,7 @@ class Drawing:
     box: tuple = (200.0, 150.0)        # the paper box (mm) the scale was picked for
     origin: tuple = (0.0, 0.0)         # world x-y of the drawing's 0, 0 (plan: the slew axis)
     measures: dict = field(default_factory=dict)
+    units: object = "m"                # task 0536k: the texts' units (``sheet_units``) – the DXF's unit and scale bar
 
     def entities(self) -> list:
         """Every entity, the dimensions as lines and text."""
@@ -241,15 +249,69 @@ class Drawing:
 # ---------------------------------------------------------------------------------------------------------------------
 # helpers
 
-def length_text(m: float | None, units: str = "m") -> str:
-    """A length as the project shows it: "12.35 m" or "12 350 mm"."""
+# the plan's own unit before task 0536k (``fr_plan_length`` "mm"): Metric with its lengths in millimetres
+MM_PLAN = U.Choice(U.METRIC.copy(name="Metric (plan in mm)", units={**U.METRIC.units, "distance": "mm"}), decimal=".")
+
+# a DXF's length unit (task 0536k): Sizes key -> (drawing units per metre, $INSUNITS, $MEASUREMENT, word)
+DXF_UNITS = {"mm": (1000.0, 4, 1, "mm"), "cm": (100.0, 5, 1, "cm"), "m": (1.0, 6, 1, "m"), "um": (1e6, 13, 1, "um"),
+             "in": (1.0 / U.IN, 1, 0, "in"), "ft_in": (1.0 / U.IN, 1, 0, "in"), "ft": (1.0 / U.FT, 2, 0, "ft")}
+
+
+def sheet_units(units) -> U.Choice:
+    """The choice a sheet's texts are written in: ``units`` itself, or the old "mm" / "m" as a Metric choice."""
+    if isinstance(units, U.Choice):
+        return units
+    return MM_PLAN if units == "mm" else U.METRIC_CHOICE
+
+
+def _old_metric(ch: U.Choice) -> bool:
+    """The choice writes lengths as the sheet always did (a point, the unit's own decimals)."""
+    return not ch.plain and ch.sign == "." and "distance" not in ch.preset.decimals
+
+
+def length_text(m: float | None, units="m") -> str:
+    """A length as the project shows it: "12.35 m" or "12 350 mm" – or in the output units' Distances ("40.5 ft")."""
     if m is None or not math.isfinite(m):
         return "–"
-    if units == "mm":
+    ch = sheet_units(units)
+    key = ch.unit("distance").key
+    if key == "mm" and _old_metric(ch):
         v = int(round(m * 1000.0))
         s = f"{abs(v):,}".replace(",", " ")
         return f"{'-' if v < 0 else ''}{s} mm"
-    return f"{m:.2f} m"
+    if key == "m" and _old_metric(ch):
+        return f"{m:.2f} m"
+    return U.show(m, "distance", choice=ch)
+
+
+def force_text(kn: float | None, units="m") -> str:
+    """A force written "220 kN" before task 0536k (a pad's reaction)."""
+    return "–" if kn is None else UT.kn(kn, 0, choice=sheet_units(units))
+
+
+def pressure_text(kpa: float | None, units="m") -> str:
+    """A ground pressure written "121 kPa" before task 0536k."""
+    return "–" if kpa is None else UT.kpa(kpa, 0, choice=sheet_units(units))
+
+
+def mass_text(tonnes: float | None, units="m", decimals=2) -> str:
+    """A mass written "12.35 t" before task 0536k."""
+    return "–" if tonnes is None or not math.isfinite(tonnes) else UT.t(tonnes, decimals, choice=sheet_units(units))
+
+
+def legend(units) -> str:
+    """The sheet's unit line: "Lengths in m · masses in t · forces in kN · ground pressure in kPa"."""
+    ch = sheet_units(units)
+    w = {k: ch.unit(k).word for k in ("distance", "mass", "force", "pressure")}
+    if ch.unit("distance").key == "ft_in":
+        w["distance"] = "ft + in"
+    return (f"Lengths in {w['distance']} · masses in {w['mass']} · forces in {w['force']} · "
+            f"ground pressure in {w['pressure']}")
+
+
+def dxf_unit(units) -> tuple:
+    """(drawing units per metre, $INSUNITS, $MEASUREMENT, word) of a sheet's DXF: its Sizes unit."""
+    return DXF_UNITS.get(sheet_units(units).unit("size").key, DXF_UNITS["mm"])
 
 
 def outline(points2d) -> list:
@@ -260,10 +322,12 @@ def outline(points2d) -> list:
     p = p[np.isfinite(p).all(axis=1)]
     if len(p) == 0:
         return []
-    if len(p) > DIRECTIONS:
-        a = np.linspace(0.0, 2.0 * math.pi, DIRECTIONS, endpoint=False)
-        d = np.stack([np.cos(a), np.sin(a)])
-        p = p[np.unique(np.argmax(p @ d, axis=0))]
+    if len(p) > DIRECTIONS:                          # task 0661: a direction per row – its furthest point read in one
+        a = np.linspace(0.0, 2.0 * math.pi, DIRECTIONS, endpoint=False)   # pass (the same points, ~20 x faster)
+        d = np.stack([np.cos(a), np.sin(a)], axis=1)
+        step = max(1, (1 << 22) // len(p))
+        idx = np.concatenate([np.argmax(d[i:i + step] @ p.T, axis=1) for i in range(0, DIRECTIONS, step)])
+        p = p[np.unique(idx)]
     pts = sorted({(float(x), float(y)) for x, y in p})
     if len(pts) <= 2:
         return pts
@@ -434,6 +498,7 @@ def _settle(make, box, units: str) -> Drawing:
             break
         scale = s
     dr.box = tuple(box)
+    dr.units = units
     return dr
 
 
@@ -564,7 +629,7 @@ def _plan(step: Step, scale: int, units: str) -> Drawing:
             q = c + d * (max(p["size"]) / 2.0 + 1.5 * k)
             al = "left" if d[0] >= 0 else "right"
             q = q + np.array([0.0, (0.2 if d[1] >= 0 else -1.0) * TEXT * k])
-            E.append(Ent("text", "PADS", (tuple(map(float, q)),), text=pad_label(p), h=TEXT * k, align=al,
+            E.append(Ent("text", "PADS", (tuple(map(float, q)),), text=pad_label(p, units), h=TEXT * k, align=al,
                          name=f"pad {p['name']}"))
     elif m["track_gauge"] is not None:
         left = [p for p in m["pads"] if p["name"].startswith("left")]
@@ -612,12 +677,12 @@ def _clear_text(d: float, seen: float, units: str) -> str:
     return t + " (3D)" if abs(seen - d) > 0.02 * max(d, 1e-9) + 1e-4 else t
 
 
-def pad_label(p: dict) -> str:
+def pad_label(p: dict, units="m") -> str:
     """A pad's short label on the drawing: "FL 220 kN" (its size and pressure are in the sheet's table)."""
     name = SHORT.get(p["name"], p["name"])
     if p["lifted"] and not p["force_kN"]:
         return f"{name} lifted off"
-    return f"{name} {p['force_kN']:.0f} kN" if p["force_kN"] is not None else name
+    return f"{name} {force_text(p['force_kN'], units)}" if p["force_kN"] is not None else name
 
 
 def _pad_words(p: dict, units: str, track: bool = False) -> list:
@@ -629,9 +694,9 @@ def _pad_words(p: dict, units: str, track: bool = False) -> list:
         return [head, "lifted off"]
     tail = []
     if p["force_kN"] is not None:
-        tail.append(f"{p['force_kN']:.0f} kN")
+        tail.append(force_text(p["force_kN"], units))
     if p["pressure_kPa"] is not None:
-        tail.append(f"{p['pressure_kPa']:.0f} kPa")
+        tail.append(pressure_text(p["pressure_kPa"], units))
     if p["use"] is not None:
         tail.append(f"{p['use'] * 100:.0f} %")
     return [head, " · ".join(tail)] if tail else [head]
@@ -715,9 +780,11 @@ def _side(step: Step, scale: int, units: str) -> Drawing:
 # DXF
 
 def to_dxf(drawing: Drawing, title: str = "") -> str:
-    """The drawing as a DXF file (R12, mm, the drawing's 0, 0 at the DXF's origin): one layer per kind."""
-    f = 1000.0                                     # m -> mm
-    w = D.Writer({ly: (ACI[ly], "CONTINUOUS") for ly in LAYERS}, ltscale=drawing.scale)
+    """The drawing as a DXF file (R12, the drawing's 0, 0 at the DXF's origin): one layer per kind. Its coordinates are
+    in the units' Sizes unit (mm for Metric and the old "mm" / "m"; task 0536k), and its header says which."""
+    f, insunits, measurement, word = dxf_unit(drawing.units)     # m -> the drawing's unit
+    w = D.Writer({ly: (ACI[ly], "CONTINUOUS") for ly in LAYERS}, ltscale=drawing.scale * f / 1000.0,
+                 insunits=insunits, measurement=measurement)
     for e in drawing.entities():
         col = STATUS_ACI.get(e.status) if e.status else None
         lt = e.ltype or None
@@ -739,7 +806,7 @@ def to_dxf(drawing: Drawing, title: str = "") -> str:
             w.solid(pts, e.layer, col)
     lo, hi = drawing.bounds()
     k = drawing.scale / 1000.0
-    for i, line in enumerate(t for t in (title or drawing.title, f"1:{drawing.scale} on paper, lengths in mm") if t):
+    for i, line in enumerate(t for t in (title or drawing.title, f"1:{drawing.scale} on paper, lengths in {word}") if t):
         w.text((lo[0] * f, (hi[1] + (2.6 - i * 1.6) * TITLE * k) * f), line, TITLE * k * f, "NOTES")
     return w.text_file()
 
@@ -787,13 +854,237 @@ def draw_pdf(page, drawing: Drawing, box, scale_bar: bool = True) -> tuple:
             page.text(x, y, e.text, e.h * f * pdf.MM, align=e.align, angle=e.angle, colour=col)
     if scale_bar:
         from . import lifting_zones as Z
-        bar = Z.nice(bw * 0.3 / f)                # m, about a third of the box wide
+        ch = sheet_units(drawing.units)
+        du = ch.unit("distance")
+        if du.key in ("m", "mm", "km"):            # the bar in metres, as it always was
+            bar = Z.nice(bw * 0.3 / f)            # m, about a third of the box wide
+            words = length_text(bar, "m").replace(".00", "")
+        else:                                      # feet: a round number of feet
+            per = 1.0 / U.FT
+            bar = Z.nice(bw * 0.3 / f * per) / per
+            words = U.show(bar, "distance", unit="ft", choice=ch, trim=True)
         bx, by = x0 + 2.0, y0 + 2.5
         n = 4
         for i in range(n):
             page.rect(bx + i * bar * f / n, by, bar * f / n, 1.2, stroke=(0, 0, 0), width=0.15,
                       fill=(0, 0, 0) if i % 2 == 0 else (1, 1, 1))
         page.text(bx, by + 2.2, "0", 6.0)
-        page.text(bx + bar * f, by + 2.2, length_text(bar, "m").replace(".00", ""), 6.0, align="center")
+        page.text(bx + bar * f, by + 2.2, words, 6.0, align="center")
         page.text(bx + bar * f + 6.0, by + 0.1, f"1:{drawing.scale}", 7.0, bold=True)
     return to
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0612: a multi-crane lift at one event – two or three cranes, the load on all their hooks
+
+@dataclass
+class MultiStep:
+    """One moment of a multi-crane lift (an event of the master slider), world metres (z up): one ``Step`` per crane
+    (its title = the crane's name; its groups the crane's own parts, its hook, sheave, slew and ground), the load's
+    and its rigging's outlines, the legs from each hook to its lift points, and each crane's centre lines (boom, rope,
+    hook block – ``core.lifting_multi.Crane.segments``) the distance between the cranes is measured on."""
+
+    title: str = "Event"
+    at: float = 0.0                                   # the slider %
+    cranes: list = field(default_factory=list)        # [Step] one per crane
+    load: list = field(default_factory=list)          # [Group] kind "load" / "rigging"
+    legs: list = field(default_factory=list)          # [(crane, top (x, y, z), bottom (x, y, z))]
+    segments: dict = field(default_factory=dict)      # {crane: [(part, p (x, y, z), q (x, y, z))]}
+
+
+def _closest(p1, q1, p2, q2) -> tuple:
+    """The two nearest points of segments p1-q1 and p2-q2 (3-D) and their distance."""
+    p1, q1, p2, q2 = (np.asarray(x, float) for x in (p1, q1, p2, q2))
+    d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+    a, e, f = float(d1 @ d1), float(d2 @ d2), float(d2 @ r)
+    if a < 1e-12 and e < 1e-12:
+        s = t = 0.0
+    elif a < 1e-12:
+        s, t = 0.0, min(max(f / e, 0.0), 1.0)
+    else:
+        c = float(d1 @ r)
+        if e < 1e-12:
+            t, s = 0.0, min(max(-c / a, 0.0), 1.0)
+        else:
+            b = float(d1 @ d2)
+            den = a * e - b * b
+            s = min(max((b * f - c * e) / den, 0.0), 1.0) if den > 1e-12 else 0.0
+            t = (b * s + f) / e
+            if t < 0.0:
+                t, s = 0.0, min(max(-c / a, 0.0), 1.0)
+            elif t > 1.0:
+                t, s = 1.0, min(max((b - c) / a, 0.0), 1.0)
+    pa, pb = p1 + d1 * s, p2 + d2 * t
+    return pa, pb, float(np.linalg.norm(pa - pb))
+
+
+def multi_apart(ms: MultiStep) -> dict | None:
+    """The least distance between two cranes' centre lines at ``ms``: {"m", "a", "b", "part_a", "part_b", "pa", "pb"}
+    (the two nearest points, world m), or None with fewer than two cranes."""
+    keys = list(ms.segments)
+    best = None
+    for i, ka in enumerate(keys):
+        for kb in keys[i + 1:]:
+            for na, p1, q1 in ms.segments[ka]:
+                for nb, p2, q2 in ms.segments[kb]:
+                    pa, pb, d = _closest(p1, q1, p2, q2)
+                    if best is None or d < best["m"]:
+                        best = {"m": d, "a": ka, "b": kb, "part_a": na, "part_b": nb, "pa": tuple(map(float, pa)),
+                                "pb": tuple(map(float, pb))}
+    return best
+
+
+def multi_measures(ms: MultiStep) -> dict:
+    """What a multi-crane drawing measures: per crane its radius and hook height (``measures``), the distance between
+    the cranes."""
+    return {"title": ms.title, "at": ms.at, "cranes": {s.title: measures(s) for s in ms.cranes},
+            "apart": multi_apart(ms)}
+
+
+def _multi_origin(ms: MultiStep) -> np.ndarray:
+    return np.mean([np.asarray(s.slew, float)[:2] for s in ms.cranes], axis=0) if ms.cranes else np.zeros(2)
+
+
+def _apart_words(ap: dict, units: str) -> str:
+    return (f"{length_text(ap['m'], units)} between {ap['a']}'s {ap['part_a']} and {ap['b']}'s {ap['part_b']}")
+
+
+def _multi_plan(ms: MultiStep, scale: int, units: str) -> Drawing:
+    k = scale / 1000.0
+    o = _multi_origin(ms)
+    mm = multi_measures(ms)
+    dr = Drawing("plan", f"{ms.title} – plan view", scale=scale, origin=tuple(map(float, o)), measures=mm)
+    E = dr.ents
+
+    def xy(p):
+        return tuple(map(float, np.asarray(p, float)[:2] - o))
+
+    order = {kd: i for i, kd in enumerate(CRANE_KINDS)}
+    for st in ms.cranes:
+        for g in sorted(st.groups, key=lambda g: order.get(g.kind, 99)):
+            ol = outline(_pts(g)[:, :2] - o)
+            if len(ol) >= 3:
+                E.append(Ent("poly", "CRANE", tuple(ol), name=f"{st.title} {g.kind}"))
+        s = xy(st.slew)
+        E.append(Ent("line", "NOTES", ((s[0] - 3 * k, s[1]), (s[0] + 3 * k, s[1])), name=f"{st.title} slew axis"))
+        E.append(Ent("line", "NOTES", ((s[0], s[1] - 3 * k), (s[0], s[1] + 3 * k)), name=f"{st.title} slew axis"))
+        hk = xy(st.hook)
+        E.append(Ent("circle", "LOAD", (hk,), r=1.0 * k, name=f"{st.title} hook"))
+        d = np.asarray(hk) - np.asarray(s)
+        L = float(np.linalg.norm(d))
+        u = d / L if L > 1e-9 else np.array([1.0, 0.0])
+        lab = np.asarray(s) - u * 4 * k
+        E.append(Ent("text", "CRANE", (tuple(map(float, lab)),), text=st.title, h=TITLE * k, align="center",
+                     name=f"{st.title} name"))
+        m = mm["cranes"][st.title]
+        if m["radius"] > 1e-3:
+            nrm = np.array([-u[1], u[0]])
+            dr.dims.append(Dim(f"{st.title} radius", s, hk, tuple(map(float, (np.asarray(s) + np.asarray(hk)) / 2
+                                                                         + nrm * ROW * k)),
+                               m["radius"], f"{st.title}: radius {length_text(m['radius'], units)}"))
+    for g in ms.load:
+        ol = outline(_pts(g)[:, :2] - o)
+        if len(ol) >= 3:
+            E.append(Ent("poly", "LOAD", tuple(ol), fill=g.kind == "load", name=g.kind))
+    for crane, top, bot in ms.legs:
+        E.append(Ent("line", "LOAD", (xy(top), xy(bot)), name=f"{crane} leg"))
+    ap = mm["apart"]
+    if ap is not None:
+        a, b = np.asarray(xy(ap["pa"])), np.asarray(xy(ap["pb"]))
+        if np.linalg.norm(b - a) > 1e-6:
+            dr.dims.append(Dim("between the cranes", tuple(a), tuple(b), tuple((a + b) / 2), ap["m"],
+                               f"apart {length_text(ap['m'], units)}"))
+        else:
+            E.append(Ent("circle", "DIMENSIONS", (tuple(a),), r=max(ap["m"], 1.0 * k), ltype="DASHED",
+                         name="between the cranes"))
+            E.append(Ent("text", "DIMENSIONS", ((a[0] + 1.5 * k, a[1] + 1.5 * k),), text="apart " +
+                         _apart_words(ap, units), h=DIM_TEXT * k, name="between the cranes"))
+    declutter(E)
+    _north(dr, k)
+    return dr
+
+
+def multi_axis(ms: MultiStep) -> np.ndarray:
+    """The side view's direction on the ground (unit x, y): from the first crane's slew axis to the second's (with
+    one crane: its boom's heading)."""
+    if len(ms.cranes) >= 2:
+        d = np.asarray(ms.cranes[1].slew, float)[:2] - np.asarray(ms.cranes[0].slew, float)[:2]
+        if np.linalg.norm(d) > 1e-6:
+            return d / np.linalg.norm(d)
+    return heading_of(ms.cranes[0]) if ms.cranes else np.array([1.0, 0.0])
+
+
+def _multi_side(ms: MultiStep, scale: int, units: str) -> Drawing:
+    k = scale / 1000.0
+    o = _multi_origin(ms)
+    h = multi_axis(ms)
+    g0 = min(float(s.ground) for s in ms.cranes) if ms.cranes else 0.0
+    mm = multi_measures(ms)
+    dr = Drawing("side", f"{ms.title} – side view", scale=scale, origin=tuple(map(float, o)), measures=mm)
+    E = dr.ents
+
+    def sz(p):
+        p = np.asarray(p, float).reshape(-1, 3)
+        return np.stack([(p[:, :2] - o) @ h, p[:, 2] - g0], axis=1)
+
+    allx = [0.0]
+    order = {kd: i for i, kd in enumerate(CRANE_KINDS)}
+    for st in ms.cranes:
+        for g in sorted(st.groups, key=lambda g: order.get(g.kind, 99)):
+            ol = outline(sz(_pts(g)))
+            if len(ol) >= 3:
+                E.append(Ent("poly", "CRANE", tuple(ol), name=f"{st.title} {g.kind}"))
+                allx += [p[0] for p in ol]
+        hk = tuple(map(float, sz(st.hook)[0]))
+        if st.sheave is not None:
+            E.append(Ent("line", "LOAD", (tuple(map(float, sz(st.sheave)[0])), hk), name=f"{st.title} hoist rope"))
+        E.append(Ent("circle", "LOAD", (hk,), r=1.0 * k, name=f"{st.title} hook"))
+        sx = float(sz((*np.asarray(st.slew, float)[:2], g0))[0][0])
+        allx.append(sx)
+        m = mm["cranes"][st.title]
+        top = max([m["tip_height"] or 0.0, hk[1]]) + 6 * k
+        E.append(Ent("line", "NOTES", ((sx, -4 * k), (sx, top)), ltype="CENTER", name=f"{st.title} slew axis"))
+        E.append(Ent("text", "CRANE", ((sx, top + 1.0 * k),), text=st.title, h=TITLE * k, align="center",
+                     name=f"{st.title} name"))
+    for g in ms.load:
+        ol = outline(sz(_pts(g)))
+        if len(ol) >= 3:
+            E.append(Ent("poly", "LOAD", tuple(ol), fill=g.kind == "load", name=g.kind))
+            allx += [p[0] for p in ol]
+    for crane, top, bot in ms.legs:
+        E.append(Ent("line", "LOAD", (tuple(map(float, sz(top)[0])), tuple(map(float, sz(bot)[0]))),
+                     name=f"{crane} leg"))
+    lo_x, hi_x = min(allx) - 8 * k, max(allx) + 8 * k
+    E.append(Ent("line", "NOTES", ((lo_x, 0.0), (hi_x, 0.0)), name="ground"))
+    for i in range(int((hi_x - lo_x) / (4 * k))):
+        x = lo_x + (i + 0.5) * 4 * k
+        E.append(Ent("line", "NOTES", ((x, 0.0), (x - 2 * k, -2 * k)), name="ground"))
+    for i, st in enumerate(ms.cranes):            # hook heights, the first crane's on the left, the others' on the right
+        m = mm["cranes"][st.title]
+        hk = sz(st.hook)[0]
+        left = i == 0 and len(ms.cranes) > 1
+        x = lo_x if left else hi_x + ROW * k * max(0, i - 1)
+        dr.dims.append(Dim(f"{st.title} hook height", (float(hk[0]), 0.0), tuple(map(float, hk)), (x, 0.0),
+                           m["hook_height"], f"{st.title}: hook {length_text(m['hook_height'], units)}",
+                           along=(0.0, 1.0)))
+    ap = mm["apart"]
+    if ap is not None:
+        a, b = sz(ap["pa"])[0], sz(ap["pb"])[0]
+        if np.linalg.norm(b - a) > 1e-6:
+            seen = float(np.linalg.norm(b - a))
+            words = f"apart {length_text(ap['m'], units)}" + (" (3D)" if ap["m"] > seen * 1.02 + 1e-3 else "")
+            dr.dims.append(Dim("between the cranes", tuple(map(float, a)), tuple(map(float, b)),
+                               tuple(map(float, (a + b) / 2)), ap["m"], words))
+    return dr
+
+
+def multi_plan_view(ms: MultiStep, box=(200.0, 150.0), units: str = "m") -> Drawing:
+    """The plan view of a multi-crane lift at one event: every crane, the load on its legs, each crane's radius and the
+    distance between the cranes; its scale picked for a paper box ``box`` (mm)."""
+    return _settle(lambda sc: _multi_plan(ms, sc, units), box, units)
+
+
+def multi_side_view(ms: MultiStep, box=(200.0, 150.0), units: str = "m") -> Drawing:
+    """The side view along the line between the first two cranes: their booms, ropes and hook heights, the load and
+    the distance between the cranes ("(3D)" when the view shows it shorter than it is)."""
+    return _settle(lambda sc: _multi_side(ms, sc, units), box, units)

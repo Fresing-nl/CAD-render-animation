@@ -19,7 +19,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
-from ..core import part_hash, ral
+from ..core import axis_radii, part_hash, ral
 
 PROP_UID = "fr_uid"
 PROP_NAME = "fr_name"
@@ -359,6 +359,9 @@ def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set 
             # round faces of the part, for picking joint axes with a click
             me["fr_axes"] = [v for ax in meta["axes"] for v in ax]
             me["fr_axis_faces"] = meta.get("axis_faces", [])
+            radii = axis_radii.checked(meta.get("axis_faces", []), meta.get("axis_radii"))
+            if radii is not None:                # task 0608: each round face's own radius
+                me[axis_radii.KEY] = radii
         if f"f{mid}" in arrays:
             # CAD faces (for picking whole faces) and faces painted in the CAD file
             faces.cad_sets(me, arrays[f"f{mid}"], arrays[f"c{mid}"] if f"c{mid}" in arrays else None,
@@ -636,6 +639,7 @@ def _merged_mesh(name: str, members: list, meshes_meta: list, arrays) -> bpy.typ
     from . import faces
     pos_all, nrm_all, tri_all, starts_all = [], [], [], [0]
     axes_all, axis_faces_all, sets, cad_sets = [], [], [], []
+    radii_all: list | None = []                       # task 0608: None once a member has none
     v_off = t_off = f_off = 0
     for k, (node, rel) in enumerate(members):
         mid = node["mesh"]
@@ -669,6 +673,11 @@ def _merged_mesh(name: str, members: list, meshes_meta: list, arrays) -> bpy.typ
         a_off = len(axes_all) - len(meta.get("axes") or [])
         for j in range(0, len(af) - 2, 3):
             axis_faces_all.extend((int(af[j]) + t_off, int(af[j + 1]), int(af[j + 2]) + a_off))
+        own = axis_radii.checked(af, meta.get("axis_radii"))
+        if radii_all is not None and own is not None:
+            radii_all.extend(own)
+        elif len(af) >= 3:
+            radii_all = None
         palette = meta.get("palette") or []
         if f"c{mid}" in arrays and palette and n_faces:
             face_colour = np.asarray(arrays[f"c{mid}"])[starts[:-1]]
@@ -696,6 +705,8 @@ def _merged_mesh(name: str, members: list, meshes_meta: list, arrays) -> bpy.typ
     if axes_all:
         me["fr_axes"] = [v for ax in axes_all for v in ax]
         me["fr_axis_faces"] = axis_faces_all
+        if radii_all is not None and len(radii_all) == len(axis_faces_all) // 3:
+            me[axis_radii.KEY] = radii_all
     faces._write(me, sets + cad_sets)
     return me
 

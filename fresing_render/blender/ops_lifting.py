@@ -12,7 +12,8 @@ from bpy.props import BoolProperty, FloatProperty, FloatVectorProperty, IntPrope
 from mathutils import Vector
 
 from ..core import lifting as core
-from . import build, lifting, logic
+from ..core import units_text as ut
+from . import build, hover, lifting, logic
 
 
 def _redraw(context=None) -> None:
@@ -81,6 +82,7 @@ def surface_hit(context, origin, direction, ignore=frozenset(), ground_z: float 
 class FRESING_OT_lifting_understand(bpy.types.Operator):
     """Shows the planning-aid line once: tick I understand to use the Lifting plan (asked once per user)"""
     bl_idname = "fresing.lifting_understand"
+    fr_form = "popup"                 # one click: I understand
     bl_label = "Lifting plans – planning aid"
     bl_options = {"INTERNAL"}
 
@@ -146,7 +148,25 @@ class _Placer:
 
     STEP = math.radians(15.0)
 
+    def _undone(self, context, event, changed: bool):
+        """Task 0681: Ctrl+Z / Ctrl+Shift+Z while the crane follows the mouse ends the placing first, then the undo
+        runs (``hover.undo_asked``): put down where it stands, so its own undo step goes in and the key takes it
+        away again – the project as before Place… / Move…, Ctrl+Shift+Z brings it back. 0668 E1: the key passed
+        through to Blender's undo while ~126 new objects had no undo step, and Blender stopped."""
+        asked = hover.undo_asked(self, event)
+        if not asked:
+            return None
+        if asked == "key" and changed:
+            self._put_down(context)
+        else:
+            self._end(context)
+        return hover.passed(asked, changed)
+
+    def _put_down(self, context):
+        self._end(context)
+
     def _start_placing(self, context, crane):
+        hover.watch(self)
         self._crane = crane.name
         self._ignore = frozenset([crane.root.name] + [o.name for o in logic.descendants(crane.root)])
         self._ignore = self._ignore | {o.name for o in bpy.data.objects
@@ -264,12 +284,23 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
         if not self._job.cached:
             self._job.start()
         self._phase = "import"
+        hover.watch(self)
         self._timer = context.window_manager.event_timer_add(0.2, window=context.window)
         context.window_manager.modal_handler_add(self)
         _status(context, f"Reading {item.name}… Esc: cancel")
         return {"RUNNING_MODAL"}
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event) if self._phase == "import" else ""
+        if asked:                                        # task 0681: Ctrl+Z while the crane is read – nothing is in yet
+            self._job.cancel()
+            self._stop_timer(context)
+            self._end(context)
+            return hover.passed(asked)
+        if self._phase == "place":
+            undone = self._undone(context, event, changed=True)
+            if undone:
+                return undone
         if self._phase == "import":
             if event.type == "ESC" and event.value == "PRESS":
                 self._job.cancel()
@@ -294,7 +325,7 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
             try:
                 item = lifting.item_at(self._itempath)
                 up = str((item.data.get("rig") or {}).get("up_axis", "Z"))
-                root = lifting.finish_cache(context, self._job.cache_dir, self._first, up)
+                root = lifting.finish_cache(context, self._job.cache_dir, self._first, up, bounds=False)    # 0687
                 c = lifting.rig_model(context, root, item, self.name)
             except Exception as exc:  # noqa: BLE001
                 self._end(context)
@@ -314,18 +345,18 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
             self.report({"INFO"}, "Placing cancelled")
             return {"CANCELLED"}
         if what == "done":
-            self._end(context)
-            crane = self._crane_item(context)
-            if crane is not None and getattr(self, "_phase", "") == "place":    # task 0490: a new crane is reeved
-                try:
-                    from . import lifting_rope
-                    if not lifting_rope.is_reeved(crane):
-                        lifting_rope.reeve(context.scene, crane)
-                except Exception as exc:  # noqa: BLE001 - the one-piece rope stays; Reeve the rope says why
-                    print("Fresing Render (lifting): the rope stays in one piece:", exc)
-            lifting.say(context.scene, f"Placed {crane.name}." if crane else "", "equip")
+            self._put_down(context)
             return {"FINISHED"}
         return {"RUNNING_MODAL"} if what == "run" else {"PASS_THROUGH"}
+
+    def _put_down(self, context):
+        """The crane stays where it stands (a click, or Ctrl+Z ending the placing first – task 0681)."""
+        self._end(context)
+        crane = self._crane_item(context)
+        if crane is not None and getattr(self, "_phase", "") == "place":    # task 0490: a new crane is reeved
+            lifting.finish_placing(context.scene, crane)     # task 0687: aside, then its box – one update
+            crane = self._crane_item(context)
+        lifting.say(context.scene, f"Placed {crane.name}." if crane else "", "equip")
 
     def _stop_timer(self, context):
         if self._timer is not None:
@@ -363,7 +394,17 @@ class FRESING_OT_lifting_move(_Placer, bpy.types.Operator):
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
+    def _moved(self, context) -> bool:
+        c = self._crane_item(context)
+        if c is None:
+            return False
+        return ((lifting.location_of(c) - self._was[0]).length > 1e-6
+                or abs(lifting.heading_of(c) - self._was[1]) > 1e-6)
+
     def modal(self, context, event):
+        undone = self._undone(context, event, changed=self._moved(context) if hover.undo_key(event) else False)
+        if undone:
+            return undone
         what = self._placing_event(context, event)
         if what == "cancel":
             c = self._crane_item(context)
@@ -513,6 +554,7 @@ class FRESING_OT_lifting_load_selected(bpy.types.Operator):
 class FRESING_OT_lifting_box(bpy.types.Operator):
     """Adds a box load at the 3D cursor: type its length, width, height and mass"""
     bl_idname = "fresing.lifting_box"
+    fr_form = "window"
     bl_label = "Box…"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -680,6 +722,7 @@ class FRESING_OT_lifting_hook_here(bpy.types.Operator):
         self._ground = float(c.root.matrix_world.translation.z)
         context.window.cursor_modal_set("CROSSHAIR")
         _status(context, f"{c.name}: click where the hook should be · Esc: cancel")
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -688,6 +731,10 @@ class FRESING_OT_lifting_hook_here(bpy.types.Operator):
         context.window.cursor_modal_restore()
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)              # task 0681: Ctrl+Z ends the pick, then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
             return {"CANCELLED"}
@@ -727,8 +774,8 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
             self.report({"WARNING"}, "The load has no parts")
             return {"CANCELLED"}
         h, how = lifting_rig.rigging_height(scene, lifting.active_crane(scene), ld)
-        extra = (f"Rigging {h:.2f} m + clearance {ld.clearance:.2f} m over the load's top ({how})." if ld.points
-                 else f"Clearance {ld.clearance:.2f} m over the load's top – {how}.")
+        extra = (f"Rigging {ut.m(h, 2)} + clearance {ut.m(ld.clearance, 2)} over the load's top ({how})." if ld.points
+                 else f"Clearance {ut.m(ld.clearance, 2)} over the load's top – {how}.")
         return _hook(self, context, tuple(p), "hook", extra)
 
 
@@ -787,6 +834,7 @@ class FRESING_OT_lifting_set_down_point(bpy.types.Operator):
         self._ground = float(c.root.matrix_world.translation.z)
         context.window.cursor_modal_set("CROSSHAIR")
         _status(context, "Click where the load is set down · Esc: cancel")
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -795,6 +843,10 @@ class FRESING_OT_lifting_set_down_point(bpy.types.Operator):
         context.window.cursor_modal_restore()
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)              # task 0681: Ctrl+Z ends the pick, then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
             return {"CANCELLED"}
@@ -921,7 +973,8 @@ class FRESING_OT_lifting_plan_sheet(bpy.types.Operator):
     """Writes the printed lift plan as a PDF and opens it: page 1 with the lift's data, every check with its worst
     moment and the steps in a table; then one page per step with the plan view and the side view to scale, measured
     (radius, hook and tip height, tail swing, outrigger pads, clearance), and a title block to sign. It goes to the
-    project's outputs folder"""
+    project's outputs folder. For a load in a multi-crane lift: one sheet per crane and the combined sheet, with the
+    drawings at each event"""
     bl_idname = "fresing.lifting_plan_sheet"
     bl_label = "Plan sheet (PDF)…"
     bl_options = {"REGISTER"}

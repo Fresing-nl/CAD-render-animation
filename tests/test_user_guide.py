@@ -16,9 +16,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TOOLS = os.path.join(ROOT, "tools")
 DOCS = os.path.join(ROOT, "docs")
 sys.path.insert(0, TOOLS)
+sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(__file__))
 
-CHAPTERS = ["layout", "start-here", "learn", "usage", "start", "import", "structure", "looks", "motion", "scene", "animation", "queue", "lifting", "tour", "demo", "lifting-equipment", "tips",
+CHAPTERS = ["layout", "how-do-i", "start-here", "learn", "usage", "start", "import", "structure", "looks", "motion", "scene", "animation", "queue", "lifting", "tour", "demo", "lifting-equipment", "tips",
             "about-licences", "troubleshooting"]
 
 
@@ -55,12 +56,13 @@ def test_guide_is_one_file_with_the_pictures_inside(page):
 
 def test_notes_for_the_chats_stay_out_of_the_guide(page):
     assert "TOOLTIP STYLE GUIDE" not in page and "NOTES FOR THE CHATS" not in page
-    src = open(os.path.join(DOCS, "USER-GUIDE.md"), encoding="utf-8").read()
-    assert src.lstrip().startswith("<!--") and "TOOLTIP STYLE GUIDE" in src     # CLAUDE.md points here
+    src = open(os.path.join(DOCS, "guide", "README.md"), encoding="utf-8").read()
+    assert "TOOLTIP STYLE GUIDE" in src                                          # CLAUDE.md points here (task 0537b)
 
 
 def test_every_picture_is_used_and_small():
-    src = open(os.path.join(DOCS, "USER-GUIDE.md"), encoding="utf-8").read()
+    from fresing_render.core import guide_source
+    src = guide_source.text(ROOT)                             # task 0537b: docs/guide/ joined
     used = set(re.findall(r'src="img/([^"]+)"', src))
     on_disk = set(os.listdir(os.path.join(DOCS, "img")))
     assert used <= on_disk, f"missing pictures: {used - on_disk}"

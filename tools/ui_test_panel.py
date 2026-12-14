@@ -11,6 +11,16 @@ an output's settings as a popover.
         --enable-event-simulate --python tools/ui_test_panel.py
 Screenshots and the log go to $UITEST_OUT (default ~/fresing_ui_test_panel)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "panel",
+    "checks": 39,
+    "run": "app",
+    "about": ('Real app: the side panel – folded start, titles, Ctrl+click, tabs, workspaces, families, an own '
+              "workspace, the Client view's lock with clicks and keys, an older project, Make (ui_test_panel.py)"),
+}
+
 import importlib
 import os
 import shutil

@@ -22,6 +22,7 @@ from . import lifting
 from . import lifting_drawing as LD
 from . import lifting_path as P
 from . import pdf
+from . import units as U
 
 PAPERS = pdf.PAPERS
 GREY = (0.45, 0.45, 0.45)
@@ -49,7 +50,7 @@ class Info:
     sample: bool = False
     picture: tuple | None = None                   # (rgb bytes, w, h) – the 3D picture
     picture_note: str = ""                         # why there is none
-    units: str = "m"
+    units: object = "m"                            # task 0536k: the Units for outputs (``LD.sheet_units``)
     signoff: list = field(default_factory=lambda: [(r, "", "") for r in SIGN_ROLES])   # [(role, name, date)]
     gear: object = None                            # task 0547: a ``core.lifting_gear_list.Gear`` – the set's name + list
 
@@ -153,6 +154,8 @@ def title_block(page, info: Info, sheet: int, sheets: int, scales: str = "") -> 
     page.line((x + split, y), (x + split, y + h), stroke=(0, 0, 0), width=0.15)
     if not _approver(info):
         page.text(x + split + 1.2, y + 1.3, "name · date · signature", 4.5, colour=GREY)
+    # task 0536k: the units every number of the sheet is in, on the block's top edge
+    page.text(x + w, y + h + 0.8, LD.legend(info.units), 5.0, align="right", colour=GREY)
     return x, y, w, h
 
 
@@ -173,6 +176,8 @@ def size_text(size, units: str) -> str:
     """"1.20 x 1.20 m" / "1 200 x 1 200 mm"."""
     a, b = (LD.length_text(x, units) for x in size)
     unit = " " + a.split(" ")[-1]
+    if LD.sheet_units(units).unit("distance").key == "ft_in" or not b.endswith(unit):   # feet + inches: own marks
+        return a + " x " + b
     return a[:-len(unit)] + " x " + b
 
 
@@ -207,7 +212,8 @@ def step_rows(steps_measures: list, units: str) -> list:
                      LD.length_text(m["radius"], units), LD.length_text(m["hook_height"], units),
                      LD.length_text(m["tip_height"], units), LD.length_text(m["tail_swing"], units), _pct(m["use"]),
                      clearance_text(m, units),
-                     (f"{LD.SHORT.get(worst['name'], worst['name'])} {worst['pressure_kPa']:.0f} kPa" if worst else "–")])
+                     (f"{LD.SHORT.get(worst['name'], worst['name'])} {LD.pressure_text(worst['pressure_kPa'], units)}"
+                      if worst else "–")])
     return rows
 
 
@@ -216,7 +222,13 @@ STEP_COLS = [("Step", 40.0), ("Frame", 11.0), ("Boom, chart row", 26.0), ("Radiu
 
 
 def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
-    """The whole plan: page 1 (+ follow-on pages for long tables) and one page per step (``steps``: LD.Step)."""
+    """The whole plan: page 1 (+ follow-on pages for long tables) and one page per step (``steps``: LD.Step). Every
+    number in ``info.units`` (task 0536k: the gear list's too – ``units.using``)."""
+    with U.using(LD.sheet_units(info.units)):
+        return _sheet_pdf(info, steps, paper)
+
+
+def _sheet_pdf(info: Info, steps: list, paper: str) -> bytes:
     size = PAPERS.get(paper, pdf.A4)
     W, H = size
     doc = pdf.Document(title=info.title, subject=info.lift)
@@ -377,7 +389,8 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
         nums = [("Radius", LD.length_text(m["radius"], info.units)), ("Hook height", LD.length_text(m["hook_height"], info.units)),
                 ("Tip height", LD.length_text(m["tip_height"], info.units)),
                 ("Tail swing", LD.length_text(m["tail_swing"], info.units)),
-                ("Crane use", _pct(m["use"]) + (f" ({m['gross_t']:.2f} t of {m['capacity_t']:.2f} t)"
+                ("Crane use", _pct(m["use"]) + (f" ({LD.mass_text(m['gross_t'], info.units)} of "
+                                                 f"{LD.mass_text(m['capacity_t'], info.units)})"
                                                 if m.get("capacity_t") and m.get("gross_t") is not None else "")),
                 ("Clearance", clearance_text(m, info.units, long=True)
                  + (f", {LD.length_text(m['required'], info.units)} needed" if m.get("required") else "")),
@@ -404,8 +417,8 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
             pc = [(t_, f_ * room) for t_, f_ in pc]
             prow = [[pp["name"], size_text(pp["size"], info.units),
                      "lifted off" if pp["lifted"] and not pp["force_kN"] else
-                     ("–" if pp["force_kN"] is None else f"{pp['force_kN']:.0f} kN"),
-                     "–" if pp["pressure_kPa"] is None else f"{pp['pressure_kPa']:.0f} kPa", _pct(pp["use"])]
+                     LD.force_text(pp["force_kN"], info.units),
+                     LD.pressure_text(pp["pressure_kPa"], info.units), _pct(pp["use"])]
                     for pp in pads]
             if room > 40.0:
                 table(p, px, 10.0 + band, pc, prow, fs - 1.5, bottom=8.0, dots=[pp["status"] for pp in pads])

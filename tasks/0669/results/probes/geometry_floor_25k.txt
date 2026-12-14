@@ -1,0 +1,5 @@
+objects 24913
+the cube moved: the update after it 91.4 ms (median of 15)
+the cube's mesh changed (one vertex): the update after it 245.0 ms (median of 15)
+the cube's mesh: one point attribute written: the update after it 231.8 ms (median of 15)
+the cube's mesh changed, all 23843 parts disabled in the viewport: the update after it 44.0 ms (median of 15)

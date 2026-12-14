@@ -31,6 +31,7 @@ from bpy.app.handlers import persistent
 from bpy.props import FloatProperty, StringProperty
 from mathutils import Matrix, Vector
 
+from ..core import axis_radii
 from ..core import xviews as X
 from . import build, logic
 
@@ -190,13 +191,13 @@ class FRXVWindow(bpy.types.PropertyGroup):
     clicked: StringProperty(description="The part clicked last in the 3D view")
     current: StringProperty(description="The piece the window's row is about: the clicked part or one of its levels")
     x_mm: FloatProperty(name="X", get=_mm_get(0), set=_mm_set(0), precision=1, step=100,
-                        description="This piece's distance from its CAD place along its sub-assembly's X, in mm, as "
+                        description="This piece's distance from its CAD place along its sub-assembly's X, as "
                                     "Shown draws it now. Type a number to place it exactly")
     y_mm: FloatProperty(name="Y", get=_mm_get(1), set=_mm_set(1), precision=1, step=100,
-                        description="This piece's distance from its CAD place along its sub-assembly's Y, in mm, as "
+                        description="This piece's distance from its CAD place along its sub-assembly's Y, as "
                                     "Shown draws it now. Type a number to place it exactly")
     z_mm: FloatProperty(name="Z", get=_mm_get(2), set=_mm_set(2), precision=1, step=100,
-                        description="This piece's distance from its CAD place along its sub-assembly's Z, in mm, as "
+                        description="This piece's distance from its CAD place along its sub-assembly's Z, as "
                                     "Shown draws it now. Type a number to place it exactly")
     win_from: FloatProperty(name="From", get=_win_get(0), set=_win_set(0), min=0.0, max=100.0, precision=0,
                             subtype="PERCENTAGE",
@@ -215,6 +216,12 @@ def state():
 # ---------------------------------------------------------------------------
 # the model: one map per structure
 # ---------------------------------------------------------------------------
+
+# task 0536d: a piece's distance from its CAD place in the user's Sizes unit
+from . import units_fields as _uf  # noqa: E402
+
+_uf.twins(FRXVWindow, "size", "mm", "x_mm", "y_mm", "z_mm")
+
 
 class Model:
     """uid -> object of the model's parts and sub-assemblies, and their CAD children, for one structure (made again when
@@ -396,13 +403,23 @@ def _measure(ob, axis):
         a = np.array(list(rows), float).reshape(-1, 7)
         p0, d0 = np.asarray(axis[0], float), np.asarray(axis[1], float)
         on = []
-        for r in a:
+        for i, r in enumerate(a):
             d = r[3:6] / (np.linalg.norm(r[3:6]) or 1.0)
             v = r[:3] - p0
             if abs(float(d @ d0)) > 0.999 and np.linalg.norm(v - (v @ d0) * d0) < max(1e-4, 0.05 * r[6]):
-                on.append(float(r[6]))
+                on.append(i)
         if on:
-            dia = 2.0 * min(on)
+            # task 0696 (review 0667 anim #16): the line's row holds its LARGEST radius (a cap screw's head); the thread
+            # is the smallest round face of its own on the line (``fr_axis_radii``, task 0608)
+            radii = [float(a[i, 6]) for i in on]
+            own = axis_radii.of_mesh(me)
+            if own is not None:
+                af = np.asarray(me["fr_axis_faces"], np.int64).ravel()
+                af = af[:len(af) // 3 * 3].reshape(-1, 3)
+                mine = [r for r, k in zip(own, af[:, 2]) if int(k) in set(on) and r > 1e-6]
+                if mine:
+                    radii = mine
+            dia = 2.0 * min(radii)
     _THREADS[key] = (extent, dia)
     return extent, dia
 
@@ -467,7 +484,7 @@ def unscrew_words(scene, view) -> str:
     if view != active_view(scene) or _S["plan"] is None:
         return ""
     sp = _S["spins"]
-    return unscrew.words(len(sp), sum(1 for v in sp.values() if v[2].capped))
+    return unscrew.words(len(sp), sum(1 for v in sp.values() if v[2].capped), sum(1 for v in sp.values() if v[2].nut))
 
 
 def placed(ob, offset, share: float, sp=None) -> Matrix:
@@ -759,7 +776,18 @@ def plan_of(scene, view, windows: dict | None = None, spins: dict | None = None)
 
 def show_view(scene, view, shown: float) -> int:
     """Task 0480f: a saved scene (or the turntable) shows ``view`` at ``shown`` (0 … 1): it becomes the active view and
-    the window's slider follows, so the window shows what stands."""
+    the window's slider follows, so the window shows what stands. Under the Client view's lock (task 0696, review 0667
+    anim #1) nothing of the project changes: ``view`` itself is shown (``show(view=)``, as the lock's sliders do) – the
+    active view and the window's slider stay, and the lock puts the model back when it goes off."""
+    if locked(scene):
+        from . import xview_client
+        xview_client.shown_by_app(scene)
+        if _S["touched"] and _S.get("view") != view.name:
+            reset(scene)                       # another view stands: plan this one from the CAD places (as a slider)
+            bpy.context.view_layer.update()
+        _S["plan"] = None
+        _S["key"] = None
+        return show(scene, shown, view)
     _S["quiet"] = True
     try:
         for i, v in enumerate(views(scene)):
@@ -879,6 +907,13 @@ def show(scene, shown: float | None = None, view=None) -> int:
 
 def reset(scene) -> int:
     """Every piece a view moved back where it was before (the CAD place, or a pose's free move)."""
+    if not _S["touched"]:
+        # task 0696 (study 0669 G3): nothing moved – no model of the whole project (1.7 s at 100k objects on every Build)
+        _S["put"].clear()
+        _S["names"].clear()
+        _S["stand"] = None
+        _S["batch"]["key"] = None
+        return 0
     mdl = model(scene)
     n = 0
     for uid, m in list(_S["touched"].items()):
@@ -1135,6 +1170,15 @@ def _stand_boxes(scene, mdl, shown, view=None):
     return lines
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw() -> None:
     try:
         context = bpy.context
@@ -1159,12 +1203,17 @@ def _draw() -> None:
         gpu.state.blend_set("ALPHA")
         gpu.state.depth_mask_set(False)
         st = _S["stand"]
+        under = _under()
         if st is not None:
             lines = _stand_boxes(scene, mdl, st["shown"], view_named(scene, st.get("view")))
             if lines:
                 gpu.state.depth_test_set("LESS_EQUAL")
                 sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
                 sh.uniform_float("viewportSize", (context.region.width, context.region.height))
+                if under is not None:
+                    sh.uniform_float("lineWidth", 5.5)
+                    sh.uniform_float("color", under)
+                    batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)
                 sh.uniform_float("lineWidth", 1.5)
                 sh.uniform_float("color", (*main, 0.9))
                 batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)
@@ -1182,9 +1231,13 @@ def _draw() -> None:
                 gpu.state.depth_test_set("NONE")
                 sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
                 sh.uniform_float("viewportSize", (context.region.width, context.region.height))
+                a, e = m @ (c - d * size), m @ (c + d * size)
+                if under is not None:
+                    sh.uniform_float("lineWidth", 7.0)
+                    sh.uniform_float("color", under)
+                    batch_for_shader(sh, "LINES", {"pos": [a[:], e[:]]}).draw(sh)
                 sh.uniform_float("lineWidth", 3.0)
                 sh.uniform_float("color", joint_show.ARROW)
-                a, e = m @ (c - d * size), m @ (c + d * size)
                 batch_for_shader(sh, "LINES", {"pos": [a[:], e[:]]}).draw(sh)
         from . import xview_trails
         xview_trails.draw(context, scene)            # task 0480h: the trail lines
@@ -1520,9 +1573,13 @@ def register() -> None:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
             lst.append(fn)
+    from . import ops_xviews
+    ops_xviews.add_keys()                        # task 0600 (b): drag the piece straight in the 3D view
 
 
 def unregister() -> None:
+    from . import ops_xviews
+    ops_xviews.remove_keys()
     overlay_off()
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)

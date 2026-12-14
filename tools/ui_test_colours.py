@@ -18,6 +18,18 @@ On the test crane (tests/data/test_crane_a.step, its boom joint as the test tour
 Pictures and the log go to $UITEST_OUT (default ~/fresing_ui_test_colours).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "colours",
+    "checks": 14,
+    "run": "app",
+    "about": ("Real app: the app colour (task 0477a) – the theme's accent and the picked joint row in it at start and "
+              'after Blue is picked; a magenta and a teal own colour give no false marker spot in the side panel; the '
+              "boom joint's show tints >= 99 % of the boom's visible pixels, the other parts unchanged "
+              '(ui_test_colours.py)'),
+}
+
 import importlib
 import os
 import subprocess

@@ -218,6 +218,7 @@ class FRESING_OT_text_size_pick(bpy.types.Operator):
     at once, so you see how it reads"""
 
     bl_idname = "fresing.text_size_pick"
+    fr_client_view = "the view and the text size (task 0519)"
     bl_label = "Text size"
     bl_options = {"INTERNAL"}
 
@@ -241,6 +242,8 @@ class FRESING_OT_text_size(bpy.types.Operator):
     you see how it reads. Fresing > Settings > General > Text size changes it later"""
 
     bl_idname = "fresing.text_size"
+    fr_client_view = "the view and the text size (task 0519)"
+    fr_form = "window"
     bl_label = "Text size"
     bl_options = {"INTERNAL"}
 
@@ -260,3 +263,20 @@ class FRESING_OT_text_size(bpy.types.Operator):
 
 
 CLASSES = (FRESING_OT_text_size_pick, FRESING_OT_text_size)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Settings > General > Text size, declared here (order 20).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from ..core.settings_pages import Section  # noqa: E402
+
+
+def draw_settings(layout, context, p) -> None:
+    """Task 0557: Settings > General > Text size – the set-up's three buttons, kept over a restart."""
+    col = layout.column()
+    col.label(text="Text size", icon="FONT_DATA")
+    draw_choice(col, context, later=False)
+
+
+SETTINGS_SECTIONS = (Section("general", "text_size", 20, draw_settings),)

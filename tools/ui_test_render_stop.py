@@ -21,6 +21,18 @@ yet)" after it; the next Make > Picture line names the expected time.
         -p 0 0 1800 1300 --app-template fresing_render --enable-event-simulate --python tools/ui_test_render_stop.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "renderstop",
+    "checks": 27,
+    "run": "app",
+    "about": ('Real app: a picture can be stopped – no Fresing modal operator on the render window; with REAL X events '
+              "(xdotool, a child app without event simulation) Esc over the picture and a click on ✕ stop Blender's own"
+              ' render (the control), Render image and Render this view within 3 s; the line says "Stopped – nothing '
+              'saved", no file; a Draft picture shows the time left and "Saved to Pictures…" (ui_test_render_stop.py)'),
+}
+
 import importlib
 import json
 import os

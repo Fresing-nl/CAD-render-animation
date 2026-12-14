@@ -1,0 +1,28 @@
+{
+ "floaters": 100,
+ "seconds": 60.0,
+ "fps": 30,
+ "frames": 1801,
+ "keys_per_floater_unthinned": 10806,
+ "keys_per_floater_mean": 2782.44,
+ "keys_per_floater_max": 3242,
+ "keys_per_floater_by_kind": {
+  "container empty": 2479.95,
+  "container 10 t": 2467.85,
+  "pallet": 2867.85,
+  "person": 3100.2,
+  "buoy": 2996.35
+ },
+ "share_kept": 0.25749028317601336,
+ "tolerance": "1 mm location, 0.1 degree rotation (each channel on its own)",
+ "looser_5mm_0.5deg_keys_per_floater_mean": 1118.94,
+ "blend": {
+  "objects": 100,
+  "keys_thinned": 278244,
+  "file_empty_bytes": 634793,
+  "keys_thinned_bytes": 20386368,
+  "bytes_per_key": 73.26795186958209,
+  "keys_every_frame_bytes": 78156000,
+  "uncompressed": true
+ }
+}

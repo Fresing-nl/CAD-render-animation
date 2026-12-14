@@ -46,11 +46,35 @@ def _labelled(children: list) -> list:
     return out
 
 
-def rebuild(scene) -> None:
+def _row_roots(s) -> list:
+    """The objects of the list's top rows (depth 0), in order."""
+    import numpy as np
+    n = len(s.tree)
+    if not n:
+        return []
+    depth = np.empty(n, dtype=np.int32)
+    s.tree.foreach_get("depth", depth)
+    return [s.tree[int(i)].obj for i in np.flatnonzero(depth == 0)]
+
+
+def rebuild(scene, new_roots=None) -> None:
+    """The list made again. ``new_roots`` (task 0708, a paste or a bring): only these models are new – when the list
+    already holds every other model in order, their rows are added at the end, the rest of the list kept (a full
+    rebuild walked every row of the whole project again: 0.5 s at 25,000 parts)."""
     s = scene.fresing
     keep = s.tree[s.tree_index].obj if 0 <= s.tree_index < len(s.tree) else None
-    s.tree.clear()
-    t = logic.Tree(scene)
+    roots = build.model_roots(scene)
+    start = 0
+    if new_roots:
+        new = {r.name for r in new_roots}
+        old = [r for r in roots if r.name not in new]
+        if (len(old) + len(new) == len(roots) and roots[len(old):] and all(r.name in new for r in roots[len(old):])
+                and [o.name if o is not None else None for o in _row_roots(s)] == [r.name for r in old]):
+            start = len(old)
+    if not start:
+        s.tree.clear()
+    t = logic.cached_tree(scene)        # task 0708: the kept walk (a paste dropped it once; the rows, Place and the
+                                        # click handler then share one)
     counts: dict[str, int] = {}
 
     def count(node) -> int:
@@ -95,8 +119,7 @@ def rebuild(scene) -> None:
         for name, same_parts in by_name.items():
             walk(same_parts[0], depth + 1, idx, name, len(same_parts))
 
-    roots = build.model_roots(scene)
-    for root in roots:
+    for root in roots[start:]:
         walk(root, 0, -1, root.get(build.PROP_NAME, root.name))
     s.model_count = len(roots)
     _INDEX.pop(scene.name, None)

@@ -12,6 +12,16 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_route.log go to $UITEST_OUT (default ~/fresing_ui_test_route).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "route",
+    "checks": 12,
+    "run": "app",
+    "about": ('Real app: Avoid other parts and Shape the route – the hose lies on the block, a press on its line adds a'
+              ' via point, a drag moves it, Enter; undo and redo; X over the dot, Esc (ui_test_route.py)'),
+}
+
 import math
 import os
 import subprocess

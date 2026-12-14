@@ -23,6 +23,17 @@ The log goes to $UITEST_OUT (default ~/fresing_ui_test_client_keys). Linux only:
 graphics card) Blender opens no window – tried in task 0227, it waited 4 minutes and was stopped. The Windows PC
 check's line panel.workspaces checks the undo and the freed part there (no keys: a background Blender has none)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "clientkeys",
+    "checks": 25,
+    "run": "app",
+    "about": ('Real app: the Client view – a part selected before, Ctrl+Z, a click, A, a part freed by a script: '
+              'nothing selected; X, Delete, Shift+X, Shift+Delete, Tab and Object > Delete delete nothing; Full access:'
+              ' Delete works again (ui_test_client_keys.py)'),
+}
+
 import importlib
 import os
 import time

@@ -37,11 +37,22 @@ def window_for(anim, callout) -> tuple[float, float] | None:
 
 
 def label_text(scene, callout) -> str:
-    """The words drawn for a label at the frame shown: its live fields filled in (task 0173), its lines broken."""
+    """The words drawn for a label at the frame shown: its live fields filled in (task 0173) in the project's Units for
+    outputs (task 0536i – videos, stills and the 3D page's Film all ask here), its lines broken."""
     text = callout.text.strip()
     if C.fields_in(text):
-        text = C.fill(text, live_values(scene, callout.part))
+        text = C.fill(text, live_values(scene, callout.part), output_units(scene))
     return "\n".join(C.lines(text))
+
+
+def output_units(scene):
+    """The project's Units for outputs (``units_choice.output_choice``); None when they cannot be read (a label never
+    breaks a render: the numbers are then written as before)."""
+    try:
+        from . import units_choice
+        return units_choice.output_choice(scene)
+    except Exception:                       # noqa: BLE001
+        return None
 
 
 def live_values(scene, part) -> dict:

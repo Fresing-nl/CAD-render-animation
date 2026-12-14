@@ -312,24 +312,8 @@ def band_hint(item) -> str:
 
 
 def band_changed(scene, item) -> None:
-    """An ID band colour was picked: the numbers on the part; the look's material gets the band's nodes when it was
-    made before they existed (a project of 0.2.182 … 0.2.286)."""
+    """An ID band colour was picked: the numbers on the part."""
     _pattern(scene, item)
-    if has_band(item) and item.id_band != "NONE":
-        _band_nodes(scene, item)
-
-
-def _band_nodes(scene, item) -> None:
-    from . import cable_looks, look_adjust, materials
-    part = item.part
-    mat = part.material_slots[0].material if part is not None and part.material_slots else None
-    if mat is None or cable_looks.NODE_BAND in cable_looks.nodes_of(mat):
-        return
-    g = scene.fresing.groups.get(part.get("fr_group_manual", "") or "")
-    if g is None or g.material != mat.get("fr_material"):
-        return
-    materials.build_nodes(mat, g.material, g.color, g.wear, finish=materials.group_finish(g), rust=g.rust,
-                          adjust=look_adjust.group_key(g))
 
 
 def _band(part, item) -> None:
@@ -358,7 +342,8 @@ def mbr_checked(item, wheels) -> list:
 
 
 def mbr_words(item, wheel_name: str, radius: float, mm, limit: float | None = None) -> str:
-    """The warning of a bend tighter than the smallest bend, saying which Ø and which sheave it checked. ``limit``
+    """The warning of a bend tighter than the smallest bend, saying which Ø and which sheave it checked; ``mm`` = a
+    length with its unit (task 0536f: the user's Sizes unit). ``limit``
     (task 0531): a cable into the sea without a typed MBR is checked against 10 x Ø – in metres, said as such."""
     if limit is not None and not float(item.mbr) > 0.0:
         from ..core import offshore_units as U
@@ -366,7 +351,7 @@ def mbr_words(item, wheel_name: str, radius: float, mm, limit: float | None = No
         return (f"bends tighter than its smallest bend at '{wheel_name}': {U.show('bend', radius)} – MBR "
                 f"{U.show('bend', limit)} ({MBR_DIAMETERS:.0f} × Ø, from the diameter: type the data sheet's in "
                 "Into the sea)")
-    text = (f"bends tighter than its smallest bend (MBR {mm(item.mbr)} mm) at '{wheel_name}': {mm(radius)} mm")
+    text = f"bends tighter than its smallest bend (MBR {mm(item.mbr)}) at '{wheel_name}': {mm(radius)}"
     if kind_id(item) == "ROPE":
         text += f" ({K.sheave_words(float(item.diameter), radius)}; the rule asks at least {K.ROPE_SHEAVE_RATIO:.0f})"
     return text

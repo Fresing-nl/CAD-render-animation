@@ -17,6 +17,8 @@ import bpy
 from mathutils import Matrix, Vector
 
 from . import build, joints, logic
+
+_joints = joints        # (``capture_pose`` / ``save_pose`` take a ``joints`` argument, task 0686)
 from ..core import units
 
 # ---------------------------------------------------------------------------
@@ -47,21 +49,29 @@ def _unique(collection, base: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def capture_pose(scene, pose) -> None:
+def capture_pose(scene, pose, joints=None, places: bool = True, objs=None) -> None:
     """Store the current joint values and free moves into a pose item.
 
-    Only joints that move by themselves: a joint that follows another one gets its place from it."""
+    Only joints that move by themselves: a joint that follows another one gets its place from it.
+    Task 0686: ``joints`` = the names of the joints to store (one crane's; None: every joint); ``places`` False = no
+    free moves read (a model's own pose); ``objs`` = the free moves of these objects only."""
+    want = None if joints is None else set(joints)
     pose.joints.clear()
     pose.places.clear()
     for j in scene.fresing.joints:
-        if j.follows:
+        if j.follows or (want is not None and j.name not in want):
             continue
         v = pose.joints.add()
         v.joint = j.name
-        v.value = joints.get_value(j)
-    objs = {ob.name: ob for ob in scene.objects}      # one pass: objects.get() searches every time
-    for name, delta in joints.free_moves(scene).items():
-        ob = objs.get(name)
+        v.value = _joints.get_value(j)
+    if not places:
+        return
+    if objs is not None:
+        objs_by = {ob.name: ob for ob in objs if ob is not None}
+    else:
+        objs_by = {ob.name: ob for ob in scene.objects}      # one pass: objects.get() searches every time
+    for name, delta in _joints.free_moves(scene, objs=None if objs is None else list(objs_by.values())).items():
+        ob = objs_by.get(name)
         if ob is None:
             continue
         p = pose.places.add()
@@ -69,7 +79,9 @@ def capture_pose(scene, pose) -> None:
         p.matrix = build.mat_to_list(delta)
 
 
-def save_pose(scene, name: str):
+def save_pose(scene, name: str, joints=None, places: bool = True, objs=None):
+    """Save (or overwrite) the pose ``name`` from the project as it stands. Task 0686: ``joints``, ``places``, ``objs``
+    as ``capture_pose`` – ``places`` False makes it a joints-only pose (a crane's own, ``sheet.make_poses``)."""
     from . import sequence
     sequence.end_preview(scene)          # an Assembly sequence preview's places are not a pose (task 0140)
     s = scene.fresing
@@ -77,8 +89,8 @@ def save_pose(scene, name: str):
     if pose is None:
         pose = s.poses.add()
         pose.name = name
-    capture_pose(scene, pose)
-    pose.joints_only = False                         # saved from the whole project: it holds the free moves too
+    capture_pose(scene, pose, joints=joints, places=places, objs=objs)
+    pose.joints_only = not places                    # saved from the whole project: it holds the free moves too
     s.poses_index = list(s.poses).index(pose)
     return pose
 

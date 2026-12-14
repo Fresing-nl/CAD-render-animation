@@ -12,6 +12,17 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_setup_crane.log go to $UITEST_OUT (default ~/fresing_ui_test_setup_crane).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "setupcrane",
+    "checks": 32,
+    "run": "app",
+    "about": ('Real app: Set up a crane – the AT-40, CC-750 and KB-50 rigged from their bare STEP through the Set-up '
+              'window by names, every step drawn, Check, Save = the built-in rig, placed again Hook to here as the '
+              'built-in (ui_test_setup_crane.py)'),
+}
+
 import importlib
 import json
 import os

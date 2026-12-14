@@ -193,6 +193,7 @@ class FRESING_OT_library_keep(bpy.types.Operator):
     its library removes it. Nothing is ever overwritten"""
 
     bl_idname = "fresing.library_keep"
+    fr_form = "popup"                 # one choice: which of your folders the kept asset goes into (task 0507)
     bl_label = "Keep…"
     bl_options = {"REGISTER"}
 
@@ -412,6 +413,7 @@ class FRESING_OT_library_add_own_kind(bpy.types.Operator):
     for scale beside the machine). Pick which"""
 
     bl_idname = "fresing.library_add_own_kind"
+    fr_form = "popup"                 # one question when a .blend fits both: Environment or Prop (task 0507)
     bl_label = "Environment or prop?"
     bl_options = {"REGISTER", "INTERNAL"}
 

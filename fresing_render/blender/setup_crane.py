@@ -26,6 +26,8 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+from ..core import units_text as ut
+from . import units_fields as UF
 from ..core.words import plural
 from . import build, joints, logic, own_chain, ui
 
@@ -131,8 +133,9 @@ def lookup(root) -> dict:
     return by
 
 
-def forget(_dummy=None) -> None:
-    """Drop the name cache (a project opened, the set-up started): never hand out another project's parts."""
+def forget(*_args) -> None:
+    """Drop the name cache (a project opened, an undo / redo, the set-up started): never hand out another project's
+    parts, nor parts an undo freed (task 0683)."""
     _LOOKUP.clear()
 
 
@@ -367,7 +370,16 @@ def _orientation_ok(role: str, d: Vector) -> bool:
 
 def _where(p: Vector, scene) -> str:
     m = middle(scene)
-    return f"at {p.x - m.x:+.2f}, {p.y - m.y:+.2f}, {p.z:.2f} m"
+    return where_words(p.x - m.x, p.y - m.y, p.z)
+
+
+def _signed(v: float) -> str:
+    return ("+" if v >= 0 else "") + ut.number(v, "distance", 2)
+
+
+def where_words(x: float, y: float, z: float) -> str:
+    """'at +1.20, -0.50, 3.00 m' – a place beside the crane's middle (Distances, 2 decimals on the Metric standard)."""
+    return f"at {_signed(x)}, {_signed(y)}, {ut.m(z, 2)}"
 
 
 def axis_candidates(scene, role: str, objs) -> list:
@@ -417,7 +429,7 @@ def axis_candidates(scene, role: str, objs) -> list:
         shared = any(_same_line((o, d), b, 0.002) for b in base_axes)
         word = "pin" if shared else "round face"
         across = "upright" if abs(d.dot(UP)) > 0.999 else ("level" if abs(d.dot(UP)) < 0.02 else "slanted")
-        label = f"{word} Ø{r * 2000:.0f} mm on {name_of(part)}, {across}"
+        label = f"{word} Ø{ut.mm(r * 2, 0)} on {name_of(part)}, {across}"
         out.append((label, o, d, r, shared))
         if len(out) >= 24:
             break
@@ -965,7 +977,7 @@ def _hook(layout, context):
         _joint_rows(layout, context, with_role(scene, "hoist"), "hoist")
         col = ui.split_props(layout)
         col.prop(cs, "hook_point", text="Hook point")
-        col.prop(cs, "hook_block_t", text="Hook block, t")
+        UF.prop(col, cs, "hook_block_t", text="Hook block")
         ui.hint(layout, context, "The hook point is in the model's frame with the rope up; change it when the "
                                  "saddle was missed.")
         return
@@ -1024,7 +1036,7 @@ def _counterweight(layout, context):
         ui.big(layout, "fresing.crane_group_parts", "Use as counterweight", "CHECKMARK").key = "counterweight"
     ui.split_props(layout).prop(cs, "counterweight_steps", text="Steps, t")
     if g is not None:
-        ui.split_props(layout).prop(g, "mass_t", text="In the model, t")
+        UF.prop(ui.split_props(layout), g, "mass_t", text="In the model")
 
 
 def _tracks_done(context) -> str:
@@ -1058,7 +1070,7 @@ def _groups_done(context) -> str:
     gs = [g for g in cs.groups if g.parts]
     if not gs or any(group_mass_t(g) <= 0 for g in gs):
         return ""
-    return f"{plural(len(gs), 'group')}, {sum(group_mass_t(g) for g in gs):.1f} t"
+    return f"{plural(len(gs), 'group')}, {ut.t(sum(group_mass_t(g) for g in gs), 1)}"
 
 
 def _groups(layout, context):
@@ -1081,10 +1093,10 @@ def _groups(layout, context):
         row.prop(g, "mass_mode", expand=True)
         col = ui.split_props(box)
         if g.mass_mode == "ENTERED":
-            col.prop(g, "mass_t", text="Mass, t")
+            UF.prop(col, g, "mass_t", text="Mass")
         else:
             col.prop(g, "density", text="Density")
-            box.label(text=f"= {g.volume_mass / 1000.0:.3f} t (estimate)")
+            box.label(text=f"= {ut.t(g.volume_mass / 1000.0, 3)} (estimate)")
         col.prop(g, "cog_by_hand", text="CoG by hand")
         sub = box.column(align=True)
         sub.active = g.cog_by_hand
@@ -1185,7 +1197,14 @@ def _check(layout, context):
     cs = settings(scene)
     ui.wrap(layout, context, "Runs every joint from its Min to its Max and every pose: the hook stays plumb, nothing "
                              "clashes, the masses and the CoG, the chart. A problem leads to its step.", icon="INFO")
-    ui.big(layout, "fresing.crane_check", "Check", "CHECKMARK")
+    job = check_job(scene)
+    if job.get("running"):                      # task 0683: a job with progress and Cancel (row of the button)
+        row = layout.row(align=True)
+        row.scale_y = 1.4
+        row.label(text=f"Checking … {job.get('progress', 0.0) * 100:.0f}%", icon="SORTTIME")
+        row.operator("fresing.crane_check_cancel", text="Cancel", icon="CANCEL")
+    else:
+        ui.big(layout, "fresing.crane_check", "Check", "CHECKMARK")
     text = _check_done(context)
     if text:
         _done(layout, context, text)
@@ -1522,17 +1541,42 @@ def make_track(scene, wheels, link, riders) -> str:
 # ---------------------------------------------------------------------------------------------------------------------
 # Check
 
+_JOBS: dict = {}                            # scene name -> the Check job's state (task 0683): running, progress, cancel
+
+
+def check_job(scene) -> dict:
+    """The crane Check's job state for ``scene`` while it runs as a job (task 0683, 0670 row E3): ``running``,
+    ``progress`` (0 … 1), ``cancel``. Not saved: a reopened project has no job running."""
+    return _JOBS.setdefault(scene.name_full, {})
+
+
+def check_running(scene) -> bool:
+    return bool(check_job(scene).get("running"))
+
+
 def run_check(scene, clash: bool = True) -> list:
     """Every check of the Check step; the problems go into the set-up's list (each with the step that fixes it)."""
+    out: list = []
+    for _p in check_steps(scene, clash=clash, out=out):
+        pass
+    return out
+
+
+def check_steps(scene, clash: bool = True, out: list | None = None):
+    """``run_check`` step by step (task 0683): yields the share done (0 … 1) – the button runs it as a job with
+    progress and Cancel, ``run_check`` all at once. Closing it early (Cancel) takes the check animation and its keys
+    away again and leaves the problem list as it was. The problems go into ``out`` when given."""
     from ..core import lifting_setup as LS
     from . import lifting_rig_out
     cs = settings(scene)
     problems = []
+    yield 0.0
     try:
         data = lifting_rig_out.build(scene)
     except RuntimeError as exc:
         problems.append(LS.Problem(getattr(exc, "step", "") or "model", str(exc), "red"))
         data = None
+    yield 0.03
     if data is not None:
         problems += LS.check(data)
         problems += [LS.Problem(k, t, "red") for k, t in lifting_rig_out.scene_problems(scene)]
@@ -1540,13 +1584,16 @@ def run_check(scene, clash: bool = True) -> list:
         if e is not None and not e.ok:
             problems += [LS.Problem("chart", "Load chart refused: " + m, "red") for m in e.errors[:5]]
         if clash and not any(p.severity == "red" for p in problems):
-            problems += clash_problems(scene, data)
+            yield 0.05
+            problems += yield from clash_steps(scene, data, 0.05)
     cs.problems.clear()
     for p in problems:
         it = cs.problems.add()
         it.text, it.step, it.severity = p.text, p.step or "", p.severity
     cs.checked = True
-    return problems
+    if out is not None:
+        out.extend(problems)
+    yield 1.0
 
 
 def hook_parts(scene) -> set:
@@ -1576,6 +1623,16 @@ def cylinder_pairs(scene) -> set:
 
 
 def clash_problems(scene, data) -> list:
+    """``clash_steps`` all at once: the clash rows of the crane's own motion as problems."""
+    g = clash_steps(scene, data)
+    while True:
+        try:
+            next(g)
+        except StopIteration as stop:
+            return stop.value or []
+
+
+def clash_steps(scene, data, start: float = 0.0):
     """The clash check (6 Animation > Clash check) on the crane's own motion, built as a check animation that is
     taken away again: every saved pose of the crane in turn (everything counts), then every driven joint from its Min
     to its Max and back with the others at 0 – there the hook block hangs wherever the rope happens to be (fully up),
@@ -1583,7 +1640,10 @@ def clash_problems(scene, data) -> list:
     in each other by design and the cylinder keeps them in line: their rows are left out too (task 0349: CC-750's
     pendant rod deep in its 7 m bar read as a 4.9 mm clash in 'Steep' – the clash check's inside test in a long thin
     bore, Clash lane 0378). Task 0399 tried dropping this exception (0378 holds sliding parts itself): with it off CC-750,
-    CC-100 and KB-200 stay clean, but CC-1600's right pendant bar × rod still reads 13.2 mm in 'Steep' – it stays."""
+    CC-100 and KB-200 stay clean, but CC-1600's right pendant bar × rod still reads 13.2 mm in 'Steep' – it stays.
+
+    A generator (task 0683): yields the share of the whole Check done (``start`` … 1), returns the problems; closed
+    early, its ``finally`` takes the check animation, its keys and its start pose away again."""
     from ..core import lifting_setup as LS
     from . import animation, clash, states
     s = scene.fresing
@@ -1624,9 +1684,14 @@ def clash_problems(scene, data) -> list:
         if not steps:
             return []
         s.animations_index = list(s.animations).index(a)
+        yield start + 0.02 * (1.0 - start)
         animation.bake(scene, a)
         scene.frame_set(scene.frame_start)
-        run = clash.check(scene)
+        yield start + 0.1 * (1.0 - start)
+        run = clash.Check(scene)
+        for p in run.steps():
+            yield start + (0.1 + 0.88 * p) * (1.0 - start)
+        run.stored = clash.save(scene, run)
         out, seen = [], set()
         fps = 25.0
         for r in run.rows:
@@ -1640,7 +1705,7 @@ def clash_problems(scene, data) -> list:
                 key = (r.a, r.b, "poses")
                 if key not in seen:
                     seen.add(key)
-                    out.append(LS.Problem("poses", f"{r.a} × {r.b} clash by {r.depth * 1000:.1f} mm in the pose "
+                    out.append(LS.Problem("poses", f"{r.a} × {r.b} clash by {ut.mm(r.depth, 1)} in the pose "
                                                    + ", ".join(f"'{h}'" for h in held), "red"))
                 continue
             role = next((rl for t0, t1, rl, _p in steps if t0 <= s0 <= t1), "")
@@ -1650,7 +1715,7 @@ def clash_problems(scene, data) -> list:
             if key in seen:
                 continue
             seen.add(key)
-            out.append(LS.Problem(role or "check", f"{r.a} × {r.b} meet by {r.depth * 1000:.1f} mm somewhere "
+            out.append(LS.Problem(role or "check", f"{r.a} × {r.b} meet by {ut.mm(r.depth, 1)} somewhere "
                                                    f"between the Min and the Max of the "
                                                    f"{ROLE_WORDS.get(role, 'joint').lower()}: narrow its limits, or "
                                                    "go on when the crane's controls stop it there", "amber"))

@@ -379,7 +379,9 @@ class _L:
         if "idname" in what:
             hit = bool(t["button"]) and what["idname"] == t["button"] and (not t["text"] or what["text"] == t["text"])
         else:
-            hit = bool(t["prop"]) and not t["button"] and what["prop"] == t["prop"]
+            from . import units_fields                  # task 0536d: a shown field stands for its stored setting
+            hit = bool(t["prop"]) and not t["button"] and t["prop"] in (what["prop"],
+                                                                         units_fields.KEY_OF.get(what["prop"]))
         if hit and t["fold"] and not self._in and not _S["anywhere"]:
             _S["outside"] = True                        # drawn beside its fold, not in it: marked at the next draw
             return False                                # unless one inside the fold turns up in this one
@@ -787,11 +789,20 @@ def dim_rects(rw, rh, holes) -> list:
     return out
 
 
+def _dim_rgb() -> tuple:
+    """The dim sheet's colour on the theme in use (task 0549a2): ``CHARCOAL`` in Dark; asked once per draw."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().dim
+    except Exception:  # noqa: BLE001 - a background run without a theme
+        return CHARCOAL
+
+
 def _button_c(px, seen, rw, rh, col, s) -> None:
     x0, y0, x1, y1 = seen["button"]
     a = 0.62 * min(1.0, _age() / 0.4) * _out()          # fades in over 0.4 s, then steady
     holes = [(x0 - 3, y0 - 3, x1 + 4, y1 + 4)] + [(0, b, rw, t) for b, t in seen["bands"]]
-    _dim_except(rw, rh, holes, (*CHARCOAL, a))
+    _dim_except(rw, rh, holes, (*_dim_rgb(), a))
     _frame(x0 - 2, y0 - 2, x1 + 3, y1 + 3, (*col, 0.9), 1.3 * s)
 
 
@@ -1311,3 +1322,47 @@ def unregister():
     _free_icons()
     _HOOKED.clear()
     _S.update(looks={}, pref={}, colour=None, pref_colour=None, clear=(), clock=None, lit=None, note="")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: how a lesson points (task 0062): its three preferences and the Settings > Lessons page (order 10).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import EnumProperty  # noqa: E402
+
+from ..core.settings_pages import Section  # noqa: E402
+
+PREFS = {
+    "lesson_button": EnumProperty(
+        name="Button", default="C",
+        description="How a lesson shows the button to press. Try both and keep the one you find clearer",
+        items=[("C", "Spotlight", "The rest of the side panel is dimmed, the button stays clear with a thin outline"),
+               ("D", "Bar and tint", "A bar on the button's left edge and the button tinted, breathing slowly")]),
+    "lesson_section": EnumProperty(
+        name="Folded section", default="5",
+        description="How a lesson shows a folded section or sub-panel that must be opened",
+        items=[("5", "Title in colour", "The title in the colour and a fold arrow that nods slowly"),
+               ("4", "Bar", "A bar on the left edge of the title row")]),
+    "lesson_part": EnumProperty(
+        name="Part", default="3",
+        description="How a lesson shows the part to click in the 3D view",
+        items=[("3", "Rest faded", "Everything else is faded, the part stays clear in its own colour"),
+               ("1", "Glow", "The part is covered in a see-through glow that breathes slowly")]),
+}
+
+
+def draw_settings(layout, context, p) -> None:
+    """Settings > Lessons (task 0271): how a lesson points at a button, a section and a part."""
+    col = layout.column()
+    col.label(text="Lesson highlight", icon="LIGHT")
+    col.prop(p, "lesson_button")
+    col.prop(p, "lesson_section")
+    col.prop(p, "lesson_part")
+    row = col.row(align=True)                   # task 0477a: the colour is the highlight colour of the Look tab
+    row.label(text="Colour: the highlight colour", icon="COLOR")
+    row.operator("fresing.settings_tab", text="Look", icon="RIGHTARROW").tab = "colours"
+    col.separator()
+    col.prop(p, "lesson_play_on")
+
+
+SETTINGS_SECTIONS = (Section("lessons", "lessons", 10, draw_settings),)

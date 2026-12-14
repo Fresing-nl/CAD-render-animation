@@ -15,6 +15,19 @@ accent); then, in the workspace All functions:
         --enable-event-simulate --python tools/ui_test_from_project.py
 The log goes to $UITEST_OUT (default ~/fresing_ui_test_from_project)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "fromproject",
+    "checks": 20,
+    "run": "app",
+    "about": ('Real app: Add model from project… – the winch with its wire rope and drum written as a project of its '
+              'own (a folder with an accent) is first in Recent projects, the window lists its model with its part '
+              "count, ticked; Beside what is there, Add: 'TEST.PATHS (2)' beside it with its own rope and drum, "
+              'selected and free, nothing of the other project left; Move / turn opens; Ctrl+Z takes it away in one '
+              'step; the Client view refuses (ui_test_from_project.py)'),
+}
+
 import importlib
 import os
 import time

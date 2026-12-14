@@ -8,8 +8,8 @@ Checks (each problem is printed with what to do; any problem fails the job and t
   - a branch / pull request that raised the version: it is newer than the version on `main` and every release,
     and CHANGELOG.md has its heading ("someone took your version number: merge main and renumber to …");
     on `main`: a version without a release has its CHANGELOG heading;
-  - MIN_CHECKS (tools/ci_real_app.py) names every real-app test, MIN_LINES_FULL / MIN_LINES_HEAVY
-    (tools/ci_check_pccheck.py) are not lower than the number of Full / Heavy lines of the PC check;
+  - every real-app script's META can be read (tools/ci_real_app.py), and no PC-check line or tour stop vanished since
+    the branch left main without an entry in tools/pccheck_removed.txt (task 0585a: no counts to raise);
   - the plan covers everything (task 0583a, tools/ci_layout.py `cover_problems`): every tests/test_*.py file, every
     real-app test, every PC-check Full and Heavy line and every test tour stop is in exactly one piece;
   - TASKS.md parses (every table row has its columns, no task number twice in the open list).
@@ -51,7 +51,10 @@ full run of the task that holds the version claim (tasks/MERGING.md on main), a 
 once. Every other run (work in progress: lane runs, a branch's [full run], a pull request) also gets all its jobs at
 once when that many slots are free beyond the reserve (MERGE_RESERVE while a claim is held, IDLE_RESERVE when none);
 else what is free, at least WIP_MIN (output `par`, the matrices' `max-parallel`). Busy = the jobs running or queued in
-this workflow's other runs now. Jobs held back by max-parallel are not queued at GitHub, so a merge run's jobs find a
+the organization's other runs now. Task 0653: the slots are measured at every precheck – when jobs have waited over
+WAIT_SEEN_S for a runner, the number running is the ceiling GitHub gives now (at least CEILING_FLOOR) and work in
+progress is sized against it; no waiting jobs = SLOTS. Nothing is stored: the day GitHub lifts its limit, the next run
+goes full width. The merge path is never narrowed. Every run's summary says it ("Jobs at once"). Jobs held back by max-parallel are not queued at GitHub, so a merge run's jobs find a
 runner at once. (Task 0466's helper runs, which widened a narrow run later, are gone since task 0583a: with 500 slots a
 run starts wide.)
 
@@ -86,6 +89,7 @@ INIT = "fresing_render/__init__.py"
 MANIFEST = "fresing_render/blender_manifest.toml"
 VERSION_FILES = (INIT, MANIFEST)
 DOC_PREFIXES = ("docs/", "tasks/", "site/",       # site/: the landing page (task 0047)
+                "changes/",                         # task 0584c: What's new fragments, turned into CHANGELOG at land
                 ".github/ISSUE_TEMPLATE/")        # the issue forms (task 0205)
 DOC_FILES = ("CHANGELOG.md", "CLAUDE.md", "README.md", "TASKS.md", "tools/build_site.py", "tests/test_site.py",
              "LICENSE", "THIRD-PARTY-NOTICES.md", "SECURITY.md", "CONTRIBUTING.md")      # repository basics (task 0205)
@@ -112,6 +116,32 @@ def gh_api(path: str):
     if r.returncode != 0:
         raise RuntimeError(f"gh api {path}: {r.stderr.strip() or r.stdout.strip()}")
     return json.loads(r.stdout)
+
+
+JOBS_PAGE = 50                    # jobs per page of the GitHub API (task 0583d: 100 gave HTTP 502)
+
+
+def run_jobs(api, run_id, latest: bool = False, repo: str | None = None) -> list:
+    """Every job of a run, page by page (task 0583d: a full run has more than 100 jobs – the first page alone missed
+    the verdict and the build). 50 a page: GitHub answered 100 a page of a ~125-job run with "502 Server Error"
+    every time (10 Dec 2026); a page that fails is asked twice more."""
+    out, page = [], 1
+    while True:
+        q = f"per_page={JOBS_PAGE}&page={page}" + ("&filter=latest" if latest else "")
+        for tries in range(3):
+            try:
+                data = api(f"repos/{repo or REPO}/actions/runs/{run_id}/jobs?{q}")
+                break
+            except RuntimeError:
+                if tries == 2:
+                    raise
+                time.sleep(3 * (tries + 1))
+        got = data.get("jobs") or []
+        out += got
+        total = data.get("total_count")
+        if len(got) < JOBS_PAGE or (total is not None and len(out) >= total) or page >= 40:
+            return out
+        page += 1
 
 
 def vtuple(v: str) -> tuple:
@@ -184,50 +214,25 @@ def check_versions(init_v: str, manifest_v: str, changelog: list[str], *, on_mai
 
 def full_pccheck_lines(src: str, mode: str = "F") -> int:
     """Number of PC check lines that run in a mode ("F" Full, "H" Heavy; the default is modes=(F,))."""
-    count = 0
-    for node in ast.walk(ast.parse(src)):
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        for d in node.decorator_list:
-            if not (isinstance(d, ast.Call) and getattr(d.func, "id", "") == "line"):
-                continue
-            modes = d.args[3] if len(d.args) >= 4 else None
-            for k in d.keywords:
-                if k.arg == "modes":
-                    modes = k.value
-            names = {n.id for n in ast.walk(modes) if isinstance(n, ast.Name)} if modes is not None else {"F"}
-            count += mode in names
-    return count
+    import ci_pccheck_lines
+    return len(ci_pccheck_lines.line_ids([("src", src)], mode))
 
 
-def check_counts() -> list[str]:
-    import ci_check_pccheck
+def check_counts(base: str | None = None) -> list[str]:
+    """Task 0585a: no count to raise. Every real-app script's META can be read and names a key of its own
+    (``ci_real_app.META_PROBLEMS``); and no PC-check line (Full, Heavy) or tour stop that the code declared at ``base``
+    (where the branch left main) is gone now unless ``tools/pccheck_removed.txt`` names it."""
+    import ci_pccheck_lines
     import ci_real_app
-    problems = []
-    missing = sorted(set(ci_real_app.TESTS) - set(ci_real_app.MIN_CHECKS))
-    extra = sorted(set(ci_real_app.MIN_CHECKS) - set(ci_real_app.TESTS))
-    if missing:
-        problems.append(f"MIN_CHECKS in tools/ci_real_app.py has no entry for {', '.join(missing)}: add the number "
-                        "of checks each test reports")
-    if extra:
-        problems.append(f"MIN_CHECKS in tools/ci_real_app.py names tests that do not exist: {', '.join(extra)}")
-    srcs = [read(f"fresing_render/pccheck/{f}") for f in ("checks.py", "heavy.py")
-            if os.path.isfile(os.path.join(ROOT, "fresing_render", "pccheck", f))]
-    for mode, name in (("F", "MIN_LINES_FULL"), ("H", "MIN_LINES_HEAVY")):
-        n = sum(full_pccheck_lines(src, mode) for src in srcs)
-        have = getattr(ci_check_pccheck, name, None)
-        if have is not None and have < n:
-            problems.append(f"{name} in tools/ci_check_pccheck.py is {have}, but the PC check has {n} "
-                            f"{'Full' if mode == 'F' else 'Heavy'} lines: raise it to {n}")
-    tour = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
-    if os.path.isfile(tour):                     # the test tour (task 0059): Make test tour project + one per stop
-        n = 1 + len(re.findall(r"^stop\(", read("fresing_render/blender/tour.py"), re.M))
-        have = getattr(ci_check_pccheck, "MIN_LINES_TOUR", None)
-        if have is not None and have < n:
-            problems.append(f"MIN_LINES_TOUR in tools/ci_check_pccheck.py is {have}, but the test tour has {n} "
-                            f"lines (Make test tour project + {n - 1} stops): raise it to {n}")
-        if ci_real_app.MIN_CHECKS.get("tour", n) < n:
-            problems.append(f"MIN_CHECKS['tour'] in tools/ci_real_app.py is below the {n} lines of the test tour")
+    problems = [f"real-app tests: {p}" for p in ci_real_app.META_PROBLEMS]
+    if base:
+        before = ci_pccheck_lines.declared(base)
+        if before:
+            gone = ci_pccheck_lines.dropped(before, ci_pccheck_lines.declared(), ci_pccheck_lines.removed())
+            if gone:
+                problems.append(f"{len(gone)} PC-check / tour line(s) are gone since main: {', '.join(gone[:12])}"
+                                f"{' …' if len(gone) > 12 else ''}. Put them back, or, when taking them out is meant, add "
+                                "each id on a line of its own to tools/pccheck_removed.txt")
     return problems
 
 
@@ -303,8 +308,29 @@ def check_tour_versions(version: str, *, raised: bool, main_ref: str = "origin/m
     return tour_versions.check(tour_versions.current(ROOT), record, main_record, version=version, raised=raised)
 
 
+def check_next(landed: bool, root: str = ROOT) -> tuple[list[str], list[str]]:
+    """Task 0584c: on main and on a push that raised the version, no ``"next"`` stamp and no ``changes/`` file is left
+    (``tools/stamps.py --land`` writes them) – the backstop also finds a ``"next"`` outside the calls the land step
+    knows, anywhere under fresing_render/; on a branch still being built they are what it should have (a note). A
+    ``changes/`` file that cannot be read is a problem everywhere."""
+    import stamps
+    problems = stamps.fragment_problems(root)
+    left = stamps.next_problems(root)
+    if landed:
+        return problems + [f"{x} – run python3 tools/stamps.py --land" for x in left], []
+    notes = []
+    if left:
+        notes.append(f"{len(left)} \"next\" stamp(s) / changes/ file(s): tools/stamps.py --land writes the version "
+                     "after the claim")
+    if not stamps.fragment_files(root):
+        notes.append("no changes/<task>.md yet: a task with a version writes its What's new lines there before the "
+                     "claim (changes/README.md)")
+    return problems, notes
+
+
 def check_tasks(text: str) -> list[str]:
     """TASKS.md: every table has rows with as many cells as its header; no task number twice in a table."""
+    import ci_status
     problems = []
     lines = text.splitlines()
     i = 0
@@ -319,7 +345,7 @@ def check_tasks(text: str) -> list[str]:
                     problems.append(f"TASKS.md line {j + 1}: {len(cells)} cells, the table has {ncol} – "
                                     "a '|' too many or too few")
                 num = cells[0].strip() if cells else ""
-                if re.fullmatch(r"\d{4}", num):
+                if re.fullmatch(ci_status.TASK_NO, num):     # task 0654: 0585d3 too
                     if num in seen:
                         problems.append(f"TASKS.md line {j + 1}: task {num} appears twice in the same table")
                     seen.add(num)
@@ -397,7 +423,7 @@ def find_proven_run(tree: str, own_run: str, api=gh_api) -> tuple[dict | None, s
     for run in sorted(runs, key=lambda r: r["created_at"], reverse=True):
         if str(run["id"]) == str(own_run) or (run.get("head_commit") or {}).get("tree_id") != tree:
             continue
-        jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        jobs = run_jobs(api, run['id'])
         ok, why = run_is_proven(run, jobs)
         if not ok:
             continue
@@ -474,7 +500,7 @@ def proven_state(sha: str, api=gh_api) -> tuple[str, str]:
         return "no", "no run"
     why, running = "", False
     for run in sorted(runs, key=lambda r: r.get("created_at", ""), reverse=True):
-        jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        jobs = run_jobs(api, run['id'])
         if run.get("status") == "completed":
             ok, w = run_is_proven(run, jobs)
             if ok:
@@ -564,6 +590,9 @@ def lane_decision(event: str, ref: str, sha: str, message: str | None = None) ->
 
 STAMP = re.compile(r"\d+\.\d+\.\d+")
 EMPTY_STAMP = re.compile(r'(?<=since=")(?=")|(?<=added=")(?=")|(?<=changed=")(?=")')
+NEXT_STAMP = re.compile(r'(?<=["\'])next(?=["\'])')      # task 0584c: "next" -> the version at land
+INSERTED = r'(?:, (?:changed|added)="{v}"|(?:changed|added)="{v}", )'   # task 0584c: a tour set's changed= / added=
+                                                                         # inserted by the land step
 # Files the precheck itself checks against the tree (tools/tour_versions.py): any change to them is checked above.
 PRECHECKED = {"tests/data/tour_versions.json"}
 
@@ -583,8 +612,12 @@ def stamps_only(old: str, new: str, version: str) -> bool:
         if x != y:
             if version not in y:
                 return False
+            if len(re.findall(INSERTED.format(v=re.escape(version)), y)) == 1 \
+                    and re.sub(INSERTED.format(v=re.escape(version)), "", y, count=1) == x:
+                continue
             parts, pos = [], 0
-            for m in sorted(list(STAMP.finditer(x)) + list(EMPTY_STAMP.finditer(x)), key=lambda m: m.start()):
+            for m in sorted(list(STAMP.finditer(x)) + list(EMPTY_STAMP.finditer(x)) + list(NEXT_STAMP.finditer(x)),
+                            key=lambda m: m.start()):
                 parts += [re.escape(x[pos:m.start()]), f"(?:{re.escape(m.group())}|{re.escape(version)})"]
                 pos = m.end()
             parts.append(re.escape(x[pos:]))
@@ -806,19 +839,108 @@ def busy_slots(own_run: str, api=gh_api) -> int:
                 continue
             seen.add(rid)
             try:
-                jobs = api(f"repos/{REPO}/actions/runs/{rid}/jobs?filter=latest&per_page=100")["jobs"]
+                jobs = run_jobs(api, rid, latest=True)
             except Exception:
                 continue
             n += sum(1 for j in jobs if j.get("status") in ("in_progress", "queued", "waiting", "pending"))
     return n
 
 
-def share(merge: bool, claim: dict | None, busy: int, n_jobs: int) -> int:
-    """Jobs at once for one run (0 = no limit). The merge path: all. Work in progress: all when ``n_jobs`` fit in the
-    slots free beyond the reserve, else what is free, at least WIP_MIN (task 0583a: counted, not divided by runs)."""
+# Task 0653: the ceiling GitHub really gives, measured at every precheck and never stored (owner 11 Dec 20:43: a fixed
+# lower number would hide the day GitHub lifts its limit). Seen 11 Dec 16:34 UTC: 76 jobs running, 127 waiting.
+WAIT_SEEN_S = 60           # a job queued longer than this while others run: GitHub is holding it back
+CEILING_FLOOR = 60         # a ceiling seen below this counts as this (GitHub short of runners for everyone, 10 Dec evening)
+TICKET = "#5132294"        # the owner's ticket with GitHub about the limit
+
+
+def _org_repos(api) -> tuple[list[str], str]:
+    """(the organization's repositories the token can read, a note on what it cannot see). The run's GITHUB_TOKEN reads
+    this repository and the organization's public ones; private repositories of the organization (and the owner's
+    personal account – House Planner) stay unseen, so their jobs count as neither running nor waiting here."""
+    org = REPO.split("/")[0]
+    try:
+        names = [r["full_name"] for r in api(f"orgs/{org}/repos?per_page=100&type=all") if r.get("full_name")]
+    except Exception:
+        return [REPO], f"only {REPO} (could not list {org}'s repositories)"
+    if REPO not in names:
+        names.insert(0, REPO)
+    return names, f"{len(names)} repositories of {org} (private ones the token cannot read are not counted)"
+
+
+def job_census(own_run: str, api=gh_api, now=None, repos: list[str] | None = None) -> dict:
+    """Task 0653: the organization's jobs at this moment. ``running`` = every job on a runner (this run's precheck too),
+    ``waiting`` = every job queued, ``waiting_long`` = queued over WAIT_SEEN_S, ``busy`` = running + queued outside this
+    run (what share() counts as taken). ``ceiling`` = ``running`` when jobs waited over WAIT_SEEN_S, else None (GitHub
+    gives what we ask). A job held back by max-parallel does not exist yet at GitHub and is not counted. GitHub not
+    reachable: all 0, no ceiling."""
+    from datetime import datetime, timezone
+    now = now or datetime.now(timezone.utc)
+    seen_note = ""
+    if repos is None:
+        repos, seen_note = _org_repos(api)
+    out = {"running": 0, "waiting": 0, "waiting_long": 0, "busy": 0, "ceiling": None, "seen": seen_note}
+    for repo in repos:
+        seen = set()
+        for status in ("in_progress", "queued"):
+            try:
+                runs = api(f"repos/{repo}/actions/runs?status={status}&per_page=100")["workflow_runs"]
+            except Exception:
+                continue
+            for r in runs:
+                rid = str(r.get("id"))
+                if rid in seen:
+                    continue
+                seen.add(rid)
+                try:
+                    jobs = run_jobs(api, rid, latest=True, repo=repo)
+                except Exception:
+                    continue
+                own = repo == REPO and rid == str(own_run)
+                for j in jobs:
+                    st = j.get("status")
+                    if st == "in_progress":
+                        out["running"] += 1
+                    elif st in ("queued", "waiting", "pending"):
+                        out["waiting"] += 1
+                        c = j.get("created_at") or j.get("started_at")
+                        try:
+                            waited = (now - datetime.fromisoformat(c.replace("Z", "+00:00"))).total_seconds()
+                        except Exception:
+                            waited = 0
+                        out["waiting_long"] += waited > WAIT_SEEN_S
+                    else:
+                        continue
+                    out["busy"] += not own
+    if out["waiting_long"] and out["running"]:
+        out["ceiling"] = out["running"]
+    return out
+
+
+def slots_seen(ceiling: int | None) -> int:
+    """The slots a run is sized against: SLOTS, or the ceiling seen (at least CEILING_FLOOR, never above SLOTS)."""
+    return SLOTS if not ceiling else min(SLOTS, max(CEILING_FLOOR, ceiling))
+
+
+def width_line(census: dict, width: int, n_jobs: int) -> str:
+    """Task 0653: the run summary's line on what GitHub gives (also a notice when a ceiling is seen)."""
+    this = f"This run: {width if width else n_jobs} jobs at once."
+    c = census.get("ceiling")
+    if not c:
+        return f"No jobs waiting – full width (SLOTS {SLOTS}). {this}"
+    floor = (f" (counted as {CEILING_FLOOR}: below that GitHub is likely short of runners for everyone)"
+             if c < CEILING_FLOOR else "")
+    return (f"GitHub ran {c} jobs at once while {census['waiting_long']} waited over 1 min – Enterprise should give "
+            f"{SLOTS} (ticket {TICKET}){floor}. {this}")
+
+
+def share(merge: bool, claim: dict | None, busy: int, n_jobs: int, slots: int = SLOTS) -> int:
+    """Jobs at once for one run (0 = no limit). The merge path: all, always (task 0653: it keeps asking GitHub for every
+    job – our standing test of the limit). Work in progress: all when ``n_jobs`` fit in the slots free beyond the
+    reserve, else what is free, at least WIP_MIN (task 0583a: counted, not divided by runs). ``slots``: SLOTS, or the
+    ceiling GitHub was seen to give at this moment (``slots_seen``)."""
     if merge:
         return 0
-    free = SLOTS - (MERGE_RESERVE if claim else IDLE_RESERVE) - busy
+    free = slots - (MERGE_RESERVE if claim else IDLE_RESERVE) - busy
     if n_jobs <= free:
         return 0
     return max(WIP_MIN, free)
@@ -965,7 +1087,7 @@ def main(argv=None) -> int:
                           base_v=version_at(base) if base else main_v, released=released)
     problems += p
     notes += n
-    problems += check_counts()
+    problems += check_counts(f"{sha}^" if on_main else base)
     problems += check_groups()
     problems += check_functions()
     problems += check_compat()
@@ -974,6 +1096,9 @@ def main(argv=None) -> int:
     problems += p
     notes += n
     problems += check_tasks(read("TASKS.md"))
+    p, n = check_next(on_main or version != (version_at(base) if base else main_v))
+    problems += p
+    notes += n
 
     import ci_groups
     import ci_layout
@@ -999,7 +1124,7 @@ def main(argv=None) -> int:
     realpack = real_pack_wanted(mode, plan)
 
     # task 0400: the merge path first – width of this run, and the warnings
-    claim, par, merge_why, warns = None, {}, "", []
+    claim, par, merge_why, warns, notices, jobs_line = None, {}, "", [], [], ""
     n_jobs = len(pytest_m) + len(demo_m) + len(real_m) + len(win_m) + (1 if build else 0)
     if args.github and not problems:
         try:
@@ -1007,13 +1132,23 @@ def main(argv=None) -> int:
         except Exception as exc:                      # never fail a run over the claim file
             notes.append(f"could not read the version claim ({exc})")
         merge, merge_why = on_merge_path(args.event, ref, mode, claim)
-        busy = 0 if merge or mode not in ("full", "lane", "catchup") else busy_slots(args.run)
-        width = share(merge, claim, busy, n_jobs)
+        try:                                          # task 0653: measured at every run, never stored
+            census = job_census(args.run)
+        except Exception as exc:
+            census = {"running": 0, "waiting": 0, "waiting_long": 0, "busy": 0, "ceiling": None, "seen": ""}
+            notes.append(f"could not count GitHub's jobs ({str(exc)[:120]})")
+        busy, slots = census["busy"], slots_seen(census["ceiling"])
+        width = share(merge, claim, busy, n_jobs, slots)
         if mode in ("full", "lane", "catchup"):
             par = split_width(width, {"pytest": len(pytest_m), "demo": len(demo_m), "realapp": len(real_m),
                                       "windows": len(win_m)})
-            merge_why += (f": {width} jobs at once ({busy} slots busy in other runs, {SLOTS} in all)" if width else
+            merge_why += (f": {width} jobs at once ({busy} slots busy in other runs, {slots} in all)" if width else
                           f": all {n_jobs} jobs at once" + ("" if merge else f" ({busy} slots busy in other runs)"))
+        jobs_line = width_line(census, width if mode in ("full", "lane", "catchup") else 0, n_jobs)
+        if census["seen"]:
+            jobs_line += f" Counted: {census['seen']}."
+        if census["ceiling"]:
+            notices.append(jobs_line)
         if mode == "catchup" and not merge:
             warns.append("a catch-up of a branch that does not hold the version claim: take it first "
                          "(`python3 tools/ci_status.py --claim`), then merge main – this run waits like work in progress")
@@ -1038,6 +1173,8 @@ def main(argv=None) -> int:
         out += [f"- **Mode: {mode}** – {why}"]
         if merge_why:
             out += [f"- **Width:** {merge_why} (task 0400: the merge path first)"]
+        if jobs_line:
+            out += [f"- **Jobs at once:** {jobs_line}"]
         out += [""]
         if mode == "full":
             s_ = ci_layout.summary(full_plan)
@@ -1064,6 +1201,8 @@ def main(argv=None) -> int:
         print(f"::error title=Precheck::{p}")
     for w in warns:
         print(f"::warning title=Precheck::{w}")
+    for n_ in notices:
+        print(f"::notice title=Jobs at once::{n_}")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
             fh.write(text)

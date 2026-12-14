@@ -318,6 +318,7 @@ class FRESING_OT_mat_save(bpy.types.Operator):
     The group then uses it, and it is listed under Mine in the Assets window (tab Materials) of every project"""
 
     bl_idname = "fresing.mat_save"
+    fr_form = "window"
     bl_label = "Save as my material"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -380,6 +381,7 @@ class FRESING_OT_mat_from_blender(bpy.types.Operator):
     into that project (appended, not linked: the project then renders without the folder)"""
 
     bl_idname = "fresing.mat_from_blender"
+    fr_form = "window"
     bl_label = "From a Blender material"
     bl_options = {"REGISTER", "UNDO"}
 

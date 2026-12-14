@@ -1,6 +1,6 @@
 # 0504 – Study: slings round a part – choke, basket, double wrap, several slings on one part (round, web and chain slings)
 
-**Who:** worker · **Status:** done – findings (4 Dec) · **Branch:** `claude/fervent-newton-9wkhb2`
+**Who:** worker · **Status:** done – findings (4 Dec) · **picked 10 Dec 21:40 → 0602, 0603, 0604** · **Branch:** `claude/fervent-newton-9wkhb2`
 **Started by:** lead, 4 Dec 2026 (owner 17:50: "lifting slings that can be used standard between shackles and such and
 easily wrap around a part"; his picks 18:0x below) · **Model:** Opus · effort High
 **Area:** findings only – `tasks/0504-study-slings-round-a-part.md` (this file's report), `tasks/0504/` (prototype code,
@@ -10,6 +10,16 @@ raw numbers, invented test models) and `tasks/0504_page/` (pictures + pick page)
 describe them in the repository beyond the plain words below); the Fresing 400 or a model of its size class; the
 private vessel's equipment; any employer's or client's work; a maker's catalogue copied (invented sizes in public ranges,
 as 0232 / 0479 did).
+
+## The owner's picks (10 Dec 2026 21:40)
+
+`0504 pick: 1 end-node · 2 click-square · 3 button · 4 red-only · 5 tick-pads`
+
+**Note:** "slings must look real – endless round sling as a doubled loop, one end through the other at a choke,
+flattened on the part, web sling as a wide band with sewn eyes, fabric look; pictures for my OK" (before it, 21:39: "The
+slings don't look realistic and don't make realistic loops. But the idea is there.")
+
+→ **0602** W1 core · **0603** W2 shapes + look (the note; owner's OK on pictures) · **0604** W3 in the app (after both).
 
 ## Why
 

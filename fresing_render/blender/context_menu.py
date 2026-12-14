@@ -5,7 +5,8 @@ right-click in the 3D view does not open Blender's object menu (Delete, Duplicat
 **Fresing** menu:
 
 * on a part: the part becomes the selected one, as a left click would make it (in the pick mode "Subassembly" its
-  subassembly), then **Zoom to it**, **Show in 2 Structure**, **Hide**, **Show only this**, **Show all** (when something
+  subassembly), then **Find in ›** (task 0658, ``find_in.py``: every list the part is in – its row in 2 Structure
+  first –, a click jumps to that row), **Zoom to it**, **Hide**, **Show only this**, **Show all** (when something
   is hidden or shown only), **Add a label here** (pointing at the clicked spot) and **Add joint here…** (the Motion
   panel's Add joint with this part: the axis pick starts);
 * on empty space: **Zoom to all**, **Show all**;
@@ -31,14 +32,17 @@ from mathutils import Vector
 from . import build, logic
 
 MENU = "VIEW3D_MT_object_context_menu"
-HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False}
+HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False,
+       "face": -1}            # task 0658: the polygon under the click (a merged object's member for Find in)
 DRAWN = [0]                  # the Fresing menu drawn (tests, the PC check)
+REFS: list = [None, None]    # the part and target of the last right-click (task 0658; read through ``ref``)
 OPENED = [0]                 # fresing.view_menu ran (tests)
 CV_HIDE = "fr_cv_hide"       # per object: hidden in the view by the Client view's menu (not in the project)
 ON = [False]                 # Blender's menu drawing is swapped for ours
 
 # what the menu shows (tests, the guide, the PC check)
-ON_PART = ("Zoom to it", "Show in 2 Structure", "Hide", "Show only this", "Show all", "Add a label here",
+ON_PART = ("Find in", "Zoom to it", "Hide",            # task 0658: Find in › (Show in 2 Structure is its first line)
+           "Show only this", "Show all", "Add a label here",
            "Add joint here…", "Weld to another part…",           # task 0319
            "Unlock so it can move",                              # "Lock in place" once unlocked (task 0307)
            "Move / turn…",                                        # task 0292
@@ -107,16 +111,32 @@ def select(context, target, active) -> None:
     tree_mod.follow_view(scene, target)
 
 
+def ref(i: int, name: str):
+    """The object of the last right-click (0: the part, 1: the target) when it still is the one named ``name``; else
+    the lookup by name. Never kept past the next right-click."""
+    ob = REFS[i] if 0 <= i < len(REFS) else None
+    if ob is not None:
+        try:
+            if ob.name == name:
+                return ob
+        except ReferenceError:
+            REFS[i] = None
+    return bpy.data.objects.get(name) if name else None
+
+
 def pick(context, hit) -> None:
     """Remember what a right-click landed on (``hit`` = (object, polygon, location, normal) or None) and select it
     outside the Client view."""
     scene = context.scene
     ob = _model(hit[0]) if hit else None
     is_client = client(scene)
-    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client)
+    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1)
+    REFS[:] = [None, None]
     if ob is not None:
         target = target_of(scene, ob)
-        HIT.update(part=ob.name, target=target.name, point=tuple(hit[2]))
+        REFS[:] = [ob, target]           # task 0658: Find in takes them as they are (a name lookup costs ~8 ms at 100k)
+        HIT.update(part=ob.name, target=target.name, point=tuple(hit[2]),
+                   face=int(hit[1]) if ob is hit[0] and hit[1] is not None else -1)
         if not is_client:
             select(context, target, ob)
         else:
@@ -146,7 +166,7 @@ def _draw(self, context):
     DRAWN[0] += 1
     layout = self.layout
     layout.operator_context = "EXEC_DEFAULT"
-    ob = bpy.data.objects.get(HIT["target"]) if HIT["target"] else None
+    ob = ref(1, HIT["target"]) if HIT["target"] else None       # (task 0658: no name lookup per draw)
     if ob is None:
         layout.operator("fresing.ctx_zoom", text="Zoom to all", icon="VIEWZOOM").part = ""
         layout.operator("fresing.ctx_show_all", text="Show all", icon="HIDE_OFF")
@@ -156,11 +176,12 @@ def _draw(self, context):
             layout.operator("fresing.paste", text="Paste", icon="PASTEDOWN")
         return None
     layout.label(text=ob.get(build.PROP_NAME, ob.name), icon="OBJECT_DATA")
+    from . import find_in
+    if find_in.offered(context.scene, HIT["client"]):       # task 0658 (Show in 2 Structure is its first line)
+        layout.menu("FRESING_MT_find_in", text="Find in", icon="VIEWZOOM")
     layout.separator()
     layout.operator("fresing.ctx_zoom", text="Zoom to it", icon="ZOOM_SELECTED").part = ob.name
     sc = context.scene
-    if _shows(sc, "structure.tree") and not HIT["client"]:
-        layout.operator("fresing.ctx_tree", text="Show in 2 Structure", icon="OUTLINER").part = ob.name
     layout.separator()
     layout.operator("fresing.ctx_hide", text="Hide", icon="HIDE_ON").part = ob.name
     layout.operator("fresing.ctx_only", text="Show only this", icon="SOLO_ON").part = ob.name
@@ -340,10 +361,11 @@ class _OnPart:
 
 class FRESING_OT_view_menu(bpy.types.Operator):
     """Right-click in the 3D view: makes the part under the mouse the selected one and opens a short Fresing menu – zoom
-    to it, show it in 2 Structure, hide it, show only it, put a label on it or add a joint. On empty space: Zoom to all
+    to it, find it in the app's lists (Find in), hide it, show only it, put a label on it or add a joint. On empty space: Zoom to all
     and Show all. Fresing > Show all of Blender gives you Blender's own right-click menu"""
 
     bl_idname = "fresing.view_menu"
+    fr_client_view = "the right-click menu's viewing entries (task 0253)"
     bl_label = "Fresing menu"
     bl_options = {"INTERNAL"}
 
@@ -380,6 +402,7 @@ class FRESING_OT_ctx_zoom(_OnPart, bpy.types.Operator):
     changes how you look at the model"""
 
     bl_idname = "fresing.ctx_zoom"
+    fr_client_view = "the right-click menu's viewing entries (task 0253)"
     bl_label = "Zoom to it"
 
     @classmethod
@@ -393,11 +416,10 @@ class FRESING_OT_ctx_zoom(_OnPart, bpy.types.Operator):
             area, region, rv3d = _view(context)
             if region is None:
                 return {"CANCELLED"}
-            if rv3d.view_perspective == "CAMERA":
-                rv3d.view_perspective = "PERSP"
+            # task 0712: the app's Show the whole model (the model only), not Blender's Frame All, which takes the
+            # sea, the hall and the props for scale too (the crane became a speck)
             with context.temp_override(area=area, region=region):
-                bpy.ops.view3d.view_all(center=False)
-            return {"FINISHED"}
+                return bpy.ops.fresing.view_whole()
         ob = self._ob(context)
         if ob is None or not frame(context, _subtree(context.scene, ob)):
             return {"CANCELLED"}
@@ -408,6 +430,7 @@ class FRESING_OT_ctx_tree(_OnPart, bpy.types.Operator):
     """Shows this part in 2 Structure: its row is opened, picked and scrolled into view in the side panel"""
 
     bl_idname = "fresing.ctx_tree"
+    fr_client_view = "the right-click menu's viewing entries (task 0253)"
     bl_label = "Show in 2 Structure"
 
     def execute(self, context):
@@ -454,6 +477,7 @@ class FRESING_OT_ctx_hide(_OnPart, bpy.types.Operator):
     animation off: Build again. In the Client view it only hides it in the view"""
 
     bl_idname = "fresing.ctx_hide"
+    fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Hide"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -479,6 +503,7 @@ class FRESING_OT_ctx_only(_OnPart, bpy.types.Operator):
     it takes the built animation off: Build again. In the Client view it only hides the rest in the view"""
 
     bl_idname = "fresing.ctx_only"
+    fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Show only this"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -510,6 +535,7 @@ class FRESING_OT_ctx_show_all(bpy.types.Operator):
     the built animation off: Build again. In the Client view it shows what this menu hid"""
 
     bl_idname = "fresing.ctx_show_all"
+    fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Show all"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -584,6 +610,7 @@ class FRESING_OT_cv_hide_key(bpy.types.Operator):
     stays as it is: leaving the Client view shows those parts again. Outside the Client view the keys are Blender's"""
 
     bl_idname = "fresing.cv_hide_key"
+    fr_client_view = "H keys hide in the view only (task 0421)"
     bl_label = "Hide in the view"
     bl_options = {"INTERNAL"}
 

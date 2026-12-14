@@ -39,6 +39,7 @@ import numpy as np
 
 from . import lifting
 from . import lifting_hang as HG
+from . import units_text as ut
 
 G = lifting.G
 # (up to this angle out of the bow's plane in degrees, share of the WLL) – steps, the first row from 0°
@@ -131,7 +132,7 @@ class Snap:
 def fit_words(p: LiftPoint, s: Shackle) -> list:
     """(status, words) of what does not fit: red = it cannot go on, amber = it goes on but badly."""
     out = []
-    mm = lambda x: f"{x * 1000:.0f} mm"          # noqa: E731
+    mm = lambda x: ut.mm(x, 0)                  # noqa: E731
     if p.pin_through:
         if s.pin > p.hole + 1e-6:
             out.append(("red", f"{p.name}: the pin ({mm(s.pin)}) does not go through the hole ({mm(p.hole)}) – a "
@@ -216,9 +217,9 @@ def best_shackle(p: LiftPoint, force_kg: float, toward=None, style: str = "bow",
         s, f = ok[0]
         return s, [w for _, w in f] + [f"{p.name}: no shackle fits the padeye cleanly – a bushing or cheek plates."]
     if not tried:
-        return None, [f"{p.name}: no shackle up to {sizes[-1]:g} t carries {force_kg / 1000:.2f} t."]
-    return None, [f"{p.name}: no shackle carries {force_kg / 1000:.2f} t and fits the padeye (hole "
-                  f"{p.hole * 1000:.0f} mm, plate {p.plate * 1000:.0f} mm) – a bushing or cheek plates."]
+        return None, [f"{p.name}: no shackle up to {ut.t(sizes[-1])} carries {ut.t(force_kg / 1000, 2)}."]
+    return None, [f"{p.name}: no shackle carries {ut.t(force_kg / 1000, 2)} and fits the padeye (hole "
+                  f"{ut.mm(p.hole, 0)}, plate {ut.mm(p.plate, 0)}) – a bushing or cheek plates."]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -277,8 +278,8 @@ def level_hook(crowns, cog, longest: float) -> np.ndarray:
         q = np.asarray(q, float)
         h2 = (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2
         if h2 > longest ** 2:
-            raise ValueError(f"A leg of {longest:.2f} m cannot reach from over the CoG to a point "
-                             f"{math.sqrt(h2):.2f} m away: longer legs.")
+            raise ValueError(f"A leg of {ut.m(longest, 2)} cannot reach from over the CoG to a point "
+                             f"{ut.m(math.sqrt(h2), 2)} away: longer legs.")
         z = q[2] + math.sqrt(longest ** 2 - h2)
         best = z if best is None else min(best, z)
     return np.array([c[0], c[1], best])
@@ -347,13 +348,14 @@ class Placed:
 
 
 def place(graph, points, mass: float, cog, mode: str = "level", hook=None, swap=None, pick_shackles: bool = False,
-          lookup=None, groups=None) -> Placed:
+          lookup=None, groups=None, multi: str = "rigid") -> Placed:
     """Put a set whose legs meet at one node (1–4 legs; a shackle or a hook at each end, or nothing) on lift points.
 
     ``points``: LiftPoints (named here by ``name_points``); ``mass`` kg and ``cog`` (world m) of the load; ``mode``
     "level" (lengths solved, rounded up) or "equal" (the set's lengths); ``hook``: world point of the hook (default: over
     the CoG, as high as the longest leg lets it); ``pick_shackles``: the smallest shackle that carries and fits per point
-    instead of the set's own. Refuses (ValueError, plain words) what ``lifting_set.problems`` refuses."""
+    instead of the set's own. ``multi`` (task 0689): the "3 / 4 legs" rule of the plan's C3 (``lifting_set.rate``).
+    Refuses (ValueError, plain words) what ``lifting_set.problems`` refuses."""
     from . import lifting_set as LS
     g = LS.flatten(graph, groups)
     probs = LS.problems(g, len(points), solving=True, groups=groups, lookup=lookup)
@@ -455,7 +457,7 @@ def place(graph, points, mass: float, cog, mode: str = "level", hook=None, swap=
             s = shackles[where[e].name]
             nd.pop("ref", None)
             nd["wll"] = s.wll / 1000.0
-    rating = LS.rate(g2, angles, load=mass, lookup=lookup, derate=derate)
+    rating = LS.rate(g2, angles, load=mass, lookup=lookup, derate=derate, multi=multi)
     return Placed({e: where[e].name for e in ends}, snaps, shackles, lengths, legs, hk, hang, rating, words, notes)
 
 

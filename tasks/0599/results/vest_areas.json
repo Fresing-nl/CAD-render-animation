@@ -1,0 +1,44 @@
+{
+ "today 1.65": {
+  "ppe_vest": 0.355,
+  "ppe_band": 0.143,
+  "ppe_trim": 0.013
+ },
+ "today 1.75": {
+  "ppe_vest": 0.4,
+  "ppe_band": 0.161,
+  "ppe_trim": 0.015
+ },
+ "today 1.85": {
+  "ppe_vest": 0.447,
+  "ppe_band": 0.18,
+  "ppe_trim": 0.017
+ },
+ "lowpoly 1.65": {
+  "ppe_vest": 0.369,
+  "ppe_band": 0.117
+ },
+ "lowpoly 1.75": {
+  "ppe_vest": 0.415,
+  "ppe_band": 0.132
+ },
+ "lowpoly 1.85": {
+  "ppe_vest": 0.464,
+  "ppe_band": 0.147
+ },
+ "realistic 1.65": {
+  "ppe_vest": 0.421,
+  "ppe_band": 0.161,
+  "ppe_trim": 0.014
+ },
+ "realistic 1.75": {
+  "ppe_vest": 0.474,
+  "ppe_band": 0.181,
+  "ppe_trim": 0.016
+ },
+ "realistic 1.85": {
+  "ppe_vest": 0.53,
+  "ppe_band": 0.202,
+  "ppe_trim": 0.017
+ }
+}

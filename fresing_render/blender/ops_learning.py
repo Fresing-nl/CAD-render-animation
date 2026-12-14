@@ -371,6 +371,7 @@ class FRESING_OT_learn_lessons(bpy.types.Operator):
     watch, Build it yourself lets you do each step while the app points"""
 
     bl_idname = "fresing.learn_lessons"
+    fr_form = "window"
     bl_label = "Learn"
     bl_options = {"INTERNAL"}
 
@@ -472,6 +473,7 @@ class FRESING_OT_learn_window(bpy.types.Operator):
     They are ticked by themselves when you use them on a few days. Counted and kept on this PC only"""
 
     bl_idname = "fresing.learn_window"
+    fr_form = "window"
     bl_label = "My learning list"
     bl_options = {"INTERNAL"}
 

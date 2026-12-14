@@ -1,0 +1,393 @@
+Fresing Render: reading test_mill.step (draft)
+Info: Imported test_mill.step
+Info: Bit: END MILL D10 – Flat end mill Ø10.0 mm, 40 mm long
+Info: Workpiece: STOCK 200x200x40
+Info: Scene 'Close-up' saved
+Info: 41 pieces placed
+Info: Saved as "Milling a slot.blend"
+Fresing Render: reading test_cylinder_a.step (draft)
+Info: Imported test_cylinder_a.step
+Info: Saved as "Cylinder.blend"
+Fresing Render: reading test_paths_a.step (draft)
+Info: Imported test_paths_a.step
+Info: Saved as "Cable over sheaves.blend"
+Fresing Render: reading test_crane_a.step (draft)
+Info: Imported test_crane_a.step
+Info: Imported test_crane_a.step (from cache: file unchanged since last import)
+Info: Saved as "Two copies.blend"
+Info: Imported test_mill.step (from cache: file unchanged since last import)
+Info: Saved as "Three tools and the hand.blend"
+Info: Imported test_mill.step (from cache: file unchanged since last import)
+Info: Saved as "Your floor plan and workshop round the mill.blend"
+Info: Imported test_crane_a.step (from cache: file unchanged since last import)
+Info: Saved as "The ground round the crane.blend"
+23:00:56 | INFO: Data are loaded, start creating Blender stuff
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c056pqiy
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c05c0ih0
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c06maxzh
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0fpdaez
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0lmjd7l
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0lzeaen
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0meydy6
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0myxdsj
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0oz6hr9
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0rhmo2i
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0x1v01x
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0xqxahn
+23:00:56 | INFO: Blender create Mesh node ceiling:r_hx1c0xruxge
+23:00:56 | INFO: Blender create Mesh node ceiling:st_hx1c0qf1nbz.fix.0
+23:00:56 | INFO: Blender create Mesh node ceiling:st_hx1c0qf1nbz.fix.1
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c034sd9k
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c056pqiy
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c05c0ih0
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c06maxzh
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c06pwh71
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0fpdaez
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0lmjd7l
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0lzeaen
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0meydy6
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0myxdsj
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0oz6hr9
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0rhmo2i
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0s2qo88
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0x1v01x
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0xqxahn
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0xruxge
+23:00:56 | INFO: Blender create Mesh node floor:r_hx1c0z4gbxr
+23:00:56 | INFO: Blender create Mesh node floor:st_hx1c0qf1nbz.strips
+23:00:56 | INFO: Blender create Mesh node floor:st_hx1c0tdryky.strips
+23:00:57 | INFO: Blender create Mesh node floor:st_hx1c0uazkq8.strips
+23:00:57 | INFO: Blender create Mesh node foliage:gl_hx1c0q9vci7
+23:00:57 | INFO: Blender create Mesh node foliage:gp_ex_tree
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c00db4nk
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c00rgg4u
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c01i2mu9
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c06urmb1
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c07czk51
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c09t8z75
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0au0jw9
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0b7bb6o
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0c049u8
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0dmh6e7
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0h0o5yi
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0hjuil8
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0mtuf7p
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0orh2w6
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0qnvyw8
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0r7nosk
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0radck4
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0vu2pnf
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0we03ku
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0z22efx
+23:00:57 | INFO: Blender create Mesh node foliage:gp_hx1c0z2zfxu
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c00njg0c:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c00xnhl9:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c01azgog:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c01t9q99:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c02034md:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c027t5b5:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c03y5isf:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c04qjm38:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c05b75ha:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c05bd3dd:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c05vll3n:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c06lxezi:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c06mfnq6:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c06s5ia9:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c08ax1qj:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c08d8j4k:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c090sicv:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c098fpj5:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c09p8g33:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c09qayg6:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0b4vdv5:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0d33c7j:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0dj316n:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0dzq9rk:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0e52hpy:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0eyr946:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0g0f6kl:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0gsgore:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0hnpmc5:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0hsg9rl:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0i1heyv:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0j0mebx:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0jas5kz:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0jprfvo:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0jx7wdo:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0k0yfqq:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0k5eut0:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0l4ue8x:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0ljg53f:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0mkx52h:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0mkzx15:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0mnty6a:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0mswcj3:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0n1y2ct:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0ndjo41:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0o8pbnl:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0ojmqtv:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0qezjbt:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0ru7mym:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0slr1te:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0ssc78u:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0u4ylf2:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0ubz5km:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0vsxn6l:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0wfvpxa:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0x77jwy:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0ysm7dv:0
+23:00:57 | INFO: Blender create Mesh node furniture:f_hx1c0yxqiva:0
+23:00:57 | INFO: Blender create Mesh node garden:ga_ex_border
+23:00:57 | INFO: Blender create Mesh node garden:ga_ex_terrace
+23:00:57 | INFO: Blender create Mesh node garden:ga_hx1c00jyxsh
+23:00:57 | INFO: Blender create Mesh node garden:ga_hx1c02rcl2d
+23:00:57 | INFO: Blender create Mesh node garden:ga_hx1c0ev5g59
+23:00:57 | INFO: Blender create Mesh node garden:ga_hx1c0fpq98q
+23:00:57 | INFO: Blender create Mesh node garden:ga_hx1c0nlzs3y
+23:00:57 | INFO: Blender create Mesh node garden:ga_hx1c0qpgzmw
+23:00:57 | INFO: Blender create Mesh node garden:gl_hx1c073miwl.gate
+23:00:57 | INFO: Blender create Mesh node garden:gl_hx1c078i3zg
+23:00:57 | INFO: Blender create Mesh node garden:gl_hx1c0ewedo4
+23:00:57 | INFO: Blender create Mesh node garden:gl_hx1c0q9vci7
+23:00:57 | INFO: Blender create Mesh node garden:x.0
+23:00:57 | INFO: Blender create Mesh node garden:x.1
+23:00:57 | INFO: Blender create Mesh node garden:x.10
+23:00:57 | INFO: Blender create Mesh node garden:x.2
+23:00:57 | INFO: Blender create Mesh node garden:x.3
+23:00:57 | INFO: Blender create Mesh node garden:x.4
+23:00:57 | INFO: Blender create Mesh node garden:x.5
+23:00:57 | INFO: Blender create Mesh node garden:x.6
+23:00:57 | INFO: Blender create Mesh node garden:x.7
+23:00:57 | INFO: Blender create Mesh node garden:x.8
+23:00:57 | INFO: Blender create Mesh node garden:x.9
+23:00:57 | INFO: Blender create Mesh node glass:o_hx1c0a2kd67
+23:00:57 | INFO: Blender create Mesh node glass:o_hx1c0dyp50a
+23:00:57 | INFO: Blender create Mesh node glass:o_hx1c0ghihr7
+23:00:57 | INFO: Blender create Mesh node glass:o_hx1c0t9vqad
+23:00:57 | INFO: Blender create Mesh node glass:o_hx1c0x8ppgy
+23:00:57 | INFO: Blender create Mesh node glass:st_hx1c0qf1nbz.0
+23:00:57 | INFO: Blender create Mesh node glass:st_hx1c0qf1nbz.1
+23:00:57 | INFO: Blender create Mesh node glass:st_hx1c0tdryky.0
+23:00:57 | INFO: Blender create Mesh node glass:st_hx1c0uazkq8.0
+23:00:57 | INFO: Blender create Mesh node ground:around
+23:00:57 | INFO: Blender create Mesh node ground:plot
+23:00:57 | INFO: Blender create Mesh node install:pt_ex_003
+23:00:57 | INFO: Blender create Mesh node install:pt_ex_025
+23:00:57 | INFO: Blender create Mesh node install:pt_ex_039
+23:00:57 | INFO: Blender create Mesh node install:pt_ex_042
+23:00:57 | INFO: Blender create Mesh node install:pt_ex_047
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_002
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_005
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_015
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_022
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_023
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_033
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_034
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_038
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_041
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_046
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_048
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_054
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_058
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_063
+23:00:57 | INFO: Blender create Mesh node lamp:pt_ex_067
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c011spy7
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c02duuar
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c04vu788
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c068vd3m
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c06szfcl
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c09fykxh
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0a2kd67
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0ard1m9
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0c72ouv
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0dyp50a
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0ghihr7
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0l7rgm3
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0m27yl2
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0pnhch9
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0t9vqad
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0x8ppgy
+23:00:57 | INFO: Blender create Mesh node opening:o_hx1c0xel06z
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0qf1nbz.0
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0qf1nbz.1
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0qf1nbz.2
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0qf1nbz.3
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0qf1nbz.4
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0tdryky.0
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0tdryky.1
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0tdryky.2
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0uazkq8.0
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0uazkq8.1
+23:00:57 | INFO: Blender create Mesh node opening:st_hx1c0uazkq8.2
+23:00:57 | INFO: Blender create Mesh node other:st_hx1c0qf1nbz.shell.0
+23:00:57 | INFO: Blender create Mesh node other:st_hx1c0qf1nbz.shell.1
+23:00:57 | INFO: Blender create Mesh node other:st_hx1c0qf1nbz.shell.2
+23:00:57 | INFO: Blender create Mesh node other:st_hx1c0tdryky.shell.0
+23:00:57 | INFO: Blender create Mesh node other:st_hx1c0tdryky.shell.1
+23:00:57 | INFO: Blender create Mesh node other:st_hx1c0tdryky.shell.2
+23:00:57 | INFO: Blender create Mesh node other:st_hx1c0uazkq8.shell.0
+23:00:57 | INFO: Blender create Mesh node other:st_hx1c0uazkq8.shell.1
+23:00:57 | INFO: Blender create Mesh node other:st_hx1c0uazkq8.shell.2
+23:00:57 | INFO: Blender create Mesh node plant:gp_ex_tree
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c00db4nk
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c00rgg4u
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c06urmb1
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c09t8z75
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0au0jw9
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0c049u8
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0mtuf7p
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0orh2w6
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0qnvyw8
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0r7nosk
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0radck4
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0vu2pnf
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0we03ku
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0z22efx
+23:00:57 | INFO: Blender create Mesh node plant:gp_hx1c0z2zfxu
+23:00:57 | INFO: Blender create Mesh node roof:st_hx1c0uazkq8:0
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c01romhl:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c01romhl:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c01romhl:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0301nj7:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0301nj7:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0301nj7:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c04rocjl:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c04rocjl:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c04rocjl:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c05c73qn:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c05c73qn:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c05c73qn:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c09cqe0f:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c09cqe0f:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c09cqe0f:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c09jb42n:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c09jb42n:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c09jb42n:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0atvtay:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0atvtay:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0atvtay:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0encatw:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0encatw:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0encatw:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0h8j08r:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0h8j08r:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0h8j08r:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0k4qjda:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0k4qjda:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0k4qjda:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0klswbb:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0klswbb:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0klswbb:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0lo96bj:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0lo96bj:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0lo96bj:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0onli85:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0onli85:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0onli85:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0p149zo:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0p149zo:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0p149zo:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0p4gzai:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0p4gzai:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0p4gzai:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0qd9y18:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0qd9y18:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0qd9y18:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0tdlliu:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0tdlliu:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0tdlliu:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0tgk691:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0tgk691:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0tgk691:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0v4w3fs:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0v4w3fs:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0v4w3fs:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0vgb86k:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0vgb86k:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0vgb86k:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0vvj082:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0vvj082:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0vvj082:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0we46y1:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0we46y1:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0we46y1:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0yoxesk:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0yoxesk:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0yoxesk:edge
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0zx906h:a
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0zx906h:b
+23:00:57 | INFO: Blender create Mesh node wall:w_hx1c0zx906h:edge
+23:00:57 | INFO: Blender create Mesh node water:ga_hx1c0spbk31
+23:00:57 | INFO: glTF import finished in 0.74s
+Info: Saved as "House from House Planner.blend"
+Fresing Render: reading test_loads.step (draft)
+Info: Imported test_loads.step
+Info: Saved as "Lifting plan.blend"
+Info: Imported test_crane_a.step (from cache: file unchanged since last import)
+Info: Scene 'Hero view' saved
+Info: 19 pieces placed
+Info: Added to 7 Render queue – nothing waiting before it. Start queue there renders it
+Info: Saved as "Learning hub 0.2.523.blend"
+00:47.302  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523.blend"
+Info: Saved as "crane.blend"
+00:48.517  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/crane.png'
+compat project crane: 398 KB
+00:48.519  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523 files/Two copies.blend"
+Info: Saved as "copies.blend"
+00:49.341  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/copies.png'
+compat project copies: 568 KB
+00:49.343  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523 files/Milling a slot.blend"
+Info: Saved as "mill.blend"
+00:50.511  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/mill.png'
+compat project mill: 470 KB
+00:50.517  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523 files/Three tools and the hand.blend"
+Info: Saved as "tools.blend"
+00:51.253  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/tools.png'
+compat project tools: 429 KB
+00:51.255  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523 files/Cylinder.blend"
+Info: Saved as "cylinder.blend"
+00:52.079  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/cylinder.png'
+compat project cylinder: 561 KB
+00:52.081  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523 files/Cable over sheaves.blend"
+Info: Saved as "cables.blend"
+00:53.009  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/cables.png'
+compat project cables: 792 KB
+00:53.013  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523 files/House from House Planner.blend"
+Info: Saved as "house.blend"
+00:53.569  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/house.png'
+compat project house: 3091 KB
+00:53.571  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523 files/Lifting plan.blend"
+Info: Saved as "lifting.blend"
+00:54.019  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/lifting.png'
+compat project lifting: 1160 KB
+00:54.030  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523 files/The ground round the crane.blend"
+Info: Saved as "outdoor.blend"
+00:54.283  cycles           | WARNING Maximum number of closures exceeded: 96 > 64
+00:54.431  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/outdoor.png'
+compat project outdoor: 472 KB
+00:54.432  blend            | Read blend: "/tmp/fr_compat_zx4f2wan/Learning hub 0.2.523 files/Your floor plan and workshop round the mill.blend"
+Info: Saved as "maker.blend"
+00:55.365  render           | Saved: '/home/user/CAD-render-animation/tests/data/compat/format_2/maker.png'
+compat project maker: 733 KB
+{
+ "folder": "/home/user/CAD-render-animation/tests/data/compat/format_2",
+ "files": {
+  "crane": "/home/user/CAD-render-animation/tests/data/compat/format_2/crane.blend",
+  "copies": "/home/user/CAD-render-animation/tests/data/compat/format_2/copies.blend",
+  "mill": "/home/user/CAD-render-animation/tests/data/compat/format_2/mill.blend",
+  "tools": "/home/user/CAD-render-animation/tests/data/compat/format_2/tools.blend",
+  "cylinder": "/home/user/CAD-render-animation/tests/data/compat/format_2/cylinder.blend",
+  "cables": "/home/user/CAD-render-animation/tests/data/compat/format_2/cables.blend",
+  "house": "/home/user/CAD-render-animation/tests/data/compat/format_2/house.blend",
+  "lifting": "/home/user/CAD-render-animation/tests/data/compat/format_2/lifting.blend",
+  "outdoor": "/home/user/CAD-render-animation/tests/data/compat/format_2/outdoor.blend",
+  "maker": "/home/user/CAD-render-animation/tests/data/compat/format_2/maker.blend"
+ },
+ "errors": {},
+ "seconds": 53.8
+}
+
+real	0m55.986s
+user	1m3.088s
+sys	0m14.191s

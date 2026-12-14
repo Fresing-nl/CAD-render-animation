@@ -19,6 +19,7 @@ REPO="$(cd "$HERE/.." && pwd)"
 BLENDER_VERSION="5.2.3"
 OCP_VERSION="8.0.1.1.0"
 MANIFOLD_VERSION="3.5.4"
+PDFIUM_VERSION="5.15.2"
 VENV="$HOME/venv"
 BLENDER_DIR="$HOME/blender-$BLENDER_VERSION"
 WHEELS="$HOME/linux-wheels"
@@ -79,13 +80,13 @@ do_apt() {
 }
 
 do_wheels() {
-    ls "$WHEELS"/cadquery_ocp_novtk-"$OCP_VERSION"*.whl "$WHEELS"/manifold3d-"$MANIFOLD_VERSION"*.whl >/dev/null 2>&1 && { echo "already there"; return 0; }
+    ls "$WHEELS"/cadquery_ocp_novtk-"$OCP_VERSION"*.whl "$WHEELS"/manifold3d-"$MANIFOLD_VERSION"*.whl "$WHEELS"/pypdfium2-"$PDFIUM_VERSION"*.whl >/dev/null 2>&1 && { echo "already there"; return 0; }
     # the system pip runs beside the venv's install; the venv's pip is the fallback
     local pip="python3 -m pip"
     python3 -m pip --version >/dev/null 2>&1 || pip="$VENV/bin/pip"   # (main then runs this after the venv)
     $pip download -q --timeout 30 --retries 5 --progress-bar off \
-        "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" \
-        --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --python-version 3.13 -d "$WHEELS"
+        "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" "pypdfium2==$PDFIUM_VERSION" \
+        --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --python-version 3.13 -d "$WHEELS"
 }
 
 # part NAME LOGNAME FUNCTION: runs FUNCTION under `timeout`, writes its result line to $STATUS/NAME
@@ -109,7 +110,7 @@ main() {
     T0=$(date +%s)
     STATUS=$(mktemp -d) || exit 1
     export -f fetch do_venv do_blender do_apt do_wheels
-    export BLENDER_VERSION OCP_VERSION MANIFOLD_VERSION VENV BLENDER_DIR WHEELS REPO \
+    export BLENDER_VERSION OCP_VERSION MANIFOLD_VERSION PDFIUM_VERSION VENV BLENDER_DIR WHEELS REPO \
            FR_SETUP_CONNECT_S FR_SETUP_STALL_S FR_SETUP_SPEED FR_SETUP_PART_S
     # three lanes at once: Blender | apt | venv, then (wheels use the system pip, so beside the venv)
     part "Blender $BLENDER_VERSION" do_blender &
@@ -121,6 +122,8 @@ main() {
         ( part "python venv" do_venv; [ -e "$STATUS/python venv.failed" ] || part "linux wheels" do_wheels ) &
     fi
     wait
+    # task 0584a: git settles the one-line counts of the "everybody appends" files (.gitattributes) with this driver
+    python3 "$REPO/tools/merge_train.py" --install-driver >/dev/null 2>&1 || echo "[warn] merge driver not installed (git merges as before)"
     for n in "system packages (apt)" "python venv" "Blender $BLENDER_VERSION" "linux wheels"; do
         cat "$STATUS/$n" 2>/dev/null || { echo "[FAIL] $n - no result"; FAIL=1; }
         [ -e "$STATUS/$n.failed" ] && FAIL=1

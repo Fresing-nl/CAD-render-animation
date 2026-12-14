@@ -12,13 +12,27 @@ Install the extension and the app template first (see tools/ci_real_app.py). Run
 UITEST_QUICK=1 skips the queue. Log and pictures go to $UITEST_OUT (default ~/fresing_ui_video).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "video",
+    "checks": 14,
+    "checks_quick": 9,       # UITEST_QUICK=1 skips renders and the queue
+    "run": "app",
+    "about": ('Real app: brand kit, logo, cards, captions, watermark in a queued video (ui_test_video.py)'),
+}
+
 import math
 import os
 import subprocess
+import sys
 import time
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_queue_small  # noqa: E402  task 0583d: the queued animation in small frames
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_video"))
 CRANE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
@@ -224,6 +238,7 @@ def s_queue_start():
         return 0.2
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "video.blend"))
     queue = mod("blender.queue")
+    ui_queue_small.small_frames(queue)       # task 0583d: the video's frames took 3.5 of the test's 4.4 minutes
     with override():
         STATE["qdir"] = queue.start(bpy.context)
     return 2.0
@@ -258,7 +273,7 @@ def s_check_video():
     finally:
         bpy.data.movieclips.remove(clip)
     check("MP4 is square and title + animation + end card long",
-          size == (540, 540) and dur == 24 + len(frames) + 24, (size, dur, len(frames)))
+          size == ui_queue_small.size(540, 540) and dur == 24 + len(frames) + 24, (size, dur, len(frames)))
     return 0.5
 
 

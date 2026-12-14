@@ -135,7 +135,7 @@ def test_the_lists_own_rows_all_fit_a_section():
     entries, unused = build_guide.index_entries(body)
     assert unused == [], f"docs/SEARCH-WORDS.md: these meanings fit no section of the guide: {unused}"
     rows = GS.read_own_words(open(os.path.join(ROOT, "docs", "SEARCH-WORDS.md"), encoding="utf-8").read())
-    assert 30 <= len(rows) <= 80
+    assert 30 <= len(rows) <= 100           # task 0579e: 80 was reached (a sanity bound, keep the list short)
 
 
 # ------------------------------------------------------------------------------------------- sections of a page
@@ -172,6 +172,50 @@ def test_the_page_index_reads_back():
     block = GS.page_index_block(es + [entry("z", "a </script> b")])
     assert "</script> b" not in block
     assert GS.read_page_index("<html>" + block + "</html>")[-1]["t"] == "a </script> b"
+
+
+# ------------------------------------------------------------------------------- task 0710: the search reads sentences
+
+STEMS = {"flying": "fly", "hitting": "hit", "spinning": "spin", "moved": "mov", "rotating": "rotat", "filled": "fill",
+         "added": "add", "string": "string", "thing": "thing", "speed": "speed", "used": "used", "settings": "set",
+         "housing": "hous", "dragged": "drag", "hoses": "hose", "press": "press"}
+
+
+def test_ing_and_ed_come_off():
+    for w, want in STEMS.items():
+        assert GS.words(w) == [want], (w, GS.words(w), want)
+
+
+def test_the_fillers_of_a_sentence_are_left_out():
+    assert GS.words("put our logo on the machine") == ["logo", "machine"]
+    assert GS.words("where did my video go") == ["video"]
+    assert GS.words("parts hitting each other") == ["part", "hit"]
+
+
+def test_one_letter_gives_nothing():
+    entries = [entry("e", "E chapter", "e x é"), entry("x", "X-ray", "x")]
+    for q in ("e", "é", "x", " x ", "-"):
+        assert GS.find(entries, q) == [], q
+    assert [r.id for r in GS.find(entries, "xray")] == ["x"]
+
+
+def test_move_finds_moving_and_moved():
+    entries = [entry("a", "Moving parts"), entry("b", "Parts that moved"), entry("c", "Colours")]
+    assert sorted(r.id for r in GS.find(entries, "move")) == ["a", "b"]
+    assert sorted(r.id for r in GS.find(entries, "moving")) == ["a", "b"]
+
+
+def test_a_word_most_sections_hold_need_not_be_found():
+    """'machine' stands in most sections: a sentence with it still finds the section that has the rarer words."""
+    entries = [entry(f"m{n}", f"Thing {n}", "the machine") for n in range(6)] + [entry("cam", "Camera path", "fly")]
+    assert [r.id for r in GS.find(entries, "camera flying round the machine")][:1] == ["cam"]
+    assert all(not r.partial for r in GS.find(entries, "camera fly machine"))
+
+
+def test_a_whole_own_words_line_puts_its_section_first():
+    entries = [entry("a", "Video export", "video video video", l=2), entry("b", "Where renders go", o="where did my video go")]
+    assert [r.id for r in GS.find(entries, "video")][0] == "a"
+    assert [r.id for r in GS.find(entries, "Where did my video go?")][0] == "b"
 
 
 # -------------------------------------------------------------------------------------- Python = the page (node)
@@ -220,7 +264,9 @@ process.stdout.write(JSON.stringify(qs.map((q) => s.find(q, 10).map((r) =>
 def test_python_and_the_page_give_the_same_results(index, tmp_path):
     entries, path = index
     questions = [q for q, _ in json.load(open(QUESTIONS, encoding="utf-8"))]
-    queries = questions + made_up_queries(entries)
+    queries = questions + made_up_queries(entries) + list(STEMS) + [
+        "e", "é", "x", "3", "-", "a b", "move", "moving", "moved the arm", "kabel", "where did my video go",
+        "camera flying around the machine", "Where did my video go?", "put our logo on the machine"]   # task 0710
     assert len(queries) >= 240
     (tmp_path / "q.json").write_text(json.dumps(queries), encoding="utf-8")
     (tmp_path / "run.js").write_text(JS_RUN, encoding="utf-8")

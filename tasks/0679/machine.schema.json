@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fresing-machine-0.1 (draft, task 0679 – not a published address)",
+  "title": "Fresing machine file 0.1 (draft)",
+  "description": "What a machine does, beside a standard model file (glTF / USD): joints, functions, the PLC map, units, frames, part ids. Minor versions only add optional fields or new choices; a reader ignores fields it does not know.",
+  "type": "object",
+  "required": ["format", "version", "units", "frame", "model", "joints"],
+  "properties": {
+    "format": {"const": "fresing-machine"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "description": "major.minor; a reader takes every minor of its major"},
+    "made_by": {"type": "object", "properties": {"app": {"type": "string"}, "version": {"type": "string"}}},
+    "units": {
+      "type": "object",
+      "required": ["length", "angle", "time"],
+      "properties": {"length": {"const": "m"}, "angle": {"const": "rad"}, "time": {"const": "s"}}
+    },
+    "frame": {
+      "type": "object",
+      "required": ["up", "handedness"],
+      "properties": {"up": {"const": "+Z"}, "handedness": {"const": "right"}, "note": {"type": "string"}}
+    },
+    "model": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["file", "kind", "from_fresing"],
+        "properties": {
+          "file": {"type": "string", "description": "relative to this file"},
+          "kind": {"enum": ["gltf", "usd"]},
+          "from_fresing": {"$ref": "#/$defs/mat3", "description": "Fresing direction → the file's direction"},
+          "names": {"type": "string"}
+        }
+      }
+    },
+    "nodes": {"type": "string"},
+    "joints": {"type": "array", "items": {"$ref": "#/$defs/joint"}},
+    "joint_rule": {"type": "string"},
+    "functions": {"type": "array", "items": {"$ref": "#/$defs/function"}},
+    "function_rule": {"type": "string"},
+    "parts": {
+      "type": "array",
+      "description": "optional for big models: the model file's extras / userProperties carry the ids too",
+      "items": {"type": "object", "required": ["id", "node"],
+                "properties": {"id": {"type": "string"}, "node": {"type": "string"}, "name": {"type": "string"}}}
+    },
+    "signals": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "object",
+          "required": ["kind", "access"],
+          "properties": {"kind": {"enum": ["opcua"]}, "endpoint": {"type": "string"},
+                         "namespace": {"type": "string"}, "access": {"enum": ["read"]}}
+        },
+        "map": {"type": "array", "items": {"$ref": "#/$defs/tag"}},
+        "map_rule": {"type": "string"}
+      }
+    },
+    "extensions": {"type": "object", "description": "name → anything; a reader ignores what it does not know"}
+  },
+  "$defs": {
+    "vec3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "mat3": {"type": "array", "items": {"$ref": "#/$defs/vec3"}, "minItems": 3, "maxItems": 3},
+    "joint": {
+      "type": "object",
+      "required": ["id", "kind", "frame_node", "motion_node", "axis_local"],
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"enum": ["slide", "turn"]},
+        "frame_node": {"type": "string"},
+        "motion_node": {"type": "string"},
+        "axis_local": {"$ref": "#/$defs/vec3"},
+        "origin": {"$ref": "#/$defs/vec3"},
+        "axis": {"$ref": "#/$defs/vec3"},
+        "rides_on": {"type": ["string", "null"]},
+        "moves": {"type": "array", "items": {"type": "string"}},
+        "limits": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "home": {"type": "number"},
+        "follows": {"type": "object", "required": ["joint", "ratio"],
+                    "properties": {"joint": {"type": "string"}, "ratio": {"type": "number"}, "offset": {"type": "number"}}},
+        "max_speed": {"type": "number", "exclusiveMinimum": 0, "description": "m/s or rad/s – not in the app today"},
+        "max_accel": {"type": "number", "exclusiveMinimum": 0, "description": "m/s² or rad/s² – not in the app today"}
+      }
+    },
+    "function": {
+      "type": "object",
+      "required": ["id", "rows"],
+      "properties": {
+        "id": {"type": "string"},
+        "seconds": {"type": "number"},
+        "description": {"type": "string"},
+        "rows": {"type": "array", "items": {"oneOf": [
+          {"type": "object", "required": ["joint", "v0", "v1"],
+           "properties": {"joint": {"type": "string"}, "v0": {"type": "number"}, "v1": {"type": "number"},
+                          "start": {"type": "number"}, "end": {"type": "number"},
+                          "easing": {"enum": ["SMOOTH", "LINEAR", "EASE_IN", "EASE_OUT"]}, "stage": {"type": "integer"}}},
+          {"type": "object", "required": ["kind", "child"],
+           "properties": {"kind": {"const": "LEAD"}, "child": {"type": "string"}, "from": {"type": "number"},
+                          "to": {"type": "number"}, "start": {"type": "number"}, "end": {"type": "number"},
+                          "easing": {"enum": ["SMOOTH", "LINEAR", "EASE_IN", "EASE_OUT"]}, "stage": {"type": "integer"}}}
+        ]}},
+        "stops": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "at": {"type": "number"}}}},
+        "events": {"type": "array", "items": {"type": "object", "properties": {"at": {"type": "number"}, "name": {"type": "string"}, "data": {"type": "object"}}}},
+        "in_menu": {"type": "boolean"}
+      }
+    },
+    "tag": {
+      "type": "object",
+      "required": ["tag", "type"],
+      "properties": {
+        "tag": {"type": "string"}, "type": {"type": "string"}, "unit": {"type": "string"},
+        "joint": {"type": "string"}, "function": {"type": "string", "description": "a tag that sets a function's position %"},
+        "scale": {"type": "number"}, "offset": {"type": "number"}, "sign": {"enum": [1, -1]},
+        "show": {"type": "string"}, "heartbeat": {"type": "boolean"}
+      }
+    }
+  }
+}

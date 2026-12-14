@@ -17,6 +17,15 @@ handler, nothing set on a 3D view before it was drawn):
 ``FRLiftLoad``). The picked points are the load's lift points (``FRLiftPoint`` with ``node`` = the lift-point node's
 id, the hole's axis, Ø and plate). What Put on the load found (``PUT``) is derived – made again by pressing it.
 Today's Rigging (``lifting_rig.py``) reads the set: Hang on the hook hangs the load on it.
+
+**Slings round a part** (task 0604c, Lifting W3 P2; study 0504 picks 2 and 4): with a "Round a part" end selected (or
+none selected, every lift point taken and a round part still without its spot), the load's view lights the **section
+under the mouse** – the slice of that part where the sling would go round it, drawn thick in the hover look, its plane
+as a faint disc (``blender/lifting_wrap.preview``) – and a click on ANY face of a load part stores the end's spot
+(``lifting_wrap.pick``: ``FRLiftLoad.wraps``, never ``ld.points``), one undo step. A marker with the end's letter sits
+on the spot. **Put on the load** puts a set of round-part ends on through ``lifting_wrap.put_on``: only red checks stop
+it (pick 4), amber ones are said. A set mixing lift points and round parts, or round parts below a spreader, is refused
+in words (``gear_points.refusal``; the owner's answers of 11 Dec 2026).
 """
 from __future__ import annotations
 
@@ -28,6 +37,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from ..core import axis_radii
 from ..core import gear_points as GP
 from ..core import lifting_set as LS
 from . import gear_nodes as GN
@@ -47,7 +57,10 @@ VIEW_TURN = (1.18, 0.0, 0.62)    # the load view's angle (the study's)
 
 W = {"load": "", "hover": None, "mouse": None, "msg": "", "bad": False, "lit": None, "view": 0, "laid": False,
      "t_open": 0.0, "layout_s": None, "tries": 0, "picks": 0, "refused": 0, "labels": {}, "put_ms": 0.0,
-     "label_key": None}
+     "label_key": None, "preview_ms": 0.0, "previews": 0, "slow": 0, "last_preview": 0.0}
+LIVE_EVERY = 0.05                # s: a slow section preview (a huge part) is worked out at most this often (task 0604c)
+SLOW_MS = 20.0                   # ms: a preview slower than this makes the hover wait LIVE_EVERY (or twice the
+#                                  preview's own time, whichever is longer) between previews – the window stays free
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -108,6 +121,42 @@ def number_of(ld, nid: str) -> int:
     return GP.number_of(graph(ld), nid)
 
 
+def wraps_taken(ld) -> dict:
+    """{node id: index of the load's wrap} of the round-part ends that have their spot on a part (task 0604c)."""
+    out = {}
+    for i, w in enumerate(ld.wraps):
+        if w.node and w.obj is not None:
+            out[w.node] = i
+    return out
+
+
+def wrap_of(ld, nid: str):
+    i = wraps_taken(ld).get(nid)
+    return ld.wraps[i] if i is not None else None
+
+
+def wrap_world(w) -> np.ndarray | None:
+    """A sling's stored spot in the world (the part as it stands)."""
+    if w.obj is None:
+        return None
+    from . import logic
+    return np.array(logic.world(w.obj) @ Vector(tuple(w.co)))
+
+
+def is_round(g, nid) -> bool:
+    return bool(nid) and (LS.as_graph(g).node(nid) or {}).get("kind") == LS.ROUND_PART
+
+
+def has_wraps(g) -> bool:
+    """The set has "Round a part" ends (its Put on the load goes through ``lifting_wrap``)."""
+    return bool(GP.round_parts(g))
+
+
+def _part_name(ob) -> str:
+    from . import build
+    return str(ob.get(build.PROP_NAME) or ob.name) if ob is not None else ""
+
+
 def world_point(p) -> np.ndarray | None:
     if p.obj is None:
         return None
@@ -125,6 +174,20 @@ def lift_point(p, name: str):
     hole = float(p.hole) if p.hole > 0 else 0.040
     plate = float(p.plate) if p.plate >= GP.PLATE_MIN else 0.020
     return SN.LiftPoint(name, c, axis, hole, plate)
+
+
+def newer_line(ld, nid: str) -> tuple[str, str]:
+    """Task 0607: (the card's sentence, the project copy's name) when the node is own gear kept in the project and the
+    library holds a newer one – else ('', ''). Nothing changes until Use the new one is clicked."""
+    from ..core import lifting_own as LO
+    from . import lifting_rig as RG
+    n = graph(ld).node(nid) if nid else None
+    ref = str((n or {}).get("ref") or "")
+    if not LO.is_project_ref(ref):
+        return "", ""
+    row = RG.project_row(ref)
+    words = RG.newer_words(row) if row is not None else ""
+    return (words, row.name) if words else ("", "")
 
 
 def _load_objects(ld) -> set:
@@ -150,13 +213,16 @@ def _holes_of(ob):
         return hit[1]
     n, _starts, tris, co = hover._mesh(me)
     faces, axes = np.asarray(me["fr_axis_faces"], dtype=np.int64), np.asarray(me["fr_axes"], dtype=np.float64)
+    own = axis_radii.of_mesh(me)                        # task 0608: each hole's own radius
     rows = []
     for k in range(0, len(faces) - 2, 3):
         start, count, idx = int(faces[k]), int(faces[k + 1]), int(faces[k + 2])
         a = axes[idx * 7: idx * 7 + 7]
         if count <= 0 or start + count > n or len(a) < 7 or a[6] == 0:
             continue
-        o, d, r = a[0:3], a[3:6], abs(float(a[6]))
+        o, d, r = a[0:3], a[3:6], abs(axis_radii.radius_of(axes, own, k // 3, idx))
+        if r == 0:
+            continue
         ln = float(np.linalg.norm(d))
         if ln < 1e-12:
             continue
@@ -238,9 +304,102 @@ def _through_hole(context, origin, direction, ld):
     return best, best_t
 
 
+class WrapHover:
+    """What the mouse is over with a "Round a part" end to place (task 0604c): the part, its face and the spot hit,
+    the section there (``outline`` world points, closed; ``normal`` the plane's) – or only the part when refused."""
+    kind = "wrap"
+
+    def __init__(self, part="", face=-1, loc=None, normal=None):
+        self.part, self.face, self.loc, self.normal = part, face, loc, normal
+        self.outline, self.plane = None, None
+        self.diameter, self.ends, self.member_name = 0.0, None, ""
+
+
+def _turn(g, nid) -> float:
+    try:
+        return float((LS.as_graph(g).node(nid) or {}).get("turn", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+_NEAR: dict = {}                 # {(mesh name, points, triangles): (lo, hi)} – each triangle's box, part coordinates
+
+
+def axis_near(ob, loc) -> np.ndarray | None:
+    """The part's direction at the world spot ``loc`` as 0602's core finds it (``axis_at``: the faces near the spot),
+    worked out reach by reach from the triangles whose box is within that reach of the spot – the same triangles the
+    core takes at that reach, so the same answer – instead of from every triangle of the part (43 of 93 ms a mouse move on the Stress model's largest
+    part, task 0604c). World unit vector; None when the part is scaled (the core then reads it from the whole mesh)."""
+    from ..core import lifting_wrap as LWC
+    from . import lifting_wrap as LWB
+    from . import logic
+    M = np.array(logic.world(ob))
+    R = M[:3, :3]
+    if not np.allclose(R.T @ R, np.eye(3), atol=1e-5):
+        return None
+    V, T = LWB.mesh_local(ob)
+    key = (ob.data.name, len(V), len(T))
+    boxes = _NEAR.get(key)
+    if boxes is None:
+        P = V[T]
+        boxes = (P.min(axis=1), P.max(axis=1))
+        if len(_NEAR) > 50:
+            _NEAR.clear()
+        _NEAR[key] = boxes
+    lo, hi = boxes
+    spot = R.T @ (np.asarray(loc, float) - M[:3, 3])
+    gap = np.maximum(np.max(lo - spot, axis=1), np.max(spot - hi, axis=1))     # a triangle's box from the spot
+    for r in LWC.REACHES:                     # the core's reaches, smallest first: the first that shows a direction
+        a, how = LWC.axis_at(V, T[gap < r], spot, reach=r)
+        if how != "box":
+            return R @ np.asarray(a, float)
+    return R @ np.asarray(a, float)           # (no reach did: the long side of the part's box, as the core)
+
+
+def look_wrap(context, origin, direction, ld, nid, why=""):
+    """A ray with a round-part end to place: (WrapHover, why refused or '', the end or None). The section of the part
+    hit, round the spot, is worked out for the preview (``lifting_wrap.preview``; timed into ``W["preview_ms"]``)."""
+    from ..core import lifting_wrap as LWC
+    from . import hover
+    from . import lifting_wrap as LWB
+    ob, poly, loc, normal = hover.cast(context.scene, context.evaluated_depsgraph_get(), origin, direction)
+    h = WrapHover(ob.name if ob is not None and loc is not None else "", poly, loc, normal)
+    if not h.part:
+        return h, LWB.NOTHING, None
+    if why:
+        return h, why, None
+    if h.part not in _load_objects(ld):
+        return h, GP.NOT_PART, None
+    t0 = time.perf_counter()
+    try:
+        _co, axis = LWB.spot_of_hit(ob, poly, loc, normal)
+        a = Vector(axis)
+        if a.length > 1e-9:
+            from . import logic
+            aw = np.array((logic.world(ob).to_3x3() @ a).normalized())
+        else:
+            aw = axis_near(ob, loc)
+        h.outline, h.plane = LWB.preview(ob, np.array(loc), _turn(graph(ld), nid), aw)
+    except (LWC.WrapError, ValueError, np.linalg.LinAlgError):
+        return h, GP.NO_SECTION, None
+    finally:
+        ms = (time.perf_counter() - t0) * 1000.0
+        W["preview_ms"], W["previews"] = ms, W["previews"] + 1
+        if ms > SLOW_MS:
+            W["slow"] += 1
+    return h, "", nid
+
+
 def look(context, origin, direction, ld):
     """What a click along this ray would do: (hover, why it is refused or '', the node it goes to or None)."""
     from . import hover
+    g0 = graph(ld)
+    if has_wraps(g0):                                          # task 0604c: a set of slings round a part
+        nid, why = GP.target(g0, GN.selected(), taken(ld), wraps_taken(ld))
+        if nid is not None and not is_round(g0, nid):
+            pass                                               # (a lift point is the target: the holes below)
+        else:
+            return look_wrap(context, origin, direction, ld, nid, why)
     h = hover.look(context.scene, context.evaluated_depsgraph_get(), origin, direction)
     if h.kind != "hole" or h.part not in _load_objects(ld):
         thru, t = _through_hole(context, origin, direction, ld)
@@ -264,7 +423,7 @@ def look(context, origin, direction, ld):
             if sel == nid:
                 return h, "", nid                             # the same hole again for its own node: kept
             return h, GP.already(GP.number_of(g, nid) or 0), None
-    nid, why = GP.target(g, GN.selected(), taken(ld))
+    nid, why = GP.target(g, GN.selected(), taken(ld), wraps_taken(ld))
     return h, why, nid
 
 
@@ -315,6 +474,29 @@ def pick(context, h, nid: str) -> int:
     return n
 
 
+def pick_wrap(context, h, nid: str) -> str:
+    """Store the round-part end ``nid``'s spot where the click hit the load (``lifting_wrap.pick``); its letter. One
+    undo step (Ctrl+Z takes the spot back)."""
+    from . import lifting_wrap as LWB
+    ld = the_load(context.scene)
+    ob = bpy.data.objects.get(h.part)
+    LWB.pick(ld, nid, ob, h.face, h.loc, h.normal)
+    _drop_put(ld)
+    g = graph(ld)
+    letter = GP.letter_of(g, nid)
+    hitch = str((g.node(nid) or {}).get("hitch") or "choke")
+    W["lit"] = nid
+    W["picks"] += 1
+    GN.select_node(None)
+    W["label_key"] = None
+    say(GP.picked_words(letter, _part_name(ob), hitch))
+    lifting._READ.clear()
+    GN.solve(graph(ld), ld)
+    GN.tag_redraw()
+    GN._push(f"Sling {letter}: its spot")
+    return letter
+
+
 def _name_points(ld) -> None:
     """The points of the set are named by their number (1, 2 …): the Rigging panel lists them so."""
     g = graph(ld)
@@ -344,16 +526,21 @@ def unbind_missing(ld, g) -> int:
     gone = [i for i, p in enumerate(ld.points) if p.node and p.node not in ids]
     for i in reversed(gone):
         ld.points.remove(i)
-    if gone:
+    rounds = set(GP.round_parts(g))                    # task 0604c: the spots of removed round-part ends go too
+    lost = [i for i, w in enumerate(ld.wraps) if w.node and w.node not in rounds]
+    for i in reversed(lost):
+        ld.wraps.remove(i)
+    if gone or lost:
         W["label_key"] = None
-    return len(gone)
+    return len(gone) + len(lost)
 
 
 def clear_points(ld) -> int:
     """A new set (a card, a saved set): the load's lift points are taken off – the new set's points are picked anew
     (Ctrl+Z brings the old ones back). Their count."""
-    n = len(ld.points)
+    n = len(ld.points) + len(ld.wraps)
     ld.points.clear()
+    ld.wraps.clear()                                   # task 0604c: the slings' spots too
     W["lit"] = None
     W["label_key"] = None
     _drop_put(ld)
@@ -368,15 +555,23 @@ def _label(d) -> str | None:
     ld = GN.load_of()
     if type(ld).__name__ != "FRLiftLoad":
         return None
-    key = (ld.get(GN.KEY, ""), len(ld.points), tuple(p.node for p in ld.points))
+    key = (ld.get(GN.KEY, ""), len(ld.points), tuple(p.node for p in ld.points),
+           tuple((w.node, w.obj is not None) for w in ld.wraps))
     if W["label_key"] != key:
         g = graph(ld)
         has = taken(ld)
         W["labels"] = {nid: (k, nid in has) for k, nid in enumerate(GP.numbered(g), 1)}
+        on = wraps_taken(ld)
+        for nid in GP.round_parts(g):                  # task 0604c: "A · choke · picked" / "A · pick the spot"
+            n = g.node(nid) or {}
+            W["labels"][nid] = (GP.letter_of(g, nid), nid in on, str(n.get("hitch") or "choke"))
         W["label_key"] = key
     got = W["labels"].get(d.get("id"))
     if got is None:
         return None
+    if len(got) == 3:
+        letter, done, hitch = got
+        return f"{letter} · {hitch} · picked" if done else f"{letter} · pick the spot"
     k, done = got
     return f"Point {k} · picked" if done else f"Point {k} · pick its hole"
 
@@ -416,6 +611,12 @@ def _on_click(gid):
         n = number_of(ld, gid)
         say(f"Point {n}: lit on the load" if p is not None else
             f"Point {n}: now click its hole on the load (on the right)")
+    elif d.get("kind") == LS.ROUND_PART:                # task 0604c
+        W["lit"] = gid
+        letter = GP.letter_of(graph(ld), gid)
+        say(f"Sling {letter}: its spot is lit on the load – click the part again to move it"
+            if wrap_of(ld, gid) is not None else
+            f"Sling {letter}: now click the part it goes round, on the load (on the right)")
     redraw()
 
 
@@ -454,7 +655,10 @@ def put_on(context, ld) -> object:
     g = graph(ld)
     if not g.nodes:
         raise ValueError(GP.NO_SET)
-    probs = LS.problems(g, solving=True)
+    if has_wraps(g):
+        return put_on_wraps(context, ld, g, t0)
+    look = RG.lookup(context.scene)                     # task 0607: project copies → library → built-ins
+    probs = LS.problems(g, solving=True, lookup=look)
     if probs:
         raise ValueError(probs[0])
     ids = GP.numbered(g)
@@ -473,10 +677,11 @@ def put_on(context, ld) -> object:
     spread = any(n.get("kind") == "spreader" for n in LS.flatten(g).nodes)
     try:
         if spread:
-            placed = SN.place_spreader(g, list(pts), kg, cog)
+            placed = SN.place_spreader(g, list(pts), kg, cog, lookup=look)
         else:
             named = SN.name_points(list(pts), cog)            # (names them A, B … by angle: the swap below)
-            placed = SN.place(g, named, kg, cog, swap=GP.swap_for(ids, by_end, named))
+            placed = SN.place(g, named, kg, cog, swap=GP.swap_for(ids, by_end, named), lookup=look,
+                              multi=RG.multi_of(ld))            # task 0689: as the plan's C3 row
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001 – G1 cannot solve this kind of set yet: said, never a traceback
@@ -495,6 +700,10 @@ def put_on(context, ld) -> object:
                       else "warn"))
     for n in placed.notes:
         words.append((n, "ok"))
+    if LS.TWO_CARRY in str(getattr(placed.rating, "words", "")):     # task 0689: the window rates as the sheet's C3
+        from ..core import places
+        words.append(("3 or 4 legs on a rigid load: rated as two legs carrying it, as the plan's C3 row "
+                      f"({places.where('lifting_rigging')}: 3 / 4 legs)", "ok"))
     angles = {leg: float(lg.angle) for leg, lg in leg_pairs(placed)}
     rating = float(placed.rating.rating or 0.0)
     if not rating and getattr(placed.rating, "words", ""):
@@ -510,6 +719,55 @@ def put_on(context, ld) -> object:
     GN.solve(graph(ld), ld)
     W["put_ms"] = (time.perf_counter() - t0) * 1000.0
     return placed
+
+
+class WrapPut:
+    """What Put on the load did for slings round a part: ``lifting_wrap.put_on``'s result, objects, words, blocked
+    and ms, plus ``tilt`` (°) and ``rating.rating`` (kg: the weakest sling as rated in its hitch) – the two numbers the
+    Put on button says, as it says them for lift points."""
+
+    def __init__(self, got: dict, tilt: float, rating: float):
+        self.result, self.objects, self.words = got["result"], got["objects"], got["words"]
+        self.blocked, self.ms = got["blocked"], got["ms"]
+        self.tilt = tilt
+        self.rating = type("Rated", (), {"rating": rating, "words": ""})()
+
+
+def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
+    """Put on the load for a set of slings round a part (task 0604c): ``lifting_wrap.put_on`` – the slings worked out
+    round the parts and drawn on the load at rest; only red checks stop it (nothing drawn, the words say why), amber
+    ones are said. A ``WrapPut``; ValueError in plain words."""
+    from . import lifting_wrap as LWB
+    t0 = time.perf_counter() if t0 is None else t0
+    g = graph(ld) if g is None else g
+    why = GP.refusal(g)
+    if why:
+        raise ValueError(why)
+    have = wraps_taken(ld)
+    missing = [GP.letter_of(g, nid) for nid in GP.round_parts(g) if nid not in have]
+    if missing:
+        raise ValueError("Pick the spot of sling " + ", ".join(missing)
+                         + " on the load first (click the part it goes round, in the view on the right).")
+    _drop_put(ld)
+    LWB.take_off(ld)
+    lifting._update()
+    got = LWB.put_on(context.scene, ld)
+    res = got["result"]
+    words = [(w, s) for w, s in got["words"]]
+    if got["blocked"]:
+        words.insert(0, ("Not put on: a red check below – change the set or the spot and press again", "bad"))
+    rating = min((float(p.rating.wll) for p in res.paths if p.rating and p.rating.wll), default=0.0)
+    kg, _src = lifting.load_mass(context.scene, ld)
+    try:
+        tilt = float(res.hang.tilts[0])
+    except (AttributeError, IndexError, TypeError, ValueError):
+        tilt = 0.0
+    ld[PUT] = json.dumps({"words": words, "tilt": tilt, "rating": rating, "load": float(kg), "wraps": True,
+                          "objects": len(got["objects"]), "ms": float(got["ms"])})
+    lifting._READ.clear()
+    GN.solve(graph(ld), ld)
+    W["put_ms"] = (time.perf_counter() - t0) * 1000.0
+    return WrapPut(got, tilt, rating)
 
 
 def leg_pairs(placed) -> list:
@@ -572,6 +830,8 @@ def take_off(scene, ld) -> None:
     from . import lifting_rig as RG
     if ld.rig_state != "NONE":
         RG.remove(scene, ld)
+    from . import lifting_wrap as LWB
+    LWB.take_off(ld)                                    # task 0604c: the slings round a part (also in rig_objects)
     RG._delete_drawn(ld)
     if PUT in ld.keys():
         del ld[PUT]
@@ -613,11 +873,12 @@ def _draw(scene, ld, g, placed, spread) -> None:
         if s is None:
             continue
         pieces.append((f"Shackle {name}", S.shackle_of(max(0.33, s.wll / 1000.0)).moved(sn.frame), "shackle"))
-    d0 = float(LS.numbers(flat.node(placed.legs[0])).diameter or 0.016)
+    look = RG.lookup(scene)                             # task 0607
+    d0 = float(LS.numbers(flat.node(placed.legs[0]), look).diameter or 0.016)
     mine = {lg.name: leg for leg, lg in leg_pairs(placed)}
     for lg in placed.hang.legs:
         leg = mine.get(lg.name)
-        d = float(LS.numbers(flat.node(leg)).diameter or 0.016) if leg else d0
+        d = float(LS.numbers(flat.node(leg), look).diameter or 0.016) if leg else d0
         k = flat.kind(leg) if leg else "chain"
         a, b = np.asarray(lg.bottom, float), np.asarray(lg.top, float)
         L = float(np.linalg.norm(b - a))
@@ -639,10 +900,10 @@ def _draw(scene, ld, g, placed, spread) -> None:
         pieces.append(("Link", m.moved(_T(hk - top)), "chain"))
     else:
         sp = next(n for n in flat.nodes if n.get("kind") == "spreader")
-        bottom = [list(b)[:3] for b in LS.spreader_bottom(sp)]
+        bottom = [list(b)[:3] for b in LS.spreader_bottom(sp, look)]
         nd = dict(sp)
         if sp.get("ref"):
-            data = LS.default_lookup(sp["ref"]) or {}
+            data = look(sp["ref"]) or {}
             nd = {**dict(data.get("rigging") or {}), **{k2: v for k2, v in sp.items() if k2 != "ref"}}
         sp_cog = np.asarray(nd.get("cog") or [0.0, 0.0, 0.0], float)
         zb = min(float(b[2]) if len(b) > 2 else 0.0 for b in bottom)
@@ -651,7 +912,7 @@ def _draw(scene, ld, g, placed, spread) -> None:
         hi = max(float(p[2]) for p in rest) if rest else 0.0
         shift = np.array([cog[0] - sp_cog[0], cog[1] - sp_cog[1], hi + max(placed.lengths) - zb])
         M = np.asarray(placed.hang.poses[1], float) @ _T(shift) if len(placed.hang.poses) > 1 else _T(shift)
-        m = S.spreader(bottom, float(nd.get("wll") or LS.numbers(sp).wll / 1000.0 or 5.0), nd.get("top"))
+        m = S.spreader(bottom, float(nd.get("wll") or (LS.numbers(sp, look).wll or 0.0) / 1000.0 or 5.0), nd.get("top"))
         pieces.append(("Spreader", m.moved(M), "spreader"))
     coll = parent.users_collection[0] if parent.users_collection else scene.collection
     for name, m, mat in pieces:
@@ -762,6 +1023,7 @@ def open_window(context, ld) -> str:
     if win.screen.show_fullscreen:
         return "The 3D view fills the whole window: go back to the normal layout first (Ctrl+Space)"
     W.update(laid=False, layout_s=None, t_open=time.perf_counter(), tries=0, view=0, hover=None, msg="", bad=False)
+    GN.STATE["open"].clear()                  # task 0548: a window opened folds alike branches again
     size = ops_make.kept_size(PLACE) or SIZE
     ops_setup.open_window(win, area, mark=MARK, value=PLACE, done=_opened, size=size)
     return ""
@@ -930,9 +1192,15 @@ def hover_event(context, event) -> None:
             marker = marker_at(context, region, event)
             if marker is not None:
                 W["hover"] = ("marker", marker)
+            elif W["preview_ms"] > SLOW_MS and time.perf_counter() - W["last_preview"] < max(
+                    LIVE_EVERY, 2.0 * W["preview_ms"] / 1000.0) \
+                    and old is not None and old[0] != "marker" and getattr(old[0], "kind", "") == "wrap":
+                return                                  # task 0604c: a huge part's section waits a moment
             else:
                 h, why, nid = look(context, origin, direction, ld)
                 W["hover"] = (h, why, nid)
+                if getattr(h, "kind", "") == "wrap":
+                    W["last_preview"] = time.perf_counter()
     if old is not None or W["hover"] is not None:
         a = getattr(context, "area", None)
         if a is not None:
@@ -959,6 +1227,13 @@ def markers(context, region) -> list:
         xy = view3d_utils.location_3d_to_region_2d(region, region.data, Vector(tuple(world_point(p))))
         if xy is not None and k:
             out.append((nid, k, (float(xy.x), float(xy.y))))
+    for nid, i in wraps_taken(ld).items():              # task 0604c: a sling's spot, with its letter
+        w = ld.wraps[i]
+        k = GP.letter_of(g, nid)
+        at = wrap_world(w)
+        xy = view3d_utils.location_3d_to_region_2d(region, region.data, Vector(tuple(at))) if at is not None else None
+        if xy is not None and k:
+            out.append((nid, k, (float(xy.x), float(xy.y))))
     return out
 
 
@@ -980,6 +1255,7 @@ def hole_rays(ob) -> list:
     if me is None or "fr_axes" not in me or "fr_axis_faces" not in me:
         return []
     faces, axes = list(me["fr_axis_faces"]), list(me["fr_axes"])
+    own = axis_radii.of_mesh(me)                        # task 0608
     M = ob.matrix_world
     out = []
     for k in range(0, len(faces), 3):
@@ -994,7 +1270,7 @@ def hole_rays(ob) -> list:
         foot = o + d * (c - o).dot(d)
         if (c - foot).length < 1e-6:
             continue
-        out.append((foot, (c - foot).normalized(), abs(a[6]) * 2000.0))   # (a[6] is the radius)
+        out.append((foot, (c - foot).normalized(), abs(axis_radii.radius_of(axes, own, k // 3, idx)) * 2000.0))
     return out
 
 
@@ -1006,6 +1282,8 @@ def pick_ray(context, origin, direction) -> tuple:
         W["refused"] += 1
         say(why, True)
         return 0, why
+    if getattr(h, "kind", "") == "wrap":                 # task 0604c: the sling's letter
+        return pick_wrap(context, h, nid), ""
     return pick(context, h, nid), ""
 
 
@@ -1022,7 +1300,10 @@ def click(context, event) -> bool:
         nid, k = m
         GN.select_node(nid)
         W["lit"] = nid
-        say(f"Point {k}: its node is selected on the canvas – click another hole to move the point")
+        if isinstance(k, str):
+            say(f"Sling {k}: its node is selected on the canvas – click the part to move its spot")
+        else:
+            say(f"Point {k}: its node is selected on the canvas – click another hole to move the point")
         return True
     h, why, nid = look(context, origin, direction, ld)
     W["hover"] = (h, why, nid)
@@ -1030,7 +1311,10 @@ def click(context, event) -> bool:
         W["refused"] += 1
         say(why, True)
         return True
-    pick(context, h, nid)
+    if getattr(h, "kind", "") == "wrap":
+        pick_wrap(context, h, nid)
+    else:
+        pick(context, h, nid)
     W["hover"] = None
     return True
 
@@ -1058,6 +1342,9 @@ def draw_view() -> None:
         return
     h, why, _nid = hv
     if not h.part or h.face < 0:
+        return
+    if getattr(h, "kind", "") == "wrap":
+        _draw_section(h, why)
         return
     try:
         import gpu
@@ -1090,6 +1377,60 @@ def draw_view() -> None:
         pass
 
 
+def plane_disc(outline, normal, n: int = 32) -> np.ndarray:
+    """Triangles (world) of the faint disc the section's plane is drawn as: round the outline's middle, a third wider
+    than the outline (task 0604c)."""
+    P = np.asarray(outline, float).reshape(-1, 3)
+    nrm = np.asarray(normal, float)
+    nrm = nrm / max(1e-12, float(np.linalg.norm(nrm)))
+    c = P.mean(axis=0)
+    r = 1.35 * float(np.max(np.linalg.norm(P - c, axis=1))) if len(P) else 0.1
+    u = np.cross(nrm, [0.0, 0.0, 1.0]) if abs(nrm[2]) < 0.9 else np.cross(nrm, [1.0, 0.0, 0.0])
+    u /= max(1e-12, float(np.linalg.norm(u)))
+    v = np.cross(nrm, u)
+    a = np.linspace(0.0, 2 * math.pi, n + 1)
+    rim = c + r * (np.outer(np.cos(a), u) + np.outer(np.sin(a), v))
+    tris = np.empty((n, 3, 3))
+    tris[:, 0], tris[:, 1], tris[:, 2] = c, rim[:-1], rim[1:]
+    return tris.reshape(-1, 3)
+
+
+def _draw_section(h, why) -> None:
+    """The section under the mouse (task 0604c): the outline thick in the hover look, the plane a faint disc; a part
+    refused: its face in the refused colour."""
+    try:
+        import gpu
+        from gpu_extras.batch import batch_for_shader
+        from . import hover
+        col = hover.NO if why else hover.COLOUR
+        gpu.state.blend_set("ALPHA")
+        gpu.state.depth_test_set("NONE")
+        line = _shader("POLYLINE_UNIFORM_COLOR")
+        if h.outline is not None and len(h.outline) > 2 and not why:
+            flat = _shader("UNIFORM_COLOR")
+            flat.uniform_float("color", (*col, 0.2))
+            disc = [tuple(p) for p in plane_disc(h.outline, h.plane)]
+            batch_for_shader(flat, "TRIS", {"pos": disc}).draw(flat)
+            pts = [tuple(p) for p in h.outline]
+            hover._lines(line, pts, hover.DARK, 6.0)
+            hover._lines(line, pts, (*col, 1.0), 3.0)
+        else:
+            ob = bpy.data.objects.get(h.part)
+            if ob is not None and ob.type == "MESH" and h.face >= 0:
+                fill, outline = hover.face_shape(ob.data, h.face)
+                gpu.matrix.push()
+                gpu.matrix.multiply_matrix(ob.matrix_world)
+                flat = _shader("UNIFORM_COLOR")
+                flat.uniform_float("color", (*col, hover.FILL_ALPHA))
+                batch_for_shader(flat, "TRIS", {"pos": fill}).draw(flat)
+                if len(outline):
+                    hover._lines(line, outline, (*col, 1.0), 2.0)
+                gpu.matrix.pop()
+        gpu.state.blend_set("NONE")
+    except Exception:  # noqa: BLE001 – drawing never breaks the view
+        pass
+
+
 def _disc(cx, cy, r, n=20):
     pts = []
     for i in range(n):
@@ -1116,9 +1457,11 @@ def draw_pixel() -> None:
         sel = GN.selected()
         hv = W["hover"]
         over = hv[1][0] if hv is not None and hv[0] == "marker" else None
+        many = GN.lit_points(GN.STATE.get("over")) | GN.lit_points(sel)   # task 0548: a folded node lights all its legs
         for nid, k, (x, y) in markers(ctx, region):
-            r = MARKER * f * (1.25 if nid in (lit, sel, over) else 1.0)
-            if nid in (lit, sel, over):
+            on = nid in (lit, sel, over) or nid in many
+            r = MARKER * f * (1.25 if on else 1.0)
+            if on:
                 flat.uniform_float("color", (*hover.COLOUR, 1.0))
                 batch_for_shader(flat, "TRIS", {"pos": _disc(x, y, r + 3 * f)}).draw(flat)
             flat.uniform_float("color", hover.DARK)
@@ -1157,10 +1500,17 @@ def _mouse_words() -> tuple:
     if hv is None or ld is None:
         return "", False
     if hv[0] == "marker":
-        return f"Point {hv[1][1]} – click to select its node", False
+        k = hv[1][1]
+        return (f"Sling {k} – click to select its node" if isinstance(k, str) else
+                f"Point {k} – click to select its node"), False
     h, why, nid = hv
+    if getattr(h, "kind", "") == "wrap" and not h.part:
+        return "", False                        # (over empty space: nothing said while the mouse only moves)
     if why:
         return why, True
+    if getattr(h, "kind", "") == "wrap":
+        ob = bpy.data.objects.get(h.part)
+        return f"{_part_name(ob)} – click: sling {GP.letter_of(graph(ld), nid)} goes round it here", False
     k = number_of(ld, nid) if nid else 0
     return f"Hole Ø{h.diameter:.0f} mm – click: lifting point {k}", False
 
@@ -1169,7 +1519,8 @@ def _mouse_words() -> tuple:
 # the two operators the keymap starts (not Fresing buttons: never counted, never in the lock's list)
 
 class FRGEAR_OT_window_hover(bpy.types.Operator):
-    """The Lifting gear window: lights the hole under the mouse in the load's view"""
+    """The Lifting gear window: lights the hole under the mouse in the load's view, or the section a sling round a
+    part would go round"""
     bl_idname = "frgear.window_hover"
     bl_label = "Lifting gear: hover"
     bl_options = {"INTERNAL"}
@@ -1187,8 +1538,8 @@ class FRGEAR_OT_window_hover(bpy.types.Operator):
 
 
 class FRGEAR_OT_window_pick(bpy.types.Operator):
-    """The Lifting gear window: click a round hole of the load to make it a lifting point; click a number to select
-    its node on the canvas"""
+    """The Lifting gear window: click a round hole of the load to make it a lifting point, or the part a sling goes
+    round to put its spot there; click a number or a letter to select its node on the canvas"""
     bl_idname = "frgear.window_pick"
     bl_label = "Lifting gear: pick a lifting point"
     bl_options = {"INTERNAL"}
@@ -1207,6 +1558,7 @@ class FRGEAR_OT_window_pick(bpy.types.Operator):
         return {"FINISHED"} if done else {"PASS_THROUGH"}
 
 
+REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
 CLASSES = (FRGEAR_OT_window_hover, FRGEAR_OT_window_pick)
 _H: list = []
 _KEYS: list = []
@@ -1214,6 +1566,7 @@ _KEYS: list = []
 
 @bpy.app.handlers.persistent
 def _on_load(_d=None):
+    _NEAR.clear()
     W.update(load="", hover=None, lit=None, view=0, laid=False, framed=False, msg="", bad=False, label_key=None)
 
 

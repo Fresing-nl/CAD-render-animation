@@ -1,0 +1,33 @@
+{
+ "step": "ship25k.step (pccheck/stress_ship.py --size 25k)",
+ "quality": "normal",
+ "import_s": 69.7,
+ "parts": 23840,
+ "peak_after_import_mb": 1897,
+ "defaults": {
+  "texture_size": "1024",
+  "hide_names": true,
+  "light": "LIVE",
+  "env_mode": "NONE"
+ },
+ "export_s": 37.7,
+ "peak_mb": 2728,
+ "result": {
+  "compressed": true,
+  "triangles": 5324042,
+  "parts": 23840,
+  "decals": 0,
+  "animated": false,
+  "face_bytes": 1508056,
+  "views": 1,
+  "page_bytes": 5687987,
+  "zip": "",
+  "send_text": "One file to send: \"ship_normal.html\" \u2013 it opens by double-click in any browser",
+  "webp": 12,
+  "size": 15017828,
+  "textures": 12,
+  "texture_bytes": 195802,
+  "seconds": 37.68680145999997,
+  "text": "15 MB compressed \u00b7 5,324,042 triangles \u00b7 12 textures \u00b7 37.7 s"
+ }
+}

@@ -1,0 +1,68 @@
+"""The functions of the family "machines" (task 0585d2: the function list in one file per family).
+
+A new function adds its entry here, at its place: ``order=`` is a free number between its neighbours (the
+entries are numbered 10, 20, 30 … in the order the side panel shows them; ``python3 -c "from fresing_render.core
+import functions as F; print([(f.id, f.order) for f in F.FUNCTIONS.values()])"`` lists them). The id lists
+of the task workspaces are fields of the entry: ``common=True`` (shown in every one) and ``task_ws=("sales",
+…)``. See ``core/functions/__init__.py`` for what every field means.
+"""
+
+from __future__ import annotations
+
+from . import fn
+
+# ----- 4 Motion: machine parts -----
+fn(id="machines.cylinder", order=880, task_ws=('animator', 'builder'), title="Cylinders", family="machines", panel="FRESING_PT_cylinders",
+   button="fresing.cylinder_add", guide="cylinders", tour=("cylinder",), pccheck=("joints.cylinder",),
+   lesson="ws_builder:2", since="0.2.25",
+   manual_estimate=("use", 600, "barrel and rod pivots, constraints and limits"), changed="0.2.352")
+fn(id="machines.mechanism", order=890, task_ws=('animator', 'builder'), title="Mechanisms: scissor lift, crank", family="machines",
+   panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),
+   pccheck=("joints.mechanism",), since="0.2.26")
+fn(id="machines.waycover", order=900, task_ws=('builder',), title="Way covers", family="machines", panel="FRESING_PT_waycover",
+   button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),
+   since="0.2.28", changed="0.2.338", workspaces=("cnc", "education"),
+   manual_estimate=("use", 900, "one slide per section with its share of the travel"))
+fn(id="machines.waycover_two", order=910, task_ws=('builder',), short="Two way covers", title="Two way covers on one axis", family="machines", panel="FRESING_PT_waycover",
+   button="fresing.waycover_cover_add", guide="way-covers", tour=("waycover2",),
+   pccheck=("machining.waycover_two",), since="0.2.61", workspaces=("cnc", "education"))
+fn(id="machines.hoses", order=920, task_ws=('builder',), short="Hoses & cables", title="Hoses and cables that follow the motion", family="machines", panel="FRESING_PT_flex",
+   button="fresing.flex_add_hose", guide="hoses", tour=("hoses",), pccheck=("motion.flex",), since="0.2.78",
+   manual_estimate=("use", 1200, "reshape the hose as a curve at the key frames of the motion"))
+fn(id="machines.chains", order=930, task_ws=('builder',), title="Drag chains", family="machines", panel="FRESING_PT_flex",
+   button="fresing.flex_add_chain", guide="hoses", tour=("chains",), pccheck=("motion.flex",), since="0.2.78")
+fn(id="flex.draw_hose", order=940, task_ws=('builder',), title="Draw a hose or cable by clicking: fittings and clips", family="machines",
+   panel="FRESING_PT_flex", button="fresing.flex_draw", text="Draw hose", guide="draw-hose", tour=("drawn_hose",),
+   pccheck=("motion.drawn",), since="0.2.180",
+   manual_estimate=("use", 1500, "model the hose as a curve between the fittings and reshape it at the key frames"))
+fn(id="flex.draw_chain", order=950, task_ws=('builder',), title="Draw a drag chain between two brackets", family="machines", panel="FRESING_PT_flex",
+   button="fresing.flex_draw", text="Draw drag chain", guide="draw-chain", tour=("drawn_chain",),
+   pccheck=("motion.drawn",), since="0.2.180")
+fn(id="flex.replace_cad", order=960, task_ws=('builder',), title="A drawn hose, chain or cable replaces the simplified CAD part", family="machines",
+   panel="FRESING_PT_flex", button="fresing.drawn_replace", guide="replace-cad", tour=("drawn_replace",),
+   pccheck=("motion.drawn",), since="0.2.180")
+fn(id="flex.avoid", order=970, task_ws=('builder',), title="Hoses and cables avoid other parts: they lie on them instead of going through",
+   family="machines", panel="FRESING_PT_flex", prop="avoid", text="Avoid other parts", guide="flex-avoid",
+   tour=("flex_avoid",), pccheck=("motion.flex_avoid",), since="0.2.225",
+   manual_estimate=("use", 1800, "reshape the hose by hand at every key frame where it would go through a part"))
+fn(id="flex.route", order=980, task_ws=('builder',), title="Shape a hose's route: drag via points between its ends", family="machines",
+   panel="FRESING_PT_flex", button="fresing.flex_route", text="Shape the route", guide="flex-route",
+   tour=("flex_route",), pccheck=("motion.flex_avoid",), since="0.2.225")
+fn(id="flex.kinds", order=990, task_ws=('builder',), title="Hose and cable kinds, colours and standard sizes", family="machines",
+   panel="FRESING_PT_flex", prop="hose_kind", text="Kind", guide="flex-kinds", tour=("flex_kinds",),
+   pccheck=("motion.flex_kinds",), since="0.2.182")
+fn(id="flex.chain_types", order=1000, task_ws=('builder',), title="Drag chain types: open, closed, half-open, steel", family="machines",
+   panel="FRESING_PT_flex", prop="chain_kind", text="Type", guide="chain-types", tour=("chain_types",),
+   pccheck=("motion.flex_kinds",), since="0.2.182", changed="0.2.288")
+fn(id="flex.id_band", order=1010, task_ws=('builder',), title="A hydraulic hose's ID band near each end", family="machines", panel="FRESING_PT_flex",
+   prop="id_band", text="ID band", guide="flex-id-band", tour=("flex_kinds",), pccheck=("motion.flex_kinds",),
+   since="0.2.288")
+fn(id="flex.chain_fill", order=1020, task_ws=('builder',), title="Cables drawn inside an open drag chain", family="machines", panel="FRESING_PT_flex",
+   prop="fill_cables", text="Cables inside", guide="chain-fill", tour=("chain_types",),
+   pccheck=("motion.flex_kinds",), since="0.2.288")
+fn(id="machines.tracks", order=1030, task_ws=('builder',), title="Tracks and belts", family="machines", panel="FRESING_PT_tracks",
+   button="fresing.track_add", guide="tracks", tour=("tracks",), pccheck=("motion.tracks",), since="0.2.87",
+   changed="0.2.338")
+fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
+   panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),
+   pccheck=("motion.track_drive",), since="0.2.374")

@@ -1,0 +1,96 @@
+# 0669 profile of 'multi-crane: place one crane (AT-100 from the library)': wall 197.479 s, Python (profiled) 243.935 s, rest = Blender's own (C) work
+
+         123231741 function calls (123088047 primitive calls) in 243.935 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1431 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    76/62    0.000    0.000   61.937    0.999 {built-in method builtins.next}
+       12   52.373    4.364   52.551    4.379 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:962(_update)
+        8    0.000    0.000   50.534    6.317 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1139(cad_pose)
+        6    0.005    0.001   50.533    8.422 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1171(_whole_cad_pose)
+        8    0.000    0.000   45.671    5.709 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:1207(_batch)
+        3    0.813    0.271   34.489   11.496 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:165(apply_rules)
+    36/29    0.000    0.000   32.306    1.114 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/contextlib.py:136(__enter__)
+        3    1.241    0.414   30.923   10.308 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:121(sort_plan)
+    36/30    0.000    0.000   29.631    0.988 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/contextlib.py:145(__exit__)
+        1    0.000    0.000   27.173   27.173 /root/fr_user/extensions/user_default/fresing_render/blender/lifting.py:365(import_model)
+        1    0.005    0.005   27.064   27.064 /root/fr_user/extensions/user_default/fresing_render/blender/lifting.py:382(finish_cache)
+        7   19.686    2.812   19.772    2.825 /root/fr_user/extensions/user_default/fresing_render/blender/lifting.py:1582(_update)
+        3   19.411    6.470   19.572    6.524 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:624(__enter__)
+   297429    1.263    0.000   18.909    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:62(facts_for_object)
+        1    0.000    0.000   17.434   17.434 /root/fr_user/extensions/user_default/fresing_render/blender/part_rows.py:455(show_row)
+        2    0.000    0.000   16.265    8.133 /root/fr_user/extensions/user_default/fresing_render/blender/own_chain.py:45(cad_pose)
+        1    0.004    0.004   13.159   13.159 /root/fr_user/extensions/user_default/fresing_render/blender/paths.py:3559(_strip)
+        1    0.000    0.000   12.924   12.924 /root/fr_user/extensions/user_default/fresing_render/blender/paths.py:3470(_apply_look)
+        1    0.005    0.005   12.924   12.924 /root/fr_user/extensions/user_default/fresing_render/blender/paths.py:3490(_group)
+        2    0.001    0.000   12.460    6.230 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:834(refresh_couplings)
+        7    0.918    0.131   11.722    1.675 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:927(free_moves)
+      6/1   47.207    7.868   11.637   11.637 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:357(show)
+ 20045102   11.084    0.000   11.084    0.000 {method 'get' of 'bpy_struct' objects}
+        1    0.001    0.001   10.610   10.610 /root/fr_user/extensions/user_default/fresing_render/blender/sheet.py:194(make_poses)
+        1    9.066    9.066   10.267   10.267 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:486(update_bounds)
+   297429    0.779    0.000    9.711    0.000 /root/fr_user/extensions/user_default/fresing_render/core/rules.py:125(facts_for)
+  1020637    0.556    0.000    9.562    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:923(_same)
+        7    9.305    1.329    9.398    1.343 /root/fr_user/extensions/user_default/fresing_render/blender/sheet.py:229(_update)
+  1020976    1.610    0.000    9.007    0.000 {built-in method builtins.all}
+   297009    0.526    0.000    8.818    0.000 /root/fr_user/extensions/user_default/fresing_render/core/part_types.py:403(classify)
+        5    0.001    0.000    8.713    1.743 /root/fr_user/extensions/user_default/fresing_render/blender/sheet.py:173(set_values)
+ 13268281    6.425    0.000    7.397    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:924(<genexpr>)
+   774600    1.535    0.000    7.234    0.000 /root/fr_user/extensions/user_default/fresing_render/core/part_types.py:305(ancestors_of)
+        4    0.014    0.003    7.009    1.752 /root/fr_user/extensions/user_default/fresing_render/blender/states.py:72(save_pose)
+        4    0.231    0.058    6.807    1.702 /root/fr_user/extensions/user_default/fresing_render/blender/states.py:50(capture_pose)
+   594018    0.647    0.000    6.392    0.000 /root/fr_user/extensions/user_default/fresing_render/core/part_types.py:331(type_of)
+        6    0.815    0.136    6.351    1.058 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:949(apply_free_moves)
+        1    0.000    0.000    6.169    6.169 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:609(set_table)
+        1    5.587    5.587    5.607    5.607 /root/fr_user/extensions/user_default/fresing_render/blender/cylinders.py:110(_update)
+        9    1.929    0.214    5.564    0.618 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:303(__init__)
+       17    0.000    0.000    5.390    0.317 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:796(set_follows)
+        1    0.000    0.000    5.387    5.387 /root/fr_user/extensions/user_default/fresing_render/blender/paths.py:679(_couple)
+        1    0.000    0.000    5.387    5.387 /root/fr_user/extensions/user_default/fresing_render/blender/paths.py:709(run)
+        3    1.200    0.400    5.002    1.667 /root/fr_user/extensions/user_default/fresing_render/blender/import_settings.py:427(adjust)
+   180582    0.217    0.000    4.606    0.000 /root/fr_user/extensions/user_default/fresing_render/core/part_types.py:395(in_weldment)
+
+
+
+
+==== by own time ====
+         123231741 function calls (123088047 primitive calls) in 243.935 seconds
+
+   Ordered by: internal time
+   List reduced from 1431 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       12   52.373    4.364   52.551    4.379 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:962(_update)
+      6/1   47.207    7.868   11.637   11.637 /root/fr_user/extensions/user_default/fresing_render/blender/part_show.py:357(show)
+        7   19.686    2.812   19.772    2.825 /root/fr_user/extensions/user_default/fresing_render/blender/lifting.py:1582(_update)
+        3   19.411    6.470   19.572    6.524 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:624(__enter__)
+ 20045102   11.084    0.000   11.084    0.000 {method 'get' of 'bpy_struct' objects}
+        7    9.305    1.329    9.398    1.343 /root/fr_user/extensions/user_default/fresing_render/blender/sheet.py:229(_update)
+        1    9.066    9.066   10.267   10.267 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:486(update_bounds)
+ 13268281    6.425    0.000    7.397    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:924(<genexpr>)
+        1    5.587    5.587    5.607    5.607 /root/fr_user/extensions/user_default/fresing_render/blender/cylinders.py:110(_update)
+  1624753    2.955    0.000    4.282    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:101(logical_parent)
+        9    1.929    0.214    5.564    0.618 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:303(__init__)
+  4383306    1.703    0.000    2.473    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/re/__init__.py:330(_compile)
+     1800    1.615    0.001    2.311    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/tree_maps.py:42(_children_map)
+1970662/1970657    1.613    0.000    1.613    0.000 {built-in method builtins.len}
+  1020976    1.610    0.000    9.007    0.000 {built-in method builtins.all}
+   774600    1.535    0.000    7.234    0.000 /root/fr_user/extensions/user_default/fresing_render/core/part_types.py:305(ancestors_of)
+  3367911    1.535    0.000    4.427    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/re/__init__.py:183(sub)
+  1122738    1.400    0.000    1.400    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:56(list_to_mat)
+   991430    1.395    0.000    1.944    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/materials.py:788(own_material_of)
+  1924011    1.289    0.000    2.102    0.000 /root/fr_user/extensions/user_default/fresing_render/core/rules.py:158(_matches)
+   297429    1.263    0.000   18.909    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:62(facts_for_object)
+        3    1.241    0.414   30.923   10.308 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:121(sort_plan)
+  3665340    1.201    0.000    1.201    0.000 {method 'sub' of 're.Pattern' objects}
+        3    1.200    0.400    5.002    1.667 /root/fr_user/extensions/user_default/fresing_render/blender/import_settings.py:427(adjust)
+  6545853    1.166    0.000    1.166    0.000 {built-in method builtins.isinstance}
+   495715    1.089    0.000    2.666    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/materials.py:805(assign)
+  1122738    1.031    0.000    3.430    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:61(get_mat)
+ 12282049    0.976    0.000    0.976    0.000 {built-in method builtins.abs}
+   181705    0.955    0.000    1.885    0.000 {method 'join' of 'str' objects}
+       13    0.923    0.071    2.302    0.177 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:914(model_objects)
+
+

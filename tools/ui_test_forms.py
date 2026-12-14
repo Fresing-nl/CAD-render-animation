@@ -14,6 +14,18 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_forms.log go to $UITEST_OUT (default ~/fresing_ui_test_forms).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "forms",
+    "checks": 29,
+    "run": "app",
+    "about": ('Real app: function windows – Make a crane… opens a window with only its form, stays open after a click '
+              'in the main window, no second window, what was typed stays; a second function window beside it; Esc over'
+              ' one closes it; its size kept in the settings file and used again; Return saves a pose (undo step); a '
+              'refused Save says why; the Client view refuses as before; another project closes them (ui_test_forms.py)'),
+}
+
 import os
 import subprocess
 import sys

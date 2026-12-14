@@ -1,0 +1,194 @@
+[
+ {
+  "source": "CC0 1.0 (Creative Commons public domain dedication)",
+  "links": [
+   [
+    "CC0 legal code",
+    "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en"
+   ],
+   [
+    "CC0 FAQ",
+    "https://wiki.creativecommons.org/CC0_FAQ"
+   ],
+   [
+    "FSF licence list",
+    "https://www.gnu.org/licenses/license-list.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "The owner gives up all copyright; anyone may use the work for any purpose, also commercially, with no conditions.",
+  "a": "Yes - FSF and Creative Commons both call it compatible with the GPL.",
+  "b": "Yes - it may be adapted and sold; the giver guarantees nothing about it.",
+  "c": "No condition on pictures, videos or exported pages.",
+  "asks": "Nothing in law. The deed says you should not imply that the author endorses you.",
+  "own": "Yes for what Fresing adds (any licence terms); the CC0 original itself stays free for everyone.",
+  "note": "Does not cover trademarks, patents or other people's rights (likeness, privacy, their copyright). No warranty that the uploader owned the work."
+ },
+ {
+  "source": "CC BY 4.0 (Creative Commons Attribution)",
+  "links": [
+   [
+    "CC BY 4.0 legal code",
+    "https://creativecommons.org/licenses/by/4.0/legalcode.en"
+   ],
+   [
+    "CC FAQ",
+    "https://creativecommons.org/faq/"
+   ],
+   [
+    "FSF licence list",
+    "https://www.gnu.org/licenses/license-list.html"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Free to copy, change and sell, on condition of credit, a licence link and a note of changes; no extra restrictions.",
+  "a": "Yes - as a separate art file that keeps its credit and licence notice.",
+  "b": "Yes, selling is allowed - but credit, change note and licence link must travel in the pack.",
+  "c": "Not stated. If a picture counts as sharing the model, credit in a reasonable way (a link) is due; an exported page holding the model needs it.",
+  "asks": "Credit the creator, keep notices and source link, say what changed, link the licence; no hint of endorsement; no extra terms or locks.",
+  "own": "Only Fresing's additions. The original part stays CC BY for every buyer and the pack terms may not restrict that.",
+  "note": "Not covered: trademarks, patents, moral rights, likeness and privacy of people; no warranty. CC's FAQ: CC licences not software-compatible; FSF: GPL-compatible. Adapter chart (a picture) unread."
+ },
+ {
+  "source": "CC BY-SA 4.0 (Attribution-ShareAlike)",
+  "links": [
+   [
+    "CC BY-SA 4.0 deed",
+    "https://creativecommons.org/licenses/by-sa/4.0/deed.en"
+   ],
+   [
+    "CC FAQ",
+    "https://creativecommons.org/faq/"
+   ],
+   [
+    "FSF licence list",
+    "https://www.gnu.org/licenses/license-list.html"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Like CC BY, plus share-alike: your contributions to an adaptation go out under the same licence.",
+  "a": "Yes per FSF, but one way only: adaptations may be licensed under GPLv3.",
+  "b": "No - a reworked version must stay under the same licence, so not under a non-open pack licence.",
+  "c": "Not stated. CC BY's credit question applies; share-alike binds whatever counts as an adaptation.",
+  "asks": "Credit as for CC BY, and contributions under the same licence; no additional restrictions.",
+  "own": "No - a reworked version must carry the same licence as the original.",
+  "note": "Only the deed, CC's FAQ and FSF's entry were read, not the legal code. Expect CC BY's gaps (trademarks, likeness, warranty) - not checked in its own text."
+ },
+ {
+  "source": "CC BY-NC 4.0 (Attribution-NonCommercial)",
+  "links": [
+   [
+    "CC BY-NC 4.0 deed",
+    "https://creativecommons.org/licenses/by-nc/4.0/deed.en"
+   ],
+   [
+    "CC FAQ",
+    "https://creativecommons.org/faq/"
+   ],
+   [
+    "FSF licence list",
+    "https://www.gnu.org/licenses/license-list.html"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Like CC BY, but the material may not be used for commercial purposes.",
+  "a": "No - FSF lists it as not a free licence.",
+  "b": "No - a sold pack is a commercial use.",
+  "c": "Risky: commercial use is forbidden, judged by the use and not by who the user is; CC will not say where the line lies.",
+  "asks": "Credit as for CC BY, and no commercial use.",
+  "own": "No - it cannot be used in a sold product at all.",
+  "note": "NC = 'primarily intended for or directed toward commercial advantage or monetary compensation'. Only the deed, CC's FAQ and FSF's entry were read, not the legal code."
+ },
+ {
+  "source": "GNU GPL-3.0-or-later, incl. the output of a GPL program",
+  "links": [
+   [
+    "GPLv3 text",
+    "https://www.gnu.org/licenses/gpl-3.0.en.html"
+   ],
+   [
+    "GPL FAQ",
+    "https://www.gnu.org/licenses/gpl-faq.en.html"
+   ],
+   [
+    "FSF licence list",
+    "https://www.gnu.org/licenses/license-list.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "The app's copyleft licence: copies and changed versions stay GPL, with source; no further restrictions.",
+  "a": "Yes - it is the app's own licence.",
+  "b": "No for other people's GPL material: reworked, it stays GPL, not under a non-open pack licence.",
+  "c": "Output is not covered in general. But art that comes from the program keeps its own licence in the picture, as do copied program parts.",
+  "asks": "Give the licence and the source with copies; changed versions under the GPL; impose no further restrictions.",
+  "own": "No for others' GPL material - a reworked version must be GPL.",
+  "note": "A data pack beside the app is the 'aggregate' case: the FAQ's examples are programs and it calls the line 'a legal question'. Worth a 'your output is yours' line. Nothing on trademarks or likeness."
+ },
+ {
+  "source": "MIT licence (FSF calls it the Expat licence)",
+  "links": [
+   [
+    "MIT licence at OSI",
+    "https://opensource.org/license/mit"
+   ],
+   [
+    "FSF licence list",
+    "https://www.gnu.org/licenses/license-list.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Permissive: use, copy, change, sublicense and sell, with one condition - keep the copyright and permission notice.",
+  "a": "Yes - FSF: compatible with the GNU GPL.",
+  "b": "Yes - may be reworked and sold if the original notice travels with the pack.",
+  "c": "Nothing said about output; the notice duty is tied to copies or substantial portions of the item itself.",
+  "asks": "Include the copyright notice and the permission notice in all copies or substantial portions.",
+  "own": "Yes under Fresing's own terms (sublicensing is granted), as long as the original notice stays with it.",
+  "note": "Silent on trademarks, patents and people shown - it grants none. Provided 'as is', without warranty, so none that the uploader owned it."
+ },
+ {
+  "source": "Blender's own licence page and the Blender manual's line on it",
+  "links": [
+   [
+    "Blender manual: About Free Software and the GPL",
+    "https://docs.blender.org/manual/en/latest/getting_started/about/license.html"
+   ]
+  ],
+  "read": "partly read",
+  "date": "10 Dec 2026",
+  "licence": "Blender is GPL; the manual says the GPL applies to the application and not to the artwork you create with it.",
+  "a": "Not established - blender.org/about/license could not be read.",
+  "b": "Nothing read about selling data packs.",
+  "c": "No condition from Blender in what was read: the GPL does not apply to artwork made with it.",
+  "asks": "Changed Blender code that is distributed must be under the GPL or a compatible licence (manual).",
+  "own": "Not addressed in what was read.",
+  "note": "blender.org/about/license answered 403 (a bot check) on four tries. What it says on add-ons and bundled data files must be read in a browser. Only the manual page was read."
+ },
+ {
+  "source": "Blender Extensions platform - terms of service (10 Aug 2026)",
+  "links": [
+   [
+    "Extensions terms of service",
+    "https://extensions.blender.org/terms-of-service/"
+   ],
+   [
+    "Blender manual: Extension Licenses",
+    "https://docs.blender.org/manual/en/latest/advanced/extensions/licenses.html"
+   ]
+  ],
+  "read": "read",
+  "date": "10 Dec 2026",
+  "licence": "Rules for extensions uploaded to extensions.blender.org.",
+  "a": "Only if listed there: add-ons GPL-3.0-or-later, bundled assets CC0 only.",
+  "b": "Not about outside packs. On the platform, paid content may not block an extension's functions.",
+  "c": "Nothing about users' output.",
+  "asks": "Credit copyright holders in the manifest; third-party logos only if their owner's guidelines allow; no adverts in Blender's UI.",
+  "own": "Not addressed.",
+  "note": "By their wording the terms bind uploads to the platform; Fresing Render ships from GitHub. If ever listed, CC BY and MIT assets would not pass rule 1.2 (CC0 only)."
+ }
+]

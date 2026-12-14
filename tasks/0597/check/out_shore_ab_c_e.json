@@ -1,0 +1,282 @@
+{
+ "ab": {
+  "slope 1:50, T 10 s, 35 deg": {
+   "edge_depth_m": 14.0,
+   "k0": 0.05919736309762995,
+   "c0_m_s": 10.613961464494933,
+   "cg0_m_s": 8.786794967111051,
+   "ray_index": 563,
+   "at": [
+    {
+     "depth_m": 10.0,
+     "ray_theta_deg": 29.9461911317404,
+     "snell_theta_deg": 29.946202558672205,
+     "sin_theta_over_c_rel_error": -3.4618630950777884e-07,
+     "ray_k_over_my_k": 1.0000008288342876,
+     "ray_K": 1.0145646140250455,
+     "theory_K (shoaling x refraction)": 1.0145643719937913,
+     "theory_Ks_only": 1.0434706813944945,
+     "K_rel_error": 2.385568238505442e-07
+    },
+    {
+     "depth_m": 5.0,
+     "ray_theta_deg": 21.453365933369557,
+     "snell_theta_deg": 21.45336912276691,
+     "sin_theta_over_c_rel_error": -1.4165304274005308e-07,
+     "ray_k_over_my_k": 1.0000008241005,
+     "ray_K": 1.1056023381715263,
+     "theory_K (shoaling x refraction)": 1.1056015063960243,
+     "theory_Ks_only": 1.1784871326374908,
+     "K_rel_error": 7.523284810684316e-07
+    },
+    {
+     "depth_m": 2.0,
+     "ray_theta_deg": 13.65942015039492,
+     "snell_theta_deg": 13.659508767295936,
+     "sin_theta_over_c_rel_error": -6.3641848822015845e-06,
+     "ray_k_over_my_k": 1.0000196578043672,
+     "ray_K": 1.3195713994895104,
+     "theory_K (shoaling x refraction)": 1.3195609522160183,
+     "theory_Ks_only": 1.437199075460356,
+     "K_rel_error": 7.917234497334391e-06
+    },
+    {
+     "depth_m": 1.0,
+     "ray_theta_deg": 9.678191201720976,
+     "snell_theta_deg": 9.678626876402879,
+     "sin_theta_over_c_rel_error": -4.4585149157061466e-05,
+     "ray_k_over_my_k": 1.0001361497194834,
+     "ray_K": 1.5423977931702177,
+     "theory_K (shoaling x refraction)": 1.542311943232474,
+     "theory_Ks_only": 1.6919087441355678,
+     "K_rel_error": 5.566314786098481e-05
+    }
+   ]
+  },
+  "slope 1:50, T 10 s, 0 deg": {
+   "edge_depth_m": 14.0,
+   "k0": 0.05919736309762995,
+   "c0_m_s": 10.613961464494933,
+   "cg0_m_s": 8.786794967111051,
+   "ray_index": 300,
+   "at": [
+    {
+     "depth_m": 10.0,
+     "ray_theta_deg": 0.0,
+     "snell_theta_deg": 0.0,
+     "sin_theta_over_c_rel_error": 0.0,
+     "ray_k_over_my_k": 1.0000000430331328,
+     "ray_K": 1.0434707403182983,
+     "theory_K (shoaling x refraction)": 1.0434706813944945,
+     "theory_Ks_only": 1.0434706813944945,
+     "K_rel_error": 5.6469055431662696e-08
+    },
+    {
+     "depth_m": 5.0,
+     "ray_theta_deg": 0.0,
+     "snell_theta_deg": 0.0,
+     "sin_theta_over_c_rel_error": 0.0,
+     "ray_k_over_my_k": 0.9999999799029916,
+     "ray_K": 1.1784870624542236,
+     "theory_K (shoaling x refraction)": 1.1784871326374908,
+     "theory_Ks_only": 1.1784871326374908,
+     "K_rel_error": -5.9553698306125114e-08
+    },
+    {
+     "depth_m": 2.0,
+     "ray_theta_deg": 0.0,
+     "snell_theta_deg": 0.0,
+     "sin_theta_over_c_rel_error": 0.0,
+     "ray_k_over_my_k": 0.999999959860169,
+     "ray_K": 1.4371989965438843,
+     "theory_K (shoaling x refraction)": 1.437199075460356,
+     "theory_Ks_only": 1.437199075460356,
+     "K_rel_error": -5.4909909952272073e-08
+    },
+    {
+     "depth_m": 1.0,
+     "ray_theta_deg": 0.0,
+     "snell_theta_deg": 0.0,
+     "sin_theta_over_c_rel_error": 0.0,
+     "ray_k_over_my_k": 1.0000000037179173,
+     "ray_K": 1.6919087171554565,
+     "theory_K (shoaling x refraction)": 1.6919087441355678,
+     "theory_Ks_only": 1.6919087441355678,
+     "K_rel_error": -1.5946552300860617e-08
+    }
+   ]
+  },
+  "slope 1:20, T 6 s, 60 deg": {
+   "edge_depth_m": 30.0,
+   "k0": 0.11205538651900393,
+   "c0_m_s": 9.345356646634734,
+   "cg0_m_s": 4.7482359546017054,
+   "ray_index": 916,
+   "at": [
+    {
+     "depth_m": 10.0,
+     "ray_theta_deg": 48.385088382442554,
+     "snell_theta_deg": 48.38516885526435,
+     "sin_theta_over_c_rel_error": -1.2476386694881825e-06,
+     "ray_k_over_my_k": 1.0000031874816513,
+     "ray_K": 0.7986662129075364,
+     "theory_K (shoaling x refraction)": 0.7986654238781727,
+     "theory_Ks_only": 0.92045610395042,
+     "K_rel_error": 9.879347973029695e-07
+    },
+    {
+     "depth_m": 5.0,
+     "ray_theta_deg": 36.035675120440914,
+     "snell_theta_deg": 36.0357571999496,
+     "sin_theta_over_c_rel_error": -1.9691620205541938e-06,
+     "ray_k_over_my_k": 1.0000082778804058,
+     "ray_K": 0.7468696183408327,
+     "theory_K (shoaling x refraction)": 0.7468671451348088,
+     "theory_Ks_only": 0.9498141854130546,
+     "K_rel_error": 3.3114403812373183e-06
+    },
+    {
+     "depth_m": 2.0,
+     "ray_theta_deg": 23.273951484356036,
+     "snell_theta_deg": 23.274170937065023,
+     "sin_theta_over_c_rel_error": -8.904615528826376e-06,
+     "ray_k_over_my_k": 1.0000399031462104,
+     "ray_K": 0.8082765744580453,
+     "theory_K (shoaling x refraction)": 0.8082637659328107,
+     "theory_Ks_only": 1.0955624629493301,
+     "K_rel_error": 1.5846962061694114e-05
+    },
+    {
+     "depth_m": 1.0,
+     "ray_theta_deg": 16.544382486803574,
+     "snell_theta_deg": 16.548761053541455,
+     "sin_theta_over_c_rel_error": -0.0002571899347304507,
+     "ray_k_over_my_k": 1.000795778036511,
+     "ray_K": 0.9148856285987336,
+     "theory_K (shoaling x refraction)": 0.9145955902468791,
+     "theory_Ks_only": 1.2663616700050668,
+     "K_rel_error": 0.0003171219661972646
+    }
+   ]
+  },
+  "slope 1:80, T 14 s, 20 deg": {
+   "edge_depth_m": 10.0,
+   "k0": 0.04692267831014457,
+   "c0_m_s": 9.564649049792163,
+   "cg0_m_s": 8.928669214776402,
+   "ray_index": 422,
+   "at": [
+    {
+     "depth_m": 5.0,
+     "ray_theta_deg": 14.249638185246638,
+     "snell_theta_deg": 14.249648305557194,
+     "sin_theta_over_c_rel_error": -6.955109892459177e-07,
+     "ray_k_over_my_k": 1.000002082463142,
+     "ray_K": 1.140827537186791,
+     "theory_K (shoaling x refraction)": 1.1408266215222118,
+     "theory_Ks_only": 1.158619157495506,
+     "K_rel_error": 8.026325490906316e-07
+    },
+    {
+     "depth_m": 2.0,
+     "ray_theta_deg": 9.05057986383212,
+     "snell_theta_deg": 9.050610121245395,
+     "sin_theta_over_c_rel_error": -3.3152826780513678e-06,
+     "ray_k_over_my_k": 1.0000103892050938,
+     "ray_K": 1.399272746673082,
+     "theory_K (shoaling x refraction)": 1.3992668018725254,
+     "theory_Ks_only": 1.4344556299482125,
+     "K_rel_error": 4.24851111224811e-06
+    },
+    {
+     "depth_m": 1.0,
+     "ray_theta_deg": 6.408384943180179,
+     "snell_theta_deg": 6.408501154063581,
+     "sin_theta_over_c_rel_error": -1.805818212419208e-05,
+     "ray_k_over_my_k": 1.0000541374375764,
+     "ray_K": 1.6503331638984169,
+     "theory_K (shoaling x refraction)": 1.6502963001871251,
+     "theory_Ks_only": 1.697101775537281,
+     "K_rel_error": 2.2337631907509703e-05
+    }
+   ]
+  }
+ },
+ "c": {
+  "rule_in_code": "shore2.GAMMA = 0.78: Hs (significant height of all rows, unbroken) <= GAMMA x depth, the running minimum along the peak row's rays",
+  "table_breaker_hs_over_depth": {
+   "NORTH_SEA / bay (1:60, sandbar)": 0.752,
+   "NORTH_SEA / plain beach (~1:32)": 0.804,
+   "NORTH_SEA / headland (1:15)": 0.796,
+   "ATLANTIC / bay (1:60, sandbar)": 0.807,
+   "ATLANTIC / plain beach (~1:32)": 0.82,
+   "ATLANTIC / headland (1:15)": 0.793,
+   "TROPICAL / bay (1:60, sandbar)": 0.803,
+   "TROPICAL / plain beach (~1:32)": 0.842,
+   "TROPICAL / headland (1:15)": 0.823,
+   "SHALLOW / bay (1:60, sandbar)": 0.846,
+   "SHALLOW / plain beach (~1:32)": 0.813,
+   "SHALLOW / headland (1:15)": 0.78
+  },
+  "table_min_max": [
+   0.752,
+   0.846
+  ],
+  "my beach 1:50, T 10.0 s, a 0.5 m": {
+   "code_first_broken_node_x_m": 80.0,
+   "code_depth_there_m": 2.4,
+   "code_depth_one_node_before_m": 2.48,
+   "code_hs_unbroken_over_depth_there": 0.8124362793770119,
+   "my_breaking_depth_m": 2.4811532892292583,
+   "my_breaker_hs_m": 1.9352995655988214,
+   "hs_after_breaking_over_depth_min_max_in_surf": [
+    0.7799999999999999,
+    0.7800000000000001
+   ]
+  },
+  "my beach 1:30, T 7.0 s, a 0.35 m": {
+   "code_first_broken_node_x_m": 152.0,
+   "code_depth_there_m": 1.6,
+   "code_depth_one_node_before_m": 1.7333333333333334,
+   "code_hs_unbroken_over_depth_there": 0.7901502446308204,
+   "my_breaking_depth_m": 1.6170952981073032,
+   "my_breaker_hs_m": 1.2613343325236965,
+   "hs_after_breaking_over_depth_min_max_in_surf": [
+    0.7799999999999999,
+    0.7800000000000001
+   ]
+  }
+ },
+ "e": {
+  "NORTH_SEA / plain beach (~1:32)": {
+   "H0": 2.0363978000380967,
+   "Tp": 6.7411,
+   "beta": 0.03333333333333333,
+   "L0": 70.94971877412408,
+   "my_R2_m": 0.6038833091338148,
+   "table_R2_m": 0.6038833091338148,
+   "iribarren": 0.19675363963298137,
+   "stockdon_dissipative_form_0.043sqrt(H0L0)_m (for iribarren < 0.3)": 0.5168625957785382
+  },
+  "ATLANTIC / headland (1:15)": {
+   "H0": 2.8118799565415307,
+   "Tp": 13.0,
+   "beta": 0.07692307692307693,
+   "L0": 263.8613886026224,
+   "my_R2_m": 2.089432317292464,
+   "table_R2_m": 2.089432317292464,
+   "iribarren": 0.7451542477446219,
+   "stockdon_dissipative_form_0.043sqrt(H0L0)_m (for iribarren < 0.3)": 1.1712639202145703
+  },
+  "NORTH_SEA / bay (1:60, sandbar)": {
+   "H0": 2.0363978000380967,
+   "Tp": 6.7411,
+   "beta": 0.015151515151515152,
+   "L0": 70.94971877412408,
+   "my_R2_m": 0.49493683829138796,
+   "table_R2_m": 0.49493683829138796,
+   "iribarren": 0.08943347256044608,
+   "stockdon_dissipative_form_0.043sqrt(H0L0)_m (for iribarren < 0.3)": 0.5168625957785382
+  }
+ }
+}

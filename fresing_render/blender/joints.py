@@ -831,23 +831,38 @@ def set_follows(scene, j, name: str, ratio: float | None = None, offset_value: f
         _update(scene)
 
 
-def refresh_couplings(scene) -> list[str]:
+def refresh_couplings(scene, names=None, update: bool = True) -> list[str]:
     """Rewrite every coupling driver (after a model update, a type change...). A follower whose
-    leader is gone (or which would loop) moves by itself from then on; returns those warnings."""
+    leader is gone (or which would loop) moves by itself from then on; returns those warnings.
+
+    Task 0686: ``names`` = only these joints and the joints that follow them (directly or down a chain) – a crane's
+    own joints, not every joint of the project; ``update`` False leaves the scene update to the caller."""
     warnings = []
     size = _model_size(scene)
-    for j in scene.fresing.joints:
+    js = list(scene.fresing.joints)
+    if names is not None:
+        want = set(names)
+        grew = True
+        while grew:                                  # the followers of the named joints, down their chains
+            grew = False
+            for j in js:
+                if j.name not in want and j.follows in want:
+                    want.add(j.name)
+                    grew = True
+        js = [j for j in js if j.name in want]
+    for j in js:
         if j.follows and follow_check(scene, j, j.follows):
             warnings.append(f"Joint '{j.name}' followed '{j.follows}', which is gone or not possible any more: "
                             "it moves by itself now")
             _set_raw(j, follows="")
-    for j in scene.fresing.joints:
+    for j in js:
         if j.motion is None:
             continue
         _write_one(scene, j)
         if j.follows:
             apply_limits(j, size)
-    _update(scene)
+    if update:
+        _update(scene)
     return warnings
 
 
@@ -924,13 +939,21 @@ def _same(a: Matrix, b: Matrix) -> bool:
     return all(abs(a[r][c] - b[r][c]) < MOVE_EPS for r in range(3) for c in range(4))
 
 
-def free_moves(scene) -> dict:
+def _model_objs(scene, objs):
+    """The model objects of ``objs`` (task 0686), or of the whole scene when ``objs`` is None."""
+    if objs is None:
+        return model_objects(scene)
+    return [ob for ob in objs if ob is not None and ob.get(build.PROP_KIND) in build.MODEL_KINDS]
+
+
+def free_moves(scene, objs=None) -> dict:
     """{object name: delta} for every object moved away from its rest position.
 
     A model's root is never a free move (task 0093): moved or turned by hand (a second copy of the same STEP
-    placed beside the first), it keeps that place through Build, poses, saved scenes and model updates."""
+    placed beside the first), it keeps that place through Build, poses, saved scenes and model updates.
+    ``objs`` (task 0686): only these objects (one model's), not every object of the scene."""
     out = {}
-    for ob in model_objects(scene):
+    for ob in _model_objs(scene, objs):
         if ob.get(build.PROP_ROOT):
             continue
         rest = build.rest_basis(ob)
@@ -946,8 +969,10 @@ def free_moves(scene) -> dict:
     return out
 
 
-def apply_free_moves(scene, deltas: dict, reset_others: bool = True) -> None:
-    for ob in model_objects(scene):
+def apply_free_moves(scene, deltas: dict, reset_others: bool = True, objs=None) -> None:
+    """Put the free moves ``deltas`` ({name: delta}) on; ``reset_others``: every other model object back on its rest
+    place. ``objs`` (task 0686): only these objects are looked at."""
+    for ob in _model_objs(scene, objs):
         if ob.get(build.PROP_ROOT):              # the root keeps where the user put it (also an old saved delta)
             continue
         d = deltas.get(ob.name)
@@ -1152,10 +1177,16 @@ def cad_pose(scene, objs=None):
         if chained():
             yield
             return
+    sc_st = _SCOPE.get(scene.name)
+    if sc_st is not None and not sc_st["whole"] and objs is not None and _scope_covers(scene, objs):
+        yield                                   # task 0686: inside a model scope that holds these chains already
+        return
     if objs is not None and not in_batch(scene):
         on = chain_objects(objs)
         why = chain_reason(scene, on) or _evaluated(objs)
-        CHAIN_STATS.append({"chain": len(on), "fast": not why, "why": why})
+        stat = {"chain": len(on), "fast": not why, "why": why, "scope": "chain" if not why else "whole",
+                "objects": 0}
+        CHAIN_STATS.append(stat)
         del CHAIN_STATS[:-20]
         if not why:
             _CHAIN[0] += 1
@@ -1164,6 +1195,20 @@ def cad_pose(scene, objs=None):
             finally:
                 _CHAIN[0] -= 1
             return
+        if MODEL_SCOPE[0] and sc_st is None:    # task 0686: the CAD pose of the models that hold them
+            swhy, roots, objects, js = model_scope(scene, objs)
+            _scope_stat(swhy, roots, objects, js, "cad_pose")
+            if not swhy:
+                stat.update(scope="model", objects=len(objects))
+                _SCOPE[scene.name] = {"roots": set(roots), "objs": set(objects), "joints": {j.name for j in js},
+                                      "stack": None, "stat": stat, "whole": False}
+                try:
+                    with _scope_cad_pose(scene, objects, js, read=objs):
+                        yield
+                finally:
+                    _SCOPE.pop(scene.name, None)
+                return
+            stat["why"] = f"{why}; {swhy}"
     with _whole_cad_pose(scene):
         yield
 
@@ -1199,6 +1244,188 @@ def _whole_cad_pose(scene):
             wake.__exit__(None, None, None)  # disabled again on their right places
 
 
+# ---------------------------------------------------------------------------
+# the CAD pose of the models an edit touches (task 0686)
+# ---------------------------------------------------------------------------
+#
+# When the chains of the parts an edit touches are NOT in their CAD pose (a joint on them not at 0, a follower – a
+# crane's telescope –, a cylinder, a hand move), the old way put the WHOLE project into its CAD pose: every joint of
+# every model at 0, every free move off, every hidden part woken – 8 s a time beside the 100k ship (study 0669: six of
+# them when a library crane is placed). Only the models that hold those chains need it: their own joints at 0, their
+# couplings muted, their free moves off, their hidden parts woken – the same places for every object of those models
+# (their chains run through nothing else), and nothing of any other model is touched. A joint, follower or cylinder
+# that reaches into another model takes that model in too; a mechanism, a built animation or keys, and an assembly
+# sequence preview keep the whole-model way.
+
+MODEL_SCOPE = [True]       # tests switch it off (``[False]``) to compare with the whole-model way
+_SCOPE: dict = {}          # scene name -> {"roots", "objs", "joints", "stack", "stat", "whole"} while a model scope holds
+SCOPE_STATS: list = []     # the last model scopes: {"roots": n, "objects": n, "joints": n, "why": reason} (tests)
+
+
+def _root_of(ob, memo: dict):
+    """The model root ``ob`` belongs to (its CAD structure; a joint empty: the part it sits on), or None."""
+    try:
+        return build.model_root_of(ob, memo)
+    except ReferenceError:
+        return None
+
+
+def _scope_reason(scene) -> str:
+    """'' when a model scope may be used at all; else why the whole model goes into its CAD pose."""
+    s = scene.fresing
+    if s.anim_baked:
+        return "a built animation"
+    for a in s.animations:
+        for b in a.blocks:
+            if getattr(b, "seq_preview", 0.0) != 0.0:
+                return "an assembly sequence preview"
+    return ""
+
+
+def _cylinder_objs(c) -> list:
+    out = [c.frame, c.pin, c.barrel_empty, c.rod_empty]
+    for coll in (c.barrel, c.rod, c.stages, c.stage_empties):
+        out.extend(r.obj for r in coll)
+    return [o for o in out if o is not None]
+
+
+def model_scope(scene, objs, maps=None) -> tuple:
+    """(why not, roots, objects, joints) – the models that hold ``objs`` and the chains above them, as a scope for
+    ``_scope_cad_pose``: ``roots`` {name: root}, ``objects`` {name: object} (every root with everything below it in
+    Blender's parent tree), ``joints`` the joints whose motion lies in it. ``why`` '' when it can be used."""
+    why = _scope_reason(scene)
+    if why:
+        return why, {}, {}, []
+    from . import tree_maps
+    maps = maps or tree_maps.Maps()
+    memo: dict = {}
+    roots: dict = {}
+    for x in chain_objects(objs).values():
+        r = _root_of(x, memo)
+        if r is not None:
+            roots[r.name] = r
+    if not roots:
+        return "outside every model", {}, {}, []
+    s = scene.fresing
+    objects: dict = {}
+    js: list = []
+    while True:
+        for r in roots.values():
+            if r.name in objects:
+                continue
+            objects[r.name] = r
+            for o in maps.children_recursive(r):
+                objects[o.name] = o
+        more: dict = {}
+        js = [j for j in s.joints if j.motion is not None and j.motion.name in objects]
+        inside = {j.name for j in js}
+        for j in s.joints:                          # a follower outside of a leader inside moves with it: its model too
+            if j.name not in inside and j.follows and j.motion is not None and _leads(scene, j, inside):
+                r = _root_of(j.motion, memo)
+                if r is not None and r.name not in roots:
+                    more[r.name] = r
+        for c in s.cylinders:                       # a cylinder between two models: both
+            cos = _cylinder_objs(c)
+            if any(o.name in objects for o in cos):
+                for o in cos:
+                    if o.name not in objects:
+                        r = _root_of(o, memo)
+                        if r is not None and r.name not in roots:
+                            more[r.name] = r
+        if not more:
+            break
+        roots.update(more)
+    for m in s.mechanisms:
+        for ln in m.links:
+            if ln.empty is not None and ln.empty.name in objects:
+                return f"mechanism '{m.name}'", {}, {}, []
+    return "", roots, objects, js
+
+
+def _leads(scene, j, names) -> bool:
+    """True when ``j`` follows one of ``names`` (directly or down its chain of leaders)."""
+    seen = set()
+    while j is not None and j.follows and j.name not in seen:
+        if j.follows in names:
+            return True
+        seen.add(j.name)
+        j = find(scene, j.follows)
+    return False
+
+
+@contextlib.contextmanager
+def _scope_cad_pose(scene, objects: dict, js: list, read=()):
+    """The models of a scope in their CAD pose (``_whole_cad_pose`` for those models only): their joints at 0, their
+    couplings muted, their free moves off, their hidden parts woken; one update in, one out. When the scope already
+    stands in its CAD pose (every joint at 0 – a crane just made –, no free move, nothing hidden) and Blender's places
+    of ``read`` are evaluated, nothing is changed: only the update on the way out (what was made inside)."""
+    obs = list(objects.values())
+    names = {j.name for j in js}
+    values = {j.name: get_value(j) for j in js if not j.follows}
+    deltas = free_moves(scene, objs=obs)
+    from . import logic
+    if (not deltas and all(abs(get_value(j)) <= 1e-9 for j in js)
+            and not any(logic.app_disabled(o) for o in obs) and not _evaluated([o for o in read if _alive(o)])):
+        if SCOPE_STATS:
+            SCOPE_STATS[-1]["still"] = True
+        try:
+            yield
+        finally:
+            _update(scene)                  # (what was made inside, as the old way's update on the way out)
+        return
+    muted = _mute_couplings(scene, True, only={j.motion.name for j in js})
+    for j in js:
+        set_value(j, 0.0, use_limits=False)
+    apply_free_moves(scene, {}, reset_others=True, objs=obs)
+    wake = logic.awake(scene, objs=obs)
+    wake.__enter__()
+    _update(scene)
+    try:
+        yield
+    finally:
+        try:
+            alive = [o for o in obs if _alive(o)]
+            apply_free_moves(scene, {n: d for n, d in deltas.items() if n in bpy.data.objects}, reset_others=False,
+                             objs=alive)
+            for j in scene.fresing.joints:
+                if j.name in names and j.name in values and j.motion is not None:
+                    set_value(j, values[j.name], use_limits=False)
+            _mute_couplings(scene, False, only=muted)
+            _update(scene)
+        finally:
+            wake.__exit__(None, None, None)
+
+
+def _alive(ob) -> bool:
+    try:
+        ob.name
+        return True
+    except ReferenceError:
+        return False
+
+
+def _scope_stat(why, roots, objects, js, kind) -> dict:
+    stat = {"kind": kind, "roots": len(roots), "objects": len(objects), "joints": len(js), "why": why}
+    SCOPE_STATS.append(stat)
+    del SCOPE_STATS[:-20]
+    return stat
+
+
+def _scope_covers(scene, objs) -> bool:
+    """True when the scope in force holds the chains of ``objs`` (their models are in it)."""
+    st = _SCOPE.get(scene.name)
+    if st is None or st["whole"]:
+        return False
+    memo: dict = {}
+    for x in chain_objects([o for o in objs if o is not None and _alive(o)]).values():
+        if x.name in st["objs"]:
+            continue
+        r = _root_of(x, memo)
+        if r is not None and r.name not in st["roots"]:
+            return False
+    return True
+
+
 _BATCH: dict = {}          # scene name -> names of the joint empties made in its batch (model updates, the demo)
 _BATCH_CHAIN: dict = {}    # scene name -> {"on": names checked, "stack": ExitStack} while its batch is a chain pose
 BATCH_STATS: list = []     # the last batches: {"chain": bool, "why": reason, "grown": n, "whole_at": n} (tests)
@@ -1221,7 +1448,8 @@ def _batch(scene, objs=None):
         from . import animation
         why = (chain_reason(scene, on) or ("animation keys" if animation.has_keys(scene) else "")
                or _evaluated(list(on.values())))     # (keys: the whole pose takes them off, as before)
-        stat = {"chain": not why, "why": why, "grown": 0, "whole_at": -1}
+        stat = {"chain": not why, "why": why, "grown": 0, "whole_at": -1, "scope": "chain" if not why else "whole",
+                "objects": 0}
         BATCH_STATS.append(stat)
         del BATCH_STATS[:-20]
         if not why:
@@ -1241,6 +1469,24 @@ def _batch(scene, objs=None):
                 else:
                     _BATCH.pop(scene.name, None)  # (the whole pose's own exit updated)
             return
+        if MODEL_SCOPE[0] and scene.name not in _SCOPE:   # task 0686: the CAD pose of the models that hold them
+            swhy, roots, objects, js = model_scope(scene, list(on.values()))
+            _scope_stat(swhy, roots, objects, js, "batch")
+            stat.update(scope="model" if not swhy else "whole", objects=len(objects))
+            if not swhy:
+                stack = contextlib.ExitStack()
+                with _scope_cad_pose(scene, objects, js, read=list(on.values())):
+                    _BATCH[scene.name] = set()
+                    _SCOPE[scene.name] = {"roots": set(roots), "objs": set(objects), "joints": {j.name for j in js},
+                                          "stack": stack, "stat": stat, "whole": False}
+                    try:
+                        with stack:
+                            yield
+                    finally:
+                        _SCOPE.pop(scene.name, None)
+                        _BATCH.pop(scene.name, None)
+                return
+            stat["why"] = f"{why}; {swhy}"
     with cad_pose(scene):
         _BATCH[scene.name] = set()
         try:
@@ -1252,6 +1498,12 @@ def _batch(scene, objs=None):
 def _cover(scene, objs) -> None:
     """Task 0532a: in a chain batch, make sure the chains of ``objs`` stand in their CAD pose too; else turn the batch
     into the whole-model CAD pose from here on."""
+    sc_st = _SCOPE.get(scene.name)
+    if sc_st is not None and sc_st["stack"] is not None and not sc_st["whole"]:
+        made = _BATCH.get(scene.name, ())
+        if not _scope_covers(scene, [o for o in objs if o is not None and _alive(o) and o.name not in made]):
+            _scope_to_whole(scene, "a part of another model was met in the batch")
+        return
     st = _BATCH_CHAIN.get(scene.name)
     if st is None or not st["chain"]:
         return
@@ -1291,8 +1543,33 @@ def _to_whole(scene, why: str) -> None:
     st["stack"].enter_context(_whole_cad_pose(scene))
 
 
+def _scope_to_whole(scene, why: str) -> None:
+    """A model-scope batch goes on in the whole-model CAD pose (task 0686), as a chain batch does (``_to_whole``)."""
+    st = _SCOPE.get(scene.name)
+    if st is None or st["whole"]:
+        return
+    st["whole"] = True
+    st["stat"]["why"] = why
+    st["stat"]["scope"] = "whole"
+    st["stat"]["whole_at"] = len(_BATCH.get(scene.name, ()))
+    _update(scene)
+    st["stack"].enter_context(_whole_cad_pose(scene))
+
+
 def in_batch(scene) -> bool:
     return scene.name in _BATCH
+
+
+def batch_made(scene, objs) -> None:
+    """Tell the running batch that ``objs`` were made in it (task 0622a: the workshop's doors – their empties and parts
+    are made, parented and placed in Python before their joints, and no scene update has run since). ``world_of``
+    then works their places out from their parents' (``matrix_parent_inverse @ matrix_basis``) instead of reading a
+    ``matrix_world`` that is still the identity. Only objects made since the batch began and whose parents are set
+    (and themselves made in it, or evaluated before): anything else would be read from its basis, not from Blender."""
+    new = _BATCH.get(scene.name)
+    if new is None:
+        raise RuntimeError("joints.batch_made: no joint batch is running for this scene")
+    new.update(ob.name for ob in objs if ob is not None)
 
 
 def world_of(scene, ob) -> Matrix:
@@ -1302,6 +1579,8 @@ def world_of(scene, ob) -> Matrix:
     Blender's own place (``logic.world``: also for a part disabled in viewports), once its chain was checked."""
     new = _BATCH.get(scene.name)
     if not new or ob.name not in new:
+        if scene.name in _SCOPE:
+            _cover(scene, [ob])                  # task 0686: a part of another model turns the batch whole
         if chained() and scene.name in _BATCH_CHAIN:
             _cover(scene, [ob])
             if chained():
@@ -1588,8 +1867,10 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         motion["fr_joint"] = name
         _settle(frame, world)
         _settle(motion, world)
-        for ob in objs:
-            _attach(ob, motion, world)
+        made = _BATCH.get(scene.name, ()) if batch else ()
+        for ob in objs:                         # (task 0622a: a member made in this batch – ``batch_made`` – has no
+            _attach(ob, motion, world,          # place in Blender yet: it is worked out from its parents)
+                    world_of(scene, ob) if ob.name in made else None)
             m = j.members.add()
             m.obj = ob
     sync_base(j)
@@ -1967,6 +2248,8 @@ def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
     if me is not None and "fr_axes" in me and "fr_axis_faces" in me:
         faces = me["fr_axis_faces"]
         axes = me["fr_axes"]
+        from ..core import axis_radii
+        own = axis_radii.of_mesh(me)                   # task 0608: the face's own radius, not the line's largest
         for k in range(0, len(faces), 3):
             start, count, idx = faces[k], faces[k + 1], faces[k + 2]
             if start <= polygon_index < start + count:
@@ -1979,7 +2262,8 @@ def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
                 # its axis: 0131 row 16b; a mirrored part has a negative scale: task 0117)
                 u = Vector(a[3:6]).orthogonal().normalized()
                 w = Vector(a[3:6]).cross(u).normalized()
-                r = abs(a[6]) * 0.5 * ((mw.to_3x3() @ u).length + (mw.to_3x3() @ w).length)
+                r = abs(axis_radii.radius_of(axes, own, k // 3, idx)) * 0.5 * (
+                    (mw.to_3x3() @ u).length + (mw.to_3x3() @ w).length)
                 desc = f"round face Ø{r * 2000:.1f} mm" if r > 0 else "round face"
                 return o, d, desc
     return Vector(hit), Vector(normal).normalized(), "flat face (axis at right angles to it)"

@@ -911,7 +911,7 @@ def apply(scene=None, reg: areg.Registry | None = None, *, backup: bool = True, 
         return res
     if backup:
         from . import backups
-        res.backup = backups.make(scene, force=True, note=False)
+        res.backup = backups.make(scene, force=True, note=False, label="before new looks")
         if not res.backup:
             res.note = NOTE_BACKUP.format(why=backups._S.get("last_reason", "") or "unknown")
             return res

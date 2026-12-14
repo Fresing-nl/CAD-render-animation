@@ -395,7 +395,7 @@ def test_an_older_project_runs_through_the_format_chain(winch_project, monkeypat
     from fresing_render.blender import compat
     core = compat.core
     scene = _fresh(CRANE)
-    found = core.as_format(1)
+    found = core.FORMAT                    # task 0671a: the open project is at this version's format (1 before the baseline)
     called = []
 
     def step(scenes):
@@ -502,3 +502,48 @@ def test_a_background_read_ends_after_another_project_is_opened(winch_project, m
     kept = fp.kept(winch_project)
     assert kept and not kept["error"] and kept["scenes"][0]["models"][0]["name"] == "TEST.PATHS", kept
     assert winch_project in fp.READ_DONE
+
+
+def test_a_save_writes_the_model_list_only_when_the_models_changed(tmp_path, monkeypatch):
+    """Task 0708 (review 0668 H 9): every save made the model list again – a pass over every object (0.1 s at 25,000
+    parts, 0.5 s at 100,000). Now a save works it out only when the models may have changed: a save after a move or
+    nothing keeps it; a new model, a rename or a removed model writes it again."""
+    from fresing_render.blender import models_listing
+    calls = []
+    real = models_listing.listing
+    monkeypatch.setattr(models_listing, "listing", lambda *a, **k: calls.append(1) or real(*a, **k))
+    scene = _fresh(CRANE)
+    logic.cached_tree(scene)                                         # (the tree the side panel keeps)
+    path = str(tmp_path / "list.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    made = len(calls)
+    r = build.model_roots(scene)[0]
+    r.location.x += 1.0                                               # a move: the tree stays
+    update()
+    bpy.ops.wm.save_mainfile()
+    bpy.ops.wm.save_mainfile()
+    assert len(calls) == made, "a save after a move made the list again"
+    assert bpy.ops.fresing.import_step(filepath=PATHS, quality="draft") == {"FINISHED"}
+    update()
+    bpy.ops.wm.save_mainfile()
+    assert len(calls) == made + 1
+    assert [m["name"] for m in _listed()] == ["TEST.CRANE", "TEST.PATHS"]
+    p = roots(scene)["TEST.PATHS"]
+    p.name = "PATHS RENAMED"                                          # a rename (no fr_name: the object's name counts)
+    del p[build.PROP_NAME]
+    logic.drop_tree_cache()                                           # (what the app's update handler does at a rename)
+    bpy.ops.wm.save_mainfile()
+    assert len(calls) == made + 2
+    assert "PATHS RENAMED" in [m["name"] for m in _listed()]
+    txt = bpy.data.texts[models_listing.NAME]                         # the text changed by hand: written again
+    txt.from_string("{}")
+    bpy.ops.wm.save_mainfile()
+    assert len(_listed()) == 2
+    _fresh(CRANE)
+    assert [m["name"] for m in models_listing.read(path)["scenes"][0]["models"]] == ["PATHS RENAMED", "TEST.CRANE"]
+
+
+def _listed():
+    import json
+    from fresing_render.blender import models_listing
+    return json.loads(bpy.data.texts[models_listing.NAME].as_string())["scenes"][0]["models"]

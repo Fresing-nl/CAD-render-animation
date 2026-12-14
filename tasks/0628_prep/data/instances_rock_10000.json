@@ -1,0 +1,15 @@
+{
+ "kind": "rock",
+ "asked": 10000,
+ "cell_m": 3.2,
+ "machine": "web machine, 4 cores, no graphics card",
+ "points_made_s": 0.107,
+ "points": 10000,
+ "view_all_light_eval_ms": 1.9,
+ "view_instances": 10000,
+ "camera_move_culled_eval_ms": 1.2,
+ "culled_instances": 2252,
+ "render_s": 2.8,
+ "render_cycles_mem_mb": 105.0,
+ "blender_peak_rss_mb": 561
+}

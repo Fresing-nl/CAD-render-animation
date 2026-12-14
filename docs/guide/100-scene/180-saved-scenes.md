@@ -1,0 +1,27 @@
+<a id="saved-scenes"></a>
+### Saved scenes
+
+<img class="panel" src="img/panel_5_shots.png" alt="Saved scenes">
+
+A **saved scene** keeps a whole set-up under one name: colours (paint scheme), pose, visibility,
+camera, background, weather, and the picture's size and quality.
+
+1. Set everything up the way it should look.
+2. Click **+**. In the small window, type a name, and choose for colours, pose and visibility: **As it
+   is now** (stored with the scene), **Leave as it is** (switching to the scene does not change it)
+   or one of your saved schemes, poses or sets.
+3. **Use** switches to the scene; ↻ overwrites it with what you see now. Use sets **all** of it – also the picture's
+   size and quality and the weather. The box under the list starts **Use sets:** and lists every line, for example
+   "Picture: Presentation 16:9, HD (1080p), Final", "Background, weather: Open sea · Sea mist, 09:00" and "Colours /
+   Pose / Visibility: as saved" (one line each when they differ), and the exploded view and the cuts when it has them.
+4. **Queue this** or **Queue all** put the scene(s) in 7 Render queue: a set of pictures overnight.
+
+<a id="start-scene"></a>
+**An animation's start scene** (6 Animation > Starts from) is put back at every **Build & play**: also its
+background, light look, sea state, water level and Weather & time (vessel speed included). When you change one of these after saving that scene,
+the panel where you set it shows "Build puts back the start scene '…': Sea Rough → Calm" (or "Background Vessel deck
+→ Warehouse" under Background, the light under the Light look buttons) with the button **Save into start scene**:
+click it to keep your value. For the background and the light look it keeps the whole look (light, sky, exposure)
+together. Without it, Build puts the scene's value back and names it in its
+warnings ("Build put back from the start scene 'Overview': Vessel speed 6 kn → 3 kn").
+

@@ -6,16 +6,25 @@ left panel –, made as wide as the window, with the side panel, header, overlay
 (the owner's check of 21 Nov: no tabs, no 3D view, no headers – a side panel always draws a tab strip, even for one
 panel).
 
-**The pages** are ``TABS`` in order: (key, title, icon, draw function). The properties stay where they always were
-(``prefs.FRESING_AP_prefs``, the usage file's switches on the window manager): only their drawing moved here. A later
-task adds its page by putting one entry into ``TABS`` at its place – ``LATER`` names the pages planned (task 0272:
-Locations, Exports; task 0273: Materials), so a test can say where they go.
+**The pages** (task 0585f) are ``Page``s, their bodies ``Section``s (``core/settings_pages.py``), found in every
+module of ``blender/`` with a line ``SETTINGS_PAGES =`` / ``SETTINGS_SECTIONS =`` (``registry.declaring``: the texts are
+read once a start). A feature adds its rows in its OWN module –
+``SETTINGS_SECTIONS = (Section("general", "import", 40, draw_settings),)`` at a free order between its neighbours – and
+its preferences there too (``PREFS``, ``prefs.gather``): no edit of this file or ``prefs.py``. ``draw_page`` draws a page:
+its sections in order, the page's gap between them (General and most pages ``separator``, Look ``line``) unless a section
+says its own (``""`` = none). ``TABS`` / ``KEYS`` / ``tab()`` / ``draw_all`` / ``draw_general`` / ``draw_colours`` /
+``draw_joint_arrows`` / ``ARROW_SETTINGS`` give the same answers as before 0585f (the tour, the PC check and tests ask
+them). ``tools/settings_rows.py`` writes every row every tab draws – the proof a move changed nothing.
 """
 
 from __future__ import annotations
 
+import importlib
+
 import bpy
 
+from ..core import settings_pages as SP
+from ..core.settings_pages import Page, Section
 from . import ui
 from .ops_setup import SETTINGS_MARK
 
@@ -32,43 +41,33 @@ def _no_prefs(layout) -> None:
 
 
 def draw_general(layout, context) -> None:
+    """Settings > General (kept as a name: the tour and tests call it)."""
+    draw_page(layout, context, "general")
+
+
+def _general(layout, context, p) -> None:
     from . import prefs
-    p = _prefs()
-    if p is None:
-        return _no_prefs(layout)
     prefs.draw_general(layout, p)
-    layout.separator()
-    draw_text_size(layout, context)                 # task 0557: the text size, also for a user who skipped the set-up
-    layout.separator()
-    draw_import(layout, context, p)                 # task 0342: ask for import settings, the saved ones
-    layout.separator()
-    from . import gpu_choice
-    gpu_choice.draw_settings(layout)                # task 0296: which GPU draws, which renders
-    layout.separator()
-    from . import render_pace
-    render_pace.draw_settings(layout, context)      # task 0567: load, max °C, quiet hours, when the queue is done
+
+
+def draw_own_gear(layout, context, p) -> None:
+    from . import own_gear
+    own_gear.draw_settings(layout, context, p)
 
 
 def draw_text_size(layout, context) -> None:
-    """Task 0557: Settings > General > Text size – the set-up's three buttons, kept over a restart."""
     from . import view_start
-    col = layout.column()
-    col.label(text="Text size", icon="FONT_DATA")
-    view_start.draw_choice(col, context, later=False)
+    view_start.draw_settings(layout, context, None)
+
+
+def draw_view(layout, context, p) -> None:
+    from . import view_nav
+    view_nav.draw_settings(layout, context, p)
 
 
 def draw_import(layout, context, p) -> None:
-    """Task 0342: "Ask for import settings at each import" and, when they are saved, what they are."""
-    col = layout.column()
-    col.label(text="Import", icon="IMPORT")
-    col.prop(p, "import_ask")
     from . import import_settings
-    line = import_settings.saved_line()
-    if line:
-        ui.hint(col, context, line)
-        col.operator("fresing.import_saved_clear", icon="X")
-    elif not p.import_ask:
-        ui.hint(col, context, "Nothing saved yet: files come in with the default settings")
+    import_settings.draw_settings(layout, context, p)
 
 
 def draw_locations(layout, context) -> None:
@@ -113,42 +112,40 @@ def draw_assets(layout, context) -> None:
     ui_assets.draw_assets(layout, context)
 
 
-def draw_side_panel(layout, context) -> None:
-    from . import ops_usage, prefs
-    p = _prefs()
-    if p is None:
-        return _no_prefs(layout)
+def draw_units(layout, context) -> None:
+    """Task 0536b: Settings > Units (``ui_units.draw_page``)."""
+    from . import ui_units
+    ui_units.draw_page(layout, context)
+
+
+def _side_sections(layout, context, p) -> None:
+    from . import prefs
     layout.label(text="Sections", icon="MENU_PANEL")
     prefs.draw_side_panel(layout, p)
+
+
+def _side_look(layout, context, p) -> None:
     col = layout.column()                            # task 0481a: the side panel's look
     col.prop(p, "side_one_open")
     col.prop(p, "side_lines")
-    layout.separator()
+
+
+def _panel_switches(layout, context, p) -> None:
+    from . import ops_usage
     ops_usage.draw_panel_switches(layout, context)
 
 
-def draw_lessons(layout, context) -> None:
+def _backups(layout, context, p) -> None:
     from . import prefs
-    p = _prefs()
-    if p is None:
-        return _no_prefs(layout)
-    prefs.draw_lessons(layout, p)
-
-
-def draw_backups(layout, context) -> None:
-    from . import prefs
-    p = _prefs()
-    if p is None:
-        return _no_prefs(layout)
     prefs.draw_backups(layout, p)
 
 
-def draw_updates(layout, context) -> None:
+def _updates(layout, context, p) -> None:
     from . import prefs
-    p = _prefs()
-    if p is None:
-        return _no_prefs(layout)
     prefs.draw_updates(layout, p)
+
+
+def _assets_update(layout, context, p) -> None:
     from . import assets_install
     assets_install.draw(layout, context)            # task 0358: a newer Fresing assets pack, Download
 
@@ -170,7 +167,7 @@ def draw_about(layout, context) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Colours (task 0477a): the app colour and the highlight colour
+# Look (task 0477a: Colours; task 0549b: the look + the app colour and the highlight colour)
 # ---------------------------------------------------------------------------
 
 _SWATCH: dict = {"pcoll": None, "ids": {}}
@@ -217,146 +214,181 @@ def free_swatches() -> None:
     _SWATCH.update(pcoll=None, ids={})
 
 
-def _presets(layout, which: str, now_hex: str, active: bool = True) -> None:
-    from ..core import colours as C
-    flow = layout.grid_flow(row_major=True, columns=4, even_columns=True, align=True)
-    for key, title, h, _tip in C.PRESETS:
-        sid = swatch(h)
-        on = active and C.same(now_hex, h)
-        kw = {"icon_value": sid} if sid else {"icon": "COLOR"}
-        op = flow.operator("fresing.colour_preset", text=title, depress=on, **kw)
-        op.which, op.key = which, key
-
-
-def _lines(layout, context, hex_: str) -> None:
-    from ..core import colours as C
-    for w in C.warnings(hex_):
-        ui.wrap(layout, context, w, icon="ERROR", alert=True)
-    for n in C.notes(hex_):
-        ui.hint(layout, context, n)
-
-
-ARROW_SETTINGS = ("joint_arrow_slide", "joint_arrow_rotate", "joint_arrow_edge", "joint_arrow_behind",
-                  "joint_arrow_label", "joint_arrow_size")
-
-
 def draw_joint_arrows(layout, context, p) -> None:
-    """Task 0502 (owner's picks 4 Dec 2026): how a clicked joint's arrow is drawn in the view – six settings, kept per
-    user like the colours."""
-    col = layout.column()
-    col.label(text="Joint arrows", icon="EMPTY_SINGLE_ARROW")
-    ui.hint(col, context, "The arrow of a joint you click in 4 Motion > Joints. It stays yellow: yellow means \"this "
-                          "moves\"")
-    sp = ui.split_props(col)
-    for name in ARROW_SETTINGS:
-        sp.prop(p, name)
+    """Task 0502: the joint arrows' six settings (drawn by ``joint_show.draw_settings``: one source, also for 4 Motion)."""
+    from . import joint_show
+    joint_show.draw_settings(layout, context, p)
 
 
 def draw_part_show(layout, context, p) -> None:
-    """Task 0476a (owner's picks 4 Dec 2026): how a click on a list row shows its parts in the view – one drop-down per
-    kind of list, the owner's standards, Reset to standard; kept per user like the colours."""
-    from ..core import part_show as P
     from . import part_show
-    col = layout.column()
-    col.label(text="Show a row's parts", icon="RESTRICT_SELECT_OFF")
-    ui.hint(col, context, "A click on a row of a list (a paint group, a joint, a cable …) shows its parts in the view "
-                          "in the highlight colour – a picture, never a selection. Esc or a click in the view ends it")
-    sp = ui.split_props(col)
-    for k in P.KINDS:
-        sp.prop(p, P.setting(k.key))
-    ui.hint(col, context, "Rest faded looks like a lesson pointing at a part. Very big rows are drawn simpler: tint + "
-                          "boxes, then boxes")
-    row = col.row()
-    row.enabled = not part_show.is_standard(p)
-    row.operator("fresing.settings_part_show_reset", text="Reset to standard", icon="LOOP_BACK")
+    part_show.draw_settings(layout, context, p)
+
+
+def draw_blender_switch(layout, context) -> None:
+    from . import blender_switch
+    blender_switch.draw_settings(layout, context, None)
 
 
 def draw_colours(layout, context) -> None:
-    """Task 0477a (owner's picks 4 Dec 2026): the app colour – four presets + an own colour, the shades in use – the
-    highlight colour (the app colour, or one of its own), Back to Fresing Green / the company's colour."""
-    from ..core import colours as C
-    from . import app_colour
-    p = _prefs()
-    if p is None:
-        return _no_prefs(layout)
-    a = app_colour.app(p)
-    s = C.shades(a)
-    col = layout.column()
-    col.label(text="App colour", icon="COLOR")
-    ui.hint(col, context, "Menus, the main button of each section, ticked boxes, the picked list row, the section tabs "
-                          "and Make's icons")
-    _presets(col, "app", a)
-    row = col.row(align=True)
-    row.label(text="Own colour")
-    row.prop(p, "app_colour", text="")
-    line = col.row(align=True)
-    line.active = False
-    line.label(text=f"In use: {C.title_of(a)}")
-    line.label(text=f"buttons {s.fill}", icon_value=swatch(s.fill) or 0)
-    line.label(text=f"lines {s.line}", icon_value=swatch(s.line) or 0)
-    _lines(col, context, a)
-    ui.gap(layout, line=True)
-
-    col = layout.column()
-    col.label(text="Highlight colour", icon="LIGHT")
-    ui.hint(col, context, "A joint's parts in the view and the lesson highlight")
-    col.prop(p, "highlight_same")
-    if not p.highlight_same:
-        h = app_colour.highlight_hex(p)
-        _presets(col, "highlight", h)
-        row = col.row(align=True)
-        row.label(text="Own colour")
-        row.prop(p, "lesson_colour", text="")
-        line = col.row()
-        line.active = False
-        line.label(text=f"In use: {C.title_of(h)}", icon_value=swatch(h) or 0)
-        _lines(col, context, h)
-    ui.gap(layout, line=True)
-
-    draw_joint_arrows(layout, context, p)
-    ui.gap(layout, line=True)
-
-    draw_part_show(layout, context, p)                         # task 0476a
-    ui.gap(layout, line=True)
-
-    col = layout.column()
-    row = col.row()
-    row.enabled = not app_colour.is_back(p)
-    row.operator("fresing.colours_back", text=app_colour.back_title(), icon="LOOP_BACK")
-    ui.hint(col, context, MEANING_LINE)
-    ui.hint(col, context, "Your colours are kept for you, never in a project: renders, videos and the web 3D page "
-                          "use the brand kit's colours")
+    """Settings > Look (key "colours"; kept as a name)."""
+    draw_page(layout, context, "colours")
 
 
-TABS = (
-    ("general", "General", "PREFERENCES", draw_general),
-    ("locations", "Locations", "FILE_FOLDER", draw_locations),       # task 0272
-    ("exports", "Exports", "EXPORT", draw_exports),                  # task 0272
-    ("materials", "Materials", "MATERIAL", draw_materials),          # task 0273
-    ("assets", "Assets", "ASSET_MANAGER", draw_assets),              # task 0357
-    ("panel", "Side panel", "MENU_PANEL", draw_side_panel),
-    ("colours", "Colours", "COLOR", draw_colours),                    # task 0477a
-    ("keys", "Keys", "KEYINGSET", draw_keys),                         # task 0295
-    ("lessons", "Lessons", "LIGHT", draw_lessons),
-    ("backups", "Backups", "FILE_BACKUP", draw_backups),
-    ("updates", "Updates", "FILE_REFRESH", draw_updates),
-    ("usage", "My usage", "TIME", draw_usage),
-    ("about", "About", "INFO", draw_about),
+def _one(draw):
+    """A page drawn by one function ``draw(layout, context)`` as its only section."""
+    def section(layout, context, p):
+        draw(layout, context)
+    return section
+
+
+def _lazy(module: str, name: str):
+    """A section drawn by ``<module>.<name>(layout, context, p)``, imported at the first draw."""
+    def section(layout, context, p):
+        getattr(importlib.import_module(f"{__package__}.{module}"), name)(layout, context, p)
+    return section
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The pages (keys are kept in the settings file: never rename one) and the sections still drawn here. The General and
+# Look pages' sections live in their feature modules (task 0585f); their numbers are named below so the gaps are seen.
+# ---------------------------------------------------------------------------------------------------------------------
+
+SETTINGS_PAGES = (
+    Page("general", "General", "PREFERENCES", 10),
+    Page("locations", "Locations", "FILE_FOLDER", 20, needs_prefs=False),      # task 0272
+    Page("exports", "Exports", "EXPORT", 30, needs_prefs=False),               # task 0272
+    Page("materials", "Materials", "MATERIAL", 40, needs_prefs=False),         # task 0273
+    Page("assets", "Assets", "ASSET_MANAGER", 50, needs_prefs=False),          # task 0357
+    Page("panel", "Side panel", "MENU_PANEL", 60),
+    Page("colours", "Look", "COLOR", 70, gap="line"),    # task 0477a; 0549b: titled "Look", the key stays "colours"
+    Page("units", "Units", "DRIVER_DISTANCE", 80, needs_prefs=False),          # task 0536b
+    Page("keys", "Keys", "KEYINGSET", 90, needs_prefs=False),                  # task 0295
+    Page("lessons", "Lessons", "LIGHT", 100),
+    Page("backups", "Backups", "FILE_BACKUP", 110),
+    Page("updates", "Updates", "FILE_REFRESH", 120),
+    Page("usage", "My usage", "TIME", 130, needs_prefs=False),
+    Page("about", "About", "INFO", 140, needs_prefs=False),
 )
-KEYS = tuple(t[0] for t in TABS)
+
+SETTINGS_SECTIONS = (
+    Section("general", "general", 10, _general),     # template, rule set, workspace, project name, hover (prefs.py)
+    # general 20 text_size (view_start) · 30 view (view_nav) · 40 import (import_settings) · 50 gpu (gpu_choice)
+    #         60 render_pace (render_pace) · 70 own_gear (own_gear)
+    Section("locations", "locations", 10, _one(draw_locations)),
+    Section("exports", "exports", 10, _one(draw_exports)),
+    Section("materials", "materials", 10, _one(draw_materials)),
+    Section("assets", "assets", 10, _one(draw_assets)),
+    Section("panel", "sections", 10, _side_sections),
+    Section("panel", "side_look", 20, _side_look, gap=""),
+    Section("panel", "switches", 30, _panel_switches),
+    # colours 10 look (modes) · 20 app_colour, 30 highlight (app_colour) · 40 joint_arrows (joint_show)
+    #         50 part_show (part_show) · 60 blender_switch (blender_switch) · 70 back (app_colour)
+    Section("units", "units", 10, _one(draw_units)),
+    Section("keys", "keys", 10, _one(draw_keys)),
+    # lessons 10 lessons (highlight)
+    Section("backups", "backups", 10, _backups),
+    Section("updates", "updates", 10, _updates),
+    Section("updates", "assets_pack", 20, _assets_update, gap=""),
+    Section("usage", "usage", 10, _one(draw_usage)),
+    Section("about", "about", 10, _one(draw_about)),
+)
+
+_DECLARES = r"^SETTINGS_(SECTIONS|PAGES)\s*[:=]"
+_FOUND: dict = {"pages": None, "sections": None}
+
+
+def _modules() -> list:
+    """Every module of blender/ whose text declares SETTINGS_SECTIONS or SETTINGS_PAGES (``registry.declaring``)."""
+    from . import registry
+    return registry.declaring(_DECLARES)
+
+
+def _find() -> None:
+    pages_, sections_ = [], []
+    for name in _modules():
+        mod = importlib.import_module(f"{__package__}.{name}")
+        pages_ += list(getattr(mod, "SETTINGS_PAGES", ()) or ())
+        sections_ += list(getattr(mod, "SETTINGS_SECTIONS", ()) or ())
+    bad = SP.problems(pages_, sections_)
+    if bad:
+        raise RuntimeError("Fresing Settings: " + "; ".join(bad))
+    _FOUND["pages"] = SP.ordered(pages_)
+    _FOUND["sections"] = SP.ordered(sections_)
+
+
+def forget() -> None:
+    """Find the pages and sections again at the next draw (tests)."""
+    _FOUND.update(pages=None, sections=None)
+
+
+def pages() -> list:
+    """Every page, in order."""
+    if _FOUND["pages"] is None:
+        _find()
+    return _FOUND["pages"]
+
+
+def sections(page: str) -> list:
+    """The sections of a page, in order."""
+    if _FOUND["sections"] is None:
+        _find()
+    return [s for s in _FOUND["sections"] if s.page == page]
+
+
+def draw_page(layout, context, key: str) -> None:
+    """One page: its sections in order, the gap between them; no preferences on a page that needs them: one line."""
+    page = next((pg for pg in pages() if pg.key == key), None)
+    if page is None:
+        return
+    p = _prefs()
+    if page.needs_prefs and p is None:
+        return _no_prefs(layout)
+    for i, sec in enumerate(sections(key)):
+        gap = page.gap if sec.gap is None else sec.gap
+        if i and gap == "separator":
+            layout.separator()
+        elif i and gap == "line":
+            ui.gap(layout, line=True)
+        sec.draw(layout, context, p)
+
+
+def _page_draw(key):
+    def draw(layout, context):
+        draw_page(layout, context, key)
+    draw.__name__ = f"draw_page_{key}"
+    return draw
+
+
+def tabs() -> tuple:
+    """(key, title, icon, draw) per page, in order – what ``TABS`` was before task 0585f."""
+    return tuple((pg.key, pg.title, pg.icon, _page_draw(pg.key)) for pg in pages())
+
+
+def __getattr__(name):                 # ``ui_settings.TABS`` / ``KEYS`` / ``ARROW_SETTINGS`` as before, at first use
+    if name == "TABS":
+        return tabs()
+    if name == "KEYS":
+        return tuple(pg.key for pg in pages())
+    if name == "ARROW_SETTINGS":
+        from . import joint_show
+        return joint_show.ARROW_SETTINGS
+    raise AttributeError(name)
+
+
 DEFAULT = "general"
 
 
 def tab(key: str):
     """The entry of a tab (key, title, icon, draw), or None."""
-    return next((t for t in TABS if t[0] == key), None)
+    return next((t for t in tabs() if t[0] == key), None)
 
 
 def current() -> str:
     """The tab the window shows: the last one picked (kept in the preferences), else General."""
     p = _prefs()
     key = getattr(p, "settings_tab", "") if p is not None else ""
-    return key if key in KEYS else DEFAULT
+    return key if key in {pg.key for pg in pages()} else DEFAULT
 
 
 def chars(context) -> int:
@@ -370,20 +402,21 @@ def per_row(width_px: float, scale: float) -> int:
     """How many tab buttons fit on one row of a panel ``width_px`` wide: all of them when the window is wide enough
     (about 86 px each at UI scale 1), else fewer – the tabs then wrap to a second row."""
     each = 86 * (scale or 1.0)
-    return max(2, min(len(TABS), int(max(width_px - 20 * (scale or 1.0), 0) // each)))
+    return max(2, min(len(pages()), int(max(width_px - 20 * (scale or 1.0), 0) // each)))
 
 
 def draw_tab_row(layout, context, key: str) -> None:
     region = getattr(context, "region", None)
     n = per_row(getattr(region, "width", 600) or 600, context.preferences.system.ui_scale or 1.0)
     col = layout.column(align=True)
-    for i, (k, title, icon, _draw) in enumerate(TABS):
+    all_ = pages()
+    for i, pg in enumerate(all_):
         if i % n == 0:
             row = col.row(align=True)
             row.scale_y = 1.2
-        row.operator("fresing.settings_tab", text=title, depress=(k == key)).tab = k
-    if len(TABS) % n:
-        for _ in range(n - len(TABS) % n):
+        row.operator("fresing.settings_tab", text=pg.title, depress=(pg.key == key)).tab = pg.key
+    if len(all_) % n:
+        for _ in range(n - len(all_) % n):
             row.label(text="")
 
 
@@ -403,7 +436,7 @@ class _Any:
 def draw_all(context) -> list:
     """Draw every tab into a stand-in layout (the PC check, the tests); returns the keys of the tabs that drew."""
     out = []
-    for key, _title, _icon, draw in TABS:
+    for key, _title, _icon, draw in tabs():
         try:
             draw(_Any(), context)
         except Exception as exc:  # noqa: BLE001 - the caller says which tab failed

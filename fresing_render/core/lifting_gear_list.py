@@ -11,8 +11,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from . import lifting_set as LS
+from . import units_text as UT
 
-SKIP = ("lift_point", "group")          # points on the load have no WLL; groups are flattened before the list is made
+SKIP = ("lift_point", "group", LS.ROUND_PART)   # (task 0604e: an end round a part is no gear: its sling says the hitch)          # points on the load have no WLL; groups are flattened before the list is made
 COLS = [("Item", 62.0), ("WLL", 20.0), ("Use", 16.0), ("Count", 14.0), ("Mass", 18.0)]   # mm; the sheet scales to its width
 WEAKEST = "weakest"
 
@@ -49,7 +50,7 @@ def clean(text) -> str:
 
 
 def _t(kg) -> str:
-    return f"{kg / 1000.0:g} t"
+    return UT.t(kg / 1000.0)                 # task 0536k: in the units the sheet is written in (``units.using``)
 
 
 def label(kind: str, node: dict) -> str:
@@ -58,7 +59,7 @@ def label(kind: str, node: dict) -> str:
     if kind == "shackle":
         return ("D shackle" if node.get("style") == "d" else "Bow shackle")
     if kind in ("chain", "wire") and node.get("diameter"):
-        return f"{title} {node['diameter']:g} mm"
+        return f"{title} {UT.size(float(node['diameter']) / 1000.0, 'g')}"
     if kind == "hoist":
         ref = str(node.get("ref") or "")
         return "Lever hoist" if clean(ref).startswith("LH") else "Chain hoist"
@@ -90,9 +91,18 @@ def use_text(u) -> str:
     return "–" if u is None else f"{u * 100:.0f} %"
 
 
-def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = None, lookup=None) -> Gear:
+def wrap_label(base: str, end: dict, factor) -> str:
+    """Task 0604e: a sling round a part – 'Web sling – choke × 0.80' (the hitch, twice for a double wrap, and its factor
+    on the sling's straight WLL: the hang's own once it hangs, else the hitch's)."""
+    hitch = str(end.get("hitch", "choke")) + (" twice" if int(end.get("wraps", 1) or 1) >= 2 else "")
+    return f"{base} – {hitch} × {factor:.2f}" if factor is not None else f"{base} – {hitch}, not rated"
+
+
+def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = None, lookup=None,
+         hitch: dict | None = None, multi: str = "rigid") -> Gear:
     """The set's list. ``angles`` / ``load_kg`` as ``lifting_set.rate``'s (the window's: the Put-on angles, the load's
-    mass); ``name`` overrides the set's own."""
+    mass); ``name`` overrides the set's own. ``hitch`` (task 0604e): {end id: factor} of the slings round a part as
+    the hang worked them out (``lifting_set.rate``'s) – each such sling is listed with its hitch and factor."""
     g0 = LS.as_graph(graph)
     out = Gear(name=clean(name) or set_name(g0))
     g = LS.flatten(g0)
@@ -100,22 +110,26 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
     r = None
     if g.nodes and not probs:
         try:
-            r = LS.rate(g, angles=angles, load=load_kg, lookup=lookup)
+            r = LS.rate(g, angles=angles, load=load_kg, lookup=lookup, hitch=hitch, multi=multi)   # task 0689
         except Exception as exc:  # noqa: BLE001 – a set G1 cannot rate: said, never a crash
             probs = [f"Not rated: {exc}"]
     if r is not None and not r.rating:
         probs = [r.words]
     out.problem = probs[0] if probs else ""
     if r is not None and r.rating:
-        out.summary = f"Rating {r.rating / 1000:.2f} t" + (f" · load {load_kg / 1000:g} t" if load_kg else "")
+        out.summary = f"Rating {UT.t(r.rating / 1000, 2)}" + (f" · load {UT.t(load_kg / 1000)}" if load_kg else "")
         if LS.weakest_words(r):
             out.summary += " · " + LS.weakest_words(r)
+    wrapped = {leg: (end, f) for leg, end, f in LS._wrapped_legs(g, hitch)}
     groups: dict = {}
     for n in g.nodes:
         k = n.get("kind", "")
         if k in SKIP:
             continue
         nm = LS.numbers(n, lookup)
+        lab = label(k, n)
+        if n["id"] in wrapped:
+            lab = wrap_label(lab, *wrapped[n["id"]])
         wll = nm.wll
         use = None
         row = r.row(n["id"]) if r is not None else None
@@ -125,7 +139,7 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
             use = row.use if load_kg else None
         elif k in LS.STARTS and wll and load_kg:      # a hook: its own use of its own WLL (the window does the same)
             use = load_kg / wll
-        key = (k, label(k, n), round(wll, 3) if wll else None)
+        key = (k, lab, round(wll, 3) if wll else None)
         it = groups.get(key)
         if it is None:
             it = groups[key] = Item(k, key[1], wll, 0, None, 0.0, False)
@@ -145,7 +159,7 @@ def rows(gr: Gear) -> list:
     res = []
     for it in gr.items:
         res.append([it.label + (" (weakest)" if it.weakest else ""), "–" if it.wll is None else _t(it.wll),
-                    use_text(it.use), f"{it.count}", f"{it.mass:g} kg" if it.mass else "–"])
+                    use_text(it.use), f"{it.count}", UT.kg(it.mass, "g") if it.mass else "–"])
     return res
 
 
@@ -160,4 +174,4 @@ def words(gr: Gear | None, fallback: str = "") -> str:
     if gr is None or not gr.items:
         return fallback
     n = sum(i.count for i in gr.items)
-    return f"{gr.name} – {n} item{'s' if n != 1 else ''}, {gr.mass:g} kg" if gr.mass else f"{gr.name} – {n} items"
+    return f"{gr.name} – {n} item{'s' if n != 1 else ''}, {UT.kg(gr.mass, 'g')}" if gr.mass else f"{gr.name} – {n} items"

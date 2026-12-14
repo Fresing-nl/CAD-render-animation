@@ -117,6 +117,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from . import units_text as ut
+
 G = 9.81
 # task 0405: the drawn sea's rings follow the scene camera (its place on the water snapped to FOLLOW_SNAP, so the points
 # do not swim), and the far sea bends down by the earth's curve: z = -max(0, d - flat)^2 / (2 EARTH_RADIUS), d from the
@@ -439,6 +441,48 @@ def hs_total(spec: Spec) -> float:
 def current_vector(spec: Spec) -> tuple[float, float]:
     u, d = spec.current
     return u * math.cos(math.radians(d)), u * math.sin(math.radians(d))
+
+
+def _wrap_deg(d: float) -> float:
+    d = (float(d) + 180.0) % 360.0 - 180.0
+    return 180.0 if d == -180.0 else d
+
+
+def turned(spec: Spec, deg: float) -> Spec:
+    """The same sea turned by ``deg`` degrees about the vertical (task 0403): the wind sea, both swells and the current
+    (each direction + deg). 0 gives the same object. Used to put "Waves from 0°" on the bow whichever way it points."""
+    deg = float(deg)
+    if abs(_wrap_deg(deg)) < 1e-12:
+        return spec
+    from dataclasses import replace
+    swells = tuple(replace(sw, toward=_wrap_deg(sw.toward + deg)) for sw in spec.swells)
+    return replace(spec, toward=_wrap_deg(spec.toward + deg), swells=swells,
+                   current=(spec.current[0], _wrap_deg(spec.current[1] + deg)))
+
+
+MOTION_FIELDS = ("hs", "tp", "gamma", "toward", "spread", "swells", "depth", "current", "seed", "height_scale", "chop")
+
+
+def motion_key(spec: Spec | None) -> str:
+    """A short hash of what in a Spec moves things – the vessel, the sea cables (task 0403): the wave systems, their
+    directions, depth, current, seed, the picture's height scale and the crest push (chop: it lowers the mean water
+    the hull rides on, ``vessel_motion.set_down`` – found by the independent tester). Not the looks (ripples, foam,
+    colours, the wind of the white caps): changing those rebuilds no rig and re-bakes no cable. '' for None (Custom)."""
+    if spec is None:
+        return ""
+    import hashlib
+    parts = []
+    for f in MOTION_FIELDS:
+        v = getattr(spec, f)
+        if f == "swells":
+            v = tuple((round(sw.hs, 6), round(sw.tp, 6), round(sw.toward, 6), round(sw.spread, 6), round(sw.gamma, 6))
+                      for sw in v)
+        elif f == "current":
+            v = (round(v[0], 6), round(v[1], 6))
+        elif isinstance(v, float):
+            v = round(v, 6)
+        parts.append(f"{f}={v!r}")
+    return hashlib.md5("|".join(parts).encode()).hexdigest()[:8]
 
 
 def k_of(omega_, depth: float = 0.0):
@@ -876,7 +920,7 @@ def sea_state_words(code: int) -> str:
     code = int(min(max(int(code), 0), len(WMO) - 1))
     name, lo, hi = WMO[code]
     if hi <= 0.0:
-        return f"{name} – Hs 0 m"
+        return f"{name} – Hs {ut.m(0.0, 0)}"
     hs_text = (f"Hs over {U.show('hs', lo, 2)}" if code == len(WMO) - 1 else f"Hs {U.span('hs', lo, hi)}")
     return f"{name} – {hs_text}, Tp {U.show('tp', from_sea_state(code)[1])}"
 
@@ -917,7 +961,7 @@ def steepness_warning(hs: float, tp: float) -> str | None:
     sp, lim = steepness(hs, tp), steepness_limit(tp)
     if sp <= lim + 1e-12:
         return None
-    return (f"Hs {float(hs):.1f} m with Tp {float(tp):.1f} s is steeper than a real sea (1/{1 / sp:.0f}; waves break "
+    return (f"Hs {ut.m(float(hs), 1)} with Tp {float(tp):.1f} s is steeper than a real sea (1/{1 / sp:.0f}; waves break "
             f"from about 1/{1 / lim:.0f}) – the sea is drawn as typed")
 
 
@@ -925,8 +969,8 @@ def warnings(spec: Spec, typed_hs: float | None = None, typed_tp: float | None =
     """Plain lines about a Spec the panel can show: a typed Hs or Tp brought into range, a sea too steep."""
     out = []
     if typed_hs is not None and float(typed_hs) > HS_MAX:
-        out.append(f"Hs {float(typed_hs):.1f} m is higher than the highest sea (WMO 9, {HS_MAX:.0f} m): {HS_MAX:.0f} m "
-                   f"is used")
+        out.append(f"Hs {ut.m(float(typed_hs), 1)} is higher than the highest sea (WMO 9, {ut.m(HS_MAX, 0)}): "
+                   f"{ut.m(HS_MAX, 0)} is used")
     if typed_tp is not None and not TP_RANGE[0] <= float(typed_tp) <= TP_RANGE[1]:
         out.append(f"Tp {float(typed_tp):.1f} s is outside {TP_RANGE[0]:g} … {TP_RANGE[1]:g} s: "
                    f"{spec.tp:.1f} s is used")

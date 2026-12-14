@@ -12,6 +12,20 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_side_look.log go to $UITEST_OUT (default ~/fresing_ui_test_side_look).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "sidelook",
+    "checks": 49,
+    "run": "app",
+    "about": ("Real app: the side panel's look (task 0481a) – step bars, function rows, the open function's frame, the "
+              "app's fold rows: markers found and painted over, no marker colour left on the screen at 2560 and 1920 "
+              "px; one function open at a time, its setting, Ctrl+click; the theme field set and put back; a fold's "
+              "state kept, its dashed line stops at its end; a lesson lights a folded step's row; a clicked row; Show "
+              'all of Blender; a side window untouched; the safe way back and its one console line; Lines and shaded '
+              'rows off / on (ui_test_side_look.py)'),
+}
+
 import json
 import os
 import subprocess

@@ -1,0 +1,281 @@
+<a id="structure"></a>
+## 2 Structure – find, select, hide and lock parts
+
+<img class="panel" src="img/panel_2_structure.png" alt="2 Structure with the tree">
+
+The tree shows the model like Windows Explorer: subassemblies with the parts inside them.
+
+- **What a click in the view selects** is set by the row **Pick: Part · Sub · 1 · 2 · 3 · Top** in the 3D view's
+  header (it starts at 1: the first sub-assembly under the model). **Click the same part again** to go one level deeper
+  – see [What a click picks](#click-pick).
+- Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
+  ↻ reads the tree again.
+- **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
+  them.
+- Click a row to select it in the view. The arrow at the end of a row adds it to the selection, so you
+  can select several. The eye hides or shows it (also in renders). After **Build & play** the eye, **Hide**,
+  **Show only**, **Show all** and a visibility set take the built animation off (a line in 1 Import says so): build it again, so
+  the video shows the parts as you left them.
+- Click a part in the view: the tree opens down to it and marks its row.
+- Identical parts next to each other are one row ("× 4"). Identical subassemblies get a number at the
+  end (":1", ":2"). The coloured ball is the part's material.
+- Under the list: the selected row, **Zoom to it** and, for a subassembly, its lock. **Locked in place**
+  (the normal state): it moves only with the subassembly it is in. Click it to unlock: it can then be
+  moved on its own with G / R ([Moving and turning parts](#moving-parts)). Or just press G / R on it: a small box by the
+  mouse offers **Unlock** ([Moving and turning parts](#moving-parts)).
+- **Hide** hides what is selected. **Show only** hides everything else; a red box "Showing only: …"
+  with **Show everything again** brings the rest back. **Show all** shows everything you hid.
+  **Hiding makes a big model faster:** what the app hides (Hide, Show only, parts left out) is set aside completely
+  while you work, so dragging a joint or playing an animation only pays for what is shown (in Blender's Outliner
+  these parts show as hidden and "disabled in viewports"). Hide the bolts or the parts you do not need while you set
+  up joints on a big model.
+
+<a id="click-pick"></a>
+### What a click picks
+
+A click in the 3D view always takes **the part right under the mouse pointer** – the same part the hover highlight
+shows, never one beside it or behind it, also when you click the same spot many times.
+
+1. **Click a part.** What gets selected is the level the row **Pick** in the 3D view's header says (see
+   [The level row](#pick-row)): the part itself, its sub-assembly, the first, second or third level under the model,
+   or the whole model. The part you clicked is the active one, and 2 Structure opens down to what was picked.
+2. **Click the same part again** (without moving the mouse): one level deeper – a sub-assembly inside it, then the
+   next one, down to the part itself. One more click goes back to where you started. A click on another part starts
+   again at the level of the row.
+3. **Shift+click** adds what you click to the selection (or takes it away again). **Drag** on empty space for a box
+   select. A click on empty space selects nothing.
+
+While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
+to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
+
+<a id="pick-row"></a>
+### The level row, the breadcrumb and Page Up / Page Down
+
+<img class="wide" src="img/pick_row.png" alt="The 3D view's header: the row Pick: Part, Sub, 1, 2, 3, Top and the breadcrumb of the picked part">
+
+In the 3D view's header, next to the view buttons:
+
+1. **Pick: Part · Sub · 1 · 2 · 3 · Top** – what a click selects. **Part** is the one part, **Sub** the sub-assembly
+   the part is in, **1 · 2 · 3** the first, second and third level under the model, **Top** the whole model. It starts
+   at **1**. The choice is yours: it stays for every project and after you restart the app.
+2. **The breadcrumb** right of it shows where the picked part sits in the model, from the whole model down to the
+   part – each name is a button; click one to select that level. The one that is picked is pressed in. On a narrow
+   window the middle names fold into **…**; click it for the list of them.
+3. **Page Up** selects one level up, **Page Down** one level down, from what is picked; the row follows. At the
+   whole model and at the part they stop. Many compact and laptop keyboards have them as **Fn + Up / Down**. You can
+   give them other keys in **Fresing Settings > Keys**.
+4. A sub-assembly you picked in 2 Structure: **Page Up** goes up from it; **Page Down** does nothing.
+
+The row and the breadcrumb are also in the Client view; there they only change what the next click would pick.
+
+<a id="moving-parts"></a>
+### Moving and turning parts
+
+After an import every subassembly is **Locked in place**: it moves only with the subassembly it is in, so a
+stray key cannot pull the model apart. Unlock what you want to move first.
+
+1. **Right-click** the part in the 3D view and click **Unlock so it can move** (or click the **lock** at the end of
+   its row in 2 Structure: closed = locked in place, open = free to move; greyed when a subassembly above it is
+   locked – it still moves with that one). This unlocks the subassembly the part is in.
+2. **Click** the part: its subassembly is selected. To move the **whole model**, select the top row of the tree in
+   2 Structure (and unlock that one).
+3. With the mouse over the 3D view press **G** to move or **R** to turn.
+4. Press **X**, **Y** or **Z** to keep to that direction, then type a number: millimetres for G, degrees for R
+   (for example **G X 500** moves it half a metre along X, **R Z 90** turns it a quarter turn).
+5. Press **Enter** (or click with the left mouse button) to keep it there. **Esc** or a right-click puts it back.
+
+**Quicker: press G or R on a locked part.** A small box opens next to the mouse: *"'BOOM.ASM' is locked in place"*
+with an **Unlock** button and an **×**. **Unlock** (or Return) unlocks it and the move starts at once – go on with
+step 4. A click outside the box, the **×** or **Esc** closes it and nothing changes. The same box opens for a
+right-click > **Move / turn…** on a locked part; its Unlock then opens the Move / turn window.
+
+After that move (not when you cancel it) a second box shows in the **top left of the 3D view**, below the view's name:
+*"'BOOM.ASM' was unlocked to move it"* with **Lock it again** (locks exactly what the first box unlocked, as it was
+after the import) and an **×**. It stays at least 5 seconds; after that any click closes it (and still does what the
+click does), **Esc** closes it at any time. Leave it and the part stays unlocked. Only parts unlocked with that box get
+it – unlocking in 2 Structure or the right-click menu does not. Ctrl+Z: Unlock and the move are two steps, Lock it
+again one.
+
+When it cannot move, the status bar at the bottom says why at once and nothing starts:
+
+- *"'…' is locked in place – click Unlock in the popup, or right-click it > Unlock so it can move …"*: click
+  **Unlock** in the box by the mouse, or unlock it as in step 1.
+- *"The animation is built: a move now would be undone at the next Build …"*: click **Stop it to move joints by
+  hand** at the top of 4 Motion, move it, then **Build & play** again – the new place is kept.
+- *"Parts keep their size from the CAD model"*: **S** never scales a part.
+- In the **Client view** nothing can be selected or moved.
+
+Good to know: **Go to pose** puts subassemblies back where that pose had them – save the pose again after a move
+(4 Motion > Poses & exploded views). To move something **for good** (it stays through poses and Build), use
+[Place](#place) instead. A part with a joint keeps moving with its joint.
+Clicking twice on the same spot selects the next part behind it (Blender's own): click once, or on empty space
+first.
+
+<a id="place"></a>
+### Move, turn and remove: Place
+
+<img class="panel" src="img/panel_2_place.png" alt="Place">
+
+**2 Structure > Place** moves and turns a model, a subassembly or parts **by numbers** and keeps them there. The same
+panel opens in a window of its own from the right-click menu: **Move / turn…**.
+
+1. Select what you want to place: click it in the view, or click its row in 2 Structure. The name shows at the top
+   of Place. A closed lock beside it means **Locked in place**: click the lock to free it (from the right-click menu's
+   **Move / turn…**, a small box by the mouse offers **Unlock** first).
+2. Choose **World** (positions and turns in the world's X / Y / Z) or **Model axes** (how far it is from where the
+   CAD file has it, along the model's own axes – 0 means on its CAD place).
+3. Type a number in **Position (mm)** or **Turn (°)**, or click **–** / **+** to step it (the **Step** row under the
+   fields: 10 or 100 mm, 15 or 90°). A turn turns it about the middle of its box.
+4. **Snap** rounds what you type or drag (1 / 10 / 100 mm, 5 / 15 / 45°). Off keeps the exact number.
+5. Or move it with the mouse: **Move with mouse** / **Turn with mouse** (X / Y / Z keeps to that axis, type a number,
+   click to place, Esc cancels), or drag the **arrows and rings** that show on it while Place is open (switch them
+   off with **Arrows and rings**).
+6. **Move by**: type a distance (e.g. 4000 mm) and pick **X**, **Y**, **Z** (World or the model's own axes, as step 2
+   says) or **Edge**: **Pick an edge**, then click an edge of a part in the view – a deck's side, a rail – and **Move
+   by** moves it that far along that edge. A minus distance moves the other way.
+7. **Put on the floor** moves it straight down (or up) until its lowest point sits on the floor (the surroundings'
+   floor, else height 0). **Back to the CAD place** puts a subassembly or part back where the CAD file has it;
+   for a whole model the button is **Back to where it was imported**.
+
+What a Place move does:
+
+- **It stays.** Build & play, poses, Reset pose, saved scenes and a model update keep the new place (a move with **G**
+  / **R** by hand is a pose's move: Go to pose and Reset pose put it back).
+- **A whole model** moves with everything on it: joints, cylinders, mechanisms, hoses, cables, labels and cameras
+  that ride on its parts.
+- **A subassembly with a joint** (the boom on its pin): when you move everything the joint moves, the joint's axis
+  goes with it. When the joint also moves other parts, only what you chose moves and the axis stays.
+- **A built animation** is taken off first – Build again afterwards.
+- In the **Client view** nothing can be moved.
+
+<a id="remove-model"></a>
+### Remove a model, subassembly or parts
+
+**Remove…** – at the bottom of Place, in the selected row's box in 2 Structure, in the right-click menu, and outside
+Full access the **Delete** and **X** keys – opens a window that lists what goes with it:
+
+- the parts, its joints, cylinders, mechanisms and way covers, hoses and drag chains, cables, drums, tracks, labels,
+  logos and stickers on it, and animation steps that only move it;
+- what only loses something: a joint that keeps moving other parts, a camera step that looked at it.
+
+Click **Remove** to take it all out of the project, or **Close** to keep it. **Ctrl+Z** brings everything back in one
+step. Saved poses and scenes keep working. The import stays: **1 Import > Imported models** brings a removed model
+back.
+
+**Remove or Clean-up?** Remove takes things out of the project for good (only Ctrl+Z brings them back). **Clean-up**
+(below) only takes parts out of the view and the renders – the joints and everything else stay, and **Restore all**
+brings them back at any time.
+
+<a id="copy-paste"></a>
+### Copy and paste a model, subassembly or parts
+
+**Copy** and **Paste** – at the bottom of 2 Structure > Place, in the right-click menu (**Copy**, **Paste here**), and
+outside Full access **Ctrl+C** / **Ctrl+V** – make a second one of a model, a subassembly or parts, **with its joints
+and mechanisms**:
+
+1. Select what you want twice (click it, or its row in 2 Structure) and click **Copy** (or press **Ctrl+C**).
+2. Click **Paste** (or **Ctrl+V**): the copy stands **beside the original** (along X, a tenth of its width
+   between). Right-click a spot and **Paste here**:
+   it stands there (the middle of its box over the spot, on it).
+3. The copy is selected, free to move, and **Move / turn** opens for it: type where it goes, or drag its arrows.
+   At the bottom the window says what came along and what was left out. **Ctrl+Z** takes the copy away again.
+4. Another project open? Paste there too: [Paste in another project](#paste-across).
+
+**What comes along:** its parts (they **share their shapes** with the original, so the project hardly grows), their
+looks and groups, its **joints** (limits, the pose it is in, couplings between them), **cylinders**, **mechanisms**,
+**way covers**, **hoses and drag chains** whose both ends are in the copy, **labels** on its parts, **logos and
+stickers** and **welds** whose two parts are both in the copy ([Welds](#weld-copies)). Names count up: the copy of "TEST.CRANE" is "TEST.CRANE (2)", its joint "Boom (2)", the next one "(3)".
+
+**What reaches outside the copy is left out – the copy moves by itself:** a joint that also moves parts outside the
+copy, a cylinder, mechanism, hose, way cover or weld with a piece outside, and a coupling to a joint outside the copy (the
+copied joint then moves on its own). A joint that sat on something outside sits on the copy. A **cable read from
+CAD** comes along with its **drum or carousel** when the cable, every part it runs over and both its ends are in the
+copy: it is read again on the copied parts, with its own speed joint "Cable <name> (2)", and the copy's sheaves turn
+with it. **Drawn cables, cables into the sea, tracks**, trail lines, animation steps and cameras stay with the
+original – the window names them: add them on the copy where you need them.
+
+**Model updates:**
+
+- A copy of a **whole model** is a second one of the same model: when you update the original to a new revision of
+  its STEP file (1 Import > Update model), the copy is updated too – and the other way round. Each keeps its own
+  place, joint positions and work.
+- A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
+  It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
+  again.
+
+<a id="paste-across"></a>
+### Paste in another project
+
+**Copy** works across projects too: copy a model, subassembly or parts in one project, open another project, and
+**Paste** (or **Ctrl+V**) there.
+
+1. In the first project select what you want and click **Copy** (or press **Ctrl+C**).
+2. Open the other project (or switch to a **second Fresing Render window** on the same PC) and click **Paste** (or
+   press **Ctrl+V**).
+3. It comes with everything [Add model from project](#from-project) brings – its **joints, cylinders, mechanisms,
+   way covers, hoses, cables with their drums and carousels, labels, logos, welds** and its **looks** – and stands at
+   **its own coordinates** (where it stood in its own project). **Paste here** (right-click) puts it where you
+   clicked. Pasted back into the project it came from, it lands beside the original.
+4. It is selected and **Move / turn** opens for it. The window's note says **"Pasted … from project <name>"** and
+   what was left out. **Ctrl+Z** takes it away again.
+
+The copy lasts **until your next Copy** or until the app that copied it closes. Copy keeps it in a small project file
+in your temporary folder (a copy of the project as it is at that moment; the app removes it when it closes) – so a
+Copy in a big project takes a moment longer. In the project you copied in, Paste works as before and reads no file.
+
+<a id="from-project"></a>
+### Add model from project – a model from another project
+
+**1 Import > Add model from project…** brings a model or a subassembly that you set up in **another project** into
+this one – with everything a copy brings: its **joints, cylinders, mechanisms, way covers, hoses and drag chains,
+cables with their drums and carousels, labels, logos and welds**, and its **looks**. Build a ship's modules – the crane,
+the deck machine, the hull – in projects of their own and put them together here.
+
+1. Click **Add model from project…**. A window opens with your **recent projects** at the top: click one, or pick a
+   file with the folder button.
+2. The window shows the project's picture and **its models** with their part counts – at once, also for a big
+   project: every save writes its list of models into it. A project last saved by an older version has no such list:
+   the window then says **"Reading the project… N s"** while it reads it in the background (you can keep working, or
+   click **Cancel**). Tick the models you want; the arrow beside a model shows its subassemblies, to bring only one of
+   them.
+3. **Beside what is there** off (the default): each model stands at **its own coordinates** – modules drawn on one
+   ship's coordinates line up as on the ship. Ticked: it lands beside the models already here.
+4. Click **Add**. The models are selected and **Move / turn** opens: type where they go, or use **Move by**. The
+   window's last line says what came along and what was left out. **Ctrl+Z** takes it all away again in one step.
+
+- **Only what you ticked comes in.** The other project's other models never enter this one, so bringing one module
+  into a big ship takes seconds, not minutes.
+- **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The
+  other project is not changed and need not stay where it is.
+- **Looks:** a brought part keeps the look it had. When a group of the same name looks different here, its parts go to
+  a group of their own ("Yellow paint (2)") – the window says so. Own materials and the paint schemes that name its
+  groups come along.
+- **Model updates:** a brought whole model follows **its own STEP file** with **Update to new revision…**, as an
+  imported one. A brought subassembly is a model of its own with its own parts and does not follow updates.
+- **Left out**, as for a copy: what reaches outside what you brought, drawn cables, cables into the sea, tracks,
+  animation steps and cameras. A project from a newer Fresing Render is refused (update the app first), as is the
+  project that is open (use Copy and Paste there).
+
+<a id="cleanup"></a>
+### Clean-up
+
+<img class="panel" src="img/panel_2_cleanup.png" alt="Clean-up">
+
+Removes parts that are never seen (inside parts, tiny screws), so renders get faster.
+
+1. Select the parts, or set **Max size** and click **Select the small parts**.
+2. Click **Remove selected**. They disappear from the view and from every render, but stay in the
+   project: **Restore all** brings them back.
+
+<a id="visibility"></a>
+### Visibility sets
+
+<img class="panel" src="img/panel_2_visibility.png" alt="Visibility sets">
+
+Saves which parts are hidden, under a name such as "Without cover".
+
+1. Hide parts (the eye in the tree, or **Hide**).
+2. Click **+** and type a name.
+3. Later, **Use** hides and shows the parts exactly as saved. ↻ overwrites the selected set with what is
+   hidden now, − removes the set.
+

@@ -1,0 +1,163 @@
+<a id="surroundings"></a>
+### Background & surroundings
+
+The 3D view sees as far as the scene reaches (the sea, the wind park), so nothing far away is cut off.
+
+**Background** says where the machine stands. The list has four groups:
+
+- **Studio**: **Solid colour**, **None (transparent)** (a PNG for slides) or **Sky** (daylight with
+  sun).
+- **Photo**: **360° photo** – a photo all around the machine that is both background and light.
+  With **Stand on its ground** ticked, the photo's floor lies flat under the machine and catches its
+  shadow, so the machine stands in the photo. **Photo taken at** is the height the photo was taken
+  from (most: 1.5–2 m): change it until the machine has the right size against the photo's floor.
+  The small icon next to **Photo** picks a photo from your Backgrounds folders ([Locations](#locations)); **How to get free 360°
+  photos** opens a list of good free photos (harbours, workshops, halls) and how to add them. When the Fresing
+  assets pack is installed, its own photos come first in that list, marked **Fresing** with a small picture; the
+  photo you pick is kept inside the project (**Photo** then reads `fresing:` and its name), so the project opens
+  with it on a PC without the pack too. The light looks above also take the pack's light pictures in a project
+  made with the pack; a project made without it keeps the app's own pictures.
+  The **+** beside it is [+ Add my own…](#add-my-own): one of your own photos into your library in one click.
+- **Offshore**: **Open sea**, **Vessel deck**, **Quayside** – sea to the horizon under a sky with a
+  sun.
+- **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**.
+
+The offshore and workshop surroundings are made by the app itself and grow with the machine. The
+machine's lowest point stands on the floor, deck or quay, centred; the machine itself is not moved.
+
+<img class="panel" src="img/panel_5_surroundings.png" alt="Surroundings: vessel deck">
+
+Their settings appear under the choice:
+
+- **Ocean type** (see [Ocean types](#ocean-types) below) – **Custom** keeps the sea of older projects:
+- **Sea** (a drop-down, with Ocean type **Custom**): **Calm** (a gentle breeze, Beaufort 3), **Rough** (a strong breeze, Beaufort 6) or **From the wind**
+  (the wind of Weather & time, below: its strength and direction). The waves are many waves of different lengths
+  and directions, as a real sea has them, so the sea never repeats – also seen from high above or towards the
+  horizon. White caps form only where waves are steep, in patches that come and go and drift with the wind, about
+  as many as measured at sea (hardly any at Beaufort 3, a few per cent at 6, much more in a gale; foam streaks
+  along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel – round each floating model (a second boat gets its own); things that stand on the seabed (monopiles, jacket legs, a park marked as scenery or Still in Vessel motion) get none.
+  **Waves**: **Foam** (white caps and hull foam), **Moving** waves in videos (off: the sea stands still).
+  **Water level** (open sea only) raises or lowers the water. **Water depth**: down to the seabed (it shows through
+  the cut-away; a cable into the sea lies on it). **Cut-away behind the stern** and **Water clarity**: see
+  [Into the sea](#into-the-sea).
+- **Detail**: **Simple** (fewer things around the machine, renders fastest) or **Detailed** (more
+  containers, workbenches, racks; real waves near the machine).
+- **Floor** (the four halls): **Used** or **Clean** – see [A hall's floor](#hall-floor).
+- A hall never hides the machine: the walls are only seen from inside, so a camera outside the hall
+  looks straight in, and anything that would stand between the camera and the machine (a column, a
+  rack) is left out of the picture. When the camera is higher than the lamps, the roof is left out
+  too.
+- **More** (the fold): **Floor lower by** lowers the floor a little; **Show in the view** hides the
+  surroundings while you work (renders always include them); **Fit surroundings to the model** after the
+  machine changed (a new revision, parts removed in Clean-up). Importing another model leaves the surroundings
+  where they are; if it sticks out, a note offers the same button. Parts you only hide do not move the
+  floor.
+
+<a id="hall-floor"></a>
+#### A hall's floor: Used or Clean
+
+A new hall floor is one even colour, and that is what makes a render look like a computer picture. So the four
+halls start with a floor that is worked on. Under **Background & surroundings**, next to **Detail**:
+
+- **Floor: Used** (the standard). The clean factory hall has grey paint, the CNC hall green paint, the assembly hall
+  and the warehouse bare concrete. On a used floor the paint is dull and worn through to the concrete where people
+  and trucks go – round the machine, along the hall and most of all at the door –, there are faint forklift tyre
+  tracks (along the lanes, with a wide turn towards the sides here and there), oil stains near the machines and
+  benches and at the machine itself, repaired patches, the saw-cut joints of the concrete slab, hairline cracks and dust along the
+  walls. The yellow lines are scuffed where the traffic crosses them. The wear follows the hall: when the machine
+  grows, the hall and its lanes grow with it. It never repeats, also not in a hall of 60 m.
+- **Floor: Clean**: the spotless floor of before, for a showroom picture.
+
+Changing it builds the hall again (under a second). A used floor renders a little slower than a clean one: 1.15 to
+1.25 times as long for the test crane in each hall (measured on a 4-core test machine without a graphics card, 1280
+px, Preview). With the Fresing assets pack a hall whose floor comes from the pack keeps the pack's floor for both
+choices.
+
+The **warehouse**'s racks are made of a few different bays – boxes, wrapped loads, crates, bins, drums, stacks of
+empty pallets, fuller and emptier – put together so that no two bays next to each other are the same. The same
+project always gets the same warehouse.
+
+<a id="ocean-types"></a>
+#### Ocean types
+
+**Ocean type** sets the whole sea in one click: the waves, the swell, the current, the water depth, how clear the
+water is and its colour. The types: **North Sea** (offshore wind and cable lay: a short, steep grey-green sea with a
+little old swell), **Atlantic swell** (a long ocean swell under a moderate wind sea), **Baltic** (short, choppy,
+murky green, no swell), **Harbour / port basin** (small confused ripples, murky water), **Sheltered fjord** (almost
+glassy, dark deep water), **Tropical** (a trade-wind sea and a gentle swell, clear turquoise water), **Storm** (a
+North Sea gale, Hs about 6.5 m), **Severe North Sea storm** (Hs about 11 m, Beaufort 11 – for weather limits, not for
+work), **Glassy swell** (no wind, a long smooth swell – beauty shots), **Lake** (short ripples, brown-green fresh
+water) and **Shallow coast** (8 m of water: the waves feel the bottom – shorter, steeper, slower). **Custom** is the
+sea of projects made before the types: Calm, Rough or From the wind, exactly as before. A new project starts as
+Custom (Calm) too, until you pick a type.
+
+Under the type:
+
+- the type's name, and **(changed)** once you change one of its numbers; the arrow button next to it puts the type's
+  own numbers back;
+- **Height Hs (m)** (the wave height) and **Period Tp (s)**: the two numbers a weather forecast or a work limit gives. Type them
+  and the sea changes at once – also on a big project (only the sea's own numbers change; the ship's waterline is
+  kept). Typing Hs sets **How rough** to the wind that makes those waves; a Tp that does not go with that wind is
+  kept as you typed it, and the grey line says "your own Hs / Tp". The grey line shows the numbers you typed
+  ("Hs 2.5 m, Tp 8 s"). Each ocean type's tooltip names its own Hs and Tp;
+- **How rough (Bft)**: the wind on the Beaufort scale. It sets the waves' height, period and groups for the fetch
+  (under More) and the white caps. A grey line under the sea's rows says the same sea in the other two ways: its sea
+  state (WMO 0–9, with its word) and **Hs** + **Tp**;
+- **Sea state**: type a WMO sea state (0 glassy … 9 phenomenal) and the wave height goes to the middle of its range
+  with a usual period. The grey line under it gives its name with the wave height and period that go with it, for
+  example **"Rough – Hs 2.5–4 m, Tp 8 s"** (Hs from the WMO sea state table, Tp a usual 4.5 × √Hs). With **Custom**
+  the line names Calm, Rough or From the wind with the Hs and Tp of the sea drawn ("Calm – Hs 0.4 m, Tp 3 s");
+- **Waves from (°)**: where the waves come from, seen from the vessel: 0 on the bow, 90 from starboard, −90 from
+  port, 180 from astern. The swell turns with them;
+- **Swell (m)** and **Swell from (°)**: the height of long smooth waves from a far storm, and where they come from
+  (counted from the waves);
+- **Water clarity**, **Waves: Foam / Moving** as before.
+
+**More: waves, swell, current, foam** (a fold) has every other number: the wavelength of the period above,
+**Fetch** (km), **Wave groups** (1 an even sea … 7 clear sets),
+**Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
+period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
+be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
+**Water depth** (in your unit of Distances, metres in Metric; on the rows above too, where a grey line under it says which seabed a cable into the sea
+lies on – this one, or the cable's own depth set in 4 Motion > Cables and paths), **Ripples**, **Foam amount**, **Foam fade (s)** (how long white water stays after a crest breaks:
+the fine sea's foam and the wake behind the ship fade over this time), **Height x** (the waves drawn higher or lower for
+the picture – a look only: the numbers shown stay the real ones) and **Quality** (below). **Big wave** is shown greyed:
+it comes in a later version.
+A line at the bottom warns when the height and period you typed are steeper than a real sea can be – the sea is
+still drawn as typed.
+
+An ocean type's white caps follow its own wind and sea, also while Weather & time is on (its foam is for Custom).
+Switching the type builds only the sea again (the deck, the quay and the props stay). The first time a project shows a
+new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
+([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
+
+<a id="fine-sea"></a>
+**The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.
+**Medium** and **High** add the real short wind waves near the camera, and white water where the water is squeezed at a
+breaking crest (it stays for the **Foam fade** time). They are worked out once per shot by **Make the fine sea** under
+**Quality**: it first says how big it gets and how long it takes (North Sea Medium: about 600 MB and 20–30 s on a
+4-core machine; High: about 1.5 GB and 2–3 min), you can keep working meanwhile, and **Cancel** stops it. Until it is
+made the line under Quality says "Fine sea not made for this shot – Make it (~… MB, ~… s)" and the sea is drawn as
+Low, so nothing changes by itself. The waves repeat every 30 seconds without a seam; a longer video plays them again.
+
+The fine sea is kept in the app's **cache folder** (next to the stored imports), not in the project: the project stays
+small, and a project opened on another PC draws the sea as Low until it is made there too. Each sea gets its own: a
+shot with another ocean type, another wave height, another frame rate or another Foam fade asks for its own (the old one
+is kept for when you go back). **Delete the fine sea** (the bin next to the button) deletes this project's fine seas;
+**1 Import > More > Clear import cache** deletes every project's. A sea with no short wind waves (Harbour, Sheltered
+fjord, Glassy swell) looks the same at every quality.
+
+<a id="sea-horizon"></a>
+**The sea follows the camera; the horizon.** The fine water is always where the camera is: the sea's finest rings go
+with the scene camera, also when it flies a kilometre away from the machine, and the waves are drawn round it. The far
+sea bends down with the earth's curve, so the horizon is a clean line where sea meets sky from any camera height – no
+grey band. This needs nothing from you and changes nothing in the project. In the 3D view without a scene camera the
+sea stays round the machine as before.
+
+<a id="sea-presets"></a>
+**Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small
+file in your Sea presets folder ([Locations](#locations)), or in a company or department folder you may write to;
+**Use a sea preset** lists yours and your company's and department's, and puts one into this project. A set-up file
+(`.frsetup`) can bring a company's sea presets.
+
+

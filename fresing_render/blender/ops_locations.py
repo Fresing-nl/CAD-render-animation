@@ -56,6 +56,88 @@ def _out_items(_self, context):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# task 0536c: the Units row of "Save as a set-up file…" / "Edit this set-up file…"
+
+UNITS_MAX = 32                          # presets the dialog offers (a BoolVectorProperty holds up to 32)
+
+
+def unit_candidates(sid: str = "") -> list:
+    """[(name, units.Preset, from the set-up)] the Units row offers: the presets of the set-up being edited first,
+    then the user's own whose name it does not have yet."""
+    from . import units_choice
+    out, seen = [], set()
+    inuse = locations.setup_of(sid) if sid else None
+    for p in (inuse.units.get("presets") or []) if inuse is not None else []:
+        out.append((p.name, p, True))
+        seen.add(p.name.casefold())
+    for p in units_choice.store().mine:
+        if p.name.casefold() not in seen:
+            out.append((p.name, p, False))
+            seen.add(p.name.casefold())
+    return out[:UNITS_MAX]
+
+
+_STD_ITEMS: list = []
+
+
+def _std_items(self, _context):
+    _STD_ITEMS[:] = [("NONE", "Not set", "No standard: users start on Metric until they choose"),
+                     ("Metric", "Metric", "Users who have not chosen start on Metric"),
+                     ("Imperial", "Imperial", "Users who have not chosen start on Imperial")]
+    _STD_ITEMS.extend((n, n, f"Users who have not chosen start on '{n}' (it goes in by itself)")
+                      for n, _p, _f in unit_candidates(getattr(self, "sid", "")))
+    return _STD_ITEMS
+
+
+_DEC_ITEMS = [("NONE", "Not set", "Each PC follows its own Windows setting (or a user's own choice)"),
+              ("COMMA", "Comma  12,5", "Everyone who has not chosen writes 12,5 mm"),
+              ("POINT", "Point  12.5", "Everyone who has not chosen writes 12.5 mm")]
+
+
+def units_defaults(op, inuse) -> None:
+    """The Units row starts as the set-up being edited has it (its presets ticked), else empty."""
+    if inuse is None:
+        return
+    names = {p.name for p in inuse.units.get("presets") or []}
+    cands = unit_candidates(op.sid)
+    op.unit_pick = [i < len(cands) and cands[i][0] in names for i in range(UNITS_MAX)]
+    std = inuse.units.get("standard", "")
+    if std and std in {i[0] for i in _std_items(op, None)}:
+        op.unit_standard = std
+    op.unit_decimal = {",": "COMMA", ".": "POINT"}.get(inuse.units.get("decimal"), "NONE")
+
+
+def draw_units(layout, op) -> None:
+    layout.label(text="Units:")
+    cands = unit_candidates(op.sid)
+    col = layout.column(align=True)
+    if not cands:
+        col.label(text="No unit presets of your own yet (Fresing > Units > Save as…)")
+    for i, (name, _p, from_file) in enumerate(cands):
+        col.prop(op, "unit_pick", index=i, text=name + ("  (in this set-up)" if from_file else ""))
+    layout.prop(op, "unit_standard")
+    layout.prop(op, "unit_decimal")
+
+
+def units_block(op) -> dict:
+    """The set-up's ``units`` block the dialog describes (empty when nothing is set)."""
+    cands = unit_candidates(op.sid)
+    picked = [p for i, (_n, p, _f) in enumerate(cands) if op.unit_pick[i]]
+    std = op.unit_standard if op.unit_standard != "NONE" else ""
+    if std and std not in ("Metric", "Imperial") and not any(p.name == std for p in picked):
+        picked += [p for n, p, _f in cands if n == std]
+    out: dict = {}
+    if picked:
+        out["presets"] = [p.copy(level=op.level, decimals=dict(p.decimals)) for p in picked]
+    if std:
+        out["standard"] = std
+    dec = {"COMMA": ",", "POINT": "."}.get(op.unit_decimal)
+    if dec:
+        out["decimal"] = dec
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # set-up files
 
 _MODES = [("AUTO", "Link on a network, else copy", "A file on a server (\\\\server\\share) is linked, any other copied"),
@@ -123,6 +205,7 @@ class FRESING_OT_loc_setup_update(bpy.types.Operator):
     showing what changes. Keep the old one: cancel"""
 
     bl_idname = "fresing.loc_setup_update"
+    fr_form = "popup"                 # a question: Update the set-up (with what changes) or keep the old one
     bl_label = "Update the set-up"
     bl_options = {"INTERNAL"}
 
@@ -192,9 +275,12 @@ class FRESING_OT_loc_setup_remove(bpy.types.Operator):
         return context.window_manager.invoke_confirm(self, event, title="Remove this set-up?", confirm_text="Remove")
 
     def execute(self, context):
+        from . import units_choice
+        said = len(units_choice._S["org_lines"])
         if not locations.remove(self.sid):
             return {"CANCELLED"}
-        self.report({"INFO"}, "Set-up removed")
+        kept = units_choice._S["org_lines"][said:]          # task 0536c: its unit preset in use stays as "(kept)"
+        self.report({"INFO"}, "Set-up removed" + ("" if not kept else ". " + kept[-1]))
         _redraw()
         return {"FINISHED"}
 
@@ -219,6 +305,7 @@ class FRESING_OT_loc_setup_changes(bpy.types.Operator):
     """Shows what the last update of this set-up changed"""
 
     bl_idname = "fresing.loc_setup_changes"
+    fr_form = "popup"                 # a short list of what the last update changed
     bl_label = "Show changes"
     bl_options = {"INTERNAL"}
 
@@ -280,6 +367,15 @@ class FRESING_OT_loc_setup_save(bpy.types.Operator, ExportHelper):
                                  description="Your libraries by address (Fresing Settings > Assets) go in as the "
                                              "organisation's own: every PC gets them, with the badge of the set-up, "
                                              "and cannot remove them")
+    unit_pick: BoolVectorProperty(name="Unit presets", size=UNITS_MAX, default=(False,) * UNITS_MAX,
+                                  description="This unit preset goes into the set-up file: everyone who uses it gets "
+                                              "it in Fresing > Units, read-only, with the set-up's badge")
+    unit_standard: EnumProperty(name="Standard units", items=_std_items,
+                                description="The units of everyone who has not chosen his own, and the start of a new "
+                                            "project's Units for outputs. Users may still change their own screen")
+    unit_decimal: EnumProperty(name="Decimal sign", items=_DEC_ITEMS, default="NONE",
+                               description="The organisation's decimal sign: used by everyone who has not chosen his "
+                                           "own, before the PC's Windows setting")
     pack: BoolVectorProperty(name="Pack", size=len(L.KINDS), default=(False,) * len(L.KINDS),
                              description="Put the content of your first folder of this kind inside the file, so a "
                                          "colleague without the network share gets it too")
@@ -290,6 +386,7 @@ class FRESING_OT_loc_setup_save(bpy.types.Operator, ExportHelper):
         inuse = locations.setup_of(self.sid) if self.sid else None
         if inuse is not None:                       # task 0507: editing one keeps its asset switch
             self.assets_only = inuse.assets.get("online") is False
+        units_defaults(self, inuse)                 # task 0536c: and its units
         return ExportHelper.invoke(self, context, event)
 
     def draw(self, context):
@@ -305,6 +402,7 @@ class FRESING_OT_loc_setup_save(bpy.types.Operator, ExportHelper):
         col.prop(self, "with_libraries")
         layout.label(text="Assets:")
         layout.prop(self, "assets_only")
+        draw_units(layout, self)
         content = locations.user_content()
         layout.label(text="Pack the content of:")
         col = layout.column(align=True)
@@ -384,6 +482,8 @@ def build_setup(op, path: str) -> L.Setup:
     if inuse is not None:
         s.assets = dict(inuse.assets)
     _assets_of(op, s)
+    if hasattr(op, "unit_pick"):
+        s.units = units_block(op)                   # task 0536c: the Units row (the set-up's own as it was edited)
     return s
 
 

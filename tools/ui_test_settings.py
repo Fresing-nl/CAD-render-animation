@@ -16,6 +16,19 @@ tracker counts although events are simulated):
 Screenshots and ui_test_settings.log go to $UITEST_OUT (default ~/fresing_ui_test_settings).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "settings",
+    "checks": 73,
+    "run": "app",
+    "about": ('Real app: Fresing Settings – Fresing > Settings… opens one window, each tab clicked draws its page, it '
+              'stays open, opens again on the last tab, My usage… opens it on My usage, the Client view opens it; a '
+              'played animation with no input adds no time to My usage; a setting of each tab kept over a restart with '
+              'the app template, a damaged settings file gives the defaults and a note; Keys: a key changed by pressing'
+              ' it works, a clash is refused, kept over the restart (ui_test_settings.py)'),
+}
+
 import os
 import subprocess
 import tempfile

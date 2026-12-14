@@ -1,0 +1,9 @@
+{
+  "machine": "Claude Code on the web, 4 cores Intel Xeon 2.3 GHz, Blender 5.2.3 as a Python module",
+  "model": "test_wrap.step (invented, tools/make_test_wrap.py on prep/0604-slings-in-app), draft meshes",
+  "runs": 3,
+  "preview_ms_per_mouse_move": {"first": [3.5, 4.7], "then": [2.7, 3.2], "spots": 20},
+  "put_on_ms": {"one_round_sling_choked_round_pipe": [28, 34], "two_web_slings_choked_round_box_beam": [36, 54]},
+  "over_the_balance_point_s": {"two_chokes_on_pipe": [0.36, 0.55], "pitch_deg_before": 4.6, "pitch_deg_after": 0.0},
+  "checks": {"prototype_tests": "10 passed", "with_0546_and_0602_tests": "108 passed", "compat_fields": "17 passed"}
+}

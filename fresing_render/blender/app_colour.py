@@ -84,7 +84,15 @@ def highlight_hex(p=None) -> str:
 
 
 def shades(p=None) -> C.Shades:
-    return C.shades(app(p))
+    """The app colour's shades on the ground in use (task 0549a: ``ui_colours`` – in Dark exactly ``C.shades``)."""
+    try:
+        from . import ui_colours
+        if p is None:                       # the colour in use: the kept palette's (worked out once per change)
+            return ui_colours.palette().app
+        from ..core import ui_colours as U
+        return U.shades(app(p), ui_colours.ground())
+    except Exception:  # noqa: BLE001 - no theme (a background run): the dark ground's
+        return C.shades(app(p))
 
 
 def highlight(p=None) -> tuple:
@@ -151,17 +159,20 @@ def apply(p=None, force: bool = False) -> bool:
         return False
     _S["busy"] = True
     try:
+        from . import ui_colours
         a, h = app(p), highlight_hex(p)
-        key = (a, h)
+        key = (a, h, ui_colours.ground())               # task 0549a: a new ground (a mode switch) applies again too
         if key == _S["applied"] and not force:
             return False
         _S["applied"] = key
-        s = C.shades(a)
+        ui_colours.changed()
+        pal = ui_colours.palette()
+        s = pal.app
         set_theme(s)
         try:
             from . import make_icons
             if not bpy.app.background:
-                make_icons.remake(C.rgb(s.icon))
+                make_icons.remake(C.rgb(s.icon), pal.ink)
         except Exception as exc:  # noqa: BLE001 - the icons keep their colour
             print("Fresing Render: Make's icons not made again:", exc)
         try:
@@ -337,3 +348,113 @@ def unregister() -> None:
         ui_settings.free_swatches()
     except Exception:  # noqa: BLE001
         pass
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: the colours' preferences (task 0477a) and Settings > Look > App colour (20), Highlight colour (30) and Back to … (70).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import BoolProperty, FloatVectorProperty  # noqa: E402
+
+from ..core.settings_pages import Section  # noqa: E402
+
+PREFS = {
+    "app_colour": FloatVectorProperty(
+        name="App colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
+        update=on_change,
+        description="The app's colour: menus, the main button of each section, ticked boxes, the picked list row, the "
+                    "section tabs and Make's icons. Click to pick any colour; the app works out a darker shade for "
+                    "buttons with white text and a lighter one for lines on the dark panel"),
+    "highlight_same": BoolProperty(
+        name="Highlight in the app colour", default=True, update=on_change,
+        description="On: a joint's parts in the view and the lesson highlight show in the app colour. Off: pick a "
+                    "highlight colour of its own below – e.g. one that stands out from your models' paint"),
+    "lesson_colour": FloatVectorProperty(
+        name="Highlight colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
+        update=on_change,
+        description="The highlight colour when it is not the app colour: a joint's parts in the view and the lesson "
+                    "highlight. Click to pick any colour (task 0477a: Fresing Settings > Look; it keeps its old "
+                    "name, so an older settings file keeps your lesson colour)"),
+}
+
+
+def _presets(layout, which: str, now_hex: str, active: bool = True) -> None:
+    from . import ui_settings
+    flow = layout.grid_flow(row_major=True, columns=4, even_columns=True, align=True)
+    for key, title, h, _tip in C.PRESETS:
+        sid = ui_settings.swatch(h)
+        on = active and C.same(now_hex, h)
+        kw = {"icon_value": sid} if sid else {"icon": "COLOR"}
+        op = flow.operator("fresing.colour_preset", text=title, depress=on, **kw)
+        op.which, op.key = which, key
+
+
+def _lines(layout, context, hex_: str) -> None:
+    from ..core import modes as M
+    from . import ui, ui_colours
+    for w in C.warnings(hex_):
+        ui.wrap(layout, context, w, icon="ERROR", alert=True)
+    for n in M.notes(hex_, ui_colours.ground()):            # task 0549b: true on the look in use
+        ui.hint(layout, context, n)
+
+
+def draw_app_colour(layout, context, p) -> None:
+    """Task 0477a (owner's picks 4 Dec 2026): the app colour – four presets + an own colour, the shades in use."""
+    from . import ui, ui_colours
+    from .ui_settings import swatch
+    a = app(p)
+    s = ui_colours.palette().app                               # task 0549b: the shades on the look in use
+    col = layout.column()
+    col.label(text="App colour", icon="COLOR")
+    ui.hint(col, context, "Menus, the main button of each section, ticked boxes, the picked list row, the section tabs "
+                          "and Make's icons")
+    _presets(col, "app", a)
+    row = col.row(align=True)
+    row.label(text="Own colour")
+    row.prop(p, "app_colour", text="")
+    line = col.row(align=True)
+    line.active = False
+    line.label(text=f"In use: {C.title_of(a)}")
+    line.label(text=f"buttons {s.fill}", icon_value=swatch(s.fill) or 0)
+    line.label(text=f"lines {s.line}", icon_value=swatch(s.line) or 0)
+    _lines(col, context, a)
+
+
+def draw_highlight(layout, context, p) -> None:
+    """The highlight colour: the app colour, or one of its own."""
+    from . import ui
+    from .ui_settings import swatch
+    col = layout.column()
+    col.label(text="Highlight colour", icon="LIGHT")
+    ui.hint(col, context, "A joint's parts in the view and the lesson highlight")
+    col.prop(p, "highlight_same")
+    if not p.highlight_same:
+        h = highlight_hex(p)
+        _presets(col, "highlight", h)
+        row = col.row(align=True)
+        row.label(text="Own colour")
+        row.prop(p, "lesson_colour", text="")
+        line = col.row()
+        line.active = False
+        line.label(text=f"In use: {C.title_of(h)}", icon_value=swatch(h) or 0)
+        _lines(col, context, h)
+
+
+def draw_back(layout, context, p) -> None:
+    """Back to Fresing Green / the company's colour, and what keeps its colour."""
+    from . import ui
+    from .ui_settings import MEANING_LINE
+    col = layout.column()
+    row = col.row()
+    row.enabled = not is_back(p)
+    row.operator("fresing.colours_back", text=back_title(), icon="LOOP_BACK")
+    ui.hint(col, context, MEANING_LINE)
+    ui.hint(col, context, "Your colours are kept for you, never in a project: renders, videos and the web 3D page "
+                          "use the brand kit's colours")
+
+
+SETTINGS_SECTIONS = (
+    Section("colours", "app_colour", 20, draw_app_colour),
+    Section("colours", "highlight", 30, draw_highlight),
+    Section("colours", "back", 70, draw_back),
+)

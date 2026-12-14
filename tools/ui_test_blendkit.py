@@ -16,6 +16,19 @@ ui_test_app.py), then run:
 Screenshots and ui_test_blendkit.log go to $UITEST_OUT (default ~/fresing_ui_test_blendkit).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "blendkit",
+    "checks": 20,
+    "run": "app",
+    "about": ("Real app: Blendkit (task 0511) – before their add-on the Source list's line says Get… and opens "
+              'blendkit.com/get-blendkit; their pinned release (installed at test time from GitHub, never kept here) is'
+              ' on: the line says Open, "Blendkit (on this PC)" lists made-up downloads with the licence from their own'
+              " metadata, the company switch hides the line, Open shows Blender's sidebar tab Blendkit and Back to the "
+              'Fresing window returns (ui_test_blendkit.py)'),
+}
+
 import io
 import os
 import shutil

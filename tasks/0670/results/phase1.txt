@@ -1,0 +1,20 @@
+cases: 808 {'ok': 806, 'hang': 1, 'crash': 1}
+  HANG     fresing.crane_check@crane_setup  exit=-9  last=["DONE\t97\t1\tpush\t{'FINISHED'}", 'STEP\t97\t2\top\tfresing.crane_check']
+  CRASH    fresing.make_quick_look@crane  exit=139  last=['DONE\t175\t5\tundo\t', 'STEP\t175\t6\tredo']
+python errors (distinct): 1
+  [1x] TypeError: UILayout.label(): error with keyword argument "icon" -  enum "WARNING" not found in ('NONE', 'CHAR_NOTDEF', 'CHAR_REPLACEMENT', 'NOT_FOUND', 'BLANK1', 'AUTOMERGE_OFF', 'AUTOMERGE_ON', 'CHEC
+        at File "/root/crash/user0/extensions/user_default/fresing_render/blender/ops_usage.py", line 208, in draw
+        e.g. fresing.usage_clear@crane
+operators that raised (an error report or an exception): 12
+  fresing.brand_load: raised RuntimeError: Error: Brand kit '' cannot be read
+  fresing.cable_let_go: raised RuntimeError: Error: The start comes off a drum or carousel: it cannot be let go
+  fresing.joint_members: raised RuntimeError: Error: The whole model cannot be a moving part; select subassemblies inside it
+  fresing.library_keep: raised RuntimeError: Error: There is no library called "" in Fresing Settings > Assets.
+  fresing.library_switch: raised RuntimeError: Error: There is no library called "".
+  fresing.loc_setup_update: raised RuntimeError: Error: : the file is not there
+  fresing.make_window: raised RuntimeError: Error: No output is called ''
+  fresing.model_up_axis: raised RuntimeError: Error: That model is no longer in the project
+  fresing.sea_preset_load: raised RuntimeError: Error: That sea preset is not there any more
+  fresing.setup_in_view: raised RuntimeError: Error: '' is not a button that picks in the 3D view
+  fresing.tour_go: raised RuntimeError: Error: Open the Learning hub first (Fresing > Open the Learning hub)
+  fresing.usage_clear: raised RuntimeError: Location: /root/crash/user0/extensions/user_default/fresing_render/blender/ops_usage.py:204
