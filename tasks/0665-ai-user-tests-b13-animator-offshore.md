@@ -44,3 +44,8 @@ full looks audit – only flag, don't duplicate).
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**State (14 Dec 08:0x, kept up to date while the block runs):** Claude Code on the web, tag **v0.2.523**. Helpers A
+(Sanne, Opus) and O (Ingrid, Sonnet · High) started 13 Dec 22:57; both stopped at 23:07 on the account's usage limit
+(~10 min, ~70 / ~100 shots), and the container restarted overnight. Resumed 14 Dec 08:05 from a fresh app start (the
+"PC rebooted" case is itself observed). Jobs: `tasks/0665/jobs.md`.
