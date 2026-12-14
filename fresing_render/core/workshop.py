@@ -2341,7 +2341,8 @@ def _build_roof(T: _Topo, sh: _Shape, full: bool):
 
 def _build_saw(T: _Topo, sh: _Shape, full: bool, roof: Part, trim: Part, Q: list, pieces: list):
     """A saw-tooth roof (task 0624): across the room teeth of a long slope (roof sheets) and a steep glazed face
-    (``roof_light``), each band between two breaks flat; the edge all round; full detail: a gutter in every valley."""
+    (``roof_light`` – clear glass on a saw-tooth roof, ``workshop_looks.resolve``: the owner's answer Q1), each band
+    between two breaks flat; the edge all round; full detail: a gutter in every valley."""
     room, fr = sh.r, sh.frame
     m, th = room.roof_material, fr.th
     ux, uy, vx, vy = fr.ux, fr.uy, fr.vx, fr.vy
@@ -2352,7 +2353,6 @@ def _build_saw(T: _Topo, sh: _Shape, full: bool, roof: Part, trim: Part, Q: list
         mid = (max(c0, fr.vmin) + min(c1, fr.vmax)) / 2
         _a, sm = fr.tooth(mid)
         glass = sm > rise and not level
-        za, zb = fr.under(max(c0, fr.vmin - 1e3)), fr.under(min(c1, fr.vmax + 1e3))
         lo = c0 if math.isfinite(c0) else fr.vmin
         ang = 0.0 if level else (math.atan(fr.tg) if glass else math.atan(fr.tp))
         cs = math.cos(ang)
@@ -2370,7 +2370,6 @@ def _build_saw(T: _Topo, sh: _Shape, full: bool, roof: Part, trim: Part, Q: list
                 uv.append((x * ux + y * uy, abs(v - lo) / cs))
             roof.poly(top, uv, kind, m)
             roof.poly(bot[::-1], uv[::-1], "roof_light" if glass else "roof_in", m)
-        del za, zb
     for i in range(len(Q)):                          # the edge all round, kinked at every break
         p, q = Q[i], Q[(i + 1) % len(Q)]
         L = math.hypot(q[0] - p[0], q[1] - p[1])

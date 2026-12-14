@@ -2,7 +2,7 @@
 
 Pure Python, no Blender. A marking is a plain dict in ``Workshop.markings``:
 
-    {"id": "k1", "kind": "walkway", "points": [[2, 3], [20, 3]], "closed": false,
+    {"id": "mk1", "kind": "walkway", "points": [[2, 3], [20, 3]], "closed": false,
      "width": 1.2, "line": 0.1, "look": "marking_yellow"}
 
 * ``line``    – one painted line along the points (``line`` wide);
@@ -26,6 +26,25 @@ LOOKS = ("marking_yellow", "marking_white")
 Z = 0.002                      # over the floor's top
 LINE = (0.05, 0.30)            # a line's width: smallest, largest
 WIDTH = (0.6, 6.0)             # a walkway's width
+KEYS = ("kind", "points", "closed", "width", "line", "look")
+PREFIX = "mk"                  # marking ids: "mk1", "mk2" … (0623's runways are "k1" …)
+
+
+def new_id(ws) -> str:
+    """The next free marking id: "mk1", "mk2" …"""
+    have = {d.get("id") for d in ws.markings if isinstance(d, dict)} if isinstance(ws.markings, list) else set()
+    n = 1
+    while f"{PREFIX}{n}" in have:
+        n += 1
+    return f"{PREFIX}{n}"
+
+
+def entry(ws, kid: str):
+    """The stored dict of marking ``kid`` (the same object, so an edit changes ``ws``), or None."""
+    for d in ws.markings if isinstance(ws.markings, list) else []:
+        if isinstance(d, dict) and d.get("id") == kid:
+            return d
+    return None
 
 
 def _num(v, dflt, lo, hi):

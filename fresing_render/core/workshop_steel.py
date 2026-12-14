@@ -1,4 +1,4 @@
-"""The roof steel of a workshop's rooms (task 0624, prep P0624 – PROTOTYPE on ``prep/0624-mezzanine-roofs``).
+"""The roof steel of a workshop's rooms (task 0624a; designed in prep P0624, ``tasks/0624_prep/DESIGN.md`` §3–4).
 
 Pure Python, no Blender. A room's ``steel`` setting (``workshop.STEELS``):
 
@@ -10,10 +10,14 @@ Pure Python, no Blender. A room's ``steel`` setting (``workshop.STEELS``):
 
 Frame lines stand where the room's columns stand along its ridge (``u``); a room without columns gets them every
 ``column_bay`` (or the size table's bay). The steel sits **under** the roof's underside (``_Frame.under``) – so it
-follows flat, pitched, mono and saw-tooth roofs alike – and between the room's walls.
+follows flat, pitched, mono and saw-tooth roofs alike – and between the room's walls. No purlins under a saw-tooth's
+glazing (the daylight comes in there).
 
-``ceiling(ws, rid, x, y)`` = the lowest steel (or the roof) over a point: what 0623's crane runway and the room's lamps
-hang under. Only full detail draws steel (Simple is the shell).
+``ceiling(ws, rid, x, y)`` = the lowest steel (or the roof) over a point; ``lowest(ws, rid, v0, v1)`` = the lowest over
+a band across the room – what 0623's crane runway (``workshop_runway``) and the room's lamps hang under, and what a
+mezzanine needs head room to. ``default_steel(ws, rid)`` = what a NEW workshop's room starts with (the owner's answer
+Q2, 14 Dec 2026: rafters under sloped roofs, trusses under flat roofs wider than 15 m – workshops made before keep
+"none"). Only full detail draws steel (Q8: the Shell view shows none).
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ PURLIN_STEP = 1.8              # purlins at most this far apart up the slope
 CHORD = (0.16, 0.16)           # a truss chord's width and depth (two angles back to back, drawn as a box)
 WEB = (0.09, 0.09)             # a truss post or diagonal
 PANEL = 2.5                    # a truss's panels about this wide
+TRUSS_FROM = 15.0              # a NEW flat-roofed room wider than this starts with trusses (Q2)
 
 
 def rafter_depth(span: float) -> float:
@@ -92,18 +97,30 @@ def _vs(R: _Room) -> list:
     return sorted({R.v0, R.v1} | {b for b in R.fr.breaks if R.v0 + 0.05 < b < R.v1 - 0.05})
 
 
+def _outward(face: list, centre: tuple) -> list:
+    """The face's corners turned so its normal points away from ``centre`` (the member's middle)."""
+    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = face[0], face[1], face[2]
+    ux, uy, uz, vx, vy, vz = bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az
+    n = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
+    mx, my, mz = (sum(p[i] for p in face) / len(face) for i in range(3))
+    out = n[0] * (mx - centre[0]) + n[1] * (my - centre[1]) + n[2] * (mz - centre[2])
+    return face if out >= 0 else face[::-1]
+
+
 def _sheared(part: W.Part, R: _Room, u: float, a: float, b: float, za: float, zb: float, w: float, d: float) -> None:
-    """A member under a slope on the frame line u, from a to b across the room, its top at za / zb: cut upright
-    (its section sheared, not square to it) – two pieces meet at a break without a corner poking into the roof."""
+    """A member on the frame line u from a to b across the room, ``w`` wide and ``d`` deep, its top at za (at a) and
+    zb (at b) – a sloped box whose ends are cut upright (its section sheared, not square to the slope), so two members
+    meeting at a break share one upright end and no corner pokes up into the roof."""
     k = w / 2
-    A = [R.at(u + s, a, za - t) for s, t in ((-k, 0.0), (k, 0.0), (k, d), (-k, d))]
-    B = [R.at(u + s, b, zb - t) for s, t in ((-k, 0.0), (k, 0.0), (k, d), (-k, d))]
-    for i in range(4):
+    ring = ((-k, 0.0), (k, 0.0), (k, d), (-k, d))          # across the frame line, down from the top
+    A = [R.at(u + s, a, za - t) for s, t in ring]
+    B = [R.at(u + s, b, zb - t) for s, t in ring]
+    centre = tuple((sum(p[i] for p in A) + sum(p[i] for p in B)) / 8 for i in range(3))
+    for i in range(4):                                      # the four long sides
         j = (i + 1) % 4
-        quad = [A[i], B[i], B[j], A[j]]
-        part.auto(quad if (b > a) == (i in (1, 3)) else quad[::-1], "steel")
-    part.auto(A if b > a else A[::-1], "steel")
-    part.auto(B[::-1] if b > a else B, "steel")
+        part.auto(_outward([A[i], B[i], B[j], A[j]], centre), "steel")
+    part.auto(_outward(A, centre), "steel")                 # the two upright ends
+    part.auto(_outward(B, centre), "steel")
 
 
 def _build(T, R: _Room) -> W.Part:
@@ -197,3 +214,34 @@ def ceiling(ws, rid: str, x: float, y: float) -> float:
     v = x * sh.frame.vx + y * sh.frame.vy
     c = ceiling_at(T, sh, v)
     return sh.frame.under(v) if c is None else c
+
+
+def lowest(ws, rid: str, v0: float, v1: float) -> float:
+    """The lowest thing under room ``rid``'s roof over the band v0 … v1 across it (v as ``RoomFrame`` / the room's
+    frame give it): its steel, else the roof's underside – at both ends and at every break of the roof between them
+    (a ridge, a saw-tooth's valley). An open room (a yard): its eaves."""
+    T = W._Topo(ws)
+    sh = T.shape_of[rid]
+    fr = sh.frame
+    lo, hi = min(v0, v1), max(v0, v1)
+    vs = [lo, hi] + [b for b in fr.breaks if lo < b < hi]
+    if sh.r.roof == "open":
+        return sh.r.eaves
+    if getattr(sh.r, "steel", "none") in ("rafters", "trusses"):
+        R = _Room(T, sh)
+        return min(R.ceiling(v) for v in vs)
+    return min(fr.under(v) for v in vs)
+
+
+def default_steel(ws, rid: str) -> str:
+    """The roof steel a NEW room starts with (Q2): rafters under a pitched, mono-pitch or saw-tooth roof, trusses under
+    a flat roof wider than 15 m, else none. Never applied to a workshop that exists (its look stays as it is)."""
+    room = ws.room(rid)
+    if room.roof in ("pitched", "mono", "sawtooth"):
+        return "rafters"
+    if room.roof == "flat":
+        T = W._Topo(ws)
+        sh = T.shape_of.get(rid)
+        if sh is not None and sh.frame.vmax - sh.frame.vmin > TRUSS_FROM:
+            return "trusses"
+    return "none"

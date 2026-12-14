@@ -23,7 +23,7 @@ def shop():
     hall, shop_ = ws.room("hall"), ws.room("shop")
     hall.roof, hall.pitch, hall.steel = "sawtooth", 22.0, "trusses"
     shop_.steel = "rafters"
-    ws.mezzanines.append(MZ.along_wall(ws, "shop", "back", 5.0, 3.2))
+    ws.mezzanines.append(MZ.along_wall(ws, "shop", "back", 5.0))
     ws.markings += [{"id": "k1", "kind": "walkway", "points": [[2, 3], [20, 3], [20, 10]], "width": 1.2},
                     {"id": "k2", "kind": "hatch", "points": [[5, 6], [9, 6], [9, 9], [5, 9]], "line": 0.1},
                     {"id": "k3", "kind": "zone", "points": [[12, 12], [16, 12], [16, 15], [12, 15]]},
@@ -135,16 +135,18 @@ def test_trusses_too_low_is_said():
 # -------------------------------------------------------------------------------------------- mezzanines
 
 def test_stair_rules():
-    for deck in (2.4, 3.0, 3.2, 4.5, 6.0):
+    for deck in (2.4, 3.0, 3.2, 3.9, 4.0, 4.5, 6.0, 9.5):
         s = MZ.stair_steps(deck, 1.0)
-        assert s["rise"] <= MZ.RISE_MAX + 1e-9 and s["going"] >= MZ.GOING[0]
+        assert s["rise"] <= MZ.RISE_MAX + 1e-9 and 0.21 <= s["going"] <= 0.31
         assert 0.60 <= 2 * s["rise"] + s["going"] <= 0.66
         assert 30.0 <= s["angle"] <= 45.0
         landings = [t for t in s["treads"] if t[1] - t[0] > s["going"] + 1e-9]
-        assert len(landings) == math.ceil(deck / MZ.FLIGHT - 1e-9) - 1
-        # no flight rises more than 3 m
+        # EN ISO 14122-3 (as quoted): one flight up to 4 m, above that flights of at most 3 m with landings between
+        assert len(landings) == (0 if deck <= 4.0 else math.ceil(deck / MZ.FLIGHT - 1e-9) - 1)
+        assert all(t[1] - t[0] >= max(0.8, 1.0) - 1e-9 for t in landings)
+        # one flight up to 4 m; with landings no flight rises more than 3 m
         zs = [deck] + [t[2] for t in landings] + [0.0]
-        assert all(a - b <= MZ.FLIGHT + 1e-9 for a, b in zip(zs[:-1], zs[1:]))
+        assert all(a - b <= (MZ.FLIGHT if landings else MZ.ONE_FLIGHT) + 1e-9 for a, b in zip(zs[:-1], zs[1:]))
 
 
 def test_mezzanine_builds_against_its_wall():
