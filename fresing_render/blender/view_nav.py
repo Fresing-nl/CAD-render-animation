@@ -194,9 +194,9 @@ def model_size(scene, now: bool = False) -> float:
     return size
 
 
-def _size_from_boxes(scene):
-    """The model's size from hover's part boxes when they are up to date (the same shown meshes as Show the whole
-    model takes: 0.1 s at 100,000 objects, ``frame_box`` 2 s), else None."""
+def boxes_box(scene):
+    """(low, high) of the model's shown parts from hover's part boxes when they are up to date, else None. 0.0-sized
+    (zeros) when the boxes hold no model part."""
     import numpy as np
 
     from . import build
@@ -212,10 +212,18 @@ def _size_from_boxes(scene):
     except ReferenceError:
         return None
     if not keep.any():
-        return 0.0
-    lo = idx.boxes.lo[keep].min(axis=0)
-    hi = idx.boxes.hi[keep].max(axis=0)
-    return float(np.linalg.norm(hi - lo))
+        return None
+    return idx.boxes.lo[keep].min(axis=0), idx.boxes.hi[keep].max(axis=0)
+
+
+def _size_from_boxes(scene):
+    """The model's size from hover's part boxes when they are up to date (the same shown meshes as Show the whole
+    model takes: 0.1 s at 100,000 objects, ``frame_box`` 2 s), else None."""
+    import numpy as np
+    box = boxes_box(scene)
+    if box is None:
+        return None if _fresh_index(scene, bpy.context.evaluated_depsgraph_get()) is None else 0.0
+    return float(np.linalg.norm(box[1] - box[0]))
 
 
 @bpy.app.handlers.persistent

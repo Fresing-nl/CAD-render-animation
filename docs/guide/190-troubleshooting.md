@@ -270,7 +270,7 @@ props for scale do not count. Two quicker ways do the same:
 
 - **Double-click the middle mouse button** (the wheel) anywhere in the 3D view – in every workspace.
 - Press <kbd>Home</kbd> with the mouse over the 3D view. In **Full access** <kbd>Home</kbd> stays Blender's own
-  **View > Frame All**, which frames everything, the sea too.
+  **View > Frame All**, which frames everything, the sea too (outside Full access the View menu's entry is **Show the whole model**).
 
 Lost the model after zooming far into a part or far away? One double-click brings it back. The view's near and far
 limits are set to fit the model too, so a big model is not cut off at the back and a small part is not cut open at
