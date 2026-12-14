@@ -1,6 +1,6 @@
 # 0683 – Quick look and the crane set-up push their undo steps; Check as a job (C2, C4, C6, E3)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0683-quick-look-crane-setup-undo`
+**Who:** worker · **Status:** running · **Branch:** `task/0683-quick-look-crane-setup-undo`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/ops_video.py` (`make_quick_look`), `blender/quick_look.py`, `blender/ops_setup_crane.py` (`crane_save`, `crane_check`), `blender/setup_crane.py`, tests
 **Not:** `video.py` / `cameras.py` (0698), `paths.py` (0682)
