@@ -5,6 +5,20 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.537 – 14 Dec 2026 – Floor plan safe and fast; terrain fixes (task 0701)
+
+- **Surroundings maker > Plan**: a DXF whose blocks repeat in arrays inside arrays (millions of lines from a tiny file)
+  is refused in one sentence instead of hanging the app (more than 2,000,000 lines).
+- Typing the plan's **X**, **Y**, **Turn** or **Scale** now moves the walls drawn over it too, as Move and Turn did.
+- Set the scale's snap no longer reads the whole DXF at every mouse move (100,000 lines: 101 ms → 1–2 ms a move); the
+  plan's fields no longer make Blender work the whole scene out again at every change.
+- **Load plan…** opens on the folder of your last plan (or the project's), with no file name filled in.
+- **Outdoor > Remove** terrain puts the background's floor and the studio background back. **Make terrain** says
+  when it changed the light look ("Outdoor sun now, not Dark studio").
+- Painted ground kinds show in the plain (solid) 3D view, each in its own colour – not only in the Map view.
+- **Make terrain** measures the machine from what the app already knows (100,000 parts: 2.1 → 1.3 s; made again
+  10.6 → 4.4 s on the test machine).
+
 ## 0.2.536 – 14 Dec 2026 – Placing and removing a library crane is many times quicker beside a big model (task 0687)
 
 - **8 Lifting plan > Equipment > Place…** now works on the crane alone: its parts, joints, cylinders, poses and hoist
