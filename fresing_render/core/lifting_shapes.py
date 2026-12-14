@@ -2331,6 +2331,11 @@ def sling_colour(path: dict) -> tuple:
         if rgb is not None and all(math.isfinite(c) for c in rgb):
             return tuple(min(1.0, max(0.0, c)) for c in rgb)
         return (0.75, 0.75, 0.72)
+    if isinstance(col, str) and col.startswith("#"):        # task 0657 (prep): a company's own "#RRGGBB"
+        from . import sling_standard as SS
+        rgb = SS.linear(col)
+        if rgb is not None:
+            return rgb
     return SLING_COLOURS.get(str(col or "").lower(), (0.75, 0.75, 0.72))
 
 

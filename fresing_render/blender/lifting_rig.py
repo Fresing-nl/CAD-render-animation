@@ -1320,6 +1320,8 @@ def _mat(kind: str, colour: str = ""):
         if kind == "wire":
             return materials.ensure_material("Wire rope sling", "galvanized", "")
         if kind == "round":
+            if colour.startswith("#"):                   # task 0657 (prep): a company's own colour
+                return materials.ensure_material(f"Round sling {colour.upper()}", "paint_satin", colour.upper())
             return materials.ensure_material(f"Round sling {colour or 'blue'}", "paint_satin",
                                              ral.get(colour, "RAL 5015"))
         if kind == "shackle":
