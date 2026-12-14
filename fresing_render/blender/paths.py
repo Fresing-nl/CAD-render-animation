@@ -2475,11 +2475,10 @@ def _note(scene, item, res: dict, first) -> list[str]:
         from . import kinds                     # task 0376 row D: not on the CAD model's own sheaves; Ø and D/d
         checked = [i for i, on in enumerate(kinds.mbr_checked(item, wheels)) if on]
         limit = float(item.mbr)
-        if limit <= 0.0:                            # task 0531: no MBR typed = 10 x Ø for a cable into the sea (said
-            from . import paths_sea as _sea_mbr     # as such), checked on what it bends round, not on its rollers;
-            if item.b_kind == "SEA":                # a cable that is not in the sea: no check (0551h: said in the field)
-                limit = _sea_mbr.min_bend(item)
-                checked = [i for i in checked if wheels[i].kind != "ROLLER"]
+        if limit <= 0.0:                            # task 0531: no MBR typed = 10 x Ø (said as such), checked on what
+            from . import paths_sea as _sea_mbr     # it bends round, not on its rollers; task 0693 (0667 choice 3):
+            limit = _sea_mbr.min_bend(item)         # on deck too – one meaning of "Min. bend 0"
+            checked = [i for i in checked if wheels[i].kind != "ROLLER"]
         if limit > 0.0 and checked:
             j, radius = P.tightest([P.Wheel(None, None, radius_of(item, wheels[i]), int(wheels[i].side))
                                     for i in checked], wrap.max(axis=0)[checked])
@@ -2499,7 +2498,7 @@ def _note(scene, item, res: dict, first) -> list[str]:
         for c, words, k in kinked:
             found.append((words, frame(k)))
         limit = float(item.mbr)
-        if limit <= 0.0 and item.b_kind == "SEA":
+        if limit <= 0.0:                        # (task 0693: 10 x Ø on deck too)
             from . import paths_sea as _sea_mbr
             limit = _sea_mbr.min_bend(item)
         if kinked and limit > 0.0 and not any("smallest bend" in t for t, _f in found + late):
@@ -5213,6 +5212,10 @@ def unregister() -> None:
 TEST_ANIMATION = "Cable over sheaves"
 
 
+TEST_ROPE_MBR = 0.1                     # m: the test rope's smallest bend, as typed from a data sheet (task 0693: its
+#                                         sheaves are drawn smaller than 10 x its Ø; the default is tested on its own)
+
+
 def set_up_test_model(scene, winch: bool = False) -> dict:
     """The set-up of the cable paths test model (test_paths_a.step, tools/make_test_paths.py), already imported:
     the rotate joint "Luff" on the A-frame (-15° … +15°, + leans it forward), the rotate joint "Drum turn" that turns
@@ -5243,6 +5246,7 @@ def set_up_test_model(scene, winch: bool = False) -> dict:
     name = item.name
     with _quiet(item):
         item.look = "ROPE"
+        item.mbr = TEST_ROPE_MBR            # task 0693: "Min. bend 0" = 10 x Ø on deck too – its SHEAVE 2 is tighter
     item["look_was"] = "ROPE"
     notes = read_cad(scene, item, named("WIRE ROPE"))
     if winch:
