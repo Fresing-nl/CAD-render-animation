@@ -7,12 +7,13 @@ so what it makes shows in 4 Motion as if made there. Tests and the tour press th
 from __future__ import annotations
 
 import os
+import time
 
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 from mathutils import Vector
 
-from . import joints, own_chain, setup_crane as SC
+from . import joints, longjob, own_chain, setup_crane as SC
 
 ROLE_ITEMS = [(k, w, "") for k, w in SC.ROLE_WORDS.items()]
 
@@ -25,7 +26,8 @@ def _redraw():
 
 
 def _has_model(context) -> bool:
-    return SC.model_root(context.scene) is not None
+    """A model to set up – and no Check running (task 0683: the set-up's buttons wait for it, or Cancel)."""
+    return SC.model_root(context.scene) is not None and not SC.check_running(context.scene)
 
 
 def _say(context, text: str) -> None:
@@ -637,27 +639,119 @@ class FRESING_OT_crane_chart_csv(bpy.types.Operator):
         return {"FINISHED"}
 
 
+CHECK_TICK = 0.12                      # s of checking between two redraws of the panel (as the clash check's)
+
+
 class FRESING_OT_crane_check(bpy.types.Operator):
     """Checks the crane: every joint from its Min to its Max and every pose (the hook stays plumb, nothing clashes,
-    no follower goes past its limits), the masses and CoG, the chart. Each problem leads to its step"""
+    no follower goes past its limits), the masses and CoG, the chart. It runs while you watch how far it is; Cancel
+    (or Esc) stops it. Each problem leads to its step"""
 
     bl_idname = "fresing.crane_check"
     bl_label = "Check"
-    bl_options = {"REGISTER"}
+    # task 0683 (0670 C6): the Check bakes a check animation and takes it away again – its own undo step at the end,
+    # so Ctrl+Z after it goes back to before the Check (a step pushed before the change left freed data behind)
+    bl_options = {"REGISTER", "UNDO"}
 
     clash: BoolProperty(default=True, options={"SKIP_SAVE"},
                         description="Also run the clash check on the crane's own motion (takes longer)")
+
+    _timer = None
+    _gen = None
+    _out = None
+    _t0 = 0.0
 
     @classmethod
     def poll(cls, context):
         return _has_model(context)
 
-    def execute(self, context):
-        problems = SC.run_check(context.scene, clash=self.clash)
+    def _report(self, context, problems) -> set:
         red = [p for p in problems if p.severity == "red"]
         self.report({"WARNING"} if red else {"INFO"},
                     f"{len(red)} problem(s)" if red else "Check found nothing wrong")
         _redraw()
+        return {"FINISHED"}
+
+    def execute(self, context):
+        return self._report(context, SC.run_check(context.scene, clash=self.clash))
+
+    def invoke(self, context, event):
+        """A click: the Check as a job (task 0683, 0670 row E3 – 67–71 s with the window frozen before)."""
+        if bpy.app.background:
+            return self.execute(context)
+        scene = context.scene
+        self._out = []
+        self._gen = SC.check_steps(scene, clash=self.clash, out=self._out)
+        self._t0 = time.perf_counter()
+        job = SC.check_job(scene)
+        job.update(running=True, cancel=False, progress=0.0)
+        wm = context.window_manager
+        self._timer = wm.event_timer_add(0.01, window=context.window)
+        wm.modal_handler_add(self)
+        _redraw()
+        return {"RUNNING_MODAL"}
+
+    def _stop(self, context) -> None:
+        job = SC.check_job(context.scene)
+        job["running"] = False
+        job.pop("progress", None)
+        job.pop("cancel", None)
+        if self._timer is not None:
+            context.window_manager.event_timer_remove(self._timer)
+            self._timer = None
+        _redraw()
+
+    def modal(self, context, event):
+        job = SC.check_job(context.scene)
+        if longjob.swallow_undo(self, context, event, "crane Check"):
+            return {"RUNNING_MODAL"}
+        if event.type == "ESC" or job.get("cancel"):
+            self._gen.close()                    # its finally takes the check animation and its keys away
+            self._stop(context)
+            msg = "Check cancelled: the crane is as it was before"
+            context.scene.fresing.last_message = msg
+            self.report({"INFO"}, msg)
+            return {"FINISHED"}                  # FINISHED: the undo step after what the Check put back
+        if event.type != "TIMER":
+            return {"PASS_THROUGH"}
+        t0 = time.perf_counter()
+        try:
+            while time.perf_counter() - t0 < CHECK_TICK:
+                job["progress"] = next(self._gen)
+        except StopIteration:
+            self._stop(context)
+            context.scene.fresing.last_message = (f"Crane Check done in {time.perf_counter() - self._t0:.0f} s")
+            return self._report(context, self._out)
+        except Exception as exc:  # noqa: BLE001 - say what went wrong, never leave the panel "running"
+            self._gen.close()
+            self._stop(context)
+            self.report({"ERROR"}, f"Check failed: {exc}")
+            return {"FINISHED"}
+        _redraw()
+        return {"RUNNING_MODAL"}
+
+    def cancel(self, context):
+        """Blender ends the job (another project is opened, the app closes)."""
+        try:
+            self._gen.close()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            self._stop(context)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+class FRESING_OT_crane_check_cancel(bpy.types.Operator):
+    """Stops the crane Check that is running. The crane is put back as it was before the Check; the list keeps the
+    result of the Check before"""
+
+    bl_idname = "fresing.crane_check_cancel"
+    bl_label = "Cancel"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        SC.check_job(context.scene)["cancel"] = True
         return {"FINISHED"}
 
 
@@ -686,7 +780,8 @@ class FRESING_OT_crane_save(bpy.types.Operator):
 
     bl_idname = "fresing.crane_save"
     bl_label = "Save to library"
-    bl_options = {"REGISTER"}
+    # task 0683 (0670 C4): Save takes the built animation's keys off (``animation.clear_keys``) – its own undo step
+    bl_options = {"REGISTER", "UNDO"}
 
     library: StringProperty(default="", options={"SKIP_SAVE", "HIDDEN"},
                             description="The folder to save into (empty: your first Lifting equipment folder, Fresing Settings > "
@@ -720,15 +815,25 @@ CLASSES = (FRESING_OT_crane_setup, FRESING_OT_crane_pick, FRESING_OT_crane_axes,
            FRESING_OT_crane_cylinder, FRESING_OT_crane_sheave, FRESING_OT_crane_hook, FRESING_OT_crane_corner,
            FRESING_OT_crane_track, FRESING_OT_crane_group_parts, FRESING_OT_crane_groups,
            FRESING_OT_crane_group_work,
-           FRESING_OT_crane_chart_add, FRESING_OT_crane_chart_csv, FRESING_OT_crane_check, FRESING_OT_crane_go,
+           FRESING_OT_crane_chart_add, FRESING_OT_crane_chart_csv, FRESING_OT_crane_check, FRESING_OT_crane_check_cancel,
+           FRESING_OT_crane_go,
            FRESING_OT_crane_save)
 
 
+def _handler_lists():
+    """Task 0683: the name cache is dropped at an undo / redo too – the objects it holds are freed then (a Check after
+    Save + Ctrl+Z + Ctrl+Shift+Z read a removed part: "StructRNA of type Object has been removed")."""
+    h = bpy.app.handlers
+    return h.load_post, h.undo_post, h.redo_post
+
+
 def register():
-    if SC.forget not in bpy.app.handlers.load_post:
-        bpy.app.handlers.load_post.append(SC.forget)
+    for hl in _handler_lists():
+        if SC.forget not in hl:
+            hl.append(SC.forget)
 
 
 def unregister():
-    while SC.forget in bpy.app.handlers.load_post:
-        bpy.app.handlers.load_post.remove(SC.forget)
+    for hl in _handler_lists():
+        while SC.forget in hl:
+            hl.remove(SC.forget)

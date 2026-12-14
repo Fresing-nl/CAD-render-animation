@@ -8,7 +8,7 @@ from bpy.props import EnumProperty, FloatVectorProperty, IntProperty, StringProp
 from mathutils import Vector
 
 from ..core import people as core
-from . import people
+from . import hover, people
 
 
 def _active_person(context):
@@ -70,8 +70,10 @@ class _ClickTool:
             return {"CANCELLED"}
         if not self._start(context):
             return {"CANCELLED"}
+        self._changes = 0
         context.window.cursor_modal_set("CROSSHAIR")
         context.workspace.status_text_set(self.prompt)
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -85,6 +87,10 @@ class _ClickTool:
 
     def modal(self, context, event):
         from .ops_motion import over_panel
+        asked = hover.undo_asked(self, event)       # task 0681: Ctrl+Z ends the clicks (their one step), then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked, changed=self._changes > 0)
         if event.type in {"MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE"} or event.type.startswith("NDOF"):
             return {"PASS_THROUGH"}
         if event.type == "ESC" and event.value == "PRESS":
@@ -96,6 +102,7 @@ class _ClickTool:
             return {"FINISHED"}
         if self.many and event.type == "BACK_SPACE" and event.value == "PRESS":
             self._undo_one(context)
+            self._changes += 1
             _redraw(context)
             return {"RUNNING_MODAL"}
         if not self.many and event.type == "RIGHTMOUSE" and event.value == "PRESS":
@@ -108,6 +115,7 @@ class _ClickTool:
             context.workspace.status_text_set("Missed: click on the floor or the deck. " + self.prompt)
             return {"RUNNING_MODAL"}
         self._clicked(context, Vector(loc))
+        self._changes += 1
         _redraw(context)
         if not self.many:
             self._end(context)

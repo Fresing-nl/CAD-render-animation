@@ -119,7 +119,9 @@ class FRESING_OT_make_quick_look(bpy.types.Operator):
     'Only a piece' on, only that piece"""
     bl_idname = "fresing.make_quick_look"
     bl_label = "Quick look"
-    bl_options = {"REGISTER"}
+    # task 0683 (0670 C2): Quick look builds the film first when it is not built (new actions, keys) – its own undo
+    # step after that, so Ctrl+Z and Ctrl+Shift+Z land on whole states (a redo onto a freed action crashed)
+    bl_options = {"REGISTER", "UNDO"}
 
     name: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 

@@ -1,6 +1,6 @@
 # 0697 – Big models: no `update=` on the properties a drag or slider sets (the floor)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0697-update-floor-props`
+**Who:** worker · **Status:** running (14 Dec) · **Branch:** `task/0697-update-floor-props`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/props.py` (FRLeadRow, FRAnimBlock start / duration / xview_from / xview_to, trail width / colour, the `_renamer` fallback – those classes' properties only), `blender/ops_anim_bars.py`, `blender/animation.py` (the `xview_step` counter only)
 **Not:** other `props.py` classes (0700 `_ws_*`, 0701 plan fields, 0705 tooltips, 0718 `env_mode`, 0719 `_looks_to_parts`)

@@ -1,6 +1,6 @@
 # 0694 – Motion small: hand keys ride with their step, Sits on in one click, which way is +
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0694-motion-small-hand-keys`
+**Who:** worker · **Status:** running · **Branch:** `claude/vibrant-davinci-vbz6yk`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `core/hand_keys.py` (`carry`), `blender/animation.py` (the hand-key part only – 0697 owns the `xview_step` counter), `blender/joints.py` (`rest_hints` only), `blender/ui_motion.py`, `blender/ops_motion.py`, `blender/ops_anim_presets.py` (the hold), `pccheck/lines/motion.py` + a tour stop for Sits on, `tests/test_lead_motions_composite.py`, `tests/test_hand_keys*.py`
 **Not:** `steps/` kinds (only through their hooks)

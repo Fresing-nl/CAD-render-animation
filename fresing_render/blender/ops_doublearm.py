@@ -74,7 +74,7 @@ class _Click:
             return {"CANCELLED"}
         context.window.cursor_modal_set("EYEDROPPER")
         hover.start(context, self, self.prompt + "  Esc / right-click: cancel.  Middle mouse / scroll: move the view",
-                    refuse=lambda ob, o, d: self.refuse(context, ob, o, d))
+                    refuse=lambda ob, o, d: self.refuse(bpy.context, ob, o, d))   # the context now (0681)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -89,6 +89,10 @@ class _Click:
 
     def modal(self, context, event):
         from .ops_motion import over_panel
+        asked = hover.undo_asked(self, event)       # task 0681: Ctrl+Z / Ctrl+Shift+Z ends the pick, then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked)
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
@@ -225,6 +229,7 @@ class FRESING_OT_cnc_arm_check(_ArmOp, bpy.types.Operator):
         self.keep = {name: joints.get_value(sc.fresing.joints[name]) for name in self.poses[0][1]}
         self.t0 = time.time()
         self.timer = context.window_manager.event_timer_add(1 / 30, window=context.window)
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -239,6 +244,15 @@ class FRESING_OT_cnc_arm_check(_ArmOp, bpy.types.Operator):
                 area.tag_redraw()
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)       # task 0681: as Check rotary axes
+        if asked == "key":                          # the check ends (its step), then the undo takes it back
+            self._finish(context)
+            return hover.passed(asked, changed=True)
+        if asked:                                   # an undo already ran: only the timer goes
+            from . import rotary
+            context.window_manager.event_timer_remove(self.timer)
+            rotary._REBUILD.pop(context.scene.name, None)
+            return hover.passed(asked)
         if event.type == "ESC":
             return self._finish(context)
         if event.type != "TIMER":

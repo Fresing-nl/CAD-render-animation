@@ -119,6 +119,81 @@ def _grime(t, col, age, streaks=1.0, band=1.0, start=None, shift=None):
     return t.mix(g, col, t.scale_col(lin(DIRT), 0.8)), g
 
 
+STREAK_CELL = 0.42           # sandwich panels: one place for a seam streak per 0.42 m of a panel's length (few used)
+SEAM_SHARE = 0.07            # … of which about one in fourteen holds a streak
+EAVES_CELL = 0.65            # places for a streak from the wall's top (under the eaves and their flashing)
+EAVES_SHARE = 0.25           # … about one in four, more near the wall's ends (the corner flashings)
+FIXING_SHARE = 0.30          # about one screw in three has a faint run under it
+STREAK_MAX = 0.9             # the darkest a streak gets, times the weather's age: faint
+
+
+def _run(t, dist, half, down, strength):
+    """One soft streak: ``dist`` = metres from its middle line, ``half`` = its half width (the same all the way down –
+    no pointed end), ``down`` = 1 where it starts … 0 at its foot (below 0 / above 1: none). Strongest at the top,
+    a long gentle fade to nothing at the foot, soft edges (owner 14 Dec 13:4x)."""
+    across = t.rng(t.m("DIVIDE", t.m("ABSOLUTE", dist), half), 0.45, 1.0, 1.0, 0.0, smooth=True)   # a flat core, soft edges
+    fade = t.rng(down, 0.0, 0.75, 0.0, 1.0, smooth=True)                 # the lower three quarters fade out
+    started = t.rng(t.m("SUBTRACT", 1.0, down), 0.0, 0.1, 0.0, 1.0, smooth=True)   # a soft start, no hard top edge
+    return t.m("MULTIPLY", t.m("MULTIPLY", across, fade), t.m("MULTIPLY", started, strength))
+
+
+def _sandwich_streaks(t, u, v, up, pv, gen, seed, amount, mod=1.0):
+    """The rain streaks of a sandwich panel wall, few and faint (owner 14 Dec 2026: "only under some seams, below
+    fixings, the eaves and the flashings"): (1) under about one 0.42 m place of a seam in fourteen, shifted per row, its own
+    length, width and strength; (2) under about one screw in three on the column lines, narrow and short; (3) from the
+    wall's top – under the eaves and their flashing – about one place in four, more near the wall's ends where the corner
+    flashings shed their water. Each streak keeps its width, fades gently to nothing at its foot and is broken a little.
+    ``up`` = 0 at a panel's foot … 1 under its top joint; ``pv`` = the row's number; ``gen`` = (x, y, z) 0 … 1 across the wall's own
+    box (the Generated coordinate: z 1 at its top, x or y 0 / 1 at its ends); ``seed`` = 0 … 1 per wall (its object's random), so no two
+    walls streak alike. Returns a 0 … ``STREAK_MAX * amount`` dirt amount."""
+    # (1) under some seams
+    w = STREAK_CELL
+    pv = t.m("ADD", pv, t.m("MULTIPLY", seed, 101.0))                     # each wall its own rows
+    row = t.white(t.m("ADD", t.m("MULTIPLY", pv, 1.731), 0.29))
+    uu = t.m("ADD", u, t.m("MULTIPLY", row, w * 7.0))
+    cell = t.m("FLOOR", t.m("DIVIDE", uu, w))
+    key = t.m("ADD", t.m("MULTIPLY", cell, 0.917), t.m("MULTIPLY", pv, 13.37))
+    centre = t.m("ADD", t.m("MULTIPLY", cell, w), t.rng(t.white(key), 0.0, 1.0, 0.2 * w, 0.8 * w))
+    length = t.rng(t.white(t.m("ADD", key, 0.877)), 0.0, 1.0, 0.25, 0.9)
+    down = t.m("DIVIDE", t.m("ADD", t.m("SUBTRACT", up, 1.0), length), length)
+    half = t.rng(t.white(t.m("ADD", key, 0.311)), 0.0, 1.0, 0.07, 0.16)
+    on = t.rng(t.white(t.m("ADD", key, 0.613)), 1.0 - SEAM_SHARE, 1.0 - SEAM_SHARE + 0.01)
+    strength = t.m("MULTIPLY", on, t.rng(t.white(t.m("ADD", key, 0.151)), 0.0, 1.0, 0.45, 1.0))
+    seams = _run(t, t.m("SUBTRACT", uu, centre), half, down, strength)
+    # (2) below the fixings: a screw 50 mm under each top joint on every column line
+    col_n = t.m("FLOOR", t.m("ADD", t.m("DIVIDE", u, COLUMNS), 0.5))
+    fkey = t.m("ADD", t.m("MULTIPLY", col_n, 3.173), t.m("MULTIPLY", pv, 7.31))
+    below = t.m("SUBTRACT", t.m("MULTIPLY", t.m("SUBTRACT", 1.0, up), mod), 0.05)    # metres under the screw
+    flen = t.rng(t.white(t.m("ADD", fkey, 0.41)), 0.0, 1.0, 0.15, 0.55)
+    fdown = t.m("SUBTRACT", 1.0, t.m("DIVIDE", below, flen))
+    fon = t.rng(t.white(t.m("ADD", fkey, 0.73)), 1.0 - FIXING_SHARE, 1.0 - FIXING_SHARE + 0.01)
+    fhalf = t.rng(t.white(t.m("ADD", fkey, 0.19)), 0.0, 1.0, 0.012, 0.02)
+    fdist = t.m("SUBTRACT", u, t.m("MULTIPLY", col_n, COLUMNS))
+    fix = _run(t, fdist, fhalf, fdown, t.m("MULTIPLY", fon, 0.7))
+    # (3) from the wall's top: under the eaves and the flashings
+    e = EAVES_CELL
+    ecell = t.m("FLOOR", t.m("DIVIDE", t.m("ADD", u, 0.37), e))
+    ekey = t.m("ADD", t.m("MULTIPLY", ecell, 1.377), t.m("MULTIPLY", seed, 57.3))
+    gx, gy, gz = gen
+    end = t.m("MAXIMUM", t.m("MINIMUM", gx, t.m("SUBTRACT", 1.0, gx)), t.m("MINIMUM", gy, t.m("SUBTRACT", 1.0, gy)))
+    near_end = t.rng(end, 0.01, 0.03, 1.0, 0.0)                                      # the last ~2 % of a wall's length
+    gzs = t.m("MAXIMUM", gz, 0.02)
+    from_top = t.m("DIVIDE", t.m("MULTIPLY", v, t.m("SUBTRACT", 1.0, gzs)), gzs)      # metres under the wall's top
+    elen = t.rng(t.white(t.m("ADD", ekey, 0.53)), 0.0, 1.0, 0.4, 2.2)
+    edown = t.m("SUBTRACT", 1.0, t.m("DIVIDE", from_top, elen))
+    ecentre = t.m("ADD", t.m("SUBTRACT", t.m("MULTIPLY", ecell, e), 0.37),
+                  t.rng(t.white(t.m("ADD", ekey, 0.29)), 0.0, 1.0, 0.2 * e, 0.8 * e))
+    ehalf = t.rng(t.white(t.m("ADD", ekey, 0.67)), 0.0, 1.0, 0.05, 0.12)
+    r_eon = t.white(t.m("ADD", ekey, 0.83))
+    eon = t.m("MAXIMUM", t.rng(r_eon, 1.0 - EAVES_SHARE, 1.0 - EAVES_SHARE + 0.01),
+              t.m("MULTIPLY", t.rng(r_eon, 0.3, 0.31), near_end))               # by a corner flashing: most places
+    estr = t.m("MULTIPLY", eon, t.rng(t.white(t.m("ADD", ekey, 0.97)), 0.0, 1.0, 0.5, 1.0))
+    eaves = _run(t, t.m("SUBTRACT", u, ecentre), ehalf, edown, estr)
+    s = t.m("MAXIMUM", t.m("MAXIMUM", seams, fix), eaves)
+    breaks = t.rng(t.noise(t.vec(t.m("MULTIPLY", u, 5.0), t.m("MULTIPLY", v, 0.8)), 1.0, 1.0, 0.5), 0.3, 0.7, 0.7, 1.0)
+    return t.m("MULTIPLY", t.m("MULTIPLY", s, breaks), STREAK_MAX * amount)
+
+
 def _rough(t, base, dirt, gain=0.35):
     return base if dirt is None else t.m("MULTIPLY_ADD", dirt, gain, base)
 
@@ -155,9 +230,10 @@ def r_sandwich(t, lk, c, p, age):
         ledge = t.m("MULTIPLY", t.rng(dj, 0.03, 0.006), age * 0.35)
         col = t.mix(ledge, col, lin(DIRT))
         up = t.m("FRACT", t.m("DIVIDE", v, mod))                           # 0 at a panel's foot … 1 under its top joint
-        col, g = _grime(t, col, age, streaks=1.3, start=t.rng(up, 0.15, 0.95, 0.0, 1.0, smooth=True),
-                        shift=t.m("MULTIPLY", pv, 0.61))
-        dirt = t.m("MAXIMUM", dirt, g)
+        js = _sandwich_streaks(t, u, v, up, pv, t.generated(), t.obj_random(), age, mod)
+        col = t.mix(js, col, t.scale_col(lin(DIRT), 0.8))
+        col, g = _grime(t, col, age, streaks=0.0)                          # the splash band only
+        dirt = t.m("MAXIMUM", dirt, t.m("MAXIMUM", g, js))
     return t.bsdf(col, _rough(t, 0.4 if not inside else 0.5, dirt), 0.0, t.bump(h))
 
 

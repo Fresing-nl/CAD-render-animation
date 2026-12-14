@@ -23,7 +23,7 @@ import bpy
 import numpy as np
 
 from ..core.words import plural
-from . import camera_path
+from . import camera_path, hover
 from ..core import units_text as ut
 from .ops_route import hot, screen
 
@@ -171,6 +171,7 @@ class FRESING_OT_path_edit(bpy.types.Operator):
         self._slow = False                      # the last re-key took longer than SLOW: wait for the release
         _start_drawing(self._where)
         self._say(context, HELP)
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         _redraw(context)
         return {"RUNNING_MODAL"}
@@ -210,6 +211,10 @@ class FRESING_OT_path_edit(bpy.types.Operator):
         self._slow = time.perf_counter() - t0 > SLOW
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)         # task 0681: Ctrl+Z / Ctrl+Shift+Z ends the edit, then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked, changed=self._moved)
         scene = context.scene
         b = _find(scene, self._where)
         if b is None:
