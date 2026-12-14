@@ -7,7 +7,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 
 task 0684 · claude/amazing-bohr-j3ll85 · queued 14 Dec 18:05 · seen 14 Dec 18:29
 task 0671a · claude/gallant-feynman-cwtln9 · queued 14 Dec 18:12 · seen 14 Dec 18:36
-task 0687 · claude/zen-pasteur-3xgwke · queued 14 Dec 18:15 · seen 14 Dec 18:27
+task 0687 · claude/zen-pasteur-3xgwke · queued 14 Dec 18:15 · seen 14 Dec 18:39
 task 0701 · task/0701-plan-terrain · queued 14 Dec 18:20 · seen 14 Dec 18:32
 task 0712 · claude/cad-render-animation-0712-yq32c4 · queued 14 Dec 18:30 · seen 14 Dec 18:30
 task 0707 · claude/cad-render-task-0707-wmubre · queued 14 Dec 18:30 · seen 14 Dec 18:30
