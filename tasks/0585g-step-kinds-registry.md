@@ -83,6 +83,72 @@ draws, labels and saves exactly as before.**
 
 ## Report (filled in by the chat that did the task)
 
+**Done 14 Dec 2026 – version 0.2.524** (branch `claude/cad-render-task-0585g-6j36u5`, fast-forwarded to `main` at
+b351483).
+
+**What changed**
+- `fresing_render/blender/steps/`: `__init__.py` = the registry (`Kind`, `register` refuses a used id or number,
+  `get`, `all`, `ids(**flags)`, `enum_items`, `icon`; kind files found by a line `KINDS =`, like `registry.py`),
+  `_common.py` (target row, Use selected, easing row) and 15 kind files for the 17 kinds: joint, pose, camera,
+  show_hide (SHOW, HIDE), motor, cylinder, mechanism, gcode, fade (FADE_OUT, FADE_IN), sequence, weather, cad, vessel,
+  lead, xview. Each has its label, bake (on `animation.Bake` = the keys, states and shared moves of one bake), its box
+  in 6 Animation, Add / Duplicate / Use selected.
+- `props.BLOCK_KINDS = steps.enum_items()` (identical tuples, numbers 0–16 as in `fields.json`); the Add step menu,
+  `MOTION_KINDS`, `is_instant`, `block_label`, the list row's icon / alert and the timing rows ask the kind.
+  `animation.fade_ends` moved to `steps/fade.ends` (nothing else used it; the private kit's `uses` names only the
+  module).
+- No `kind ==` branch on a step kind left in `ui_motion.py` / `ops_motion.py`; in `animation.py` 4 lines that read
+  ANOTHER step in a shared helper stay: `apart_before` (2: CAD looks back at a SEQUENCE), `_cameras_of` (CAMERA),
+  `_joints_only` (JOINT) – a test caps them at 4.
+- Side fixes the move needed: `core/functions/__init__.read_repo` reads the settings drawn in `blender/steps/` (else the
+  precheck: "unknown setting wx_preset / vw_mode"); `tools/colour_inventory.py` names `steps/cylinder` and
+  `steps/mechanism` among the alert-only files.
+- CLAUDE.md section 3 (`steps/`) and section 6 ("A new step kind").
+
+**For 0579d (paste line):** the Screen step = one new file `fresing_render/blender/steps/screen.py` with
+`KINDS = (Kind("SCREEN", 17, ...),)` and its hooks; number 17 (the next free one – never a renumber); its fields go at
+the end of `FRAnimBlock` in `props.py`.
+
+**`kind ==` lines on a step kind left in other files (not touched, as the brief said):** gcode.py (11),
+lead_motions.py (9), lifting_multi.py (5), weather.py (3), ui_lead_motions.py (3), part_rows.py (3),
+ops_camera_path.py (3), ops_anim_presets.py (3), props.py (2: the camera path's update callbacks), vessel_work.py (2),
+clamps.py (2), camera_path.py (2), anim_bars.py (2), ops_gcode.py (2), tour sets crane (2), sequenceframe (2),
+basics, productvideo, sequence, tools, weather, workshop_crane, maker_doors (1 each), lessons crane (2), mill (2),
+basics, lay, weather (1 each), and 1 each in tour.py, web3d_film.py, video.py, rebake.py, remove.py, demo.py,
+email_clip.py, core/email_clip.py, turntable.py, toolpath.py, toolchange.py, machining.py, linkages.py, xview_trails.py,
+workspaces.py, ui_weather.py, ui_setup.py, ops_tracks.py, ops_scene.py, product_video.py, pccheck/lines/scene.py,
+pccheck/heavy.py.
+
+**Tests and proof**
+- `tools/steps_dump_0585g.py` (bpy module): 16 tour sets, each with an animation of all 17 kinds added by the + →
+  settings, label, instant, end, list row and box drawn into a recording layout, Build's warnings, frames and every
+  keyed curve (hashed). Made on `main` before the move (`tests/data/steps_0585g/dump.json.gz`); the moved code gives
+  0 differences (~1 m 45 s). Sensitivity: a motor key moved by 1e-4 made it differ.
+- `tests/test_step_kinds_0585g.py` (8): ids / numbers = `fields.json`, enum and menu from the registry, flags = the old
+  lists, a used id / number refused, the kind files import only the registry / `_common` / the standard library at
+  their top, no kind chains left, **a dummy kind in a copied package = one new file** (menu, enum, add, label, bake,
+  box), the dump test.
+- Locally: 36 related test files, 618 passed + test_undo_steps (run from the root) and the new file.
+- GitHub: 3 full runs (+1 push that started none): 1st push carried `[skip ci]` (work in progress), the `[full run]`
+  commit after it changed only the task file, so no run started → a small code change (Add step with a kind whose
+  file is missing keeps a 2 s duration, the reviewer's note 4) carried `[full run]`: red in one piece
+  (`test_colour_inventory`: the two moved boxes with an alert row needed their row); fixed → green full run (148
+  jobs, 11.3 min) incl. the PC check Full + Heavy and the test tour in the real app. Merge of `main` (tasks only) +
+  version: a docs run, green; fast-forward = reuse.
+
+**Subagents:** one independent tester (did not write the code; stopped once at the usage limit, resumed): built 8 tour
+sets with the OLD code, added ~41–44 steps each covering settings the dump does not (every camera mode, path
+duplicate, fades x-ray / 50 % / no target, sequence apart / together + CAD after it, motor ramps, missing joints /
+poses / cylinders / mechanisms, disabled steps), dumped old vs new: identical; save + reopen: kinds and builds the
+same; import order from every entry point; packaging includes `steps/`. **No behaviour faults.** Its notes: a wrong
+test file name in the Design (fixed); a kind whose file is missing now reads "Step", draws no target row, bakes
+nothing (only possible if a file is deleted); a kind file that fails to import breaks the add-on (by design: each kind
+file is now critical); `Add step` with no kind found (guarded); `steps.all` shadows the built-in inside the package
+(on purpose).
+
+**Open:** the real app's undo of each kind was not tried by hand (bpy module has no undo; the full run's real-app
+tests passed). 0585h (panel slots) can use the per-kind `draw`.
+
 ## Design (worker, 13 Dec 2026 – written before the move)
 
 **The proof first:** `tools/steps_dump_0585g.py` (bpy module) builds 16 test-tour sets that hold steps, adds in each
