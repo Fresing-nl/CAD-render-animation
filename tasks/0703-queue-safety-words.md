@@ -44,4 +44,54 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**What changed (owner's words)**
+- **When done > Shut down is safe and stays shown** (pick 1 ★: shown again only with a tested unsaved-work check).
+  Blender 5.2.3 does not answer Windows' "may I close?", so `shutdown /s` closed a window with unsaved work (0668 H1).
+  Now every open Fresing Render window keeps a small note beside the PC queue (`<config>/fresing_queue/open_apps/
+  app_<pid>.json`: unsaved work, a long job, the project), written every 10 s; the renderer reads them before it sleeps
+  or shuts down, every second of the 2-minute warning and right before Windows is asked. Unsaved work keeps the PC on
+  before a shut-down; a busy window (F12, a bake, a Web 3D export, a clash check …) before sleep too; a note older than
+  45 s (a window blocked by a long Build), one that cannot be read, no notes folder, or the starting window still
+  running without a note keep it on before a shut-down; a closed window's note is cleared. The panel says "The PC stayed
+  on: …". Sleep / shut down only after Start queue's **whole** queue: never after a failed job (H4), a job started alone
+  – Render animation, Time test, Current view (H3) –, a run of Time tests only, Stop, while other jobs still wait (H2), or
+  when the queue's file cannot be read.
+- **Words:** after a restart a job left "RUNNING 5 %" by a renderer that is gone becomes FAILED with 0 % and one plain
+  sentence ("The renderer stopped before this job was done – the app or the PC was closed, or Blender stopped: start the
+  queue again to render it", the log's real error line in brackets when there is one, never Blender's start-up lines); a
+  job stopped before the restart stays STOPPED. The job box says **Processor** on a PC that renders without a graphics
+  card (the renderer notes GPU / CPU in the PC queue). A job that ran keeps the size it rendered at; a stopped one says
+  "(if started again: W × H)". Queue rows shorten their right-hand words before the job's name is cut; "When done" and
+  "Graphics card: Full speed [Change]" no longer cut (checked on a side-panel picture, 430 px, UI scale 1.56). Render
+  animation's line says "Rendering now: 23 % · 6 min left – said: …" / "Waiting in 7 Render queue (2nd)" / what the
+  button does.
+- Tooltip of Shut down, `queue_when_done`, the guide's "When done" + "Your unsaved work is safe" paragraphs, function
+  `render.pace` `changed="next"` + PC-check line `queue.safe_end` (fake shut-down command – nothing is shut down),
+  `changes/0703.md`. No new tour stop: no new function, and the guard cannot be shown without a renderer finishing.
+
+**Proof on main first:** `tests/test_queue_end_0703.py` (17 tests) – 13 of its first 14 failed on main's code;
+`tests/test_queue_words_0703.py` (8) – the restart tests failed on main (progress 50 kept, the OCIO line as the message,
+STOPPED turned FAILED), the device / size / row / Render animation tests use functions main does not have. 0668's own
+proofs `tasks/0668/H_outputs/test_h_0567_when_done.py` (they asserted "shutdown") now all 3 fail = the fault is gone.
+Measured in the real app (Blender 5.2.3, xvfb): a saved project just opened reads `is_dirty` False after 3 – 18 s, so
+the guard does not keep every PC on; the window's note is there while it runs and gone after it closes.
+
+**Independent review** (a helper agent that did not write the code, read-only, Windows lines): no must-fix. Its three
+should-fix points are fixed and tested – (1) a note up to 5 min old was trusted → 10 s writes, 45 s stale; (2) no note
+at all counted as "no window" → the queue names the window that started it (`app_pid`), which must have answered;
+(3) a busy queue file skipped the "other jobs wait" check → keeps the PC on. Its notes: a stale docstring of
+`shutdown_command` reworded; a non-numeric note time now reads as "could not be asked"; Modern Standby's
+`SetSuspendState` may fail or hibernate (no work lost). Found by me while testing it: Blender turns the add-ons off
+before Python ends, which takes `handlers.py`'s exit step away – the note now has its own exit step.
+
+**Open points (for the lead)**
+- `handlers._at_exit` (and so `queue.at_exit`'s "a later start is kept when the window closes", task 0515) does not run
+  when the app quits: Blender's add-on disable removes it first (measured here with a note written there). Not my area.
+- Make > Video / scenes / instructions call `queue.start(only=None)` when nothing waits for a later start, so they count
+  as a whole queue (they may sleep / shut down by the standard). Their files are not mine (`ops_video.py`, `ops_scene.py`).
+- Windows of another Windows user, and a plain Blender outside Fresing Render, are not asked (said in no text yet).
+- Not tested on Windows by me: the notes' `os.replace` while the renderer reads (the reviewer judged it safe: a refused
+  write is retried, a refused read keeps the PC on), the real `shutdown /s`. The PC check line runs on the owner's PC.
+
+**Runs:** _filled in below_
+
