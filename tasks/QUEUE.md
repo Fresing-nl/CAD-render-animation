@@ -7,6 +7,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 
 task 0686 · claude/vigilant-mayer-esi9bn · queued 14 Dec 15:06 · seen 14 Dec 15:06
 task 0621f · task/0621f-looks-tab · queued 14 Dec 15:13 · seen 14 Dec 15:13
+task 0681 · claude/fervent-heisenberg-j6gv64 · queued 14 Dec 15:17 · seen 14 Dec 15:17
 
 ## Left the queue
 
