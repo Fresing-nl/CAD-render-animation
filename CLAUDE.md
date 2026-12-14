@@ -179,11 +179,15 @@ about 11 minutes** (measured 10.7–10.8 min in runs 48604530381 and 48609993143
 and the owner's account (GitHub Pro) ran 40 jobs at a time for all its repositories (since 1 Dec 2026 the organization `Fresing-nl` is on GitHub Team: 60, task 0470). With ≤ 6 tasks a full run took 30–35 min; with more,
 55–75 min, and its jobs waited ~10 min on average (up to 24) for a runner. That day: 31 green, 9 red, **14
 cancelled** runs. Every wasted full run costs every other task's waiting time. So:
-- **Take the version number last.** Do not bump the version or write the CHANGELOG heading until the branch is
-  finished **and its `[full run]` is green**. Then take the **version claim** (bullet "One merge at a time" below),
-  merge `main` **once**, raise the version to the claimed number and push: a short **catch-up** run (task 0383). A
-  clash costs a run – the `precheck` job catches it in about a minute ("someone took your version number: merge main
-  and renumber to 0.2.NN") before any test starts.
+- **A branch never writes a version number (task 0584c).** New entries say `since="next"` (a PC-check line's third
+  argument `"next"`, a new tour set `added="next"`, a function made better `changed="next"`); the What's new text goes
+  into **`changes/<task>.md`** (`# <title>`, then the lines – `changes/README.md`) at any time while building; never
+  raise the version, write a CHANGELOG heading or a tour set's `changed=`, never run `tour_versions.py --record`. After
+  the **version claim** (bullet "One merge at a time" below) **`python3 tools/stamps.py --land`** merges `main` once and
+  writes every number, then pushes: a short **catch-up** run (task 0383). The precheck refuses a `"next"` or a
+  `changes/` file on `main` and on a push that raised the version (also a `"next"` outside the calls the land step
+  knows); on a branch it is a note. A branch from before 0584c with numbers or a heading of its own: `--land` moves them
+  to the claimed number (`python3 tools/stamps.py --to-next` turns them into `"next"` now).
 - **Push when the work is ready, not after every edit.** A newer push to the same branch cancels the running
   run – and that run has already held runners others waited for (2 days to 29 Nov: 20 cancelled full runs threw away
   4,000 slot-minutes, 13 % of all). Run the tests of your area locally first; push once with code, tests and guide
@@ -232,8 +236,9 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   counts like a full one here. If `main` moved meanwhile, the fast-forward is refused: merge once more (a catch-up
   again; only documents: a docs run, ~3 min, task 0170).
 - **Catch-up runs (task 0383).** After a green `[full run]` at commit G, a push whose tree is the merge of G and
-  `main` plus only the version lines, version stamps set to the new version (a tour set's `changed=`, a function's or
-  PC-check line's `since=`), the CHANGELOG heading, `tests/data/tour_versions.json` and documents runs mode
+  `main` plus only the version lines, version stamps set to the new version (`"next"` or a number → the version, one
+  `changed=` the land step inserted on a tour set), the CHANGELOG section, `changes/`, `tests/data/tour_versions.json` and
+  documents – exactly what `tools/stamps.py --land` writes on top of its merge (task 0584c) – runs mode
   **catchup**: the tests that name a file `main` brought since it parted from G, every test file / real-app test the
   branch itself changed, the build and the documentation checks, and always the PC check and the test tour (task
   0386: 4 real-app jobs) – typically 8–18 jobs, ~20 min. Files every task
@@ -261,10 +266,17 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      queue again (at the back). Measured in task 0584b: a background command outlives the end of the turn and wakes the
      session when it exits. A plain `--claim` refuses while a queued task is still waiting ahead (`--claimed` shows the
      claim and the queue); never edit `tasks/QUEUE.md` by hand.
-  3. **Merge `main` once + raise the version** (before `git merge origin/main`: `python3 tools/merge_train.py --install-driver` – task 0584a: git then settles the counts and list ends of the six "everybody appends" files itself, `.gitattributes` `merge=frcounts`; `web_setup.sh` does it at set-up, sessions opened before that have not; after a merge git calls clean, `python3 tools/merge_train.py --recount`; **a branch that edited the old
-     `docs/USER-GUIDE.md` runs `python3 tools/guide_carry.py` after merging `main`** – task 0537b split it into
-     `docs/guide/`: the merge stops on the removed file and the tool carries your edits into their files) to the claimed number (both files, CHANGELOG heading, tour / function
-     versions), push once: a **catch-up** run. Red: see "A red run" (fix, push once – a catch-up again if only the
+  3. **Land: `python3 tools/stamps.py --land --trailer "<attribution line>" …`** (task 0584c; on a branch not named
+     `task/NNNN-…` add `--task NNNN`): it reads your claim from `tasks/MERGING.md`, merges `origin/main` once (the counts
+     driver of task 0584a installed, the counts summed again after a merge git calls clean), writes the claimed number
+     into both version files, every `"next"` and every number the branch guessed, the changed tour sets' `changed=` /
+     `added=` and the tour record, `changes/<task>.md` → the CHANGELOG section; one commit, **one push** (`--no-push`:
+     not) – a **catch-up** run. It writes nothing when it refuses (exit 2: a version claim without a `changes/` file, a
+     `no version` claim with a `"next"`, a fragment or a changed tour set), exit 3 = no claim, exit 4 = a merge
+     conflict: settle it, commit the merge, `--land` again (it goes on at the numbers) – **a branch that edited the old
+     `docs/USER-GUIDE.md` runs `python3 tools/guide_carry.py` there** (task 0537b split it into `docs/guide/`: the merge
+     stops on the removed file and the tool carries your edits into their files); exit 5 = the push failed. A claim
+     lost and taken again with a new number: `--land` again moves your numbers and heading to it. Red: see "A red run" (fix, push once – a catch-up again if only the
      merge changed, else full). Red a second time: `--unclaim --why "<what went red>"` (you give up your place; the reason goes in the
      queue's log) and queue again (step 2) when fixed.
   4. **Green:** `python3 tools/ci_status.py --check` right before the fast-forward (exit 3 = you lost the claim, or
@@ -305,7 +317,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   real-app script instead – its `"checks"` = the number it reports.
 - **Say in the report** how many runs the task needed and why (version clash, real failure).
 
-- **No installer per task:** bump the version, write the changelog, merge, check the GitHub run.
+- **No installer per task:** claim, land (`tools/stamps.py --land` writes the version and the changelog), merge, check the GitHub run.
   Build and send the installer only when the owner asks for one (once task 0020 is done, GitHub
   publishes releases by itself).
 - Read only the files and earlier reports your task needs; keep reports short (numbers, open points).
@@ -982,7 +994,11 @@ installer/                 Install.bat / Install-FresingRender.ps1 (Windows, no 
                            folder's Tools\ keeps a copy, started from %TEMP%; a byte copy ships in fresing_render/installer_files/,
                            `tests/test_installed_apps.py` says when they differ: change both; the per-user key is written by the
                            installer, by core/installed_apps.py at the app's start and by update_helper.py after Update now)
-tools/                     build_release.py, release_tools.py (release job), test-model makers (task 0122: details from
+changes/                   task 0584c: the What's new text of tasks not yet landed, one `<task>.md` each (`# <title>`, then the
+                           lines; README.md = the form); `tools/stamps.py --land` turns it into the CHANGELOG section
+tools/                     stamps.py (task 0584c: `--land` after the claim – merge main, write every version number,
+                           `"next"` stamps, tour sets' `changed=`, changes/ → CHANGELOG, one commit + push; `--check`,
+                           `--to-next`), build_release.py, release_tools.py (release job), test-model makers (task 0122: details from
                            model_details.py – chamfers, outlines, ISO bolts/screws/nuts – and machine_parts.py – rails,
                            guide blocks, servo motors, clamps; task 0249: rails/blocks in any direction, way-cover
                            sections, sliding doors, a BT40 holder – each part one solid; the test mill is a VMC since
@@ -1177,7 +1193,7 @@ When the precheck fails, nothing else starts. On `main` with a new version, thre
 
 | Job | What it does | Time (run 42261621440) |
 | --- | --- | --- |
-| Precheck | `tools/ci_precheck.py`: the two version files agree; a branch that raised the version is newer than `main` and every release and has its CHANGELOG heading (else "someone took your version number: merge main and renumber to …"); every real-app script's `META` reads and has a key of its own, no PC-check line / tour stop gone since the branch left `main` unless `tools/pccheck_removed.txt` names it (task 0585a); every test file, real-app test, Full / Heavy line and tour stop in exactly one piece (the cover check, task 0583a); `TASKS.md` tables parse; picks the mode, plans the pieces (`ci_layout.plan`) and prints them with their planned minutes (`PLAN_MINUTES`) | 0.1 min |
+| Precheck | `tools/ci_precheck.py`: the two version files agree; a branch that raised the version is newer than `main` and every release and has its CHANGELOG heading (else "someone took your version number: merge main and renumber to …"); every real-app script's `META` reads and has a key of its own, no PC-check line / tour stop gone since the branch left `main` unless `tools/pccheck_removed.txt` names it (task 0585a); every test file, real-app test, Full / Heavy line and tour stop in exactly one piece (the cover check, task 0583a); `TASKS.md` tables parse; picks the mode, plans the pieces (`ci_layout.plan`) and prints them with their planned minutes (`PLAN_MINUTES`); task 0584c: on `main` and a push that raised the version no `"next"` stamp and no `changes/<task>.md` (`check_next`, with a backstop over all of `fresing_render/`) | 0.1 min |
 | Linux - test suite 1 … N (task 0583d: ~50 pieces; 0583a: ~11) | pytest with pytest-xdist (`-n 4 --dist loadfile`; files that fail under it run plain: `ci_layout.XDIST_PLAIN`, each with its reason – mostly time boxes; a file or piece whose one-core time x `XDIST_SLOWDOWN` (2.4: four workers share four cores) would not fit the target runs plain too), the `tests/test_*.py` files packed into pieces of ≤ `TARGET_MIN` minutes by `tools/ci_layout.py` from `tools/ci_times.json` (the slowest of each file's last 3 recorded runs, a new file joins by itself); a file longer than the target is cut by test (`tools/ci_shard.py`, single tests' times in `ci_layout_times.json` `pytest_big`); one piece also runs the packaged self-test (`test_install_linux.py`). A venv cache (by the hash of `tools/requirements-dev.txt`) saves the package install | ≤ ~5.3 planned each (0583a: ~11.5; before it 10 groups of 16–33 min, task 0487) |
 | Linux - test suite demo 1 | task 0145: the files that open the made demo project (they import `tests/demo_made.py`: `test_demo_project*.py`; task 0247: one group) run in a piece of their own (`ci_layout.DEMO_MAKE`). Each demo job first makes the demo (`python tests/demo_made.py <dir>`, ~1.5 min) and sets `FRESING_DEMO_MADE` (task 0383: the separate make job and its artifact were one more job for one group). On a chat machine the first demo file of a pytest session makes it, the others reuse it. A new demo check: a `test_demo_project_<topic>.py` with `from demo_made import made`, not a longer file | ~4 min (make ~1.5 + checks; the cable-lay demo took 3.7 + 4 x 6–10) |
 | Linux - real app r1 … rN (task 0583d: ~45 pieces; 0583a: ~20) | `tools/ci_real_app.py --only <tests> --pcc <pieces>`: whole real-app tests (`TESTS`, `MIN_CHECKS`, read from each script's `META`, task 0585a) packed by `tools/ci_layout.py` from `tools/ci_layout_times.json` `real_app`, and pieces of the PC check Full, the PC check Heavy (scaled down, task 0033) and the automatic test tour (mode Tour, task 0059): each piece runs its lines (`FRESING_PCCHECK_ONLY`, plus the lines they `requires=`), a tour piece builds only its stops' sets (`FRESING_TOUR_SETS`), judged by `tools/ci_check_pccheck.py`: every line id of the piece must be in the report (a whole run: every id the code declares, task 0585a) (`ci_layout_times.json` `pcc_linux` = each line's seconds). The precheck's cover check: every test, Full / Heavy line and tour stop in exactly one piece. Blender 5.2.3 under xvfb, each piece installs the extension itself; no pip cache (only `markdown` is installed) | ≤ ~5.3 planned (task 0583d: the queued videos of ui1, callouts, surroundings and video render in small frames – `tools/ui_queue_small.py`, the queue's `scale`; surroundings and start are two tests each; 0583a: ~11–13.7, ui1 alone the longest) |
@@ -1209,6 +1225,8 @@ python3 tools/ci_precheck.py                   # the precheck's checks, on a cha
 python3 tools/ci_status.py --claimed            # the version claim on main and its age (task 0383)
 python3 tools/ci_status.py --claim / --unclaim  # take / give back the claim (section 2, "One merge at a time")
 python3 tools/ci_status.py --claim --when-free --wait-min 110   # task 0584b: queue + take the claim in turn (background)
+python3 tools/stamps.py --land                  # task 0584c: after the claim – merge main, write the numbers, commit, push
+python3 tools/stamps.py --check                 # "next" stamps and changes/ files in this tree
 python3 tools/ci_status.py --check              # do I still hold the claim? exit 3 = lost (task 0438) – before the fast-forward
 python3 tools/ci_usage.py --since 2026-11-29T16:00   # task 0400: where the job slots went (modes, waits, per task, claims)
 ```
@@ -1402,8 +1420,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   suggested texts (delete your rows when done).
 - **PC check line** (owner's rule, task 0032): a task that adds something the owner can see adds its line to
   `fresing_render/pccheck/lines/<area>.py` in the same task (task 0585d1: the area's own file – a new area, a new
-  file; a helper two areas use goes into `pccheck/checks.py`) – `@line("area.name", "Title", since="<the version it
-  comes in>", modes=(F,), order=<a free number between its neighbours: the lines are numbered 10, 20, 30 … in run order>)`, testing the feature on a test model in `fresing_render/data/` the way a user would,
+  file; a helper two areas use goes into `pccheck/checks.py`) – `@line("area.name", "Title", "next", (F,), order=<a free number between its neighbours: the lines are numbered 10, 20, 30 … in run order>)` (the third
+  argument is its `since`: `"next"`, the land step writes the number – task 0584c), testing the feature on a test model in `fresing_render/data/` the way a user would,
   raising with a plain reason when it does not work; a render adds `ctx.picture(...)`, a speed `ctx.metric(...)`.
   No count to raise (task 0585a): the judge wants every line id the code declares. A feature whose speed depends on
   load (big models, long animations, 4K, memory) also gets a **Heavy** line in `pccheck/heavy.py` (`modes=(H,)`, with
@@ -1422,15 +1440,16 @@ small render of every item shows no pink and no black. OK / one line per problem
   builds and checks every animation of every set by itself (only the clash model keeps its 6.0 mm). A new set that
   fails it has a fault in its test model or its set-up (a part left standing that the motion runs through, a shape
   in the way): fix that, do not loosen the test.
-  **Version fields** (task 0199, What's new after an update): every `stop(...)` has `since=` (and `changed=` when what
-  it shows changed), every `@tour_set(...)` `added=` and `changed=`. A set whose build, stops, own helpers or test model
-  changed needs `changed="<the branch's new version>"` and `python3 tools/tour_versions.py --record` (the precheck says
-  so); a function entry needs `since=` (and `changed=` when it got visibly better).
+  **Version fields** (task 0199, What's new after an update; task 0584c): a new `stop(...)` says `since="next"` (and
+  `changed="next"` when what it shows changed), a new `@tour_set(...)` `added="next"`. A set whose build, stops, own
+  helpers or test model changed needs **nothing by hand**: `tools/stamps.py --land` finds it by its fingerprint and
+  writes its `changed=` and `tests/data/tour_versions.json` (no `--record` on a branch; the precheck's note says which
+  sets it will stamp). A function entry says `since="next"` (and `changed="next"` when it got visibly better).
 - **Function list and guide anchor** (task 0124): a task that adds a function the owner can see adds its entry in
   `fresing_render/core/functions/<family>.py` (task 0585d2: the file of its `family=`, `import_.py` for "import"; `order=` a free
   number between its neighbours – the entries are numbered 10, 20, 30 …; `common=True` / `task_ws=("sales", …)` put it in the
   task workspaces' lists, never a line in `__init__.py`; a new family is a new file + a key in `FAMILIES`) (id, title, family, panel, fold, button or setting, guide anchor, tour stops,
-  PC-check lines, since) and `<a id="…"></a>` above its guide section, in the same task. The precheck refuses a tour
+  PC-check lines, `since="next"` – task 0584c) and `<a id="…"></a>` above its guide section, in the same task. The precheck refuses a tour
   stop, Full PC-check line or guide section no entry names, and an entry whose anchor, panel, fold, button, setting, stop
   or line does not exist (its message says what to fix). A picture, video or 3D model on the site names its functions
   in `site/media/media.json` (`"functions": [...]`): the page links them to the guide. (The lesson rule follows with the
@@ -1464,15 +1483,15 @@ small render of every item shows no pink and no black. OK / one line per problem
 
 ## 7. Release procedure (the worker chat that finishes a task)
 
-GitHub publishes the release itself (task 0020, `docs/UPDATES.md`): the worker bumps the version and
+GitHub publishes the release itself (task 0020, `docs/UPDATES.md`): the worker claims a version and
 merges; every installed app (0.2.16 and newer) then offers the update at its next start.
 
-0. `git pull` first: another chat may have released in the meantime; take the next free
-   version number.
-1. Raise the version in `fresing_render/__init__.py` **and** `fresing_render/blender_manifest.toml`.
-2. Add the version to `CHANGELOG.md` at the top (plain words, for the owner): the app shows this text
-   under "What's new", the release page too. Heading: `## <version> – <date> – <short title>`. No
-   "Commit" line needed any more (the release page shows the commit).
+0. The next free number is the claim's (section 2, "One merge at a time") – never typed by hand.
+1. The version files (`fresing_render/__init__.py` **and** `fresing_render/blender_manifest.toml`) are raised by the
+   claim step: `python3 tools/stamps.py --land` (task 0584c).
+2. What's new: `changes/<task>.md` while building (plain words, for the owner: first line `# <short title>`, then the
+   lines; `changes/README.md`). `--land` turns it into the CHANGELOG.md section `## <version> – <date> – <short title>
+   (task NNNN)` at the top: the app shows this text under "What's new", the release page too.
 3. Locally the tests of what you changed ("Saving usage", section 2); the GitHub run of the branch
    must be green (section 5): it runs the full suite, the real app and the Windows install.
 4. Merge into `main` and push. GitHub tests `main` once more, then publishes the release, checks on
