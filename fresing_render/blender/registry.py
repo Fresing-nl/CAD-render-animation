@@ -81,4 +81,6 @@ def classes(package: str | None = None, folder: str | None = None) -> list:
                 if cls not in seen:
                     seen.add(cls)
                     out.append(cls)
+    from . import prefs
+    prefs.gather()            # prep 0585f: every module's PREFS onto FRESING_AP_prefs, before anything is registered
     return out

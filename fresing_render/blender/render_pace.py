@@ -634,3 +634,10 @@ def unregister() -> None:
         del bpy.types.WindowManager.fresing_render_pace
     except AttributeError:
         pass
+
+
+# Prep 0585f: this module's section of Fresing Settings > General (load, max °C, quiet hours, when the queue is done).
+from ..core.settings_pages import Section  # noqa: E402
+
+SETTINGS_SECTIONS = (Section("general", "render_pace", 60, lambda layout, context, p: draw_settings(layout, context)),)
+

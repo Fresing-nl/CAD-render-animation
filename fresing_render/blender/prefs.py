@@ -27,11 +27,6 @@ def _side_lines_changed(self, context):
     side_look.reset()
 
 
-def _arrow_changed(self, context):
-    from . import joint_show
-    joint_show.redraw()
-
-
 def _part_show_changed(self, context):
     from . import part_show
     part_show.restyle()
@@ -164,49 +159,7 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         name="Highlight in the app colour", default=True, update=_colour_changed,
         description="On: a joint's parts in the view and the lesson highlight show in the app colour. Off: pick a "
                     "highlight colour of its own below – e.g. one that stands out from your models' paint")
-    # ---- joint arrows (task 0502): how a clicked joint's arrow is drawn in the view; per user, never in a project ----
-    joint_arrow_slide: EnumProperty(
-        name="Slide joint", default="LIMITS", update=_arrow_changed,
-        description="How a clicked slide joint's arrow looks in the view. The arrow follows the joint's value live",
-        items=[("LIMITS", "Both ways + limits", "A straight arrow with heads at both ends, a short bar at the lowest and "
-                "the highest limit and a dot where the joint is now. Without limits: the two-way arrow round now"),
-               ("LINE", "Line arrow", "A thin arrow along the axis, as before task 0502"),
-               ("SOLID", "Solid 3D arrow", "A shaded shaft and cone from where the joint is now, like a CAD move "
-                "handle"),
-               ("BAR", "Travel bar", "A rail from the lowest to the highest limit, filled up to where the joint is "
-                "now, a mark at now and a + at the positive end. Without limits: the two-way arrow")])
-    joint_arrow_rotate: EnumProperty(
-        name="Rotate joint", default="LIMITS", update=_arrow_changed,
-        description="How a clicked rotate joint's arrow looks in the view. The arrow follows the joint's value live",
-        items=[("LIMITS", "Curved + limits", "A three-quarter curved arrow round the axis, its head the positive way, "
-                "a small cross at the pivot, a see-through wedge from the lowest to the highest angle and a line at "
-                "the angle now. Without limits: the curved arrow alone"),
-               ("CURVED", "Curved arrow", "The curved arrow round the axis and the cross at the pivot, no range"),
-               ("RING", "Axis arrow + ring", "A straight arrow along the axis with a ring round it, as before task "
-                "0502"),
-               ("SOLID", "Solid curved arrow", "A shaded band with a head round the axis, like a CAD turn handle")])
-    joint_arrow_edge: BoolProperty(
-        name="Dark edge round it", default=True, update=_arrow_changed,
-        description="A thin dark rim under every line and shape of the arrow, so the yellow arrow reads on yellow and "
-                    "green paint. Untick it for the bare yellow")
-    joint_arrow_behind: EnumProperty(
-        name="Where it passes behind parts", default="FAINT", update=_arrow_changed,
-        description="How the arrow looks where a part is in front of it",
-        items=[("FAINT", "Fainter", "Full strength where nothing is in front of it, about a third where a part is in "
-                "front: you see where the axis runs through the model"),
-               ("OVER", "Over all", "Drawn over everything at full strength, as before task 0502")])
-    joint_arrow_label: EnumProperty(
-        name="Label beside it", default="NAME_VALUE", update=_arrow_changed,
-        description="A small dark box near the arrow's tip with the joint's name and its value",
-        items=[("NAME_VALUE", "Name + value", "\"Boom · 35.0°\", \"Trolley · 300.0 mm\" – the value as the joint's "
-                "panel shows it, live"),
-               ("NONE", "None", "No label")])
-    joint_arrow_size: EnumProperty(
-        name="Size", default="AUTO", update=_arrow_changed,
-        description="How big the arrow is drawn",
-        items=[("AUTO", "Auto", "About a third of the moved parts' size"),
-               ("SMALL", "Small", "60 % of Auto"),
-               ("LARGE", "Large", "160 % of Auto")])
+    # joint arrows (task 0502): declared in joint_show.py (PREFS, prep 0585f)
     # ---- show a row's parts (task 0476a): the look per kind of list; per user, never in a project ----
     part_show_structure: _part_show_look("structure")
     part_show_groups: _part_show_look("groups")
@@ -218,15 +171,7 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
     part_show_lifting: _part_show_look("lifting")
     part_show_visibility: _part_show_look("visibility")
     part_show_single: _part_show_look("single")
-    import_ask: BoolProperty(                                   # task 0342
-        name="Ask for import settings at each import", default=True,
-        description="On: the import settings window opens after you pick or drop a STEP file (paint, part size, bolts, "
-                    "sub-assemblies, floor). Off: the file comes in with the settings you saved with \"Use these next "
-                    "time without asking\" – a model update or Import again with the model's own settings")
-    import_saved: StringProperty(                               # task 0342: the saved choices (JSON), never per file
-        name="Saved import settings", default="", options={"HIDDEN"},
-        description="The import settings saved with \"Use these next time without asking\": finish, paint look, welds, "
-                    "detail, up axis, part size, bolts, floor")
+    # import_ask, import_saved (task 0342): declared in import_settings.py (PREFS, prep 0585f)
     hover_highlight: BoolProperty(
         name="Highlight what is under the mouse when picking", default=True,
         description="While you click on the model to pick something (an axis for a joint, a cylinder's pins, the sharp "
@@ -480,6 +425,54 @@ def library_dir(sub: str = "") -> str:
     from . import locations
     k = L.BY_SUB.get(sub.casefold()) if sub else None
     return locations.first_path(k.key) if k else ""
+
+
+# ---------------------------------------------------------------------------
+# Prep 0585f: preferences declared in their feature's own module. A module of blender/ with a line ``PREFS = {...}``
+# (name -> a bpy.props property, its update function defined above it) gets those settings on FRESING_AP_prefs before
+# the class is registered – same names, same settings file (settings_store reads the registered class). ``gather`` is
+# called by registry.classes() once every module is imported.
+# ---------------------------------------------------------------------------
+
+import importlib  # noqa: E402
+import re  # noqa: E402
+
+_PREFS_LINE = re.compile(r"^PREFS\s*[:=]", re.M)
+OWN = frozenset(FRESING_AP_prefs.__annotations__)          # declared in this file
+FROM: dict = {}                                              # name -> the module that declares it
+
+
+def prefs_modules(folder: str | None = None) -> list:
+    folder = folder or os.path.dirname(os.path.abspath(__file__))
+    out = []
+    for entry in sorted(os.listdir(folder)):
+        if entry.endswith(".py") and not entry.startswith("_") and entry != "prefs.py":
+            try:
+                with open(os.path.join(folder, entry), encoding="utf-8") as f:
+                    if _PREFS_LINE.search(f.read()):
+                        out.append(entry[:-3])
+            except OSError:
+                pass
+    return out
+
+
+def gather() -> dict:
+    """Put every module's PREFS on FRESING_AP_prefs (before it is registered). Same again: nothing changes. A name
+    declared twice, or one this file has too, stops the start with a plain sentence."""
+    ann = FRESING_AP_prefs.__annotations__
+    for name in prefs_modules():
+        mod = importlib.import_module(f"{__package__}.{name}")
+        got = getattr(mod, "PREFS", None)
+        if not isinstance(got, dict):
+            raise RuntimeError(f"Fresing preferences: {name}.py has a line PREFS = but no PREFS dict after its import "
+                               "(does it import prefs at its top?)")
+        for key, prop in got.items():
+            owner = FROM.get(key)
+            if key in OWN or (owner and owner != name):
+                raise RuntimeError(f"Fresing preferences: {key!r} is declared twice ({owner or 'prefs'}.py and {name}.py)")
+            FROM[key] = name
+            ann[key] = prop
+    return dict(FROM)
 
 
 CLASSES = (FRESING_AP_prefs,)
