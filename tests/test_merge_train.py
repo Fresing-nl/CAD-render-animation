@@ -1,0 +1,487 @@
+"""Task 0584d: the merge train – tools/merge_train.py's waiting list, the batch, a red train and the step, on small git
+repositories with a fake GitHub (no network). Started from the 19 tests of study 0584's branch: the driver's cases live
+in tests/test_merge_driver.py (task 0584a), the claim loop's in tests/test_claim_queue.py (0584b); the queue, batch and
+after_red tests are here, grown for the train."""
+
+import datetime as dt
+import os
+import subprocess
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import ci_status as cs  # noqa: E402
+import merge_train as mt  # noqa: E402
+import stamps as S  # noqa: E402
+
+DAY = dt.date(2026, 12, 15)
+SHA = "a" * 40
+FUNCS = '''from . import fn
+fn(id="joints.rotate", order=10, title="Turn", family="motion", since="0.2.0")
+'''
+TOUR = '''HUB_SET = "crane"
+def tour_set(*a, **k):
+    return lambda f: f
+def stop(*a, **k):
+    pass
+'''
+CRANE = '''from ..tour import HUB_SET, tour_set, stop
+
+@tour_set(HUB_SET, "Crane", "crane.step", added="0.2.47", order=10)
+def build_crane(b):
+    b.add(1)
+'''
+COUNTS = "GROUPS = 8\n"
+TASKS = "| # | Title | Status |\n| --- | --- | --- |\n| 0601 | A | open |\n| 0602 | B | open |\n| 0603 | C | open |\n"
+
+
+def git(cwd, *a, check=True):
+    r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
+    if check and r.returncode:
+        raise RuntimeError(r.stderr)
+    return r.stdout.strip()
+
+
+def write(root, rel, text):
+    p = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    if text is None:
+        os.remove(p)
+        return
+    with open(p, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def show(root, ref, rel):
+    return git(root, "show", f"{ref}:{rel}", check=False)
+
+
+def commit(root, files, msg):
+    for k, v in files.items():
+        write(root, k, v)
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", msg)
+    return git(root, "rev-parse", "HEAD")
+
+
+def entry(task, sha=SHA, run="1", branch=None, no_version=False):
+    return dict(task=task, branch=branch or f"task/{task}-x", sha=sha, run=run, no_version=no_version,
+                when="15 Dec 01:00")
+
+
+# ----------------------------------------------------------------------------------------- the waiting list
+
+def test_train_file_round_trip_keeps_order_riders_hold_and_log():
+    st = mt.read_train("")
+    st = mt.train_enqueue(st, entry("0601"))
+    st = mt.train_enqueue(st, entry("0602", no_version=True))
+    st = mt.train_enqueue(st, entry("0601", sha="b" * 40, run="2"))          # again: keeps its place
+    text = mt.write_train(st)
+    back = mt.read_train(text)
+    assert [e["task"] for e in back["waiting"]] == ["0601", "0602"]
+    assert back["waiting"][0]["sha"] == "b" * 40 and back["waiting"][0]["run"] == "2"
+    assert back["waiting"][1]["no_version"] is True
+    ride = {"version": "0.2.545", "branch": "train/0.2.545", "sha": "c" * 40, "tasks": ["0603", "0585d3"],
+            "when": "15 Dec 01:10", "reruns": 1}
+    st = dict(back, train=ride, riding=[entry("0603"), entry("0585d3")], hold=2)
+    back = mt.read_train(mt.write_train(st, ["15 Dec 01:20 task 0604 sent back: why"]))
+    assert back["train"] == ride
+    assert [e["task"] for e in back["riding"]] == ["0603", "0585d3"]
+    assert [e["task"] for e in back["waiting"]] == ["0601", "0602"]
+    assert back["hold"] == 2 and back["log"] == ["- 15 Dec 01:20 task 0604 sent back: why"]
+
+
+def test_old_claim_path_lines_are_not_train_lines():
+    """The two files never mix: a tasks/QUEUE.md line (0584b) is no train line, and the other way round."""
+    q = "task 0706 · claude/x · queued 14 Dec 20:00 · seen 15 Dec 00:16\n"
+    assert mt.read_train(q)["waiting"] == []
+    assert cs.read_queue(mt.format_wait(entry("0601")) + "\n") == []
+
+
+# ----------------------------------------------------------------------------------------- a small repository
+
+@pytest.fixture
+def repo(tmp_path):
+    """A bare 'GitHub' and a clone of it (the train's checkout), with what the train reads: version files, a count file
+    the driver merges, the function list, the tour, the CHANGELOG, the claim and queue files, TASKS.md."""
+    origin = str(tmp_path / "origin.git")
+    git(str(tmp_path), "init", "-q", "--bare", "-b", "main", origin)
+    r = str(tmp_path / "r")
+    git(str(tmp_path), "clone", "-q", origin, r)
+    git(r, "config", "user.email", "t@t")
+    git(r, "config", "user.name", "t")
+    git(r, "checkout", "-q", "-b", "main")
+    write(r, S.INIT, '"""x"""\n__version__ = "0.2.544"\n')
+    write(r, S.MANIFEST, 'id = "fresing_render"\nversion = "0.2.544"\n')
+    write(r, ".gitattributes", "tools/ci_real_app.py merge=frcounts\n")
+    write(r, "tools/ci_real_app.py", COUNTS)
+    write(r, "fresing_render/core/functions/motion.py", FUNCS)
+    write(r, S.TOUR_PY, TOUR)
+    write(r, "fresing_render/blender/tour_sets/crane.py", CRANE)
+    write(r, S.CHANGELOG, "# Changelog\n\n## 0.2.544 – 14 Dec 2026 – Old (task 0001)\n\n- old\n")
+    write(r, "TASKS.md", TASKS)
+    write(r, cs.MERGING, "# Version claim\n\nEmpty = free.\n")
+    write(r, cs.QUEUE, cs.QUEUE_HEAD)
+    S.write_record(r)
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "main 0.2.544")
+    git(r, "push", "-q", "origin", "main")
+    git(r, "fetch", "-q", "origin")
+    return r
+
+
+def task_branch(r, task, files, base="origin/main"):
+    git(r, "checkout", "-q", "-B", f"task/{task}-x", base)
+    sha = commit(r, files, f"task {task}")
+    git(r, "push", "-q", "-f", "origin", f"task/{task}-x")
+    git(r, "checkout", "-q", "--detach", "origin/main")
+    return sha
+
+
+def three_tasks(r):
+    a = task_branch(r, "0601", {"tools/ci_real_app.py": "GROUPS = 9\n",
+                                "fresing_render/core/functions/motion.py": FUNCS +
+                                'fn(id="joints.a", order=20, title="A", family="motion", since="next")\n',
+                                "changes/0601.md": "# Feature A\n\n- A does a thing.\n",
+                                "TASKS.md": TASKS.replace("| 0601 | A | open |", "| 0601 | A | done |")})
+    b = task_branch(r, "0602", {"tools/ci_real_app.py": "GROUPS = 9\n", "fresing_render/b.py": "B = 1\n",
+                                "changes/0602.md": "# Feature B\n\n- B does a thing.\n",
+                                "TASKS.md": TASKS.replace("| 0602 | B | open |", "| 0602 | B | done |")})
+    c = task_branch(r, "0603", {"fresing_render/c.py": "C = 1\n"})
+    return a, b, c
+
+
+def test_a_batch_merges_counts_tasks_rows_and_writes_one_version(repo):
+    a, b, c = three_tasks(repo)
+    d = task_branch(repo, "0604", {"fresing_render/b.py": "B = 2\n"})          # meets 0602 in its own file
+    main = git(repo, "rev-parse", "origin/main")
+    git(repo, "checkout", "-q", "--detach", main)
+    got = mt.build(main, [entry("0601", a), entry("0602", b), entry("0604", d), entry("0603", c)],
+                   lambda: "0.2.545", DAY, repo)
+    assert got["merged"] == ["0601", "0602", "0603"] and got["version"] == "0.2.545"
+    assert "0604" in got["back"] and "fresing_render/b.py" in got["back"]["0604"]
+    h = got["head"]
+    assert show(repo, h, "tools/ci_real_app.py") == "GROUPS = 10"               # two raises add up (driver)
+    assert '__version__ = "0.2.545"' in show(repo, h, S.INIT)
+    assert 'version = "0.2.545"' in show(repo, h, S.MANIFEST)
+    assert 'since="0.2.545"' in show(repo, h, "fresing_render/core/functions/motion.py")
+    log = show(repo, h, S.CHANGELOG)
+    assert "## 0.2.545 – 15 Dec 2026 – Feature A (0601) · Feature B (0602)" in log
+    assert "### Feature A (task 0601)" in log and "- B does a thing." in log
+    assert not git(repo, "ls-tree", "--name-only", h, "changes/")
+    rows = show(repo, h, "TASKS.md")                                            # both rows, neither lost
+    assert "| 0601 | A | done |" in rows and "| 0602 | B | done |" in rows
+    assert "<<<<<<<" not in rows
+    assert S.next_problems(repo) == []
+
+
+def test_a_train_of_one_is_shaped_like_land_for_the_catch_up(repo):
+    """G, then main merged into it, then the numbers: the same first-parent chain stamps.py --land makes."""
+    a = task_branch(repo, "0601", {"fresing_render/a.py": "A = 1\n", "changes/0601.md": "# A\n\n- a\n"})
+    commit(repo, {"fresing_render/other.py": "X = 1\n"}, "main moves")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    main = git(repo, "rev-parse", "HEAD")
+    got = mt.build(main, [entry("0601", a)], lambda: "0.2.545", DAY, repo)
+    chain = git(repo, "rev-list", "--first-parent", got["head"], f"^{main}").split()
+    assert len(chain) == 3
+    assert git(repo, "rev-parse", f"{chain[1]}^1") == a and git(repo, "rev-parse", f"{chain[1]}^2") == main
+    assert git(repo, "rev-parse", f"{chain[0]}^1") == chain[1]
+
+
+def test_a_batch_without_whats_new_gets_no_version_and_a_full_run(repo):
+    c = task_branch(repo, "0603", {"fresing_render/c.py": "C = 1\n"})
+    main = git(repo, "rev-parse", "origin/main")
+    asked = []
+    got = mt.build(main, [entry("0603", c)], lambda: asked.append(1) or "0.2.545", DAY, repo)
+    assert got["version"] == "" and not asked
+    assert "[full run]" in got["message"]
+    assert '__version__ = "0.2.544"' in show(repo, got["head"], S.INIT)
+
+
+# ----------------------------------------------------------------------------------------- after a red train
+
+def test_after_red_sends_back_the_named_task_or_takes_half():
+    tests = {"1": {"tests/test_tour.py"}, "2": {"tests/test_lock.py", "realapp:clientview"}, "3": {"tests/test_x.py"},
+             "4": {"*"}}
+    changed = {"1": {"fresing_render/blender/tour.py"}, "2": {"fresing_render/blender/lock.py"}, "3": {"x.py"},
+               "4": {"fresing_render/blender/props.py"}}
+    assert mt.after_red(["1", "2", "3"], {"tests/test_lock.py"}, tests, changed) == \
+        {"back": ["2"], "again": ["1", "3"], "hold": None}
+    assert mt.after_red(["1", "2", "3"], {"realapp:clientview"}, tests, changed)["back"] == ["2"]
+    # a traceback through a task's own file names it too
+    assert mt.after_red(["1", "2", "3"], {"tests/test_other.py", "x.py"}, tests, changed)["back"] == ["3"]
+    # nobody named, or a shared file (lane run would be full): the next train takes half
+    assert mt.after_red(["1", "2", "3", "4"], {"tests/test_other.py"}, tests, changed) == \
+        {"back": [], "again": ["1", "2", "3", "4"], "hold": 2}
+    assert mt.after_red(["1", "4"], {"tests/test_other.py"}, tests, changed)["hold"] == 1
+    # every task named: half too (not all four back)
+    assert mt.after_red(["1", "2"], {"tests/test_tour.py", "tests/test_lock.py"}, tests, changed)["hold"] == 1
+    assert mt.after_red(["2"], set(), tests, changed) == {"back": ["2"], "again": [], "hold": None}
+
+
+def test_failing_names_reads_pytest_real_app_and_tracebacks():
+    log = ("2026-12-14T10:00:00.0Z FAILED tests/test_lead_bars.py::test_add - AssertionError\n"
+           "ERROR tests/test_sea.py::test_x - RuntimeError\n"
+           "== Lifting drawing (task 0660): FAIL - 76 passes (51 s)\n"
+           '  File "/home/runner/work/x/x/fresing_render/blender/lock.py", line 3, in f\n')
+    assert mt.failing_names(log) == {"tests/test_lead_bars.py", "tests/test_sea.py", "realapp:Lifting drawing (task 0660)",
+                                     "fresing_render/blender/lock.py"}
+
+
+def test_only_known_flakes_get_a_second_re_run():
+    assert mt.only_flaky({"tests/test_lifting_path_app.py", "realapp:liftdrawing"})
+    assert not mt.only_flaky({"tests/test_lifting_path_app.py", "tests/test_sea.py"})
+    assert not mt.only_flaky(set())
+    assert not mt.only_flaky({"fresing_render/blender/lock.py"})
+
+
+def test_tests_of_reads_a_lane_plan():
+    plan = {"full": False, "pytest": [{"files": "tests/test_a.py tests/test_b.py"}], "demo": [],
+            "realapp": [{"tests": "sea,vessel"}]}
+    assert mt.tests_of({"fresing_render/core/sea.py"}, plan) == {"tests/test_a.py", "tests/test_b.py", "realapp:sea",
+                                                                 "realapp:vessel"}
+    assert mt.tests_of({"x"}, {"full": True}) == {"*"}
+
+
+# ----------------------------------------------------------------------------------------- the step, end to end
+
+class FakeEnv(mt.Env):
+    """The real git work on the clone, a fake GitHub: runs by commit, what is proven, the logs, the re-runs."""
+
+    def __init__(self, cwd):
+        super().__init__(cwd)
+        self.runs = {}            # sha -> run dict (head_branch, status, conclusion, run_attempt)
+        self.logs = ""
+        self.reruns = []
+        self.clock = "15 Dec 01:00"
+        self.next_id = 100
+
+    def now(self):
+        return self.clock
+
+    def today(self):
+        return DAY
+
+    def push_main(self, files, message):
+        git(self.cwd, "fetch", "-q", "origin")
+        wt = self.cwd + "-wt"
+        git(self.cwd, "worktree", "add", "-q", "--detach", wt, "origin/main")
+        try:
+            for k, v in files.items():
+                write(wt, k, v)
+            git(wt, "add", *files)
+            git(wt, "commit", "-qm", message, check=False)
+            r = subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=wt, capture_output=True, text=True)
+            return r.returncode == 0, r.stderr
+        finally:
+            git(self.cwd, "worktree", "remove", "--force", wt, check=False)
+            git(self.cwd, "fetch", "-q", "origin")
+
+    def give_run(self, sha, branch, conclusion="success", status="completed"):
+        self.next_id += 1
+        self.runs[sha] = {"id": self.next_id, "head_sha": sha, "head_branch": branch, "status": status,
+                          "conclusion": conclusion, "run_attempt": 1, "created_at": "2026-12-15T00:00:00Z"}
+        return self.runs[sha]
+
+    def run(self, run_id):
+        return next((r for r in self.runs.values() if str(r["id"]) == str(run_id)), None)
+
+    def run_of(self, sha, branch):
+        r = self.runs.get(sha)
+        return r if r and r["head_branch"] == branch else None
+
+    def proven(self, run):
+        if run.get("lane"):
+            return False, f"run {run['id']} was a lane run (only some tests): it proves nothing"
+        return (run["conclusion"] == "success", f"run {run['id']}")
+
+    def failed_logs(self, run):
+        return self.logs
+
+    def rerun_failed(self, run):
+        self.reruns.append(run["id"])
+        run["run_attempt"] += 1
+        return True
+
+    def released(self):
+        return {"0.2.544"}
+
+
+def main_file(env, rel):
+    git(env.cwd, "fetch", "-q", "origin")
+    return show(env.cwd, "origin/main", rel)
+
+
+def queued(env, *tasks):
+    for t in tasks:
+        sha = git(env.cwd, "rev-parse", f"origin/task/{t}-x")
+        run = env.give_run(sha, f"task/{t}-x")
+        assert mt.queue(t, f"task/{t}-x", no_version=t == "0603", env=env, log=lambda *_: None) == 0
+        assert run
+
+
+def test_queue_refuses_a_lane_run_and_a_missing_whats_new_then_queues(repo):
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    out = []
+    sha = git(repo, "rev-parse", "origin/task/0601-x")
+    env.give_run(sha, "task/0601-x")["lane"] = True
+    assert mt.queue("0601", "task/0601-x", False, env=env, log=out.append) == 1 and "lane run" in out[-1]
+    env.give_run(sha, "task/0601-x")
+    c = git(repo, "rev-parse", "origin/task/0603-x")
+    env.give_run(c, "task/0603-x")
+    assert mt.queue("0603", "task/0603-x", False, env=env, log=out.append) == 1 and "changes/0603.md" in out[-1]
+    assert mt.queue("0601", "task/0601-x", False, env=env, log=out.append) == 0 and "QUEUED" in out[-1]
+    assert mt.queue("0603", "task/0603-x", True, env=env, log=out.append) == 0
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert [(e["task"], e["no_version"]) for e in st["waiting"]] == [("0601", False), ("0603", True)]
+
+
+def test_a_report_push_after_queueing_rides_along(repo):
+    """The session pushes its report (task list only, no run) after it queued: the train takes the newer head."""
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    queued(env, "0601")
+    git(repo, "checkout", "-q", "task/0601-x")
+    rep = commit(repo, {"tasks/0601-a.md": "report\n"}, "report")
+    git(repo, "push", "-q", "origin", "task/0601-x")
+    main = env.fetch_main()
+    e = mt.read_train(main_file(env, mt.TRAIN))["waiting"][0]
+    assert mt._ready(env, e, main) == (rep, "")
+    commit(repo, {"fresing_render/a2.py": "x\n"}, "more code")
+    git(repo, "push", "-q", "origin", "task/0601-x")
+    sha, why = mt._ready(env, e, main)
+    assert sha == "" and "moved on" in why
+
+
+def test_the_step_waits_for_a_held_claim_and_for_the_claim_paths_queue(repo):
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    queued(env, "0601")
+    env.push_main({cs.MERGING: cs.write_claim(main_file(env, cs.MERGING),
+                                             "0.2.545 · task 0699 · task/0699-x · claimed 15 Dec 00:55")}, "claim")
+    out = []
+    assert mt.step(env, log=out.append) == 0 and "held by task 0699" in out[-1]
+    env.push_main({cs.MERGING: cs.write_claim(main_file(env, cs.MERGING), "")}, "free")
+    now = cs._hm(cs.amsterdam(dt.datetime.now(dt.timezone.utc)))
+    env.push_main({cs.QUEUE: cs.enqueue(cs.QUEUE_HEAD, {"task": "0700", "branch": "claude/x", "when": now,
+                                                       "seen": now})}, "queue")
+    assert mt.step(env, log=out.append) == 0 and "claim path still wait" in out[-1]
+    assert mt.read_train(main_file(env, mt.TRAIN))["train"] is None
+
+
+def test_the_step_starts_a_train_lands_it_and_frees_the_claim(repo):
+    env = FakeEnv(repo)
+    a, b, c = three_tasks(repo)
+    queued(env, "0601", "0602", "0603")
+    out = []
+    assert mt.step(env, log=out.append) == 0, out
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    t = st["train"]
+    assert t["version"] == "0.2.545" and t["tasks"] == ["0601", "0602", "0603"] and t["branch"] == "train/0.2.545"
+    assert [e["task"] for e in st["riding"]] == ["0601", "0602", "0603"] and st["waiting"] == []
+    claim = cs.read_claim(main_file(env, cs.MERGING))
+    assert claim["version"] == "0.2.545" and claim["branch"] == "train/0.2.545" and claim["task"] == "0601"
+    assert git(repo, "ls-remote", "origin", "refs/heads/train/0.2.545").split()[0] == t["sha"]
+    # its run is going: nothing happens
+    env.give_run(t["sha"], "train/0.2.545", conclusion=None, status="in_progress")
+    assert mt.step(env, log=out.append) == 0 and "is going" in out[-1]
+    # main moves by the task list only (a lead's edit): merged in and landed at once – no new run
+    env.push_main({"TASKS.md": main_file(env, "TASKS.md") + "| 0700 | lead | open |\n"}, "lead edit")
+    env.runs[t["sha"]].update(status="completed", conclusion="success")
+    assert mt.step(env, log=out.append) == 0 and "landed on main" in out[-1], out
+    env.fetch_main()
+    assert env.is_ancestor(t["sha"], "origin/main")
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert st["train"] is None and st["riding"] == [] and "landed on main" in st["log"][-1]
+    assert cs.read_claim(main_file(env, cs.MERGING)) is None
+    assert "| 0700 | lead | open |" in main_file(env, "TASKS.md")
+    assert '__version__ = "0.2.545"' in main_file(env, S.INIT)
+
+
+def test_a_red_train_re_runs_then_sends_back_the_named_task(repo, monkeypatch):
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    queued(env, "0601", "0602", "0603")
+    out = []
+    mt.step(env, log=out.append)
+    t = mt.read_train(main_file(env, mt.TRAIN))["train"]
+    run = env.give_run(t["sha"], t["branch"], conclusion="failure")
+    env.logs = "FAILED tests/test_b.py::test_b - AssertionError\n"
+    monkeypatch.setattr(mt, "tests_of", lambda files, plan=None: {"tests/test_b.py"} if "fresing_render/b.py" in files
+                        else {"tests/test_other.py"})
+    assert mt.step(env, log=out.append) == 0 and "re-run" in out[-1]
+    assert env.reruns == [run["id"]]
+    assert mt.read_train(main_file(env, mt.TRAIN))["train"]["reruns"] == 1
+    # the re-run is red too: 0602 goes back, 0601 and 0603 wait again at the front, the claim is free
+    assert mt.step(env, log=out.append) == 0
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert st["train"] is None and [e["task"] for e in st["waiting"]] == ["0601", "0603"]
+    assert any("task 0602 sent back" in x and "tests/test_b.py" in x for x in st["log"])
+    assert cs.read_claim(main_file(env, cs.MERGING)) is None
+    # the next step builds 0601 + 0603 under the same version (nothing was released)
+    assert mt.step(env, log=out.append) == 0
+    t2 = mt.read_train(main_file(env, mt.TRAIN))["train"]
+    assert t2["tasks"] == ["0601", "0603"] and t2["version"] == "0.2.545"
+
+
+def test_a_red_train_that_names_nobody_halves_the_next(repo, monkeypatch):
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    queued(env, "0601", "0602", "0603")
+    mt.step(env, log=lambda *_: None)
+    t = mt.read_train(main_file(env, mt.TRAIN))["train"]
+    env.give_run(t["sha"], t["branch"], conclusion="failure")["run_attempt"] = 2   # re-run already spent
+    env.logs = "FAILED tests/test_nobody.py::t\n"
+    monkeypatch.setattr(mt, "tests_of", lambda files, plan=None: {"tests/test_own.py"})
+    mt.step(env, log=lambda *_: None)
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert [e["task"] for e in st["waiting"]] == ["0601", "0602", "0603"] and st["hold"] == 1
+    mt.step(env, log=lambda *_: None)
+    assert mt.read_train(main_file(env, mt.TRAIN))["train"]["tasks"] == ["0601"]
+
+
+def test_a_conflicting_task_is_sent_back_at_the_start(repo):
+    env = FakeEnv(repo)
+    task_branch(repo, "0601", {"fresing_render/b.py": "B = 1\n", "changes/0601.md": "# A\n\n- a\n"})
+    task_branch(repo, "0602", {"fresing_render/b.py": "B = 2\n", "changes/0602.md": "# B\n\n- b\n"})
+    queued(env, "0601", "0602")
+    out = []
+    mt.step(env, log=out.append)
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert st["train"]["tasks"] == ["0601"] and st["waiting"] == []
+    assert any("task 0602 sent back: a conflict with task(s) 0601 in fresing_render/b.py" in x for x in st["log"])
+
+
+def test_the_dry_step_pushes_a_dry_branch_and_never_touches_main(repo):
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    queued(env, "0601", "0602")
+    before = git(repo, "ls-remote", "origin", "refs/heads/main")
+    out = []
+    assert mt.step(env, dry=True, log=out.append) == 0, out
+    assert git(repo, "ls-remote", "origin", "refs/heads/main") == before
+    assert "train/dry-15-Dec-0100" in git(repo, "ls-remote", "origin")
+    assert cs.read_claim(main_file(env, cs.MERGING)) is None
+
+
+def test_main_moved_by_code_meanwhile_the_train_is_tested_again(repo):
+    """Someone merged code past the claim (the fallback path misused): merged in, pushed again, its own run waited for."""
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    queued(env, "0601")
+    mt.step(env, log=lambda *_: None)
+    t = mt.read_train(main_file(env, mt.TRAIN))["train"]
+    env.give_run(t["sha"], t["branch"])
+    env.push_main({"fresing_render/z.py": "Z = 1\n"}, "code past the claim")
+    out = []
+    assert mt.step(env, log=out.append) == 0 and "merged in" in out[-1]
+    t2 = mt.read_train(main_file(env, mt.TRAIN))["train"]
+    assert t2["sha"] != t["sha"]
+    assert git(repo, "ls-remote", "origin", "refs/heads/train/0.2.545").split()[0] == t2["sha"]
+    assert mt.step(env, log=out.append) == 0 and "no run yet" in out[-1]
+    env.give_run(t2["sha"], t["branch"])
+    assert mt.step(env, log=out.append) == 0 and "landed on main" in out[-1]
