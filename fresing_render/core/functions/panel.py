@@ -52,7 +52,7 @@ fn(id="panel.make", order=130, common=True, task_ws=('essentials', 'sales', 'qui
    lesson="basics_app:5", since="0.2.152", changed="0.2.223")
 fn(id="make.parts_list", order=150, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Parts list", title="Parts list (CSV): every different part with its count, group, "
    "material and mass, for Excel", family="panel", panel="FRESING_PT_make", button="fresing.parts_list",
-   guide="parts-list", tour=("parts_list",), pccheck=("make.parts_list",), since="0.2.430",
+   guide="parts-list", tour=("parts_list",), pccheck=("make.parts_list",), since="0.2.430", changed="next",
    manual_estimate=("part", 2.0, "typing a part's name, count and material into a spreadsheet"))
 fn(id="make.instructions", order=155, task_ws=('essentials', 'sales', 'builder'), short="Instructions",
    title="Assembly instructions (PDF): a picture per step of a Realistic take-apart and each step's parts",
