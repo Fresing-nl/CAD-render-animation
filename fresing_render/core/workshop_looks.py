@@ -118,6 +118,11 @@ FIXED = {
     "lamp_body": Look("lamp_body", "Lamp housing", (), "powder", "RAL 9006", {}),
     "lamp_glow": Look("lamp_glow", "Lamp glow", (), "glow", "", {}),
     "gutter": Look("gutter", "Gutter", (), "gutter", "RAL 9006", {}),
+    # prep 0624 (prototype): the mezzanine's and the roof steel's own looks – the build task picks real recipes
+    "steel": Look("steel", "Painted structural steel", (), "powder", "RAL 7035", {}),
+    "handrail": Look("handrail", "Safety-yellow handrail", (), "powder", "RAL 1023", {}),
+    "tread": Look("tread", "Galvanised grating", (), "galvanised", "", {}),
+    "deck": Look("deck", "Chequer plate", (), "galvanised", "", {}),
 }
 
 BRICK_TONES = {            # sRGB of the middle brick, the spread is the recipe's
@@ -133,11 +138,12 @@ FIELD = {
     "roof_out": "roof", "roof_in": "roof", "roof_edge": "roof", "roof_light": "roof", "gutter": "roof", "trim": "roof",
     "floor": "floor", "slab": "floor",
     "leaf": "leaf", "glass": "glass",
+    "marking": "marking",                          # prep 0624
 }
 
 # the standard choice per field – by the eaves height where a shed and a hall differ
 DEFAULTS = {"wall": "sandwich", "lining": "liner", "roof": "trapezoid RAL 7016", "floor": "concrete",
-            "leaf": "", "glass": "glass_clear"}
+            "leaf": "", "glass": "glass_clear", "marking": "marking_yellow"}
 SHED = {"wall": "trapezoid RAL 7016", "lining": "block", "roof": "corrugated", "floor": "concrete"}   # eaves <= 3 m
 FLAT_ROOF = "bitumen"
 LEAF_FOR = {"door": "door_steel", "double": "door_steel", "roller": "roller_slats", "sectional": "sectional_panels",
@@ -217,7 +223,9 @@ def resolve(kind: str, choice: str = "", eaves: float | None = None, roof: str =
     corner flashings – kind ``trim`` – follow the wall: "wall")."""
     note = ""
     fixed = {"frame": "frame", "hardware": "hardware", "column": "column", "column_base": "column_base",
-             "lamp_body": "lamp_body", "lamp_glow": "lamp_glow"}
+             "lamp_body": "lamp_body", "lamp_glow": "lamp_glow",
+             "steel": "steel", "handrail": "handrail", "tread": "tread", "deck": "deck",      # prep 0624
+             "deck_under": "deck_liner"}
     if kind in fixed:
         lk = FIXED[fixed[kind]]
         return Resolved(kind, lk, colour_of("", lk), _key(lk, colour_of("", lk)))
