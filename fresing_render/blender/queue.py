@@ -35,6 +35,7 @@ import uuid
 
 import bpy
 
+from ..core import render_pace as RP
 from ..core import queue_store as qs
 from ..core import queue_words as qw
 from . import render
@@ -101,10 +102,92 @@ def store_path() -> str:
 
 
 def register_runtime() -> None:
-    """At the add-on's start: what at_exit needs once bpy is gone."""
+    """At the add-on's start: what at_exit needs once bpy is gone; the window's note for the renderer (task 0703)."""
     _EXE.update(path=bpy.app.binary_path or "", background=bool(bpy.app.background))
     if pc_mode():
         store_path()
+        apps_dir()
+        if not bpy.app.background and not bpy.app.timers.is_registered(_app_tick):
+            bpy.app.timers.register(_app_tick, first_interval=1.0, persistent=True)
+        if not bpy.app.background:
+            # Blender turns the add-ons off before Python ends (their unregister takes handlers.py's exit step away):
+            # the note's own exit step stays, so a closed window leaves no note behind (measured, task 0703)
+            import atexit
+            atexit.unregister(drop_app)
+            atexit.register(drop_app)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0703 (review 0668 H1): the renderer asks the open windows before it sleeps or shuts the PC down. Blender does
+# not answer Windows' "may I close?", so a shut-down would close this window with unsaved work without a question.
+# Every few seconds this window writes whether it has unsaved work or a long job running (core/render_pace.py).
+# ---------------------------------------------------------------------------------------------------------------------
+
+APP_TICK = 5.0                               # s between two looks (the note is written when it changed, or every
+_APP = {"last": None, "at": 0.0, "dir": ""}  # RP.APP_EVERY s: a note older than RP.APP_STALE keeps the PC on)
+
+
+def apps_dir() -> str:
+    """The folder of the open windows' notes, beside the PC queue's file (worked out once: at exit bpy is gone)."""
+    if not _APP["dir"] or _MODE["path"] or os.environ.get("FRESING_QUEUE_STORE"):
+        _APP["dir"] = os.path.join(os.path.dirname(store_path()), RP.OPEN_APPS)
+    return _APP["dir"]
+
+
+def app_pid() -> int:
+    """This window's pid for the renderer: it must find this window's note before a shut-down (0 in a background
+    Blender, which has no window and writes no note)."""
+    return 0 if bpy.app.background or not pc_mode() else os.getpid()
+
+
+def app_state() -> tuple[bool, str, str]:
+    """(unsaved work, the long job running or '', the project's file) of this window."""
+    dirty = bool(bpy.data.is_dirty)
+    busy = ""
+    try:
+        if bpy.app.is_job_running("RENDER"):
+            busy = "a render (F12)"
+        elif bpy.app.is_job_running("OBJECT_BAKE"):
+            busy = "a bake"
+    except Exception:  # noqa: BLE001
+        pass
+    if not busy:
+        try:
+            busy = busy_job(bpy.context.scene)
+        except Exception:  # noqa: BLE001
+            busy = ""
+    return dirty, busy, bpy.data.filepath
+
+
+def note_app(force: bool = False) -> bool:
+    """Write this window's note when it changed (or a minute went by, or ``force``). True when written."""
+    if not pc_mode():
+        return False
+    state = app_state()
+    now = time.time()
+    if not force and state == _APP["last"] and now - _APP["at"] < RP.APP_EVERY:
+        return False
+    if RP.write_app_note(apps_dir(), os.getpid(), *state, now=now):
+        _APP.update(last=state, at=now, fails=0)
+        return True
+    _APP["fails"] = _APP.get("fails", 0) + 1     # the renderer reads it right now: the next look writes it
+    if _APP["fails"] == 6:                       # half a minute of refusals: say so once (the PC then stays on)
+        print("Fresing Render: the note for the render queue could not be written in", apps_dir(), flush=True)
+    return False
+
+
+def _app_tick():
+    try:
+        note_app()
+    except Exception:  # noqa: BLE001 - a look that failed: the next one tries again
+        pass
+    return APP_TICK
+
+
+def drop_app() -> None:
+    """The window closes (at exit; no bpy needed)."""
+    if _APP["dir"]:
+        RP.drop_app_note(_APP["dir"], os.getpid())
 
 
 def runs_root() -> str:
@@ -447,6 +530,29 @@ def ending(scene) -> dict:
     if end.get("what") in ("sleep", "shutdown") and not end.get("over") and end.get("at", 0) > time.time() - 5:
         return dict(end, dir=qdir)
     return {}
+
+
+def kept_on(scene) -> str:
+    """Task 0703: why the last queue's end kept the PC on (unsaved work, a long job …), '' when it did not or it is
+    more than 12 hours ago."""
+    qdir = scene.fresing.queue_dir if scene is not None else ""
+    if pc_mode():
+        run = _store_run() or {}
+        qdir = run.get("dir") or qdir
+    if not qdir:
+        return ""
+    hit = _KEPT.get(qdir)
+    if hit is None or time.time() - hit[0] > 2.0:            # the panel asks at every redraw
+        hit = (time.time(), read_status(qdir).get("ending") or {})
+        _KEPT.clear()
+        _KEPT[qdir] = hit
+    end = hit[1]
+    if end.get("result") == "kept on" and time.time() - float(end.get("at", 0) or 0) < 12 * 3600:
+        return end.get("why", "")
+    return ""
+
+
+_KEPT: dict = {}
 
 
 def cancel_ending(scene) -> bool:
@@ -919,11 +1025,29 @@ def job_size(scene, job) -> tuple[int, int] | None:
     return size.width * pct // 100, size.height * pct // 100
 
 
+def shown_size(scene, job) -> tuple[int, int] | None:
+    """The size a row shows (task 0703, 0550 row 19): a job that has rendered (running, done, stopped, failed) keeps the
+    size it was started with – a later change of Size never relabels it; a waiting job shows the size it would render
+    now."""
+    if job.status != "WAITING":
+        size = (store_job(job.job_id) or {}).get("size") if pc_mode() else None
+        if size and len(size) == 2:
+            return int(size[0]), int(size[1])
+    return job_size(scene, job)
+
+
 def job_facts(scene, job) -> str:
-    """"Draft · 480 × 270" (row 15: quality and size on every row)."""
+    """"Draft · 480 × 270" (row 15: quality and size on every row). A stopped or failed job whose Size was changed
+    since it started says what it renders when started again: "Draft · 480 × 270 (if started again: 960 × 540)"."""
     q = job.quality or "final"
     name = "EEVEE" if q == "eevee" else render.QUALITY_NAMES.get(q, q.title())
-    return qw.facts(name, job_size(scene, job))
+    size = shown_size(scene, job)
+    text = qw.facts(name, size)
+    if job.status in ("STOPPED", "FAILED") and is_own(scene, job):
+        now = job_size(scene, job)
+        if now and size and tuple(now) != tuple(size):
+            text += f" (if started again: {now[0]} × {now[1]})"
+    return text
 
 
 def state_words(scene, job) -> str:
@@ -932,15 +1056,21 @@ def state_words(scene, job) -> str:
                         else 0, job.status == "RUNNING" and stopping(scene))
 
 
-def row_words(scene, job) -> str:
+def row_words(scene, job, room: int | None = None) -> str:
     """The right-hand side of a queue row: "Draft 540p · 23 % · 6 min", "Final 1080p · 2nd" (short: the side panel is
-    narrow; the box under the list says it in full)."""
+    narrow; the box under the list says it in full). ``room`` (task 0703, 0663 row 13 "E-mai…"): the characters left
+    beside the job's name – the words get shorter (no graphics-card words, then the state alone) so the name is not
+    cut."""
     q = job.quality or "final"
     name = "EEVEE" if q == "eevee" else render.QUALITY_NAMES.get(q, q.title())
     from ..core import render_pace as RP           # task 0567: the graphics card's limits, in the fewest words
     pace = RP.tiny(job_pace(job)) if job.status in qs.PENDING or job.status == "RUNNING" else ""
-    text = f"{qw.short_facts(name, job_size(scene, job))} · {state_words(scene, job)}"
-    return text + (f" · {pace}" if pace else "")
+    state = state_words(scene, job)
+    text = f"{qw.short_facts(name, shown_size(scene, job))} · {state}"
+    forms = ([text + f" · {pace}"] if pace else []) + [text, state]
+    if room is None:
+        return forms[0]
+    return next((f for f in forms if len(f) <= room), forms[-1])
 
 
 def waiting_words(scene, job) -> str:
@@ -1214,7 +1344,9 @@ def start(context, only=None) -> str:
     save_copy(scene, blend)
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": bpy.data.filepath, "host": _host(), "started": time.time(),
-                   "jobs": jobs, "when_done": when_done()}, fh, indent=1)
+                   "jobs": jobs, "when_done": when_done(), "alone": only is not None,
+                   "apps_dir": apps_dir(),
+                   "app_pid": app_pid()}, fh, indent=1)
     proc = _spawn(qdir)
     s.queue_pid = proc.pid
     _RUNS[qdir] = {"pid": proc.pid, "dir": qdir, "killed": False, "project": _project_key(),
@@ -1306,6 +1438,7 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
     if is_running(scene):
         raise RuntimeError("The queue is already running")
     push(scene)
+    alone = only is not None                     # task 0703: one job started by itself never sleeps / shuts down
     only = own_only(scene, only)
     path = store_path()
     if not qs.pending(qs.read(path), only):
@@ -1336,35 +1469,47 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
             from . import locations
             also = locations.also_dir(scene)
             fin = render.finished_dir(scene)        # task 0516: finished outputs to the customer folder
+            rows = {r.job_id: r for r in scene.fresing.queue}
             for j in own:                            # the open project: its renders go where it says now
                 j.update(blend=blend, out_dir=out_dir, finished_dir=fin, also_dir=also)
+                row = rows.get(j["id"])              # task 0703: the size it renders now (its row keeps it)
+                size = job_size(scene, row) if row is not None else None
+                if size:
+                    j["size"] = list(size)
             save_copy(scene, blend)
-        return _launch(qdir, jobs, blend, start_at, scene)
+        return _launch(qdir, jobs, blend, start_at, scene, alone=alone)
     except BaseException:
         _unclaim(path)
         raise
 
 
 def _launch(qdir: str, jobs: list[dict], blend: str, start_at: float = 0.0, scene=None, exe: str | None = None,
-            after: dict | None = None) -> str:
+            after: dict | None = None, alone: bool = False) -> str:
     """Write the run's queue.json, mark its jobs waiting in the PC queue and start the renderer (no bpy needed: the
-    app may be closing). ``after``: the renderer still running ({"dir", "pid"}) – this one waits for it to end."""
+    app may be closing). ``after``: the renderer still running ({"dir", "pid"}) – this one waits for it to end.
+    ``alone`` (task 0703): one job started by itself (Render animation, Time test, Current view) – the queue's end
+    never sleeps or shuts down the PC for it."""
     path = store_path()
     run_jobs = [{k: j.get(k, "") if k not in ("pace", "instructions") else j.get(k) for k in _RUN_KEYS} for j in jobs]
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": "", "host": _host(), "started": time.time(), "jobs": run_jobs,
                    "store": path, "start_at": float(start_at or 0.0), "after": after or {},
-                   "when_done": when_done()}, fh, indent=1)
+                   "when_done": when_done(), "alone": bool(alone), "apps_dir": apps_dir(),
+                   "app_pid": app_pid()}, fh, indent=1)
     ids = {j["id"] for j in jobs}
     msg = "Waiting" if not start_at else f"Waits for the start at {time.strftime('%H:%M', time.localtime(start_at))}"
     me = os.getpid()
 
     proc = _spawn(qdir, exe)                     # the store names a renderer only once it runs (independent review)
 
+    sizes = {j["id"]: j["size"] for j in jobs if j.get("size")}
+
     def change(d):
         for j in d["jobs"]:
             if j["id"] in ids:
                 j.update(status="WAITING", progress=0.0, message=msg)
+                if j["id"] in sizes:                 # task 0703: the size this start renders
+                    j["size"] = sizes[j["id"]]
         d["run"] = {"dir": qdir, "pid": proc.pid, "host": _host(), "started": time.time(), "start_at": start_at}
         if after:
             d["run"]["after"] = dict(after)
@@ -1446,6 +1591,10 @@ def renderer_busy_words(clock: str) -> str:
 def at_exit() -> None:
     """Python ends with the app: a later start that still waits is kept – the renderer waits for it (the window's
     close button cannot ask; File > Quit and Ctrl+Q ask first, fresing.queue_quit)."""
+    try:
+        drop_app()                           # task 0703: this window's note for the renderer goes with it
+    except Exception:  # noqa: BLE001
+        pass
     try:
         if not _DELAY["when"] or not pc_mode() or _EXE.get("background", True):
             return
@@ -2079,6 +2228,37 @@ def log_tail(qdir: str, lines: int = 6) -> str:
         return ""
 
 
+_NOISE = ("color_management", "using ocio", "read prefs", "read blend", "blender 5.", "blender quit")
+_ERROR = ("error", "out of memory", "memoryerror", "traceback", "exception", "killed", "segmentation", "crash",
+          "cannot", "could not", "failed")
+
+
+def last_error(qdir: str) -> str:
+    """The last line of the renderer's log that says what went wrong ('' when none does): never Blender's start-up
+    lines ("00:00.051 color_management | Using OCIO=…", 0663 row 13)."""
+    try:
+        with open(os.path.join(qdir, "log.txt"), encoding="utf-8", errors="replace") as fh:
+            lines = fh.read().splitlines()[-60:]
+    except OSError:
+        return ""
+    for line in reversed(lines):
+        text = line.strip()
+        low = text.lower()
+        if text and any(w in low for w in _ERROR) and not any(n in low for n in _NOISE):
+            return text if len(text) <= 120 else text[:117] + "…"
+    return ""
+
+
+def died_words(qdir: str) -> str:
+    """Task 0703 (0663 row 13): a job whose renderer stopped before it was done – one plain sentence (the log's raw
+    lines stay in Open log)."""
+    if not os.path.exists(os.path.join(qdir, "log.txt")):
+        return "The renderer did not start: start the queue again (Open log says more if it happens again)"
+    err = last_error(qdir)
+    return ("The renderer stopped before this job was done – the app or the PC was closed, or Blender stopped"
+            + (f" ({err})" if err else "") + ": start the queue again to render it")
+
+
 def _done_note(qdir: str, job_id: str) -> dict:
     """The runner writes done_<job>.json when a job has finished: a lost last status write cannot turn it into
     'Failed'."""
@@ -2119,6 +2299,7 @@ def sync(scene) -> bool:
             if qj.get("piece"):
                 j.piece_first, j.piece_last = (int(x) for x in qj["piece"][:2])
     killed = bool(run and run["dir"] == qdir and run["killed"])
+    alive = is_running(scene)
     for j in s.queue:
         info = jobs_info.get(j.job_id)
         if not info:
@@ -2131,11 +2312,18 @@ def sync(scene) -> bool:
             status = "DONE"
         if killed and status in ("RUNNING", "WAITING"):
             status = "STOPPED"
+        if not alive and status == "RUNNING" and not killed:
+            # task 0703 (0663 row 13): the renderer is gone (closed with the app, the PC restarted, a crash) – its last
+            # status still says "RUNNING 5 %". A row that already ended keeps its end; one that has none fails once,
+            # in plain words, and its old progress goes (the header said "5% done" with nothing running)
+            if j.status in ("DONE", "FAILED", "STOPPED"):
+                continue
+            j.status, j.progress, j.message = "FAILED", 0.0, died_words(qdir)
+            continue
         j.status = status
         j.progress = float(info.get("progress", j.progress))
         j.message = "Stopped" if killed and status == "STOPPED" else info.get("message", j.message)
         j.output = info.get("output", j.output)
-    alive = is_running(scene)
     if not alive:
         proc = _PROCS.pop(pid, None)
         if proc is not None:
@@ -2154,8 +2342,9 @@ def sync(scene) -> bool:
                                              and j.job_id not in jobs_info):
                     # the runner died while rendering, or before it wrote anything (bug hunt row 17e)
                     j.status = "STOPPED" if killed else "FAILED"
-                    j.message = "Stopped" if killed else "Renderer stopped unexpectedly: " + (
-                        log_tail(qdir) or "no log (Blender did not start)")
+                    j.message = "Stopped" if killed else died_words(qdir)
+                    if j.status == "FAILED":
+                        j.progress = 0.0
     if pc_mode():
         _ends_to_store(s)
     return alive

@@ -1127,6 +1127,49 @@ def render_pace(ctx):
     return f"card {card['temp']:.0f} °C read; 3 frames of 20 s at 50 %: 40 s rest; 84 °C waited 30 s"
 
 
+@line("queue.safe_end", "When the queue is done: unsaved work in a Fresing Render window keeps the PC on", "next",
+      what="Task 0703 (0668 H 1): each open Fresing Render window keeps a small note beside the PC queue; a window "
+           "with unsaved work keeps the PC on (the shut-down is never asked for, the reason is said), one that only "
+           "renders keeps it on before sleep too, and a window that is gone no longer counts. Nothing is shut down "
+           "here: the command is caught", order=1855)
+def queue_safe_end(ctx):
+    import tempfile
+
+    from ...blender import queue
+    from ...core import render_pace as RP
+    folder = tempfile.mkdtemp(prefix="fr_apps_")
+    pid = os.getpid()
+    alive = lambda p: p == pid                                              # noqa: E731
+    _check(RP.write_app_note(folder, pid, dirty=True, project="C:/Work/crane.blend"),
+           "the window's note could not be written beside the queue")
+    why = RP.open_apps_keep_on(folder, "shutdown", alive)
+    _check("unsaved work" in why and "crane.blend" in why, f"unsaved work did not keep the PC on: {why!r}")
+    _check(RP.open_apps_keep_on(folder, "sleep", alive) == "", "unsaved work kept the PC from sleeping")
+    ran, log, t = [], [], {"now": 0.0}
+
+    def wait(secs):                                                     # a fake clock: the warning takes no time
+        t["now"] += secs
+    got = RP.end_queue("shutdown", lambda: False, log=log.append, clock=lambda: t["now"], sleep=wait,
+                       windows=True, run=lambda cmd: ran.append(cmd) or True,
+                       keep_on=lambda: RP.open_apps_keep_on(folder, "shutdown", alive))
+    _check(got == "kept on" and not ran, f"the PC would have shut down with unsaved work open ({got}, {ran})")
+    _check(any("stays on" in x for x in log), f"the log does not say why the PC stayed on: {log}")
+    RP.write_app_note(folder, pid, dirty=False, busy="a bake")
+    _check("busy" in RP.open_apps_keep_on(folder, "sleep", alive), "a busy window did not keep the PC awake")
+    RP.write_app_note(folder, pid, dirty=False)
+    got = RP.end_queue("shutdown", lambda: False, log=log.append, clock=lambda: t["now"], sleep=wait,
+                       windows=True, run=lambda cmd: ran.append(cmd) or True,
+                       keep_on=lambda: RP.open_apps_keep_on(folder, "shutdown", alive))
+    _check(got == "shutdown" and len(ran) == 1, f"with everything saved the shut-down was not asked for ({got})")
+    RP.write_app_note(folder, pid + 1, dirty=True)                         # a window that is gone
+    _check(RP.open_apps_keep_on(folder, "shutdown", alive) == "", "a closed window still kept the PC on")
+    _check(not os.path.exists(RP.app_note_path(folder, pid + 1)), "a closed window's note was not cleared")
+    if queue.pc_mode():
+        own = RP.app_note_path(queue.apps_dir(), pid)
+        _check(os.path.exists(own) or queue.note_app(force=True), "this window has no note beside the PC queue")
+    return "unsaved work kept the PC on, a busy window kept it awake, a closed window did not count"
+
+
 @line("queue.one_queue", "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
       "0.2.378", requires=("import.crane",),
       what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "

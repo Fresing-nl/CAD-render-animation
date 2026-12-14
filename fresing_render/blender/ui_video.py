@@ -202,12 +202,34 @@ def draw_quick_look(layout, context, a) -> None:
     hint(layout, context, quick_look.PANEL_NOTE)
 
 
+def time_line(scene, a) -> tuple[str, str]:
+    """(text, icon) of the line under Render animation. Task 0703 (the owner's 0559 line, 0663 S-a row 2): after the
+    click the window says that it started and how far it is – "Rendering now: 23 % · 6 min left – said: about 14 min"
+    – or where it waits; else the last time said, or what the button does first."""
+    from . import estimate, queue, ui
+    words = estimate.last_words("VIDEO:" + a.name)
+    place = ui.where("FRESING_PT_queue")
+    said = f" – said: {words}" if words else ""
+    jobs = [j for j in scene.fresing.queue if j.kind == "ANIMATION" and j.animation == a.name
+            and j.status in ("RUNNING", "WAITING")]
+    run = next((j for j in jobs if j.status == "RUNNING"), None)
+    if run is not None and queue.is_running(scene):
+        return f"Rendering now: {queue.state_words(scene, run)}" + (" left" if " · " in queue.state_words(
+            scene, run) else "") + said, "RENDER_ANIMATION"
+    wait = next((j for j in jobs if j.status == "WAITING"), None)
+    if wait is not None:
+        return f"Waiting in {place} ({queue.state_words(scene, wait)}){said}", "TIME"
+    if words:
+        return "Last estimate: " + words, "TIME"
+    if estimate.active():
+        return "Render animation says its time first, then renders in the background", "TIME"
+    return f"Render animation renders in the background ({place})", "TIME"
+
+
 def draw_time(layout, context, a) -> None:
     """Task 0513 (V3): the last time said for this video (one row that is always there: the panel stays still)."""
-    from . import estimate
-    words = estimate.last_words("VIDEO:" + a.name)
-    layout.label(text=("Last estimate: " + words) if words else "Render animation says its time first",
-                 icon="TIME")
+    text, icon = time_line(context.scene, a)
+    layout.label(text=text, icon=icon)
 
 
 CLASSES = (FRESING_PT_brand, FRESING_PT_watermark, FRESING_PT_finishing)

@@ -10,7 +10,7 @@ import math
 
 import bpy
 
-from . import animation, build, cylinders, joint_show, joints, linkages, queue, workspaces
+from . import animation, build, cylinders, joint_show, joints, linkages, queue, ui, workspaces
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
 from ..core import units
@@ -1148,6 +1148,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
 _STATUS_ICON = {"WAITING": "TIME", "RUNNING": "RENDER_ANIMATION", "DONE": "CHECKMARK", "FAILED": "ERROR",
                 "STOPPED": "CANCEL"}
 _JOB_ICON = {"STILL": "IMAGE_DATA", "ANIMATION": "RENDER_ANIMATION", "TEST": "SORTTIME"}
+QUEUE_ROW_INSET = 70        # px of a queue row that hold no words: its icon, the list's frame, the buttons beside it
 
 
 class FRESING_UL_queue(bpy.types.UIList):
@@ -1165,17 +1166,21 @@ class FRESING_UL_queue(bpy.types.UIList):
         sub = row.row()
         sub.alignment = "RIGHT"
         # task 0445 (B4 row 15): quality, size and the time left on every row – "Draft · 480 × 270 · 23 % · 6 min left"
-        sub.label(text=queue.row_words(context.scene, item))
+        # task 0703 (0663 row 13): shorter words when the job's name would be cut ("E-mai…")
+        room = ui._chars_per_line(context, QUEUE_ROW_INSET) - len(text) - 3
+        sub.label(text=queue.row_words(context.scene, item, room=room))
 
 
 def _queue_status(scene) -> tuple[str, str, bool]:
     s = scene.fresing
     run = [j for j in s.queue if j.status == "RUNNING"]
+    if run and not queue.is_running(scene):         # task 0703: a renderer that is gone renders nothing
+        run = []
     if run:
         if queue.stopping(scene):
             return "stopping…", "NONE", False
         return f"{run[0].progress:.0f}% done", "NONE", False
-    wait = sum(1 for j in s.queue if j.status in ("WAITING", "STOPPED"))
+    wait = sum(1 for j in s.queue if j.status in ("WAITING", "STOPPED", "RUNNING"))   # RUNNING here: none renders
     failed = sum(1 for j in s.queue if j.status == "FAILED")
     if failed:
         return f"{failed} failed", "NONE", True
