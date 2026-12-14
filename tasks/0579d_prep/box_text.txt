@@ -1,0 +1,36 @@
+Build's warnings: ["'Screen: picture': 'Screen' has no still picture yet: it shows its standby picture"]
+
+== the markers ==
+    26  ▸ Screen: play from 0:03
+   101  ▸ Screen: pause
+   151  ▸ Screen: go on
+   226  ▸ Screen: picture
+   276  ▸ Screen: off
+
+== the step box (step 1) ==
+Screen: 's-de10712af6'
+Does: 'PLAY'
+From: 3.0
+Speed: 1.0
+Plays until the screen's next step
+[Screens…]
+
+== the Screens window: When ==
+  When – in 'Demo'
+  0:00  At the start: standby
+  [0:01]
+  play from 0:03
+  [fresing.screen_step_remove]
+  [0:04]
+  pause
+  [fresing.screen_step_remove]
+  [0:06]
+  go on
+  [fresing.screen_step_remove]
+  [0:09]
+  picture
+  [fresing.screen_step_remove]
+  [0:11]
+  off
+  [fresing.screen_step_remove]
+  [Add a step at 0:00]

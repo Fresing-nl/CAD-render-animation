@@ -1,0 +1,31 @@
+{
+ "shore_today": {
+  "level": -2.0,
+  "hs": 1.0,
+  "tp": 5.5,
+  "slope_median": 0.07443213647987341,
+  "r2": 0.5158580779538665,
+  "setup": 0.1790341127733277,
+  "swash": 0.5798555525512836,
+  "band_m2": 14423.5,
+  "warnings": [
+   "the ground's edge is shallower than the waves feel: the waves start in shallow water"
+  ],
+  "render_s": 22.506174143000067
+ },
+ "shore_band": {
+  "level": -2.0,
+  "hs": 1.0,
+  "tp": 5.5,
+  "slope_median": 0.07443213647987341,
+  "r2": 0.5158580779538665,
+  "setup": 0.1790341127733277,
+  "swash": 0.5798555525512836,
+  "band_m2": 14423.5,
+  "warnings": [
+   "the ground's edge is shallower than the waves feel: the waves start in shallow water"
+  ],
+  "band_s": 0.0042758289999937915,
+  "render_s": 24.80983693400003
+ }
+}

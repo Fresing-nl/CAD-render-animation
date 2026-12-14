@@ -1,0 +1,32 @@
+# Blender 5.2.3, Commit date: 2026-10-21 09:21, Hash e13b728c6880
+# backtrace
+blender() [0x10e5f2d]
+blender() [0x78ee1e]
+libc.so.6(+0xa1f93) [0x7f173a2a1f93]
+blender() [0x78ecdf]
+libc.so.6(+0x45330) [0x7f173a245330]
+libc.so.6(+0x19bc5c) [0x7f173a39bc5c]
+_ctypes.cpython-313-x86_64-linux-gnu.so(+0x9eb8) [0x7f17148d4eb8]
+_ctypes.cpython-313-x86_64-linux-gnu.so(+0x24052) [0x7f17148ef052]
+_ctypes.cpython-313-x86_64-linux-gnu.so(+0x22e5a) [0x7f17148ede5a]
+_ctypes.cpython-313-x86_64-linux-gnu.so(ffi_call+0x178) [0x7f17148edfd5]
+_ctypes.cpython-313-x86_64-linux-gnu.so(+0x15b3c) [0x7f17148e0b3c]
+_ctypes.cpython-313-x86_64-linux-gnu.so(+0x10986) [0x7f17148db986]
+blender(_PyObject_MakeTpCall+0x7c) [0x76aa0dc]
+blender(_PyEval_EvalFrameDefault+0x11bc) [0x77b83ec]
+blender(PyEval_EvalCode+0x145) [0x77c4635]
+blender() [0x7829dde]
+blender() [0x782a118]
+blender(PyRun_StringFlags+0x6f) [0x782cacf]
+blender() [0x235e213]
+blender() [0x235e2b8]
+blender() [0x235ed91]
+blender() [0x78b38e]
+blender() [0x10ef1c2]
+blender() [0x75f9cf]
+libc.so.6(+0x2a1ca) [0x7f173a22a1ca]
+libc.so.6(__libc_start_main+0x8b) [0x7f173a22a28b]
+blender() [0x789a8e]
+# Python backtrace
+  File "blender:/python/lib/python3.13/ctypes/__init__.py", line 548, in string_at
+  File "<other file>", line 1, in <module>

@@ -1,0 +1,35 @@
+# Blender 5.2.3, Commit date: 2026-10-21 09:21, Hash e13b728c6880
+Imported test_crane_a.step  # Info
+
+# backtrace
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x10e5f2d]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x78ee1e]
+/lib/x86_64-linux-gnu/libc.so.6(+0xa1f93) [0x7f33842a1f93]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x78ecdf]
+/lib/x86_64-linux-gnu/libc.so.6(+0x45330) [0x7f3384245330]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender(_Py_Dealloc+0x14) [0x770bd04]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x2372dc8]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x2373e70]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender(_PyEval_EvalFrameDefault+0x543f) [0x77bc66f]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x237c49a]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x22757a4]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x24f109b]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x24f1acb]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x3320e39]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x24e9561]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1683a49]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x16858ad]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1682d10]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x75fa49]
+/lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca) [0x7f338422a1ca]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b) [0x7f338422a28b]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x789a8e]
+
+# Python backtrace
+  File "/tmp/claude-0/s/457734046528/scratchpad/fr_user_E/extensions/user_default/fresing_render/blender/build.py", line 719 in model_roots
+  File "/tmp/claude-0/s/457734046528/scratchpad/fr_user_E/extensions/user_default/fresing_render/blender/panel_cache.py", line 56 in <lambda>
+  File "/tmp/claude-0/s/457734046528/scratchpad/fr_user_E/extensions/user_default/fresing_render/blender/panel_cache.py", line 49 in _kept
+  File "/tmp/claude-0/s/457734046528/scratchpad/fr_user_E/extensions/user_default/fresing_render/blender/panel_cache.py", line 56 in model_roots
+  File "/tmp/claude-0/s/457734046528/scratchpad/fr_user_E/extensions/user_default/fresing_render/blender/ui.py", line 293 in draw_header_preset
+  File "/tmp/claude-0/s/457734046528/scratchpad/fr_user_E/extensions/user_default/fresing_render/blender/panels.py", line 480 in draw_title
+  File "/tmp/claude-0/s/457734046528/scratchpad/fr_user_E/extensions/user_default/fresing_render/blender/panels.py", line 520 in draw

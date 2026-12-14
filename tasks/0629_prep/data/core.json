@@ -1,0 +1,33 @@
+{
+ "site_points": 410881,
+ "add_road_s": 0.1476,
+ "road_length_m": 261.9,
+ "levels": 54,
+ "reach_m": 10.18,
+ "drag_point_s": 0.0961,
+ "drag_dirty_tiles": 56,
+ "tiles_total": 100,
+ "width_change_no_refit_s": 0.0938,
+ "dab_beside_s": 0.0015,
+ "dab_far_s": 0.0001,
+ "stroke_end_refit": [
+  "r"
+ ],
+ "stroke_end_refit_s": 0.0941,
+ "diag_move_s": 0.1548,
+ "diag_dirty_tiles": 74,
+ "diag_corridor_tiles": 44,
+ "height_fine_1M_s": 1.7709,
+ "locate_1M_s": 1.5927,
+ "ground_over_road_max_mm": 104.69,
+ "ground_over_road_p999_mm": 94.53,
+ "lift_mm": 5.0,
+ "ribbon_vertices": 1340,
+ "ribbon_faces": 1068,
+ "mesh_s": 0.0007,
+ "same_bit_for_bit": true,
+ "store_with_road_bytes": 1453273,
+ "store_without_bytes": 1451677,
+ "road_settings_json_bytes": 1605,
+ "problems": []
+}

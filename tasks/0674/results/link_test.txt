@@ -1,0 +1,27 @@
+10000 one {'new': 0.11, 'parent': 0.01, 'link': 0.01, 'first update': 0.46}
+10000 sub {'new': 0.11, 'parent': 0.01, 'link': 0.02, 'first update': 0.44}
+10000 late {'new': 0.11, 'parent': 0.01, 'link': 0.01, 'scene link': 0.0, 'first update': 0.41}
+25000 one {'new': 1.59, 'parent': 0.05, 'link': 0.06, 'first update': 1.21}
+25000 sub {'new': 1.52, 'parent': 0.04, 'link': 0.07, 'first update': 1.15}
+25000 late {'new': 1.68, 'parent': 0.05, 'link': 0.05, 'scene link': 0.0, 'first update': 1.17}
+50000 one {'new': 3.28, 'parent': 0.1, 'link': 0.15, 'first update': 2.19}
+50000 sub {'new': 3.26, 'parent': 0.09, 'link': 0.14, 'first update': 2.23}
+50000 late {'new': 3.24, 'parent': 0.09, 'link': 0.1, 'scene link': 0.0, 'first update': 2.16}
+25000 props {'new': 2.17, 'parent': 0.05, 'link': 0.06, 'props': 0.07, 'matrix': 0.22, 'first update': 1.27}
+25000 mesh {'new': 2.37, 'parent': 0.06, 'link': 0.08, 'props': 0.06, 'matrix': 0.25, 'first update': 1.67}
+50000 props {'new': 5.04, 'parent': 0.11, 'link': 0.14, 'props': 0.12, 'matrix': 0.45, 'first update': 2.51}
+50000 mesh {'new': 5.1, 'parent': 0.12, 'link': 0.15, 'props': 0.13, 'matrix': 0.52, 'first update': 3.91}
+100000 props {'new': 7.1, 'parent': 0.2, 'link': 0.25, 'props': 0.21, 'matrix': 0.83, 'first update': 5.16}
+100000 mesh {'new': 7.25, 'parent': 0.21, 'link': 0.28, 'props': 0.23, 'matrix': 0.89, 'first update': 7.64}
+25000 realnames {'new': 2.71, 'parent': 0.06, 'link': 0.08, 'props': 0.0, 'matrix': 0.0, 'first update': 1.2}
+50000 realnames {'new': 16.24, 'parent': 0.19, 'link': 0.23, 'props': 0.0, 'matrix': 0.0, 'first update': 2.24}
+100000 realnames {'new': 53.72, 'parent': 0.46, 'link': 0.57, 'props': 0.0, 'matrix': 0.0, 'first update': 4.61}
+25000 ownnumbers {'new': 2.3, 'parent': 0.05, 'link': 0.06, 'props': 0.0, 'matrix': 0.0, 'first update': 1.16}
+50000 ownnumbers {'new': 16.35, 'parent': 0.19, 'link': 0.22, 'props': 0.0, 'matrix': 0.0, 'first update': 2.46}
+100000 ownnumbers {'new': 54.6, 'parent': 0.47, 'link': 0.59, 'props': 0.0, 'matrix': 0.0, 'first update': 4.54}
+25000 hashnumbers {'new': 2.0, 'parent': 0.05, 'link': 0.06, 'props': 0.0, 'matrix': 0.0, 'first update': 1.06}
+50000 hashnumbers {'new': 15.12, 'parent': 0.18, 'link': 0.22, 'props': 0.0, 'matrix': 0.0, 'first update': 2.55}
+100000 hashnumbers {'new': 57.46, 'parent': 0.51, 'link': 0.64, 'props': 0.0, 'matrix': 0.0, 'first update': 4.65}
+25000 sorted {'new': 0.76, 'parent': 0.04, 'link': 0.04, 'props': 0.0, 'matrix': 0.0, 'first update': 1.22}
+50000 sorted {'new': 1.38, 'parent': 0.07, 'link': 0.08, 'props': 0.0, 'matrix': 0.0, 'first update': 2.22}
+100000 sorted {'new': 2.93, 'parent': 0.15, 'link': 0.21, 'props': 0.0, 'matrix': 0.0, 'first update': 4.44}

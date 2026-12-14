@@ -1,0 +1,27 @@
+GHOST/Wayland: error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x10e5f2d]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x10e6093]
+/lib/x86_64-linux-gnu/libwayland-client.so.0(+0x598e) [0x7f2ac16bf98e]
+/lib/x86_64-linux-gnu/libwayland-client.so.0(wl_display_connect+0x36f) [0x7f2ac16c4aef]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1a7a327]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1a597fd]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x16cc3c1]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x16a3865]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x75f9ab]
+/lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca) [0x7f2ac2a2a1ca]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b) [0x7f2ac2a2a28b]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x789a8e]
+01:34.244  operator         | Imported stress.step
+Fresing Render (graphics): the window is drawn by llvmpipe (software)
+Warning: 1 × Draw window and swap: 168.8520 ms, average: 168.85202100 ms
+Warning: 1 × Draw window and swap: 1044.1290 ms, average: 1044.12895300 ms
+Warning: 1 × Draw window and swap: 931.7240 ms, average: 931.72399900 ms
+Warning: 1 × Draw window and swap: 1018.1815 ms, average: 1018.18152400 ms
+Warning: 1 × Draw window and swap: 1004.4076 ms, average: 1004.40755700 ms
+F0674 {"label": "stress", "step": "stress.step", "import s": 88.22, "result": ["RUNNING_MODAL"], "objects": 11542, "message": "Imported stress.step", "first draw s": 1.05, "next draws s": [0.932, 1.018, 1.005]}
+01:41.886  blend            | Saved session recovery to "/tmp/quit.blend"
+01:41.888  blend            | Writing user preferences: "/root/fr_user/config/userpref.blend" 
+01:41.889  reports          | Preferences saved
+
+Blender quit
+Error: Not freed memory blocks: 495, total unfreed memory 0.036049 MB

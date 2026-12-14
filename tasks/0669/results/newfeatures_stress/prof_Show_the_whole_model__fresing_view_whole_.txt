@@ -1,0 +1,96 @@
+# 0669 profile of 'Show the whole model (fresing.view_whole)': wall 0.347 s, Python (profiled) 0.347 s, rest = Blender's own (C) work
+
+         112355 function calls in 0.347 seconds
+
+   Ordered by: cumulative time
+   List reduced from 59 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.347    0.347 /home/user/CAD-render-animation/tasks/0669/newfeatures.py:106(run)
+        1    0.000    0.000    0.347    0.347 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:212(call)
+        1    0.000    0.000    0.347    0.347 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:190(_run)
+        1    0.000    0.000    0.347    0.347 /root/fr_user/extensions/user_default/fresing_render/blender/ui_header.py:238(execute)
+        1    0.059    0.059    0.288    0.288 /root/fr_user/extensions/user_default/fresing_render/blender/ui_header.py:211(frame_box)
+    22456    0.188    0.000    0.188    0.000 {built-in method numpy.array}
+        1    0.043    0.043    0.058    0.058 /root/fr_user/extensions/user_default/fresing_render/blender/ui_header.py:196(whole_model_objects)
+    22456    0.027    0.000    0.027    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+    11228    0.004    0.000    0.021    0.000 {method 'min' of 'numpy.ndarray' objects}
+    11228    0.004    0.000    0.020    0.000 {method 'max' of 'numpy.ndarray' objects}
+    11228    0.003    0.000    0.017    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:45(_amin)
+    11228    0.003    0.000    0.016    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:41(_amax)
+    11229    0.014    0.000    0.014    0.000 {method 'get' of 'bpy_struct' objects}
+    11228    0.002    0.000    0.002    0.000 {method 'append' of 'list' objects}
+        2    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/numeric.py:324(full)
+        1    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0669/everyday.py:69(override)
+        1    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0669/everyday.py:62(ui)
+        2    0.000    0.000    0.000    0.000 {built-in method numpy.empty}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:126(record)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:91(counting)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/view_nav.py:283(frame)
+        2    0.000    0.000    0.000    0.000 <frozen _collections_abc>:808(get)
+        2    0.000    0.000    0.000    0.000 {built-in method numpy.asarray}
+        3    0.000    0.000    0.000    0.000 {built-in method builtins.max}
+        2    0.000    0.000    0.000    0.000 <frozen os>:712(__getitem__)
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.next}
+        2    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+        1    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/bpy/ops.py:48(__getattr__)
+        2    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0669/everyday.py:65(<genexpr>)
+        1    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/bpy/ops.py:40(<lambda>)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/view_nav.py:62(_len)
+        2    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:645(parent)
+        2    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0669/everyday.py:64(<genexpr>)
+        2    0.000    0.000    0.000    0.000 <frozen os>:794(encode)
+        1    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/bpy/ops.py:18(_bpy_ops_submodule__getattr__)
+        1    0.000    0.000    0.000    0.000 {method 'temp_override' of 'Context' objects}
+        1    0.000    0.000    0.000    0.000 {method '__exit__' of 'ContextTempOverride' objects}
+        1    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/bpy/ops.py:38(_bpy_ops_submodule)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/ui_header.py:243(<genexpr>)
+        1    0.000    0.000    0.000    0.000 {built-in method _bpy.ops.create_function}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/view_nav.py:272(clip_range)
+        2    0.000    0.000    0.000    0.000 {method 'rpartition' of 'str' objects}
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+        1    0.000    0.000    0.000    0.000 {built-in method builtins.sorted}
+
+
+
+
+==== by own time ====
+         112355 function calls in 0.347 seconds
+
+   Ordered by: internal time
+   List reduced from 59 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    22456    0.188    0.000    0.188    0.000 {built-in method numpy.array}
+        1    0.059    0.059    0.288    0.288 /root/fr_user/extensions/user_default/fresing_render/blender/ui_header.py:211(frame_box)
+        1    0.043    0.043    0.058    0.058 /root/fr_user/extensions/user_default/fresing_render/blender/ui_header.py:196(whole_model_objects)
+    22456    0.027    0.000    0.027    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+    11229    0.014    0.000    0.014    0.000 {method 'get' of 'bpy_struct' objects}
+    11228    0.004    0.000    0.021    0.000 {method 'min' of 'numpy.ndarray' objects}
+    11228    0.004    0.000    0.020    0.000 {method 'max' of 'numpy.ndarray' objects}
+    11228    0.003    0.000    0.017    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:45(_amin)
+    11228    0.003    0.000    0.016    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:41(_amax)
+    11228    0.002    0.000    0.002    0.000 {method 'append' of 'list' objects}
+        1    0.000    0.000    0.347    0.347 /root/fr_user/extensions/user_default/fresing_render/blender/ui_header.py:238(execute)
+        1    0.000    0.000    0.347    0.347 /home/user/CAD-render-animation/tasks/0669/newfeatures.py:106(run)
+        2    0.000    0.000    0.000    0.000 {built-in method numpy.empty}
+        2    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/numeric.py:324(full)
+        1    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0669/everyday.py:62(ui)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        2    0.000    0.000    0.000    0.000 {built-in method numpy.asarray}
+        1    0.000    0.000    0.347    0.347 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:190(_run)
+        1    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0669/everyday.py:69(override)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/view_nav.py:283(frame)
+        2    0.000    0.000    0.000    0.000 <frozen os>:712(__getitem__)
+        2    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0669/everyday.py:65(<genexpr>)
+        2    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+        2    0.000    0.000    0.000    0.000 /home/user/CAD-render-animation/tasks/0669/everyday.py:64(<genexpr>)
+        3    0.000    0.000    0.000    0.000 {built-in method builtins.max}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:91(counting)
+        1    0.000    0.000    0.000    0.000 {method 'temp_override' of 'Context' objects}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/view_nav.py:62(_len)
+        1    0.000    0.000    0.000    0.000 {method '__exit__' of 'ContextTempOverride' objects}
+        1    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/bpy/ops.py:48(__getattr__)
+
+

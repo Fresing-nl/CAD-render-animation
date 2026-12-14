@@ -1,0 +1,92 @@
+0.2.440 task 0481a: 3 own stamps -> next (4 next + fragment), sets written -, back: SAME tree
+0.2.441 task 0575: 1 own stamps -> next (2 next + fragment), sets written -, back: SAME tree
+0.2.442 task 0563: 1 own stamps -> next (2 next + fragment), sets written -, back: SAME tree
+0.2.443 task 0517: 7 own stamps -> next (8 next + fragment), sets written -, back: SAME tree
+0.2.444 task 0480e: 3 own stamps -> next (4 next + fragment), sets written -, back: SAME tree
+0.2.445 task 0476c: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.446 task 0520: 4 own stamps -> next (5 next + fragment), sets written -, back: SAME tree
+0.2.447 task 0583b: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.448 task 0480h: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.449 task 0480j: 2 own stamps -> next (3 next + fragment), sets written -, back: SAME tree
+0.2.450 task 0548: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.451 task 0585c: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.452 task 0585d3: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.453 task 0572e: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.454 task 0585e: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.455 task 0605: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.456 task 0609: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.457 task 0618: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.458 task 0619: 4 own stamps -> next (5 next + fragment), sets written -, back: SAME tree
+0.2.459 task 0600: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.460 task 0602: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.461 task 0583d: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.462 task 0578: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.463 task 0525: 2 own stamps -> next (3 next + fragment), sets written -, back: SAME tree
+0.2.464 task 0603: 1 own stamps -> next (2 next + fragment), sets written -, back: SAME tree
+0.2.465 task 0617: 4 own stamps -> next (5 next + fragment), sets written -, back: SAME tree
+0.2.466 task 0606: 3 own stamps -> next (4 next + fragment), sets written -, back: SAME tree
+0.2.467 task 0610: 1 own stamps -> next (2 next + fragment), sets written -, back: SAME tree
+0.2.468 task 0585d1: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.469 task 0585d2: 2 own stamps -> next (3 next + fragment), sets written -, back: 2 file(s) differ
+    fresing_render/core/functions/lifting.py: -   tour=("lifting_own_gear",), pccheck=("lifting.own_gear",), since="0.2.466", workspaces=_LIFT)   # task 0606 / +   tour=("lifting_own_gear",), pccheck=("lifting.own_gear",), since="0.2.469", workspaces=_LIFT)   # task 0606
+    fresing_render/core/functions/scene.py: -   pccheck=("scene.overhead_crane",), since="0.2.465")       # task 0617 (the maker: 0619 / 0623) / +   pccheck=("scene.overhead_crane",), since="0.2.469")       # task 0617 (the maker: 0619 / 0623)
+0.2.470 task 0604a: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.471 task 0607: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.472 task 0647: 4 own stamps -> next (5 next + fragment), sets written -, back: SAME tree
+0.2.473 task 0621a: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.474 task 0627b: 15 own stamps -> next (16 next + fragment), sets written -, back: 7 file(s) differ CHANGELOG: -## 0.2.474 – 12 Dec 2026 – The ground round the machine: the Outdoor tab (task 0627b) | +## 0.2.474 – 12 Dec 2026 – Slings round a part: the groundwork (task 0627b)
+    fresing_render/blender/tour_sets/crane.py: -@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.472", order=10) / +@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.474", order=10) / -     where="The top bar's right end", since="0.2.472", shot="Tour view", check=_check_blender_switch, / +     where="The top bar's right end", since="0.2.474", shot="Tour view", check=_check_blender_switch,
+    fresing_render/core/functions/help.py: -   pccheck=("app.switch",), since="0.2.472", workspaces=("cnc", "offshore", "product", "education", "lifting")) / +   pccheck=("app.switch",), since="0.2.474", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+    fresing_render/core/functions/lifting.py: -   tour=("lifting_own_gear",), pccheck=("lifting.own_gear", "lifting.own_gear_use"), since="0.2.466", changed="0.2.471" / +   tour=("lifting_own_gear",), pccheck=("lifting.own_gear", "lifting.own_gear_use"), since="0.2.466", changed="0.2.474"
+    fresing_render/pccheck/lines/app.py: -      "Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth", "0 / +      "Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth", "0
+0.2.475 task 0637: 4 own stamps -> next (5 next + fragment), sets written -, back: SAME tree
+0.2.476 task 0549a: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.477 task 0532c: 2 own stamps -> next (3 next + fragment), sets written -, back: SAME tree
+0.2.478 task 0572c: 4 own stamps -> next (5 next + fragment), sets written -, back: SAME tree
+0.2.479 task 0403: 7 own stamps -> next (8 next + fragment), sets written -, back: SAME tree
+0.2.480 task 0536b: 4 own stamps -> next (5 next + fragment), sets written -, back: SAME tree
+0.2.481 task 0553b: 5 own stamps -> next (6 next + fragment), sets written -, back: SAME tree
+0.2.482 task 0534: 4 own stamps -> next (5 next + fragment), sets written -, back: 1 file(s) differ CHANGELOG: +
+0.2.483 task 0553d: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.484 task 0658: 6 own stamps -> next (7 next + fragment), sets written -, back: SAME tree
+0.2.485 task 0622a: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.486 task 0620e: 9 own stamps -> next (10 next + fragment), sets written -, back: SAME tree
+0.2.487 task 0604e: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.488 task 0604d: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.489 task 0604c: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.490 task 0604b: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.491 task 0622c: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.492 task 0622b: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.493 task 0621d: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.494 task 0621c: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.495 task 0621e: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.496 task 0659b: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.497 task 0659a: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.498 task 0579b1: 1 own stamps -> next (2 next + fragment), sets written -, back: SAME tree
+0.2.499 task 0622d: 5 own stamps -> next (6 next + fragment), sets written -, back: SAME tree
+0.2.500 task 0604f: 5 own stamps -> next (6 next + fragment), sets written -, back: SAME tree
+0.2.501 task 0536e: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.502 task 0612: 2 own stamps -> next (3 next + fragment), sets written -, back: SAME tree
+0.2.503 task 0662: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.504 task 0659c: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.505 task 0536f: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.506 task 0536c: 1 own stamps -> next (2 next + fragment), sets written -, back: SAME tree
+0.2.507 task 0661: 1 own stamps -> next (2 next + fragment), sets written -, back: SAME tree
+0.2.508 task 0660: 6 own stamps -> next (7 next + fragment), sets written -, back: SAME tree
+0.2.509 task 0536i: 1 own stamps -> next (2 next + fragment), sets written -, back: SAME tree
+0.2.510 task 0608: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.511 task 0536d: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.512 task 0572d: 2 own stamps -> next (3 next + fragment), sets written -, back: SAME tree
+0.2.513 task 0549b: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.514 task 0621b: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.515 task 0579b: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.516 task 0537b: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.517 task 0536k: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.518 task 0536j: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.519 task 0537d: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.520 task 0579e: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.521 task 0579c: 4 own stamps -> next (5 next + fragment), sets written -, back: SAME tree
+0.2.522 task 0510: 0 own stamps -> next (1 next + fragment), sets written -, back: SAME tree
+0.2.523 task 0535: 5 own stamps -> next (6 next + fragment), sets written -, back: SAME tree
+
+{'same': 81, 'diff': 3, 'skip': 0}

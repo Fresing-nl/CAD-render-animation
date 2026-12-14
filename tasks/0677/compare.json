@@ -1,0 +1,326 @@
+{
+ "panel_1_import.png": {
+  "old": "399x866",
+  "new": "399x866",
+  "differ": 0.0012,
+  "verdict": "same"
+ },
+ "panel_1_import_start.png": {
+  "old": "399x364",
+  "new": "399x364",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_1_imported_models.png": {
+  "old": "399x445",
+  "new": "399x445",
+  "differ": 0.0023,
+  "verdict": "same"
+ },
+ "panel_2_cleanup.png": {
+  "old": "399x480",
+  "new": "399x480",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_2_place.png": {
+  "old": "399x1361",
+  "new": "399x1361",
+  "differ": 0.0012,
+  "verdict": "same"
+ },
+ "panel_2_structure.png": {
+  "old": "399x927",
+  "new": "399x920",
+  "differ": 0.2014,
+  "verdict": "changed"
+ },
+ "panel_2_visibility.png": {
+  "old": "399x278",
+  "new": "399x278",
+  "differ": 0.0213,
+  "verdict": "small"
+ },
+ "panel_3_cutaway.png": {
+  "old": "399x1135",
+  "new": "399x1135",
+  "differ": 0.0005,
+  "verdict": "same"
+ },
+ "panel_3_decals.png": {
+  "old": "399x1593",
+  "new": "399x1593",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_3_faces.png": {
+  "old": "399x482",
+  "new": "399x482",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_3_find.png": {
+  "old": "399x587",
+  "new": "399x587",
+  "differ": 0.0079,
+  "verdict": "small"
+ },
+ "panel_3_looks.png": {
+  "old": "399x1738",
+  "new": "399x1738",
+  "differ": 0.0023,
+  "verdict": "same"
+ },
+ "panel_3_rule_sets.png": {
+  "old": "399x518",
+  "new": "399x518",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_3_rules.png": {
+  "old": "399x780",
+  "new": "399x780",
+  "differ": 0.0011,
+  "verdict": "same"
+ },
+ "panel_3_schemes.png": {
+  "old": "399x474",
+  "new": "399x516",
+  "differ": 0.1453,
+  "verdict": "changed"
+ },
+ "panel_3_xray.png": {
+  "old": "399x525",
+  "new": "399x525",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_4_coupling.png": {
+  "old": "399x1074",
+  "new": "399x1074",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_4_cylinders.png": {
+  "old": "399x1032",
+  "new": "399x1032",
+  "differ": 0.0019,
+  "verdict": "same"
+ },
+ "panel_4_motion.png": {
+  "old": "399x912",
+  "new": "399x912",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_4_motion_start.png": {
+  "old": "399x435",
+  "new": "399x435",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_4_poses.png": {
+  "old": "399x575",
+  "new": "399x575",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_5_camera.png": {
+  "old": "399x757",
+  "new": "399x757",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_5_output.png": {
+  "old": "399x475",
+  "new": "399x475",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_5_props.png": {
+  "old": "399x823",
+  "new": "399x823",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_5_scene.png": {
+  "old": "399x940",
+  "new": "399x1047",
+  "differ": 0.3785,
+  "verdict": "changed"
+ },
+ "panel_5_screens.png": {
+  "old": "399x827",
+  "new": "399x869",
+  "differ": 0.2488,
+  "verdict": "changed"
+ },
+ "panel_5_shots.png": {
+  "old": "399x746",
+  "new": "399x746",
+  "differ": 0.0297,
+  "verdict": "small"
+ },
+ "panel_5_surroundings.png": {
+  "old": "399x1262",
+  "new": "399x1369",
+  "differ": 0.3783,
+  "verdict": "changed"
+ },
+ "panel_5_turntable.png": {
+  "old": "399x488",
+  "new": "399x488",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_5_vessel_motion.png": {
+  "old": "399x650",
+  "new": "399x650",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_5_weather.png": {
+  "old": "399x2207",
+  "new": "399x2249",
+  "differ": 0.1921,
+  "verdict": "changed"
+ },
+ "panel_5_web3d.png": {
+  "old": "399x2009",
+  "new": "399x2039",
+  "differ": 0.2054,
+  "verdict": "changed"
+ },
+ "panel_6_animation.png": {
+  "old": "399x1756",
+  "new": "399x1756",
+  "differ": 0.0009,
+  "verdict": "same"
+ },
+ "panel_6_back_to_cad.png": {
+  "old": "399x2069",
+  "new": "399x2069",
+  "differ": 0.0013,
+  "verdict": "same"
+ },
+ "panel_6_camera_path.png": {
+  "old": "399x2370",
+  "new": "399x2370",
+  "differ": 0.0007,
+  "verdict": "same"
+ },
+ "panel_6_camera_ride.png": {
+  "old": "399x1991",
+  "new": "399x1991",
+  "differ": 0.0008,
+  "verdict": "same"
+ },
+ "panel_6_fade.png": {
+  "old": "399x1937",
+  "new": "399x1937",
+  "differ": 0.0012,
+  "verdict": "same"
+ },
+ "panel_6_finishing.png": {
+  "old": "399x590",
+  "new": "399x590",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_6_motor.png": {
+  "old": "399x1738",
+  "new": "399x1738",
+  "differ": 0.0011,
+  "verdict": "same"
+ },
+ "panel_6_product_video.png": {
+  "old": "399x2302",
+  "new": "399x2302",
+  "differ": 0.0011,
+  "verdict": "same"
+ },
+ "panel_6_sequence.png": {
+  "old": "399x2115",
+  "new": "399x2115",
+  "differ": 0.0012,
+  "verdict": "same"
+ },
+ "panel_6_trails.png": {
+  "old": "399x756",
+  "new": "399x756",
+  "differ": 0.0045,
+  "verdict": "same"
+ },
+ "panel_7_queue.png": {
+  "old": "399x997",
+  "new": "399x1057",
+  "differ": 0.2302,
+  "verdict": "changed"
+ },
+ "panel_top_make.png": {
+  "old": "399x172",
+  "new": "399x218",
+  "differ": 0.0058,
+  "verdict": "changed"
+ },
+ "panel_top_tabs.png": {
+  "old": "399x158",
+  "new": "399x158",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_top_workspace.png": {
+  "old": "399x855",
+  "new": "435x6369",
+  "differ": 0.2081,
+  "verdict": "changed"
+ },
+ "sidebar_sections.png": {
+  "old": "399x800",
+  "new": "399x846",
+  "differ": 0.1931,
+  "verdict": "changed"
+ },
+ "app_after_import.png": {
+  "old": "1920x1200",
+  "new": "1920x1200",
+  "differ": 0.0471,
+  "verdict": "changed"
+ },
+ "help_menu.png": {
+  "old": "560x350",
+  "new": "560x350",
+  "differ": 0.1774,
+  "verdict": "changed"
+ },
+ "quiet_header.png": {
+  "old": "1918x54",
+  "new": "1918x54",
+  "differ": 0.115,
+  "verdict": "changed"
+ },
+ "quiet_splash.png": {
+  "old": "518x447",
+  "new": "518x447",
+  "differ": 0.0055,
+  "verdict": "small"
+ },
+ "view_find_in.png": {
+  "old": "571x328",
+  "new": "800x377",
+  "differ": 0.0616,
+  "verdict": "changed"
+ },
+ "view_joints.png": {
+  "old": "660x590",
+  "new": "660x590",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "view_right_click.png": {
+  "old": "554x473",
+  "new": "554x473",
+  "differ": 0.0011,
+  "verdict": "same"
+ }
+}

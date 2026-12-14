@@ -1,0 +1,56 @@
+   Ordered by: cumulative time
+   List reduced from 358 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    2.941    2.941 /home/user/CAD-render-animation/fresing_render/blender/props.py:276(run)
+        1    0.000    0.000    2.941    2.941 /home/user/CAD-render-animation/fresing_render/blender/props.py:293(_world_changed)
+        1    0.000    0.000    2.941    2.941 /home/user/CAD-render-animation/fresing_render/blender/world.py:283(apply)
+        1    0.000    0.000    2.939    2.939 /home/user/CAD-render-animation/fresing_render/blender/world.py:349(_surroundings_and_after)
+        1    0.001    0.001    2.918    2.918 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:187(ensure)
+        1    0.005    0.005    2.858    2.858 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:464(_build)
+        1    0.000    0.000    1.987    1.987 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:428(run)
+        1    1.950    1.950    1.972    1.972 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:436(_model_box)
+        1    0.081    0.081    0.372    0.372 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:828(_copy_objects)
+        1    0.014    0.014    0.244    0.244 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:370(clear)
+        2    0.227    0.114    0.227    0.114 {method 'batch_remove' of 'BlendData' objects}
+       66    0.153    0.002    0.153    0.002 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:801(_new_object)
+        1    0.000    0.000    0.146    0.146 /home/user/CAD-render-animation/fresing_render/core/surroundings.py:498(build)
+        1    0.000    0.000    0.146    0.146 /home/user/CAD-render-animation/fresing_render/core/surroundings.py:659(_hall)
+        1    0.000    0.000    0.146    0.146 /home/user/CAD-render-animation/fresing_render/core/surroundings.py:1005(_warehouse)
+      228    0.022    0.000    0.139    0.001 /home/user/CAD-render-animation/fresing_render/core/surroundings.py:163(place)
+     2583    0.029    0.000    0.130    0.000 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:678(shape)
+        6    0.000    0.000    0.106    0.018 /home/user/CAD-render-animation/fresing_render/core/surroundings.py:979(_rack_row)
+       60    0.000    0.000    0.104    0.002 /home/user/CAD-render-animation/fresing_render/core/surroundings.py:408(copy)
+    17485    0.016    0.000    0.098    0.000 /usr/local/lib/python3.13/dataclasses.py:1629(replace)
+        6    0.025    0.004    0.088    0.015 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:816(_shapes_object)
+    17485    0.052    0.000    0.075    0.000 /usr/local/lib/python3.13/dataclasses.py:1648(_replace)
+       17    0.016    0.001    0.060    0.004 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:767(to_mesh)
+     2583    0.033    0.000    0.055    0.000 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:661(_add)
+     2502    0.001    0.000    0.054    0.000 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:675(box8)
+      311    0.007    0.000    0.040    0.000 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:638(_frame)
+        1    0.000    0.000    0.038    0.038 /home/user/CAD-render-animation/fresing_render/core/surroundings.py:955(_rack_masters)
+        7    0.007    0.001    0.037    0.005 {built-in method builtins.any}
+      622    0.008    0.000    0.030    0.000 /root/venv/lib/python3.13/site-packages/numpy/_core/numeric.py:1563(cross)
+        2    0.029    0.014    0.029    0.014 /home/user/CAD-render-animation/fresing_render/blender/vessel_motion.py:228(_constraints)
+
+
+         798020 function calls in 2.937 seconds
+
+   Ordered by: internal time
+   List reduced from 358 to 12 due to restriction <12>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.950    1.950    1.972    1.972 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:436(_model_box)
+        2    0.227    0.114    0.227    0.114 {method 'batch_remove' of 'BlendData' objects}
+       66    0.153    0.002    0.153    0.002 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:801(_new_object)
+        1    0.081    0.081    0.372    0.372 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:828(_copy_objects)
+    17485    0.052    0.000    0.075    0.000 /usr/local/lib/python3.13/dataclasses.py:1648(_replace)
+     2583    0.033    0.000    0.055    0.000 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:661(_add)
+     2583    0.029    0.000    0.130    0.000 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:678(shape)
+        2    0.029    0.014    0.029    0.014 /home/user/CAD-render-animation/fresing_render/blender/vessel_motion.py:228(_constraints)
+        6    0.025    0.004    0.088    0.015 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:816(_shapes_object)
+      228    0.022    0.000    0.139    0.001 /home/user/CAD-render-animation/fresing_render/core/surroundings.py:163(place)
+    17485    0.016    0.000    0.098    0.000 /usr/local/lib/python3.13/dataclasses.py:1629(replace)
+       17    0.016    0.001    0.060    0.004 /home/user/CAD-render-animation/fresing_render/blender/surroundings.py:767(to_mesh)
+
+

@@ -1,0 +1,4 @@
+{"set": "metal", "cam": "corner", "plain_s": 16.02, "looks_s": 19.7, "ratio": 1.23, "plain_all": [16.02, 15.6, 16.88], "looks_all": [19.7, 19.66, 22.74], "wall_plain": [4.29, 4.17, 4.51], "wall_looks": [5.24, 5.22, 6.0], "materials": 26, "nodes": 1509}
+
+set      cam     plain CPU s  looks CPU s  ratio
+metal    corner    16.02     19.7   1.23
