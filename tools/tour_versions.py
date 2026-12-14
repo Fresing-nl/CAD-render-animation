@@ -45,7 +45,7 @@ DATA = "fresing_render/data"
 RECORD = "tests/data/tour_versions.json"
 VERSION_WORDS = ("added", "changed", "since")
 DROP_WORDS = VERSION_WORDS + ("order",)      # task 0585d3: a stop's place in the tour is no change of what it shows
-VERSION = re.compile(r"\d+\.\d+\.\d+\Z")
+VERSION = re.compile(r"\d+\.\d+\.\d+\Z|next\Z")      # prep 0584c: "next" until the land step
 
 
 # ---------------------------------------------------------------------------
@@ -273,6 +273,10 @@ def check(fps: dict, record: dict, main_record: dict | None, *, version: str, ra
                 continue
             word = "added" if old is None else "changed"
             have = f[word]
+            if not raised:                 # prep 0584c: the land step writes changed= / added= from the fingerprint
+                notes.append(f"test tour set '{sid}' {'is new' if old is None else 'changed'} on this branch: "
+                             f"tools/stamps.py --land writes its {word}= and {RECORD}")
+                continue
             if vtuple(have) and vtuple(have) >= vtuple(version) and (raised or vtuple(have) > vtuple(old.get(word, "")
                                                                                                 if old else "")):
                 continue

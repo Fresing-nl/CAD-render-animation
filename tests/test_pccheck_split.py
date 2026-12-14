@@ -57,10 +57,19 @@ def _text(d: dict) -> str:
     return json.dumps(d, indent=1, sort_keys=False, ensure_ascii=False) + "\n"
 
 
+def _no_stamps(x):
+    """Prep 0584c: the version words are written at merge time (tools/stamps.py --land), not part of a move."""
+    if isinstance(x, dict):
+        return {k: _no_stamps(v) for k, v in x.items() if k not in ("since", "changed", "added")}
+    if isinstance(x, list):
+        return [_no_stamps(v) for v in x]
+    return x
+
+
 def test_the_split_pc_check_is_the_same_as_before():
     want = json.load(open(DUMP, encoding="utf-8"))
     have = json.loads(_text(dump()))
-    assert have["lines"] == want["lines"]
+    assert _no_stamps(have["lines"]) == _no_stamps(want["lines"])
     assert [n for n in want["names"] if n not in have["names"]] == []      # nothing the app imports from checks is gone
     for key in want["readers"]:
         assert have["readers"][key] == want["readers"][key], key

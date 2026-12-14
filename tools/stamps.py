@@ -1,0 +1,556 @@
+"""Prep 0584c (prototype, never merged): the version written at merge time, not while building.
+
+A branch never raises the version, never writes a CHANGELOG heading and never guesses a version stamp:
+  * a new function entry, PC-check line, tour set or tour stop says ``since="next"`` (a PC-check line's third
+    argument ``"next"``, a new set ``added="next"``); a function made visibly better ``changed="next"``;
+  * a test tour set's ``changed=`` is NOT written by hand: the land step works it out from the set's fingerprint
+    against main's record (tools/tour_versions.py) and writes ``tests/data/tour_versions.json``;
+  * the What's new text goes into ``changes/<task>.md`` – first line ``# <title>``, then the lines as in CHANGELOG.md.
+
+After the version claim (``tools/ci_status.py --claim``), ``--land`` does what a session did by hand:
+merge ``origin/main`` (the counts driver installed), then write the claimed version into both version files, every
+``"next"`` stamp, every stamp the branch wrote with a number newer than where it left main (a guess, or the number of
+an earlier claim it lost), the CHANGELOG section from the fragment(s) (the fragment is deleted), the tour sets'
+``changed=`` / ``added=`` and the tour record; one commit.
+
+    python3 tools/stamps.py --check                 # "next" stamps and fragments in this tree (no writing)
+    python3 tools/stamps.py --land [--version V]    # after the claim: merge main + write the numbers + commit
+    python3 tools/stamps.py --to-next               # once, for a branch made before 0584c: its own numbers -> "next"
+
+No Blender: plain Python 3.10+.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import datetime as _dt
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+for _p in (ROOT, TOOLS):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+NEXT = "next"
+VERSION = re.compile(r"\d+\.\d+\.\d+\Z")
+INIT = "fresing_render/__init__.py"
+MANIFEST = "fresing_render/blender_manifest.toml"
+VERSION_LINES = {INIT: re.compile(r'(?m)^(__version__\s*=\s*")([^"]+)(")'),
+                 MANIFEST: re.compile(r'(?m)^(version\s*=\s*")([^"]+)(")')}
+CHANGES = "changes"
+CHANGELOG = "CHANGELOG.md"
+FRAGMENT = re.compile(r"(?P<task>\d{4}(?:[a-z][a-z0-9]*)?)\.md\Z")
+#: the files that carry stamps, as globs below the repository's root
+STAMP_FILES = ("fresing_render/core/functions/*.py", "fresing_render/pccheck/*.py", "fresing_render/pccheck/lines/*.py",
+               "fresing_render/blender/tour.py", "fresing_render/blender/tour_sets/*.py")
+#: call name -> its stamp words (keyword arguments); ``line`` also takes ``since`` as its third argument
+CALLS = {"fn": ("since", "changed"), "line": ("since",), "stop": ("since", "changed"),
+         "tour_set": ("added", "changed")}
+POSITIONAL = {"line": {2: "since"}}
+
+
+@dataclass
+class Stamp:
+    path: str          # relative to the root
+    call: str          # fn / line / stop / tour_set
+    word: str          # since / changed / added
+    value: str
+    lineno: int        # 1-based, of the string constant
+    col: int           # byte offsets of the string constant (quotes included)
+    end_lineno: int
+    end_col: int
+    ident: str = ""    # the first argument (an id) or id=, when it is a plain string
+
+
+def _name(func) -> str:
+    if isinstance(func, ast.Name):
+        return func.id
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return ""
+
+
+def find_stamps(src: str, path: str = "", shared: dict | None = None) -> list[Stamp]:
+    """Every version stamp of the calls in CALLS whose value is a plain string. ``shared``: names another file
+    defines (``tour.py``'s ``HUB_SET``, imported by the set files), for the ids."""
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return []
+    names = dict(shared or {})
+    names.update({t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign)
+             and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
+             for t in n.targets if isinstance(t, ast.Name)})
+    out = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = _name(node.func)
+        if name not in CALLS:
+            continue
+        ident = ""
+        if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+            ident = node.args[0].value
+        elif node.args and isinstance(node.args[0], ast.Name):
+            ident = names.get(node.args[0].id, "")
+        for k in node.keywords:
+            if k.arg == "id" and isinstance(k.value, ast.Constant) and isinstance(k.value.value, str):
+                ident = k.value.value
+        found = [(k.arg, k.value) for k in node.keywords if k.arg in CALLS[name]]
+        found += [(w, node.args[i]) for i, w in POSITIONAL.get(name, {}).items() if len(node.args) > i]
+        for word, v in found:
+            if isinstance(v, ast.Constant) and isinstance(v.value, str):
+                out.append(Stamp(path, name, word, v.value, v.lineno, v.col_offset, v.end_lineno, v.end_col_offset,
+                                 ident))
+    return sorted(out, key=lambda s: (s.lineno, s.col))
+
+
+def set_values(src: str, changes: list[tuple[Stamp, str]]) -> str:
+    """``src`` with each stamp's string constant replaced by the new value (offsets are bytes, as ast gives them)."""
+    lines = src.encode("utf-8").splitlines(keepends=True)
+    starts = [0]
+    for ln in lines:
+        starts.append(starts[-1] + len(ln))
+    data = b"".join(lines)
+    for st, value in sorted(changes, key=lambda c: (c[0].lineno, c[0].col), reverse=True):
+        a, b = starts[st.lineno - 1] + st.col, starts[st.end_lineno - 1] + st.end_col
+        data = data[:a] + json.dumps(value).encode() + data[b:]
+    return data.decode("utf-8")
+
+
+def stamp_paths(root: str = ROOT) -> list[str]:
+    out = []
+    for g in STAMP_FILES:
+        out += [os.path.relpath(p, root).replace(os.sep, "/") for p in sorted(glob.glob(os.path.join(root, g)))]
+    return out
+
+
+def _read(root: str, rel: str) -> str:
+    with open(os.path.join(root, rel), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _write(root: str, rel: str, text: str) -> None:
+    with open(os.path.join(root, rel), "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+
+
+TOUR_PY = "fresing_render/blender/tour.py"
+
+
+def _constants(src: str) -> dict:
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return {}
+    return {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign)
+            and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
+            for t in n.targets if isinstance(t, ast.Name)}
+
+
+def all_stamps(root: str = ROOT) -> list[Stamp]:
+    paths = stamp_paths(root)
+    shared = _constants(_read(root, TOUR_PY)) if TOUR_PY in paths else {}
+    out = []
+    for rel in paths:
+        out += find_stamps(_read(root, rel), rel, shared)
+    return out
+
+
+def vtuple(v: str) -> tuple:
+    return tuple(int(x) for x in v.split(".")) if VERSION.match(v or "") else ()
+
+
+# ---------------------------------------------------------------------------------------------- fragments
+
+def read_fragment(text: str) -> tuple[str, str]:
+    """(title, body) of a ``changes/<task>.md``: first non-empty line ``# <title>``, the rest the lines."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    if not lines or not re.match(r"#\s+\S", lines[0]):
+        raise ValueError("a changes/ file starts with '# <title>' (one line), then the What's new lines")
+    title = lines[0].lstrip("#").strip()
+    body = "\n".join(lines[1:]).strip("\n")
+    if not body.strip():
+        raise ValueError("a changes/ file needs at least one line under its title")
+    if re.search(r"(?m)^#{1,2} ", body):
+        raise ValueError("no '#' or '##' headings under the title (CHANGELOG.md uses them for versions)")
+    return title, body
+
+
+def fragments(root: str = ROOT) -> dict[str, tuple[str, str]]:
+    """{task: (title, body)} of every ``changes/<task>.md`` (README.md left out)."""
+    out = {}
+    d = os.path.join(root, CHANGES)
+    for p in sorted(glob.glob(os.path.join(d, "*.md"))):
+        m = FRAGMENT.match(os.path.basename(p))
+        if m:
+            out[m.group("task")] = read_fragment(open(p, encoding="utf-8").read())
+    return out
+
+
+def heading_date(today: _dt.date) -> str:
+    return f"{today.day} {today.strftime('%b')} {today.year}"
+
+
+def changelog_section(version: str, today: _dt.date, entries: list[tuple[str, str, str]]) -> str:
+    """One version's section. ``entries`` = [(task, title, body)]. One task: today's heading
+    ``## V – date – title (task NNNN)``; several (0584d's train): the titles joined, a ``### title (task NNNN)`` each."""
+    if len(entries) == 1:
+        task, title, body = entries[0]
+        return f"## {version} – {heading_date(today)} – {title} (task {task})\n\n{body}\n"
+    head = " · ".join(f"{t} ({k})" for k, t, _ in entries)
+    parts = [f"## {version} – {heading_date(today)} – {head}\n"]
+    for task, title, body in entries:
+        parts.append(f"### {title} (task {task})\n\n{body}\n")
+    return "\n".join(parts)
+
+
+def add_changelog(text: str, section: str) -> str:
+    """Put ``section`` above the first version heading (below the file's own head)."""
+    m = re.search(r"(?m)^## ", text)
+    at = m.start() if m else len(text)
+    return text[:at] + section + "\n" + text[at:]
+
+
+def renumber_changelog(text: str, main_text: str, version: str) -> tuple[str, int]:
+    """Headings this branch added (a heading line main's CHANGELOG lacks) get ``version`` – a claim lost and taken
+    again. Main's own sections stay, even one with the same number."""
+    have = set(re.findall(r"(?m)^## \d+\.\d+\.\d+ .*$", main_text))
+    n = 0
+
+    def sub(m):
+        nonlocal n
+        if m.group(0) in have or m.group(1) == version:
+            return m.group(0)
+        n += 1
+        return f"## {version} {m.group(2)}"
+    return re.sub(r"(?m)^## (\d+\.\d+\.\d+) (.*)$", sub, text), n
+
+
+# ---------------------------------------------------------------------------------------------- git
+
+def git(*args, cwd: str = ROOT, check: bool = True) -> str:
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if check and r.returncode:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip() or r.stdout.strip()}")
+    return r.stdout
+
+
+def show(ref: str, rel: str, cwd: str = ROOT) -> str:
+    r = subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=cwd, capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def version_of(text: str, rel: str = MANIFEST) -> str:
+    m = VERSION_LINES[rel].search(text)
+    return m.group(2) if m else ""
+
+
+# ---------------------------------------------------------------------------------------------- the rules
+
+def ref_stamps(ref: str, cwd: str = ROOT) -> dict:
+    """{(call, id, word): value} of the stamps at a commit."""
+    import fnmatch
+    names = git("ls-tree", "-r", "--name-only", ref, cwd=cwd).split()
+    shared = _constants(show(ref, TOUR_PY, cwd))
+    out = {}
+    for rel in names:
+        if any(fnmatch.fnmatch(rel, g) for g in STAMP_FILES):
+            for st in find_stamps(show(ref, rel, cwd), rel, shared):
+                out[(st.call, st.ident, st.word)] = st.value
+    return out
+
+
+def fork_version(ref: str = "HEAD", main_ref: str = "origin/main", cwd: str = ROOT) -> str:
+    """The version where the branch first left main: the parent of its oldest commit that main lacks."""
+    first = git("rev-list", "--reverse", "--first-parent", ref, f"^{main_ref}", cwd=cwd).split()
+    if not first:
+        return version_of(show(main_ref, MANIFEST, cwd))
+    return version_of(show(f"{first[0]}^", MANIFEST, cwd))
+
+
+def own_stamps(root: str, main_ref: str, since_v: str, cwd: str | None = None) -> list[Stamp]:
+    """The stamps this tree holds that the branch wrote: not as main has them (by call, id and word), and either
+    ``"next"`` or a number newer than ``since_v`` (the version where the branch left main – so a guess, or the number
+    of a claim it lost, is found even after main has passed it). A stamp main already has stays."""
+    cwd = cwd or root
+    base = ref_stamps(main_ref, cwd)
+    floor = vtuple(since_v)
+    out = []
+    for st in all_stamps(root):
+        if base.get((st.call, st.ident, st.word)) == st.value:
+            continue
+        if st.value == NEXT or (vtuple(st.value) and floor and vtuple(st.value) > floor):
+            out.append(st)
+    return out
+
+
+def next_problems(root: str = ROOT) -> list[str]:
+    """One line per ``"next"`` stamp left and per fragment left: what main and a raised push must never hold."""
+    out = [f"{s.path}:{s.lineno}: {s.call}({s.ident!r}) {s.word}=\"next\" – the land step writes the version"
+           for s in all_stamps(root) if s.value == NEXT]
+    out += [f"{CHANGES}/{t}.md is still there – the land step turns it into the CHANGELOG section"
+            for t in fragments(root)]
+    return out
+
+
+def tour_set_stamps(root: str, main_record: dict, version: str) -> list[tuple[str, str, str]]:
+    """[(set id, word, how)] the land step writes: a set not in main's record gets ``added=``; one whose fingerprint
+    differs gets ``changed=`` (``how``: "set" an existing keyword, "insert" a new one)."""
+    import tour_versions
+    fps = tour_versions.current(root)
+    out = []
+    for sid, f in fps.items():
+        old = main_record.get(sid)
+        if old is None:
+            if f["added"] != version:
+                out.append((sid, "added", "set" if f["added"] else "insert"))
+        elif old.get("fp") != f["fp"] and f["changed"] != version:
+            out.append((sid, "changed", "set" if f["changed"] else "insert"))
+    return out
+
+
+def _insert_keyword(src: str, call_line: int, call_col: int, word: str, value: str) -> str:
+    """Add ``word="value"`` to the call that starts at (line, col): after its last keyword among added/changed, else
+    after its last argument before ``order=``."""
+    tree = ast.parse(src)
+    call = next(n for n in ast.walk(tree) if isinstance(n, ast.Call) and n.lineno == call_line
+                and n.col_offset == call_col)
+    anchor = next((k for k in reversed(call.keywords) if k.arg in ("changed", "added")), None)
+    if anchor is None:
+        anchor = call.args[-1] if call.args else call.keywords[0]
+        node = anchor
+    else:
+        node = anchor.value
+    lines = src.encode("utf-8").splitlines(keepends=True)
+    starts = [0]
+    for ln in lines:
+        starts.append(starts[-1] + len(ln))
+    at = starts[node.end_lineno - 1] + node.end_col_offset
+    data = b"".join(lines)
+    return (data[:at] + f', {word}="{value}"'.encode() + data[at:]).decode("utf-8")
+
+
+def write_tour_sets(root: str, main_record: dict, version: str) -> list[str]:
+    """Write ``changed=`` / ``added=`` of the sets that changed against main's record; returns the set ids."""
+    from fresing_render.core import tour_files
+    todo = tour_set_stamps(root, main_record, version)
+    if not todo:
+        return []
+    by = {sid: (word, how) for sid, word, how in todo}
+    blender = os.path.join(root, "fresing_render", "blender")
+    srcs = tour_files.sources(os.path.join(blender, "tour.py"))
+    info = tour_files.read(srcs)                   # all files at once: a set file's id may be tour.py's HUB_SET
+    done = []
+    for name, src in srcs:
+        rel = f"fresing_render/blender/{name}"
+        hits = [s for s in info["sets"] if s["id"] in by and s["file"] == name]
+        if not hits:
+            continue
+        # one at a time, last in the file first, so offsets stay right
+        for st_set in sorted(hits, key=lambda x: (x["deco"].lineno, x["deco"].col_offset), reverse=True):
+            word, how = by[st_set["id"]]
+            deco = st_set["deco"]
+            if how == "set":
+                st = next(x for x in find_stamps(src, rel) if x.call == "tour_set" and x.word == word
+                          and deco.lineno <= x.lineno <= deco.end_lineno)
+                src = set_values(src, [(st, version)])
+            else:
+                src = _insert_keyword(src, deco.lineno, deco.col_offset, word, version)
+            done.append(st_set["id"])
+        _write(root, rel, src)
+    return sorted(done)
+
+
+def write_record(root: str) -> None:
+    import tour_versions
+    fps = tour_versions.current(root)
+    os.makedirs(os.path.dirname(os.path.join(root, tour_versions.RECORD)), exist_ok=True)
+    with open(os.path.join(root, tour_versions.RECORD), "w", encoding="utf-8") as fh:
+        json.dump(tour_versions.as_record(fps), fh, indent=1, sort_keys=True)
+        fh.write("\n")
+
+
+# ---------------------------------------------------------------------------------------------- land
+
+@dataclass
+class Landed:
+    version: str
+    stamps: int
+    sets: list
+    changelog: str            # "fragment" / "renumbered" / "none"
+    fragments: list
+
+
+def stamp(root: str, version: str, *, since_v: str, main_ref: str, today: _dt.date, cwd: str | None = None,
+          no_version: bool = False) -> Landed:
+    """Write the numbers into the working tree (no merge, no commit): the version files, the branch's own stamps, the
+    tour sets and record, the CHANGELOG. ``main_ref``: main as merged into this tree; ``since_v``: the version where
+    the branch first left main (``fork_version``)."""
+    cwd = cwd or root
+    if no_version:
+        left = next_problems(root)
+        if left:
+            raise ValueError("a 'no version' claim cannot land 'next' stamps or a changes/ file:\n  " + "\n  ".join(left))
+        return Landed("", 0, [], "none", [])
+    for rel, rx in VERSION_LINES.items():
+        _write(root, rel, rx.sub(lambda m: m.group(1) + version + m.group(3), _read(root, rel), count=1))
+    mine = own_stamps(root, main_ref, since_v, cwd)
+    by_file: dict[str, list] = {}
+    for st in mine:
+        if st.value != version:
+            by_file.setdefault(st.path, []).append((st, version))
+    for rel, ch in by_file.items():
+        _write(root, rel, set_values(_read(root, rel), ch))
+    import tour_versions
+    main_record = tour_versions.read_record(show(main_ref, tour_versions.RECORD, cwd))
+    sets = write_tour_sets(root, main_record, version)
+    write_record(root)
+    frs = fragments(root)
+    text = _read(root, CHANGELOG)
+    how = "none"
+    if frs:
+        text = add_changelog(text, changelog_section(version, today, [(t, a, b) for t, (a, b) in frs.items()]))
+        for t in frs:
+            os.remove(os.path.join(root, CHANGES, f"{t}.md"))
+        how = "fragment"
+    else:
+        text, n = renumber_changelog(text, show(main_ref, CHANGELOG, cwd), version)
+        if n:
+            how = "renumbered"
+    _write(root, CHANGELOG, text)
+    return Landed(version, sum(len(v) for v in by_file.values()), sets, how, sorted(frs))
+
+
+def amsterdam_today() -> _dt.date:
+    try:
+        import ci_status
+        return ci_status.amsterdam(_dt.datetime.now(_dt.timezone.utc)).date()
+    except Exception:
+        return _dt.date.today()
+
+
+def claimed_version(task: str, branch: str) -> str:
+    import ci_status
+    text = show("origin/main", ci_status.MERGING)
+    for c in ci_status.read_claims(text):
+        if ci_status.is_me(c, task, branch):
+            return c["version"]
+    return ""
+
+
+def land(args) -> int:
+    root = ROOT
+    if git("status", "--porcelain", "--untracked-files=no").strip():
+        print("The working tree has changes: commit or stash them first.")
+        return 2
+    git("fetch", "-q", "origin", "main:refs/remotes/origin/main")
+    branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
+    version = args.version
+    if not version:
+        import ci_status
+        task = args.task or ci_status.task_of_branch(branch)
+        version = claimed_version(task, branch)
+        if not version:
+            print(f"Task {task or '?'} holds no version claim on main: claim first (CLAUDE.md section 2).")
+            return 3
+    if version != "no version" and not VERSION.match(version):
+        print(f"'{version}' is not a version like 0.2.47")
+        return 2
+    if subprocess.run(["git", "merge-base", "--is-ancestor", "origin/main", "HEAD"], cwd=root).returncode:
+        import merge_train
+        merge_train.install_driver()
+        r = subprocess.run(["git", "merge", "--no-edit", "origin/main"], cwd=root, capture_output=True, text=True)
+        if r.returncode:
+            print("Merging main left conflicts: settle them, commit the merge, then run --land again.\n" + r.stdout[-800:])
+            return 4
+        merge_train.recount_merge()
+    since_v = fork_version("HEAD", "origin/main")
+    landed = stamp(root, version if version != "no version" else "", since_v=since_v, main_ref="origin/main",
+                   today=amsterdam_today(), no_version=version == "no version")
+    git("add", "-A", "--", ".")
+    if not git("diff", "--cached", "--name-only").strip():
+        print("Nothing to write: the numbers are in already.")
+        return 0
+    msg = (f"Version {version}: the numbers at merge time (tools/stamps.py --land)\n\n"
+           f"{landed.stamps} stamps, tour sets {', '.join(landed.sets) or 'none'}, CHANGELOG {landed.changelog}")
+    if args.trailer:
+        msg += "\n\n" + "\n".join(args.trailer)
+    git("commit", "-q", "-m", msg)
+    print(f"Landed {version}: {landed.stamps} stamps, sets {', '.join(landed.sets) or '–'}, CHANGELOG "
+          f"{landed.changelog}. Push once (a catch-up run when your [full run] was green).")
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------- the day it lands
+
+def to_next(root: str, main_ref: str, since_v: str, task: str, cwd: str | None = None) -> dict:
+    """For a branch made before 0584c: its own number stamps -> "next", a CHANGELOG section it added (a heading not in
+    main's) -> ``changes/<task>.md``, the version files back to where it left main. Returns what changed."""
+    cwd = cwd or root
+    mine = [s for s in own_stamps(root, main_ref, since_v, cwd) if s.value != NEXT]
+    by_file: dict[str, list] = {}
+    for st in mine:
+        by_file.setdefault(st.path, []).append((st, NEXT))
+    for rel, ch in by_file.items():
+        _write(root, rel, set_values(_read(root, rel), ch))
+    base_cl = show(main_ref, CHANGELOG, cwd)
+    have = set(re.findall(r"(?m)^## (\d+\.\d+\.\d+) ", base_cl))
+    text = _read(root, CHANGELOG)
+    moved = []
+    own = [m for m in re.finditer(r"(?ms)^## (\d+\.\d+\.\d+) – [^\n]*?– (.*?)\n(.*?)(?=^## |\Z)", text)
+           if m.group(1) not in have]
+    if len(own) > 1:
+        raise ValueError("CHANGELOG.md has more than one section main lacks (" + ", ".join(m.group(1) for m in own)
+                         + "): keep only this task's, then run --to-next again")
+    for m in reversed(own):
+        title = re.sub(r"\s*\(tasks? [^)]*\)\s*$", "", m.group(2).strip())
+        os.makedirs(os.path.join(root, CHANGES), exist_ok=True)
+        _write(root, f"{CHANGES}/{task}.md", f"# {title}\n\n{m.group(3).strip()}\n")
+        text = text[:m.start()] + text[m.end():]
+        moved.append(m.group(1))
+    _write(root, CHANGELOG, text)
+    base_v = version_of(show(main_ref, MANIFEST, cwd))
+    for rel, rx in VERSION_LINES.items():
+        _write(root, rel, rx.sub(lambda m: m.group(1) + base_v + m.group(3), _read(root, rel), count=1))
+    return {"stamps": len(mine), "changelog": moved}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--land", action="store_true")
+    ap.add_argument("--to-next", action="store_true")
+    ap.add_argument("--version", default="")
+    ap.add_argument("--task", default="")
+    ap.add_argument("--trailer", action="append", default=[])
+    a = ap.parse_args(argv)
+    if a.land:
+        return land(a)
+    if a.to_next:
+        import ci_status
+        branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
+        task = a.task or ci_status.task_of_branch(branch)
+        if not task:
+            print("Give --task NNNN")
+            return 2
+        r = to_next(ROOT, git("merge-base", "HEAD", "origin/main").strip(), fork_version(), task)
+        print(f"{r['stamps']} stamps -> \"next\"; CHANGELOG sections moved to changes/{task}.md: "
+              f"{', '.join(r['changelog']) or 'none'}")
+        return 0
+    left = next_problems()
+    print("\n".join(left) if left else "no \"next\" stamp and no changes/ file in this tree")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
