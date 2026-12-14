@@ -87,3 +87,64 @@ sees nothing different: What's new reads as today.
 
 The train itself (0584d: workflow, token, batches); `release_tools.py` (it reads CHANGELOG.md as today); the app's
 readers of `since=` / `changed=`; retiring the three move-guard dumps (a later small task); anything in `blender/`.
+
+## Report (14 Dec 2026)
+
+**What changed.** `tools/stamps.py` (new, from the prep prototype): `--check`, `--land`, `--to-next`. `--land` reads the
+claim from `tasks/MERGING.md` on `origin/main` (exit 3 without one; `--task NNNN` on a branch not named `task/NNNN-…`),
+checks first and writes nothing when it refuses (exit 2: a version claim without `changes/<task>.md` or an own heading,
+both together, a broken fragment; a `no version` claim with a `"next"`, a fragment, an own heading or a changed tour
+set), merges `origin/main` (counts driver + recount; exit 4 with git's list on a conflict, and again while the merge is
+open; after the merge commit it goes on at the numbers; a conflict on the old `docs/USER-GUIDE.md` names
+`guide_carry.py`), writes the numbers, **looks again** (no `"next"` left, every changed .py compiles – else nothing is
+committed), one commit, one push without a pipe (`--no-push`; exit 5 = the push failed). `to_next` checks the
+CHANGELOG before it writes. Precheck: `changes/` is a document path; `stamps_only` takes `"next"` → V and one inserted
+`changed=` / `added=`; `check_next` refuses `"next"` / a fragment on `main` and a raised push, with a **backstop** read
+from the code (ast) over every .py under `fresing_render/` (any `since=` / `changed=` / `added=` keyword or such a
+name set to `"next"`, any `line(…, …, "next")`, also outside the known calls; docstrings and comments do not count); a
+broken fragment is a problem everywhere; on a branch notes (also "no changes/ file yet"). `tour_versions.check` on a
+branch: a changed set is a note; the function list's `VERSION` takes `"next"`; the three move guards leave out the
+version words; `ci_status.py`'s "Next:" names `--land`. Docs: CLAUDE.md sections 2 (a branch never writes a version
+number; catch-up runs; step 3 = `--land`), 3 (`changes/`, `tools/stamps.py`), 5 (precheck row, commands), 6 (PC
+check line, version fields, function list), 7 (steps 0–2); `tasks/TEMPLATE.md`; `changes/README.md`.
+
+**Tests.** `tests/test_stamps.py` 25 (the prototype's 13 + `--land` end to end on a clone with a local bare origin –
+claim read, merge, push, run twice; no claim → 3; session branch needs `--task`; conflict → 4, again → 4, merge
+committed → lands; no What's new → 2 with nothing written; fragment + own heading; `no version` with `"next"` and with
+a changed tour set; a plain `no version` merge pushed; the backstop; a broken fragment on a branch; the landed push
+judged by the precheck's own `merge_tree` + `beyond_merge` = [] with a set that had no `changed=`; `to_next` writes
+nothing on two own sections). Locally 355 tests of the CI tools and the stamp readers green (4 cores, 87 s).
+
+**The breaker** (subagent, Sonnet · Medium, got the rules and DESIGN §2 / §4, not the author's tests): 49 tests in
+`tests/test_stamps_breaker.py`, **8 real faults**, all fixed (each test kept, marked "fixed in task 0584c"): (1) an
+inserted `added="V"` (a new set without `added=`) turned the catch-up into a full run – `INSERTED` takes `added=`;
+(2) a set with an empty `changed=""` got a second `changed=` (a SyntaxError, committed) – set, never insert, when the
+keyword is there; (3) `--land` did not look again after writing (a `"next"` in a nested folder was committed and
+pushed) – `written_problems`; (4) the backstop counted docstrings / comments naming `since="next"` – read by ast now;
+(5) one id twice (two files, or an id the reader cannot resolve) made main's own stamp look like the branch's –
+main's values are a set per key; (6) a single-quoted `'next'` became `"V"` and the catch-up full – the source's quote
+is kept; (7) a CRLF file lost its line endings – read with `newline=""`; (8) `--to-next` missed a heading with one
+dash. None of them occurs in today's repository (1,228 stamps, no duplicate keys, no CRLF .py). What held: odd
+formatting, guesses vs. the fork version (0.2.100 vs 0.2.10), main moving, a branch that merged main twice, a lost
+claim re-landed, conflicts, `--to-next` then `--land` = `--land` directly.
+
+**Runs:** 1 lane run (green, 5.2 min), 1 `[full run]` (run 49267551289, 10.0 min: 140 of 141 pieces green; real-app
+piece r30 `liftdrawing` red – the known slow-runner flake, "1 passes, 0 allowed"; "re-run failed jobs"), then the
+`no version` claim, the land and the catch-up.
+
+**For 0584d:** `stamps.stamp()` already writes one section for several fragments (`### title (task N)` each) and
+`parse_changelog` reads it; the train calls `stamp()` once per batch after merging the batch. The old way (a hand-raised
+version with its heading) is still accepted by the precheck – 0584d may refuse it. Retiring the three move-guard dumps
+stays a small later task.
+
+**Paste line for sessions open when 0584c lands (lead, DESIGN §9):**
+
+> 0584c is on main: version numbers are now written at merge time. When you next merge main: new entries say
+> `since="next"` (a PC-check line's third argument `"next"`, a new tour set `added="next"`, a function made better
+> `changed="next"`); your What's new lines go into `changes/<your task>.md` (`# <title>`, then the lines); do not write
+> a tour set's `changed=`, do not run `tour_versions.py --record`, do not raise the version or write a CHANGELOG heading.
+> After the claim, run `python3 tools/stamps.py --land --trailer "<your attribution line>"` (add `--task NNNN` on a
+> branch not named task/NNNN-…) instead of the hand edits of step 3 – it merges main, writes every number, commits and
+> pushes once; then wait for the catch-up. Numbers or a heading you already wrote by hand are fine: `--land` moves them
+> to your claimed number (`python3 tools/stamps.py --to-next` turns them into "next" now, if you like). A session that
+> already holds the claim or is in its catch-up finishes the old way.
