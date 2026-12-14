@@ -1,6 +1,6 @@
 # 0688 – Multi-crane: hook loads right and Propose / Delete fast
 
-**Who:** worker · **Status:** running · **Branch:** `claude/adoring-johnson-58iuwk`
+**Who:** worker · **Status:** done (0.2.532) · **Branch:** `claude/adoring-johnson-58iuwk`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/lifting_multi.py`, `blender/lifting_multi_table.py`, `tasks/0609/MULTI-LIFT-API.md`, `tests/test_lifting_multi*.py` (with a real model update)
 **Not:** `lifting.py` (0687)
@@ -85,6 +85,6 @@ contingency 1.0 and its own rigging (0611 reads it).
 **Tests:** `tests/test_lifting_multi*.py` + the lead / units / wrap files (223) and the PC-check lines
 `lifting.multi_slider`, `lifting.multi_sheet` pass locally; 5 of the 6 new tests fail on `main`'s code.
 
-**Runs:** see below.
+**Runs:** 3 – one lane run while building; the `[full run]` (2 pieces red for reasons outside the change: r9's runner hung on its package download, r20 `liftdrawing`'s known flaky pass count – both green on "re-run failed jobs"); the run after `--land` (full: `main` had brought shared files), green. Landed as 0.2.532.
 
 **Open:** #4 (guide: the lift is made in 0611's window) is row M's; #7 (still crane) row G's.

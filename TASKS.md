@@ -600,7 +600,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0684 | **Small: the usage box's icon, Measure's empty kind, picture helpers stop with the app (E1, E2, E5)** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0684-crash-hunt-small.md |
 | 0685 | **Undo in running jobs: lead-motion play and free ways (the 0565 rule)** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec, branch claude/loving-hawking-8az8li) | tasks/0685-undo-running-jobs.md |
 | 0687 | **Big models G1: a library crane touches only the crane** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, claude/zen-pasteur-3xgwke) | tasks/0687-library-cranes-scoped.md |
-| 0688 | **Multi-crane: hook loads right and Propose / Delete fast** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec, claude/adoring-johnson-58iuwk) | tasks/0688-multi-crane-loads-speed.md |
 | 0690 | **Gear window: words, units, close keeps the side panel, pictures' edge cases, no false "later"** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0690-gear-window-words.md |
 | 0691 | **Lifting words on the sheet: why a leg is red, leg forces and angles** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec) – branch task/0691-lifting-sheet-words | tasks/0691-lifting-sheet-words.md |
 | 0692 | **A still crane does not redraw its zones** (fix wave 14 Dec) | worker | Opus · Medium | running – task/0692-still-crane-redraws | tasks/0692-still-crane-redraws.md |
@@ -659,6 +658,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0688 | **Multi-crane: hook loads right and Propose / Delete fast** (fix wave 14 Dec) – a crane's hook load counts the contingency once and only its own legs' rigging (8.33 → 7.63 t on the hand-checked beam), share bars show C1 when there is no tandem limit, Propose again 24 → 4 s and Delete 31 → 7 s at 100k objects – report in `tasks/0688-multi-crane-loads-speed.md` | 0.2.532 |
 | 0689 | **Lifting ratings: rounded corners, basket, 4-leg sets** (fix wave 14 Dec) – rounded corners read with their own radius, a basket counts the load's mass, 3 / 4 legs rated as C3 in the gear window, canvas and gear list | 0.2.531 |
 | 0350d | **Old-project cleanup round d: Lifting, Units, the queue, milling** (fix wave 14 Dec) – report in `tasks/0350d-old-cleanup-lifting-units-queue.md` | – (no version) |
 | 0621f | Workshop looks P5: the rows in the Workshop tab (wall Outside / Inside + RAL, Same for every wall, roof, floor, door / glass, Weather New · Used · Old; a change repaints slots only, 0.07 s / 0.5 s), sandwich streaks few, faint and soft after two owner rounds (owner 15:0x: "Pictures OK"); PC check `maker.looks`, tour stop, function entries, guide "Workshop: looks"; open: doors do not age (0725), the yard asphalt (later) | 0.2.529 |
