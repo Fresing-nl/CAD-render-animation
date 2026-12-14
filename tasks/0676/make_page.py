@@ -167,7 +167,9 @@ def page():
     h.append('<h2 id="fixes">4 · The fixes, ranked – before and after</h2>')
     h.append('<p class="note">Prototypes in <code>tasks/0676/fixes.py</code>, applied to the scene the app made '
              '(nothing in the app changed). 1280 × 720, Final\'s settings with the samples capped at 128, the same '
-             'camera before and after. Pick per fix; ★ = my recommendation (already ticked).</p>')
+             'camera before and after. The same picture rendered twice took 130 / 113 s (crane) and 137 / 121 s (mill '
+             'set) with identical pixels, so a time ratio within about ±0.13 means the same time. '
+             'Pick per fix; ★ = my recommendation (already ticked).</p>')
     for i, (code, title, what, cost, where, lane) in enumerate(F.FIXES, 1):
         h.append(f'<section class="fixbox" id="fix-{code}"><h3>{i} · {code} · {esc(title)}</h3><p>{esc(what)}</p>'
                  f'<p class="small"><b>Cost:</b> {esc(cost)} · <b>Where:</b> {esc(where)} · <b>Lane:</b> {esc(lane)}</p>')

@@ -119,9 +119,11 @@ FIXES = [
      "1.00 ×", "props FRSceneSettings.lighting default (a stored enum: new projects only, old ones keep theirs)",
      "Scene & Render lane"),
     ("E", "Edges that catch the light",
-     "Every part's material rounds its edges by 1–3 mm in the shading (Cycles' Bevel node; the mesh stays as it is): "
-     "a thin line of light runs along each edge, as on every real part.",
-     "measured below (Bevel rays cost render time)", "materials.build_nodes (one node before the BSDF's normal); "
+     "Every part's material rounds its edges in the shading (Cycles' Bevel node; the mesh stays as it is): a thin "
+     "line of light runs along each edge, as on every real part. Measured: 3 mm shows well on the mill set and is "
+     "under a pixel on the whole crane at 1280 px (597 of 921,600 pixels changed) – the radius must follow the "
+     "picture: about one pixel's width at the model, at least 1 mm.",
+     "1.05–1.25 × (3 mm: crane 1.06, factory set 1.18, mill set 1.24)", "materials.build_nodes (one node before the BSDF's normal); "
      "EEVEE ignores it", "Looks lane"),
     ("X", "Sky without the glare",
      "Picking Sky (or a sea / deck / quay background in sun) sets the exposure the Outdoor sun look already uses "
