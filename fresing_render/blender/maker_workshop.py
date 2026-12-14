@@ -468,6 +468,11 @@ def remove_objects(scene) -> None:
             h.remove(scene, oid)
         except Exception:  # noqa: BLE001
             pass
+    for fn in AFTER:                                  # task 0623a: the cranes go with the workshop (ws None)
+        try:
+            fn(scene, None, set())
+        except Exception:  # noqa: BLE001
+            pass
     if coll is None:
         return
     for ob in list(coll.objects):

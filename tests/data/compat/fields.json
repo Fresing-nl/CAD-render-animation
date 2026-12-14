@@ -17412,6 +17412,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_crane": {
+   "files": [
+    "blender/maker_cranes.py"
+   ],
+   "kind": "name"
+  },
   "fr_ws_door": {
    "files": [
     "blender/maker_doors.py"
