@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.539 – 14 Dec 2026 – Zoom never hides near parts; one part for two flush faces (task 0707)
+
+- **Zoom and turn where the pointer is**: one wheel tick over a part far away (a turbine, the quay) no longer cuts away
+  the parts close to you – the near edge of the view is only ever moved closer, never further out.
+- **Picking a part**: where two parts' faces lie flush (a bolt head on a plate), the first click or hover after a change
+  now takes the same part as every click after it – the smaller one.
+- **Big models**: the mouse wheel stays quick while an animation plays (about 140 ms a tick at 30,000 parts before).
+
 ## 0.2.538 – 14 Dec 2026 – Show everything shows the model (task 0712)
 
 - **3D view**: right-click on empty space > **Zoom to all** and the header's **View** menu now show the whole model, like Home and the double-click of the middle mouse button – the sea, hall and props for scale no longer shrink the crane to a speck. In Full access the View menu stays Blender's own **Frame All**.
