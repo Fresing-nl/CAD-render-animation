@@ -1,6 +1,6 @@
 # 0681 – Picks and modals end on undo (crash C1, C5 + the modal list)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0681-picks-end-on-undo`
+**Who:** worker · **Status:** running · **Branch:** `claude/fervent-heisenberg-j6gv64` (session branch; tools get `--task 0681`)
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `blender/hover.py` (an `undo_pre` / `undo_post` handler only – 0707 owns its ray ties), `blender/ops_gcode.py` (the Set work zero / Coolant / Air picks, `cnc_rotary_check`'s UNDO), `blender/ops_coolant.py`; the modals of 0668 row 2: `ops_lifting.py` (`_Placer`), `ops_camera_path.py`, `ops_cylinders.py`, `ops_decals.py`, `ops_doublearm.py`, `ops_lifting_rig.py`, `ops_people.py`, `ops_route.py`; real-app tests from 0670's repros
 **Not:** `ops_lead_motions.py` (0685), `ops_motion.py` (0694 / 0723), the 12 modals of 0565's list that are not named here (0723)
