@@ -6159,6 +6159,104 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.crane_add_room": {
+   "default": null,
+   "file": "blender/props.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_bay": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.crane_capacity": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_control": {
+   "default": "PENDANT",
+   "file": "blender/props.py",
+   "items": {
+    "PENDANT": 0,
+    "RADIO": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_girders": {
+   "default": "ONE",
+   "file": "blender/props.py",
+   "items": {
+    "ONE": 0,
+    "TWO": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_hook_low": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.crane_on": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "COLUMNS": 1,
+    "WALLS": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_rail_auto": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.crane_rail_z": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_remote": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.crane_room": {
+   "default": null,
+   "file": "blender/props.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_walkway": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "NO": 2,
+    "YES": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
   "FRMaker.detail": {
    "default": "FULL",
    "file": "blender/props.py",
@@ -13092,6 +13190,7 @@
     "blender/own_gear.py",
     "blender/tools.py",
     "blender/web3d.py",
+    "blender/xviews.py",
     "core/axis_radii.py"
    ],
    "kind": "derived"
@@ -17422,7 +17521,8 @@
   },
   "fr_ws_age": {
    "files": [
-    "blender/maker_looks.py"
+    "blender/maker_looks.py",
+    "blender/ui_maker_looks.py"
    ],
    "kind": "derived"
   },
@@ -17478,7 +17578,9 @@
   },
   "fr_ws_key": {
    "files": [
-    "blender/maker_looks.py"
+    "blender/maker_looks.py",
+    "blender/ui_maker_looks.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
