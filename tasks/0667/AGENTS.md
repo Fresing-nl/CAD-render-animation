@@ -46,3 +46,6 @@ takes ONE area. The task file is `tasks/0667-review-lifting-motion-390-523.md`; 
    grouped by file set (files, findings, model · effort suggestion).
 2. `tasks/0667/<area>/proofs/README.md`: one line per script – how to run it and what it printed.
 3. Your final message (≤ 40 lines): the worst findings first, the counts per letter, proven vs suspected.
+
+**Note (14 Dec):** the harness may refuse a subagent writing `FINDINGS.md`. Write the proofs and `proofs/README.md`; if
+`FINDINGS.md` is refused, put its whole text in your final message instead – the worker saves it.
