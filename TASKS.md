@@ -660,7 +660,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
-| 0350d | **Old-project cleanup round d: Lifting, Units, the queue, milling** (fix wave 14 Dec) | worker | Sonnet · Medium | done 14 Dec (no version; report in the task file) | tasks/0350d-old-cleanup-lifting-units-queue.md |
+| 0350d | **Old-project cleanup round d: Lifting, Units, the queue, milling** (fix wave 14 Dec) – report in `tasks/0350d-old-cleanup-lifting-units-queue.md` | – (no version) |
 | 0621f | Workshop looks P5: the rows in the Workshop tab (wall Outside / Inside + RAL, Same for every wall, roof, floor, door / glass, Weather New · Used · Old; a change repaints slots only, 0.07 s / 0.5 s), sandwich streaks few, faint and soft after two owner rounds (owner 15:0x: "Pictures OK"); PC check `maker.looks`, tour stop, function entries, guide "Workshop: looks"; open: doors do not age (0725), the yard asphalt (later) | 0.2.529 |
 | 0686 | Big models G2: scoped CAD pose (only the models that hold the chains), sorting, locks, group materials, wake, free moves, couplings, size and poses of one model – the interfaces 0687 / 0688 call; place an AT-40 beside the 100k ship 205 → 140 s once 0687 uses them (nothing visible, no version) | no version |
 | 0549b | Modes M2: Look – Dark (standard), Fresing Light (Blender Light + black text + #C4C4C4 side panel), Follow Windows (at start + every 10 s while picked); Settings tab Colours → Look; per user, never in a project | 0.2.513 |
