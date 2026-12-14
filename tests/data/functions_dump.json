@@ -5022,6 +5022,68 @@
 "short": ""
 },
 {
+"id": "scene.maker_looks",
+"title": "Workshop looks: cladding, brick, concrete, roofs, floors, doors – any RAL colour",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_look",
+"text": "",
+"prop": "",
+"guide": "workshop-looks",
+"tour": [
+"maker_workshop_looks"
+],
+"pccheck": [
+"maker.looks"
+],
+"lesson": "",
+"since": "0.2.517",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+2400,
+"make real-looking cladding, roof and floor materials for a machine hall"
+],
+"headline": false,
+"short": "Workshop looks"
+},
+{
+"id": "scene.maker_weather",
+"title": "Workshop weather: New, Used or Old – dirt, streaks and wear",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_weather",
+"text": "",
+"prop": "",
+"guide": "workshop-looks",
+"tour": [
+"maker_workshop_looks"
+],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.517",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Workshop weather"
+},
+{
 "id": "scene.screens",
 "title": "Screens: a video playing on a flat face of the model",
 "family": "scene",

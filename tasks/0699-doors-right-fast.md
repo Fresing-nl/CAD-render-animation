@@ -1,6 +1,6 @@
 # 0699 – Workshop doors right and fast
 
-**Who:** worker · **Status:** open – waits (see Waits for) · **Branch:** `task/0699-doors-right-fast`
+**Who:** worker · **Status:** running (14 Dec) · **Branch:** `claude/gracious-ptolemy-2bhu68`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `blender/maker_doors.py`, `blender/maker_doors_motion.py`, `core/workshop_doors.py`, `blender/joints.py` (the remove path only – one batch round door removal, no `refresh_couplings` per joint), `tests/test_maker_doors*.py`
 **Not:** `ui_maker_looks.py` (0621f), `maker_workshop.py` (0700)

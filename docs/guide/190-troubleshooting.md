@@ -270,7 +270,7 @@ props for scale do not count. Two quicker ways do the same:
 
 - **Double-click the middle mouse button** (the wheel) anywhere in the 3D view – in every workspace.
 - Press <kbd>Home</kbd> with the mouse over the 3D view. In **Full access** <kbd>Home</kbd> stays Blender's own
-  **View > Frame All**, which frames everything, the sea too.
+  **View > Frame All**, which frames everything, the sea too (outside Full access the View menu's entry is **Show the whole model**).
 
 Lost the model after zooming far into a part or far away? One double-click brings it back. The view's near and far
 limits are set to fit the model too, so a big model is not cut off at the back and a small part is not cut open at
@@ -286,6 +286,10 @@ the front when you then zoom in.
   last point.
 - <kbd>Shift</kbd> + middle mouse drag moves the view sideways; the part under the pointer follows the mouse exactly.
   <kbd>Ctrl</kbd> + middle mouse drag zooms smoothly at the pointer.
+- **A wheel tick over something far away never hides what is close.** Zooming over a far part (a turbine, the quay)
+  keeps the parts near you drawn; close up, the view lets you come as near to a part as you like. While an animation
+  plays, the wheel zooms about the last point on a very big model (the point under the pointer is found again once
+  it stops).
 - Your turn settings stay Blender's own (**Preferences > Navigation**: Turntable or Trackball and its speed).
 - **Two switches** in Fresing > Settings… > General > **View**: **Zoom where the mouse points** (Blender's own setting,
   on from the first start) and **Turn and zoom around the point under the pointer** (on; off = Blender's own way,

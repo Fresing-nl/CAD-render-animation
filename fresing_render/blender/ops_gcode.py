@@ -89,6 +89,21 @@ class FRESING_OT_cnc_use_workpiece(_CncOp, bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _now():
+    """The CNC set-up as it is now (task 0681: a pick's callbacks look it up at every mouse move – one kept from
+    ``invoke`` was freed by an undo and Blender stopped at the next move)."""
+    return gcode.settings(bpy.context.scene)
+
+
+def _undo_end(op, context, event, changed: bool = False):
+    """Task 0681: Ctrl+Z / Ctrl+Shift+Z (or an undo that already ran) ends the pick first – ``hover.undo_asked``."""
+    asked = hover.undo_asked(op, event)
+    if not asked:
+        return None
+    op._end(context)
+    return hover.passed(asked, changed)
+
+
 class FRESING_OT_cnc_zero_click(_CncOp, bpy.types.Operator):
     """Click the point on the workpiece that is the program's zero, as in the CAM set-up. A click near a
     corner snaps onto it. Esc cancels"""
@@ -101,11 +116,10 @@ class FRESING_OT_cnc_zero_click(_CncOp, bpy.types.Operator):
             self.report({"WARNING"}, "Use this from the 3D view")
             return {"CANCELLED"}
         context.window.cursor_modal_set("EYEDROPPER")
-        c = gcode.settings(context.scene)
         hover.start(context, self, "Click the program's zero on the workpiece (a corner snaps).  "
                                    "Esc / right-click: cancel.  Middle mouse / scroll: move the view", point=True,
                     note=lambda ob, name, *_a: f"Work zero here (a corner snaps) – {name}",
-                    refuse=lambda ob, *_a: "that is the tool, not the workpiece" if ob is c.tool else "")
+                    refuse=lambda ob, *_a: "that is the tool, not the workpiece" if ob == _now().tool else "")
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -116,6 +130,9 @@ class FRESING_OT_cnc_zero_click(_CncOp, bpy.types.Operator):
 
     def modal(self, context, event):
         from .ops_motion import over_panel
+        undone = _undo_end(self, context, event)
+        if undone:
+            return undone
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
@@ -452,6 +469,9 @@ class FRESING_OT_cnc_tool_part_click(_CncOp, bpy.types.Operator):
 
     def modal(self, context, event):
         from .ops_motion import over_panel
+        undone = _undo_end(self, context, event)
+        if undone:
+            return undone
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
@@ -784,11 +804,10 @@ class FRESING_OT_cnc_air_click(_CncOp, bpy.types.Operator):
             self.report({"WARNING"}, "Use this from the 3D view")
             return {"CANCELLED"}
         context.window.cursor_modal_set("EYEDROPPER")
-        c = gcode.settings(context.scene)
         hover.start(context, self, "Click the spot where the air comes out.  Esc / right-click: cancel.  "
                                    "Middle mouse / scroll: move the view", point=True,
                     note=lambda ob, name, *_a: f"Air nozzle here – {name}",
-                    refuse=lambda ob, *_a: "that is the workpiece, not the nozzle" if ob is c.workpiece else "")
+                    refuse=lambda ob, *_a: "that is the workpiece, not the nozzle" if ob == _now().workpiece else "")
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -800,6 +819,9 @@ class FRESING_OT_cnc_air_click(_CncOp, bpy.types.Operator):
     def modal(self, context, event):
         from . import air
         from .ops_motion import over_panel
+        undone = _undo_end(self, context, event)
+        if undone:
+            return undone
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
@@ -889,7 +911,7 @@ class FRESING_OT_cnc_pocket_click(_CncOp, bpy.types.Operator):
         hover.start(context, self, "Click a pocket of the tool changer.  Esc / right-click: done.  "
                                    "Middle mouse / scroll: move the view", point=True,
                     note=lambda ob, name, *_a: "Pocket {} here – {}".format(
-                        max((x.number for x in gcode.settings(context.scene).pockets), default=0) + 1, name))
+                        max((x.number for x in _now().pockets), default=0) + 1, name))
         context.window_manager.modal_handler_add(self)
         self.added = 0
         return {"RUNNING_MODAL"}
@@ -902,6 +924,9 @@ class FRESING_OT_cnc_pocket_click(_CncOp, bpy.types.Operator):
     def modal(self, context, event):
         from . import toolchange
         from .ops_motion import over_panel
+        undone = _undo_end(self, context, event, changed=self.added > 0)   # the pockets clicked go with one Ctrl+Z
+        if undone:
+            return undone
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
@@ -976,7 +1001,9 @@ class FRESING_OT_cnc_rotary_check(_CncOp, bpy.types.Operator):
 
     bl_idname = "fresing.cnc_rotary_check"
     bl_label = "Check"
-    bl_options = {"REGISTER"}
+    # task 0681 (0670's C5): UNDO again – the check takes the built keys off and builds again; without its own undo
+    # step a Ctrl+Z afterwards left a part's material slot pointing at a removed material and Ctrl+Shift+Z stopped
+    # Blender. (``bl_options = {"REGISTER"}`` here had dropped the UNDO of ``_CncOp``.)
 
     def _report(self, context):
         from . import rotary
@@ -1003,6 +1030,7 @@ class FRESING_OT_cnc_rotary_check(_CncOp, bpy.types.Operator):
         self.keep = dict(self.poses[0][1])
         self.t0 = time.time()
         self.timer = context.window_manager.event_timer_add(1 / 30, window=context.window)
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -1019,6 +1047,15 @@ class FRESING_OT_cnc_rotary_check(_CncOp, bpy.types.Operator):
 
     def modal(self, context, event):
         import time
+        asked = hover.undo_asked(self, event)
+        if asked == "key":                              # task 0681: the check ends (its step), then the undo
+            self._finish(context)
+            return hover.passed(asked, changed=True)
+        if asked:                                       # an undo already ran: only the timer goes
+            from . import rotary
+            context.window_manager.event_timer_remove(self.timer)
+            rotary._REBUILD.pop(context.scene.name, None)   # the undo put the keys back as they were
+            return hover.passed(asked)
         if event.type == "ESC":
             return self._finish(context)
         if event.type != "TIMER":

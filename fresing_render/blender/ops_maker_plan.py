@@ -34,6 +34,20 @@ def _report_error(op, exc) -> set:
     return {"CANCELLED"}
 
 
+def start_path(scene) -> str:
+    """Where Load plan…'s file browser opens (task 0701, 0665 row 22 – it opened with the project's own name as the
+    file to load): the folder of the plan loaded last, else the project's folder, else the home folder – always a
+    folder with an empty file name."""
+    import os
+    p = maker_plan.state(scene) if scene is not None else None
+    for folder in (os.path.dirname(p.source_path) if p is not None and p.source_path else "",
+                   os.path.dirname(bpy.data.filepath) if bpy.data.filepath else "",
+                   os.path.expanduser("~")):
+        if folder and os.path.isdir(folder):
+            return os.path.join(folder, "")
+    return ""
+
+
 class FRESING_OT_plan_load(bpy.types.Operator):
     """Loads the floor plan of your workshop: a picture (a photo or a scan), a PDF page or a DXF from your CAD
     program. It lies on the floor under the machine, 2 mm up; then set its scale with two clicks. The plan is kept
@@ -47,6 +61,7 @@ class FRESING_OT_plan_load(bpy.types.Operator):
     filter_glob: StringProperty(default=GLOB, options={"HIDDEN", "SKIP_SAVE"})
 
     def invoke(self, context, event):
+        self.filepath = start_path(context.scene)          # task 0701: a folder, no file name filled in
         context.window_manager.fileselect_add(self)
         return {"RUNNING_MODAL"}
 

@@ -171,6 +171,34 @@ def people(col):
         col.objects.link(ob)
 
 
+YARD = (("PALLET", 6.0, -2.6, 10.0), ("IBC", 4.4, -2.3, -5.0), ("PALLET", 7.6, -2.4, -4.0),
+        ("CONTAINER", 21.0, -7.5, 2.0))        # task 0621f: kind, x, y, turn (degrees) – the yard not empty
+
+
+def yard(col):
+    """Task 0621f (DESIGN §4.2 item 6): props of the app beside the front wall – two pallets and an IBC by the roller
+    door, a 20 ft container (van-size and bigger) in the yard – so the walls have a scale."""
+    from fresing_render.blender import props_scale as PS
+    from fresing_render.blender import surroundings as sur
+    from fresing_render.core import surroundings as S
+    made = {}
+    for i, (kind, x, y, turn) in enumerate(YARD):
+        if kind not in made:
+            shapes = S.prop_shapes(kind, "DETAILED")
+            keys = sorted({sh.mat for sh in shapes})
+            m = sur._Mesh()
+            for sh in shapes:
+                m.shape(sh, keys.index(sh.mat))
+            me = m.to_mesh(kind.lower())
+            for k in keys:
+                me.materials.append(PS.material(k))
+            made[kind] = me
+        ob = bpy.data.objects.new(f"{kind.lower()} {i}", made[kind])
+        ob.location = (x, y, 0.0)
+        ob.rotation_euler = (0.0, 0.0, math.radians(turn))
+        col.objects.link(ob)
+
+
 def world(sun_el=36.0, sun_az=300.0):
     sc = bpy.context.scene
     w = bpy.data.worlds.new("sky")
@@ -219,7 +247,7 @@ def lamps(ws, col, power=450.0):
             col.objects.link(ob)
 
 
-def build(which: dict, plain: bool, gate: bool, weather: str) -> dict:
+def build(which: dict, plain: bool, gate: bool, weather: str, with_yard: bool = False) -> dict:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     ML.GATE = gate
     sc = bpy.context.scene
@@ -242,17 +270,21 @@ def build(which: dict, plain: bool, gate: bool, weather: str) -> dict:
     world()
     lamps(ws, col)
     people(col)
+    if with_yard:
+        yard(col)
     mats = [m for m in bpy.data.materials if m.name.startswith(ML.PREFIX)]
     return dict(build_s=round(build_s, 2), triangles=tris, materials=len(mats),
                 nodes=sum(len(m.node_tree.nodes) for m in mats))
 
 
-def render(path: str, cam: str, res_x: int, samples: int, denoise: bool) -> float:
+def render(path: str, cam: str, res_x: int, samples: int, denoise: bool, threshold: float = 0.0) -> float:
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.cycles.samples = samples
-    sc.cycles.use_adaptive_sampling = False
+    sc.cycles.use_adaptive_sampling = threshold > 0.0           # task 0621f: the app's Preview / Final
+    if threshold > 0.0:
+        sc.cycles.adaptive_threshold = threshold
     sc.cycles.use_denoising = denoise
     sc.cycles.max_bounces = 6
     sc.cycles.transparent_max_bounces = 16
@@ -282,6 +314,9 @@ def main():
     ap.add_argument("--cams", default="out,corner,in,in_shop,roof")
     ap.add_argument("--res", type=int, default=960)
     ap.add_argument("--samples", type=int, default=64)
+    ap.add_argument("--quality", choices=("preview", "final"), default="",
+                    help="task 0621f: the app's Preview (128 samples) or Final (512) with adaptive sampling")
+    ap.add_argument("--yard", action="store_true", help="task 0621f: pallets, an IBC and a container by the hall")
     ap.add_argument("--weather", default="used", choices=W.WEATHERS)
     ap.add_argument("--plain", action="store_true", help="the kinds' plain colours (the time rule's baseline)")
     ap.add_argument("--nogate", action="store_true", help="every ray sees the full look (no camera-ray gate)")
@@ -290,17 +325,20 @@ def main():
     ap.add_argument("--repeat", type=int, default=1, help="with --time: renders per picture (the middle one counts)")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
     os.makedirs(a.out, exist_ok=True)
+    threshold = 0.0
+    if a.quality:
+        a.samples, threshold = {"preview": (128, 0.03), "final": (512, 0.01)}[a.quality]   # blender/render.QUALITY
     variants = [(True, False), (False, False), (False, True)] if a.time else [(a.plain, not a.nogate)]
     rows, pictures = [], []
     for set_name in a.sets.split(","):
         which = SETS[set_name]
         base = {}
         for plain, gate in variants:
-            info = build(which, plain, gate, a.weather)
+            info = build(which, plain, gate, a.weather, a.yard)
             for cam in a.cams.split(","):
                 tag = f"{set_name}_{cam}{'_plain' if plain else ''}{'' if gate or plain else '_nogate'}"
                 path = os.path.join(a.out, tag + ".png")
-                secs = [render(path, cam, a.res, a.samples, denoise=not a.time) for _ in range(max(1, a.repeat))]
+                secs = [render(path, cam, a.res, a.samples, denoise=not a.time, threshold=threshold) for _ in range(max(1, a.repeat))]
                 mid = statistics.median(secs)
                 if plain:
                     base[cam] = mid

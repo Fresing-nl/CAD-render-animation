@@ -6,7 +6,7 @@ import bpy
 from bpy.props import BoolProperty
 
 from . import build, coolant, gcode, hover
-from .ops_gcode import _CncOp
+from .ops_gcode import _CncOp, _undo_end
 from .ops_machining import clicked_part
 
 
@@ -38,6 +38,13 @@ class FRESING_OT_cnc_coolant_nozzle(_CncOp, bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _refuse(ob, *_a) -> str:
+    """Why the coolant pick will not take that part – the set-up looked up now (task 0681: one kept from ``invoke``
+    was freed by Ctrl+Z, and the next mouse move stopped Blender)."""
+    c = gcode.settings(bpy.context.scene)
+    return "that is the workpiece or the tool, not a nozzle" if ob == c.workpiece or ob == c.tool else ""
+
+
 class FRESING_OT_cnc_coolant_click(_CncOp, bpy.types.Operator):
     """Click the spot on a part where the coolant comes out: that part becomes a nozzle and squirts from there
     at the tool. Esc cancels"""
@@ -50,12 +57,9 @@ class FRESING_OT_cnc_coolant_click(_CncOp, bpy.types.Operator):
             self.report({"WARNING"}, "Use this from the 3D view")
             return {"CANCELLED"}
         context.window.cursor_modal_set("EYEDROPPER")
-        c = gcode.settings(context.scene)
         hover.start(context, self, "Click the spot where the coolant comes out.  Esc / right-click: cancel.  "
                                    "Middle mouse / scroll: move the view", point=True,
-                    note=lambda ob, name, *_a: f"Coolant nozzle here – {name}",
-                    refuse=lambda ob, *_a: "that is the workpiece or the tool, not a nozzle"
-                    if ob in (c.workpiece, c.tool) else "")
+                    note=lambda ob, name, *_a: f"Coolant nozzle here – {name}", refuse=_refuse)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -66,6 +70,9 @@ class FRESING_OT_cnc_coolant_click(_CncOp, bpy.types.Operator):
 
     def modal(self, context, event):
         from .ops_motion import over_panel
+        undone = _undo_end(self, context, event)
+        if undone:
+            return undone
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)

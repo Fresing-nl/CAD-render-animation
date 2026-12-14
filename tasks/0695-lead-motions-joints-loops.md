@@ -1,6 +1,6 @@
 # 0695 – Lead motions from joints in sight; loops and words
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0695-lead-motions-joints-loops`
+**Who:** worker · **Status:** running · **Branch:** `task/0695-lead-motions-joints-loops`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/lead_motions.py`, `blender/lead_motions.py` (`unique_name` / `add` + the loop findings), `blender/ui_lead_motions.py`, `blender/lead_strip.py`, `blender/ops_lead_strip.py`, `core/web3d_lead.py`, `web/fr_page.js` (the lead-motion part only), guide `docs/guide/090-motion/` (the lead-motion section)
 **Not:** `ops_lead_motions.py` (0685)
