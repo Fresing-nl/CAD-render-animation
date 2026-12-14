@@ -1,6 +1,6 @@
 # 0686 – Big models G2: scoped CAD pose, rules, bounds and wake for new objects
 
-**Who:** worker · **Status:** running · **Branch:** `claude/vigilant-mayer-esi9bn` (the session's branch; tools get `--task 0686`)
+**Who:** worker · **Status:** done · **Branch:** `claude/vigilant-mayer-esi9bn` (the session's branch; tools get `--task 0686`)
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `blender/joints.py` (`cad_pose` / `_whole_cad_pose` for joints made in one batch, `free_moves` / `_same`, `refresh_couplings` on the create path – 0699 owns the remove path, 0694 `rest_hints`), `blender/logic.py` (`apply_rules(objs=)`, `sort_plan`, `awake(objs=)`, bounds of one root), `blender/states.py` (`capture_pose` of one model), `blender/import_settings.py` (`adjust` of one model – 0714 owns the window's width), tests
 **Not:** `lifting.py`, `sheet.py`, `paths.py`, `lifting_multi*.py` (0687 / 0688)
@@ -78,4 +78,56 @@ cylinders, tracks and cables already pass their parts to `cad_pose` / `_batch` a
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done, 14 Dec 2026.** Nothing the owner sees changes by itself (placing a crane gets a little faster, see below), so
+the claim was `--no-version`: no version, no What's new, no PC-check / tour / guide change.
+
+**What changed** (the `## Interfaces` above, as promised – 0687 / 0688 now call them):
+- `joints.cad_pose` / `joints._batch`: when the chains are not in their CAD pose (a follower – a crane's telescope –,
+  a cylinder, a hand move, a joint not at 0), they now pose **only the models that hold those chains**
+  (`joints.model_scope`: the roots of the chains with everything below them, plus any model a follower or cylinder
+  reaches into) instead of the whole project. A batch that meets a part of another model turns whole on the spot
+  (`_scope_to_whole`, the same places as before). A built animation, an assembly-sequence preview or a mechanism in
+  the scope keep the whole-model way. `CHAIN_STATS` / `BATCH_STATS` say `scope` ("chain" / "model" / "whole") and
+  `objects`; `SCOPE_STATS` lists the model scopes. `MODEL_SCOPE[0] = False` turns it off (tests).
+- `free_moves(objs=)`, `apply_free_moves(objs=)`, `refresh_couplings(names=, update=)`, `logic.apply_rules(objs=)`
+  (sorts only those parts; counts, groups, materials and "unmatched" kept as the whole sort gives them),
+  `refresh_group_materials(objs=)`, `lock_all(objs=)`, `awake(objs=)`, `logic.subtree(root)`,
+  `logic.update_bounds(roots=)` (keeps each model's box in memory; dropped at an open and an undo –
+  `handlers._on_load` / `_after_undo`, one line each, outside my Area but only an added call),
+  `states.capture_pose / save_pose(joints=, places=, objs=)`. `import_settings.adjust` needed no change (it is cheap
+  once the sort is scoped).
+
+**Measured** (4-core web machine, bpy module, test models `stress_ship` 25k = 24,937 objects and 100k = 101,806
+objects, 12 joints; a library AT-40 placed beside the ship with `lifting.place`; `tasks/0686/probe_place.py`):
+
+| Place an AT-40 | 25k before | 25k after | 25k with 0687's calls | 100k before | 100k after | 100k with 0687's calls |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| whole place | 42.2 s | 40.6 s | **28.2 s** | 205.5 s | 191.8 s | **139.7 s** |
+| whole CAD poses | 2 × = 8.6 s | 1 × 3.7 s | 0 | 3 × = 57.8 s | 1 × 16.5 s | 0 |
+| sorting (`apply_rules`) | 6.8 s | 7.1 s | 0.12 s | 32.7 s | 33.1 s | 0.13 s |
+| couplings (`refresh_couplings`, its own update) | 3.9 s | 4.0 s | 3.9 s | 15.1 s | 14.8 s | 14.9 s |
+| size (`update_bounds`) | 2.7 s | 3.3 s | 1.8 s | 10.8 s | 13.1 s | 7.8 s |
+| free moves | 2.1 s | 1.8 s | 0.001 s | 10.4 s | 8.7 s | 1.4 s |
+| poses (`capture_pose`) | 1.4 s | 1.4 s | 0.001 s | 6.3 s | 6.1 s | 0.001 s |
+| import settings (`adjust`) | 1.0 s | 1.0 s | 0.001 s | 4.2 s | 4.2 s | 0.002 s |
+| scene updates (`joints._update`) | 8 × = 11.9 s | 8 × = 11.9 s | 6 × = 11.3 s | 12 × = 79.7 s | 10 × = 69.4 s | 9 × = 68.6 s |
+
+"after" = this task with today's callers (the cylinder's pose is now a model scope of 139 objects; the sheet's
+`_batch(scene)` without `objs` still poses the whole project); "with 0687's calls" = the probe's `--scoped`, which calls
+the new forms the way the Interfaces table tells 0687 to. What is left is Blender's own scene updates after new objects
+(~1.4 s each at 25k, ~7.6 s at 100k): that is G1's (0687) – fewer of them; `refresh_couplings(update=False)` takes one.
+
+**Tests:** `tests/test_scoped_core_0686.py`, 13 tests, all failing on `main` and passing here: every scoped form is run
+against the whole-model way on a two-model project (the test crane with a joint at 30° + a placed AT-40 in "Working")
+and gives the same places, values, groups, counts and size, and each counts what it reads or sets (the other model's
+joint is never set, only the crane's parts are sorted / locked / measured / looked at for free moves).
+`tests/test_joint_own_chain.py`'s "forced whole" now also turns the model scope off. Locally 254 tests of joints,
+batches, couplings, lifting (place, rigging, multi), import settings, model update green.
+
+**Runs:** 3, all green at the first try – 1 lane run (55 jobs, 8.8 min), 1 `[full run]` (149 jobs, 12.0 min), 1 catch-up
+(53 jobs, 10.9 min); then the fast-forward of `main` (after merging two queue commits of `main`, tasks/ only).
+
+**Open points:** (1) the sheet's `make_joints` batch and the other place calls still go whole until 0687 passes the
+scopes. (2) In the 100k "with 0687's calls" run 1.4 s of `free_moves` is still a whole walk from a caller in
+`lifting.py` / `sheet.py` (0687's files). (3) A mechanism in a model keeps the whole-model way (linkages pose every
+mechanism at once).

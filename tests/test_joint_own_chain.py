@@ -66,13 +66,15 @@ def pos(o):
 
 @contextlib.contextmanager
 def whole():
-    """The old way: every edit puts the whole model into its CAD pose."""
+    """The old way: every edit puts the whole model into its CAD pose (task 0686: the model scope off too)."""
     real = joints.chain_reason
     joints.chain_reason = lambda scene, on: "forced by the test"
+    joints.MODEL_SCOPE[0] = False
     try:
         yield
     finally:
         joints.chain_reason = real
+        joints.MODEL_SCOPE[0] = True
 
 
 def _m(m):

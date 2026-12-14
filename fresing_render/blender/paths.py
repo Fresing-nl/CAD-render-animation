@@ -572,8 +572,6 @@ def add_cable(scene, name: str = "", joint: str = ""):
     made = ""
     if not joint:
         made = _new_cable_joint(scene, name).name
-    scene[SETTLE_STAMP] = 1                    # (a new cable: "Settles in" means what it says, task 0137)
-    scene[ANCHOR_STAMP] = 1                    # (its touch-down is set at the first frame from the start, 0160)
     item = s.cables.add()
     item["name_was"] = name                    # (first: the rename callback sees nothing renamed, task 0160)
     with _quiet(item):
@@ -2169,17 +2167,11 @@ def _layout_of(sh) -> tuple:
 def _write_shapes(scene, item, pts: np.ndarray, s: np.ndarray, first: int) -> None:
     """pts (F, n, 3) in the cable part's coordinates, s (F, n) metres."""
     frames, per = pts.shape[0], pts.shape[1]
+    if _shapes(scene, item) is None:
+        flex._made_live()                       # (made by a live update: an undo step follows it, task 0682)
     sh = _shapes(scene, item, create=True)
     me = sh.data
-    if len(me.vertices) != frames * per or S_ATTR not in me.attributes:
-        new = bpy.data.meshes.new(sh.name)
-        new[PART] = True
-        new.vertices.add(frames * per)
-        new.attributes.new(S_ATTR, "FLOAT", "POINT")
-        sh.data = new
-        if me.users == 0:
-            bpy.data.meshes.remove(me)
-        me = new
+    flex.fit_points(me, frames * per, ((S_ATTR, "FLOAT"),))   # the same mesh, never a new one (task 0682, 0670 C4)
     co = np.ascontiguousarray(pts, np.float32)
     along = np.ascontiguousarray(s, np.float32)
     if frames * per:
@@ -3717,15 +3709,6 @@ def cable_renamed(scene, item) -> None:
         drawn.renamed(item, old)
 
 
-def version_names(scene) -> None:
-    """Cables of a project made before 0.2.125 have no ``name_was``: they know their own name from now on."""
-    if not hasattr(scene, "fresing"):
-        return
-    for it in scene.fresing.cables:
-        if it.name_was != it.name:
-            it["name_was"] = it.name
-
-
 def joint_renamed(scene, old: str, new: str) -> None:
     """A joint was renamed (joints.rename): the cables' speed joints, the contacts' turn and swivel joints and the
     couplings put aside at Build (swivels, rollers) name it by its new name (task 0137)."""
@@ -4574,10 +4557,6 @@ def bake(scene, anim) -> list[str]:
         flex.drop_read()
         return []
     forget()
-    try:
-        version_scene(scene, live=True)         # an appended older scene: as when it is opened (task 0160)
-    except Exception as exc:                    # a Build never fails over a cable
-        print("Fresing Render: cables not brought up to date:", exc)
     _STATE["busy"] += 1
     try:
         out = _bake(scene)
@@ -5119,8 +5098,8 @@ def forget() -> None:
 
 
 def _follow(scene) -> None:
-    if _STATE["busy"] or scene is None or not hasattr(scene, "fresing"):
-        return
+    if _STATE["busy"] or flex.undoing() or scene is None or not hasattr(scene, "fresing"):
+        return                                  # (an undo or redo is loading, task 0682)
     try:
         if scene.get("fr_bake"):
             return                              # a working copy (the web 3D bake, task 0136), not a project scene
@@ -5134,6 +5113,7 @@ def _follow(scene) -> None:
     if not bpy.app.background and threading.current_thread() is not threading.main_thread():
         return                                  # a render in the window: the shapes were written before it began
     _STATE["busy"] += 1
+    flex._STATE["live"] += 1
     try:
         if _live(scene):
             flex._redraw_views()
@@ -5141,6 +5121,8 @@ def _follow(scene) -> None:
         print("Fresing Render: cable update failed:", exc)
     finally:
         _STATE["busy"] -= 1
+        flex._STATE["live"] -= 1
+    flex._step_after_live()
 
 
 @persistent
@@ -5160,11 +5142,6 @@ def _on_frame(scene, _depsgraph=None):
 @persistent
 def _on_load(_dummy=None):
     forget()
-    for sc in bpy.data.scenes:
-        try:
-            version_scene(sc)
-        except Exception as exc:                # never stop a project from opening
-            print("Fresing Render: cables not brought up to date:", exc)
     # task 0216 (bug hunt 7 row 7): a copy saved while a re-bake ran holds the new water or sea with the shapes of the
     # old one; it is worked out again when it opens (in the window once the app has settled)
     if bpy.app.background:
@@ -5185,69 +5162,9 @@ def _check_opened():
     return None
 
 
-SETTLE_STAMP = "fr_cable_settle"        # on the scene: opened (or a cable made) with 0.2.110 or newer (task 0137)
-
-
-ANCHOR_STAMP = "fr_cable_anchor"       # on the scene: its sea cables' touch-down set at the first frame (task 0160)
-
-
-def version_scene(scene, live: bool = False) -> None:
-    """Bring an older project's cables up to date, once per scene: when it opens (``load_post``) and at Build – a
-    scene appended from an older file builds the same in every session (task 0160, bug hunt 0147 row 20).
-    ``live``: Build is running (the places stored are the last Build's)."""
-    version_names(scene)
-    version_anchor(scene, live=live)            # (before the settle: it reads whether the scene is older than 0.2.110)
-    version_settle(scene)
-
-
-def version_anchor(scene, live: bool = False) -> int:
-    """A project last built at a late frame by 0.2.104 – 0.2.112 kept a touch-down set in that frame's pose, and since
-    0.2.113 the same water set again keeps it for good (bug hunt 0147 row 5: up to 73 m off on the demo). Every cable
-    into the sea gets its touch-down at the animation's first frame once (from its layback or tension, as a Build in
-    0.2.113 and newer sets it), then the scene is stamped. Returns how many cables were set."""
-    if scene.get(ANCHOR_STAMP) or not hasattr(scene, "fresing") or scene.get("fr_bake"):
-        return 0
-    # only where the old fault can be: a built animation when it opens (the touch-down a late Build set), and at Build
-    # a scene older than 0.2.110 (never opened since). A touch-down kept on purpose in a pose moved by hand (not built)
-    # is left alone (found by the independent tester).
-    old = not scene.get(SETTLE_STAMP)
-    built = bool(scene.fresing.anim_baked)
-    scene[ANCHOR_STAMP] = 1
-    if not (old if live else built):
-        return 0
-    from . import paths_sea as _sea
-    n = 0
-    for i, it in enumerate(scene.fresing.cables):
-        if not (it.enabled and it.b_kind == "SEA" and _wheels(it)):
-            continue
-        try:
-            if not _sea.anchor(scene, scene.fresing.cables[i], live=live):
-                n += 1
-        except Exception as exc:                # never stop a project from opening or a Build over it
-            print("Fresing Render: touch-down not set again:", exc)
-    if n:
-        forget()
-    return n
-
-
-def version_settle(scene) -> int:
-    """A project saved before "Settles in" meant anything to it (0.2.109 and older): a let-go cable into the sea whose
-    "Settles in" was never set gets 0 – it stays where it was let go, as it did when the project was made (task 0137;
-    0.2.103 made it sink over 4 s). The scene is stamped so it happens once. Returns how many cables changed."""
-    if scene.get(SETTLE_STAMP) or not hasattr(scene, "fresing"):
-        return 0
-    n = 0
-    for it in scene.fresing.cables:
-        if it.b_kind == "SEA" and it.get("sea_settle") is None and _let_goes(it):
-            with _quiet(it):
-                it.sea_settle = 0.0
-            n += 1
-    scene[SETTLE_STAMP] = 1
-    return n
-
-
 @persistent
 def _on_undo(_scene=None, _dummy=None):
+    flex._STATE["undoing"] = False              # (whichever post runs first ends flex's undo_pre flag, task 0682)
     forget()
     try:                                        # task 0187 (bug hunt 6 row 4): undo can bring back a motion (water level,
         scene = bpy.context.scene               # sea state, speed) with the shapes worked out for another one

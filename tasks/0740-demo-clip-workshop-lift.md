@@ -63,4 +63,6 @@ plays them in his own player (Fresing Showcase) – they must look real (the own
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+_Running (14 Dec)._ **Stills pushed 16:2x** (`tasks/0740/stills/` on the branch = film frames 1, 156, 312 at the final
+settings): 110 s, 132 s, 117 s each (Cycles CPU, 4-core web machine, plain Blender 5.2.3 `--factory-startup` on the
+`.blend`). Film render started 16:3x, ~120 s a frame → expected done ~03:00.

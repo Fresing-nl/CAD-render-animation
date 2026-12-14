@@ -59,7 +59,6 @@ VERSION = 2
 LAYER_TREE = "FR spool layer"       # the tree of a full layer's static tube (task 0174)
 LAYER_MOD = "FR spool layer"
 LAYER_VERSION = 1
-DRAW = 2                            # on the rope object: 2 = every layer as rope (task 0174); older projects: a solid
 S_ATTR = "fr_L"                     # on the shapes' points: the metres from the anchor (the look's s = L - Wound)
 OFF = "fr_off"                      # on a made object: 1 hides it (the spool is off)
 SIDES = {"DRUM": 12, "CAROUSEL": 8}
@@ -1528,20 +1527,22 @@ def _write_window(scene, sp, p_lo: float, p_hi: float, M=None) -> None:
     pts, Ls = polyline_of(scene, sp)
     i0, i1 = _window(scene, sp, p_lo, p_hi)
     pts, Ls = pts[i0:i1], Ls[i0:i1]
-    sh = _made(scene, sp, "shapes") or _new_made(scene, sp, "shapes", None)
+    sh = _made(scene, sp, "shapes")
+    if sh is None:
+        sh = _new_made(scene, sp, "shapes", None)
+        flex._made_live()                       # (made by a live update: an undo step follows it, task 0682)
     n = len(pts)
-    me = bpy.data.meshes.new(sh.name)
-    me.vertices.add(n)
+    me = sh.data                                # the same mesh, rewritten in place: the cable's live update writes it
+    if me is None:                              # after the last undo step (task 0682, crash hunt 0670 C3 / C4)
+        me = bpy.data.meshes.new(sh.name)
+        sh.data = me
+        flex._made_live()
+    flex.fit_points(me, n, ((S_ATTR, "FLOAT"),), edges=max(n - 1, 0))
     me.vertices.foreach_set("co", np.ascontiguousarray(flex._at(M, pts), np.float32).reshape(-1))
-    me.edges.add(max(n - 1, 0))
     e = np.c_[np.arange(n - 1), np.arange(1, n)].astype(np.int32)
     me.edges.foreach_set("vertices", e.reshape(-1))
-    me.attributes.new(S_ATTR, "FLOAT", "POINT").data.foreach_set("value", Ls.astype(np.float32))
+    me.attributes[S_ATTR].data.foreach_set("value", Ls.astype(np.float32))
     me.update()
-    old = sh.data
-    sh.data = me
-    if old is not None and old.users == 0:
-        bpy.data.meshes.remove(old)
     sh["fr_window"] = [float(Ls[0]), float(Ls[-1])]
     sh["fr_window_key"] = repr(_cache_key(scene, sp))
 
@@ -1602,7 +1603,6 @@ def _draw(scene, sp) -> None:
     rope[OFF] = 0 if sp.enabled else 1
     _materials(scene, sp, rope)
     rope.update_tag()
-    rope["fr_spool_draw"] = DRAW
     rope["fr_draw_key"] = repr(_key(scene, sp))     # (a cable's new diameter: ``after_draw`` draws it again)
     # every full layer below: a static object each (task 0174); a solid of an older project goes
     old = _made(scene, sp, "solid")
@@ -2305,42 +2305,9 @@ def forget() -> None:
     _STATE["inputs"].clear()
 
 
-def needs_upgrade(scene, sp) -> bool:
-    """A spool drawn before task 0174 (a solid under the top layers, no layer objects): it is drawn again."""
-    if not sp.enabled:
-        return False
-    rope = _made(scene, sp, "rope")
-    return _made(scene, sp, "solid") is not None or (rope is not None and rope.get("fr_spool_draw") != DRAW)
-
-
-def upgrade(scene) -> int:
-    """Older projects open with every layer drawn as rope (task 0174): each spool that still has its solid is drawn
-    again. Returns how many."""
-    n = 0
-    for i in range(len(scene.fresing.spools)):
-        sp = scene.fresing.spools[i]
-        if not needs_upgrade(scene, sp):
-            continue
-        _STATE["busy"] += 1
-        try:
-            _draw(scene, sp)
-            n += 1
-        except Exception as exc:                    # (an old project always opens)
-            print(f"Fresing Render: drum or carousel '{label(sp)}' could not be drawn again: {exc}")
-        finally:
-            _STATE["busy"] -= 1
-    return n
-
-
 @persistent
 def _on_load(_dummy=None):
     forget()
-    for scene in bpy.data.scenes:
-        try:
-            if hasattr(scene, "fresing") and len(scene.fresing.spools):
-                upgrade(scene)
-        except Exception:                           # (never in the way of opening a file)
-            pass
 
 
 def _handlers():
