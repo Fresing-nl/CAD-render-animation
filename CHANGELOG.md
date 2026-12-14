@@ -5,6 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.543 – 14 Dec 2026 – Motion: your keys ride with their step, Sits on, which way is + (task 0694)
+
+- **4 Motion > Joints**: beside each joint's Angle / Distance a grey **"+ = up"** (or down, left / right seen from
+  above, to +X …) says which way a positive value moves it; a boom that says "+ = down" was picked the other way round
+  – ⇆ beside Axis turns it.
+- **Sits on** ("'Trolley' sits on BOOM"): checked to take in one click – after Add joint, after picking an axis in the
+  view, with real mouse clicks – and it now has a test-tour stop and a PC-check line. Working out the line reads each
+  joint's parts once instead of again for every other joint.
+- **Your own keys** on a piece that an Explode to view step or a take-apart moves now move with that step when you
+  make the step longer or later (they stayed on their old frames). A key before a step that was moved to the very
+  start of the film stays where it is instead of landing inside the step.
+- **Take apart · hold · back**: Put together starts at a set time, 2 s after the take-apart. Make the take-apart slower
+  and Put together's box now says in red that it starts before the take-apart ends, with the start that gives the hold
+  back; the button's message says how the hold is made.
+- A lead motion of several motions keeps working after a model update that removed one of its joints (checked on a
+  real model update).
+
 ## 0.2.542 – 14 Dec 2026 – Copy, paste and Add model from project on big models (task 0708)
 
 - **Copy** is instant on a big model: the copy is written to the clipboard file only when another Fresing Render asks for it, or when this project is closed (it took over a second at 25,000 parts).

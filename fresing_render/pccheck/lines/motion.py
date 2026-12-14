@@ -68,7 +68,7 @@ def joints_stack(ctx):
     return "boom 30° + trolley 1000 mm"
 
 
-@line("joints.sits_on", "Joints: a new trolley joint is offered to sit on the boom", "next",
+@line("joints.sits_on", "Joints: a new trolley joint is offered to sit on the boom", "0.2.543",
       what="A trolley slide joint made on its own says it rests on the boom; its Sits on button makes it ride the boom",
       order=535)
 def joints_sits_on(ctx):

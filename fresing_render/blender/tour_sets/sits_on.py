@@ -13,7 +13,7 @@ from ..tour import Build, MOTION, _boom_joint, _check, _ob, _shot, _update, stop
 TROLLEY = "Trolley"
 
 
-@tour_set("sits_on", "Sits on", "test_crane_a.step", added="next", order=655)
+@tour_set("sits_on", "Sits on", "test_crane_a.step", added="0.2.543", order=655)
 def build_sits_on(b: Build):
     """The tour's boom joint and a trolley slide joint along X that sits on nothing (as Add joint makes it when only
     the trolley was selected)."""
@@ -77,5 +77,5 @@ stop("sits_on", MOTION, "sits_on", "Sits on: trolley rides the boom",
      "rests on the boom but was made to sit on nothing). Click it once: the line goes, Sits on shows BOOM.ASM, and "
      "turning the Boom joint up now takes the trolley along. Beside each value '+ = up' (Boom) and '+ = to +X' "
      "(Trolley) say which way a positive value moves it.",
-     where=places.where("FRESING_PT_joints"), since="next", select=("TROLLEY.ASM",), setup=_setup_sits_on,
+     where=places.where("FRESING_PT_joints"), since="0.2.543", select=("TROLLEY.ASM",), setup=_setup_sits_on,
      check=_check_sits_on, order=1045)
