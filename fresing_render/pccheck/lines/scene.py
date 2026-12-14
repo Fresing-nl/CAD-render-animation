@@ -1823,7 +1823,7 @@ def maker_workshop(ctx):
 
 
 @line("maker.looks", "Surroundings maker: workshop looks that are real – cladding, brick, roofs, floors, weather",
-      "0.2.517",
+      "next",
       what="Fresing > Surroundings maker…, Workshop, More: the made-up hall round the test mill with the standard looks "
            "(grey-white sandwich panels RAL 9002 on a concrete plinth, anthracite trapezoid roof RAL 7016, concrete "
            "floor); every face wears a look, not a plain colour; one wall's Outside set to Brick and back, the roof's "

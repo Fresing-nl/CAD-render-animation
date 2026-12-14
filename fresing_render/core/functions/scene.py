@@ -33,12 +33,12 @@ fn(id="scene.props_detail", order=1490, title="Props: detail by distance", famil
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.maker_looks", order=1491, title="Workshop looks: cladding, brick, concrete, roofs, floors, doors – any RAL colour",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_look", guide="workshop-looks",
-   tour=("maker_workshop_looks",), pccheck=("maker.looks",), since="0.2.517", short="Workshop looks",
+   tour=("maker_workshop_looks",), pccheck=("maker.looks",), since="next", short="Workshop looks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 2400, "make real-looking cladding, roof and floor materials for a machine hall"))  # task 0621f
 fn(id="scene.maker_weather", order=1492, title="Workshop weather: New, Used or Old – dirt, streaks and wear",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_weather", guide="workshop-looks",
-   tour=("maker_workshop_looks",), since="0.2.517", short="Workshop weather",
+   tour=("maker_workshop_looks",), since="next", short="Workshop weather",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0621f
 fn(id="scene.screens", order=1495, title="Screens: a video playing on a flat face of the model", family="scene",
    panel="FRESING_PT_screens", button="fresing.screen_add", guide="screens", tour=("screen",),
