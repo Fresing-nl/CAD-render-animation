@@ -3257,7 +3257,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "backups_makes_one",
-   "code": "f1443e85302ec1d3"
+   "code": "5d8c791447ce0f21"
+  },
+  {
+   "id": "backups.after_a_crash",
+   "title": "After a crash: Blender's newer autosave is offered with \"closed by itself at …\", Recover Last Session opens it with a plain line, a recovered copy's Save asks where, never-saved backups stay on this PC",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Writes a made-up Blender autosave and crash file in a temporary folder that stands in for Blender's own, as if the app had stopped: checks the start offers it (newer than the app's backup) with the plain line, that Recover Last Session would take it (no raw 'Cannot read file …quit.blend'), that a copy in Recovered projects and an autosave count as never saved (their first Save asks where, their outputs do not go next to them), and that with a backup folder on a share a never-saved project's backups stay in Documents",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "backups_after_a_crash",
+   "code": "9c0e2a87d92f89b9"
   },
   {
    "id": "app.quiet",
@@ -3273,7 +3289,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_quiet",
-   "code": "78dff6f031bcec78"
+   "code": "cb4589fcda3b0059"
   },
   {
    "id": "app.keys",
@@ -4436,7 +4452,7 @@
   {
    "id": "maker.looks",
    "title": "Surroundings maker: workshop looks that are real – cladding, brick, roofs, floors, weather",
-   "since": "0.2.517",
+   "since": "0.2.529",
    "modes": [
     "full"
    ],
@@ -4532,7 +4548,7 @@
   {
    "id": "scene.screen_step",
    "title": "Screen steps: an animation plays, pauses and switches off the screen",
-   "since": "next",
+   "since": "0.2.526",
    "modes": [
     "full"
    ],
@@ -5796,6 +5812,7 @@
   "assets_small",
   "assets_update",
   "assets_use_new",
+  "backups_after_a_crash",
   "backups_makes_one",
   "cables_grip",
   "cables_lay_line",
@@ -6241,6 +6258,7 @@
    "files.model_name",
    "files.name",
    "backups.makes_one",
+   "backups.after_a_crash",
    "app.quiet",
    "app.keys",
    "app.click_pick",
@@ -6686,6 +6704,7 @@
     "files.model_name",
     "files.name",
     "backups.makes_one",
+    "backups.after_a_crash",
     "app.quiet",
     "app.keys",
     "app.click_pick",
@@ -7207,6 +7226,7 @@
    "files.model_name",
    "files.name",
    "backups.makes_one",
+   "backups.after_a_crash",
    "app.quiet",
    "app.keys",
    "app.click_pick",
