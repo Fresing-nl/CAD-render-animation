@@ -90,7 +90,7 @@ fn(id="help.text_size", order=2760, short="Text size", title="Text size on a big
 fn(id="help.view_whole", order=2770, short="Whole model", title="Show the whole model: the view frames the model, not the "
    "surroundings – also a double-click of the middle mouse button, and Home outside Full access", family="help",
    panel="VIEW3D_HT_header", button="fresing.view_whole", guide="whole-model", tour=("whole_model",),
-   pccheck=("app.first_start_view", "app.view_nav"), since="0.2.368", changed="next")
+   pccheck=("app.first_start_view", "app.view_nav"), since="0.2.368", changed="0.2.538")
 # task 0564: the mouse does it; its button is the header's Show the whole model (the way back), which the Client view's
 # lock allows (a click on it counts for help.view_whole, the first entry naming it)
 fn(id="help.view_pointer", order=2780, short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "

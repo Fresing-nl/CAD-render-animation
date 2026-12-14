@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.538 – 14 Dec 2026 – Show everything shows the model (task 0712)
+
+- **3D view**: right-click on empty space > **Zoom to all** and the header's **View** menu now show the whole model, like Home and the double-click of the middle mouse button – the sea, hall and props for scale no longer shrink the crane to a speck. In Full access the View menu stays Blender's own **Frame All**.
+- **Big models**: **Show the whole model** takes 0.08 s instead of ~3 s on a model of 100,000 parts.
+
 ## 0.2.537 – 14 Dec 2026 – Floor plan safe and fast; terrain fixes (task 0701)
 
 - **Surroundings maker > Plan**: a DXF whose blocks repeat in arrays inside arrays (millions of lines from a tiny file)
