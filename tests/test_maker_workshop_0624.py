@@ -263,6 +263,50 @@ def test_a_walkway_is_a_people_lane_in_the_wear_map():
     assert np.array_equal(_map(), base)               # gone again: the map as before
 
 
+# ------------------------------------------------------------------------------------------------------ saw-tooth glass
+
+def test_the_floor_is_brighter_under_the_sawtooth_glass():
+    """Q1: the saw-tooth glazing is clear glass – a top-down picture of the hall's floor (Cycles, a sun and a sky,
+    no lamps) is brighter under each glazed face than under the middle of the solid faces."""
+    MW = _MW()
+    sc = _scene()
+    ws = W.rectangle(32.0, 24.0, 7.0, "sawtooth", 25.0, doors=False)
+    r = ws.rooms[0]
+    r.teeth, r.glazing, r.lamps = 3, 70.0, "none"
+    MW.new_from(sc, ws)
+    fr = W._Topo(MW.get(sc)).shapes[0].frame
+    assert (fr.ux, fr.uy) == (1.0, 0.0)
+    roof = W.parts(MW.get(sc), detail="full")["roof r1"]
+    bands = sorted({tuple(sorted({round(p[1], 3) for p in f[0]})) for f in roof.faces() if f[2] == "roof_light"})
+    assert len(bands) == 3 and all(len(b) == 2 for b in bands)
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples, sc.cycles.device = 16, "CPU"
+    w, h = 64, 48
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
+    sc.world = bpy.data.worlds.new("sky")
+    sc.world.color = (1.0, 1.0, 1.0)
+    sc.collection.objects.link(bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")))   # straight down
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.type, cam.data.ortho_scale = "ORTHO", 34.0
+    cam.location = (16.0, 12.0, 2.0)                                   # under the roof, looking down
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    path = os.path.join(bpy.app.tempdir or "/tmp", "fr_ws_saw.png")
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    img = bpy.data.images.load(path)
+    px = np.empty(len(img.pixels), np.float32)
+    img.pixels.foreach_get(px)
+    bpy.data.images.remove(img)
+    rows = px.reshape(h, w, 4)[:, 8:w - 8, :3].mean(axis=(1, 2))      # one brightness per row (y), walls left out
+    y = 12.0 + (np.arange(h) + 0.5 - h / 2) / w * 34.0
+    glass = [float(rows[(y > a) & (y < b)].mean()) for a, b in bands]
+    starts = [0.0] + [b for _a, b in bands[:-1]]
+    solid = [float(rows[(y > s + 2.0) & (y < a - 2.0)].mean()) for s, (a, _b) in zip(starts, bands)]
+    NUMBERS["sawtooth_glass"] = dict(under_glass=[round(g, 3) for g in glass], under_solid=[round(s, 3) for s in solid])
+    assert min(glass) > 1.5 * max(solid), NUMBERS["sawtooth_glass"]
+
+
 # ------------------------------------------------------------------------------------------------------------ speed
 
 def _timed(fn, n=3) -> list:

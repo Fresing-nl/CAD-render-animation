@@ -1,4 +1,4 @@
-"""Floor markings: lines, walkways, hatched zones (task 0624, prep P0624 – PROTOTYPE on ``prep/0624-mezzanine-roofs``).
+"""Floor markings: lines, walkways, hatched zones (task 0624a; designed in prep P0624, ``tasks/0624_prep/DESIGN.md``).
 
 Pure Python, no Blender. A marking is a plain dict in ``Workshop.markings``:
 
@@ -8,7 +8,8 @@ Pure Python, no Blender. A marking is a plain dict in ``Workshop.markings``:
 * ``line``    – one painted line along the points (``line`` wide);
 * ``walkway`` – two lines ``width`` apart (the walkway between them; the wear map can take it as a people lane);
 * ``zone``    – a closed outline (a box round a machine, a storage place);
-* ``hatch``   – a closed area with stripes at 45° (``line`` wide, as far apart again), the floor shows between.
+* ``hatch``   – a closed area with stripes at 45° (at least ``HATCH`` = 0.2 m wide, as far apart again – narrower ones
+  blur into a solid patch far away), the floor shows between; its outline ``line`` wide.
 
 All marking faces lie 2 mm over the floor, surface kind ``marking``, material choice = ``look`` (0621's
 ``marking_yellow`` / ``marking_white``; their material wears through to the floor). Every marking is in ONE part,
@@ -26,6 +27,8 @@ LOOKS = ("marking_yellow", "marking_white")
 Z = 0.002                      # over the floor's top
 LINE = (0.05, 0.30)            # a line's width: smallest, largest
 WIDTH = (0.6, 6.0)             # a walkway's width
+HATCH = 0.2                    # a hatch's stripes at least this wide (and as far apart): 0.1 m blurred into a solid
+                               # patch 25 m away in a 960 px picture, 0.2 m still read as stripes (task 0624a, R6)
 KEYS = ("kind", "points", "closed", "width", "line", "look")
 PREFIX = "mk"                  # marking ids: "mk1", "mk2" … (0623's runways are "k1" …)
 
@@ -108,8 +111,8 @@ def _strip(part: W.Part, pts: list, w: float, closed: bool, look: str) -> None:
         u += L
 
 
-def _hatch(part: W.Part, pts: list, w: float, look: str) -> None:
-    """Stripes at 45° inside a closed area, ``w`` wide and ``w`` apart, and the outline."""
+def _hatch(part: W.Part, pts: list, w: float, line: float, look: str) -> None:
+    """Stripes at 45° inside a closed area, ``w`` wide and ``w`` apart, and the outline ``line`` wide."""
     poly = pts if W._area(pts) > 0 else pts[::-1]
     nx, ny = math.sqrt(0.5), math.sqrt(0.5)
     ds = [x * nx + y * ny for x, y in poly]
@@ -123,7 +126,7 @@ def _hatch(part: W.Part, pts: list, w: float, look: str) -> None:
             if len(band) >= 3 and abs(W._area(band)) > 1e-6:
                 part.flat(band, Z, "marking", look, True, (0.0, 0.0), (nx, -ny))
         k += 1
-    _strip(part, poly, w, True, look)
+    _strip(part, poly, line, True, look)
 
 
 def _build(T) -> W.Part:
@@ -139,7 +142,7 @@ def _build(T) -> W.Part:
         elif mk.kind == "zone":
             _strip(part, mk.points, mk.line, True, look)
         else:
-            _hatch(part, mk.points, max(mk.line, 0.1), look)
+            _hatch(part, mk.points, max(mk.line, HATCH), mk.line, look)
     return part
 
 
