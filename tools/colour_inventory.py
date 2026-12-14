@@ -117,6 +117,9 @@ PLACES = {
         "on the 3D view", "yes", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: White 55 % line and white via dots vanish on a light 3D background; grey 0.6 dots too. Needs a ground-aware pair "
         "(dark on light view) or a dark under-line."),
+    B + "ops_drawn.py": row("Draw cable route's words in the view (task 0715): a dark box (0.05, 0.05, 0.05, 0.82) with white ink, "
+        "red (1, 0.45, 0.4) for a refusal (_draw_banner)", "on the 3D view", "no", FINE,
+        "Its own dark box carries the ink, so it reads on a light view too."),
     B + "ops_welds.py": row("Weld picking: COL_A blue, COL_B orange, COL_SEAM green, COL_OFF grey (l.23-26), 45 % fills + 2 px outline",
         "on the 3D view", "no", FINE, "Saturated colours with alpha on the parts; fine on a light view (COL_OFF grey 0.55 a little weak)."),
     B + "weld_symbols.py": row("Weld symbols: box in the brand kit's card colour (alpha 0.88) + WHITE ink and text (_colours, l.177-184)",
