@@ -1103,7 +1103,8 @@
 "help.tour",
 "help.demo",
 "help.start_here",
-"help.windows"
+"help.windows",
+"make.parts_list"
 ],
 "always": [
 "import",
@@ -1542,7 +1543,7 @@
 ],
 "lesson": "",
 "since": "0.2.430",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [
 "part",
@@ -1956,7 +1957,7 @@
 ],
 "lesson": "",
 "since": "0.2.428",
-"changed": "",
+"changed": "0.2.541",
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
@@ -3305,7 +3306,7 @@
 ],
 "lesson": "crane:10",
 "since": "0.2.380",
-"changed": "0.2.459",
+"changed": "0.2.540",
 "workspaces": [
 "offshore",
 "product",
@@ -3370,7 +3371,7 @@
 ],
 "lesson": "",
 "since": "0.2.449",
-"changed": "",
+"changed": "0.2.540",
 "workspaces": [
 "offshore",
 "product",
@@ -4230,7 +4231,7 @@
 "pccheck": [],
 "lesson": "ws_cnc:2",
 "since": "0.2.30",
-"changed": "",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4494,7 +4495,7 @@
 ],
 "lesson": "",
 "since": "0.2.52",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4542,7 +4543,7 @@
 ],
 "lesson": "",
 "since": "0.2.34",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4566,7 +4567,7 @@
 ],
 "lesson": "",
 "since": "0.2.48",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5012,7 +5013,7 @@
 "maker.looks"
 ],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5044,7 +5045,7 @@
 ],
 "pccheck": [],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5109,7 +5110,7 @@
 ],
 "lesson": "",
 "since": "0.2.515",
-"changed": "next",
+"changed": "0.2.526",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5211,7 +5212,7 @@
 ],
 "lesson": "",
 "since": "0.2.458",
-"changed": "",
+"changed": "0.2.537",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5363,7 +5364,7 @@
 ],
 "lesson": "",
 "since": "0.2.474",
-"changed": "",
+"changed": "0.2.537",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5419,7 +5420,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.474",
-"changed": "",
+"changed": "0.2.537",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6089,7 +6090,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "",
+"changed": "0.2.536",
 "workspaces": [
 "lifting"
 ],
@@ -6141,7 +6142,7 @@
 ],
 "lesson": "",
 "since": "0.2.161",
-"changed": "",
+"changed": "0.2.528",
 "workspaces": [
 "lifting"
 ],
@@ -6328,7 +6329,7 @@
 ],
 "lesson": "",
 "since": "0.2.419",
-"changed": "0.2.450",
+"changed": "0.2.531",
 "workspaces": [
 "lifting"
 ],
@@ -6354,7 +6355,7 @@
 ],
 "lesson": "",
 "since": "0.2.500",
-"changed": "",
+"changed": "0.2.531",
 "workspaces": [
 "lifting"
 ],
@@ -6536,7 +6537,7 @@
 ],
 "lesson": "",
 "since": "0.2.502",
-"changed": "",
+"changed": "0.2.532",
 "workspaces": [
 "lifting"
 ],
@@ -7638,7 +7639,7 @@
 "scene.screen_step"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.526",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7739,7 +7740,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.420",
-"changed": "",
+"changed": "0.2.540",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8900,7 +8901,7 @@
 ],
 "lesson": "",
 "since": "0.2.368",
-"changed": "0.2.424",
+"changed": "0.2.538",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8924,7 +8925,7 @@
 ],
 "lesson": "",
 "since": "0.2.426",
-"changed": "0.2.463",
+"changed": "0.2.539",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
