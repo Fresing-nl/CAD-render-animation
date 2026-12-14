@@ -297,20 +297,21 @@ def _items(scene, ob, model: core.Model, c: core.Choices) -> None:
     coll = ob.fresing_screens
     while len(coll) > len(model.screens):
         screens.remove(coll[len(coll) - 1])
-    first = coll[0] if len(coll) else None
+    had_first = len(coll) > 0
     base = core.short_name(c)
     for k, sf in enumerate(model.screens):
         if k < len(coll):
             it = coll[k]
         else:
-            it = coll.add()
+            coll.add()
+            it = coll[len(coll) - 1]
             it.key = "s-" + uuid.uuid4().hex[:10]
-            if first is not None:
-                screens.copy_settings(first, it)
+            if had_first:                  # (looked up after the add: the collection grew – CLAUDE.md §8; task 0579d's
+                screens.copy_settings(coll[0], it)    # full run segfaulted in copy_settings on a held first item)
             else:
                 screens._set_quiet(it, "glass", core.glass_of(sf.style))
             screens._set_quiet(it, "name", base if len(model.screens) == 1 else f"{base} {k + 1}")
-        if c.what == core.DESK and first is None:       # the desk's HMI has matt glass like its monitors
+        if c.what == core.DESK and not had_first:       # the desk's HMI has matt glass like its monitors
             screens._set_quiet(it, "glass", core.glass_of(sf.style))
         _item_values(it, sf, c.aspect)
         screens.rebuild(it)

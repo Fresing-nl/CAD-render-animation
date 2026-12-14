@@ -4514,6 +4514,22 @@
    "code": "a6ca13b3dde52acf"
   },
   {
+   "id": "scene.screen_step",
+   "title": "Screen steps: an animation plays, pauses and switches off the screen",
+   "since": "0.2.524",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > 6 Animation > Add step > Screen: an animation with three Screen steps on the test mill's control panel screen (Play from 0:03 at 1 s, Pause at 2 s, Off at 3 s) is built, and three frames are rendered small (processor): ten frames after the play step the frame number read back from the picture is video frame 85, after the pause it stays 100, after Off the screen is dark. Judge the picture (the paused frame): a bright display, its frame number blocks reading 100, not black or pink",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "screen_step_line",
+   "code": "c82aa1471b148bb0"
+  },
+  {
    "id": "scene.screens_shape",
    "title": "Screens: Shape – a corner of the screen dragged, it stays on its face, Ctrl+Z",
    "since": "0.2.521",
@@ -5947,6 +5963,7 @@
   "scene_vessel_on_type",
   "scene_vessel_work",
   "scene_views",
+  "screen_step_line",
   "screens_line",
   "screens_ready_line",
   "screens_shape_line",
@@ -6280,6 +6297,7 @@
    "maker.terrain",
    "app.switch",
    "scene.screens",
+   "scene.screen_step",
    "scene.screens_shape",
    "scene.screens_ready"
   ],
@@ -6723,6 +6741,7 @@
     "maker.terrain",
     "app.switch",
     "scene.screens",
+    "scene.screen_step",
     "scene.screens_shape",
     "scene.screens_ready"
    ],
@@ -6880,6 +6899,7 @@
     "tour.maker_doors",
     "tour.operator",
     "tour.screen",
+    "tour.screen_step",
     "tour.screen_shape",
     "tour.screen_ready",
     "tour.gcode",
@@ -7240,6 +7260,7 @@
    "maker.terrain",
    "app.switch",
    "scene.screens",
+   "scene.screen_step",
    "scene.screens_shape",
    "scene.screens_ready"
   ]

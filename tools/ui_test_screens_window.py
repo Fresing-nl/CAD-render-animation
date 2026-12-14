@@ -26,6 +26,7 @@ META = {
 }
 
 import os
+import re
 import subprocess
 import sys
 import time
@@ -296,6 +297,7 @@ def s_frame_code():
 # ---------------------------------------------------------------------------------------------- task 0579d: "When"
 def _region_shot(name):
     """The window's page as a picture (top-left origin), uncropped below."""
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", name)      # (a ':' in a file name fails the artifact upload on GitHub)
     path = shot("_" + name)
     dst = os.path.join(OUT, "_" + name + "_page.png")
     form_shots.crop(path, wins()[0], dst, trim=False)
