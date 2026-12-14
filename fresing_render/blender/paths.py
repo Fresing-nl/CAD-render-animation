@@ -2169,17 +2169,11 @@ def _layout_of(sh) -> tuple:
 def _write_shapes(scene, item, pts: np.ndarray, s: np.ndarray, first: int) -> None:
     """pts (F, n, 3) in the cable part's coordinates, s (F, n) metres."""
     frames, per = pts.shape[0], pts.shape[1]
+    if _shapes(scene, item) is None:
+        flex._made_live()                       # (made by a live update: an undo step follows it, task 0682)
     sh = _shapes(scene, item, create=True)
     me = sh.data
-    if len(me.vertices) != frames * per or S_ATTR not in me.attributes:
-        new = bpy.data.meshes.new(sh.name)
-        new[PART] = True
-        new.vertices.add(frames * per)
-        new.attributes.new(S_ATTR, "FLOAT", "POINT")
-        sh.data = new
-        if me.users == 0:
-            bpy.data.meshes.remove(me)
-        me = new
+    flex.fit_points(me, frames * per, ((S_ATTR, "FLOAT"),))   # the same mesh, never a new one (task 0682, 0670 C4)
     co = np.ascontiguousarray(pts, np.float32)
     along = np.ascontiguousarray(s, np.float32)
     if frames * per:
@@ -5119,8 +5113,8 @@ def forget() -> None:
 
 
 def _follow(scene) -> None:
-    if _STATE["busy"] or scene is None or not hasattr(scene, "fresing"):
-        return
+    if _STATE["busy"] or flex.undoing() or scene is None or not hasattr(scene, "fresing"):
+        return                                  # (an undo or redo is loading, task 0682)
     try:
         if scene.get("fr_bake"):
             return                              # a working copy (the web 3D bake, task 0136), not a project scene
@@ -5134,6 +5128,7 @@ def _follow(scene) -> None:
     if not bpy.app.background and threading.current_thread() is not threading.main_thread():
         return                                  # a render in the window: the shapes were written before it began
     _STATE["busy"] += 1
+    flex._STATE["live"] += 1
     try:
         if _live(scene):
             flex._redraw_views()
@@ -5141,6 +5136,8 @@ def _follow(scene) -> None:
         print("Fresing Render: cable update failed:", exc)
     finally:
         _STATE["busy"] -= 1
+        flex._STATE["live"] -= 1
+    flex._step_after_live()
 
 
 @persistent
@@ -5248,6 +5245,7 @@ def version_settle(scene) -> int:
 
 @persistent
 def _on_undo(_scene=None, _dummy=None):
+    flex._STATE["undoing"] = False              # (whichever post runs first ends flex's undo_pre flag, task 0682)
     forget()
     try:                                        # task 0187 (bug hunt 6 row 4): undo can bring back a motion (water level,
         scene = bpy.context.scene               # sea state, speed) with the shapes worked out for another one
