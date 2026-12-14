@@ -43,7 +43,8 @@ SLOTS = 8
 POINT_BUDGET = 4_000_000        # a terrain with more points is allowed, with a plain warning (never a block)
 BYTES_PER_POINT = 4 * (1 + 1 + SLOTS + SLOTS + 3)   # base, h, paint, shares + a map's / tiles' normals (float32),
                                                     # before channels
-STORE_MARK = "FRT1:"            # the start of a store string (``store_text``); a later store format gets a new mark
+STORE_MARK = "FRT2:"            # the start of a store string (``store_text``); a later store format gets a new mark
+                                # (task 0628a: 2 = the paint as float32, exact; "FRT1:" – paint as bytes – is still read)
 _CHANNEL_NAME = re.compile(r"[a-z][a-z0-9_]{0,23}\Z")   # a channel's name is part of a mesh attribute's name
 
 
@@ -196,8 +197,10 @@ class Stamp:
         """The slot shares as drawn (W: SLOTS x shape, adds up to 1), or None when this stamp paints nothing."""
         return None
 
-    def keep(self, X, Y):
-        """0 … 1 per point: how much scatter (plants, rocks – 0628) may stand here. None = everywhere."""
+    def keep(self, X, Y, reach: float = 0.0):
+        """0 … 1 per point: how much scatter (plants, rocks – 0628) may stand here. None = everywhere. ``reach`` (m,
+        task 0628a): how far the thing spreads from its point (a tree's crown) – 0 on the stamp AND ``reach`` round it,
+        so a crown never hangs over a machine's pad, a road or water. A stamp that keeps plants off must take it."""
         return None
 
     def base_changed(self, rect) -> tuple | None:
@@ -300,8 +303,9 @@ class Pad(Stamp):
         w = smoothstep(self.paint_margin + 0.6, self.paint_margin, d)
         return _give(W, self.slot, w)
 
-    def keep(self, X, Y):
-        return smoothstep(0.5, 1.5, _rect_dist(X, Y, self.rect))
+    def keep(self, X, Y, reach: float = 0.0):
+        r = max(0.0, float(reach))
+        return smoothstep(0.5 + r, 1.5 + r, _rect_dist(X, Y, self.rect))
 
     def check(self):
         if len(tuple(self.rect)) != 4:
@@ -748,7 +752,17 @@ class Terrain:
             a *= (1.0 - w).astype(np.float32)
         else:
             np.maximum(a, (w * value).astype(np.float32), out=a)
+        a[...] = snap_channel(a)              # task 0628a: on the store's 1/255 grid – a reopen gives the same bits
         self._dirty(win)
+        return True
+
+    def drop_channel(self, name: str) -> bool:
+        """Take a channel off the terrain (task 0628a: a layer of plants removed); every tile is written again (its
+        mesh loses the channel's attribute). False when there was no such channel."""
+        if name not in self.channels:
+            return False
+        del self.channels[name]
+        self._dirty(self._all())
         return True
 
     def touch(self, rect=None) -> None:
@@ -793,11 +807,12 @@ class Terrain:
         self.base += (amp * fbm(X, Y, scale, 5, int(seed)) * fade).astype(np.float32)
         self._changed(win)
 
-    def keep(self, X, Y):
-        """0 … 1 per point: how much scatter the stamps allow (0628 multiplies its densities by it)."""
+    def keep(self, X, Y, reach: float = 0.0):
+        """0 … 1 per point: how much scatter the stamps allow (0628 multiplies its densities by it). ``reach`` (m, task
+        0628a): how far the thing spreads from its point – each stamp keeps it that much further off."""
         k = np.ones(np.shape(X))
         for st in self.stamps:
-            a = st.keep(X, Y)
+            a = st.keep(X, Y, reach)
             if a is not None:
                 k = k * a
         return k
@@ -1183,6 +1198,12 @@ def _plain(v):
     raise TypeError(f"{type(v).__name__} cannot be saved")
 
 
+def snap_channel(a) -> np.ndarray:
+    """A channel's values on the store's grid (k / 255) as float32 – exactly what ``from_store`` gives back (task
+    0628a: what decides a plant must not move at a save + open)."""
+    return (np.floor(np.clip(np.asarray(a, np.float64), 0.0, 1.0) * 255.0 + 0.5) / 255.0).astype(np.float32)
+
+
 def _shares_to_bytes(P: np.ndarray) -> np.ndarray:
     """Shares (k, n) adding up to 1 → uint8 adding up to exactly 255 per point (largest remainder): each share comes
     back within 1/255 and the shares still add up to 1."""
@@ -1210,14 +1231,15 @@ def _unshuffle(b: bytes, n: int) -> np.ndarray:
 
 def store_text(t: Terrain) -> str:
     """The terrain as ONE text for the project (0627b keeps it on the terrain's collection; a preset – 0634 – in a
-    file): the settings and stamps as JSON, the heights as float32 (exact), the paint and the channels as bytes (each
-    within 1/255; the paint still adds up to 1), zlib, base85 – text, because Blender 5.2.3 cuts a bytes property at
+    file): the settings and stamps as JSON, the heights and the paint as float32 (exact – task 0628a: the plants are
+    worked out from the paint, so a reopen must give the same bits), the channels as bytes (``channel_dab`` keeps them
+    on that 1/255 grid, so they come back exact too), zlib, base85 – text, because Blender 5.2.3 cuts a bytes property at
     its first zero byte. Starts with ``STORE_MARK``."""
     meta, arrays = t.to_data()
     head = json.dumps(meta, sort_keys=True, separators=(",", ":"), default=_plain).encode("utf-8")
     n = t.points
     parts = [len(head).to_bytes(4, "little"), head, _shuffle(arrays["base"]),
-             _shares_to_bytes(arrays["paint"].reshape(SLOTS, n)).tobytes()]
+             b"".join(_shuffle(arrays["paint"][k]) for k in range(SLOTS))]
     for k in meta["channels"]:
         c = np.clip(arrays["c_" + k].reshape(-1).astype(np.float64), 0.0, 1.0)
         parts.append(np.floor(c * 255.0 + 0.5).astype(np.uint8).tobytes())
@@ -1231,10 +1253,12 @@ def from_store(text: str) -> Terrain:
     m = re.match(r"FRT(\d+):", text)
     if m is None:
         raise TerrainError("The saved terrain is damaged")
-    if text[:m.end()] != STORE_MARK:
-        if int(m.group(1)) > int(STORE_MARK[3:-1]):
+    fmt = int(m.group(1))
+    if text[:m.end()] not in (STORE_MARK, "FRT1:"):
+        if fmt > int(STORE_MARK[3:-1]):
             raise TerrainError("This terrain was saved by a newer version of the app: update the app to open it")
         raise TerrainError("The saved terrain is damaged")
+    pb = 4 if fmt >= 2 else 1                       # bytes per paint value: format 2 float32, format 1 uint8
     try:
         raw = zlib.decompress(base64.b85decode(text[m.end():]))
         hl = int.from_bytes(raw[:4], "little")
@@ -1247,14 +1271,23 @@ def from_store(text: str) -> Terrain:
         raise
     except (ValueError, KeyError, TypeError, AttributeError, zlib.error, UnicodeDecodeError) as e:
         raise TerrainError("The saved terrain is damaged") from e
+    if isinstance(meta, dict) and isinstance(meta.get("format"), int) and meta["format"] > FORMAT:
+        raise TerrainError("This terrain was made by a newer version of the app: update the app to open it")
     n = ny * nx
-    if len(raw) != 4 + hl + 4 * n + SLOTS * n + len(chans) * n:
+    if len(raw) != 4 + hl + 4 * n + pb * SLOTS * n + len(chans) * n:
         raise TerrainError("The saved terrain is damaged")
     o = 4 + hl
     arrays = {"base": _unshuffle(raw[o:o + 4 * n], n).reshape(ny, nx)}
     o += 4 * n
-    arrays["paint"] = (np.frombuffer(raw[o:o + SLOTS * n], np.uint8).reshape(SLOTS, ny, nx) / 255.0).astype(np.float32)
-    o += SLOTS * n
+    if pb == 4:
+        arrays["paint"] = np.stack([_unshuffle(raw[o + 4 * n * k:o + 4 * n * (k + 1)], n).reshape(ny, nx)
+                                    for k in range(SLOTS)])
+        if not np.isfinite(arrays["paint"]).all():
+            raise TerrainError("The saved terrain is damaged")
+    else:
+        arrays["paint"] = (np.frombuffer(raw[o:o + SLOTS * n], np.uint8).reshape(SLOTS, ny, nx) / 255.0
+                           ).astype(np.float32)
+    o += pb * SLOTS * n
     for k in chans:
         arrays["c_" + k] = (np.frombuffer(raw[o:o + n], np.uint8).reshape(ny, nx) / 255.0).astype(np.float32)
         o += n
