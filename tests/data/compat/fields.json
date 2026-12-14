@@ -15748,12 +15748,6 @@
    ],
    "kind": "derived"
   },
-  "fr_plan_length": {
-   "files": [
-    "blender/units_choice.py"
-   ],
-   "kind": "choice"
-  },
   "fr_plan_lines": {
    "files": [
     "blender/maker_plan.py"
