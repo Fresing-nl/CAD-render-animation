@@ -157,10 +157,53 @@ Owns: `blender/tour_sets/operator.py`, `pccheck/lines/scene.py`, `core/functions
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker, one session with 3 subagents), 14 Dec 2026.
 
 **What changed:**
+- **The Screen step** (`blender/steps/screen.py`, kind `SCREEN` number 17, instant): Play from m:ss (Speed) · Pause ·
+  Go on · Show a picture · Standby · Off; its box (Screen, Does, From / Speed, one grey line always, Screens…), its
+  label (`<screen>: play from 0:03 × 2`, `Screen ?: …`), a new step's guesses. Fields appended to `FRAnimBlock`
+  (`scr_key`, `scr_pick` derived, `scr_do`, `scr_at`, `scr_speed`), recorded and marked in `fields.json`.
+- **Registry hooks** (`steps/__init__.py`, L2): `after` (Build, after the markers), `cleared` (Stop), `retimed`.
+  **Changed from the brief:** `retimed(scene, a)` takes the animation, not the step, and is called by the new
+  `animation.steps_changed(scene, a)` from `timing_changed` (once, not inside `resolve_times`), Remove step and Move
+  step (`ops_motion.py`, 2 lines, no `kind ==`): a removed or moved step's screen follows at once (tester finding 3).
+- `screens.plan_of(..., anim=<built>)`, `write_keys(..., anim=, built=)`; events on the frame of Build's marker,
+  counted from the scene's first frame at its frame rate (tester finding 4: a first frame changed after Build put
+  every step 4 frames late).
+- **Keys rewritten in place** (`screens._rewrite_curve`): the action and curves are kept and only the points written
+  again. Every change used to make a new action, and Ctrl+Z after two edits **crashed** (memfile undo, as task 0565).
+  This also crashed 0579b0's own row edits, 2 times in 4.
+- **A loop wraps in its keys** (`core/screens._wrap_bounds`, `use_cyclic` off): Blender adds the offset after its own
+  wrap, so a looping video past its end stood on its last frame (0579b0's too; seen in a Cycles read-back).
+- The kept name map is dropped on add / remove of a screen (tester finding 2) and on rename / undo / redo / load.
+- **The Screens window's "When"** (P1, `ops_screen_steps.py`): rows, jump (no `fr_client_view`, L3), remove, add at
+  the playhead, the open step's fields, "N more in other animations", the hints; picture `docs/img/screens_window.png`.
+- **Visible** (P2): tour stop `screen_step` (set operator), PC-check line `scene.screen_step` (Cycles read-back at two
+  frames + Off dark), function entry `animation.screen_step`, `scene.screens_window` "when", guide sections
+  `screen-step` and the window's When, a search-words line and a guide question.
+- **Found by the full run, fixed:** `blender/screen_models._items` held `coll[0]` while `coll.add()` grew the list – a
+  segfault in `copy_settings` on GitHub (CLAUDE.md §8; 0579e's code).
+- Dumps written again: `functions_dump.json`, `pccheck_dump_0585d1.json`, `tour_dump_0585d3.json`; 0585g's step dump
+  unchanged (its test compares the 17 old kinds).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, bpy module, test_decals_a + the test video):
+- `test_screen_step.py` 15, `test_screen_step_window.py` 16, `test_screen_step_independent.py` 26 – all pass, among
+  them Cycles read-backs of the frame code (7 frames; past the end with and without loop; the queue's background copy
+  building and rendering a step) and undo in a child process.
+- 0585g's `test_step_kinds_0585g.py` 8 / 8 (dump of the 17 old kinds unchanged); the screens, guide, functions, tour and
+  compat tests 152 / 152.
+- Real app `screens_window` 34 / 34 (here and on GitHub).
+- **Subagents:** P1 (Opus) wrote the window part and its tests; P2 (Sonnet) wrote the tour, PC check, function and
+  guide parts; the independent tester (Opus) wrote 26 tests and found 5 faults, 7 tests red. The worker fixed all of
+  them: P0's files, `core/screens.py` and one line of the tester's loop case (its frame lay past the film's end).
+- **Screenshots:** the window's picture was looked at. The step box was checked as text (the prep's `box_text.txt` and
+  the window tests' recording layout), not as a real-app picture.
+- **Runs:** two `[full run]`s. The first was red on 8 pieces: tour title length, version stamps above 0.2.524, order
+  2310 used twice, three dumps, colour inventory rows, a ':' in a picture's name, and the screen_models segfault.
 
 **Open points / follow-up tasks:**
+- Past the film's end a looping screen holds its last frame (the keys wrap only inside the film).
+- A live change of Does / From / Speed renames the step but not Build's marker on the time line, until the next Build.
+- The Screens panel's ~15 ms per redraw at 100,000 objects (`ui_screens.rows`) – unchanged, a Screens-lane follow-up.
+- `tooltip_report.py` does not scan `ops_screen_steps.py` (its `UI_FILES`); a test checks the three tooltips instead.
