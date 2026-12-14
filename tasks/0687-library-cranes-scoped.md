@@ -1,6 +1,6 @@
 # 0687 – Big models G1: a library crane touches only the crane
 
-**Who:** worker · **Status:** open – waits: 0686's `## Interfaces` section on `main` (not its merge) · **Branch:** `task/0687-library-cranes-scoped`
+**Who:** worker · **Status:** running · **Branch:** `claude/zen-pasteur-3xgwke` (the session's branch; tools get `--task 0687`)
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `blender/lifting.py` (`place`, `import_model`, `finish_cache`, `remove`, `_update` – 0350d owns `upgrade` and its `_load_post` call), `blender/sheet.py` (`make_poses`, `set_values`, `_update`), `blender/paths.py` (`read_cad`, `_apply_look` only), tests
 **Not:** `lifting_multi*.py` (0688: Propose / Delete), `joints.py` / `logic.py` / `states.py` / `import_settings.py` (0686)
