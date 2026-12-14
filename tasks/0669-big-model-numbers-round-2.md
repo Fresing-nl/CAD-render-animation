@@ -31,7 +31,7 @@ with the function to blame (a profile, not a guess). Memory peaks too. Name the 
 
 - [x] the report with In short, the findings, Choices for the owner, For the lead; scripts and results in
       `tasks/0669/`
-- [ ] TASKS.md row "done – findings"; pushed to `main` (`tasks/`-only, `[skip ci]`)
+- [x] TASKS.md row "done – findings"; pushed to `main` (`tasks/`-only, `[skip ci]`)
 
 ---
 
