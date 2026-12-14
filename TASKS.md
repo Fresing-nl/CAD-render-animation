@@ -621,7 +621,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0709 | **Light mode fixes** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0709-light-mode-fixes.md |
 | 0710 | **Search: the window's fixes + the guide search understands sentences** (fix wave 14 Dec) | worker | Opus · Medium | running (claude/cad-render-animation-0710-6l6r0u) | tasks/0710-search-window-sentences.md |
 | 0711 | **App-wide small fixes (parts list, travel check, sales, workspaces, pick, part show, 3D-page env)** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0711-app-small-fixes.md |
-| 0712 | **Show everything = the whole model (right-click, View menu, the header's box fast)** (fix wave 14 Dec) | worker | Sonnet · Medium | running (Claude Code web, branch claude/cad-render-animation-0712-yq32c4) | tasks/0712-show-whole-model.md |
+| 0712 | **Show everything = the whole model (right-click, View menu, the header's box fast)** (fix wave 14 Dec) | worker | Sonnet · Medium | done (0.2.538) | tasks/0712-show-whole-model.md |
 | 0713 | **Lessons and the hub: Back / Next in sight, no number pad, hub progress; the set-up's Light question** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0713-lessons-hub-setup.md |
 | 0714 | **Sales first looks: the logo in the solid view, the import window's width, plain words** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0714-sales-first-looks.md |
 | 0715 | **Cable-lay L1b: a lay route an engineer can click** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/cad-render-task-0715-on7vj9) | tasks/0715-lay-route-clickable.md |
