@@ -617,7 +617,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0702 | **Sea: type change in place, fresh foam, far camera, a new project's sea type, the fine-sea job** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/modest-brown-m0gprq) | tasks/0702-sea-fixes.md |
 | 0703 | **The render queue: safe end (no Shut down with unsaved work) and plain words** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/loving-brahmagupta-60rqhg) | tasks/0703-queue-safety-words.md |
 | 0704 | **Asset downloads and the picker's grid: a page at a time** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0704-asset-downloads-grid.md |
-| 0705 | **Units round 2: every output in the user's units** (fix wave 14 Dec) | worker | Opus · Medium | open – waits: 0350d merged (`units_choice.py`); start the rest before it if you like (brief 14 Dec) | tasks/0705-units-round-2.md |
+| 0705 | **Units round 2: every output in the user's units** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (0350d merged 14 Dec; brief 14 Dec) | tasks/0705-units-round-2.md |
 | 0706 | **Backups: after a crash, recovery and the team folder** (fix wave 14 Dec) | worker | Opus · Medium | running (Claude Code web, branch claude/loving-feynman-r1i0vt) | tasks/0706-backups-recovery-team.md |
 | 0707 | **View at the mouse + hover ray ties** (fix wave 14 Dec) | worker | Opus · Medium | running (claude/cad-render-task-0707-wmubre) | tasks/0707-view-mouse-hover-ties.md |
 | 0708 | **Copy / paste / bring + Add model from project: the last whole-model passes** (fix wave 14 Dec) | worker | Opus · Medium | running (branch claude/adoring-euler-3toz5o) | tasks/0708-copy-paste-bring.md |
@@ -634,7 +634,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0719 | **One part map per redraw in the joint rows; a group's look to its own parts** (fix wave 14 Dec) | worker | Sonnet · Low | open – can start (brief 14 Dec) | tasks/0719-part-maps-once.md |
 | 0720 | **Guide picture tool: background sample, Workspace crop, wait for thumbnails** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0720-guide-picture-tool.md |
 | 0721 | **Guide: 6 Animation in sections + the missing function anchors** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0721-animation-chapter-sections.md |
-| 0350d | **Old-project cleanup round d: Lifting, Units, the queue, milling** (fix wave 14 Dec) | worker | Sonnet · Medium | running – session claude/nice-mccarthy-ml8puy (14 Dec) | tasks/0350d-old-cleanup-lifting-units-queue.md |
 | 0350e | **Old-project cleanup round e: cables and drums** (fix wave 14 Dec) | worker | Opus · Medium | done (14 Dec, no version) | tasks/0350e-old-cleanup-cables-drums.md |
 | 0671a | **Baseline prep: the kept projects cover the hand work + the day's fixes** (fix wave 14 Dec) | worker | Opus · Medium | **running** (14 Dec, branch `claude/gallant-feynman-cwtln9`) | tasks/0671a-baseline-prep-kept-projects.md |
 | 0722 | **The undo rule as a test** (0670 choice 1 ★) – every `fresing.*` operator that adds / removes datablocks or bakes has UNDO or a documented push (`tasks/0670/op_inventory.py`); then the rest of 0670's "Read in the code" list (fix wave 14 Dec) | worker | Opus · Medium | brief later (lead) – after 0681 – 0685 | – |
@@ -661,6 +660,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0350d | **Old-project cleanup round d: Lifting, Units, the queue, milling** (fix wave 14 Dec) | worker | Sonnet · Medium | done 14 Dec (no version; report in the task file) | tasks/0350d-old-cleanup-lifting-units-queue.md |
 | 0621f | Workshop looks P5: the rows in the Workshop tab (wall Outside / Inside + RAL, Same for every wall, roof, floor, door / glass, Weather New · Used · Old; a change repaints slots only, 0.07 s / 0.5 s), sandwich streaks few, faint and soft after two owner rounds (owner 15:0x: "Pictures OK"); PC check `maker.looks`, tour stop, function entries, guide "Workshop: looks"; open: doors do not age (0725), the yard asphalt (later) | 0.2.529 |
 | 0686 | Big models G2: scoped CAD pose (only the models that hold the chains), sorting, locks, group materials, wake, free moves, couplings, size and poses of one model – the interfaces 0687 / 0688 call; place an AT-40 beside the 100k ship 205 → 140 s once 0687 uses them (nothing visible, no version) | no version |
 | 0549b | Modes M2: Look – Dark (standard), Fresing Light (Blender Light + black text + #C4C4C4 side panel), Follow Windows (at start + every 10 s while picked); Settings tab Colours → Look; per user, never in a project | 0.2.513 |
