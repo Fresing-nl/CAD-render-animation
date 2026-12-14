@@ -369,6 +369,10 @@ def misfit(scene) -> bool:
 
 def clear(scene) -> None:
     """Remove the surroundings (props stay)."""
+    was = root_object()
+    if was is not None and was.get("fr_kind") == "WORKSHOP_CRANE":   # prep P0639: its workshop, unless changed
+        from . import bg_workshop
+        bg_workshop.clear(scene)
     objs = [ob for ob in bpy.data.objects if ob.get(TAG) and ob.get(TAG) != "root"]
     meshes = {ob.data for ob in objs if ob.type == "MESH" and ob.data is not None}
     if objs:
@@ -458,7 +462,8 @@ def _model_box(scene) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _is_crane(root) -> bool:
-    return root is not None and bool(root.get("fr_lifting"))
+    # prep P0639: the workshop's own app-made models (doors, cranes) are no machine either (maker_workshop.NOT_MACHINE)
+    return root is not None and (bool(root.get("fr_lifting")) or any(k in root for k in ("fr_ws_doors", "fr_wcrane")))
 
 
 def _build(scene, s, kind: str, key: str, models: str) -> None:
@@ -511,6 +516,9 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
                     ob["fr_roof"] = lay.roof_z
         if pack:
             root["fr_env_pack"] = pack
+        if kind == "WORKSHOP_CRANE":                      # prep P0639: the maker's workshop round the machine
+            from . import bg_workshop
+            bg_workshop.build(scene, s, root, col, [float(v) for v in mn], [float(v) for v in mx])
         if lay.water_level is not None:
             _build_sea(s, col, root, lay.water_level, float(max(size[0], size[1])), kind, outline)
         far = lay.extent * 1.3
@@ -534,7 +542,7 @@ def _update_live(scene, s, root) -> None:
             root.location.z = z
     if root.get("fr_kind") == "PHOTO":
         _photo_update(s)
-    if root.get("fr_kind") in S.HALL_KINDS:
+    if root.get("fr_kind") in S.HALL_KINDS + ("WORKSHOP_CRANE",):
         # a view ray may pass many cut-away beams and see-through walls: each is a step through
         # something transparent, and Cycles shows black when it runs out of them (default 8)
         c = getattr(scene, "cycles", None)
@@ -1409,6 +1417,9 @@ def _make(key: str, mat, nt=None) -> None:
             "wrap": ("#D8DCDF", 0.2), "bin_blue": ("RAL 5015", 0.35), "bench_top": ("#B08A5E", 0.5),
             "primer": ("RAL 3009", 0.6), "deckhouse": ("RAL 9010", 0.4), "lamp_head": ("RAL 7037", 0.45),
             "container_frame": ("RAL 7021", 0.5), "barrier_frame": ("RAL 1023", 0.4),
+            # prep P0639 (plain stand-ins; the build gives curtain, plate and asphalt real looks)
+            "weld_curtain": ("#8A2A12", 0.7), "steel_plate": ("#55585A", 0.5), "steel_bar": ("#4A4C4E", 0.45),
+            "bottle_grey": ("RAL 7037", 0.4), "bottle_red": ("RAL 3000", 0.4), "asphalt": ("#2F3030", 0.9),
         }
         colour, rough = colours.get(key, ("RAL 7035", 0.5))
         shader = _paint(t, _ral(colour), rough)

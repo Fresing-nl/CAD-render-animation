@@ -50,7 +50,8 @@ def test_layout_keeps_machine_space_and_view_free(kind, detail, size):
                 assert not S.blocks_view(sh, lay), (role, sh)
     # floors are at z = 0 (top) and big enough for the machine and its space
     tops = [S.footprint(sh)[5] for sh in lay.parts.get("floor", []) if sh.mat not in ("line_yellow", "rail_steel")]
-    if kind != "SEA":                              # the open sea's floor is the water itself
+    # the open sea's floor is the water itself; prep P0639: the maker workshop brings its own floor
+    if kind not in ("SEA", "WORKSHOP_CRANE"):
         assert tops and all(abs(t) < 1e-6 for t in tops), tops
     if kind in S.HALL_KINDS:
         hx, hy, hh = lay.hall

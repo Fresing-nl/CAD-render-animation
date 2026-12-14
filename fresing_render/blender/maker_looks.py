@@ -53,6 +53,7 @@ STAND_IN = {"brick": None, "concrete_panel": (0.58, 0.57, 0.54), "concrete_plint
 INSIDE = ("wall_in", "dado", "roof_in")             # no rain on these: only the foot gets dirty
 LIGHT_KINDS = ("glass", "roof_light", "lamp_glow")     # kept real in the plain baseline (they let light in)
 SLOTS_CHANGED = [0]                 # meshes that got a new material slot from ``after`` (each a relations rebuild)
+OUTPUT: list = []                   # prep P0639: [fn(t, shader) -> shader] applied before the output (the cut-away)
 TIMES: dict = {}                    # the last ``after``'s seconds and counts (tests, look_sheet.py)
 
 
@@ -290,9 +291,13 @@ def material(res: "WL.Resolved", age: str = "used", plain: bool = False):
         nums["_inside"] = res.kind in INSIDE
         colour = res.colour or STAND_IN.get(res.recipe) or W.KIND_COLOUR[res.kind]
         shader = recipes()[res.recipe](t, lk, colour, nums, AGE[age])
+        for fn in OUTPUT:                  # prep P0639: on both sides of the gate (a cut wall casts no shadow)
+            shader = fn(t, shader)
         if GATE and res.recipe not in UNGATED:
             # full detail for what the camera sees; a ray that bounces sees the look's plain colour
             flat = t.bsdf(lin(STAND_IN.get(res.recipe) or colour), 0.6)
+            for fn in OUTPUT:
+                flat = fn(t, flat)
             cam = t.n("ShaderNodeLightPath").outputs["Is Camera Ray"]
             shader = t.mix_shader(cam, flat, shader)
             shader.node.name = shader.node.label = "FR gate"

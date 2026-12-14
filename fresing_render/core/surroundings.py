@@ -56,12 +56,16 @@ KINDS: tuple[Kind, ...] = (
          "A tall assembly hall with an overhead crane, workbenches and frames being built"),
     Kind("WAREHOUSE", 10, "Warehouse", "workshop", "HOME",
          "A warehouse with pallet racks and pallets around the machine"),
+    Kind("WORKSHOP_CRANE", 11, "Workshop with overhead crane", "workshop", "HOME",   # prep P0639 (prototype)
+         "A workshop hall sized round the machine with an overhead crane that moves (Lift and move in lead "
+         "motions), welding bays, steel racks and an open door to the yard. Change it in the Surroundings maker"),
 )
 KIND = {k.id: k for k in KINDS}
 # short names for the panel header (at most 12 characters: the panel title must stay readable)
 SHORT = {"COLOR": "Solid colour", "TRANSPARENT": "Transparent", "SKY": "Sky", "HDRI": "360° photo",
          "SEA": "Open sea", "DECK": "Vessel deck", "QUAY": "Quayside", "FACTORY": "Factory",
-         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse"}
+         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse",
+         "WORKSHOP_CRANE": "Crane hall"}
 GROUP_LABELS = {"studio": "Studio", "photo": "Photo", "offshore": "Offshore", "workshop": "Workshop"}
 
 BUILT = tuple(k.id for k in KINDS if k.group in ("offshore", "workshop"))   # made in 3D by the app
@@ -514,6 +518,8 @@ def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", w
         _quay(lay, w, d, h, detailed, rng)
     elif kind in HALL_KINDS:
         _hall(lay, kind, w, d, h, detailed, rng)
+    elif kind == "WORKSHOP_CRANE":          # prep P0639: the hall is a maker workshop (blender/bg_workshop.py)
+        lay.extent = 150.0
     else:
         raise KeyError(kind)
     return lay

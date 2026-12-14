@@ -47,7 +47,7 @@ SPAN = (5.0, 35.0)                      # m, rail centre to rail centre
 CAPACITY = (1.0, 50.0)                  # t
 RAIL_Z = (2.5, 30.0)                    # m, top of the runway rail above the floor
 LENGTH = 500.0                          # m, the longest runway that is made
-SUPPORTS = ("HALL", "COLUMNS")          # the runway lies on the hall's columns / brackets, or on columns of its own
+SUPPORTS = ("HALL", "COLUMNS", "BRACKETS")   # the hall carries it / columns of its own / brackets (P0623 prototype)
 CONTROLS = ("PENDANT", "RADIO")
 WALKWAYS = ("AUTO", "YES", "NO")
 DATA_VERSION = 1
@@ -77,10 +77,16 @@ class Crane:
     colour_hook: str = ""               # the hook block's paint; "" = as the bridge
     colour_runway: str = ""             # the runway beams' and columns' paint; "" = grey (RAL 7001)
     remote: bool = True                 # control "RADIO": the hand-held remote stands in the scene, on its stand
+    # P0623 prototype: a crane on a workshop's runway (core/workshop_runway.py works these out)
+    brackets: tuple = ()                # x along the runway where a bracket carries each beam (supports "BRACKETS")
+    bracket_out: float = 0.0            # m from a rail's centre out to the face the bracket is fixed to
+    bracket_on: str = "columns"         # "columns" / "walls": what the brackets are fixed to (only their look)
+    keep_free: float = 0.0              # m at the runway's far end the bridge leaves free (another crane parks there)
 
     def to_data(self) -> dict:
         """The choices as plain data (JSON): what a project or a preset keeps."""
         d = asdict(self)
+        d["brackets"] = list(d["brackets"])                      # (P0623: JSON has lists)
         d["version"] = DATA_VERSION
         return d
 
@@ -94,7 +100,10 @@ class Crane:
             f = known.get(k)
             if f is None:
                 continue
-            if isinstance(f.default, bool):                      # ("false" typed as a text is no yes)
+            if isinstance(f.default, tuple):                     # (P0623: a list of numbers)
+                if isinstance(v, (list, tuple)):
+                    kw[k] = tuple(n for n in (_num(x, None) for x in v) if n is not None)
+            elif isinstance(f.default, bool):                    # ("false" typed as a text is no yes)
                 kw[k] = v.strip().lower() not in ("", "0", "false", "no", "off") if isinstance(v, str) else bool(v)
             elif isinstance(f.default, str):
                 if isinstance(v, str):
@@ -174,6 +183,10 @@ def fitted(c: Crane) -> Crane:
     d["remote"] = bool(c.remote)
     d["name"] = c.name if isinstance(c.name, str) and c.name else z.name
     d["runway"] = bool(c.runway)
+    d["brackets"] = tuple(float(x) for x in (c.brackets or ()) if _num(x, None) is not None)
+    d["bracket_out"] = _clamp(_num(c.bracket_out, 0.0), 0.0, 3.0)
+    d["bracket_on"] = c.bracket_on if c.bracket_on in ("columns", "walls") else "columns"
+    d["keep_free"] = max(0.0, _num(c.keep_free, 0.0))
     d["length"] = _num(c.length, z.length)
     d["hook_low"] = _num(c.hook_low, z.hook_low)
     out = Crane(**d)
@@ -430,7 +443,7 @@ def sizes(c: Crane) -> Sizes:
         s.crab_out = s.gauge / 2.0 + s.t_beam_w / 2.0 + 0.02 + s.gearbox_t + 0.05    # edge: the cabinet stands beyond it
         s.walk_z = s.z_gt - min(0.3, 0.45 * s.girder_h)
         s.walk_out = max(s.gauge / 2.0 + s.girder_bf / 2.0 + 0.9, s.crab_out + 0.35)
-    travel = max(0.0, float(c.length) - 2.0 * s.park)
+    travel = max(0.0, float(c.length) - 2.0 * s.park - float(c.keep_free))
     if single:
         reach = (s.y_seat if s.taper > 0 else span / 2.0 - s.ec_w / 2.0 - 0.1) - s.t_len / 2.0 - 0.08
     else:
@@ -1160,6 +1173,23 @@ def _runway(c: Crane, s: Sizes) -> list:
         line.add(box(x - 0.02, x + 0.02, half + btw / 2.0, yc + 0.036, zc, zc + 0.008), "steel")
         line.add(box(x - 0.025, x + 0.025, yc - 0.036, yc + 0.036, zc - 0.03, zc + 0.002), "steel")
     out.append(line)
+    if c.supports == "BRACKETS" and c.brackets:                  # P0623 prototype: a bracket under each beam
+        brk = Piece("Runway brackets", "structure")
+        zb = z_top - bh
+        d = max(0.15, 0.6 * bh)
+        for sy in (-1.0, 1.0):
+            y = sy * half
+            y_face = y + sy * c.bracket_out                      # the column's / wall's face
+            y_in = y - sy * bb / 2.0
+            for x in c.brackets:
+                x = min(max(float(x), 0.1), L - 0.1)
+                ya, yb = sorted((y_in, y_face))
+                brk.add(box(x - 0.11, x + 0.11, ya, yb, zb - 0.025, zb))                   # the seat plate
+                brk.add(box(x - 0.008, x + 0.008, ya, yb, zb - d, zb - 0.025))            # the web
+                brk.add(box(x - 0.09, x + 0.09, ya, yb, zb - d - 0.02, zb - d))           # the lower flange
+                fy0, fy1 = sorted((y_face, y_face - sy * 0.02))
+                brk.add(box(x - 0.12, x + 0.12, fy0, fy1, zb - d - 0.06, zb + 0.01))       # the end plate on the face
+        out.append(brk)
     if c.supports == "COLUMNS":
         cols = Piece("Runway columns", "structure")
         ch = _clamp(0.2 + 0.012 * c.rail_z + 0.004 * c.capacity_t, 0.24, 0.45)
