@@ -238,7 +238,8 @@ def _edit(name, sc, key):
 def _state(sc, key):
     a = sc.fresing.animations["Demo"]
     it = item(key)
-    return it.start, round(it.start_at, 3), round(a.blocks[0].scr_at, 3), a.blocks[1].scr_do, round(a.blocks[1].start, 3)
+    b0, b1 = a.blocks[0], a.blocks[1]
+    return it.start, round(it.start_at, 3), round(b0.scr_at, 3), b1.scr_do, round(b1.start, 3)
 
 
 def _undo_child(case):
@@ -300,7 +301,8 @@ def test_undo_after_one_edit_of_a_step_while_built():
 
 
 def test_undo_after_editing_a_step_while_built_puts_the_screen_back():
-    """Build; Does → Off, From → 6 s, the step's start → 1.4 s, the screen's own start → Video, each its own undo step;
+    """Build; Does → Off, From → 6 s, the step's start → 1.4 s, the screen's own start → Video, each its own undo
+    step;
     then Ctrl+Z four times."""
     _run_undo("step_edits")
 
@@ -573,7 +575,7 @@ def test_a_render_past_the_videos_end_shows_the_frame_by_hand(loop, at, frm, fra
     a = anim_with(sc, steps=[(at, "PLAY", frm, 1.0, it.key)])
     look(sc, it)
     animation.bake(sc, a)
-    assert shown_by_curves(it, sc, frame) == (core.VIDEO, want)      # (the curves, read as the author's test reads them)
+    assert shown_by_curves(it, sc, frame) == (core.VIDEO, want)      # (the curves, read as the author's test does)
     assert rendered_code(sc, frame, str(tmp_path / f"f{frame}.png")) == want
 
 if __name__ == "__main__":
