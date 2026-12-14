@@ -21,7 +21,20 @@ Test model: the invented workshop of the maker's test set-up (no real building).
 Expected on the owner's RTX 3090 (an expectation, not measured): a Final 2560 picture in about 30–60 s.
 
 What still does not look fully real:
-- The dirt streaks under the sandwich-panel joints repeat too evenly (same length, same spacing).
+- ~~The dirt streaks under the sandwich-panel joints repeat too evenly~~ – retaken 14 Dec (below).
 - The trapezoid and corrugated sheets read well at a distance; close up their ribs look a bit flat in hazy light.
 - The yard's asphalt is even – no patches, lines or kerbs.
 - Door models (roller doors, side doors) keep their own look; they do not get older with the Weather setting yet.
+
+## Retake 14 Dec 2026 (owner: brick, concrete, metal sheet, shed and the floor inside OK; vary the panel streaks)
+
+`main` merged first. The sandwich panels' streaks are now laid out per 0.42 m place along each panel row, shifted per
+row: about half hold a streak, each at its own place, width, length (15–95 % of the panel), strength and breaks.
+
+| Picture | Quality | Render time (web machine, 4 cores, no graphics card) |
+| --- | --- | --- |
+| hall_out_2560_final.jpg (retaken) | Final, 512 samples | 557 s |
+| crop100_hall_wall_streaks.jpg (from it) | – | – |
+| crop100_hall_corner_flashing.jpg (from the corner, Preview) | Preview, 128 samples | 200 s |
+
+Close up the streaks narrow towards their foot, a little like icicles.
