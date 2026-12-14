@@ -120,7 +120,10 @@ def media(have, model, clip):
 
 def main():
     have = copy_media()
-    times = json.load(open(os.path.join(SRC, "timings.json")))
+    times = {}
+    for f in sorted(os.listdir(SRC)):
+        if f.startswith("timings") and f.endswith(".json"):
+            times.update(json.load(open(os.path.join(SRC, f))))
     json.dump(times, open(os.path.join(HERE, "results", "timings.json"), "w"), indent=1)
     e = html.escape
     rows = []

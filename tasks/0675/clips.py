@@ -75,7 +75,9 @@ def open_model(path: str, key: str, ground_z: float, ground_rgb):
     if sc.world is None:
         sc.world = bpy.data.worlds.new("World")
     sc.world.color = (0.62, 0.66, 0.70)
-    sc.display.render_aa = "8"
+    sc.display.render_aa = os.environ.get("CLIPS_AA", "8")     # the ship: "FXAA" (4.7 s a frame with 8 samples)
+    if os.environ.get("CLIPS_AA"):
+        sh.show_cavity = False
     sc.display.shadow_focus = 0.6
     # the ground the model stands on: a floor for the crane, the sea for the ship (drawn only for these clips)
     me = bpy.data.meshes.new("ground")
@@ -168,6 +170,9 @@ def render_clip(sc, cam, name: str, sampled: dict, per_frame=None, dof=None, key
     rec = TIMES.setdefault("clips", {})[name] = {"frames": n, "seconds": round(n / FPS, 2), "key_ms": round(ms, 1)}
     d = np.linalg.norm(np.diff(sampled["pos"], axis=0), axis=1) * FPS
     rec["camera_speed_mps_max"] = round(float(d.max()), 2) if len(d) else 0.0
+    if os.environ.get("NORENDER"):              # numbers only (keys, speeds, place times), no pictures
+        log(name, rec)
+        return
     folder = os.path.join(OUT, "frames", name)
     os.makedirs(folder, exist_ok=True)
     for f in os.listdir(folder):
@@ -413,7 +418,7 @@ def main():
         if "ship" in MODELS and SHIP:
             ship_clips()
     finally:
-        with open(os.path.join(OUT, "timings.json"), "w") as fh:
+        with open(os.path.join(OUT, "timings_" + "_".join(MODELS) + ".json"), "w") as fh:
             json.dump(TIMES, fh, indent=1, default=float)
         log("timings written")
 
