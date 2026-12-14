@@ -39,7 +39,7 @@ fn(id="learn.build", order=300, common=True, task_ws=('essentials', 'sales', 'qu
 fn(id="help.search", order=310, short="Search", headline=True, title="Search the app: functions, the user guide and the lessons "
    "in one window – Go there, Show me, Guide; Fresing > Search… or the Learning hub's field", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.search", guide="app-search", tour=("search",), pccheck=("app.search",),
-   since="0.2.428", changed="next")
+   since="0.2.428", changed="0.2.541")
 
 # ----- Help menu -----
 fn(id="help.updates", order=2640, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Updates", family="help", panel="TOPBAR_MT_help", button="fresing.update_check",

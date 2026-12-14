@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.541 – 14 Dec 2026 – Search: sentences, and Go there that never runs a menu line (task 0710)
+
+- The search (Fresing > Search… and the user guide's own search box) now understands sentences: "put our logo on the
+  machine", "where did my video go", "parts hitting each other", "camera flying around the machine" find the right
+  section. Small words are left out, "flying" counts as "fly", and a word almost every section holds ("machine")
+  need not be in the answer. Of 30 everyday questions, 30 now have the right answer in the first three (was 19).
+- More everyday words, also a few Dutch and German ones ("kabel", "kraan", "Schlauch").
+- One letter alone ("e") no longer gives a list of unrelated rows: the window says "Type at least 2 letters".
+- Go there on a menu line (for example "A colleague's file") opens that menu and says which line it is – it no longer
+  saves your project, renders or starts Update now by itself.
+- Go there on a function your workspace hides is no longer greyed: it asks to switch to All functions and then goes
+  there.
+- Typing in the search window no longer redraws the whole app at every key, and the window is ready the moment it
+  opens.
+
 ## 0.2.540 – 14 Dec 2026 – Exploded views: the Client view, Duplicate and unscrewing put right; a quicker Build (task 0696)
 
 - In the Client view, **Use** on a saved scene with an exploded view (and the turntable) now shows that scene's own
