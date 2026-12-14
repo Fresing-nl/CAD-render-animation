@@ -1,6 +1,6 @@
 # 0665 – AI user tests, wave 5, block B13: Animator and offshore (findings only)
 
-**Who:** worker · **Status:** open – can start (brief on `main` 13 Dec 23:5x) · **Branch:** `task/0665-ai-user-tests-b13-animator-offshore`
+**Who:** worker · **Status:** done – findings (14 Dec) · **Branch:** `task/0665-ai-user-tests-b13-animator-offshore`
 **Started by:** lead, 13 Dec 2026 23:5x (owner 23:42: "a lot of tasks, prep tasks and studies to start now overnight … better to do more studies than too few") · **Model:** Opus · High
 **Area:** findings only. Pushes to `main` touch only `tasks/0665-ai-user-tests-b13-animator-offshore.md`, `tasks/0665/` and this task's `TASKS.md` row, each `[skip ci]`. No version, no claim, no `[full run]`; a prototype lives on the task branch only and is never merged.
 **Running beside it (13 Dec 23:5x):** **0585g** (step kinds registry – `props.py` `BLOCK_KINDS`, `animation.py`, `ui_motion.py`, `ops_motion.py`, new `blender/steps/`) · **0621f** (workshop looks tab, waits for the owner's OK on pictures) · studies **0663 – 0678** (findings only, `tasks/` pushes) · prep sessions **P0579d, P0585f, P0584c, P0613, P0624, P0625, P0629, P0630, P0631, P0632, P0639, P0655, P0657** (`tasks/NNNN_prep/` on `main`, prototypes on `prep/…` branches). Many sessions push `TASKS.md` tonight: fetch, change only your own row, push at once; on a refused push fetch + rebase and push again.
@@ -37,9 +37,9 @@ full looks audit – only flag, don't duplicate).
 
 ## Done when
 
-- [ ] the report with In short, the findings, Choices for the owner, For the lead; scripts and results in
+- [x] the report with In short, the findings, Choices for the owner, For the lead; scripts and results in
       `tasks/0665/`
-- [ ] TASKS.md row "done – findings"; pushed to `main` (`tasks/`-only, `[skip ci]`)
+- [x] TASKS.md row "done – findings"; pushed to `main` (`tasks/`-only, `[skip ci]`)
 
 ---
 
@@ -77,7 +77,7 @@ is not in v0.2.523 (brief later, after 0585g): not tested.
   "Move with the sea" in seconds; the lay lesson's Into-the-sea numbers (layback, angle, tensions).
 - **Would the middle frames pass as photos?** The hall: almost (cladding, downpipes, concrete apron read real; the black
   door opening and too even streaks give it away). The exploded crane in a dark studio and the boat at sea: no (clean
-  CG, uniform hull, see-through water at the hull). Final renders in `tasks/0665/` (section 5).
+  CG, uniform hull, see-through water at the hull). Final renders in `tasks/0665/` ("Final frames").
 
 ### Choices for the owner
 
@@ -171,6 +171,28 @@ fix holds; K4 (0550 row 7, Show its keys / Back to Previous) **not seen** – fi
 | A13 hall + outdoors | **partly** – the hall from the DXF (walls, roof lights, lamps, a door that opens in the film), terrain with painted concrete, an outside shot; the camera never inside, the crane not in the hero shot | same project; `…/Crane_launch_3_4_hero_low_960x540_preview.png` (2.3 MB, 3 min 03 s) | "Almost: cladding streaks, downpipes and the concrete apron read real; the pitch-black door opening and an empty scene without the crane give it away" |
 | O7 lay line | **partly** – import, North Sea Hs 1.95 m, vessel motion; **no cable** (rows 1–4), so no cable following the sea; the 3D page came in O8 | `Fresing Render/Recovered projects/Workboat.blend` (2.3 MB) | "I would ask a colleague. The cable tool hated me." |
 | O8 lesson + tender | **partly** – all 9 lesson steps "Lesson finished", 3 of them by Do it for me and step 6 without its numbers; the lay played; the still is a medium view of the whole boat (Preview); the 3D page without the sea (row 8) | `Fresing Render/Test lay lesson.blend` (1.8 MB); still `…/Workboat_lay_line_View_2026-12-14_084638.png` (2.4 MB, 1:03); page `…/Workboat lay line web 3D.html` (2.47 MB, 180,206 triangles) | the lesson "shows a lay spread, but the MBR is broken by its own rollers and the pick work is hard"; the still "would not pass: a flat uniform dark grey hull, see-through water at the hull with a teal glow, no foam or reflection where hull meets water; the calm sea itself looks good" |
+
+### Final frames (rendered by the worker, alone on the 4 cores, after the helpers)
+
+`tasks/0665/render_final_middle_frame.py` in the installed app (background Blender, the project as the persona saved it,
+the app's Final quality = 512 samples, OIDN, AgX, 960 × 540, the film's middle frame). On a real photo: flagged only –
+the looks audit is 0676's.
+
+| picture | time | would it pass as a photo? |
+|---|---|---|
+| `final_a_film_final.jpg` – the crane at 50 % of its explode, Dark studio, the film camera | 75 s | **No** – a clean product render (orange, black, a black void); that is the Dark studio's choice, not a fault. The boom and pedestal touch the frame's edges at mid-film (the orbit is fitted to the assembled crane) |
+| `final_a_hall_final.jpg` – the hall from the DXF, 3/4 hero, low | 322 s | **Almost** – cladding, downpipes, plinth and apron read real. Giveaways: the dirt streaks sit at the same place on every panel (a repeat you see at once), the open door is pitch black inside (no interior light), and the machine is not in the shot (row 10) |
+| `final_o_hull_final.jpg` – the workboat on the calm Detailed sea, 3/4 hero, low | 149 s | **No** – the sea, its ripples and the sky are good; the hull is one flat dark grey with no paint wear, waterline band or weld lines, a light sheet of foam / water lies flat round the bow and stern, and the water at the hull is see-through with a teal glow and no reflection of the hull |
+
+The app's own estimate for these at Final was ~9–10 min each (row 14 / method note 5): measured 1.3–5.4 min.
+
+### Pictures (`tasks/0665/`, test models only)
+
+`o1_route_cannot_be_read.jpg`, `o2_route_error_cut_short.png` (rows 1, 4) · `a1_hand_key_stays_in_together_step.jpg`
+(row 5: the trolley's key at frame ~976 inside "Together from Exploded view 1") · `a3_film_camera_above_hall_roof.jpg`
+(row 9) · `a_job1_middle_frame_film_preview.png`, `a_job2_middle_frame_hall_preview.jpg` (the helpers' Preview frames) ·
+`final_a_film_final.jpg`, `final_a_hall_final.jpg`, `final_o_hull_final.jpg` (the worker's Final frames) · scripts
+`repeat_route_clicks.py` (row 1's repeat), `render_final_middle_frame.py`.
 
 ### For the lead – proposed tasks (number left blank; one owner per file set, so they can run side by side)
 
