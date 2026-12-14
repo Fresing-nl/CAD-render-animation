@@ -203,7 +203,8 @@ changes: T1 at 0.0 s · T2 at 12.4 s"), as the time line's marks can hide in its
    built, the keys set the joints: a joint's value in 4 Motion shows where the keys put it, and a value you drag
    there is gone at the next frame – unless you key it ([Your own keys with I](#hand-keys)). Stop animation to move a
    joint by hand without keys.
-7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture.
+7. **Fit camera to the whole motion** zooms the start camera out so nothing leaves the picture. In a workshop it says
+   so when the camera ends above the roof or inside or behind a wall (the picture would show the roof, not the machine).
 
 <a id="own-keys"></a>
 **Your own keys.** Build & play fits the timeline to the whole animation. A key of the built animation you change by
@@ -713,7 +714,9 @@ under them says what will be rendered: "Renders 12.0 – 14.5 s (60 frames)". **
 that piece, the **Time test** times only the piece, and the file gets the piece in its name
 (`…_12.0-14.5s.mp4`), so it never overwrites the whole film. The title and end card, picture cards and music belong to
 the whole film and are left out of a piece; captions keep their times. **Build & play** still plays the whole film.
-Untick it to render the whole film again.
+Untick it to render the whole film again. A **Time test** of the whole film stays good for a piece of it: the line then
+gives the piece's own time ("130.0 s per frame: about 17 min for 8 frames"), and Render animation uses it. Only a test
+of another piece, another quality or another size says **Changed – test again**.
 
 <a id="quick-look"></a>
 **Quick look: the motion as an MP4 in seconds**
@@ -747,7 +750,9 @@ and the logo in the bottom right corner. It says its time first, as every Make d
 (7 Render queue); the MP4 is in the Renders folder. It is an ordinary animation called **E-mail clip** in 6 Animation,
 with its camera **E-mail clip camera** and its saved scene **E-mail clip**: change it there if you like; the button
 makes it again from your model and film.
-The time comes first: nothing is made until you say Start. **It works in the Client view too**, with **Turn round the
+The time comes first: nothing is made until you say Start. On a slow PC, where the time is long, the question offers
+**Half size (270p)**: the clip at 480 × 270, about a quarter of the work; the project keeps that choice for the next clip.
+**It works in the Client view too**, with **Turn round the
 model** (your built film stays as it is); **Start of my film** needs the full app.
 
 <a id="time-first"></a>
@@ -936,10 +941,19 @@ One button makes a first complete film from what your project already has. Open 
 - **Length**: about 20 (a short clip for social media), 30, 60 or 90 seconds, title and end card included. The steps
   share the time; at 20 s the two cards take 6 s of it, so the line under the button says what was left out, if anything.
 - **Take apart**: **Biggest (automatic)** takes the biggest subassembly (at least 5 parts, not the whole model); or the one selected in 2 Structure; or none.
-- **Motions to show**: how many joints (longest travel first; each goes to its far limit and back, with the camera
-  watching the moving part) and then saved poses, followed by a **Back to CAD** step that brings the machine home
-  before the take-apart. 0 shows none.
-- **Title card**, **End card** and **Captions** use the brand kit (6 Animation > Brand kit & logo). **Title** empty: the project's name.
+- **Motions to show**: how many joints (longest travel first; each goes to its far limit and back) and then saved
+  poses, followed by a **Back to CAD** step that brings the machine home before the take-apart. 0 shows none. The
+  motions are the model's joints, made in **Machine builder**: a model without joints gets none (nothing is guessed from
+  part names), and the line under the button says "they come from Machine builder – ask who set up the model".
+- **Title card**, **End card** and **Captions** use the brand kit (6 Animation > Brand kit & logo). **Title** empty: the
+  project's name (its file name; before the first save, the machine's name made readable, e.g. "Test mill enclosed").
+  A new Product video puts the brand kit's logo in the bottom right corner (choose another corner or No logo afterwards).
+
+The start camera is fitted so the **whole machine** stays in the picture all the way round the turn and while its joints
+move (a boom that swings up stays in); only the subassembly's camera and the close-ups come closer. In a workshop
+(Surroundings maker) it frames the machine, not the hall, and the line under the button says so when the turn goes above
+the workshop's roof or behind a wall. Its **Time test** keeps every step you changed (any setting of a step, its Motion too);
+in the **Client view** it tests the video as it is and never makes it – there is none yet: it is made in the full app.
 
 The new video takes the **music**, the **logo** (corner and size), the subtitle and the picture framing from the animation
 you were working on (the one selected in the animation list), so you do not set them again. The line under the button gives

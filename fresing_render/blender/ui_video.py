@@ -229,7 +229,9 @@ def draw_email_clip(layout, context) -> None:
     row = layout.row(align=True)
     row.scale_y = 1.2
     row.operator("fresing.email_clip", text="Short clip for e-mail", icon="URL")
-    hint(layout, context, f"{EC.SECONDS:.0f} s at 960 × 540 with your title card, end card and logo: "
+    from . import email_clip
+    hint(layout, context, f"{EC.SECONDS:.0f} s at {email_clip.size_words(context.scene)} with your title card, end "
+                          "card and logo: "
                           f"{EC.size_words(EC.total_seconds())}.")
 
 
@@ -258,6 +260,7 @@ def draw_time_test(box, context, a, expect=None) -> None:
     if a.get(animation.TEST_OLD) == test.job_id:
         wrap(box, context, "Time test: a step changed since – run it again", icon="INFO", inset=12)
         return
+    frames, piece = None, (0, 0)
     if expect is not None:
         quality, w, h, n = expect
     else:
@@ -266,14 +269,16 @@ def draw_time_test(box, context, a, expect=None) -> None:
         fps, frames = estimate._film(a)
         piece = queue.piece_of(a)
         n = (piece[1] - piece[0] + 1) if piece and piece[0] else frames
-    changed = E.test_changed(test.quality, test.message, quality, w, h, n)
+    # task 0698 (0663 #7): a test of the whole film holds for its From – to piece, said for the piece's frames
+    changed = E.test_changed(test.quality, test.message, quality, w, h, n, film_frames=frames,
+                             test_piece=(test.piece_first, test.piece_last), piece=piece)
     if changed:
         col = box.column()
         col.enabled = False                                      # greyed: it is about another setting
         wrap(col, context, test.message, icon="CHECKMARK", inset=12)
         box.label(text=E.CHANGED, icon="INFO")
     else:
-        wrap(box, context, test.message, icon="CHECKMARK", inset=12)
+        wrap(box, context, E.test_line(test.message, n), icon="CHECKMARK", inset=12)
     if expect is None and E.test_is_long(test.message) and (not changed or a.piece_on):
         row = box.row(align=True)
         row.label(text="Too long?")

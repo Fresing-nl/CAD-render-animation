@@ -1173,6 +1173,11 @@ class FRESING_OT_anim_fit_camera(bpy.types.Operator):
         animation.clear_keys(scene)
         cameras.fit(cam, scene, points=pts)
         animation.bake(scene, a)
+        # task 0698 (0665 #9): a camera that ends above the workshop's roof or inside a wall says so
+        note = cameras.blocked_words(scene, cameras.camera_positions(scene, scene.camera or cam, frames))
+        if note:
+            self.report({"WARNING"}, f"'{cam.name}' fitted on {len(frames)} moments of the animation. {note}")
+            return {"FINISHED"}
         self.report({"INFO"}, f"'{cam.name}' fitted on {len(frames)} moments of the animation")
         return {"FINISHED"}
 

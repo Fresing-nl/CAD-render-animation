@@ -102,7 +102,7 @@ OP_HELP = {
 FIELD_ITEMS = [(k, v, FIELD_HELP.get(k, "")) for k, v in R.FIELDS.items()]
 OP_ITEMS = [(k, v, OP_HELP.get(k, "")) for k, v in R.OPS.items()]
 FORMAT_ITEMS = [(k, v["label"], "", presets.FORMAT_NUMBERS.index(k)) for k, v in presets.FORMATS.items()]
-RES_ITEMS = [(k, v["label"], "") for k, v in presets.RESOLUTIONS.items()]
+RES_ITEMS = [(k, v["label"], "") for k, v in presets.RESOLUTIONS.items() if not v.get("video_only")]
 
 
 # ---------------------------------------------------------------------------
@@ -2149,7 +2149,9 @@ class FRAnimation(bpy.types.PropertyGroup):
         items=[("preview", "Small (960 × 540)", "Quick checks; renders fastest"),
                ("hd", "HD (1920 × 1080)", "Screens and presentations"),
                ("qhd", "QHD (2560 × 1440)", "Sharper on big monitors"),
-               ("4k", "4K (3840 × 2160)", "Big screens and trade fairs; four times the work of HD")])
+               ("4k", "4K (3840 × 2160)", "Big screens and trade fairs; four times the work of HD"),
+               ("mail", "Very small (480 × 270)", "E-mail clips and a first look on a slow PC; a quarter of the "
+                                                 "work of Small")])
     out_format: EnumProperty(
         name="Shape", default="presentation",
         description="Shape of the video: 16:9 for screens, 1:1 for posts, 4:5 upright for LinkedIn and Instagram, "
