@@ -32,6 +32,8 @@ def read(d, pattern="everyday_*"):
             if name not in rows:
                 rows[name] = {}
                 order.append(name)
+            if sz in rows[name] and not row.get("median s"):
+                continue                   # a profile run's stand-in (0.0): the timed row of an earlier folder stays
             rows[name][sz] = row
     return rows, order
 

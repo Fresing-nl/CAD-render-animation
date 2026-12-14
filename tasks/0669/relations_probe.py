@@ -42,6 +42,7 @@ def run(label, fn, out, reps=5):
     out.append(f"{label}: total {statistics.median(ts)*1000:.0f} ms (the change {statistics.median(own)*1000:.0f} ms, "
                f"the update after it {statistics.median(ups)*1000:.0f} ms); updates {len(SEEN)} in the last rep, "
                f"ID types {kinds}, entries up to {n}")
+    print("PROBE", out[-1], flush=True)
 
 
 def main():
@@ -74,7 +75,7 @@ def main():
     M.take_the_floor(sc)
     bpy.context.view_layer.update()
     cx, cy = float((mn[0] + mx[0]) / 2), float(mn[1]) - 15.0
-    pa = O.painter(sc, M.terrain(sc), "PAINT", 5.0, 0.6, press=(cx, cy))
+    pa = O.painter(sc, O.terrain(sc), "PAINT", 5.0, 0.6, press=(cx, cy))
 
     def dab(k):
         pa.stroke.to(cx - 30 + 2.0 * k, cy, 1.0)

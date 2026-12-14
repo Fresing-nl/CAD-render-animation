@@ -1,0 +1,7 @@
+objects 24913
+drag step (the floor): total 68 ms (the change 0 ms, the update after it 68 ms); updates 1 in the last rep, ID types ['OBJECT'], entries up to 225
+workshop: move a corner: total 1605 ms (the change 245 ms, the update after it 1338 ms); updates 1 in the last rep, ID types ['COLLECTION', 'IMAGE', 'MATERIAL', 'MESH', 'NODETREE', 'OBJECT', 'SCENE', 'TEXTURE'], entries up to 25006
+  objects made / gone by 3 corner moves: 0 / 0; meshes 3247, images 4
+terrain: one paint mouse point: total 237 ms (the change 6 ms, the update after it 231 ms); updates 1 in the last rep, ID types ['MESH', 'OBJECT'], entries up to 4
+screens: a frame with a 2x2 wall playing 87 ms
+  the same frames with the screens hidden 93 ms

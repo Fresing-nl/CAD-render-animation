@@ -1,0 +1,13 @@
+09:52:18 start 0.2.523 23843 parts 24913 objects
+09:52:21 -- action joints_from_sheet
+09:52:24 ACTION make the sheet's joints (once) median 2.516 draw 0.3881 peak 2542 12 joints
+09:52:25 -- action sling
+09:52:27 PROFILE sling: the part made a load + the card 1.649 python 1.649
+09:52:28 ACTION sling: one spot picked by a ray (a click on the part) median 0.2017 draw 0.5064 peak 2601 spots tried along the pipe: [0.25, 0.75] (a ray that hits another part first is refused, as a click would be)
+09:52:31 ACTION sling: Put on the load median 0.6223 draw 2.051 peak 2606 
+09:52:31 -- action screens
+09:52:36 PROFILE screens: a monitor + a 2x2 video wall added 4.582 python 4.578
+09:52:36 ACTION screens: a monitor + a 2x2 video wall added, video set median 0.0 draw None peak 0 
+09:52:53 ACTION screens: playing, one frame (frame_set, no draw) median 0.1082 draw None peak 0 50 frames per run
+09:53:23 ACTION screens: playing, one frame drawn median 0.502 draw None peak 0 20 frames per run (Solid view: the screens' video is drawn in Material / Rendered view only)
+09:53:24 DONE

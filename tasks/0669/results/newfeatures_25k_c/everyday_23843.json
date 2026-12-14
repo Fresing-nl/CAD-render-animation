@@ -1,0 +1,137 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 2.516,
+     "peak MB": 2542,
+     "draw s": 0.3881,
+     "extra": 12
+    }
+   ],
+   "median s": 2.516,
+   "median draw s": 0.3881,
+   "peak MB": 2542,
+   "note": "12 joints",
+   "limit s": null
+  },
+  "sling: one spot picked by a ray (a click on the part)": {
+   "runs": [
+    {
+     "s": 0.2501,
+     "peak MB": 2599,
+     "draw s": 0.5097,
+     "extra": {
+      "got": [
+       "A",
+       ""
+      ]
+     }
+    },
+    {
+     "s": 0.1533,
+     "peak MB": 2601,
+     "draw s": 0.5031,
+     "extra": {
+      "got": [
+       "B",
+       ""
+      ]
+     }
+    }
+   ],
+   "median s": 0.2017,
+   "median draw s": 0.5064,
+   "peak MB": 2601,
+   "note": "spots tried along the pipe: [0.25, 0.75] (a ray that hits another part first is refused, as a click would be)",
+   "limit s": null
+  },
+  "sling: Put on the load": {
+   "runs": [
+    {
+     "s": 0.6223,
+     "peak MB": 2606,
+     "draw s": 2.051,
+     "extra": {
+      "blocked": false,
+      "objects": 2,
+      "words": []
+     }
+    }
+   ],
+   "median s": 0.6223,
+   "median draw s": 2.051,
+   "peak MB": 2606,
+   "note": "",
+   "limit s": 1.0
+  },
+  "screens: a monitor + a 2x2 video wall added, video set": {
+   "runs": [
+    {
+     "s": 0.0
+    }
+   ],
+   "median s": 0.0,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "",
+   "limit s": 1.0
+  },
+  "screens: playing, one frame (frame_set, no draw)": {
+   "runs": [
+    {
+     "s": 0.10818
+    },
+    {
+     "s": 0.11702
+    },
+    {
+     "s": 0.10602
+    }
+   ],
+   "median s": 0.1082,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "50 frames per run",
+   "limit s": null
+  },
+  "screens: playing, one frame drawn": {
+   "runs": [
+    {
+     "s": 0.48598
+    },
+    {
+     "s": 0.51121
+    },
+    {
+     "s": 0.502
+    }
+   ],
+   "median s": 0.502,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "20 frames per run (Solid view: the screens' video is drawn in Material / Rendered view only)",
+   "limit s": null
+  }
+ },
+ "notes": [],
+ "opts": {
+  "only": "sling,screens"
+ },
+ "version": "0.2.523",
+ "parts": 23843,
+ "objects": 24913,
+ "blend": "/tmp/w/nf_project.blend",
+ "profiles": {
+  "sling: the part made a load + the card": {
+   "file": "prof_sling__the_part_made_a_load___the_card.txt",
+   "wall s": 1.649,
+   "python s": 1.649
+  },
+  "screens: a monitor + a 2x2 video wall added": {
+   "file": "prof_screens__a_monitor___a_2x2_video_wall_added.txt",
+   "wall s": 4.582,
+   "python s": 4.578
+  }
+ }
+}

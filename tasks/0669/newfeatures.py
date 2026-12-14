@@ -225,8 +225,11 @@ def a_multicrane():
             c = lifting.place(bpy.context, lib, (bx, by - 30.0, 0.0), 0.0, "Probe")
             S["probe"] = c
         ev.profile("multi-crane: place one crane (AT-100 from the library)", probe)
-        r2 = timed(lambda: (lifting.remove(sc, S["probe"]), update()) and None)
-        record("multi-crane: remove one crane", [r2])
+        if os.environ.get("FR0669_PROFILE_ALL"):        # 14 Dec: where remove / Propose / Delete go
+            ev.profile("multi-crane: remove one crane", lambda: (lifting.remove(sc, S["probe"]), update()))
+        else:
+            r2 = timed(lambda: (lifting.remove(sc, S["probe"]), update()) and None)
+            record("multi-crane: remove one crane", [r2])
     it = lifting_multi.find(sc, S["it"])
     if it is None:
         R["notes"].append("multicrane: the lift item not found again")
@@ -238,6 +241,8 @@ def a_multicrane():
         return {"problems": list(pr.problems)[:2]}
     r = timed(propose)
     record("multi-crane: Propose", [r], limit=2.0)
+    if os.environ.get("FR0669_PROFILE_ALL"):
+        ev.profile("multi-crane: Propose", propose)
     master = lead_motions.find(sc, it.master)
     runs = []
     for rep in range(REPS):
@@ -261,8 +266,11 @@ def a_multicrane():
         ev.profile("multi-crane: master slider step", lambda: (setattr(master, "position", 61.0), update()))
     master.position = 0.0
     update()
-    r = timed(lambda: (lifting_multi.remove(sc, it), update()) and None)
-    record("multi-crane: Delete the lift", [r])
+    if os.environ.get("FR0669_PROFILE_ALL"):
+        ev.profile("multi-crane: Delete the lift", lambda: (lifting_multi.remove(sc, it), update()))
+    else:
+        r = timed(lambda: (lifting_multi.remove(sc, it), update()) and None)
+        record("multi-crane: Delete the lift", [r])
     yield 0.2
 
 
@@ -313,8 +321,11 @@ def a_sling():
         GN.select_node(None)
         update()
         return None
-    r = timed(load)
-    record("sling: the part made a load + the card '2 slings round a part'", [r], f"pipe {pipe.name}; {S.get('ok')}")
+    if os.environ.get("FR0669_PROFILE_ALL"):        # 14 Dec: the load step profiled instead of timed
+        ev.profile("sling: the part made a load + the card", load)
+    else:
+        r = timed(load)
+        record("sling: the part made a load + the card '2 slings round a part'", [r], f"pipe {pipe.name}; {S.get('ok')}")
     lo, hi = bb.min(0), bb.max(0)
     ax = 0 if hi[0] - lo[0] >= hi[1] - lo[1] else 1
     mid = (lo + hi) / 2
@@ -366,7 +377,11 @@ def a_screens():
                 screens.set_video(it, screens.test_video())
         update()
         return None
-    r = timed(add)
+    if os.environ.get("FR0669_PROFILE_ALL"):        # 14 Dec: the add profiled instead of timed
+        ev.profile("screens: a monitor + a 2x2 video wall added", add)
+        r = {"s": 0.0}
+    else:
+        r = timed(add)
     record("screens: a monitor + a 2x2 video wall added, video set", [r], limit=1.0)
     if r["s"] > 1.0:
         R["notes"].append("screens add over 1 s (no profile: the objects would be made twice)")
@@ -378,6 +393,22 @@ def a_screens():
             sc.frame_set(f)
         runs.append({"s": round((time.perf_counter() - t0) / 50, 5)})
     record("screens: playing, one frame (frame_set, no draw)", runs, "50 frames per run")
+    if os.environ.get("FR0669_PROFILE_ALL"):        # 14 Dec: where a frame with screens goes, in the window
+        ev.profile("screens: 20 frames played", lambda: [sc.frame_set(f) for f in range(60, 80)])
+        for ob in made:
+            ob.hide_viewport = True
+        update()
+        runs2 = []
+        for rep in range(REPS):
+            sc.frame_set(1)
+            t0 = time.perf_counter()
+            for f in range(2, 52):
+                sc.frame_set(f)
+            runs2.append({"s": round((time.perf_counter() - t0) / 50, 5)})
+        record("screens: playing, one frame, the screens hidden", runs2, "50 frames per run")
+        for ob in made:
+            ob.hide_viewport = False
+        update()
     runs = []
     for rep in range(REPS):
         sc.frame_set(1)
