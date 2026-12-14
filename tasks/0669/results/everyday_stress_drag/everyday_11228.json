@@ -1,0 +1,209 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 1.1425,
+     "peak MB": 1858,
+     "draw s": 0.4336,
+     "extra": 8
+    }
+   ],
+   "median s": 1.1425,
+   "median draw s": 0.4336,
+   "peak MB": 1858,
+   "note": "8 joints",
+   "limit s": null
+  },
+  "drag a joint: one step (value + scene update)": {
+   "runs": [
+    {
+     "s": 0.0224,
+     "extra": {
+      "slowest": 0.0418
+     }
+    },
+    {
+     "s": 0.0214,
+     "extra": {
+      "slowest": 0.0228
+     }
+    },
+    {
+     "s": 0.0207,
+     "extra": {
+      "slowest": 0.0319
+     }
+    }
+   ],
+   "median s": 0.0214,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "median of 20 steps per run",
+   "limit s": null
+  },
+  "drag a joint: one step drawn (the view redraws each step)": {
+   "runs": [
+    {
+     "s": 0.3919,
+     "draw s": 0.3542
+    },
+    {
+     "s": 0.4166,
+     "draw s": 0.3771
+    },
+    {
+     "s": 0.4093,
+     "draw s": 0.3705
+    }
+   ],
+   "median s": 0.4093,
+   "median draw s": 0.3705,
+   "peak MB": 0,
+   "note": "s = value + update + draw",
+   "limit s": null
+  },
+  "Build: one joint step (3 s)": {
+   "runs": [
+    {
+     "s": 0.8237,
+     "peak MB": 1880,
+     "draw s": 0.3959,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    },
+    {
+     "s": 0.8606,
+     "peak MB": 1885,
+     "draw s": 0.4102,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    },
+    {
+     "s": 0.8175,
+     "peak MB": 1888,
+     "draw s": 0.4027,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    }
+   ],
+   "median s": 0.8237,
+   "median draw s": 0.4027,
+   "peak MB": 1888,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Build: 30 joint steps (12 s)": {
+   "runs": [
+    {
+     "s": 0.8177,
+     "peak MB": 1888,
+     "draw s": 0.3938,
+     "extra": 301
+    },
+    {
+     "s": 0.8566,
+     "peak MB": 1888,
+     "draw s": 0.4208,
+     "extra": 301
+    },
+    {
+     "s": 0.7796,
+     "peak MB": 1888,
+     "draw s": 0.425,
+     "extra": 301
+    }
+   ],
+   "median s": 0.8177,
+   "median draw s": 0.4208,
+   "peak MB": 1888,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Stop animation (clear the keys)": {
+   "runs": [
+    {
+     "s": 0.731,
+     "peak MB": 1888,
+     "draw s": 0.4366
+    },
+    {
+     "s": 0.6687,
+     "peak MB": 1888,
+     "draw s": 0.3836
+    },
+    {
+     "s": 0.7071,
+     "peak MB": 1888,
+     "draw s": 0.3886
+    }
+   ],
+   "median s": 0.7071,
+   "median draw s": 0.3886,
+   "peak MB": 1888,
+   "note": "",
+   "limit s": 0.5
+  },
+  "playing: one frame (frame_set, no draw)": {
+   "runs": [
+    {
+     "s": 0.02497
+    },
+    {
+     "s": 0.02987
+    },
+    {
+     "s": 0.02808
+    }
+   ],
+   "median s": 0.0281,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "50 frames per run",
+   "limit s": null
+  },
+  "playing: one frame drawn": {
+   "runs": [
+    {
+     "s": 0.44537
+    },
+    {
+     "s": 0.45375
+    },
+    {
+     "s": 0.45927
+    }
+   ],
+   "median s": 0.4537,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "20 frames per run, frame_set + window draw",
+   "limit s": null
+  }
+ },
+ "notes": [],
+ "opts": {
+  "src": "/tmp/w/src.blend",
+  "only": "drag,build"
+ },
+ "version": "0.2.523",
+ "parts": 11228,
+ "objects": 11542,
+ "blend": "/tmp/w/ev_project.blend",
+ "profiles": {
+  "Stop animation (clear the keys)": {
+   "file": "prof_Stop_animation__clear_the_keys_.txt",
+   "wall s": 0.721,
+   "python s": 0.721
+  }
+ }
+}
