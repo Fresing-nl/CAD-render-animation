@@ -1,6 +1,6 @@
 # 0579d – Screens S4: the Screen step + the Screens window's "When"
 
-**Who:** worker · **Status:** open – can start (0585g merged, 0.2.524) · **Branch:** `task/0579d-screen-step`
+**Who:** worker · **Status:** running (14 Dec) · **Branch:** `claude/pensive-wright-3n40c2`
 **Started by:** lead, 14 Dec 2026 (study 0579 pick 10; prep `tasks/0579d_prep/`; prototype on `prep/0579d-on-0585g`)
 **Model:** Opus · effort High – **one session**: P0 yourself first, then P1 (Opus · Medium) and P2 (Sonnet · Medium) as
 subagents (CLAUDE.md section 2 "Subagents"), one owner per file as listed below
