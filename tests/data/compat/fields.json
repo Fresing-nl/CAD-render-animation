@@ -15760,6 +15760,12 @@
    ],
    "kind": "derived"
   },
+  "fr_plan_lines_id": {
+   "files": [
+    "blender/maker_plan.py"
+   ],
+   "kind": "derived"
+  },
   "fr_plan_twin": {
    "files": [
     "blender/maker_plan.py"
@@ -16597,6 +16603,12 @@
    ],
    "kind": "choice"
   },
+  "fr_terrain_show": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_terrain_store": {
    "files": [
     "blender/maker_terrain.py"
@@ -16609,6 +16621,12 @@
     "blender/weather_look.py"
    ],
    "kind": "derived"
+  },
+  "fr_terrain_took": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "choice"
   },
   "fr_test_": {
    "files": [
