@@ -421,7 +421,7 @@ def ui_values(context=None):
 
 
 def draw_settings(layout, context) -> None:
-    """Settings > General > Graphics card while rendering (one call in ``ui_settings.draw_general``)."""
+    """Settings > General > Graphics card while rendering (its section, order 60: ``SETTINGS_SECTIONS`` below)."""
     v = ui_values(context)
     col = layout.column()
     col.label(text="Graphics card while rendering", icon="MEMORY")
@@ -634,3 +634,17 @@ def unregister() -> None:
         del bpy.types.WindowManager.fresing_render_pace
     except AttributeError:
         pass
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Settings > General > Graphics card while rendering, declared here (order 60).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from ..core.settings_pages import Section  # noqa: E402
+
+
+def _settings_section(layout, context, p) -> None:
+    draw_settings(layout, context)                  # task 0567: load, max °C, quiet hours, when the queue is done
+
+
+SETTINGS_SECTIONS = (Section("general", "render_pace", 60, _settings_section),)

@@ -848,3 +848,19 @@ def unregister() -> None:
         bpy.app.timers.unregister(_fill_timer)
     _swap_file_menu(False)
     _remove_keys()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: the name a new project's first save proposes (task 0291): its preference (drawn in prefs.draw_general).
+# ---------------------------------------------------------------------------------------------------------------------
+
+PREFS = {
+    "new_project_name": EnumProperty(
+        name="Name of a new project",
+        items=(("model", "First model's name", "The first save of a new project proposes the name of the first model "
+                "you imported (without an Inventor version like \" v8\"), in that model's folder"),
+               ("empty", "Leave empty", "The first save of a new project proposes no name: you type one")),
+        default="model",
+        description="What the first save of a new project proposes as its file name. Save as on a saved project "
+                    "always proposes its name with (1), (2) …"),
+}

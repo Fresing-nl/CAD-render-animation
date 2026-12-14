@@ -1,0 +1,145 @@
+{
+ "gltf": {
+  "load s": 5.345,
+  "nodes": 7455,
+  "meshes": 3224,
+  "materials": 89,
+  "meshes used more than once": 167,
+  "nodes with EXT_mesh_gpu_instancing": 2165,
+  "extensionsUsed": [
+   "KHR_materials_clearcoat",
+   "KHR_materials_specular",
+   "KHR_materials_anisotropy",
+   "KHR_materials_sheen",
+   "EXT_mesh_gpu_instancing"
+  ],
+  "nodes with extras.fr_uid": 5565,
+  "joint node chains (node: its parents up to the root)": {},
+  "Joint X node": null,
+  "first materials": [
+   {
+    "name": "FR Covers & panels #D1D1CC",
+    "base": [
+     0.637596845626831,
+     0.637596845626831,
+     0.6038273572921753,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Covers & panels #99734C",
+    "base": [
+     0.31854677200317383,
+     0.17144110798835754,
+     0.07227185368537903,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Hinges & latches",
+    "base": [
+     0.4479884207248688,
+     0.4623613655567169,
+     0.47699978947639465,
+     1.0
+    ],
+    "metal": 1.0,
+    "rough": 0.41999998688697815,
+    "textures": false
+   },
+   {
+    "name": "FR Fasteners black",
+    "base": [
+     0.0035010159481316805,
+     0.0035010159481316805,
+     0.003935939632356167,
+     1.0
+    ],
+    "metal": 0.8999999761581421,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Handles & knobs #BFBFC4",
+    "base": [
+     0.520995557308197,
+     0.520995557308197,
+     0.5520114302635193,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.5,
+    "textures": false
+   },
+   {
+    "name": "FR Colour #99734C",
+    "base": [
+     0.31854677200317383,
+     0.17144110798835754,
+     0.07227185368537903,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Colour #33363B",
+    "base": [
+     0.03310476616024971,
+     0.03688944876194,
+     0.04373503103852272,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   },
+   {
+    "name": "FR Colour #ADB2B8",
+    "base": [
+     0.41788506507873535,
+     0.44520118832588196,
+     0.4793201684951782,
+     1.0
+    ],
+    "metal": 0.0,
+    "rough": 0.36000001430511475,
+    "textures": false
+   }
+  ],
+  "animations": 0,
+  "physics": []
+ },
+ "usd": {
+  "open s": 0.416,
+  "upAxis": "Z",
+  "metersPerUnit": 1.0,
+  "prim types": {
+   "Xform": 24912,
+   "Mesh": 23840,
+   "Scope": 1,
+   "Material": 89,
+   "Shader": 89,
+   "DomeLight": 1
+  },
+  "prims with userProperties:fr_uid": 24911,
+  "instance / instanceable prims": 0,
+  "materials": 89,
+  "first material": {
+   "material": "FR_Plates__blocks___brackets__DBAD1F",
+   "shaders": [
+    "UsdPreviewSurface"
+   ]
+  },
+  "physics prims": [],
+  "joint prims": {},
+  "Joint_X xform ops": []
+ }
+}

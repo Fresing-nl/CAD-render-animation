@@ -263,3 +263,20 @@ class FRESING_OT_text_size(bpy.types.Operator):
 
 
 CLASSES = (FRESING_OT_text_size_pick, FRESING_OT_text_size)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Settings > General > Text size, declared here (order 20).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from ..core.settings_pages import Section  # noqa: E402
+
+
+def draw_settings(layout, context, p) -> None:
+    """Task 0557: Settings > General > Text size – the set-up's three buttons, kept over a restart."""
+    col = layout.column()
+    col.label(text="Text size", icon="FONT_DATA")
+    draw_choice(col, context, later=False)
+
+
+SETTINGS_SECTIONS = (Section("general", "text_size", 20, draw_settings),)

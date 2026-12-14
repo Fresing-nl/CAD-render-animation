@@ -1,6 +1,6 @@
 # 0584c – The version at merge time
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0584c-version-at-merge`
+**Who:** worker · **Status:** running (14 Dec) · **Branch:** `claude/fervent-lovelace-69439k` (the web session's branch)
 **Started by:** lead, 14 Dec 2026 (study 0584 picks, 0585 row C; prep `tasks/0584c_prep/`; prototype on
 `prep/0584c-version-at-merge` – take `tools/stamps.py`, `tests/test_stamps.py` and the small edits of `ci_precheck.py`,
 `tour_versions.py`, `functions/__init__.py`, `ci_status.py` and the three `test_*_split.py` from it with

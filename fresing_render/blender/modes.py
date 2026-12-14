@@ -354,3 +354,37 @@ def unregister() -> None:
         TIMERS.unregister(_tick)
     if bpy.app.timers.is_registered(_later):
         bpy.app.timers.unregister(_later)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: the look's preference (task 0549b) and Settings > Look > Look (order 10).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import EnumProperty  # noqa: E402
+
+from ..core.settings_pages import Section  # noqa: E402
+
+PREFS = {
+    "look_mode": EnumProperty(
+        name="Look", default="DARK", update=on_change,
+        items=[("DARK", "Dark", "Dark panels with light text – the standard, as Blender looks"),
+               ("FRESING_LIGHT", "Fresing Light", "Light panels with black text – Blender Light with a lighter side "
+                                                  "panel"),
+               ("FOLLOW", "Follow Windows", "Light while Windows' apps are light, dark while they are dark; the app "
+                                            "looks again every 10 seconds")],
+        description="How the app looks: Dark, Fresing Light, or Follow Windows' own light / dark setting. Fresing "
+                    "Settings > Look or Fresing > Look. Kept for you, never in a project"),
+}
+
+
+def draw_settings(layout, context, p) -> None:
+    """Settings > Look's first section: Dark · Fresing Light · Follow Windows."""
+    from . import ui
+    col = layout.column()
+    col.label(text="Look", icon="SHADING_SOLID")               # task 0549b: Dark · Fresing Light · Follow Windows
+    draw_row(col, context)
+    ui.hint(col, context, "Kept for you, never in a project. The plain Blender of this install keeps the look you "
+                          "had last when it starts next")
+
+
+SETTINGS_SECTIONS = (Section("colours", "look", 10, draw_settings),)

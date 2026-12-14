@@ -506,6 +506,9 @@ fresing_render/            the Blender extension (Python package)
                            guide_source.py (task 0537b: the guide's source is docs/guide/ – `text(root)` joins the files in
                            order (the one reader: build_guide, the function list's anchors, tests), `split` cuts a whole guide
                            into pieces by its anchors, `write`, `keys_of`; tools/guide_carry.py uses it)
+                           settings_pages.py (task 0585f: the Fresing Settings window's ``Page`` (key, title, icon,
+                           order, gap) and ``Section`` (page, key, order, draw(layout, context, prefs), gap), ``ordered``,
+                           ``problems`` = two keys / one order twice / an unknown page / a bad gap in plain words)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
@@ -619,6 +622,14 @@ fresing_render/            the Blender extension (Python package)
                            `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
                            opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
                            `tests/test_registration_0585e.py` holds 0.2.451's order
+    ui_settings.py prefs.py  task 0585f: Fresing Settings' pages and sections are FOUND BY NAME – a module with a line
+                           `SETTINGS_SECTIONS =` / `SETTINGS_PAGES =` (`registry.declaring`: the texts of blender/ read once a
+                           start, shared with the CLASSES scan); `draw_page` draws a page's sections in order with its gap;
+                           `TABS` / `KEYS` / `tab()` / `draw_all` / `draw_general` / `draw_colours` / `draw_joint_arrows` /
+                           `ARROW_SETTINGS` stay as views. A module's `PREFS = {name: bpy.props …}` is put on
+                           `FRESING_AP_prefs` by `prefs.gather()` (end of `registry.classes()`, before registration; `OWN` =
+                           prefs.py's own names, `FROM` = name → module); the settings file keeps every name.
+                           `tools/settings_rows.py` = every row of every tab as text (a move's proof)
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
@@ -1402,6 +1413,16 @@ small render of every item shows no pink and no black. OK / one line per problem
   is none). Where a panel shows is `core/places.py`'s (Fresing tab) or the left panel's order, not the module's. A module
   whose own `register()` registers its classes says `REGISTERS_ITSELF = True`. Its `register()` hooks (handlers, keys)
   are still called from `__init__.register()` by hand.
+- **A new Settings section or preference** (task 0585f): never edit `prefs.py` or `ui_settings.py` for it. A section =
+  one line in the feature's OWN module, `SETTINGS_SECTIONS = (Section("general", "<key>", <order>, draw_settings),)`
+  (`from ..core.settings_pages import Section`; `draw_settings(layout, context, p)`), with a free order number between
+  its neighbours on that page (10, 20, 30 …; `ui_settings.py` names today's numbers); a new tab = a `Page` in a module's
+  `SETTINGS_PAGES` (its key is kept in the settings file: never rename one). A preference = an entry in the module's
+  `PREFS = {"<name>": BoolProperty(...)}` – its update function defined ABOVE the dict, and never `from . import prefs`
+  at that module's top (`prefs.gather` imports it; a name declared twice or a `PREFS` line without a dict stops the start
+  with a sentence). `tests/test_settings_sections.py` checks pages, orders and names, and a lane run of a declaring module
+  runs it (`ci_groups.LANE_MARKS`). A later move of rows: `~/venv/bin/python tools/settings_rows.py <file>` on `main` and on
+  the branch must give the same text (`diff`); say so in the report.
 - **A new step kind** (task 0585g) = one file in `fresing_render/blender/steps/` with `KINDS = (Kind(...),)` and its
   hooks, the next free number – never a renumber (Blender stores the number; `tests/data/compat/fields.json` holds them).
   Its fields still go at the end of `FRAnimBlock` in `props.py`. No `kind ==` branch in `animation.py`, `ui_motion.py`
