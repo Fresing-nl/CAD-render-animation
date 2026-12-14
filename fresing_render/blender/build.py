@@ -396,6 +396,26 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
     merged_meshes: dict = {}
     read = _Arrays(prep.arrays)                        # a merged mesh reads each part's arrays once (npz reads per call)
     ob_name = _Names(bpy.data.objects)
+    # task 0674 (prototype): Blender keeps bpy.data.objects sorted by name and walks the list from its end to put each
+    # new object in its place – made in the tree's order every new name lands in the middle (100k ship: 54 s for the
+    # objects alone). Made in name order (a stable sort: copies of one name keep the tree's order, so each gets the
+    # same ".001" … as before) each one lands at the end (2.9 s). The objects are made here, filled in below.
+    made: dict = {}
+    if PRESORT[0]:
+        todo = []
+        for i, n in enumerate(nodes):
+            if plan is not None and plan.owner[i] >= 0 and plan.owner[i] != i and i not in plan.kept:
+                continue
+            if keep.get(i) is not None or (plan is not None and i in plan.members):
+                continue
+            todo.append(i)
+        todo.sort(key=lambda i: nodes[i]["name"])
+        for i in todo:
+            n = nodes[i]
+            data = prep.mesh_blocks.get(n["mesh"]) if n["kind"] == "part" else None
+            ob = bpy.data.objects.new(ob_name(n["name"]), data)
+            ob_name.made(ob.name)
+            made[i] = ob
     # ---- objects ----------------------------------------------------------------
     objects: list = []
     root_obj = None
@@ -410,13 +430,17 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
             ob = _merged_object(n, plan, i, nodes, prep.meshes_meta, read, merged_meshes, scope)
         elif n["kind"] == "part":
             data = prep.mesh_blocks.get(n["mesh"])
-            ob = bpy.data.objects.new(ob_name(n["name"]), data)
-            ob_name.made(ob.name)
+            ob = made.pop(i, None)
+            if ob is None:
+                ob = bpy.data.objects.new(ob_name(n["name"]), data)
+                ob_name.made(ob.name)
             if data is not None:
                 faces.link_slots(ob)
         else:
-            ob = bpy.data.objects.new(ob_name(n["name"]), None)
-            ob_name.made(ob.name)
+            ob = made.pop(i, None)
+            if ob is None:
+                ob = bpy.data.objects.new(ob_name(n["name"]), None)
+                ob_name.made(ob.name)
             ob.empty_display_type = "PLAIN_AXES"
             ob.empty_display_size = 0.02
             ob[PROP_LOCKED] = True
@@ -711,6 +735,7 @@ def _merged_mesh(name: str, members: list, meshes_meta: list, arrays) -> bpy.typ
     return me
 
 
+PRESORT = [os.environ.get("FR0674_PRESORT", "1") != "0"]   # task 0674 prototype: FR0674_PRESORT=0 = the old order
 LAST_TIMES: dict = {}           # the last build's seconds: meshes (with reading the cache), objects (task 0324)
 
 

@@ -1,0 +1,7 @@
+Fresing Render: reading nurbs200.step (normal)
+Info: Imported nurbs200.step
+T0674 {"label": "nurbs200_1core", "import s": 196.7, "parts": 11968, "peak MB with reader": 2770}
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+
+Blender quit
+Error: Not freed memory blocks: 495, total unfreed memory 0.036049 MB
