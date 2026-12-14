@@ -882,10 +882,13 @@ def scene_hall_floor(ctx):
     _check(len(meshes) <= 11, f"the racks have {len(meshes)} meshes: they are not copies of a few bays")
     _small_output(s)
     info = _cpu_still(ctx, scene, "hall_floor", "Warehouse, Floor: Used (processor, draft)", model_check=False)
+    kept = {ob.as_pointer() for ob in surroundings._objects(scene)}
     s.env_floor = "CLEAN"
     t0 = time.time()
     _check(surroundings.MAT_PREFIX + "floor_concrete" in names() and worn not in names(),
            f"Floor: Clean does not give the clean floor: {sorted(names())}")
+    _check({ob.as_pointer() for ob in surroundings._objects(scene)} == kept,
+           "Floor: Clean built the hall again (task 0702: only its floor's look is swapped)")
     s.env_floor = "USED"
     ctx.metric("build the warehouse again (Floor: Used)", time.time() - t0, "s")
     _check(worn in names(), "back on Used the floor stays clean")
