@@ -225,3 +225,12 @@ def test_blenders_key_settings_are_greyed_in_the_client_view():
     finally:
         workspaces.switch(scene, "Full access")
         workspaces.switch(scene, before if before != "Client view" else "All functions")
+
+
+def test_the_quiet_view_menu_frames_the_model_not_everything():
+    """Task 0712: View > Frame All is the app's Show the whole model (Blender's took the sea and the props too)."""
+    space = SimpleNamespace(region_quadviews=None)
+    seen = quiet.lines(quiet._view_menu, _ctx(mode="OBJECT", space_data=space))
+    assert "fresing.view_whole" in seen and "view3d.view_all" not in seen
+    assert "view3d.view_selected" in seen
+    assert "VIEW3D_MT_view" in {c.__name__ for c, _fn in quiet._classes() if c is not None}

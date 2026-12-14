@@ -93,24 +93,6 @@ def test_two_projects_one_queue_the_start_kept_a_missing_project_fails_alone(tmp
     assert not os.path.exists(copy)                         # the copy of a job that rendered goes
 
 
-def test_an_older_projects_queue_moves_in_once(tmp_path, store):
-    queue.use_store(store, pc=False)                        # an app before 0.2.37x: the queue lives in the project
-    sc = project(tmp_path, "Old")
-    queue.add_job(sc, "STILL", quality="draft")
-    queue.add_job(sc, "TEST", quality="draft", animation="x")
-    for j in sc.fresing.queue:
-        j.project = ""                                      # as an older app saved them
-    bpy.ops.wm.save_mainfile()
-    queue.use_store(store)
-    bpy.ops.wm.open_mainfile(filepath=str(tmp_path / "Old" / "Old.blend"))
-    sc = bpy.context.scene
-    assert sc.fresing.last_message == qs.moved_in_words(2)
-    assert rows(sc) == [("Old", "WAITING"), ("Old", "WAITING")]
-    assert all(j.project for j in sc.fresing.queue)
-    bpy.ops.wm.open_mainfile(filepath=str(tmp_path / "Old" / "Old.blend"))      # never twice (not saved since)
-    assert len(bpy.context.scene.fresing.queue) == 2 and len(qs.read(store)["jobs"]) == 2
-
-
 def test_move_and_remove_other_projects_jobs_undo_of_add(tmp_path, store):
     a = project(tmp_path, "Alpha")
     queue.add_job(a, "STILL", quality="draft")

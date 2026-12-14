@@ -36,6 +36,7 @@ from mathutils import Matrix, Vector
 from ..core import lifting as core
 from ..core import lifting_gear as GR
 from ..core import lifting_hang as HG
+from ..core import lifting_wrap as CW
 from ..core import units_text as ut
 from . import build, lifting, logic
 
@@ -49,6 +50,12 @@ TAG = "fr_rigging"                     # on every object the rigging made: the l
 NAMED = ("PADEYE", "PAD EYE", "LIFTING LUG", "LIFT LUG", "LIFTING EYE", "LIFT POINT", "LIFTING POINT",
          "CORNER CASTING TOP", "TOP CORNER CASTING")
 MODES = {"RIGID": "rigid", "EQUALISED": "equalised", "DNV": "dnv"}
+
+
+def multi_of(load) -> str:
+    """Task 0689: the load's "3 / 4 legs" rule as ``lifting_set.rate(multi=)`` takes it (the plan's C3 row): rigid
+    unless the load says otherwise – a gear window or list rates a 4-leg set as the sheet next to it does."""
+    return MODES.get(str(getattr(load, "leg_mode", "RIGID") or "RIGID"), "rigid")
 # task 0604e: what Hang on the hook refuses for slings round a part (the words of the gear window's canvas, 0604b)
 WRAPS_AND_POINTS = "Use lift points or slings round a part in one set, not both – for now"
 WRAPS_SPREADER = "Slings round a part from a spreader's hooks come later – hang them from the hook for now"
@@ -854,7 +861,7 @@ def _wrap_results(scene, h, used, load) -> dict:
                      "length": lg.length, "planned": lg.force, "sling": path.name if path is not None else lg.name,
                      "bottom_rest": [float(x) for x in (Pi @ np.r_[np.asarray(lg.bottom, float), 1.0])[:3]]})
     for path in res.paths:
-        carried = sum(lg.force for lg in h.legs if owner.get(lg.name) is path) / core.G
+        carried = CW.carried_by(path.hitch, [lg for lg in h.legs if owner.get(lg.name) is path])   # task 0689
         r = path.rating
         wll = float(r.wll) if r is not None else 0.0
         use = carried / wll if wll > 0 else None
