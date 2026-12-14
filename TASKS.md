@@ -601,8 +601,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0685 | **Undo in running jobs: lead-motion play and free ways (the 0565 rule)** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec, branch claude/loving-hawking-8az8li) | tasks/0685-undo-running-jobs.md |
 | 0687 | **Big models G1: a library crane touches only the crane** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, claude/zen-pasteur-3xgwke) | tasks/0687-library-cranes-scoped.md |
 | 0688 | **Multi-crane: hook loads right and Propose / Delete fast** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec, claude/adoring-johnson-58iuwk) | tasks/0688-multi-crane-loads-speed.md |
-| 0689 | **Lifting ratings: rounded corners, basket, 4-leg sets** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, claude/intelligent-planck-f0nhce) | tasks/0689-lifting-ratings.md |
-| 0690 | **Gear window: words, units, close keeps the side panel, pictures' edge cases, no false "later"** (fix wave 14 Dec) | worker | Sonnet · Medium | open – waits: 0689 merged (it changes `gear_window.py` and `lifting_set.py` first) (brief 14 Dec) | tasks/0690-gear-window-words.md |
+| 0690 | **Gear window: words, units, close keeps the side panel, pictures' edge cases, no false "later"** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0690-gear-window-words.md |
 | 0691 | **Lifting words on the sheet: why a leg is red, leg forces and angles** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec) – branch task/0691-lifting-sheet-words | tasks/0691-lifting-sheet-words.md |
 | 0692 | **A still crane does not redraw its zones** (fix wave 14 Dec) | worker | Opus · Medium | running – task/0692-still-crane-redraws | tasks/0692-still-crane-redraws.md |
 | 0693 | **Sea end with grips, the cable above the water, one meaning of Min. bend 0** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0693-sea-end-grips-catenary.md |
@@ -660,6 +659,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0689 | **Lifting ratings: rounded corners, basket, 4-leg sets** (fix wave 14 Dec) – rounded corners read with their own radius, a basket counts the load's mass, 3 / 4 legs rated as C3 in the gear window, canvas and gear list | 0.2.531 |
 | 0350d | **Old-project cleanup round d: Lifting, Units, the queue, milling** (fix wave 14 Dec) – report in `tasks/0350d-old-cleanup-lifting-units-queue.md` | – (no version) |
 | 0621f | Workshop looks P5: the rows in the Workshop tab (wall Outside / Inside + RAL, Same for every wall, roof, floor, door / glass, Weather New · Used · Old; a change repaints slots only, 0.07 s / 0.5 s), sandwich streaks few, faint and soft after two owner rounds (owner 15:0x: "Pictures OK"); PC check `maker.looks`, tour stop, function entries, guide "Workshop: looks"; open: doors do not age (0725), the yard asphalt (later) | 0.2.529 |
 | 0686 | Big models G2: scoped CAD pose (only the models that hold the chains), sorting, locks, group materials, wake, free moves, couplings, size and poses of one model – the interfaces 0687 / 0688 call; place an AT-40 beside the 100k ship 205 → 140 s once 0687 uses them (nothing visible, no version) | no version |
