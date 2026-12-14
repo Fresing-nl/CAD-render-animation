@@ -693,8 +693,8 @@ def _mezz_ok(d: dict) -> None:
     from ..core import workshop_mezz as MZ
     m = MZ.Mezz(d)
     if m.bad:
-        raise WorkshopError(f"The mezzanine's {m.bad[0]} is not what it should be (a number in metres, a stair at "
-                            f"one of its edges: {', '.join(MZ.EDGES)}).")
+        raise WorkshopError(f"A mezzanine's {MZ._WORDS.get(m.bad[0], 'its setting').removeprefix('its ')} is not what it should be (a "
+                            f"number in metres in its range, a stair at one of its edges: {', '.join(MZ.EDGES)}).")
     for st in d.get("stairs", []):
         for k in st:
             if k not in MZ.STAIR_KEYS:
@@ -812,7 +812,11 @@ def _marking_ok(d: dict) -> None:
     for k in ("width", "line"):
         if k in d and not W._is_num(d[k]):
             raise WorkshopError(f"A marking's {k} is a number in metres.")
-    if not MK.Mark(d).ok:
+    m = MK.Mark(d)
+    if m.bad:
+        raise WorkshopError(f"A marking's {MK._WORDS[m.bad[0]].removeprefix('its ')} is not what it should be (a "
+                            f"line {MK.LINE[0]:g}–{MK.LINE[1]:g} m wide, a walkway {MK.WIDTH[0]:g}–{MK.WIDTH[1]:g} m).")
+    if not m.ok:
         raise WorkshopError("A marking needs its points: two or more on the floor (three for a zone or hatching), "
                             "each two numbers.")
 

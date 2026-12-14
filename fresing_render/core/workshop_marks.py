@@ -54,18 +54,42 @@ def _num(v, dflt, lo, hi):
     return min(max(float(v), lo), hi) if W._is_num(v) else dflt
 
 
+def _bad_num(v, lo, hi) -> bool:
+    return not (W._is_num(v) and lo <= v <= hi)
+
+
+_WORDS = {"kind": "its kind", "width": "its width", "line": "its line width", "look": "its look",
+          "closed": "whether it is closed", "points": "its points"}
+
+
 class Mark:
+    """One marking read from its dict (wrong values become safe ones, ``bad`` names them)."""
+
     def __init__(self, d: dict):
         self.id = d.get("id", "")
-        self.kind = d.get("kind") if d.get("kind") in KINDS else "line"
+        kind = d.get("kind", "line")
+        self.kind = kind if isinstance(kind, str) and kind in KINDS else "line"
         pts = d.get("points", [])
-        self.points = [(float(p[0]), float(p[1])) for p in pts if isinstance(p, (list, tuple)) and len(p) == 2
-                       and W._is_num(p[0]) and W._is_num(p[1])] if isinstance(pts, list) else []
-        self.closed = bool(d.get("closed", False)) or self.kind in ("zone", "hatch")
+        raw = [(float(p[0]), float(p[1])) for p in pts if isinstance(p, (list, tuple)) and len(p) == 2
+               and W._is_num(p[0]) and W._is_num(p[1])] if isinstance(pts, list) else []
+        self.points = [p for i, p in enumerate(raw)            # a point on top of the one before (a double click)
+                       if i == 0 or math.hypot(p[0] - raw[i - 1][0], p[1] - raw[i - 1][1]) > 1e-3]
+        self.closed = bool(d.get("closed", False)) if isinstance(d.get("closed", False), bool) else False
+        self.closed = self.closed or self.kind in ("zone", "hatch")
         self.width = _num(d.get("width", 1.2), 1.2, *WIDTH)
         self.line = _num(d.get("line", 0.1), 0.1, *LINE)
-        self.look = d.get("look", "") if isinstance(d.get("look", ""), str) else ""
-        self.ok = isinstance(self.id, str) and len(self.points) >= (3 if self.closed else 2)
+        look = d.get("look", "")
+        self.look = look if isinstance(look, str) and look in LOOKS else ""
+        self.bad = [k for k, wrong in (
+            ("kind", self.kind != kind), ("width", "width" in d and _bad_num(d["width"], *WIDTH)),
+            ("line", "line" in d and _bad_num(d["line"], *LINE)), ("look", look not in ("", self.look)),
+            ("closed", not isinstance(d.get("closed", False), bool)),
+            ("points", not isinstance(pts, list) or len(raw) != len(pts))) if wrong]
+        if len(self.points) > 2 and self.points[-1] == self.points[0]:
+            self.points.pop()                                   # a closed outline clicked back onto its start
+        self.ok = isinstance(self.id, str) and len(self.points) >= (3 if self.closed else 2) and \
+            (abs(W._area(self.points)) > 1e-4 if self.closed else
+             sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(self.points, self.points[1:])) > 1e-3)
 
 
 def _offset_line(pts: list, off: float, closed: bool) -> list:
@@ -167,14 +191,24 @@ def changes(T, rooms: set, marking=None, **_items) -> set:
 def check(ws, T) -> list:
     out = []
     raw = ws.markings if isinstance(ws.markings, list) else []
+    if not isinstance(ws.markings, list):
+        out.append(W.Problem("number", "The markings cannot be read: they are not a list.", ("marking", "")))
+    ids = [d.get("id") for d in raw if isinstance(d, dict) and isinstance(d.get("id"), str)]
+    for mid in sorted({i for i in ids if ids.count(i) > 1}):
+        out.append(W.Problem("mark_id", f"Two markings are called \"{W._q(mid)}\". Remove one or give it another "
+                                        f"name.", ("marking", mid), stops=False))
     for d in raw:
+        mid = d.get("id", "") if isinstance(d, dict) and isinstance(d.get("id", ""), str) else ""
+        name = f"The marking \"{W._q(mid)}\"" if mid else "A marking without a name"
         if not isinstance(d, dict) or not Mark(d).ok:
-            mid = d.get("id", "") if isinstance(d, dict) else ""
-            out.append(W.Problem("mark_points", f"The marking {mid} has too few points to be drawn.",
+            out.append(W.Problem("mark_points", f"{name} has too few points (or no length or area) to be drawn.",
                                  ("marking", mid)))
             continue
         m = Mark(d)
+        for k in m.bad:
+            out.append(W.Problem("number", f"{name}: {_WORDS[k]} is not what it should be – a safe value is "
+                                           f"used.", ("marking", mid)))
         if not any(any(W._point_in(sh.poly, x, y) for sh in T.shapes) for x, y in m.points):
-            out.append(W.Problem("mark_floor", f"The marking {m.id} lies outside the rooms – it is drawn on no floor.",
+            out.append(W.Problem("mark_floor", f"{name} lies outside the rooms – it is drawn on no floor.",
                                  ("marking", m.id), stops=False))
     return out

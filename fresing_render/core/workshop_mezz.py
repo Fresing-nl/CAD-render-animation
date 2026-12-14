@@ -71,6 +71,14 @@ STAIR_KEYS = ("edge", "at", "width", "run")
 SIZE_RANGE = (1.0, 120.0)
 
 
+def _choice(v, choices) -> bool:
+    return isinstance(v, str) and v in choices
+
+
+_WORDS = {"x": "its place", "y": "its place", "length": "its length", "depth": "its depth", "turn": "its turn",
+          "deck": "its deck height", "rails": "its rails", "stairs": "a stair's settings"}
+
+
 class Mezz:
     """One mezzanine read from its dict (wrong values become safe ones, ``bad`` names them)."""
 
@@ -85,24 +93,32 @@ class Mezz:
             if not W._is_num(v):
                 self.bad.append(k)
                 return dflt
+            if not lo <= v <= hi:                       # out of range: a safe value is used, and said
+                self.bad.append(k)
             return min(max(float(v), lo), hi)
         self.x, self.y = num("x", 0.0), num("y", 0.0)
         self.length, self.depth = num("length", 6.0, *SIZE_RANGE), num("depth", 4.0, *SIZE_RANGE)
         self.turn = num("turn", None, opt=True)
         self.deck = num("deck", 3.0, *DECK_RANGE)
-        self.rails = d.get("rails", "free") if d.get("rails", "free") in RAILS else "free"
+        self.rails = d.get("rails", "free") if _choice(d.get("rails", "free"), RAILS) else "free"
+        if self.rails != d.get("rails", "free"):
+            self.bad.append("rails")
         self.deck_material = d.get("deck_material", "") if isinstance(d.get("deck_material", ""), str) else ""
         self.steel_material = d.get("steel_material", "") if isinstance(d.get("steel_material", ""), str) else ""
         self.stairs = []
+        if not isinstance(d.get("stairs", []), list):
+            self.bad.append("stairs")
         for st in d.get("stairs", []) if isinstance(d.get("stairs", []), list) else []:
-            if not isinstance(st, dict) or st.get("edge") not in EDGES:
+            if not isinstance(st, dict) or not _choice(st.get("edge"), EDGES):
                 self.bad.append("stairs")
                 continue
-            self.stairs.append({"edge": st["edge"], "at": float(st.get("at", 0.0)) if W._is_num(st.get("at", 0.0))
-                                else 0.0, "width": min(max(float(st.get("width", 1.0)), STAIR_WIDTH[0]),
-                                                                   STAIR_WIDTH[1])
-                                if W._is_num(st.get("width", 1.0)) else 1.0,
-                                "run": st.get("run", "out") if st.get("run", "out") in RUNS else "out"})
+            at, wd, run = st.get("at", 0.0), st.get("width", 1.0), st.get("run", "out")
+            ok = W._is_num(at) and W._is_num(wd) and STAIR_WIDTH[0] <= wd <= STAIR_WIDTH[1] and _choice(run, RUNS)
+            if not ok and "stairs" not in self.bad:
+                self.bad.append("stairs")
+            self.stairs.append({"edge": st["edge"], "at": float(at) if W._is_num(at) else 0.0,
+                                "width": min(max(float(wd), STAIR_WIDTH[0]), STAIR_WIDTH[1]) if W._is_num(wd)
+                                else 1.0, "run": run if _choice(run, RUNS) else "out"})
 
 
 class _Placed:
@@ -167,6 +183,20 @@ def _ceiling_at(T, sh, x: float, y: float) -> float:
     v = x * fr.vx + y * fr.vy
     c = W._ceiling(T, sh, v)
     return min(fr.under(v), c) if c is not None else fr.under(v)
+
+
+def _lowest_over(T, sh, pts: list) -> float:
+    """The lowest thing over the floor points ``pts`` and everything between them across the room (a saw-tooth's
+    valley, a ridge or a truss between two corners)."""
+    fr = sh.frame
+    vs = [x * fr.vx + y * fr.vy for x, y in pts]
+    lo, hi = min(vs), max(vs)
+    vs += [b for b in fr.breaks if lo < b < hi]
+    out = []
+    for v in vs:
+        c = W._ceiling(T, sh, v)
+        out.append(min(fr.under(v), c) if c is not None else fr.under(v))
+    return min(out)
 
 
 def beam_depth(m: Mezz) -> float:
@@ -288,7 +318,7 @@ def _build(T, P: _Placed, full: bool) -> W.Part:
         if land is None:
             gaps[st["edge"]].append((st["at"] - w / 2, st["at"] + w / 2))
         else:
-            gaps[st["edge"]].append((st["at"] - w, st["at"] + w))
+            gaps[st["edge"]].append((st["at"] - w / 2, st["at"] + w / 2))     # the landing; the deck's rail beside it
             la, lb = land
             pts = [P.p(la + sa * w * k1 + ra * w * k2, lb + sb * w * k1 + rb * w * k2)[:2]
                    for k1, k2 in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))]
@@ -297,6 +327,9 @@ def _build(T, P: _Placed, full: bool) -> W.Part:
             part.prism(pts, top - 0.04, top, "tread", "tread", "tread")
             x, y, _z = P.p(la + ra * w * 0.4, lb + rb * w * 0.4)
             part.box((x, y), P.u, 0.1, 0.1, 0.0, top - 0.04, "steel", sm, bottom=None)
+            if full:                                    # its open end and outer side: a guard rail like the deck's
+                _rail_run(part, P, [(la + sa * w * k1 + ra * w * k2, lb + sb * w * k1 + rb * w * k2)
+                                    for k1, k2 in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5))], top)
         for t0, t1, z in s["treads"]:
             c = P.p(ta + ra * (t0 + t1) / 2, tb + rb * (t0 + t1) / 2)
             d = P.p(ta + ra, tb + rb)
@@ -384,12 +417,24 @@ def changes(T, rooms: set, mezzanine=None, **_items) -> set:
 
 def check(ws, T) -> list:
     out = []
+    raw = ws.mezzanines if isinstance(ws.mezzanines, list) else []
+    if not isinstance(ws.mezzanines, list):
+        out.append(W.Problem("number", "The mezzanines cannot be read: they are not a list.", ("mezzanine", "")))
+    ids = [d.get("id") for d in raw if isinstance(d, dict) and isinstance(d.get("id"), str)]
+    for d in raw:
+        if not isinstance(d, dict) or not isinstance(d.get("id"), str):
+            out.append(W.Problem("number", "A mezzanine without a name cannot be read – it is left out.",
+                                 ("mezzanine", "")))
+    for mid in sorted({i for i in ids if ids.count(i) > 1}):
+        out.append(W.Problem("mezz_id", f"Two mezzanines are called \"{W._q(mid)}\" – only one of them is drawn. "
+                                        f"Remove one or give it another name.", ("mezzanine", mid)))
     for m in _read(ws):
         P = _Placed(T, m)
         where = ("mezzanine", m.id)
-        name = f"The mezzanine {m.id}"
-        for k in m.bad:
-            out.append(W.Problem("number", f"{name}: {k} is not what it should be – a safe value is used.", where))
+        name = f"The mezzanine \"{W._q(m.id)}\""
+        for k in dict.fromkeys(m.bad):
+            out.append(W.Problem("number", f"{name}: {_WORDS.get(k, 'a setting')} is not what it should be – a safe "
+                                           f"value is used.", where))
         if P.sh is None:
             out.append(W.Problem("mezz_room", f"{name} stands outside the rooms. Move it into a room.", where))
             continue
@@ -402,7 +447,7 @@ def check(ws, T) -> list:
                 out.append(W.Problem("mezz_wall", f"{name} reaches into a wall of its room. Make it smaller or "
                                                   f"move it.", where))
                 break
-        low = min(_ceiling_at(T, sh, x, y) for x, y in inner + [(m.x, m.y)])
+        low = _lowest_over(T, sh, inner)
         if sh.r.roof != "open" and m.deck + HEAD > low + 1e-6:
             out.append(W.Problem("mezz_head", f"{name}: only {{room}} is left between its deck and the roof – "
                                               f"{{head}} is needed to stand. Make the deck lower or the room higher.",
@@ -412,9 +457,15 @@ def check(ws, T) -> list:
                                                f"under a mezzanine: raise the deck.", where,
                                  {"room": (m.deck - DECK - beam_depth(m), "distance")}))
         for st in m.stairs:
+            (a0, b0), (a1, b1), _n = P.edge(st["edge"])
+            half = math.hypot(a1 - a0, b1 - b0) / 2
+            if abs(st["at"]) + st["width"] / 2 > half + 0.01:
+                out.append(W.Problem("stair_edge", f"{name}: its stair at the {st['edge']} edge stands past the end "
+                                                   f"of that edge – it reaches no deck. Move it along the edge.",
+                                     where))
             pts = stair_outline(P, st)
             high = pts[:2] + pts[4:]                     # the stair's top end and its landing: at the deck's height
-            room = min(_ceiling_at(T, sh, x, y) for x, y in high) - m.deck
+            room = _lowest_over(T, sh, high) - m.deck
             if sh.r.roof != "open" and room < STAIR_HEAD - 1e-6:
                 out.append(W.Problem("stair_head", f"{name}: over the top of its stair at the {st['edge']} edge there "
                                                    f"is only {{room}} of head room – a stair needs {{head}}. Make the "
@@ -498,7 +549,7 @@ def along_wall(ws, rid: str, side: str = "back", depth: float = 5.0, deck: float
     if deck is None and sh.r.roof != "open":
         P = _Placed(T, Mezz(d))
         pts = P.corners() + [(x, y)] + [q for st in P.m.stairs for q in stair_outline(P, st)]
-        low = min(_ceiling_at(T, sh, px, py) for px, py in pts)
+        low = _lowest_over(T, sh, pts)
         top = math.floor((low - max(HEAD, STAIR_HEAD)) * 20.0 + 1e-9) / 20.0       # in steps of 5 cm
         d["deck"] = max(min(3.2, top), DECK_RANGE[0])
     return d

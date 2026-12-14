@@ -115,6 +115,7 @@ ROOF_WORDS = {"flat": "Flat", "pitched": "Pitched", "mono": "Mono-pitch", "open"
 PITCH_RANGE = {"pitched": (2.0, 45.0), "mono": (1.0, 30.0), "sawtooth": (10.0, 35.0)}
 GLAZING_RANGE = (60.0, 85.0)  # task 0624: a saw-tooth's glazed face, degrees from level
 TOOTH = 8.0                  # task 0624: a saw-tooth's width when its count is left to the span
+TOOTH_MIN = 2.0              # … the narrowest tooth (more teeth than the span / this are said)
 STEELS = ("none", "rafters", "trusses")   # task 0624: the roof steel of a room (core/workshop_steel.py)
 EAVES_RANGE = (1.8, 60.0)
 THICKNESS_RANGE = (0.05, 1.0)
@@ -3299,6 +3300,21 @@ def _check(ws: Workshop) -> list:
                                                  f"{ROOF_WORDS[r.roof].lower()} roof takes {{low}} to {{high}}.",
                                    ("room", r.id), {"angle": (r.pitch, "angle"), "low": (lo, "angle"),
                                                     "high": (hi, "angle")}))
+        if r.roof == "sawtooth":                     # task 0624: the glass's angle and the teeth, said like the pitch
+            lo, hi = GLAZING_RANGE
+            if "glazing" not in bad and not lo - EPS <= r.glazing <= hi + EPS:
+                out.append(Problem("roof_angle", f"{name}: the glazing's angle is {{angle}} – a saw-tooth's glazing "
+                                                 f"takes {{low}} to {{high}}.", ("room", r.id),
+                                   {"angle": (r.glazing, "angle"), "low": (lo, "angle"), "high": (hi, "angle")}))
+            span = sh.frame.vmax - sh.frame.vmin
+            if "teeth" not in bad and (r.teeth < 0 or r.teeth > 0 and span / r.teeth < TOOTH_MIN - EPS):
+                most = max(1, int(span / TOOTH_MIN + EPS))
+                out.append(Problem("roof_angle", f"{name}: a saw-tooth roof {{span}} wide takes 1 to {most} teeth "
+                                                 f"(0 = one every {TOOTH:g} m) – it has {r.teeth}.", ("room", r.id),
+                                   {"span": (span, "distance")}))
+        if isinstance(raw.steel, str) and raw.steel not in STEELS:
+            out.append(Problem("steel", f"{name}: \"{_q(raw.steel)}\" is not a kind of roof steel – use "
+                                        f"{', '.join(STEELS)}.", ("room", r.id)))
         if isinstance(raw.columns, str) and raw.columns not in COLUMN_LAYOUTS:
             out.append(Problem("columns", f"{name}: \"{_q(raw.columns)}\" is not a way to place columns.",
                                ("room", r.id)))
