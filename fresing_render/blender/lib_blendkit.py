@@ -120,7 +120,7 @@ def _save_meta() -> None:
     try:
         tmp = _cache_path() + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(_STATE["meta"] or {}, f)
+            json.dump(dict(_STATE["meta"] or {}), f)      # (a copy: a helper thread may save while it grows)
         os.replace(tmp, _cache_path())
     except OSError as exc:
         print("Fresing Render: the Blendkit notes were not written:", exc)
@@ -193,8 +193,8 @@ def helper_command(out: str, paths: list) -> tuple:
     if exe:
         return ([exe, "--background", "--factory-startup", "-noaudio", "--python", script, "--", out] + list(paths),
                 os.path.dirname(exe))
-    import sys
-    return [sys.executable, "-s", script, "--", out] + list(paths), None
+    import sys                           # (-I: the script's folder is not put first on the path – blender/ holds a
+    return [sys.executable, "-I", script, "--", out] + list(paths), None   # copy.py and a queue.py)
 
 
 def read_in_helper(found: list) -> dict | None:
@@ -304,7 +304,11 @@ def _start_reading() -> None:
             if not bpy.app.timers.is_registered(_read_next):
                 bpy.app.timers.register(_read_next, first_interval=0.2, persistent=True)
             return None
-        bpy.app.timers.register(later, first_interval=0.05, persistent=True)
+        try:
+            bpy.app.timers.register(later, first_interval=0.05, persistent=True)
+        except Exception as exc:  # noqa: BLE001 - never leave "reading" on for good
+            print("Fresing Render: Blendkit's licences:", exc)
+            _STATE["reading"] = False
 
     threading.Thread(target=work, daemon=True).start()
 
