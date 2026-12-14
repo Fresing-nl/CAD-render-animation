@@ -1,6 +1,6 @@
 # 0697 – Big models: no `update=` on the properties a drag or slider sets (the floor)
 
-**Who:** worker · **Status:** running (14 Dec) · **Branch:** `task/0697-update-floor-props`
+**Who:** worker · **Status:** done (14 Dec, 0.2.534) · **Branch:** `task/0697-update-floor-props`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/props.py` (FRLeadRow, FRAnimBlock start / duration / xview_from / xview_to, trail width / colour, the `_renamer` fallback – those classes' properties only), `blender/ops_anim_bars.py`, `blender/animation.py` (the `xview_step` counter only)
 **Not:** other `props.py` classes (0700 `_ws_*`, 0701 plan fields, 0705 tooltips, 0718 `env_mode`, 0719 `_looks_to_parts`)
@@ -71,7 +71,10 @@ CLAUDE.md §6 (baseline rule): no new upgrade code or old-path fallback for proj
 finding itself says "allowed before the baseline". For the lead: if wanted anyway, it is a one-line load stamp.
 
 **Tests.** Locally 215 tests of the touched areas (bars, edits, presets, xview, compat fields, lead motions ×3, step
-times, xview client / trails / fixes, this task's file) green. Runs: see below.
+times, xview client / trails / fixes, this task's file) green. **Runs: 2** – the `[full run]` 49316957242 green (110 min
+from start to end: GitHub was short of runners), then the land step's run 49349777612 green (it ran full, 17 min);
+no lane runs, no red run. Released as **0.2.534**; `main` was fast-forwarded to the land commit plus a merge of
+`main`'s task files.
 
 **Open points.** `FRShot.xview_shown` and the scene's `turntable_xview_shown` (named in anim 3) still have `update=` –
 other classes than this brief's Area; `FRAnimBlock.enabled`, `easing`, `start_rule`, `length_rule`, `xview` and
