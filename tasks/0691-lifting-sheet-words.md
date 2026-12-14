@@ -1,6 +1,6 @@
 # 0691 – Lifting words on the sheet: why a leg is red, leg forces and angles
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0691-lifting-sheet-words`
+**Who:** worker · **Status:** running · **Branch:** `task/0691-lifting-sheet-words`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/lifting_path.py` (`_rigging` words), `core/lifting_sheet.py`, `blender/ui_lifting.py` (the Load line), tests
 **Not:** `core/lifting_wrap.py` / `lifting_set.py` (0689)

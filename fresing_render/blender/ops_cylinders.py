@@ -167,6 +167,7 @@ class FRESING_OT_cylinder_pick_view(bpy.types.Operator):
             return {"CANCELLED"}
         context.window.cursor_modal_set("EYEDROPPER")
         hover.start(context, self, "")
+        self._added = 0
         self._status(context, "Click a part")
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
@@ -184,6 +185,10 @@ class FRESING_OT_cylinder_pick_view(bpy.types.Operator):
         context.workspace.status_text_set(None)
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)       # task 0681: Ctrl+Z / Ctrl+Shift+Z ends the pick, then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked, changed=self._added > 0)
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE", "RET"} and event.value == "PRESS":
             self._end(context)
@@ -195,6 +200,7 @@ class FRESING_OT_cylinder_pick_view(bpy.types.Operator):
             self._status(context, "missed the model: click a part")
             return {"RUNNING_MODAL"}
         pick_part(context, self.role, res[0])
+        self._added += 1
         self._status(context, f"{_names([res[0]])} added; click another part")
         _redraw(context)
         return {"RUNNING_MODAL"}
@@ -261,6 +267,10 @@ class FRESING_OT_cylinder_add(bpy.types.Operator):
         context.workspace.status_text_set(None)
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)       # task 0681: nothing is made before the second click
+        if asked:
+            self._end(context)
+            return hover.passed(asked)
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
@@ -273,8 +283,8 @@ class FRESING_OT_cylinder_add(bpy.types.Operator):
             return {"RUNNING_MODAL"}
         ob, index, loc, normal = res
         origin, direction, desc = joints.axis_from_hit(ob, index, loc, normal)
-        if self._first is None:
-            self._first = (origin, direction, ob, desc)
+        if self._first is None:                     # the part by its name: no pointer kept across events (0681)
+            self._first = (origin, direction, ob.name, desc)
             self._status(context, "2 of 2: now click the ROD's pin (on the moving part): the pin, or the hole it is in")
             return {"RUNNING_MODAL"}
         self._end(context)
@@ -284,6 +294,10 @@ class FRESING_OT_cylinder_add(bpy.types.Operator):
         scene = context.scene
         s = scene.fresing
         (ob_, db_, ref_b, desc_b), (or_, dr_, ref_r, desc_r) = self._first, second
+        ref_b = scene.objects.get(ref_b)
+        if ref_b is None:
+            _say(context, self, "The barrel's part is not in the project any more: add the cylinder again", "ERROR")
+            return {"CANCELLED"}
         barrel = [r.obj for r in s.cyl_pick_barrel if r.obj is not None]
         rod = [r.obj for r in s.cyl_pick_rod if r.obj is not None]
         try:
@@ -329,6 +343,10 @@ class FRESING_OT_cylinder_pins(bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)       # task 0681: nothing changes before the second click
+        if asked:
+            FRESING_OT_cylinder_add._end(self, context)
+            return hover.passed(asked)
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             FRESING_OT_cylinder_add._end(self, context)
@@ -340,14 +358,18 @@ class FRESING_OT_cylinder_pins(bpy.types.Operator):
             return {"RUNNING_MODAL"}
         ob, index, loc, normal = res
         origin, direction, _desc = joints.axis_from_hit(ob, index, loc, normal)
-        if self._first is None:
-            self._first = (origin, direction, ob)
+        if self._first is None:                     # the part by its name: no pointer kept across events (0681)
+            self._first = (origin, direction, ob.name)
             FRESING_OT_cylinder_add._status(self, context, "2 of 2: now click the ROD's pin (on the moving part)")
             return {"RUNNING_MODAL"}
         FRESING_OT_cylinder_add._end(self, context)
         scene = context.scene
+        first = scene.objects.get(self._first[2])
+        if first is None:
+            _say(context, self, "The barrel's part is not in the project any more: click its pins again", "ERROR")
+            return {"CANCELLED"}
         try:
-            c = repin(scene, _active(context), self._first, (origin, direction, ob))
+            c = repin(scene, _active(context), (*self._first[:2], first), (origin, direction, ob))
         except RuntimeError as exc:
             _say(context, self, str(exc), "ERROR")
             return {"CANCELLED"}

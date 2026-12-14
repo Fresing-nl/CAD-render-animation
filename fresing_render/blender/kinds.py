@@ -312,24 +312,8 @@ def band_hint(item) -> str:
 
 
 def band_changed(scene, item) -> None:
-    """An ID band colour was picked: the numbers on the part; the look's material gets the band's nodes when it was
-    made before they existed (a project of 0.2.182 … 0.2.286)."""
+    """An ID band colour was picked: the numbers on the part."""
     _pattern(scene, item)
-    if has_band(item) and item.id_band != "NONE":
-        _band_nodes(scene, item)
-
-
-def _band_nodes(scene, item) -> None:
-    from . import cable_looks, look_adjust, materials
-    part = item.part
-    mat = part.material_slots[0].material if part is not None and part.material_slots else None
-    if mat is None or cable_looks.NODE_BAND in cable_looks.nodes_of(mat):
-        return
-    g = scene.fresing.groups.get(part.get("fr_group_manual", "") or "")
-    if g is None or g.material != mat.get("fr_material"):
-        return
-    materials.build_nodes(mat, g.material, g.color, g.wear, finish=materials.group_finish(g), rust=g.rust,
-                          adjust=look_adjust.group_key(g))
 
 
 def _band(part, item) -> None:
