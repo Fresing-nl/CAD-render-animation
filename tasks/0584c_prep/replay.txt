@@ -77,3 +77,20 @@
 0.2.508 task 0660: 6 own stamps -> next (1 set changed= erased), sets found lifting, back: SAME tree
 0.2.509 task 0536i: 1 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
 0.2.510 task 0608: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.511 task 0536d: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.512 task 0572d: 2 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.513: skipped (no merge of main found next to the version commit)
+0.2.514 task 0621b: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.515: skipped (no merge of main found next to the version commit)
+0.2.516: skipped (no merge of main found next to the version commit)
+0.2.517 task 0536k: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.518 task 0536j: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.519 task 0537d: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.520 task 0579e: to_next refused – CHANGELOG.md has more than one section main lacks (0.2.520, 0.2.519, 0.2.518): keep only this task's, then run --to-next again
+0.2.521 task 0579c: 4 own stamps -> next (1 set changed= erased), sets found operator, back: SAME tree
+0.2.522 task 0510: 0 own stamps -> next (0 set changed= erased), sets found -, back: SAME tree
+0.2.523 task 0535: 5 own stamps -> next (1 set changed= erased), sets found -, back: 2 file(s) differ
+    fresing_render/blender/tour_sets/lay.py: -@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.523", order=225) / +@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", order=225)
+    tests/data/tour_versions.json: -   "changed": "0.2.523", / +   "changed": "",
+
+{'same': 69, 'diff': 6, 'skip': 9}
