@@ -96,7 +96,7 @@ fn(id="help.view_whole", order=2770, short="Whole model", title="Show the whole 
 fn(id="help.view_pointer", order=2780, short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
    "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
    family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
-   pccheck=("app.view_nav",), since="0.2.426", changed="0.2.463")      # task 0525: Settings > General > View switches it off
+   pccheck=("app.view_nav",), since="0.2.426", changed="next")      # task 0525: Settings > General > View switches it off
 # task 0553b: the row Part · Sub · 1 · 2 · 3 · Top beside the breadcrumb of the picked part, and Page Up / Page Down
 fn(id="help.pick_row", order=2785, short="Pick level", title="What a click picks: the row Part · Sub · 1 · 2 · 3 · Top in the "
    "3D view's header, the breadcrumb of the picked part, Page Up / Page Down one level up / down – kept for you",
