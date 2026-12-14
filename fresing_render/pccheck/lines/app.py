@@ -441,8 +441,11 @@ def backups_makes_one(ctx):
     share = os.path.join(ctx.work, "Share é")
     os.makedirs(share, exist_ok=True)
     mine = core.custom_folder(share, os.path.join(ctx.work, "Mill.blend"))
-    _check(os.path.dirname(mine) == share and core.folders("", ctx.work, share)[0].startswith(share),
+    _check(os.path.dirname(mine) == share
+           and core.folders(os.path.join(ctx.work, "Mill.blend"), ctx.work, share)[0].startswith(share),
            "the picked folder is not the first place backups are looked for")
+    _check(core.folders("", ctx.work, share) == [core.unsaved_folder(ctx.work)],    # task 0706: stays on this PC
+           "a never-saved project's backups are looked for on the share")
     from ...blender import prefs
     p = prefs.get()
     if p is not None:
@@ -463,6 +466,59 @@ def backups_makes_one(ctx):
             p.backup_folder = was
     return f"a backup of {core.size_text(os.path.getsize(path))} in {secs:.2f} s; {len(gone)} old backups deleted, " \
            f"{len(kept)} kept, other files left alone"
+
+
+@line("backups.after_a_crash", "After a crash: Blender's newer autosave is offered with \"closed by itself at …\", "
+      "Recover Last Session opens it with a plain line, a recovered copy's Save asks where, never-saved backups stay "
+      "on this PC", "next",
+      what="Writes a made-up Blender autosave and crash file in a temporary folder that stands in for Blender's own, "
+           "as if the app had stopped: checks the start offers it (newer than the app's backup) with the plain line, "
+           "that Recover Last Session would take it (no raw 'Cannot read file …quit.blend'), that a copy in Recovered "
+           "projects and an autosave count as never saved (their first Save asks where, their outputs do not go next "
+           "to them), and that with a backup folder on a share a never-saved project's backups stay in Documents",
+      order=1915)
+def backups_after_a_crash(ctx):
+    import time
+    from datetime import datetime, timedelta
+
+    from ...blender import backups, quiet, ui_topbar
+    from ...core import backups as core
+    _check(ui_topbar._has("fresing.recover_last"), "the operator 'Recover Last Session' of the app is missing")
+    _check("fresing.recover_last" in quiet.splash_lines(), "the splash's Recover Last Session is still Blender's")
+    temp = os.path.join(ctx.work, "Blender temp é")
+    docs = os.path.join(ctx.work, "Documents é")
+    os.makedirs(temp, exist_ok=True)
+    unsaved = os.path.join(core.unsaved_folder(docs), core.backup_name("Mill", datetime.now() - timedelta(hours=9)))
+    os.makedirs(os.path.dirname(unsaved), exist_ok=True)
+    for path, minutes in ((unsaved, 9 * 60), (os.path.join(temp, "4242_autosave.blend"), 3),
+                          (os.path.join(temp, "blender.crash.txt"), 2)):
+        with open(path, "wb") as f:
+            f.write(b"x")
+        t = time.time() - minutes * 60
+        os.utime(path, (t, t))
+    auto = os.path.join(temp, "4242_autosave.blend")
+    keep = (backups.temp_base, backups.documents, backups.state_path, backups._S.get("prev"))
+    try:
+        backups.temp_base = lambda: temp
+        backups.documents = lambda: docs
+        backups.state_path = lambda: os.path.join(ctx.work, "state é", core.STATE_FILE)
+        backups._S["prev"] = {"project": "", "ended": False, "pid": 4242}
+        got = backups.autosave_offer(at_start=False)          # (the PC check has a project open)
+        _check(got is not None and got[0] == auto, f"Blender's newer autosave is not offered ({got})")
+        line_text = core.closed_text(got[1], os.path.getmtime(auto))
+        _check(line_text.startswith("Fresing Render closed by itself at "), line_text)
+        last = backups.last_work()
+        _check(last is not None and last[1] == auto, f"Recover Last Session would not take the autosave ({last})")
+        rec = os.path.join(core.recovered_folder(docs), "Recovered project 2026-12-13 23-09.blend")
+        _check(backups.stand_in(rec) and backups.stand_in(auto), "a recovered copy / an autosave counts as saved")
+        _check(not backups.stand_in(os.path.join(ctx.work, "Mill.blend")), "a saved project counts as a recovered copy")
+        share = os.path.join(ctx.work, "Share é")
+        os.makedirs(share, exist_ok=True)
+        _check(core.custom_folder(share, "") == "" and core.folders("", docs, share) == [core.unsaved_folder(docs)],
+               "a never-saved project's backups would go to the share")
+    finally:
+        backups.temp_base, backups.documents, backups.state_path, backups._S["prev"] = keep
+    return f"{line_text} Recover: the autosave; never-saved backups stay on this PC"
 
 
 @line("app.quiet", "A quiet window: the 3D view header shows View, shading and Make, no Object / Add menus; the "
@@ -512,7 +568,7 @@ def app_quiet(ctx):
         quiet.unswap(FR_MT_pccheck_quiet)
         bpy.utils.unregister_class(FR_MT_pccheck_quiet)
     lines = quiet.splash_lines()
-    _check(lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session"],
+    _check(lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "fresing.recover_last"],
            f"the splash does not start with New project, Open, Recover ({lines})")
     # task 0332: Edit without Rename / Preferences, the picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+,
     # swallowed, no redo panel for the workspace buttons, Back to the app's own Blender workspace

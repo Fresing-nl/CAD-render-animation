@@ -69,11 +69,10 @@ def test_two_damaged_reads_keep_two_copies(tmp_path):
     assert len([f for f in os.listdir(tmp_path) if ".broken-" in f]) == 2
 
 
-@pytest.mark.parametrize("name, value", [("keep_sections", 1), ("backup_minutes", 0), ("backup_minutes", 61),
+@pytest.mark.parametrize("name, value", [("keep_sections", 1),
                                          ("backup_minutes", "5"), ("backup_minutes", True), ("default_rule_set", 3),
                                          ("default_rule_set", "a\nb"), ("lesson_button", "X"),
-                                         ("lesson_colour", [1, 2, 3]), ("lesson_colour", [0.1, 0.2]),
-                                         ("scale", 3.0)])
+                                         ("lesson_colour", [1, 2, 3]), ("lesson_colour", [0.1, 0.2])])
 def test_a_wrong_value_is_left_out_with_a_note_the_rest_is_read(tmp_path, name, value):
     path = tmp_path / sf.FILE_NAME
     good = ("scale", 1.5) if name == "keep_sections" else ("keep_sections", True)
@@ -83,6 +82,29 @@ def test_a_wrong_value_is_left_out_with_a_note_the_rest_is_read(tmp_path, name, 
     assert res.values == {good[0]: good[1]} and res.extra == {"a_later_setting": 1}
     assert len(res.notes) == 1 and name in res.notes[0]
     assert not [f for f in os.listdir(tmp_path) if ".broken-" in f]      # not damaged: no copy
+
+
+@pytest.mark.parametrize("name, value, used", [("backup_minutes", 0, 1), ("backup_minutes", 61, 60),
+                                               ("backup_minutes", 45.0, 45), ("scale", 3.0, 2.0), ("scale", 0.1, 0.5)])
+def test_a_number_outside_the_range_is_brought_to_its_end_with_a_note(tmp_path, name, value, used):
+    """Task 0706 (0668 E 5): a range a later version narrowed (0525: "Every (minutes)" 1–60 → 1–30) – an old 45 read
+    as the default 5 before; now as the range's end, said in one note."""
+    path = tmp_path / sf.FILE_NAME
+    _file(path, {name: value, "keep_sections": True})
+    res = sf.read(str(path), SPEC)
+    assert res.values == {name: used, "keep_sections": True}
+    if used != value:
+        assert len(res.notes) == 1 and name in res.notes[0] and "nearest" in res.notes[0]
+    else:
+        assert res.notes == []
+
+
+def test_an_old_45_minutes_reads_as_30_in_the_apps_own_range(tmp_path):
+    from fresing_render.core import backups
+    spec = {"backup_minutes": sf.Kind("int", backups.DEFAULT_MINUTES, *backups.RANGE_MINUTES)}
+    path = tmp_path / sf.FILE_NAME
+    _file(path, {"backup_minutes": 45})
+    assert sf.read(str(path), spec).values == {"backup_minutes": 30}
 
 
 def test_a_whole_float_is_a_whole_number(tmp_path):
