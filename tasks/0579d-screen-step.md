@@ -116,6 +116,23 @@ Owns: `blender/tour_sets/operator.py`, `pccheck/lines/scene.py`, `core/functions
   video on the screen"); a question in `guide_questions.json` (top 3).
 - Lesson: none (screens are not on the crane or mill sets).
 
+## Design (worker, 14 Dec – the split for the subagents)
+
+- **P0 done by the worker** (commit `fd775ca` on `claude/pensive-wright-3n40c2`): the prototype taken onto `main` as
+  0.2.524 (every name checked), `fields.json` recorded + marked, 4 new tests (fps change, model update, two animations,
+  the queue's copy – `tests/screen_step_queue_child.py`). Interface as DESIGN.md "Interfaces".
+- **P1 (subagent, Opus)** owns `blender/ops_screen_steps.py`, `blender/ui_screens_window.py`,
+  `tests/test_screen_step_window.py`, `tools/ui_test_screens_window.py`, the window's guide picture in `docs/img/`.
+  L3: no `fr_client_view` on `screen_step_jump`.
+- **P2 (subagent, Sonnet)** owns `blender/tour_sets/operator.py`, `pccheck/lines/scene.py`,
+  `core/functions/animation.py` + `core/functions/scene.py` (only `scene.screens_window`'s entry),
+  `docs/guide/110-animation.md`, `docs/guide/100-scene/140-props.md`, `docs/SEARCH-WORDS.md`,
+  `tests/data/guide_questions.json`. Version stamps `since=` / `changed=` = "next" placeholder `0.2.999`, set by the
+  worker at the claim.
+- **Independent tester (subagent, did not write it)** writes `tests/test_screen_step_independent.py` only.
+- The worker keeps `steps/screen.py`, `animation.py`, `props.py`, `screens.py`, `steps/__init__.py`, TASKS.md,
+  versions, CHANGELOG, `tour_versions.json`.
+
 ## Done when
 
 - [ ] A Screen step in 6 Animation (kind 17), its six actions, its box and label; Build keys every screen from all its
