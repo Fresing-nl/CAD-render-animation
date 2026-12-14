@@ -510,7 +510,8 @@ def gear_of(load):
                     if a:
                         angles[leg] = max(a)
                 angles = angles or 30.0
-        return GL.gear(g, angles=angles, load_kg=kg, lookup=RG.lookup(), hitch=hitch)   # task 0607
+        return GL.gear(g, angles=angles, load_kg=kg, lookup=RG.lookup(), hitch=hitch,   # task 0607
+                       multi=RG.multi_of(load))                                       # task 0689: as C3
     except Exception:  # noqa: BLE001 – the sheet still prints, with the old words
         return None
 

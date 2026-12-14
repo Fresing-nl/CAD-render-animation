@@ -212,6 +212,12 @@ it, at its size.
    between, or the words say why it cannot. Each node shows its use % of the load under its name (amber from 80 %,
    red from 100 %). Under the canvas: the set's problems in red, else its rating against the load – a tick when the load
    is below 80 % of the rating, the warning sign from 80 %, red when the rating is below the load.
+   **3 or 4 legs at one hook** are rated as the plan's C3 row rates them, by the load's **3 / 4 legs** rule
+   (8 Lifting plan > Rigging): with *Two legs carry* (a rigid load, the usual rule) the set lifts at most 2 × cos β × one
+   leg's WLL (β = the steepest leg's angle to the vertical), never more than the marked 2.1 × (1.5 × above 45°); with
+   *Equal share* or *Share x 1.25* the marking or the shared force, whichever is less. So the window, the plan's gear list
+   and its C3 row give the same number – the window is never greener than the sheet. When equal legs set the rating the
+   words say so ("limited by the 4 chain legs, two carry"), not one leg that may hang slack.
    **Alike legs are drawn once.** Three or more branches under one piece that are the same – four chain legs each with
    its shackle, eight slings under a spreader – show as one branch with a blue **× 4** on its top node, so a big set
    fits the canvas (a set of 190 pieces needs 2 columns instead of 52). A change to the drawn branch goes to all of
@@ -257,9 +263,14 @@ A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** i
    level) and **Pick the spot again**.
 4. **Put on the load** draws the slings round the part as they would lie – the choke's eye pulled tight, the sling
    following the part's own shape – and says what it found: the rating in the hitch (a choke carries 0.8 × the sling's
-   WLL, less below a choke angle of 120°), the tilt, sharp edges without pads, a sling leaning far along the part
+   WLL, less below a choke angle of 120°; a basket 1.4 × with its legs up to 45° – that factor already holds the legs'
+   angle, so the basket's use is the load's mass against it), the tilt, sharp edges without pads, a sling leaning far along the part
    (a choke pulled askew: amber above 20° – put the spots closer together; with the card's 3 m slings two chokes on
    a large pipe lean more than that, as a real 3 m sling would). Only a red line stops it.
+   **Edges.** A rounded corner counts with its own radius, however finely the model is faceted: a chain over it keeps
+   its full rating above R 2 d, 70 % above R d and 50 % at R d or less (EN 818-6, d = the chain's size); a round or web
+   sling asks for pads on an edge whose radius is smaller than the sling is thick. A part round all the way (a pipe) has
+   no edge; a chamfer counts as two sharp edges.
 5. In 8 Lifting plan > Rigging, **Hang on the hook** hangs the load on the crane by these slings: Rigging lists a row
    per sling ("Sling A round PIPE – choke 121°, 1.60 t") and one C4 row for the slings, the lift path plays with them,
    and the plan's gear list names each sling with its hitch and factor.
