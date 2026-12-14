@@ -1,0 +1,14 @@
+{
+ "opened_in_s": 2.08,
+ "duration_s": 170.28,
+ "film": {
+  "name": "Animation camera",
+  "duration": 170.28
+ },
+ "views": 3,
+ "console_errors": [],
+ "page_errors": [],
+ "film_on_after_3s": true,
+ "film_time_after_3s_from_10": 10.299999999999999,
+ "played_s_in_3s": 0.29999999999999893
+}

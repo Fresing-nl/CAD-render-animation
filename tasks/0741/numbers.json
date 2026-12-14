@@ -1,0 +1,40 @@
+{
+ "machine": "Claude Code on the web, 4 cores (Intel Xeon 2.1 GHz), 15 GB, Blender 5.2.3 as the venv's bpy, no graphics card",
+ "import_s": 3.064885064000009,
+ "joints": 14,
+ "cell_end_s": 170.27983225279112,
+ "frames": 4258,
+ "bake_total_s": 17.578927152999995,
+ "make_and_build_s": 19.5,
+ "export_s": 73.5,
+ "page_mb": 2.33,
+ "film_s": 170.28,
+ "film_camera": true,
+ "workpiece": "RAW BLOCK 2",
+ "export": {
+  "triangles": 15702,
+  "parts": 72,
+  "textures": 7,
+  "texture_bytes": 213032,
+  "stock": {
+   "points": 26244,
+   "frames": 4258,
+   "changes": 61300,
+   "bytes": 314724,
+   "seconds": 9.1
+  },
+  "stock_block_1": {
+   "points": 26244,
+   "frames": 4258,
+   "changes": 61300,
+   "bytes": 314724,
+   "seconds": 13.5
+  },
+  "film_keys": 344,
+  "film_frames": 4258,
+  "views": 3,
+  "page_bytes": 2327757,
+  "size": 1645096,
+  "text": "1.6 MB \u00b7 15,702 triangles \u00b7 7 textures \u00b7 73.5 s \u00b7 Film: the video's camera, 11 KB"
+ }
+}
