@@ -36,9 +36,9 @@ fn(id="scene.screens", order=1495, title="Screens: a video playing on a flat fac
    pccheck=("scene.screens",), since="0.2.498", short="Screens",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 900, "put a video on a display face as a movie texture, fitted and keyed to the animation"))   # task 0579b1
-fn(id="scene.screens_window", order=1496, title="Screens window: click through the screens, what each plays, glass, brightness, View",
+fn(id="scene.screens_window", order=1496, title="Screens window: click through the screens, what each plays, when (its steps on the time line), glass, brightness, View",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.screens_window", guide="screens-window", tour=("screen",),
-   pccheck=("scene.screens",), since="0.2.515", short="Screens window",
+   pccheck=("scene.screens",), since="0.2.515", changed="0.2.525", short="Screens window",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 300, "step through the screens of a model and set each one's glass, brightness and start"))   # task 0579b4
 fn(id="scene.screens_shape", order=1497, title="Shape a screen: drag its corners, edges or middle on its face",

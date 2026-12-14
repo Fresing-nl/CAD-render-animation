@@ -69,6 +69,10 @@ fn(id="animation.weather_step", order=2290, task_ws=('animator', 'video'), title
    prop="wx_preset", guide="weather", tour=("weather_step",), pccheck=("weather.step",), since="0.2.88")
 fn(id="animation.vessel_step", order=2300, task_ws=('animator', 'video'), title="Vessel at work step", family="animation", panel="FRESING_PT_animation",
    prop="vw_mode", guide="vessel-work-step", tour=("vessel_work",), since="0.2.127")
+fn(id="animation.screen_step", order=2310, task_ws=('animator', 'video'), short="Screen step", title="Screen step: play, pause, go on, standby or switch off a screen", family="animation",
+   panel="FRESING_PT_animation", button="fresing.block_add", guide="screen-step", tour=("screen_step",),
+   pccheck=("scene.screen_step",), since="0.2.525", workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 300, "key a screen's video to play, hold and go off at the right moments"))   # task 0579d
 fn(id="animation.lead_motion_step", order=2360, task_ws=('sales', 'animator', 'video'), short="Lead motion step", title="Lead motion step", family="animation",
    panel="FRESING_PT_animation", prop="lead", guide="lead-motion-step", tour=("lead_motions",),
    pccheck=("motion.lead_motion",), since="0.2.236", changed="0.2.328", workspaces=_WORK + ("lifting",))

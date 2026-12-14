@@ -10,7 +10,7 @@ from ..tour import Build, MACH, _look, _mill_with_cnc, _shot, stop, tour_set
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.521",
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.525",
           order=500)
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
@@ -42,8 +42,27 @@ def _build_screen(b: Build):
     cam = cameras.add_camera(sc, "FRONT", 50.0, "Tour screen", points=pts)
     sc.camera = cam
     _shot(b, "@screen")
+    _add_screen_steps(sc)
     _build_ready_made(b)
     sc.camera = before
+
+
+SCREEN_ANIM = "Screen steps"
+
+
+def _add_screen_steps(sc):
+    """Task 0579d: an animation of two Screen steps on the panel's screen (not built here – the stop's Go builds it):
+    at 1 s it plays from 0:03, at 2 s it pauses. 25 fps, so 1 s is frame 26 and 2 s is frame 51."""
+    from .. import screens
+    _p, it = [h for h in screens.all_screens(sc) if not screens._ready_made(h[1])][0]
+    keep = sc.fresing.animations_index
+    a = sc.fresing.animations.add()
+    a.name, a.fps, a.tail = SCREEN_ANIM, "25", 1.0
+    for start, do, at in ((1.0, "PLAY", 3.0), (2.0, "PAUSE", 0.0)):
+        blk = a.blocks.add()
+        blk.kind, blk.start_rule, blk.start, blk.duration = "SCREEN", "AT", start, 0.0
+        blk.scr_key, blk.scr_do, blk.scr_at, blk.scr_speed = it.key, do, at, 1.0
+    sc.fresing.animations_index = keep
 
 
 def _build_ready_made(b: Build):
@@ -123,6 +142,49 @@ stop("screen_shape", MACH, "operator", "Shape a screen: drag its corners",
      "lines (Ctrl: no snap) and stops at the recess's border. Ctrl+Z takes one drag back; F fits it again; Enter: done.",
      where="5 Scene & Render > Screens > (the screen) > Shape in the view", since="0.2.521", shot="Tour screen",
      setup=_shape_screen, check=_check_screen_shape, order=1052)
+
+
+def _video_frame_by_keys(scene, it, f):
+    """(state, video frame) at film frame f, read from the curves Blender plays."""
+    import numpy as np
+    from .. import screens
+    ob = screens.objects_of(it)[0]
+    tree = it.material.node_tree
+
+    def curve(block, path):
+        return next(fc for fc in screens._fcurves(block) if fc.data_path == path)
+    state = int(round(curve(ob, f'["{screens.STATE_PROP}"]').evaluate(f)))
+    off = int(np.floor(curve(tree, screens.OFFSET_PATH).evaluate(f) + 0.5))
+    v = f - tree.nodes["Video"].image_user.frame_start + off
+    return state, v
+
+
+def _check_screen_step(scene):
+    from .. import screens
+    from ...core import screens as core
+    if scene.fresing.anim_baked != SCREEN_ANIM:
+        raise RuntimeError(f"the animation '{SCREEN_ANIM}' is not built")
+    _p, it = [h for h in screens.all_screens(scene) if not screens._ready_made(h[1])][0]
+    path = screens.video_path(it)
+    got = []
+    for f, want in ((36, 75 + 10), (70, 75 + 25)):             # playing 10 frames after 1 s; paused since 2 s
+        state, v = _video_frame_by_keys(scene, it, f)
+        if state != core.VIDEO or abs(v - want) > 1:
+            raise RuntimeError(f"frame {f} shows video frame {v} (state {state}), expected {want}")
+        code = core.frame_code(screens.frame_pixels(path, max(0, v))[:, :, :3])
+        if abs(code - v) > 0:
+            raise RuntimeError(f"frame {f}: the video's own code reads {code}, the keys say {v}")
+        got.append(f"frame {f} shows video frame {v}")
+    return "; ".join(got)
+
+
+stop("screen_step", MACH, "operator", "Screen steps: play from 0:03, pause",
+     "The panel's screen, run by two steps of the animation 'Screen steps': at 1 s it plays the made-up display from "
+     "0:03, at 2 s it pauses. Frame 36 (10 frames after the play step) shows the frame-number blocks at 85; frame 70 "
+     "shows 100, and it stays at 100 until the end. Before 1 s the screen shows its own start picture. Step through "
+     "the time line, or press Build & play.",
+     where="6 Animation > Add step > Screen; 5 Scene & Render > Screens > Screens window > When", since="0.2.525",
+     shot="Tour screen", animation=SCREEN_ANIM, at=0.0, check=_check_screen_step, order=1051.5)
 
 
 def _check_screen_ready(scene):
