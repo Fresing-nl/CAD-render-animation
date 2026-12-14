@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.536 – 14 Dec 2026 – Placing and removing a library crane is many times quicker beside a big model (task 0687)
+
+- **8 Lifting plan > Equipment > Place…** now works on the crane alone: its parts, joints, cylinders, poses and hoist
+  rope are made in a scene that holds only the crane, and the project is brought up to date once at the end (it was
+  about 20 times). The crane itself is the same as before.
+- Measured on the test machine with two AT-100 cranes beside an invented model: 11,000 parts 20 s → 2.6 s a crane,
+  25,000 parts 40 s → 4.5 s, 100,000 parts 205 s → 16 s.
+- **Remove** takes the crane, its rope and its joints out in one go: 9 s → 1.8 s, 21 s → 4.2 s and 80 s → 13 s on the
+  same three models.
+
 ## 0.2.535 – 14 Dec 2026 – Three small fixes found by the crash hunt (task 0684)
 
 - **Fresing menu > My usage > Clear my usage data**: the question shows its text again (it was empty).
