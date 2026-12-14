@@ -1,0 +1,39 @@
+=== r1 (cases.json out )
+cases: 6 {'crash': 2, 'ok': 4}
+  CRASH    ql-undo-redo-0  exit=139  last=['DONE\t0\t5\tstate\tob=43 me=14 ma=10 co=2 ac=0 cam=7 sc=1 win=1 dirty=True', 'STEP\t0\t6\tredo']
+  CRASH    ql-undo-redo-1  exit=139  last=['DONE\t1\t5\tstate\tob=43 me=14 ma=10 co=2 ac=0 cam=7 sc=1 win=1 dirty=True', 'STEP\t1\t6\tredo']
+python errors (distinct): 0
+operators that raised (an error report or an exception): 0
+=== r2 (cases.json out run.log )
+cases: 3 {'crash': 3}
+  CRASH    ql-diag-0  exit=139  last=['DONE\t0\t9\tdiag\t1 bad: Joint Boom (motion).action=0x7f92de7ef888', 'STEP\t0\t10\tredo']
+  CRASH    ql-diag-1  exit=5  last=['DONE\t1\t9\tdiag\t1 bad: Joint Boom (motion).action=0x7f312ca17888', 'STEP\t1\t10\tredo']
+  CRASH    ql-diag-2  exit=139  last=['DONE\t2\t9\tdiag\t1 bad: Joint Boom (motion).action=0x7f8f4ce8bd88', 'STEP\t2\t10\tredo']
+python errors (distinct): 0
+operators that raised (an error report or an exception): 0
+=== r3 (cases.json out run.log )
+cases: 8 {'crash': 1, 'ok': 7}
+  CRASH    A-route-clicks-0  exit=139  last=['DONE\t0\t7\tundo\t', 'STEP\t0\t8\twait\t0.5']
+python errors (distinct): 0
+operators that raised (an error report or an exception): 0
+=== r4 (cases.json out run.log )
+cases: 17 {'crash': 3, 'ok': 14}
+  CRASH    rotary4-check-0  exit=139  last=['DONE\t0\t11\tdiag\t1 bad: BAR D50x240.slot1=0x7fa972955808', 'STEP\t0\t12\tredo']
+  CRASH    crane-save-0  exit=139  last=['DONE\t8\t14\tdiag\t0 bad: ', 'STEP\t8\t15\tundo']
+  CRASH    crane-check-timed  exit=134  last=['DONE\t16\t6\tundo\t', 'STEP\t16\t7\twait\t0.8']
+python errors (distinct): 0
+operators that raised (an error report or an exception): 0
+=== r5 (cases.json out run.log )
+cases: 16 {'ok': 6, 'hang': 2, 'crash': 8}
+  HANG     zero-undo-redo-1  exit=-9  last=['DONE\t4\t4\tundo\t', 'STEP\t4\t5\tredo']
+  CRASH    zero-undo-redo-2  exit=139  last=['DONE\t5\t4\tundo\t', 'STEP\t5\t5\tredo']
+  CRASH    build-undo-zero-redo-0  exit=139  last=['DONE\t6\t6\tredo\t', 'STEP\t6\t7\tclick\t0.5\t0.5']
+  CRASH    build-undo-zero-redo-1  exit=139  last=['DONE\t7\t6\tredo\t', 'STEP\t7\t7\tclick\t0.5\t0.5']
+  HANG     build-undo-zero-redo-2  exit=-9  last=['DONE\t8\t6\tredo\t', 'STEP\t8\t7\tclick\t0.5\t0.5']
+  CRASH    zero-undo-move-mill-0  exit=139  last=['DONE\t9\t4\tundo\t', 'STEP\t9\t5\twait\t0.5']
+  CRASH    zero-undo-move-mill-1  exit=139  last=['DONE\t10\t4\tundo\t', 'STEP\t10\t5\twait\t0.5']
+  CRASH    zero-undo-move-mill-2  exit=139  last=['DONE\t11\t4\tundo\t', 'STEP\t11\t5\twait\t0.5']
+  CRASH    fuzz6700-replay-0  exit=137  last=['DONE\t14\t13\tredo\t', 'STEP\t14\t14\top\tfresing.crane_flip']
+  CRASH    fuzz6700-replay-1  exit=139  last=['DONE\t15\t13\tredo\t', 'STEP\t15\t14\top\tfresing.crane_flip']
+python errors (distinct): 0
+operators that raised (an error report or an exception): 0
