@@ -770,7 +770,11 @@ Fresing > Show all of Blender gives you Blender's keys"*:
   ([Copy and paste](#copy-paste)).
 - **These stay:** **G** / **R** move and turn what is selected ([Moving and turning parts](#moving-parts)), **H** hides the selected part, **Alt+H** is the app's Show all and brings back every part that Hide took away, **A** selects all, **Home** and the
   number pad move the view, **Z** and **Ctrl+Space** for the shading and a bigger view, **Space** plays, **Ctrl+Z**
-  undoes, **Ctrl+S** saves, **Ctrl+O** opens. In the **Client view** H, Shift+H and
+  undoes, **Ctrl+S** saves, **Ctrl+O** opens.
+- **Ctrl+Z while you click in the view** (a pin, a point, the work zero, a nozzle, a lift point, where a crane goes, a
+  path's dots): the clicking ends first, then the undo runs. What the clicking already did – parts picked, a decal or
+  a crane moved, points added – is one step, and that step is what Ctrl+Z takes back; **Ctrl+Shift+Z** brings it
+  back. When it had done nothing yet, Ctrl+Z undoes the step before it, as always. In the **Client view** H, Shift+H and
   Alt+H hide in the view only (the part under the mouse), and Space does not play ([Client view](#client-view)).
 - **F12** renders a picture with the app – the same as the blue **Render image** button. **Ctrl+F12** renders the
   animation picked in 6 Animation in the background, as Make's **Render animation** does – only that job starts; jobs

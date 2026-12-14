@@ -19,13 +19,13 @@ fn(id="lifting.first_use", order=1720, title="Lifting plan: the planning-aid lin
    workspaces=_LIFT)
 fn(id="lifting.place", order=1730, short="Place a crane", title="Place a crane from the lifting library", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_place", guide="lifting-place", tour=("lifting_place",),
-   pccheck=("lifting.place",), lesson="ws_lifting:2", since="0.2.156", workspaces=_LIFT)
+   pccheck=("lifting.place",), lesson="ws_lifting:2", since="0.2.156", changed="0.2.530", workspaces=_LIFT)
 fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",
    tour=("lifting_place",), pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)
 fn(id="lifting.crane_setup", order=1750, short="Own crane", title="Set up your own crane: joints, hook, masses, load chart, Save", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.crane_setup", guide="lifting-own-crane",
-   tour=("crane_setup",), pccheck=("lifting.setup",), since="0.2.161", workspaces=_LIFT)
+   tour=("crane_setup",), pccheck=("lifting.setup",), since="0.2.161", changed="0.2.528", workspaces=_LIFT)
 fn(id="lifting.load", order=1760, title="The load: parts or a box, its mass and contingency", family="lifting",
    panel="FRESING_PT_lifting_load", button="fresing.lifting_load_selected", guide="lifting-load",
    tour=("lifting_cog",), pccheck=("lifting.hook",), since="0.2.156", workspaces=_LIFT)
