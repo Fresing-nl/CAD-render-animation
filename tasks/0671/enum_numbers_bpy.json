@@ -1,0 +1,1850 @@
+[
+ {
+  "field": "FRAnimBlock.camera_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRAnimBlock.easing",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRAnimBlock.gcode_coolant",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRAnimBlock.gcode_operator",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRAnimBlock.gcode_speed",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRAnimBlock.gcode_spindle",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRAnimBlock.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 17
+ },
+ {
+  "field": "FRAnimBlock.length_rule",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRAnimBlock.path_look",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRAnimBlock.ride_look",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRAnimBlock.seq_axis",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRAnimBlock.seq_direction",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRAnimBlock.seq_end",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRAnimBlock.seq_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRAnimBlock.seq_order",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRAnimBlock.start_rule",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRAnimBlock.vw_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRAnimBlock.vw_side",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRAnimBlock.wx_preset",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 12
+ },
+ {
+  "field": "FRAnimation.fin_logo",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRAnimation.fps",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRAnimation.out_format",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRAnimation.out_resolution",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRAnimation.quality",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRAnimation.shape_fit",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRAnimation.start_shot_pick",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "function (could not call: AttributeError)",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRAnimation.video",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCable.a_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCable.b_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCable.band_count",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCable.band_hand",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCable.band_style",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCable.cable_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRCable.colour",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function (could not call: AttributeError)",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRCable.look",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRCable.sea_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCable.sea_speed",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCable.size",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function (could not call: AttributeError)",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRCableContact.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRCableRider.where",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRClashRow.kind",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCnc.add_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 8
+ },
+ {
+  "field": "FRCnc.air_source",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCnc.air_strength",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCnc.change_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCnc.changer",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCnc.kinematics",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCnc.op_height",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCnc.op_outfit",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCnc.zero_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 7
+ },
+ {
+  "field": "FRCncTool.holder",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRCncTool.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 8
+ },
+ {
+  "field": "FRCncTool.place",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCoolant.liquid",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCoolant.liquid_detail",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCoolant.liquid_eevee",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCoolant.source",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCraneGroup.mass_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCraneSetup.free_role",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 9
+ },
+ {
+  "field": "FRCut.shape_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRCutTarget.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRCylinder.mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRDecal.finish",
+  "kind": "choice",
+  "file": "blender/decals.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRDecal.kind",
+  "kind": "choice",
+  "file": "blender/decals.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRDecal.sticker",
+  "kind": "choice",
+  "file": "blender/decals.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 9
+ },
+ {
+  "field": "FRDecalSettings.kind",
+  "kind": "choice",
+  "file": "blender/decals.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRDecalSettings.sticker",
+  "kind": "choice",
+  "file": "blender/decals.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 9
+ },
+ {
+  "field": "FRExplodedView.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 7
+ },
+ {
+  "field": "FRExplodedView.unscrew_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRFlex.chain_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRFlex.colour",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function (could not call: AttributeError)",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRFlex.hose_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 7
+ },
+ {
+  "field": "FRFlex.id_band",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRFlex.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRFlex.mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRFlex.size",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function (could not call: AttributeError)",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRImportColour.choice",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRImportSettings.fasteners",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRImportSettings.finish",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRInstructions.paper",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRInstructions.quality",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRJoint.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRJoint.role",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 13
+ },
+ {
+  "field": "FRLeadRow.easing",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRLeadRow.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRLiftCrane.boom_pick",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "function: explicit",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRLiftLoad.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRLiftLoad.leg_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRLiftLoad.mass_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRLiftLoad.rig_state",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRLiftLoad.source",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRLifting.sheet_paper",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRMaker.column_by_size",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": true,
+  "n_items": 1
+ },
+ {
+  "field": "FRMaker.detail",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRMaker.door_hand",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRMaker.door_hood",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRMaker.door_style",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRMaker.mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRMaker.opening_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRMaker.opening_type",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRMaker.room_by_size",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": true,
+  "n_items": 7
+ },
+ {
+  "field": "FRMaker.room_columns",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRMaker.room_lamps",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRMaker.room_ridge",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRMaker.room_roof",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRMaker.side",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRMaker.tab",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRMaker.wall_by_size",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": true,
+  "n_items": 2
+ },
+ {
+  "field": "FRMakerOutdoor.brush",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 8
+ },
+ {
+  "field": "FRMakerOutdoor.size",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRMakerOutdoor.slot_kind",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 8
+ },
+ {
+  "field": "FRMakerOutdoor.step",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRMakerOutdoor.view",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRMaterialGroup.fin_base",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function: explicit",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRMaterialGroup.fin_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function: explicit",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRMaterialGroup.material",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function: mixed",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRMeasureSettings.last",
+  "kind": "choice",
+  "file": "blender/measure.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 7
+ },
+ {
+  "field": "FRMeasureSettings.units",
+  "kind": "choice",
+  "file": "blender/measure.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRMechanism.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRMillBit.shape",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRMilling.chip_material",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 8
+ },
+ {
+  "field": "FRMilling.chip_spindle",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRMilling.chips",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRMilling.cut_look",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRMilling.cut_material",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function: mixed",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRMilling.detail",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRPersonAction.gait",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRPersonAction.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 12
+ },
+ {
+  "field": "FRPersonAction.place",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRPersonAction.target_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRPersonSettings.height_choice",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRPersonSettings.outfit",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRPersonSettings.pose",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRPictureCard.corner",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRPictureCard.mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRPlaceSettings.by_axis",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRPlaceSettings.snap_move",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRPlaceSettings.snap_turn",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRPlaceSettings.space",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRPlaceSettings.step_move",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRPlaceSettings.step_turn",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRPlan.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRQueueJob.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRQueueJob.status",
+  "kind": "derived",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRRule.field",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 13
+ },
+ {
+  "field": "FRRule.op",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 8
+ },
+ {
+  "field": "FRSceneSettings.background",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "mixed",
+  "flag": false,
+  "n_items": 11
+ },
+ {
+  "field": "FRSceneSettings.callout_size",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.camera_blur",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.cut_new_shape",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.env_detail",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.env_floor",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.explode_direction",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRSceneSettings.explode_level",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.finish_card_view",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRSceneSettings.floor",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.import_quality",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.import_up_axis",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.lighting",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRSceneSettings.mech_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRSceneSettings.out_dpi",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.out_file_type",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.out_format",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 14
+ },
+ {
+  "field": "FRSceneSettings.out_orientation",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.out_resolution",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRSceneSettings.props_detail",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.pv_seconds",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRSceneSettings.pv_sub",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.quality",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRSceneSettings.queue_delay_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.sea_state",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.setup_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRSceneSettings.sky_weather",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.still_logo",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRSceneSettings.turntable_height",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.turntable_quality",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRSceneSettings.view_frame",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSceneSettings.view_space",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSceneSettings.wm_kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRSceneSettings.wm_place",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRSceneSettings.wm_tint",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRScreen.fit",
+  "kind": "choice",
+  "file": "blender/screens.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRScreen.glass",
+  "kind": "choice",
+  "file": "blender/screens.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRScreen.shape",
+  "kind": "choice",
+  "file": "blender/screens.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRScreen.start",
+  "kind": "choice",
+  "file": "blender/screens.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRScreenModel.aspect",
+  "kind": "choice",
+  "file": "blender/screen_models.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRScreenModel.mount",
+  "kind": "choice",
+  "file": "blender/screen_models.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRScreenModel.style",
+  "kind": "choice",
+  "file": "blender/screen_models.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRScreenModel.what",
+  "kind": "choice",
+  "file": "blender/screen_models.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSea.quality",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRSea.type",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 12
+ },
+ {
+  "field": "FRSpool.groove",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSpool.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRSpoolFollower.mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRToolpath.coolant",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRToolpath.detail",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRToolpath.finish_tool",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function: explicit",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRToolpath.material",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRToolpath.rough_tool",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "function: explicit",
+  "flag": false,
+  "n_items": null
+ },
+ {
+  "field": "FRTrail.point",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRVessel.heading",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 5
+ },
+ {
+  "field": "FRVessel.pivot_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRVesselStill.mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRVesselThruster.kind",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRVesselWork.mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRVesselWork.side",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRViewRender.file_type",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRViewRender.light",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 7
+ },
+ {
+  "field": "FRViewRender.quality",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRViewRender.shape",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRViewRender.size",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 6
+ },
+ {
+  "field": "FRWeather.bow",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRWeather.change_to",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 11
+ },
+ {
+  "field": "FRWeather.floodlights",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRWeather.preset",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "explicit",
+  "flag": false,
+  "n_items": 12
+ },
+ {
+  "field": "FRWeather.wind_ref",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRWeb3D.env_clouds",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRWeb3D.env_mode",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRWeb3D.env_quality",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRWeb3D.env_sea_state",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRWeb3D.env_sky_source",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRWeb3D.light",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRWeb3D.light_quality",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRWeb3D.marine_detail",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRWeb3D.texture_size",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRWeb3D.view_names",
+  "kind": "choice",
+  "file": "blender/props.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRWeld.finish",
+  "kind": "choice",
+  "file": "blender/welds.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRWeld.kind",
+  "kind": "choice",
+  "file": "blender/welds.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 3
+ },
+ {
+  "field": "FRWeld.metal",
+  "kind": "choice",
+  "file": "blender/welds.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 4
+ },
+ {
+  "field": "FRWeld.paint_from",
+  "kind": "choice",
+  "file": "blender/welds.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 2
+ },
+ {
+  "field": "FRWeld.process",
+  "kind": "choice",
+  "file": "blender/welds.py",
+  "how": "by place",
+  "flag": false,
+  "n_items": 5
+ }
+]

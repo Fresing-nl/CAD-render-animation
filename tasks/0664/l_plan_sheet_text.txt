@@ -1,0 +1,573 @@
+                                                                                                                   SAMPLE DATA – NOT FOR REAL LIFTS
+
+Lift plan – PIPE.ASM
+Lift PIPE.ASM
+Crane                             AT-100 – the shortest boom that reaches                                                                      Chart                          SAMPLE – 360°, boom 22.24 m, counterweight 30 t, outriggers 7.6 m – at the worst moment,
+                                                                                                                                                                              frame 168: boom 13.59 m, chart row 12.00 m radius
+Load                              PIPE.ASM, 1.72 t                                                                                             Rigging                        Lifting gear set – 2 items
+Steps drawn                       Along 'Lift PIPE.ASM', frames 1–848: the pick (page 1) and the end of each of its 4 steps (steps             Checked                        along 'Lift PIPE.ASM', frames 1–848 (253 moments)
+                                  1 to 4; a long luff or telescope done in pieces counts as one step).
+Clearance needed                  power lines 3.05 m · machines 3.05 m · structures 3.05 m                                                     Exclusion zone margin          1.00 m
+Allowable ground pressure         not entered                                                                                                  Mat                            none (the pad)
+
+No 3D picture: Render image (Make) puts the last picture of the project on the plan's first page.
+Lifting gear – Lifting gear set
+Item                                                                           WLL                   Use             Count             Mass
+Crane hook                                                                     10 t                  –               2                 –
+2 starts (crane hook, crane hook): two hoists or cranes on one load are solved in a later version.
+
+
+Checks
+Check                            Status          Use             Worst value              Limit                      Frame        In words
+    Crane use                    green           14 %            2.74 t                   19.20 t at 12 m            187          Crane at 14 % of its chart at 11.4 m – green, your limit is 75 %.
+    Line pull                    green           6%              0.41 t                   6.50 t                     1            Line pull 0.41 t on 8 falls, 6 % of the winch's 6.50 t – green, your limit is 75 %.
+    Set-up                       green                           7.60 m                   7.6 m                      1            Set up: beams out to 7.60 m, jacks down – as the chart needs.
+    Outriggers                   grey                            32.3 t                   no allowable entered       623          Outrigger front right carries 32.3 t – the ground pressure is not checked: enter the allowable ground pressure.
+    Back stability               grey                                                                                1            Back stability: not checked – the crane carries the chart's counterweight: the chart covers its backward stability
+    Clearance                    red                             2.11 m                   3.05 m needed              274          Clearance 2.11 m: the load (PIPE) to BOX BEAM (structure) – red: 3.05 m needed from a structure. (A large part: measured to about 24
+                                                                                          (structures)                            cm.)
+    Sling legs                   red             29 %            29 %                     WLL                        1            Sling leg B WLL: 29 % of its WLL – red, your limit is 90 %.
+    Shackles, gear               green           79 %            79 %                     WLL                        1            Shackle A WLL: 79 % of its WLL – green, your limit is 90 %.
+
+Steps (each on its own page)
+Step                                                 Frame            Boom, chart row               Radius               Hook                 Tip                    Tail swing         Crane use         Clearance                                           Ground (worst pad)
+Pick                                                 1                13.59 m, row 12.00 m          11.36 m              3.65 m               9.92 m                 4.99 m             14 %              3.52 m (BOX BEAM)                                   FR 794 kPa
+Hoist clear                                          168              13.59 m, row 12.00 m          11.36 m              5.65 m               9.92 m                 4.99 m             14 %              more than 4.47 m                                    FR 794 kPa
+Slew                                                 289              13.59 m, row 12.00 m          11.36 m              5.65 m               9.92 m                 4.99 m             14 %              2.11 m (BOX BEAM)                                   FR 792 kPa
+Luff / telescope                                     623              12.80 m, row 8.00 m           7.33 m               5.65 m               13.94 m                4.99 m             6%                4.03 m (BOX BEAM)                                   FR 879 kPa
+Lower                                                823              12.80 m, row 8.00 m           7.33 m               3.24 m               13.94 m                4.99 m             6%                3.26 m (BOX BEAM)                                   FR 879 kPa
+
+
+
+                                                                                                                                                                                                                                 Lengths in m · masses in t · forces in kN · ground pressure in kPa
+Sign-off                                                                                                                                                 Project                                                                    Sheet
+                                                                                                                                                         Pipe lift                                                                  1 of 7
+ Prepared by                                         Checked by                                      Approved by
+                                                                                                                                                         Lift                                                                       Date
+ Ingrid                                              Name:                                           Name:                                               Lift PIPE.ASM                                                              2026-12-14 08:17
+ Date: 2026-12-14                                    Date:                                           Date:                                               Crane                                                                      Load
+                                                                                                                                                         AT-100                                                                     PIPE.ASM, 1.72 t
+ signature                                           signature                                       signature
+                                                                                                                                                         Rigging                                                                    Scale
+                                                                                                                                                         Lifting gear set – 2 items                                                 see each view
+                                                                                                                                                         Prepared with                                                              Approved by
+                                                                                                                                                         Fresing Render 0.2.523                                                     name · date · signature
+                                                                                                              SAMPLE DATA – NOT FOR REAL LIFTS
+
+Lift plan – PIPE.ASM (continued)
+SAMPLE – not for real lifts. Invented values to show how the app works. Enter the chart of your real crane.
+Not checked by Fresing Render – competent person: this plan is a planning aid.
+Clearance needed: machines 3.05 m – set for this plan (no standard gives one number); structures 3.05 m – set for this plan (no standard gives one number). A clearance is measured from points 5 cm apart on the moving parts to the obstacles' faces: the true gap, or up to
+about 3 cm more.
+Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating superstructure), its outriggers or tracks and the load's path, widened by the margin.
+The views: outlines of the parts as seen from above and from the side, one per joint; measured from the model (the crane's own kinematics at each step). Lengths in m · masses in t · forces in kN · ground pressure in kPa.
+
+
+
+
+                                                                                                                                                                                                                               Lengths in m · masses in t · forces in kN · ground pressure in kPa
+                                                                                                                                                  Project                                                                         Sheet
+                                                                                                                                                  Pipe lift                                                                       2 of 7
+                                                                                                                                                  Lift                                                                            Date
+                                                                                                                                                  Lift PIPE.ASM                                                                   2026-12-14 08:17
+                                                                                                                                                  Crane                                                                           Load
+                                                                                                                                                  AT-100                                                                          PIPE.ASM, 1.72 t
+                                                                                                                                                  Rigging                                                                         Scale
+                                                                                                                                                  Lifting gear set – 2 items                                                      see each view
+                                                                                                                                                  Prepared with                                                                   Approved by
+                                                                                                                                                  Fresing Render 0.2.523                                                          name · date · signature
+                                                                                                                                         SAMPLE DATA – NOT FOR REAL LIFTS
+
+Pick
+frame 1, boom 13.59 m, row 12.00 m
+
+
+ Plan view (north up)                                                                                                                                                                   Side view (in the boom's plane)
+
+
+
+
+                                                                                                                                                      N
+
+                                                                                                                                     reach 20.00 m
+                                                           Exclusion zone
+                                                                                                                                     reach 20.00 m
+
+
+
+                                                                clear 3.52 m
+                                                       BOX BEAM
+
+
+                                                             pick
+                                                                    (3D)
+
+                                                                               set-down
+                                                        RL 169 kN                                 FL 265 kN
+                                                        ra
+
+
+
+
+                                                                                                                                                                                                                                                                                   tip 9.92 m
+                                                         di
+
+
+
+
+                                                                                                         spread 7.60 m
+                                                           us
+
+
+
+
+                                                                                                                                                                                                                                    cl
+                                                              11
+
+
+
+
+                                                                                                                                                                                                                                      ea
+
+
+
+
+                                                                                                                                                                                                                                                                     hook 3.65 m
+                                                                .3
+
+
+
+
+                                                                                                                                                                                                                                         r3
+                                                                    6
+
+
+
+
+                                                                                                                                                                                                                                             .5
+                                                                      m
+
+
+
+
+                                                                                                                                                                                                                                               2
+                                                                                                                                                                                                                                                   m
+                                                                                                                                                                                                                                                  BOX(3BEAM
+                                                                                                tai                                                                                                                                                    D
+                                                                                                   ls                                                                                                                                                   )
+                                                       RR 189 kN
+                                                                                                      w
+                                                                                                     ing kN
+                                                                                                  FR 286
+                                                                                                                         R
+                                                                           spread 8.50 m                                     4.9                                                                                          radius 11.36 m
+                                                                                                                                9m
+
+
+
+
+  0                                     20 m                                                                                                                                            0              10 m
+                                               1:500                                                                                                                                                          1:500
+
+
+                                                                                                                                                                                                                                     Lengths in m · masses in t · forces in kN · ground pressure in kPa
+Radius             11.36 m                                                                Pad                            Size                Load     Pressure   Use
+                                                                                                                                                                       Project                                                             Sheet
+Hook height        3.65 m                                                                   front left                   0.60 x 0.60 m       265 kN   737 kPa    –     Pipe lift                                                           3 of 7
+Tip height         9.92 m                                                                   front right                  0.60 x 0.60 m       286 kN   794 kPa    –     Lift                                                                Date
+
+Tail swing         4.99 m                                                                                                                                              Lift PIPE.ASM                                                       2026-12-14 08:17
+                                                                                            rear left                    0.60 x 0.60 m       169 kN   469 kPa    –
+                                                                                                                                                                       Crane                                                               Load
+Crane use          14 % (2.74 t of 19.20 t)
+                                                                                            rear right                   0.60 x 0.60 m       189 kN   526 kPa    –     AT-100                                                              PIPE.ASM, 1.72 t
+Clearance          3.52 m to BOX BEAM, 3.05 m needed
+                                                                                                                                                                       Rigging                                                             Scale
+Boom, chart row    13.59 m, row 12.00 m                                                                                                                                Lifting gear set – 2 items                                          plan 1:500 · side 1:500 on A4
+Outrigger spread   8.50 m x 7.60 m                                                                                                                                     Prepared with                                                       Approved by
+                                                                                                                                                                       Fresing Render 0.2.523                                              name · date · signature
+                                                                                                                                   SAMPLE DATA – NOT FOR REAL LIFTS
+
+Step 1 of 4: Hoist clear
+frame 168, boom 13.59 m, row 12.00 m
+
+
+ Plan view (north up)                                                                                                                                                             Side view (in the boom's plane)
+
+
+
+
+                                                                                                                                                N
+
+                                                                                                                               reach 20.00 m
+                                                          Exclusion zone
+                                                                                                                               reach 20.00 m
+
+
+
+
+                                                            pick
+                                                                         set-down
+                                                       RL 169 kN                            FL 265 kN
+                                                       ra
+
+
+
+
+                                                                                                                                                                                                                                                                  tip 9.92 m
+                                                         di
+
+
+
+
+                                                                                                   spread 7.60 m
+                                                          us
+
+
+
+
+                                                                                                                                                                                                                                                    hook 5.65 m
+                                                              11
+                                                               .3
+                                                                   6
+                                                                   m
+
+
+
+
+                                                                                          tai
+                                                                                             ls
+                                                       RR 189 kN
+                                                                                                w
+                                                                                               ing kN
+                                                                                            FR 286
+                                                                                                                   R
+                                                                       spread 8.50 m                                   4.9                                                                                          radius 11.36 m
+                                                                                                                          9m
+
+
+
+
+  0                                     20 m                                                                                                                                      0              10 m
+                                               1:500                                                                                                                                                    1:500
+
+
+                                                                                                                                                                                                                             Lengths in m · masses in t · forces in kN · ground pressure in kPa
+Radius             11.36 m                                                          Pad                            Size                Load     Pressure   Use
+                                                                                                                                                                 Project                                                        Sheet
+Hook height        5.65 m                                                             front left                   0.60 x 0.60 m       265 kN   737 kPa    –     Pipe lift                                                      4 of 7
+Tip height         9.92 m                                                             front right                  0.60 x 0.60 m       286 kN   794 kPa    –     Lift                                                           Date
+
+Tail swing         4.99 m                                                                                                                                        Lift PIPE.ASM                                                  2026-12-14 08:17
+                                                                                      rear left                    0.60 x 0.60 m       169 kN   469 kPa    –
+                                                                                                                                                                 Crane                                                          Load
+Crane use          14 % (2.74 t of 19.20 t)
+                                                                                      rear right                   0.60 x 0.60 m       189 kN   526 kPa    –     AT-100                                                         PIPE.ASM, 1.72 t
+Clearance          more than 4.47 m (nothing nearer), 3.05 m needed
+                                                                                                                                                                 Rigging                                                        Scale
+Boom, chart row    13.59 m, row 12.00 m                                                                                                                          Lifting gear set – 2 items                                     plan 1:500 · side 1:500 on A4
+Outrigger spread   8.50 m x 7.60 m                                                                                                                               Prepared with                                                  Approved by
+                                                                                                                                                                 Fresing Render 0.2.523                                         name · date · signature
+                                                                                                                                  SAMPLE DATA – NOT FOR REAL LIFTS
+
+Step 2 of 4: Slew
+frame 289, boom 13.59 m, row 12.00 m
+
+
+ Plan view (north up)                                                                                                                                                            Side view (in the boom's plane)
+
+
+
+
+                                                                                                                                               N
+
+                                                                                                                              reach 20.00 m
+                                                           Exclusion zone
+                                                                                                                              reach 20.00 m
+                                                              clear 2.11 m
+                                                       BOX BEAM
+
+
+                                                            pick
+                                                            rad
+
+
+
+                                                                        set-down
+                                                              ius
+
+
+
+
+                                                        RL 170 kN                         FL 259 kN
+
+
+
+
+                                                                                                                                                                                                                                                                     tip 9.92 m
+                                                               11.
+
+
+
+
+                                                                                                  spread 7.60 m
+
+
+
+
+                                                                                                                                                                                                                                                       hook 5.65 m
+                                                                   36
+
+
+
+
+                                                                                                                                                                                                                                        clear 2.11 m
+                                                                    m
+
+
+
+
+                                                                                                                                                                                                                                     BOX BEAM
+                                                                                    tai
+
+
+
+
+                                                       RR 196 kN                          FR 285 kN
+                                                                                     ls
+
+
+
+
+                                                                     spread 8.50 m                                                                                                                                 radius 11.36 m
+                                                                                         wi
+                                                                                          ng
+                                                                                              R
+                                                                                                 4.9
+                                                                                                         9m
+
+
+
+
+  0                                     20 m                                                                                                                                     0              10 m
+                                               1:500                                                                                                                                                   1:500
+
+
+                                                                                                                                                                                                                               Lengths in m · masses in t · forces in kN · ground pressure in kPa
+Radius             11.36 m                                                         Pad                            Size                Load     Pressure   Use
+                                                                                                                                                                Project                                                             Sheet
+Hook height        5.65 m                                                            front left                   0.60 x 0.60 m       259 kN   719 kPa    –     Pipe lift                                                           5 of 7
+Tip height         9.92 m                                                            front right                  0.60 x 0.60 m       285 kN   792 kPa    –     Lift                                                                Date
+
+Tail swing         4.99 m                                                                                                                                       Lift PIPE.ASM                                                       2026-12-14 08:17
+                                                                                     rear left                    0.60 x 0.60 m       170 kN   471 kPa    –
+                                                                                                                                                                Crane                                                               Load
+Crane use          14 % (2.74 t of 19.20 t)
+                                                                                     rear right                   0.60 x 0.60 m       196 kN   544 kPa    –     AT-100                                                              PIPE.ASM, 1.72 t
+Clearance          2.11 m to BOX BEAM, 3.05 m needed
+                                                                                                                                                                Rigging                                                             Scale
+Boom, chart row    13.59 m, row 12.00 m                                                                                                                         Lifting gear set – 2 items                                          plan 1:500 · side 1:500 on A4
+Outrigger spread   8.50 m x 7.60 m                                                                                                                              Prepared with                                                       Approved by
+                                                                                                                                                                Fresing Render 0.2.523                                              name · date · signature
+                                                                                                                                              SAMPLE DATA – NOT FOR REAL LIFTS
+
+Step 3 of 4: Luff / telescope
+frame 623, boom 12.80 m, row 8.00 m
+
+
+ Plan view (north up)                                                                                                                                                                           Side view (in the boom's plane)
+
+                                                                                                                                                                   N
+
+
+
+                                                          Exclusion zone
+
+
+
+
+                                                         clear 4.03 m (3D)
+                                             BOX BEAM
+
+
+
+
+                                                                                                                                              reach 11.00 m
+                                                  pick
+                                                                                                                                              reach 11.00 m
+
+                                                                                    set-down
+
+
+
+
+                                                                                                                                                                                                                                                                                        tip 13.94 m
+                                                                                                                                                                                                                                                                          hook 5.65 m
+                                                   RL 138 kN                                                               FL 244 kN
+                                                                             rad
+
+
+
+
+                                                                                                                                                                                                                                              cle
+                                                                                                                                                                                                                                                  ar
+                                                                              ius
+
+
+
+
+                                                                                                                                                                                                                                                       4.0
+                                                                                                                                                                                                                                                          3m
+                                                                               7.3
+
+
+
+
+                                                                                                                                                                                                                                                         BOX (BEAM
+                                                                                                                                                                                                                                                              3D
+                                                                                   3m
+
+
+
+
+                                                                                                                              spread 7.60 m
+                                                                                                                                                                                                                                                                    )
+
+                                                                                                                                                                                                                                  radius 7.33 m
+                                                                                                             tai
+
+
+
+
+                                                   RR 210 kN                                                               FR 317 kN
+                                                                                                               ls
+
+
+
+
+                                                                                        spread 8.50 m
+                                                                                                               wi
+                                                                                                                   ng
+                                                                                                                     R
+                                                                                                                        4.9
+                                                                                                                            9m
+
+
+
+
+  0                                     10 m                                                                                                                                                    0              10 m
+                                                 1:250                                                                                                                                                                1:500
+
+
+                                                                                                                                                                                                                                                    Lengths in m · masses in t · forces in kN · ground pressure in kPa
+Radius             7.33 m                                                                      Pad                  Size                         Load         Pressure   Use
+                                                                                                                                                                               Project                                                                  Sheet
+Hook height        5.65 m                                                                        front left         0.60 x 0.60 m                244 kN       679 kPa    –     Pipe lift                                                                6 of 7
+Tip height         13.94 m                                                                       front right        0.60 x 0.60 m                317 kN       879 kPa    –     Lift                                                                     Date
+
+Tail swing         4.99 m                                                                                                                                                      Lift PIPE.ASM                                                            2026-12-14 08:17
+                                                                                                 rear left          0.60 x 0.60 m                138 kN       384 kPa    –
+                                                                                                                                                                               Crane                                                                    Load
+Crane use          6 % (2.74 t of 43.90 t)
+                                                                                                 rear right         0.60 x 0.60 m                210 kN       584 kPa    –     AT-100                                                                   PIPE.ASM, 1.72 t
+Clearance          4.03 m to BOX BEAM, 3.05 m needed
+                                                                                                                                                                               Rigging                                                                  Scale
+Boom, chart row    12.80 m, row 8.00 m                                                                                                                                         Lifting gear set – 2 items                                               plan 1:250 · side 1:500 on A4
+Outrigger spread   8.50 m x 7.60 m                                                                                                                                             Prepared with                                                            Approved by
+                                                                                                                                                                               Fresing Render 0.2.523                                                   name · date · signature
+                                                                                                                                         SAMPLE DATA – NOT FOR REAL LIFTS
+
+Step 4 of 4: Lower
+frame 823, boom 12.80 m, row 8.00 m
+
+
+ Plan view (north up)                                                                                                                                                                      Side view (in the boom's plane)
+
+                                                                                                                                                              N
+
+
+
+                                                          Exclusion zone
+
+
+
+
+                                             BOX BEAM
+                                                         clear 3.26 m
+
+
+
+
+                                                                                                                                         reach 11.00 m
+                                                  pick
+                                                                                                                                         reach 11.00 m
+
+                                                                               set-down
+
+
+
+
+                                                                                                                                                                                                                                                                                tip 13.94 m
+                                                   RL 138 kN                                                          FL 244 kN
+                                                                        rad
+
+
+
+
+                                                                                                                                                                                                                                                                  hook 3.24 m
+                                                                         ius
+                                                                          7.3
+
+
+
+
+                                                                                                                                                                                                                                       clear 3.26 m (3D)
+                                                                                                                                                                                                                                                BOX BEAM
+                                                                              3m
+
+
+
+
+                                                                                                                         spread 7.60 m                                                                                       radius 7.33 m
+                                                                                                        tai
+
+
+
+
+                                                   RR 210 kN                                                          FR 317 kN
+                                                                                                          ls
+
+
+
+
+                                                                                   spread 8.50 m
+                                                                                                          wi
+                                                                                                              ng
+                                                                                                                R
+                                                                                                                   4.9
+                                                                                                                       9m
+
+
+
+
+  0                                     10 m                                                                                                                                               0              10 m
+                                                 1:250                                                                                                                                                           1:500
+
+
+                                                                                                                                                                                                                                             Lengths in m · masses in t · forces in kN · ground pressure in kPa
+Radius             7.33 m                                                                 Pad                  Size                         Load         Pressure   Use
+                                                                                                                                                                          Project                                                               Sheet
+Hook height        3.24 m                                                                   front left         0.60 x 0.60 m                244 kN       679 kPa    –     Pipe lift                                                             7 of 7
+Tip height         13.94 m                                                                  front right        0.60 x 0.60 m                317 kN       879 kPa    –     Lift                                                                  Date
+
+Tail swing         4.99 m                                                                                                                                                 Lift PIPE.ASM                                                         2026-12-14 08:17
+                                                                                            rear left          0.60 x 0.60 m                138 kN       384 kPa    –
+                                                                                                                                                                          Crane                                                                 Load
+Crane use          6 % (2.74 t of 43.90 t)
+                                                                                            rear right         0.60 x 0.60 m                210 kN       584 kPa    –     AT-100                                                                PIPE.ASM, 1.72 t
+Clearance          3.26 m to BOX BEAM, 3.05 m needed
+                                                                                                                                                                          Rigging                                                               Scale
+Boom, chart row    12.80 m, row 8.00 m                                                                                                                                    Lifting gear set – 2 items                                            plan 1:250 · side 1:500 on A4
+Outrigger spread   8.50 m x 7.60 m                                                                                                                                        Prepared with                                                         Approved by
+                                                                                                                                                                          Fresing Render 0.2.523                                                name · date · signature
+

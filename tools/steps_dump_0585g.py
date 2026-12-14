@@ -1,0 +1,276 @@
+"""Task 0585g: the dump that proves the step kinds' move into ``blender/steps/`` changed nothing.
+
+Blender as a Python module (the venv's bpy). Builds the test-tour sets that hold animation steps, adds in each set
+project one more animation with one step of every kind (the + of 6 Animation, ``fresing.block_add``), and writes per
+step: its settings, label, ``is_instant``, the list row and the step box as drawn (a recording layout), and per
+animation what Build & play gives (warnings, the frame range, every keyed curve: its owner, path, index, key count and
+a hash of its keys rounded to 5 decimals).
+
+    ~/venv/bin/python tools/steps_dump_0585g.py <out.json> [--sets crane,linkage,...]
+
+Run once on ``main`` before the move (``tests/data/steps_0585g/dump.json``); ``tests/test_steps_dump_0585g.py`` runs it
+on the moved code and compares.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import tempfile
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, ROOT)
+os.environ.setdefault("FRESING_WORKSPACE_START", "All functions")
+
+KINDS = ("JOINT", "POSE", "CAMERA", "SHOW", "HIDE", "MOTOR", "CYLINDER", "MECHANISM", "GCODE", "FADE_OUT", "FADE_IN",
+         "SEQUENCE", "WEATHER", "CAD", "VESSEL", "LEAD", "XVIEW")
+# the sets whose projects hold steps (and, between them, a step of every kind the tour uses)
+SETS = ("crane", "basics", "linkage", "cylinder", "mill", "tools", "flex_drawn", "tracks", "lay", "sequence",
+        "sequenceframe", "productvideo", "weather", "vessel_work", "workshop_crane", "maker_doors")
+ADDED = "Steps 0585g"          # the animation the dump adds in every set: one step of every kind
+
+
+def _plain(v):
+    """A value as plain JSON (numbers rounded); datablocks by name."""
+    if isinstance(v, bool) or v is None or isinstance(v, str):
+        return v
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float):
+        return round(v, 5)
+    if hasattr(v, "name") and hasattr(v, "rna_type") and hasattr(v, "users"):
+        return f"<{type(v).__name__} {v.name}>"
+    try:
+        return [_plain(x) for x in v]
+    except TypeError:
+        return repr(type(v).__name__)
+
+
+class Rec:
+    """A layout that records every call and every setting, in order."""
+
+    def __init__(self, log, path="L"):
+        object.__setattr__(self, "_log", log)
+        object.__setattr__(self, "_path", path)
+
+    def __setattr__(self, name, value):
+        self._log.append((self._path, "set", name, _plain(value)))
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+
+        def call(*a, **kw):
+            args = []
+            for x in a:
+                if isinstance(x, (str, int, float, bool)) or x is None:
+                    args.append(_plain(x))
+                else:
+                    args.append(f"<{type(x).__name__}>")
+            kws = {k: (_plain(v) if isinstance(v, (str, int, float, bool)) or v is None else f"<{type(v).__name__}>")
+                   for k, v in sorted(kw.items())}
+            self._log.append((self._path, name, args, kws))
+            if name in ("row", "column", "box", "split", "grid_flow", "column_flow", "panel"):
+                child = Rec(self._log, f"{self._path}/{name}{len(self._log)}")
+                return (child, child) if name == "panel" else child
+            return Op(self._log, self._path)
+        return call
+
+
+class Op:
+    """What an operator / menu call returns: its settings are recorded."""
+
+    def __init__(self, log, path):
+        object.__setattr__(self, "_log", log)
+        object.__setattr__(self, "_path", path)
+
+    def __setattr__(self, name, value):
+        self._log.append((self._path, "op.set", name, _plain(value)))
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return None
+
+
+class Ctx:
+    def __init__(self, bpy, scene):
+        self.scene = scene
+        self.region = None
+        self.area = None
+        self.preferences = bpy.context.preferences
+        self.window_manager = bpy.context.window_manager
+        self.view_layer = bpy.context.view_layer
+
+    def __getattr__(self, name):
+        import bpy
+        return getattr(bpy.context, name)
+
+
+def _settings(b) -> dict:
+    out = {}
+    for p in b.bl_rna.properties:
+        k = p.identifier
+        if k in ("rna_type",) or k.startswith("seq_id") or k == "step_id":
+            continue
+        try:
+            out[k] = _plain(getattr(b, k))
+        except Exception as exc:  # noqa: BLE001
+            out[k] = f"error {type(exc).__name__}"
+    return out
+
+
+def _draw_step(bpy, scene, a, index) -> list:
+    from fresing_render.blender import ui_motion
+    s = scene.fresing
+    s.animations_index = list(s.animations).index(a)
+    a.blocks_index = index
+    log: list = []
+    panel = type("P", (), {"layout": Rec(log)})()
+    try:
+        ui_motion.FRESING_PT_animation.draw(panel, Ctx(bpy, scene))
+    except Exception as exc:  # noqa: BLE001
+        log.append(("error", f"{type(exc).__name__}: {exc}"))
+    return log
+
+
+def _draw_row(bpy, scene, a, b) -> list:
+    from fresing_render.blender import ui_motion
+    log: list = []
+    try:
+        ui_motion.FRESING_UL_blocks.draw_item(None, Ctx(bpy, scene), Rec(log), a, b, 0, a, "blocks_index", 0)
+    except Exception as exc:  # noqa: BLE001
+        log.append(("error", f"{type(exc).__name__}: {exc}"))
+    return log
+
+
+def _fcurves(idb):
+    ad = getattr(idb, "animation_data", None)
+    act = ad.action if ad is not None else None
+    if act is None:
+        return []
+    out = []
+    for layer in act.layers:
+        for strip in layer.strips:
+            for cb in strip.channelbags:
+                out.extend(cb.fcurves)
+    return out
+
+
+def _keys(bpy) -> dict:
+    out = {}
+    colls = ("objects", "cameras", "scenes", "materials", "worlds", "lights", "meshes", "node_groups", "curves")
+    for coll in colls:
+        for idb in getattr(bpy.data, coll):
+            for fc in _fcurves(idb):
+                pts = [(round(k.co[0], 4), round(k.co[1], 5), k.interpolation, k.easing) for k in fc.keyframe_points]
+                h = hashlib.sha1(json.dumps(pts).encode()).hexdigest()[:16]
+                out[f"{coll}:{idb.name}:{fc.data_path}:{fc.array_index}"] = [len(pts), h,
+                                                                             list(pts[0]) if pts else None,
+                                                                             list(pts[-1]) if pts else None]
+    return dict(sorted(out.items()))
+
+
+def _build(bpy, scene, a) -> dict:
+    from fresing_render.blender import animation
+    s = scene.fresing
+    s.animations_index = list(s.animations).index(a)
+    try:
+        r = animation.bake(scene, a)
+    except Exception as exc:  # noqa: BLE001
+        return {"error": f"{type(exc).__name__}: {exc}"}
+    out = {"warnings": list(r.get("warnings", [])), "frames": [scene.frame_start, scene.frame_end],
+           "keys": _keys(bpy)}
+    animation.clear_keys(scene)
+    return out
+
+
+def _add_every_kind(bpy, scene) -> None:
+    s = scene.fresing
+    bpy.ops.fresing.anim_add()
+    a = s.animations[s.animations_index]
+    a.name = ADDED
+    for k in KINDS:
+        bpy.ops.fresing.block_add(kind=k)
+
+
+def dump(sets=SETS, folder: str | None = None) -> dict:
+    import bpy  # noqa: I001 – bpy first: it puts addon_utils on the path
+    import addon_utils
+
+    import fresing_render
+    from fresing_render.blender import animation, tour
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    folder = folder or tempfile.mkdtemp(prefix="steps0585g_")
+    got = tour.build_all(folder, "9.9.9", only=tuple(sets))
+    out = {"errors": got["errors"], "sets": {}, "kinds_seen": [], "folder": folder}
+    seen = set()
+    for set_id in sets:
+        path = got["files"].get(set_id)
+        if not path:
+            continue
+        bpy.ops.wm.open_mainfile(filepath=path)
+        scene = bpy.context.scene
+        _add_every_kind(bpy, scene)
+        sd = {}
+        for a in list(scene.fresing.animations):
+            steps = []
+            for i, b in enumerate(a.blocks):
+                seen.add(b.kind)
+                steps.append({"kind": b.kind, "settings": _settings(b), "label": animation.block_label(b),
+                              "label_scene": animation.block_label(b, scene), "instant": animation.is_instant(b),
+                              "end": round(animation.block_end(b), 5), "row": _draw_row(bpy, scene, a, b),
+                              "box": _draw_step(bpy, scene, a, i)})
+            sd[a.name] = {"steps": steps, "build": _build(bpy, scene, a)}
+        out["sets"][set_id] = sd
+    out["kinds_seen"] = sorted(seen)
+    out["folder"] = folder
+    fresing_render.unregister()
+    return out
+
+
+def text_of(data: dict) -> str:
+    """The dump as text: the build folder (a new temporary one each run) written as ``<folder>``."""
+    text = json.dumps(data, indent=0, sort_keys=True)
+    folder = data.get("folder", "")
+    return text.replace(json.dumps(folder)[1:-1], "<folder>") if folder else text
+
+
+def write(data: dict, path: str) -> None:
+    """The dump to ``path`` (gzip when it ends in .gz)."""
+    import gzip
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    raw = text_of(data).encode("utf-8")
+    if path.endswith(".gz"):
+        with gzip.GzipFile(path, "wb", mtime=0) as fh:
+            fh.write(raw)
+    else:
+        with open(path, "wb") as fh:
+            fh.write(raw)
+
+
+def read(path: str) -> dict:
+    import gzip
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rb") as fh:
+        return json.loads(fh.read().decode("utf-8"))
+
+
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("--sets", default=",".join(SETS))
+    args = ap.parse_args(argv)
+    data = dump(tuple(x for x in args.sets.split(",") if x))
+    write(data, args.out)
+    print(f"{len(data['sets'])} sets, kinds {len(data['kinds_seen'])}, errors {sorted(data['errors'])}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

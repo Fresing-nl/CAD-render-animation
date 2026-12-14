@@ -1,0 +1,96 @@
+# 0669 profile of 'sea: type Hs (rebuilds the sea)': wall 2.848 s, Python (profiled) 2.848 s, rest = Blender's own (C) work
+
+         675910 function calls (675650 primitive calls) in 2.848 seconds
+
+   Ordered by: cumulative time
+   List reduced from 465 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    2.848    2.848 /home/user/CAD-render-animation/tasks/0669/everyday.py:755(set_hs)
+        1    0.000    0.000    1.645    1.645 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:4794(put)
+        1    0.000    0.000    1.645    1.645 /root/fr_user/extensions/user_default/fresing_render/blender/sea_settings.py:166(typed)
+        1    0.000    0.000    1.644    1.644 /root/fr_user/extensions/user_default/fresing_render/blender/sea_settings.py:120(_refresh)
+        1    0.000    0.000    1.644    1.644 /root/fr_user/extensions/user_default/fresing_render/blender/world.py:338(apply_sea)
+        1    0.000    0.000    1.644    1.644 /root/fr_user/extensions/user_default/fresing_render/blender/world.py:349(_surroundings_and_after)
+        1    0.000    0.000    1.542    1.542 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:187(ensure)
+        1    1.178    1.178    1.203    1.203 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+        1    0.000    0.000    1.079    1.079 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:265(_sea_values)
+        1    0.000    0.000    1.028    1.028 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:3195(_build_sea)
+        1    0.000    0.000    1.028    1.028 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:3220(_make_sea)
+        3    0.000    0.000    0.787    0.262 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1092(_build_tree)
+        1    0.000    0.000    0.787    0.787 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:2323(_water_material)
+        1    0.000    0.000    0.782    0.782 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:2382(build)
+        1    0.000    0.000    0.782    0.782 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1307(_make)
+        1    0.005    0.005    0.782    0.782 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:2157(_water_shader)
+     3115    0.007    0.000    0.745    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1766(put)
+      774    0.001    0.000    0.733    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:944(__setattr__)
+     1154    0.716    0.001    0.718    0.001 {built-in method builtins.setattr}
+      554    0.004    0.000    0.381    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1772(math)
+      331    0.003    0.000    0.380    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1778(vec)
+      134    0.000    0.000    0.364    0.003 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1810(acc)
+        2    0.000    0.000    0.174    0.087 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:255(sync)
+        2    0.000    0.000    0.174    0.087 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:251(command_now)
+        2    0.000    0.000    0.174    0.087 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:167(thrusters)
+        2    0.000    0.000    0.174    0.087 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:172(stored_layout)
+        2    0.000    0.000    0.174    0.087 /root/fr_user/extensions/user_default/fresing_render/blender/tagged.py:60(objects)
+        2    0.000    0.000    0.164    0.082 /root/fr_user/extensions/user_default/fresing_render/blender/tagged.py:52(_names)
+        9    0.010    0.001    0.163    0.018 {built-in method builtins.any}
+   305710    0.160    0.000    0.160    0.000 {method 'get' of 'bpy_struct' objects}
+       53    0.149    0.003    0.149    0.003 {method 'get' of 'bpy_prop_collection' objects}
+        1    0.000    0.000    0.147    0.147 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:156(_models_key)
+        1    0.081    0.081    0.147    0.147 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:717(model_roots)
+        1    0.052    0.052    0.143    0.143 /root/fr_user/extensions/user_default/fresing_render/blender/tagged.py:38(_walk)
+        1    0.000    0.000    0.117    0.117 /root/fr_user/extensions/user_default/fresing_render/blender/marine_looks.py:188(sync)
+        1    0.059    0.059    0.117    0.117 /root/fr_user/extensions/user_default/fresing_render/blender/marine_looks.py:171(sea_z)
+       25    0.000    0.000    0.110    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:161(root_object)
+        1    0.000    0.000    0.096    0.096 /root/fr_user/extensions/user_default/fresing_render/blender/weather.py:156(after_world)
+        1    0.000    0.000    0.096    0.096 /root/fr_user/extensions/user_default/fresing_render/blender/weather.py:145(_left_over)
+       22    0.000    0.000    0.095    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:3138(bow_az)
+     2366    0.090    0.000    0.090    0.000 {built-in method builtins.len}
+   101813    0.051    0.000    0.086    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/weather.py:153(<genexpr>)
+       19    0.001    0.000    0.082    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/sea_settings.py:59(spec)
+       19    0.000    0.000    0.080    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/sea_settings.py:69(_bow)
+   101812    0.079    0.000    0.079    0.000 {method 'isdisjoint' of 'set' objects}
+
+
+
+
+==== by own time ====
+         675910 function calls (675650 primitive calls) in 2.848 seconds
+
+   Ordered by: internal time
+   List reduced from 465 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.178    1.178    1.203    1.203 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+     1154    0.716    0.001    0.718    0.001 {built-in method builtins.setattr}
+   305710    0.160    0.000    0.160    0.000 {method 'get' of 'bpy_struct' objects}
+       53    0.149    0.003    0.149    0.003 {method 'get' of 'bpy_prop_collection' objects}
+     2366    0.090    0.000    0.090    0.000 {built-in method builtins.len}
+        1    0.081    0.081    0.147    0.147 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:717(model_roots)
+   101812    0.079    0.000    0.079    0.000 {method 'isdisjoint' of 'set' objects}
+        1    0.067    0.067    0.067    0.067 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_motion.py:228(_constraints)
+        1    0.059    0.059    0.117    0.117 /root/fr_user/extensions/user_default/fresing_render/blender/marine_looks.py:171(sea_z)
+        1    0.052    0.052    0.143    0.143 /root/fr_user/extensions/user_default/fresing_render/blender/tagged.py:38(_walk)
+   101813    0.051    0.000    0.086    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/weather.py:153(<genexpr>)
+        1    0.037    0.037    0.052    0.052 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:612(fix_clip)
+        1    0.012    0.012    0.024    0.024 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+   101814    0.011    0.000    0.011    0.000 {method 'keys' of 'bpy_struct' objects}
+        9    0.010    0.001    0.163    0.018 {built-in method builtins.any}
+     3115    0.007    0.000    0.745    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1766(put)
+        1    0.005    0.005    0.782    0.782 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:2157(_water_shader)
+        6    0.005    0.001    0.007    0.001 /root/fr_user/extensions/user_default/fresing_render/core/sea.py:518(tma)
+     4166    0.005    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:977(__getattr__)
+      835    0.004    0.000    0.004    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+     3138    0.004    0.000    0.007    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:955(__getitem__)
+      554    0.004    0.000    0.381    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1772(math)
+     6379    0.004    0.000    0.004    0.000 {built-in method builtins.getattr}
+     3144    0.004    0.000    0.004    0.000 {built-in method numpy.asarray}
+      776    0.004    0.000    0.009    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/numeric.py:2524(array_equal)
+     1763    0.003    0.000    0.017    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:921(_same_value)
+        6    0.003    0.001    0.003    0.001 /root/fr_user/extensions/user_default/fresing_render/core/sea.py:527(_jonswap_shape)
+     1025    0.003    0.000    0.005    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1051(new)
+      331    0.003    0.000    0.380    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1778(vec)
+     1476    0.003    0.000    0.005    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:1078(new)
+
+

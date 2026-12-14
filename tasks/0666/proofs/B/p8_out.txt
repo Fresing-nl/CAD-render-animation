@@ -1,0 +1,4 @@
+machine 2 x 2 m at the room's middle (13.0, 11.0): traffic mean 0.66 max 0.70; cells on a truck lane (|across| < 1.5 m): 100%
+machine 4 x 4 m at the room's middle (13.0, 11.0): traffic mean 0.45 max 0.70; cells on a truck lane (|across| < 1.5 m): 75%
+machine 6 x 6 m at the room's middle (13.0, 11.0): traffic mean 0.32 max 0.70; cells on a truck lane (|across| < 1.5 m): 54%
+the room's floor as a whole: traffic mean 0.15; share of cells with traffic > 0.5: 14%

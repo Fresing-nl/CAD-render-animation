@@ -1794,6 +1794,50 @@ def app_lessons(ctx):
             f"{time.time() - t1:.1f} s; a boom joint pointing down refused and flipped; nothing left running")
 
 
+@line("app.lesson_lay", "Lesson Lay vessel: a cable from the carousel into the sea, step by step by its own buttons",
+      "0.2.523",
+      what="The lay lesson in Build it yourself on the lay line (test_lay_lesson.step, no quadrant): each of its 9 steps "
+           "not done before Do it for me and done after it – the arm's joint, ONE cable drawn from the carousel over "
+           "the tensioners and the chute, into the sea (20 m, layback 30 m), both tensioners grip, the 10 s lay at "
+           "12 m/min, Build & play (timed), the camera in the cut-away sees the touch-down, a Draft picture in the "
+           "queue (task 0535)", order=2215)
+def app_lesson_lay(ctx):
+    import time
+
+    from ...blender import highlight, lesson
+    from ...blender.lessons import lay as L
+    les = lesson.LESSONS.get("lay")
+    _check(les is not None and len(les.steps) == 9, "the lay lesson is missing or not 9 steps")
+    t0 = time.time()
+    scene = ctx.fresh(os.path.join(DATA, "test_lay_lesson.step"))
+    build_s = 0.0
+    lesson.start(scene, "lay", "BUILD")
+    try:
+        k = 1
+        while lesson.step() is not None:
+            st = lesson.step()
+            _check(not lesson.is_done(scene, st), f"step {k + 1} '{st.title}' counts as done before it was done")
+            t = time.time()
+            _check(lesson.do_step(scene), f"Do it for me failed at step {k + 1} '{st.title}': {lesson.state()['failed']}")
+            if st.function == "animation.build":
+                build_s = time.time() - t
+            lesson.tick(scene, now=time.time() + lesson.DONE_PAUSE + 0.1)
+            k += 1
+            _check(lesson.state()["step"] == k or lesson.step() is None, f"the lesson did not go on after step {k}")
+        s = scene.fresing
+        _check(len(L.grips(scene)) == 2, f"the grips are {L.grips(scene)} (two tensioners)")
+        _check(s.anim_baked == L.ANIM and len(s.queue) == 1, "the lay is not built, or no Draft picture is queued")
+        _check(L.sees(scene, scene.camera, L.touchdown(scene)), "the camera does not see the touch-down")
+    finally:
+        lesson.stop(forget=True)
+    _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],
+           f"left running after Stop: {lesson.handlers_left() + highlight.handlers_left()}")
+    ctx.metric("lay lesson, every step", time.time() - t0, "s")
+    ctx.metric("Build & play of the 10 s lay", build_s, "s")
+    return (f"9 steps done for you in {time.time() - t0:.1f} s, Build {build_s:.1f} s; two grips, the touch-down in "
+            "the camera's picture, a Draft picture queued")
+
+
 @line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.293",
       what="The test pack's tool marks, marine growth, weld, chip and sticker looks are used when the project takes the "
            "pack's looks and the code looks are built when it does not (same nodes as before); the Learn window lists "
@@ -2879,6 +2923,70 @@ def assets_poly_haven(ctx):
                     os.path.normpath(blend)]:
             bpy.data.libraries.remove(lib)
     return f"Poly Haven: {online}; a texture folder became the material {name!r} ({TM.summary(TM.recognise(TM.folder_files(src)))}, 0.5 m)"
+
+
+@line("assets.ambientcg", "ambientCG: reachable or not checked; its zip's maps become a material", "0.2.522",
+      what="Says whether ambientCG answers (\"reachable\", one small request), or why it was not asked: Blender's online "
+           "access off, or a company set-up with the online sources off – never a failure for that, and a server that is "
+           "down gives its one plain line, not a failure either; nothing is downloaded. Then a made-up zip in ambientCG's "
+           "file names (colour, roughness, height, ambient occlusion, a normal map, a preview) is unpacked the way a "
+           "download is – only the used maps come out – and made into a material with box mapping, the pictures packed "
+           "inside and ambientCG, CC0 and its short link on it. All in a test folder", order=2535)
+def assets_ambientcg(ctx):
+    import json
+    import zipfile
+
+    import bpy
+
+    from ...blender import lib_ambientcg, texture_material
+    from ...core import ambientcg as AC
+    from ...core import libraries as core
+    from ...core import texture_maps as TM
+    online = lib_ambientcg.reachable()
+    _check(online == "reachable" or online.startswith(("not checked", "not reachable")), f"reachable() said {online!r}")
+    _check(AC.OFFLINE.startswith("ambientCG cannot be reached right now"), "the one line for a down server changed")
+    work = os.path.join(ctx.work, "ambientcg é")
+    os.makedirs(work, exist_ok=True)
+    names = ("Color", "Roughness", "Displacement", "AmbientOcclusion", "NormalGL")
+    with zipfile.ZipFile(os.path.join(work, "T_2K-JPG.zip"), "w") as z:
+        for n in names:
+            img = bpy.data.images.new("fr pccheck ambientcg", 16, 16)
+            img.pixels = [0.5, 0.4, 0.3, 1.0] * 256
+            tmp = os.path.join(work, f"{n}.png")
+            img.filepath_raw, img.file_format = tmp, "PNG"
+            img.save()
+            bpy.data.images.remove(img)
+            z.write(tmp, f"T_2K-JPG_{n}.jpg")
+        z.writestr("T_PREVIEW.png", b"x")
+        z.writestr("T.usda", b"x")
+    folder = os.path.join(work, "T_2k")
+    got = AC.extract(os.path.join(work, "T_2K-JPG.zip"), folder, "material")
+    _check(len(got["files"]) == 4, f"{len(got['files'])} maps came out of the zip: {got['files']}")
+    maps = TM.recognise([os.path.join(folder, f) for f in got["files"]])
+    entry = {"id": "T", "name": "T 001"}
+    texture_material.write_folder(folder, "T 001", maps, 1.0, AC.sidecar(entry, "material", "0"), ident="acg-T")
+    with open(os.path.join(folder, "material.json"), encoding="utf-8") as fh:
+        name = json.load(fh)["blend"]["material"]
+    blend = os.path.join(folder, "material.blend")
+    with bpy.data.libraries.load(blend, link=False) as (src_data, dst):
+        _check(name in src_data.materials, f"material.blend holds {list(src_data.materials)}, not {name!r}")
+        dst.materials = [name]
+    mat = dst.materials[0]
+    try:
+        imgs = [n.image for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image]
+        _check(len(imgs) == 4 and all(i.packed_file for i in imgs), f"{len(imgs)} pictures, packed: "
+               f"{[bool(i.packed_file) for i in imgs]}")
+        st = core.read_stamp(mat)
+        _check(st and st["source"] == "ambientcg" and st["licence"] == "CC0-1.0"
+               and st["source_url"] == "https://ambientcg.com/a/T", f"fr_lib on the material says {st}")
+    finally:
+        for im in imgs:
+            bpy.data.images.remove(im)
+        bpy.data.materials.remove(mat)
+        for lib in [lb for lb in bpy.data.libraries if os.path.normpath(bpy.path.abspath(lb.filepath)) ==
+                    os.path.normpath(blend)]:
+            bpy.data.libraries.remove(lib)
+    return f"ambientCG: {online}; a zip's maps ({TM.summary(maps)}) became the material {name!r} with fr_lib ambientcg"
 
 
 @line("app.view_nav", "Moving the view: zoom into the part under the mouse, turn about it, a way home", "0.2.424",

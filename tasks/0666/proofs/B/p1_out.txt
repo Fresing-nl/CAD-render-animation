@@ -1,0 +1,12 @@
+(a) hinged leaves at their upper limit
+  o2 door    swing  90.0°: leaf points inside the wall's solid: up to   0.0 mm deep, reaching    0.0 mm along the wall past the opening
+  o2 door    swing 150.0°: leaf points inside the wall's solid: up to   0.0 mm deep, reaching    0.0 mm along the wall past the opening
+  o2 door    swing 160.0°: leaf points inside the wall's solid: up to   0.0 mm deep, reaching    0.0 mm along the wall past the opening
+  o2 door    swing 170.0°: leaf points inside the wall's solid: up to   0.0 mm deep, reaching    0.0 mm along the wall past the opening
+  o2 door    swing 180.0°: leaf points inside the wall's solid: up to  90.0 mm deep, reaching  844.0 mm along the wall past the opening
+  o15 double  swing 180.0°: leaf points inside the wall's solid: up to  90.0 mm deep, reaching  894.0 mm along the wall past the opening
+(b) sliding gate at the end of a wall, just as much wall beside it as problems() asks
+  problems named: []
+  wall from opening middle to its end (centre line) 7.601 m; corner wall's inner face at 7.451 m
+  open gate's far end at 7.750 m -> +0.299 m past the corner wall's face
+  rail's far end at 7.800 m -> +0.349 m past the corner wall's face

@@ -270,7 +270,7 @@ th {{ background: var(--code); }}
 .toc.fold summary::before {{ content: "\\25B8"; font-size: 10px; color: var(--muted); padding-left: 6px; width: 14px; flex: none; }}
 .toc.fold details[open] > summary::before {{ content: "\\25BE"; }}
 .toc.fold summary a {{ padding-left: 4px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-.toc.fold li a {{ padding-top: 2px; padding-bottom: 2px; font-size: 13.5px; line-height: 17px; }}
+.toc.fold li a {{ padding-top: 1px; padding-bottom: 1px; font-size: 13.5px; line-height: 17px; }}
 .toc.fold li.toc3 a {{ padding: 1px 0 1px 30px; font-size: 12.5px; line-height: 15px; white-space: nowrap;
                       overflow: hidden; text-overflow: ellipsis; }}
 .toc li a.here {{ color: var(--accent); font-weight: 650; }}

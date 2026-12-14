@@ -379,6 +379,10 @@ Order: A1 → A2 and B1 → A3; C1 after the answers; C2 last. A + B ≈ 8–10 
 5. **Where Fresing Render stops:** ★ **the PLC moves the model, read-only – never sensors or signals back to the PLC** /
    later sensors into PLCSIM Advanced (towards real virtual commissioning).
 
+   **Lead's note (14 Dec):** the owner's operator-simulator idea (studies 0679 / 0680) does not depend on this pick:
+   pick 5 is about Fresing Render itself. A simulator that sends the operator's buttons into a simulated PLC would be
+   a separate program reading the app's export – ★ here keeps the render app safe and leaves that door open.
+
 The pick page: `tasks/0589_page/index.html` (one offline file; the bar at the bottom copies the picks).
 
 ### For the lead

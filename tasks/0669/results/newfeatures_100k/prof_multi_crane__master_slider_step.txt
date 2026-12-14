@@ -1,0 +1,96 @@
+# 0669 profile of 'multi-crane: master slider step': wall 0.361 s, Python (profiled) 0.361 s, rest = Blender's own (C) work
+
+         1703 function calls (1679 primitive calls) in 0.361 seconds
+
+   Ordered by: cumulative time
+   List reduced from 140 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.361    0.361 /home/user/CAD-render-animation/tasks/0669/newfeatures.py:261(<lambda>)
+        1    0.337    0.337    0.360    0.360 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+        1    0.000    0.000    0.014    0.014 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        1    0.006    0.006    0.014    0.014 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+        1    0.000    0.000    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:119(_on_depsgraph)
+        1    0.008    0.008    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:76(_keep_or_drop)
+       25    0.008    0.000    0.008    0.000 {built-in method builtins.len}
+        1    0.000    0.000    0.002    0.002 {built-in method builtins.setattr}
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:1461(_lead_position_set)
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:1452(_lead_position_changed)
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:328(position_changed)
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:231(apply)
+        1    0.000    0.000    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:109(values)
+      7/1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:116(_values)
+      7/1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:125(_contributions)
+        8    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:91(to_core)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:175(usable)
+        3    0.000    0.000    0.000    0.000 {built-in method builtins.any}
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:291(set_value)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:69(_on_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:300(_children_follow)
+      237    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:97(<genexpr>)
+       31    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:94(share)
+       18    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:490(_child)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:515(child_positions)
+      7/1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:522(_positions)
+       18    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:114(look)
+       38    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_prop_collection' objects}
+       26    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:87(find)
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:133(_joint_problem)
+       12    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:509(child_position)
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:311(tag_moved)
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:286(clamp)
+       19    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:103(value)
+       62    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:87(window)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:128(leaf_joints)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:691(_pixel_angle_handler)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:507(_on_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:671(update_pixel_angle)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:378(refresh_personal)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:58(state)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lock.py:257(_after_change)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:54(path)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:146(joints_of)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:394(_moved)
+
+
+
+
+==== by own time ====
+         1703 function calls (1679 primitive calls) in 0.361 seconds
+
+   Ordered by: internal time
+   List reduced from 140 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.337    0.337    0.360    0.360 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+        1    0.008    0.008    0.009    0.009 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:76(_keep_or_drop)
+       25    0.008    0.000    0.008    0.000 {built-in method builtins.len}
+        1    0.006    0.006    0.014    0.014 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+      237    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:97(<genexpr>)
+        8    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:91(to_core)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:69(_on_change)
+       38    0.000    0.000    0.000    0.000 {method 'get' of 'bpy_prop_collection' objects}
+       31    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:94(share)
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:311(tag_moved)
+      7/1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:125(_contributions)
+       62    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:87(window)
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:231(apply)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:286(clamp)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/handlers.py:59(_key)
+        3    0.000    0.000    0.000    0.000 {built-in method builtins.any}
+      7/1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:522(_positions)
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:291(set_value)
+       32    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:86(is_child)
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lead_motions.py:133(_joint_problem)
+       84    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+      222    0.000    0.000    0.000    0.000 {built-in method builtins.max}
+       13    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:267(limits)
+      218    0.000    0.000    0.000    0.000 {built-in method builtins.min}
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:645(pixel_angle)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/cameras.py:671(update_pixel_angle)
+       31    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/core/lead_motions.py:54(ease)
+        1    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/lock.py:257(_after_change)
+       26    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/joints.py:87(find)
+
+

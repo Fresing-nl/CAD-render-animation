@@ -1,0 +1,6 @@
+cases: 487 {'ok': 434, 'quit-ok': 51, 'crash': 2}
+  CRASH    fresing.lead_play@crane#undopast  exit=137  last=['DONE\t34\t2\top\tresult RUNNING_MODAL', 'STEP\t34\t3\twait\t1.0']
+  CRASH    fresing.lead_play_to_stop@crane#new  exit=137  last=['DONE\t35\t5\tstate\tob=43 me=14 ma=10 co=2 ac=0 cam=7 sc=1 win=1 dirty=True', 'STEP\t35\t6\tnew']
+python errors (distinct): 0
+operators that raised (an error report or an exception): 1
+  fresing.make_window: raised RuntimeError: Error: No output is called ''

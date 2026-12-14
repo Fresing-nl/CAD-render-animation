@@ -1,0 +1,59 @@
+{
+ "FACTORY": {
+  "name": "Clean factory hall",
+  "rooms": 1,
+  "width": 36.0,
+  "depth": 24.0,
+  "eaves": 7.0,
+  "doors": 2,
+  "windows": 8,
+  "area": 864.0,
+  "generated": null
+ },
+ "CNC": {
+  "name": "CNC machining hall",
+  "rooms": 1,
+  "width": 36.0,
+  "depth": 25.0,
+  "eaves": 7.5,
+  "doors": 2,
+  "windows": 8,
+  "area": 900.0,
+  "generated": null
+ },
+ "ASSEMBLY": {
+  "name": "Assembly hall",
+  "rooms": 1,
+  "width": 36.0,
+  "depth": 25.0,
+  "eaves": 11.0,
+  "doors": 2,
+  "windows": 8,
+  "area": 900.0,
+  "generated": null
+ },
+ "WAREHOUSE": {
+  "name": "Warehouse",
+  "rooms": 1,
+  "width": 36.0,
+  "depth": 29.0,
+  "eaves": 10.0,
+  "doors": 2,
+  "windows": 0,
+  "area": 1044.0,
+  "generated": null
+ },
+ "example": {
+  "name": "Two-room workshop",
+  "rooms": 2,
+  "width": 40.0,
+  "depth": 22.0,
+  "eaves": 9.0,
+  "doors": 7,
+  "windows": 8,
+  "area": 880.0,
+  "generated": null
+ },
+ "example_text_bytes": 3590,
+ "rect_120x40_text_bytes": 1251
+}

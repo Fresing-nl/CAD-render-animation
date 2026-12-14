@@ -10,7 +10,7 @@ from ..tour import Build, MACH, _look, _mill_with_cnc, _shot, stop, tour_set
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.515",
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.521",
           order=500)
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
@@ -42,7 +42,21 @@ def _build_screen(b: Build):
     cam = cameras.add_camera(sc, "FRONT", 50.0, "Tour screen", points=pts)
     sc.camera = cam
     _shot(b, "@screen")
+    _build_ready_made(b)
     sc.camera = before
+
+
+def _build_ready_made(b: Build):
+    """Task 0579e: a ready-made 15.6″ HMI and a 2 × 2 video wall behind the machine, playing the test video; their own
+    camera + saved scene."""
+    from .. import cameras, screen_models
+    sc = b.scene
+    screen_models.set_up_test(sc)
+    sc.frame_set(sc.frame_start)
+    cam = cameras.add_camera(sc, "BACK", 50.0, "Tour ready-made screens", points=screen_models.test_camera_points(sc),
+                             margin=1.25)
+    sc.camera = cam
+    _shot(b, "@screen_ready")
 
 
 def _check_operator(scene):
@@ -74,3 +88,52 @@ stop("screen", MACH, "operator", "A screen plays a video",
      "its bottom edge are the frame number: one second into the animation (frame 26) they read 25 or 26.",
      where="5 Scene & Render > Screens (Add screen…); Fresing > Screens…", since="0.2.515", shot="Tour screen",
      check=_check_screen, order=1051)
+
+
+def _shape_screen(scene):
+    """Task 0579c: the panel's screen fitted again, then its top-right corner pulled in with a free shape (what a drag
+    with Shift held does) – the same every Go."""
+    from .. import screens
+    _p, it = [h for h in screens.all_screens(scene) if not screens._ready_made(h[1])][0]
+    screens.refit(it)
+    x0, y0, x1, y1 = it.rect
+    import bpy
+    bpy.ops.fresing.screen_drag(key=it.key, handle=2, to=(x0 + (x1 - x0) * 0.7, y0 + (y1 - y0) * 0.95), free=True)
+
+
+def _check_screen_shape(scene):
+    from .. import ops_screen_shape as shape
+    from .. import screens
+    from ...core import screens as core
+    _p, it = [h for h in screens.all_screens(scene) if not screens._ready_made(h[1])][0]
+    r = core.Rect(*it.rect)
+    outer, holes = shape.outline(it)
+    fit = screens.fit_rect(it)
+    if not core.rect_in(r, outer, holes):
+        raise RuntimeError("the shaped screen is not on its face")
+    if it.shape != "OWN" or fit is None or abs(r.w - fit.w) < 1e-4 or r.w > 0.25:
+        raise RuntimeError(f"the screen was not shaped ({core.shape_text(r)}, shape {it.shape})")
+    return f"the screen shaped to {core.shape_text(r)}, on its face"
+
+
+stop("screen_shape", MACH, "operator", "Shape a screen: drag its corners",
+     "The same screen, its top-right corner pulled in with a free shape: about 210 x 160 mm, still in the panel's "
+     "recess. Press 'Shape in the view' under its settings: handles show on its corners, edges and middle. Drag a "
+     "corner (the shape is kept; Shift: any shape), an edge or the middle; it snaps to the recess's edges and middle "
+     "lines (Ctrl: no snap) and stops at the recess's border. Ctrl+Z takes one drag back; F fits it again; Enter: done.",
+     where="5 Scene & Render > Screens > (the screen) > Shape in the view", since="0.2.521", shot="Tour screen",
+     setup=_shape_screen, check=_check_screen_shape, order=1052)
+
+
+def _check_screen_ready(scene):
+    from .. import screen_models
+    return screen_models.check_test(scene)
+
+
+stop("screen_ready", MACH, "operator", "Ready-made HMI and video wall",
+     "Behind the machine: a 15.6 inch HMI touch panel (dark grey frame, its back on an imagined wall) and a video wall "
+     "of 2 x 2 wall TVs with thin black seams, one picture over the whole wall. Both play the made-up machine display "
+     "from the animation's start; one second in (frame 26) the frame-number blocks read 25 or 26. Click the HMI: "
+     "5 Scene & Render > Screens shows it as \"HMI touch panel 15.6″ · 396 mm\" with its size, frame shape and Turn.",
+     where="5 Scene & Render > Screens (Add ready-made screen ▸)", since="0.2.520", shot="Tour ready-made screens",
+     check=_check_screen_ready, order=1053)

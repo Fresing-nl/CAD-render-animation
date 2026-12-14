@@ -110,6 +110,9 @@ PLACES = {
         "on the 3D view", "partly", FINE,
         "Lines have a DARK under-line; the label boxes carry their own dark ground (_box bg/fg, l.743-759), so they read on a light view. "
         "Only the thin blue line without under-line on a very light view is weaker."),
+    B + "ops_screen_shape.py": row("Screen Shape handles: outline + squares in the app's highlight colour, the hot square and "
+        "the snap ring white (task 0579c)", "on the 3D view", "no", FINE,
+        "Every line and square is drawn on its own dark edge (black 50-70 %), so it reads on dark and light views."),
     B + "ops_route.py": row("Hose route: white line (1,1,1,0.55), grey dots (0.6), white via dots, orange hot dot (l.92-110)",
         "on the 3D view", "yes", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: White 55 % line and white via dots vanish on a light 3D background; grey 0.6 dots too. Needs a ground-aware pair "
@@ -329,7 +332,8 @@ ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
-    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_own_gear ui_screens").split()]
+    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_own_gear ui_screens "
+    "steps/cylinder steps/mechanism").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {
     "alert-only files (layout.alert / alert=True)": (ALERT_ONLY, row(

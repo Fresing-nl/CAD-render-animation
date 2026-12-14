@@ -1,0 +1,9 @@
+objects 11558, parts 11228, meshes 1996, materials 60, node groups 0, images 3, actions 0
+object drivers 8; modifiers {}; constraints {}
+objects that are not parts: {'MESH': 1, 'EMPTY': 328, 'CAMERA': 1}
+
+drag step median 48.3 ms; one update lists {'Object': 225}
+  objects in it that are not parts: Joint PEDESTAL CRANE PC-40:1: SLEWING UN [EMPTY] ×4, SLEWING UNIT [EMPTY] ×1, Joint PEDESTAL CRANE PC-40:1: Slew (moti [EMPTY] ×1, HOIST WINCH HW-15 [EMPTY] ×1, LATTICE BOOM LB-28 [EMPTY] ×1, HOOK BLOCK HB-40 [EMPTY] ×1
+
+built (one joint step): frame_set median 31.4 ms
+  {'object with an action': 1}; actions 1; drivers now 8

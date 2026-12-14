@@ -48,8 +48,21 @@ or a project that is already in that workspace.
 **Crane** (12 steps: a light look, a rotate joint and a joint on it, a camera, a saved scene, an animation with a step,
 Build & play, an exploded view, a picture in the render queue and a lead motion), **Milling a slot** (13 steps: three
 slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of
-the cut) and **Weather and time of day** have a lesson now. The other samples have **View**; their lessons follow with
-later updates.
+the cut), **Weather and time of day** and **Lay vessel** have a lesson now. The other samples have **View**; their
+lessons follow with later updates.
+
+<a id="learn-lay"></a>
+**Lay vessel** (9 steps) lays one power cable from a workboat: import the lay line, a turning joint for the loading
+arm, the cable drawn from the carousel through the guide sheave, both tensioners and over the stern chute, the sea and
+the cable's end on the seabed (20 m deep, 30 m layback), both tensioners gripping, a cable motor that pays out 2 m,
+Build & play, a camera under water that looks at the touch-down point with the sea cut away, and a Draft picture in the
+render queue. While it plays the carousel turns, the arm swings with the layers and the tensioners' tracks run with the
+cable. The model is the lay line alone (no quadrant): the import gives exactly what the lesson works on.
+
+<img src="img/lesson_lay.jpg" alt="Lay vessel: the touch-down camera under water – the cable hangs from the stern chute to the seabed and lies along it towards the camera">
+
+After **Save** and **Open**, **Build & play** puts back the camera of the first Build (the import's view). To look at
+the touch-down again, click **Touch-down** in the camera list of 5 Scene & Render > Camera.
 
 Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
 project is not changed – save it first. The new project is not saved until you save it.

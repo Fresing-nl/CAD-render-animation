@@ -222,8 +222,8 @@ def test_the_learn_window_lists_basics_first_then_the_samples_then_the_workspace
     started = [v for op, v in rows if op == "fresing.learn_start"]
     order = list(dict.fromkeys(started))
     assert order[:7] == BASICS
-    assert order[7:10] == ["crane", "mill", "weather"]
-    assert order[10:] == [f"ws_{k}" for k in WORKSPACE_KEYS]
+    assert order[7:11] == ["crane", "mill", "lay", "weather"]    # 0535: Lay vessel (set order 225)
+    assert order[11:] == [f"ws_{k}" for k in WORKSPACE_KEYS]
     views = [v for op, v in rows if op == "fresing.learn_view"]
     assert views[:7] == ["basics"] * 7 and "" in views                       # a workspace lesson has nothing to View
     assert lesson.set_of("basics_view") == "basics" and lesson.set_of("crane") == "crane"

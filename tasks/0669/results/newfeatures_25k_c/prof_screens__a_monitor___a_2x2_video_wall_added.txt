@@ -1,0 +1,96 @@
+# 0669 profile of 'screens: a monitor + a 2x2 video wall added': wall 4.582 s, Python (profiled) 4.578 s, rest = Blender's own (C) work
+
+         927505 function calls (927464 primitive calls) in 4.578 seconds
+
+   Ordered by: cumulative time
+   List reduced from 680 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    4.581    4.581 /home/user/CAD-render-animation/tasks/0669/newfeatures.py:369(add)
+        2    0.002    0.001    2.344    1.172 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:358(add)
+        2    0.000    0.000    2.279    1.140 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:319(rebuild)
+        4    0.001    0.000    2.056    0.514 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:863(rebuild)
+        2    0.000    0.000    1.733    0.867 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:293(_items)
+        2    0.024    0.012    1.666    0.833 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:625(build_material)
+        6    0.013    0.002    1.641    0.273 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:672(update_material)
+        1    1.626    1.626    1.630    1.630 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+        2    0.024    0.012    1.628    0.814 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:543(standby_image)
+        1    0.006    0.006    1.593    1.593 /root/fr_user/extensions/user_default/fresing_render/core/screens.py:907(standby_art)
+        1    0.000    0.000    1.505    1.505 /root/fr_user/extensions/user_default/fresing_render/core/decal_art.py:262(text_triangles)
+        1    1.500    1.500    1.505    1.505 /root/fr_user/extensions/user_default/fresing_render/blender/decals.py:590(glyphs)
+        2    0.000    0.000    0.606    0.303 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:518(set_video)
+        6    0.000    0.000    0.444    0.074 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:1106(write_keys)
+        6    0.004    0.001    0.444    0.074 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:1087(write_plan_keys)
+        2    0.017    0.009    0.372    0.186 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:254(_materials)
+        8    0.000    0.000    0.346    0.043 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:1074(_write_state_keys)
+        1    0.000    0.000    0.345    0.345 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:244(_group_material)
+        4    0.000    0.000    0.344    0.086 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:151(_group_look_changed)
+        4    0.063    0.016    0.334    0.083 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:134(_looks_to_parts)
+   494617    0.317    0.000    0.317    0.000 {method 'get' of 'bpy_struct' objects}
+       12    0.260    0.022    0.260    0.022 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:1049(_drop_action)
+        8    0.115    0.014    0.216    0.027 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:310(objects_of)
+        4    0.213    0.053    0.213    0.053 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:424(video_info)
+    95368    0.097    0.000    0.200    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:722(iter_parts)
+        1    0.000    0.000    0.182    0.182 /root/fr_user/extensions/user_default/fresing_render/blender/logic.py:95(ensure_group)
+        2    0.000    0.000    0.175    0.087 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:176(_group_material_changed)
+        2    0.015    0.008    0.168    0.084 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:924(sync)
+        4    0.001    0.000    0.110    0.028 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:481(_movie_for)
+        3    0.001    0.000    0.081    0.027 /root/fr_user/extensions/user_default/fresing_render/core/decal_art.py:139(paint)
+        3    0.038    0.013    0.080    0.027 /root/fr_user/extensions/user_default/fresing_render/core/decal_art.py:75(coverage)
+        2    0.018    0.009    0.062    0.031 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:217(_uid)
+    49890    0.019    0.000    0.055    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:238(is_screen)
+    49884    0.025    0.000    0.044    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:174(is_model)
+        2    0.000    0.000    0.033    0.017 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:315(count)
+        4    0.006    0.001    0.033    0.008 {built-in method builtins.sum}
+    49888    0.017    0.000    0.023    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:316(<genexpr>)
+       35    0.000    0.000    0.022    0.001 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:51(_wrapfunc)
+        8    0.000    0.000    0.019    0.002 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:2879(cumsum)
+        8    0.019    0.002    0.019    0.002 {method 'cumsum' of 'numpy.ndarray' objects}
+       18    0.001    0.000    0.018    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/materials.py:700(ensure_material)
+       10    0.003    0.000    0.016    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/materials.py:391(build_nodes)
+57502/57492    0.015    0.000    0.015    0.000 {built-in method builtins.len}
+    96549    0.014    0.000    0.014    0.000 {method 'get' of 'dict' objects}
+        2    0.004    0.002    0.012    0.006 /root/fr_user/extensions/user_default/fresing_render/blender/decals.py:516(new_child)
+
+
+
+
+==== by own time ====
+         927505 function calls (927464 primitive calls) in 4.578 seconds
+
+   Ordered by: internal time
+   List reduced from 680 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.626    1.626    1.630    1.630 /home/user/CAD-render-animation/tasks/0669/everyday.py:81(update)
+        1    1.500    1.500    1.505    1.505 /root/fr_user/extensions/user_default/fresing_render/blender/decals.py:590(glyphs)
+   494617    0.317    0.000    0.317    0.000 {method 'get' of 'bpy_struct' objects}
+       12    0.260    0.022    0.260    0.022 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:1049(_drop_action)
+        4    0.213    0.053    0.213    0.053 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:424(video_info)
+        8    0.115    0.014    0.216    0.027 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:310(objects_of)
+    95368    0.097    0.000    0.200    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/build.py:722(iter_parts)
+        4    0.063    0.016    0.334    0.083 /root/fr_user/extensions/user_default/fresing_render/blender/props.py:134(_looks_to_parts)
+        3    0.038    0.013    0.080    0.027 /root/fr_user/extensions/user_default/fresing_render/core/decal_art.py:75(coverage)
+    49884    0.025    0.000    0.044    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:174(is_model)
+        2    0.024    0.012    1.666    0.833 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:625(build_material)
+        2    0.024    0.012    1.628    0.814 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:543(standby_image)
+    49890    0.019    0.000    0.055    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:238(is_screen)
+        8    0.019    0.002    0.019    0.002 {method 'cumsum' of 'numpy.ndarray' objects}
+        2    0.018    0.009    0.062    0.031 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:217(_uid)
+        2    0.017    0.009    0.372    0.186 /root/fr_user/extensions/user_default/fresing_render/blender/screen_models.py:254(_materials)
+    49888    0.017    0.000    0.023    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:316(<genexpr>)
+        2    0.015    0.008    0.168    0.084 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:924(sync)
+57502/57492    0.015    0.000    0.015    0.000 {built-in method builtins.len}
+    96549    0.014    0.000    0.014    0.000 {method 'get' of 'dict' objects}
+        6    0.013    0.002    1.641    0.273 /root/fr_user/extensions/user_default/fresing_render/blender/screens.py:672(update_material)
+       18    0.011    0.001    0.011    0.001 {method 'keyframe_insert' of 'bpy_struct' objects}
+        1    0.010    0.010    0.010    0.010 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/numeric.py:171(ones)
+     1182    0.008    0.000    0.011    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/numeric.py:1219(roll)
+        4    0.007    0.002    0.007    0.002 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:290(<genexpr>)
+        4    0.006    0.001    0.033    0.008 {built-in method builtins.sum}
+        1    0.006    0.006    1.593    1.593 /root/fr_user/extensions/user_default/fresing_render/core/screens.py:907(standby_art)
+      634    0.005    0.000    0.005    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+       43    0.005    0.000    0.005    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/materials.py:91(node)
+        2    0.004    0.002    0.012    0.006 /root/fr_user/extensions/user_default/fresing_render/blender/decals.py:516(new_child)
+
+

@@ -1,0 +1,32 @@
+{
+ "1 screens x 0 steps": {
+  "build_s": 0.009,
+  "screen_keys_s": 0.0012,
+  "one_shows_ms": 0.028,
+  "stop_s": 0.003
+ },
+ "1 screens x 10 steps": {
+  "build_s": 0.009,
+  "screen_keys_s": 0.0028,
+  "one_shows_ms": 0.132,
+  "stop_s": 0.002
+ },
+ "1 screens x 60 steps": {
+  "build_s": 0.017,
+  "screen_keys_s": 0.0107,
+  "one_shows_ms": 1.74,
+  "stop_s": 0.002
+ },
+ "8 screens x 10 steps": {
+  "build_s": 0.029,
+  "screen_keys_s": 0.018,
+  "one_shows_ms": 0.144,
+  "stop_s": 0.01
+ },
+ "8 screens x 60 steps": {
+  "build_s": 0.131,
+  "screen_keys_s": 0.0972,
+  "one_shows_ms": 1.938,
+  "stop_s": 0.015
+ }
+}

@@ -38,13 +38,11 @@ from __future__ import annotations
 
 import json
 import math
-import os
-import time
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from . import build, joints, logic, states
+from . import build, joints, logic, states, steps
 from ..core import hand_keys as HK
 from ..core import units
 
@@ -83,7 +81,9 @@ def frame_of(anim, seconds: float) -> int:
 
 
 def is_instant(b) -> bool:
-    return b.kind in ("SHOW", "HIDE") or (b.kind == "CAMERA" and b.camera_mode == "CUT")
+    """A step without a length (Show, Hide, a camera cut): its kind says (task 0585g, ``blender/steps/``)."""
+    k = steps.get(b.kind)
+    return k is not None and k.is_instant(b)
 
 
 def block_end(b) -> float:
@@ -101,51 +101,13 @@ def length_seconds(anim) -> float:
 
 
 def block_label(b, scene=None) -> str:
+    """The step's name in the list: its own Label, else what its kind makes of its settings (task 0585g)."""
     if b.name:
         return b.name
-    if b.kind == "JOINT":
-        return b.joint or "Joint"
-    if b.kind == "MOTOR":
-        return f"Run {b.joint}" if b.joint else "Run motor"
-    if b.kind == "CYLINDER":
-        return f"Move {b.cylinder}" if b.cylinder else "Move cylinder"
-    if b.kind == "MECHANISM":
-        return f"Lift {b.mechanism}" if b.mechanism else "Lift height"
-    if b.kind == "GCODE":
-        f = os.path.basename(bpy.path.abspath(b.gcode_file)) if b.gcode_file else ""
-        return f"Run {f}" if f else "Run G-code program"
-    if b.kind == "POSE":
-        return f"To pose {b.pose}" if b.pose else "To pose"
-    if b.kind == "CAMERA":
-        if b.camera_mode in ("RIDE", "PATH", "AIM"):
-            from . import camera_path
-            return camera_path.label(b)
-        cam = b.camera.name if b.camera else "?"
-        return {"CUT": f"Cut to {cam}", "MOVE": f"Camera to {cam}",
-                "ORBIT": f"Orbit {units.show(b.orbit_angle, 'angle', mdec=0)}"}.get(b.camera_mode, "Camera")
-    if b.kind == "WEATHER":
-        from . import weather
-        return weather.step_label(b)
-    if b.kind == "VESSEL":
-        from . import vessel_work
-        return vessel_work.step_label(b)
-    if b.kind == "LEAD":
-        from . import lead_motions
-        return lead_motions.step_label(b)
-    target = b.target_name or "?"
-    if b.kind == "FADE_OUT":
-        return f"Fade {target} to X-ray" if b.fade_xray else f"Fade out {target}"
-    if b.kind == "FADE_IN":
-        return f"Fade in {target}"
-    if b.kind == "SEQUENCE":
-        from . import sequence
-        return sequence.label(b)
-    if b.kind == "CAD":
-        return "Back to CAD" if b.cad_whole or not b.target_name else f"Back to CAD: {b.target_name}"
-    if b.kind == "XVIEW":
-        from ..core import xview_play
-        return xview_play.step_label(b.xview, b.xview_from, b.xview_to)
-    return f"{'Show' if b.kind == 'SHOW' else 'Hide'} {target}"
+    k = steps.get(b.kind)
+    if k is None:
+        return "Step"
+    return k.label_of(b) if k.label_of is not None else k.label
 
 
 def cad_targets(scene, b, jstate: dict, ostate: dict, tree=None, uids=None):
@@ -190,7 +152,7 @@ def jumps(scene) -> dict:
         return {}
 
 
-MOTION_KINDS = ("JOINT", "MOTOR", "CYLINDER", "MECHANISM", "GCODE", "POSE", "SEQUENCE", "CAD", "XVIEW")
+MOTION_KINDS = steps.ids(motion=True)     # the kinds that move joints or parts (task 0585g: the ``motion`` flag)
 
 
 def apart_before(anim, b, inside=None):
@@ -226,12 +188,6 @@ class _Reversed:
 
 
 REVERSE_SHARE = 0.7          # of a Back to CAD step that also moves joints: the Take apart backwards first, then those
-
-
-def fade_ends(b) -> tuple[float, float]:
-    """(fade at the start, fade at the end) of a Fade step: 0 = the part as it is, 1 = gone (or fully X-ray)."""
-    rest = 1.0 - min(max(float(b.fade_stop), 0.0), 100.0) / 100.0      # where the faded end lies
-    return (0.0, rest) if b.kind == "FADE_OUT" else (rest, 0.0)
 
 
 # ---------------------------------------------------------------------------
@@ -1692,10 +1648,16 @@ def anim_of_block(scene, b):
 _RESOLVING = [0]                   # task 0480b: resolve_times is writing the worked-out times (no second pass)
 
 
+def _own_length(b) -> bool:
+    """Its length comes from its program or its parts, not from Lasts (G-code, Assembly sequence; task 0585g)."""
+    k = steps.get(b.kind)
+    return k is not None and k.length != steps.LASTS
+
+
 def _step_of(b):
     from ..core import step_times
     return step_times.Step(start=b.start, duration=b.duration, start_rule=b.start_rule, length_rule=b.length_rule,
-                           enabled=b.enabled, instant=is_instant(b), own_length=b.kind in ("GCODE", "SEQUENCE"))
+                           enabled=b.enabled, instant=is_instant(b), own_length=_own_length(b))
 
 
 def step_times_of(anim) -> list:
@@ -2217,6 +2179,19 @@ def _capture_joints(scene, pose) -> None:
         v.value = joints.get_value(j)
 
 
+class Bake:
+    """What one Build & play hands to each step kind's ``bake(k, b, f0, f1)`` (task 0585g, ``blender/steps/``): the
+    scene and animation, the state the steps leave for the next (``jstate`` joint values, ``ostate`` parts' moves,
+    ``seq_home``), the keys collected so far (``jkeys`` joints, ``okeys`` parts, ``vkeys`` visibility, ``fkeys`` /
+    ``fxray`` fades, ``jumps``), the joints' busy frames (``busy_until``, ``jwin``, ``jsid``, ``cur_step``), the lists
+    keyed after the loop (``cam_blocks``, ``wx_blocks``, ``vw_blocks``, ``lead_pos``), ``last_key`` (a program that ran
+    longer), ``warnings``, and the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
+    ``place_now``, ``differs``, ``merge`` (= ``_merge``)."""
+
+    def __init__(self, **kw):
+        self.__dict__.update(kw)
+
+
 def _bake(scene, anim) -> dict:
     s = scene.fresing
     from . import people
@@ -2323,132 +2298,6 @@ def _bake(scene, anim) -> dict:
         _merge(keys, max(f1, f0 + 1), d_to, "CONSTANT")
         ostate[name] = d_to
 
-    def motor_run(j, b, f0, f1):
-        """Keys for a Run motor step: one per frame while the speed changes, two for the even part."""
-        if busy_until.get(j.name, 0) > f0:
-            warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
-        busy_until[j.name] = max(f1, f0 + 1)
-        jwin.setdefault(j.name, []).append((f0, max(f1, f0 + 1)))
-        jsid.setdefault(j.name, []).append(cur_step[0])
-        keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
-        v0 = jstate[j.name]
-        speed, total = motor_speed(j, b), max(0.0, float(b.duration))
-        up, down = motor_ramps(b)
-        span = max(1, f1 - f0)
-        fps = fps_of(anim)
-        frames = {f0, f0 + span}
-        if up > 0.0 or down > 0.0:
-            n_up, n_down = int(math.ceil(up * fps)) + 1, int(math.ceil(down * fps)) + 1
-            frames |= {f for f in range(f0, f0 + span + 1) if f - f0 <= n_up or f0 + span - f <= n_down}
-        lo, hi = joints.limits(j)
-
-        def value_at(f):
-            t = (f - f0) / span * total             # the step ends exactly on its last frame
-            return v0 + motor_distance(speed, total, up, down, t)
-
-        stopped = any(not lo <= value_at(f) <= hi for f in frames)
-        if stopped:                                 # a key on every frame: it really stops at the limit
-            frames = set(range(f0, f0 + span + 1))
-        rows = [(f, min(max(value_at(f), lo), hi)) for f in sorted(frames)]
-        for f, v in rows[:-1]:
-            _merge(keys, f, v, "LINEAR")
-        _merge(keys, rows[-1][0], rows[-1][1], "CONSTANT")
-        jstate[j.name] = rows[-1][1]
-        if stopped:
-            hint = " (tick 'Motor' on it in 4 Motion to let it turn without end)" if j.kind == "ROTATE" else ""
-            warnings.append(f"'{block_label(b)}': '{j.name}' reaches its limit and stops there{hint}")
-
-    def cylinder_move(b, f0, f1):
-        """Keys for a Move cylinder step: the stroke eases from -> to, the arm's joint gets its value on
-        every frame (exact: the joint's angle is not a straight line of the stroke)."""
-        from . import cylinders
-        c = cylinders.find(scene, b.cylinder) if b.cylinder else None
-        if c is None:
-            warnings.append(f"'{block_label(b)}': cylinder '{b.cylinder}' not found" if b.cylinder else
-                            f"'{block_label(b)}': pick a cylinder")
-            return
-        j, reason = cylinders.arm_joint(scene, c)
-        if j is None:
-            warnings.append(f"'{block_label(b)}': {reason}")
-            return
-        try:
-            d = cylinders.drive(scene, c, j)
-        except RuntimeError as exc:
-            warnings.append(f"'{block_label(b)}': {exc}")
-            return
-        if busy_until.get(j.name, 0) > f0:
-            warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
-        span = max(1, f1 - f0)
-        busy_until[j.name] = max(busy_until.get(j.name, 0), f0 + span)
-        jwin.setdefault(j.name, []).append((f0, f0 + span))
-        jsid.setdefault(j.name, []).append(cur_step[0])
-        closed, full = c.closed_length, c.full_stroke
-        s0 = d.length_at(jstate[j.name]) - closed if b.use_from else b.from_stroke
-        s1 = b.to_stroke
-        if outside(s0, full) or outside(s1, full):
-            warnings.append(f"'{block_label(b)}': the stroke goes beyond 0 … {units.show(full, 'size', mdec=0)}; it stops "
-                            "at the end of the cylinder")
-        s0, s1 = min(max(s0, 0.0), full), min(max(s1, 0.0), full)
-        keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
-        v = jstate[j.name]
-        for f in range(f0, f0 + span + 1):
-            stroke = s0 + (s1 - s0) * ease(b.easing, (f - f0) / span)
-            v = joints.clamp(j, d.value_for(closed + stroke))
-            _merge(keys, f, v, "LINEAR" if f < f0 + span else "CONSTANT")
-        jstate[j.name] = v
-
-    def mechanism_move(b, f0, f1):
-        """Keys for a Lift height step: the platform's height eases from -> to, the drive joint gets its value
-        on every frame (worked out by the mechanism's solver, walking along)."""
-        from ..core import linkages as K
-        from . import linkages
-        m = linkages.find(scene, b.mechanism) if b.mechanism else None
-        if m is None:
-            warnings.append(f"'{block_label(b)}': mechanism '{b.mechanism}' not found" if b.mechanism else
-                            f"'{block_label(b)}': pick a mechanism")
-            return
-        if not linkages.is_valid(m) or not linkages.has_height(m):
-            warnings.append(f"'{block_label(b)}': '{m.name}' has no platform height (only scissor lifts do)"
-                            if linkages.is_valid(m) else f"'{block_label(b)}': '{m.name}' is broken")
-            return
-        j = linkages.input_joint(scene, m)
-        if j.follows:
-            warnings.append(f"'{block_label(b)}': '{j.name}' follows another joint: move that one instead")
-            return
-        if busy_until.get(j.name, 0) > f0:
-            warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
-        span = max(1, f1 - f0)
-        busy_until[j.name] = max(busy_until.get(j.name, 0), f0 + span)
-        jwin.setdefault(j.name, []).append((f0, f0 + span))
-        jsid.setdefault(j.name, []).append(cur_step[0])
-        _lk, h, sign = linkages.linkage_of(m)
-        lo, hi = sorted(sign * x for x in joints.limits(j))
-        sol = linkages.solver(m).copy()
-        try:
-            sol.solve(sign * jstate[j.name])
-        except K.Unreachable:
-            pass
-        h0 = h.of(sol.poses) if b.use_from else b.from_height
-        keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
-        short = ""
-        v = sign * sol.value
-        for f in range(f0, f0 + span + 1):
-            target = h0 + (b.to_height - h0) * ease(b.easing, (f - f0) / span)
-            try:
-                v = sign * sol.value_for(h, target, lo, hi)
-            except K.Unreachable as exc:
-                short = short or str(exc)
-                v = sign * sol.value
-            _merge(keys, f, v, "LINEAR" if f < f0 + span else "CONSTANT")
-        jstate[j.name] = v
-        if short:
-            warnings.append(f"'{block_label(b)}': the platform cannot reach "
-                            f"{units.show(b.to_height, 'size', mdec=0)} ({short}); it stops at "
-                            f"{units.show(h.of(sol.poses), 'size', mdec=0)}")
-
-    def outside(stroke, full):
-        return stroke < -1e-6 or stroke > full + 1e-6
-
     def free_joint(b):
         """The joint a JOINT or MOTOR step moves, or None (with a warning) when it cannot."""
         j = s.joints.get(b.joint)
@@ -2480,113 +2329,6 @@ def _bake(scene, anim) -> dict:
     def differs(a, z, eps=1e-9):
         return any(abs(a[r][c] - z[r][c]) > eps for r in range(4) for c in range(4))
 
-    def xview_step(b, f0, f1):
-        """Keys of an Explode to view step (task 0480f): each piece of the view from its place at From % to its place
-        at To %, as Go to pose writes a move (``rest @ delta``); a piece the view does not move gets no key. A piece
-        that stands elsewhere when the step starts goes to its From place at once (said to the clash check). A piece
-        with its own part of the slider (task 0480i: a realistic take-apart's rounds, a row's From / To) moves only
-        in the frames of that part. A screw or nut that turns out along its thread (task 0480j) gets a key every frame
-        of its part – more where it turns fast (``unscrew.STEPS_PER_TURN`` per turn) – each at its eased place."""
-        from ..core import xview_play
-        from ..core import xviews as XV
-        from . import xviews
-        view = xviews.views(scene).get(b.xview) if b.xview else None
-        if view is None:
-            warnings.append(f"'{block_label(b)}': " + (xview_play.gone_words(b.xview) + "; this step moves nothing"
-                                                       if b.xview else "pick an exploded view"))
-            return
-        t = time.perf_counter()
-        a, z = xview_play.shares(b.xview_from, b.xview_to)
-        by_uid = xviews.model(scene).by_uid
-        interp, ez = EASING.get(b.easing, EASING["SMOOTH"])
-        n = 0
-        wins: dict = {}
-        spins: dict = {}
-        for uid, (off, _why) in xviews.plan_of(scene, view, wins, spins).items():
-            ob = by_uid.get(uid)
-            if ob is None or ob.get(build.PROP_ROOT) or not xview_play.moves(off):
-                continue
-            try:
-                rinv = build.rest_basis(ob).inverted()
-            except ValueError:
-                continue
-            w = wins.get(uid)
-            sp = spins.get(uid)
-            d0 = rinv @ xviews.placed(ob, off, XV.share_at(w, a), sp)
-            d1 = rinv @ xviews.placed(ob, off, XV.share_at(w, z), sp)
-            fa, fb = f0, max(f1, f0 + 1)
-            if w is not None and abs(z - a) > 1e-9:         # its part of the slider: the frames of that part
-                lo, hi = max(w[0], min(a, z)), min(w[1], max(a, z))
-                if hi > lo:
-                    ta, tb = sorted(((lo - a) / (z - a), (hi - a) / (z - a)))
-                    fa = f0 + int(round(ta * (fb - f0)))
-                    fb = max(fa + 1, f0 + int(round(tb * (fb - f0))))
-            now = place_now(ob)
-            keys = okeys.get(ob.name) or okeys.setdefault(ob.name, [(1, now, "CONSTANT", "AUTO")])
-            if differs(now, d0, 1e-7):
-                jumps.setdefault(f0, set()).add(ob.name)        # (a cut, not a motion: the clash check)
-            if fa > f0:
-                _merge(keys, f0, d0, "CONSTANT")
-            if sp is not None:                              # task 0480j: it turns out – keyed along its turn
-                from ..core import unscrew
-                sa, sz = XV.share_at(w, a), XV.share_at(w, z)
-                n = min(XVIEW_TURN_KEYS, max(fb - fa, int(math.ceil(sp[2].turns * unscrew.STEPS_PER_TURN))))
-                for i in range(n):
-                    e = ease(b.easing if b.easing in EASING else "SMOOTH", i / n)
-                    d = rinv @ xviews.placed(ob, off, sa + (sz - sa) * e, sp)
-                    _merge(keys, fa + (fb - fa) * i / n if i else fa, d, "LINEAR", "AUTO")
-            else:
-                _merge(keys, fa, d0, interp, ez)
-            _merge(keys, fb, d1, "CONSTANT")
-            ostate[ob.name] = d1
-            n += 1
-        XVIEW_STATS.update(pieces=n, seconds=time.perf_counter() - t)
-        if not n:
-            warnings.append(f"'{block_label(b)}': the view '{view.name}' moves no piece – press Explode in its "
-                            "window")
-
-    def fade_step(b, f0, f1):
-        """Keys for a Fade step: the fade of every part of the subassembly (and its decals) eases from -> to; a
-        part faded out fully is hidden from the last frame on, a part faded in shows from the first."""
-        from . import fade
-        ob = uids.get(b.target_uid)
-        if ob is None:
-            warnings.append(f"'{block_label(b)}': subassembly not found" if b.target_uid else
-                            f"'{block_label(b)}': pick a subassembly")
-            return
-        v0, v1 = fade_ends(b)
-        f1 = max(f1, f0 + 1)
-        interp, ez = EASING.get(b.easing, EASING["SMOOTH"])
-        xray = (bool(b.fade_xray), tuple(b.fade_color), float(b.fade_strength))
-        gone = not b.fade_xray and max(v0, v1) >= 1.0 - 1e-9
-        from . import tree_maps
-        maps = tree_maps.Maps()                 # task 0431: one children map per Fade block, not one walk per part
-        for t in [ob] + tree.descendants(ob):
-            if t.get(build.PROP_EXCLUDED) or t.type != "MESH":
-                continue
-            for o in fade.prepare(t, maps):
-                if o.name in fxray and fxray[o.name][0] != xray[0]:
-                    warnings.append(f"'{block_label(b)}': '{o.get(build.PROP_NAME, o.name)}' fades to X-ray in one "
-                                    "step and to nothing in another: the last one counts")
-                fxray[o.name] = xray
-                start = float(o.get(fade.FADE, 0.0)) if not o.get(fade.LOOK) else 0.0
-                if b.kind == "FADE_IN":
-                    start = v0                       # (before the step it is faded, or hidden)
-                keys = fkeys.setdefault(o.name, [(1, start, "CONSTANT", "AUTO")])
-                _merge(keys, f0, v0, interp, ez)
-                _merge(keys, f1, v1, "CONSTANT")
-            if not gone:
-                if b.kind == "FADE_IN":
-                    keys = vkeys.setdefault(t.name, [(1, bool(t.hide_render), "CONSTANT", "AUTO")])
-                    _merge(keys, f0, False, "CONSTANT")
-                continue
-            if b.kind == "FADE_OUT":
-                keys = vkeys.setdefault(t.name, [(1, bool(t.hide_render), "CONSTANT", "AUTO")])
-                _merge(keys, f1, True, "CONSTANT")
-            else:                                    # it was not there before: hidden until the fade starts
-                keys = vkeys.setdefault(t.name, [(1, True, "CONSTANT", "AUTO")])
-                _merge(keys, f0, False, "CONSTANT")
-
     cam_blocks = []
     wx_blocks = []                           # Weather & time steps (task 0109): keyed after the loop
     vw_blocks = []                           # Vessel at work steps (task 0154): keyed after the loop
@@ -2594,113 +2336,19 @@ def _bake(scene, anim) -> dict:
     blocks = sorted((b for b in anim.blocks if b.enabled), key=lambda b: b.start)
     last_key = 0.0
     _step_ids(anim)                          # task 0527: each step its own id (hand keys move along with it)
+    k = Bake(scene=scene, anim=anim, s=s, warnings=warnings, jstate=jstate, ostate=ostate, jkeys=jkeys, okeys=okeys,
+             vkeys=vkeys, fkeys=fkeys, fxray=fxray, tree=tree, uids=uids, ident=ident, busy_until=busy_until,
+             jwin=jwin, jsid=jsid, cur_step=cur_step, seq_home=seq_home, jumps=jumps, merge=_merge,
+             joint_move=joint_move, object_move=object_move, free_joint=free_joint, place_now=place_now,
+             differs=differs, cam_blocks=cam_blocks, wx_blocks=wx_blocks, vw_blocks=vw_blocks, lead_pos=lead_pos,
+             last_key=last_key)
     for b in sorted(blocks + atc_blocks, key=lambda b: b.start):
         f0, f1 = frame_of(anim, b.start), frame_of(anim, b.start + b.duration)
         cur_step[0] = _step_id(b)
-        if b.kind == "JOINT":
-            j = free_joint(b)
-            if j is None:
-                continue
-            a, z = _block_values(j, b)
-            v_from = jstate[j.name] if b.use_from else joints.clamp(j, a)
-            joint_move(j, v_from, joints.clamp(j, z), f0, f1, b.easing)
-        elif b.kind == "MOTOR":
-            j = free_joint(b)
-            if j is None or b.duration <= 0.0:          # (a run of 0 s does nothing)
-                continue
-            motor_run(j, b, f0, f1)
-        elif b.kind == "CYLINDER":
-            cylinder_move(b, f0, f1)
-        elif b.kind == "LEAD":
-            from . import lead_motions
-            lead_motions.bake_step(scene, anim, b, f0, f1, jstate, jkeys, busy_until, warnings, _merge, lead_pos)
-        elif b.kind == "MECHANISM":
-            mechanism_move(b, f0, f1)
-        elif b.kind == "GCODE":
-            last_key = max(last_key, gcode.bake_step(scene, anim, b, f0, jstate, jkeys, vkeys, busy_until, warnings,
-                                                     _merge))
-        elif b.kind == "POSE":
-            pose = s.poses.get(b.pose)
-            if pose is None:
-                warnings.append(f"'{block_label(b)}': pose '{b.pose}' not found")
-                continue
-            values, deltas = states.pose_targets(scene, pose)
-            for j in s.joints:
-                if j.follows:                       # (a pose saved before it followed another joint)
-                    continue
-                if j.name in values and abs(values[j.name] - jstate[j.name]) > 1e-9:
-                    joint_move(j, jstate[j.name], joints.clamp(j, values[j.name]), f0, f1, b.easing)
-            for name in (() if pose.joints_only else set(ostate) | set(deltas)):   # a crane's pose: joints only
-                d_from, d_to = ostate.get(name, ident), deltas.get(name, ident)
-                if any(abs(d_from[r][c] - d_to[r][c]) > 1e-9 for r in range(4) for c in range(4)):
-                    object_move(name, d_from, d_to, f0, f1, b.easing)
-        elif b.kind == "CAMERA":
-            cam_blocks.append(b)
-        elif b.kind in ("SHOW", "HIDE"):
-            ob = uids.get(b.target_uid)
-            if ob is None:
-                warnings.append(f"'{block_label(b)}': subassembly not found")
-                continue
-            hidden = b.kind == "HIDE"
-            for t in [ob] + tree.descendants(ob):
-                if t.get(build.PROP_EXCLUDED):
-                    continue
-                keys = vkeys.setdefault(t.name, [(1, bool(t.hide_render), "CONSTANT", "AUTO")])
-                _merge(keys, f0, hidden, "CONSTANT")
-        elif b.kind in ("FADE_OUT", "FADE_IN"):
-            fade_step(b, f0, f1)
-        elif b.kind == "WEATHER":
-            wx_blocks.append(b)
-        elif b.kind == "VESSEL":
-            vw_blocks.append(b)
-        elif b.kind == "SEQUENCE":
-            sequence.bake_step(scene, b, f0, sequence.Keys(anim, jstate, ostate, okeys, vkeys, fkeys, fxray,
-                                                            seq_home, _merge, warnings, uids, tree, jumps))
-        elif b.kind == "XVIEW":
-            xview_step(b, f0, f1)
-        elif b.kind == "CAD":
-            got = cad_targets(scene, b, jstate, ostate, tree, uids)
-            if got is None:
-                warnings.append(f"'{block_label(b)}': pick a subassembly (or tick Whole model)" if not b.target_uid
-                                else f"'{block_label(b)}': subassembly not found")
-                continue
-            values, objs = got
-            scope = None if b.cad_whole else uids.get(b.target_uid)
-
-            def inside(uid, scope=scope):
-                ob = uids.get(uid)
-                while ob is not None and scope is not None:
-                    if ob == scope:
-                        return True
-                    ob = ob.parent
-                return False
-            apart = apart_before(anim, b, inside)
-            if apart is not None:
-                # the Take apart right before it, backwards (task 0132); joints and other parts after it
-                in_seq = {o.name for o in sequence.movers(scene, sequence.target(scene, apart, uids), tree).parts}
-                rest = any(abs(v - jstate[n]) > 1e-9 for n, v in values.items()) or any(
-                    any(abs(d[r][c] - ident[r][c]) > 1e-9 for r in range(4) for c in range(4))
-                    for n in objs for d in [sequence.home_top(seq_home, n, ostate.get(n, ident)) if n in in_seq
-                                            else ostate.get(n, ident)])
-                d_rev = b.duration * (REVERSE_SHARE if rest else 1.0)
-                sequence.bake_step(scene, _Reversed(apart, b.start, d_rev), f0,
-                                   sequence.Keys(anim, jstate, ostate, okeys, vkeys, fkeys, fxray, seq_home, _merge,
-                                                 warnings, uids, tree, jumps))
-                f0 = min(frame_of(anim, b.start + d_rev), f1)
-            for name, v in values.items():
-                if abs(v - jstate[name]) > 1e-9:
-                    joint_move(s.joints[name], jstate[name], v, f0, f1, b.easing)
-            for name in objs:
-                d_from = ostate.get(name, ident)
-                if any(abs(d_from[r][c] - ident[r][c]) > 1e-9 for r in range(4) for c in range(4)):
-                    object_move(name, d_from, ident, f0, f1, b.easing)
-                # a part an Assembly sequence took apart is home again: the Take aparts inside this step's scope
-                # are undone; one round it, still open, now finds it at its CAD place (task 0162)
-                stack = seq_home.get(name)
-                if stack and scope is not None:
-                    stack[:] = [(u, ident.copy()) for u, _d in stack if not inside(u)]
-                if not stack:
-                    seq_home.pop(name, None)
+        kind = steps.get(b.kind)            # task 0585g: each kind bakes itself (blender/steps/<kind>.py)
+        if kind is not None and kind.bake is not None:
+            kind.bake(k, b, f0, f1)
+    last_key = k.last_key
 
     if wx_blocks or s.weather.enabled:      # (task 0299: lightning flashes also without a Weather & time step)
         from . import weather

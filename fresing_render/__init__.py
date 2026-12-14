@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.517"
+__version__ = "0.2.524"
 
 _modules = []
 
@@ -288,6 +288,8 @@ def register():
     asset_sources.register()                 # task 0508: the asset picker's sources (Fresing, addresses, your folders)
     from .blender import lib_polyhaven
     lib_polyhaven.register()                 # task 0509: Poly Haven in the asset picker
+    from .blender import lib_ambientcg
+    lib_ambientcg.register()                 # task 0510: ambientCG in the asset picker
     from .blender import lib_blendkit
     lib_blendkit.register()                  # task 0511: Blendkit (their add-on; Get… / Open; its downloads on this PC)
     from .blender import compat
@@ -311,6 +313,8 @@ def unregister():
     from .blender import asset_sources
     from .blender import lib_polyhaven
     lib_polyhaven.unregister()               # task 0509
+    from .blender import lib_ambientcg
+    lib_ambientcg.unregister()               # task 0510
     from .blender import lib_blendkit
     lib_blendkit.unregister()                # task 0511
     asset_sources.unregister()               # task 0508

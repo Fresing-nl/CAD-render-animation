@@ -31,6 +31,15 @@ fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for s
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.maker_looks", order=1491, title="Workshop looks: cladding, brick, concrete, roofs, floors, doors – any RAL colour",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_look", guide="workshop-looks",
+   tour=("maker_workshop_looks",), pccheck=("maker.looks",), since="0.2.517", short="Workshop looks",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 2400, "make real-looking cladding, roof and floor materials for a machine hall"))  # task 0621f
+fn(id="scene.maker_weather", order=1492, title="Workshop weather: New, Used or Old – dirt, streaks and wear",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_weather", guide="workshop-looks",
+   tour=("maker_workshop_looks",), since="0.2.517", short="Workshop weather",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0621f
 fn(id="scene.screens", order=1495, title="Screens: a video playing on a flat face of the model", family="scene",
    panel="FRESING_PT_screens", button="fresing.screen_add", guide="screens", tour=("screen",),
    pccheck=("scene.screens",), since="0.2.498", short="Screens",
@@ -41,15 +50,16 @@ fn(id="scene.screens_window", order=1496, title="Screens window: click through t
    pccheck=("scene.screens",), since="0.2.515", short="Screens window",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 300, "step through the screens of a model and set each one's glass, brightness and start"))   # task 0579b4
-fn(id="scene.maker_looks", order=1497, title="Workshop looks: cladding, brick, concrete, roofs, floors, doors – any RAL colour",
-   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_look", guide="workshop-looks",
-   tour=("maker_workshop_looks",), pccheck=("maker.looks",), since="0.2.517", short="Workshop looks",
+fn(id="scene.screens_shape", order=1497, title="Shape a screen: drag its corners, edges or middle on its face",
+   family="scene", panel="FRESING_PT_screens", button="fresing.screen_shape", guide="screens-shape",
+   tour=("screen_shape",), pccheck=("scene.screens_shape",), since="0.2.521", short="Shape a screen",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
-   manual_estimate=("use", 2400, "make real-looking cladding, roof and floor materials for a machine hall"))  # task 0621f
-fn(id="scene.maker_weather", order=1498, title="Workshop weather: New, Used or Old – dirt, streaks and wear",
-   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_weather", guide="workshop-looks",
-   tour=("maker_workshop_looks",), since="0.2.517", short="Workshop weather",
-   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0621f
+   manual_estimate=("use", 300, "resize and move a movie-texture plane by hand so it stays inside a display face"))   # task 0579c
+fn(id="scene.screens_ready", order=1498, title="Ready-made screens: a monitor, HMI, wall TV, pendant or status display, a control desk or a video wall made by the app",
+   family="scene", panel="FRESING_PT_screens", button="fresing.screen_ready_add", guide="screens-ready",
+   tour=("screen_ready",), pccheck=("scene.screens_ready",), since="0.2.520", short="Ready screens",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "model a monitor or a video wall to size, put it in the scene and map a video on it"))   # task 0579e
 fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-maker",
    tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", short="Floor plan",
@@ -198,6 +208,13 @@ fn(id="scene.poly_haven", order=3040, task_ws=('sales',), short="Poly Haven", ti
    "off or a company set-up that switches online sources off", family="scene", panel="FRESING_PT_scene",
    button="fresing.polyhaven_resolution", guide="poly-haven", tour=("poly_haven",), pccheck=("assets.poly_haven",),
    since="0.2.433", workspaces=_WORK + ("lifting",))          # task 0509
+fn(id="scene.ambientcg", order=3055, task_ws=('sales',), short="ambientCG", title="ambientCG in the Assets window: its 360° photos (1k · 2k · 4k · 8k) and "
+   "textures as materials (box-mapped, 1 m per picture) – labelled \"from ambientCG\", CC0, their credit line one click away; "
+   "gentle on their one-person server: the list read at most once a day and searched on this PC, one request at a time, "
+   "a pause that grows after a failure, a file downloaded only on Use or Keep…; a server that is down is one grey line; "
+   "nothing asked with online access off or a company set-up that switches online sources off", family="scene",
+   panel="FRESING_PT_scene", button="fresing.ambientcg_resolution", guide="ambientcg", pccheck=("assets.ambientcg",),
+   since="0.2.522", workspaces=_WORK + ("lifting",))          # task 0510
 fn(id="scene.blendkit", order=3060, short="Blendkit", title="Blendkit in the Assets window: a line under the Source list – Get… "
    "opens Blendkit's own page where you install their add-on and sign in with your own account, Open shows their "
    "panel (search, drag and drop) – and what you download from them shows up in the window as \"Blendkit (on this "

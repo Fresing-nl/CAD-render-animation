@@ -1,0 +1,41 @@
+objects 24913
+move a corner, run 1:
+    store the settings (put): the step 0 ms, the update after it 0 ms []
+    the parts' meshes (_put_parts): the step 15 ms, the update after it 239 ms ['COLLECTION', 'MESH', 'OBJECT']
+    the lamps: the step 1 ms, the update after it 231 ms ['COLLECTION', 'MESH', 'OBJECT']
+    the hooks (_hooks_after): the step 6 ms, the update after it 382 ms ['MESH', 'OBJECT', 'SCENE']
+    AFTER[0] maker_doors.finish: the step 0 ms, the update after it 0 ms []
+    AFTER[1] maker_doors_motion.after: the step 0 ms, the update after it 0 ms []
+    AFTER[2] maker_looks.after: the step 14 ms, the update after it 236 ms ['COLLECTION', 'MESH', 'OBJECT']
+    AFTER[3] maker_looks_floors.after: the step 206 ms, the update after it 1475 ms ['COLLECTION', 'IMAGE', 'LIGHT', 'MATERIAL', 'MESH', 'NODETREE', 'OBJECT', 'SCENE']
+  total 2820 ms
+move a corner, run 2:
+    store the settings (put): the step 0 ms, the update after it 0 ms []
+    the parts' meshes (_put_parts): the step 17 ms, the update after it 258 ms ['COLLECTION', 'MESH', 'OBJECT']
+    the lamps: the step 1 ms, the update after it 236 ms ['COLLECTION', 'MESH', 'OBJECT']
+    the hooks (_hooks_after): the step 6 ms, the update after it 346 ms ['MESH', 'OBJECT', 'SCENE']
+    AFTER[0] maker_doors.finish: the step 0 ms, the update after it 0 ms []
+    AFTER[1] maker_doors_motion.after: the step 0 ms, the update after it 0 ms []
+    AFTER[2] maker_looks.after: the step 15 ms, the update after it 223 ms ['COLLECTION', 'MESH', 'OBJECT']
+    AFTER[3] maker_looks_floors.after: the step 181 ms, the update after it 1420 ms ['COLLECTION', 'IMAGE', 'LIGHT', 'MATERIAL', 'MESH', 'NODETREE', 'OBJECT', 'SCENE']
+  total 2717 ms
+change the eaves, run 1:
+    store the settings (put): the step 0 ms, the update after it 0 ms []
+    the parts' meshes (_put_parts): the step 14 ms, the update after it 241 ms ['COLLECTION', 'MESH', 'OBJECT']
+    the lamps: the step 1 ms, the update after it 262 ms ['COLLECTION', 'MESH', 'OBJECT']
+    the hooks (_hooks_after): the step 6 ms, the update after it 368 ms ['MESH', 'OBJECT', 'SCENE']
+    AFTER[0] maker_doors.finish: the step 0 ms, the update after it 0 ms []
+    AFTER[1] maker_doors_motion.after: the step 0 ms, the update after it 0 ms []
+    AFTER[2] maker_looks.after: the step 118 ms, the update after it 278 ms ['COLLECTION', 'MESH', 'OBJECT']
+    AFTER[3] maker_looks_floors.after: the step 129 ms, the update after it 0 ms []
+  total 1431 ms
+change the eaves, run 2:
+    store the settings (put): the step 0 ms, the update after it 0 ms []
+    the parts' meshes (_put_parts): the step 13 ms, the update after it 233 ms ['COLLECTION', 'MESH', 'OBJECT']
+    the lamps: the step 1 ms, the update after it 253 ms ['COLLECTION', 'MESH', 'OBJECT']
+    the hooks (_hooks_after): the step 8 ms, the update after it 370 ms ['MESH', 'OBJECT', 'SCENE']
+    AFTER[0] maker_doors.finish: the step 0 ms, the update after it 0 ms []
+    AFTER[1] maker_doors_motion.after: the step 0 ms, the update after it 0 ms []
+    AFTER[2] maker_looks.after: the step 14 ms, the update after it 290 ms ['COLLECTION', 'MESH', 'OBJECT']
+    AFTER[3] maker_looks_floors.after: the step 149 ms, the update after it 0 ms []
+  total 1346 ms

@@ -1,0 +1,21 @@
+GHOST/Wayland: error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x10e5f2d]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x10e6093]
+/lib/x86_64-linux-gnu/libwayland-client.so.0(+0x598e) [0x7f37098bf98e]
+/lib/x86_64-linux-gnu/libwayland-client.so.0(wl_display_connect+0x36f) [0x7f37098c4aef]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1a7a327]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x1a597fd]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x16cc3c1]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x16a3865]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x75f9ab]
+/lib/x86_64-linux-gnu/libc.so.6(+0x2a1ca) [0x7f370ac2a1ca]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x8b) [0x7f370ac2a28b]
+/root/blender-5.2.3/blender-5.2.3-linux-x64/blender() [0x789a8e]
+Fresing Render (graphics): the window is drawn by llvmpipe (software)
+Warning: 1 × Draw window and swap: 115.7343 ms, average: 115.73433400 ms
+Info: Imported nurbs200.step (from cache: file unchanged since last import)
+Warning: 1 × Draw window and swap: 6728.4311 ms, average: 6728.43107000 ms
+Warning: 1 × Draw window and swap: 6686.3782 ms, average: 6686.37816200 ms
+Warning: 1 × Draw window and swap: 6807.4583 ms, average: 6807.45831500 ms
+Warning: 1 × Draw window and swap: 6809.9916 ms, average: 6809.99160600 ms
+F0674 {"label": "nurbs200", "step": "nurbs200.step", "import s": 20.45, "result": ["FINISHED"], "objects": 12081, "message": "Imported nurbs200.step (from cache: file unchanged since last import)", "first draw s": 6.73, "next draws s": [6.687, 6.808, 6.81]}

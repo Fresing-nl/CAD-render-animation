@@ -1,0 +1,145 @@
+# 0631 – Surroundings O5: water – BRIEF DRAFT
+
+**Draft – lead review.** Written by the prep session of 14 Dec 2026 (`tasks/0631_prep/DESIGN.md`). The lead turns
+these into the real task files and gives their start sentences when they can start. Nothing here fixes a version
+number. Prototype to take from: branch `prep/0631-water` (`fresing_render/core/water.py`, `tests/test_water.py`,
+`tasks/0631_prep/proto_*.py`).
+
+---
+
+# 0631a – Water: the core (stamps, flood, river levels, the shore's data)
+
+**Who:** worker · **Status:** open – can start (0627a merged) · **Branch:** `task/0631a-water-core`
+**Model:** Opus · effort High · **Place:** Claude Code on the web
+**Area:** new `fresing_render/core/water.py`, new `tests/test_water.py`, new `tasks/0631/WATER-API.md`. No version
+(an API piece, as 0618 / 0628a): lane runs only, merged without a release when the lead says so.
+
+## Goal
+
+The water of the Outdoor tab without Blender: ponds, lakes and rivers as terrain stamps saved in the terrain's store,
+the water each holds worked out from the ground, and the sea's shore read from the terrain – so 0631b / 0631c and
+the Sea lane (0597 E1–E3) can build on one tested API.
+
+## Background
+
+- Design and measurements: `tasks/0631_prep/DESIGN.md` sections 3–5, the prototype on `prep/0631-water` (take
+  `core/water.py` and `tests/test_water.py` from it – 14 tests – and fix the points below).
+- 0627a's stamps (`core/terrain.py`: `stamp_kind`, `order`, `shape`, `keep`, `bounds`, `base_changed`, `check`);
+  0628's contract: `keep` 0 on water and 1 m round it.
+- 0597's `tasks/0597/shore/INTERFACE-0571.md`: what O5 gives the Sea lane at the shore (`shore()`).
+- 0646 (picks open): the depth `fr_depth` for W3; run-up after Stockdon 2006 (North Sea 1 : 12 → R2 0.94 m).
+
+## Done when
+
+- [ ] `Pond`, `Lake`, `River` stamps (settings as DESIGN 3.1), saved and read back by `terrain.store_text` /
+      `from_store`; removing one gives the ground back bit for bit.
+- [ ] `fit_river` gives levels that never rise and follow the ground; **the carve stays shallow** (≤ `below` under
+      the smoothed ground) and the bank widens where the cut is deep (DESIGN 5.2); a river whose path climbs a hill
+      says where and by how much.
+- [ ] The pond's edge has no stair of cells: the dig blends over the outline's true distance (DESIGN 5.1), and
+      `surface_mesh` cuts its edge along the outline (test: the water's edge lies within 0.1 m of the outline).
+- [ ] `sync` cached by `t.version`, warnings in plain words (lake outside / nothing to fill / runs off the edge);
+      the overlap rule the lead picks (DESIGN 8, L3) with a test.
+- [ ] `bank_height` takes the sea **mask** (from `shore()`), not a level (DESIGN 5.7).
+- [ ] `spec_of` gives a lake / pond a small sea (`wind_sea(bft, fetch)`), a river its Manning current; `shore()`
+      gives everything INTERFACE-0571 lists (test against 0646's North Sea numbers: R2 0.94, set-up 0.34, swash 1.04).
+- [ ] Speed on the 260 m site at 0.4 m (`tasks/0631_prep/measure_core.py`): `sync` from nothing ≤ 30 ms, nothing
+      changed 0 ms, a dab outside every body's box adds 0 ms.
+- [ ] An independent tester (a subagent that did not write the code) breaks it from this brief; its findings fixed.
+- [ ] `tasks/0631/WATER-API.md`: the functions, units, what is saved and what is derived, what 0631b / 0631c / the Sea
+      lane call.
+- [ ] Report filled in.
+
+## Not in this task
+
+Anything in Blender; `core/terrain.py` (ask the lead if it must change – 0629 may own a shared polyline helper, L2);
+`blender/surroundings.py` / `world.py` (Sea lane).
+
+---
+
+# 0631b – Water in the scene (objects, material, wet band)
+
+**Who:** worker · **Status:** after 0631a and 0627b are merged · **Branch:** `task/0631b-water-scene`
+**Model:** Opus · effort High · **Place:** Claude Code on the web
+**Area:** new `fresing_render/blender/maker_water.py` + tests; additive lines in `blender/maker_terrain.py` (import
+`core.water` before a store is read; `AFTER_UPDATE` hook) and `blender/ground_looks.py` (the wet band inside the look
+groups – the lead says who owns that edit, L1).
+
+## Goal
+
+Every water body of the terrain drawn in the scene with the sea's own water material and the body's own small waves,
+the ground wet at its edge, kept right through brush strokes, undo, save and open.
+
+## Background
+
+DESIGN 3.3, 4, 5, 6. Prototype: `tasks/0631_prep/proto_blender.py` (`add_water`, `add_wet_band`). Measured: water
+1.13 × the render without; the wet band as an extra mix 1.41 × and Cycles "closures 108 > 64" → it goes inside the
+look groups. 16 rows per body (64 rows: 3.8 s to build the material).
+
+## Done when
+
+- [ ] Collection "FR terrain water", one object per body (`fr_terrain_water` = its id), left out of the walks, the
+      clash check, Place the machine and the sorting (test like `test_the_walks_leave_the_tiles_out`).
+- [ ] Rebuilt only when a water stamp or a tile in a body's box changed; at a stroke's end (no per-dab rebuild):
+      a dab away from water costs nothing extra (measured).
+- [ ] The material: `surroundings._water_material` with the body's `spec_of` rows + 0631's depth layer (until the
+      Sea lane's W3 – DESIGN 6); a test builds a pond's material (so a Sea-lane change that breaks it shows).
+- [ ] The tiles' `fr_wb`; the ground's looks darker and smoother in the band, no extra closure (Cycles' closure count
+      not raised – measured); with a sea, the band = set-up + R2 from `shore()`, the sea mask from it.
+- [ ] Undo after a stroke that changed a lake, save + open, the background queue: the water as before (tests).
+- [ ] Works with Auto Run Python Scripts off (no Python drivers).
+- [ ] Renders measured on the test site: with water ≤ 1.3 × without (named machine, samples, size); pictures of a
+      pond, a lake, a river and a beach for the lead (and the owner's OK through 0633).
+- [ ] Report filled in.
+
+## Not in this task
+
+The Water step's page and clicks (0631c); `surroundings.py` / `world.py`; the moving shore band (Sea lane, 0597 E2).
+
+---
+
+# 0631c – The Water step on the Outdoor tab
+
+**Who:** worker · **Status:** after 0631a and 0627b are merged; beside 0631b · **Branch:** `task/0631c-water-step`
+**Model:** Opus · effort Medium · **Place:** Claude Code on the web
+**Area:** new `blender/ops_maker_water.py`, `blender/ui_maker_water.py`, a real-app test; additive `props.py`
+(`FRMaker` fields of the picked body: get / set, never `update=`).
+
+## Goal
+
+The owner draws a pond or a river, fills a lake, picks and changes them on the Outdoor tab.
+
+## Done when
+
+- [ ] Draw a pond (clicks, Enter closes, Esc cancels), Draw a river (clicks along its way, Enter ends), Fill a lake
+      (click a hollow); each change ONE undo step (`ops_panels.undo_step`, no UNDO flag on the modal).
+- [ ] The list of bodies; the picked one's level, depth, width, banks; a lake's level by field and by dragging its edge
+      (owner question 1); warnings on a row that is always there (the panel stays still).
+- [ ] The page names where the sea is and opens Background & surroundings (L6).
+- [ ] Tooltips for every button and setting (`tools/tooltip_report.py`).
+- [ ] Real-app test: draw a pond and a river, fill a lake, undo, redo (simulated clicks).
+- [ ] Report filled in.
+
+## Not in this task
+
+`maker_water.py` (0631b: call its names from `WATER-API.md`); the function list, tour, PC check, guide (0631d).
+
+---
+
+# 0631d – Water: what the owner sees in the lists, and the shore hand-over
+
+**Who:** worker · **Status:** after 0631b and 0631c · **Branch:** `task/0631d-water-lists`
+**Model:** Sonnet · effort Medium · **Place:** Claude Code on the web
+**Area:** `core/functions/<family>.py`, `core/places.py`, the Outdoor tour set's file, `pccheck/lines/scene.py`,
+`docs/guide/…` (Outdoor section), `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`,
+`tests/data/compat/fields.json`, CHANGELOG, the version.
+
+## Done when
+
+- [ ] Function entries (pond, lake, river, the shore's wet band) with guide anchors; tour stop(s) with `since=`, 0
+      clashes; a PC-check line (a pond and a river on a small terrain, rendered); guide section with pictures.
+- [ ] `fields.json`: the stamps' settings recorded (`tools/compat_fields.py --record`) – choices; ids names.
+- [ ] A short note for the Sea lane: `water.shore()` is ready for 0597 E1–E3 (in the Sea lane's next task file, by
+      the lead).
+- [ ] The version, the CHANGELOG, the release (section 7).
+

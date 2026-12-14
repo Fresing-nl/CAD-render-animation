@@ -308,6 +308,7 @@
 "queue.still",
 "queue.time_first",
 "queue.video",
+"scene.ambientcg",
 "scene.assets",
 "scene.blur",
 "scene.brochure",
@@ -1126,11 +1127,48 @@
 "cutaway",
 "faster-renders",
 "first-render",
+"how-animators",
+"how-brochure-picture",
+"how-camera-move",
+"how-clash-check",
+"how-customer-colour",
+"how-customer-logo",
+"how-do-i",
+"how-draft-watermark",
+"how-email-clip",
+"how-engineers",
+"how-every-colour-overnight",
+"how-exploded-view",
+"how-fade-cover",
+"how-first-animation",
+"how-hide-parts",
+"how-hose",
+"how-hydraulic-cylinder",
+"how-labels",
+"how-lifting-plan",
+"how-lock-for-customer",
+"how-measure",
+"how-move-a-part",
+"how-new-revision",
+"how-picture-for-quote",
+"how-product-video",
+"how-quick-look",
+"how-render-a-piece",
+"how-render-overnight",
+"how-sales",
+"how-scissor-lift",
+"how-see-inside",
+"how-take-apart-video",
+"how-title-card-music",
+"how-turntable-for-client",
+"how-weather-change",
+"how-web-page-for-customer",
 "import-problems",
 "install",
 "inventor-export",
 "layout",
 "learn-basics",
+"learn-lay",
 "learn-samples",
 "learn-workspaces",
 "lifting",
@@ -3840,11 +3878,14 @@
 "text": "",
 "prop": "",
 "guide": "lay-line",
-"tour": [],
-"pccheck": [
-"cables.lay_line"
+"tour": [
+"lay_line"
 ],
-"lesson": "",
+"pccheck": [
+"cables.lay_line",
+"app.lesson_lay"
+],
+"lesson": "lay:3",
 "since": "0.2.403",
 "changed": "",
 "workspaces": [],
@@ -3866,11 +3907,13 @@
 "text": "Grips the cable",
 "prop": "grips",
 "guide": "grip",
-"tour": [],
+"tour": [
+"lay_line"
+],
 "pccheck": [
 "cables.grip"
 ],
-"lesson": "",
+"lesson": "lay:5",
 "since": "0.2.477",
 "changed": "",
 "workspaces": [],
@@ -3941,7 +3984,8 @@
 "prop": "",
 "guide": "into-the-sea",
 "tour": [
-"sea_cable"
+"sea_cable",
+"lay_touchdown"
 ],
 "pccheck": [
 "motion.sea_cable"
@@ -4950,6 +4994,68 @@
 "short": ""
 },
 {
+"id": "scene.maker_looks",
+"title": "Workshop looks: cladding, brick, concrete, roofs, floors, doors – any RAL colour",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_look",
+"text": "",
+"prop": "",
+"guide": "workshop-looks",
+"tour": [
+"maker_workshop_looks"
+],
+"pccheck": [
+"maker.looks"
+],
+"lesson": "",
+"since": "0.2.517",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+2400,
+"make real-looking cladding, roof and floor materials for a machine hall"
+],
+"headline": false,
+"short": "Workshop looks"
+},
+{
+"id": "scene.maker_weather",
+"title": "Workshop weather: New, Used or Old – dirt, streaks and wear",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_weather",
+"text": "",
+"prop": "",
+"guide": "workshop-looks",
+"tour": [
+"maker_workshop_looks"
+],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.517",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Workshop weather"
+},
+{
 "id": "scene.screens",
 "title": "Screens: a video playing on a flat face of the model",
 "family": "scene",
@@ -5018,23 +5124,23 @@
 "short": "Screens window"
 },
 {
-"id": "scene.maker_looks",
-"title": "Workshop looks: cladding, brick, concrete, roofs, floors, doors – any RAL colour",
+"id": "scene.screens_shape",
+"title": "Shape a screen: drag its corners, edges or middle on its face",
 "family": "scene",
-"panel": "FRESING_PT_maker_window",
+"panel": "FRESING_PT_screens",
 "fold": "",
-"button": "fresing.ws_look",
+"button": "fresing.screen_shape",
 "text": "",
 "prop": "",
-"guide": "workshop-looks",
+"guide": "screens-shape",
 "tour": [
-"maker_workshop_looks"
+"screen_shape"
 ],
 "pccheck": [
-"maker.looks"
+"scene.screens_shape"
 ],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.521",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5045,28 +5151,30 @@
 ],
 "manual_estimate": [
 "use",
-2400,
-"make real-looking cladding, roof and floor materials for a machine hall"
+300,
+"resize and move a movie-texture plane by hand so it stays inside a display face"
 ],
 "headline": false,
-"short": "Workshop looks"
+"short": "Shape a screen"
 },
 {
-"id": "scene.maker_weather",
-"title": "Workshop weather: New, Used or Old – dirt, streaks and wear",
+"id": "scene.screens_ready",
+"title": "Ready-made screens: a monitor, HMI, wall TV, pendant or status display, a control desk or a video wall made by the app",
 "family": "scene",
-"panel": "FRESING_PT_maker_window",
+"panel": "FRESING_PT_screens",
 "fold": "",
-"button": "fresing.ws_weather",
+"button": "fresing.screen_ready_add",
 "text": "",
 "prop": "",
-"guide": "workshop-looks",
+"guide": "screens-ready",
 "tour": [
-"maker_workshop_looks"
+"screen_ready"
 ],
-"pccheck": [],
+"pccheck": [
+"scene.screens_ready"
+],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.520",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5075,9 +5183,13 @@
 "education",
 "lifting"
 ],
-"manual_estimate": [],
+"manual_estimate": [
+"use",
+1800,
+"model a monitor or a video wall to size, put it in the scene and map a video on it"
+],
 "headline": false,
-"short": "Workshop weather"
+"short": "Ready screens"
 },
 {
 "id": "scene.maker_plan",
@@ -7242,7 +7354,7 @@
 "pccheck": [
 "couplings.motor"
 ],
-"lesson": "",
+"lesson": "lay:6",
 "since": "0.2.18",
 "changed": "",
 "workspaces": [],
@@ -9651,6 +9763,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Texture folder"
+},
+{
+"id": "scene.ambientcg",
+"title": "ambientCG in the Assets window: its 360° photos (1k · 2k · 4k · 8k) and textures as materials (box-mapped, 1 m per picture) – labelled \"from ambientCG\", CC0, their credit line one click away; gentle on their one-person server: the list read at most once a day and searched on this PC, one request at a time, a pause that grows after a failure, a file downloaded only on Use or Keep…; a server that is down is one grey line; nothing asked with online access off or a company set-up that switches online sources off",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.ambientcg_resolution",
+"text": "",
+"prop": "",
+"guide": "ambientcg",
+"tour": [],
+"pccheck": [
+"assets.ambientcg"
+],
+"lesson": "",
+"since": "0.2.522",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "ambientCG"
 },
 {
 "id": "scene.blendkit",

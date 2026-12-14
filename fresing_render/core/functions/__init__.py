@@ -126,6 +126,16 @@ READING = {
     "setup-units",        # task 0536c: the set-up file's "units" block (reading, part of settings.locations)
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)
     "own-gear-use",       # task 0607: own gear used in a plan (reading, part of lifting.own_gear)
+    "learn-lay",          # task 0535: the Lay vessel sample's lesson (reading; its functions have their own sections)
+    # task 0537d: the "How do I …" chapter – every answer links to the reference sections (reading, no function of its own)
+    "how-do-i", "how-sales", "how-picture-for-quote", "how-customer-colour", "how-customer-logo",
+    "how-turntable-for-client", "how-web-page-for-customer", "how-brochure-picture", "how-email-clip",
+    "how-every-colour-overnight", "how-draft-watermark", "how-lock-for-customer", "how-engineers",
+    "how-move-a-part", "how-hydraulic-cylinder", "how-scissor-lift", "how-exploded-view", "how-clash-check",
+    "how-lifting-plan", "how-new-revision", "how-see-inside", "how-measure", "how-hide-parts", "how-hose",
+    "how-animators", "how-first-animation", "how-product-video", "how-labels", "how-camera-move",
+    "how-fade-cover", "how-take-apart-video", "how-title-card-music", "how-weather-change",
+    "how-render-overnight", "how-quick-look", "how-render-a-piece",
 }
 
 
@@ -359,7 +369,8 @@ def read_repo(root: str) -> dict:
         src = _src(path)
         texts.append(src)
         tree = ast.parse(src)
-        ui = os.path.basename(path).startswith("ui")
+        ui = (os.path.basename(path).startswith("ui")
+              or os.path.basename(os.path.dirname(path)) == "steps")   # task 0585g: a step kind draws its own box
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef):
                 if ui and node.name.startswith("FRESING_PT_"):

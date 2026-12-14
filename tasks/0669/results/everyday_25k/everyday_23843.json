@@ -1,0 +1,848 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 2.8766,
+     "peak MB": 2552,
+     "draw s": 0.398,
+     "extra": 12
+    }
+   ],
+   "median s": 2.8766,
+   "median draw s": 0.398,
+   "peak MB": 2552,
+   "note": "12 joints",
+   "limit s": null
+  },
+  "drag a joint: one step (value + scene update)": {
+   "runs": [
+    {
+     "s": 0.0844,
+     "extra": {
+      "slowest": 0.0871
+     }
+    },
+    {
+     "s": 0.0969,
+     "extra": {
+      "slowest": 0.1043
+     }
+    },
+    {
+     "s": 0.0947,
+     "extra": {
+      "slowest": 0.1103
+     }
+    }
+   ],
+   "median s": 0.0947,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "median of 20 steps per run",
+   "limit s": null
+  },
+  "drag a joint: one step drawn (the view redraws each step)": {
+   "runs": [
+    {
+     "s": 0.4156,
+     "draw s": 0.3248
+    },
+    {
+     "s": 0.3845,
+     "draw s": 0.3055
+    },
+    {
+     "s": 0.3904,
+     "draw s": 0.3071
+    }
+   ],
+   "median s": 0.3904,
+   "median draw s": 0.3071,
+   "peak MB": 0,
+   "note": "s = value + update + draw",
+   "limit s": null
+  },
+  "Undo after a drag": {
+   "runs": [
+    {
+     "s": 1.7937,
+     "peak MB": 2754,
+     "draw s": 0.416,
+     "extra": {
+      "undo push s": 0.088
+     }
+    },
+    {
+     "s": 1.7814,
+     "peak MB": 2767,
+     "draw s": 0.3744,
+     "extra": {
+      "undo push s": 0.0927
+     }
+    },
+    {
+     "s": 1.9703,
+     "peak MB": 2788,
+     "draw s": 0.4361,
+     "extra": {
+      "undo push s": 0.095
+     }
+    }
+   ],
+   "median s": 1.7937,
+   "median draw s": 0.416,
+   "peak MB": 2788,
+   "note": "s = ed.undo; the push in extra",
+   "limit s": null
+  },
+  "a new rotate joint on the crane boom (create)": {
+   "runs": [
+    {
+     "s": 1.332,
+     "peak MB": 2709,
+     "draw s": 0.3683
+    },
+    {
+     "s": 1.2565,
+     "peak MB": 2715,
+     "draw s": 0.3622
+    },
+    {
+     "s": 1.2468,
+     "peak MB": 2715,
+     "draw s": 0.3621
+    }
+   ],
+   "median s": 1.2565,
+   "median draw s": 0.3622,
+   "peak MB": 2715,
+   "note": "",
+   "limit s": 0.3,
+   "chain": [
+    {
+     "chain": 8,
+     "fast": true,
+     "why": ""
+    },
+    {
+     "chain": 10,
+     "fast": true,
+     "why": ""
+    },
+    {
+     "chain": 8,
+     "fast": true,
+     "why": ""
+    }
+   ]
+  },
+  "a new slide joint on the crane boom (create)": {
+   "runs": [
+    {
+     "s": 1.2618,
+     "peak MB": 2716,
+     "draw s": 0.335
+    },
+    {
+     "s": 1.389,
+     "peak MB": 2717,
+     "draw s": 0.4139
+    },
+    {
+     "s": 1.2755,
+     "peak MB": 2719,
+     "draw s": 0.3309
+    }
+   ],
+   "median s": 1.2755,
+   "median draw s": 0.335,
+   "peak MB": 2719,
+   "note": "",
+   "limit s": 0.3,
+   "chain": [
+    {
+     "chain": 8,
+     "fast": true,
+     "why": ""
+    },
+    {
+     "chain": 10,
+     "fast": true,
+     "why": ""
+    },
+    {
+     "chain": 8,
+     "fast": true,
+     "why": ""
+    }
+   ]
+  },
+  "joint edit: move its axis": {
+   "runs": [
+    {
+     "s": 0.0704,
+     "peak MB": 2722,
+     "draw s": 0.3298,
+     "extra": [
+      null,
+      null
+     ]
+    },
+    {
+     "s": 0.0671,
+     "peak MB": 2722,
+     "draw s": 0.2629,
+     "extra": [
+      null,
+      null
+     ]
+    },
+    {
+     "s": 0.0691,
+     "peak MB": 2722,
+     "draw s": 0.2635,
+     "extra": [
+      null,
+      null
+     ]
+    }
+   ],
+   "median s": 0.0691,
+   "median draw s": 0.2635,
+   "peak MB": 2722,
+   "note": "",
+   "limit s": 0.3
+  },
+  "joint edit: turn <-> slide": {
+   "runs": [
+    {
+     "s": 1.2713,
+     "peak MB": 2723,
+     "draw s": 0.3057,
+     "extra": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "s": 1.1757,
+     "peak MB": 2723,
+     "draw s": 0.2999,
+     "extra": [
+      null,
+      null,
+      null
+     ]
+    },
+    {
+     "s": 1.1806,
+     "peak MB": 2723,
+     "draw s": 0.2792,
+     "extra": [
+      null,
+      null,
+      null
+     ]
+    }
+   ],
+   "median s": 1.1806,
+   "median draw s": 0.2999,
+   "peak MB": 2723,
+   "note": "",
+   "limit s": 0.3
+  },
+  "Build: one joint step (3 s)": {
+   "runs": [
+    {
+     "s": 1.7648,
+     "peak MB": 2725,
+     "draw s": 0.3939,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    },
+    {
+     "s": 1.624,
+     "peak MB": 2733,
+     "draw s": 0.3724,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    },
+    {
+     "s": 1.6105,
+     "peak MB": 2733,
+     "draw s": 0.3691,
+     "extra": {
+      "frames": 76,
+      "seconds": 3.0,
+      "warnings": []
+     }
+    }
+   ],
+   "median s": 1.624,
+   "median draw s": 0.3724,
+   "peak MB": 2733,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Build: 30 joint steps (12 s)": {
+   "runs": [
+    {
+     "s": 1.9111,
+     "peak MB": 2733,
+     "draw s": 0.4174,
+     "extra": 301
+    },
+    {
+     "s": 1.6017,
+     "peak MB": 2733,
+     "draw s": 0.3485,
+     "extra": 301
+    },
+    {
+     "s": 1.632,
+     "peak MB": 2736,
+     "draw s": 0.3822,
+     "extra": 301
+    }
+   ],
+   "median s": 1.632,
+   "median draw s": 0.3822,
+   "peak MB": 2736,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Stop animation (clear the keys)": {
+   "runs": [
+    {
+     "s": 1.3658,
+     "peak MB": 2736,
+     "draw s": 0.3624
+    },
+    {
+     "s": 1.3709,
+     "peak MB": 2736,
+     "draw s": 0.3725
+    },
+    {
+     "s": 1.3739,
+     "peak MB": 2736,
+     "draw s": 0.372
+    }
+   ],
+   "median s": 1.3709,
+   "median draw s": 0.372,
+   "peak MB": 2736,
+   "note": "",
+   "limit s": 0.5
+  },
+  "playing: one frame (frame_set, no draw)": {
+   "runs": [
+    {
+     "s": 0.08045
+    },
+    {
+     "s": 0.09009
+    },
+    {
+     "s": 0.07721
+    }
+   ],
+   "median s": 0.0804,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "50 frames per run",
+   "limit s": null
+  },
+  "playing: one frame drawn": {
+   "runs": [
+    {
+     "s": 0.37118
+    },
+    {
+     "s": 0.41517
+    },
+    {
+     "s": 0.39494
+    }
+   ],
+   "median s": 0.3949,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "20 frames per run, frame_set + window draw",
+   "limit s": null
+  },
+  "click a row in 2 Structure": {
+   "runs": [
+    {
+     "s": 0.1273,
+     "peak MB": 2752,
+     "draw s": 0.5499,
+     "extra": "7730 rows"
+    },
+    {
+     "s": 0.0041,
+     "peak MB": 2752,
+     "draw s": 0.5092,
+     "extra": "7730 rows"
+    },
+    {
+     "s": 0.0032,
+     "peak MB": 2752,
+     "draw s": 0.5285,
+     "extra": "7730 rows"
+    }
+   ],
+   "median s": 0.0041,
+   "median draw s": 0.5285,
+   "peak MB": 2752,
+   "note": "",
+   "limit s": 0.1
+  },
+  "click a part in the 3D view (window back)": {
+   "runs": [
+    {
+     "s": 1.2301,
+     "draw s": 1.2457,
+     "peak MB": 2838,
+     "extra": {
+      "selected": 343
+     }
+    },
+    {
+     "s": 0.9952,
+     "draw s": 1.0899,
+     "peak MB": 2830,
+     "extra": {
+      "selected": 343
+     }
+    },
+    {
+     "s": 0.9984,
+     "draw s": 1.1101,
+     "peak MB": 2818,
+     "extra": {
+      "selected": 343
+     }
+    }
+   ],
+   "median s": 0.9984,
+   "median draw s": 1.1101,
+   "peak MB": 2838,
+   "note": "hover look 196 ms; CRANE HOUSE CH-40: Flat face \u2013 axis at right angles to it",
+   "limit s": null
+  },
+  "hover: one mouse move's look (ray + face)": {
+   "runs": [
+    {
+     "s": 0.1284,
+     "extra": {
+      "look ms": 128.4
+     }
+    },
+    {
+     "s": 0.0011,
+     "extra": {
+      "look ms": 1.0
+     }
+    },
+    {
+     "s": 0.0009,
+     "extra": {
+      "look ms": 0.9
+     }
+    }
+   ],
+   "median s": 0.0011,
+   "median draw s": null,
+   "peak MB": 0,
+   "note": "",
+   "limit s": null
+  },
+  "click a joint's row (arrow + what it moves shown)": {
+   "runs": [
+    {
+     "s": 0.0318,
+     "peak MB": 2821,
+     "draw s": 1.3094
+    },
+    {
+     "s": 0.018,
+     "peak MB": 2822,
+     "draw s": 1.217
+    },
+    {
+     "s": 0.0187,
+     "peak MB": 2822,
+     "draw s": 1.2011
+    }
+   ],
+   "median s": 0.0187,
+   "median draw s": 1.217,
+   "peak MB": 2822,
+   "note": "",
+   "limit s": 0.1
+  },
+  "3D-view redraw while the joint is shown": {
+   "runs": [
+    {
+     "s": 0.0,
+     "peak MB": 2822,
+     "draw s": 0.9032
+    },
+    {
+     "s": 0.0,
+     "peak MB": 2822,
+     "draw s": 0.9151
+    },
+    {
+     "s": 0.0,
+     "peak MB": 2822,
+     "draw s": 1.1616
+    }
+   ],
+   "median s": 0.0,
+   "median draw s": 0.9151,
+   "peak MB": 2822,
+   "note": "s = nothing; draw s = the redraw",
+   "limit s": 0.1
+  },
+  "Exploded views: open the window": {
+   "runs": [
+    {
+     "s": 4.6345,
+     "draw s": 0.9714
+    }
+   ],
+   "median s": 4.6345,
+   "median draw s": 0.9714,
+   "peak MB": 0,
+   "note": "",
+   "limit s": null
+  },
+  "Exploded views: Explode whole": {
+   "runs": [
+    {
+     "s": 0.6901,
+     "peak MB": 3001,
+     "draw s": 0.9583,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.7099,
+     "peak MB": 2954,
+     "draw s": 0.7929,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.3175,
+     "peak MB": 2923,
+     "draw s": 0.7951,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 0.6901,
+   "median draw s": 0.7951,
+   "peak MB": 3001,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Exploded views: one drag step of a piece": {
+   "runs": [
+    {
+     "s": 0.1033,
+     "peak MB": 2920,
+     "draw s": 0.7009
+    },
+    {
+     "s": 0.1016,
+     "peak MB": 2904,
+     "draw s": 0.7858
+    },
+    {
+     "s": 0.0995,
+     "peak MB": 2904,
+     "draw s": 0.7012
+    }
+   ],
+   "median s": 0.1016,
+   "median draw s": 0.7012,
+   "peak MB": 2920,
+   "note": "24937 objects (xviews.BIG 20000: above it the drag moves a stand-in)",
+   "limit s": 0.1
+  },
+  "Exploded views: the Shown slider, one step (pieces placed)": {
+   "runs": [
+    {
+     "s": 0.1573,
+     "peak MB": 2904,
+     "draw s": 1.0153
+    },
+    {
+     "s": 0.247,
+     "peak MB": 2902,
+     "draw s": 0.8116
+    },
+    {
+     "s": 0.152,
+     "peak MB": 2902,
+     "draw s": 0.8242
+    }
+   ],
+   "median s": 0.1573,
+   "median draw s": 0.8242,
+   "peak MB": 2904,
+   "note": "",
+   "limit s": 0.1
+  },
+  "Exploded views: the Shown slider as the window sets it (stand-in)": {
+   "runs": [
+    {
+     "s": 0.0025,
+     "peak MB": 2902,
+     "draw s": 1.0269
+    },
+    {
+     "s": 0.0039,
+     "peak MB": 2902,
+     "draw s": 0.8988
+    },
+    {
+     "s": 0.0038,
+     "peak MB": 2902,
+     "draw s": 1.0458
+    }
+   ],
+   "median s": 0.0038,
+   "median draw s": 1.0269,
+   "peak MB": 2902,
+   "note": "",
+   "limit s": 0.1
+  },
+  "Add model from project (bring)": {
+   "runs": [
+    {
+     "s": 14.4681,
+     "peak MB": 3069,
+     "draw s": 1.1826,
+     "extra": {
+      "objects added": 3076,
+      "remove again s": 131.179
+     }
+    },
+    {
+     "s": 10.9423,
+     "peak MB": 3148,
+     "draw s": 1.2459,
+     "extra": {
+      "objects added": 3076,
+      "remove again s": 145.963
+     }
+    },
+    {
+     "s": 14.1022,
+     "peak MB": 3242,
+     "draw s": 1.271,
+     "extra": {
+      "objects added": 3076,
+      "remove again s": 155.181
+     }
+    }
+   ],
+   "median s": 14.1022,
+   "median draw s": 1.2459,
+   "peak MB": 3242,
+   "note": "source src.blend; read the listing 0.37 s",
+   "limit s": 2.0
+  },
+  "hand key: I on a joint (built animation)": {
+   "runs": [
+    {
+     "s": 0.1008,
+     "peak MB": 3281,
+     "draw s": 1.3974
+    },
+    {
+     "s": 0.1006,
+     "peak MB": 3281,
+     "draw s": 1.1125
+    },
+    {
+     "s": 0.094,
+     "peak MB": 3278,
+     "draw s": 0.9945
+    }
+   ],
+   "median s": 0.1006,
+   "median draw s": 1.1125,
+   "peak MB": 3281,
+   "note": "",
+   "limit s": null
+  },
+  "Build again keeping the hand keys (30 steps)": {
+   "runs": [
+    {
+     "s": 1.9234,
+     "peak MB": 3274,
+     "draw s": 1.2249,
+     "extra": 301
+    },
+    {
+     "s": 2.0187,
+     "peak MB": 3274,
+     "draw s": 1.1579,
+     "extra": 301
+    },
+    {
+     "s": 2.0922,
+     "peak MB": 3274,
+     "draw s": 1.1982,
+     "extra": 301
+    }
+   ],
+   "median s": 2.0187,
+   "median draw s": 1.1982,
+   "peak MB": 3274,
+   "note": "",
+   "limit s": 1.0
+  },
+  "Show its keys (joint_keys: the Graph Editor maximised)": {
+   "runs": [
+    {
+     "s": 0.6648,
+     "peak MB": 3274,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.0004,
+     "peak MB": 3274,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 0.2376,
+     "peak MB": 3274,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 0.2376,
+   "median draw s": null,
+   "peak MB": 3274,
+   "note": "",
+   "limit s": 0.3
+  },
+  "Build: one joint + one camera orbit": {
+   "runs": [
+    {
+     "s": 3.8582,
+     "peak MB": 3319,
+     "draw s": 1.2976,
+     "extra": 101
+    },
+    {
+     "s": 4.0246,
+     "peak MB": 3315,
+     "draw s": 1.1239,
+     "extra": 101
+    },
+    {
+     "s": 4.1819,
+     "peak MB": 3298,
+     "draw s": 1.0663,
+     "extra": 101
+    }
+   ],
+   "median s": 4.0246,
+   "median draw s": 1.1239,
+   "peak MB": 3319,
+   "note": "",
+   "limit s": 1.0
+  }
+ },
+ "notes": [
+  "hand keys stored: 189 characters"
+ ],
+ "opts": {
+  "src": "/tmp/w/src.blend",
+  "skip": "save_split"
+ },
+ "version": "0.2.523",
+ "parts": 23843,
+ "objects": 24913,
+ "blend": "/tmp/w/ev_project.blend",
+ "profiles": {
+  "a new rotate joint on the crane boom (create)": {
+   "file": "prof_a_new_rotate_joint_on_the_crane_boom__create_.txt",
+   "wall s": 1.351,
+   "python s": 1.348
+  },
+  "a new slide joint on the crane boom (create)": {
+   "file": "prof_a_new_slide_joint_on_the_crane_boom__create_.txt",
+   "wall s": 1.36,
+   "python s": 1.358
+  },
+  "joint edit: turn <-> slide": {
+   "file": "prof_joint_edit__turn_____slide.txt",
+   "wall s": 1.175,
+   "python s": 1.175
+  },
+  "Build: one joint step (3 s)": {
+   "file": "prof_Build__one_joint_step__3_s_.txt",
+   "wall s": 2.018,
+   "python s": 2.018
+  },
+  "Build: 30 joint steps (12 s)": {
+   "file": "prof_Build__30_joint_steps__12_s_.txt",
+   "wall s": 1.965,
+   "python s": 1.964
+  },
+  "Stop animation (clear the keys)": {
+   "file": "prof_Stop_animation__clear_the_keys_.txt",
+   "wall s": 1.79,
+   "python s": 1.789
+  },
+  "Exploded views: one drag step of a piece": {
+   "file": "prof_Exploded_views__one_drag_step_of_a_piece.txt",
+   "wall s": 0.108,
+   "python s": 0.108
+  },
+  "Exploded views: the Shown slider, one step (pieces placed)": {
+   "file": "prof_Exploded_views__the_Shown_slider__one_step__pieces_placed_.txt",
+   "wall s": 0.168,
+   "python s": 0.168
+  },
+  "Add model from project (bring)": {
+   "file": "prof_Add_model_from_project__bring_.txt",
+   "wall s": 14.689,
+   "python s": 14.686
+  },
+  "Add model from project: read the listing": {
+   "file": "prof_Add_model_from_project__read_the_listing.txt",
+   "wall s": 0.0,
+   "python s": 0.0
+  },
+  "Build again keeping the hand keys (30 steps)": {
+   "file": "prof_Build_again_keeping_the_hand_keys__30_steps_.txt",
+   "wall s": 2.497,
+   "python s": 2.497
+  }
+ }
+}

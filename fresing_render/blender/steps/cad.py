@@ -1,0 +1,93 @@
+"""Back to CAD (task 0585g; number 13; task 0129): every joint and moved part back to the CAD file's place – of the
+whole model or of one subassembly. Right after a Take apart of it, that step plays backwards first (task 0132,
+``animation.apart_before``)."""
+
+from __future__ import annotations
+
+from . import Kind
+
+
+def label(b) -> str:
+    return "Back to CAD" if b.cad_whole or not b.target_name else f"Back to CAD: {b.target_name}"
+
+
+def bake(k, b, f0, f1) -> None:
+    from .. import animation, sequence
+    from .sequence import keys as seq_keys
+    scene, anim, uids, ident, jstate, ostate = k.scene, k.anim, k.uids, k.ident, k.jstate, k.ostate
+    block_label, seq_home = animation.block_label, k.seq_home
+    got = animation.cad_targets(scene, b, jstate, ostate, k.tree, uids)
+    if got is None:
+        k.warnings.append(f"'{block_label(b)}': pick a subassembly (or tick Whole model)" if not b.target_uid
+                          else f"'{block_label(b)}': subassembly not found")
+        return
+    values, objs = got
+    scope = None if b.cad_whole else uids.get(b.target_uid)
+
+    def inside(uid, scope=scope):
+        ob = uids.get(uid)
+        while ob is not None and scope is not None:
+            if ob == scope:
+                return True
+            ob = ob.parent
+        return False
+    apart = animation.apart_before(anim, b, inside)
+    if apart is not None:
+        # the Take apart right before it, backwards (task 0132); joints and other parts after it
+        in_seq = {o.name for o in sequence.movers(scene, sequence.target(scene, apart, uids), k.tree).parts}
+        rest = any(abs(v - jstate[n]) > 1e-9 for n, v in values.items()) or any(
+            any(abs(d[r][c] - ident[r][c]) > 1e-9 for r in range(4) for c in range(4))
+            for n in objs for d in [sequence.home_top(seq_home, n, ostate.get(n, ident)) if n in in_seq
+                                    else ostate.get(n, ident)])
+        d_rev = b.duration * (animation.REVERSE_SHARE if rest else 1.0)
+        sequence.bake_step(scene, animation._Reversed(apart, b.start, d_rev), f0, seq_keys(k))
+        f0 = min(animation.frame_of(anim, b.start + d_rev), f1)
+    for name, v in values.items():
+        if abs(v - jstate[name]) > 1e-9:
+            k.joint_move(k.s.joints[name], jstate[name], v, f0, f1, b.easing)
+    for name in objs:
+        d_from = ostate.get(name, ident)
+        if any(abs(d_from[r][c] - ident[r][c]) > 1e-9 for r in range(4) for c in range(4)):
+            k.object_move(name, d_from, ident, f0, f1, b.easing)
+        # a part an Assembly sequence took apart is home again: the Take aparts inside this step's scope
+        # are undone; one round it, still open, now finds it at its CAD place (task 0162)
+        stack = seq_home.get(name)
+        if stack and scope is not None:
+            stack[:] = [(u, ident.copy()) for u, _d in stack if not inside(u)]
+        if not stack:
+            seq_home.pop(name, None)
+
+
+def draw(context, box, col, scene, a, b) -> None:
+    """The settings of a Back to CAD step (task 0129)."""
+    from .. import animation
+    from ..ui import wrap
+    box.prop(b, "cad_whole", text="Whole model")
+    if not b.cad_whole:
+        row = box.row(align=True)
+        row.label(text=b.target_name or "Nothing picked", icon="OBJECT_DATA")
+        row.operator("fresing.block_target", text="Use selected", icon="EYEDROPPER")
+    wrap(box, context, "Every joint goes back to its CAD value (a motor to its nearest whole turn) and moved parts "
+                       "to their places, over the step's duration", icon="INFO", inset=12)
+    s = context.scene.fresing
+    anim = s.animations[s.animations_index] if 0 <= s.animations_index < len(s.animations) else None
+    apart = animation.apart_before(anim, b) if anim is not None else None
+    if apart is not None:
+        wrap(box, context, f"Right after '{animation.block_label(apart)}': plays it backwards first (last part out "
+                           "first in), so no part flies through another", icon="LOOP_BACK", inset=12).active = False
+
+
+def add(context, a, b) -> None:
+    from ._common import take_target
+    b.cad_whole = True
+    b.easing = "SMOOTH"
+    take_target(context, b)
+
+
+def picked(context, b) -> None:
+    b.cad_whole = False                         # picked a subassembly: only its joints go back
+
+
+KINDS = (Kind("CAD", 13, "Back to CAD", "Brings every joint (of the whole model or of one subassembly) back to where the "
+              "CAD file has it, and moved parts back to their places, over the step's duration: undoes a pose",
+              "LOOP_BACK", motion=True, label_of=label, bake=bake, draw=draw, add=add, picked=picked),)

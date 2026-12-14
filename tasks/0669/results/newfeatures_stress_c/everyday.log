@@ -1,0 +1,13 @@
+09:50:21 start 0.2.523 11228 parts 11542 objects
+09:50:24 -- action joints_from_sheet
+09:50:26 ACTION make the sheet's joints (once) median 1.2166 draw 0.4225 peak 1875 8 joints
+09:50:26 -- action multicrane
+09:50:58 ACTION multi-crane: two cranes + the beam placed, the lift made median 30.7123 draw 0.5651 peak 2142 
+09:51:16 PROFILE multi-crane: place one crane (AT-100 from the library) 18.171 python 21.308
+09:51:20 PROFILE multi-crane: remove one crane 3.973 python 2.239
+09:51:23 ACTION multi-crane: Propose median 3.031 draw 0.4873 peak 2084 
+09:51:27 PROFILE multi-crane: Propose 3.634 python 4.012
+09:51:28 ACTION multi-crane: master slider, one step (position + update) median 0.0235 draw None peak 0 median of 20 steps
+09:51:30 ACTION multi-crane: master slider, one step drawn median 0.4416 draw 0.3925 peak 0 s = position + update + draw
+09:51:31 PROFILE multi-crane: Delete the lift 1.594 python 1.8
+09:51:32 DONE
