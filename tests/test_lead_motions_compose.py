@@ -251,13 +251,15 @@ def test_a_loop_is_refused_with_words_and_never_hangs():
     lib["Rig up"] = L.LeadMotion("Rig up", [C("Set up for work")])
     ok, why = L.can_hold("Boom up", "Rig up", lib)                    # the chain is named
     assert not ok and "(Rig up › Set up for work › Boom up)" in why
-    # a file that holds a loop anyway (made by hand): values skip it, nothing hangs
+    # a file that holds a loop anyway (made by hand): values skip it, nothing hangs – task 0695: the whole loop is
+    # left out (both its rows say so), so Set up for work no longer plays Outriggers (it ran it, Outriggers runs it)
     lib["Outriggers"].rows.append(C("Set up for work", 0, 100))
     t = time.perf_counter()
     v = L.values(lib["Set up for work"], 50, lib)
-    assert set(v) == {"Outrigger", "Jack", "Boom luff", "Slew"}
-    assert L.joints_of(lib["Set up for work"], lib) == ["Outrigger", "Jack", "Boom luff", "Slew"]
-    assert set(L.child_positions(lib["Set up for work"], 50, lib)) == {"Outriggers", "Boom up", "Slew to work"}
+    assert set(v) == {"Boom luff", "Slew"}
+    assert L.joints_of(lib["Set up for work"], lib) == ["Boom luff", "Slew"]
+    assert set(L.child_positions(lib["Set up for work"], 50, lib)) == {"Boom up", "Slew to work"}
+    assert set(L.values(lib["Outriggers"], 50, lib)) == {"Outrigger", "Jack"}     # its own rows only
     assert any("cannot end up running itself" in w for w in L.problems(lib["Set up for work"], lib))
     L.warnings(lib["Rig up"], lib)
     L.natural_seconds(lib["Rig up"], lib)

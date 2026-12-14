@@ -30,9 +30,15 @@ drags: the whole function moves, live, in the right order. The joint box and pos
 
 <img class="panel" src="img/lead_motions_editor.png" alt="Edit lead motions…: the list, the rows and their buttons, and the strip of bars at the bottom">
 
-**Making one** (Edit lead motions…, a window of its own). **+** makes a new lead motion; double-click to rename it; the
-arrows set the menu's order. Then give it its joints – or other lead motions, as bars (below) – one of three ways (in
-the fold **More ways to give it joints**, folded once it has rows):
+**Making one** (Edit lead motions…, a window of its own). **+** makes a new lead motion (the first is called "Lead
+motion"); double-click to rename it; the arrows set the menu's order. Then give it its joints – or other lead motions,
+as bars (below):
+
+- **+ next to the Rows list**: a list of the joints opens – click one (or type a few letters to find it). It becomes a
+  row from where it is now to its upper limit. So a lead motion of one joint is three clicks: **+**, **+** by the rows,
+  the joint.
+
+Three more ways are in the fold **More ways to give it joints** (folded once it has rows):
 
 1. **From two poses**: pick a **Start** and an **End** pose (4 Motion > Poses) and press **Use these poses**. Every
    joint that differs between them becomes a row; the machine goes to the start pose.
@@ -81,7 +87,9 @@ row is a **bar** in the strip at the bottom of the window – joint rows too –
   bands are pauses, where nothing moves.
 - **Add**: pick a lead motion in the field left of it and press **Add** – it becomes a bar over the whole slider. A
   lead motion that would end up running itself, or more than 4 inside each other, is refused and the line under the
-  buttons says why ("“Set up” cannot run itself.").
+  buttons says why ("“Set up” cannot run itself."). A bar's own **Lead motion** field lets you pick any one; a loop
+  picked there is shown red ("This row is left out") and is left out when it plays – on both sides of the loop, and on
+  the web 3D page too.
 - **All at once**: every bar over the whole slider. **One after another**: the bars end to end in the list's order –
   with **Each at its own pace** ticked each as long as its lead motion takes at its own **Seconds for ▶** (6 s and 4 s
   give 60 % and 40 %), else all equally long; **Overlap** lets each run that much into the next. **Add pause after**
