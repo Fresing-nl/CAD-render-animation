@@ -517,3 +517,24 @@ if __name__ == "__main__":
     if "--write" in sys.argv:
         GOLDEN.write_text(json.dumps(golden_values(golden_site())) + "\n")
         print("wrote", GOLDEN)
+
+
+# ---- task 0629a: Stamp.areas / Terrain.refresh_areas ---------------------------------------------------------------
+
+def test_a_diagonal_road_refreshes_its_corridor_only_and_the_ground_is_exact():
+    t = T.Terrain.new(260, 260)
+    t.hills(amp=6.0, scale=60, seed=2, keep_flat=0)
+    t.take_dirty()
+    R.add(t, R.new("road", [(-120, -120), (0, -10), (120, 120)], id="d"))
+    first = set(t.take_dirty())
+    R.drag_point(t, "d", 1, (5, -20))
+    moved = set(t.take_dirty())
+    assert len(moved) < 0.8 * len(t.tile_ids()) and len(first) < 0.8 * len(t.tile_ids())
+    h = t.h.copy()
+    t.refresh_all()                                                   # every point worked out from scratch
+    assert np.array_equal(h, t.h)
+    t.remove_stamp("d")
+    h = t.h.copy()
+    t.refresh_all()
+    assert np.array_equal(h, t.h)
+    assert T.Stamp.areas(T.Pad()) == [T.Pad().bounds()]

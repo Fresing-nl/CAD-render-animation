@@ -771,7 +771,8 @@ def _with_joins(t: T.Terrain, s: dict, strict: bool) -> dict:
             "ends": tuple(ends), "tier": tier}
 
 
-def _commit(t: T.Terrain, rid: str | None, s: dict, refit: bool, strict: bool = True) -> Road:
+def _commit(t: T.Terrain, rid: str | None, s: dict, refit: bool, strict: bool = True,
+            obj: Road | None = None) -> Road:
     """The one path every change takes: joined ends on their main roads, the levels fitted (``refit``), crossings
     refused, then ONE ``add_stamp`` / ``move_stamp``, then the side roads joined to it follow."""
     s = _with_joins(t, s, strict)
@@ -786,7 +787,9 @@ def _commit(t: T.Terrain, rid: str | None, s: dict, refit: bool, strict: bool = 
     if why:
         raise T.TerrainError(why)
     if rid is None:
-        road = t.add_stamp(trial)
+        for k, v in s.items():                       # the caller's road object is the one on the terrain
+            setattr(obj, k, v)
+        road = t.add_stamp(obj)
     else:
         road = _road(t, rid)
         changed = {k: v for k, v in s.items() if k != "id" and getattr(road, k) != v}
@@ -832,7 +835,7 @@ def add(t: T.Terrain, road: Road) -> Road:
     if t.stamp(road.id) is not None:
         raise T.TerrainError(f"There is already a '{road.id}' on this terrain")
     T._checked(road)
-    return _commit(t, None, _settings(road), refit=True)
+    return _commit(t, None, _settings(road), refit=True, obj=road)
 
 
 def move(t: T.Terrain, rid: str, refit: bool | None = None, **settings) -> None:
