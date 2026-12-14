@@ -1,6 +1,6 @@
 # 0671a – Baseline prep: the kept projects cover the hand work + the day's fixes
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0671a-baseline-prep-kept-projects`
+**Who:** worker · **Status:** running · **Branch:** `claude/gallant-feynman-cwtln9`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `tools/make_compat_project.py`, `blender/compat.py`, `core/compat_fields.py`, `tests/test_compat*.py`, `tests/test_from_project.py` (`found = core.FORMAT`, one line – 0708 also edits this file: merge main), `tests/data/compat/` (README, `fields.json` markers only)
 **Not:** `core/compat.py`'s FORMAT / BASELINE_FORMAT (the day's)

@@ -620,6 +620,7 @@ def start(context, op, prompt: str, refuse=None, point: bool = False, note=None)
     that spot (drawn in red with the reason). ``point=True``: a point picker (see ``look_point``; ``refuse`` then gets
     ``(part, location, normal)``)."""
     end(None, context)                                       # one pick at a time
+    watch(op)                                                # task 0681: Ctrl+Z ends it (``undo_asked``)
     _S.update(op=op, prompt=prompt, hover=None, mouse=None, area=0, batches={}, status=None, refuse=refuse,
               point=point, note=note)
     _add_handlers()
@@ -897,6 +898,113 @@ def _draw_text() -> None:
 
 
 # ---------------------------------------------------------------------------
+# a pick ends on undo (task 0681)
+# ---------------------------------------------------------------------------
+#
+# The owner's pick (0670 choice 2): a pick ends itself when Ctrl+Z is pressed – end the pick, then undo, as Blender's
+# own tools do. A modal that let Ctrl+Z through kept what its ``invoke`` held (a property group, a part) and read it
+# at the next mouse move, after the undo had freed it: Blender stopped (0670's C1, 3 of 3). Every modal of the app's
+# picks starts with::
+#
+#     asked = hover.undo_asked(self, event)
+#     if asked:
+#         self._end(context)                    # 'done': only the drawing, the cursor, the status bar
+#         return hover.passed(asked, changed=<the pick changed the project since its start>)
+#
+# ``undo_asked`` says "key" for the undo / redo keys of the keymap (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Alt+Z – read from
+# the user's keymap, so a changed key counts too): the modal ends, and ``passed`` hands the key on, so Blender's undo
+# runs right after the pick ended. A pick that changed the project returns FINISHED with it: its own undo step goes
+# in first (its UNDO flag), and the key's undo takes it away again – the project as before the pick, and
+# Ctrl+Shift+Z brings the pick's work back. One that changed nothing returns CANCELLED: the key undoes what came
+# before, as it would without the pick. "done" is the backstop: an undo or a redo already ran while the modal waited
+# (Edit > Undo, a script) – ``_before_undo`` counted it and took the highlight and its callbacks away before Blender
+# loaded the step; the modal ends at its next event, touching nothing it kept from before.
+
+_UNDO = [0]                           # undo / redo steps Blender has loaded (counted before each one is loaded)
+UNDO_OPS = ("ed.undo", "ed.redo", "ed.undo_history")
+_UNDO_KEYS: dict = {}                 # keyconfig name -> the undo / redo keys: (type, ctrl, shift, alt, oskey)
+_FALLBACK_KEYS = (("Z", 1, 0, 0, 0), ("Z", 1, 1, 0, 0), ("Z", 1, 0, 1, 0))
+
+
+def watch(op) -> None:
+    """A modal starts that ends when the user undoes (``hover.start`` does it for every hover pick)."""
+    try:
+        op._fr_undo_at = _UNDO[0]
+    except (AttributeError, ReferenceError, TypeError):
+        pass
+
+
+def undo_count() -> int:
+    """How many undo / redo steps were loaded since the app started (tests)."""
+    return _UNDO[0]
+
+
+def _undo_keys() -> tuple:
+    try:
+        kc = bpy.context.window_manager.keyconfigs.user
+        name = kc.name
+    except (AttributeError, ReferenceError, RuntimeError):
+        return _FALLBACK_KEYS
+    keys = _UNDO_KEYS.get(name)
+    if keys is None:
+        found = []
+        try:
+            for km in kc.keymaps:
+                for kmi in km.keymap_items:
+                    if kmi.idname in UNDO_OPS and kmi.active and kmi.value in {"PRESS", "ANY"}:
+                        found.append((kmi.type, -1 if kmi.any else int(kmi.ctrl), -1 if kmi.any else int(kmi.shift),
+                                      -1 if kmi.any else int(kmi.alt), -1 if kmi.any else int(kmi.oskey)))
+        except (AttributeError, ReferenceError, RuntimeError):
+            found = []
+        keys = _UNDO_KEYS[name] = tuple(found) or _FALLBACK_KEYS
+    return keys
+
+
+def undo_key(event) -> bool:
+    """The event is a press of a key the keymap gives to undo, redo or the undo history."""
+    try:
+        if event.value != "PRESS":
+            return False
+        typ, mods = event.type, (event.ctrl, event.shift, event.alt, event.oskey)
+    except (AttributeError, ReferenceError):
+        return False
+    for k in _undo_keys():
+        if k[0] == typ and all(m == -1 or bool(m) == bool(e) for m, e in zip(k[1:], mods)):
+            return True
+    return False
+
+
+def undo_asked(op, event) -> str:
+    """'' – go on; 'key' – the event is the undo / redo key: end the pick now and return ``passed(...)``; 'done' – an
+    undo or redo already ran since the pick started: end now and touch nothing kept from before (a part, a property
+    group item: look up names again – or better, nothing)."""
+    at = getattr(op, "_fr_undo_at", None)
+    if at is None:
+        watch(op)
+    elif at != _UNDO[0]:
+        return "done"
+    return "key" if undo_key(event) else ""
+
+
+def passed(asked: str, changed: bool = False) -> set:
+    """What a modal returns once it ended for ``undo_asked``: on the key, FINISHED (``changed``: its undo step goes in
+    and the key's undo takes it away) or CANCELLED, both with PASS_THROUGH so the key reaches Blender's undo; after an
+    undo that already ran, CANCELLED (a FINISHED step then would wipe what Ctrl+Shift+Z could bring back)."""
+    if asked == "key":
+        return {"FINISHED", "PASS_THROUGH"} if changed else {"CANCELLED", "PASS_THROUGH"}
+    return {"CANCELLED"}
+
+
+@persistent
+def _before_undo(_dummy=None):
+    """Before Blender loads an undo / redo step: every watched modal is over (``undo_asked`` says 'done'), and the
+    running pick's highlight goes with the callbacks its ``invoke`` gave (they may hold what the undo frees)."""
+    _UNDO[0] += 1
+    if _S.get("op") is not None or _S.get("hover") is not None:
+        end(None)
+
+
+# ---------------------------------------------------------------------------
 # undo, another file
 # ---------------------------------------------------------------------------
 
@@ -917,6 +1025,7 @@ def _after_load(_dummy=None):
 @persistent
 def _before_load(_dummy=None):
     end(None)
+    _UNDO_KEYS.clear()                                       # (another project may come with its own keymap)
     stale()
     _MESH.clear()
     _FACE.clear()
@@ -946,7 +1055,7 @@ def _on_frame(_scene=None, _depsgraph=None):
     stale()
 
 
-_HANDLERS = (("undo_post", _after_undo), ("redo_post", _after_undo), ("load_pre", _before_load), ("load_post", _after_load),
+_HANDLERS = (("undo_pre", _before_undo), ("redo_pre", _before_undo), ("undo_post", _after_undo), ("redo_post", _after_undo), ("load_pre", _before_load), ("load_post", _after_load),
              ("depsgraph_update_post", _on_update), ("frame_change_post", _on_frame))
 
 

@@ -654,7 +654,9 @@ not refused, and the clash check of 6 Animation runs on the crane's own motion. 
 of its **poses** is a problem (red). Parts that meet somewhere in a joint's **whole range** (the boom slewed over the
 cab while folded) are a grey line only – narrow the joint's limits, or go on when the crane's own controls stop it
 there; the hook block counts only in the poses (in a sweep it hangs wherever the rope is). Each line has **Go to
-step**.
+step**. The Check takes about a minute with the clash check: while it runs the step shows **Checking … %** and
+**Cancel** (or Esc), and the app stays usable; Cancel puts the crane back as it was. **Ctrl+Z** after a Check or a Save
+goes back to before it.
 
 **Save** writes the crane into your "Lifting equipment" folder ([Locations](#locations); one is ready from the first start): its file,
 a copy of the STEP and a small picture of the view. Never into the built-in samples. Place it from 8 Lifting plan >

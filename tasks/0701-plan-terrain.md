@@ -1,6 +1,6 @@
 # 0701 – Floor plan safe and fast; terrain small fixes
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0701-plan-terrain`
+**Who:** worker · **Status:** running · **Branch:** `task/0701-plan-terrain`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/dxf_read.py` (a cap on total lines in words, e.g. 2 M), `blender/maker_plan.py`, `blender/ops_maker_plan.py` (the file browser starts empty), `blender/props.py` (the plan fields only, as get / set), `blender/maker_terrain.py` (Remove terrain puts the floor and background back; keeps or names the light look; G7: `_measure` from `logic.cached_bounds`), `blender/ops_maker_terrain.py`
 **Not:** `maker_workshop.py` (0700)

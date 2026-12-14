@@ -1,6 +1,6 @@
 # 0579f – Screens S6: one Play / Pause of all screens in the Client view + the screens' review fixes
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0579f-screens-client-pause`
+**Who:** worker · **Status:** running (14 Dec) · **Branch:** `task/0579f-screens-client-pause`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/screens.py`, `blender/ops_screens.py` (new `fresing.screen_pause_all` with `fr_client_view = "…"`), `blender/ops_screen_video.py`, `blender/ops_screen_shape.py`, `tests/test_client_view_frozen.py` (its one line), tests
 **Not:** `ui_screens.py`'s size row (0705), lead-motion pages per stop (0579 pick 10, later), the 3D page's video (0579g)

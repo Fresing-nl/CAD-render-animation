@@ -49,14 +49,10 @@ PIECE = re.compile(r"\s+\d+\s*/\s*\d+(\s+[a-z]+)?$")  # the pieces of one propos
 
 def units(scene):
     """The units the plan sheets, drawings and DXF files are written in (a ``core.units.Choice``; task 0536k): the
-    project's Units for outputs – a project saved before 0536k without them keeps the length unit its plan had
-    ("mm" / "m" in ``fr_plan_length``, read once at the load: ``units_choice.plan_once``)."""
+    project's Units for outputs (task 0350d: the older ``fr_plan_length`` mark is no longer read)."""
     from ..core import units as U
     from . import units_choice as UC
     try:
-        was = scene.get(UC.PLAN_KEY)
-        if was in ("mm", "m"):
-            return LD.sheet_units(was)
         return UC.output_choice(scene)
     except Exception:  # noqa: BLE001
         return U.METRIC_CHOICE
