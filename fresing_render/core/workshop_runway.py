@@ -311,7 +311,8 @@ def _plan_runway(ws, frames, e, seen: set) -> list:
             ("crane", rid))])]
     seen.add(rid)
     if not raws:
-        return [Placed(rid, rid, 0, C.Crane(), [], probs)] if probs else []
+        return [Placed(rid, rid, 0, C.Crane(), [], probs or [W.Problem(
+            "crane_broken", f"The runway {_q(rid)} has no crane on it: it is left out.", ("crane", rid))])]
     own = [_own_of(r, crane_id(rid, i), probs) for i, r in enumerate(raws)]
     words = _crane_words(raws[0], rid)
     rf = frames.get(room) if isinstance(room, str) else None
@@ -363,6 +364,12 @@ def _plan_runway(ws, frames, e, seen: set) -> list:
         us_b = None
     u0, u1 = rf.umin + gap + END_GAP, rf.umax - gap - END_GAP
     length = u1 - u0
+    if length > C.LENGTH:                                # (0617 makes runways up to 500 m)
+        probs.append(W.Problem("crane_long", f"{_room_words(rf)} is longer than a runway is made ({{most}}): the "
+                                             f"runway ends {{left}} before its far end wall.", ("crane", rid),
+                               {"most": (C.LENGTH, "distance"), "left": (length - C.LENGTH, "distance")},
+                               stops=False))
+        u1, length = u0 + C.LENGTH, C.LENGTH
     vm = (face_lo + face_hi) / 2.0
     width = face_hi - face_lo
     # the span follows the faces: the bridge's reach depends on its sizes, and they on the span
@@ -383,6 +390,11 @@ def _plan_runway(ws, frames, e, seen: set) -> list:
     if (width - span) / 2.0 - reach < SIDE_GAP - 1e-6 and span > C.SPAN[0] + 1e-6:
         span = max(C.SPAN[0], width - 2.0 * (reach + SIDE_GAP) - 1e-4)
     side_left = (width - span) / 2.0 - reach
+    if side_left > SIDE_GAP + 0.05 and span >= C.SPAN[1] - 1e-6:
+        probs.append(W.Problem("crane_wide", f"{words} spans {{most}} at most: its rails stand {{gap}} in from the "
+                                             f"{carried} of {_room_words(rf)} (on longer brackets).", ("crane", rid),
+                               {"most": (C.SPAN[1], "distance"), "gap": ((width - span) / 2.0, "distance")},
+                               stops=False))
     fits_across = side_left >= SIDE_GAP - 1e-6
     # the roof's underside over the width the bridge sweeps (its lowest point there), the lamps' room under it
     lo_v, hi_v = vm - span / 2.0 - reach, vm + span / 2.0 + reach
@@ -424,20 +436,31 @@ def _plan_runway(ws, frames, e, seen: set) -> list:
                                {"have": (rz, "distance"), "most": (rz_fit, "distance")}))
     for o in own:                                       # 0617's words for a choice it brings in range (R9)
         raw = C.Crane(span=span, length=max(length, need_len), rail_z=max(rz, need_rail), **o)
-        for said in C.problems(raw):
+        said_all = C.problems(raw)
+        for said in said_all:
             probs.append(W.Problem("crane_choice", f"{words}: {_q(said[:1].lower() + said[1:])}", ("crane", rid),
                                    stops=False))
+        fit = C.fitted(raw)
+        for k in ("hook_low",):                         # (pendant_at is a share: fitted only clamps it to ±1)
+            if k in o and abs(float(getattr(fit, k)) - float(o[k])) > 1e-6 and not said_all:
+                probs.append(W.Problem("crane_choice", f"{words}: {_WORDS[k]} is {{now}}, not the {{was}} you typed "
+                                                       f"(as far as this crane can).", ("crane", rid),
+                                       {"now": (float(getattr(fit, k)), "distance"), "was": (float(o[k]), "distance")},
+                                       stops=False))
     lamp_drop = None
     if lamps:
-        lamp_drop = round(max(0.05, rf.eaves - (rz + top + LAMP_CLEAR)), 2)
+        lamp_drop = max(0.05, math.floor((rf.eaves - (rz + top + LAMP_CLEAR)) * 100.0 + 1e-6) / 100.0)
         if rf.lamp_drop > lamp_drop + 1e-6:
             probs.append(W.Problem("crane_lamps", f"The lamps of {_room_words(rf)} hang in the crane's way: a lamp "
                                                   f"drop of {{drop}} or less keeps them above it.", ("room", rf.id),
                                    {"drop": (lamp_drop, "size")}, stops=False))
-    shape = _sweep_problem(rf, ws, u0, u1, lo_v, hi_v, rid, words)
+    shape = _sweep_problem(rf, ws, u0, u1, lo_v, hi_v, rid, words) if fits_across else []
     probs += shape
-    probs += _columns_in_the_way(rf, ws, u0, u1, lo_v, hi_v, rid, words)
-    no_model = bool(shape) or not fits_across or length < need_len - 1e-6 or low
+    in_way = _columns_in_the_way(rf, ws, u0, u1, lo_v, hi_v, rid, words)
+    probs += in_way
+    no_model = bool(shape) or bool(in_way) or not fits_across or length < need_len - 1e-6 or low
+    if no_model:                                         # (no lamp drop can help a crane that cannot stand)
+        probs[:] = [x for x in probs if x.code != "crane_lamps"]
     # the brackets: where the beams are carried (the columns' places along u, or every bay on the walls)
     if us_b is None:
         bay_len = W.sizes(rf.eaves).bay

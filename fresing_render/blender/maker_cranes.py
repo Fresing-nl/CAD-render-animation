@@ -5,10 +5,11 @@ is 0617's app-made model (``blender/workshop_crane.py``) whose root carries ``TA
 "k1.2"). ``sync`` – hooked into ``maker_workshop.AFTER`` – makes the models agree with the settings after every build
 and rebuild: a new crane is made, a crane whose span / length / rail height / choices changed is remade IN PLACE (its
 joints, their values, lead motions and Build steps stay), a crane whose place changed has its root moved (never a
-part: 0468), a crane whose entry or room is gone is removed. A crane that cannot stand where it is now (``Placed.made``
-false: not a rectangle where it sweeps, too narrow, too low … – the sentence says why) keeps the model it had, as it
-stood, so the second of two corner moves, or Ctrl+Z, finds its joints and lead motions; one never made waits. Nothing
-is remade when nothing of a crane changed.
+part: 0468), a crane whose entry or room is gone is removed with its lead motions. A crane that cannot stand where it
+is now (``Placed.made`` false: not a rectangle where it sweeps, too narrow, too low, a column in its way … – the
+sentence says why) is **hidden** (its collection, in the view and in renders), not removed, so the second of two
+corner moves, or Ctrl+Z, brings it back with its joints and lead motions; one never made waits. Nothing is remade when
+nothing of a crane changed.
 
 ``HOLD`` is raised round live steps (0623c: a corner dragged): ``sync`` then only notes that it owes a pass, and
 ``release(scene)`` does it once.
@@ -20,6 +21,7 @@ import json
 import time
 
 import bpy
+from bpy.app.handlers import persistent
 from mathutils import Matrix
 
 from ..core import workshop as W
@@ -75,15 +77,20 @@ def sync(scene, ws, names=None) -> dict:
         TIMES.update(plan=t1 - t0, models=0.0, **done)
         return done
     have = roots(scene)
+    done["hidden"] = 0
     for p in placed:
         if not p.id:
             continue
         if not p.made:
             if not any(x.code in GONE for x in p.problems):
-                have.pop(p.id, None)                     # it stays as it stood (joints, lead motions): the
-            continue                                     # sentence says why it cannot follow; a new one waits
+                r = have.pop(p.id, None)                 # hidden as it stood (joints, lead motions kept): the
+                if r is not None and _show(r, False):    # sentence says why it cannot stand; a new one waits
+                    done["hidden"] += 1
+            continue
         m = Matrix(p.matrix)
         r = have.pop(p.id, None)
+        if r is not None:
+            _show(r, True)
         if r is None:
             c = C.fitted(p.crane)
             r = WC.make(scene, c, at=m)
@@ -98,7 +105,7 @@ def sync(scene, ws, names=None) -> dict:
             r.matrix_basis = m
             done["moved"] += 1
     for r in have.values():
-        WC.remove(scene, r)
+        _remove(scene, r)
         done["removed"] += 1
     if done["made"] or done["removed"]:
         from . import panel_cache
@@ -106,6 +113,41 @@ def sync(scene, ws, names=None) -> dict:
     TIMES.clear()
     TIMES.update(plan=t1 - t0, models=time.perf_counter() - t1, **done)
     return done
+
+
+def _show(root, on: bool) -> bool:
+    """The crane's own collection shown / hidden (view and render); True when it changed."""
+    changed = False
+    for col in root.users_collection:
+        if col.hide_viewport == on or col.hide_render == on:
+            col.hide_viewport = col.hide_render = not on
+            changed = True
+    return changed
+
+
+def _remove(scene, root) -> None:
+    """0617's ``remove`` + the lead motions that move only this crane's joints (their rows on it go from others)."""
+    from . import lead_motions
+    mine = {j.name for j in (WC.joint(scene, root, k) for k in ("bridge", "trolley", "hoist")) if j is not None}
+    WC.remove(scene, root)
+    if not mine:
+        return
+    lms = scene.fresing.lead_motions
+    for i in reversed(range(len(lms))):
+        lm = lms[i]
+        on = [r for r in lm.rows if not lead_motions.is_child(r)]
+        if on and all(r.joint in mine for r in on) and len(on) == len(lm.rows):
+            lead_motions.remove(scene, i)
+            continue
+        for k in reversed(range(len(lm.rows))):
+            if not lead_motions.is_child(lm.rows[k]) and lm.rows[k].joint in mine:
+                lm.rows.remove(k)
+
+
+@persistent
+def _on_load(_dummy=None) -> None:
+    HOLD[0] = 0                                          # (a hold never outlives its project)
+    PENDING[0] = False
 
 
 def release(scene) -> dict:
@@ -119,11 +161,15 @@ def release(scene) -> dict:
 def register():
     if sync not in MW.AFTER:
         MW.AFTER.append(sync)                            # (after the doors' hook: 0622a puts its own first)
+    if _on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load)
 
 
 def unregister():
     if sync in MW.AFTER:
         MW.AFTER.remove(sync)
+    if _on_load in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_on_load)
 
 
 # ------------------------------------------------------------------------------------------------- change calls
@@ -225,7 +271,7 @@ def remove(scene, runway: str, index: int | None = None) -> None:
     have = roots(scene)
     gone = have.get(R.crane_id(runway, index))
     if gone is not None:
-        WC.remove(scene, gone)
+        _remove(scene, gone)
     for i in range(index + 1, len(e["cranes"])):            # the ones after it move up: their models are kept
         r = have.get(R.crane_id(runway, i))
         if r is not None:
