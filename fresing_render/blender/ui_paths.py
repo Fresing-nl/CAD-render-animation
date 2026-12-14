@@ -12,7 +12,7 @@ from . import units_fields as UF
 from ..core import offshore_units as U
 from ..core import units_text as ut
 from ..core.words import plural
-from . import joints, ops_paths, paths
+from . import joints, ops_drawn, ops_paths, paths
 from .ops_flex import _name
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, hint, list_rows, split_props,
                  steps, where, wrap)
@@ -484,6 +484,13 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         header_status(self.layout, "none" if text == "–" else text, alert=alert, limit=11)
 
     def draw(self, context):
+        FRESING_PT_cables._body(self, context)  # (``self`` may be the frame's stand-in: its layout is the frame's)
+        refused = ops_drawn.notice(context.scene)
+        if refused:                             # task 0715: the whole refusal, at the bottom (the panel stays still)
+            gap(self.layout)
+            wrap(self.layout, context, "Draw cable route – " + refused, icon="ERROR", alert=True)
+
+    def _body(self, context):
         layout = self.layout
         scene = context.scene
         s = scene.fresing

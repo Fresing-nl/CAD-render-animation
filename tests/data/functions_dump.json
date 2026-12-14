@@ -3856,7 +3856,8 @@
 "drawn_cable"
 ],
 "pccheck": [
-"motion.drawn"
+"motion.drawn",
+"cables.lay_route"
 ],
 "lesson": "",
 "since": "0.2.180",
