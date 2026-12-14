@@ -456,7 +456,7 @@ def scene_sea_detail(ctx):
       what="Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture "
            "(processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and "
            "just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away "
-           "keeps the sea's rings round it", order=1160)
+           "takes the sea's rings towards it, within half the waved area of the machine (task 0702)", order=1160)
 def scene_sea_horizon(ctx):
     import numpy as np
     from bpy_extras.object_utils import world_to_camera_view
@@ -498,14 +498,19 @@ def scene_sea_horizon(ctx):
     band = float(lum[y0 - 1:y0 + 12].min())
     _check(band >= 0.9 * below, f"a band under the horizon darker than the sea below it ({band:.2f} against "
                                 f"{below:.2f})")
-    # a camera 1 km along: the rings go with it (the Horizon group reads the scene camera, no Python)
+    # a camera 1 km along: the rings go with it, but stay within half the waved area of the machine so the vessel keeps
+    # its waves (task 0702; the Horizon group reads the scene camera, no Python)
+    import bpy
+    root = surroundings.root_object()
+    size = np.maximum(np.subtract(root["fr_max"], root["fr_min"]), 0.05)
+    half = 0.5 * max(40.0, 5.0 * float(max(size[0], size[1])))
     cam.location.x += 1000.0
     _update()
-    import bpy
     dg = bpy.context.evaluated_depsgraph_get()
     centre = sea.evaluated_get(dg).data.vertices[0].co
-    _check(abs(centre.x + sea.matrix_world.translation.x - cam.location.x) <= 0.5 + 1e-3,
-           f"the sea's rings did not follow the camera 1 km along (centre at x = {centre.x:.1f} m)")
+    _check(centre.x > 0.8 * half and math.hypot(centre.x, centre.y) <= half + 2.0,
+           f"the sea's rings did not follow the camera 1 km along towards it, within {half:.0f} m of the machine "
+           f"(centre at x = {centre.x:.1f}, y = {centre.y:.1f} m)")
     ctx.metric("sea horizon: band / sea below", round(band / max(below, 1e-6), 3), "")
     return f"rendered in {info['seconds']} s; eye row {y0}, sky held {sky_near / sky_far:.3f}, band {band / below:.3f}"
 

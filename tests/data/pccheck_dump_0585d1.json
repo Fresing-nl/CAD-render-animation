@@ -1969,13 +1969,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture (processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away keeps the sea's rings round it",
+   "what": "Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture (processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away takes the sea's rings towards it, within half the waved area of the machine (task 0702)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_sea_horizon",
-   "code": "f1971fe9a32be4e7"
+   "code": "f1b08b1dce034ebc"
   },
   {
    "id": "scene.sea_ground",
@@ -2487,7 +2487,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_hall_floor",
-   "code": "c4f127aeac6ac396"
+   "code": "310b07430a2dff3b"
   },
   {
    "id": "scene.props",
