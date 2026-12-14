@@ -102,6 +102,48 @@ def click_part(n):
     return "no part on screen"
 
 
+def diag():
+    """Pointers that name no datablock of the file (read as numbers only): what a crash after undo would follow."""
+    valid = set()
+    for attr in dir(bpy.data):
+        coll = getattr(bpy.data, attr, None)
+        if isinstance(coll, bpy.types.bpy_prop_collection) and attr not in ("window_managers",):
+            try:
+                valid.update(i.as_pointer() for i in coll)
+            except Exception:  # noqa: BLE001
+                pass
+    bad = []
+
+    def chk(owner, what, idb):
+        if idb is not None and idb.as_pointer() not in valid:
+            bad.append(f"{owner}.{what}=0x{idb.as_pointer():x}")
+
+    for ob in bpy.data.objects:
+        ad = ob.animation_data
+        if ad:
+            chk(ob.name, "action", ad.action)
+            for d in ad.drivers:
+                for v in d.driver.variables:
+                    for t in v.targets:
+                        chk(ob.name, "driver", t.id)
+        chk(ob.name, "data", ob.data)
+        chk(ob.name, "parent", ob.parent)
+        for i, sl in enumerate(ob.material_slots):
+            chk(ob.name, f"slot{i}", sl.material)
+        for c in ob.constraints:
+            chk(ob.name, f"con:{c.name}", getattr(c, "target", None))
+        for m in ob.modifiers:
+            chk(ob.name, f"mod:{m.name}", getattr(m, "object", None))
+    for sc in bpy.data.scenes:
+        chk(sc.name, "camera", sc.camera)
+        if sc.animation_data:
+            chk(sc.name, "action", sc.animation_data.action)
+    for ca in bpy.data.cameras:
+        if ca.animation_data:
+            chk(ca.name, "action", ca.animation_data.action)
+    return f"{len(bad)} bad: " + " ".join(bad[:12])
+
+
 def override():
     win, area, region = main_view()
     kw = dict(window=win, screen=win.screen)
@@ -221,6 +263,9 @@ def steps():
                     with override():
                         note = str(bpy.ops.ed.undo_push(message="Select (hunt)"))
                     yield 0.1
+                elif name == "diag":
+                    note = diag()
+                    yield 0.05
                 elif name == "state":
                     d = bpy.data
                     note = (f"ob={len(d.objects)} me={len(d.meshes)} ma={len(d.materials)} co={len(d.collections)} "
