@@ -8446,7 +8446,8 @@
 "render_pace"
 ],
 "pccheck": [
-"render.pace"
+"render.pace",
+"queue.safe_end"
 ],
 "lesson": "",
 "since": "0.2.435",
