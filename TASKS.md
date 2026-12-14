@@ -628,7 +628,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0713 | **Lessons and the hub: Back / Next in sight, no number pad, hub progress; the set-up's Light question** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0713-lessons-hub-setup.md |
 | 0714 | **Sales first looks: the logo in the solid view, the import window's width, plain words** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0714-sales-first-looks.md |
 | 0715 | **Cable-lay L1b: a lay route an engineer can click** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/cad-render-task-0715-on7vj9) | tasks/0715-lay-route-clickable.md |
-| 0716 | **The lay lesson ends clean and passes its own bend check** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0716-lay-lesson-clean.md |
+| 0716 | **The lay lesson ends clean and passes its own bend check** (fix wave 14 Dec) | worker | Opus · Medium | running (claude/cad-render-animation-0716-gl8345) | tasks/0716-lay-lesson-clean.md |
 | 0717 | **Render window small fixes: Esc stops, sizes below 540p, the true folder** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0717-render-window-small.md |
 | 0718 | **3D page: a workshop with a door exports; the project's sea on the page; lighter updates** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0718-web3d-door-sea-update.md |
 | 0719 | **One part map per redraw in the joint rows; a group's look to its own parts** (fix wave 14 Dec) | worker | Sonnet · Low | open – can start (brief 14 Dec) | tasks/0719-part-maps-once.md |
