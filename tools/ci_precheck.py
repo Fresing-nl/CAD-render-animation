@@ -590,8 +590,9 @@ def lane_decision(event: str, ref: str, sha: str, message: str | None = None) ->
 
 STAMP = re.compile(r"\d+\.\d+\.\d+")
 EMPTY_STAMP = re.compile(r'(?<=since=")(?=")|(?<=added=")(?=")|(?<=changed=")(?=")')
-NEXT_STAMP = re.compile(r'(?<=")next(?=")')      # task 0584c: "next" -> the version at land
-INSERTED = r'(?:, changed="{v}"|changed="{v}", )'   # task 0584c: a tour set's changed= written by the land step
+NEXT_STAMP = re.compile(r'(?<=["\'])next(?=["\'])')      # task 0584c: "next" -> the version at land
+INSERTED = r'(?:, (?:changed|added)="{v}"|(?:changed|added)="{v}", )'   # task 0584c: a tour set's changed= / added=
+                                                                         # inserted by the land step
 # Files the precheck itself checks against the tree (tools/tour_versions.py): any change to them is checked above.
 PRECHECKED = {"tests/data/tour_versions.json"}
 

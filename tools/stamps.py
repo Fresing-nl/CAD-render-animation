@@ -127,7 +127,10 @@ def set_values(src: str, changes: list[tuple[Stamp, str]]) -> str:
     data = b"".join(lines)
     for st, value in sorted(changes, key=lambda c: (c[0].lineno, c[0].col), reverse=True):
         a, b = starts[st.lineno - 1] + st.col, starts[st.end_lineno - 1] + st.end_col
-        data = data[:a] + json.dumps(value).encode() + data[b:]
+        q = data[a:a + 1]
+        new = (q + value.encode() + q) if q in (b'"', b"'") and data[b - 1:b] == q and q.decode() not in value \
+            and "\\" not in value else json.dumps(value).encode()           # the source's own quote kept (breaker)
+        data = data[:a] + new + data[b:]
     return data.decode("utf-8")
 
 
@@ -139,7 +142,7 @@ def stamp_paths(root: str = ROOT) -> list[str]:
 
 
 def _read(root: str, rel: str) -> str:
-    with open(os.path.join(root, rel), encoding="utf-8") as fh:
+    with open(os.path.join(root, rel), encoding="utf-8", newline="") as fh:      # line endings kept (breaker, 0584c)
         return fh.read()
 
 
@@ -294,7 +297,8 @@ def version_of(text: str, rel: str = MANIFEST) -> str:
 # ---------------------------------------------------------------------------------------------- the rules
 
 def ref_stamps(ref: str, cwd: str = ROOT) -> dict:
-    """{(call, id, word): value} of the stamps at a commit."""
+    """{(call, id, word): {values}} of the stamps at a commit (a set: one key can stand twice – the same id in two
+    files, an id the reader cannot resolve; breaker, task 0584c)."""
     import fnmatch
     names = git("ls-tree", "-r", "--name-only", ref, cwd=cwd).split()
     shared = _constants(show(ref, TOUR_PY, cwd))
@@ -302,7 +306,7 @@ def ref_stamps(ref: str, cwd: str = ROOT) -> dict:
     for rel in names:
         if any(fnmatch.fnmatch(rel, g) for g in STAMP_FILES):
             for st in find_stamps(show(ref, rel, cwd), rel, shared):
-                out[(st.call, st.ident, st.word)] = st.value
+                out.setdefault((st.call, st.ident, st.word), set()).add(st.value)
     return out
 
 
@@ -323,23 +327,27 @@ def own_stamps(root: str, main_ref: str, since_v: str, cwd: str | None = None) -
     floor = vtuple(since_v)
     out = []
     for st in all_stamps(root):
-        if base.get((st.call, st.ident, st.word)) == st.value:
+        if st.value in base.get((st.call, st.ident, st.word), ()):
             continue
         if st.value == NEXT or (vtuple(st.value) and floor and vtuple(st.value) > floor):
             out.append(st)
     return out
 
 
-BACKSTOP = re.compile(r"""\b(since|changed|added)\s*=\s*(["'])next\2""")
 PACKAGE = "fresing_render"
+WORDS = ("since", "changed", "added")
 
 
 def backstop(root: str = ROOT) -> list[tuple[str, int, str]]:
-    """Every ``since=`` / ``changed=`` / ``added=`` set to ``"next"`` and every ``line(…)`` whose third argument is
-    ``"next"`` in any .py file under fresing_render/ – also outside STAMP_FILES and the calls the land step knows:
-    [(path, line, what)]."""
+    """Every ``since=`` / ``changed=`` / ``added=`` keyword (or a plain assignment to such a name) set to ``"next"`` and
+    every ``line(…)`` whose third argument is ``"next"`` in any .py file under fresing_render/ – also outside STAMP_FILES
+    and the calls the land step knows: [(path, line, what)]. Read from the code (ast), so a docstring or a comment that
+    names ``since="next"`` does not count (breaker, task 0584c); a file that does not parse counts as one."""
     out = []
     base = os.path.join(root, PACKAGE)
+
+    def is_next(v):
+        return isinstance(v, ast.Constant) and v.value == NEXT
     for d, dirs, files in os.walk(base):
         dirs[:] = sorted(x for x in dirs if x != "__pycache__")
         for name in sorted(files):
@@ -351,18 +359,25 @@ def backstop(root: str = ROOT) -> list[tuple[str, int, str]]:
                 text = open(p, encoding="utf-8").read()
             except (OSError, UnicodeDecodeError):
                 continue
-            if '"next"' not in text and "'next'" not in text:
+            if "next" not in text:
                 continue
-            for m in BACKSTOP.finditer(text):
-                out.append((rel, text.count("\n", 0, m.start()) + 1, f'{m.group(1)}="next"'))
             try:
                 tree = ast.parse(text)
-            except SyntaxError:
+            except SyntaxError as exc:
+                out.append((rel, exc.lineno or 0, "a file that does not parse (its stamps cannot be read)"))
                 continue
             for node in ast.walk(tree):
-                if isinstance(node, ast.Call) and _name(node.func) == "line" and len(node.args) > 2 \
-                        and isinstance(node.args[2], ast.Constant) and node.args[2].value == NEXT:
-                    out.append((rel, node.args[2].lineno, 'line(…, "next")'))
+                if isinstance(node, ast.Call):
+                    for k in node.keywords:
+                        if k.arg in WORDS and is_next(k.value):
+                            out.append((rel, k.value.lineno, f'{k.arg}="next"'))
+                    if _name(node.func) == "line" and len(node.args) > 2 and is_next(node.args[2]):
+                        out.append((rel, node.args[2].lineno, 'line(…, "next")'))
+                elif isinstance(node, (ast.Assign, ast.AnnAssign)) and is_next(node.value):
+                    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                    for tg in targets:
+                        if isinstance(tg, ast.Name) and tg.id in WORDS:
+                            out.append((rel, node.value.lineno, f'{tg.id} = "next"'))
     return sorted(set(out))
 
 
@@ -437,9 +452,9 @@ def write_tour_sets(root: str, main_record: dict, version: str) -> list[str]:
         for st_set in sorted(hits, key=lambda x: (x["deco"].lineno, x["deco"].col_offset), reverse=True):
             word, how = by[st_set["id"]]
             deco = st_set["deco"]
-            if how == "set":
-                st = next(x for x in find_stamps(src, rel) if x.call == "tour_set" and x.word == word
-                          and deco.lineno <= x.lineno <= deco.end_lineno)
+            st = next((x for x in find_stamps(src, rel) if x.call == "tour_set" and x.word == word
+                       and deco.lineno <= x.lineno <= deco.end_lineno), None)
+            if st is not None:            # also an empty changed="" (breaker, task 0584c: no second keyword)
                 src = set_values(src, [(st, version)])
             else:
                 src = _insert_keyword(src, deco.lineno, deco.col_offset, word, version)
@@ -572,6 +587,19 @@ def preflight(root: str, main_ref: str, version: str, cwd: str | None = None) ->
     return []
 
 
+def written_problems(root: str) -> list[str]:
+    """After the numbers are written: a ``"next"`` or fragment left (``next_problems``, with its backstop), and every
+    changed .py file that Python cannot compile (a keyword twice)."""
+    out = next_problems(root)
+    for rel in git("diff", "--name-only", cwd=root, check=False).split():
+        if rel.endswith(".py") and os.path.exists(os.path.join(root, rel)):
+            try:
+                compile(_read(root, rel), rel, "exec")
+            except SyntaxError as exc:
+                out.append(f"{rel}:{exc.lineno}: {exc.msg}")
+    return out
+
+
 def land(args, root: str = ROOT) -> int:
     if os.path.exists(os.path.join(root, git("rev-parse", "--git-dir", cwd=root).strip(), "MERGE_HEAD")):
         print(_conflict_message(conflicts(root)))
@@ -624,6 +652,12 @@ def land(args, root: str = ROOT) -> int:
         print(f"Not landed:\n{exc}" + ("\n(The merge of main is committed on this branch, not pushed.)"
                                        if git("rev-parse", "HEAD^2", cwd=root, check=False).strip() == main_sha else ""))
         return 2
+    after = written_problems(root)          # breaker, task 0584c: never commit a "next" left or a file that breaks
+    if after:
+        git("checkout", "--", ".", cwd=root, check=False)
+        print("Not landed – the numbers were written but would leave this (nothing committed):\n"
+              + "\n".join(after))
+        return 2
     git("add", "-u", "--", ".", cwd=root)
     if git("diff", "--cached", "--name-only", cwd=root).strip():
         if version == "no version":
@@ -662,7 +696,7 @@ def to_next(root: str, main_ref: str, since_v: str, task: str, cwd: str | None =
     have = set(HEADING_LINE.findall(base_cl))
     text = _read(root, CHANGELOG)
     moved = []
-    own = [m for m in re.finditer(r"(?ms)^(## (\d+\.\d+\.\d+) – [^\n]*?– (.*?))\n(.*?)(?=^## |\Z)", text)
+    own = [m for m in re.finditer(r"(?ms)^(## (\d+\.\d+\.\d+) (?:– [^\n]*? )?– (.*?))\n(.*?)(?=^## |\Z)", text)
            if m.group(1) not in have]
     if len(own) > 1:             # checked before anything is written (task 0584c)
         raise ValueError("CHANGELOG.md has more than one section main lacks (" + ", ".join(m.group(2) for m in own)
