@@ -41,7 +41,7 @@ TITLES = {k: t for k, t, _d in CHOICES}
 
 FRESING_TEXT = "#000000"            # pick 3: black text
 FRESING_PANEL = "#C4C4C4"           # pick 3: the side panel
-TEXT_ENDS = ("text", "title", "panel_text", "panel_title", "header_text")
+TEXT_ENDS = ("text", "title", "panel_text", "panel_title", "header_text", "header_text_hi")
 TEXT_ANCHOR = "user_interface.wcol_regular.text"
 PANEL_FIELDS = ("regions.sidebars.back", "regions.sidebars.tab_back", "user_interface.panel_back",
                 "user_interface.panel_header")
@@ -89,6 +89,16 @@ def _is_text(path: str) -> bool:
     return path.rsplit(".", 1)[-1] in TEXT_ENDS
 
 
+def _on_light_ground(path: str, light: dict) -> bool:
+    """Task 0709: an editor's own text is moved to black only where it is drawn on a light ground – a dark text on the
+    editor's still dark back (the Video editor's) is left as Blender Light has it. Any other field: as before."""
+    pre, _, fld = path.rpartition(".")
+    if not pre.endswith(".space"):
+        return True
+    ground = pre + (".header" if fld.startswith("header") else ".back")
+    return ground not in light or _lightness(hex_of(light[ground])) >= 0.5
+
+
 def _fresing_light() -> dict:
     """Blender Light + black text + the side panel #C4C4C4 – every field changed, as the full table's values."""
     light = dict(T.LIGHT)
@@ -96,8 +106,18 @@ def _fresing_light() -> dict:
     text_step = _lightness(FRESING_TEXT) - _lightness(hex_of(light[TEXT_ANCHOR]))
     panel_step = _lightness(FRESING_PANEL) - _lightness(hex_of(light[PANEL_ANCHOR]))
     for path, v in light.items():
-        if _is_colour(v) and _is_text(path) and _lightness(hex_of(v)) < 0.5:
+        if _is_colour(v) and _is_text(path) and _lightness(hex_of(v)) < 0.5 and _on_light_ground(path, light):
             out[path] = _shift(v, text_step)
+    # task 0709: a header text that stays light on a light header (Blender Light leaves the node editor's, the top bar's
+    # and every "highlight" text) is made black
+    for path, v in light.items():
+        if path.endswith(".space.header"):
+            pre = path[:-len("header")]
+            if _lightness(hex_of(v)) >= 0.5:
+                for fld in ("header_text", "header_text_hi"):
+                    cur = out.get(pre + fld, light.get(pre + fld))
+                    if cur is not None and _lightness(hex_of(cur)) >= 0.5:
+                        out[pre + fld] = _with(cur, FRESING_TEXT)
     for path in PANEL_FIELDS:
         out[path] = _shift(light[path], panel_step)
     out[TEXT_ANCHOR] = _with(light[TEXT_ANCHOR], FRESING_TEXT)

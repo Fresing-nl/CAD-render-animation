@@ -785,3 +785,19 @@ def test_round_part_node_line_and_dot_follow_its_spot():
     w.obj = None
     st, words = gn.wrap_states(ld, gn.graph(ld))[a["id"]]
     assert st == "bad" and "no longer in the model" in words
+
+
+def test_the_strip_text_follows_the_toolbar_ground_not_the_node_canvas(monkeypatch):
+    """Task 0709 (0668 BC 1): in Fresing Light the strip's #EBEBEB labels sat on #C4C4C4 (1.46:1)."""
+    from fresing_render.blender import ui_colours
+    from fresing_render.core import colours as C
+    from fresing_render.core import modes as M
+    from fresing_render.core import ui_colours as U
+    gn = GN()
+    for mode in ("DARK", "FRESING_LIGHT"):
+        g = M.ground(mode)
+        monkeypatch.setattr(ui_colours, "ground", lambda g=g: g)
+        text = C.hexc([round(x * 255) for x in gn.strip_text()[:3]])
+        assert C.contrast(text, g.panel) >= 7.0, (mode, text, g.panel)
+    monkeypatch.setattr(ui_colours, "ground", lambda: U.DARK)
+    assert gn.strip_text()[0] > 0.8

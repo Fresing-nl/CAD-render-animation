@@ -250,3 +250,13 @@ def test_show_me_in_a_lesson_keeps_the_question(usage, monkeypatch):
     _ask(usage, panel)
     assert bpy.ops.fresing.learn_lesson(fid=fid, mode="SHOW") == {"FINISHED"}
     assert L.find(usage.state(), fid) is None and usage.prompt() == panel and usage.shown("LESSON")
+
+
+def test_a_lesson_s_description_is_full_colour_on_a_light_theme(monkeypatch):
+    """Task 0709 (0668 BC 4): the dimmed grey under each lesson was 3.9:1 on the box in Fresing Light."""
+    from fresing_render.blender import ops_learning, ui_colours
+    from fresing_render.core import modes as M
+    for mode, want in (("FRESING_LIGHT", True), ("DARK", False)):
+        g = M.ground(mode)
+        monkeypatch.setattr(ui_colours, "ground", lambda g=g: g)
+        assert ops_learning._light_ground() is want
