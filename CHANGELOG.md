@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.528 – 14 Dec 2026 – Quick look and the crane set-up: undo without a crash, Check with Cancel (task 0683)
+
+- **Make > Animation › Quick look**: Ctrl+Z and Ctrl+Shift+Z after a Quick look that built the film first no longer
+  stop the app; Ctrl+Z takes that Build back.
+- **Set up a crane › Save** and **› Check**: each is one undo step – Ctrl+Z after it goes back to before it, without a
+  crash (crash hunt 0670).
+- **Set up a crane › Check** no longer freezes the window for about a minute: the step shows **Checking … %** and
+  **Cancel** (or Esc); Cancel puts the crane back as it was. Ctrl+Z while it runs says "press Cancel first".
+- A Check after an undo or redo in the set-up no longer stops with "Object has been removed".
+
 ## 0.2.527 – 14 Dec 2026 – Ctrl+Z after moving hoses and cables no longer closes the app (task 0682)
 
 - Fixed: **Ctrl+Z** right after **Shape the route** (4 Motion > Hoses and drag chains) and two clicks on parts could close the app, and so could **Ctrl+Z** after the crane set-up's **Save**. The hoses and cables that follow the motion now update their own shapes in place instead of making new ones behind undo's back, and they wait while an undo or redo is loading.
