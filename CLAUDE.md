@@ -220,7 +220,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   they fit in the slots free beyond a reserve, else what is free (at least 10) – the precheck's "Width" line says
   which. **The slots are measured at every run (task 0653):** when jobs have waited over a minute for a runner, the
   number GitHub runs at that moment is the ceiling (at least 60) and work in progress is sized against it; no waiting
-  jobs = 500. Nothing is stored – the day GitHub lifts its limit (11 Dec: ~76 at once, ticket #5132294) the next run goes
+  jobs = 500. Nothing is stored – the day GitHub lifts its limit (14 Dec: GitHub support – 180 standard jobs at once in public repositories, a raise to 500 asked; ticket #5132294) the next run goes
   full width, and the merge path always asks for every job. Every run's summary says it ("Jobs at once").
   `python3 tools/ci_usage.py --since <time>` measures where the slots went (its "Jobs at once" table: per hour the most
   running, and the first hour with more than 100). (Helper runs, task 0466, widened narrow runs while there were 60 slots; task 0583a removed them.)
