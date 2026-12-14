@@ -11,11 +11,15 @@ stands level on a flat **pad** in the middle.
    then press **Make terrain**. The title then says how large it is and how far apart its points are, for example
    "256 x 256 m · 0.5 m". **More** lets you type the width and depth and pick the **Detail** – 0.25, 0.5, 1 or 2 m
    between points; finer shows smaller shapes but needs more memory, and a very large ground only gets a warning,
-   never a refusal. **Grow…** adds ground on every side (what you made stays where it is); **Remove** takes the terrain
-   away (Ctrl+Z brings it back).
+   never a refusal. Make terrain switches the background's own floor off (the terrain is the floor now) and turns a
+   studio background into the open sky; the line under the view says so, and names the light look that changed (for
+   example "the light look is Outdoor sun now, not Dark studio"). **Grow…** adds ground on every side (what you made
+   stays where it is); **Remove** takes the terrain away and puts the floor and the studio background back – unless you
+   picked another background since (Ctrl+Z brings the terrain back).
 2. **Shape** – see [the brushes](#terrain-brushes).
 3. **Ground** – see [the ground kinds](#terrain-paint).
 4. **View** – **3D**, **Map** (see [the map](#terrain-map)) or **Camera** (through the scene's camera, as the picture will show it).
+   The painted ground kinds show in the plain (solid) 3D view too, each in its swatch's colour.
 
 **The pad.** When the terrain is made, a flat concrete pad is laid under every model, reaching **Pad margin**
 (2 m) beyond it and blending back into your own ground over **Pad slope** (6 m) – both in **More**. Brushes never

@@ -517,7 +517,7 @@ def move_job(scene, job_id: str, step: int) -> bool:
 
 
 def on_load(scene) -> None:
-    """A project was opened (load_post): its list shows the PC queue. An older project's own queue moves in once."""
+    """A project was opened (load_post): its list shows the PC queue (task 0350d: an older project's own rows are not moved in)."""
     if not pc_mode() or scene is None:
         return
     _MIRRORED.clear()
@@ -526,21 +526,6 @@ def on_load(scene) -> None:
     _IDENT["uid"] = ""                                            # task 0551a: a new unsaved project, a new key
     note_loaded()
     _IDENT["last"] = project_ident()
-    old = [r for r in scene.fresing.queue if not r.project]       # saved by an app before the PC queue
-    n = 0
-    if old:
-        ident, name = project_ident(create=True), qs.project_name(project_ident(), _model_stem(scene))
-        rows = [dict(_row_dict(r), out_dir=_out_dir(scene), finished_dir=render.finished_dir(scene),
-                     session=_SESSION) for r in old]
-        try:
-            n = qs.edit(store_path(), lambda d: qs.move_in(d, rows, ident, name))
-        except qs.Busy as exc:                                    # moved in at the next open
-            scene.fresing.last_message = str(exc)
-            n = 0
-        if n:
-            _DIRTY.add(ident)
-            _snapshot_soon()
-            scene.fresing.last_message = qs.moved_in_words(n)
     pull(scene, force=True)
     if current(scene)[1]:
         sync(scene)

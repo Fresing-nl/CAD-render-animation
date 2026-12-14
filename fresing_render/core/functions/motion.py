@@ -14,13 +14,16 @@ from . import _WORK, fn
 # ----- 4 Motion: joints, poses -----
 fn(id="joints.rotate", order=740, task_ws=('essentials', 'animator', 'builder'), title="Rotate joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", tour=("joint",),
-   pccheck=("joints.rotate",), lesson="crane:3", since="0.2.0", changed="0.2.224")
+   pccheck=("joints.rotate",), lesson="crane:3", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value
 fn(id="joints.slide", order=750, task_ws=('essentials', 'animator', 'builder'), title="Slide joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add slide joint", guide="motion", lesson="mill:3", since="0.2.0",
-   changed="0.2.224")
+   changed="0.2.543")                                         # task 0694: "+ = to +X" by the value
 fn(id="joints.stack", order=760, task_ws=('animator', 'builder'), title="Joint on a joint (stacked)", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add slide joint", guide="motion", tour=("stack",),
    pccheck=("joints.stack", "joints.show"), lesson="crane:4", since="0.2.10", changed="0.2.224")
+fn(id="joints.sits_on", order=765, task_ws=('animator', 'builder'), title="Sits on: a new joint offered to ride on the "
+   "joint whose parts it rests on", family="motion", panel="FRESING_PT_joints", button="fresing.joint_sits_on",
+   guide="motion", tour=("sits_on",), pccheck=("joints.sits_on",), since="0.2.543")     # task 0694 (0558's hint, one click)
 fn(id="joints.hover", order=770, task_ws=('essentials', 'animator', 'builder'), title="Hover highlight when picking an axis", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", pccheck=("motion.hover",),
    since="0.2.63", changed="0.2.339")
@@ -34,7 +37,8 @@ fn(id="joints.move", order=800, task_ws=('essentials', 'sales', 'animator', 'bui
    pccheck=("workspace.round3",), since="0.2.242")
 fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),
-   pccheck=("animation.hand_keys",), since="0.2.385")     # task 0527 (user tests M1)
+   pccheck=("animation.hand_keys",), since="0.2.385", changed="0.2.543")     # task 0527 (user tests M1); 0694: keys on
+#                                                       an exploded view's piece ride with their step
 fn(id="joints.show_keys", order=820, short="Show its keys", title="Show a joint's keys in the Graph Editor", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_keys", guide="hand-keys", tour=("hand_key",),
    pccheck=("animation.hand_keys",), since="0.2.385")     # task 0527 (user tests M4)
@@ -49,7 +53,7 @@ fn(id="poses.explode", order=840, task_ws=('animator', 'reviewer'), short="View 
 fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
    tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
-   changed="0.2.459",
+   changed="0.2.540",     # task 0696: Duplicate copies every choice (trail lines, Unscrew)
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 fn(id="poses.realistic", order=860, title="Realistic take-apart: each piece its own way out, in an order that works",
@@ -59,8 +63,8 @@ fn(id="poses.realistic", order=860, title="Realistic take-apart: each piece its 
    manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i
 fn(id="poses.unscrew", order=870, short="Unscrew", title="Screws and nuts unscrew along their thread as an exploded view plays",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="unscrew-fasteners",
-   tour=("bolts_unscrew",), pccheck=("motion.realistic",), since="0.2.449",
-   workspaces=("offshore", "product", "education"))   # task 0480j
+   tour=("bolts_unscrew",), pccheck=("motion.realistic",), since="0.2.449", changed="0.2.540",
+   workspaces=("offshore", "product", "education"))   # task 0480j; task 0696: the thread's own size, words
 # task 0309: lead motions – one slider per function, on the top bar in every workspace and in the Client view
 fn(id="motion.lead_motions", order=2310, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Lead motions", title="Lead motions: one slider per function of the machine",
    family="motion", panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="lead-motions",
@@ -78,7 +82,7 @@ fn(id="motion.lead_bars", order=2315, short="Lead bars",
 fn(id="motion.xview_sliders", order=2320, short="View sliders",
    title="Lead motions: a slider per exploded view, together to apart (the Client view too)", family="motion",
    panel="TOPBAR_PT_fresing_lead", button="fresing.xv_slide", guide="client-exploded-views", since="0.2.420",
-   workspaces=_WORK + ("client",))
+   changed="0.2.540", workspaces=_WORK + ("client",))   # task 0696: Use scene shows the scene's own view there
 fn(id="view.part_show", order=2940, short="Row's parts", title="A clicked list row shows its parts in the view – a picture, never "
    "a selection: tinted with their edges (fainter behind other parts), a label at the top, a short pulse; very big rows "
    "as boxes; Esc ends it", family="motion", panel="FRESING_PT_joints", button="fresing.part_show_clear",

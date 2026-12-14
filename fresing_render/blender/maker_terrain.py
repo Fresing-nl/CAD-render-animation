@@ -149,12 +149,14 @@ def _fill(me, arr: dict) -> None:
     me.polygons.foreach_set("loop_start", _FACES["s"])
     me.update(calc_edges=True)
     _write_attrs(me, arr)
+    _face_slots(me, arr)
 
 
 def _write(me, arr: dict) -> None:
     """A tile's mesh rewritten in place (same point count: positions and attributes only)."""
     me.attributes["position"].data.foreach_set("vector", arr["co"].reshape(-1))
     _write_attrs(me, arr)
+    _face_slots(me, arr)
     me.update()
 
 
@@ -163,12 +165,37 @@ def _full(ob) -> bool:
     return me is not None and len(me.vertices) == TILE_POINTS and me.attributes.get("fr_tb") is not None
 
 
-def _new_tile(coll, t: T.Terrain, tx: int, ty: int, mat):
+class _Blank:
+    """Task 0701: an empty mesh with the terrain's material slots, copied for each new tile – a slot added to a mesh
+    makes Blender look at every object of the file (~7 ms each at 100k objects: 8 slots x 49 tiles took 2.6 s)."""
+
+    def __init__(self, mats):
+        self.mats = mats if isinstance(mats, list) else [mats]
+        self.me = None
+
+    def mesh(self, name):
+        if self.me is None:
+            self.me = bpy.data.meshes.new(name + " blank")
+            _give_mats(self.me, self.mats)
+        me = self.me.copy()
+        me.name = name
+        return me
+
+    def done(self):
+        if self.me is not None:
+            bpy.data.meshes.remove(self.me)
+            self.me = None
+
+
+def _new_tile(coll, t: T.Terrain, tx: int, ty: int, mats, blank: _Blank | None = None):
     arr = t.tile_arrays(tx, ty)
     name = tile_name(tx, ty)
-    me = bpy.data.meshes.new(name)
+    own = blank is None
+    blank = blank or _Blank(mats)
+    me = blank.mesh(name)
+    if own:
+        blank.done()
     _fill(me, arr)
-    me.materials.append(mat)
     ob = bpy.data.objects.new(name, me)
     ob.location = (arr["corner"][0], arr["corner"][1], 0.0)
     ob[TAG] = (tx, ty)
@@ -196,15 +223,82 @@ def _read_tile(ob, channels) -> tuple:
     return base, p[0], p[1], ch
 
 
-def _material(coll, t: T.Terrain):
-    """The terrain's material (the one on its tiles; a new one when none), brought up to the slots' looks."""
+def _material(coll, t: T.Terrain, new: bool = True):
+    """The terrain's materials (the ones on its tiles; new ones when none), brought up to the slots' looks: a list of
+    ``T.SLOTS`` – the first is THE terrain material, the others its copies for the solid view (``_show_mats``)."""
     from . import ground_looks
-    mat = None
+    have = None
     for ob in coll.objects:
         if ob.get(TAG) is not None and ob.data is not None and len(ob.data.materials) and ob.data.materials[0]:
-            mat = ob.data.materials[0]
+            have = list(ob.data.materials)
             break
-    return ground_looks.material(t, mat)
+    mat = ground_looks.material(t, have[0] if have else None)
+    return _show_mats(t, mat, have or [], new)
+
+
+SHOW = "fr_terrain_show"         # task 0701: on the terrain material's copies: the slot whose colour it shows
+
+
+def _show_mats(t: T.Terrain, mat, have: list, new: bool = True) -> list:
+    """Task 0701 (0665 row 19: painted ground showed only in the Map view): the solid view draws each face in its
+    material's own colour, so each slot has a material whose solid-view colour is its swatch – slot 0 the terrain's
+    material, slots 1 … 7 copies of it that render exactly the same (the same nodes, made again with it) – and each
+    face is given the slot that has most of it (``_face_slots``). ``new`` False (a read after a load or an undo):
+    no new material is made – that comes only with a change the user makes (CLAUDE.md 8, task 0682: a datablock made
+    after the last undo step)."""
+    from . import ground_looks
+    from .ground_looks import app_look
+    out = [mat]
+    try:
+        for k in range(1, T.SLOTS):
+            c = have[k] if k < len(have) and have[k] is not None and have[k].get(SHOW) == k else None
+            if c is None and not new:
+                return [mat]
+            if c is None:
+                c = mat.copy()
+                c.name = f"{MAT} · {k + 1}"
+                c[SHOW] = k
+            else:
+                ground_looks.material(t, c)              # (made again in place only when the looks changed)
+            out.append(c)
+        for k, m in enumerate(out):
+            sl = t.slots[k]
+            want = (*G.swatch(app_look(sl.look, sl.kind)), 1.0)
+            if any(abs(a - b) > 1e-6 for a, b in zip(m.diffuse_color, want)):
+                m.diffuse_color = want
+    except (AttributeError, RuntimeError):           # "Writing to ID classes in this context is not allowed" (read
+        return list(have) if len(have) == T.SLOTS else [mat]     # while the page draws): the next change makes them
+    return out
+
+
+def _give_mats(me, mats: list) -> None:
+    """The tile's material slots are the terrain's ``mats`` (only what differs is set: a slot write is not free)."""
+    try:
+        _give_mats_now(me, mats)
+    except (AttributeError, RuntimeError):           # (a read while the page draws: the next change gives them)
+        pass
+
+
+def _give_mats_now(me, mats: list) -> None:
+    while len(me.materials) > len(mats):
+        me.materials.pop()
+    for k, m in enumerate(mats):
+        if k < len(me.materials):
+            if me.materials[k] != m:
+                me.materials[k] = m
+        else:
+            me.materials.append(m)
+
+
+def _face_slots(me, arr: dict) -> None:
+    """Each quad's material = the slot with the largest share at its four corners (as drawn: ``w0`` / ``w1``)."""
+    if len(me.materials) < 2:
+        return
+    f = _faces()
+    S = np.concatenate([np.asarray(arr["w0"], np.float32), np.asarray(arr["w1"], np.float32)], 1)
+    idx = S[f].reshape(-1, 4, S.shape[1]).sum(1).argmax(1).astype(np.int32)
+    np.minimum(idx, len(me.materials) - 1, out=idx)
+    me.polygons.foreach_set("material_index", idx)
 
 
 def _put_meta(coll, t: T.Terrain) -> None:
@@ -218,22 +312,27 @@ def _put_meta(coll, t: T.Terrain) -> None:
         pass                                      # the next save or stroke writes it
 
 
-def _sync_tiles(coll, t: T.Terrain) -> int:
+def _sync_tiles(coll, t: T.Terrain, new: bool = True) -> int:
     """Every tile of ``t`` an object with its geometry (missing ones made, empty ones filled), objects of tiles ``t``
     does not have removed. Returns how many objects were made."""
-    mat = _material(coll, t)
+    mats = _material(coll, t, new)
     have = _tile_map(coll)
     made = 0
+    blank = _Blank(mats)
     for tx, ty in t.tile_ids():
         ob = have.pop((tx, ty), None)
         if ob is None:
-            _new_tile(coll, t, tx, ty, mat)
+            _new_tile(coll, t, tx, ty, mats, blank)
             made += 1
-        elif not _full(ob):
-            ob.data.clear_geometry()
-            _fill(ob.data, t.tile_arrays(tx, ty))
-            if not len(ob.data.materials):
-                ob.data.materials.append(mat)
+        else:
+            fewer = len(ob.data.materials) < len(mats)
+            _give_mats(ob.data, mats)
+            if not _full(ob):
+                ob.data.clear_geometry()
+                _fill(ob.data, t.tile_arrays(tx, ty))
+            elif fewer:                                  # (a terrain made before 0701: its faces get their slots)
+                _face_slots(ob.data, t.tile_arrays(tx, ty))
+    blank.done()
     if have:
         _remove_objects(list(have.values()))
     return made
@@ -301,7 +400,7 @@ def _read(scene, coll) -> T.Terrain | None:
         _REFUSED[_key(scene, coll)] = (_store_mark(store), msg)
         return None
     t.take_dirty()
-    _sync_tiles(coll, t)
+    _sync_tiles(coll, t, new=False)
     _put_meta(coll, t)
     return t
 
@@ -392,13 +491,49 @@ def _move_box(M, mn, mx) -> tuple:
     return c.min(0), c.max(0)
 
 
+def _local(root, mn, mx) -> list:
+    inv = np.linalg.inv(np.array(root.matrix_world, float))
+    lo, hi = _move_box(inv, mn, mx)
+    return [[float(v) for v in lo], [float(v) for v in hi]]
+
+
 def _measure(scene) -> dict:
-    """{model root's name: [local min, local max]}: each model's box in its root's own frame, from its shown parts
-    (one pass over the parts – at Make and Fit the pad only, never at a redraw)."""
-    from . import build
+    """{model root's name: [local min, local max]}: each model's box in its root's own frame, from its shown parts.
+    Task 0701 (0669 G7: 6.2 s of 9.7 at 100k parts): from the boxes the app keeps for the floor (``logic.cached_bounds``
+    and the per-model boxes it keeps with them) – one pass over the parts only when nothing is kept for a project of
+    several models (just opened)."""
+    from . import build, logic
     roots = build.model_roots(scene)
     if not roots:
         return {}
+    TIMES["measure_walk"] = False
+    try:
+        mn, mx = logic.cached_bounds(scene)
+    except Exception:  # noqa: BLE001 – fall back to the walk below
+        mn = mx = None
+    if mn is not None and scene.fresing.bounds_valid:
+        kept = getattr(logic, "_BOXES", {}).get(scene.name) or {}
+        entries = kept.get("roots") or {}
+        if kept and kept.get("wrote") == (tuple(scene.fresing.bounds_min), tuple(scene.fresing.bounds_max)) \
+                and all(r.name in entries for r in roots) and not kept.get("rest_roots"):
+            out = {}
+            for r in roots:
+                if logic._moved(r, entries[r.name]):
+                    return _measure_walk(scene, roots)            # (moved since the floor was measured)
+                got = logic._union([entries[r.name]])
+                if got is not None:
+                    out[r.name] = _local(r, *got)
+            if out:
+                return out
+        if len(roots) == 1:
+            return {roots[0].name: _local(roots[0], mn, mx)}
+    return _measure_walk(scene, roots)
+
+
+def _measure_walk(scene, roots) -> dict:
+    """The old way: one pass over every part (several models, nothing kept)."""
+    from . import build
+    TIMES["measure_walk"] = True
     try:
         bpy.context.view_layer.update()
     except Exception:  # noqa: BLE001
@@ -420,9 +555,7 @@ def _measure(scene) -> dict:
         if not parts:
             continue
         mn, mx = build.world_bounds(parts)
-        inv = np.linalg.inv(np.array(r.matrix_world, float))
-        lo, hi = _move_box(inv, mn, mx)
-        out[r.name] = [[float(v) for v in lo], [float(v) for v in hi]]
+        out[r.name] = _local(r, mn, mx)
     return out
 
 
@@ -460,7 +593,8 @@ def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -
     models' middle, else 0, 0), with the machine's pad under the models. Its tiles are made in a new collection that
     is linked into the scene once."""
     t0 = time.perf_counter()
-    remove(scene)
+    took = _took(collection(scene))
+    remove(scene, put_back=False)
     local = _measure(scene)
     rect = _pad_rect(scene, local) if local else None
     if centre is None:
@@ -472,11 +606,15 @@ def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -
     coll = bpy.data.collections.new(COLL)
     coll[COLL_TAG] = scene.name
     coll[BOXES] = json.dumps(local)
+    if took:
+        coll[TOOK] = json.dumps(took)
     _put_meta(coll, t)
     from . import ground_looks
-    mat = ground_looks.material(t)
+    mats = _show_mats(t, ground_looks.material(t), [])
+    blank = _Blank(mats)
     for tx, ty in t.tile_ids():
-        _new_tile(coll, t, tx, ty, mat)
+        _new_tile(coll, t, tx, ty, mats, blank)
+    blank.done()
     t.take_dirty()
     scene.collection.children.link(coll)
     _CACHE[_key(scene, coll)] = t
@@ -487,14 +625,21 @@ def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -
     return t
 
 
-def remove(scene) -> bool:
-    """Take the scene's terrain away (tiles, meshes, collection; the material too when nothing else uses it)."""
+SAID: dict = {}                  # task 0701: "remove" -> what the last Remove put back, in words
+
+
+def remove(scene, put_back: bool = True) -> bool:
+    """Take the scene's terrain away (tiles, meshes, collection; the material too when nothing else uses it).
+    ``put_back`` (task 0701): what Make took from the background comes back (``give_back_the_floor``; ``SAID``) – not
+    when Make replaces the terrain (it carries the record over)."""
     coll = collection(scene)
+    SAID["remove"] = ""
     if coll is None:
         return False
+    if put_back:
+        SAID["remove"] = give_back_the_floor(scene)
     obs = [ob for ob in coll.objects if ob.get(TAG) is not None]
-    mats = {ob.data.materials[0] for ob in obs if ob.data is not None and len(ob.data.materials)
-            and ob.data.materials[0] is not None}
+    mats = {m for ob in obs if ob.data is not None for m in ob.data.materials if m is not None}
     _CACHE.pop(_key(scene, coll), None)
     _REFUSED.pop(_key(scene, coll), None)
     if obs:
@@ -538,7 +683,9 @@ def fit_pad(scene) -> bool:
     if t is None:
         return False
     coll = collection(scene)
-    local = _measure(scene)
+    from . import build
+    roots = build.model_roots(scene)
+    local = _measure_walk(scene, roots) if roots else {}      # (the button: measured afresh, whatever was kept)
     rect = _pad_rect(scene, local) if local else None
     if rect is None:
         return False
@@ -599,7 +746,12 @@ def set_look(scene, i: int, look: str) -> bool:
 
 def _slots_changed(scene, t: T.Terrain) -> None:
     coll = collection(scene)
-    _material(coll, t)
+    mats = _material(coll, t)
+    for ob in coll.objects:                              # (a terrain made before 0701 gets its solid-view slots)
+        if ob.get(TAG) is not None and ob.data is not None and len(ob.data.materials) < len(mats):
+            _give_mats(ob.data, mats)
+            if _full(ob):
+                _face_slots(ob.data, t.tile_arrays(*tuple(ob[TAG])))
     _put_meta(coll, t)
     _after(scene, t.tile_ids())
 
@@ -663,19 +815,94 @@ def summary(scene) -> str:
 
 # ------------------------------------------------------------------------------------------ tour / PC check
 
+TOOK = "fr_terrain_took"          # task 0701: on the collection: what Make took from the background (JSON {name: was})
+
+
+def _look_name(s) -> str:
+    """The light look the settings show now (its button's label), or ''."""
+    from ..core import studio
+    for k, v in studio.LOOKS.items():
+        if studio.look_matches(k, s):
+            return v[0]
+    return ""
+
+
+def _set_world(scene, values: dict) -> None:
+    """Background settings set with ONE rebuild of the world (each has an update of its own)."""
+    from . import world
+    s = scene.fresing
+    live = s.live_update
+    s.live_update = False
+    try:
+        for k, v in values.items():
+            setattr(s, k, v)
+    finally:
+        s.live_update = live
+    if live:
+        try:
+            world.apply(scene, s)
+        except Exception as exc:  # noqa: BLE001 – never break Make / Remove over the preview
+            print("Fresing Render: background update failed:", exc)
+
+
+def _took(coll) -> dict:
+    try:
+        got = json.loads(coll.get(TOOK, "{}")) if coll is not None else {}
+    except (TypeError, ValueError):
+        return {}
+    return got if isinstance(got, dict) else {}
+
+
 def take_the_floor(scene) -> str:
     """The terrain is the floor now: the background's own floor (an invisible shadow floor or a solid one at the
     machine's floor level) would cut through every hill and hollow, so it is switched off, and a studio background
     (a plain colour, see-through) becomes the open sky. Other backgrounds (360° photo, sea, halls) are the user's
-    choice and stay. Returns what was changed, in words ('' when nothing)."""
+    choice and stay. What it changed is kept on the terrain (``TOOK``): Remove puts it back (task 0701). Returns what
+    was changed, in words ('' when nothing) – a light look that changed by it is named."""
     s = scene.fresing
-    said = []
+    coll = collection(scene)
+    took = _took(coll)
+    look_was = _look_name(s)
+    said, values = [], {}
     if s.floor != "NONE":
-        s.floor = "NONE"
+        took.setdefault("floor", s.floor)
+        values["floor"] = "NONE"
         said.append("the background's floor is off (the terrain is the floor now)")
     if s.background in ("COLOR", "TRANSPARENT"):
-        s.background = "SKY"
+        took.setdefault("background", s.background)
+        values["background"] = "SKY"
         said.append("the background is the open sky")
+    if not values:
+        return ""
+    _set_world(scene, values)
+    look_now = _look_name(s)
+    if look_was and look_now != look_was:
+        said.append(f"so the light look is {look_now or 'the sky'} now, not {look_was} – Remove the terrain to "
+                    f"have {look_was} back")
+    if coll is not None:
+        coll[TOOK] = json.dumps(took)
+    return "; ".join(said)
+
+
+def give_back_the_floor(scene) -> str:
+    """Task 0701: what Make took from the background put back – the floor, and a studio background instead of the
+    sky – where it still is as Make left it (a background picked since is the user's and stays). In words, or ''."""
+    s = scene.fresing
+    took = _took(collection(scene))
+    values, said = {}, []
+    if "floor" in took and s.floor == "NONE":
+        values["floor"] = took["floor"]
+        said.append("the background's floor is back")
+    if "background" in took and s.background == "SKY":
+        values["background"] = took["background"]
+        said.append("the studio background is back")
+    if not values:
+        return ""
+    look_was = _look_name(s)
+    _set_world(scene, values)
+    look_now = _look_name(s)
+    if look_now and look_now != look_was:
+        said.append(f"the light look is {look_now} again")
     return "; ".join(said)
 
 
@@ -782,7 +1009,7 @@ def _refill() -> int:
             continue
         t = current(sc)
         if t is not None:
-            _sync_tiles(coll, t)
+            _sync_tiles(coll, t, new=False)
             done += 1
         if STORE in coll:
             del coll[STORE]
@@ -804,7 +1031,7 @@ def refill_empty():
         if any(not _full(ob) for ob in coll.objects if ob.get(TAG) is not None):
             t = current(sc)
             if t is not None:
-                _sync_tiles(coll, t)
+                _sync_tiles(coll, t, new=False)
     return None
 
 

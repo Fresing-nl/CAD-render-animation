@@ -80,6 +80,9 @@ LEAN_BASKET = 5.0              # degrees along the part: a basket leaning more m
 LEAN_CHOKE = 20.0              # degrees along the part: a choke pulled askew (planning)
 SHARP_TURN = 20.0              # degrees: a corner turning less is no edge the sling bends over
 SMALL_TURN = math.radians(30.0)   # a hull vertex turning less is part of a round
+FLAT_RATIO = 2.0               # task 0689: an outline's edge this many times longer than its shorter neighbour is a flat face
+STRAIGHT = 1.0e-3             # task 0689: radians – a hull vertex turning less lies on a straight edge (dropped)
+ROUND_STEP = math.radians(50.0)   # task 0689: a vertex inside a round corner turns less (a 2-facet quarter: 45°)
 CHORD_TOL = 0.0002             # m: the importer's facet tolerance (a sharp edge is at most this round)
 SETTLE = 1.0e-3                # m: the wraps have settled when their points move less than this between rounds
 MAX_ROUNDS = 6
@@ -445,14 +448,102 @@ class Corner:
 
 def corners(hull, tol: float = CHORD_TOL, faces=None) -> list:
     """The hull's corners with their radii. ``faces`` (optional): per hull vertex the CAD face radius (0 = a flat face)
-    – when given, it wins."""
-    H = np.asarray(hull, float)
-    n = len(H)
-    e = np.roll(H, -1, axis=0) - H                    # edge i: H[i] -> H[i+1]
+    – when given, it wins.
+
+    Task 0689 (review 0667, slings #2): an outline with flat sides is first cut at them – an edge much longer than its
+    neighbours (``FLAT_RATIO``) is a flat face – and each run of two or more short edges between them is ONE round
+    corner, its radius from its facets (chord / 2 sin(step / 2), the step = its inner vertices' turn), however finely
+    or coarsely it was faceted. Before, a box whose four corners were rounded in fine facets read as one pipe (its edges
+    never checked) and one rounded in 2–3 facets as eight or twelve sharp edges. An outline with no flat side (a pipe,
+    a polygon) is read as before (``_corners_round``)."""
+    H0 = np.asarray(hull, float)
+    n = len(H0)
+    _L, turn0 = _edges(H0)
+    idx = np.flatnonzero(np.abs(turn0) >= STRAIGHT)    # a slice puts a point on a facet's diagonal: no corner there
+    if len(idx) < 3:
+        idx = np.arange(n)
+    H = H0[idx]
+    L, turn = _edges(H)
+    near = np.minimum(np.roll(L, 1), np.roll(L, -1))
+    flat = L > FLAT_RATIO * near                       # edge i lies on a flat face
+    if not flat.any():
+        out = _corners_round(H, L, turn, tol)
+    else:
+        out = _corners_flats(H, L, turn, flat, tol)
+    for c in out:                                      # back to the hull's own vertex numbers
+        c.first, c.last = int(idx[c.first]), int(idx[c.last])
+    if faces is not None:
+        for c in out:
+            fr = [faces[j % n] for j in range(c.first, c.last + 1 if c.last >= c.first else c.last + n + 1)]
+            if fr:
+                c.radius = float(max(fr))
+    return out
+
+
+def _edges(H):
+    """Each edge's length (edge i: H[i] -> H[i+1]) and the turn at each vertex (radians, + = ccw)."""
+    e = np.roll(H, -1, axis=0) - H
     L = np.linalg.norm(e, axis=1)
-    d = e / L[:, None]
+    d = e / np.maximum(L, 1e-15)[:, None]
     dp = np.roll(d, 1, axis=0)
-    turn = np.arctan2(cross2(dp, d), (dp * d).sum(axis=1))
+    return L, np.arctan2(cross2(dp, d), (dp * d).sum(axis=1))
+
+
+def _sharp(H, turn, k, tol) -> Corner:
+    r = tol / max(1e-9, 1.0 - math.cos(min(float(turn[k]), math.pi / 2) / 2))
+    return Corner(H[k], float(turn[k]), float(min(r, 1e-3)), k, k)
+
+
+def _lone(H, L, turn, k, tol) -> Corner:
+    """A vertex between two flat faces: an edge when it turns ``SMALL_TURN`` or more, else a gentle bend (its edges
+    bound its radius)."""
+    n = len(H)
+    if turn[k] >= SMALL_TURN:
+        return _sharp(H, turn, k, tol)
+    return Corner(H[k], float(turn[k]), float(min(L[(k - 1) % n], L[k]) / max(float(turn[k]), 1e-9)), k, k)
+
+
+def _corners_flats(H, L, turn, flat, tol) -> list:
+    """Corners of an outline with flat sides (``corners``): the runs of short edges between the flats."""
+    n = len(H)
+    s0 = int(np.argmax(flat))                           # start right after a flat edge
+    out = []
+    i = 0
+    while i < n:
+        k = (s0 + 1 + i) % n                           # vertex k: edge k-1 came in, edge k goes out
+        if flat[k]:                                     # a vertex between a flat and a flat (or the flat's start)
+            out.append(_lone(H, L, turn, k, tol))
+            i += 1
+            continue
+        run = [k]                                       # the vertices of a run of short edges k, k+1 … (edge j: j -> j+1)
+        j = k
+        while not flat[j]:
+            j = (j + 1) % n
+            run.append(j)
+        m = len(run) - 1                               # short edges in the run
+        i += m + 1                                      # the run's last vertex starts a flat edge: done with it too
+        inner = run[1:-1]
+        big = [v for v in inner if turn[v] >= ROUND_STEP]
+        if m < 2 or big:                                # one short edge (a chamfer: no round), or a sharp edge inside
+            out += [_lone(H, L, turn, v, tol) if turn[v] < ROUND_STEP else _sharp(H, turn, v, tol) for v in run]
+            continue
+        first, last = turn[run[0]] >= ROUND_STEP, turn[run[-1]] >= ROUND_STEP   # the round meets a flat at an edge
+        mine = run[1 if first else 0:len(run) - 1 if last else len(run)]
+        step = float(np.median(turn[inner]))
+        chord = float(np.mean(L[run[:-1]]))
+        r = chord / max(1e-12, 2.0 * math.sin(0.5 * step))
+        if first:
+            out.append(_sharp(H, turn, run[0], tol))
+        out.append(Corner(H[run[len(run) // 2]], float(turn[mine].sum()), float(r), mine[0], mine[-1]))
+        if last:
+            out.append(_sharp(H, turn, run[-1], tol))
+    return out
+
+
+def _corners_round(H, L, turn, tol) -> list:
+    """Corners of an outline with no flat side (a pipe, a polygon) – the reading before task 0689: a run of vertices
+    turning less than ``SMALL_TURN`` is a round (radius = arc / turn), each other vertex a sharp edge."""
+    n = len(H)
     small = turn < SMALL_TURN
     out = []
     start = int(np.argmax(~small)) if (~small).any() else 0
@@ -460,8 +551,7 @@ def corners(hull, tol: float = CHORD_TOL, faces=None) -> list:
     while i < n:
         k = (start + i) % n
         if not small[k]:
-            r = tol / max(1e-9, 1.0 - math.cos(min(float(turn[k]), math.pi / 2) / 2))
-            out.append(Corner(H[k], float(turn[k]), float(min(r, 1e-3)), k, k))
+            out.append(_sharp(H, turn, k, tol))
             i += 1
             continue
         run = [k]
@@ -478,11 +568,6 @@ def corners(hull, tol: float = CHORD_TOL, faces=None) -> list:
         else:
             r = min(L[(k - 1) % n], L[k]) / max(tt, 1e-9)   # one gentle vertex: the edges next to it bound its radius
         out.append(Corner(H[run[len(run) // 2]], tt, float(r), run[0], run[-1]))
-    if faces is not None:
-        for c in out:
-            fr = [faces[j % n] for j in range(c.first, c.last + 1 if c.last >= c.first else c.last + n + 1)]
-            if fr:
-                c.radius = float(max(fr))
     return out
 
 
@@ -767,8 +852,9 @@ def rate_wrap(sling: Sling, hitch: str, betas=(0.0,), choke_angle: float | None 
         sh = choke_share(ang)
         words.append(f"choke {MODE['choke']:g} × {ut.t(sling.wll / 1000)}")
         if sh < 1.0:
-            words.append(f"choke angle {ut.deg(ang, 0)} → {sh:.0%}")
-            checks.append((AMBER, f"The choke angle is {ut.deg(ang, 0)} (below {ut.deg(120)}): the sling is rated at {sh:.0%} of its "
+            words.append(f"choke angle {ut.deg(ang, 1) if round(ang) >= 120 else ut.deg(ang, 0)} → {sh:.0%}")
+            shown = ut.deg(ang, 1) if round(ang) >= 120 else ut.deg(ang, 0)   # 119.6° is not "120° (below 120°)"
+            checks.append((AMBER, f"The choke angle is {shown} (below {ut.deg(120)}): the sling is rated at {sh:.0%} of its "
                                   "choke rating. Turn the choke point towards the hook."))
         f *= sh
         if lean > LEAN_CHOKE:
@@ -808,6 +894,19 @@ def rate_wrap(sling: Sling, hitch: str, betas=(0.0,), choke_angle: float | None 
     if slack:
         checks.append((AMBER, f"{who} is slack: it carries nothing."))
     return WrapRating(wll, f, "; ".join(words) + f" = {_t(wll)}", checks)
+
+
+def carried_by(hitch: str, legs) -> float:
+    """kg one sling carries in the hang, as its hitch's rating counts it (task 0689, review 0667 slings #1). A choke:
+    its leg's tension. A basket: the VERTICAL share of its two legs, Σ T·cos β – the basket factor (1.4 for legs up to
+    45°, EN 1492 / EN 13414-1) already holds the angle, so the factor × WLL is the mass the basket may lift; the legs'
+    tension sum counted the angle a second time (+17 % at 31°, +41 % at 45°). ``legs``: with ``force`` (N) and
+    ``angle`` (degrees to the vertical) – the hang's legs, or their dicts."""
+    def get(lg, k):
+        return float(lg[k] if isinstance(lg, dict) else getattr(lg, k))
+    if hitch == "basket":
+        return sum(get(lg, "force") * math.cos(math.radians(get(lg, "angle"))) for lg in legs) / G
+    return sum(get(lg, "force") for lg in legs) / G
 
 
 def blocks(checks) -> bool:
@@ -1045,7 +1144,7 @@ def solve(ends, mass: float, cog, hook, legs=(), max_rounds: int = MAX_ROUNDS, t
         mine = [lg for lg, o in zip(h.legs, owner) if o is e]
         n_w = R @ e.sec.n
         lean = max(math.degrees(math.asin(min(1.0, abs(float(_unit(lg.top - lg.bottom) @ n_w))))) for lg in mine)
-        carried = sum(float(lg.force) for lg in mine) / G
+        carried = carried_by(e.hitch, mine)
         touched = _touched(e)
         rr = rate_wrap(e.sling, e.hitch, [lg.angle for lg in mine], e.wrap.choke_angle, touched, is_round(e.edges),
                        e.wraps, lean, e.pads, e.name, e.overhang, carried, slack=not any(lg.taut for lg in mine))

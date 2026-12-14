@@ -10,6 +10,8 @@ from fresing_render.core import lifting_gear as LG
 from fresing_render.core import lifting_library as LL
 from fresing_render.core import lifting_set as LS
 
+EQ = "equalised"   # task 0689: these tests check the EN uniform-load table; "rigid" (two legs carry) is the default now
+
 
 def chain_set(legs=2, shackle=None, method="uniform"):
     """crane hook → master link (quad set for 3–4) → legs → (shackles) → lift points, all inline."""
@@ -221,11 +223,11 @@ def test_trigonometric_factors():
 
 def test_the_study_numbers_of_a_four_leg_chain_set():
     g = LS.template("4 legs", shackle=4.75)                   # grade 8, 10 mm: 3.15 t per leg
-    assert LS.rate(g, 0).rating == pytest.approx(6615.0)
-    assert LS.rate(g, 45).rating == pytest.approx(6615.0)
-    assert LS.rate(g, 46).rating == pytest.approx(4725.0)
-    assert LS.rate(g, 60).rating == pytest.approx(4725.0)
-    r = LS.rate(g, 61)
+    assert LS.rate(g, 0, multi=EQ).rating == pytest.approx(6615.0)
+    assert LS.rate(g, 45, multi=EQ).rating == pytest.approx(6615.0)
+    assert LS.rate(g, 46, multi=EQ).rating == pytest.approx(4725.0)
+    assert LS.rate(g, 60, multi=EQ).rating == pytest.approx(4725.0)
+    r = LS.rate(g, 61, multi=EQ)
     assert r.rating is None and "not rated" in " ".join(r.problems + [r.words])
     t = LS.rate(g, 50, method="trig")
     assert t.rating == pytest.approx(2 * 3150 * math.cos(math.radians(50)), rel=1e-3)
@@ -234,7 +236,7 @@ def test_the_study_numbers_of_a_four_leg_chain_set():
 
 def test_the_weakest_item_is_named():
     g = LS.template("4 legs", shackle=2.0)
-    r = LS.rate(g, 40)
+    r = LS.rate(g, 40, multi=EQ)
     assert r.rating == pytest.approx(4200.0, rel=1e-3)        # a 2 t shackle on a leg that carries 1/2 of the load
     assert "limited by the shackle A" in r.words
     assert g.kind(r.weakest) == "shackle"
@@ -285,7 +287,7 @@ def test_an_old_1_0_sling_set_is_read_as_a_graph_without_changing_it():
     assert LS.problems(g) == [] and len(LS.ends_of(g)) == 4
     kinds = [n["kind"] for n in g.nodes]
     assert kinds[0] == "crane_hook" and kinds.count("lift_point") == 4
-    r = LS.rate(g, 30)
+    r = LS.rate(g, 30, multi=EQ)
     assert r.rating == pytest.approx(2.1 * LL.wll_of(sling), rel=1e-3)
 
 
