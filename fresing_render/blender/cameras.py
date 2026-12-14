@@ -64,9 +64,10 @@ def fr_cameras(scene) -> list[bpy.types.Object]:
     return [ob for ob in col.objects if ob.type == "CAMERA" and ob.get("fr_camera")]
 
 
-# task 0698 (0665 #10): parts of the surroundings – the workshop's doors and cranes (``logic.APP_MADE_TAGS``) and a
-# House Planner house – are no machine: "Whole model", the hero shots and Fit frame the machine without them
-SURROUNDINGS_TAGS = ("fr_ws_door_key", "fr_wcrane_part")
+# task 0698 (0665 #10): the building round the machine – the workshop's doors (``logic.APP_MADE_TAGS``) and a House
+# Planner house – is no machine: "Whole model", the hero shots and Fit frame the machine without it. A workshop crane
+# stays in: it moves, and the user shows it (tour set "workshop_crane")
+SURROUNDINGS_TAGS = ("fr_ws_door_key",)
 HOUSE_TAG = "fr_house"                 # house_import.TAG: "part" on every part of a house
 WORKSHOP_TAG = "fr_ws_part"            # maker_workshop.TAG: on each workshop object (walls, roofs, floors …)
 

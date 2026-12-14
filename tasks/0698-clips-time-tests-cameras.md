@@ -65,7 +65,7 @@ failed on `main`, pass here; `tests/test_output_time_test.py` +3, 2 of them fail
   the video first outside the Client view); the time test's fingerprint now reads every setting of every step (a change
   of a camera's angle or easing was missed); a Build is no change.
 - **0665 F4 rows 9 / 10:** Whole model, hero shots and the product video frame the machine, not the workshop around it
-  (`cameras.machine_parts`: the workshop, its doors and the workshop crane left out); a turntable orbit or Fit camera
+  (`cameras.machine_parts`: the workshop and its doors left out; a workshop crane stays in, it is what tour set "workshop_crane" shows); a turntable orbit or Fit camera
   that looks at the machine through the roof or a wall says so ("The camera is above the roof of the workshop … lower
   the camera or bring it closer").
 
@@ -80,5 +80,8 @@ size and the test line), `core/presets.py` (0717's: the 270p size), `estimate.py
 **Open:** the orbit's centre (`logic.cached_bounds`) still counts the workshop's doors (logic.py not in this Area – the
 camera fits the machine, but it turns about the bounds' centre); the Brand kit logo is taken by a NEW product video only
 (an existing one keeps its end card); the function entry `scene.camera` (0621f's file) was not stamped. No subagents.
+
+**Recorded dump:** `tests/data/steps_0585g/dump.json.gz` – the set "productvideo" made again (the aimed-camera step is
+gone: 8 → 7 steps); every other set as recorded before.
 
 **Runs:** _filled in below._
