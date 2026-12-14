@@ -616,7 +616,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0700 | **The workshop page keeps your work and the Client view's lock; small maker fixes** (fix wave 14 Dec) | worker | Opus · Medium | open – waits: 0623c merged (owner 14 Dec: cranes first; brief 14 Dec) | tasks/0700-workshop-page-kept.md |
 | 0701 | **Floor plan safe and fast; terrain small fixes** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0701-plan-terrain.md |
 | 0702 | **Sea: type change in place, fresh foam, far camera, a new project's sea type, the fine-sea job** (fix wave 14 Dec) | worker | Opus · High | open – can start (brief 14 Dec) | tasks/0702-sea-fixes.md |
-| 0703 | **The render queue: safe end (no Shut down with unsaved work) and plain words** (fix wave 14 Dec) | worker | Opus · High | open – can start (brief 14 Dec) | tasks/0703-queue-safety-words.md |
+| 0703 | **The render queue: safe end (no Shut down with unsaved work) and plain words** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/loving-brahmagupta-60rqhg) | tasks/0703-queue-safety-words.md |
 | 0704 | **Asset downloads and the picker's grid: a page at a time** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0704-asset-downloads-grid.md |
 | 0705 | **Units round 2: every output in the user's units** (fix wave 14 Dec) | worker | Opus · Medium | open – waits: 0350d merged (`units_choice.py`); start the rest before it if you like (brief 14 Dec) | tasks/0705-units-round-2.md |
 | 0706 | **Backups: after a crash, recovery and the team folder** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0706-backups-recovery-team.md |
