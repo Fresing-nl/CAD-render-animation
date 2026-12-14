@@ -558,7 +558,7 @@ convincing, its unworn part a little too even.
 
 ## 0621f – Workshop looks P5: the rows in the Workshop tab, the owner's OK, PC check, tour, guide
 
-**Who:** worker · **Status:** running (13 Dec) · **Branch:** `task/0621f-looks-tab`
+**Who:** worker · **Status:** done – 0.2.529 (14 Dec) · **Branch:** `task/0621f-looks-tab`
 **Model:** Opus · effort Medium · **Area:** new `blender/ui_maker_looks.py`; the calls in 0620's tab (one line per
 place); the function entries, the workshop's tour set, the PC-check line (Wave 0 files – above),
 `docs/USER-GUIDE.md` + `docs/img/`, `docs/SEARCH-WORDS.md`, `tests/data/compat/fields.json`.
@@ -580,4 +580,54 @@ yes to the pictures.
 4. An **Owner's check** in the report (his PC, click by click, the RTX 3090 time of one Final picture).
 
 ### Done when
-- [ ] the rows, the owner's OK (his words quoted), PC check, tour, function list, guide; green, merged with a version
+- [x] the rows, the owner's OK (his words quoted), PC check, tour, function list, guide; green, merged with a version
+
+### Report (0621f – done, 0.2.529)
+
+**What changed**
+- Workshop tab rows (`blender/ui_maker_looks.py`, one call per place in 0620's page): **2 Walls** Outside / Inside
+  look + RAL, "Same for every wall"; **3 Rooms** Roof and Floor; **4 Doors and windows** the door's / glass look;
+  **7 Building** Weather New · Used · Old. A look change repaints slots only (test hall: a wall to brick 0.07 s, the
+  weather 0.5 s, 4-core web machine); a choice that does not read shows as a grey hint.
+- Sandwich-panel streaks redone in two owner rounds (`maker_looks_walls._sandwich_streaks`, `_run`): few (≈ 1 in 14
+  seam spots, ≈ 30 % of the screws on the column lines, ≈ 1 in 4 spots under the eaves, more near the corner
+  flashings), faint (≤ 0.9 of the old strength × amount), each streak keeps its width with soft edges, starts softly
+  and fades over its lower ¾; a per-wall seed (Object Info Random, new `T.obj_random()` / `T.generated()` in
+  `maker_looks.py`). Three tests check share, unevenness, no repeat between rows, width kept, no step in the fade,
+  and the three sources.
+- PC-check line `maker.looks`, tour stop `maker_workshop_looks`, function entries `scene.maker_looks`,
+  `scene.maker_weather`, guide section "Workshop: looks" (`docs/guide/`), search words cladding / brick / roofing /
+  metal sheet, `changes/0621f.md`.
+
+**The owner's OK (his words, via the lead)**
+- 14 Dec: "brick, concrete, metal sheet, shed and the floor inside are OK" – sandwich streaks to be varied.
+- 14 Dec 13:4x: "not yet. The streaks still sit under nearly every panel seam and read as dark, sharp drips, like
+  icicles. Make them fainter and softer and use far fewer …"
+- 14 Dec 15:0x: "Pictures OK".
+- Pictures: `tasks/0621/img/0621f/` (README lists them with times). Final outside 2560 px 512–614 s, Preview inside
+  776–910 s – on the 4-core web machine, no graphics card.
+
+**Runs:** 6 – one red early run (a fault of mine, fixed), `[full run]` green (49120416388), three lane runs green,
+the landing run 49310271806 (full: code changed after the full run) red in one piece only – real-app `ui_test_quiet`
+"Full access: the redo panel back" 146/148, the known flaky one (also 0537b) – "re-run failed jobs" green; then a
+docs run on `main` that published 0.2.529. The fast-forward was refused once by a queue line; main brought task files
+only, merged again.
+
+**Owner's check (your PC)**
+1. Start Fresing Render (Update now to 0.2.529 first).
+2. Fresing menu (top bar) → **Surroundings maker…** → tab **Workshop**.
+3. Step **1 Floor plan**: click **Example workshop** if the plan is empty.
+4. Open **2 Walls**: pick a wall in the list, set **Outside** to *Brick*. The wall turns brick within a moment; the
+   hall is not built again.
+5. Tick **Same for every wall** and pick *Sandwich panel*: every wall changes.
+6. Open **7 Building**, set **Weather** to *Old*: streaks, dirt and moss appear; *New* takes them off.
+7. Make → Render image at **Final**, 2560 px: note the time. **Expected (a guess, not measured): 30–60 s on the
+   RTX 3090.** Please send the time.
+8. Help → Fresing Render PC check… → Full: the line **maker.looks** should be OK.
+
+**Open (for the lead)**
+- Doors do not age with Weather (row 0725), no RAL colour for frames yet, the yard asphalt is plain (owner: later).
+- No real-app screenshot of the new rows; the guide's picture is a render of the hall corner.
+- Real-app `liftdrawing` "dragging with the drawing on" was red on main's own code locally (13 Dec) – see
+  0584c / 0579e notes; not touched here.
+- No subagents ran.

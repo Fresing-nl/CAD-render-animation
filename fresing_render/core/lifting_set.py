@@ -875,6 +875,7 @@ class Rating:
     notes: list = field(default_factory=list)
     problems: list = field(default_factory=list)
     groups: list = field(default_factory=list)   # (parent id, [leg ids], beta, factor, smallest leg WLL kg)
+    limit: str = ""               # task 0689: what limits it when that is a group of alike legs ("the 4 chain legs")
 
     def row(self, nid: str) -> Row | None:
         return next((r for r in self.rows if r.node == nid), None)
@@ -905,8 +906,30 @@ def _shares(g: Graph) -> dict:
     return sh
 
 
+def multi_factor(legs: int, beta: float, mode: str = "rigid") -> float | None:
+    """Task 0689 (review 0667 gear #1, the owner's pick 1): 3 or 4 legs at one node on a rigid load, as the plan's C3
+    row rates them (``lifting.multi_leg``) – the assembly's marked rating (the uniform load method, 2.1 / 1.5 × one
+    leg's WLL) AND the leg force by the project's "3 / 4 legs" rule: ``rigid`` two legs carry (T = (W/2) / cos β), so
+    the set lifts at most 2 cos β × one leg; ``equalised`` n cos β; ``dnv`` n cos β / 1.25. The smaller counts: the gear
+    window and the gear list are never greener than the sheet's C3 row. None above 60°."""
+    f = factor(legs, beta, "uniform")
+    n = max(1, min(int(legs), 4))
+    if f is None or n < 3:
+        return f
+    c = math.cos(math.radians(max(0.0, beta)))
+    leg = {"rigid": 2.0 * c, "equalised": n * c, "dnv": n * c / SKEW_DNV}.get(mode)
+    if leg is None:
+        raise ValueError(f"Unknown 3 / 4 legs rule '{mode}': rigid, equalised or dnv.")
+    return min(f, leg)
+
+
+MULTI_MODES = ("rigid", "equalised", "dnv")
+SKEW_DNV = 1.25                 # DNV's skew factor on an equal share (``lifting.SKEW_FACTOR_DNV``)
+TWO_CARRY = "two legs carry (rigid load, as the plan's C3)"
+
+
 def rate(graph, angles=0.0, method: str | None = None, load: float | None = None, lookup=None, groups=None,
-         derate: dict | None = None, hitch: dict | None = None) -> Rating:
+         derate: dict | None = None, hitch: dict | None = None, multi: str = "rigid") -> Rating:
     """The set's rating (kg) at its legs' angles and each node's need and use.
 
     ``angles``: one angle for every leg (degrees to the vertical), or {leg id: angle}. ``method``: "uniform" (EN) or
@@ -915,6 +938,8 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
     ``hitch`` (task 0602): {end id: factor} – a sling round a part is rated at its straight WLL × that factor (the
     hitch's mode factor × the choke-angle share × a chain's edge share, ``lifting_wrap``'s ``Result.factors()``); an
     end not named takes its hitch's own mode factor (``hitch_factor``: choke 0.8, basket 2.0 with parallel legs).
+    ``multi`` (task 0689): the project's "3 / 4 legs" rule of the plan's C3 row – 3 or 4 legs at one node by the uniform
+    method are rated ``multi_factor`` (rigid: two legs carry), so the window is never greener than the sheet.
 
     A group of n legs under one node is rated factor(n, β) × its smallest leg WLL; the set's rating is the smallest
     any group allows for its share of the load. Every other node must carry its share of that rating: a node above a
@@ -961,9 +986,17 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
                 groups_.append((parent, [x], 0.5 if n >= 3 else 1.0 / n))
         else:
             groups_.append((parent, legs, None))
+    if multi not in MULTI_MODES:
+        raise ValueError(f"Unknown 3 / 4 legs rule '{multi}': rigid, equalised or dnv.")
+    two = []                                        # groups whose rating "two legs carry" set (task 0689)
     for parent, legs, part in groups_:
         b = max(beta(x) for x in legs)
         f = factor(len(legs), b, method)
+        if method == "uniform" and part is None and len(legs) >= 3:
+            fm = multi_factor(len(legs), b, multi)
+            if f is not None and fm is not None and fm < f - 1e-12:
+                two.append(parent)
+            f = fm
         wl = [nums[x].wll for x in legs]
         if f is None:
             return Rating(None, method, legs[0], f"A leg of the {g.title(parent)}'s sling stands {ut.deg(b, 1)} from the "
@@ -988,7 +1021,11 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             notes.append(f"Legs of different WLL under the {g.title(parent)} ("
                          + ", ".join(ut.t(w / 1000) for w in sorted(set(wl))) + "): the smallest counts.")
         how = (f"{f:.3g} × {ut.t(smallest / 1000)} ({len(legs)} {'leg' if len(legs) == 1 else 'legs'} up to {ut.deg(b, 0)}")
-        how += ", uniform load method)" if method == "uniform" else ", trigonometric method)"
+        if parent in two:
+            how += ", " + ({"rigid": TWO_CARRY, "equalised": "equal share (equalisers fitted, as the plan's C3)",
+                            "dnv": "equal share × 1.25 (as the plan's C3)"}[multi]) + ")"
+        else:
+            how += ", uniform load method)" if method == "uniform" else ", trigonometric method)"
         words.append(how)
     if not lg:                                      # a set without legs (a hook straight in a padeye): items only
         rating = math.inf
@@ -1046,7 +1083,23 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             r.use = (r.need if load is None else load * mult[r.node]) / r.wll
     w = "; ".join(words + (["round a part: " + ", ".join(hitch_words)] if hitch_words else []))
     return Rating(rating, method, weakest, f"Rating {ut.t(rating / 1000, 2)}: {w}.", rows=rows, notes=notes,
-                  groups=grp)
+                  groups=grp, limit=_alike_legs(g, grp, two, weakest, nums))
+
+
+def _alike_legs(g: Graph, grp: list, two: list, weakest, nums: dict) -> str:
+    """Task 0689 (review 0667 gear #2): when the weakest is a leg of a group of alike legs (same WLL), the group sets
+    the rating, not that one leg – naming the first ("chain leg A") read wrong when the hang had left leg A slack.
+    Returns 'the 4 chain legs' (+ ', two carry'), or '' when one item is weaker than the rest."""
+    if weakest is None or g.kind(weakest) not in SLINGS:
+        return ""
+    for parent, legs, _b, _f, smallest in grp:
+        if weakest not in legs or len(legs) < 2:
+            continue
+        if len({round(float(nums[x].wll or smallest), 6) for x in legs}) > 1:
+            return ""
+        word = TITLES.get(g.kind(weakest), "leg").lower()
+        return f"the {len(legs)} {word}s" + (", two carry" if parent in two else "")
+    return ""
 
 
 def hitch_factor(end: dict, leg_kind: str) -> float | None:
@@ -1075,6 +1128,8 @@ def weakest_words(r: Rating, g=None) -> str:
     """'limited by shackle A' – the weakest item in words (empty when the legs themselves set the rating)."""
     if r.weakest is None or not r.rows:
         return ""
+    if r.limit:
+        return f"limited by {r.limit}"
     row = r.row(r.weakest)
     return f"limited by {row.title}" if row.use is not None else ""
 

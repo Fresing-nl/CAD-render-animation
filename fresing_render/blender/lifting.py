@@ -1451,16 +1451,6 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
     return notes
 
 
-def upgrade(scene) -> None:
-    """Older projects (before task 0214): a crane's poses move its joints only (0209 row 12)."""
-    s = scene.fresing
-    for c in plan(scene).cranes:
-        p = prefix(c)
-        for pose in s.poses:
-            if pose.name.startswith(p) and not pose.places and not pose.joints_only:
-                pose.joints_only = True
-
-
 def above_load(scene, load, rigging: bool = False, crane=None) -> np.ndarray | None:
     """Where Above the load puts the hook (world, m): plumb over the CoG, the clearance above the load's top – both
     measured where the load rests (on the hook: where it stood before it was hung; task 0490, 0483 B7 row 1).
@@ -1745,12 +1735,6 @@ def unregister():
 def _load_post(_dummy=None):
     forget()
     _LIB["items"] = None
-    for sc in bpy.data.scenes:
-        if hasattr(sc, "fresing"):
-            try:
-                upgrade(sc)
-            except Exception:  # noqa: BLE001
-                pass
     from . import lifting_multi                  # task 0610: the multi-crane lifts' share bars are made again
     lifting_multi.T.forget()
     for sc in bpy.data.scenes:

@@ -59,7 +59,6 @@ VERSION = 2
 LAYER_TREE = "FR spool layer"       # the tree of a full layer's static tube (task 0174)
 LAYER_MOD = "FR spool layer"
 LAYER_VERSION = 1
-DRAW = 2                            # on the rope object: 2 = every layer as rope (task 0174); older projects: a solid
 S_ATTR = "fr_L"                     # on the shapes' points: the metres from the anchor (the look's s = L - Wound)
 OFF = "fr_off"                      # on a made object: 1 hides it (the spool is off)
 SIDES = {"DRUM": 12, "CAROUSEL": 8}
@@ -1604,7 +1603,6 @@ def _draw(scene, sp) -> None:
     rope[OFF] = 0 if sp.enabled else 1
     _materials(scene, sp, rope)
     rope.update_tag()
-    rope["fr_spool_draw"] = DRAW
     rope["fr_draw_key"] = repr(_key(scene, sp))     # (a cable's new diameter: ``after_draw`` draws it again)
     # every full layer below: a static object each (task 0174); a solid of an older project goes
     old = _made(scene, sp, "solid")
@@ -2307,42 +2305,9 @@ def forget() -> None:
     _STATE["inputs"].clear()
 
 
-def needs_upgrade(scene, sp) -> bool:
-    """A spool drawn before task 0174 (a solid under the top layers, no layer objects): it is drawn again."""
-    if not sp.enabled:
-        return False
-    rope = _made(scene, sp, "rope")
-    return _made(scene, sp, "solid") is not None or (rope is not None and rope.get("fr_spool_draw") != DRAW)
-
-
-def upgrade(scene) -> int:
-    """Older projects open with every layer drawn as rope (task 0174): each spool that still has its solid is drawn
-    again. Returns how many."""
-    n = 0
-    for i in range(len(scene.fresing.spools)):
-        sp = scene.fresing.spools[i]
-        if not needs_upgrade(scene, sp):
-            continue
-        _STATE["busy"] += 1
-        try:
-            _draw(scene, sp)
-            n += 1
-        except Exception as exc:                    # (an old project always opens)
-            print(f"Fresing Render: drum or carousel '{label(sp)}' could not be drawn again: {exc}")
-        finally:
-            _STATE["busy"] -= 1
-    return n
-
-
 @persistent
 def _on_load(_dummy=None):
     forget()
-    for scene in bpy.data.scenes:
-        try:
-            if hasattr(scene, "fresing") and len(scene.fresing.spools):
-                upgrade(scene)
-        except Exception:                           # (never in the way of opening a file)
-            pass
 
 
 def _handlers():
