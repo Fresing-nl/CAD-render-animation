@@ -5,6 +5,40 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.545 – 15 Dec 2026 – Lifting plan sheet: leg forces and angles, clearer words (0691) · A still crane stays smooth beside a big model (0692) · Sea cable: top tension with the cable above the water, layback kept with grips, one Min. bend (0693)
+
+### Lifting plan sheet: leg forces and angles, clearer words (task 0691)
+
+- The plan sheet has a new table, **Sling legs as hung**: each leg's force (in t and kN), its angle from vertical, its
+  length and the force its check is planned for – so you can check the legs by hand.
+- A sling leg that is red because it hangs more than 60° from vertical now says so ("red: the leg is 66° from vertical,
+  above 60° it is not rated") instead of only its % of the WLL.
+- The sheet's gear table says "over" next to a use above 100 %, and – until the load hangs on the hook – that its use
+  figures are the gear window's own and the sling checks come with Hang on the hook.
+- The Chart line and the Crane use row now name the same worst-moment frame.
+- Load: when the selected assembly also holds parts the load only rests on (saddles under a pipe), the panel says so
+  and **Leave them out** takes them out of the load.
+
+### A still crane stays smooth beside a big model (task 0692)
+
+- **Lifting plan**: with a crane standing still beside a big model, turning the view or moving the mouse over the side
+  panel no longer stutters. Before, every redraw looked at the whole model again – about 0.3 s at 25,000 parts, about
+  1 s with the drawing on the ground on; now 1 ms or less. A part moved, shown or hidden next to the crane is still seen
+  at the next redraw.
+- **PC check (Heavy)**: "Big machine: a crane dragged and standing still beside it" also times redraws of the still crane.
+
+### Sea cable: top tension with the cable above the water, layback kept with grips, one Min. bend (task 0693)
+
+- **Top tension** of a cable into the sea now counts the piece between the waterline and the chute or horn at its
+  weight in air – what the tensioner really holds. On the lay line (chute 3 m above the water) it reads 6.46 kN, was
+  6.12 kN (5 % low); on an 8 m chute it was about 1 kN low. The tensioners' steps follow it.
+- **Layback with the tensioners gripping**: after a change of the water depth the touch-down now lands exactly on the
+  typed layback (was up to 0.4 m short, for good – 29.63 m for a typed 30 m at 40 m of water). A typed bottom tension
+  is met the same way.
+- **Min. bend 0** means 10 × the cable's diameter everywhere – on deck too, not only in the sea. The field shows a quiet
+  "(default)" beside it, and a bend tighter than that warns ("10 × Ø, from the diameter: type the data sheet's in
+  Min. bend").
+
 ## 0.2.543 – 14 Dec 2026 – Motion: your keys ride with their step, Sits on, which way is + (task 0694)
 
 - **4 Motion > Joints**: beside each joint's Angle / Distance a grey **"+ = up"** (or down, left / right seen from
