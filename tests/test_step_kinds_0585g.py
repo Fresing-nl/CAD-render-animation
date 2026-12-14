@@ -58,11 +58,11 @@ def test_the_flags_say_what_the_old_lists_said():
     assert set(steps.ids(motion=True)) == {"JOINT", "MOTOR", "CYLINDER", "MECHANISM", "GCODE", "POSE", "SEQUENCE",
                                            "CAD", "XVIEW"}
     assert set(steps.ids(picks_joint=True)) == {"JOINT", "MOTOR"}
-    assert set(steps.ids(instant_always=True)) == {"SHOW", "HIDE"}
+    assert set(steps.ids(instant_always=True)) == {"SHOW", "HIDE", "SCREEN"}
     assert {k.id for k in steps.all() if k.length != steps.LASTS} == {"GCODE", "SEQUENCE"}
     assert {k.id: k.new_duration for k in steps.all() if k.new_duration != 2.0} == {
-        "SHOW": 0.0, "HIDE": 0.0, "FADE_OUT": 1.0, "FADE_IN": 1.0}
-    assert all(k.label_of and k.bake and k.draw for k in steps.all())
+        "SHOW": 0.0, "HIDE": 0.0, "SCREEN": 0.0, "FADE_OUT": 1.0, "FADE_IN": 1.0}
+    assert all(k.label_of and k.draw and (k.bake or k.after) for k in steps.all())    # SCREEN keys once, in after (0579d)
 
 
 def test_a_used_id_or_number_is_refused():
@@ -85,7 +85,7 @@ def test_every_kind_file_is_found_and_imports_only_the_registry_at_its_top():
     app module at its top could come back to a half-loaded ``props``."""
     steps = _registry()
     files = steps.found()
-    assert len(files) == 15 and "_common" not in files
+    assert len(files) == 16 and "_common" not in files          # 15 of 0585g + screen (0579d)
     for name in files + ["_common"]:
         with open(os.path.join(STEPS, name + ".py"), encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
@@ -225,7 +225,9 @@ def test_the_dump_equals_the_one_made_on_main_before_the_move(tmp_path):
                        timeout=900)
     assert r.returncode == 0 and os.path.isfile(out), r.stdout[-3000:] + r.stderr[-3000:]
     want, got = D.read(DUMP), D.read(out)
-    assert sorted(got["kinds_seen"]) == sorted(k.id for k in _registry().all())
+    # the dump holds the kinds of 0585g; a kind added later (SCREEN, 0579d) is in the new dump only, and its fields
+    # (appended to FRAnimBlock) are compared only where the old dump has them
+    assert set(got["kinds_seen"]) == set(D.KINDS) == {k.id for k in _registry().all()} - {"SCREEN"}
     assert got["errors"] == {} and sorted(got["sets"]) == sorted(want["sets"])
     for set_id, anims in want["sets"].items():
         assert sorted(got["sets"][set_id]) == sorted(anims), set_id
@@ -233,6 +235,9 @@ def test_the_dump_equals_the_one_made_on_main_before_the_move(tmp_path):
             g = got["sets"][set_id][name]
             for i, (sw, sg) in enumerate(zip(a["steps"], g["steps"])):
                 for key in sw:
-                    assert sg[key] == sw[key], f"{set_id} / {name} / step {i + 1} ({sw['kind']}): {key} differs"
+                    w, g_ = sw[key], sg[key]
+                    if key == "settings":
+                        g_ = {k: v for k, v in g_.items() if k in w}
+                    assert g_ == w, f"{set_id} / {name} / step {i + 1} ({sw['kind']}): {key} differs"
             assert len(g["steps"]) == len(a["steps"]), (set_id, name)
             assert g["build"] == a["build"], f"{set_id} / {name}: Build differs"

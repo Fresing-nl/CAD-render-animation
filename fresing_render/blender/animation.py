@@ -1715,6 +1715,9 @@ def timing_changed(scene, b) -> None:
         resolve_times(a)
     if _BAKING[0]:
         return
+    kind = steps.get(b.kind)
+    if kind is not None and kind.retimed is not None:
+        kind.retimed(scene, b)                     # task 0579d: a screen follows its step's new time at once
     from . import queue
     test = queue.last_time_test(scene, a.name)
     if test is not None and test.status == "DONE" and a.get(TEST_OLD) != test.job_id:
@@ -1833,6 +1836,9 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     from . import vessel_work
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
     if was_baked:
+        for kind in steps.all():                   # task 0579d: what a kind's ``after`` made goes back
+            if kind.cleared is not None:
+                kind.cleared(scene)
         from . import linkages
         linkages.refresh_all(scene, force=True)    # the links kept the place of the last frame shown
     if restore and was_baked and update:
@@ -2510,6 +2516,9 @@ def _bake(scene, anim) -> dict:
     for b in blocks:
         scene.timeline_markers.new("▸ " + block_label(b), frame=frame_of(anim, b.start))
     s.anim_baked = anim.name
+    for kind in steps.all():                       # task 0579d: kinds keyed once from all their steps (Screen)
+        if kind.after is not None:
+            kind.after(scene, anim, [b for b in blocks if b.kind == kind.id], warnings)
     from . import trails
     warnings += trails.update_all(scene, anim)     # trail lines (task 0073): read along the built motion
     from . import flex

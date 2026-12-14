@@ -347,7 +347,9 @@ def draw_picked(layout, context, row) -> None:
         col.prop(it, "start_at")
         col.prop(it, "loop")
         col.prop(it, "speed")
-    ui.hint(body, context, "Steps on the time line (play, pause, go on, off) come with the Screen step.")
+    ui.gap(body)
+    from . import ops_screen_steps
+    ops_screen_steps.draw_when(body, context, it)             # task 0579d: the Screen steps of this screen
 
     ui.gap(body)
     r = body.row(align=True)
