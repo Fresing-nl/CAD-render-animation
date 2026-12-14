@@ -603,7 +603,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0690 | **Gear window: words, units, close keeps the side panel, pictures' edge cases, no false "later"** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0690-gear-window-words.md |
 | 0691 | **Lifting words on the sheet: why a leg is red, leg forces and angles** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec) – branch task/0691-lifting-sheet-words | tasks/0691-lifting-sheet-words.md |
 | 0692 | **A still crane does not redraw its zones** (fix wave 14 Dec) | worker | Opus · Medium | running – task/0692-still-crane-redraws | tasks/0692-still-crane-redraws.md |
-| 0693 | **Sea end with grips, the cable above the water, one meaning of Min. bend 0** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0693-sea-end-grips-catenary.md |
+| 0693 | **Sea end with grips, the cable above the water, one meaning of Min. bend 0** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec) – branch task/0693-sea-end-grips-catenary | tasks/0693-sea-end-grips-catenary.md |
 | 0694 | **Motion small: hand keys ride with their step, Sits on in one click, which way is +** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/vibrant-davinci-vbz6yk) | tasks/0694-motion-small-hand-keys.md |
 | 0695 | **Lead motions from joints in sight; loops and words** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec) | tasks/0695-lead-motions-joints-loops.md |
 | 0696 | **Exploded views × the Client view and unscrew; Build skips an untouched reset** (fix wave 14 Dec) | worker | Opus · Medium | running (claude/cad-render-animation-0696-rz4n9v) | tasks/0696-xviews-client-unscrew.md |
