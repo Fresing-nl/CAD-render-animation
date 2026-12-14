@@ -93,7 +93,8 @@ along its own axis), then what they held, outer pieces before inner ones. The bi
   place.
 - **Spread** only changes the distances: the ways and the order stay.
 - On a big sub-assembly (several hundred pieces) the window shows **Working out the ways out … %** with **Cancel** while
-  helper programs share the work; the window stays usable meanwhile. Explode works it out again after the model
+  helper programs share the work; the window stays usable meanwhile. **Ctrl+Z** while it works stops it (nothing is
+  placed) and then undoes your last step, as usual – Esc or Cancel only stops it. Explode works it out again after the model
   changed – the project keeps only your choices (kind, rows), never the ways themselves.
 
 <a id="unscrew-fasteners"></a>

@@ -67,6 +67,7 @@ class FRESING_OT_lifting_point_add(bpy.types.Operator):
         def refuse(ob, *_a):
             return "" if ob.name in self._mine else "not part of the load"
 
+        self._added = 0
         context.window.cursor_modal_set("EYEDROPPER")
         hover.start(context, self, f"{ld.name}: click a lift point (a padeye's hole, a lug, a casting). Esc: done",
                     point=True, refuse=refuse,
@@ -80,6 +81,10 @@ class FRESING_OT_lifting_point_add(bpy.types.Operator):
 
     def modal(self, context, event):
         from .ops_motion import over_panel
+        asked = hover.undo_asked(self, event)       # task 0681: Ctrl+Z ends the pick (its points one step), then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked, changed=self._added > 0)
         hover.on_event(self, context, event)
         if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
             self._end(context)
@@ -93,6 +98,7 @@ class FRESING_OT_lifting_point_add(bpy.types.Operator):
         ob, index, loc, normal = res
         try:
             p = RG.add_point(context.scene, _load(context), ob, RG.point_of_click(ob, index, loc, normal))
+            self._added += 1
             hover.prompt(context, f"Lift point {p.name} on {ob.get(build.PROP_NAME, ob.name)}. Click the next one; "
                                   "Esc: done")
         except ValueError as exc:

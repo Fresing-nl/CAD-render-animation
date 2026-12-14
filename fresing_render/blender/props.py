@@ -1415,6 +1415,38 @@ def _lead_raw_set(attr):
     return setter
 
 
+# ---- task 0697: get / set in place of update= on fields a drag or slider sets (CLAUDE.md §8, task 0498's floor:
+# a property with update= makes Blender re-evaluate the whole scene at every set – ~150–250 ms at 25k objects).
+# The value is kept under the field's own name (what Blender stored before, so saved projects read the same), the
+# old update callback runs from the setter with the window's context.
+
+def _raw_value(attr, default, lo=None, hi=None, after=None, kind=float):
+    """A (get, set) pair for a plain stored value; ``after(self, context)`` runs after every set."""
+    def get(self):
+        v = self.get(attr)
+        if v is None:
+            return default
+        if kind is tuple:
+            return tuple(float(x) for x in v)
+        return kind(v)
+
+    def set_(self, value):
+        if kind is tuple:
+            v = [min(max(float(x), lo), hi) if lo is not None else float(x) for x in value]
+        elif kind is str:
+            v = str(value)
+        else:
+            v = kind(value)
+            if lo is not None:
+                v = max(v, lo)
+            if hi is not None:
+                v = min(v, hi)
+        self[attr] = v
+        if after is not None:
+            after(self, bpy.context)
+    return get, set_
+
+
 def _lead_rows_changed(self, context):
     """A row of a lead motion changed: the model follows at once where its slider stands (live editing)."""
     from . import lead_motions
@@ -1437,8 +1469,18 @@ def _lead_position_set(self, value):
     _lead_position_changed(self, None)
 
 
+_LR_JOINT = _raw_value("joint", "", after=_lead_rows_changed, kind=str)
+_LR_EASING = _raw_value("easing", 0, after=_lead_rows_changed, kind=int)
+_LR_START = _raw_value("start", 0.0, 0.0, 100.0, _lead_rows_changed)
+_LR_END = _raw_value("end", 100.0, 0.0, 100.0, _lead_rows_changed)
+_LR_KIND = _raw_value("kind", 0, after=_lead_rows_changed, kind=int)
+_LR_CHILD = _raw_value("child", "", after=_lead_rows_changed, kind=str)
+_LR_FROM = _raw_value("child_from", 0.0, 0.0, 100.0, _lead_rows_changed)
+_LR_TO = _raw_value("child_to", 100.0, 0.0, 100.0, _lead_rows_changed)
+
+
 class FRLeadRow(bpy.types.PropertyGroup):
-    joint: StringProperty(name="Joint", update=_lead_rows_changed,
+    joint: StringProperty(name="Joint", get=_LR_JOINT[0], set=_LR_JOINT[1],
                           description="The joint this row moves. Joints that follow another joint (couplings, "
                                       "cylinders, mechanisms) move with it and need no row of their own")
     # the joint's values at the window's start and end, in its own units inside the app (rad / m); the panel shows
@@ -1454,14 +1496,14 @@ class FRLeadRow(bpy.types.PropertyGroup):
     v1_dist: FloatProperty(name="At 100 %", unit="LENGTH", get=_lead_raw_get("v1"), set=_lead_raw_set("v1"),
                            description="The joint's position when the slider is at 100 % (0 = CAD position)")
     start: FloatProperty(name="Starts at", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
-                         update=_lead_rows_changed,
+                         get=_LR_START[0], set=_LR_START[1],
                          description="Where on the slider this joint starts to move, in %. Before it, the joint "
                                      "stands at its 0 % value: so one slider can do things one after another")
     end: FloatProperty(name="Ends at", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
-                       update=_lead_rows_changed,
+                       get=_LR_END[0], set=_LR_END[1],
                        description="Where on the slider this joint has arrived, in %. After it, the joint stands at "
                                    "its 100 % value")
-    easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH", update=_lead_rows_changed,
+    easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH", get=_LR_EASING[0], set=_LR_EASING[1],
                          description="How this joint starts and stops inside its part of the slider: smooth, "
                                      "constant speed, slow start or slow stop")
     stage: IntProperty(name="Stage", default=1, min=1, max=9,
@@ -1469,21 +1511,21 @@ class FRLeadRow(bpy.types.PropertyGroup):
                                    "Order by stages gives every stage its part of the slider")
     # task 0572b (study 0572, pick 1): a row may run another lead motion instead of one joint. Explicit enum numbers
     # (Blender stores the number): JOINT = 0 is what every older row reads.
-    kind: EnumProperty(name="Runs", default="JOINT", update=_lead_rows_changed,
+    kind: EnumProperty(name="Runs", default="JOINT", get=_LR_KIND[0], set=_LR_KIND[1],
                        items=[("JOINT", "A joint", "This row moves one joint from its value at 0 % to its value at "
                                                "100 %", 0),
                               ("LEAD", "A lead motion", "This row runs another lead motion – all of it, part of it "
                                                         "or backwards – in its part of the slider", 1)],
                        description="What this row runs: one joint, or another lead motion (a bar that plays that "
                                    "lead motion in its part of the slider)")
-    child: StringProperty(name="Lead motion", update=_lead_rows_changed,
+    child: StringProperty(name="Lead motion", get=_LR_CHILD[0], set=_LR_CHILD[1],
                           description="The lead motion this row runs. Its own slider follows while this one moves")
     child_from: FloatProperty(name="From", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
-                              update=_lead_rows_changed,
+                              get=_LR_FROM[0], set=_LR_FROM[1],
                               description="Where the lead motion this row runs starts, on its own slider, in %. "
                                           "Before this row's part of the slider it stands there")
     child_to: FloatProperty(name="To", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
-                            update=_lead_rows_changed,
+                            get=_LR_TO[0], set=_LR_TO[1],
                             description="Where the lead motion this row runs ends, on its own slider, in %. Lower "
                                         "than From: it runs backwards. After this row's part of the slider it stays "
                                         "there")
@@ -1536,6 +1578,13 @@ def _anim_block_timing(self, context):
     """Task 0422 (0456 row 4): a step's start, length or motion changed – the built animation is out of date."""
     from . import animation
     animation.timing_changed(getattr(context, "scene", None), self)
+
+
+
+_AB_START = _raw_value("start", 0.0, 0.0, None, _anim_block_timing)
+_AB_DUR = _raw_value("duration", 2.0, 0.0, None, _anim_block_timing)
+_AB_XFROM = _raw_value("xview_from", 0.0, 0.0, 100.0, _anim_block_timing)
+_AB_XTO = _raw_value("xview_to", 100.0, 0.0, 100.0, _anim_block_timing)
 
 
 def _screen_step_changed(self, context):
@@ -1641,10 +1690,10 @@ class FRAnimBlock(bpy.types.PropertyGroup):
         description="How long this step lasts: the time you type, the whole animation (it follows when the "
                     "animation gets longer), or as long as the step above it")
     start: FloatProperty(name="Start (s)", default=0.0, min=0.0, soft_max=120.0, step=10, precision=2,
-                         update=_anim_block_timing,
+                         get=_AB_START[0], set=_AB_START[1],
                          description="When this step starts, in seconds from the beginning of the video")
     duration: FloatProperty(name="Duration (s)", default=2.0, min=0.0, soft_max=60.0, step=10, precision=2,
-                            update=_anim_block_timing,
+                            get=_AB_DUR[0], set=_AB_DUR[1],
                             description="How long this step takes, in seconds")
     easing: EnumProperty(name="Motion", items=EASE_ITEMS, default="SMOOTH", update=_anim_block_timing,
                          description="How the motion starts and stops: smooth (slow start and stop), constant "
@@ -2038,11 +2087,11 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                           description="The exploded view this step plays (made in Fresing > Exploded views…). Its "
                                       "pieces move, nothing else does")
     xview_from: FloatProperty(name="From", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
-                              update=_anim_block_timing,
+                              get=_AB_XFROM[0], set=_AB_XFROM[1],
                               description="How far the view is shown when the step starts, in %: 0 = every piece where "
                                           "the CAD file has it, 100 = the exploded view")
     xview_to: FloatProperty(name="To", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
-                            update=_anim_block_timing,
+                            get=_AB_XTO[0], set=_AB_XTO[1],
                             description="How far the view is shown when the step ends, in %: 100 = the exploded view. "
                                         "To below From plays it back together")
     seq_view: StringProperty(name="Ends in", update=_anim_block_timing,
@@ -5802,6 +5851,10 @@ def _xv_trail_changed(self, context):
         pass
 
 
+_XV_WIDTH = _raw_value("trail_width", 1.0, 0.3, None, _xv_trail_changed)
+_XV_COLOUR = _raw_value("trail_colour", (0.278, 0.608, 0.161), 0.0, 1.0, _xv_trail_changed, kind=tuple)
+
+
 class FRExplodedView(bpy.types.PropertyGroup):
     """A named exploded view (task 0480c): what it explodes, how, how far, and the pieces the user moved."""
     name: StringProperty(name="Name", default="Exploded view", update=_xv_renamed,
@@ -5822,12 +5875,12 @@ class FRExplodedView(bpy.types.PropertyGroup):
     trail_dashed: BoolProperty(name="Dashed", default=False, update=_xv_trail_changed,
                                description="Draws the trail lines dashed instead of solid")
     trail_width: FloatProperty(name="Width", default=1.0, min=0.3, soft_max=4.0, precision=1,
-                               update=_xv_trail_changed,
+                               get=_XV_WIDTH[0], set=_XV_WIDTH[1],
                                description="How thick the trail lines are: 1 = thin (about one pixel in a 2560 px "
                                            "picture), 2 = twice as thick")
     trail_colour: FloatVectorProperty(name="Colour", subtype="COLOR", size=3, min=0.0, max=1.0,
                                       default=(0.278, 0.608, 0.161),
-                                      update=_xv_trail_changed,
+                                      get=_XV_COLOUR[0], set=_XV_COLOUR[1],
                                       description="The colour of the trail lines (starts as Fresing Green)")
     # task 0480j: screws and nuts turn out along their thread (additions only)
     unscrew_mode: EnumProperty(name="Unscrew fasteners", default="AUTO",
