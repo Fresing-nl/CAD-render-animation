@@ -1,0 +1,1438 @@
+{
+ "crane": {
+  "build_s": 11.4,
+  "export_s": 1.2,
+  "error": null,
+  "animations": [
+   "Boom up",
+   "Boom and trolley",
+   "Fade and trail",
+   "Camera rides and flies",
+   "The camera rides the whole lift",
+   "Drag the boom step",
+   "Your own key on the boom",
+   "The camera flies a curve",
+   "Every function",
+   "Turntable",
+   "Finished video",
+   "Queue video"
+  ],
+  "lead_motions": [
+   "Boom up and out",
+   "Boom up",
+   "Trolley out",
+   "Set up"
+  ],
+  "lead": {
+   "joints": 3,
+   "motions": 5,
+   "t": 0.0
+  },
+  "page_animations": 4,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1494786,
+   "size": 218228,
+   "triangles": 7046,
+   "textures": 5,
+   "seconds": 1.1569204950000085,
+   "text": "0.2 MB \u00b7 7,046 triangles \u00b7 5 textures \u00b7 1.2 s \u00b7 4 lead motions as sliders \u00b7 1 exploded view as sliders"
+  },
+  "scene_objects": 21,
+  "page_nodes": 15,
+  "missing": [
+   {
+    "name": "FR Floor",
+    "cat": "untagged [Scene Collection]",
+    "tri": 2,
+    "mods": []
+   }
+  ]
+ },
+ "fine_sea": {
+  "build_s": 9.2,
+  "export_s": 0.6,
+  "error": null,
+  "animations": [],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 0,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1301584,
+   "size": 185796,
+   "triangles": 7046,
+   "textures": 5,
+   "seconds": 0.6326742630000126,
+   "text": "0.2 MB \u00b7 7,046 triangles \u00b7 5 textures \u00b7 0.6 s"
+  },
+  "scene_objects": 23,
+  "page_nodes": 15,
+  "missing": [
+   {
+    "name": "FR Sea",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 115456,
+    "mods": [
+     "NODES",
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR Sea: hull foam",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 320,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR Sea: seabed",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 2,
+    "mods": []
+   }
+  ]
+ },
+ "fine_sea_project": {
+  "build_s": 8.6,
+  "export_s": 0.6,
+  "error": null,
+  "animations": [],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 0,
+  "surroundings": {
+   "sea": true,
+   "sea_state": "CALM",
+   "vessel": false,
+   "sky": true,
+   "sky_source": "PROJECT",
+   "sun_height": 45.0,
+   "sun_direction": 0.0,
+   "clouds": "NONE",
+   "haze": false,
+   "haze_strength": 0.3,
+   "rain": false,
+   "rain_strength": 0.5,
+   "shadows": true,
+   "quality": "BALANCED",
+   "auto": true
+  },
+  "result": {
+   "page_bytes": 1305317,
+   "size": 185796,
+   "triangles": 7046,
+   "textures": 5,
+   "seconds": 0.601948837000009,
+   "text": "0.2 MB \u00b7 7,046 triangles \u00b7 5 textures \u00b7 0.6 s \u00b7 surroundings +0.0 MB"
+  },
+  "scene_objects": 23,
+  "page_nodes": 15,
+  "missing": [
+   {
+    "name": "FR Sea",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 115456,
+    "mods": [
+     "NODES",
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR Sea: hull foam",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 320,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR Sea: seabed",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 2,
+    "mods": []
+   }
+  ]
+ },
+ "lifting": {
+  "build_s": 6.7,
+  "export_s": 2.0,
+  "error": null,
+  "animations": [
+   "Lift Pump skid"
+  ],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 1,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1628523,
+   "size": 821408,
+   "triangles": 40637,
+   "textures": 10,
+   "seconds": 1.9980829930000255,
+   "text": "0.8 MB \u00b7 40,637 triangles \u00b7 10 textures \u00b7 2.0 s"
+  },
+  "scene_objects": 98,
+  "page_nodes": 62,
+  "missing": [
+   {
+    "name": "Tour crane mat 1",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "Tour crane mat 2",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "Tour crane mat 3",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "Tour crane mat 4",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "FR Quayside: floor",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 24,
+    "mods": []
+   },
+   {
+    "name": "FR Quayside: structure",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 96,
+    "mods": []
+   },
+   {
+    "name": "FR Quayside: contents",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 1800,
+    "mods": []
+   },
+   {
+    "name": "FR Sea",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 2832,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR rope AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 940,
+    "mods": [
+     "HOOK",
+     "HOOK",
+     "HOOK",
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR head sheaves AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 184,
+    "mods": []
+   },
+   {
+    "name": "FR block sheaves AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 184,
+    "mods": []
+   },
+   {
+    "name": "FR drum AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 500,
+    "mods": []
+   },
+   {
+    "name": "FR drum rope AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 124,
+    "mods": []
+   }
+  ]
+ },
+ "lifting_project": {
+  "build_s": 4.3,
+  "export_s": 1.9,
+  "error": null,
+  "animations": [
+   "Lift Pump skid"
+  ],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 1,
+  "surroundings": {
+   "sea": true,
+   "sea_state": "CALM",
+   "vessel": false,
+   "sky": true,
+   "sky_source": "PROJECT",
+   "sun_height": 45.0,
+   "sun_direction": 0.0,
+   "clouds": "NONE",
+   "haze": false,
+   "haze_strength": 0.3,
+   "rain": false,
+   "rain_strength": 0.5,
+   "shadows": true,
+   "quality": "BALANCED",
+   "auto": true
+  },
+  "result": {
+   "page_bytes": 1632213,
+   "size": 821408,
+   "triangles": 40637,
+   "textures": 10,
+   "seconds": 1.895497058999979,
+   "text": "0.8 MB \u00b7 40,637 triangles \u00b7 10 textures \u00b7 1.9 s \u00b7 surroundings +0.0 MB"
+  },
+  "scene_objects": 98,
+  "page_nodes": 62,
+  "missing": [
+   {
+    "name": "Tour crane mat 1",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "Tour crane mat 2",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "Tour crane mat 3",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "Tour crane mat 4",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "FR Quayside: floor",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 24,
+    "mods": []
+   },
+   {
+    "name": "FR Quayside: structure",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 96,
+    "mods": []
+   },
+   {
+    "name": "FR Quayside: contents",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 1800,
+    "mods": []
+   },
+   {
+    "name": "FR Sea",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 2832,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR rope AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 940,
+    "mods": [
+     "HOOK",
+     "HOOK",
+     "HOOK",
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR head sheaves AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 184,
+    "mods": []
+   },
+   {
+    "name": "FR block sheaves AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 184,
+    "mods": []
+   },
+   {
+    "name": "FR drum AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 500,
+    "mods": []
+   },
+   {
+    "name": "FR drum rope AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 124,
+    "mods": []
+   }
+  ]
+ },
+ "lifting_wrap": {
+  "build_s": 5.8,
+  "export_s": 1.1,
+  "error": null,
+  "animations": [],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 0,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1547408,
+   "size": 588292,
+   "triangles": 36343,
+   "textures": 10,
+   "seconds": 1.0534205509999879,
+   "text": "0.6 MB \u00b7 36,343 triangles \u00b7 10 textures \u00b7 1.1 s"
+  },
+  "scene_objects": 77,
+  "page_nodes": 50,
+  "missing": [
+   {
+    "name": "Tour crane mat 1",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "Tour crane mat 2",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "Tour crane mat 3",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "Tour crane mat 4",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "FR wrap Pipe A",
+    "cat": "untagged [test_wrap]",
+    "tri": 6130,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR wrap Pipe B",
+    "cat": "untagged [test_wrap]",
+    "tri": 5866,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR Quayside: floor",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 24,
+    "mods": []
+   },
+   {
+    "name": "FR Quayside: structure",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 96,
+    "mods": []
+   },
+   {
+    "name": "FR Quayside: contents",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 1800,
+    "mods": []
+   },
+   {
+    "name": "FR Sea",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 2832,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR rope AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 940,
+    "mods": [
+     "HOOK",
+     "HOOK",
+     "HOOK",
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR head sheaves AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 184,
+    "mods": []
+   },
+   {
+    "name": "FR block sheaves AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 184,
+    "mods": []
+   },
+   {
+    "name": "FR drum AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 500,
+    "mods": []
+   },
+   {
+    "name": "FR drum rope AT-40",
+    "cat": "untagged [AT-40]",
+    "tri": 124,
+    "mods": []
+   }
+  ]
+ },
+ "maker": {
+  "build_s": 2.6,
+  "export_s": 5.5,
+  "error": null,
+  "animations": [],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 0,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1557287,
+   "size": 369404,
+   "triangles": 7885,
+   "textures": 35,
+   "seconds": 5.506739553999978,
+   "text": "0.4 MB \u00b7 7,885 triangles \u00b7 35 textures \u00b7 5.5 s"
+  },
+  "scene_objects": 47,
+  "page_nodes": 39,
+  "missing": [
+   {
+    "name": "FR Floor",
+    "cat": "untagged [Scene Collection]",
+    "tri": 2,
+    "mods": []
+   }
+  ]
+ },
+ "maker_doors": {
+  "build_s": 2.2,
+  "export_s": 6.7,
+  "error": null,
+  "animations": [
+   "Open the doors"
+  ],
+  "lead_motions": [
+   "Open the doors"
+  ],
+  "lead": {
+   "joints": 6,
+   "motions": 1,
+   "t": 0.0
+  },
+  "page_animations": 7,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1658044,
+   "size": 592184,
+   "triangles": 8585,
+   "textures": 37,
+   "seconds": 6.73057173899997,
+   "text": "0.6 MB \u00b7 8,585 triangles \u00b7 37 textures \u00b7 6.7 s \u00b7 1 lead motion as sliders \u00b7 1 part whose modifier changes its shape stay as at the frame shown"
+  },
+  "scene_objects": 93,
+  "page_nodes": 47,
+  "missing": [
+   {
+    "name": "FR Floor",
+    "cat": "untagged [Scene Collection]",
+    "tri": 2,
+    "mods": []
+   },
+   {
+    "name": "FR ws wall wAB",
+    "cat": "workshop",
+    "tri": 54,
+    "mods": []
+   },
+   {
+    "name": "FR ws flashings wAB",
+    "cat": "workshop",
+    "tri": 48,
+    "mods": []
+   },
+   {
+    "name": "FR ws wall wBC",
+    "cat": "workshop",
+    "tri": 76,
+    "mods": []
+   },
+   {
+    "name": "FR ws flashings wBC",
+    "cat": "workshop",
+    "tri": 48,
+    "mods": []
+   },
+   {
+    "name": "FR ws wall wCD",
+    "cat": "workshop",
+    "tri": 124,
+    "mods": []
+   },
+   {
+    "name": "FR ws flashings wCD",
+    "cat": "workshop",
+    "tri": 60,
+    "mods": []
+   },
+   {
+    "name": "FR ws wall wDE",
+    "cat": "workshop",
+    "tri": 96,
+    "mods": []
+   },
+   {
+    "name": "FR ws flashings wDE",
+    "cat": "workshop",
+    "tri": 24,
+    "mods": []
+   },
+   {
+    "name": "FR ws wall wEF",
+    "cat": "workshop",
+    "tri": 128,
+    "mods": []
+   },
+   {
+    "name": "FR ws flashings wEF",
+    "cat": "workshop",
+    "tri": 36,
+    "mods": []
+   },
+   {
+    "name": "FR ws wall wFA",
+    "cat": "workshop",
+    "tri": 60,
+    "mods": []
+   },
+   {
+    "name": "FR ws flashings wFA",
+    "cat": "workshop",
+    "tri": 48,
+    "mods": []
+   },
+   {
+    "name": "FR ws wall wBE",
+    "cat": "workshop",
+    "tri": 74,
+    "mods": []
+   },
+   {
+    "name": "FR ws node B",
+    "cat": "workshop",
+    "tri": 3,
+    "mods": []
+   },
+   {
+    "name": "FR ws node E",
+    "cat": "workshop",
+    "tri": 3,
+    "mods": []
+   },
+   {
+    "name": "FR ws floor hall",
+    "cat": "workshop",
+    "tri": 10,
+    "mods": []
+   },
+   {
+    "name": "FR ws roof hall",
+    "cat": "workshop",
+    "tri": 116,
+    "mods": []
+   },
+   {
+    "name": "FR ws trim hall",
+    "cat": "workshop",
+    "tri": 172,
+    "mods": []
+   },
+   {
+    "name": "FR ws columns hall",
+    "cat": "workshop",
+    "tri": 400,
+    "mods": []
+   },
+   {
+    "name": "FR ws lamps hall",
+    "cat": "workshop",
+    "tri": 432,
+    "mods": []
+   },
+   {
+    "name": "FR ws floor shop",
+    "cat": "workshop",
+    "tri": 10,
+    "mods": []
+   },
+   {
+    "name": "FR ws roof shop",
+    "cat": "workshop",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "FR ws lamps shop",
+    "cat": "workshop",
+    "tri": 288,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o1 frame",
+    "cat": "workshop",
+    "tri": 132,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o2 frame",
+    "cat": "workshop",
+    "tri": 36,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o3 frame",
+    "cat": "workshop",
+    "tri": 128,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o4 frame",
+    "cat": "workshop",
+    "tri": 36,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o5 frame",
+    "cat": "workshop",
+    "tri": 58,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o6 frame",
+    "cat": "workshop",
+    "tri": 58,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o7 frame",
+    "cat": "workshop",
+    "tri": 58,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o8 frame",
+    "cat": "workshop",
+    "tri": 58,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o9 frame",
+    "cat": "workshop",
+    "tri": 58,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o10 frame",
+    "cat": "workshop",
+    "tri": 36,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o11 frame",
+    "cat": "workshop",
+    "tri": 66,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o12 frame",
+    "cat": "workshop",
+    "tri": 66,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o13 frame",
+    "cat": "workshop",
+    "tri": 66,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o14 frame",
+    "cat": "workshop",
+    "tri": 132,
+    "mods": []
+   },
+   {
+    "name": "FR ws opening o15 frame",
+    "cat": "workshop",
+    "tri": 36,
+    "mods": []
+   }
+  ]
+ },
+ "multi": {
+  "build_s": 5.6,
+  "export_s": 2.7,
+  "error": null,
+  "animations": [],
+  "lead_motions": [
+   "West \u00b7 Lift",
+   "West \u00b7 Travel",
+   "West \u00b7 Set down",
+   "East \u00b7 Lift",
+   "East \u00b7 Travel",
+   "East \u00b7 Set down",
+   "Beam in tandem"
+  ],
+  "lead": {
+   "joints": 8,
+   "motions": 7,
+   "t": 0.0
+  },
+  "page_animations": 8,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1738474,
+   "size": 669468,
+   "triangles": 96398,
+   "textures": 10,
+   "seconds": 2.6603424790000076,
+   "text": "0.7 MB \u00b7 96,398 triangles \u00b7 10 textures \u00b7 2.7 s \u00b7 7 lead motions as sliders"
+  },
+  "scene_objects": 150,
+  "page_nodes": 50,
+  "missing": [
+   {
+    "name": "FR Floor",
+    "cat": "untagged [Scene Collection]",
+    "tri": 2,
+    "mods": []
+   },
+   {
+    "name": "FR load box Beam",
+    "cat": "untagged [Scene Collection]",
+    "tri": 12,
+    "mods": []
+   },
+   {
+    "name": "FR rope West",
+    "cat": "untagged [AT-100]",
+    "tri": 1964,
+    "mods": [
+     "HOOK",
+     "HOOK",
+     "HOOK",
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR head sheaves West",
+    "cat": "untagged [AT-100]",
+    "tri": 368,
+    "mods": []
+   },
+   {
+    "name": "FR block sheaves West",
+    "cat": "untagged [AT-100]",
+    "tri": 368,
+    "mods": []
+   },
+   {
+    "name": "FR drum West",
+    "cat": "untagged [AT-100]",
+    "tri": 500,
+    "mods": []
+   },
+   {
+    "name": "FR drum rope West",
+    "cat": "untagged [AT-100]",
+    "tri": 124,
+    "mods": []
+   },
+   {
+    "name": "FR rope East",
+    "cat": "untagged [AT-100.001]",
+    "tri": 1964,
+    "mods": [
+     "HOOK",
+     "HOOK",
+     "HOOK",
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR head sheaves East",
+    "cat": "untagged [AT-100.001]",
+    "tri": 368,
+    "mods": []
+   },
+   {
+    "name": "FR block sheaves East",
+    "cat": "untagged [AT-100.001]",
+    "tri": 368,
+    "mods": []
+   },
+   {
+    "name": "FR drum East",
+    "cat": "untagged [AT-100.001]",
+    "tri": 500,
+    "mods": []
+   },
+   {
+    "name": "FR drum rope East",
+    "cat": "untagged [AT-100.001]",
+    "tri": 124,
+    "mods": []
+   }
+  ]
+ },
+ "operator": {
+  "build_s": 5.3,
+  "export_s": 34.2,
+  "error": null,
+  "animations": [
+   "A person changes the tool"
+  ],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 1,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1648344,
+   "size": 877032,
+   "triangles": 20316,
+   "textures": 11,
+   "seconds": 34.19011733300002,
+   "text": "0.9 MB \u00b7 20,316 triangles \u00b7 11 textures \u00b7 34.2 s"
+  },
+  "scene_objects": 59,
+  "page_nodes": 52,
+  "missing": [
+   {
+    "name": "FR Floor",
+    "cat": "untagged [Scene Collection]",
+    "tri": 2,
+    "mods": []
+   },
+   {
+    "name": "FR tool trolley",
+    "cat": "untagged [FR operator]",
+    "tri": 1668,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR tool cradles",
+    "cat": "untagged [FR operator]",
+    "tri": 24,
+    "mods": []
+   },
+   {
+    "name": "Operator",
+    "cat": "untagged [FR operator]",
+    "tri": 6136,
+    "mods": [
+     "ARMATURE",
+     "NODES"
+    ]
+   }
+  ]
+ },
+ "outdoor": {
+  "build_s": 0.9,
+  "export_s": 0.6,
+  "error": null,
+  "animations": [],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 0,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1301616,
+   "size": 185796,
+   "triangles": 7046,
+   "textures": 5,
+   "seconds": 0.6071585440000149,
+   "text": "0.2 MB \u00b7 7,046 triangles \u00b7 5 textures \u00b7 0.6 s"
+  },
+  "scene_objects": 36,
+  "page_nodes": 15,
+  "missing": [
+   {
+    "name": "FR terrain -2,-2",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -1,-2",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 0,-2",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 1,-2",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -2,-1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -1,-1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 0,-1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 1,-1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -2,0",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -1,0",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 0,0",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 1,0",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -2,1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -1,1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 0,1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 1,1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   }
+  ]
+ },
+ "outdoor_project": {
+  "build_s": 1.0,
+  "export_s": 0.7,
+  "error": null,
+  "animations": [],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 0,
+  "surroundings": {
+   "sea": false,
+   "sea_state": "CALM",
+   "vessel": false,
+   "sky": true,
+   "sky_source": "PROJECT",
+   "sun_height": 45.0,
+   "sun_direction": 0.0,
+   "clouds": "NONE",
+   "haze": false,
+   "haze_strength": 0.3,
+   "rain": false,
+   "rain_strength": 0.5,
+   "shadows": true,
+   "quality": "BALANCED",
+   "auto": true
+  },
+  "result": {
+   "page_bytes": 1301603,
+   "size": 185796,
+   "triangles": 7046,
+   "textures": 5,
+   "seconds": 0.6540759259999618,
+   "text": "0.2 MB \u00b7 7,046 triangles \u00b7 5 textures \u00b7 0.7 s \u00b7 surroundings +0.0 MB"
+  },
+  "scene_objects": 36,
+  "page_nodes": 15,
+  "missing": [
+   {
+    "name": "FR terrain -2,-2",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -1,-2",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 0,-2",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 1,-2",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -2,-1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -1,-1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 0,-1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 1,-1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -2,0",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -1,0",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 0,0",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 1,0",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -2,1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain -1,1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 0,1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   },
+   {
+    "name": "FR terrain 1,1",
+    "cat": "untagged [FR terrain]",
+    "tri": 8192,
+    "mods": []
+   }
+  ]
+ },
+ "sequence": {
+  "build_s": 2.7,
+  "export_s": 1.0,
+  "error": null,
+  "animations": [
+   "Take apart and put together"
+  ],
+  "lead_motions": [],
+  "lead": {
+   "joints": 2,
+   "motions": 2,
+   "t": 0.0
+  },
+  "page_animations": 3,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1488022,
+   "size": 187900,
+   "triangles": 7178,
+   "textures": 3,
+   "seconds": 1.0193714339999929,
+   "text": "0.2 MB \u00b7 7,178 triangles \u00b7 3 textures \u00b7 1.0 s \u00b7 2 exploded views as sliders \u00b7 Film: the video's camera, 2 KB"
+  },
+  "scene_objects": 14,
+  "page_nodes": 11,
+  "missing": [
+   {
+    "name": "FR Floor",
+    "cat": "untagged [Scene Collection]",
+    "tri": 2,
+    "mods": []
+   }
+  ]
+ },
+ "vessel": {
+  "build_s": 4.3,
+  "export_s": 2.2,
+  "error": null,
+  "animations": [
+   "Vessel at sea"
+  ],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 1,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 1343905,
+   "size": 249936,
+   "triangles": 7046,
+   "textures": 5,
+   "seconds": 2.169101794000028,
+   "text": "0.2 MB \u00b7 7,046 triangles \u00b7 5 textures \u00b7 2.2 s"
+  },
+  "scene_objects": 27,
+  "page_nodes": 15,
+  "missing": [
+   {
+    "name": "FR Vessel deck: floor",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 36,
+    "mods": []
+   },
+   {
+    "name": "FR Vessel deck: structure",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 3120,
+    "mods": []
+   },
+   {
+    "name": "FR Vessel deck: contents",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 3880,
+    "mods": []
+   },
+   {
+    "name": "FR Sea",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 115456,
+    "mods": [
+     "NODES",
+     "NODES"
+    ]
+   },
+   {
+    "name": "FR Sea: hull foam",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 3360,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "Person",
+    "cat": "untagged [FR Props]",
+    "tri": 6460,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "IBC tank",
+    "cat": "untagged [FR Props]",
+    "tri": 2832,
+    "mods": [
+     "NODES"
+    ]
+   }
+  ]
+ },
+ "vessel_project": {
+  "build_s": 4.5,
+  "export_s": 3.0,
+  "error": null,
+  "animations": [
+   "Vessel at sea"
+  ],
+  "lead_motions": [],
+  "lead": null,
+  "page_animations": 1,
+  "surroundings": {
+   "sea": true,
+   "sea_state": "CALM",
+   "vessel": true,
+   "sky": true,
+   "sky_source": "PROJECT",
+   "sun_height": 45.0,
+   "sun_direction": 0.0,
+   "clouds": "NONE",
+   "haze": true,
+   "haze_strength": 0.3,
+   "rain": true,
+   "rain_strength": 0.5,
+   "shadows": true,
+   "quality": "BALANCED",
+   "auto": true
+  },
+  "result": {
+   "page_bytes": 1479260,
+   "size": 541156,
+   "triangles": 17442,
+   "textures": 19,
+   "seconds": 2.990022758000009,
+   "text": "0.5 MB \u00b7 17,442 triangles \u00b7 19 textures \u00b7 3.0 s \u00b7 surroundings +0.0 MB"
+  },
+  "scene_objects": 27,
+  "page_nodes": 19,
+  "missing": [
+   {
+    "name": "FR Sea",
+    "cat": "untagged [FR Surroundings]",
+    "tri": 115456,
+    "mods": [
+     "NODES",
+     "NODES"
+    ]
+   },
+   {
+    "name": "Person",
+    "cat": "untagged [FR Props]",
+    "tri": 6460,
+    "mods": [
+     "NODES"
+    ]
+   },
+   {
+    "name": "IBC tank",
+    "cat": "untagged [FR Props]",
+    "tri": 2832,
+    "mods": [
+     "NODES"
+    ]
+   }
+  ]
+ },
+ "workshop_crane": {
+  "build_s": 2.2,
+  "export_s": 2.9,
+  "error": null,
+  "animations": [
+   "Lift and move"
+  ],
+  "lead_motions": [
+   "Lift and move"
+  ],
+  "lead": {
+   "joints": 3,
+   "motions": 1,
+   "t": 0.0
+  },
+  "page_animations": 4,
+  "surroundings": null,
+  "result": {
+   "page_bytes": 2060038,
+   "size": 1289056,
+   "triangles": 39241,
+   "textures": 16,
+   "seconds": 2.92678526200001,
+   "text": "1.3 MB \u00b7 39,241 triangles \u00b7 16 textures \u00b7 2.9 s \u00b7 1 lead motion as sliders"
+  },
+  "scene_objects": 61,
+  "page_nodes": 53,
+  "missing": [
+   {
+    "name": "FR Floor",
+    "cat": "untagged [Scene Collection]",
+    "tri": 2,
+    "mods": []
+   }
+  ]
+ }
+}
