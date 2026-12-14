@@ -483,7 +483,9 @@ sits under **On the ground** in this panel). While it is off nothing of the draw
 costs nothing extra; the four ticks under **On the ground** choose what it draws (greyed while it is off). The bar
 beside the hook (crane use, "no chart", "set-up: red") is not part of it: it always shows. Dragging a joint, the slew
 or a lead-motion slider stays smooth with the drawing on, also next to a big model: the drawing follows the crane a few
-times a second, and what stands round the crane is looked at again once the crane has stood still for a moment.
+times a second, and what stands round the crane is looked at again once the crane has stood still for a moment. With the
+crane standing still, turning the view or moving the mouse over the panel is smooth too: the model round the crane is
+looked at again only when something in it changed (a part moved, shown or hidden, another frame, Undo).
 
 The rings, the zone and the footprint – like the CoG symbol and the outlines – are drawn in the 3D view, also when
 you look **through the camera** (Numpad 0), so you can frame a picture with them; they are never in a render. Untick
