@@ -39,6 +39,7 @@ LEVEL_STEP = 5.0          # m between stored levels (a 500 m road: 101 numbers)
 DENSE = 0.25              # m between the centre line's dense points (chord error on a 15 m bend: 0.5 mm)
 MESH_STEP = 1.0           # m between the ribbon's cross-sections (sagitta on a 15 m bend: 8 mm)
 FIT_STEP = 1.0            # m between the ground samples of ``fit``
+VERGE = 0.6               # m of level verge behind a pavement before its bank (> one 0.5 m cell)
 LIFT = 0.005              # m the ribbon is drawn over the stamped ground (DESIGN §measured: the ground's quads)
 SHOULDER_FALL = 0.04      # shoulders fall 4 % away from the road
 WALK_FALL = 0.02          # a pavement falls 2 % towards the kerb
@@ -46,7 +47,12 @@ KERB_W = 0.15             # m: the kerb stone's top
 REACH_MAX = 40.0          # m: the furthest a bank may go (a bank cut off there is a problem in words)
 EDGE_SOFT = 0.15          # m: the paint's soft edge
 JOIN_FADE = 10.0          # m: a joined end's crown fades out over this
-CHUNK = 32                # dense segments per search piece in ``locate``
+COARSE = 16               # dense points per coarse segment in ``locate`` (4 m)
+FINE_WINDOW = 6           # dense segments either side of the coarse chord's station (a 4 m chord's sagitta on a
+#                           6 m bend is 0.33 m: 1.3 segments)
+BATCH = 65536             # points per batch of ``locate``'s fine step
+AREA_LEN = 24.0           # m of line per refresh rectangle (``areas``)
+CHUNK = 4                 # coarse segments per search piece in ``locate``
 
 
 @dataclass(frozen=True)
@@ -143,9 +149,15 @@ class Road(T.Stamp):
         return 0.5 * self.width
 
     @property
+    def edge(self) -> float:
+        """Where the ribbon ends: the carriageway's edge, or the pavement's outer edge behind a kerb."""
+        return self.half + (self.walk if self.kerb_h > 0 else 0.0)
+
+    @property
     def outer(self) -> float:
-        """Half the corridor: carriageway + kerb + pavement, or + shoulder."""
-        return self.half + (self.walk if self.kerb_h > 0 else self.shoulder)
+        """Half the corridor: carriageway + shoulder, or + kerb, pavement and a level verge (``VERGE``): the banks
+        start at least one ground cell beyond the ribbon, so the ground's quads never rise over its edge."""
+        return self.half + (self.walk + VERGE if self.kerb_h > 0 else self.shoulder)
 
     def check(self):
         if len(tuple(self.points)) < 2:
@@ -191,10 +203,24 @@ class Road(T.Stamp):
         return (float(xy[:, 0].min()) - r, float(xy[:, 1].min()) - r,
                 float(xy[:, 0].max()) + r, float(xy[:, 1].max()) + r)
 
+    def areas(self):
+        """One rectangle per ``AREA_LEN`` metres of line, each as wide as the corridor and its banks."""
+        ln = self.line()
+        r = self.outer + self.reach + 1.0
+        n = max(1, int(math.ceil(ln.length / AREA_LEN)))
+        cut = np.searchsorted(ln.s, np.linspace(0.0, ln.length, n + 1))
+        out = []
+        for i in range(n):
+            xy = ln.xy[cut[i]:max(cut[i + 1] + 1, cut[i] + 2)]
+            out.append((float(xy[:, 0].min()) - r, float(xy[:, 1].min()) - r,
+                        float(xy[:, 0].max()) + r, float(xy[:, 1].max()) + r))
+        return out
+
     def locate(self, X, Y, far: float | None = None):
         """For points X, Y (any shape): station ``s`` (clipped to the road), signed offset ``o`` (+ = left),
         overshoot ``a`` past an end (0 along the road), and ``near`` (False: further than ``far`` from the line –
-        its s / o / a mean nothing). Nearest point on the dense polyline, searched piece by piece."""
+        its s / o / a mean nothing). Two levels: the nearest piece of a coarse line (every ``COARSE`` dense points),
+        then the nearest dense segment in it and its two neighbours."""
         X = np.asarray(X, float)
         Y = np.asarray(Y, float)
         shp = X.shape
@@ -202,35 +228,34 @@ class Road(T.Stamp):
         ln = self.line()
         P, S = ln.xy, ln.s
         far = (self.outer + self.reach + 1.0) if far is None else far
-        best = np.full(x.shape, np.inf)
+        nseg = len(P) - 1
+        ci = np.r_[np.arange(0, nseg, COARSE), nseg]                  # coarse points = dense indices
+        kc, dc, tc = _nearest_segment(P[ci], x, y, far + 1.0)           # coarse segment per point (-1: too far)
         bs = np.zeros(x.shape)
         bo = np.zeros(x.shape)
-        nseg = len(P) - 1
-        for a0 in range(0, nseg, CHUNK):
-            a1 = min(nseg, a0 + CHUNK)
-            A, B = P[a0:a1], P[a0 + 1:a1 + 1]
-            lo = np.minimum(A.min(0), B.min(0)) - far
-            hi = np.maximum(A.max(0), B.max(0)) + far
-            sel = np.nonzero((x >= lo[0]) & (x <= hi[0]) & (y >= lo[1]) & (y <= hi[1]))[0]
-            if not len(sel):
-                continue
-            px, py = x[sel][:, None], y[sel][:, None]
-            dx, dy = (B - A)[:, 0][None, :], (B - A)[:, 1][None, :]
+        best = np.full(x.shape, np.inf)
+        idx = np.nonzero(kc >= 0)[0]
+        W = 2 * FINE_WINDOW + 1
+        Sc = S[ci]
+        for b0 in range(0, len(idx), BATCH):
+            q = idx[b0:b0 + BATCH]
+            s_c = Sc[kc[q]] + tc[q] * (Sc[kc[q] + 1] - Sc[kc[q]])     # the station on the coarse chord
+            first = np.clip(np.searchsorted(S, s_c) - 1 - FINE_WINDOW, 0, max(nseg - W, 0))
+            seg = np.minimum(first[:, None] + np.arange(W)[None, :], nseg - 1)
+            A, B = P[seg], P[seg + 1]
+            dx, dy = B[..., 0] - A[..., 0], B[..., 1] - A[..., 1]
             L2 = dx * dx + dy * dy
-            t = np.clip(((px - A[:, 0][None, :]) * dx + (py - A[:, 1][None, :]) * dy) / L2, 0.0, 1.0)
-            qx, qy = A[:, 0][None, :] + t * dx - px, A[:, 1][None, :] + t * dy - py
+            px, py = x[q][:, None], y[q][:, None]
+            t = np.clip(((px - A[..., 0]) * dx + (py - A[..., 1]) * dy) / L2, 0.0, 1.0)
+            qx, qy = A[..., 0] + t * dx - px, A[..., 1] + t * dy - py
             d2 = qx * qx + qy * qy
             k = d2.argmin(1)
-            r = np.arange(len(sel))
-            dk = d2[r, k]
-            better = dk < best[sel]
-            i = sel[better]
-            kk, tt = k[better], t[r, k][better]
-            best[i] = dk[better]
-            seglen = S[a0 + 1:a1 + 1] - S[a0:a1]
-            bs[i] = S[a0 + kk] + tt * seglen[kk]
-            cx = dx[0, kk] * (y[i] - P[a0 + kk, 1]) - dy[0, kk] * (x[i] - P[a0 + kk, 0])
-            bo[i] = cx / np.sqrt(L2[0, kk])
+            r = np.arange(len(q))
+            sk = seg[r, k]
+            tk = t[r, k]
+            best[q] = d2[r, k]
+            bs[q] = S[sk] + tk * (S[sk + 1] - S[sk])
+            bo[q] = (dx[r, k] * (y[q] - P[sk, 1]) - dy[r, k] * (x[q] - P[sk, 0])) / np.sqrt(L2[r, k])
         # an end: the overshoot along the end's tangent, the offset across it
         L = ln.length
         bs = np.where(bs >= L - 1e-9, L, bs)
@@ -280,7 +305,7 @@ class Road(T.Stamp):
                 carr = carr + (z0 + gx * (px - x0) + gy * (py - y0) - carr) * wgt
         beyond = np.minimum(np.maximum(d - h, 0.0), w - h)
         if self.kerb_h > 0:
-            return np.where(d > h, carr + self.kerb_h + WALK_FALL * beyond, carr)
+            return np.where(d > h, carr + self.kerb_h + WALK_FALL * np.minimum(beyond, self.walk), carr)
         return np.where(d > h, carr - SHOULDER_FALL * beyond, carr)
 
     def camber_at(self, s):
@@ -326,7 +351,8 @@ class Road(T.Stamp):
         d = np.abs(o)
         along = T.smoothstep(EDGE_SOFT, 0.0, a) * near
         carr = T.smoothstep(self.half + EDGE_SOFT, self.half, d) * along
-        side = T.smoothstep(self.outer + EDGE_SOFT, self.outer, d) * along * (1.0 - carr)
+        side_to = self.edge if self.kerb_h > 0 else self.outer
+        side = T.smoothstep(side_to + EDGE_SOFT, side_to, d) * along * (1.0 - carr)
         return carr, side
 
     def paint(self, X, Y, W):
@@ -551,6 +577,37 @@ def join(t: T.Terrain, rid: str, end: int, main_id: str) -> None:
 MAT_ASPHALT, MAT_KERB, MAT_WALK = 0, 1, 2
 
 
+def _nearest_segment(P, x, y, far):
+    """Index of the nearest segment of the polyline P for every point (-1 when none is within ``far``) and its
+    squared distance; searched ``CHUNK`` segments at a time, only for points in the chunk's box."""
+    best = np.full(x.shape, np.inf)
+    kk = np.full(x.shape, -1, np.int64)
+    tt = np.zeros(x.shape)
+    nseg = len(P) - 1
+    for a0 in range(0, nseg, CHUNK):
+        a1 = min(nseg, a0 + CHUNK)
+        A, B = P[a0:a1], P[a0 + 1:a1 + 1]
+        lo = np.minimum(A.min(0), B.min(0)) - far
+        hi = np.maximum(A.max(0), B.max(0)) + far
+        sel = np.nonzero((x >= lo[0]) & (x <= hi[0]) & (y >= lo[1]) & (y <= hi[1]))[0]
+        if not len(sel):
+            continue
+        px, py = x[sel][:, None], y[sel][:, None]
+        dx, dy = (B - A)[:, 0][None, :], (B - A)[:, 1][None, :]
+        L2 = dx * dx + dy * dy
+        t = np.clip(((px - A[:, 0][None, :]) * dx + (py - A[:, 1][None, :]) * dy) / L2, 0.0, 1.0)
+        qx, qy = A[:, 0][None, :] + t * dx - px, A[:, 1][None, :] + t * dy - py
+        d2 = qx * qx + qy * qy
+        k = d2.argmin(1)
+        dk = d2[np.arange(len(sel)), k]
+        better = dk < best[sel]
+        best[sel[better]] = dk[better]
+        kk[sel[better]] = a0 + k[better]
+        tt[sel[better]] = t[np.arange(len(sel)), k][better]
+    kk[best > far * far] = -1
+    return kk, best, tt
+
+
 def _gaps(road: Road, others) -> list:
     """Stretches (s0, s1, side) of ``road`` where another road joins it: no kerb, no edge line there."""
     out = []
@@ -567,9 +624,11 @@ def _gaps(road: Road, others) -> list:
     return out
 
 
-def mesh(road: Road, others=()) -> dict:
+def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict:
     """The ribbon: ``co`` (V x 3, world), ``faces`` (F x 4), ``mat`` (F) 0 asphalt / 1 kerb / 2 pavement, ``uv``
-    (V x 2: u = offset m, v = station m), ``mark`` (V: 1 = an edge line may be drawn here). None for a painted road."""
+    (V x 2: u = offset m, v = station m), ``mark`` (V: 1 = an edge line may be drawn here). None for a painted road.
+    With the terrain ``t`` the ribbon lies on the ground as drawn (``height_fine`` + ``LIFT``) – the pad, a bump or
+    another road's mouth included, the very surface the wheels read; without, on the road's own surface."""
     if road.surface != "ribbon":
         return None
     ln = road.line()
@@ -579,7 +638,7 @@ def mesh(road: Road, others=()) -> dict:
     tx, ty = np.interp(s, ln.s, ln.t[:, 0]), np.interp(s, ln.s, ln.t[:, 1])
     tl = np.sqrt(tx * tx + ty * ty)
     nx, ny = -ty / tl, tx / tl
-    h, w = road.half, road.outer
+    h, w = road.half, road.edge
     eps = 1e-4
     if road.kerb_h > 0:
         # (offset, which side of the kerb face, material of the strip that follows)
@@ -598,6 +657,8 @@ def mesh(road: Road, others=()) -> dict:
             z = road.section(s, np.full(n, np.sign(o) * h))
         V[:, j, 0] = xy[:, 0] + nx * o
         V[:, j, 1] = xy[:, 1] + ny * o
+        if t is not None:
+            z = t.height_fine(V[:, j, 0], V[:, j, 1])
         V[:, j, 2] = z + LIFT
         UV[:, j, 0] = o
         UV[:, j, 1] = s
@@ -620,6 +681,27 @@ def mesh(road: Road, others=()) -> dict:
                 mark[inside, j] = 0.0
     return {"co": V.reshape(-1, 3), "faces": np.array(faces, np.int64), "mat": np.array(mats, np.int64),
             "uv": UV.reshape(-1, 2), "mark": mark.ravel()}
+
+
+HIDE_IN = 0.05            # m: a ground face is hidden when all its corners lie this far inside a ribbon
+
+
+def hidden_faces(t: T.Terrain, rds, tx: int, ty: int) -> np.ndarray:
+    """(TILE x TILE) bool: the tile's ground faces that lie wholly under a ribbon (all four corners inside it) – the
+    Blender side hides them (a face attribute + one Geometry Nodes Delete on the tiles), so the 0.5 m ground never
+    shows through the road (at a kerb its ramp would rise 12 cm into the carriageway). Row = y, column = x."""
+    win = t.tile_window(tx, ty)
+    X, Y = t.grid(win)
+    inside = np.zeros(X.shape, bool)
+    for r in rds:
+        if r.surface != "ribbon":
+            continue
+        x0, y0, x1, y1 = r.bounds()
+        if x1 < X[0, 0] or x0 > X[0, -1] or y1 < Y[0, 0] or y0 > Y[-1, 0]:
+            continue
+        s, o, a, near = r.locate(X, Y, far=r.edge + 1.0)
+        inside |= near & (a <= 0.0) & (np.abs(o) <= r.edge - HIDE_IN)
+    return inside[:-1, :-1] & inside[1:, :-1] & inside[:-1, 1:] & inside[1:, 1:]
 
 
 def lane_line(road: Road, lane: int = 1) -> np.ndarray:
