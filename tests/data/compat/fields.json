@@ -17444,6 +17444,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_door_joint": {
+   "files": [
+    "blender/maker_doors.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_door_joints": {
    "files": [
     "blender/maker_doors_motion.py"
@@ -17467,6 +17473,12 @@
    "files": [
     "blender/maker_doors.py",
     "blender/maker_workshop.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_doors_col": {
+   "files": [
+    "blender/maker_doors.py"
    ],
    "kind": "derived"
   },
