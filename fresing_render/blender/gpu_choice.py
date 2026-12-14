@@ -603,3 +603,17 @@ def unregister_handlers() -> None:
     _remove_timing()
     if bpy.app.timers.is_registered(_tick):
         bpy.app.timers.unregister(_tick)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Settings > General > Graphics card, declared here (order 50).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from ..core.settings_pages import Section  # noqa: E402
+
+
+def _settings_section(layout, context, p) -> None:
+    draw_settings(layout)                           # task 0296: which GPU draws, which renders
+
+
+SETTINGS_SECTIONS = (Section("general", "gpu", 50, _settings_section),)
