@@ -1708,8 +1708,8 @@ def cut_words(scene, cut: tuple, path, rows: list, start_name: str, on_drum: boo
     between = f"{ut.m(off, 1)} after '{before}'" + (f", before '{after}'" if after else "")
     if any(r.get("flip") and _part_name(r["part"]) == before for r in rows):
         # the same wheel clicked twice in a row: the cable passes it on its other side
-        return (f"The cable would run {ut.mm(depth, 0)} into {where}, {between}: '{before}' was clicked twice in a row, "
-                f"so the cable passes it on its other side. Take the second click on '{before}' back with Backspace, "
+        return (f"The cable would run {ut.mm(depth, 0)} into {where}, {between}: '{before}' was clicked twice in a "
+                f"row, so the cable passes it on its other side. Take the second click on '{before}' back with Backspace, "
                 "then go on from there.")
     if tens is not None:
         what = (f"click the cable rollers between the tracks of '{hname}' – one click on the tensioner takes them "

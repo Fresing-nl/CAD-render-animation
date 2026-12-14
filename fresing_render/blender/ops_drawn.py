@@ -441,9 +441,9 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         n = len(getattr(self, "_clicks", []))
         if n == 0:
             return "Click where the cable starts: a drum, the top of a carousel's coil, or a point on a part"
-        return (f"{plural(n - 1, 'stop')} so far: click the next sheave, roller or chute (the same one again: its other "
-                "side; a tensioner: one click on it takes the cable rollers between its tracks), a flat face where the "
-                "cable ends, or press Enter for a free end")
+        return (f"{plural(n - 1, 'stop')} so far: click the next sheave, roller or chute (the same one again: its "
+                "other side; a tensioner: one click on it takes the cable rollers between its tracks), a flat face where "
+                "the cable ends, or press Enter for a free end")
 
     def _take_back(self) -> None:
         k = self._groups.pop() if getattr(self, "_groups", None) else 1
