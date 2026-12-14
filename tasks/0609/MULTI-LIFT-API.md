@@ -41,7 +41,11 @@ lift = MM.Lift("Upend Column C-24", load, [c1, c2], holds,
 - **A tandem limit of 0 (or below) is "none entered"** – `Crane.entered` gives the limit that counts (None = none);
   the row and the sheet both read it.
 - `Crane.plan.load_kg` is set by the core at every moment (the crane's share) – everything else in the `Plan` is
-  0348's (contingency, hook block, counterweight, spread, `allowable_pa`, `mat`, `line_pull`, `limits`).
+  0348's (hook block, counterweight, spread, `allowable_pa`, `mat`, `line_pull`, `limits`). **The share already carries
+  the contingency** (`Load.mass` is mass x contingency), so the plan's `contingency` must be **1.0**, and its
+  `rigging_kg` only **that crane's part** of the rigging (task 0688: the app passed the load's contingency and the whole
+  rigging to every crane – +9 % per crane on a 12 t beam with contingency 1.10). The app (`lifting_multi.core_lift`)
+  splits the rigging by the count of the legs each crane holds (equal parts before any hold).
 
 ### Supports (what the load rests on)
 
