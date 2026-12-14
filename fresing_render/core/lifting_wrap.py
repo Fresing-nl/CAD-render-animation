@@ -184,11 +184,6 @@ def sling_of(node: dict, lookup=None) -> Sling:
             s.diameter = 2.0 * s.strand_width / math.pi
     if isinstance(node.get("thickness"), (int, float)) and k != "chain":
         s.thickness = float(node["thickness"]) / 1000.0
-    from . import sling_standard as SS                   # task 0657 (prep): a company's own colour stamped in the node
-    if k != "chain" and SS.is_colour(node.get("colour")):
-        s.colour = node["colour"]
-    if k == "web_sling" and isinstance(node.get("eye"), (int, float)) and node["eye"] > 0:
-        s.eye = float(node["eye"]) / 1000.0
     return s
 
 

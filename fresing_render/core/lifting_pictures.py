@@ -69,14 +69,6 @@ LIGHT_2 = (0.70, -0.20, 0.68)
 # ---------------------------------------------------------------------------------------------------------------------
 # what a picture shows
 
-def _rgb(colour) -> tuple:
-    """A picture's sling colour: the EN name's picture colour, or a company's "#rrggbb" (task 0657, prep)."""
-    if colour in SLING_RGB:
-        return SLING_RGB[colour]
-    from . import sling_standard as SS
-    return SS.screen(colour) or SLING_RGB["green"]
-
-
 def sling_colour(wll_t) -> str:
     """The EN 1492-2 colour name of a round sling of this WLL (t): the step at or below it; 10 t and above orange."""
     try:
@@ -132,10 +124,7 @@ def look(kind: str, node: dict | None = None, lookup=None) -> dict:
         ys = [float(p[1]) for p in b if isinstance(p, (list, tuple)) and len(p) > 1]
         out["frame"] = bool(ys) and (max(ys) - min(ys)) > 0.2
     elif kind in ("round_sling", "web_sling"):          # task 0604b: a web sling has the same colours (EN 1492-1)
-        from . import sling_standard as SS              # task 0657 (prep): the node's own stamped colour first
-        c = v.get("colour")
-        out["colour"] = SS.screen_hex(c).lower() if SS.is_colour(c) and str(c).startswith("#") else (
-            str(c).lower() if SS.is_colour(c) else sling_colour(v.get("wll", 2.0)))
+        out["colour"] = sling_colour(v.get("wll", 2.0))
     elif kind == "round_part":                          # task 0604b: a sling choked (or in a basket) round a pipe
         out["hitch"] = "basket" if v.get("hitch") == "basket" else "choke"
     elif kind == "lift_point":
@@ -205,10 +194,10 @@ def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
     if kind == "wire":
         return [(S.wire_leg(20.0, 0.26), DARK_STEEL)]
     if kind == "round_sling":
-        return [(S.round_sling(2.0, 0.24), _rgb(lk["colour"]))]
+        return [(S.round_sling(2.0, 0.24), SLING_RGB[lk["colour"]])]
     if kind == "web_sling":                             # task 0604b: 0603's web sling in a basket round a thin bar
         m = _wrapped("web_sling", "basket")["textile"]
-        return [(m, _rgb(lk["colour"]))]
+        return [(m, SLING_RGB[lk["colour"]])]
     if kind == "round_part":                            # task 0604b: a green round sling round a pipe's piece
         out = _wrapped("round_sling", lk["hitch"])
         return [(out["pipe"], PART_GREY), (out["textile"], SLING_RGB["green"])]
