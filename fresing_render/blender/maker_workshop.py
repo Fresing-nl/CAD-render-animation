@@ -56,7 +56,7 @@ DETAIL = {"SHELL": "simple", "FULL": "full"}
 LOOKS: list = []                    # 0621: [fn(kind, choice) -> Material | None]
 LOOK_CHOICES: dict = {}             # 0621: {kind: [(choice id, words), …]} – the page's material choices
 LEAF_HOOKS: list = []               # 0622: [obj with claims / make / update / remove]
-AFTER: list = []                    # 0623: [fn(scene, ws, names)]
+AFTER: list = []                    # 0623: [fn(scene, ws, names)] – ws None: the workshop was removed
 PROBLEMS: list = []                 # 0622a: [fn(ws) -> [core.workshop.Problem]] – added to ``checked``
 
 _CACHE: dict = {"text": None, "ws": None, "error": "", "checked": None}
