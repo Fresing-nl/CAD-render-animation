@@ -5,6 +5,22 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.531 – 14 Dec 2026 – Lifting ratings: rounded corners, the basket, 4-leg sets (task 0689)
+
+- **Slings round a part – rounded corners**: a box or beam whose corners are rounded is now read as four rounded
+  corners of their own radius, however finely the model is faceted. Before, finely faceted corners made the whole part
+  read as one round pipe – its edges were never checked (a chain over R 12 mm corners kept its full rating instead of
+  70 %, a round sling on R 5 mm corners asked no pads) – and coarse ones read as sharp edges (too strict).
+- **Slings round a part – basket**: a basket's use is the load's mass against its rating (1.4 × the sling with the
+  legs up to 45° – that factor already holds the legs' angle). Before, the angle was counted twice: 55 % instead of
+  48 %, and a basket at 93 % showed red and could not be put on.
+- **Lifting gear window – 3 or 4 legs**: rated as the plan's C3 row rates them (8 Lifting plan > Rigging, 3 / 4 legs;
+  *Two legs carry* by default). The window, the plan's gear list and C3 now give the same number: a 4-leg set with its
+  balance point off centre showed green at 76 % beside C3's red 104 %. Put on says it in words.
+- **Lifting gear window**: when equal legs set the rating it says "limited by the 4 chain legs, two carry" instead of
+  naming one leg (which could be the slack one). A choke at 119.6° says "119.6°", not "120° (below 120°)". The words
+  page no longer reads the part's whole mesh at every redraw.
+
 ## 0.2.530 – 14 Dec 2026 – Ctrl+Z while you click in the view no longer stops the app (task 0681)
 
 - **Ctrl+Z while you click in the view** ends the clicking first, then undoes – as Blender's own tools do. Before,
