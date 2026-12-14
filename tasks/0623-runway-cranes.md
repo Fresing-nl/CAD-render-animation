@@ -7,8 +7,7 @@
   · Q6 Place the machine never moves a crane ★ · **Q7 by the hall's size ★ – and the user can change the crane to
   another size by hand afterwards** (0623b: capacity and single / double girder stay editable on the picked crane in
   step 6 Cranes after the tick made it; a test that the tick's crane takes a changed capacity and keeps it through a
-  workshop change) · Q8 a yard is refused in words ★ · Q9 Lift and move is kept as it is ★ (taken as ★ – the owner's box
-  for Q9 did not come back; change only if he says so).
+  workshop change) · Q8 a yard is refused in words ★ · Q9 Lift and move is kept as it is ★ (owner 14 Dec 14:4x).
 - **Order (owner 14 Dec: the cranes before the workshop fixes 0699 / 0700):** 0623a now → 0623b ∥ 0623c → 0623d.
   **0699** (doors) waits for 0623a (`maker_workshop.AFTER`: the doors' hook stays first, the cranes' sync after it);
   **0700** (workshop page) waits for 0623c (both own `ops_maker_workshop.py` / `maker_workshop.py` parts).
