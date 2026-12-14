@@ -155,6 +155,7 @@ def main():
         qs.append(f'<fieldset><legend>{e(qt)}</legend>{items}</fieldset>')
     blur = {k: times.get(k, {}).get("focus_blur_px_2560", {}) for k in ("crane", "ship")}
     page = f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>0675 – Ready-made camera moves</title>
+<meta name="claude:search" content="A pick page for a study of ready-made camera moves in a render app: orbit, loop, push in, crane up, hero arc, slide, top-down, fly-over, follow, focus pull and shake. Each move has looping clips on a small test crane and an invented ship, four questions with radio choices, tick boxes for the moves and a Copy line that collects the picks.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 body{{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f4f5f6;color:#1d2226}}
