@@ -77,6 +77,7 @@ rules, the stray table and the speed numbers.
 `tasks/0675_page/index.html` (one file plus `clips/`, offline). It has four questions with ★, one card per move with
 its clips on both models, a tick box per move (wave 1 ticked) and a Copy line:
 `0675 pick: what A · where A · pace A · edit A · moves: … · note: …`.
+The same page with its clips is also on claude.ai (private to the owner): https://claude.ai/artifact/DBCXFxCqh741fEZ8rTJQiP
 
 ### Choices for the owner
 
