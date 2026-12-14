@@ -170,8 +170,94 @@ def read_meta(found: core.Found) -> dict:
     return note
 
 
+HELPER_TIME = 60.0                      # seconds a helper may take, plus ``HELPER_PER_FILE`` a file
+HELPER_PER_FILE = 3.0
+
+
+def _blender_exe() -> str:
+    """The Blender program to start in the background ("" when there is none: Blender as a Python module)."""
+    exe = getattr(bpy.app, "binary_path", "") or ""
+    try:
+        from .. import winexe
+        exe = winexe.console_exe(exe) or exe          # Windows: blender.exe (no window: CREATE_NO_WINDOW below)
+    except Exception:  # noqa: BLE001
+        pass
+    return exe if exe and os.path.isfile(exe) else ""
+
+
+def helper_command(out: str, paths: list) -> tuple:
+    """(command, working folder) of the helper that reads ``paths``: Blender in the background with an empty project
+    (``--factory-startup``), or – Blender as a Python module – this Python with ``bpy``."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blendkit_meta.py")
+    exe = _blender_exe()
+    if exe:
+        return ([exe, "--background", "--factory-startup", "-noaudio", "--python", script, "--", out] + list(paths),
+                os.path.dirname(exe))
+    import sys
+    return [sys.executable, "-s", script, "--", out] + list(paths), None
+
+
+def read_in_helper(found: list) -> dict | None:
+    """Task 0704 (0668 FG 9): the notes of ``found`` read by a helper Blender, never in the open project (linking a
+    file there cost 1.3–1.6 s at 25,000 objects). Any thread. None when no helper ran (it could not start, took too
+    long or wrote nothing)."""
+    import subprocess
+    import sys
+    import tempfile
+    if not found:
+        return {}
+    out = os.path.join(tempfile.gettempdir(), f"fresing_blendkit_{os.getpid()}_{threading.get_ident()}_"
+                                              f"{int(time.time() * 1000)}.json")
+    cmd, cwd = helper_command(out, [f.path for f in found])
+    kwargs = ({"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)} if sys.platform == "win32"
+              else {"start_new_session": True})
+    try:
+        subprocess.run(cmd, cwd=cwd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                       timeout=HELPER_TIME + HELPER_PER_FILE * len(found), check=False, **kwargs)
+        with open(out, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print("Fresing Render: Blendkit's licences were not read by a helper:", exc)
+        return None
+    finally:
+        for f in (out, out + ".part"):
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+    if not isinstance(raw, dict):
+        return None
+    notes = {}
+    for f in found:
+        row = raw.get(f.path)
+        if not isinstance(row, dict):
+            continue
+        lic = str(row.get("license") or "")
+        if not lic:                                    # their add-on also writes "license:<word>" as an asset tag
+            lic = core.tag_value([str(t) for t in row.get("tags") or []], "license")
+        notes[f.path] = {"size": f.size, "mtime": f.mtime, "license": lic, "author": str(row.get("author") or ""),
+                         "name": str(row.get("name") or "")}
+        if not row.get("ok"):
+            print("Fresing Render: Blendkit's file was not read:", f.path, row.get("error", ""))
+    return notes
+
+
+def _read_batch(todo: list) -> bool:
+    """Read ``todo``'s notes in a helper and keep them (a helper thread in the window). False: no helper ran – the
+    caller reads them the old way, one per timer step."""
+    notes = read_in_helper(todo)
+    if notes is None:
+        return False
+    meta = _meta()
+    for f in todo:                                     # a file the helper did not answer for: an empty note
+        meta[f.path] = notes.get(f.path) or {"size": f.size, "mtime": f.mtime, "license": "", "author": "",
+                                             "name": ""}
+    _save_meta()
+    return True
+
+
 def _read_next() -> float | None:
-    """A timer: one file per step, so the window never waits; ends when every file has its note."""
+    """A timer (only when no helper could run): one file per step; ends when every file has its note."""
     todo = [f for f in _STATE["found"] if meta_of(f) is None]
     if not todo:
         _STATE["reading"] = False
@@ -194,11 +280,33 @@ def read_all_now() -> None:
 
 
 def _start_reading() -> None:
+    """Task 0704: the unread files go to a helper Blender in a helper thread – Blender's own thread never links
+    their files into the open project. Only if no helper runs: the old way, one file per timer step."""
     if _STATE["reading"] or bpy.app.background:
         return
-    if any(meta_of(f) is None for f in _STATE["found"]):
-        _STATE["reading"] = True
-        bpy.app.timers.register(_read_next, first_interval=0.2)
+    todo = [f for f in _STATE["found"] if meta_of(f) is None]
+    if not todo:
+        return
+    _STATE["reading"] = True
+
+    def work():
+        ok = False
+        try:
+            ok = _read_batch(todo)
+        except Exception as exc:  # noqa: BLE001 - the old way then
+            print("Fresing Render: Blendkit's licences:", exc)
+        if ok:
+            _STATE["reading"] = False
+            libraries.picker_changed()
+            return
+
+        def later():                       # on Blender's thread
+            if not bpy.app.timers.is_registered(_read_next):
+                bpy.app.timers.register(_read_next, first_interval=0.2, persistent=True)
+            return None
+        bpy.app.timers.register(later, first_interval=0.05, persistent=True)
+
+    threading.Thread(target=work, daemon=True).start()
 
 
 # ---------------------------------------------------------------------------------------------- the list

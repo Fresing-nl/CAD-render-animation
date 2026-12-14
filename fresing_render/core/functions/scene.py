@@ -191,11 +191,11 @@ fn(id="scene.add_own", order=3010, short="Add my own", title="+ Add my own…: a
    workspaces=_WORK + ("lifting",))          # task 0507; not the Client view: it never adds files
 fn(id="scene.assets", order=3030, task_ws=('sales',), short="Assets window", title="The Assets window: Materials, Environments, 360° photos and Props "
    "in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this "
-   "PC, pictures with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its "
+   "PC, pictures a page of about 60 at a time with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its "
    "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
-   since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
+   since="0.2.425", changed="next", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list); 0704: pages
 fn(id="scene.overhead_crane", order=3035, short="Overhead crane", title="Overhead crane made by the app: a bridge crane from its "
    "span, runway, rail height and capacity (single or double girder), with joints for bridge, trolley and hoist and "
    "a rope that follows the hook, a colour per section (bridge, trolley, hook block, runway), a pendant or a radio "

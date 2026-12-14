@@ -1956,7 +1956,7 @@
 ],
 "lesson": "",
 "since": "0.2.428",
-"changed": "",
+"changed": "0.2.541",
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
@@ -3305,7 +3305,7 @@
 ],
 "lesson": "crane:10",
 "since": "0.2.380",
-"changed": "0.2.459",
+"changed": "0.2.540",
 "workspaces": [
 "offshore",
 "product",
@@ -3370,7 +3370,7 @@
 ],
 "lesson": "",
 "since": "0.2.449",
-"changed": "",
+"changed": "0.2.540",
 "workspaces": [
 "offshore",
 "product",
@@ -4230,7 +4230,7 @@
 "pccheck": [],
 "lesson": "ws_cnc:2",
 "since": "0.2.30",
-"changed": "",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4494,7 +4494,7 @@
 ],
 "lesson": "",
 "since": "0.2.52",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4542,7 +4542,7 @@
 ],
 "lesson": "",
 "since": "0.2.34",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4566,7 +4566,7 @@
 ],
 "lesson": "",
 "since": "0.2.48",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5012,7 +5012,7 @@
 "maker.looks"
 ],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5044,7 +5044,7 @@
 ],
 "pccheck": [],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5109,7 +5109,7 @@
 ],
 "lesson": "",
 "since": "0.2.515",
-"changed": "next",
+"changed": "0.2.526",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5211,7 +5211,7 @@
 ],
 "lesson": "",
 "since": "0.2.458",
-"changed": "",
+"changed": "0.2.537",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5363,7 +5363,7 @@
 ],
 "lesson": "",
 "since": "0.2.474",
-"changed": "",
+"changed": "0.2.537",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5419,7 +5419,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.474",
-"changed": "",
+"changed": "0.2.537",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6089,7 +6089,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "",
+"changed": "0.2.536",
 "workspaces": [
 "lifting"
 ],
@@ -6141,7 +6141,7 @@
 ],
 "lesson": "",
 "since": "0.2.161",
-"changed": "",
+"changed": "0.2.528",
 "workspaces": [
 "lifting"
 ],
@@ -6328,7 +6328,7 @@
 ],
 "lesson": "",
 "since": "0.2.419",
-"changed": "0.2.450",
+"changed": "0.2.531",
 "workspaces": [
 "lifting"
 ],
@@ -6354,7 +6354,7 @@
 ],
 "lesson": "",
 "since": "0.2.500",
-"changed": "",
+"changed": "0.2.531",
 "workspaces": [
 "lifting"
 ],
@@ -6536,7 +6536,7 @@
 ],
 "lesson": "",
 "since": "0.2.502",
-"changed": "",
+"changed": "0.2.532",
 "workspaces": [
 "lifting"
 ],
@@ -7638,7 +7638,7 @@
 "scene.screen_step"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.526",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7739,7 +7739,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.420",
-"changed": "",
+"changed": "0.2.540",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8900,7 +8900,7 @@
 ],
 "lesson": "",
 "since": "0.2.368",
-"changed": "0.2.424",
+"changed": "0.2.538",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8924,7 +8924,7 @@
 ],
 "lesson": "",
 "since": "0.2.426",
-"changed": "0.2.463",
+"changed": "0.2.539",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9688,7 +9688,7 @@
 },
 {
 "id": "scene.assets",
-"title": "The Assets window: Materials, Environments, 360° photos and Props in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this PC, pictures with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & surroundings and Props for scale with the last used",
+"title": "The Assets window: Materials, Environments, 360° photos and Props in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this PC, pictures a page of about 60 at a time with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & surroundings and Props for scale with the last used",
 "family": "scene",
 "panel": "FRESING_PT_scene",
 "fold": "",
@@ -9704,7 +9704,7 @@
 ],
 "lesson": "",
 "since": "0.2.425",
-"changed": "",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
