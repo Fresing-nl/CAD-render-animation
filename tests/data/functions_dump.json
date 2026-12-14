@@ -4230,7 +4230,7 @@
 "pccheck": [],
 "lesson": "ws_cnc:2",
 "since": "0.2.30",
-"changed": "",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4494,7 +4494,7 @@
 ],
 "lesson": "",
 "since": "0.2.52",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4542,7 +4542,7 @@
 ],
 "lesson": "",
 "since": "0.2.34",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4566,7 +4566,7 @@
 ],
 "lesson": "",
 "since": "0.2.48",
-"changed": "0.2.338",
+"changed": "0.2.530",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5012,7 +5012,7 @@
 "maker.looks"
 ],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5044,7 +5044,7 @@
 ],
 "pccheck": [],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5109,7 +5109,7 @@
 ],
 "lesson": "",
 "since": "0.2.515",
-"changed": "next",
+"changed": "0.2.526",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5192,6 +5192,36 @@
 ],
 "headline": false,
 "short": "Ready screens"
+},
+{
+"id": "scene.screens_pause",
+"title": "Pause the screens in the Client view and play them on again",
+"family": "scene",
+"panel": "TOPBAR_PT_fresing_lead",
+"fold": "",
+"button": "fresing.screen_pause_all",
+"text": "",
+"prop": "",
+"guide": "screens-pause",
+"tour": [
+"screen_pause"
+],
+"pccheck": [
+"scene.screens_pause"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pause screens"
 },
 {
 "id": "scene.maker_plan",
@@ -6089,7 +6119,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "",
+"changed": "0.2.530",
 "workspaces": [
 "lifting"
 ],
@@ -6141,7 +6171,7 @@
 ],
 "lesson": "",
 "since": "0.2.161",
-"changed": "",
+"changed": "0.2.528",
 "workspaces": [
 "lifting"
 ],
@@ -7638,7 +7668,7 @@
 "scene.screen_step"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.526",
 "changed": "",
 "workspaces": [
 "cnc",

@@ -4436,7 +4436,7 @@
   {
    "id": "maker.looks",
    "title": "Surroundings maker: workshop looks that are real – cladding, brick, roofs, floors, weather",
-   "since": "0.2.517",
+   "since": "0.2.529",
    "modes": [
     "full"
    ],
@@ -4532,7 +4532,7 @@
   {
    "id": "scene.screen_step",
    "title": "Screen steps: an animation plays, pauses and switches off the screen",
-   "since": "next",
+   "since": "0.2.526",
    "modes": [
     "full"
    ],
@@ -4544,6 +4544,22 @@
    "limit": 0.0,
    "fn": "screen_step_line",
    "code": "c82aa1471b148bb0"
+  },
+  {
+   "id": "scene.screens_pause",
+   "title": "Screens: Pause the screens holds the picture; a project saved paused opens playing",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Lead motions (top bar) > Pause the screens: the test mill's control panel screen plays the shipped test video; at frame 30 the button pauses every screen and the time line goes on to frame 60 – a small render (processor) there must read back the same video frame as at frame 30; Play the screens again and frame 60 reads its own frame. The project is saved while paused and opened again: it must play. Judge the picture (frame 60, paused): a bright display, its frame number blocks reading about 30, not black or pink",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "screens_pause_line",
+   "code": "15f47cfd243f30a0"
   },
   {
    "id": "scene.screens_shape",
@@ -5983,6 +5999,7 @@
   "scene_views",
   "screen_step_line",
   "screens_line",
+  "screens_pause_line",
   "screens_ready_line",
   "screens_shape_line",
   "settings_colours",
@@ -6317,6 +6334,7 @@
    "app.switch",
    "scene.screens",
    "scene.screen_step",
+   "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready"
   ],
@@ -6762,6 +6780,7 @@
     "app.switch",
     "scene.screens",
     "scene.screen_step",
+    "scene.screens_pause",
     "scene.screens_shape",
     "scene.screens_ready"
    ],
@@ -6920,6 +6939,7 @@
     "tour.maker_doors",
     "tour.operator",
     "tour.screen",
+    "tour.screen_pause",
     "tour.screen_step",
     "tour.screen_shape",
     "tour.screen_ready",
@@ -7283,6 +7303,7 @@
    "app.switch",
    "scene.screens",
    "scene.screen_step",
+   "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready"
   ]
