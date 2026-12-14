@@ -365,8 +365,9 @@ def test_a_frame_rate_change_after_build_keeps_the_steps():
     sc.render.fps = 50
     screens._keep_up(sc)
     assert list(sc[screens.KEYS_STAMP]) == [50.0, 1]
-    assert shown_by_curves(it, sc, 30)[0] == core.VIDEO            # 0.58 s: plays
-    assert shown_by_curves(it, sc, 70)[0] == core.OFF              # 1.38 s: still off – the step kept
+    assert shown_by_curves(it, sc, 25)[0] == core.VIDEO            # before the step's marker (frame 26): plays
+    assert shown_by_curves(it, sc, 26)[0] == core.OFF              # on its marker, as every other key – the step kept
+    assert shown_by_curves(it, sc, 70)[0] == core.OFF
 
 
 def test_a_steps_screen_is_kept_through_a_model_update():

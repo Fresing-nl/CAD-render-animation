@@ -14,7 +14,8 @@ seconds: the core's own ``frame_of`` rounds halves up, and 2,329 of 30,005 typed
 fps) would otherwise switch the screen one frame after the step's marker.
 
 The registry's hooks it uses: ``label_of``, ``draw``, ``add`` and the three of task 0579d – ``after`` (Build: every
-screen's keys from its whole plan), ``cleared`` (Stop: the start alone), ``retimed`` (a step's time while built).
+screen's keys from its whole plan), ``cleared`` (Stop: the start alone), ``retimed`` (steps moved, removed or switched
+while built).
 Nothing that runs at a redraw passes over the file's screens (``screens.all_screens`` is 227 ms at 100,000 objects):
 the label's names come from a kept map (``forget`` drops it on rename, undo, redo, load).
 """
@@ -226,7 +227,7 @@ def events(scene, anim, it) -> list:
     from .. import animation, screens
     if anim is None:
         return []
-    fps = animation.fps_of(anim)
+    film_fps, first, _n = screens._film(scene)
     info = screens.movie_info(it)
     out = []
     for b in anim.blocks:
@@ -237,7 +238,9 @@ def events(scene, anim, it) -> list:
             what = core.GO_STANDBY
         elif what == core.SHOW_PICTURE and it.picture is None:
             what = core.GO_STANDBY
-        at = (animation.frame_of(anim, b.start) - 1) / fps
+        # on the frame of Build's marker, counted from the scene's first frame at its frame rate: a first frame or a
+        # frame rate changed after Build keeps the screen on the marker, as every other key (independent tester)
+        at = (animation.frame_of(anim, b.start) - first) / film_fps
         out.append(core.Event(at, what, float(b.scr_at) if what == core.PLAY else None, float(b.scr_speed)))
     return out
 
@@ -283,6 +286,15 @@ def changed(scene, b) -> None:
         screens.write_keys(it, scene, anim=a)
 
 
+def retimed(scene, a) -> None:
+    """The registry's ``retimed``: the steps of ``a`` moved, were removed or switched – its screens follow when built."""
+    if scene is None or a is None or scene.fresing.anim_baked != a.name:
+        return
+    from .. import screens
+    for _part, it in _screens(scene):
+        screens.write_keys(it, scene, anim=a)
+
+
 # =============================================================================
 # the Screens window's "when"
 # =============================================================================
@@ -322,4 +334,4 @@ def _add(context, a, b) -> None:
 KINDS = (Kind("SCREEN", 17, "Screen", "Plays, pauses or switches a screen on the model (5 Scene & Render > Screens): "
               "play from a time in its video, pause, go on, show a picture, standby or off. It lasts until the "
               "screen's next step", "FILE_MOVIE", instant_always=True, new_duration=0.0,
-              label_of=label, draw=_draw, add=_add, after=bake_all, cleared=after_clear, retimed=changed),)
+              label_of=label, draw=_draw, add=_add, after=bake_all, cleared=after_clear, retimed=retimed),)

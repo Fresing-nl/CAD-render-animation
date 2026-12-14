@@ -573,6 +573,7 @@ def test_a_render_past_the_videos_end_shows_the_frame_by_hand(loop, at, frm, fra
     it.loop = loop
     it.brightness = 0.4
     a = anim_with(sc, steps=[(at, "PLAY", frm, 1.0, it.key)])
+    a.tail = 3.0               # (worker: frame 76 inside the film – past the film's end a loop holds its last frame)
     look(sc, it)
     animation.bake(sc, a)
     assert shown_by_curves(it, sc, frame) == (core.VIDEO, want)      # (the curves, read as the author's test does)

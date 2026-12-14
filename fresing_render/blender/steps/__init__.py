@@ -26,7 +26,8 @@ freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py
   ``after(scene, anim, blocks, warnings)``  once per Build, after the markers, with this kind's steps that are on (also
                                          none): keys made from all of them at once (task 0579d: the Screen step)
   ``cleared(scene)``                     Stop / Build's own clear of a built animation: put back what ``after`` made
-  ``retimed(scene, b)``                  a step of this kind got another start or was switched on / off
+  ``retimed(scene, a)``                  the steps of animation ``a`` got other starts, were switched on / off, removed
+                                         or moved (``animation.steps_changed``; every kind with the hook is told)
 """
 
 from __future__ import annotations

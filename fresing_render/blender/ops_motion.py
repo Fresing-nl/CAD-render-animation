@@ -1022,6 +1022,7 @@ class FRESING_OT_block_remove(bpy.types.Operator):
         camera_path.tidy_paths(context.scene)      # a Fly a path step's line goes with it (task 0087)
         sequence.end_preview(context.scene)
         sequence.tidy_trails(context.scene)        # an Assembly sequence step's trail lines too (task 0100)
+        animation.steps_changed(context.scene, a)  # task 0579d: a removed Screen step's screen follows at once
         return {"FINISHED"}
 
 
@@ -1048,6 +1049,7 @@ class FRESING_OT_block_move(bpy.types.Operator):
             a.blocks.move(i, k)
             a.blocks_index = k
             animation.resolve_times(a)             # task 0480b: "the one above" changed
+            animation.steps_changed(context.scene, a)   # task 0579d: a Screen step's new start
         return {"FINISHED"}
 
 

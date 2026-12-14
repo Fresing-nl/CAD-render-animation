@@ -1702,6 +1702,16 @@ def time_problem(anim, b) -> str:
     return ""
 
 
+def steps_changed(scene, a) -> None:
+    """Task 0579d: the steps of animation ``a`` got other starts, were switched on / off, removed or moved – every kind
+    with a ``retimed`` hook is told (the Screen step writes its screens' keys again while ``a`` is built)."""
+    if scene is None or a is None or _BAKING[0]:
+        return
+    for kind in steps.all():
+        if kind.retimed is not None:
+            kind.retimed(scene, a)
+
+
 def timing_changed(scene, b) -> None:
     """A step's start, length or motion changed (the ``update`` of ``FRAnimBlock``'s timing, task 0422): a Build of
     its animation is out of date, and so is its time test. Task 0480b: the steps whose times follow by a rule follow
@@ -1715,9 +1725,8 @@ def timing_changed(scene, b) -> None:
         resolve_times(a)
     if _BAKING[0]:
         return
-    kind = steps.get(b.kind)
-    if kind is not None and kind.retimed is not None:
-        kind.retimed(scene, b)                     # task 0579d: a screen follows its step's new time at once
+    if not _RESOLVING[0]:                          # (once, after the steps that follow have followed)
+        steps_changed(scene, a)                    # task 0579d: a screen follows its steps' new times at once
     from . import queue
     test = queue.last_time_test(scene, a.name)
     if test is not None and test.status == "DONE" and a.get(TEST_OLD) != test.job_id:

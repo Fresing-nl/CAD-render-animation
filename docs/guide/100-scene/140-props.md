@@ -102,10 +102,12 @@ you click in the window selects a part or moves the camera, except View.
 
 **When.** Under a screen's settings the window shows its **When**: the Screen steps of the animation you are in
 (6 Animation > Screen step), one row each – the time, then what the screen does ("0:01 Play from 0:03", "0:02 Pause").
-Click the time to go there: the playhead jumps to that moment and the picture shows what the screen shows then. **X**
-removes the step; press **Add a step at m:ss** to put a new one at the frame you are on (it pauses a playing screen and
-goes on with a paused one). Click a row to open its fields. "**N more in other animations**" counts the screen's steps
-in your other animations. Nothing shows until the animation is built: press **Build & play** in 6 Animation.
+Click the time to go there: the playhead jumps to that moment, the picture shows what the screen shows then and the
+step's fields open under its row. **X** removes the step; press **Add a step at m:ss** to put a new one at the frame you
+are on (it pauses a playing screen and goes on with a paused one). "**N more in other animations**" counts the screen's
+steps in your other animations. Nothing shows until the animation is built: press **Build & play** in 6 Animation.
+
+<img class="panel" src="img/screens_window.png" alt="The Screens window: When with two steps, the Pause opened">
 
 After a model update a screen moves with its part. When its face changed it stays in the list, off, with a line in the
 update's report: press **Place again** and click a flat face of its part.
