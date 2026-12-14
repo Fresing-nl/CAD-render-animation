@@ -9220,7 +9220,8 @@
     "8k": 4,
     "hd": 1,
     "preview": 0,
-    "qhd": 2
+    "qhd": 2,
+    "tiny": 5
    },
    "kind": "choice",
    "type": "ENUM"

@@ -37,6 +37,8 @@ RESOLUTIONS: dict[str, dict] = {
     "qhd": dict(label="QHD (1440p)", short=1440),
     "4k": dict(label="4K (2160p)", short=2160),
     "8k": dict(label="8K (4320p)", short=4320),
+    # task 0717 (row 14): below 540p, for a quick look on a slow PC; at the END (Blender stores the item's number)
+    "tiny": dict(label="Tiny (270p)", short=270),
 }
 
 DPI_CHOICES = (150, 300)

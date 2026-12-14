@@ -1103,7 +1103,7 @@ def _status_time(self, context):
     if not running():
         return
     words = time_left_words()
-    self.layout.label(text=(words[0].upper() + words[1:] + " – " if words else "") + "Esc or ✕ stops it", icon="TIME")
+    self.layout.label(text=(words[0].upper() + words[1:] + " – " if words else "") + "Esc over the picture, or ✕, stops it", icon="TIME")
 
 
 @persistent

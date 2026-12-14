@@ -321,10 +321,10 @@ def _stem(scene) -> str:
     return _safe(stem)
 
 
-def view_output_path(scene, s, when: float | None = None) -> str:
+def view_output_path(scene, s, when: float | None = None, quality: str | None = None) -> str:
     """Task 0308: the file of Render this view – ``<project>_View_<date>-<time>`` in the outputs' folder, never an
     earlier file. Task 0516: a finished picture (not Draft) goes to the customer folder."""
-    folder = dir_for(scene, "VIEW", s.quality)
+    folder = dir_for(scene, "VIEW", quality or s.quality)
     os.makedirs(folder, exist_ok=True)
     ext = ".jpg" if s.out_file_type == "JPEG" else ".png"
     base = f"{_stem(scene)}_View_{time.strftime('%Y-%m-%d_%H%M%S', time.localtime(when))}"
