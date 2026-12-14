@@ -3,7 +3,9 @@
 On the test crane: three lead motions, one of them hidden from the menu and one with stops. The drop-down lists only the
 shown ones (+ "1 more not shown"), ◆ marks the composite, a chip per stop; the chip's operator plays the slider (a modal
 run under the real window's timer) to the stop at the lead motion's pace; the Client view allows it (the lock lets the
-operator through); one Ctrl+Z puts the slider back.
+operator through); one Ctrl+Z puts the slider back. Task 0685: Ctrl+Z / Ctrl+Shift+Z / Edit > Undo WHILE ▶, a stop chip
+or Test plays on a built animation (the 0565 rule) – the play ends itself, the undo goes back to before it, the redo
+brings its stop back and the three marked steps before it are kept.
 
     BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/ld xvfb-run -a -s "-screen 0 1800x1200x24" blender \\
         -p 0 0 1800 1200 --app-template fresing_render --enable-event-simulate --python tools/ui_test_lead_dropdown.py
@@ -11,10 +13,10 @@ operator through); one Ctrl+Z puts the slider back.
 
 META = {
     "key": "leaddropdown",
-    "checks": 12,
+    "checks": 30,
     "run": "app",
     "about": ('Real app: the Lead motions drop-down lists only "Show in the menu" ones, ◆ on a composite, a chip per '
-              'stop plays the slider there (also in the Client view), Ctrl+Z puts it back (ui_test_lead_dropdown.py)'),
+              'stop plays the slider there (also in the Client view), Ctrl+Z puts it back, Ctrl+Z while a play runs ends it and undoes it (ui_test_lead_dropdown.py)'),
 }
 
 import importlib
@@ -199,6 +201,159 @@ def s_undo():
     comp = bpy.context.scene.fresing.lead_motions["Set up"]
     check("Ctrl+Z puts the slider back at the stop before", moved and abs(comp.position - 80.0) < 1e-3,
           f"{comp.position:.2f}")
+    return 0.5
+
+
+# ---------------------------------------------------------------------------
+# task 0685: Ctrl+Z while a play runs (the 0565 rule). The play ends itself and the undo goes back to before it;
+# Ctrl+Shift+Z brings the play's stop back; the steps before the play are kept (the redo is not wiped).
+# ---------------------------------------------------------------------------
+
+def joint_value(sc, name):
+    j = next(j for j in sc.fresing.joints if j.name == name)
+    return round(mod("blender.joints").get_value(j), 5)
+
+
+def state():
+    sc = bpy.context.scene
+    comp = sc.fresing.lead_motions["Set up"]
+    return {"pos": round(float(comp.position), 3), "built": bool(mod("blender.animation").has_keys(sc)),
+            "mark": sc.get("fr_mark"), "boom": joint_value(sc, "Boom"), "trolley": joint_value(sc, "Trolley")}
+
+
+def playing():
+    return "Set up" in mod("blender.ops_lead_motions")._PLAYING
+
+
+def press_z(shift=False):
+    win = win0()
+    area = next(a for a in win.screen.areas if a.type == "VIEW_3D")
+    region = next(r for r in area.regions if r.type == "WINDOW")
+    x, y = region.x + region.width // 2, region.y + region.height // 2
+    win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+    win.event_simulate(type="Z", value="PRESS", ctrl=True, shift=shift)
+    win.event_simulate(type="Z", value="RELEASE", ctrl=True, shift=shift)
+
+
+@step
+def s_anim():
+    """A built animation with a lead motion step: a play takes the Build off while it moves (a datablock change)."""
+    sc = bpy.context.scene
+    a = sc.fresing.animations.add()
+    a.name, a.fps = "Undo test", "25"
+    b = a.blocks.add()
+    b.kind, b.start, b.duration, b.lead, b.lead_use_from = "LEAD", 0.0, 2.0, "Set up", False
+    sc.fresing.animations_index = len(sc.fresing.animations) - 1
+    return 0.3
+
+
+def _ready():
+    sc = bpy.context.scene
+    comp = sc.fresing.lead_motions["Set up"]
+    mod("blender.lead_motions").set_position(comp, 0.0)
+    comp.seconds = 3.0
+    with override():
+        res = bpy.ops.fresing.anim_build("EXEC_DEFAULT", True)
+    for k in (1, 2, 3):                 # three marked steps: a Ctrl+Z during the play must not lose them
+        sc["fr_mark"] = k
+        with override():
+            bpy.ops.ed.undo_push(message=f"Mark {k}")
+    S["before"] = state()
+    return res
+
+
+def _start(label, op, kw):
+    res = _ready()
+    sc = bpy.context.scene
+    kw = dict(kw, index=list(sc.fresing.lead_motions).index(sc.fresing.lead_motions["Set up"]))
+    with override():
+        r = getattr(bpy.ops.fresing, op)("INVOKE_DEFAULT", **kw)
+    check(f"{label}: plays (a modal) on a built animation", r == {"RUNNING_MODAL"} and S["before"]["built"]
+          and res == {"FINISHED"}, f"{r} {S['before']}")
+
+
+def play_case(label, op, kw):
+    @step
+    def s_start():
+        _start(label, op, kw)
+        return 0.7
+
+    @step
+    def s_z():
+        S["mid"] = state()
+        log(f"{label} mid play: {S['mid']}")
+        press_z()
+        return 0.5
+
+    @step
+    def s_after_z():
+        now = state()
+        log(f"{label} after Ctrl+Z: {now}")
+        check(f"{label}: Ctrl+Z ends the play", not playing() and S["mid"]["pos"] > 0.5, f"mid {S['mid']['pos']}")
+        check(f"{label}: Ctrl+Z puts the project as before the play (slider, Build, joints, marks)",
+              now == S["before"], f"{now} vs {S['before']}")
+        S["undone"] = now
+        press_z(shift=True)
+        return 0.5
+
+    @step
+    def s_after_redo():
+        now = state()
+        log(f"{label} after Ctrl+Shift+Z: {now}")
+        check(f"{label}: Ctrl+Shift+Z brings the play's stop back",
+              not playing() and now["pos"] > 0.5 and now["mark"] == 3 and not now["built"], str(now))
+        press_z()
+        return 3.5                      # longer than the play: nothing may push a step of its own meanwhile
+
+    @step
+    def s_marks():
+        sc = bpy.context.scene
+        back = state()
+        with override():
+            bpy.ops.ed.undo()
+        m2 = bpy.context.scene.get("fr_mark")
+        with override():
+            ok = bpy.ops.ed.redo.poll()
+            if ok:
+                bpy.ops.ed.redo()
+        m3 = bpy.context.scene.get("fr_mark")
+        check(f"{label}: the steps before the play are kept (Ctrl+Z → Mark 2, Ctrl+Shift+Z → Mark 3)",
+              back == S["before"] and m2 == 2 and ok and m3 == 3, f"{back}, then {m2}, redo {ok} {m3}")
+        return 0.5
+
+
+play_case("Play", "lead_play", {})
+play_case("Stop chip", "lead_play_to_stop", {"stop": "Working"})
+play_case("Test", "lead_test", {})
+
+
+@step
+def s_menu_undo_start():
+    _start("Edit > Undo", "lead_play", {})
+    return 0.7
+
+
+@step
+def s_menu_undo():
+    """Undo from the Edit menu (no key the play can see): the play ends at once and pushes no step of its own."""
+    with override():
+        bpy.ops.ed.undo()
+    S["menu"] = state()
+    return 3.5
+
+
+@step
+def s_menu_undo_after():
+    now = state()
+    log(f"Edit > Undo during the play: {S['menu']}, 3.5 s later {now}")
+    check("Edit > Undo during a play: the play ends there and then", not playing() and now == S["menu"]
+          and now["mark"] == 2, str(now))
+    with override():
+        ok = bpy.ops.ed.redo.poll()
+        if ok:
+            bpy.ops.ed.redo()
+    check("Edit > Undo during a play: Ctrl+Shift+Z still brings Mark 3 back", ok
+          and bpy.context.scene.get("fr_mark") == 3, f"redo {ok}, mark {bpy.context.scene.get('fr_mark')}")
     return 0.5
 
 

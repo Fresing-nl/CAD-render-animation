@@ -395,7 +395,7 @@ def test_an_older_project_runs_through_the_format_chain(winch_project, monkeypat
     from fresing_render.blender import compat
     core = compat.core
     scene = _fresh(CRANE)
-    found = core.as_format(1)
+    found = core.FORMAT                    # task 0671a: the open project is at this version's format (1 before the baseline)
     called = []
 
     def step(scenes):

@@ -801,7 +801,7 @@ mode "Subassembly", its subassembly) and a short menu titled **Fresing** opens:
   was copied – puts a copy of it where you right-clicked ([Copy and paste](#copy-paste)).
 - **Remove…** – the window that lists what goes with it ([Remove](#remove-model)).
 
-**Right-click on empty space:** **Zoom to all** and **Show all** (and **Paste** once something was copied: the copy goes
+**Right-click on empty space:** **Zoom to all** (the whole model, as Home: the sea and the hall are left out) and **Show all** (and **Paste** once something was copied: the copy goes
 beside the original). In the **Client view** the menu has only Zoom, Find in (when a list it shows holds the part), Hide, Show only this and Show all (no Move / turn…, no Copy, no Remove…) – and its Hide only hides in the view: renders, the built animation and
 the project stay as they are, and leaving the Client view shows those parts again.
 

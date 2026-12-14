@@ -284,8 +284,9 @@ a realistic take-apart round by round – one view at a time: moving one puts th
 only shows: no view, row or setting of the project changes, and a save keeps the parts where the CAD file has them. On
 a model of more than 20,000 parts the slider moves outlines first and the parts follow when you let go. The
 **Exploded views** window closes when the Client view comes on; opened from a script or still open in another window,
-everything in it is greyed and a value typed in is put back. **Unlock…** (back to Full access) puts the model back as it
-stood before the Client view.
+everything in it is greyed and a value typed in is put back. A saved scene (**Use**) or the turntable that shows an
+exploded view shows that scene's own view at its %, here too – without making it the window's active view. **Unlock…**
+(back to Full access) puts the model back as it stood before the Client view.
 
 Importing, the surroundings, camera views (also **New camera view**), saved scenes (also **Save scene**),
 the turntable, **Render image** and the queue (also **Every paint scheme**) still work. A new camera is

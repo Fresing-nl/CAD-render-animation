@@ -120,15 +120,27 @@ def _fresh_index(scene, depsgraph):
     return idx if idx is not None and key is not None and idx.key == key else None
 
 
+def playing() -> bool:
+    """Is an animation playing in this window? (Task 0707: then every frame makes the boxes stale.)"""
+    try:
+        screen = bpy.context.screen
+        return bool(screen is not None and screen.is_animation_playing)
+    except (AttributeError, ReferenceError):
+        return False
+
+
 def hit_under(scene, depsgraph, origin, direction):
     """(point, part size m) of what the ray meets first, or None (empty space, or a big model whose boxes are not up to
-    date: then they are made once the view stands still)."""
+    date: then they are made once the view stands still). While an animation plays a big model's boxes are never made
+    at the event (task 0707, 0668 D 2: every frame makes them stale, and a wheel tick cost ~140 ms at 30,000 parts):
+    the pivot stays where it was."""
     from . import hover
     if _count(scene) <= SMALL:
         res = hover.ray(scene, depsgraph, origin, direction)
     else:
         idx = _fresh_index(scene, depsgraph)
-        if idx is None and hover._B.get("builds", 0) and hover._B.get("build_s", 1.0) <= BUILD_NOW_S:
+        if (idx is None and hover._B.get("builds", 0) and hover._B.get("build_s", 1.0) <= BUILD_NOW_S
+                and not playing()):
             idx = hover.box_index(scene, depsgraph, build_now=True)       # cheap to make: no pause the user feels
         res = idx.ray(depsgraph, origin, direction) if idx is not None else None
         if res is None:                    # stale boxes, or an instance in the way: keep the pivot, no slow ray
@@ -155,8 +167,8 @@ def _later(scene) -> None:
     name = scene.name
 
     def tick():
-        if time.perf_counter() - _S["last"] < IDLE_S:
-            return IDLE_S
+        if time.perf_counter() - _S["last"] < IDLE_S or playing():
+            return IDLE_S                  # task 0707: not while the frames run (they make the boxes stale again)
         _S["pending"] = False
         sc = bpy.data.scenes.get(name)
         if sc is None:
@@ -194,9 +206,9 @@ def model_size(scene, now: bool = False) -> float:
     return size
 
 
-def _size_from_boxes(scene):
-    """The model's size from hover's part boxes when they are up to date (the same shown meshes as Show the whole
-    model takes: 0.1 s at 100,000 objects, ``frame_box`` 2 s), else None."""
+def boxes_box(scene):
+    """(low, high) of the model's shown parts from hover's part boxes when they are up to date, else None. 0.0-sized
+    (zeros) when the boxes hold no model part."""
     import numpy as np
 
     from . import build
@@ -212,10 +224,18 @@ def _size_from_boxes(scene):
     except ReferenceError:
         return None
     if not keep.any():
-        return 0.0
-    lo = idx.boxes.lo[keep].min(axis=0)
-    hi = idx.boxes.hi[keep].max(axis=0)
-    return float(np.linalg.norm(hi - lo))
+        return None
+    return idx.boxes.lo[keep].min(axis=0), idx.boxes.hi[keep].max(axis=0)
+
+
+def _size_from_boxes(scene):
+    """The model's size from hover's part boxes when they are up to date (the same shown meshes as Show the whole
+    model takes: 0.1 s at 100,000 objects, ``frame_box`` 2 s), else None."""
+    import numpy as np
+    box = boxes_box(scene)
+    if box is None:
+        return None if _fresh_index(scene, bpy.context.evaluated_depsgraph_get()) is None else 0.0
+    return float(np.linalg.norm(box[1] - box[0]))
 
 
 @bpy.app.handlers.persistent
@@ -244,7 +264,7 @@ def _values(rv3d):
 
 def pivot_step(scene, depsgraph, rv3d, origin, direction, zoom_in: bool = False, space=None) -> bool:
     """The work before Blender's zoom / pan: the pivot to the depth under the pointer (and kept a step ahead while
-    zooming in); the near clip fitted to that depth. True when the view's numbers changed (the picture never does)."""
+    zooming in); the near clip lowered when it would cut what is under the pointer (never raised: task 0707). True when the view's numbers changed (the picture never does)."""
     loc, rot, dist, ortho = _values(rv3d)
     got = hit_under(scene, depsgraph, origin, direction)
     if got is not None:
@@ -257,7 +277,7 @@ def pivot_step(scene, depsgraph, rv3d, origin, direction, zoom_in: bool = False,
         rv3d.view_distance = dist
         changed = True
     if space is not None and not ortho and got is not None:
-        near = core.clip_near(space.clip_start, dist)
+        near = core.clip_near_lower(space.clip_start, dist)
         if near != space.clip_start:
             space.clip_start = near
     return changed

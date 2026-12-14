@@ -40,4 +40,10 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done – 0.2.535 (14 Dec 2026).** Test file `tests/test_crash_hunt_small_0684.py` (3 tests, all failed on main before, pass now).
+- **E1:** "Clear my usage data?" used icon `WARNING` (not a label icon in 5.2.3) -> `ERROR`; the test draws the box with a recording layout and checks every icon against Blender's own list.
+- **E5:** reproduced (`TypeError: enum "" not found`) – `start()` passed `kind=""`; now it leaves `kind` out when empty, and with no 3D view says one line (console in a background run; a pop-up there segfaults Blender) and cancels.
+- **E2:** helpers start in their own process group with `FRESING_PARENT_PID` set; `atexit` and `unregister` kill them (`kill_helpers`, SIGKILL on the group; Windows: `kill`); the runner has a watcher thread that exits (code 3) within ~2 s when the parent is gone (Linux: `getppid`; Windows: `OpenProcess` – **Windows part not run here**, only reviewed). Tested: group of its own, killed by `unregister`, runner ends with a dead parent pid.
+- Local: test_material_picker (24), _independent (259), test_material_pictures, test_usage_blender, test_measure all pass.
+- Runs: 1 lane run (green), 1 `[full run]` (red only on the known flaky `test_drag_is_no_slower_with_the_plan`, 0.50 / 0.48 vs 0.47 s; green on the 3rd "re-run failed jobs"), catch-up green, main run green incl. release and "Offer the release". GitHub gave the last jobs a runner only after ~1 h 45 min.
+- Open: the Windows watcher is untested on Windows (the PC would show it only as memory not left behind after a crash). The flaky timing test deserves its own fix task.
