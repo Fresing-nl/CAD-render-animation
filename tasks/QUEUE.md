@@ -14,7 +14,7 @@ task 0698 · claude/epic-sagan-6mnelv · queued 14 Dec 20:04 · seen 14 Dec 22:0
 task 0703 · claude/loving-brahmagupta-60rqhg · queued 14 Dec 20:30 · seen 14 Dec 22:09
 task 0691 · task/0691-lifting-sheet-words · queued 14 Dec 20:30 · seen 14 Dec 22:11
 task 0692 · task/0692-still-crane-redraws · queued 14 Dec 20:34 · seen 14 Dec 22:13
-task 0716 · claude/cad-render-animation-0716-gl8345 · queued 14 Dec 20:42 · seen 14 Dec 22:06
+task 0716 · claude/cad-render-animation-0716-gl8345 · queued 14 Dec 20:42 · seen 14 Dec 22:18
 task 0702 · claude/modest-brown-m0gprq · queued 14 Dec 20:47 · seen 14 Dec 22:11
 task 0715 · claude/cad-render-task-0715-on7vj9 · queued 14 Dec 21:17 · seen 14 Dec 22:17
 task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 14 Dec 22:07
