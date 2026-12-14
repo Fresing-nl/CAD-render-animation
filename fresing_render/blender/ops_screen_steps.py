@@ -174,12 +174,13 @@ def draw_when(layout, context, it) -> None:
     opened = _open_ref(a, it.key)
     mark = MARK[0]
     for i, b in got:
-        r = box.row(align=True)
-        r.alert = mark == i
-        op = r.operator("fresing.screen_step_jump", text=core.mmss(b.start),
+        r = box.row()
+        t = r.row(align=True)
+        t.ui_units_x = 4.0                            # (the time is a short button; the words get the rest)
+        t.alert = mark == i
+        op = t.operator("fresing.screen_step_jump", text=core.mmss(b.start),
                         icon="PLAY" if b.enabled else "HIDE_ON", depress=opened == _ref(a, i))
         op.anim, op.index, op.key = a.name, i, it.key
-        r.alert = False
         words = label(b, scene).split(": ", 1)[-1]
         r.label(text=words if b.enabled else f"{words} (off)")
         rm = r.operator("fresing.screen_step_remove", text="", icon="X")
