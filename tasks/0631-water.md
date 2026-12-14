@@ -42,7 +42,7 @@ number. Prototype to take from: branch `prep/0631-water` (`fresing_render/core/w
 
 # 0631a – Water: the core (stamps, flood, river levels, the shore's data)
 
-**Who:** worker · **Status:** open – can start (0627a merged) · **Branch:** `task/0631a-water-core`
+**Who:** worker · **Status:** done (14 Dec) · **Branch:** `claude/brave-planck-wm8hye`
 **Model:** Opus · effort High · **Place:** Claude Code on the web
 **Area:** new `fresing_render/core/water.py`, new `tests/test_water.py`, new `tasks/0631/WATER-API.md`. No version
 (an API piece, as 0618 / 0628a): lane runs only, merged without a release when the lead says so.
@@ -64,29 +64,79 @@ the Sea lane (0597 E1–E3) can build on one tested API.
 
 ## Done when
 
-- [ ] `Pond`, `Lake`, `River` stamps (settings as DESIGN 3.1), saved and read back by `terrain.store_text` /
+- [x] `Pond`, `Lake`, `River` stamps (settings as DESIGN 3.1), saved and read back by `terrain.store_text` /
       `from_store`; removing one gives the ground back bit for bit.
-- [ ] `fit_river` gives levels that never rise and follow the ground; **the carve stays shallow** (≤ `below` under
+- [x] `fit_river` gives levels that never rise and follow the ground; **the carve stays shallow** (≤ `below` under
       the smoothed ground) and the bank widens where the cut is deep (DESIGN 5.2); a river whose path climbs a hill
       says where and by how much.
-- [ ] The pond's edge has no stair of cells: the dig blends over the outline's true distance (DESIGN 5.1), and
+- [x] The pond's edge has no stair of cells: the dig blends over the outline's true distance (DESIGN 5.1), and
       `surface_mesh` cuts its edge along the outline (test: the water's edge lies within 0.1 m of the outline).
-- [ ] `sync` cached by `t.version`, warnings in plain words (lake outside / nothing to fill / runs off the edge);
+- [x] `sync` cached by `t.version`, warnings in plain words (lake outside / nothing to fill / runs off the edge);
       the overlap rule the lead picks (DESIGN 8, L3) with a test.
-- [ ] `bank_height` takes the sea **mask** (from `shore()`), not a level (DESIGN 5.7).
-- [ ] `spec_of` gives a lake / pond a small sea (`wind_sea(bft, fetch)`), a river its Manning current; `shore()`
+- [x] `bank_height` takes the sea **mask** (from `shore()`), not a level (DESIGN 5.7).
+- [x] `spec_of` gives a lake / pond a small sea (`wind_sea(bft, fetch)`), a river its Manning current; `shore()`
       gives everything INTERFACE-0571 lists (test against 0646's North Sea numbers: R2 0.94, set-up 0.34, swash 1.04).
-- [ ] Speed on the 260 m site at 0.4 m (`tasks/0631_prep/measure_core.py`): `sync` from nothing ≤ 30 ms, nothing
+- [x] Speed on the 260 m site at 0.4 m (`tasks/0631_prep/measure_core.py`): `sync` from nothing ≤ 30 ms, nothing
       changed 0 ms, a dab outside every body's box adds 0 ms.
-- [ ] An independent tester (a subagent that did not write the code) breaks it from this brief; its findings fixed.
-- [ ] `tasks/0631/WATER-API.md`: the functions, units, what is saved and what is derived, what 0631b / 0631c / the Sea
+- [x] An independent tester (a subagent that did not write the code) breaks it from this brief; its findings fixed.
+- [x] `tasks/0631/WATER-API.md`: the functions, units, what is saved and what is derived, what 0631b / 0631c / the Sea
       lane call.
-- [ ] Report filled in.
+- [x] Report filled in.
 
 ## Not in this task
 
 Anything in Blender; `core/terrain.py` (ask the lead if it must change – 0629 may own a shared polyline helper, L2);
 `blender/surroundings.py` / `world.py` (Sea lane).
+
+
+## Report (0631a)
+
+**What changed.** New `fresing_render/core/water.py` (no Blender): the stamps `Pond` / `Lake` / `River` on 0627a's
+terrain (saved in its store, `order` 80 / 81), the windowed flood, `fit_river` (smoothed ground, never-rising fit),
+`join_river` / `add_body` / `move_body` / `remove_body` with the rules (overlapping ponds refused; a river ending in a
+lake or pond backs up to its level – `meets`; its own `levels` stay, so a dragged level gives it back), `sync` (cached
+by `t.version`, per body by its settings and deciding heights; warnings in plain words; one water on one spot), the
+`falls` list for 0631e (place, height, width, length, direction), `keep(X, Y, reach)` to the water's true edge,
+`surface_mesh` (pond edge cut along the outline), `bank_height` (the sea's mask; dry stays dry), `spec_of` (one sea:
+wind sea over the fetch, a river's Manning current), `shore()` for the Sea lane. New `tests/test_water.py` (36 tests),
+`tests/test_water_independent.py` (83, the tester's), `tasks/0631/WATER-API.md` (the hand-over note),
+`tasks/0631/measure_core.py` + `core_numbers.json`. No version, nothing in Blender, `core/terrain.py` untouched.
+
+**Owner's answers / lead items:** Q1 level by field and dragging → `move_body(level=)`, rivers follow without losing
+their own levels; Q2 `dig` False = "Leave the ground as it is"; Q3 `falls` written; Q4 the sea's hollows behind a
+dune stay dry (`Shore.dry_below`, `bank_height` by the mask); L2 `_seg_dist` own copy; L3 overlap rule + river ends at
+its lake's level (tested); L5 `keep(X, Y, reach=0.0)` (0628a not merged yet – works with both calls).
+
+**Measured** (web machine, 4 cores; the 260 m site at 0.5 m – 0.4 m is no Detail step of 0627a's; a lake, a pond, a
+river on hills): `sync` from nothing 11.8 ms (≤ 30), nothing changed 0.0 ms, a dab away from every body + `sync`
+0.24 ms (the dab alone 0.07: the sync adds the version check and a few array compares, no body worked out again –
+tested with `is`); a dab in the lake / pond + `sync` 1.2 / 0.4 ms; add a river 15.6 ms; the first `keep` of the three
+bodies 37 ms (was 13 before measuring to the true edge); `spill_level` 0.34 s (a click, not a mouse move); `shore`
+40 ms. The tester measured 6.0 / 0.000 / 0.23 ms on its own site. Shore on a 1 : 12 beach with the North Sea type:
+beta 1/12 within 2 %, R2 / set-up / swash within 0.03 m of 0646's 0.94 / 0.34 / 1.04 scaled to the sea's whole Hs.
+
+**Independent tester** (one subagent that did not write the code, from this brief, DESIGN 3–5 / 8 and
+INTERFACE-0571): 83 tests, 19 failed at first = 13 findings, all fixed by me (the author) and now passing:
+1–3 a river's levee covered its lake's point (the lake vanished), stood as land in its pond, and a later pond's berm
+dammed the river → no lift under the water it flows into, rivers carve after ponds, a new lake / pond takes the rivers
+ending in it; 4 a two-click river on a plain slope stood 0.4–0.9 m above the ground at its end (edge padding) → padded
+by the ground's own trend; 5 `keep` measured from wet grid points (plants in a pond at Detail 2 m) → to the true edge;
+6 a lake dragged up and down lost the river's profile → `meets`; 7 a step on one spot was no fall → it is; 8 the
+shore's offshore edge took the side edges → seaward line only; 9 dry ground below a pond's level read wet → `FAR`;
+10 a river drew water over its pond → `sync` shares the points; 11–13 numbers as text, a level of 1e300, `move_body`
+with an unknown setting or `id` → normalised / refused in words. What held is in the file (64 tests).
+
+**Runs:** 1 lane run on the branch (green, 4.9 min) + the catch-up after the claim. No `[full run]` (an API piece, as
+0627a).
+
+**Open / for the next tasks:**
+- 0631b: write the stamps' settings to `fields.json` in 0631d (`meets` = derived); import `core.water` before a store
+  is read.
+- A river's levels are straight between its points: over a hump between two clicks the water can stand above the
+  ground (`sync` says where) – the user adds a point, or 0631c offers "fit again".
+- A side river into a main river (a tributary) is not joined (L3 covers lakes and ponds); a notch in a pond's outline
+  narrower than one grid step fills with water.
+- `keep`'s first call after a change: ~12 ms a body at 0.5 m; at Detail 0.25 m about 4 × that (not measured).
 
 ---
 
