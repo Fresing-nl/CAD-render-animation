@@ -2,7 +2,9 @@
 by its part; a click on a screen picks it (nothing in the project changes, no undo step); the picked screen's picture
 is made after the click has drawn and shows the frame the screen shows then – made again once a new frame stands
 still; View puts the main 3D view straight in front of the screen (also from a camera view); the Client view keeps the
-window, the pick and View and greys the settings; Esc over the window closes it.
+window, the pick and View and greys the settings; Esc over the window closes it. Task 0579d: "When" lists the picked
+screen's Screen steps – a real click on a step's time moves the playhead to its frame and picks it, a real click on
+"Add a step at m:ss" adds one at the playhead (screens_window_when.png = the guide's picture).
 
 Install the extension and the app template first (see ui_test_app.py), then run:
     xvfb-run -a -s "-screen 0 1800x2600x24" blender --app-template fresing_render --enable-event-simulate \\
@@ -14,11 +16,12 @@ Screenshots and ui_test_screens_window.log go to $UITEST_OUT (default ~/fresing_
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "screens_window",
-    "checks": 25,
+    "checks": 34,
     "run": "app",
     "about": ("Real app: the Screens window – Fresing > Screens… lists the screens by part, a pick changes nothing in "
               "the project, the picked screen's picture follows the frame (once it stands still), View puts the 3D view "
-              "in front of the screen (also from a camera view), the Client view keeps View only, Esc closes it "
+              "in front of the screen (also from a camera view), the Client view keeps View only, Esc closes it; "
+              "When: a click on a step's time jumps there, Add a step at m:ss adds one "
               "(ui_test_screens_window.py)"),
 }
 
@@ -287,6 +290,165 @@ def s_frame_code():
     check("the picture's frame code is what the screen shows at that frame", got == want, f"{got} / {want}")
     path = shot("01_window")
     form_shots.crop(path, wins()[0], os.path.join(OUT, "screens_window.png"))
+    return 0.5
+
+
+# ---------------------------------------------------------------------------------------------- task 0579d: "When"
+def _region_shot(name):
+    """The window's page as a picture (top-left origin), uncropped below."""
+    path = shot("_" + name)
+    dst = os.path.join(OUT, "_" + name + "_page.png")
+    form_shots.crop(path, wins()[0], dst, trim=False)
+    return dst
+
+
+def _diff_box(a, b):
+    """(cx, cy) in page pixels (top-left origin) of what differs between two page pictures, or None."""
+    got = subprocess.run(["convert", a, b, "-compose", "difference", "-composite", "-colorspace", "gray",
+                          "-threshold", "8%", "-format", "%@", "info:"], capture_output=True, text=True).stdout.strip()
+    try:
+        wh, x, y = got.split("+")
+        w, h = (int(v) for v in wh.split("x"))
+        x, y = int(x), int(y)
+    except ValueError:
+        return None
+    if w <= 1 or h <= 1 or h > 80:                       # (one button: a row high at most)
+        return None
+    return x + w // 2, y + h // 2, (w, h)
+
+
+def find_and_click(mark, name):
+    """Real clicks on a button of "When": it is found by drawing it red (ops_screen_steps.MARK) and comparing."""
+    @step
+    def plain():
+        redraw()
+        S["plain"] = _region_shot(name + "_plain")
+        mod("blender.ops_screen_steps").MARK[0] = mark
+        redraw()
+        return 0.6
+
+    @step
+    def marked():
+        S["marked"] = _region_shot(name + "_marked")
+        mod("blender.ops_screen_steps").MARK[0] = None
+        redraw()
+        got = _diff_box(S["plain"], S["marked"])
+        check(f"the button '{name}' is found in the window", got is not None, str(got))
+        S["pt"] = None
+        if got is not None:
+            _area, reg = form_shots.page(wins()[0])
+            S["pt"] = (reg.x + got[0], reg.y + reg.height - got[1])
+            tx, ty = form_shots.title_point(wins()[0])       # (the first click into the window may only focus it)
+            w = wins()[0]
+            w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=tx, y=ty)
+            w.event_simulate(type="LEFTMOUSE", value="PRESS", x=tx, y=ty)
+            w.event_simulate(type="LEFTMOUSE", value="RELEASE", x=tx, y=ty)
+        return 0.5
+
+    @step
+    def press():
+        if S.get("pt") is not None and wins():
+            x, y = S["pt"]
+            w = wins()[0]
+            w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+            w.event_simulate(type="LEFTMOUSE", value="PRESS", x=x, y=y)
+            w.event_simulate(type="LEFTMOUSE", value="RELEASE", x=x, y=y)
+        return 0.8
+
+
+@step
+def s_when_setup():
+    scene = bpy.context.scene
+    animation = mod("blender.animation")
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Demo", "25", 2.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    for start, do, at in ((1.0, "PLAY", 3.0), (2.0, "PAUSE", 0.0)):
+        b = a.blocks.add()
+        b.kind, b.start_rule, b.start, b.duration = "SCREEN", "AT", start, 0.0
+        b.scr_key, b.scr_do, b.scr_at = S["a"], do, at
+    animation.bake(scene, a)
+    a.blocks_index = 0
+    scene.frame_set(1)
+    S["anim"] = a.name
+    bpy.ops.ed.undo_push(message="Steps")
+    with override(wins()[0]):
+        bpy.ops.fresing.screen_pick("EXEC_DEFAULT", True, key=S["a"])
+    W = mod("blender.ops_screen_steps")
+    st = mod("blender.steps.screen").steps_of(scene, a, S["a"])
+    check("When: the picked screen's two steps in the built animation", len(st) == 2
+          and scene.fresing.anim_baked == "Demo" and not W.OPEN, str([(i, b.start) for i, b in st]))
+    redraw()
+    return 1.0
+
+
+find_and_click(1, "0:02")         # the Pause at 2 s is step 1
+
+
+wait_until("a click on a step's time moves the playhead to its frame and picks it",
+           lambda: bpy.context.scene.frame_current == 51
+           and bpy.context.scene.fresing.animations["Demo"].blocks_index == 1, 5)
+
+
+@step
+def s_when_open():
+    W = mod("blender.ops_screen_steps")
+    check("… and opens its settings under its row", W.OPEN.get(S["a"]) == "Demo#1", str(W.OPEN))
+    check("… without an undo step of its own", "UNDO" not in bpy.types.FRESING_OT_screen_step_jump.bl_options
+          and not hasattr(bpy.types.FRESING_OT_screen_step_jump, "fr_client_view"))
+    redraw()
+    return 1.0
+
+
+@step
+def s_when_frame():
+    bpy.context.scene.frame_set(1 + 3 * 25 + 12)                  # 3.48 s: "Add a step at 0:03.48"
+    redraw()
+    return 1.0
+
+
+@step
+def s_when_scroll():
+    """The window is 900 px tall: "When" ends below it – scroll its page down as a user would (the wheel)."""
+    w = wins()[0]
+    x, y = form_shots.centre(w)
+    w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+    for _ in range(25):
+        w.event_simulate(type="WHEELDOWNMOUSE", value="PRESS", x=x, y=y)
+    redraw()
+    return 1.0
+
+
+@step
+def s_when_shot():
+    path = shot("04_when")                                        # the guide's picture: scrolled to "When"
+    form_shots.crop(path, wins()[0], os.path.join(OUT, "screens_window_when.png"))
+    return 0.3
+
+
+find_and_click("add", "Add a step")
+
+
+def _added():
+    a = bpy.context.scene.fresing.animations["Demo"]
+    b = a.blocks[-1]
+    return len(a.blocks) == 3 and b.kind == "SCREEN" and b.scr_key == S["a"] and abs(b.start - 3.48) < 1e-6
+
+
+wait_until("a click on Add a step at m:ss adds a Screen step at the playhead", _added, 5)
+
+
+@step
+def s_when_added():
+    a = bpy.context.scene.fresing.animations["Demo"]
+    b = a.blocks[-1]
+    check("… it goes on with the paused screen, is picked and opened", b.scr_do == "GO_ON" and a.blocks_index == 2
+          and mod("blender.ops_screen_steps").OPEN.get(S["a"]) == "Demo#2", f"{b.scr_do} {a.blocks_index}")
+    with override(wins()[0]):
+        r = bpy.ops.fresing.screen_step_remove("EXEC_DEFAULT", True, anim="Demo", index=2)
+    check("Remove takes it out again", r == {"FINISHED"} and len(a.blocks) == 2
+          and not mod("blender.ops_screen_steps").OPEN.get(S["a"]), str(r))
+    bpy.context.scene.frame_set(40)
     return 0.5
 
 
