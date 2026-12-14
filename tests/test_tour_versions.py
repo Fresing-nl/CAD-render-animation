@@ -103,7 +103,9 @@ def test_the_repository_is_recorded_and_complete():
     f = tv.current(ROOT)
     with open(os.path.join(ROOT, tv.RECORD), encoding="utf-8") as fh:
         record = tv.read_record(fh.read())
-    problems, notes = tv.check(f, record, None, version="9.9.9", raised=True)
+    # task 0584c: a branch neither records nor stamps a changed set (the land step does); the precheck holds main and
+    # a landed push to raised=True
+    problems, notes = tv.check(f, record, None, version="9.9.9", raised=False)
     assert problems == [], problems
     assert len(f) >= 44 and sum(len(s["stops"]) for s in f.values()) >= 74
 
@@ -111,5 +113,5 @@ def test_the_repository_is_recorded_and_complete():
 def test_the_precheck_runs_the_rule(monkeypatch):
     import ci_precheck
     monkeypatch.setattr(ci_precheck, "git", lambda *a, **k: "")
-    problems, notes = ci_precheck.check_tour_versions("9.9.9", raised=True)
+    problems, notes = ci_precheck.check_tour_versions("9.9.9", raised=False)   # task 0584c
     assert problems == []

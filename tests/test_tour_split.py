@@ -56,11 +56,20 @@ def _text(d: dict) -> str:
     return json.dumps(d, indent=1, sort_keys=False, ensure_ascii=False) + "\n"
 
 
+def _no_stamps(x):
+    """Task 0584c: the version words are written at merge time (tools/stamps.py --land), not part of a move."""
+    if isinstance(x, dict):
+        return {k: _no_stamps(v) for k, v in x.items() if k not in ("since", "changed", "added")}
+    if isinstance(x, list):
+        return [_no_stamps(v) for v in x]
+    return x
+
+
 def test_the_split_tour_is_the_same_as_before():
     want = json.load(open(DUMP, encoding="utf-8"))
     have = json.loads(_text(dump()))
     for key in ("sets", "stops", "fingerprints", "readers"):
-        assert have[key] == want[key], key
+        assert _no_stamps(have[key]) == _no_stamps(want[key]), key
 
 
 def test_the_readers_agree_with_the_tour():

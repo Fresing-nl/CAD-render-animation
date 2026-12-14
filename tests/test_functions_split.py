@@ -34,9 +34,18 @@ def test_the_split_function_list_is_the_one_before_it():
     now = json.loads(json.dumps(dump()))
     assert [f["id"] for f in now["functions"]] == [f["id"] for f in before["functions"]], "ids or their order changed"
     for a, b in zip(before["functions"], now["functions"]):
-        assert a == b, a["id"]
+        assert _no_stamps(a) == _no_stamps(b), a["id"]
     for key in before:
-        assert now[key] == before[key], key
+        assert _no_stamps(now[key]) == _no_stamps(before[key]), key
+
+
+def _no_stamps(x):
+    """Task 0584c: since= / changed= are written at merge time (tools/stamps.py --land), not part of the move."""
+    if isinstance(x, dict):
+        return {k: _no_stamps(v) for k, v in x.items() if k not in ("since", "changed")}
+    if isinstance(x, list):
+        return [_no_stamps(v) for v in x]
+    return x
 
 
 def test_every_entry_stands_in_the_file_of_its_family_with_its_own_order():
