@@ -314,6 +314,12 @@ def shape(kind: str, variant: int = 0, lod: str = "DETAILED") -> MeshBuf:
     the same size the kind's ``height`` names – in version ``lod`` (``LODS``)."""
     if lod not in LODS:
         raise ValueError(f"A shape's version is one of {', '.join(LODS)}, not '{lod}'")
+    from .scatter import KINDS
+    if kind not in KINDS:
+        raise ValueError(f"No shape for the kind '{kind}'")
+    if not (isinstance(variant, (int, np.integer)) and not isinstance(variant, bool)
+            and 0 <= variant < KINDS[kind].variants):
+        raise ValueError(f"A {kind} has the shapes 0 … {KINDS[kind].variants - 1}, not {variant!r}")
     seed = int(variant) + 1
     if lod == "VIEW":
         return _view(kind, int(variant))

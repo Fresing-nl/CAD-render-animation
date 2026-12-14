@@ -213,3 +213,6 @@ before it uses them**. `bump_h` / `bump_l` = height and length of the ground's o
   before `touch`. `t.drop_channel(name)` takes a channel off (every tile dirty). **`keep(X, Y, reach=0.0)`** on every
   stamp and on `Terrain.keep`: 0 on the stamp AND `reach` m round it (a tree's crown); a new stamp kind that keeps plants
   off takes the argument (Pad: `smoothstep(0.5 + reach, 1.5 + reach, distance outside its rect)`).
+  Also (the independent tester of 0628a): heights stay within `T.HEIGHT_MAX` (10,000 km – a dab's strength above it
+  is refused, the base is clipped to it), and a store with a non-finite height or paint outside 0 … 1 is refused as
+  damaged.

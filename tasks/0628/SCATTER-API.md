@@ -34,8 +34,8 @@ words. **Same project, same plants, on any PC, after save + open** – tested bi
 
 | id | words | group | cell m | size (scale) | height m | lod m | reach m | up_min | grows on (ground slot kind → share; missing = 0) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `broadleaf` | Broadleaf trees | plant | 9.0 | 0.75–1.25 | 12 | 70 | 4.0 | 0.82 | grass 1, mud 0.5, sand 0.2 |
-| `conifer` | Conifers | plant | 10.0 | 0.8–1.2 | 14 | 70 | 2.5 | 0.77 | grass 1, mud 0.4, sand 0.3, rock 0.3 |
+| `broadleaf` | Broadleaf trees | plant | 9.0 | 0.75–1.25 | 12 | 70 | 7.0 | 0.82 | grass 1, mud 0.5, sand 0.2 |
+| `conifer` | Conifers | plant | 10.0 | 0.8–1.2 | 14 | 70 | 4.0 | 0.77 | grass 1, mud 0.4, sand 0.3, rock 0.3 |
 | `bush` | Bushes | plant | 2.9 | 0.6–1.4 | 1.4 | 35 | 1.0 | 0.71 | grass 1, mud 0.4, sand 0.3, gravel 0.1 |
 | `boulder` | Boulders | rock | 3.5 | 0.3–1.6 | 1.0 | 30 | 0.8 | – | grass 0.6, gravel 1, sand 0.8, rock 1, mud 0.6, snow 0.5 |
 | `stones` | Stones | rock | 0.9 | 0.15–0.45 | 1.0 | 20 | 0.2 | – | grass 0.3, gravel 1, sand 0.6, rock 1, mud 0.4 |

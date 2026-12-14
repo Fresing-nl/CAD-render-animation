@@ -76,9 +76,9 @@ class Kind:
 
 KINDS = {k.id: k for k in (
     Kind("broadleaf", "Broadleaf trees", "plant", 9.0, (0.75, 1.25), 12.0, 70.0,
-         {"grass": 1.0, "mud": 0.5, "sand": 0.2}, 0.82, 0.0, 0.0, 3, reach=4.0, salt=11),
+         {"grass": 1.0, "mud": 0.5, "sand": 0.2}, 0.82, 0.0, 0.0, 3, reach=7.0, salt=11),
     Kind("conifer", "Conifers", "plant", 10.0, (0.8, 1.2), 14.0, 70.0,
-         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "rock": 0.3}, 0.77, 0.0, 0.0, 3, reach=2.5, salt=12),
+         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "rock": 0.3}, 0.77, 0.0, 0.0, 3, reach=4.0, salt=12),
     Kind("bush", "Bushes", "plant", 2.9, (0.6, 1.4), 1.4, 35.0,
          {"grass": 1.0, "mud": 0.4, "sand": 0.3, "gravel": 0.1}, 0.71, 0.2, 0.0, 3, reach=1.0, salt=13),
     Kind("boulder", "Boulders", "rock", 3.5, (0.3, 1.6), 1.0, 30.0,
@@ -182,8 +182,11 @@ def _u(h, k: int):
 
 def cell_hash(i, j, seed: int, salt: int):
     """One 64-bit number per cell (i, j) – from the integers alone (two's complement), so any PC gives the same."""
-    i = np.ascontiguousarray(i, np.int64).view(np.uint64)
-    j = np.ascontiguousarray(j, np.int64).view(np.uint64)
+    try:
+        i = np.ascontiguousarray(i, np.int64).view(np.uint64)
+        j = np.ascontiguousarray(j, np.int64).view(np.uint64)
+    except (OverflowError, TypeError, ValueError):
+        raise ScatterError("A cell's number is a whole number within 64 bits") from None
     with np.errstate(over="ignore"):
         s = _mix(np.uint64(((int(seed) << 8) + int(salt)) & 0xFFFFFFFFFFFFFFFF) * _G)
         return _mix(_mix(i * _G + s) ^ (j + _G))
@@ -192,11 +195,29 @@ def cell_hash(i, j, seed: int, salt: int):
 # ---------------------------------------------------------------------------------------------- candidates
 
 
+CANDIDATES_MAX = 50_000_000
+
+
+def _rect(rect, finite: bool) -> tuple:
+    """(x0, y0, x1, y1) as floats – refused in words when not four numbers (or not finite, with ``finite``)."""
+    try:
+        r = tuple(float(v) for v in rect)
+    except (TypeError, ValueError):
+        raise ScatterError("A rectangle is four numbers: x0, y0, x1, y1") from None
+    if len(r) != 4 or any(v != v for v in r) or (finite and not all(np.isfinite(r))):
+        raise ScatterError("A rectangle is four numbers: x0, y0, x1, y1")
+    return r
+
+
 def candidates(kind: Kind, seed: int, rect) -> dict:
     """The candidates whose place lies in ``rect`` = (x0, y0, x1, y1), half-open: [x0, x1) x [y0, y1). Each: x, y and
     the numbers u (grows?), yaw, size and variant."""
     c = float(kind.cell)
-    x0, y0, x1, y1 = (float(v) for v in rect)
+    x0, y0, x1, y1 = _rect(rect, finite=True)
+    if x1 <= x0 or y1 <= y0:
+        return {k: np.zeros(0) for k in ("x", "y", "u", "yaw", "size", "var")}
+    if (x1 - x0) / c * (y1 - y0) / c > CANDIDATES_MAX:
+        raise ScatterError("That rectangle is too large to work out at once: ask for it tile by tile")
     i0, i1 = int(np.floor(x0 / c)), int(np.floor(x1 / c))
     j0, j1 = int(np.floor(y0 / c)), int(np.floor(y1 / c))
     I, J = np.meshgrid(np.arange(i0, i1 + 1, dtype=np.int64), np.arange(j0, j1 + 1, dtype=np.int64))
@@ -273,8 +294,7 @@ def points(t: T.Terrain, layer: Layer, rect=None) -> dict:
     if kind.dense:
         return dict(EMPTY)
     ax0, ay0, ax1, ay1 = t.rect
-    if rect is None:
-        rect = (ax0, ay0, ax1, ay1)
+    rect = (ax0, ay0, ax1, ay1) if rect is None else _rect(rect, finite=False)
     x0, y0, x1, y1 = max(rect[0], ax0), max(rect[1], ay0), min(rect[2], ax1), min(rect[3], ay1)
     if x1 <= x0 or y1 <= y0:
         return dict(EMPTY)
@@ -328,6 +348,7 @@ class Scatter:
     tiles: dict = field(default_factory=dict)          # layer id -> {(tx, ty): points}
     version: int = 0
     stamps_seen: dict = field(default_factory=dict)    # a stamp's saved settings (JSON) -> its bounds, at the last update
+    pending: set = field(default_factory=set)          # tiles near a changed stamp not yet worked out for every layer
 
     def layer(self, lid: str) -> Layer | None:
         return next((ly for ly in self.layers if ly.id == lid), None)
@@ -421,11 +442,14 @@ class Scatter:
     def update(self, t: T.Terrain, tiles=None, only: str | None = None) -> set:
         """Work the plants of ``tiles`` out again (None: every tile) – plus the tiles near a changed stamp. Returns the
         layer ids whose points changed."""
-        near = self._stamp_tiles(t)
-        if tiles is None:
+        given = None if tiles is None else self._tile_list(tiles)
+        self.pending |= self._stamp_tiles(t)
+        if given is None:
             ids = list(t.tile_ids())
         else:
-            ids = sorted(set(map(tuple, tiles)) | near, key=lambda k: (k[1], k[0]))
+            ids = sorted(set(given) | self.pending, key=lambda k: (k[1], k[0]))
+        if only is None:
+            self.pending = set()                        # every layer has now seen the stamps' changes
         changed = set()
         for ly in self.layers:
             if only is not None and ly.id != only:
@@ -448,6 +472,19 @@ class Scatter:
         if changed:
             self.version += 1
         return changed
+
+    @staticmethod
+    def _tile_list(tiles) -> list:
+        out = []
+        try:
+            for k in tiles:
+                tx, ty = k
+                if not all(isinstance(v, (int, np.integer)) and not isinstance(v, bool) for v in (tx, ty)):
+                    raise TypeError
+                out.append((int(tx), int(ty)))
+        except (TypeError, ValueError):
+            raise ScatterError("Tiles are given as (tx, ty) pairs of whole numbers") from None
+        return out
 
     def layer_points(self, lid: str) -> dict:
         per = self.tiles.get(lid, {})

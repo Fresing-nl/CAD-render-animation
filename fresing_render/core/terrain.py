@@ -43,6 +43,7 @@ SLOTS = 8
 POINT_BUDGET = 4_000_000        # a terrain with more points is allowed, with a plain warning (never a block)
 BYTES_PER_POINT = 4 * (1 + 1 + SLOTS + SLOTS + 3)   # base, h, paint, shares + a map's / tiles' normals (float32),
                                                     # before channels
+HEIGHT_MAX = 10_000_000.0         # m: a height, a brush's strength at most (task 0628a: float32 never overflows)
 STORE_MARK = "FRT2:"            # the start of a store string (``store_text``); a later store format gets a new mark
                                 # (task 0628a: 2 = the paint as float32, exact; "FRT1:" – paint as bytes – is still read)
 _CHANNEL_NAME = re.compile(r"[a-z][a-z0-9_]{0,23}\Z")   # a channel's name is part of a mesh attribute's name
@@ -670,6 +671,8 @@ class Terrain:
         self._brush_args(radius, hardness)
         x, y = _number(x, "A brush's place"), _number(y, "A brush's place")
         amount = _number(amount, "A brush's strength")
+        if abs(amount) > HEIGHT_MAX:
+            raise TerrainError(f"A brush's strength is at most {HEIGHT_MAX:g} m")
         if target is not None:
             target = _number(target, "Flatten's height")
         win = self.window(x - radius, y - radius, x + radius, y + radius, pad=1 if brush == "smooth" else 0)
@@ -694,7 +697,7 @@ class Terrain:
             b += (k - b) * np.clip(w * amount, 0.0, 1.0)
         elif brush == "reset":
             b -= b * np.clip(w * amount, 0.0, 1.0)
-        self.base[win] = b
+        self.base[win] = np.clip(b, -HEIGHT_MAX, HEIGHT_MAX)     # task 0628a: heights stay finite (float32)
         self._changed(win)
         return True
 
@@ -1282,12 +1285,15 @@ def from_store(text: str) -> Terrain:
     if pb == 4:
         arrays["paint"] = np.stack([_unshuffle(raw[o + 4 * n * k:o + 4 * n * (k + 1)], n).reshape(ny, nx)
                                     for k in range(SLOTS)])
-        if not np.isfinite(arrays["paint"]).all():
+        P = arrays["paint"]
+        if not (np.isfinite(P).all() and P.min() >= -1e-6 and P.max() <= 1.0 + 1e-6):
             raise TerrainError("The saved terrain is damaged")
     else:
         arrays["paint"] = (np.frombuffer(raw[o:o + SLOTS * n], np.uint8).reshape(SLOTS, ny, nx) / 255.0
                            ).astype(np.float32)
     o += pb * SLOTS * n
+    if not np.isfinite(arrays["base"]).all() or np.abs(arrays["base"]).max() > HEIGHT_MAX:
+        raise TerrainError("The saved terrain is damaged")
     for k in chans:
         arrays["c_" + k] = (np.frombuffer(raw[o:o + n], np.uint8).reshape(ny, nx) / 255.0).astype(np.float32)
         o += n
