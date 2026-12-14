@@ -1137,7 +1137,7 @@ def queue_safe_end(ctx):
 
     from ...blender import queue
     from ...core import render_pace as RP
-    folder = tempfile.mkdtemp(prefix="fr_apps_")
+    folder = tempfile.mkdtemp(prefix="fresing_open_apps_")
     pid = os.getpid()
     alive = lambda p: p == pid                                              # noqa: E731
     _check(RP.write_app_note(folder, pid, dirty=True, project="C:/Work/crane.blend"),

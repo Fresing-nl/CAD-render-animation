@@ -3158,6 +3158,22 @@
    "code": "fc1a5593116ace6c"
   },
   {
+   "id": "queue.safe_end",
+   "title": "When the queue is done: unsaved work in a Fresing Render window keeps the PC on",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0703 (0668 H 1): each open Fresing Render window keeps a small note beside the PC queue; a window with unsaved work keeps the PC on (the shut-down is never asked for, the reason is said), one that only renders keeps it on before sleep too, and a window that is gone no longer counts. Nothing is shut down here: the command is caught",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_safe_end",
+   "code": "e8cc44dbcec54f5d"
+  },
+  {
    "id": "queue.one_queue",
    "title": "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
    "since": "0.2.378",
@@ -4516,7 +4532,7 @@
   {
    "id": "scene.screen_step",
    "title": "Screen steps: an animation plays, pauses and switches off the screen",
-   "since": "next",
+   "since": "0.2.526",
    "modes": [
     "full"
    ],
@@ -5933,6 +5949,7 @@
   "queue_eevee",
   "queue_frame_shown",
   "queue_one_queue",
+  "queue_safe_end",
   "queue_schemes",
   "queue_time_test",
   "queue_video",
@@ -6217,6 +6234,7 @@
    "scene.sales",
    "queue.words",
    "render.pace",
+   "queue.safe_end",
    "queue.one_queue",
    "app.layout",
    "app.editors",
@@ -6661,6 +6679,7 @@
     "scene.sales",
     "queue.words",
     "render.pace",
+    "queue.safe_end",
     "queue.one_queue",
     "app.layout",
     "app.editors",
@@ -7180,6 +7199,7 @@
    "scene.sales",
    "queue.words",
    "render.pace",
+   "queue.safe_end",
    "queue.one_queue",
    "app.layout",
    "app.editors",
