@@ -614,7 +614,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0698 | **Clips, time tests and cameras: short clips on a slow PC, the product video, framing the machine** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0698-clips-time-tests-cameras.md |
 | 0699 | **Workshop doors right and fast** (fix wave 14 Dec) | worker | Opus · High | open – waits: 0623a merged (owner 14 Dec: cranes first; brief 14 Dec) | tasks/0699-doors-right-fast.md |
 | 0700 | **The workshop page keeps your work and the Client view's lock; small maker fixes** (fix wave 14 Dec) | worker | Opus · Medium | open – waits: 0623c merged (owner 14 Dec: cranes first; brief 14 Dec) | tasks/0700-workshop-page-kept.md |
-| 0701 | **Floor plan safe and fast; terrain small fixes** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0701-plan-terrain.md |
+| 0701 | **Floor plan safe and fast; terrain small fixes** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec, branch task/0701-plan-terrain) | tasks/0701-plan-terrain.md |
 | 0702 | **Sea: type change in place, fresh foam, far camera, a new project's sea type, the fine-sea job** (fix wave 14 Dec) | worker | Opus · High | open – can start (brief 14 Dec) | tasks/0702-sea-fixes.md |
 | 0703 | **The render queue: safe end (no Shut down with unsaved work) and plain words** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/loving-brahmagupta-60rqhg) | tasks/0703-queue-safety-words.md |
 | 0704 | **Asset downloads and the picker's grid: a page at a time** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0704-asset-downloads-grid.md |
