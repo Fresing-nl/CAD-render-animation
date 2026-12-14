@@ -88,9 +88,9 @@ settings text, made and remade in place after every workshop change – the call
 7. An independent tester (did not write it) breaks it from this brief + DESIGN §4.
 
 ### Done when
-- [ ] DESIGN §3, §4, §6 in code; `fields.json` marked; tests green locally and on GitHub; merged (`--claim
+- [x] DESIGN §3, §4, §6 in code; `fields.json` marked; tests green locally and on GitHub; merged (`--claim
       --no-version` – nothing visible yet)
-- [ ] report: numbers (web machine), the independent tester's findings, what 0623b / c call
+- [x] report: numbers (web machine), the independent tester's findings, what 0623b / c call
 
 ### Report (0623a, 14 Dec 2026 – branch `claude/amazing-meitner-pcmz3h`)
 
@@ -148,7 +148,7 @@ view), `maker_cranes.roots(scene)` → {id: root}, `MW.problems(scene)` (the sen
 `maker_cranes.HOLD[0] += 1` round the live steps, `maker_cranes.release(scene)` at the release (one pass then), the
 undo step after it (R5).
 
-**Runs.** Lane runs: 1 red (0618's test, above), then green; one `[full run]`.
+**Runs.** Lane runs: 1 red (0618's test, above), then green; one `[full run]` (49311172449): red on known flaky pieces outside this change (real-app `liftdrawing` + `switch`, a Windows artifact download), then a real-app piece GitHub left queued – two "re-run failed jobs" turned it green; the landing run (lane, `--no-version`) green; main fast-forwarded to `cc9ca8f6a` (after one refusal: main had moved by task files only). The lead accepted the hidden-not-removed decision (14 Dec).
 
 **Left open.** A rename by `set_crane(name=)` does not rename a model already made (0617 keeps its name). R4 (the
 bridge's reach differs per side by ~0.05–0.23 m) accepted as designed. `matrix_world` of a moved root reads stale until
