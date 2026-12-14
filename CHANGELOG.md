@@ -5,6 +5,54 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.531 – 14 Dec 2026 – Lifting ratings: rounded corners, the basket, 4-leg sets (task 0689)
+
+- **Slings round a part – rounded corners**: a box or beam whose corners are rounded is now read as four rounded
+  corners of their own radius, however finely the model is faceted. Before, finely faceted corners made the whole part
+  read as one round pipe – its edges were never checked (a chain over R 12 mm corners kept its full rating instead of
+  70 %, a round sling on R 5 mm corners asked no pads) – and coarse ones read as sharp edges (too strict).
+- **Slings round a part – basket**: a basket's use is the load's mass against its rating (1.4 × the sling with the
+  legs up to 45° – that factor already holds the legs' angle). Before, the angle was counted twice: 55 % instead of
+  48 %, and a basket at 93 % showed red and could not be put on.
+- **Lifting gear window – 3 or 4 legs**: rated as the plan's C3 row rates them (8 Lifting plan > Rigging, 3 / 4 legs;
+  *Two legs carry* by default). The window, the plan's gear list and C3 now give the same number: a 4-leg set with its
+  balance point off centre showed green at 76 % beside C3's red 104 %. Put on says it in words.
+- **Lifting gear window**: when equal legs set the rating it says "limited by the 4 chain legs, two carry" instead of
+  naming one leg (which could be the slack one). A choke at 119.6° says "119.6°", not "120° (below 120°)". The words
+  page no longer reads the part's whole mesh at every redraw.
+
+## 0.2.530 – 14 Dec 2026 – Ctrl+Z while you click in the view no longer stops the app (task 0681)
+
+- **Ctrl+Z while you click in the view** ends the clicking first, then undoes – as Blender's own tools do. Before,
+  Ctrl+Z during **Set work zero**, **Coolant nozzle** or **Air nozzle** (4 Motion > CNC machine) stopped the app at the
+  next mouse move, and Ctrl+Z while **Lifting > Place…** placed a crane stopped it at once.
+- What the clicking already did (parts picked for a cylinder, a decal or a crane moved, path or lift points added) is
+  one step: Ctrl+Z takes it back, **Ctrl+Shift+Z** brings it back. This holds for every pick of 4 Motion (CNC machine,
+  Cylinders, Double-arm tool changer, Shape the route of a hose), Logos and stickers, People, the camera path's
+  **Edit in the view** and the Lifting plan's picks.
+- **Check rotary axes** (4 Motion > CNC machine > Rotary axes) is one undo step again: Ctrl+Z after it no longer also
+  undoes what you did before it.
+
+## 0.2.529 – 14 Dec 2026 – Workshop looks you can pick (task 0621f)
+
+- **Surroundings maker › Workshop**: pick the look of every wall, roof, floor, door and window – sandwich panel,
+  trapezoid or corrugated sheet, brick, concrete, block, timber; roofs and floors too – in 2 Walls, 3 Rooms and
+  4 Doors and windows. A change only repaints the surfaces: the hall is not built again.
+- **7 Building › Weather**: New · Used · Old – rain streaks under some seams, fixings and flashings, dirt at the foot
+  of the walls and faded colours, on every look at once.
+- The test tour has a stop for the looks, the PC check a line `maker.looks`, and the user guide a section
+  "Workshop: looks".
+
+## 0.2.528 – 14 Dec 2026 – Quick look and the crane set-up: undo without a crash, Check with Cancel (task 0683)
+
+- **Make > Animation › Quick look**: Ctrl+Z and Ctrl+Shift+Z after a Quick look that built the film first no longer
+  stop the app; Ctrl+Z takes that Build back.
+- **Set up a crane › Save** and **› Check**: each is one undo step – Ctrl+Z after it goes back to before it, without a
+  crash (crash hunt 0670).
+- **Set up a crane › Check** no longer freezes the window for about a minute: the step shows **Checking … %** and
+  **Cancel** (or Esc); Cancel puts the crane back as it was. Ctrl+Z while it runs says "press Cancel first".
+- A Check after an undo or redo in the set-up no longer stops with "Object has been removed".
+
 ## 0.2.527 – 14 Dec 2026 – Ctrl+Z after moving hoses and cables no longer closes the app (task 0682)
 
 - Fixed: **Ctrl+Z** right after **Shape the route** (4 Motion > Hoses and drag chains) and two clicks on parts could close the app, and so could **Ctrl+Z** after the crane set-up's **Save**. The hoses and cables that follow the motion now update their own shapes in place instead of making new ones behind undo's back, and they wait while an undo or redo is loading.

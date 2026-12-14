@@ -162,15 +162,84 @@ def sort_plan(scene, rules: list[R.Rule], aliases: dict, parts=None) -> dict:
             "objects": objects, "owner_groups": owner_groups, "owners": owners}
 
 
-def apply_rules(scene) -> dict:
-    """Sort every part into a material group and assign the group materials."""
+def apply_rules(scene, objs=None) -> dict:
+    """Sort every part into a material group and assign the group materials.
+
+    ``objs`` (task 0686): sort only the parts among these objects (a library crane's, a cable's) – their groups, face
+    sets and materials; the groups' counts, face counts and "unsorted" change by what those parts add or take away, and
+    the rules' hit counts by the hits of parts never sorted before (a part sorted again keeps its facts, so its hits stay
+    counted once). No other part is read or written. A part sorted before that has face sets of its own, or a merged
+    object, sends the whole sorting the old way (its old face counts are not kept per part)."""
+    if objs is not None:
+        got = _apply_rules_to(scene, objs)
+        if got is not None:
+            return got
     from . import rule_sets
     s = scene.fresing
     rule_sets.ensure(scene)
     plan = sort_plan(scene, rules_from_scene(s), {a.source: a.target for a in s.group_aliases})
+    return _write_plan(scene, plan)
+
+
+SCOPED_SORTS: list = []     # task 0686: the last scoped sortings {"parts": n sorted, "new": n, "again": n} (tests)
+
+
+def _apply_rules_to(scene, objs):
+    """``apply_rules(objs=…)``; None when the whole sorting is needed."""
+    from . import merged, rule_sets
+    from .house_import import TAG
+    parts = []
+    seen = set()
+    for ob in objs:
+        if ob is None or ob.name in seen:
+            continue
+        seen.add(ob.name)
+        if ob.get(build.PROP_KIND) != "part" or ob.type != "MESH":
+            continue
+        if ob.get(TAG) == "part" or any(t in ob for t in APP_MADE_TAGS):
+            continue
+        if merged.is_merged(ob):
+            return None
+        parts.append(ob)
+    again = [ob for ob in parts if build.PROP_GROUP in ob]
+    if any(faces.PROP_GROUPS in ob for ob in again):
+        return None
+    new = [ob for ob in parts if build.PROP_GROUP not in ob]
+    s = scene.fresing
+    rule_sets.ensure(scene)
+    rules = rules_from_scene(s)
+    aliases = {a.source: a.target for a in s.group_aliases}
+    out = {"parts": 0, "groups": 0, "unmatched": 0, "face_sets": 0, "kept_own": 0}
+    groups: set = set()
+    for batch, first in ((new, True), (again, False)):
+        if not batch:
+            continue
+        old = {ob.name: (str(ob.get(build.PROP_GROUP, "")), bool(ob.get("fr_group_manual"))) for ob in batch}
+        plan = sort_plan(scene, rules, aliases, parts=batch)
+        got = _write_plan(scene, plan, scoped=True, count_rules=first, old=None if first else old)
+        groups |= got.pop("_groups")
+        for k in ("parts", "unmatched", "face_sets", "kept_own"):
+            out[k] += got[k]
+    out["groups"] = len(groups)
+    SCOPED_SORTS.append({"parts": len(parts), "new": len(new), "again": len(again)})
+    del SCOPED_SORTS[:-20]
+    return out
+
+
+def _write_plan(scene, plan, scoped: bool = False, count_rules: bool = True, old: dict | None = None) -> dict:
+    """Write a sorting plan (``sort_plan``) into the project. ``scoped`` (task 0686): the plan holds some parts only –
+    counts change by what they add (``old`` {name: (group before, by hand)}: what they take away), nothing else is
+    walked."""
+    s = scene.fresing
     parts, counts, by_rules = plan["parts"], plan["counts"], plan["by_rules"]
     per_group, per_face_group = plan["per_group"], plan["per_face_group"]
-    s.unmatched = plan["unmatched"]
+    if scoped:
+        gone = 0
+        if old:
+            gone = sum(1 for g, manual in old.values() if g == R.FALLBACK_GROUP and not manual)
+        s.unmatched = max(0, s.unmatched + plan["unmatched"] - gone)
+    else:
+        s.unmatched = plan["unmatched"]
     for ob, g in zip(parts, plan["groups"]):
         ob[build.PROP_GROUP] = g
     for name, g in plan["owner_groups"].items():             # task 0341: a merged object: its first part's group
@@ -180,7 +249,10 @@ def apply_rules(scene) -> dict:
     objects = plan["objects"]
     faces.write_groups(objects, plan["face_groups"])         # faces with a look of their own
     for i, c in enumerate(counts):
-        s.rules[i].count = c
+        if not scoped:
+            s.rules[i].count = c
+        elif count_rules and c:
+            s.rules[i].count += c
     from .props import held_looks
     from . import import_settings
     looks = plan["looks"]
@@ -194,12 +266,35 @@ def apply_rules(scene) -> dict:
             # the Paint look only where the project's rule set has no look of its own for that group
             if new and name in looks and (looks[name][2] or name not in kept):
                 import_settings.give_look(g, looks[name])
-    for g in s.groups:
-        g.count = per_group.get(g.name, 0)
-        g.faces = per_face_group.get(g.name, 0)
-        if g.by_rules != (g.name in by_rules):
-            g.by_rules = g.name in by_rules
-    mats = {g.name: materials.group_material(g) for g in s.groups}
+        if scoped:                           # task 0686: only new groups got a look – no part outside the plan is in
+            from . import props              # one; the plan's own parts get their materials below (no walk of all)
+            if props._HELD:
+                props._HELD[-1].pop(scene.name, None)
+    if scoped:
+        for name, (g_old, _manual) in (old or {}).items():
+            g = s.groups.get(g_old)
+            if g is not None and g.count > 0:
+                g.count -= 1
+        for g in s.groups:
+            n, f = per_group.get(g.name, 0), per_face_group.get(g.name, 0)
+            if n:
+                g.count += n
+            if f:
+                g.faces += f
+            if g.name in by_rules and not g.by_rules:
+                g.by_rules = True
+    else:
+        for g in s.groups:
+            g.count = per_group.get(g.name, 0)
+            g.faces = per_face_group.get(g.name, 0)
+            if g.by_rules != (g.name in by_rules):
+                g.by_rules = g.name in by_rules
+    wanted = None
+    if scoped:                                               # (only the groups the plan's parts use)
+        wanted = {ob[build.PROP_GROUP] for ob in objects}
+        for ob in objects:
+            wanted.update(faces.groups_on(ob))
+    mats = {g.name: materials.group_material(g) for g in s.groups if wanted is None or g.name in wanted}
     kept_own = 0
     for ob in objects:
         if materials.own_material_of(ob) is not None:        # task 0526: the user's own Blender material stays
@@ -210,16 +305,26 @@ def apply_rules(scene) -> dict:
     from . import merged
     merged.assign_all(plan["owners"], mats)                  # task 0341: one slot per group on a merged object
     SORT_GEN[0] += 1                                         # task 0476b: the group index is made again
-    return {"parts": len(parts), "groups": len(set(per_group) | set(per_face_group)),
-            "unmatched": plan["unmatched"], "face_sets": sum(per_face_group.values()), "kept_own": kept_own}
+    out = {"parts": len(parts), "groups": len(set(per_group) | set(per_face_group)),
+           "unmatched": plan["unmatched"], "face_sets": sum(per_face_group.values()), "kept_own": kept_own}
+    if scoped:
+        out["_groups"] = set(per_group) | set(per_face_group)
+    return out
 
 
-def refresh_group_materials(scene) -> None:
+def refresh_group_materials(scene, objs=None) -> None:
+    """Every part takes its group's material again. ``objs`` (task 0686): only the parts among these objects."""
     s = scene.fresing
     mats = {g.name: materials.group_material(g) for g in s.groups}
     from . import merged
     owners = []
-    for ob in sortable_parts(scene):
+    if objs is None:
+        pool = sortable_parts(scene)
+    else:
+        from .house_import import TAG
+        pool = [ob for ob in objs if ob is not None and ob.get(build.PROP_KIND) == "part" and ob.type == "MESH"
+                and ob.get(TAG) != "part" and not any(t in ob for t in APP_MADE_TAGS)]
+    for ob in pool:
         g = ob.get(build.PROP_GROUP)
         if materials.own_material_of(ob) is not None:        # task 0526
             continue
@@ -483,18 +588,128 @@ def rebuild_tree(scene) -> None:
     tree_mod.rebuild(scene)
 
 
-def update_bounds(scene):
-    """Recompute and cache the size of the visible model (used by the floor)."""
+_BOXES: dict = {}   # task 0686: scene name -> {"roots": {root name: box entry}, "loose": entry, "wrote": (min, max)}
+BOUNDS_STATS: list = []   # the last bounds passes: {"whole": bool, "measured": n parts, "roots": n measured} (tests)
+
+
+def subtree(root, maps=None) -> list:
+    """Task 0686: ``root`` and every object below it in Blender's parent tree (parts, sub-assemblies, joint and
+    cylinder empties, cable objects parented there) – one model's objects, from one walk of the file (``maps``: a
+    ``tree_maps.Maps`` you already have; make a new one after objects were made, removed or parented)."""
+    from . import tree_maps
+    maps = maps or tree_maps.Maps()
+    return [root] + maps.children_recursive(root)
+
+
+def _box_entry(parts, root=None) -> dict:
+    """The kept box of some parts: (non-scenery, scenery) boxes of the shown ones and of all, the root's place."""
+    shown = [ob for ob in parts if ob.visible_get()]
+
+    def two(objs):
+        rest = [o for o in objs if not o.get(build.PROP_SCENERY)]
+        scen = [o for o in objs if o.get(build.PROP_SCENERY)]
+        return (build.world_bounds(rest) if rest else None, build.world_bounds(scen) if scen else None)
+    M = tuple(v for row in root.matrix_world for v in row) if root is not None else None
+    return {"shown": two(shown), "all": two(parts), "M": M, "n": len(parts)}
+
+
+def _union(entries) -> tuple:
+    """(min, max) as ``world_bounds(shown parts or all parts)`` gives it, from kept entries; None when no part."""
+    for which in ("shown", "all"):
+        for k in (0, 1):                            # scenery only when nothing else
+            boxes = [e[which][k] for e in entries if e is not None and e[which][k] is not None]
+            if boxes:
+                return np.min([b[0] for b in boxes], axis=0), np.max([b[1] for b in boxes], axis=0)
+    return None
+
+
+def _moved(root, entry) -> bool:
+    M = entry.get("M")
+    if M is None:
+        return True
+    now = [v for row in root.matrix_world for v in row]
+    return any(abs(a - b) > 1e-6 * (1.0 + abs(b)) for a, b in zip(now, M))
+
+
+def update_bounds(scene, roots=None):
+    """Recompute and cache the size of the visible model (used by the floor).
+
+    ``roots`` (task 0686): the model roots whose parts changed (added, moved, changed; a removed model is simply no
+    longer there). Every pass keeps each measured model's box (in memory); with ``roots`` only those models' parts are
+    measured again – and any model whose root moved since or that is new –, the others' kept boxes are used. Right
+    after a load nothing is kept: the cached size then stands for every model not given (a model added to it is
+    exact; a removed or changed one that was only in it sends the whole pass); so too when the cached size was written
+    by someone else (an undo, a render's put-back: the kept boxes are dropped). A whole pass when it is not valid."""
     s = scene.fresing
     try:
         bpy.context.view_layer.update()      # world matrices of freshly placed parts
     except Exception:
         pass
-    parts = [ob for ob in build.iter_parts(scene) if ob.visible_get()] or list(build.iter_parts(scene))
-    mn, mx = build.world_bounds(parts)
+    from . import tree_maps
+    maps = tree_maps.Maps()
+    current = build.model_roots(scene)
+    names = {r.name for r in current}
+    want = set()
+    for r in roots or ():
+        try:
+            want.add(r.name)
+        except ReferenceError:                # (removed meanwhile)
+            pass
+    kept = _BOXES.get(scene.name)
+    if kept is not None and kept["wrote"] != (tuple(s.bounds_min), tuple(s.bounds_max)):
+        kept = None
+    if roots is not None and kept is None and s.bounds_valid:
+        # nothing kept (a project just opened): the cached size stands for the models not given
+        lo, hi = np.array(s.bounds_min, dtype=float), np.array(s.bounds_max, dtype=float)
+        kept = {"roots": {}, "loose": None, "rest": {"shown": ((lo, hi), None), "all": ((lo, hi), None)},
+                "rest_roots": names - want, "wrote": None}
+    rest_roots = set(kept.get("rest_roots", ())) if kept is not None else set()
+    valid = (roots is not None and kept is not None and s.bounds_valid
+             and not (rest_roots & want) and rest_roots <= names)
+    measured = 0
+    entries = {}
+    if valid:
+        for r in current:
+            if r.name in rest_roots:
+                continue
+            e = kept["roots"].get(r.name)
+            if r.name in want or e is None or _moved(r, e):
+                parts = [o for o in maps.children_recursive(r) if o.get(build.PROP_KIND) == "part" and o.type == "MESH"]
+                e = _box_entry(parts, r)
+                measured += len(parts)
+            entries[r.name] = e
+        loose = kept["loose"]
+        rest = kept.get("rest")
+        BOUNDS_STATS.append({"whole": False, "measured": measured, "roots": len(want)})
+    else:
+        rest, rest_roots = None, set()
+        inside = set()
+        for r in current:
+            objs = maps.children_recursive(r)
+            parts = [o for o in objs if o.get(build.PROP_KIND) == "part" and o.type == "MESH"]
+            inside.update(o.name for o in parts)
+            entries[r.name] = _box_entry(parts, r)
+            measured += len(parts)
+        others = [ob for ob in build.iter_parts(scene) if ob.name not in inside]
+        loose = _box_entry(others) if others else None
+        measured += len(others)
+        BOUNDS_STATS.append({"whole": True, "measured": measured, "roots": len(current)})
+    del BOUNDS_STATS[:-20]
+    got = _union(list(entries.values()) + [loose, rest])
+    if got is None:
+        mn, mx = np.zeros(3), np.ones(3)
+    else:
+        mn, mx = got
     s.bounds_min, s.bounds_max = mn.tolist(), mx.tolist()
-    s.bounds_valid = bool(parts)
+    s.bounds_valid = got is not None
+    _BOXES[scene.name] = {"roots": entries, "loose": loose, "rest": rest, "rest_roots": rest_roots,
+                          "wrote": (tuple(s.bounds_min), tuple(s.bounds_max))}
     return mn, mx
+
+
+def forget_bounds() -> None:
+    """Task 0686: drop the kept boxes of every model (a load, an undo: they may not match the file any more)."""
+    _BOXES.clear()
 
 
 def cached_bounds(scene):
@@ -515,8 +730,9 @@ def set_locked(ob, locked: bool, tree: Tree | None = None) -> None:
         target.lock_scale = (True,) * 3
 
 
-def lock_all(scene) -> None:
-    for ob in scene.objects:
+def lock_all(scene, objs=None) -> None:
+    """Lock every model part and sub-assembly in place. ``objs`` (task 0686): only these objects."""
+    for ob in (scene.objects if objs is None else [o for o in objs if o is not None]):
         if ob.get(build.PROP_KIND) in ("assembly", "part"):
             ob.lock_location = (True,) * 3
             ob.lock_rotation = (True,) * 3

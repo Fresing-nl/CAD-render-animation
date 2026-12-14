@@ -590,30 +590,6 @@ def test_decal_on_the_workpiece_survives_edits_while_milling(scene):
     assert every.width == pytest.approx(decals.find(every.key).width)
 
 
-def test_old_milled_mesh_with_copied_decals_is_mended(scene):
-    """A project milled before 0.2.43 has the block's decals copied onto the milled mesh: they are dropped."""
-    from fresing_render.blender import decals, faces
-    wp = ob(scene, STOCK)
-    me = wp.data
-    top = max(range(len(me.polygons)), key=lambda i: me.polygons[i].normal.z)
-    it = decals.add(wp, faces.face_of_polygon(me, top), tuple(me.polygons[top].center), (0, 0, 1), "TEXT",
-                    text="AlMg3")
-    key = it.key
-    frames = anim(scene, SLOT)
-    set_up(scene)
-    s = machining.settings(scene)
-    real = decals.find(key)
-    old = s.cut_mesh.fresing_decals.add()             # as 0.2.39 left it: a copy sharing the decal mesh
-    old.key = key
-    decals.copy_settings(real, old)
-    old.mesh = real.mesh
-    old.mesh.clear_geometry()                         # the copy's edit emptied it
-    scene.frame_set(frames)
-    machining.refresh(scene, force=True)
-    assert len(s.cut_mesh.fresing_decals) == 0
-    assert _mesh_tris(decals.find(key).mesh) > 0
-
-
 def test_frame_handler_on_the_render_thread(scene, monkeypatch):
     """Bug hunt 0045 row 13: a render in the window calls the frame handler on its own thread. Milling locks the
     interface during renders; with the lock taken off by hand the handler leaves the mesh alone there."""

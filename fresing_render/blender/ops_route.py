@@ -19,7 +19,7 @@ import bpy
 import numpy as np
 
 from ..core.words import plural
-from . import flex, flex_route
+from . import flex, flex_route, hover
 
 PICK = 12.0                     # px: a dot or the line counts as under the mouse this close
 HELP = ("Drag a white dot to move the hose.  Click on the line to add a via point.  X: remove the dot under the mouse."
@@ -176,6 +176,7 @@ class FRESING_OT_flex_route(bpy.types.Operator):
         self._moved = False
         _start_drawing(item.name)
         self._say(context, HELP)
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         _redraw(context)
         return {"RUNNING_MODAL"}
@@ -212,6 +213,10 @@ class FRESING_OT_flex_route(bpy.types.Operator):
         return np.array(p, dtype=float)
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)         # task 0681: Ctrl+Z / Ctrl+Shift+Z ends the edit, then undoes
+        if asked:
+            self._end(context)
+            return hover.passed(asked, changed=self._moved)
         scene = context.scene
         item = flex.find(scene, self._name)
         if item is None or flex.broken(scene, item):
