@@ -1,7 +1,7 @@
 """Task 0687: placing and removing a library crane – its time, its scene updates and the whole-model passes.
 
     ~/venv/bin/python tasks/0687/probe.py <model.step | project.blend | -> <out.json> [--cranes 1|2] [--remove]
-                                          [--prof <file>] [--quality draft|normal]
+                                          [--prof <file> [--prof-only <action word>]] [--quality draft|normal]
 
 Blender as a Python module. Imports the model (or opens the project; ``-`` = an empty project), places one or two
 AT-100s from the library beside it (``lifting.place``, what Equipment's Place button calls), then with ``--remove``
@@ -135,13 +135,14 @@ R["actions"] = []
 def action(label, fn):
     UPD.update(n=0, scene=0, aside=0, where=collections.Counter())
     WHOLE.clear()
-    if prof:
+    on = prof and (not opt("--prof-only") or opt("--prof-only") in label)
+    if on:
         prof.enable()
     t0 = time.time()
     got = fn()
     bpy.context.view_layer.update()
     s = time.time() - t0
-    if prof:
+    if on:
         prof.disable()
     R["actions"].append({"action": label, "s": round(s, 2), "updates": UPD["n"], "relations": UPD["scene"],
                          "aside updates": UPD["aside"],

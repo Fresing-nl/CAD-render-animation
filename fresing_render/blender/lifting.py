@@ -649,6 +649,24 @@ def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, na
     return c
 
 
+def finish_placing(scene, crane) -> None:
+    """Task 0687: the last step of Place… with the mouse (``ops_lifting``): the new crane's rope reeved in a scene that
+    holds only the crane (in the project's scene each step of the reeving rebuilt every object's relations), then its
+    box measured – the project's one update after the click."""
+    from . import lifting_rope
+    if not lifting_rope.is_reeved(crane):
+        name = crane.name
+        with aside(scene, crane.root):
+            try:                                   # task 0490: a new crane is reeved
+                lifting_rope.reeve(scene, crane)
+            except Exception as exc:  # noqa: BLE001 - the one-piece rope stays; Reeve the rope says why
+                print("Fresing Render (lifting): the rope stays in one piece:", exc)
+        crane = crane_named(scene, name)
+    if crane is not None and crane.root is not None:
+        logic.update_bounds(scene, roots=[crane.root])
+    _update()
+
+
 def crane_named(scene, name: str):
     return next((c for c in plan(scene).cranes if c.name == name), None)
 
@@ -679,7 +697,14 @@ def remove(scene, crane) -> dict:
     lifting_rig.on_crane_removed(scene, crane)
     from . import lifting_multi                       # task 0610: a lift on it stays, says so and plays nothing
     lifting_multi.crane_removed(scene, crane)
-    gone["objects"] += lifting_rope.unreeve(scene, crane, keep_cad=True)
+    # task 0687: the rope's objects go in the one removal below (unreeve took them out one by one: each a look through
+    # the whole file); its drum joint is one of the crane's joints
+    rope = [r.obj for r in crane.rope_objects if r.obj is not None]
+    rope_trees = {m.node_group for ob in rope for m in ob.modifiers if m.type == "NODES" and m.node_group is not None}
+    rope_meshes = {ob.data for ob in rope if ob.type == "MESH" and ob.data is not None}
+    gone["objects"] += len(rope)
+    crane.rope_objects.clear()
+    crane.reeved = False
     for i in reversed(range(len(s.cables))):
         if s.cables[i].name.startswith(p):
             paths.remove(scene, i)
@@ -724,17 +749,26 @@ def remove(scene, crane) -> dict:
         added = list(root.get("fr_lift_groups", []))
     # task 0687: every object in ONE removal (one at a time each looked through the whole file: 45 s at 100k)
     doomed = {}
-    for o in empties + obs:
+    for o in rope + empties + obs:
         try:
             doomed.setdefault(o.name, o)
         except ReferenceError:
             pass
-    joint_obs = {o.name for o in empties if _alive(o)}
+    joint_obs = {o.name for o in empties + rope if _alive(o)}
     n_models = sum(1 for o in obs if _alive(o) and o.name not in joint_obs)
     if doomed:
         bpy.data.batch_remove(list(doomed.values()))
     gone["objects"] += n_models
     joints.refresh_couplings(scene, names=followers, update=False)
+    dead = []
+    for x in list(rope_meshes) + list(rope_trees):
+        try:
+            if x.users == 0:
+                dead.append(x)
+        except ReferenceError:
+            pass
+    if dead:
+        bpy.data.batch_remove(dead)
     if root is not None:
         dead = []
         for me in meshes:
