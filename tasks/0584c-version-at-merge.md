@@ -1,6 +1,6 @@
 # 0584c – The version at merge time
 
-**Who:** worker · **Status:** running (14 Dec) · **Branch:** `claude/fervent-lovelace-69439k` (the web session's branch)
+**Who:** worker · **Status:** done (14 Dec, merged f058902) · **Branch:** `claude/fervent-lovelace-69439k` (the web session's branch)
 **Started by:** lead, 14 Dec 2026 (study 0584 picks, 0585 row C; prep `tasks/0584c_prep/`; prototype on
 `prep/0584c-version-at-merge` – take `tools/stamps.py`, `tests/test_stamps.py` and the small edits of `ci_precheck.py`,
 `tour_versions.py`, `functions/__init__.py`, `ci_status.py` and the three `test_*_split.py` from it with
@@ -129,8 +129,11 @@ formatting, guesses vs. the fork version (0.2.100 vs 0.2.10), main moving, a bra
 claim re-landed, conflicts, `--to-next` then `--land` = `--land` directly.
 
 **Runs:** 1 lane run (green, 5.2 min), 1 `[full run]` (run 49267551289, 10.0 min: 140 of 141 pieces green; real-app
-piece r30 `liftdrawing` red – the known slow-runner flake, "1 passes, 0 allowed"; "re-run failed jobs"), then the
-`no version` claim, the land and the catch-up.
+piece r30 `liftdrawing` red – the known slow-runner flake, "1 passes, 0 allowed"; "re-run failed jobs" twice; the test
+also fails on main's own code on the web machine – 14 passes – so it is not this change; worth a fix task), then the
+`no version` claim (queued behind 0585f, ~10 min), **the first real `--land`** (merged main, nothing to number, pushed),
+the catch-up (green, 13.0 min, 78 jobs), one more `--land` after queue-only commits on main, the fast-forward. 3 runs
+in all (lane, full, catch-up) + 2 re-runs of one job.
 
 **For 0584d:** `stamps.stamp()` already writes one section for several fragments (`### title (task N)` each) and
 `parse_changelog` reads it; the train calls `stamp()` once per batch after merging the batch. The old way (a hand-raised
