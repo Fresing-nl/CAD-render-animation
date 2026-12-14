@@ -28,7 +28,7 @@ fn(id="lifting.crane_setup", order=1750, short="Own crane", title="Set up your o
    tour=("crane_setup",), pccheck=("lifting.setup",), since="0.2.161", changed="0.2.528", workspaces=_LIFT)
 fn(id="lifting.load", order=1760, title="The load: parts or a box, its mass and contingency", family="lifting",
    panel="FRESING_PT_lifting_load", button="fresing.lifting_load_selected", guide="lifting-load",
-   tour=("lifting_cog",), pccheck=("lifting.hook",), since="0.2.156", workspaces=_LIFT)
+   tour=("lifting_cog",), pccheck=("lifting.hook",), since="0.2.156", changed="next", workspaces=_LIFT)
 fn(id="lifting.cog", order=1770, short="CoG marker", title="Centre of gravity marker (computed or set by hand)", family="lifting",
    panel="FRESING_PT_lifting_load", button="fresing.lifting_cog_move", guide="lifting-cog", tour=("lifting_cog",),
    pccheck=("lifting.hook",), since="0.2.156", workspaces=_LIFT)
@@ -82,7 +82,7 @@ fn(id="lifting.zones", order=1860, short="Lift zones", title="Reach rings, exclu
 fn(id="lifting.sheet", order=1870, short="Plan sheet", title="Plan sheet (PDF): the lift's data, every check, one page per step "
    "with a plan and a side view measured, a title block to sign", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-plan", tour=("lifting_plan",),
-   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.429", workspaces=_LIFT)
+   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="next", workspaces=_LIFT)
 fn(id="lifting.multi_sheet", order=1875, short="Tandem sheets", title="Multi-crane lift: one plan sheet per crane, the "
    "combined sheet and the drawings at each event (PDF, DXF)", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-multi-sheets", pccheck=("lifting.multi_sheet",),

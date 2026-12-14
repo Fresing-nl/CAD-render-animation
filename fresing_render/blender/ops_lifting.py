@@ -618,6 +618,45 @@ class FRESING_OT_lifting_load_refresh(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_lifting_load_leave_out(bpy.types.Operator):
+    """Leaves the parts the load only rests on (saddles, blocks under it) out of the load: they stay on the ground, the
+    load's mass and centre of gravity are worked out again without them"""
+    bl_idname = "fresing.lifting_load_leave_out"
+    bl_label = "Leave them out"
+    bl_options = {"REGISTER", "UNDO"}
+
+    names: StringProperty(options={"SKIP_SAVE", "HIDDEN"}, description="Object names, one per line")
+
+    @classmethod
+    def poll(cls, context):
+        return _ok(context) and lifting.active_load(context.scene) is not None
+
+    def execute(self, context):
+        msg = leave_out(context.scene, lifting.active_load(context.scene), [n for n in self.names.splitlines() if n])
+        if msg:
+            self.report({"WARNING"}, msg)
+            return {"CANCELLED"}
+        _redraw()
+        return {"FINISHED"}
+
+
+def leave_out(scene, ld, names) -> str:
+    """Task 0691 (0664 row 9): the load's parts without ``names`` (the parts it rests on); '' when done, else why not."""
+    if ld is None or ld.kind != "PARTS":
+        return "No load of parts."
+    if ld.rig_state != "NONE":
+        return "Take the load off the hook first (8 Lifting plan > Rigging), then leave the parts out."
+    out = set(names)
+    keep = [o for o in lifting.load_parts(ld) if o.name not in out]
+    if not keep or len(keep) == len(lifting.load_parts(ld)):
+        return "Nothing to leave out: the load keeps all its parts."
+    ld.parts.clear()
+    for o in keep:
+        ld.parts.add().obj = o
+    lifting.refresh_load(scene, ld)
+    return ""
+
+
 class FRESING_OT_lifting_cog_move(bpy.types.Operator):
     """Moves the CoG marker by hand (G to move, click to drop): the CoG is then marked 'set by hand'"""
     bl_idname = "fresing.lifting_cog_move"
@@ -1008,6 +1047,7 @@ CLASSES = (FRESING_OT_lifting_understand, FRESING_OT_lifting_library, FRESING_OT
            FRESING_OT_lifting_place, FRESING_OT_lifting_move, FRESING_OT_lifting_remove, FRESING_OT_lifting_select,
            FRESING_OT_lifting_load_select, FRESING_OT_lifting_pose, FRESING_OT_lifting_setup_value, FRESING_OT_lifting_load_selected,
            FRESING_OT_lifting_box, FRESING_OT_lifting_load_remove, FRESING_OT_lifting_load_refresh,
+           FRESING_OT_lifting_load_leave_out,
            FRESING_OT_lifting_cog_move, FRESING_OT_lifting_cog_back, FRESING_OT_lifting_hook_here,
            FRESING_OT_lifting_hook_above, FRESING_OT_lifting_set_down_point, FRESING_OT_lifting_path_propose,
            FRESING_OT_lifting_path_use, FRESING_OT_lifting_path_check, FRESING_OT_lifting_path_go,
