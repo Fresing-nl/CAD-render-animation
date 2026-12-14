@@ -651,12 +651,12 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0737 | **3D page: each look at its own size** (0678 C) (fix wave 14 Dec) | worker | Opus · Medium | brief later (lead) – after 0736 | – |
 | 0738 | **3D page: ground, halls, people and props as ticks that start off** (0678 B3, choice 4 ★) (fix wave 14 Dec) | worker | Sonnet · Medium | brief later (lead) – after 0736 | – |
 | 0739 | **The baseline day** (`tasks/0671/BASELINE-DAY.md` steps 1 – 11; 0671 choices 3, 4 ★: remake the two own projects right after, at most one format change a week) (fix wave 14 Dec) | worker | Opus · Medium | owner 14 Dec: later – ask him again; after 0350d, 0350e, 0671a | – |
-| 0740 | **Demo clip: the overhead crane lifts a machine in the workshop** (1080p, 24 fps, from the P0639 prototype; owner 14 Dec: for a meeting tomorrow morning) – never merged | worker | Opus · Medium | running (worker, 14 Dec 14:4x; film on branch `demo/0740-workshop-lift` by 07:00 15 Dec) | tasks/0740-demo-clip-workshop-lift.md |
 
 ## Done
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0740 | Demo clip: the overhead crane lifts a machine in the workshop – 13 s, 1080p, 24 fps on branch `demo/0740-workshop-lift` (`tasks/0740/`), never merged; 102 s a frame on 4 cores, 20 samples | – (branch only) |
 | 0701 | Floor plan safe and fast; terrain small fixes – DXF over 2 M lines refused in one sentence, snap 101 → 1–2 ms a move (lines kept per plan), typed X / Y / Turn / Scale move the walls (get / set), file browser starts at a folder; Remove terrain puts floor and background back, the light look named, painted kinds show in solid view, `_measure` from cached bounds (100k: Make 2.1 → 1.3 s, again 10.6 → 4.4 s) | 0.2.537 |
 | 0697 | Big models: the fields a drag or slider sets have get / set instead of `update=` (`blender/props.py`: FRLeadRow joint / start / end / easing / kind / child / child_from / child_to, FRAnimBlock start / duration / xview_from / xview_to, FRExplodedView trail_width / trail_colour) – 160–250 ms → < 1 ms a step at 25k objects; `steps/xview.py`: the piece count no longer takes a screw's key count; 0667 anim #2 not fixed (pre-baseline) | 0.2.534 |
 | 0623a | Runway cranes P0: the cranes follow the workshop – `core/workshop_runway.py` (the runway's rules, problems in words), `core/workshop.room_frames`, brackets + the reach worked out from the crane's sizes in `core/workshop_crane.py`, `blender/maker_cranes.py` (the `AFTER` hook: remake in place, joints / values / lead motions kept, hidden when it can no longer stand, removed with its lead motions when its room or entry is gone; change calls `add`, `add_second`, `set_crane`, `set_runway`, `remove`); nothing to see yet; independent tester: 8 findings fixed | – (no version) |
