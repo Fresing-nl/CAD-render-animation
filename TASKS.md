@@ -602,7 +602,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0685 | **Undo in running jobs: lead-motion play and free ways (the 0565 rule)** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0685-undo-running-jobs.md |
 | 0686 | **Big models G2: scoped CAD pose, rules, bounds and wake for new objects** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, claude/vigilant-mayer-esi9bn) | tasks/0686-scoped-core-passes.md |
 | 0687 | **Big models G1: a library crane touches only the crane** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, claude/zen-pasteur-3xgwke) | tasks/0687-library-cranes-scoped.md |
-| 0688 | **Multi-crane: hook loads right and Propose / Delete fast** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0688-multi-crane-loads-speed.md |
+| 0688 | **Multi-crane: hook loads right and Propose / Delete fast** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec, claude/adoring-johnson-58iuwk) | tasks/0688-multi-crane-loads-speed.md |
 | 0689 | **Lifting ratings: rounded corners, basket, 4-leg sets** (fix wave 14 Dec) | worker | Opus · High | open – can start (brief 14 Dec) | tasks/0689-lifting-ratings.md |
 | 0690 | **Gear window: words, units, close keeps the side panel, pictures' edge cases, no false "later"** (fix wave 14 Dec) | worker | Sonnet · Medium | open – waits: 0689 merged (it changes `gear_window.py` and `lifting_set.py` first) (brief 14 Dec) | tasks/0690-gear-window-words.md |
 | 0691 | **Lifting words on the sheet: why a leg is red, leg forces and angles** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0691-lifting-sheet-words.md |
