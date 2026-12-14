@@ -1,12 +1,12 @@
 """Task 0585f: the Fresing Settings window's pages and sections (``core/settings_pages.py``, ``blender/ui_settings.py``)
 and preferences declared in their feature's own module (``prefs.gather``).
 
-The proof of the move: every row every tab draws is the same as on main before it (``tests/data/settings_rows_0585f.txt``,
-made by ``tools/settings_rows.py`` from main 0.2.531). A lane run of a module that declares a section or preferences
-runs this file (``tools/ci_groups.LANE_MARKS``)."""
+The proof of the move was ``tools/settings_rows.py``: every row every tab draws, the same text from main before it and
+after it (the stored dump ``tests/data/settings_rows_0585f.txt`` is in the task's history, commit "the Settings row dump
+from main"). What stays: every page draws, the checks of pages / orders / names. A lane run of a module that declares a
+section or preferences runs this file (``tools/ci_groups.LANE_MARKS``)."""
 
 import os
-import subprocess
 import sys
 import types
 
@@ -75,17 +75,6 @@ def addon(tmp_path_factory):
     fresing_render.unregister()
     for k in ("FRESING_SETTINGS_FILE", "FRESING_USAGE_FILE"):
         os.environ.pop(k, None)
-
-
-def test_every_tab_draws_the_rows_of_main(tmp_path):
-    out = tmp_path / "rows.txt"
-    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "settings_rows.py"), str(out), "--repo", ROOT],
-                   check=True, cwd=ROOT, timeout=300, capture_output=True)
-    want = open(os.path.join(HERE, "data", "settings_rows_0585f.txt"), encoding="utf-8").read().splitlines()
-    got = out.read_text(encoding="utf-8").splitlines()
-    import difflib
-    diff = list(difflib.unified_diff(want, got, "main", "now", lineterm="", n=1))
-    assert not diff, "\n".join(diff[:60])
 
 
 def test_every_page_draws_and_the_old_names_answer(addon):

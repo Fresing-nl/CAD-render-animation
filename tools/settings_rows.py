@@ -7,7 +7,8 @@ on a layout (active, enabled, alert, scale_y …) and on an operator's propertie
 indented by nesting. The home folder and the version are written as ``~`` and ``<version>``; the settings file and the usage file are fixed temporary files.
 Every folder of Settings > Locations reads as reachable (the answer of the helper threads depends on the machine and
 on timing: a missing default folder read "– one cannot be reached" on one machine and not on another).
-Stored dump: ``tests/data/settings_rows_0585f.txt`` (``tests/test_settings_sections.py`` compares it).
+Task 0585f kept the dump of main in its history (commit "the Settings row dump from main"); a later move of rows: write it
+before and after and compare (``diff``).
 """
 
 from __future__ import annotations

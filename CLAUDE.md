@@ -1403,8 +1403,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   `PREFS = {"<name>": BoolProperty(...)}` – its update function defined ABOVE the dict, and never `from . import prefs`
   at that module's top (`prefs.gather` imports it; a name declared twice or a `PREFS` line without a dict stops the start
   with a sentence). `tests/test_settings_sections.py` checks pages, orders and names, and a lane run of a declaring module
-  runs it (`ci_groups.LANE_MARKS`). A later move of rows: `~/venv/bin/python tools/settings_rows.py <file>` before and after
-  must give the same text (re-record it on purpose for a change that should show).
+  runs it (`ci_groups.LANE_MARKS`). A later move of rows: `~/venv/bin/python tools/settings_rows.py <file>` on `main` and on
+  the branch must give the same text (`diff`); say so in the report.
 - **A new step kind** (task 0585g) = one file in `fresing_render/blender/steps/` with `KINDS = (Kind(...),)` and its
   hooks, the next free number – never a renumber (Blender stores the number; `tests/data/compat/fields.json` holds them).
   Its fields still go at the end of `FRAnimBlock` in `props.py`. No `kind ==` branch in `animation.py`, `ui_motion.py`
