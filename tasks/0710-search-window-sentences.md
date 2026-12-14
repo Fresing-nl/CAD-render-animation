@@ -1,6 +1,6 @@
 # 0710 – Search: the window's fixes + the guide search understands sentences
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0710-search-window-sentences`
+**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-animation-0710-6l6r0u`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/search_window.py`, `blender/usage.py` (Go there of a menu function; Go there offers to switch the workspace), `core/guide_search.py`, `tools/guide_search.js`, `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`
 **Waits for:** nothing

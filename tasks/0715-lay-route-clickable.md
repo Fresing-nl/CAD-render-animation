@@ -1,6 +1,6 @@
 # 0715 – Cable-lay L1b: a lay route an engineer can click
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0715-lay-route-clickable`
+**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-task-0715-on7vj9`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `blender/ops_drawn.py`, `blender/paths.py` (the route read-back only), `blender/drawn.py`, `blender/ui_paths.py` (the notice row), `tests/test_paths_lay.py`
 **Not:** `lessons/lay.py` (0716), `grips.py` / `paths_sea.py` (0693)
