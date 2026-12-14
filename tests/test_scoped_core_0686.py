@@ -436,7 +436,12 @@ def test_the_size_of_one_moved_or_removed_model_is_the_same_as_measuring_everyth
 
 def test_the_size_after_opening_a_project_grows_by_a_new_model_only(project):
     sc, crane = _open(project)
-    logic.forget_bounds()
+    logic.update_bounds(sc)
+    name = sc.name
+    assert name in logic._BOXES
+    _open(project)
+    assert name not in logic._BOXES                          # an open drops the kept boxes (handlers._on_load)
+    sc = bpy.context.scene
     logic.update_bounds(sc)                                     # (as saved: valid)
     logic.forget_bounds()                                       # a project just opened: nothing kept
     root = _second_model(sc)
