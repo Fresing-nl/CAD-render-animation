@@ -9,7 +9,7 @@ task 0684 · claude/amazing-bohr-j3ll85 · queued 14 Dec 18:05 · seen 14 Dec 18
 task 0671a · claude/gallant-feynman-cwtln9 · queued 14 Dec 18:12 · seen 14 Dec 18:48
 task 0687 · claude/zen-pasteur-3xgwke · queued 14 Dec 18:15 · seen 14 Dec 18:51
 task 0701 · task/0701-plan-terrain · queued 14 Dec 18:20 · seen 14 Dec 18:44
-task 0712 · claude/cad-render-animation-0712-yq32c4 · queued 14 Dec 18:30 · seen 14 Dec 18:42
+task 0712 · claude/cad-render-animation-0712-yq32c4 · queued 14 Dec 18:30 · seen 14 Dec 18:54
 task 0707 · claude/cad-render-task-0707-wmubre · queued 14 Dec 18:30 · seen 14 Dec 18:42
 task 0696 · claude/cad-render-animation-0696-rz4n9v · queued 14 Dec 18:34 · seen 14 Dec 18:46
 task 0710 · claude/cad-render-animation-0710-6l6r0u · queued 14 Dec 18:37 · seen 14 Dec 18:49
