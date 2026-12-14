@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.533 – 14 Dec 2026 – Ctrl+Z while a lead motion plays or the ways out are worked out (task 0685)
+
+- **Lead motions**: Ctrl+Z while ▶, a stop chip or **Test** plays now stops the play and undoes it – the model, the
+  slider and a built animation are as before the play; Ctrl+Shift+Z brings it back where it stopped. Before, Ctrl+Z
+  undid an earlier step while the play went on, and the steps before it were lost.
+- **Exploded views – Realistic**: Ctrl+Z while **Working out the ways out …** runs stops the work (nothing is placed)
+  and undoes your last step as usual. Before, the work went on, placed the pieces on the undone project and the step
+  before Explode was lost.
+
 ## 0.2.532 – 14 Dec 2026 – Multi-crane lift: right hook loads, quicker Propose and Delete (task 0688)
 
 - **Multi-crane lift – hook load per crane**: each crane now carries its share of the load (the contingency counted
