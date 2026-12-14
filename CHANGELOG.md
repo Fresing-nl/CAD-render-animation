@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.529 – 14 Dec 2026 – Workshop looks you can pick (task 0621f)
+
+- **Surroundings maker › Workshop**: pick the look of every wall, roof, floor, door and window – sandwich panel,
+  trapezoid or corrugated sheet, brick, concrete, block, timber; roofs and floors too – in 2 Walls, 3 Rooms and
+  4 Doors and windows. A change only repaints the surfaces: the hall is not built again.
+- **7 Building › Weather**: New · Used · Old – rain streaks under some seams, fixings and flashings, dirt at the foot
+  of the walls and faded colours, on every look at once.
+- The test tour has a stop for the looks, the PC check a line `maker.looks`, and the user guide a section
+  "Workshop: looks".
+
 ## 0.2.528 – 14 Dec 2026 – Quick look and the crane set-up: undo without a crash, Check with Cancel (task 0683)
 
 - **Make > Animation › Quick look**: Ctrl+Z and Ctrl+Shift+Z after a Quick look that built the film first no longer
