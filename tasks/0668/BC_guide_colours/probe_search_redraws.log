@@ -1,0 +1,13 @@
+[LW] import {'FINISHED'}
+[LW] search {'FINISHED'}
+[LW] idle 1 s: main 3D view draws 0 depsgraph updates 0
+[LW] typed 't': main 3D view draws 1, depsgraph updates 1, search ms 171.4
+[LW] typed 'tu': main 3D view draws 1, depsgraph updates 1, search ms 0.2
+[LW] typed 'tur': main 3D view draws 1, depsgraph updates 1, search ms 8.6
+[LW] typed 'turn': main 3D view draws 1, depsgraph updates 1, search ms 8.8
+[LW] typed 'turnt': main 3D view draws 1, depsgraph updates 1, search ms 7.4
+[LW] typed 'turnta': main 3D view draws 1, depsgraph updates 1, search ms 7.5
+[LW] typed 'turntab': main 3D view draws 1, depsgraph updates 1, search ms 7.4
+[LW] typed 'turntabl': main 3D view draws 1, depsgraph updates 1, search ms 7.4
+[LW] typed 'turntable': main 3D view draws 1, depsgraph updates 1, search ms 6.5
+[LW] done

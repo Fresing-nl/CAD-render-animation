@@ -1,0 +1,158 @@
+{
+ "00_dark_main": {
+  "size": "1920x1200",
+  "commonest": "#3F3F3F",
+  "dark_share": 0.812,
+  "mid_dark_share": 0.989
+ },
+ "01_light_main": {
+  "size": "1920x1200",
+  "commonest": "#646464",
+  "dark_share": 0.029,
+  "mid_dark_share": 0.655
+ },
+ "02_light_tools": {
+  "size": "250x1036",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.0,
+  "mid_dark_share": 0.0
+ },
+ "02_light_ui": {
+  "size": "292x1036",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.014,
+  "mid_dark_share": 0.031
+ },
+ "03_light_topbar": {
+  "size": "1920x40",
+  "commonest": "#999999",
+  "dark_share": 0.113,
+  "mid_dark_share": 0.14
+ },
+ "04_light_ui_lifting": {
+  "size": "292x1036",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.035,
+  "mid_dark_share": 0.1
+ },
+ "w_settings_general": {
+  "size": "463x665",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.083,
+  "mid_dark_share": 0.146
+ },
+ "w_settings_general_b": {
+  "size": "463x665",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.083,
+  "mid_dark_share": 0.146
+ },
+ "w_settings_look": {
+  "size": "467x663",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.014,
+  "mid_dark_share": 0.086
+ },
+ "w_settings_look_b": {
+  "size": "467x663",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.014,
+  "mid_dark_share": 0.086
+ },
+ "w_make_still": {
+  "size": "357x582",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.074,
+  "mid_dark_share": 0.166
+ },
+ "w_make_still_b": {
+  "size": "357x582",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.074,
+  "mid_dark_share": 0.166
+ },
+ "w_setup_mech": {
+  "size": "297x582",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.053,
+  "mid_dark_share": 0.119
+ },
+ "w_setup_mech_b": {
+  "size": "297x582",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.053,
+  "mid_dark_share": 0.119
+ },
+ "w_gear": {
+  "size": "1855x1001",
+  "commonest": "#646464",
+  "dark_share": 0.307,
+  "mid_dark_share": 0.795
+ },
+ "w_gear_b": {
+  "size": "1855x1001",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.278,
+  "mid_dark_share": 0.564
+ },
+ "w_assets": {
+  "size": "1026x665",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.099,
+  "mid_dark_share": 0.176
+ },
+ "w_assets_b": {
+  "size": "1026x665",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.099,
+  "mid_dark_share": 0.176
+ },
+ "w_learn": {
+  "size": "776x811",
+  "commonest": "#A2A2A2",
+  "dark_share": 0.017,
+  "mid_dark_share": 0.077
+ },
+ "w_learn_b": {
+  "size": "776x811",
+  "commonest": "#A2A2A2",
+  "dark_share": 0.017,
+  "mid_dark_share": 0.077
+ },
+ "w_learning_list": {
+  "size": "671x497",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.001,
+  "mid_dark_share": 0.019
+ },
+ "w_learning_list_b": {
+  "size": "671x497",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.001,
+  "mid_dark_share": 0.019
+ },
+ "w_maker": {
+  "size": "1506x895",
+  "commonest": "#646464",
+  "dark_share": 0.023,
+  "mid_dark_share": 0.781
+ },
+ "w_maker_b": {
+  "size": "1506x895",
+  "commonest": "#646464",
+  "dark_share": 0.023,
+  "mid_dark_share": 0.781
+ },
+ "w_first_setup": {
+  "size": "588x665",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.039,
+  "mid_dark_share": 0.086
+ },
+ "w_first_setup_b": {
+  "size": "588x665",
+  "commonest": "#C4C4C4",
+  "dark_share": 0.039,
+  "mid_dark_share": 0.086
+ }
+}
