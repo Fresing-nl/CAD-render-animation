@@ -10,7 +10,7 @@ from ..tour import Build, MACH, _look, _mill_with_cnc, _shot, stop, tour_set
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.521",
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.526",
           order=500)
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
@@ -183,7 +183,7 @@ stop("screen_step", MACH, "operator", "Screen steps: play and pause",
      "0:03, at 2 s it pauses. Frame 36 (10 frames after the play step) shows the frame-number blocks at 85; frame 70 "
      "shows 100, and it stays at 100 until the end. Before 1 s the screen shows its own start picture. Step through "
      "the time line, or press Build & play.",
-     where="6 Animation > Add step > Screen; 5 Scene & Render > Screens > Screens window > When", since="next",
+     where="6 Animation > Add step > Screen; 5 Scene & Render > Screens > Screens window > When", since="0.2.526",
      shot="Tour screen", animation=SCREEN_ANIM, at=0.0, check=_check_screen_step, order=1051.5)
 
 

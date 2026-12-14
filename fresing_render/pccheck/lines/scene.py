@@ -2042,7 +2042,7 @@ def screens_line(ctx):
     return f"ten frames read back right ({seen[0][1]} … {seen[-1][1]}); a render {np.mean(cost):.2f} s each"
 
 
-@line("scene.screen_step", "Screen steps: an animation plays, pauses and switches off the screen", "next",
+@line("scene.screen_step", "Screen steps: an animation plays, pauses and switches off the screen", "0.2.526",
       what="Fresing > 6 Animation > Add step > Screen: an animation with three Screen steps on the test mill's control "
            "panel screen (Play from 0:03 at 1 s, Pause at 2 s, Off at 3 s) is built, and three frames are rendered "
            "small (processor): ten frames after the play step the frame number read back from the picture is video "
