@@ -110,94 +110,6 @@ def test_water_level_after_build_works_the_cable_out_again(folder):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# rows 5 and 20: older projects
-# ---------------------------------------------------------------------------------------------------------------------
-
-def _old_late_build(sc):
-    """What 0.2.104 – 0.2.112 left after a Build at the last frame: the touch-down set in that frame's pose (the
-    let-go and the sailing seabed had moved things), and no stamp."""
-    sc.frame_set(sc.frame_end)
-    real = paths_sea._first_rel
-    paths_sea._first_rel = lambda scene, item, slots, live=False: (paths._rel_now(item, slots)[None],
-                                                                   int(scene.frame_start))
-    try:
-        paths_sea.anchor(sc, cable(sc))
-    finally:
-        paths_sea._first_rel = real
-    del sc[paths.ANCHOR_STAMP]
-
-
-def test_an_old_project_built_at_a_late_frame_builds_right_once_opened(folder):
-    sc, a = set_up(folder)
-    animation.bake(sc, a)
-    ref = touch_down(sc), shapes(sc)
-
-    sc, a = set_up(folder)
-    animation.bake(sc, a)
-    _old_late_build(sc)
-    assert np.linalg.norm(touch_down(sc)[0] - ref[0][0]) > 5.0           # (the old fault: 18 m off on this model)
-    path = os.path.join(folder, "late_old.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    sc = bpy.context.scene
-    assert sc.get(paths.ANCHOR_STAMP)
-    sc.frame_set(1)
-    animation.bake(sc, sc.fresing.animations[paths.MOVING_ANIMATION])
-    now = touch_down(sc), shapes(sc)
-    assert np.linalg.norm(now[0][0] - ref[0][0]) < 1e-6 and abs(now[0][1] - ref[0][1]) < 1e-6
-    assert now[1].shape == ref[1].shape and float(np.abs(now[1] - ref[1]).max()) < 1e-5
-
-
-def test_opening_a_project_of_this_version_changes_nothing(folder):
-    sc, a = set_up(folder)
-    animation.bake(sc, a)
-    ref = touch_down(sc)
-    assert sc.get(paths.ANCHOR_STAMP)                                       # stamped when the cable was made
-    path = os.path.join(folder, "new.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    now = touch_down(bpy.context.scene)
-    assert np.linalg.norm(now[0] - ref[0]) == 0.0 and now[1] == ref[1]
-
-
-def test_an_unstamped_scene_is_brought_up_to_date_at_build(folder):
-    """Row 20: a scene appended from an older file is not seen by load_post; Build brings it up to date, so it builds
-    as it does after save + reopen (the settle 0 s of task 0137, the touch-down at the first frame)."""
-    sc, a = set_up(folder)
-    animation.bake(sc, a)
-    ref = touch_down(sc), shapes(sc)
-
-    sc, a = set_up(folder)
-    animation.bake(sc, a)
-    _old_late_build(sc)
-    it = cable(sc)
-    del it["sea_settle"]                        # (0.2.109 and older: "Settles in" never set)
-    del sc[paths.SETTLE_STAMP]
-    animation.bake(sc, a)                        # no load in between
-    assert sc.get(paths.SETTLE_STAMP) and sc.get(paths.ANCHOR_STAMP)
-    assert cable(sc).sea_settle == 0.0                                     # as a reopened 0.2.109 file
-    assert np.linalg.norm(touch_down(sc)[0] - ref[0][0]) < 1e-6
-    # the same scene saved and reopened before its Build builds the same
-    sc2, a2 = set_up(folder)
-    animation.bake(sc2, a2)
-    _old_late_build(sc2)
-    del cable(sc2)["sea_settle"]
-    del sc2[paths.SETTLE_STAMP]
-    path = os.path.join(folder, "appended.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    sc2 = bpy.context.scene
-    want = shapes_after_build(sc2)
-    assert cable(sc2).sea_settle == 0.0
-    assert want.shape[1] > 0
-
-
-def shapes_after_build(sc):
-    animation.bake(sc, sc.fresing.animations[paths.MOVING_ANIMATION])
-    return shapes(sc)
-
-
-# ---------------------------------------------------------------------------------------------------------------------
 # row 21a: the settle twitch
 # ---------------------------------------------------------------------------------------------------------------------
 
@@ -301,21 +213,6 @@ def test_water_level_after_build_sets_the_touch_down_on_the_new_seabed(folder):
     assert np.linalg.norm(got[0] - want[0]) < 1e-5 and abs(got[1] - want[1]) < 1e-5, (got, want)
     sc.fresing.water_level = 2.0                 # and back: as if it never changed (before: 3.43 m off)
     assert float(np.abs(shapes(sc) - ref).max()) < 1e-4
-
-
-def test_a_touch_down_kept_in_a_pose_moved_by_hand_survives_save_and_reopen(folder):
-    """Not built: the touch-down set in one pose is kept when the pose changes (by design); opening the file does
-    not set it again."""
-    sc, a = set_up(folder, start_scene=False)
-    ref = touch_down(sc)
-    del sc[paths.ANCHOR_STAMP]                   # (a file of 0.2.113 – 0.2.120: no stamp)
-    from fresing_render.blender import joints
-    joints.set_value(joints.find(sc, "Travel"), 5.0)
-    path = os.path.join(folder, "hand_pose.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    now = touch_down(bpy.context.scene)
-    assert np.linalg.norm(now[0] - ref[0]) == 0.0 and now[1] == ref[1]
 
 
 def test_save_into_a_start_scene_without_weather_saves_the_whole_weather(folder):

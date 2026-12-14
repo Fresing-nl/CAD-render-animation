@@ -5,6 +5,53 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.533 – 14 Dec 2026 – Ctrl+Z while a lead motion plays or the ways out are worked out (task 0685)
+
+- **Lead motions**: Ctrl+Z while ▶, a stop chip or **Test** plays now stops the play and undoes it – the model, the
+  slider and a built animation are as before the play; Ctrl+Shift+Z brings it back where it stopped. Before, Ctrl+Z
+  undid an earlier step while the play went on, and the steps before it were lost.
+- **Exploded views – Realistic**: Ctrl+Z while **Working out the ways out …** runs stops the work (nothing is placed)
+  and undoes your last step as usual. Before, the work went on, placed the pieces on the undone project and the step
+  before Explode was lost.
+
+## 0.2.532 – 14 Dec 2026 – Multi-crane lift: right hook loads, quicker Propose and Delete (task 0688)
+
+- **Multi-crane lift – hook load per crane**: each crane now carries its share of the load (the contingency counted
+  once) plus only its own part of the slings and shackles, and its hook block. Before, the contingency was counted twice
+  and every crane carried all the rigging: a 12 t beam on two AT-100s with contingency 1.10 showed 8.33 t per hook
+  instead of 7.63 t. The crane use, the tandem limit row, the share bars and the plan sheets follow.
+- **Share bars**: a crane with no tandem limit entered shows the use of its chart again (it showed "use –").
+- **Propose again and Delete the lift** are quicker on a big project: next to a 100,000-part model Propose again took
+  23 s and now 3 s, Delete 13 s and now 7 s (measured on the 4-core test machine).
+
+## 0.2.531 – 14 Dec 2026 – Lifting ratings: rounded corners, the basket, 4-leg sets (task 0689)
+
+- **Slings round a part – rounded corners**: a box or beam whose corners are rounded is now read as four rounded
+  corners of their own radius, however finely the model is faceted. Before, finely faceted corners made the whole part
+  read as one round pipe – its edges were never checked (a chain over R 12 mm corners kept its full rating instead of
+  70 %, a round sling on R 5 mm corners asked no pads) – and coarse ones read as sharp edges (too strict).
+- **Slings round a part – basket**: a basket's use is the load's mass against its rating (1.4 × the sling with the
+  legs up to 45° – that factor already holds the legs' angle). Before, the angle was counted twice: 55 % instead of
+  48 %, and a basket at 93 % showed red and could not be put on.
+- **Lifting gear window – 3 or 4 legs**: rated as the plan's C3 row rates them (8 Lifting plan > Rigging, 3 / 4 legs;
+  *Two legs carry* by default). The window, the plan's gear list and C3 now give the same number: a 4-leg set with its
+  balance point off centre showed green at 76 % beside C3's red 104 %. Put on says it in words.
+- **Lifting gear window**: when equal legs set the rating it says "limited by the 4 chain legs, two carry" instead of
+  naming one leg (which could be the slack one). A choke at 119.6° says "119.6°", not "120° (below 120°)". The words
+  page no longer reads the part's whole mesh at every redraw.
+
+## 0.2.530 – 14 Dec 2026 – Ctrl+Z while you click in the view no longer stops the app (task 0681)
+
+- **Ctrl+Z while you click in the view** ends the clicking first, then undoes – as Blender's own tools do. Before,
+  Ctrl+Z during **Set work zero**, **Coolant nozzle** or **Air nozzle** (4 Motion > CNC machine) stopped the app at the
+  next mouse move, and Ctrl+Z while **Lifting > Place…** placed a crane stopped it at once.
+- What the clicking already did (parts picked for a cylinder, a decal or a crane moved, path or lift points added) is
+  one step: Ctrl+Z takes it back, **Ctrl+Shift+Z** brings it back. This holds for every pick of 4 Motion (CNC machine,
+  Cylinders, Double-arm tool changer, Shape the route of a hose), Logos and stickers, People, the camera path's
+  **Edit in the view** and the Lifting plan's picks.
+- **Check rotary axes** (4 Motion > CNC machine > Rotary axes) is one undo step again: Ctrl+Z after it no longer also
+  undoes what you did before it.
+
 ## 0.2.529 – 14 Dec 2026 – Workshop looks you can pick (task 0621f)
 
 - **Surroundings maker › Workshop**: pick the look of every wall, roof, floor, door and window – sandwich panel,
