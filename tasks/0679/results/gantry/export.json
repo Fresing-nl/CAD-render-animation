@@ -1,5 +1,5 @@
 {
- "prepare s": 2.2,
+ "prepare s": 2.5,
  "objects": 47,
  "meshes": 23,
  "mesh objects": 33,
@@ -7,7 +7,7 @@
  "hidden empties shown for the export": 4,
  "glTF export s": 0.07,
  "glTF MB": 0.23,
- "USD export s": 0.05,
+ "USD export s": 0.04,
  "USD MB": 0.28,
  "machine file s": 0.002,
  "machine file kB": 9.8,
@@ -468,5 +468,6 @@
     "Carousel": "CAROUSEL DISC"
    }
   }
- ]
+ ],
+ "peak MB (this process)": 793
 }

@@ -142,7 +142,7 @@
     0.0,
     1.0
    ],
-   "rides_on": "Y",
+   "rides_on": "X",
    "moves": [
     "TEST.GANTRY#1/Y.ASM#1/X.ASM#1/Z.ASM#1"
    ],
