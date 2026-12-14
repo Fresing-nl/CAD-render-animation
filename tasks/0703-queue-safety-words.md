@@ -1,6 +1,6 @@
 # 0703 – The render queue: safe end (no Shut down with unsaved work) and plain words
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0703-queue-safety-words`
+**Who:** worker · **Status:** running (14 Dec) · **Branch:** `claude/loving-brahmagupta-60rqhg`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `fresing_render/queue_runner.py`, `core/render_pace.py`, `blender/render_pace.py`, `blender/queue.py` (dirty flag, `only=` runs, the words – 0705 owns the job-env units lines, 0350d `on_load`'s old-row move), `blender/ui_motion.py` (`FRESING_PT_queue` only – 0694 owns the rest), `blender/ui_video.py`, `docs/guide/120-queue.md`, tests
 **Not:** `video.py` (0698)

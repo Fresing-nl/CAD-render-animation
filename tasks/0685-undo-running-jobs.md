@@ -1,6 +1,6 @@
 # 0685 – Undo in running jobs: lead-motion play and free ways (the 0565 rule)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0685-undo-running-jobs`
+**Who:** worker · **Status:** running (14 Dec) · **Branch:** `claude/loving-hawking-8az8li`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/ops_lead_motions.py`, `blender/freeways.py`, `tools/ui_test_lead_dropdown.py`
 **Not:** `lead_motions.py` / `ui_lead_motions.py` / `ops_lead_strip.py` (0695)
