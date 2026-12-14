@@ -145,6 +145,13 @@ class Repo:
         return ci_precheck.beyond_merge(tree, self.head(), version)
 
 
+@pytest.fixture(autouse=True)
+def _fixed_day(monkeypatch):
+    """The tests expect "14 Dec 2026" in the CHANGELOG: the land step must not read the real clock (task 0711 – they
+    went red at midnight, Amsterdam time, 15 Dec)."""
+    monkeypatch.setattr(stamps, "amsterdam_today", lambda: TODAY)
+
+
 @pytest.fixture
 def repo(tmp_path):
     return Repo(tmp_path)
