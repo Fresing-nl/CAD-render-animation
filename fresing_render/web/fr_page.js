@@ -2332,6 +2332,14 @@
     var out = {};
     leadMotions.filter(function (m) { return m.used; }).sort(function (a, b) { return a.used - b.used; })
       .forEach(function (m) { motionValues(m, m.pos, out); });
+    LEAD.joints.forEach(function (jd, j) {   // PREP 0613: followers from their top joint (core web3d_lead.with_followers)
+      if (jd.of === undefined || out[jd.of] === undefined) return;
+      var v = out[jd.of];
+      if (!jd.xs) { out[j] = (jd.k === undefined ? 1 : +jd.k) * v + (+jd.c || 0); return; }
+      var xs = jd.xs, ys = jd.ys, n = xs.length, i = 1;
+      if (v <= xs[0]) i = 1; else if (v >= xs[n - 1]) i = n - 1; else while (xs[i] < v) i++;
+      out[j] = ys[i - 1] + (v - xs[i - 1]) * (ys[i] - ys[i - 1]) / Math.max(1e-12, xs[i] - xs[i - 1]);
+    });
     return out;
   }
   function toRest(list) {
