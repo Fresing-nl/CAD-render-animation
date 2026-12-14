@@ -31,7 +31,8 @@ import traceback
 
 import bpy
 
-CASES = json.load(open(os.environ["HUNT_CASES"], encoding="utf-8"))
+TOUR = os.environ.get("HUNT_TOUR", os.path.expanduser("~/crash/tour"))   # "<tour>" in a case = the test tour's folder
+CASES = json.loads(open(os.environ["HUNT_CASES"], encoding="utf-8").read().replace("<tour>", TOUR))
 START = int(os.environ.get("HUNT_START", "0"))
 STEPLOG = open(os.environ["HUNT_STEPLOG"], "a", encoding="utf-8")
 DENY = set(os.environ.get("HUNT_DENY", "").split(","))

@@ -41,3 +41,8 @@ way the real-app tests start Blender on Linux, with a window – `tools/ui_test_
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Interim (14 Dec, work in progress – the full report follows in this section).** First crash found: **Quick look →
+Ctrl+Z → Ctrl+Shift+Z stops Blender** (exit 139, 2 of 3 tries) on the Learning hub's crane, in the real app on Linux.
+Repro: `tasks/0670/repro/quick_look_undo_redo.json` (run with `tasks/0670/hunt_run.py`). Harness and scripts in
+`tasks/0670/`.
