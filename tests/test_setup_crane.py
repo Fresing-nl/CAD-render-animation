@@ -350,9 +350,16 @@ def test_check_leaves_a_cylinders_own_parts_out(monkeypatch):
     assert frozenset(("BOOM PENDANT BAR L", "BOOM PENDANT ROD L")) in pairs
     assert frozenset(("BOOM PENDANT BAR L", "BOOM PENDANT ROD R")) not in pairs
 
-    class Run:
+    class Run:                                   # the check run step by step since task 0683 (clash.Check.steps)
         rows = [core.Row("CLASH", "BOOM PENDANT BAR L", "BOOM PENDANT ROD L", 30, 40, 35.0, 0.0049),
                 core.Row("CLASH", "BOOM PENDANT BAR L", "GANTRY", 30, 40, 35.0, 0.012)]
-    monkeypatch.setattr(clash, "check", lambda scene, *a, **k: Run())
+
+        def __init__(self, scene, **_k):
+            pass
+
+        def steps(self):
+            yield 1.0
+    monkeypatch.setattr(clash, "Check", Run)
+    monkeypatch.setattr(clash, "save", lambda scene, run: True)
     texts = [p.text for p in SC.clash_problems(sc, None)]
     assert len(texts) == 1 and "GANTRY" in texts[0], texts

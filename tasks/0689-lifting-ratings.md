@@ -1,6 +1,6 @@
 # 0689 – Lifting ratings: rounded corners, basket, 4-leg sets
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0689-lifting-ratings`
+**Who:** worker · **Status:** running · **Branch:** `claude/intelligent-planck-f0nhce`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `core/lifting_wrap.py`, `blender/lifting_wrap.py`, `blender/lifting_rig.py`, `core/lifting_set.py`, the C3 warning in `blender/gear_window.py` (that one place; 0690 owns the rest of the window after you), tests
 **Not:** `core/lifting_sheet.py` / `lifting_path.py` (0691)
