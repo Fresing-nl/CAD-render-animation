@@ -422,6 +422,11 @@ def _plan_runway(ws, frames, e, seen: set) -> list:
                                              f"crane then reaches the roof{' or the lamps' if lamps else ''}: at most "
                                              f"{{most}}.", ("crane", rid),
                                {"have": (rz, "distance"), "most": (rz_fit, "distance")}))
+    for o in own:                                       # 0617's words for a choice it brings in range (R9)
+        raw = C.Crane(span=span, length=max(length, need_len), rail_z=max(rz, need_rail), **o)
+        for said in C.problems(raw):
+            probs.append(W.Problem("crane_choice", f"{words}: {_q(said[:1].lower() + said[1:])}", ("crane", rid),
+                                   stops=False))
     lamp_drop = None
     if lamps:
         lamp_drop = round(max(0.05, rf.eaves - (rz + top + LAMP_CLEAR)), 2)

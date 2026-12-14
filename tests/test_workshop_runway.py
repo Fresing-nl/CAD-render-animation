@@ -49,15 +49,22 @@ def _measured(c: C.Crane):
     return -y_rail - lo[1], hi[1] - y_rail, hi[2] - c.rail_z, s
 
 
+SWEEP = [C.Crane(span=sp, length=30.0, rail_z=8.0, capacity_t=q, girders=g, control=ctl, runway=False)
+         for sp in (5.0, 8.0, 12.0, 15.0, 20.0, 28.0, 35.0) for q in (1, 2, 3.2, 5, 8, 10, 16, 20, 32, 50)
+         for g in (1, 2) for ctl in ("PENDANT", "RADIO")]          # 0617's 280 (its two supports: the controls here)
+
+
 def test_the_envelope_holds_to_the_shapes():
-    """``envelope(c)`` (worked out from the sizes) against the shapes' own bounds, over a sweep of cranes: within 1 cm
-    (it was exact to 1e-14 m when written)."""
+    """``envelope(c)`` (worked out from the sizes) against the shapes' own bounds, over 0617's 280-crane sweep and 60
+    cranes more with random walkways and spans: within 1 cm (it was exact to 1e-14 m when written)."""
     rng = random.Random(623)
     worst = 0.0
-    for _ in range(60):
-        c = C.fitted(C.Crane(span=rng.uniform(5, 35), length=30.0, rail_z=8.0, capacity_t=rng.choice(
-            (1, 2, 3.2, 5, 8, 10, 16, 20, 32, 40, 50)), girders=rng.choice((1, 2)),
-            walkway=rng.choice(("AUTO", "YES", "NO")), control=rng.choice(("PENDANT", "RADIO"))))
+    more = [C.Crane(span=rng.uniform(5, 35), length=30.0, rail_z=8.0, capacity_t=rng.choice(
+        (1, 2, 3.2, 5, 8, 10, 16, 20, 32, 40, 50)), girders=rng.choice((1, 2)), runway=False,
+        walkway=rng.choice(("AUTO", "YES", "NO")), control=rng.choice(("PENDANT", "RADIO"))) for _ in range(60)]
+    assert len(SWEEP) == 280
+    for c in SWEEP + more:
+        c = C.fitted(c)
         e = C.envelope(c)
         below, above, top, _s = _measured(c)
         worst = max(worst, abs(below - e.below), abs(above - e.above), abs(top - e.top))
@@ -219,6 +226,11 @@ def test_problems_use_the_users_units_and_never_a_traceback():
         out = W.check(ws2)
         assert all(isinstance(p.sentence(), str) and "Traceback" not in p.sentence() for p in out)
         assert out, bad
+    # a choice 0617 brings in range: made, and said in its words (R9)
+    ws4 = _hall()
+    p = _with(ws4, capacity_t=100)[0]
+    assert p.made and p.crane.capacity_t == 50 and any(
+        x.code == "crane_choice" and "capacity" in x.sentence() for x in p.problems)
     # a newer app's entry: keys this version does not know stay as they are, the crane still stands
     ws3 = _hall()
     e = R.new_entry(ws3, "r1")
