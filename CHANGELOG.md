@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.544 – 15 Dec 2026 – Lead motions from a joint in three clicks; loops and words (task 0695)
+
+- **Edit lead motions…**: a **+** next to the Rows list opens the list of joints – click one (or type a few letters).
+  A new lead motion from one joint is now three clicks: **+**, **+** by the rows, the joint. The fold "More ways to give
+  it joints" keeps From two poses and Record.
+- The first lead motion is called "Lead motion" (it was "Lead motion 2"). The empty strip says where to add a row.
+- A loop (A runs B and B runs A, picked in a bar's field) is now really left out where it says "This row is left out" –
+  before, B still moved A's joints. The web 3D page does the same.
+- Build & play names the lead motion a left-out row is in ("the row 'Bolt 1' of 'Bolts'", not of the one that runs it).
+- Record bars: starting it no longer leaves an empty Undo step; the button says "Stop recording (1 slider)".
+
 ## 0.2.543 – 14 Dec 2026 – Motion: your keys ride with their step, Sits on, which way is + (task 0694)
 
 - **4 Motion > Joints**: beside each joint's Angle / Distance a grey **"+ = up"** (or down, left / right seen from
