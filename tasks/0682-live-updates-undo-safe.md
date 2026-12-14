@@ -1,6 +1,6 @@
 # 0682 – Live hose and cable updates are undo-safe (crash C3, C4's mesh swap)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0682-live-updates-undo-safe`
+**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-task-0682-hv7429`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `blender/flex.py` (`_write_shapes`, `_live`, `_follow`, `_on_depsgraph`), `blender/paths.py` (the same four functions only – 0687, 0715 and 0350e own other functions of `paths.py`), real-app tests from 0670's repros
 **Not:** `ops_route.py` (0681), the crane set-up operators (0683)

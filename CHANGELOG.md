@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.527 – 14 Dec 2026 – Ctrl+Z after moving hoses and cables no longer closes the app (task 0682)
+
+- Fixed: **Ctrl+Z** right after **Shape the route** (4 Motion > Hoses and drag chains) and two clicks on parts could close the app, and so could **Ctrl+Z** after the crane set-up's **Save**. The hoses and cables that follow the motion now update their own shapes in place instead of making new ones behind undo's back, and they wait while an undo or redo is loading.
+- Nothing else changes: hoses, drag chains, cables and drums follow their ends live as before.
+
 ## 0.2.526 – 14 Dec 2026 – Screen steps: play, pause or switch a screen in the film (task 0579d)
 
 - **6 Animation > Add step > Screen**: a new step that tells one screen on your model what to do from that moment on – **Play from** a time in its video (at a speed you choose), **Pause**, **Go on**, **Show a picture**, **Standby** or **Off**. It lasts until the same screen's next step.
