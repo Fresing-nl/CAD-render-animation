@@ -665,7 +665,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0717 | **Render window small fixes: Esc stops, sizes below 540p, the true folder** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0717-render-window-small.md |
 | 0718 | **3D page: a workshop with a door exports; the project's sea on the page; lighter updates** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0718-web3d-door-sea-update.md |
 | 0719 | **One part map per redraw in the joint rows; a group's look to its own parts** (fix wave 14 Dec) | worker | Sonnet · Low | open – can start (brief 14 Dec) | tasks/0719-part-maps-once.md |
-| 0720 | **Guide picture tool: background sample, Workspace crop, wait for thumbnails** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0720-guide-picture-tool.md |
+| 0720 | **Guide picture tool: background sample, Workspace crop, wait for thumbnails** (fix wave 14 Dec) | worker | Sonnet · Medium | running (task/0720-guide-picture-tool) | tasks/0720-guide-picture-tool.md |
 | 0721 | **Guide: 6 Animation in sections + the missing function anchors** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0721-animation-chapter-sections.md |
 | 0350e | **Old-project cleanup round e: cables and drums** (fix wave 14 Dec) | worker | Opus · Medium | done (14 Dec, no version) | tasks/0350e-old-cleanup-cables-drums.md |
 | 0671a | **Baseline prep: the kept projects cover the hand work + the day's fixes** (fix wave 14 Dec) | worker | Opus · Medium | **done** (14 Dec, no version): kept compat projects hold the hand work (27 JSON choices marked, 6 named exceptions), the pre-baseline line; dry run of the day passes | tasks/0671a-baseline-prep-kept-projects.md |
@@ -688,6 +688,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0738 | **3D page: ground, halls, people and props as ticks that start off** (0678 B3, choice 4 ★) (fix wave 14 Dec) | worker | Sonnet · Medium | brief later (lead) – after 0736 | – |
 | 0739 | **The baseline day** (`tasks/0671/BASELINE-DAY.md` steps 1 – 11; 0671 choices 3, 4 ★: remake the two own projects right after, at most one format change a week) (fix wave 14 Dec) | worker | Opus · Medium | owner 14 Dec: later – ask him again; after 0350d, 0350e, 0671a | – |
 | 0741 | **Demo 3D page: the automated cell** (robot loads the mill, two blocks cut; from study 0594's prototype; owner 14 Dec 23:24) – never merged | worker | Opus · Medium | done – page on branch demo/0741-cell-3d-page (14 Dec) | tasks/0741-demo-cell-3d-page.md |
+| 0742 | **3D page: "Soft light baked, sun live" is the standard light** (owner 15 Dec 00:34; box: everywhere – window, queue, ToolBox jobs, scripts; big models stay Soft, orange estimate + one ask above ~2 min; CI / PC check keep `light="LIVE"` where not about light) | worker | Opus · Medium | open – can start (`ui_web3d.py` / `ops_web3d.py` after 0718 merges) | tasks/0742-web3d-soft-light-default.md |
 
 ## Done
 
