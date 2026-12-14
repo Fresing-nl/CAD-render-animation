@@ -1,6 +1,6 @@
 # 0685 – Undo in running jobs: lead-motion play and free ways (the 0565 rule)
 
-**Who:** worker · **Status:** running (14 Dec) · **Branch:** `claude/loving-hawking-8az8li`
+**Who:** worker · **Status:** done (0.2.533, 14 Dec) · **Branch:** `claude/loving-hawking-8az8li`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/ops_lead_motions.py`, `blender/freeways.py`, `tools/ui_test_lead_dropdown.py`
 **Not:** `lead_motions.py` / `ui_lead_motions.py` / `ops_lead_strip.py` (0695)
@@ -44,4 +44,28 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done, 0.2.533 (14 Dec 2026).** Owner's pick 0670 #2 applied: a running play / job **ends itself at Ctrl+Z, then the
+undo goes on** (neither "swallow" nor "a step per change"):
+- `blender/ops_lead_motions.py` (▶, stop chip, Test): Ctrl+Z / Ctrl+Shift+Z ends the play first – it keeps its UNDO flag,
+  so its step holds where the slider got to, and the key (passed through) undoes exactly the play. An undo the play cannot
+  see as a key (Edit > Undo) ends it through `undo_pre` / `redo_pre` with **no** step of its own (CANCELLED), so the redo
+  stays. The handlers are hooked only while a play runs.
+- `blender/freeways.py` (`xv_realistic`): Ctrl+Z / Ctrl+Shift+Z cancels the job (nothing placed, no step) and passes the
+  key on; Edit > Undo cancels it the same way through `undo_pre` / `redo_pre`.
+
+Rows: **lead #1** fixed (proof: `tools/ui_test_lead_dropdown.py`, on main 16/30, now 30/30); **lead #2** fixed – that test
+now plays the chip, ▶ and Test as modals (INVOKE) with Ctrl+Z, Ctrl+Shift+Z and Edit > Undo; **anim #5** fixed (new
+`tools/ui_test_freeways_undo.py`, key `freewaysundo`, 3 rounds + Edit > Undo + a whole job: on main 4/15, now 15/15).
+Both green 3 / 3 on the 4-core web machine; no crash in any run.
+
+Visible: tooltips of ▶ / stop chip / Test / Work out the ways out, guide `090-motion/110-lead-motions.md` and
+`100-exploded-views.md`, `changes/0685.md`. No new function, so no PC-check line, tour stop or function stamp.
+
+Runs: 1 `[full run]` (49314401135, green first time; ~117 min – GitHub short of runners), 1 catch-up (49343736835, green),
+main's docs run 49346847878 published v0.2.533. Branch `claude/loving-hawking-8az8li` (session branch) can be deleted.
+
+Open points: (1) `fresing.xv_explode` (ops_xviews.py, not this Area) pushes an empty "Explode" step before the job: the
+first Ctrl+Z during the job therefore undoes that click, not the step before it – harmless but one Ctrl+Z "does nothing
+visible". (2) Edit > Undo during a play undoes the play's partial move together with the step before it (no hook to
+push the play's step first); Ctrl+Z on the keyboard is exact. (3) 0722 / 0723: other modals with UNDO + PASS_THROUGH can
+use the same pattern (`_undo_first` in ops_lead_motions.py).
