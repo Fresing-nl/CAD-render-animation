@@ -1,0 +1,4 @@
+{"set": "hall", "cam": "in", "plain_s": 34.18, "looks_s": 41.16, "ratio": 1.2, "plain_all": [34.18, 35.75, 32.64], "looks_all": [40.2, 41.16, 42.55], "wall_plain": [8.89, 9.29, 8.49], "wall_looks": [10.46, 10.67, 10.98], "materials": 25, "nodes": 1430}
+
+set      cam     plain CPU s  looks CPU s  ratio
+hall     in        34.18    41.16    1.2
