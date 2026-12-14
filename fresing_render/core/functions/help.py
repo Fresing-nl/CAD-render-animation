@@ -90,13 +90,13 @@ fn(id="help.text_size", order=2760, short="Text size", title="Text size on a big
 fn(id="help.view_whole", order=2770, short="Whole model", title="Show the whole model: the view frames the model, not the "
    "surroundings – also a double-click of the middle mouse button, and Home outside Full access", family="help",
    panel="VIEW3D_HT_header", button="fresing.view_whole", guide="whole-model", tour=("whole_model",),
-   pccheck=("app.first_start_view", "app.view_nav"), since="0.2.368", changed="0.2.424")
+   pccheck=("app.first_start_view", "app.view_nav"), since="0.2.368", changed="0.2.538")
 # task 0564: the mouse does it; its button is the header's Show the whole model (the way back), which the Client view's
 # lock allows (a click on it counts for help.view_whole, the first entry naming it)
 fn(id="help.view_pointer", order=2780, short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
    "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
    family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
-   pccheck=("app.view_nav",), since="0.2.426", changed="0.2.463")      # task 0525: Settings > General > View switches it off
+   pccheck=("app.view_nav",), since="0.2.426", changed="0.2.539")      # task 0525: Settings > General > View switches it off
 # task 0553b: the row Part · Sub · 1 · 2 · 3 · Top beside the breadcrumb of the picked part, and Page Up / Page Down
 fn(id="help.pick_row", order=2785, short="Pick level", title="What a click picks: the row Part · Sub · 1 · 2 · 3 · Top in the "
    "3D view's header, the breadcrumb of the picked part, Page Up / Page Down one level up / down – kept for you",

@@ -208,6 +208,20 @@ def whole_model_objects(scene) -> list:
     return out
 
 
+def whole_model_box(scene):
+    """(low, high) of the shown model parts: from hover's kept part boxes when they fit the model as it is (task 0712:
+    0.1 s at 100,000 parts, ``frame_box`` took ~3 s), else measured part by part. None when there is no model."""
+    if not bpy.app.background:
+        try:
+            from . import view_nav
+            got = view_nav.boxes_box(scene)
+        except (AttributeError, ReferenceError, RuntimeError):
+            got = None
+        if got is not None:
+            return got
+    return frame_box(whole_model_objects(scene))
+
+
 def frame_box(objs):
     """(low, high) corners of these objects' world boxes, or None."""
     import numpy as np
@@ -245,7 +259,7 @@ class FRESING_OT_view_whole(bpy.types.Operator):
         if rv3d is None:
             self.report({"WARNING"}, "There is no 3D view in this window")
             return {"CANCELLED"}
-        box = frame_box(whole_model_objects(context.scene))
+        box = whole_model_box(context.scene)
         if box is None:
             if context.scene.objects:            # no model: what there is (the surroundings)
                 with context.temp_override(area=area, region=region):

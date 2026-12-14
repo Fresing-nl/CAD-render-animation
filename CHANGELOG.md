@@ -5,6 +5,96 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.539 – 14 Dec 2026 – Zoom never hides near parts; one part for two flush faces (task 0707)
+
+- **Zoom and turn where the pointer is**: one wheel tick over a part far away (a turbine, the quay) no longer cuts away
+  the parts close to you – the near edge of the view is only ever moved closer, never further out.
+- **Picking a part**: where two parts' faces lie flush (a bolt head on a plate), the first click or hover after a change
+  now takes the same part as every click after it – the smaller one.
+- **Big models**: the mouse wheel stays quick while an animation plays (about 140 ms a tick at 30,000 parts before).
+
+## 0.2.538 – 14 Dec 2026 – Show everything shows the model (task 0712)
+
+- **3D view**: right-click on empty space > **Zoom to all** and the header's **View** menu now show the whole model, like Home and the double-click of the middle mouse button – the sea, hall and props for scale no longer shrink the crane to a speck. In Full access the View menu stays Blender's own **Frame All**.
+- **Big models**: **Show the whole model** takes 0.08 s instead of ~3 s on a model of 100,000 parts.
+
+## 0.2.537 – 14 Dec 2026 – Floor plan safe and fast; terrain fixes (task 0701)
+
+- **Surroundings maker > Plan**: a DXF whose blocks repeat in arrays inside arrays (millions of lines from a tiny file)
+  is refused in one sentence instead of hanging the app (more than 2,000,000 lines).
+- Typing the plan's **X**, **Y**, **Turn** or **Scale** now moves the walls drawn over it too, as Move and Turn did.
+- Set the scale's snap no longer reads the whole DXF at every mouse move (100,000 lines: 101 ms → 1–2 ms a move); the
+  plan's fields no longer make Blender work the whole scene out again at every change.
+- **Load plan…** opens on the folder of your last plan (or the project's), with no file name filled in.
+- **Outdoor > Remove** terrain puts the background's floor and the studio background back. **Make terrain** says
+  when it changed the light look ("Outdoor sun now, not Dark studio").
+- Painted ground kinds show in the plain (solid) 3D view, each in its own colour – not only in the Map view.
+- **Make terrain** measures the machine from what the app already knows (100,000 parts: 2.1 → 1.3 s; made again
+  10.6 → 4.4 s on the test machine).
+
+## 0.2.536 – 14 Dec 2026 – Placing and removing a library crane is many times quicker beside a big model (task 0687)
+
+- **8 Lifting plan > Equipment > Place…** now works on the crane alone: its parts, joints, cylinders, poses and hoist
+  rope are made in a scene that holds only the crane, and the project is brought up to date once at the end (it was
+  about 20 times). The crane itself is the same as before.
+- Measured on the test machine with two AT-100 cranes beside an invented model: 11,000 parts 20 s → 2.6 s a crane,
+  25,000 parts 40 s → 4.5 s, 100,000 parts 205 s → 16 s.
+- **Remove** takes the crane, its rope and its joints out in one go: 9 s → 1.8 s, 21 s → 4.2 s and 80 s → 13 s on the
+  same three models.
+
+## 0.2.535 – 14 Dec 2026 – Three small fixes found by the crash hunt (task 0684)
+
+- **Fresing menu > My usage > Clear my usage data**: the question shows its text again (it was empty).
+- **Measure** started from a menu or key outside a 3D view now says it needs a 3D view instead of failing.
+- The helper programs that make the material pictures now stop when the app stops – also after a crash – so they no longer keep memory.
+
+## 0.2.534 – 14 Dec 2026 – Big models: dragging steps and sliders no longer stalls (task 0697)
+
+- **6 Animation**: dragging a step's bar on the time line, and a step's Start, Duration and an Explode to view step's
+  From / To %, no longer make the whole model update at every mouse move – on a model of 25,000 parts one drag step
+  took 160–245 ms, now under 1 ms.
+- **Exploded views**: the trail lines' Width and Colour follow the mouse at once on a big model (were 165–250 ms a
+  step at 25,000 parts).
+- **Lead motions**: a row's Joint, Starts at / Ends at, Motion, Runs, Lead motion and From / To no longer update the
+  whole model at every change (175 ms at 25,000 parts, now under 1 ms); the model still follows the slider at once.
+- The Explode to view step's count of moved pieces (PC check line "anim.xview") counts pieces again, not the keys of a
+  screw that turns out.
+
+## 0.2.533 – 14 Dec 2026 – Ctrl+Z while a lead motion plays or the ways out are worked out (task 0685)
+
+- **Lead motions**: Ctrl+Z while ▶, a stop chip or **Test** plays now stops the play and undoes it – the model, the
+  slider and a built animation are as before the play; Ctrl+Shift+Z brings it back where it stopped. Before, Ctrl+Z
+  undid an earlier step while the play went on, and the steps before it were lost.
+- **Exploded views – Realistic**: Ctrl+Z while **Working out the ways out …** runs stops the work (nothing is placed)
+  and undoes your last step as usual. Before, the work went on, placed the pieces on the undone project and the step
+  before Explode was lost.
+
+## 0.2.532 – 14 Dec 2026 – Multi-crane lift: right hook loads, quicker Propose and Delete (task 0688)
+
+- **Multi-crane lift – hook load per crane**: each crane now carries its share of the load (the contingency counted
+  once) plus only its own part of the slings and shackles, and its hook block. Before, the contingency was counted twice
+  and every crane carried all the rigging: a 12 t beam on two AT-100s with contingency 1.10 showed 8.33 t per hook
+  instead of 7.63 t. The crane use, the tandem limit row, the share bars and the plan sheets follow.
+- **Share bars**: a crane with no tandem limit entered shows the use of its chart again (it showed "use –").
+- **Propose again and Delete the lift** are quicker on a big project: next to a 100,000-part model Propose again took
+  23 s and now 3 s, Delete 13 s and now 7 s (measured on the 4-core test machine).
+
+## 0.2.531 – 14 Dec 2026 – Lifting ratings: rounded corners, the basket, 4-leg sets (task 0689)
+
+- **Slings round a part – rounded corners**: a box or beam whose corners are rounded is now read as four rounded
+  corners of their own radius, however finely the model is faceted. Before, finely faceted corners made the whole part
+  read as one round pipe – its edges were never checked (a chain over R 12 mm corners kept its full rating instead of
+  70 %, a round sling on R 5 mm corners asked no pads) – and coarse ones read as sharp edges (too strict).
+- **Slings round a part – basket**: a basket's use is the load's mass against its rating (1.4 × the sling with the
+  legs up to 45° – that factor already holds the legs' angle). Before, the angle was counted twice: 55 % instead of
+  48 %, and a basket at 93 % showed red and could not be put on.
+- **Lifting gear window – 3 or 4 legs**: rated as the plan's C3 row rates them (8 Lifting plan > Rigging, 3 / 4 legs;
+  *Two legs carry* by default). The window, the plan's gear list and C3 now give the same number: a 4-leg set with its
+  balance point off centre showed green at 76 % beside C3's red 104 %. Put on says it in words.
+- **Lifting gear window**: when equal legs set the rating it says "limited by the 4 chain legs, two carry" instead of
+  naming one leg (which could be the slack one). A choke at 119.6° says "119.6°", not "120° (below 120°)". The words
+  page no longer reads the part's whole mesh at every redraw.
+
 ## 0.2.530 – 14 Dec 2026 – Ctrl+Z while you click in the view no longer stops the app (task 0681)
 
 - **Ctrl+Z while you click in the view** ends the clicking first, then undoes – as Blender's own tools do. Before,

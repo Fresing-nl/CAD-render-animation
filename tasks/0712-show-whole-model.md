@@ -38,4 +38,11 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done, 0.2.538.** Right-click Zoom to all (`ctx_zoom`) now runs `fresing.view_whole`; the quiet View menu (outside Full
+access; new `quiet._view_menu`, a copy of Blender's with Frame All = Show the whole model) does too; Full access keeps
+Blender's own. G4: `ui_header.whole_model_box` / `view_nav.boxes_box` read hover's kept boxes: 3.9 s -> 0.08 s at 100,000
+parts (synthetic, 4 cores; the boxes are padded 0.1 mm). Tests: `ui_test_view_nav.py` (3 new checks; Zoom to all failed
+before: crane share 0.000), `test_quiet_menus_0367.py`. Guide + `changes/0712.md`, entry `help.view_whole` changed.
+Runs: full 1 (green except one red piece, retried), catch-up red 3x on `test_lead_bars` (stale reference, fixed in the
+test), then full green after one re-run of the timing flake `test_lifting_path_app`. Open: the Playblast entries are not
+in the quiet View menu; G4 not measured on the real ship-100k.
