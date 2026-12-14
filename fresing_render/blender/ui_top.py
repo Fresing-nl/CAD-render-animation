@@ -31,7 +31,7 @@ from .ui_left import LeftPanel
 
 class FRESING_PT_workspace(LeftPanel, bpy.types.Panel):   # task 0260: on the left panel
     bl_label = "Workspace"
-    bl_order = 0
+    bl_order = 1
     bl_options = {"HIDE_HEADER"}
 
     def draw(self, context):
@@ -217,7 +217,7 @@ def draw_jobs(layout, context) -> None:
 
 class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the left panel
     bl_label = "What's next"
-    bl_order = 0
+    bl_order = 1
     bl_options = {"HIDE_HEADER"}
 
     @classmethod

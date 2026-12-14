@@ -41,7 +41,18 @@ def settle(new: float, previous: float | None) -> float:
 def left_text(seconds: float) -> str:
     if seconds < 45:
         return "less than a minute left"
+    if seconds < 240:                                      # task 0713: under 4 min in half minutes – it visibly counts down
+        half = round(seconds / 30)
+        m, s = divmod(half * 30, 60)
+        return f"about {m} min {s} s left" if s else f"about {m} min left"
     return f"about {max(1, round(seconds / 60))} min left"
+
+
+def still_text(done: int, total: int, seconds: float) -> str:
+    """Task 0713 (B11 row 9, B3 row 10): what the hub's button and a click on it say while it is made – "Still being
+    made – 28 of 71 · about 2 min left"."""
+    total = max(total, 1)
+    return f"Still being made – {min(max(done, 0), total)} of {total} · {left_text(seconds)}"
 
 
 def intro(minutes: int) -> str:

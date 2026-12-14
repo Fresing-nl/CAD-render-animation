@@ -227,3 +227,16 @@ def test_the_learn_window_lists_basics_first_then_the_samples_then_the_workspace
     views = [v for op, v in rows if op == "fresing.learn_view"]
     assert views[:7] == ["basics"] * 7 and "" in views                       # a workspace lesson has nothing to View
     assert lesson.set_of("basics_view") == "basics" and lesson.set_of("crane") == "crane"
+
+
+def test_the_view_steps_need_no_number_pad_and_the_lesson_panel_comes_first():
+    """Task 0713 (B11 row 17): the view steps' own text names the header menu, the number pad only in More; and the
+    Lesson panel is above every other left panel, so a step that opens Workspace never pushes Back / Next away."""
+    import bpy  # noqa: F401
+    from fresing_render.blender import lesson, ui_left, ui_lesson, ui_tour, ui_top, ui_usage  # noqa: F401
+    for st in lesson.LESSONS["basics_view"].steps:
+        assert "number pad" not in st.say, st.title
+    others = [c for c in ui_left.LeftPanel.__subclasses__() if c is not ui_lesson.FRESING_PT_lesson]
+    assert ui_lesson.FRESING_PT_lesson in ui_left.LeftPanel.__subclasses__() and len(others) >= 6
+    assert all(c.bl_order > ui_lesson.FRESING_PT_lesson.bl_order for c in others), \
+        [(c.__name__, c.bl_order) for c in others if c.bl_order <= ui_lesson.FRESING_PT_lesson.bl_order]

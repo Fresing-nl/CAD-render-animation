@@ -128,6 +128,12 @@ def line(data: dict) -> str:
     return f"Making the Learning hub: {n['project']} – {n['left']}"
 
 
+def still_line(data: dict) -> str:
+    """Task 0713: "Still being made – 28 of 71 · about 2 min left" for the hub's button and a click on it."""
+    n = numbers(data)
+    return words.still_text(n["done"], n["total"], STATE["left"] or 0.0)
+
+
 def redraw() -> None:
     wm = getattr(bpy.context, "window_manager", None)
     for win in (wm.windows if wm is not None else ()):

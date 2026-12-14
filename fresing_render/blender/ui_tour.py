@@ -49,7 +49,7 @@ def _state_icon(state: str) -> str:
 
 class FRESING_PT_tour(LeftPanel, bpy.types.Panel):
     bl_label = "Learning hub stops"
-    bl_order = 0
+    bl_order = 1
 
     @classmethod
     def poll(cls, context):

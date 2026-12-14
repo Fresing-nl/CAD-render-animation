@@ -58,6 +58,27 @@ def progress_text() -> str:
     return hub_progress.line(data)
 
 
+def still_text() -> str:
+    """Task 0713: "Still being made – 28 of 71 · about 2 min left" while the hub is made, else ''."""
+    data = building()
+    if not data or not data.get("running"):
+        return ""
+    from . import hub_progress
+    return hub_progress.still_line(data)
+
+
+def say_still(op) -> bool:
+    """A click on Open the Learning hub / Test the app while it is made: the progress card comes up (also when it was
+    hidden) and the status line says how far it is. True when it was made (task 0713, B11 row 9)."""
+    text = still_text()
+    if not text:
+        return False
+    from . import hub_progress
+    hub_progress.show()
+    op.report({"INFO"}, "The Learning hub: " + text[0].lower() + text[1:])
+    return True
+
+
 # ---------------------------------------------------------------------------
 # make and open
 # ---------------------------------------------------------------------------
@@ -577,8 +598,7 @@ class FRESING_OT_tour_test(bpy.types.Operator):
         return self._go(context, "EXEC_DEFAULT")
 
     def _go(self, context, how: str):
-        if building().get("running"):
-            self.report({"INFO"}, progress_text() or "The Learning hub is being made")
+        if say_still(self):
             return {"CANCELLED"}
         path = tour.ready_path(tour.default_folder(), _version())
         if path and len(tour.made_sets(tour.default_folder(), _version())) == len(tour.SETS):
@@ -597,8 +617,7 @@ class FRESING_OT_tour_take(bpy.types.Operator):
         return self.execute(context)
 
     def execute(self, context):
-        if building().get("running"):
-            self.report({"INFO"}, progress_text() or "The Learning hub is being made")
+        if say_still(self):
             return {"CANCELLED"}
         path = tour.ready_path(tour.default_folder(), _version())
         if path and len(tour.made_sets(tour.default_folder(), _version())) == len(tour.SETS):

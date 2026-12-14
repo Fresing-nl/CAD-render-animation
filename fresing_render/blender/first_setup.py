@@ -566,7 +566,7 @@ def hub_state() -> tuple:
     """("making", text) while it is made, ("ready", "") when this version's whole hub is there, ("none", "")."""
     from . import ops_tour, tour, welcome
     if ops_tour.building().get("running"):
-        return "making", ops_tour.progress_text()
+        return "making", ops_tour.still_text()
     folder = tour.default_folder()
     if tour.ready_path(folder, welcome.version()) and len(tour.made_sets(folder, welcome.version())) == len(tour.SETS):
         return "ready", ""
@@ -612,6 +612,11 @@ def draw_welcome(layout, context, v) -> None:
     layout.prop(v, "language", text="")
     ui.hint(layout, context, "Fresing Render's own buttons and texts are in English. Another language changes "
                              "Blender's menus under them (Nederlands, Deutsch).")
+    ui.gap(layout)                                          # task 0713 (0663 choice 3): Light or Dark, asked once, here
+    layout.label(text="Light or dark?", icon="SHADING_SOLID")
+    from . import modes
+    modes.draw_row(layout, context)
+    ui.hint(layout, context, "Change it any time: Fresing > Look. Kept for you, never in a project.")
     if welcome.version():
         ui.hint(layout, context, f"Fresing Render {welcome.version()}")
 
@@ -769,7 +774,7 @@ def draw_done(layout, context, v) -> None:
     row = ui.big_row(layout, ui.MEDIUM)
     row.enabled = state != "making"
     row.operator("fresing.first_setup_finish", text="Open the Learning hub" if state != "making" else
-                 (text or "Making the Learning hub …"), icon="VIEW_CAMERA").action = "HUB"
+                 (text or "Still being made …"), icon="VIEW_CAMERA").action = "HUB"
     row = ui.big_row(layout, ui.MEDIUM)
     row.operator("fresing.first_setup_finish", text="Open the demo project" if demo_ready() else
                  "Make the demo project…", icon="FILE_BLEND").action = "DEMO"

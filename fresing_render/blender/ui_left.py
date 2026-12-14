@@ -477,6 +477,7 @@ def has_animation(context) -> bool:
 
 class FRESING_PT_left_quick(LeftPanel, bpy.types.Panel):
     bl_label = "Live preview and Build & play"
+    bl_order = 1
     bl_options = {"HIDE_HEADER"}
 
     @classmethod
@@ -586,6 +587,7 @@ def hub_state(scene) -> dict:
 
 class FRESING_PT_hub(LeftPanel, bpy.types.Panel):
     bl_label = "Learning hub"
+    bl_order = 1
 
     @classmethod
     def poll(cls, context):
@@ -617,7 +619,9 @@ class FRESING_PT_hub(LeftPanel, bpy.types.Panel):
                 part.enabled = False
             part.operator("fresing.hub_mode", text=text, depress=st["in_hub"] and st["mode"] == mode).mode = mode
         if not st["in_hub"]:
-            ui.big_row(layout, ui.MEDIUM).operator("fresing.tour_take", text="Open the Learning hub", icon="LIGHT")
+            making = ops_tour.still_text()                    # task 0713: while it is made the button says how far
+            ui.big_row(layout, ui.MEDIUM).operator("fresing.tour_take", text=making or "Open the Learning hub",
+                                                   icon="TIME" if making else "LIGHT")
             ui.hint(layout, context, "Learn the app on sample projects. Your own project is not changed.")
             _search_field(layout, context)
             return

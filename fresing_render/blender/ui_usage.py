@@ -20,7 +20,7 @@ QUESTION = "1 question"          # task 0278: on the folded Favourites header wh
 
 class FRESING_PT_favourites(LeftPanel, bpy.types.Panel):  # task 0260: on the left panel
     bl_label = "Favourites"
-    bl_order = 0
+    bl_order = 1
     # task 0278: the app's title row with the fold arrow, like Learning hub and Lesson; the fold is kept per user
 
     @classmethod

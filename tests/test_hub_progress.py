@@ -27,3 +27,14 @@ def test_texts():
     assert hp.left_text(120) == "about 2 min left"
     assert "keep working" in hp.KEEP_WORKING and "bottom-left" in hp.KEEP_WORKING
     assert "about 3 minutes" in hp.intro(3) and "about 1 minute on" in hp.intro(0)
+
+
+def test_a_click_while_it_is_made_says_how_far_and_the_time_counts_down():
+    """Task 0713 (B11 row 9, 0436 row 10): "Still being made – 28 of 71 · about 2 min left"; under 4 minutes the time
+    moves in half minutes, so it is seen to count down."""
+    assert hp.still_text(28, 71, 120) == "Still being made – 28 of 71 · about 2 min left"
+    assert hp.still_text(0, 71, 20) == "Still being made – 0 of 71 · less than a minute left"
+    assert hp.still_text(99, 71, 0) == "Still being made – 71 of 71 · less than a minute left"
+    assert hp.left_text(150) == "about 2 min 30 s left" and hp.left_text(120) == "about 2 min left"
+    shown = [hp.left_text(s) for s in (210, 180, 150, 120, 90, 60)]
+    assert len(set(shown)) == len(shown)
