@@ -1,6 +1,6 @@
 # 0679 – Study: one standard export for operator simulators – the model, its functions and its PLC map in an open file, and a game-engine player that reads it (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's branch
+**Who:** worker · **Status:** running · **Branch:** the session's branch
 **Started by:** lead, 14 Dec 2026 (owner 14 Dec 09:28: "What if I could use all the data from Fresing render, and PLC
 connection and make a standardized way to export that into a game engine to make machine operator simulators?";
 box 10:4x: two studies – this one (the export and a player) and **0680** (the operator loop, physics, the market))
