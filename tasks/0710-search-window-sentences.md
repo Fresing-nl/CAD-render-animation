@@ -1,6 +1,6 @@
 # 0710 – Search: the window's fixes + the guide search understands sentences
 
-**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-animation-0710-6l6r0u`
+**Who:** worker · **Status:** done (0.2.541) · **Branch:** `claude/cad-render-animation-0710-6l6r0u`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/search_window.py`, `blender/usage.py` (Go there of a menu function; Go there offers to switch the workspace), `core/guide_search.py`, `tools/guide_search.js`, `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`
 **Waits for:** nothing
@@ -77,3 +77,4 @@ Tests: `tests/test_search_window_0710.py` (5, bpy module), `tests/test_guide_sea
 Open: the first section of 6 Animation is still one 58,000-character entry that comes 1st–2nd for many long questions
 (0677 pick 4 – a later split). The phrase rule only helps whole lines of the list; new everyday sentences need a line.
 
+**Landed:** 0.2.541. GitHub runs: 1 `[full run]` (green) + 1 catch-up (ran full: `main` brought shared files; 2 known flaky pieces – liftdrawing, `test_drag_is_no_slower_with_the_plan` – red, green on "re-run failed jobs"). `main` contains 031ace7.
