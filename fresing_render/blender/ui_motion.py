@@ -947,7 +947,7 @@ _KIND_ICON = {"JOINT": "CON_PIVOT", "POSE": "ARMATURE_DATA", "CAMERA": "VIEW_CAM
               "HIDE": "HIDE_ON", "MOTOR": "FORCE_VORTEX", "CYLINDER": "CON_STRETCHTO", "MECHANISM": "SORT_DESC",
               "GCODE": "FILE_SCRIPT", "FADE_OUT": "MOD_OPACITY", "FADE_IN": "MATSHADERBALL",
               "SEQUENCE": "MOD_EXPLODE", "WEATHER": "OUTLINER_DATA_LIGHTPROBE", "CAD": "LOOP_BACK",
-              "VESSEL": "MOD_OCEAN", "LEAD": "CON_ACTION", "XVIEW": "FULLSCREEN_ENTER"}
+              "VESSEL": "MOD_OCEAN", "LEAD": "CON_ACTION", "XVIEW": "FULLSCREEN_ENTER", "SCREEN": "FILE_MOVIE"}
 
 
 def _beyond_limits(j, b) -> str:
@@ -1369,6 +1369,9 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                 _draw_cad(context, box, b)
             elif b.kind == "XVIEW":
                 _draw_xview(context, box, b)
+            elif b.kind == "SCREEN":                     # prep 0579d
+                from . import screen_step
+                screen_step.draw(box, context, scene, a, b)
             else:
                 row = box.row(align=True)
                 row.label(text=b.target_name or "Nothing picked", icon="OBJECT_DATA")
@@ -1388,7 +1391,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                 pass                                # its length follows from the program (shown above)
             elif b.kind == "SEQUENCE":
                 col.prop(b, "easing", text="Motion")        # its length follows from the parts (shown above)
-            elif b.kind not in ("SHOW", "HIDE") and not (b.kind == "CAMERA" and b.camera_mode == "CUT"):
+            elif not animation.is_instant(b):
                 rule, time = _time_row(col, by_length, alert=bool(problem))
                 rule.prop(b, "length_rule", text="Lasts")
                 time.prop(b, "duration", text="")

@@ -1049,6 +1049,9 @@ class FRESING_OT_block_add(bpy.types.Operator):
             b.duration = 5.0
             b.easing = "SMOOTH"                       # task 0299: no kink where the change starts and ends
             weather.step_init(context.scene, a, b)
+        elif self.kind == "SCREEN":                      # prep 0579d: the first screen; Pause when it plays there
+            from . import screen_step
+            screen_step.init(context.scene, a, b)
         elif self.kind == "XVIEW":                       # task 0480f: the view picked in its window, 0 -> 100 %
             from . import xviews
             v = xviews.active_view(context.scene)

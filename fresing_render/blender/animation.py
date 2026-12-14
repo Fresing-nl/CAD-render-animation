@@ -83,7 +83,7 @@ def frame_of(anim, seconds: float) -> int:
 
 
 def is_instant(b) -> bool:
-    return b.kind in ("SHOW", "HIDE") or (b.kind == "CAMERA" and b.camera_mode == "CUT")
+    return b.kind in ("SHOW", "HIDE", "SCREEN") or (b.kind == "CAMERA" and b.camera_mode == "CUT")
 
 
 def block_end(b) -> float:
@@ -142,6 +142,9 @@ def block_label(b, scene=None) -> str:
         return sequence.label(b)
     if b.kind == "CAD":
         return "Back to CAD" if b.cad_whole or not b.target_name else f"Back to CAD: {b.target_name}"
+    if b.kind == "SCREEN":                          # prep 0579d
+        from . import screen_step
+        return screen_step.label(b, scene)
     if b.kind == "XVIEW":
         from ..core import xview_play
         return xview_play.step_label(b.xview, b.xview_from, b.xview_to)
@@ -1753,6 +1756,9 @@ def timing_changed(scene, b) -> None:
         resolve_times(a)
     if _BAKING[0]:
         return
+    if b.kind == "SCREEN":
+        from . import screen_step
+        screen_step.changed(scene, b)              # prep 0579d: its screen follows at once
     from . import queue
     test = queue.last_time_test(scene, a.name)
     if test is not None and test.status == "DONE" and a.get(TEST_OLD) != test.job_id:
@@ -1870,6 +1876,9 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     tc_person.after_clear(scene)                   # the operator back where it stood (task 0156)
     from . import vessel_work
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
+    if was_baked:
+        from . import screen_step
+        screen_step.after_clear(scene)             # prep 0579d: every screen back to its start alone
     if was_baked:
         from . import linkages
         linkages.refresh_all(scene, force=True)    # the links kept the place of the last frame shown
@@ -2590,6 +2599,7 @@ def _bake(scene, anim) -> dict:
     cam_blocks = []
     wx_blocks = []                           # Weather & time steps (task 0109): keyed after the loop
     vw_blocks = []                           # Vessel at work steps (task 0154): keyed after the loop
+    scr_blocks = []                          # Screen steps (prep 0579d): every screen's keys after the loop
     lead_pos: dict = {}                      # Lead motion steps (task 0309): each lead motion's slider along the way
     blocks = sorted((b for b in anim.blocks if b.enabled), key=lambda b: b.start)
     last_key = 0.0
@@ -2653,6 +2663,8 @@ def _bake(scene, anim) -> dict:
             wx_blocks.append(b)
         elif b.kind == "VESSEL":
             vw_blocks.append(b)
+        elif b.kind == "SCREEN":
+            scr_blocks.append(b)                 # prep 0579d: keyed once, after the markers
         elif b.kind == "SEQUENCE":
             sequence.bake_step(scene, b, f0, sequence.Keys(anim, jstate, ostate, okeys, vkeys, fkeys, fxray,
                                                             seq_home, _merge, warnings, uids, tree, jumps))
@@ -2862,6 +2874,8 @@ def _bake(scene, anim) -> dict:
     for b in blocks:
         scene.timeline_markers.new("▸ " + block_label(b), frame=frame_of(anim, b.start))
     s.anim_baked = anim.name
+    from . import screen_step
+    screen_step.bake_all(scene, anim, scr_blocks, warnings)    # prep 0579d: every screen, from its whole plan
     from . import trails
     warnings += trails.update_all(scene, anim)     # trail lines (task 0073): read along the built motion
     from . import flex
