@@ -95,6 +95,32 @@ def models(scene) -> list:
     return rows
 
 
+def workshop(sc):
+    """Prep P0625: the scene's maker workshop as the listing keeps it – its settings text (a few KB; the window lists
+    AND brings it from this alone) and its floor plan's choices + datablock names. None without one. Read through
+    the add-on's properties, or the raw ID properties in a background Blender where the add-on is off."""
+    try:
+        mk = sc.fresing.maker
+        text = mk.workshop or ""
+    except AttributeError:
+        try:
+            mk = None
+            text = str(sc["fresing"]["maker"]["workshop"] or "")
+        except (KeyError, TypeError):
+            return None
+    if not text:
+        return None
+    out = {"text": text}
+    if mk is not None and mk.plan.object is not None:
+        p = mk.plan
+        out["plan"] = {k: getattr(p, k) for k in ("kind", "file_name", "page", "unit_m", "turn", "x", "y", "fade",
+                                                  "in_picture", "scaled", "u0", "v0", "w", "h")}
+        out["plan"]["layers"] = {ly.name: bool(ly.use) for ly in p.layers}
+        out["plan"]["image"] = p.image.name if p.image else ""
+        out["plan"]["dxf"] = p.text.name if p.text else ""
+    return out
+
+
 def listing(scenes=None, stamp=None) -> dict:
     """Every scene's models (``scenes``: this project's own when None): {"version", "format", "app", "scenes":
     [{"name", "models"}]}; ``stamp`` = (format, app version) of the newest scene stamp, read from the scenes when
@@ -115,8 +141,12 @@ def listing(scenes=None, stamp=None) -> dict:
     out = []
     for sc in scenes:
         rows = models(sc)
-        if rows:
-            out.append({"name": sc.name, "models": rows})
+        ws = workshop(sc)
+        if rows or ws:
+            entry = {"name": sc.name, "models": rows}
+            if ws:
+                entry["workshop"] = ws          # prep P0625: the scene's workshop, listed and brought from here
+            out.append(entry)
     return {"version": VERSION, "format": stamp[0], "app": stamp[1], "scenes": out}
 
 

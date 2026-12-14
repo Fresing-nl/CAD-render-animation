@@ -1,0 +1,463 @@
+"""Saved workshops and presets (prep P0625 – a PROTOTYPE on ``prep/0625-workshop-presets``, never merged).
+
+No Blender. A saved workshop is ONE file ``<name>.frsurr`` (a zip) in the Locations kind "Surroundings" (Mine /
+Department / Company, and inside a ``.frsetup``):
+
+* ``surroundings.json`` – ``{"format": 1, "kind": "workshop", "name", "saved", "app", "detail", "workshop": <0618's
+  to_data dict, whole>, "plan": <the floor plan's choices> | null, "source": {...}}``. Unknown keys are kept (0635's
+  ``generated`` block lives inside the workshop dict and rides along untouched).
+* ``picture.png`` – a 256 px drawing from above (``top_picture``; no graphics card, no render: it is made on a
+  background run and on GitHub the same).
+* ``plan.<ext>`` – the floor plan as it was loaded (a photo as it came, a PDF page as its picture, a DXF as its text),
+  only when the user keeps it in.
+
+0634 (outdoor areas) uses the same file with ``"kind": "outdoor"`` – ``read`` refuses a kind it does not know in
+words, so an older app never half-reads a newer kind.
+
+Also here: today's four halls as **built-in presets** (``BUILTIN``, ``builtin``) – sized round the machine as the
+one-click halls of ``core/surroundings.py`` are (``hall_size``), with the floors of those halls; ``placed`` (a copy
+moved / turned), ``merge`` (a second workshop added to the one there, its ids renamed), ``summary`` / ``line`` (the
+words a list shows)."""
+
+from __future__ import annotations
+
+import io
+import json
+import math
+import time
+import zipfile
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import surroundings as S
+from . import workshop as W
+
+EXT = ".frsurr"
+FORMAT = 1
+KIND = "workshop"
+KNOWN_KINDS = ("workshop",)             # 0634 adds "outdoor"
+JSON_NAME = "surroundings.json"
+PICTURE = "picture.png"
+PLAN_EXTS = (".png", ".jpg", ".jpeg", ".dxf")
+MAX_JSON = 8 * 1024 * 1024              # a workshop of 4,000 walls is ~1 MB of text
+MAX_PLAN = 64 * 1024 * 1024             # the plan as it came (0619 offers a smaller copy above 5 MB)
+MAX_PICTURE = 2 * 1024 * 1024
+PICTURE_PX = 256
+
+
+class PresetError(ValueError):
+    """A refusal in plain words."""
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# today's four halls as presets
+# ----------------------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Builtin:
+    id: str                 # the one-click hall's kind in core/surroundings.py
+    words: str
+    floor: str              # 0621's floor choice
+    bay: float              # column bay (m) – today's hall: 7.5 / 9.0
+    windows: bool           # a band of windows high in the long walls (today's detailed halls)
+    lamps: str              # "line" / "highbay"
+    crane: bool             # an overhead crane on a runway – added once 0623 is in (``wants_crane``)
+    note: str
+
+
+BUILTIN = (
+    Builtin("FACTORY", "Clean factory hall", "epoxy", 7.5, True, "line", False,
+            "Bright and clean: a grey epoxy floor, columns along the walls, light lines"),
+    Builtin("CNC", "CNC machining hall", "epoxy_green", 7.5, True, "line", True,
+            "A machining hall with a green epoxy floor"),
+    Builtin("ASSEMBLY", "Assembly hall", "concrete", 7.5, True, "line", True,
+            "A tall hall (11 m eaves) for big frames, ready for an overhead crane"),
+    Builtin("WAREHOUSE", "Warehouse", "concrete", 9.0, False, "highbay", False,
+            "A high warehouse with high-bay lamps and a wide door"),
+)
+BY_ID = {b.id: b for b in BUILTIN}
+MODEL_DEFAULT = (4.0, 3.0, 3.0)         # a machine's size (m) when the project has none yet
+
+
+def builtin(bid: str, model=None, roof: str = "flat") -> W.Workshop:
+    """One of today's four halls as a maker workshop, sized round ``model`` = (width, depth, height) in metres of the
+    machine (the one-click hall's ``hall_size``), its middle at the origin. Everything after is an ordinary workshop:
+    the user changes it in the Workshop tab."""
+    b = BY_ID.get(bid)
+    if b is None:
+        raise PresetError(f"There is no ready-made workshop called '{bid}'.")
+    w, d, h = model or MODEL_DEFAULT
+    hx, hy, hh = S.hall_size(bid, w, d, h)
+    width, depth = 2 * hx, 2 * hy
+    ws = W.rectangle(width, depth, eaves=hh, roof=roof, pitch=5.0 if roof == "pitched" else 2.0,
+                     name=b.words, doors=False)
+    room = ws.room("r1")
+    room.floor = b.floor
+    room.columns = "walls"
+    room.column_bay = b.bay
+    room.lamps = b.lamps
+    room.roof_lights = 0 if roof == "flat" else room.roof_lights
+    W.furnish(ws, "r1")
+    room.columns, room.column_bay, room.lamps = "walls", b.bay, b.lamps
+    # the roller door in the far end wall (-x), as today's hall: 6 m wide at most, 2 m off the middle
+    door_w = min(6.0, hy) + (1.0 if bid == "WAREHOUSE" else 0.0)
+    door_h = min(5.5, hh - 1.5)
+    ws.add_opening("wDA", depth / 2 + 2.0, "roller", width=door_w, height=door_h)
+    ws.add_opening("wDA", depth / 2 + 2.0 + door_w / 2 + 2.0, "door")
+    if b.windows:                                   # windows high in the long walls, one per bay, as today's strip
+        for wall in ("wAB", "wCD"):
+            n = int((width - 6.0) // b.bay)
+            for i in range(n):
+                at = 3.0 + b.bay * (i + 0.5)
+                if at + 2.0 < width - 1.0:
+                    ws.add_opening(wall, at, "window", width=min(4.0, b.bay - 1.5), height=1.4, sill=hh - 3.0)
+    for k, (x, y) in list(ws.nodes.items()):       # middle at the origin (the machine's place in today's halls)
+        ws.nodes[k] = (x - hx, y - hy)
+    for c in ws.columns:
+        c.x, c.y = c.x - hx, c.y - hy
+    if b.crane:
+        ws.more["wants_crane"] = True              # 0623 puts a runway crane in when it builds the preset
+    ws.more["preset"] = {"builtin": bid}
+    return ws
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# moving, adding, describing
+# ----------------------------------------------------------------------------------------------------------------------
+
+def bounds(ws: W.Workshop) -> tuple:
+    """(x0, y0, x1, y1) of the corners (walls' centre lines); (0, 0, 0, 0) for an empty workshop."""
+    if not ws.nodes:
+        return (0.0, 0.0, 0.0, 0.0)
+    xs = [p[0] for p in ws.nodes.values()]
+    ys = [p[1] for p in ws.nodes.values()]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def main_room_middle(ws: W.Workshop) -> tuple:
+    """The middle of the biggest room (by area) – where a machine goes; the corners' middle without rooms."""
+    best, area = None, -1.0
+    for info in W.layout(ws):
+        if info.area > area and info.room.roof != "open":
+            best, area = info, info.area
+    if best is None:
+        x0, y0, x1, y1 = bounds(ws)
+        return ((x0 + x1) / 2, (y0 + y1) / 2)
+    pts = np.asarray(best.outline, float)[:, :2]
+    return (float((pts[:, 0].min() + pts[:, 0].max()) / 2), float((pts[:, 1].min() + pts[:, 1].max()) / 2))
+
+
+# Lists of later tasks whose items hold a place on the floor (0623 cranes, 0624 mezzanines / markings) say here how
+# to move them: {list name: fn(item dict, move(x, y) -> (x, y), turn_deg) -> None}. Openings ride on their walls.
+PLACE_HOOKS: dict = {}
+
+
+def placed(ws: W.Workshop, to=(0.0, 0.0), turn: float = 0.0, about=None) -> W.Workshop:
+    """A copy turned by ``turn`` degrees about ``about`` (default: the biggest room's middle) and moved so that point
+    lands on ``to``. The original is not changed."""
+    out = W.from_data(W.to_data(ws))
+    cx, cy = about if about is not None else main_room_middle(out)
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+
+    def move(x, y):
+        dx, dy = x - cx, y - cy
+        return (to[0] + c * dx - s * dy, to[1] + s * dx + c * dy)
+
+    for k, (x, y) in list(out.nodes.items()):
+        out.nodes[k] = move(x, y)
+    for col in out.columns:
+        col.x, col.y = move(col.x, col.y)
+        col.turn = (col.turn or 0.0) + turn
+    for r in out.rooms:                              # a ridge given as an angle turns with the building
+        if isinstance(r.ridge, (int, float)) and not isinstance(r.ridge, bool):
+            r.ridge = (r.ridge + turn) % 180.0
+    for name, fn in PLACE_HOOKS.items():
+        for item in getattr(out, name, []) or []:
+            fn(item, move, turn)
+    return out
+
+
+def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) -> tuple:
+    """``into`` with ``ws`` added beside / into it: every id of ``ws`` renamed where it is taken (``tag`` + a number).
+    Returns (the merged workshop, {old id: new id}). Walls that cross stay as drawn – ``check`` names
+    them (``crossing`` …) so the user sees where the two meet. A corner within ``reach`` of a corner that is there
+    becomes that corner, and a wall between two such corners that is there already is not added twice (its openings go
+    onto the wall that is there; ``check`` names an overlap). Neither input is changed."""
+    out = W.from_data(W.to_data(into))
+    add = W.from_data(W.to_data(ws))
+    taken = set(out.nodes) | {w.id for w in out.walls} | {r.id for r in out.rooms} | \
+        {o.id for o in out.openings} | {c.id for c in out.columns}
+    ren: dict = {}
+
+    def new(old: str, prefix: str) -> str:
+        if old not in taken:
+            taken.add(old)
+            ren[old] = old
+            return old
+        i = 1
+        while f"{prefix}{tag}{i}" in taken:
+            i += 1
+        nid = f"{prefix}{tag}{i}"
+        taken.add(nid)
+        ren[old] = nid
+        return nid
+
+    nodes = {}
+    for k, (x, y) in add.nodes.items():           # a corner on a corner that is there: the two walls meet there
+        hit = out.node_at(x, y, reach=reach) if out.nodes else None
+        nodes[k] = hit if hit is not None else new(k, "N")
+        if hit is None:
+            out.nodes[nodes[k]] = (x, y)
+    walls, shared = {}, {}
+    for w in add.walls:
+        have = out.wall_between(nodes[w.a], nodes[w.b])
+        if have is not None:                      # the same wall twice: one wall (the one there keeps its settings)
+            shared[w.id] = have.id
+            continue
+        walls[w.id] = new(w.id, "w")
+        w.id, w.a, w.b = walls[w.id], nodes[w.a], nodes[w.b]
+        out.walls.append(w)
+    for r in add.rooms:
+        r.id = new(r.id, "r")
+        r.nodes = tuple(nodes[n] for n in r.nodes)
+        out.rooms.append(r)
+    for o in add.openings:
+        o.id = new(o.id, "o")
+        o.wall = walls.get(o.wall) or shared[o.wall]
+        out.openings.append(o)
+    for c in add.columns:
+        c.id = new(c.id, "c")
+        out.columns.append(c)
+    for name in ("mezzanines", "cranes", "markings"):
+        getattr(out, name).extend(getattr(add, name) or [])
+    out.sync_rooms()
+    return out, ren
+
+
+def summary(ws: W.Workshop) -> dict:
+    """What a list says about a workshop: rooms, size, highest eaves, doors, windows, the generator's note."""
+    x0, y0, x1, y1 = bounds(ws)
+    infos = W.layout(ws)
+    doors = sum(1 for o in ws.openings if o.kind != "window")
+    gen = ws.more.get("generated") if isinstance(ws.more.get("generated"), dict) else None
+    return {"name": ws.name, "rooms": len(infos), "width": round(x1 - x0, 3), "depth": round(y1 - y0, 3),
+            "eaves": round(max((i.room.eaves for i in infos), default=0.0), 3), "doors": doors,
+            "windows": len(ws.openings) - doors, "area": round(sum(i.area for i in infos), 1),
+            "generated": gen}
+
+
+def line(sm: dict, show=None) -> str:
+    """One line: "2 rooms · 40.0 × 22.0 m · eaves 9.0 m · 3 doors" (``show(value, kind)``: the user's units)."""
+    from .words import plural
+    def f(v):
+        return show(v, "distance") if show else f"{v:.1f} m"
+    out = [plural(sm["rooms"], "room"), f"{f(sm['width'])} × {f(sm['depth'])}", f"eaves {f(sm['eaves'])}",
+           plural(sm["doors"], "door")]
+    g = sm.get("generated")
+    if g:                                           # 0635's ask: say a generated one is generated
+        out.append(f"generated: {g.get('kind', '?')} · seed {g.get('seed', '?')}"
+                   + (" (changed by hand)" if g.get("edited") else ""))
+    return " · ".join(out)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the picture from above (no graphics card)
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _inside(px, py, poly) -> np.ndarray:
+    """Even-odd test of points (arrays) against a polygon [(x, y)]."""
+    inside = np.zeros(px.shape, bool)
+    n = len(poly)
+    for i in range(n):
+        (xa, ya), (xb, yb) = poly[i], poly[(i + 1) % n]
+        cond = (ya > py) != (yb > py)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            xc = xa + (py - ya) * (xb - xa) / (yb - ya)
+        inside ^= cond & (px < xc)
+    return inside
+
+
+def top_picture(ws: W.Workshop, px: int = PICTURE_PX) -> np.ndarray:
+    """A float RGBA picture (rows bottom to top) of the workshop from above: rooms (a yard lighter), walls dark,
+    doors orange, windows blue, columns as dots. The same on every machine (no render)."""
+    img = np.zeros((px, px, 4))
+    x0, y0, x1, y1 = bounds(ws)
+    span = max(x1 - x0, y1 - y0, 1.0) * 1.08
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    m = span / px                                   # metres per pixel
+    gx, gy = np.meshgrid((np.arange(px) + 0.5) * m + cx - span / 2, (np.arange(px) + 0.5) * m + cy - span / 2)
+    for info in W.layout(ws):
+        poly = [tuple(p[:2]) for p in info.outline]
+        mask = _inside(gx, gy, poly)
+        img[mask] = (0.80, 0.80, 0.78, 1.0) if info.room.roof != "open" else (0.86, 0.90, 0.82, 1.0)
+
+    def seg(xa, ya, xb, yb, half, colour):
+        dx, dy = xb - xa, yb - ya
+        L2 = dx * dx + dy * dy
+        if L2 < 1e-12:
+            return
+        t = np.clip(((gx - xa) * dx + (gy - ya) * dy) / L2, 0.0, 1.0)
+        dist = np.hypot(gx - (xa + t * dx), gy - (ya + t * dy))
+        img[dist <= max(half, 0.75 * m)] = colour
+
+    for wl in ws.walls:
+        if wl.a not in ws.nodes or wl.b not in ws.nodes:
+            continue
+        (xa, ya), (xb, yb) = ws.nodes[wl.a], ws.nodes[wl.b]
+        seg(xa, ya, xb, yb, wl.thickness / 2, (0.18, 0.20, 0.22, 1.0))
+    for o in ws.openings:
+        wl = next((w for w in ws.walls if w.id == o.wall), None)
+        if wl is None or wl.a not in ws.nodes or wl.b not in ws.nodes:
+            continue
+        (xa, ya), (xb, yb) = ws.nodes[wl.a], ws.nodes[wl.b]
+        L = math.hypot(xb - xa, yb - ya) or 1.0
+        ux, uy = (xb - xa) / L, (yb - ya) / L
+        a, b = o.at - o.width / 2, o.at + o.width / 2
+        colour = (0.35, 0.60, 0.85, 1.0) if o.kind == "window" else (0.93, 0.55, 0.15, 1.0)
+        seg(xa + ux * a, ya + uy * a, xa + ux * b, ya + uy * b, wl.thickness / 2 + m, colour)
+    for c in ws.columns:
+        seg(c.x, c.y, c.x + 1e-3, c.y, 0.25, (0.30, 0.32, 0.36, 1.0))
+    return img
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the file
+# ----------------------------------------------------------------------------------------------------------------------
+
+@dataclass
+class Saved:
+    kind: str
+    name: str
+    workshop: W.Workshop
+    detail: str = "full"
+    plan: dict | None = None            # the plan's choices (0619's FRPlan values) + "file": the name inside the zip
+    plan_bytes: bytes = b""
+    picture: bytes = b""
+    source: dict = field(default_factory=dict)
+    app: str = ""
+    saved: str = ""
+    more: dict = field(default_factory=dict)
+
+
+def write(path: str, ws: W.Workshop, detail: str = "full", plan: dict | None = None, plan_bytes: bytes = b"",
+          app: str = "", source: dict | None = None, picture: bool = True) -> str:
+    """Write ``path`` (``.frsurr``) next to its place and move it over (a reader never sees half a file)."""
+    import os
+    import tempfile
+    from . import lifting_pictures as LP
+    if not path.lower().endswith(EXT):
+        path += EXT
+    if plan is not None and plan_bytes:
+        ext = str(plan.get("file", "")).lower()
+        if not ext.startswith("plan.") or os.path.splitext(ext)[1] not in PLAN_EXTS:
+            raise PresetError("The floor plan can only be kept as a picture or a DXF.")
+    data = {"format": FORMAT, "kind": KIND, "name": ws.name, "saved": time.strftime("%Y-%m-%d %H:%M"),
+            "app": app, "detail": detail, "workshop": W.to_data(ws),
+            "plan": plan if plan_bytes else None, "source": source or {}}
+    folder = os.path.dirname(os.path.abspath(path)) or "."
+    os.makedirs(folder, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".frsurr-", suffix=".tmp", dir=folder)
+    os.close(fd)
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(JSON_NAME, json.dumps(data, indent=1, ensure_ascii=False, sort_keys=True))
+            if picture:
+                zf.writestr(PICTURE, LP.png_bytes(top_picture(ws)), compress_type=zipfile.ZIP_STORED)
+            if plan_bytes:
+                zf.writestr(plan["file"], plan_bytes, compress_type=zipfile.ZIP_STORED
+                            if not plan["file"].lower().endswith(".dxf") else zipfile.ZIP_DEFLATED)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+    return path
+
+
+def _member(zf: zipfile.ZipFile, name: str, limit: int) -> bytes:
+    try:
+        info = zf.getinfo(name)
+    except KeyError:
+        return b""
+    if info.file_size > limit:
+        raise PresetError(f"'{name}' in this file is larger than a saved workshop may hold.")
+    with zf.open(info) as f:
+        data = f.read(limit + 1)
+    if len(data) > limit:
+        raise PresetError(f"'{name}' in this file is larger than a saved workshop may hold.")
+    return data
+
+
+def read(path: str, with_plan: bool = True) -> Saved:
+    """A saved workshop back; PresetError in words for anything that is not one (never a traceback)."""
+    import os
+    base = os.path.basename(path)
+    try:
+        zf = zipfile.ZipFile(path)
+    except (OSError, zipfile.BadZipFile, ValueError):
+        raise PresetError(f"'{base}' is not a saved workshop (it cannot be opened as one).") from None
+    with zf:
+        try:
+            raw = _member(zf, JSON_NAME, MAX_JSON)
+            if not raw:
+                raise PresetError(f"'{base}' is not a saved workshop: it holds no {JSON_NAME}.")
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError, RecursionError):
+                raise PresetError(f"'{base}' is not a saved workshop: its settings cannot be read.") from None
+            if not isinstance(data, dict):
+                raise PresetError(f"'{base}' is not a saved workshop: its settings cannot be read.")
+            fmt = data.get("format")
+            if not isinstance(fmt, int) or isinstance(fmt, bool):
+                raise PresetError(f"'{base}' is not a saved workshop: it has no format number.")
+            if fmt > FORMAT:
+                raise PresetError(f"'{base}' was saved by a newer Fresing Render ({data.get('app') or 'a later version'})"
+                                  ": update the app to use it.")
+            kind = data.get("kind")
+            if kind not in KNOWN_KINDS:
+                raise PresetError(f"'{base}' holds a kind of surroundings this version does not know "
+                                  f"('{kind}'): update the app to use it." if isinstance(kind, str) else
+                                  f"'{base}' is not a saved workshop.")
+            try:
+                ws = W.from_data(data.get("workshop"))
+            except W.WorkshopError as e:
+                raise PresetError(f"'{base}': {e}") from None
+            plan = data.get("plan") if isinstance(data.get("plan"), dict) else None
+            plan_bytes = b""
+            if plan is not None:
+                pf = plan.get("file")
+                if not isinstance(pf, str) or "/" in pf or "\\" in pf or not pf.lower().startswith("plan.") \
+                        or os.path.splitext(pf.lower())[1] not in PLAN_EXTS:
+                    plan = None                       # a plan we do not know how to read: left out, said by the caller
+                elif with_plan:
+                    plan_bytes = _member(zf, pf, MAX_PLAN)
+            pic = _member(zf, PICTURE, MAX_PICTURE)
+        except zipfile.BadZipFile:
+            raise PresetError(f"'{base}' is damaged: it cannot be read whole.") from None
+    det = data.get("detail") if data.get("detail") in ("simple", "full") else "full"
+    known = {"format", "kind", "name", "saved", "app", "detail", "workshop", "plan", "source"}
+    return Saved(kind, str(data.get("name") or ws.name or os.path.splitext(base)[0]), ws, det, plan, plan_bytes,
+                 pic, data.get("source") if isinstance(data.get("source"), dict) else {},
+                 str(data.get("app") or ""), str(data.get("saved") or ""),
+                 {k: v for k, v in data.items() if k not in known})
+
+
+def text_of(ws: W.Workshop) -> str:
+    """The project's own form of the settings (``maker_workshop.put``'s text) – for size measurements."""
+    return json.dumps(W.to_data(ws), separators=(",", ":"), sort_keys=True)
+
+
+def picture_bytes(path: str) -> bytes:
+    """Only the picture of a saved workshop (a list's thumbnail): b"" when it has none or cannot be read."""
+    try:
+        with zipfile.ZipFile(path) as zf:
+            return _member(zf, PICTURE, MAX_PICTURE)
+    except (OSError, zipfile.BadZipFile, PresetError, ValueError):
+        return b""
+
+
+def read_bytes_io(data: bytes):        # tests: a zip in memory
+    return zipfile.ZipFile(io.BytesIO(data))
