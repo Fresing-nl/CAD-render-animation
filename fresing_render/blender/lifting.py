@@ -20,6 +20,7 @@ Units: SI inside (m, kg); the panel shows t and m. The plan's words only (study 
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
@@ -362,7 +363,16 @@ def unique_name(scene, base: str) -> str:
     return f"{base} {n}"
 
 
-def import_model(context, step: str, quality: str = "normal", up: str = "Z"):
+def own_objects(root) -> list:
+    """Task 0687: a crane model's own objects – its root and everything below it in Blender's parent tree (parts,
+    sub-assemblies, joint and cylinder empties, its rope) – from one walk of the file."""
+    if hasattr(logic, "subtree"):
+        return logic.subtree(root)
+    from . import tree_maps
+    return [root] + tree_maps.Maps().children_recursive(root)
+
+
+def import_model(context, step: str, quality: str = "normal", up: str = "Z", bounds: bool = True):
     """The STEP as a further model of the project (the importer's normal path), waiting for it: the model's root.
     The first model of a project also gets the camera, render settings and world of a new import."""
     from ..importer.runner import ImportJob
@@ -376,10 +386,14 @@ def import_model(context, step: str, quality: str = "normal", up: str = "Z"):
             time.sleep(0.1)
     if job.error:
         raise RuntimeError(f"The crane's model could not be read: {job.error}")
-    return finish_cache(context, job.cache_dir, first, up)
+    return finish_cache(context, job.cache_dir, first, up, bounds=bounds)
 
 
-def finish_cache(context, cache_dir: str, first: bool, up: str = "Z"):
+def finish_cache(context, cache_dir: str, first: bool, up: str = "Z", bounds: bool = True):
+    """The crane's model built from its import cache as a further model of the project. Task 0687: beside a model only
+    the crane's own objects are locked, sorted into groups and measured (``bounds`` False: not measured here – the
+    caller measures the crane once it stands where it goes, ``place``)."""
+    from . import sheet
     from .ops_import import finish_import
     scene = context.scene
     before = {g.name for g in scene.fresing.groups}
@@ -389,19 +403,28 @@ def finish_cache(context, cache_dir: str, first: bool, up: str = "Z"):
     else:
         root = build.build(cache_dir)
         logic.set_up_axis(root, up)
-        logic.lock_all(scene)
-        logic.apply_rules(scene)
+        own = own_objects(root)
+        sheet.scoped(logic.lock_all, scene, objs=own)
+        sheet.scoped(logic.apply_rules, scene, objs=own)
         logic.rebuild_tree(scene)
-        logic.update_bounds(scene)
+        if bounds:
+            sheet.scoped(logic.update_bounds, scene, roots=[root])
     root["fr_quality"] = "normal"
     root["fr_lift_groups"] = sorted({g.name for g in scene.fresing.groups} - before)   # Remove takes them again
     return root
 
 
-def rig_model(context, root, item, name: str = ""):
-    """Rig an imported crane model from its equipment file and add it to the plan: the crane item."""
+def rig_model(context, root, item, name: str = "", rope: bool = True, scene=None):
+    """Rig an imported crane model from its equipment file and add it to the plan: the crane item. ``rope`` False
+    (task 0687, ``place``): the CAD hoist rope is not made a cable here – the reeving that follows replaces it. Task
+    0687: the rig is made aside (``aside``): its many small updates see only the crane."""
+    scene = scene if scene is not None else context.scene
+    with aside(scene, root):
+        return _rig(scene, root, item, name, rope)
+
+
+def _rig(scene, root, item, name: str, rope: bool):
     from . import sheet
-    scene = context.scene
     data = item.data
     name = unique_name(scene, name or item.name)
     groups_before = {g.name for g in scene.fresing.groups}
@@ -415,12 +438,10 @@ def rig_model(context, root, item, name: str = ""):
     sheet.make_joints(scene, m)
     sheet.make_cylinders(scene, m)
     _tracks(scene, m, data)
-    sheet.set_values(scene, {}, m)
+    sheet.set_values(scene, {}, m, update=False)   # (all at 0 as made; the update below)
     sheet.make_poses(scene, m)
-    try:
-        _rope(scene, m, data)
-    except Exception as exc:  # noqa: BLE001 - a rope that cannot follow must not stop the placing
-        print("Fresing Render (lifting): the hoist rope stays as drawn:", exc)
+    if rope:
+        _rope_or_note(scene, m, data)
     made = {g.name for g in scene.fresing.groups} - groups_before        # the rope's look group ("Power cables" …)
     root["fr_lift_groups"] = sorted(set(root.get("fr_lift_groups", [])) | made)
     L = plan(scene)
@@ -442,6 +463,84 @@ def rig_model(context, root, item, name: str = ""):
     L.crane_index = len(L.cranes) - 1
     _update()
     return c
+
+
+# ---------------------------------------------------------------------------
+# task 0687: a crane is rigged aside
+# ---------------------------------------------------------------------------
+#
+# Rigging a crane makes ~30 small steps that each need Blender's places of the crane's new objects (joints on its parts,
+# cylinders on the joints, the rope on the hook block): every step ends in a scene update. Beside a big model each of
+# those updates rebuilt Blender's relations of the WHOLE project – ~2.4 s at 25k objects, 7–8 s at 100k – though only
+# the crane changed (study 0669: one crane 197 s beside the 100k ship). While a crane is rigged its collection is also
+# in a scene of its own, and the context's scene and view layer are that scene's: every update the steps make works out
+# the crane alone (~5 ms); the project's own scene is updated once, at the end of the action. The rig's data (joints,
+# cylinders, poses, the plan) is written on the project's scene as always – every step is handed it. Joint and cylinder
+# empties hidden in the view while aside (``hide_set``, per view layer) are hidden in the project's view layer too.
+
+ASIDE_SCENE = "FR crane being placed"
+_ASIDE: list = []           # the project scene's name while a crane is rigged aside (re-entrant: nested asides join)
+ASIDE_STATS: list = []      # the last asides: {"objects": n in the crane's scene, "updates": n there} (tests)
+
+
+@contextlib.contextmanager
+def aside(scene, root):
+    """Rig the crane of ``root`` aside: see above. Nothing changes when its model has no collection of its own, in the
+    background of a render, or when a crane is rigged aside already."""
+    coll = root.users_collection[0] if root is not None and root.users_collection else None
+    main_vl = bpy.context.view_layer
+    if (_ASIDE or coll is None or coll == scene.collection or main_vl is None
+            or getattr(main_vl, "id_data", None) != scene):
+        yield
+        return
+    from . import flex
+    tmp = bpy.data.scenes.new(ASIDE_SCENE)
+    made_flex = bpy.data.collections.get(flex.COLLECTION) is None
+    stat = {"objects": 0, "updates": 0}
+    try:
+        tmp.collection.children.link(coll)
+        fc = flex._collection(scene)            # hoses' and cables' shapes (tracks, a cable): evaluated with the crane
+        tmp.collection.children.link(fc)
+        tvl = tmp.view_layers[0]
+        _ASIDE.append(scene.name)
+
+        def count(sc, _dg=None):
+            if sc == tmp:
+                stat["updates"] += 1
+        bpy.app.handlers.depsgraph_update_post.append(count)
+        try:
+            with bpy.context.temp_override(scene=tmp, view_layer=tvl):
+                yield
+        finally:
+            _ASIDE.pop()
+            if count in bpy.app.handlers.depsgraph_update_post:
+                bpy.app.handlers.depsgraph_update_post.remove(count)
+        for c in (coll, fc):                    # what the steps hid in the view (per view layer) – in the project too
+            for ob in c.all_objects:
+                try:
+                    if ob.hide_get(view_layer=tvl) and not ob.hide_get(view_layer=main_vl):
+                        ob.hide_set(True, view_layer=main_vl)
+                except RuntimeError:
+                    pass
+        stat["objects"] = len(tmp.objects)
+    finally:
+        try:
+            bpy.data.scenes.remove(tmp)
+        except ReferenceError:
+            pass
+        if made_flex:
+            fc = bpy.data.collections.get(flex.COLLECTION)
+            if fc is not None and not fc.all_objects and not fc.children:
+                bpy.data.collections.remove(fc)
+        ASIDE_STATS.append(stat)
+        del ASIDE_STATS[:-20]
+
+
+def _rope_or_note(scene, m, data) -> None:
+    try:
+        _rope(scene, m, data)
+    except Exception as exc:  # noqa: BLE001 - a rope that cannot follow must not stop the placing
+        print("Fresing Render (lifting): the hoist rope stays as drawn:", exc)
 
 
 def _tracks(scene, m, data) -> None:
@@ -488,19 +587,23 @@ def place_at(crane, location, heading: float) -> None:
     """Put the crane's model with its slew axis on ``location`` (m, on a still sea: ``rest_point`` of a click), turned
     by ``heading`` (radians). The root's own matrix is set: with vessel motion on, its constraint moves it with the
     deck (setting the world matrix counted the vessel's move twice: 0.34 m into the deck, 0209 row 11)."""
-    root = crane.root
-    s = float(np.linalg.norm(np.array(_rest_matrix(root))[:3, 0]))
-    M = Matrix.Translation(Vector(location)) @ Matrix.Rotation(heading, 4, "Z") @ Matrix.Scale(s, 4)
-    if root.parent is None:
-        root.matrix_basis = M
-    else:
-        root.matrix_world = M
+    _put_root(crane.root, location, heading)
     _update()
     try:
         from . import paths
         paths.refresh(bpy.context.scene, force=True)
     except Exception:  # noqa: BLE001
         pass
+
+
+def _put_root(root, location, heading: float) -> None:
+    """The root's own matrix for ``place_at`` (no scene update)."""
+    s = float(np.linalg.norm(np.array(_rest_matrix(root))[:3, 0]))
+    M = Matrix.Translation(Vector(location)) @ Matrix.Rotation(heading, 4, "Z") @ Matrix.Scale(s, 4)
+    if root.parent is None:
+        root.matrix_basis = M
+    else:
+        root.matrix_world = M
 
 
 def heading_of(crane) -> float:
@@ -524,15 +627,31 @@ def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, na
         LR.Rig(item.data)
     except LR.ReachError as exc:
         raise RuntimeError(f"{item.name}: {exc}") from exc
-    root = import_model(context, item.model, up=str((item.data.get("rig") or {}).get("up_axis", "Z")))
-    c = rig_model(context, root, item, name)
-    place_at(c, location, heading)
-    try:                                       # task 0232: a new crane's rope runs in its falls
-        from . import lifting_rope
-        lifting_rope.reeve(context.scene, c)
-    except Exception as exc:  # noqa: BLE001 - the one-piece rope stays; Reeve the rope says why
-        print("Fresing Render (lifting): the rope stays in one piece:", exc)
+    # Task 0687: the crane is made where it goes and touches only itself – its objects are sorted, locked, rigged,
+    # posed and measured, nothing else of the project is read; its hoist rope is reeved at once (made a one-piece
+    # cable first only when the reeving cannot be done).
+    from . import sheet
+    scene = context.scene
+    root = import_model(context, item.model, up=str((item.data.get("rig") or {}).get("up_axis", "Z")), bounds=False)
+    _put_root(root, location, heading)
+    name_ = unique_name(scene, name or item.name)
+    with aside(scene, root):
+        _update()                              # the crane's new objects where they go: their places for the rig
+        c = rig_model(context, root, item, name_, rope=False, scene=scene)
+        try:                                   # task 0232: a new crane's rope runs in its falls
+            from . import lifting_rope
+            lifting_rope.reeve(scene, c)
+        except Exception as exc:  # noqa: BLE001 - the one-piece rope stays; Reeve the rope says why
+            print("Fresing Render (lifting): the rope stays in one piece:", exc)
+            c = crane_named(scene, name_)
+            _rope_or_note(scene, sheet.Model(scene, sheet_of(item.data), root=c.root, prefix=prefix(c)), item.data)
+    c = crane_named(scene, name_)
+    sheet.scoped(logic.update_bounds, scene, roots=[c.root])     # the project's one update of this action
     return c
+
+
+def crane_named(scene, name: str):
+    return next((c for c in plan(scene).cranes if c.name == name), None)
 
 
 def crane_of_root(scene, root):
@@ -549,7 +668,7 @@ def own_joints(scene, crane) -> list:
 
 def remove(scene, crane) -> dict:
     """Take a placed crane out of the project: its cables, tracks, cylinders, poses, joints, model and plan data."""
-    from . import animation, cylinders, paths, tracks
+    from . import animation, cylinders, paths, sheet, tracks
     s = scene.fresing
     name, p = crane.name, prefix(crane)
     root = crane.root
@@ -583,16 +702,18 @@ def remove(scene, crane) -> dict:
     inside = {o.name for o in [root] + list(root.children_recursive)} if root is not None else set()
     names = [j.name for j in s.joints if j.name.startswith(p)
              or (j.motion is not None and j.motion.name in inside) or (j.frame is not None and j.frame.name in inside)]
+    # task 0687: the outside joints that followed one of the crane's – the only couplings to write again
+    gone_names = set(names)
+    followers = [j.name for j in s.joints if j.follows in gone_names and j.name not in gone_names]
+    empties = []
     for n in sorted(names, key=lambda n: -joints.depth(scene, joints.find(scene, n))):
         j = joints.find(scene, n)
-        for ob in (j.motion, j.frame):
-            if ob is not None:
-                bpy.data.objects.remove(ob, do_unlink=True)
+        empties += [ob for ob in (j.motion, j.frame) if ob is not None]
         idx = next(i for i, x in enumerate(s.joints) if x.name == n)
         s.joints.remove(idx)
         gone["joints"] += 1
     s.joints_index = max(0, min(s.joints_index, len(s.joints) - 1))
-    joints.refresh_couplings(scene)
+    obs = []
     if root is not None:
         from . import tree_maps
         maps = tree_maps.Maps()                    # one walk of the file, not one per part (0414 point 21)
@@ -602,19 +723,30 @@ def remove(scene, crane) -> dict:
         mats = {m for o in obs if o.type == "MESH" for m in o.data.materials if m is not None}
         mats |= {sl.material for o in obs for sl in o.material_slots if sl.material is not None}
         added = list(root.get("fr_lift_groups", []))
-        for o in obs:
-            try:
-                bpy.data.objects.remove(o, do_unlink=True)
-                gone["objects"] += 1
-            except ReferenceError:
-                pass
+    # task 0687: every object in ONE removal (one at a time each looked through the whole file: 45 s at 100k)
+    doomed = {}
+    for o in empties + obs:
+        try:
+            doomed.setdefault(o.name, o)
+        except ReferenceError:
+            pass
+    joint_obs = {o.name for o in empties if _alive(o)}
+    n_models = sum(1 for o in obs if _alive(o) and o.name not in joint_obs)
+    if doomed:
+        bpy.data.batch_remove(list(doomed.values()))
+    gone["objects"] += n_models
+    sheet.scoped(joints.refresh_couplings, scene, names=followers, update=False)
+    if root is not None:
+        dead = []
         for me in meshes:
             try:
                 if me.users == 0:
-                    bpy.data.meshes.remove(me)
+                    dead.append(me)
             except ReferenceError:
                 pass
-        used = {str(o.get(build.PROP_GROUP, "")) for o in scene.objects}
+        if dead:
+            bpy.data.batch_remove(dead)
+        used = {str(o.get(build.PROP_GROUP, "")) for o in scene.objects} if added else set()
         for g in added:                            # the Looks groups only its parts had
             i = scene.fresing.groups.find(g)
             if i >= 0 and g not in used:
@@ -623,12 +755,15 @@ def remove(scene, crane) -> dict:
                 if m is not None:
                     mats.add(m)
         scene.fresing.groups_index = max(0, min(scene.fresing.groups_index, len(scene.fresing.groups) - 1))
+        dead = []
         for m in mats:
             try:
                 if m.users == 0:
-                    bpy.data.materials.remove(m)
+                    dead.append(m)
             except ReferenceError:
                 pass
+        if dead:
+            bpy.data.batch_remove(dead)
         for coll in colls:                         # the model's own collection, when nothing else is in it
             try:
                 if not coll.objects and not coll.children:
@@ -644,10 +779,18 @@ def remove(scene, crane) -> dict:
     L.cranes.remove(idx)
     L.crane_index = max(0, min(L.crane_index, len(L.cranes) - 1))
     logic.rebuild_tree(scene)
-    logic.update_bounds(scene)
+    sheet.scoped(logic.update_bounds, scene, roots=[])     # task 0687: the others' kept boxes; the crane's is gone
     forget()
     _update()
     return gone
+
+
+def _alive(ob) -> bool:
+    try:
+        ob.name
+        return True
+    except ReferenceError:
+        return False
 
 
 def _remove_lift_paths(scene, crane) -> int:

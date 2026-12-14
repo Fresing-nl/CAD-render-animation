@@ -120,10 +120,23 @@ def hide_parts(scene, m: Model) -> int:
     return logic.exclude(objs) if objs else 0
 
 
+def own_objects(m: Model):
+    """Task 0687: a model placed with a prefix (a library crane): its own objects – the root and everything below it –
+    as the scope its joints, poses and sorting are made in. None for a whole-model sheet (the demo, the site kit): the
+    calls then go the old way."""
+    if not m.prefix:
+        return None
+    logic = _mod("blender.logic")
+    if hasattr(logic, "subtree"):
+        return logic.subtree(m.root)
+    return [m.root] + list(logic.descendants(m.root))
+
+
 def make_joints(scene, m: Model) -> int:
     joints = _mod("blender.joints")
     order = _order(m.sheet.get("joints", []))
-    with joints._batch(scene):
+    own = own_objects(m)
+    with joints._batch(scene, objs=own):
         for j in order:
             objs = [m.one(n) for n in j["parts"]]
             base = None
@@ -154,8 +167,23 @@ def make_joints(scene, m: Model) -> int:
         size = joints._model_size(scene)
         for j in order:
             joints.apply_limits(joints.find(scene, m.jn(j["name"])), size)
-    joints.refresh_couplings(scene)
+    if own is None:
+        joints.refresh_couplings(scene)
+    else:                                    # task 0687: only the crane's own couplings; the batch updated already
+        scoped(joints.refresh_couplings, scene, names=[m.jn(j["name"]) for j in order], update=False)
     return len(order)
+
+
+def scoped(fn, *args, **scope):
+    """Task 0687: call ``fn`` with those of the scoped arguments of task 0686 (``objs``, ``roots``, ``names``,
+    ``update``, ``joints``, ``places``) that it takes; a form that does not take one yet is called without it (the old
+    way). Shim until 0686 is on ``main``."""
+    import inspect
+    try:
+        have = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        have = {}
+    return fn(*args, **{k: v for k, v in scope.items() if k in have})
 
 
 def make_cylinders(scene, m: Model) -> int:
@@ -170,25 +198,28 @@ def make_cylinders(scene, m: Model) -> int:
     return len(m.sheet.get("cylinders", []))
 
 
-def set_values(scene, values: dict, m: Model | None = None) -> None:
+def set_values(scene, values: dict, m: Model | None = None, update: bool = True) -> None:
     """Joint values as the sheet writes them (degrees, mm); joints not named go to 0 (their CAD place). With a model
-    that has a prefix: only that model's joints (``values`` by the sheet's names)."""
+    that has a prefix: only that model's joints (``values`` by the sheet's names). ``update`` False (task 0687): no
+    scene update here – the caller makes the one update of its action (the values are read back without one)."""
     joints = _mod("blender.joints")
     own = None
     if m is not None and m.prefix:
         own = {m.jn(j["name"]): j["name"] for j in m.sheet.get("joints", [])}
-    for j in scene.fresing.joints:
+        js = [j for j in (joints.find(scene, n) for n in own) if j is not None]
+    else:
+        js = list(scene.fresing.joints)
+    for j in js:
         if j.follows:
             continue
         if own is not None:
-            if j.name not in own:
-                continue
             v = float(values.get(own[j.name], 0.0))
         else:
             v = float(values.get(j.name, 0.0))
         joints.set_value(j, math.radians(v) if j.kind == "ROTATE" else v / 1000.0, use_limits=False)
     _mod("blender.linkages").refresh_all(scene)
-    _update()
+    if update:
+        _update()
 
 
 def make_poses(scene, m: Model) -> int:
@@ -197,9 +228,12 @@ def make_poses(scene, m: Model) -> int:
     states = _mod("blender.states")
     own = set(m.joint_names()) if m.prefix else None
     for p in m.sheet.get("poses", []):
-        set_values(scene, p["values"], m)
-        pose = states.save_pose(scene, m.jn(p["name"]))
-        if own is not None:
+        # task 0687: a crane's pose is its joint values only – read back without a scene update, nothing else read
+        set_values(scene, p["values"], m, update=own is None)
+        if own is None:
+            pose = states.save_pose(scene, m.jn(p["name"]))
+        else:
+            pose = scoped(states.save_pose, scene, m.jn(p["name"]), joints=sorted(own), places=False)
             for i in reversed(range(len(pose.joints))):
                 if pose.joints[i].joint not in own:
                     pose.joints.remove(i)
@@ -208,10 +242,16 @@ def make_poses(scene, m: Model) -> int:
     start = m.sheet.get("start_pose")
     if start:
         if own is not None:
-            apply_own_pose(scene, m.jn(start))
+            # task 0687: the start pose as the sheet writes it (what apply_own_pose would set), no update here: the
+            # crane's place makes its one update at its end
+            vals = next((p["values"] for p in m.sheet.get("poses", []) if p["name"] == start), None)
+            if vals is not None:
+                set_values(scene, vals, m, update=False)
+            else:
+                apply_own_pose(scene, m.jn(start))
         else:
             states.apply_pose(scene, start)
-        _update()
+            _update()
     return len(m.sheet.get("poses", []))
 
 
