@@ -13,7 +13,7 @@ from . import fn
 
 # ----- 4 Motion: CNC machine -----
 fn(id="cnc.machine", order=1190, short="CNC set-up", title="CNC machine set-up", family="cnc", panel="FRESING_PT_cnc", button="fresing.cnc_find_axes",
-   guide="cnc", lesson="ws_cnc:2", since="0.2.30")
+   guide="cnc", lesson="ws_cnc:2", since="0.2.30", changed="next")
 fn(id="cnc.gcode", order=1200, short="Run G-code", title="Run a G-code program", family="cnc", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-gcode", tour=("gcode",), pccheck=("motion.gcode",), since="0.2.30", changed="0.2.374")
 fn(id="cnc.program_timeline", order=1210, short="Next tool change", title="The program on the time line: a mark at each tool change, the line that runs",
@@ -42,14 +42,14 @@ fn(id="cnc.doublearm", order=1290, short="Double arm", title="Double-arm tool ch
    button="fresing.cnc_arm_hub", guide="tool-changes", tour=("doublearm",), pccheck=("motion.doublearm",),
    since="0.2.51", changed="0.2.338")
 fn(id="cnc.rotary4", order=1300, title="4th axis", family="cnc", panel="FRESING_PT_cnc_rotary", button="fresing.cnc_rotary_check",
-   guide="rotary-axes", tour=("rotary4",), pccheck=("milling.rotary",), since="0.2.52", changed="0.2.338")
+   guide="rotary-axes", tour=("rotary4",), pccheck=("milling.rotary",), since="0.2.52", changed="next")
 fn(id="cnc.rotary5", order=1310, title="5th axis: the tool follows the part", family="cnc", panel="FRESING_PT_cnc_rotary",
    prop="kinematics", guide="rotary-axes", tour=("rotary5",), pccheck=("milling.rotary",), since="0.2.52", changed="0.2.338")
 fn(id="cnc.air", order=1320, title="Air blast", family="cnc", panel="FRESING_PT_cnc", fold="fr_cnc_air",
-   button="fresing.cnc_air_nozzle", guide="air-blast", tour=("air",), pccheck=("milling.air",), since="0.2.34", changed="0.2.338")
+   button="fresing.cnc_air_nozzle", guide="air-blast", tour=("air",), pccheck=("milling.air",), since="0.2.34", changed="next")
 fn(id="cnc.coolant", order=1330, title="Coolant", family="cnc", panel="FRESING_PT_cnc_coolant",
    button="fresing.cnc_coolant_nozzle", guide="coolant", tour=("coolant",), pccheck=("milling.coolant",),
-   since="0.2.48", changed="0.2.338")
+   since="0.2.48", changed="next")
 fn(id="cnc.liquid", order=1340, title="Coolant liquid on the machine", family="cnc", panel="FRESING_PT_cnc_coolant",
    prop="liquid_on", guide="coolant-liquid", tour=("liquid", "liquid4", "liquid5", "liquid_pocket", "liquid_slot",
    "liquid_tilt", "liquid_tray", "liquid_slosh", "liquid_wall"), pccheck=("milling.liquid",), since="0.2.264",
