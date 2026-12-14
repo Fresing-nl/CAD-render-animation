@@ -38,3 +38,17 @@ row: about half hold a streak, each at its own place, width, length (15–95 % o
 | crop100_hall_corner_flashing.jpg (from the corner, Preview) | Preview, 128 samples | 200 s |
 
 Close up the streaks narrow towards their foot, a little like icicles.
+
+## Second retake (owner 14 Dec 13:4x: "fainter and softer and far fewer … no pointed ends, a gentle fade at the foot")
+
+`main` merged first. The streaks of the sandwich panels now come from four places only: under about one 0.42 m place
+of a seam in fourteen; under about one screw in three on the column lines (narrow, 15–55 cm); from the wall's top under
+the eaves and their flashing (about one place in four, 0.4–2.2 m long); and more often near a wall's ends by the corner
+flashings. Each keeps its width all the way down (a flat core with soft edges), starts softly, fades out over the
+lower three quarters of its length, and is at most about half as dark as before. Each wall gets its own layout.
+
+| Picture | Quality | Render time (web machine, 4 cores, no graphics card) |
+| --- | --- | --- |
+| hall_out_2560_final.jpg (retaken again) | Final, 512 samples | 571 s |
+| crop100_hall_wall_streaks.jpg (from it) | – | – |
+| crop100_hall_corner_flashing.jpg (from the corner, Preview) | Preview, 128 samples | 241 s |
