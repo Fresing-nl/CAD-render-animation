@@ -1,0 +1,3 @@
+Scene: workshop parts 38, joints 8, door sub-assemblies in this scene 7 of 7 in 'FR workshop doors'
+Second: workshop parts 38, joints 0, door sub-assemblies in this scene 0 of 7 in 'FR workshop doors'
+door collection linked to: ['Scene']

@@ -2,8 +2,9 @@
 small boxes above the water, sharing one mesh). bpy module, 4-core web machine. Also: does a typed Hs read any part?
 Run: ~/venv/bin/python tasks/0666/proofs/C/m1_hs_typing_25k.py [N]"""
 import os, sys, time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../../tests"))
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../..")))
+ROOT = os.environ.get("FR_ROOT") or os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.path.insert(0, ROOT)                       # FR_ROOT=<an older version's files> times that version
 import bpy, addon_utils
 import fresing_render
 bpy.ops.wm.read_factory_settings(use_empty=True)
