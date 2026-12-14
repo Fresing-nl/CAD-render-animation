@@ -604,7 +604,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0689 | **Lifting ratings: rounded corners, basket, 4-leg sets** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, claude/intelligent-planck-f0nhce) | tasks/0689-lifting-ratings.md |
 | 0690 | **Gear window: words, units, close keeps the side panel, pictures' edge cases, no false "later"** (fix wave 14 Dec) | worker | Sonnet · Medium | open – waits: 0689 merged (it changes `gear_window.py` and `lifting_set.py` first) (brief 14 Dec) | tasks/0690-gear-window-words.md |
 | 0691 | **Lifting words on the sheet: why a leg is red, leg forces and angles** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec) – branch task/0691-lifting-sheet-words | tasks/0691-lifting-sheet-words.md |
-| 0692 | **A still crane does not redraw its zones** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0692-still-crane-redraws.md |
+| 0692 | **A still crane does not redraw its zones** (fix wave 14 Dec) | worker | Opus · Medium | running – task/0692-still-crane-redraws | tasks/0692-still-crane-redraws.md |
 | 0693 | **Sea end with grips, the cable above the water, one meaning of Min. bend 0** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0693-sea-end-grips-catenary.md |
 | 0694 | **Motion small: hand keys ride with their step, Sits on in one click, which way is +** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/vibrant-davinci-vbz6yk) | tasks/0694-motion-small-hand-keys.md |
 | 0695 | **Lead motions from joints in sight; loops and words** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec) | tasks/0695-lead-motions-joints-loops.md |
@@ -620,7 +620,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0705 | **Units round 2: every output in the user's units** (fix wave 14 Dec) | worker | Opus · Medium | open – waits: 0350d merged (`units_choice.py`); start the rest before it if you like (brief 14 Dec) | tasks/0705-units-round-2.md |
 | 0706 | **Backups: after a crash, recovery and the team folder** (fix wave 14 Dec) | worker | Opus · Medium | running (Claude Code web, branch claude/loving-feynman-r1i0vt) | tasks/0706-backups-recovery-team.md |
 | 0707 | **View at the mouse + hover ray ties** (fix wave 14 Dec) | worker | Opus · Medium | running (claude/cad-render-task-0707-wmubre) | tasks/0707-view-mouse-hover-ties.md |
-| 0708 | **Copy / paste / bring + Add model from project: the last whole-model passes** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0708-copy-paste-bring.md |
+| 0708 | **Copy / paste / bring + Add model from project: the last whole-model passes** (fix wave 14 Dec) | worker | Opus · Medium | running (branch claude/adoring-euler-3toz5o) | tasks/0708-copy-paste-bring.md |
 | 0709 | **Light mode fixes** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0709-light-mode-fixes.md |
 | 0710 | **Search: the window's fixes + the guide search understands sentences** (fix wave 14 Dec) | worker | Opus · Medium | running (claude/cad-render-animation-0710-6l6r0u) | tasks/0710-search-window-sentences.md |
 | 0711 | **App-wide small fixes (parts list, travel check, sales, workspaces, pick, part show, 3D-page env)** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0711-app-small-fixes.md |
