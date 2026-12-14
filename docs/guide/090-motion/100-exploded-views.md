@@ -107,7 +107,8 @@ click it to switch it on or off for this view); beside it the window says how ma
   slider: drag **Shown** back and it screws back in.
 - **How many turns**: the length it is threaded over divided by its pitch – a bolt's length from its name (M12 x 40:
   40 mm), a nut its own height. The pitch is the one in the name (M12 x 1.5) or else the standard coarse pitch of its
-  size (M8: 1.25 mm). **At most 8 turns are shown**, so a long bolt does not spin a hundred times.
+  size (M8: 1.25 mm) – the size read from its name, or else measured from its thread (a cap screw's shank, a nut's
+  bore – never its head). **At most 8 turns are shown**, so a long bolt does not spin a hundred times.
 - Right-hand threads turn anticlockwise seen from the end they leave by; a name that says **LH** or **left-hand**
   (Linksgewinde, linksdraad) turns the other way.
 - Washers, pins, rivets and keys slide out without turning, and so does a screw that moves sideways (a radial explode).
