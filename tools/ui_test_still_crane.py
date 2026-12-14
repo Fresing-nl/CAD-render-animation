@@ -19,7 +19,6 @@ META = {
 
 import importlib
 import os
-import subprocess
 import time
 import traceback
 
@@ -77,25 +76,6 @@ def redraw():
     region.tag_redraw()                       # redraw_timer draws only tagged regions (CLAUDE.md 8)
     with override():
         bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=1)
-
-
-def red_pixels(name) -> int:
-    """Pixels of the exclusion zone's red in the 3D view (a screenshot of the screen, read back in Blender)."""
-    import numpy as np
-    path = os.path.join(OUT, name)
-    subprocess.run(["import", "-window", "root", path], check=False)
-    if not os.path.exists(path):
-        return -1
-    img = bpy.data.images.load(path)
-    w, h = img.size
-    px = np.empty(w * h * 4, np.float32)
-    img.pixels.foreach_get(px)
-    bpy.data.images.remove(img)
-    px = px.reshape(h, w, 4)                      # rows from the bottom, as Blender's regions count
-    win, area, region = view()
-    sub = px[region.y:region.y + region.height, region.x:region.x + region.width]
-    r, g, b = sub[..., 0], sub[..., 1], sub[..., 2]
-    return int(((r > 0.55) & (g < 0.3) & (b < 0.3)).sum())
 
 
 @step
