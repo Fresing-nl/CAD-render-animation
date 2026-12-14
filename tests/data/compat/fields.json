@@ -17420,6 +17420,12 @@
    ],
    "kind": "derived"
   },
+  "fr_wrap_spreader": {
+   "files": [
+    "blender/lifting_wrap.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_age": {
    "files": [
     "blender/maker_looks.py"
