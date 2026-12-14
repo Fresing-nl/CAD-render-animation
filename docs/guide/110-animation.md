@@ -723,7 +723,7 @@ the animation's camera as an MP4 in the Renders folder – the whole film, or on
 look (Solid or Material preview; a **Live preview** view is recorded as Material preview), not a real render: use it to
 check the motion, the camera and the timing, or to send a colleague a first look. It is 540 px on its short side in the
 video's shape, without the view's grid and arrows. It builds the animation first when it is not built yet; the 3D view
-is put back as it was afterwards. **Open** beside the button opens the last quick look. Measured on a 4-core test
+is put back as it was afterwards, and **Ctrl+Z** takes that Build back. **Open** beside the button opens the last quick look. Measured on a 4-core test
 machine without a graphics card (its 3D view drawn by the processor): the test crane's 4 s film (97 frames) in 17 s, a
 piece of 1 s in 4 s; the 11,228-part stress model's 5 s film in 4.7 min – a real Draft render of it would take about
 2 hours there. With a graphics card the 3D view draws much faster (not measured yet). It needs the app's window: in a

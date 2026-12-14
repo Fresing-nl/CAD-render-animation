@@ -220,7 +220,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   they fit in the slots free beyond a reserve, else what is free (at least 10) – the precheck's "Width" line says
   which. **The slots are measured at every run (task 0653):** when jobs have waited over a minute for a runner, the
   number GitHub runs at that moment is the ceiling (at least 60) and work in progress is sized against it; no waiting
-  jobs = 500. Nothing is stored – the day GitHub lifts its limit (11 Dec: ~76 at once, ticket #5132294) the next run goes
+  jobs = 500. Nothing is stored – the day GitHub lifts its limit (14 Dec: GitHub support – 180 standard jobs at once in public repositories, a raise to 500 asked; ticket #5132294) the next run goes
   full width, and the merge path always asks for every job. Every run's summary says it ("Jobs at once").
   `python3 tools/ci_usage.py --since <time>` measures where the slots went (its "Jobs at once" table: per hour the most
   running, and the first hour with more than 100). (Helper runs, task 0466, widened narrow runs while there were 60 slots; task 0583a removed them.)
@@ -2203,6 +2203,13 @@ the release → Delete); the next run on `main` publishes it again.
   same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks
   like a claim counts as held; `--claim` reads `main` again after its push and takes its line back out when another
   stands beside it. Any new kind of task number must pass the claim tests in `tests/test_ci_tools.py` first.
+- **A live update (a depsgraph or frame handler) runs after the last undo step: it never gives an object a NEW
+  datablock** (task 0682, crash hunt 0670 C3 / C4). The hoses' and cables' live update made a new shapes mesh whenever
+  the number of points changed (a Build, Stop, a via point): undo kept the shapes object as it was in memory, pointing
+  at that mesh, freed it, and the next read stopped Blender ("Mesh … is outside of main database", then exit 139).
+  Rewrite a mesh the app owns in place (`flex.fit_points`: `clear_geometry` + `vertices.add` on the same mesh – undo
+  keeps or reads a mesh whole, so its own numbers may change), write nothing between `undo_pre` and `undo_post`
+  (`flex.undoing()`), and a datablock a live update must MAKE gets an undo step right after it (`flex._made_live`).
 - Two real-app tests that import the same model in one piece share the import cache: the second import comes from
   the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
   (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps
