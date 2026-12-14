@@ -54,7 +54,7 @@ def main():
     ap.add_argument("--model")
     ap.add_argument("--kind", default="")
     ap.add_argument("--look", default="")
-    ap.add_argument("--size", default="qhd")
+    ap.add_argument("--size", default="qhd", help="preview / hd / qhd / 4k, or WxH")
     ap.add_argument("--quality", default="final")
     ap.add_argument("--samples", type=int, default=0, help="cap the samples (a survey run); 0 = the quality's own")
     ap.add_argument("--fix", action="append", default=[])
@@ -74,7 +74,11 @@ def main():
     if a.kind:
         s.background = a.kind
     bpy.context.view_layer.update()
-    s.out_resolution = a.size
+    if "x" in a.size:                       # an exact size, e.g. 1280x720 (the app's Custom size)
+        w, h = (int(v) for v in a.size.split("x"))
+        s.out_format, s.out_custom_w, s.out_custom_h = "custom", w, h
+    else:
+        s.out_resolution = a.size
     s.use_gpu = False
     if scene.frame_current != scene.frame_start:
         scene.frame_set(scene.frame_start)
