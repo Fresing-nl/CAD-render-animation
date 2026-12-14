@@ -88,9 +88,71 @@ settings text, made and remade in place after every workshop change – the call
 7. An independent tester (did not write it) breaks it from this brief + DESIGN §4.
 
 ### Done when
-- [ ] DESIGN §3, §4, §6 in code; `fields.json` marked; tests green locally and on GitHub; merged (`--claim
+- [x] DESIGN §3, §4, §6 in code; `fields.json` marked; tests green locally and on GitHub; merged (`--claim
       --no-version` – nothing visible yet)
-- [ ] report: numbers (web machine), the independent tester's findings, what 0623b / c call
+- [x] report: numbers (web machine), the independent tester's findings, what 0623b / c call
+
+### Report (0623a, 14 Dec 2026 – branch `claude/amazing-meitner-pcmz3h`)
+
+**What changed.** `core/workshop.py`: `RoomFrame`, `room_frames(ws)`, `room_frame(ws, rid)` (u / v, bounds, `under(v)`,
+wall gap, the room's columns + section, lamps, outline, rooms / wall pieces inside); `check()` ends with the runway's
+sentences. `core/workshop_crane.py` (additive): supports `"BRACKETS"` with `brackets`, `bracket_out`, `bracket_on`,
+`keep_free`; a welded console per bracket (seat, tapered web, sloped flange, end plate, two stiffeners, 8 bolts, ~256
+triangles a side); `envelope(c)` = below / above / top of bridge + trolley from the sizes (exact to 1e-14 m on 340
+cranes, the test allows 1 cm). `core/workshop_runway.py`: DESIGN §4 + room not a rectangle / a room or wall piece
+inside / a free column in the way / too narrow / short / low / no roof / room gone (no model), user rail too high or
+raised, bay, `on`, two cranes (keep_free, far end turned), a third, lamps (drop rounded DOWN), a runway past 500 m,
+a span held at 35 m, 0617's words for a choice `fitted()` changes (R9) – all `Problem`s with `{name}` values;
+`new_entry`, `plan`, `check`. `blender/maker_cranes.py`: `sync` (AFTER hook, registered in the app's `register()`),
+`roots`, `HOLD` + `PENDING` + `release(scene)`, `add` (+ lamp drop), `add_second`, `set_crane`, `set_runway`,
+`remove(index=)`; `maker_workshop.remove_objects` calls the AFTER hooks with `ws=None` (the cranes go with the
+workshop). F1 was already closed by 0622a (`NOT_MACHINE`); its test is turned round. `fields.json`: `fr_ws_crane` =
+name. 0618's independent test `test_unknown_keys_are_kept` put a placeholder crane `{"span": 25.4}` and wanted no
+problems: it now wants exactly one (`crane_broken`: no id) – the entry is still kept.
+
+**A decision for the lead (differs from DESIGN §4.8's wording):** a crane already made that can no longer stand
+(eaves too low, room narrowed, one corner moved before the other, a room drawn in its way, roof taken off) is
+**hidden** – its collection, view and render – not removed, so its joints, values and lead motion come back with it
+when the room fits again (removing it lost the lead motion between two corner moves). A crane whose room or entry is
+gone is removed, with its lead motions (rows on its joints in other lead motions go too). A crane never made waits.
+
+**Numbers (web machine, 4 cores, bpy module).** `plan` 0.5–1.7 ms (two cranes ~0.6 ms); `check` ~1 ms. 30 × 18 m
+hall, columns, 10 t: span 16.56 m, runway 29.60 m, rail 5.77 m, 6 brackets, 37,236 triangles. Add 0.66 s; eaves
+change (remake in place) 0.116 s; two corner moves 0.17 s. **25,000 other objects:** add 5.6 s, remake 0.17 s,
+untouched change 0.024 s (models 3 ms), two changes with one held 0.046 s. **Stress model** (11,228 parts, 11,542
+objects, Draft): add 4.9 s, remake 0.27–0.29 s, untouched 0.07 s. Clearance sweep (90 cranes: 3 roofs × walls / grid
+/ none × 1–50 t × 1 / 2 girders, every one made): side ≥ 0.100 m, top ≥ 0.55 m (0.20 + the lamp zone), lamps ≥ 0.10 m
+above the crane's top; the runway with brackets ≤ 400 triangles a metre.
+
+**Tests.** `tests/test_workshop_runway.py` (17, pure), `tests/test_maker_cranes.py` (14, bpy: the prototype's 11 –
+F1 turned round – + every change kind of 0620a keeps the crane in place, set_crane / set_runway, HOLD, broken entry,
+save + reopen + undo / redo), `tests/test_runway_independent.py` + `tests/test_maker_cranes_independent.py` (the
+independent tester's, 369 + 54). Locally: 386 pure + 68 bpy passed; 0617 / 0618 / 0620 / 0622 / compat files 403
+passed.
+
+**Independent tester** (a subagent that did not write the code, from the brief + DESIGN §4 / §6): 387 passed, 36
+failed on 8 faults – F1 a crane that cannot stand stayed visible through the roof (4.17 m at eaves 3.3) or walls
+(12.5 m); F2 a crane made through a free column (0.00 m); F3 its lead motion left on gone joints; F4 lamps 0.095 m
+instead of 0.10 (rounding); F5 500 m / 35 m / hook height changed without a word; F6 a narrow room also called "not a
+rectangle"; F7 an entry with no cranes silent; F8 a hold outliving its project. All fixed; its tests taken in (three
+changed from "removed" to "hidden", see the decision above). What held: §4's numbers, turned rooms (30°, 90°, 137°,
+−60°), mono roofs both ways, both rooms of `example()`, 29 hand-broken entries, 12 change kinds, two cranes'
+travel, undo, save + reopen.
+
+**What 0623b / 0623c call.** The page: `maker_cranes.add(scene, room, **OWN)` → runway id; `add_second(scene, runway,
+**OWN)`; `set_crane(scene, runway, index, **OWN)`; `set_runway(scene, runway, on=, bay=, rail_z=, room=)`;
+`remove(scene, runway, index=None)`; every one raises `maker_workshop.WorkshopError` with a sentence and is one
+rebuild (one undo step for the operator). Read: `MW.get(scene).cranes` (the entries), `workshop_runway.plan(ws)` →
+`Placed` (span, length, rail_z as worked out, `rail_fit`, `carried`, `lamp_drop`, `made`, `rails`, `area` for the
+view), `maker_cranes.roots(scene)` → {id: root}, `MW.problems(scene)` (the sentences). The view's live drag (0623c):
+`maker_cranes.HOLD[0] += 1` round the live steps, `maker_cranes.release(scene)` at the release (one pass then), the
+undo step after it (R5).
+
+**Runs.** Lane runs: 1 red (0618's test, above), then green; one `[full run]` (49311172449): red on known flaky pieces outside this change (real-app `liftdrawing` + `switch`, a Windows artifact download), then a real-app piece GitHub left queued – two "re-run failed jobs" turned it green; the landing run (lane, `--no-version`) green; main fast-forwarded to `cc9ca8f6a` (after one refusal: main had moved by task files only). The lead accepted the hidden-not-removed decision (14 Dec).
+
+**Left open.** A rename by `set_crane(name=)` does not rename a model already made (0617 keeps its name). R4 (the
+bridge's reach differs per side by ~0.05–0.23 m) accepted as designed. `matrix_world` of a moved root reads stale until
+the next depsgraph update (Blender's way; tests read `matrix_basis`).
 
 ---
 
