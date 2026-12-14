@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Operator panel – task 0680 prototype</title>
+<style>
+ body{font-family:system-ui,sans-serif;background:#2b2f33;color:#eee;margin:0;padding:14px;width:560px}
+ h1{font-size:16px;margin:0 0 8px} .row{display:flex;gap:8px;margin:6px 0;align-items:center}
+ button{font-size:15px;padding:12px 14px;border-radius:6px;border:0;background:#556;color:#fff;min-width:74px}
+ button.on{outline:3px solid #fff} #start{background:#2e7d32} #stop{background:#555} #reset{background:#1565c0}
+ #estop{background:#c62828;border-radius:50%;width:84px;height:84px;font-weight:700}
+ #estop.pressed{background:#6d1010}
+ .lamp{width:18px;height:18px;border-radius:50%;background:#444;display:inline-block;margin-right:4px;vertical-align:middle}
+ .lamp.g{background:#4caf50}.lamp.r{background:#f44336}.lamp.y{background:#ffc107}
+ #bar{background:#b71c1c;color:#fff;padding:6px;font-weight:700;display:none} #msg{font-size:14px;color:#ffd54f}
+ .ax{width:70px} .pos{font-family:monospace;width:110px;text-align:right} input[type=range]{width:120px}
+ #write{font-size:13px;color:#ccc} small{color:#aaa}
+</style></head><body>
+<div id="bar">WRITING TO A SIMULATED PLC</div>
+<h1 id="title">Operator panel</h1>
+<div class="row"><span><span class="lamp" id="l_ready"></span>Ready</span>
+ <span><span class="lamp" id="l_run"></span>Running</span><span><span class="lamp" id="l_fault"></span>Fault</span>
+ <span><span class="lamp" id="l_limit"></span>Limit</span></div>
+<div class="row" id="msg">–</div>
+<div class="row"><button id="start" data-b="Start">Start</button><button id="stop" data-b="Stop">Stop</button>
+ <button id="reset" data-b="Reset">Reset</button><span style="flex:1"></span><button id="estop">E-STOP</button></div>
+<div id="axes"></div>
+<div class="row" id="write"><label><input type="checkbox" id="tick"> This is a simulated PLC (let the buttons reach it)</label></div>
+<div class="row"><small id="link">connecting…</small></div>
+<script>
+const now=()=>performance.timeOrigin+performance.now();
+const ws=new WebSocket(`ws://${location.host}/ws`); let seq=0, names=["1","2","3"], acks=[];
+const send=o=>{ if(ws.readyState===1) ws.send(JSON.stringify(o)); };
+function press(b,down){ seq++; send({t:"btn",b,down,seq,t0:now()}); }
+document.querySelectorAll("button[data-b]").forEach(el=>{
+  el.onpointerdown=()=>{el.classList.add("on");press(el.dataset.b,true)};
+  el.onpointerup=el.onpointerleave=()=>{ if(el.classList.contains("on")){el.classList.remove("on");press(el.dataset.b,false)} };});
+let estop=false; const eb=document.getElementById("estop");
+eb.onclick=()=>{ estop=!estop; eb.classList.toggle("pressed",estop); press("EStop_OK",!estop); };
+document.getElementById("tick").onchange=e=>send({t:"tick",on:e.target.checked});
+function axes(list){ names=list; const d=document.getElementById("axes"); d.innerHTML="";
+ list.forEach((n,i)=>{ const k=i+1; d.insertAdjacentHTML("beforeend",
+  `<div class="row"><span class="ax">${n}</span><button data-b="Jog${k}_Neg" id="j${k}n">◀ −</button>
+   <button data-b="Jog${k}_Pos" id="j${k}p">+ ▶</button>
+   <input type="range" min="-100" max="100" value="0" id="joy${k}"><span class="pos" id="p${k}">–</span></div>`);});
+ d.querySelectorAll("button[data-b]").forEach(el=>{
+  el.onpointerdown=()=>{el.classList.add("on");press(el.dataset.b,true)};
+  el.onpointerup=el.onpointerleave=()=>{ if(el.classList.contains("on")){el.classList.remove("on");press(el.dataset.b,false)} };});
+ list.forEach((n,i)=>{ const r=document.getElementById("joy"+(i+1));
+   r.oninput=()=>{ seq++; send({t:"joy",k:i+1,v:r.value/100,seq,t0:now()}) };
+   r.onchange=()=>{ r.value=0; seq++; send({t:"joy",k:i+1,v:0,seq,t0:now()}) }; });
+}
+// a gamepad / joystick (USB HID) – the browser's Gamepad API; not tried here (no device on the web machine)
+let padLast=[0,0,0];
+function pad(){ const g=navigator.getGamepads&&navigator.getGamepads()[0];
+ if(g){ [0,1,3].forEach((ax,i)=>{ let v=Math.abs(g.axes[ax])<0.08?0:g.axes[ax]; if(i===2) v=-v;
+   if(Math.abs(v-padLast[i])>0.02){ padLast[i]=v; seq++; send({t:"joy",k:i+1,v,seq,t0:now()}); } }); }
+ requestAnimationFrame(pad); }
+requestAnimationFrame(pad);
+const lamp=(id,c)=>{document.getElementById(id).className="lamp"+(c?" "+c:"")};
+ws.onmessage=e=>{ const m=JSON.parse(e.data), tr=now();
+ if(m.t==="hello"){ axes(m.axes); document.getElementById("title").textContent="Operator panel – "+m.model+" ("+m.logic+")"; }
+ if(m.t==="out"){ const o=m.o;
+   if("Ready" in o) lamp("l_ready",o.Ready?"g":""); if("Running" in o) lamp("l_run",o.Running?"g":"");
+   if("Fault" in o) lamp("l_fault",o.Fault?"r":""); if("Msg" in o){ lamp("l_limit",o.Msg===2?"y":"");
+     document.getElementById("msg").textContent=m.text||""; }
+   if("Probe_Echo" in o) send({t:"ack",echo:o.Probe_Echo,t_panel:tr}); }
+ if(m.t==="pos"){ m.p.forEach((v,i)=>{const el=document.getElementById("p"+(i+1)); if(el) el.textContent=v;}); }
+ if(m.t==="guard"){ document.getElementById("bar").style.display=m.ok?"block":"none";
+   document.getElementById("link").textContent=m.text; }
+};
+ws.onopen=()=>{document.getElementById("link").textContent="linked to the simulator"};
+ws.onclose=()=>{document.getElementById("link").textContent="link to the simulator lost"};
+</script></body></html>

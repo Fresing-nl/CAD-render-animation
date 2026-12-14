@@ -1,0 +1,7 @@
+; Task 0680: a measuring project only (Godot 4.5, headless). The engine is set by the command line override below.
+config_version=5
+[application]
+config/name="task0680 physics"
+[physics]
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
