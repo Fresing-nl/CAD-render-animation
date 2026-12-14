@@ -12,7 +12,8 @@ drags: the whole function moves, live, in the right order. The joint box and pos
 
 - one row per lead motion: its name, a **slider** from 0 % to 100 % (the ends show the joint's own values when it
   moves one joint, for example 0° … 35°), **▶** and **+**;
-- **▶** plays it to 100 % in its own seconds; pressed again at 100 % it plays back to 0 %;
+- **▶** plays it to 100 % in its own seconds; pressed again at 100 % it plays back to 0 %; **Ctrl+Z** while it plays
+  stops it and undoes the play (the same for a stop chip and **Test**), **Ctrl+Shift+Z** brings it back where it stopped;
 - **+** adds it to the animation picked in 6 Animation (0 → 100 % at the end, its seconds long);
 - **Back to start** puts every lead motion at 0 %; **Keep open** shows the same sliders in a small window that stays
   open (drag it beside the model or onto a second screen); **Show every function** adds one step per lead motion, out
