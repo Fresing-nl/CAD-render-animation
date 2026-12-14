@@ -516,7 +516,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_plan",
-   "code": "828b5d19a6158a9a"
+   "code": "bb1fb85a5545c6ab"
   },
   {
    "id": "lifting.user_tests",
@@ -4436,7 +4436,7 @@
   {
    "id": "maker.looks",
    "title": "Surroundings maker: workshop looks that are real – cladding, brick, roofs, floors, weather",
-   "since": "0.2.517",
+   "since": "0.2.529",
    "modes": [
     "full"
    ],
@@ -4532,7 +4532,7 @@
   {
    "id": "scene.screen_step",
    "title": "Screen steps: an animation plays, pauses and switches off the screen",
-   "since": "next",
+   "since": "0.2.526",
    "modes": [
     "full"
    ],

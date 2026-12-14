@@ -509,7 +509,7 @@
    ],
    "build": "build_maker",
    "added": "0.2.458",
-   "changed": "0.2.486"
+   "changed": "0.2.529"
   },
   {
    "id": "maker_doors",
@@ -1437,7 +1437,7 @@
    "title": "The workshop's looks close up",
    "see": "A corner of the hall from a few metres at eye height: grey-white sandwich panels (RAL 9002) laid flat with a joint every metre and a fine rib, an L-shaped flashing round the corner, a concrete plinth with a drip on top, a little dirt at the foot, the anthracite trapezoid roof's edge (RAL 7016) with its gutter. Pick a wall in Fresing > Surroundings maker…, Workshop, More, 2 Walls: Outside and Inside choose the look and its RAL colour, Same for every wall copies them; 3 Rooms has Roof and Floor, 4 Doors and windows the door's or glass's look, 7 Building the Weather New · Used · Old. A look change rebuilds nothing: only the faces change.",
    "where": "Fresing > Surroundings maker… (Workshop, More, 2 Walls)",
-   "since": "next",
+   "since": "0.2.529",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -6629,7 +6629,7 @@
   "maker": {
    "fp": "7fc4e27fc04210d2",
    "added": "0.2.458",
-   "changed": "0.2.486",
+   "changed": "0.2.529",
    "models": [
     "test_mill.step"
    ],
@@ -6659,7 +6659,7 @@
     },
     "maker_workshop_looks": {
      "fp": "d8029e941d1941ff",
-     "since": "next",
+     "since": "0.2.529",
      "changed": ""
     }
    }
@@ -6944,7 +6944,7 @@
    }
   },
   "lifting": {
-   "fp": "d0a40907cc89e601",
+   "fp": "2944d36565ec3362",
    "added": "0.2.156",
    "changed": "0.2.508",
    "models": [

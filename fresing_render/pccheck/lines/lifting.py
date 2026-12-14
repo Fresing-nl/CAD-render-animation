@@ -687,7 +687,7 @@ def lifting_zones(ctx):
       what="The pump skid hung on the AT-40 and lifted 5 m away along the proposed, checked path: the plan sheet is a "
            "PDF with page 1 and one page per step (the pick and the end of each step), the SAMPLE mark on every page "
            "and a title block; the DXF drawings – a plan and a side view per step – read back with the radius of each "
-           "step as the crane's own readout gives it; page 1 lists the sling legs as hung – force and angle", order=290)
+           "step as the crane's own readout gives it", order=290)
 def lifting_plan(ctx):
     import bpy
 
