@@ -996,8 +996,8 @@ class FRESING_OT_block_add(bpy.types.Operator):
         b.start = round(prev_end, 2)
         b.start_rule = "AFTER"                       # task 0480b: a new step follows the one above it
         kind = steps.get(self.kind)
-        b.duration = kind.new_duration
-        if kind.add is not None:                     # task 0585g: what the kind sets on a new step
+        b.duration = kind.new_duration if kind is not None else 2.0
+        if kind is not None and kind.add is not None:   # task 0585g: what the kind sets on a new step
             kind.add(context, a, b)
         a.blocks_index = len(a.blocks) - 1
         animation.resolve_times(a)
