@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.540 – 14 Dec 2026 – Exploded views: the Client view, Duplicate and unscrewing put right; a quicker Build (task 0696)
+
+- In the Client view, **Use** on a saved scene with an exploded view (and the turntable) now shows that scene's own
+  view at its %. Before, it showed the other, active view at that % – up to 1.3 m off on the test crane.
+- **Duplicate** in the Exploded views window now copies every choice of the view: the trail lines (on, dashed, width,
+  colour) and **Unscrew fasteners** came out reset before.
+- Unscrewing reads a screw's or nut's own thread size: a cap screw with no size in its name was measured at its head
+  (M8 read as 13 mm) and got too coarse a pitch; a nut at its outside.
+- The window's line counts screws and nuts apart ("4 screws and 1 nut turn out"; two nuts no longer say "2 screws and
+  nuts").
+- **Build** no longer works through the whole model for exploded views when no view has moved anything (study 0669:
+  about 1.7 s off every Build on a 100,000-part model).
+
 ## 0.2.539 – 14 Dec 2026 – Zoom never hides near parts; one part for two flush faces (task 0707)
 
 - **Zoom and turn where the pointer is**: one wheel tick over a part far away (a turbine, the quay) no longer cuts away
