@@ -1,6 +1,6 @@
 # 0585f – Wave 1: Settings sections – each feature declares its own rows and preferences
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0585f-settings-sections`
+**Who:** worker · **Status:** running (14 Dec) · **Branch:** `task/0585f-settings-sections`
 **Started by:** lead, 14 Dec 2026 – owner's 0585 picks 10 Dec 17:57, pick 4 "Settings sections now"; prep
 `tasks/0585f_prep/` (prototype `prep/0585f-settings-sections`, `0cf0d14`) · **Model:** Opus · effort Medium
 **Area:** new `core/settings_pages.py`; `blender/ui_settings.py`, `blender/prefs.py`, `blender/registry.py` (2 lines);
