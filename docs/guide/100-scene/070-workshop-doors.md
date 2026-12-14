@@ -23,12 +23,17 @@ In **4 Doors and windows**, pick a door; its rows:
 
 - **Open** – drag it and the door opens (0 = shut, 1 = fully open); only the door moves, nothing is built again.
 - **Hinges** – a single door or a sliding gate: on the left or the right.
-- **Gate** – a gate swings on hinges or slides along a rail.
-- **Opens to** – how far a hinged door or gate can open, 30–180°.
+- **Gate** – a gate swings on hinges or slides along a rail. A sliding gate needs wall beside its opening for the open
+  gate and its floor rail – a little more than its width, up to the face of the next wall; with less, the problems line
+  says how much it needs.
+- **Opens to** – how far a hinged door or gate can open, 30–180°. Its hinges sit in the opening, so a leaf stops where
+  it meets the wall beside it (at about 127°); above that the problems line says so and the door opens only that far.
 - **Roll** – a roller door's roll shows at the top, or sits in a box.
 
 A row that is not used by the picked door is greyed. Changing the **Kind** (a roller door into a sectional door), the
-hinges or the gate makes the door again; its joint keeps its name, and a lead motion that opened it still does.
+hinges or the gate makes the door again; its joint keeps its name, so an animation step, a joint that follows it and a
+lead motion that opened it still do. A door taken away by hand comes back at the next change of the workshop, and
+every scene of the project has its own doors.
 
 **Open the doors** (under the list of openings) makes one lead motion, "Open the doors", that opens every door one
 after the other: drag its slider under **Lead motions** in the top bar, or add it to an animation as a Lead motion step

@@ -100,7 +100,7 @@ fn(id="scene.terrain_map", order=1508, title="The ground as a map: ground kinds 
    short="Map view", workspaces=("cnc", "offshore", "product", "education", "lifting"))           # task 0627b
 fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open – roller, sectional, double, gates; Open the doors",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.maker_open_doors", guide="maker-doors",
-   tour=("maker_doors",), pccheck=("maker.doors",), since="0.2.499", short="Doors that open",
+   tour=("maker_doors",), pccheck=("maker.doors",), since="0.2.499", changed="next", short="Doors that open",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
 fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
