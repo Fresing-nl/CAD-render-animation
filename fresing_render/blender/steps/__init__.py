@@ -23,6 +23,10 @@ freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py
   ``add(context, a, b)``                 what the + sets on a new step (after ``new_duration``)
   ``duplicate(context, a, src, nb)``     Duplicate: what the copy must not share with ``src``
   ``picked(context, b)``                 Use selected took a subassembly for it
+  ``after(scene, anim, blocks, warnings)``  once per Build, after the markers, with this kind's steps that are on (also
+                                         none): keys made from all of them at once (prep 0579d: the Screen step)
+  ``cleared(scene)``                     Stop / Build's own clear of a built animation: put back what ``after`` made
+  ``retimed(scene, b)``                  a step of this kind got another start or was switched on / off
 """
 
 from __future__ import annotations
@@ -59,6 +63,9 @@ class Kind:
     add: Optional[Callable] = None
     duplicate: Optional[Callable] = None
     picked: Optional[Callable] = None
+    after: Optional[Callable] = None
+    cleared: Optional[Callable] = None
+    retimed: Optional[Callable] = None
 
     def is_instant(self, b) -> bool:
         return self.instant_always or bool(self.instant is not None and self.instant(b))

@@ -116,6 +116,8 @@ def _changed(what: str):
                 for ob in objects_of(self):
                     _object_values(ob, self)
             elif what == "name":
+                from .steps import screen as screen_step
+                screen_step.forget()                 # prep 0579d: the steps' labels
                 for ob in objects_of(self):
                     ob.name = _object_name(self, ob.parent)
         except Exception as exc:          # a setting must never break the panel
@@ -1015,9 +1017,16 @@ def _film(scene) -> tuple[float, int, int]:
     return r.fps / r.fps_base, int(scene.frame_start), int(scene.frame_end - scene.frame_start + 1)
 
 
-def plan_of(scene, item) -> core.Plan:
-    """The screen's play plan: its start state as the first event (0579d adds the Screen steps here). Without a
-    video a "Video" start shows the standby picture."""
+_BUILT = object()
+
+
+def plan_of(scene, item, anim=_BUILT) -> core.Plan:
+    """The screen's play plan: its start state as the first event, then the Screen steps (prep 0579d) of ``anim`` –
+    by default the built animation, none when nothing is built. Without a video a "Video" start shows the standby
+    picture."""
+    from .steps import screen as screen_step
+    if anim is _BUILT:
+        anim = screen_step.built_anim(scene)
     fps, first, frames = _film(scene)
     info = movie_info(item)
     start = item.start
@@ -1026,7 +1035,8 @@ def plan_of(scene, item) -> core.Plan:
     what = _START_EVENT[start]
     ev = core.Event(0.0, what, float(item.start_at) if what == core.PLAY else None, float(item.speed))
     return core.Plan(film_fps=fps, video_fps=info[0] if info else fps, video_frames=info[1] if info else 0,
-                     film_frames=frames, first_frame=first, loop=bool(item.loop), events=[ev])
+                     film_frames=frames, first_frame=first, loop=bool(item.loop),
+                     events=[ev] + screen_step.events(scene, anim, item))
 
 
 def shows(scene, item, frame: int) -> core.Shown:
@@ -1103,12 +1113,13 @@ def write_plan_keys(item, plan: core.Plan) -> None:
     _write_state_keys(item, plan)
 
 
-def write_keys(item, scene=None) -> None:
-    """The screen's keys from its settings (the row: start, start at, speed, loop)."""
+def write_keys(item, scene=None, anim=_BUILT, built: bool = True) -> None:
+    """The screen's keys from its settings (the row: start, start at, speed, loop) and the Screen steps of ``anim``
+    (default: the built animation; ``built`` False: the start alone – Stop)."""
     sc = scene or bpy.context.scene
     if sc is None:
         return
-    write_plan_keys(item, plan_of(sc, item))
+    write_plan_keys(item, plan_of(sc, item, anim if built else None))
     if sc.get(KEYS_STAMP) is None:                   # the first keys: written for the scene as it is now
         sc[KEYS_STAMP] = _stamp(sc)
 
@@ -1238,7 +1249,14 @@ def on_render(scene, _dummy=None):
         print(f"Fresing Render: screens not ready for the render: {exc}")
 
 
-_HANDLERS = (("load_post", on_load), ("render_init", on_render))      # depsgraph_update_post: _set_active
+def _forget(*_a):
+    from .steps import screen as screen_step
+    screen_step.forget()
+
+
+_forget = persistent(_forget)
+_HANDLERS = (("load_post", on_load), ("render_init", on_render), ("undo_post", _forget), ("redo_post", _forget),
+             ("load_post", _forget))      # depsgraph_update_post: _set_active
 
 
 def install():

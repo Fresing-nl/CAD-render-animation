@@ -1538,6 +1538,32 @@ def _anim_block_timing(self, context):
     animation.timing_changed(getattr(context, "scene", None), self)
 
 
+def _screen_step_changed(self, context):
+    """Prep 0579d: a Screen step's own setting changed – its screen's keys follow at once when its animation is built
+    (no Build needed: the screen's keys are its own, nothing else depends on them)."""
+    from .steps import screen as screen_step
+    screen_step.changed(getattr(context, "scene", None), self)
+
+
+_SCR_PICK_ITEMS: list = []             # (Blender needs the items of a dynamic enum kept alive)
+
+
+def _scr_pick_items(self, context):
+    from .steps import screen as screen_step
+    _SCR_PICK_ITEMS[:] = screen_step.pick_items()
+    return _SCR_PICK_ITEMS
+
+
+def _scr_pick_get(self) -> int:
+    from .steps import screen as screen_step
+    return screen_step.pick_get(self)
+
+
+def _scr_pick_set(self, value: int) -> None:
+    from .steps import screen as screen_step
+    screen_step.pick_set(self, value)
+
+
 def _path_ease_set(self, start: bool, stop: bool) -> None:
     """Task 0528: a Fly a path step's Slow start / Slow stop ticks are its Motion (``easing``) in two ticks; nothing
     new is stored. A path of the built animation: its camera follows at once (no Build needed)."""
@@ -2023,6 +2049,26 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                              description="The parts fly to their places in this exploded view instead of the "
                                          "sequence's own spread; the order and the times stay. Empty: the sequence's "
                                          "own spread (Direction, Distance)")
+    # prep 0579d: the Screen step (kind SCREEN) – which screen (its key, as FRScreen.key) and what it does from the step's
+    # start until the screen's next step
+    scr_key: StringProperty(name="Screen", update=_screen_step_changed,
+                            description="The screen this step plays, pauses or switches (its key)")
+    scr_pick: EnumProperty(name="Screen", items=_scr_pick_items, get=_scr_pick_get, set=_scr_pick_set,
+                           description="The screen this step plays, pauses or switches (made in 5 Scene & Render > "
+                                       "Screens)")
+    scr_do: EnumProperty(
+        name="Does", default="PLAY", update=_screen_step_changed,
+        items=[("PLAY", "Play from", "Plays its video from the time you type (m:ss into the video)", 0),
+               ("PAUSE", "Pause", "Holds the video on the frame it shows", 1),
+               ("GO_ON", "Go on", "Plays on from where it was paused, at the speed it had", 2),
+               ("PICTURE", "Show a picture", "Shows the screen's still picture", 3),
+               ("STANDBY", "Standby", "Shows the calm standby picture", 4),
+               ("OFF", "Off", "Dark glass: the screen is off", 5)],
+        description="What the screen does from this step on, until its next step")
+    scr_at: FloatProperty(name="From", default=0.0, min=0.0, unit="TIME_ABSOLUTE", update=_screen_step_changed,
+                          description="Where in the video it starts playing (m:ss)")
+    scr_speed: FloatProperty(name="Speed", default=1.0, min=0.25, max=4.0, update=_screen_step_changed,
+                             description="How fast the video plays (1 = its own speed)")
 
 
 def _piece_switched(self, context):
