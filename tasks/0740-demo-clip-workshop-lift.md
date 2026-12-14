@@ -1,6 +1,6 @@
 # 0740 – Demo clip: the overhead crane lifts a machine in the workshop (1080p, from the P0639 prototype)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `demo/0740-workshop-lift` (made from `prep/0639-workshop-crane`;
+**Who:** worker · **Status:** running (14 Dec 14:4x) · **Branch:** `demo/0740-workshop-lift` (made from `prep/0639-workshop-crane`;
 **never merged**)
 **Started by:** lead, 14 Dec 2026 14:4x – owner: a film for a meeting tomorrow morning ("Could we do the democlip but
 1080p?") · **Model:** Opus · effort Medium

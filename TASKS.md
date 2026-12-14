@@ -653,7 +653,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0737 | **3D page: each look at its own size** (0678 C) (fix wave 14 Dec) | worker | Opus · Medium | brief later (lead) – after 0736 | – |
 | 0738 | **3D page: ground, halls, people and props as ticks that start off** (0678 B3, choice 4 ★) (fix wave 14 Dec) | worker | Sonnet · Medium | brief later (lead) – after 0736 | – |
 | 0739 | **The baseline day** (`tasks/0671/BASELINE-DAY.md` steps 1 – 11; 0671 choices 3, 4 ★: remake the two own projects right after, at most one format change a week) (fix wave 14 Dec) | worker | Opus · Medium | owner 14 Dec: later – ask him again; after 0350d, 0350e, 0671a | – |
-| 0740 | **Demo clip: the overhead crane lifts a machine in the workshop** (1080p, 24 fps, from the P0639 prototype; owner 14 Dec: for a meeting tomorrow morning) – never merged | worker | Opus · Medium | open – can start (brief 14 Dec; film on branch `demo/0740-workshop-lift` by 07:00 15 Dec) | tasks/0740-demo-clip-workshop-lift.md |
+| 0740 | **Demo clip: the overhead crane lifts a machine in the workshop** (1080p, 24 fps, from the P0639 prototype; owner 14 Dec: for a meeting tomorrow morning) – never merged | worker | Opus · Medium | running (worker, 14 Dec 14:4x; film on branch `demo/0740-workshop-lift` by 07:00 15 Dec) | tasks/0740-demo-clip-workshop-lift.md |
 
 ## Done
 
