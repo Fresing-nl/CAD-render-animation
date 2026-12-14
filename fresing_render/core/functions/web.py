@@ -19,7 +19,7 @@ fn(id="web.export", order=1990, task_ws=('sales', 'animator', 'video', 'houses')
    manual_estimate=("use", 7200, "bake the materials, export a glTF and build a viewer page"))
 fn(id="web.surroundings", order=2000, task_ws=('sales', 'houses'), title="Web 3D model with surroundings", family="web", panel="FRESING_PT_web3d",
    prop="env_mode", guide="web3d-surroundings", tour=("web3d_env",), pccheck=("web3d.surroundings",),
-   since="0.2.86")
+   since="0.2.86", changed="next")
 fn(id="web.marine_detail", order=2010, title="Web 3D model: Marine detail Normal / Fine", family="web", panel="FRESING_PT_web3d",
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", order=2020, task_ws=('sales', 'houses'), title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",
