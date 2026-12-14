@@ -48,7 +48,7 @@ def changed(scene) -> None:
 
 def forget() -> None:
     _CLEAR.clear()
-    _WALK.update(value=None, scene=None, pose=None, last=None, changed=0.0, at=0.0, seen=0.0, moving=False)
+    _WALK.update(value=None, scene=None, pose=None, last=None, changed=0.0, at=0.0, seen=0.0, moving=False, gen=-1)
     _BATCH.update(key=None, items=None)
     _VIEW.update(key=None, data=None, at=0.0)
     _LIVE_CLR.update(key=None, row=None, row_key=None)
@@ -317,7 +317,14 @@ def _walk(scene) -> tuple:
 # every call passes over the scene, as before.
 COUNT: dict = {"walk": 0, "view": 0, "outlines": 0, "batches": 0}
 _WALK: dict = {"value": None, "scene": None, "pose": None, "last": None, "changed": 0.0, "at": 0.0, "seen": 0.0,
-               "deferred": 0, "moving": False}
+               "deferred": 0, "moving": False, "gen": -1}
+# task 0692 (0667 cranes #7): a crane standing still walked every object again at each redraw more than SAME_LOOK after
+# the last pass (an orbit of the view, a hover over the panel): ~280 ms a pass at 25k objects, three a redraw with the
+# drawing on. What the pass reads (places, what is shown, mesh sizes) changes only through an update of Blender's
+# depsgraph (an eye-hide too: a scene update), a frame change, an undo / redo or a load – each raises ``_GEN``; a kind
+# marked (``fr_clear_kind``, a custom property: no update) goes through ``changed`` -> ``forget``. Inside a live look
+# the pass is kept while the pose and ``_GEN`` are those of the last pass, however long ago that was.
+_GEN = [0]
 _LOOK = [0]
 SAME_LOOK = 0.1                        # s: calls this close together, at the pose of the last pass, are one look
 DEFER = [None]                         # tests: True / False; None = in the app only (never in a background Blender)
@@ -359,13 +366,26 @@ def _scene_part(scene, crane) -> tuple:
                 W["moving"] = True
                 _later()
                 return W["value"]
-        if pose == W["pose"] and now - W["at"] < SAME_LOOK:          # the same look
-            W["seen"] = now
+        if pose == W["pose"] and (W.get("gen") == _GEN[0] or now - W["at"] < SAME_LOOK):
+            W["seen"] = now                                           # nothing changed since the pass, or the same look
             return W["value"]
+    gen = _GEN[0]
     value = _walk(scene)
     pose = _pose(scene, crane)
-    W.update(value=value, scene=scene.name, pose=pose, last=pose, changed=now, at=now, seen=now, moving=False)
+    done = time.perf_counter()                                        # task 0692: after the walk (it can take > 0.1 s)
+    W.update(value=value, scene=scene.name, pose=pose, last=pose, changed=now, at=done, seen=done, moving=False,
+             gen=gen)
     return value
+
+
+@bpy.app.handlers.persistent
+def _bump(*_args):
+    """Something may have changed what the pass reads (task 0692): the next live look passes over the scene again.
+    Reads nothing of the update (``u.id`` of a freed mesh can crash, CLAUDE.md section 8)."""
+    _GEN[0] += 1
+
+
+_BUMP_ON = ("depsgraph_update_post", "frame_change_post", "undo_post", "redo_post", "load_post")
 
 
 def moving() -> bool:
@@ -795,9 +815,17 @@ def register():
         _DRAW["handle"] = bpy.types.SpaceView3D.draw_handler_add(_draw, (), "WINDOW", "POST_VIEW")
     if _load_post not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_load_post)
+    for name in _BUMP_ON:
+        hs = getattr(bpy.app.handlers, name)
+        if _bump not in hs:
+            hs.append(_bump)
 
 
 def unregister():
+    for name in _BUMP_ON:
+        hs = getattr(bpy.app.handlers, name)
+        if _bump in hs:
+            hs.remove(_bump)
     if _DRAW["handle"] is not None:
         bpy.types.SpaceView3D.draw_handler_remove(_DRAW["handle"], "WINDOW")
         _DRAW["handle"] = None

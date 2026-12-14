@@ -97,7 +97,7 @@ fn(id="lifting.outlines", order=1890, short="Lift outlines", title="The crane's 
 fn(id="lifting.ground_button", order=1895, short="Ground drawing", title="The lifting plan's drawing on the ground on "
    "and off from the 3D view's header (off by default; off = nothing of it worked out)", family="lifting",
    panel="FRESING_PT_lifting_zones", button="fresing.lifting_ground", guide="lifting-ground-button",
-   tour=("lifting_zones",), since="0.2.508", workspaces=_LIFT)
+   tour=("lifting_zones",), since="0.2.508", changed="next", workspaces=_LIFT)
 
 fn(id="lifting.make", order=1900, short="Make a crane", title="Make a crane from numbers (type, start from a class, Make)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_make", guide="lifting-make", tour=("lifting_make",),
