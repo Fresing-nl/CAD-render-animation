@@ -348,19 +348,35 @@ def test_a_river_that_ends_in_a_lake_ends_at_its_level():
     t.dab("lower", 50.0, 0.0, 18.0, 4.0)
     lk = W.Lake(seed=(50.0, 0.0), level=-2.3, id="lake 1")
     W.add_body(t, lk)
+    n0 = W.sync(t).body("lake 1").wet.sum()
     r = W.fit_river(t, ((-70.0, 0.0), (0.0, 3.0), (48.0, 0.0)), width=4.0)
-    assert r.into == "lake 1" and r.levels[-1] == pytest.approx(-2.3)
-    assert all(b <= a + 1e-9 for a, b in zip(r.levels, r.levels[1:]))
+    assert r.into == "lake 1" and r.meets == pytest.approx(-2.3) and r.water_levels()[-1] == pytest.approx(-2.3)
+    wl = r.water_levels()
+    assert all(b <= a + 1e-9 for a, b in zip(wl, wl[1:]))
     W.add_body(t, r)
-    assert not [w for w in W.sync(t).warnings if "river" in w]
+    w = W.sync(t)
+    assert not [s for s in w.warnings if "river" in s]
+    assert w.body("lake 1").wet.sum() >= 0.9 * n0                 # its end makes no dam round the lake's point
+    own = r.levels
     W.move_body(t, "lake 1", level=-1.0)                         # the lake rises: the river backs up to it
-    assert t.stamp(r.id).levels[-1] == pytest.approx(-1.0) and min(t.stamp(r.id).levels) >= -1.0 - 1e-9
-    W.move_body(t, "lake 1", level=-2.8)                         # it falls: the river falls into it
-    lv = t.stamp(r.id).levels
-    assert lv[-1] == pytest.approx(-2.8) and lv[-2] >= -1.0 - 1e-9
-    assert W.sync(t).falls == []                                 # 2.4 m over its last 48 m: a slope, no fall
+    st = t.stamp(r.id)
+    assert st.levels == own and st.meets == pytest.approx(-1.0) and min(st.water_levels()) >= -1.0 - 1e-9
+    W.move_body(t, "lake 1", level=-2.3)                         # and back: the river as it was (owner Q1: dragging)
+    assert t.stamp(r.id).levels == own and list(t.stamp(r.id).water_levels()) == pytest.approx(list(wl))
     W.remove_body(t, "lake 1")
-    assert t.stamp(r.id).into == "" and not [w for w in W.sync(t).warnings if "gone" in w or "level" in w]
+    st = t.stamp(r.id)
+    assert st.into == "" and st.meets is None and not [s for s in W.sync(t).warnings if "gone" in s or "level" in s]
+
+
+def test_a_river_above_its_lake_falls_into_it_at_its_end():
+    t = _flat(120.0)
+    t.dab("lower", 30.0, 0.0, 15.0, 4.0)
+    W.add_body(t, W.Lake(seed=(30.0, 0.0), level=-2.0, id="lake 1"))
+    r = W.River(points=((-50, 0), (0, 0), (25, 0)), levels=(0.5, -0.3, -0.8), width=4.0, id="river 1")
+    W.add_body(t, r)                                             # its last point lies in the lake: it flows into it
+    assert r.into == "lake 1" and r.meets == pytest.approx(-2.0)
+    (f,) = W.sync(t).falls
+    assert (f.x, f.y) == pytest.approx((25.0, 0.0)) and f.height == pytest.approx(1.2) and f.bottom == -2.0
 
 
 def test_a_river_into_a_lake_that_went_another_way_is_said():
@@ -368,7 +384,7 @@ def test_a_river_into_a_lake_that_went_another_way_is_said():
     W.add_body(t, W.Lake(seed=(0.0, 0.0), level=-0.5, id="lake 1"))
     r = W.River(points=((-30, 10), (30, 10)), levels=(-0.2, -0.5), into="lake 1", id="river 1")
     W.add_body(t, r)
-    t.stamp("river 1").levels = (-0.2, -0.3)                     # a store from another version
+    t.stamp("river 1").meets = -0.3                              # a store from another version
     assert any("from lake 1's level" in w for w in W.sync(t).warnings)
 
 
@@ -411,7 +427,7 @@ def test_keep_holds_plants_off_the_water_and_its_reach():
     W.add_body(t, p)
     assert p.keep(np.array([0.0]), np.array([0.0])) is None      # nothing known before a sync
     W.sync(t)
-    xs = np.array([0.0, 5.5, 6.4, 8.0, 9.6, 20.0])
+    xs = np.array([0.0, 5.5, 6.4, 8.0, 10.4, 20.0])
     ys = np.zeros_like(xs)
     assert p.keep(xs, ys).tolist() == [0.0, 0.0, 1.0, 1.0, 1.0, 1.0]           # water + 1 m
     assert p.keep(xs, ys, 4.0).tolist() == [0.0, 0.0, 0.0, 0.0, 1.0, 1.0]      # + a tree's 4 m

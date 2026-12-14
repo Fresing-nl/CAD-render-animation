@@ -26,10 +26,19 @@ register, the background queue, the PC check all go through it).
 | --- | --- | --- | --- |
 | `"pond"` | `W.Pond` | `id` ("pond 1"), `outline` ((x, y) … – a closed polygon, ≥ 3 points, ≥ 1 m², never crossing itself; a point clicked twice counts once), `level` m (-0.4), `depth` m (1.4), `bank` (3.0: 1 : 3), `berm` m (2.0), `dig` (True) | 80 |
 | `"lake"` | `W.Lake` | `id` ("lake 1"), `seed` (x, y) – the point it fills round, `level` m (-0.5) | 80 |
-| `"river"` | `W.River` | `id` ("river 1"), `points` ((x, y) … downstream), `levels` (m, one per point, never rising – refused otherwise), `width` m (6), `depth` m (1, in the middle), `bank` (2.0), `into` ("" or the id of the lake / pond it ends in) | 80 |
+| `"river"` | `W.River` | `id` ("river 1"), `points` ((x, y) … downstream; a point clicked twice is kept – a step there is a fall), `levels` (m, one per point, never rising – refused otherwise: the river's **own** water as drawn), `width` m (6), `depth` m (1, in the middle), `bank` (2.0), `into` ("" or the id of the lake / pond it ends in), `meets` (None, or that lake's / pond's level – kept by `move_body`) | 81 |
 
-`order` 80: after roads (30) and bumps (40), before the machine's pad (90) – a pad on a bank wins, the machine stands
-level. For `fields.json` (0631d): every setting is a *choice*, `id` and `into` are *names*.
+`order` 80 / 81: after roads (30) and bumps (40), before the machine's pad (90) – a pad on a bank wins, the machine
+stands level; rivers (81) after ponds, so a pond's berm never dams a river's channel (the river carves last). For
+`fields.json` (0631d): every setting is a *choice*, `id` and `into` are *names*, `meets` is *derived* (its lake's
+level, written by `move_body`).
+
+Limits (refused in words): a level within ±`LEVEL_MAX` (10,000 m); `depth`, `bank`, `berm` ≤ `SIZE_MAX` (100); a river's
+`width` ≤ `WIDTH_MAX` (1,000 m). A number typed as text ("1.4") is taken as that number and saved as a number.
+
+**A river's water** is `River.water_levels()` = its `levels` backed up to `meets` (never under it): the surface the
+scene draws, `falls` and `speed` read. Its own `levels` never change when its lake moves – a lake dragged up and back
+down (owner Q1) gives the river back exactly.
 
 What each does to the ground (`shape`):
 
@@ -44,7 +53,9 @@ What each does to the ground (`shape`):
 - **Lake:** no shape – the hollow round `seed` fills to `level` (`flood`).
 - **River:** the channel is a parabola `depth` deep across `width`, the banks the same profile as the pond's (a deep cut
   gets a wider bank – a valley, not a canal), a low levee up to `level + FREEBOARD` within `LEVEE` (2 m) where the
-  ground beside it is lower than its water. Never raises the channel. Round ends at its first and last point.
+  ground beside it is lower than its water. Never raises the channel, and never lifts ground under the level of the
+  water it flows into (`meets`): no levee or dam inside its lake or pond, the lake's point never covered (the
+  independent tester's finding). Round ends at its first and last point.
 
 Removing any stamp gives the ground back bit for bit (tested for all three).
 
@@ -56,18 +67,23 @@ W.pond_level(t, outline) -> m                                  a new pond's leve
                                                                lowest ground along the outline
 W.spill_level(t, x, y) -> (lowest, highest) m                  a lake at (x, y): the ground there, and the highest
                                                                level that does not run off the ground's edge
-                                                               (bisection, ~20 floods: 0.4 s on the 260 m site –
+                                                               (bisection, ~20 floods: 0.3 s on the 260 m site –
                                                                once per click, never per mouse move)
 W.fit_river(t, points, width=6, depth=1, bank=2, below=0.4, rid=None, into=None, water=None) -> River
                                                                "Draw a river": levels from the ground (smoothed
-                                                               over ~10 widths, fitted never rising – pool adjacent
-                                                               violators – `below` under it); ends at a lake's /
+                                                               over ~10 widths, padded at its ends by the ground's
+                                                               own trend, fitted never rising – pool adjacent
+                                                               violators – `below` under it); backs up to a lake's /
                                                                pond's level when its last point is in its water.
                                                                Not yet on the terrain. Refuses an id already there
                                                                (take the old river off first to redraw it).
-W.add_body(t, st, water=None) -> st                            checks + overlap rule + join, then t.add_stamp
-W.move_body(t, sid, **settings)                                t.move_stamp with the rules (all or nothing)
-W.remove_body(t, sid)                                          rivers that ended in it now flow into nothing
+W.add_body(t, st, water=None) -> st                            checks + overlap rule + join, then t.add_stamp; a new
+                                                               lake / pond takes the rivers already drawn whose last
+                                                               point lies in its water (their `into`, `meets`)
+W.move_body(t, sid, **settings)                                t.move_stamp with the rules (all or nothing); an
+                                                               unknown setting or `id` is refused in words
+W.remove_body(t, sid)                                          rivers that ended in it now flow into nothing (their
+                                                               own levels again)
 W.join_river(t, r, into=None, water=None) -> r                 the join below, on a river not yet added
 ```
 
@@ -76,11 +92,14 @@ The rules (lead item L3):
 - **Overlapping ponds are refused** in words ("'pond 2' overlaps 'pond 1' (or comes within 1 m of it): move it away, or
   draw them as one pond") – in `add_body` and `move_body` (the old settings stay). Outlines must stay `POND_GAP` (1 m)
   apart; one inside the other counts as overlapping. A store from before the rule loads and `sync` warns.
-- **A river that ends in a lake or pond ends at its level:** `into` names it; its levels are never under that level
-  (the lake backs the river up) and the last one is exactly on it (a river above it falls into it). `move_body` of the
-  lake's / pond's `level` carries to every river with that `into`. Raising then lowering a lake keeps the raised levels
-  upstream (the river then falls into the lake – a fall if steep enough, §3). `sync` warns when a river's end is off
-  its lake's level (a store edited elsewhere) or its lake is gone.
+- **A river that ends in a lake or pond ends at its level:** `into` names it, `meets` holds its level; the river's
+  water is never under it (the lake backs the river up – `water_levels()`). A river whose own water ends higher falls
+  into it at its last point (a `Fall`, §3). `move_body` of the lake's / pond's `level` carries to `meets` of every
+  river with that `into`; the river's own `levels` stay. `sync` warns when a river's `meets` is off its lake's level (a
+  store edited elsewhere) or its lake is gone.
+- **One water on one spot:** where a river and the lake / pond it flows into are both wet, the still water keeps the
+  points where the river's surface is at most `FREEBOARD` above its level (the backed-up reach is the lake), the river
+  those where it runs higher – `sync` hands out the points (`Body.wet` never overlaps), so 0631b draws each spot once.
 - Lake levels by field or by dragging the edge (owner's answer Q1) are 0631c's: both end in `move_body(t, id,
   level=…)`; the height under the mouse is `t.height(x, y)`.
 
@@ -116,12 +135,16 @@ water.version, water.step
 - **`W.Fall`** (owner's answer Q3, for 0631e): `river`, `s` (m along it), `x`, `y` (the steepest point), `top`,
   `bottom`, `height` (m), `width` (the river's), `length` (of the steep reach), `toward` (degrees). A fall = a run of
   the river's straight reaches steeper than `FALL_SLOPE` (1 : 6.7) that drops at least `FALL_MIN` (0.3 m). The user
-  makes one with two points close together and a step in their levels; a river lowered into a lake makes one at its
-  mouth when it is steep enough. `W.falls(t, river)` gives one river's.
+  makes one with two points close together (or one point clicked twice) and a step in their levels; a river whose own
+  water ends `FALL_MIN` or more above its lake's level falls into it at its last point (`length` 0, `bottom` = the
+  lake's level). `W.falls(t, river)` gives one river's.
 - **`keep(X, Y, reach=0.0)`** on every water stamp (0628's contract, lead item L5): 0 on the water and `BANK_REACH`
   (1 m) + `reach` (at most `KEEP_REACH_MAX`, 8 m) round it, 1 elsewhere – as the last `sync` found it (None before the
-  first: plants everywhere). The distance is exact (a distance transform cut off at 9 m, worked out at the first `keep`
-  after a `sync`: ~4 ms a body) and read bilinear between the points. `T.Terrain.keep(X, Y)` multiplies every stamp's
+  first: plants everywhere). The distance is measured to the water's **true edge** – where the depth (surface −
+  ground) crosses 0 between two grid points – not to the wet grid points (a whole step inside it at a coarse Detail:
+  the independent tester found plants in a pond at 2 m), by a jump flood of the edge's places cut off at 9 m, worked
+  out at the first `keep` after a body changed (~12 ms a body on the 260 m site); a point is on the water where the
+  bilinear depth is above 0. Tested at every Detail (0.25–2 m). `T.Terrain.keep(X, Y)` multiplies every stamp's
   – today it passes no reach; 0628a's `keep(X, Y, reach)` works unchanged. **Call `sync` before the plants are worked
   out** (0631b's hook does).
 
@@ -146,7 +169,8 @@ wb = W.bank_height(t, water, shore=None, reach=3.0) -> float32 (rows, cols)   th
 
 Per grid point the height above the nearest water's surface (m; negative = under water by that much), `FAR` (99) more
 than `reach` sideways from any water. With a `Shore` (§6) the sea counts **where its mask says** (DESIGN 5.7: a dry
-hollow behind a dune stays dry), never everywhere under its level. Wet = `wb` below the band: `STILL_BAND` (0.12 m)
+hollow behind a dune stays dry), never everywhere under its level; and dry ground lower than a water beside it (past a
+pond's berm on a hillside) reads `FAR` – dry stays dry. Wet = `wb` below the band: `STILL_BAND` (0.12 m)
 for still water, the sea's `setup + r2` at its shore. ~3 ms on the 260 m site.
 
 ```
@@ -165,17 +189,20 @@ gets one mean current – a flow direction per point needs the Sea lane's shader
 
 | | ms |
 | --- | --- |
-| `sync` with a lake, a pond and a river, from nothing | 15.1 |
+| `sync` with a lake, a pond and a river, from nothing | 11.8 |
 | `sync`, nothing changed | 0.0 |
-| a brush dab away from every body + `sync` | 0.5 (the dab alone 0.1) |
-| a dab in the lake + `sync` / in the pond + `sync` | 1.2 / 0.8 |
-| add a lake / a pond / a river | 0.05 / 3.2 / 19.6 |
-| `fit_river` (5 points) | 2.1 |
-| the meshes (lake / pond / river) | 0.6 / 1.7 / 4.3 |
-| `bank_height` | 3.2 |
-| the first `keep` of the three after a `sync` | 12.8 |
-| `spill_level` | 415 |
-| `shore` (a 260 m area) | 45 |
+| a brush dab away from every body + `sync` | 0.2 (the dab alone 0.1) |
+| a dab in the lake + `sync` / in the pond + `sync` | 1.2 / 0.4 |
+| add a lake / a pond / a river | 0.05 / 2.8 / 15.6 |
+| `fit_river` (5 points) | 1.8 |
+| the meshes (lake / pond / river) | 0.5 / 1.6 / 4.0 |
+| `bank_height` | 2.6 |
+| the first `keep` of the three after a `sync` (the true edge) | 36.9 |
+| `spill_level` | 338 |
+| `shore` (a 260 m area) | 40 |
+
+The independent tester measured on its own site (260 m, 0.5 m, hills, a lake, a pond and a river): `sync` from
+nothing 6.0 ms, unchanged 0.000 ms, after a dab away from water 0.23 ms.
 
 The lake floods a window round its point, grown 4 × while the water reaches a side of it (the same answer as a flood
 of the whole ground: 16–20 ms; tested against a cell-by-cell flood).
@@ -195,7 +222,7 @@ sh = W.shore(t, level, spec) -> W.Shore          level = the sea's one still z (
 | `sea` | points under the level connected to the ground's edge – the open sea (§3) |
 | `dry_below` | points under the level the sea cannot reach (a hollow behind a dune; today's flat sea draws water there – Sea-lane question S2; the owner's answer Q4: they stay dry ground) |
 | `band` | the sea's points shallower than half the longest row's wavelength (at least `BAND_L0` 20 m / 2), plus the run-up zone: dry ground up to `setup + r2` above the level, reached from the sea (§3) |
-| `offshore` | the band's seaward edge – where the maps start (§3) |
+| `offshore` | the band's seaward edge – where the maps start (§3): band points next to deeper water; when the ground's edge is shallower than the waves feel, the band's points on the edge with at least ¾ of its deepest water (never the side edges up to the waterline) |
 | `line` | the shoreline: sea points next to dry ones |
 | `slope` | the beach slope (tan) at each `line` point, in the order of `np.nonzero(line)`; `beta` = their median (§3) |
 | `r2`, `setup`, `swash` | Stockdon et al. 2006 (`W.runup(hs, tp, beta)`) on `beta`, m |

@@ -11,7 +11,8 @@ lane (0597 E1–E3). No Blender. The hand-over note is ``tasks/0631/WATER-API.md
 - ``River`` ("river"): a path; ``levels`` = the water's surface at each path point (filled from the ground by
   ``fit_river`` when drawn, never moved by a later brush), never rising downstream; the bed is carved under it
   (a parabola across ``width``), the banks rise at 1 : ``bank`` and flatter higher up (a deep cut is a valley, not a
-  canal); a low levee where the ground beside it lies lower than its water. ``into`` = the lake or pond it ends in.
+  canal); a low levee where the ground beside it lies lower than its water. ``into`` = the lake or pond it ends in,
+  ``meets`` = its level: the river's water backs up to it (``water_levels``), its own ``levels`` stay as drawn.
 
 **Derived** (never saved – worked out from the heights as drawn): ``sync(t)`` -> ``Water`` = per body its wet points,
 its surface, its warnings in plain words and, for a river, where its level falls steeply (``falls``, for 0631e's
@@ -25,6 +26,7 @@ Units: metres, seconds, degrees; x / y on the floor, z up (the terrain's frame =
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import weakref
 from dataclasses import dataclass, field
@@ -58,7 +60,10 @@ FALL_SLOPE = 0.15       # a river reach steeper than 1 : 6.7 …
 FALL_MIN = 0.3          # … that drops at least this much is a fall (0631e builds a waterfall or a weir on it)
 POND_GAP = 1.0          # m: two ponds' outlines must stay this far apart (overlapping ponds are refused – L3)
 POND_UNDER = 0.2        # m: a new pond's level under the lowest ground of its outline (``pond_level``)
-FAR = 99.0              # ``bank_height`` far from any water
+FAR = 99.0              # ``bank_height`` far from any water (and on dry ground below a water's level)
+LEVEL_MAX = 10000.0     # m: a water level lies within ± this (a typo of 1e300 would make the ground infinite)
+SIZE_MAX = 100.0        # m: the largest depth, bank slope or berm
+WIDTH_MAX = 1000.0      # m: the widest river
 
 
 class WaterError(T.TerrainError):
@@ -197,6 +202,24 @@ def _num(v, what: str) -> float:
         raise WaterError(str(e)) from None
 
 
+def _level(v, what: str) -> float:
+    f = _num(v, what)
+    if abs(f) > LEVEL_MAX:
+        raise WaterError(f"{what} must lie between -{LEVEL_MAX:.0f} and {LEVEL_MAX:.0f} m")
+    return f
+
+
+def _size(v, what: str, below: str, zero_ok: bool = False, hi: float = SIZE_MAX) -> float:
+    """A size typed as a number (text of a number is taken as that number): above 0 (or 0 when ``zero_ok``), at most
+    ``hi``; ``below`` = the words when it is too small."""
+    f = _num(v, what)
+    if f < 0 or (f == 0 and not zero_ok):
+        raise WaterError(below)
+    if f > hi:
+        raise WaterError(f"{what} must be at most {hi:g}")
+    return f
+
+
 def _id(v, what: str) -> str:
     if not isinstance(v, str) or not v.strip():
         raise WaterError(f"{what} needs a name")
@@ -219,7 +242,11 @@ class _Body(T.Stamp):
 
 
 class _Keep:
-    """A body's wet points and the distance from them, worked out at the first ``keep`` after a ``sync``."""
+    """A body's water as the last ``sync`` found it, for ``keep``: per point of a window round it the water's depth
+    (surface − ground where wet, ≤ 0 elsewhere – its zero is the water's true edge between the grid's points) and,
+    worked out at the first ``keep``, the place of the nearest point of the water's edge (where it crosses a grid line,
+    or a wet point) – a jump flood of those places, so the distance is measured to the true edge, not to a wet point a
+    grid step inside it."""
 
     def __init__(self, t: T.Terrain, body: "Body"):
         self.step = t.step
@@ -230,11 +257,65 @@ class _Keep:
         self.win = (slice(max(rows.start - k, 0), min(rows.stop + k, ny)),
                     slice(max(cols.start - k, 0), min(cols.stop + k, nx)))
         self.k = k
-        wet = np.zeros((self.win[0].stop - self.win[0].start, self.win[1].stop - self.win[1].start), bool)
+        shape = (self.win[0].stop - self.win[0].start, self.win[1].stop - self.win[1].start)
+        wet = np.zeros(shape, bool)
+        dep = np.full(shape, -1.0)
         r0, c0 = rows.start - self.win[0].start, cols.start - self.win[1].start
-        wet[r0:r0 + body.wet.shape[0], c0:c0 + body.wet.shape[1]] = body.wet
+        sl = (slice(r0, r0 + body.wet.shape[0]), slice(c0, c0 + body.wet.shape[1]))
+        wet[sl] = body.wet
+        d = body.surface.astype(np.float64) - t.h[body.win].astype(np.float64)
+        dep[sl] = np.where(body.wet, d, np.minimum(d, -1e-6))
         self.wet = wet
-        self.dist = None
+        self.dep = dep
+        self.seed = None
+
+    def _seeds(self):
+        """(sx, sy) per point: the nearest place of the water found (NaN: none within the window)."""
+        ox, oy = self.origin
+        h, w = self.wet.shape
+        X = ox + (np.arange(w) + self.win[1].start) * self.step
+        Y = oy + (np.arange(h) + self.win[0].start) * self.step
+        X, Y = (a.astype(np.float32) for a in np.meshgrid(X - ox, Y - oy))      # from the origin: float32 is mm-exact
+        sx = np.where(self.wet, X, np.float32(np.nan))
+        sy = np.where(self.wet, Y, np.float32(np.nan))
+        best = np.where(self.wet, np.float32(0.0), np.float32(np.inf))
+        dep, wet = self.dep.astype(np.float32), self.wet
+
+        def shifted(a, dj, di, fill):
+            o = np.full_like(a, fill)
+            ys, yd = (slice(dj, None), slice(None, h - dj)) if dj >= 0 else (slice(None, h + dj), slice(-dj, None))
+            xs, xd = (slice(di, None), slice(None, w - di)) if di >= 0 else (slice(None, w + di), slice(-di, None))
+            o[yd, xd] = a[ys, xs]
+            return o
+
+        for dj, di in ((0, 1), (0, -1), (1, 0), (-1, 0)):            # the edge where a grid line leaves the water
+            aw = shifted(wet, dj, di, False)
+            m = aw & ~wet
+            if not m.any():
+                continue
+            ad = shifted(dep, dj, di, np.float32(-1.0))
+            ax, ay = shifted(X, dj, di, np.float32(0.0)), shifted(Y, dj, di, np.float32(0.0))
+            with np.errstate(divide="ignore", invalid="ignore"):
+                f = np.clip(np.where(dep < 0, ad / (ad - dep), 0.5), 0.0, 1.0)
+            cx, cy = ax + f * (X - ax), ay + f * (Y - ay)
+            d2 = (cx - X) ** 2 + (cy - Y) ** 2
+            upd = m & (d2 < best)
+            sx, sy, best = np.where(upd, cx, sx), np.where(upd, cy, sy), np.where(upd, d2, best)
+        jump = 1 << max(int(math.ceil(math.log2(max(self.k, 1)))), 0)
+        jumps = []
+        while jump >= 1:
+            jumps.append(jump)
+            jump //= 2
+        for s_ in jumps + [1]:                                        # jump flood (+ one more pass of 1)
+            for dj in (-s_, 0, s_):
+                for di in (-s_, 0, s_):
+                    if not (dj or di) or abs(dj) >= h or abs(di) >= w:
+                        continue
+                    cx, cy = shifted(sx, dj, di, np.float32(np.nan)), shifted(sy, dj, di, np.float32(np.nan))
+                    d2 = (cx - X) ** 2 + (cy - Y) ** 2
+                    upd = d2 < best                                   # NaN never wins
+                    sx, sy, best = np.where(upd, cx, sx), np.where(upd, cy, sy), np.where(upd, d2, best)
+        return sx.astype(np.float64) + ox, sy.astype(np.float64) + oy
 
     def keep(self, X, Y, reach):
         X = np.asarray(X, float)
@@ -242,41 +323,30 @@ class _Keep:
         out = np.ones(X.shape, np.float64)
         if not self.wet.any():
             return out
-        if self.dist is None:
-            self.dist = _near(self.wet, self.k) * self.step
+        if self.seed is None:
+            self.seed = self._seeds()
+        sx, sy = self.seed
         reach = min(max(float(reach), 0.0), KEEP_REACH_MAX)
         ox, oy = self.origin
         fx = (X - ox) / self.step - self.win[1].start
         fy = (Y - oy) / self.step - self.win[0].start
-        h, w = self.dist.shape
+        h, w = self.wet.shape
         ok = (fx >= 0) & (fx <= w - 1) & (fy >= 0) & (fy <= h - 1)
-        if ok.any():                             # the distance between the points, bilinear
-            x, y = fx[ok], fy[ok]
-            i = np.minimum(np.floor(x).astype(np.int64), max(w - 2, 0))
-            j = np.minimum(np.floor(y).astype(np.int64), max(h - 2, 0))
+        if ok.any() and h > 1 and w > 1:
+            x, y, px, py = fx[ok], fy[ok], X[ok], Y[ok]
+            i = np.minimum(np.floor(x).astype(np.int64), w - 2)
+            j = np.minimum(np.floor(y).astype(np.int64), h - 2)
             u, v = x - i, y - j
-            D = self.dist
-            i1, j1 = np.minimum(i + 1, w - 1), np.minimum(j + 1, h - 1)
-            d = (D[j, i] * (1 - u) + D[j, i1] * u) * (1 - v) + (D[j1, i] * (1 - u) + D[j1, i1] * u) * v
-            out[ok] = np.where(d <= BANK_REACH + reach + 1e-9, 0.0, 1.0)
+            D = self.dep
+            depth = (D[j, i] * (1 - u) + D[j, i + 1] * u) * (1 - v) + (D[j + 1, i] * (1 - u) + D[j + 1, i + 1] * u) * v
+            d2 = np.full(x.shape, np.inf)
+            for dj, di in ((0, 0), (0, 1), (1, 0), (1, 1)):            # the nearest edge place its cell's corners know
+                cx, cy = sx[j + dj, i + di], sy[j + dj, i + di]
+                with np.errstate(invalid="ignore"):
+                    d2 = np.fmin(d2, (cx - px) ** 2 + (cy - py) ** 2)
+            near = (depth > 0) | (d2 <= (BANK_REACH + reach) ** 2 + 1e-9)
+            out[ok] = np.where(near, 0.0, 1.0)
         return out
-
-
-def _near(wet: np.ndarray, k: int) -> np.ndarray:
-    """Distance (in points) from each point to the nearest True point of ``wet``, exact up to ``k`` (beyond: > k).
-    Two passes of shifts (rows, then columns) – the separable distance transform cut off at ``k``."""
-    big = float(k + 1)
-    r, c = wet.shape
-    g = np.where(wet, 0.0, big)
-    for dx in range(1, min(k, c - 1) + 1):
-        g[:, dx:] = np.minimum(g[:, dx:], np.where(wet[:, :-dx], float(dx), big))
-        g[:, :-dx] = np.minimum(g[:, :-dx], np.where(wet[:, dx:], float(dx), big))
-    d2 = g * g
-    out = d2.copy()
-    for dy in range(1, min(k, r - 1) + 1):
-        out[dy:] = np.minimum(out[dy:], d2[:-dy] + dy * dy)
-        out[:-dy] = np.minimum(out[:-dy], d2[dy:] + dy * dy)
-    return np.sqrt(out).astype(np.float32)
 
 
 @T.stamp_kind("pond")
@@ -307,13 +377,10 @@ class Pond(_Body):
         if _area(P) < 1.0:
             raise WaterError("A pond's outline needs an area of at least 1 m²")
         self.outline = tuple(tuple(float(v) for v in p) for p in P)
-        self.level = _num(self.level, "A pond's water level")
-        if _num(self.depth, "A pond's depth") <= 0:
-            raise WaterError("A pond needs a depth above 0")
-        if _num(self.bank, "A pond's bank") <= 0:
-            raise WaterError("A pond's bank needs a slope above 0")
-        if _num(self.berm, "A pond's berm") < 0:
-            raise WaterError("A pond's berm cannot be below 0")
+        self.level = _level(self.level, "A pond's water level")
+        self.depth = _size(self.depth, "A pond's depth", "A pond needs a depth above 0")
+        self.bank = _size(self.bank, "A pond's bank", "A pond's bank needs a slope above 0")
+        self.berm = _size(self.berm, "A pond's berm", "A pond's berm cannot be below 0", zero_ok=True)
         if not isinstance(self.dig, (bool, np.bool_)):
             raise WaterError("A pond's 'dig the ground' is yes or no")
         self.dig = bool(self.dig)
@@ -368,7 +435,7 @@ class Lake(_Body):
         if len(sd) != 2:
             raise WaterError("A lake needs the point it fills round: x and y")
         self.seed = tuple(_num(v, "A lake's point") for v in sd)
-        self.level = _num(self.level, "A lake's water level")
+        self.level = _level(self.level, "A lake's water level")
 
     def bounds(self):
         b = getattr(self, "_bbox", None)
@@ -384,15 +451,19 @@ class Lake(_Body):
 @T.stamp_kind("river")
 @dataclass
 class River(_Body):
-    """A river along ``points`` (downstream: first to last), its water at ``levels`` (one per point, never rising),
-    ``width`` at the surface, ``depth`` in the middle, banks 1 : ``bank``; ``into`` = the id of the lake or pond it
-    ends in ("" = none)."""
+    """A river along ``points`` (downstream: first to last), its own water at ``levels`` (one per point, never
+    rising), ``width`` at the surface, ``depth`` in the middle, banks 1 : ``bank``; ``into`` = the id of the lake or
+    pond it ends in ("" = none) and ``meets`` = that water's level (kept by ``move_body``; None = none): the river's
+    water backs up to it – its surface is ``levels`` but never under ``meets`` (``water_levels``). Its own ``levels``
+    stay as drawn, so a lake dragged up and down again gives the river back as it was."""
+    order = 81                       # after ponds (80): a pond's berm never dams the channel – the river carves last
     points: tuple = ((-40.0, 0.0), (40.0, 0.0))
     levels: tuple = (-0.3, -0.5)
     width: float = 6.0
     depth: float = 1.0
     bank: float = 2.0
     into: str = ""
+    meets: float | None = None
     id: str = "river 1"
 
     def check(self):
@@ -404,7 +475,7 @@ class River(_Body):
             raise WaterError("A river needs a length: its points all lie on one spot")
         self.points = tuple(tuple(float(v) for v in p) for p in P)
         try:
-            lv = tuple(_num(v, "A river's water level") for v in self.levels)
+            lv = tuple(_level(v, "A river's water level") for v in self.levels)
         except TypeError:
             raise WaterError("A river needs a water level at each of its points") from None
         if len(lv) != len(P):
@@ -412,12 +483,20 @@ class River(_Body):
         if any(b > a + LEVEL_TOL for a, b in zip(lv, lv[1:])):
             raise WaterError("A river cannot flow uphill: its water level must fall (or stay) downstream")
         self.levels = lv
-        if _num(self.width, "A river's width") <= 0 or _num(self.depth, "A river's depth") <= 0:
-            raise WaterError("A river needs a width and a depth above 0")
-        if _num(self.bank, "A river's bank") <= 0:
-            raise WaterError("A river's bank needs a slope above 0")
+        self.width = _size(self.width, "A river's width", "A river needs a width and a depth above 0", hi=WIDTH_MAX)
+        self.depth = _size(self.depth, "A river's depth", "A river needs a width and a depth above 0")
+        self.bank = _size(self.bank, "A river's bank", "A river's bank needs a slope above 0")
         if not isinstance(self.into, str):
             raise WaterError("A river's 'flows into' is the name of a lake or pond")
+        if self.meets is not None:
+            self.meets = _level(self.meets, "The level a river flows into")
+        if not self.into:
+            self.meets = None
+
+    def water_levels(self) -> np.ndarray:
+        """The water's surface at each point: its own ``levels``, backed up to ``meets`` (never under it)."""
+        lv = np.asarray(self.levels, float)
+        return lv if self.meets is None else np.maximum(lv, float(self.meets))
 
     def _P(self):
         return np.asarray(self.points, float)
@@ -435,12 +514,15 @@ class River(_Body):
         P = self._P()
         d, s, n = _seg_dist(X, Y, P, closed=False)
         z = np.interp(s, _arc(P), np.asarray(self.levels, float))
+        if self.meets is not None:                    # backed up by its lake or pond (inside a step too)
+            z = np.maximum(z, float(self.meets))
         return d, s, n, z
 
     def shape(self, X, Y, H):
         """Carve the bed under the water (a parabola across ``width``), cut the banks back to the bank's profile and,
         where the ground beside the water lies lower than it + ``FREEBOARD``, lift a low levee (``LEVEE`` m wide) – so
-        the water never stands above dry ground. Never raises the channel."""
+        the water never stands above dry ground. Never raises the channel, and never lifts ground under the water it
+        flows into (``meets``): no levee or dam inside its lake or pond."""
         d, _s, _n, z = self._sn(X, Y)
         hw = self.width / 2
         c = np.clip(d / hw, 0.0, 1.0)
@@ -451,6 +533,8 @@ class River(_Body):
         w = np.where(d < hw, 1.0, T.smoothstep(run + BLEND, run, e))
         out = H - w * np.maximum(H - bed, 0.0)
         k = T.smoothstep(2.0 * LEVEE, LEVEE, e) * (d >= hw)
+        if self.meets is not None:
+            k = k * (np.asarray(H) >= float(self.meets))      # that ground is its lake's or pond's: never lifted
         lift = np.minimum(bankline, z + FREEBOARD)
         return out + k * np.maximum(lift - out, 0.0)
 
@@ -473,7 +557,8 @@ class River(_Body):
         """Mean flow speed (m/s) by Manning: v = R^(2/3) S^(1/2) / n, R the hydraulic radius of the parabola, S the
         water surface's mean slope; between 0.05 and 3 m/s (a still-looking river moves a little)."""
         L = self.length() or 1.0
-        slope = max((self.levels[0] - self.levels[-1]) / L, 0.0)
+        lv = self.water_levels()
+        slope = max(float(lv[0] - lv[-1]) / L, 0.0)
         area = 2.0 / 3.0 * self.width * self.depth
         wet_perim = self.width + 8.0 * self.depth ** 2 / (3.0 * self.width)
         R = area / wet_perim
@@ -550,7 +635,8 @@ def fit_river(t: T.Terrain, points, width=6.0, depth=1.0, bank=2.0, below=BELOW,
     widths), never rising downstream – what "Draw a river" makes; the levels are its settings from then on. On ground
     that falls the whole way its water stays ``below`` under the smoothed ground; where the path climbs, the water
     keeps its level and the channel cuts through (``sync`` says where and by how much). Its end in a lake's or pond's
-    water (or ``into``) ends at that water's level. Read the heights with the river not yet on the terrain."""
+    water (or ``into``) backs up to that water's level (``meets``). Read the heights with the river not yet on the
+    terrain."""
     if rid is None:
         rid = new_id(t, "river")
     if t.stamp(rid) is not None:
@@ -558,9 +644,9 @@ def fit_river(t: T.Terrain, points, width=6.0, depth=1.0, bank=2.0, below=BELOW,
     P = _poly(points, "A river")
     if len(P) < 2:
         raise WaterError("A river needs at least 2 points")
-    for v, what in ((width, "width"), (depth, "depth"), (bank, "bank")):
-        if _num(v, f"A river's {what}") <= 0:
-            raise WaterError(f"A river's {what} must be above 0")
+    width = _size(width, "A river's width", "A river's width must be above 0", hi=WIDTH_MAX)
+    depth = _size(depth, "A river's depth", "A river's depth must be above 0")
+    bank = _size(bank, "A river's bank", "A river's bank must be above 0")
     if _num(below, "A river's depth under the ground") < 0:
         raise WaterError("A river's water cannot lie above the ground it is drawn on")
     L = _arc(P)
@@ -583,7 +669,22 @@ def _smoothed_ground(t: T.Terrain, P, L, width, heights, widths: float = 10.0):
     ds = s[1] - s[0] if len(s) > 1 else 1.0
     k = min(max(int(0.5 * widths * width / max(ds, 1e-6)), 1), len(s))
     ker = np.ones(2 * k + 1) / (2 * k + 1)
-    return s, np.convolve(np.pad(g, k, mode="edge"), ker, mode="valid")
+    # padded by the ground's own trend at each end (a straight line fitted to the last k samples): a plain slope stays a
+    # plain slope to its ends ("edge" padding bent it – the water stood above the ground at a river's end)
+    gp = _pad_trend(g, k)
+    return s, np.convolve(gp, ker, mode="valid")
+
+
+def _pad_trend(g: np.ndarray, k: int) -> np.ndarray:
+    n = len(g)
+    if n < 2:
+        return np.pad(g, k, mode="edge")
+    m = min(k + 1, n)
+    x = np.arange(m, dtype=np.float64)
+    a = np.polyfit(x, g[:m], 1)
+    b = np.polyfit(x, g[n - m:], 1)
+    return np.concatenate([np.polyval(a, np.arange(-k, 0, dtype=np.float64)), g,
+                           np.polyval(b, np.arange(m, m + k, dtype=np.float64))])
 
 
 def _falling_fit(y: np.ndarray) -> np.ndarray:
@@ -617,19 +718,20 @@ def _still_at(t: T.Terrain, water: "Water", x: float, y: float):
 
 
 def join_river(t: T.Terrain, r: River, into: str | None = None, water: "Water | None" = None) -> River:
-    """Lead item L3: a river that ends in a lake or pond ends at its level. ``into`` names it (None: the still water
-    under the river's last point, if any; "" = none). Changes ``r.levels`` / ``r.into`` (not yet on the terrain, or
-    call ``t.move_stamp`` with them)."""
+    """Lead item L3: a river that ends in a lake or pond ends at its level – its water backs up to it (``meets``);
+    its own ``levels`` stay. ``into`` names it (None: the still water under the river's last point, if any; "" =
+    none). Changes ``r.into`` / ``r.meets`` (not yet on the terrain, or call ``t.move_stamp`` with them)."""
     if into is None:
         water = sync(t) if water is None else water
         st = _still_at(t, water, *r.points[-1])
         into = "" if st is None else st.id
+    meets = None
     if into:
         st = t.stamp(into)
         if not isinstance(st, (Lake, Pond)):
             raise WaterError(f"A river can flow into a lake or a pond, not into '{into}'")
-        r.levels = _join(r.levels, st.level)
-    r.into = into
+        meets = float(st.level)
+    r.into, r.meets = into, meets
     return r
 
 
@@ -665,7 +767,15 @@ def add_body(t: T.Terrain, st: _Body, water: "Water | None" = None) -> _Body:
         _check_ponds(t, st)
     if isinstance(st, River):
         join_river(t, st, into=st.into or None, water=water)
-    return t.add_stamp(st)
+    t.add_stamp(st)
+    if isinstance(st, (Lake, Pond)):                 # a river already drawn that ends in its water now flows into it
+        free = [r for r in _bodies(t) if isinstance(r, River) and not r.into]
+        if free:
+            w = sync(t)
+            for r in free:
+                if _still_at(t, w, *r.points[-1]) is st:
+                    t.move_stamp(r.id, into=st.id, meets=float(st.level))
+    return st
 
 
 def move_body(t: T.Terrain, sid: str, **settings) -> None:
@@ -674,23 +784,26 @@ def move_body(t: T.Terrain, sid: str, **settings) -> None:
     st = t.stamp(sid)
     if not isinstance(st, _Body):
         raise WaterError(f"There is no water called '{sid}' on this terrain")
+    known = st.settings()
+    for k in settings:
+        if k == "id":
+            raise WaterError(f"A {st.KIND}'s name (its id) stays as it is: '{sid}'")
+        if k not in known:
+            raise WaterError(f"A {st.KIND} has no setting '{k}'")
     if isinstance(st, Pond):
-        trial = Pond(**{**{k: getattr(st, k) for k in ("outline", "level", "depth", "bank", "berm", "dig", "id")},
-                        **settings})
+        trial = Pond(**{**{k: getattr(st, k) for k in known}, "id": st.id, **settings})
         T._checked(trial)
         _check_ponds(t, trial)
     if isinstance(st, River) and ({"points", "levels", "into"} & set(settings)):
-        trial = River(**{**{k: getattr(st, k) for k in ("points", "levels", "width", "depth", "bank", "into", "id")},
-                         **settings})
+        trial = River(**{**{k: getattr(st, k) for k in known}, "id": st.id, **settings})
         T._checked(trial)
-        if trial.into:
-            join_river(t, trial, into=trial.into)
-        settings = {**settings, "levels": trial.levels, "into": trial.into}
+        join_river(t, trial, into=trial.into)
+        settings = {**settings, "into": trial.into, "meets": trial.meets}
     t.move_stamp(sid, **settings)
-    if isinstance(st, (Lake, Pond)) and "level" in settings:
+    if isinstance(st, (Lake, Pond)) and "level" in settings:     # its rivers back up to the new level
         for r in _bodies(t):
             if isinstance(r, River) and r.into == sid:
-                t.move_stamp(r.id, levels=_join(r.levels, st.level))
+                t.move_stamp(r.id, meets=float(st.level))
 
 
 def remove_body(t: T.Terrain, sid: str) -> None:
@@ -698,7 +811,7 @@ def remove_body(t: T.Terrain, sid: str) -> None:
     t.remove_stamp(sid)
     for r in _bodies(t):
         if isinstance(r, River) and r.into == sid:
-            r.into = ""
+            t.move_stamp(r.id, into="", meets=None)
 
 
 # ------------------------------------------------------------------------------------------------- the flood fill
@@ -891,11 +1004,10 @@ def _river_words(t: T.Terrain, r: River) -> list:
     L = _arc(P)
     s, gs = _smoothed_ground(t, P, L, r.width, t.base, widths=1.0)      # a hill, not a stone
     xs, ys = np.interp(s, L, P[:, 0]), np.interp(s, L, P[:, 1])
-    z = np.interp(s, L, np.asarray(r.levels, float))
+    z = np.interp(s, L, r.water_levels())
     g = t._bilinear(t.base, xs, ys).astype(np.float64)
-    still = t.stamp(r.into) if r.into else None
-    if isinstance(still, (Lake, Pond)):              # the reach backed up by its lake is the lake's water, not its own
-        own = (z > still.level + 0.01) & (g > still.level)
+    if r.meets is not None:                          # the reach backed up by its lake is the lake's water, not its own
+        own = (z > float(r.meets) + 0.01) & (g > float(r.meets))     # over ground under its lake: the lake's
         own[0] = True
         s, gs, xs, ys, z, g = s[own], gs[own], xs[own], ys[own], z[own], g[own]
     out = []
@@ -919,17 +1031,18 @@ def _river_words(t: T.Terrain, r: River) -> list:
 
 def falls(t: T.Terrain, r: River) -> list:
     """Where the river's water falls steeply: reaches steeper than ``FALL_SLOPE`` that drop at least ``FALL_MIN``
-    (a step the user made between two close points, or the drop into a lower lake). One ``Fall`` per such reach, at its
-    steepest point."""
+    (a step the user made between two close points – or on one spot, a point clicked twice) and the river's end where
+    its own water lies higher than the lake or pond it flows into (a fall into it, ``length`` 0). One ``Fall`` per such
+    reach, at its steepest point."""
     P = r._P()
     L = _arc(P)
-    lv = np.asarray(r.levels, float)
+    lv = r.water_levels()
     out = []
     # the surface is straight between the points: a reach is a run of segments steeper than FALL_SLOPE
     seg = np.diff(L)
     drop = -np.diff(lv)
     with np.errstate(divide="ignore", invalid="ignore"):
-        slope = np.where(seg > 0, drop / seg, 0.0)
+        slope = np.where(seg > 0, drop / np.where(seg > 0, seg, 1.0), np.where(drop > LEVEL_TOL, np.inf, 0.0))
     steep = slope > FALL_SLOPE
     i = 0
     while i < len(steep):
@@ -946,9 +1059,15 @@ def falls(t: T.Terrain, r: River) -> list:
             x = float(np.interp(sm, L, P[:, 0]))
             y = float(np.interp(sm, L, P[:, 1]))
             d = P[k + 1] - P[k]
+            if not d.any():                                      # a step on one spot: the river's way there
+                d = P[min(k + 2, len(P) - 1)] - P[max(k - 1, 0)]
             out.append(Fall(r.id, float(sm), x, y, float(top), float(bottom), float(top - bottom), float(r.width),
                             float(L[j + 1] - L[i]), math.degrees(math.atan2(d[1], d[0]))))
         i = j + 1
+    if r.meets is not None and lv[-1] - float(r.meets) >= FALL_MIN:      # it ends above its lake: it falls into it
+        d = P[-1] - P[-2]
+        out.append(Fall(r.id, float(L[-1]), float(P[-1, 0]), float(P[-1, 1]), float(lv[-1]), float(r.meets),
+                        float(lv[-1] - r.meets), float(r.width), 0.0, math.degrees(math.atan2(d[1], d[0]))))
     return out
 
 
@@ -966,9 +1085,45 @@ def _between(t: T.Terrain, out: list) -> list:
             st = t.stamp(r.into)
             if not isinstance(st, (Lake, Pond)):
                 warn.append(f"{r.id}: it flows into '{r.into}', which is gone")
-            elif abs(r.levels[-1] - st.level) > 0.01:
-                warn.append(f"{r.id}: its end lies {r.levels[-1] - st.level:+.2f} m from {st.id}'s level")
+            elif r.meets is None or abs(r.meets - st.level) > 0.01:
+                m = r.levels[-1] if r.meets is None else r.meets
+                warn.append(f"{r.id}: its end lies {m - st.level:+.2f} m from {st.id}'s level")
     return warn
+
+
+def _share(t: T.Terrain, bodies: list) -> list:
+    """A river and the lake or pond it flows into never draw water twice on one spot: where both are wet, the still
+    water keeps the points where the river's surface is no more than ``FREEBOARD`` above its level (the backed-up
+    reach is the lake), the river those where it runs higher (a lake that crept up its channel). New ``Body`` objects
+    – the cached ones stay as they are."""
+    by = {b.id: i for i, b in enumerate(bodies)}
+    out = list(bodies)
+    for ri, rb in enumerate(bodies):
+        st = t.stamp(rb.id)
+        if rb.kind != "river" or not isinstance(st, River) or not st.into or not rb.wet.any():
+            continue
+        si = by.get(st.into)
+        if si is None or out[si].kind == "river" or not out[si].wet.any():
+            continue
+        sb = out[si]
+        rr = slice(max(rb.win[0].start, sb.win[0].start), min(rb.win[0].stop, sb.win[0].stop))
+        cc = slice(max(rb.win[1].start, sb.win[1].start), min(rb.win[1].stop, sb.win[1].stop))
+        if rr.start >= rr.stop or cc.start >= cc.stop:
+            continue
+        ra = (slice(rr.start - rb.win[0].start, rr.stop - rb.win[0].start),
+              slice(cc.start - rb.win[1].start, cc.stop - rb.win[1].start))
+        sa = (slice(rr.start - sb.win[0].start, rr.stop - sb.win[0].start),
+              slice(cc.start - sb.win[1].start, cc.stop - sb.win[1].start))
+        both = rb.wet[ra] & sb.wet[sa]
+        if not both.any():
+            continue
+        river_high = rb.surface[ra] > float(sb.level) + FREEBOARD
+        rw, sw = out[ri].wet.copy(), sb.wet.copy()
+        rw[ra] &= ~(both & ~river_high)
+        sw[sa] &= ~(both & river_high)
+        out[ri] = dataclasses.replace(out[ri], wet=rw)
+        out[si] = dataclasses.replace(sb, wet=sw)
+    return out
 
 
 def sync(t: T.Terrain, cache: dict | None = None) -> Water:
@@ -1012,6 +1167,7 @@ def sync(t: T.Terrain, cache: dict | None = None) -> Water:
         if getattr(st, "_keep", None) is None:       # a stamp object made again (undo, a store read) with the same id
             st._keep = _Keep(t, body)
         out.append(body)
+    out = _share(t, out)
     w = Water(out, t.version, t.step)
     w.warnings = [s for b in out for s in b.warnings] + _between(t, out)
     if cache is not None:
@@ -1108,8 +1264,10 @@ def bank_height(t: T.Terrain, water: Water, shore: "Shore | None" = None, reach:
     """Per grid point: the height above the nearest water's surface (m; negative = under water by that much) – the
     terrain tiles' attribute ``fr_wb`` the ground's wet band reads (wet where it is under the band: ``STILL_BAND`` for
     still water, the sea's set-up + R2 at its shore). Far from any water (more than ``reach`` sideways) it is ``FAR``.
-    The sea counts where ``shore.sea`` says (its mask: a dry hollow behind a dune stays dry)."""
+    The sea counts where ``shore.sea`` says (its mask: a dry hollow behind a dune stays dry), and dry ground lower than
+    a water's level next to it (past a pond's berm on a hillside) reads ``FAR`` too: dry stays dry (DESIGN 5.7)."""
     out = np.full(t.shape, FAR, np.float32)
+    wet_all = np.zeros(t.shape, bool)
     k = max(int(math.ceil(reach / t.step)), 1)
     layers = [(b.win, b.wet, b.surface) for b in water.bodies if b.wet.any()]
     if shore is not None and shore.sea.any():
@@ -1125,6 +1283,7 @@ def bank_height(t: T.Terrain, water: Water, shore: "Shore | None" = None, reach:
         r0, c0 = rows.start - win[0].start, cols.start - win[1].start
         wet[r0:r0 + bwet.shape[0], c0:c0 + bwet.shape[1]] = bwet
         surf[r0:r0 + bwet.shape[0], c0:c0 + bwet.shape[1]] = bsurf
+        wet_all[win] |= wet
         s = np.where(wet, surf, -np.inf)                  # carry the surface sideways k points (max-dilation)
         for _ in range(k):
             g = s.copy()
@@ -1137,6 +1296,7 @@ def bank_height(t: T.Terrain, water: Water, shore: "Shore | None" = None, reach:
         hb = (t.h[win] - np.where(near, s, 0.0)).astype(np.float32)
         cur = out[win]
         out[win] = np.where(near & (np.abs(hb) < np.abs(cur)), hb, cur)
+    out[~wet_all & (out < 0.0)] = FAR
     return out
 
 
@@ -1259,12 +1419,16 @@ def shore(t: T.Terrain, level: float, spec: S.Spec) -> Shore:
     nd[:-1] |= deep[1:]
     nd[:, 1:] |= deep[:, :-1]
     nd[:, :-1] |= deep[:, 1:]
-    offshore = wet_band & (nd | edge)
+    off_d = float(depth[wet_band].max()) if wet_band.any() else 0.0
+    if deep.any():                                   # where the band meets deeper water: its seaward line
+        offshore = wet_band & nd
+    else:                                            # the ground's edge is the band's seaward end: its deep part only
+        offshore = wet_band & edge & (depth >= 0.75 * off_d)
     warn = []
     if dry_below.any():
         warn.append(f"{int(round(dry_below.sum() * t.step ** 2))} m² of ground lies below the sea's level but out of "
                     "its reach (behind higher ground): the sea is drawn there today")
-    off = float(depth[wet_band].max()) if wet_band.any() else 0.0
+    off = off_d
     if sea.any() and not deep.any() and off < 0.5 * feel:
         warn.append(f"the ground's edge is shallower ({off:.1f} m) than the waves feel ({feel:.1f} m): the waves start "
                     "in shallow water")
