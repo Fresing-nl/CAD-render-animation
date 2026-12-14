@@ -3,7 +3,7 @@
 
 Steps: the crane test model imported (an undo step), one more undo step (a joint-free change: Light look), Place…
 AT-40 by mouse; once it follows the mouse: Ctrl+Z, Ctrl+Z, Ctrl+Z as keys, each in its own timer step. Writes what it
-saw after each to $E_OUT; a crash ends Blender (exit 139) with the last line written.
+saw after each to $E_OUT (E_CONTROL=1: a click puts the crane down first – the control); a crash ends Blender (exit 139) with the last line written.
 
     E=tasks/0668/E_settings; U=/tmp/claude-0/s/457734046528/scratchpad/fr_user_E
     E_OUT=$E/undo_lifting_place.json BLENDER_USER_RESOURCES=$U FRESING_LIFTING_UNDERSTOOD=1 \\
@@ -102,6 +102,10 @@ def tick():
             win, _a, region = ui()
             win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=region.x + 500, y=region.y + 400)
             note(at="crane placing (follows the mouse)")
+            if os.environ.get("E_CONTROL"):              # control run: the click puts it down first (its undo step)
+                win.event_simulate(type="LEFTMOUSE", value="PRESS", x=region.x + 500, y=region.y + 400)
+                win.event_simulate(type="LEFTMOUSE", value="RELEASE", x=region.x + 500, y=region.y + 400)
+                note(at="control: clicked to place")
             S["step"] = 3
             S["z"] = 0
             return 1.5

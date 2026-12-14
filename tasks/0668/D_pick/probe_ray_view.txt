@@ -1,0 +1,7 @@
+P1 near clip after one wheel tick over the far part: 9.900 m (was 0.010); the near part's front face is 1.75 m from the eye -> CUT AWAY
+P1 pan / zoom out over the far part: near clip 9.900 m
+P2 before the hide, boxes: FRONT
+P2 after the eye-hide: first ray (fallback) -> BACK | second ray (boxes) -> BACK | stats {'boxes': 3, 'fallback': 2, 'builds': 3, 'build_s': 0.00010686799998893548, 'objects': 1, 'loose': 0}
+P2 cast() now -> BACK
+P3 ('A_big', 'Z_small'): first ray after a change (Blender's) -> A_big; next ray (boxes, 0561's tie rule) -> Z_small   DIFFERENT
+P3 ('Z_big', 'A_small'): first ray after a change (Blender's) -> Z_big; next ray (boxes, 0561's tie rule) -> A_small   DIFFERENT
