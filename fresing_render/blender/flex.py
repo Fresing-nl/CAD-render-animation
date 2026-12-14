@@ -96,7 +96,7 @@ _INPUTS = (("Shapes", "NodeSocketObject"), ("First", "NodeSocketInt"), ("Frames"
 
 # runtime only: nothing here outlives undo, redo or a file load, and no Blender object is kept
 _STATE = {"busy": 0, "last": {}, "arrays": {}, "solves": 0, "steps": 0, "inputs": {}, "read": None, "solved": {},
-          "moved_rigid": 0, "motion_scene": None, "seed": {}, "sizes": {}}
+          "moved_rigid": 0, "motion_scene": None, "seed": {}, "sizes": {}, "undoing": False, "live": 0, "made": False}
 RIGID_TOL = 2e-5                        # m (and rad): the two end parts kept their places to each other (float32)
 GRAVITY_TURN = math.radians(0.5)        # a hose moved as a whole may turn this far against gravity (task 0121)
 MOTION_WAIT = 0.4                       # s: a vessel-motion slider rests this long before the hoses are baked again
@@ -1792,21 +1792,58 @@ def _arrays(scene, frames: int, per: int):
     return _STATE["arrays"][scene.name]
 
 
+def fit_points(me, n: int, attrs=(), edges: int = 0) -> None:
+    """Give a mesh the app writes (a shapes mesh) ``n`` points – ``edges`` edges – and the point attributes ``attrs``
+    ((name, data type), …) IN PLACE: the same datablock, never a new one (task 0682, crash hunt 0670 C3 / C4). The
+    live update writes after the last undo step; Blender's undo keeps an object that did not change between two steps
+    as it is in memory, so a shapes object pointed at a mesh made after the step – freed by the undo – and the next
+    read of it stopped Blender. Changing a mesh's own numbers is safe: undo keeps or reads it whole."""
+    if len(me.vertices) != n or len(me.edges) != edges or len(me.polygons):
+        me.clear_geometry()                     # (takes the attributes with it)
+        if n:
+            me.vertices.add(n)
+        if edges:
+            me.edges.add(edges)
+    for name, kind in attrs:
+        a = me.attributes.get(name)
+        if a is not None and (a.data_type != kind or a.domain != "POINT"):
+            me.attributes.remove(a)
+            a = None
+        if a is None:
+            me.attributes.new(name, kind, "POINT")
+
+
+def _made_live() -> None:
+    """A live update (after the last undo step) had to MAKE a datablock (a shapes object that was not there): an undo
+    step right after it holds it, so an undo never keeps a part pointing at it (task 0682)."""
+    if _STATE["live"]:
+        _STATE["made"] = True
+
+
+def _step_after_live() -> None:
+    if not _STATE["made"]:
+        return
+    _STATE["made"] = False
+    if bpy.app.background or bpy.app.timers.is_registered(_push_step):
+        return
+    bpy.app.timers.register(_push_step, first_interval=0.0)
+
+
+def _push_step():
+    if not _STATE["undoing"]:
+        from . import ops_panels
+        ops_panels.undo_step("Hoses and cables")
+    return None
+
+
 def _write_shapes(scene, arrays, first: int) -> None:
     co, fx, fz = arrays
     frames, per = co.shape[0], co.shape[1]
+    if _shapes(scene) is None:
+        _made_live()
     sh = _shapes(scene, create=True)
     me = sh.data
-    if len(me.vertices) != frames * per or "fr_x" not in me.attributes:
-        new = bpy.data.meshes.new(SHAPES)
-        new[TAG] = True
-        new.vertices.add(frames * per)
-        new.attributes.new("fr_x", "FLOAT_VECTOR", "POINT")
-        new.attributes.new("fr_z", "FLOAT_VECTOR", "POINT")
-        sh.data = new
-        if me.users == 0:
-            bpy.data.meshes.remove(me)
-        me = new
+    fit_points(me, frames * per, (("fr_x", "FLOAT_VECTOR"), ("fr_z", "FLOAT_VECTOR")))
     if frames * per:
         me.vertices.foreach_set("co", np.ascontiguousarray(co, np.float32).reshape(-1))
         me.attributes["fr_x"].data.foreach_set("vector", np.ascontiguousarray(fx, np.float32).reshape(-1))
@@ -2191,8 +2228,16 @@ def _live(scene, force: bool = False) -> bool:
         for key in (_ENDS, _ENDS_OBS, _ENDS_FIRST):       # the places read at a Build belong to that Build
             if key in sh:
                 del sh[key]
+        before = _id_counts()
         _sync(scene)
+        if _id_counts() != before:              # a node tree, a made link or a modifier's material made here
+            _made_live()
     return True
+
+
+def _id_counts() -> tuple:
+    d = bpy.data
+    return len(d.objects), len(d.meshes), len(d.node_groups), len(d.materials)
 
 
 def _read_places(scene, its, first: int, frames: int) -> dict:
@@ -3087,8 +3132,8 @@ def _settle():
 
 
 def _follow(scene) -> None:
-    if _STATE["busy"] or scene is None or not hasattr(scene, "fresing"):
-        return
+    if _STATE["busy"] or _STATE["undoing"] or scene is None or not hasattr(scene, "fresing"):
+        return                                  # (an undo or redo is loading: the project is not whole yet, task 0682)
     try:
         s = scene.fresing
         if not len(s.flex) or s.anim_baked:
@@ -3098,6 +3143,7 @@ def _follow(scene) -> None:
     if not bpy.app.background and threading.current_thread() is not threading.main_thread():
         return                                  # a render in the window: the shapes were written before it began
     _STATE["busy"] += 1
+    _STATE["live"] += 1
     try:
         if _live(scene):
             _redraw_views()
@@ -3105,6 +3151,8 @@ def _follow(scene) -> None:
         print("Fresing Render: hose update failed:", exc)
     finally:
         _STATE["busy"] -= 1
+        _STATE["live"] -= 1
+    _step_after_live()
 
 
 @persistent
@@ -3123,11 +3171,33 @@ def _on_frame(scene, _depsgraph=None):
 
 @persistent
 def _on_load(_dummy=None):
+    _STATE["undoing"] = False
     forget()
 
 
 @persistent
+def _on_undo_pre(_scene=None, _dummy=None):
+    """An undo or redo starts loading a step: no live update of hoses or cables until it is done (task 0682) – the
+    project is half read, and what the shapes point at may not be there yet. ``undo_post`` ends it, or the first timer
+    step after the undo when Blender sent no post."""
+    _STATE["undoing"] = True
+    if not bpy.app.background and not bpy.app.timers.is_registered(_undo_done):
+        bpy.app.timers.register(_undo_done, first_interval=0.0)
+
+
+def _undo_done():
+    _STATE["undoing"] = False
+    return None
+
+
+def undoing() -> bool:
+    """True while an undo or redo loads (paths.py asks it too)."""
+    return bool(_STATE["undoing"])
+
+
+@persistent
 def _on_undo(_scene=None, _dummy=None):
+    _STATE["undoing"] = False
     forget()
     try:                                        # task 0187 (bug hunt 6 row 4): undo can bring back a motion (water level,
         scene = bpy.context.scene               # sea state, speed) with the shapes worked out for another one
@@ -3140,7 +3210,7 @@ def _on_undo(_scene=None, _dummy=None):
 def _handlers():
     h = bpy.app.handlers
     return ((h.depsgraph_update_post, _on_depsgraph), (h.frame_change_post, _on_frame), (h.load_post, _on_load),
-            (h.undo_post, _on_undo), (h.redo_post, _on_undo))
+            (h.undo_pre, _on_undo_pre), (h.redo_pre, _on_undo_pre), (h.undo_post, _on_undo), (h.redo_post, _on_undo))
 
 
 def register() -> None:
@@ -3164,7 +3234,7 @@ def unregister() -> None:
     while clash_rows in clash.ROW_HOOKS:
         clash.ROW_HOOKS.remove(clash_rows)
     from . import rebake
-    for fn in (_settle, rebake._timer):
+    for fn in (_settle, rebake._timer, _undo_done, _push_step):
         if bpy.app.timers.is_registered(fn):
             bpy.app.timers.unregister(fn)
     forget()

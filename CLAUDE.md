@@ -2203,6 +2203,13 @@ the release → Delete); the next run on `main` publishes it again.
   same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks
   like a claim counts as held; `--claim` reads `main` again after its push and takes its line back out when another
   stands beside it. Any new kind of task number must pass the claim tests in `tests/test_ci_tools.py` first.
+- **A live update (a depsgraph or frame handler) runs after the last undo step: it never gives an object a NEW
+  datablock** (task 0682, crash hunt 0670 C3 / C4). The hoses' and cables' live update made a new shapes mesh whenever
+  the number of points changed (a Build, Stop, a via point): undo kept the shapes object as it was in memory, pointing
+  at that mesh, freed it, and the next read stopped Blender ("Mesh … is outside of main database", then exit 139).
+  Rewrite a mesh the app owns in place (`flex.fit_points`: `clear_geometry` + `vertices.add` on the same mesh – undo
+  keeps or reads a mesh whole, so its own numbers may change), write nothing between `undo_pre` and `undo_post`
+  (`flex.undoing()`), and a datablock a live update must MAKE gets an undo step right after it (`flex._made_live`).
 - Two real-app tests that import the same model in one piece share the import cache: the second import comes from
   the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
   (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps

@@ -1,6 +1,6 @@
 # 0688 – Multi-crane: hook loads right and Propose / Delete fast
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0688-multi-crane-loads-speed`
+**Who:** worker · **Status:** running · **Branch:** `claude/adoring-johnson-58iuwk`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/lifting_multi.py`, `blender/lifting_multi_table.py`, `tasks/0609/MULTI-LIFT-API.md`, `tests/test_lifting_multi*.py` (with a real model update)
 **Not:** `lifting.py` (0687)
