@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.524 – 14 Dec 2026 – Animation steps tidied behind the scenes (task 0585g)
+
+- Nothing changes in what you see or get: every animation step (Move joint, Go to pose, Camera move, Show / Hide,
+  Motor, Cylinder, Mechanism, G-code, Fade out / in, Assembly sequence, Weather, Back to CAD, Vessel at work, Lead
+  motion, X-ray view) adds, shows, labels and builds exactly as before – checked on 16 test projects with every kind of
+  step. Inside the app each kind of step is now one file of its own, so new kinds of steps (the Screen step is next)
+  are quicker and safer to add.
+
 ## 0.2.523 – 13 Dec 2026 – Lesson "Lay vessel" (task 0535)
 
 - **Learn > Lay vessel**: a new sample with a 9-step lesson (View, Show me, Build it yourself). A workboat's lay line
