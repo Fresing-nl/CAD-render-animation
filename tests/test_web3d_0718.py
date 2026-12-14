@@ -73,3 +73,18 @@ def test_the_size_line_is_the_page_file():
     assert web3d.settings(sc).last_size == 2_470_000
     web3d.remember(sc, {"size": 1_600_000, "path": "x"})
     assert web3d.settings(sc).last_size == 1_600_000
+
+
+def test_a_workshop_with_doors_exports(tmp_path):
+    """The brief's door test: the 0678 study found AttributeError 'Look' object has no attribute 'file_image'."""
+    from fresing_render.blender import maker_workshop as MW, workspaces
+    from fresing_render.core import workshop as W
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    workspaces.use_all(sc)
+    MW.forget()
+    MW.new_from(sc, W.example())
+    bpy.context.view_layer.update()
+    out = web3d.export(sc, str(tmp_path / "workshop.glb"), page=False) if "page" in web3d.export.__code__.co_varnames \
+        else web3d.export(sc, str(tmp_path / "workshop.glb"))
+    assert out.get("triangles", 0) > 0 and os.path.exists(str(tmp_path / "workshop.glb"))
