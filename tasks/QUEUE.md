@@ -13,7 +13,7 @@ task 0692 · task/0692-still-crane-redraws · queued 14 Dec 20:34 · seen 15 Dec
 task 0716 · claude/cad-render-animation-0716-gl8345 · queued 14 Dec 20:42 · seen 15 Dec 00:20
 task 0702 · claude/modest-brown-m0gprq · queued 14 Dec 20:47 · seen 15 Dec 00:13
 task 0715 · claude/cad-render-task-0715-on7vj9 · queued 14 Dec 21:17 · seen 15 Dec 00:17
-task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 15 Dec 00:09
+task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 15 Dec 00:21
 task 0693 · task/0693-sea-end-grips-catenary · queued 14 Dec 22:18 · seen 15 Dec 00:20
 task 0623c · task/0623c-runway-view · queued 14 Dec 22:59 · seen 15 Dec 00:14
 task 0713 · task/0713-lessons-hub-setup · queued 14 Dec 23:11 · seen 15 Dec 00:11
