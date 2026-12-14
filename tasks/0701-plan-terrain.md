@@ -1,6 +1,6 @@
 # 0701 – Floor plan safe and fast; terrain small fixes
 
-**Who:** worker · **Status:** running · **Branch:** `task/0701-plan-terrain`
+**Who:** worker · **Status:** done (0.2.537) · **Branch:** `task/0701-plan-terrain`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/dxf_read.py` (a cap on total lines in words, e.g. 2 M), `blender/maker_plan.py`, `blender/ops_maker_plan.py` (the file browser starts empty), `blender/props.py` (the plan fields only, as get / set), `blender/maker_terrain.py` (Remove terrain puts the floor and background back; keeps or names the light look; G7: `_measure` from `logic.cached_bounds`), `blender/ops_maker_terrain.py`
 **Not:** `maker_workshop.py` (0700)
@@ -72,3 +72,8 @@ emptied tile. Local: the 12 plan / terrain / workshop / ground files (668 tests)
 **Open:** the terrain's Remove costs ~3 s at 100k objects (`batch_remove`), the brush dab ~200 ms at 25k – 0732's.
 Draw walls' first `floor_lines` per plan still ~0.2 s at 100k lines (building the list once). No independent tester
 (no Windows code).
+
+**Runs:** 3 – a lane run while building, the `[full run]` 49319526606 (one piece, r52 `ui_test_quiet` "Full access: the
+redo panel / tool header row back", red for a reason outside this change – re-run alone, green), the catch-up after
+`--land` 49364292234 (it ran full, green, 14 min). Landed as **0.2.537**; `main` fast-forwarded to 96602a0 (the catch-up
+commit + main's task files) and checked to contain it; claim given back.
