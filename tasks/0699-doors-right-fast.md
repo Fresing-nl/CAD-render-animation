@@ -1,10 +1,10 @@
 # 0699 – Workshop doors right and fast
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0699-doors-right-fast`
+**Who:** worker · **Status:** open – waits (see Waits for) · **Branch:** `task/0699-doors-right-fast`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `blender/maker_doors.py`, `blender/maker_doors_motion.py`, `core/workshop_doors.py`, `blender/joints.py` (the remove path only – one batch round door removal, no `refresh_couplings` per joint), `tests/test_maker_doors*.py`
 **Not:** `ui_maker_looks.py` (0621f), `maker_workshop.py` (0700)
-**Waits for:** nothing (a full run: `joints.py`)
+**Waits for:** 0623a merged (owner 14 Dec: the cranes first – keep the doors' hook first in `maker_workshop.AFTER`, the cranes' sync after it) (a full run: `joints.py`)
 
 **Running beside it (14 Dec 14:xx):** **0621f** (workshop looks P5 – `blender/ui_maker_looks.py`,
 `blender/maker_looks_walls.py`, `blender/tour_sets/maker.py`, `core/functions/scene.py`, `pccheck/lines/scene.py`,
