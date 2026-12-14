@@ -539,7 +539,7 @@
    ],
    "build": "build_operator",
    "added": "0.2.132",
-   "changed": "0.2.524"
+   "changed": "0.2.521"
   },
   {
    "id": "people",
@@ -3266,7 +3266,7 @@
    "title": "Screen steps: play and pause",
    "see": "The panel's screen, run by two steps of the animation 'Screen steps': at 1 s it plays the made-up display from 0:03, at 2 s it pauses. Frame 36 (10 frames after the play step) shows the frame-number blocks at 85; frame 70 shows 100, and it stays at 100 until the end. Before 1 s the screen shows its own start picture. Step through the time line, or press Build & play.",
    "where": "6 Animation > Add step > Screen; 5 Scene & Render > Screens > Screens window > When",
-   "since": "0.2.524",
+   "since": "next",
    "changed": "",
    "shot": "Tour screen",
    "animation": "Screen steps",
@@ -6676,7 +6676,7 @@
   "operator": {
    "fp": "2fa8da0807beb3b8",
    "added": "0.2.132",
-   "changed": "0.2.524",
+   "changed": "0.2.521",
    "models": [
     "test_mill_cabinet.step"
    ],
@@ -6705,7 +6705,7 @@
     },
     "screen_step": {
      "fp": "a8c973dddc8ee5bd",
-     "since": "0.2.524",
+     "since": "next",
      "changed": ""
     },
     "screen_shape": {

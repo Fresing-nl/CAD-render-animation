@@ -4516,7 +4516,7 @@
   {
    "id": "scene.screen_step",
    "title": "Screen steps: an animation plays, pauses and switches off the screen",
-   "since": "0.2.524",
+   "since": "next",
    "modes": [
     "full"
    ],
