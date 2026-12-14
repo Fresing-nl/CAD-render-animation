@@ -172,6 +172,7 @@ def test_add_and_its_refusals_word_for_word(scene):
     # a change of the rows clears what was said
     sc.fresing.lead_index = [m.name for m in sc.fresing.lead_motions].index("Set up")
     bpy.ops.fresing.lead_add_child(child="Set up")
+    comp = next(m for m in sc.fresing.lead_motions if m.name == "Set up")      # (looked up again: the collection grew)
     comp.rows[0].end = 70.0
     assert ui_lead_motions.warning_line(sc, comp)[0] != "“Set up” cannot run itself."
 
