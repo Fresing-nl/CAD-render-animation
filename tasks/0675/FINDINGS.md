@@ -55,8 +55,8 @@ the model's box and its **ground** (floor, quay or water).
 
 **A 3 m mill vs a 130 m ship** (measured on the 8 m test crane and the invented 130 m ship of study 0465, size tiny):
 - Every place is a share of the model's box, fitted with the rule of `cameras.fit` (the corners in the picture) – the
-  same move frames both. The camera's top speed in the 180° orbit: 8.1 m/s on the crane, ~120 m/s on the ship (results
-  `timings.json` `camera_speed_mps_max`) – it **looks** the same speed because the turn is the same.
+  same move frames both. The camera's top speed in the 180° orbit: 8.1 m/s on the crane, 97 m/s on the ship (results
+  `timings.json` `clips` › `camera_speed_mps_max`) – it **looks** the same speed because the turn is the same.
 - **Height = the ground, not the model's lowest point.** A person's eye (1.7 m) above the floor or the quay is the
   strongest size cue (`orbit_eye`, `hero`, `crane_up` start there). The ship's lowest point is its keel under water: the
   move must take its ground from the water / surroundings (`scene["fr_waterline_z"]` or the floor), else the eye-level
@@ -65,9 +65,12 @@ the model's box and its **ground** (floor, quay or water).
   Normal / Calm. Real films of big ships and cranes move slowly; the same seconds made the ship look like a model.
 - **Shake** is a turn (0.35° hand-held) plus a place offset in a share of the distance: the same look at both sizes
   (0313 measured the place in metres per metre of distance – kept; the turn was already angular).
-- **Focus pull:** the blur at 2560 px (thin-lens rule, 50 mm): on the crane the far part goes clearly soft; on the ship
-  the far part is ~100 m+ away and the blur is a few pixels at f/1.4 – a focus pull only works there on a detail close to
-  the camera (a bollard in front of the crane). Numbers: `results/timings.json` `focus_blur_px_2560`.
+- **Focus pull:** the blur at 2560 px (thin-lens rule, 50 mm): crane 10.7 px at f/1.4, 5.3 px at f/2.8, 2.7 px at
+  f/5.6; ship 7.5 / 3.7 / 1.9 px (`results/timings.json` `focus_blur_px_2560`). The ship's pull only shows because the
+  move puts the camera close to the near part (a deck box in front of the crane). A part 100 m away against one at
+  130 m blurs by under a pixel. So the move must pick its own spot near the near part and use a wide aperture (f/2.8
+  or wider), and say so in its tooltip. The clips show it in Cycles; the 3D view's Workbench look showed no blur in a
+  render from the Python module.
 
 **Smooth starts and stops:** every move uses today's step Motion (Smooth = slow start and stop, Ramp in seconds), a
 loop runs at an even speed (no ramp, `orbit_even` shows the difference). Moves chained one after the other glide by
@@ -106,3 +109,17 @@ Placing a move needs only the model's box (`logic.cached_bounds`, kept since 055
 few ms (`timings.json` `place_ms`). Keying the camera alone: 5–9 ms per clip here. On big models the cost is Blender's
 update after the keys (0580: 12–17 ms at 11k, 63–83 ms at 99k parts for camera keys only) – a Build of a camera-only
 animation was 2.2 s / 19.4 s there, so option sliders must re-key the camera only, never run Build.
+
+Measured per clip (`results/timings.json` `clips`; crane 26 objects, ship 3,078 objects):
+
+| | Crane (8 m) | Ship (130 m) |
+|---|---|---|
+| Read the model's box + ground once | 0.2 ms | 38 ms |
+| Place a move (all its frames) | 0.6 – 4.2 ms | 0.7 – 32 ms |
+| Key the camera, whole clip | 3.4 – 9.6 ms | 20 – 27 ms |
+| Render a clip, Workbench 480 × 270 | 13 – 58 s (~0.2 s a frame, AA 8) | 52 – 177 s (~1 s a frame, FXAA, 10 frames a second) |
+| One 2560 px still, Workbench | 2.0 – 3.9 s | 2.2 – 4.5 s |
+| Focus pull, two key frames 960 px, Cycles 16 samples | 22 s | 16 s |
+
+The ship's clips play at 10 frames a second (the crane's at 20) to keep the run inside an hour. The ship's first full
+Workbench run (AA 8, cavity) took ~4.7 s a frame and was stopped.

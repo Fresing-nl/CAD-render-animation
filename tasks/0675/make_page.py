@@ -123,7 +123,20 @@ def main():
     times = {}
     for f in sorted(os.listdir(SRC)):
         if f.startswith("timings") and f.endswith(".json"):
-            times.update(json.load(open(os.path.join(SRC, f))))
+            for k, v in json.load(open(os.path.join(SRC, f))).items():
+                if isinstance(v, dict) and isinstance(times.get(k), dict):
+                    times[k].update(v)
+                else:
+                    times[k] = v
+    log = os.path.join(SRC, "render_log_crane.txt")   # the crane's render times (its timings file is a numbers-only run)
+    if os.path.exists(log):
+        import ast
+        for ln in open(log):
+            if ln.startswith("[CLIPS] crane_"):
+                name = ln.split()[1]
+                d = ast.literal_eval(ln[ln.index("{"):])
+                times.setdefault("clips", {}).setdefault(name, {}).update(
+                    {k: d[k] for k in ("render_s", "still_2560_s", "engine") if k in d})
     json.dump(times, open(os.path.join(HERE, "results", "timings.json"), "w"), indent=1)
     e = html.escape
     rows = []

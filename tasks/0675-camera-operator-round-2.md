@@ -1,6 +1,6 @@
 # 0675 – Study: camera operator round 2 – ready-made camera moves on today's camera tools (findings only)
 
-**Who:** worker · **Status:** open – can start (brief on `main` 13 Dec 23:5x) · **Branch:** `task/0675-camera-operator-round-2`
+**Who:** worker · **Status:** done – findings (14 Dec; pick page `tasks/0675_page/`) · **Branch:** `task/0675-camera-operator-round-2`
 **Started by:** lead, 13 Dec 2026 23:5x (owner 23:42: "a lot of tasks, prep tasks and studies to start now overnight … better to do more studies than too few") · **Model:** Opus · High
 **Area:** findings only. Pushes to `main` touch only `tasks/0675-camera-operator-round-2.md`, `tasks/0675/`, `tasks/0675_page/` and this task's `TASKS.md` row, each `[skip ci]`. No version, no claim, no `[full run]`; a prototype lives on the task branch only and is never merged.
 **Running beside it (13 Dec 23:5x):** **0585g** (step kinds registry – `props.py` `BLOCK_KINDS`, `animation.py`, `ui_motion.py`, `ops_motion.py`, new `blender/steps/`) · **0621f** (workshop looks tab, waits for the owner's OK on pictures) · studies **0663 – 0678** (findings only, `tasks/` pushes) · prep sessions **P0579d, P0585f, P0584c, P0613, P0624, P0625, P0629, P0630, P0631, P0632, P0639, P0655, P0657** (`tasks/NNNN_prep/` on `main`, prototypes on `prep/…` branches). Many sessions push `TASKS.md` tonight: fetch, change only your own row, push at once; on a refused push fetch + rebase and push again.
@@ -31,9 +31,9 @@ read its page, don't pre-empt it). Redo:
 
 ## Done when
 
-- [ ] the report with In short, the findings, the pick page, Choices for the owner, For the lead; scripts and results in
+- [x] the report with In short, the findings, the pick page, Choices for the owner, For the lead; scripts and results in
       `tasks/0675/`
-- [ ] TASKS.md row "done – findings (pick page `tasks/0675_page/`)"; pushed to `main` (`tasks/`-only, `[skip ci]`)
+- [x] TASKS.md row "done – findings (pick page `tasks/0675_page/`)"; pushed to `main` (`tasks/`-only, `[skip ci]`)
 
 ---
 
@@ -51,7 +51,8 @@ read its page, don't pre-empt it). Redo:
 - **Two faults in today's tools showed up along the way.** (1) "Move to" from the top view to the side flies a
   straight line, so the model grows 1.4× half way. (2) "Make it a curve" on a whole turn gives a loop that is
   **2.4 % out of round**, which is 5.7 m on the ship.
-- On a 130 m ship a **focus pull** only shows on a part close to the camera. The far part's blur is a few pixels.
+- On a 130 m ship a **focus pull** only shows when the camera stands close to the near part. The move places it
+  there itself: 7.5 px of blur at f/1.4 (10.7 px on the crane).
 - A **shake** should be a turn of a fraction of a degree. Then it looks the same at 3 m and at 130 m.
 - Suggested build: one new step kind **"Ready-made move"** with its maths in a new file with no Blender in it. You
   reach it from three places: the Camera step's box, the + of 6 Animation and a right-click on a part. It waits for
@@ -112,3 +113,4 @@ Proposed tasks (numbers left blank), split by file set:
   the playhead gives it those like any other step. None of 0601's picks is decided here.
 - Subagents: none. GitHub runs: none (findings only, every push `[skip ci]`). The prototype is in `tasks/0675/` only;
   no app code was changed.
+- The work was done on the session branch `claude/task-0675-findings-iho0zy` (it holds only these task files). Pushed to `main` as `tasks/`-only `[skip ci]` commits.
