@@ -1,0 +1,7 @@
+cases: 8 {'ok': 7, 'crash': 1}
+  CRASH    fuzz-ship-seed6802  exit=139  last=['FUZZ\t3\t317\tundo', 'FUZZ\t3\t318\tundo']
+python errors (distinct): 1
+  [1x] TypeError: Converting py args to operator properties: enum "" not found in ('SMART', 'DISTANCE', 'EDGE', 'FACES', 'ANGLE', 'RADIUS', 'AXIS')
+        at File "/root/crash/user1/extensions/user_default/fresing_render/blender/ops_measure.py", line 66, in start
+        e.g. fuzz-ship-seed6804
+operators that raised (an error report or an exception): 0

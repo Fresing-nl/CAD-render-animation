@@ -37,3 +37,13 @@ cases: 16 {'ok': 6, 'hang': 2, 'crash': 8}
   CRASH    fuzz6700-replay-1  exit=139  last=['DONE\t15\t13\tredo\t', 'STEP\t15\t14\top\tfresing.crane_flip']
 python errors (distinct): 0
 operators that raised (an error report or an exception): 0
+cases: 14 {'crash': 6, 'ok': 7, 'hang': 1}
+  CRASH    cnc_coolant_click-undo-move-0  exit=139  last=['DONE\t0\t4\tundo\t', 'STEP\t0\t5\twait\t0.5']
+  CRASH    cnc_coolant_click-undo-move-1  exit=139  last=['DONE\t1\t3\twait\t', 'STEP\t1\t4\tundo']
+  CRASH    cnc_coolant_click-undo-move-2  exit=139  last=['DONE\t2\t3\twait\t', 'STEP\t2\t4\tundo']
+  CRASH    cnc_air_click-undo-move-0  exit=139  last=['DONE\t3\t3\twait\t', 'STEP\t3\t4\tundo']
+  CRASH    cnc_air_click-undo-move-1  exit=139  last=['DONE\t4\t3\twait\t', 'STEP\t4\t4\tundo']
+  CRASH    cnc_air_click-undo-move-2  exit=139  last=['DONE\t5\t3\twait\t', 'STEP\t5\t4\tundo']
+  HANG     crane-check-alone-0  exit=-9  last=['DONE\t0\t4\tundo\t', 'STEP\t0\t5\twait\t1']
+python errors (distinct): 0
+operators that raised (an error report or an exception): 0

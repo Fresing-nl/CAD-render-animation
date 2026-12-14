@@ -46,15 +46,14 @@ way the real-app tests start Blender on Linux, with a window – `tools/ui_test_
 
 ### In short
 
-- **6 ways to crash the app with Ctrl+Z / Ctrl+Shift+Z found.** Each has a script that shows it. All of them are 0565's
-  kind of crash: the app changes the project without telling Blender's undo, and the next undo or redo reads memory that
-  has been freed.
-- The worst one is **Set work zero** (CNC machine): Ctrl+Z while you pick the zero, then move the mouse, crashes **3 out of
-  3 times**. It was behind 3 of the 4 crashes in the half-hour fuzz.
+- **8 ways to crash the app with Ctrl+Z / Ctrl+Shift+Z found** (6 kinds). Each has a script that shows it. In every one, Blender's undo
+  frees memory the app still uses, as in 0565's crash.
+- The worst: the **CNC picks** (Set work zero, Coolant nozzle, Air nozzle): Ctrl+Z while you pick, then move the mouse,
+  crashes **3 out of 3 times**. They were behind all 5 crashes of the fuzz runs.
 - The others: **Quick look**, **Shape the route** (hoses), **Check rotary axes**, the crane set-up's **Save** and **Check**,
   each followed by Ctrl+Z (and sometimes Ctrl+Shift+Z).
-- Two shared causes: (1) a few buttons change the project without an undo step; (2) the live hose and cable update swaps
-  meshes while you work, and undo does not know about it.
+- Three shared causes: (1) the CNC picks keep a pointer to the machine's settings that undo frees; (2) a few buttons
+  change the project without an undo step; (3) the live hose and cable update swaps meshes and undo does not know it.
 - **File > Open / Revert / New while a window or pick is open: no crash** in 487 tries. Quit with "Don't save" never
   crashed, and Blender's own File > Recover > Last Session file was there every time.
 - Smaller things: one Python error (the "Clear my usage data?" box cannot draw its warning icon), and background picture
@@ -74,7 +73,7 @@ function windows).
 | Phase | What | Cases | Result |
 | --- | --- | --- | --- |
 | 1 | Every operator on its tour project: run, undo, redo, Esc, undo ×3 (past its start), redo ×3, a walk over every ID pointer; modals also get 2 clicks + undo / undo / redo while running | 808 (499 really ran: 403 finished, 96 modal; 124 poll false, 168 cancelled) | 1 crash (Quick look), 1 hang (crane Check), 1 Python error (Clear my usage) |
-| 2 | Every window / modal open, then File > Revert, File > Open another project, New project, undo past the start; Quit with "Don't save" for every window | (still running – filled in at the end) | (still running – filled in at the end) |
+| 2 | Every window / modal open, then File > Revert, File > Open another project, New project, undo past the start; Quit with "Don't save" for every window | 487 (51 quits) | no crash, no Python error; 2 runs stopped by the memory limit were re-run fine |
 | 3 | 0565's shape for all 59 modals that start: click 2 parts, a data-changing button in the middle (New group / Add camera), more clicks, Ctrl+Z ×2, redo | 118 (58 ran modal and picked parts) | no crash, no Python error |
 | 4 | The 223 cases that changed the project or ran modal, again, with a dangling-pointer check after every step (every object's data, action, material slots, constraints, modifiers, the scene camera checked against the live datablocks) | 223 | 2 crashes (Shape the route, crane Save); dangling material slot after Rotary check; dangling action after Quick look |
 | Fuzz | Random fresing operators (45 %, 70 % of them with their window / pick), Ctrl+Z 25 %, Ctrl+Shift+Z 12 %, Esc 10 %, clicks, ID walks; 5 min per seed | crane (Learning hub): seeds **6700–6705**, 30 min · ship (Lay vessel): seeds **6800–6805** (still running – filled in at the end) · crane again without the known crashes: seeds **6710–6715**, 30 min | (still running – filled in at the end) |
@@ -89,15 +88,16 @@ Run a repro with
 
 | # | Shortest sequence | How often | Last Fresing code / what dangles | Cause (read from the code) | Repro |
 | --- | --- | --- | --- | --- | --- |
-| C1 | **Set work zero** (4 Motion > CNC machine, the zero pick) → Ctrl+Z while the pick runs (the next event the pick gets – a mouse move, even none on the milling project – crashes) | 3 / 3 on "Milling a slot"; on the crane hub undo + redo 1 crash + 1 hang of 3, Build + undo + pick + redo 2 crashes + 1 hang of 3; Esc first, then Ctrl+Z: 0 / 2; 3 of the 4 crane fuzz crashes (seeds 6700, 6701, 6703) | `ops_gcode.py:108` the `refuse` lambda ← `hover.py:570 look_point` ← `hover.py:712 move` ← `hover.py:697 on_event` ← `ops_gcode.py:119 modal` | `invoke` keeps `c = gcode.settings(scene)` (an RNA pointer into the scene's property group) in the lambda; the pick passes Ctrl+Z through; after the undo `c.tool` reads freed memory at the next mouse move | `set_work_zero_undo.json` |
+| C1 | **Set work zero**, **Coolant nozzle** and **Air nozzle** picks (4 Motion > CNC machine) → Ctrl+Z while the pick runs (the next event the pick gets – a mouse move, even none on the milling project – crashes) | each 3 / 3 on "Milling a slot"; Set work zero on the crane hub undo + redo 1 crash + 1 hang of 3, Build + undo + pick + redo 2 crashes + 1 hang of 3; Esc first, then Ctrl+Z: 0 / 2. Fuzz: crane seeds 6700, 6701, 6703 (zero), 6710 (coolant), ship seed 6802 (air) – 5 of the 5 fuzz crashes. The Tool pocket and Add cable picks, which read the settings afresh at each mouse move, did not crash (0 / 3 each) | `ops_gcode.py:108` (zero) / `ops_coolant.py:58` (coolant) / `ops_gcode.py:791` (air): the `refuse` lambda ← `hover.py:570 look_point` ← `hover.py:712 move` ← `hover.py:697 on_event` ← the pick's `modal` | each `invoke` keeps `c = gcode.settings(scene)` (an RNA pointer into the scene's property group) in the lambda; the pick passes Ctrl+Z through; after the undo `c.tool` reads freed memory at the next mouse move | `set_work_zero_undo.json`, `nozzle_picks_undo.json` |
 | C2 | **Quick look** (Make) → Ctrl+Z → Ctrl+Shift+Z | 3 / 3 with a short wait, 2 / 3 without | no Python frame (crash inside the redo); after Ctrl+Z the joint's action "Joint Boom (motion).action" dangles (actions 1 → 0) | `FRESING_OT_make_quick_look` is `{"REGISTER"}` (no UNDO), and `quick_look.make` builds the animation when it is not built (`animation.bake`: new actions, keys) – data made after the last undo step. Build animation itself (has UNDO) + undo + redo: no crash | `quick_look_undo_redo.json`, `quick_look_diag.json` |
 | C3 | **Shape the route** (4 Motion > Hoses) → click 2 parts → Ctrl+Z | 1 / 2 crash (exit 139); the other: "ID user decrement error: ME<a CAD part's mesh>", "hose update failed: Mesh 'FITTING VALVE A' is outside of main database", then an abort on redo (`std::bad_optional_access`) | `flex.py:1799 _write_shapes` ← `flex.py:2186 _live` ← `flex.py:3102 _follow` ← `flex.py:3112 _on_depsgraph` | the live hose update makes a new shapes mesh (`sh.data = new`, the old one removed) with no undo step; the next undo keeps the shapes object as it is in memory (unchanged between the two steps) pointing at a mesh the loaded step does not have – exactly 0565's mechanism; the route modal's one undo step comes only at its end | `hose_route_undo.json` |
 | C4 | **Crane set-up › Save** → Ctrl+Z | 2 / 3 (exit 139) | `paths.py:2173–2174 _write_shapes` ← `paths.py:2555 _draw` ← `paths.py:4217 _live` ← `paths.py:5138 _follow` ← `paths.py:5148 _on_depsgraph`; "cable update failed: Mesh 'STABILISER BEAM RL' / 'TYRE' is outside of main database" | the cables' live update swaps meshes the same way as C3 (`paths._write_shapes`), and `crane_save` is `{"REGISTER"}` while it clears the animation's keys (`animation.clear_keys`) | `rotary_crane_setup_undo.json` (cases `crane-save-*`) |
 | C5 | **Check rotary axes** (4th axis) → Ctrl+Z → Ctrl+Shift+Z | redo crash 1 / 2; after Ctrl+Z the part "BAR D50x240"'s material slot dangles every time (materials 21 → 20) | crash inside the redo, no Python frame | `cnc_rotary_check` sets `bl_options = {"REGISTER"}` (`ops_gcode.py:979`) and so drops the UNDO its base `_CncOp` has; its `invoke` clears the keys and its end builds again | `rotary_crane_setup_undo.json` (cases `rotary4-*`) |
-| C6 | **Crane set-up › Check** → Ctrl+Z | 1 / 1 abort (`std::bad_optional_access`) at Ctrl+Z after the check; the check itself took 67 s alone (353 s with 5 apps running) with the window frozen and no Cancel | none on the Python side | `crane_check` is `{"REGISTER"}` and bakes (keys, actions) synchronously | `rotary_crane_setup_undo.json` (case `crane-check-timed`) |
+| C6 | **Crane set-up › Check** → Ctrl+Z | 2 / 3: once an abort (`std::bad_optional_access`) at Ctrl+Z, once the app was gone right after Ctrl+Z (no crash file, not killed for memory; the runner saw it as a hang); the third try was fine (its mesh count went 48 → 49 at Ctrl+Z). The check itself took 67 s and 71 s (353 s with 5 apps running) with the window frozen and no Cancel | none on the Python side | `crane_check` is `{"REGISTER"}` and bakes (keys, actions) synchronously | `rotary_crane_setup_undo.json` (case `crane-check-timed`), `crane_check_alone.json` |
 
-One more crash with no Python frame (fuzz seed 6703, step 466) came right after a Set work zero pick and Ctrl+Z, so it is
-counted as C1.
+Seed 6703's crash had no Python frame, but it came right after a Set work zero pick and Ctrl+Z, so it is counted as C1.
+Other picks that keep something from `invoke` in their hover callbacks and may do the same: `ops_paths.py` / `ops_doublearm.py`
+(`context` kept), `ops_drawn.py` (`scene` kept), `ops_lifting_rig.py`, `ops_callouts.py` – not crashed here.
 
 ### Findings – errors and other (severity 3–4)
 
@@ -105,7 +105,8 @@ counted as C1.
 | --- | --- | --- | --- |
 | E1 | **"Clear my usage data?"** draws nothing under its title, and a Python error goes to the console at every draw | phase 1 + fuzz seed 6702 (2 ×) | `ops_usage.py:208` `label(..., icon="WARNING")`: `TypeError` – Blender 5.2.3's label icons have no `WARNING` (they have `ERROR`, `WARNING_LARGE`). The confirm button still works |
 | E2 | **Background picture helpers outlive a crashed app** | after the OOM kills of this hunt: 17 `blender --background … material_picture_runner.py` with parent 1, ~0.42 GB each, ~7 GB together | `material_picker._adjust_tick` starts one helper per group whose adjusted look is due (`subprocess.Popen`); nothing kills them when the app ends (`unregister` only stops the timer). After a normal quit they end once their picture is made (expectation, not measured); after a crash they hang on. On the owner's PC, with 24 cores and many groups, this is memory left behind after every crash |
-| E3 | Crane set-up **Check** blocks the window with no progress and no Cancel | 67 s with 3 apps running, 353 s with 5 (phase 1 judged it a hang) | see C6 |
+| E3 | Crane set-up **Check** blocks the window with no progress and no Cancel | 67 s and 71 s with 2–3 apps running, 353 s with 5 (phase 1 counted it as a hang) | see C6 |
+| E5 | **Measure** (`fresing.measure_key`) started outside a 3D view raises a `TypeError` | ship fuzz seed 6804 | `ops_measure.py:66` `start(context)` passes `kind=""`, which is not one of the tool's kinds; the M key itself is only in the 3D view, so a user reaches it only from a menu or script that calls it elsewhere |
 | E4 | `make_window` with an empty output name raises "No output is called ''" | phase 2 (a window opened by the harness with no output picked; a user cannot do this from the UI) | the only error in 325 phase 2 cases; harmless |
 
 **Not found:** no crash or Python error from File > Open / Revert / New while a window or pick was open. No stuck modal:
@@ -152,10 +153,10 @@ Proposed rows (number left blank). They are split by file set, so the first four
 
 | Title | Files owned | Waits for | Model · effort |
 | --- | --- | --- | --- |
-| Picks end on undo: Set work zero and every hover pick end themselves at Ctrl+Z / an undo, and keep no RNA pointer across events (C1) | `blender/hover.py`, `blender/ops_gcode.py` (the zero pick + `cnc_rotary_check`'s UNDO, C5), a real-app test from `repro/set_work_zero_undo.json` | – | Opus · High |
+| Picks end on undo: every hover pick ends itself at Ctrl+Z / an undo (`hover.py` an `undo_pre` handler), and keeps no RNA pointer across events – zero, coolant, air first (C1) | `blender/hover.py`, `blender/ops_gcode.py` (the picks + `cnc_rotary_check`'s UNDO, C5), `blender/ops_coolant.py`, real-app tests from `repro/set_work_zero_undo.json` and `nozzle_picks_undo.json` | – | Opus · High |
 | Live hose and cable updates are undo-safe: no mesh swap without an undo step (resize in place or push one), skip while undo loads (`undo_pre` / `undo_post`) (C3, C4) | `blender/flex.py`, `blender/paths.py`, real-app tests from `repro/hose_route_undo.json` and the crane-save cases | – | Opus · High |
 | Quick look and the crane set-up push their undo steps: `make_quick_look`, `crane_save`, `crane_check` (UNDO, or bake through the Build operator); crane Check as a job with progress and Cancel (C2, C4, C6, E3) | `blender/ops_video.py`, `blender/quick_look.py`, `blender/ops_setup_crane.py`, `blender/setup_crane*.py` | – | Opus · Medium |
-| Small: the usage box's icon (E1), stop the picture helpers when the app ends (`atexit` / `unregister` kill) (E2) | `blender/ops_usage.py`, `blender/material_picker.py` | – | Sonnet · Medium |
+| Small: the usage box's icon (E1), Measure's empty kind (E5), stop the picture helpers when the app ends (`atexit` / `unregister` kill) (E2) | `blender/ops_usage.py`, `blender/ops_measure.py`, `blender/material_picker.py` | – | Sonnet · Medium |
 | The undo rule as a test: every `fresing.*` operator that adds / removes datablocks or bakes has UNDO or a documented push; then fix the rest of the list above (`learn_view`, `lesson_do`, `learn_lesson`'s timer, `space_key`, `make_estimate_start*`, `sea_fine_*`, `library_add_*`, `from_project_read`, `gear_save`, `toolpath_save_as` …) | `tests/test_undo_rule.py`, the operator files it names – **not** `ops_motion.py` / `animation.py` while 0585g runs | the four above | Opus · Medium |
 | 0565's follow-up: the 12 modals that change IDs while passing Ctrl+Z through push a step per change or swallow undo | the 12 modals' files (0565's report) – **`ops_motion.py` is 0585g's** | 0585g merged, the first row (hover) | Opus · Medium |
 | Crash hunt again as a findings task after the fixes (the harness in `tasks/0670/`) | `tasks/` only | the rows above | Opus · High |
