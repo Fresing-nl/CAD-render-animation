@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.542 – 14 Dec 2026 – 3D page: a workshop with a door exports, the sea comes along (task 0718)
+
+- **5 Scene & Render > Web 3D model**: a workshop with a door (or any part whose material has no standard shader) now exports; before, the export stopped with an error.
+- **Surroundings on the page**: a project with a sea or a moving vessel opens this fold and starts it as "As in the project", so the page shows the sea. Pick None to leave it out.
+- The size shown for the last export is the size of the page file you send, not of the model inside it; the result line names it too.
+- Clicking, hiding and moving parts cost a little less time on big models while the Web 3D model panel is open.
+
 ## 0.2.541 – 14 Dec 2026 – Search: sentences, and Go there that never runs a menu line (task 0710)
 
 - The search (Fresing > Search… and the user guide's own search box) now understands sentences: "put our logo on the
