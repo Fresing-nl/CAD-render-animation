@@ -512,8 +512,14 @@ def aside(scene, root):
             _ASIDE.pop()
             if count in bpy.app.handlers.depsgraph_update_post:
                 bpy.app.handlers.depsgraph_update_post.remove(count)
-        for c in (coll, fc):                    # what the steps hid in the view (per view layer) – in the project too
-            for ob in c.all_objects:
+        # what the steps hid in the view (per view layer) – in the project too. The cables' collection may be gone
+        # (the rope's one-piece cable taken out by the reeving): look it up again
+        for c in (coll, bpy.data.collections.get(flex.COLLECTION)):
+            try:
+                objs = list(c.all_objects) if c is not None else []
+            except ReferenceError:
+                objs = []
+            for ob in objs:
                 try:
                     if ob.hide_get(view_layer=tvl) and not ob.hide_get(view_layer=main_vl):
                         ob.hide_set(True, view_layer=main_vl)

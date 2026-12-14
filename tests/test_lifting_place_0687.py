@@ -299,3 +299,29 @@ def test_remove_is_one_removal_and_writes_only_the_couplings_it_breaks(monkeypat
     assert len(bpy.data.objects) <= n_before - gone["objects"]
     assert not any(j.name.startswith(lifting.prefix(c)) for j in sc.fresing.joints)
     assert got["project"] <= 2, got
+
+
+def test_placing_with_the_mouse_reeves_aside_and_matches_place():
+    """Place… with the mouse (ops_lifting's modal): the crane read and rigged with its one-piece rope, moved where the
+    click puts it, then ``finish_placing`` – the rope reeved in the crane's own scene (the one-piece cable and the
+    cables' collection go meanwhile), the crane measured once. The result is the crane ``place`` makes."""
+    lifting = _mods()[0]
+    sc = _new()
+    a = _crane_state(sc, lifting.place(bpy.context, _item(), (12.0, -3.0, 0.0), math.radians(30)))
+
+    sc = _new()
+    item = lifting.item_at(_item())
+    root = lifting.import_model(bpy.context, item.model, bounds=False)
+    c = lifting.rig_model(bpy.context, root, item, "")
+    assert len(sc.fresing.cables) == 1                        # the one-piece rope while it follows the mouse
+    lifting.place_at(c, (12.0, -3.0, 0.0), math.radians(30))
+    with _project_updates(sc) as got:
+        lifting.finish_placing(sc, c)
+    c = lifting.crane_named(sc, CRANE)
+    assert got["project"] == 1 and got["other"] > 0, got
+    assert c.reeved and len(sc.fresing.cables) == 0
+    assert bpy.data.scenes.get(lifting.ASIDE_SCENE) is None and len(bpy.data.scenes) == 1
+    b = _crane_state(sc, c)
+    assert a["joints"] == b["joints"] and a["hidden"] == b["hidden"] and set(a["places"]) == set(b["places"])
+    assert max(float(np.abs(a["places"][n] - b["places"][n]).max()) for n in a["places"]) < 1e-4
+    assert float(np.abs(a["rope"] - b["rope"]).max()) < 1e-4
