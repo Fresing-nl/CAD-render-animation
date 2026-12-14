@@ -1,6 +1,6 @@
 # 0579d – Screens S4: the Screen step + the Screens window's "When"
 
-**Who:** worker · **Status:** running (14 Dec) · **Branch:** `claude/pensive-wright-3n40c2`
+**Who:** worker · **Status:** done (14 Dec, 0.2.526) · **Branch:** `claude/pensive-wright-3n40c2`
 **Started by:** lead, 14 Dec 2026 (study 0579 pick 10; prep `tasks/0579d_prep/`; prototype on `prep/0579d-on-0585g`)
 **Model:** Opus · effort High – **one session**: P0 yourself first, then P1 (Opus · Medium) and P2 (Sonnet · Medium) as
 subagents (CLAUDE.md section 2 "Subagents"), one owner per file as listed below
@@ -199,10 +199,17 @@ Owns: `blender/tour_sets/operator.py`, `pccheck/lines/scene.py`, `core/functions
   them: P0's files, `core/screens.py` and one line of the tester's loop case (its frame lay past the film's end).
 - **Screenshots:** the window's picture was looked at. The step box was checked as text (the prep's `box_text.txt` and
   the window tests' recording layout), not as a real-app picture.
-- **Runs:** two `[full run]`s. The first was red on 8 pieces: tour title length, version stamps above 0.2.524, order
+- **Runs:** two `[full run]`s, then the landing run of 0.2.526 (after 0584c's `stamps.py --land`; mode full, as `main`
+  brought core files). It went green after 3 "re-run failed jobs" of one piece: the known flakes
+  `test_drag_is_no_slower_with_the_plan` twice (0.466 / 0.455 ms against a 5 % limit of 0.457 / 0.447 ms; passes
+  locally) and `test_lead_bars` once.
+- **Done-when items:** all met except the step box's real-app screenshot (checked as text only, see above).
+- **Earlier runs:** The first was red on 8 pieces: tour title length, version stamps above 0.2.524, order
   2310 used twice, three dumps, colour inventory rows, a ':' in a picture's name, and the screen_models segfault.
 
 **Open points / follow-up tasks:**
+- 0579f (Client view Pause screens) can start: DESIGN.md "What 0579f needs" still holds.
+- Leftover worktree branches `worktree-agent-*` are local only (never pushed).
 - Past the film's end a looping screen holds its last frame (the keys wrap only inside the film).
 - A live change of Does / From / Speed renames the step but not Build's marker on the time line, until the next Build.
 - The Screens panel's ~15 ms per redraw at 100,000 objects (`ui_screens.rows`) – unchanged, a Screens-lane follow-up.
