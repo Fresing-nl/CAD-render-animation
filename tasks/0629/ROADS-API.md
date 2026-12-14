@@ -23,7 +23,8 @@ copy. Only + − * / sqrt (no LAPACK, no trig): the same points give the same li
 | --- | --- |
 | `C.Line(points, step=0.25, start_dir=None, end_dir=None, closed=False)` | the dense line through the points |
 | `.xy` (n × 2), `.s` (n, m along), `.t` (n × 2 unit tangents), `.k` (n, 1/m, + = turning left) | the dense points |
-| `.length`, `.knot_s` (the station of every clicked point – helpers left out) | |
+| `.length`, `.knot_s` (the station of every clicked point – one per point given, helpers left out; a point clicked twice on one spot has the same station as its twin) | |
+| `.turns_back()` | does the line reverse anywhere (a cusp – roads refuse it; a drive curve may start so) |
 | `.at(s)` → (xy, tangent, curvature) at stations s (clipped to the line) | between dense points |
 | `.offset(o)` | the line moved o m to the left (o < 0: right) |
 | `.tightest()` | the tightest radius (inf for a straight) |
@@ -34,7 +35,8 @@ copy. Only + − * / sqrt (no LAPACK, no trig): the same points give the same li
   zero); `closed` makes a loop, C2 at its first point too (≥ 3 different points; the last point is not repeated – a
   loop drawn back onto its first point counts once). A loop has no end directions (refused).
 - Points closer than 1 µm to the one before count once; fewer than two different points is a `ValueError` (roads turn
-  it into a `TerrainError`).
+  it into a `TerrainError`). So is a line that turns straight back on a point (out and back along one line, a loop
+  through points on one line): it has no direction there.
 - A corner comes out tighter than clicked (three clicks on a 6 m radius → 3.6 m at the tightest): warn with
   `tightest()` (the roads' `problems` do).
 
@@ -64,7 +66,7 @@ saved field anywhere** – the Blender side stores nothing of its own about road
 | `reach` | how far the banks may go past the corridor (3–40 m, set by the fit) |
 | `pins` | ((point index, z), …) heights pinned on points (the user's; a joined end's) |
 | `follow` | "Follow the ground": refit at a brush stroke's end (owner 14 Dec: on for a new road, off once a height is pinned) |
-| `joins`, `ends`, `tier` | per end the road it joins ("" = none), that road's surface there as a plane (x0, y0, z0, gx, gy), and the tier (1 + the joined roads' highest) |
+| `joins`, `ends`, `tier` | per end the road it joins ("" = none), that road's surface there as a plane and how far the mouth reaches past the end (x0, y0, z0, gx, gy, reach: a skewed end's wedge of the main road's kerb comes down to the plane – a dropped kerb), and the tier (1 + the joined roads' highest) |
 | `slot`, `shoulder_slot`, `walk_slot`, `middle_slot`, `middle` | paint slots of the carriageway, shoulder, pavement and a middle strip of `middle` m (a farm track's grass); −1 = no paint |
 
 **Worked out, never saved:** `line()` (a `C.Line`, cached by the points), `order` (30 + 0.1 × tier: after the
@@ -96,10 +98,10 @@ switch passes them to `move`). Markings: white, dashes 3 m in 9 m (drawn by 0629
 | `R.move(t, id, refit=None, **settings)` | change settings; `refit` default = its `follow`; joined ends stay on their roads; side roads joined to it follow |
 | `R.drag_point(t, id, i, (x, y))` | one point moved (a joined end slides along its main road) |
 | `R.insert_point(t, id, i, (x, y))` | a point before point i (i = count: after the last); pins move with their points; a joined end that is no longer the end lets go |
-| `R.delete_point(t, id, i)` | a point deleted (two stay); deleting a joined end lets go of the join |
+| `R.delete_point(t, id, i)` | a point deleted (two stay); deleting a joined end lets go of the join; deleting a pinned point takes its height with it (refit) |
 | `R.join(t, id, end, main_id)` | end 0 (start) or −1 onto `main_id`'s carriageway: a T-junction |
 | `R.unjoin(t, id, end)` | let go: the point stays, the join's height goes |
-| `R.pin(t, id, i, z)` / `R.unpin(t, id, i)` | pin a height on point i (turns `follow` off) / take it off |
+| `R.pin(t, id, i, z)` / `R.unpin(t, id, i)` | pin a height on point i (turns `follow` off) / take it off. A pin pulls the height line in at half the steepest grade and its last correction adds at most 30 % of it, so a pin the road can reach keeps the road within its grade; pins stay exact when points are dragged or inserted with `follow` off |
 | `R.remove(t, id)` | take a road off; side roads joined to it let go and refit |
 | `R.fit_stale(t)` → [ids] | **after a brush stroke** (0629c's `STROKE_END` hook, inside the stroke's undo step): refit every road with `follow` the stroke met |
 | `R.roads(t)` | the roads, in the order added |
@@ -112,7 +114,14 @@ of range, an unknown kind / surface / markings / drive …); **a road that cross
 join** (R3 – "Roads that cross need a crossing, which comes later – end this road on 'x' to join it there"); a join to
 itself, to a road that joins it (a cycle), to a road that is gone, at or past the main road's end, from an end more
 than 5 m beyond the main road's corridor, or that leaves the side road shorter than 1 m; pinning a joined end; a lane
-the road does not have.
+the road does not have; a value of the wrong kind (a word or a tick box where a number belongs, None …); a road that
+turns straight back on itself. **A change that moves side roads is all or nothing:** a main road moved however far
+pulls its side roads' ends along (no 5 m limit when following); when a side road cannot stay on it (the main road got
+shorter than where it joins, it would cross another road, side roads would go deeper than 32), the whole change is
+refused in words and every road is put back as it was, the ground bit for bit.
+
+The heights do not depend on which end a road was drawn from (the grade is clipped both ways and the two passes
+averaged).
 
 A brush beside a road: the **banks follow at once** (they are a clamp of the ground so far); the **road's levels
 never move by a dab** – with `follow` on, `fit_stale` refits them at the stroke's end (owner 14 Dec, Q2).
@@ -178,13 +187,13 @@ Plants (0628): `road.keep(X, Y, reach)` is 0 on the corridor, rising to 1 over 1
 
 | What | Seconds |
 | --- | --- |
-| Add (fit + stamp, 200 tiles marked) | 0.52 |
-| Drag one point (refit + `move_stamp`, 209 tiles) | 0.54 |
-| Width changed, no refit | 0.54 |
-| Stroke-end refit (`fit_stale`) | 0.55 |
-| A side street added / joined | 0.15 / 0.18 |
-| The main road dragged with a side road joined (both refit) | 0.77 |
-| `t.height_fine` on 1 M points with these roads | 0.87 |
+| Add (fit + stamp, 200 tiles marked) | 0.46 |
+| Drag one point (refit + `move_stamp`, 209 tiles) | 0.50 |
+| Width changed, no refit | 0.48 |
+| Stroke-end refit (`fit_stale`) | 0.49 |
+| A side street added / joined | 0.14 / 0.16 |
+| The main road dragged with a side road joined (both refit) | 0.72 |
+| `t.height_fine` on 1 M points with these roads | 0.84 |
 | Without `Stamp.areas` (one bounds box): add / drag / main + side | 1.18 / 2.42 / 3.61 |
 
 Most of a drag is the ground worked out again over the old and the new corridor (both the whole road – the levels are

@@ -12,8 +12,10 @@ bit per processor), no trig. The same points give the same dense line on any com
   a C2 bows off a long straight beside a short span); never shown, never stored, worked out again at every edit.
 - ``tangents(P, start_dir, end_dir, closed)`` – the spline's first derivatives at the points (per metre of chord).
 - ``Line(points, step, start_dir, end_dir, closed)`` – the dense line: ``xy`` (n x 2), ``s`` (metres along), ``t``
-  (unit tangents), ``k`` (signed curvature, 1/m, + = turning left), ``knot_s`` (s at every clicked point),
-  ``length``; ``at(s)``, ``offset(o)``, ``tightest()``.
+  (unit tangents), ``k`` (signed curvature, 1/m, + = turning left), ``knot_s`` (s at every clicked point – one
+  per point given, a point clicked twice on one spot included), ``length``; a line that turns straight back on
+  itself on a point (out and back along one line: no direction there) is refused (ValueError, in words);
+  ``turns_back()``; ``at(s)``, ``offset(o)``, ``tightest()``.
 """
 
 from __future__ import annotations
@@ -27,7 +29,10 @@ HELPERS = (0.35, 0.7, 1.05)   # where they go: shares of the short neighbour's l
 SAME = 1e-6           # m: two clicked points closer than this are one point
 
 
-def _clean(P, closed: bool = False) -> np.ndarray:
+def _clean(P, closed: bool = False, with_map: bool = False):
+    """The points as an (n x 2) array, a point on top of the one before left out (and a loop's last point on its
+    first). ``with_map`` also returns, per point given, the index of the point it became (a loop's last point drawn
+    onto its first: n, the loop's end)."""
     try:
         P = np.asarray(P, float).reshape(-1, 2)
     except (TypeError, ValueError):
@@ -38,6 +43,7 @@ def _clean(P, closed: bool = False) -> np.ndarray:
         raise ValueError("A line's points must be numbers")
     d = np.diff(P, axis=0)
     keep = np.r_[True, (d[:, 0] * d[:, 0] + d[:, 1] * d[:, 1]) > SAME * SAME]
+    where = np.cumsum(keep) - 1
     P = P[keep]
     if closed and len(P) > 1:
         e = P[-1] - P[0]
@@ -47,7 +53,7 @@ def _clean(P, closed: bool = False) -> np.ndarray:
         raise ValueError("A line needs two different points")
     if closed and len(P) < 3:
         raise ValueError("A loop needs three different points")
-    return P
+    return (P, where) if with_map else P
 
 
 def _seg(P: np.ndarray, closed: bool) -> np.ndarray:
@@ -166,6 +172,7 @@ class Line:
             raise ValueError("A line's step must be a number above 0")
         if closed and (start_dir is not None or end_dir is not None):
             raise ValueError("A loop has no ends to give a direction")
+        _P, where = _clean(points, closed, with_map=True)
         P, idx = helpers(points, closed)
         self.closed = bool(closed)
         n = len(P)
@@ -188,13 +195,25 @@ class Line:
         p0, p1, m0, m1 = P[0], P[1 % n], D[0] * h[0], D[1 % n] * h[0]
         d2[0] = -6 * p0 - 4 * m0 + 6 * p1 - 2 * m1
         sp = np.sqrt(d1[:, 0] * d1[:, 0] + d1[:, 1] * d1[:, 1])
+        tiny = sp <= 1e-9 * max(float(h.max()), 1.0)
+        if tiny.any():                                       # a cusp on a point: out and back along one line
+            raise ValueError("A line cannot turn straight back on itself – draw the way back as a second line")
         self.t = d1 / sp[:, None]
         self.k = (d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / (sp * sp * sp)
         seg = self.xy[1:] - self.xy[:-1]
         self.s = np.r_[0.0, np.cumsum(np.sqrt(seg[:, 0] * seg[:, 0] + seg[:, 1] * seg[:, 1]))]
         self.length = float(self.s[-1])
         knot = np.array(knot)
-        self.knot_s = self.s[knot[:n][idx >= 0]]            # s at every clicked point (helpers left out)
+        at = self.s[knot[:n][idx >= 0]]                     # s at every different point (helpers left out)
+        if closed:
+            at = np.r_[at, self.length]                     # a loop's last point drawn onto its first: its end
+        self.knot_s = at[where]                             # s at every clicked point, a doubled click included
+
+    def turns_back(self) -> bool:
+        """Does the line reverse anywhere (two dense tangents more than 90° apart: a cusp, e.g. a loop through points
+        on one line, or an end direction pointing back)? A road refuses such a line; a drive curve may start so."""
+        t = self.t
+        return bool(((t[1:, 0] * t[:-1, 0] + t[1:, 1] * t[:-1, 1]) < 0.0).any())
 
     def at(self, s):
         """Place, unit tangent and curvature at stations ``s`` (m; clipped to the line), between the dense points."""
