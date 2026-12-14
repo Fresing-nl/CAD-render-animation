@@ -2217,8 +2217,8 @@ class FRAnimation(bpy.types.PropertyGroup):
                           description="Fast preview (EEVEE) checks the motion in minutes. Draft to Best: real light, "
                                       "cleaner but slower. Try Time test first",
                           items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: quick check of the motion"),
-                                 ("draft", "Draft", "Cycles, low samples"), ("preview", "Preview", "Cycles"),
-                                 ("final", "Final", "Cycles, clean"), ("best", "Best", "Cycles, very clean (slow)")])
+                                 ("draft", "Draft", "Real light, few passes: quick"), ("preview", "Preview", "Real light, a good first look"),
+                                 ("final", "Final", "Real light, clean"), ("best", "Best", "Real light, very clean (slow)")])
     # ---- a piece of the film (task 0513, user tests V2): Draft, Final, the Time test and Quick look render only it ----
     piece_on: BoolProperty(name="Only a piece", default=False, update=_piece_switched,
                            description="Renders only a piece of the film: From – to in seconds. Switched on, it takes "
