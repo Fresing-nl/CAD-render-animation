@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.534 – 14 Dec 2026 – Big models: dragging steps and sliders no longer stalls (task 0697)
+
+- **6 Animation**: dragging a step's bar on the time line, and a step's Start, Duration and an Explode to view step's
+  From / To %, no longer make the whole model update at every mouse move – on a model of 25,000 parts one drag step
+  took 160–245 ms, now under 1 ms.
+- **Exploded views**: the trail lines' Width and Colour follow the mouse at once on a big model (were 165–250 ms a
+  step at 25,000 parts).
+- **Lead motions**: a row's Joint, Starts at / Ends at, Motion, Runs, Lead motion and From / To no longer update the
+  whole model at every change (175 ms at 25,000 parts, now under 1 ms); the model still follows the slider at once.
+- The Explode to view step's count of moved pieces (PC check line "anim.xview") counts pieces again, not the keys of a
+  screw that turns out.
+
 ## 0.2.533 – 14 Dec 2026 – Ctrl+Z while a lead motion plays or the ways out are worked out (task 0685)
 
 - **Lead motions**: Ctrl+Z while ▶, a stop chip or **Test** plays now stops the play and undoes it – the model, the
