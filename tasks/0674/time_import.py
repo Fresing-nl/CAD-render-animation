@@ -1,7 +1,7 @@
 """Task 0674: one import of a STEP file into an empty project, every stage timed, memory sampled per stage.
 
     taskset -c 0-3 blender -b --python tasks/0674/time_import.py -- <step> <out.json> [normal|draft] [--keep-cache]
-        [--hover] [--label <text>]
+        [--hover] [--label <text>] [--dump <objects.json>]
 
 Run in a fresh background Blender with the app (``BLENDER_USER_RESOURCES=~/fr_user``). The number of cores is what the
 process may use (``taskset``): the reader then picks its helpers the app's own way (``worker_count``: cores - 1, and
@@ -213,6 +213,15 @@ out["memory"] = {k: {"own MB": round(v["own"]), "with reader MB": round(v["total
                  for k, v in mem.items()}
 out["peak MB"] = round(max((s[2] for s in SAMPLES), default=0))
 out["peak MB with reader"] = round(max((s[2] + s[3] for s in SAMPLES), default=0))
+if "--dump" in argv:                       # every object as (uid, name, parent's uid, mesh, place): two builds compared
+    rows = []
+    for ob in bpy.data.objects:
+        rows.append([ob.get("fr_uid", ""), ob.name, ob.parent.get("fr_uid", "") if ob.parent else "",
+                     ob.data.name if ob.data else "", [round(v, 6) for r in ob.matrix_world for v in r],
+                     [s.material.name if s.material else "" for s in ob.material_slots]])
+    rows.sort()
+    with open(argv[argv.index("--dump") + 1], "w") as fh:
+        json.dump(rows, fh)
 with open(out_json, "a") as fh:
     fh.write(json.dumps(out) + "\n")
 print("T0674", json.dumps({k: out[k] for k in ("label", "import s", "parts", "peak MB with reader")}), flush=True)

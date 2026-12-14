@@ -7,6 +7,8 @@ variant:
   lean    = + GD&T, materials, views and metadata off (the app reads none of them; it reads material names from the file
             text itself, ``step_meta``)
   nofix   = lean + no shape healing in the transfer (``read.step.sequence`` pointed at an empty sequence)
+  nocolour / noname / bare = colours off / names off / both off (to see what the assembly bookkeeping costs)
+  plain   = STEPControl_Reader.TransferRoots: the assembly as one compound, no XCAF document
   split4  = 0301 #2 redone: 4 processes each parse the whole file and transfer a quarter of the root's parts
             (``STEPControl_Reader.TransferOne`` of each part's shape representation) – the shapes only, no names / tree
 One process per run (fresh memory); prints and appends one JSON line: parse s, transfer s, shapes, peak MB.
@@ -39,8 +41,8 @@ def caf(path: str, variant: str) -> dict:
     doc = TDocStd_Document(TCollection_ExtendedString("XmlXCAF"))
     app.InitDocument(doc)
     r = STEPCAFControl_Reader()
-    r.SetColorMode(True)
-    r.SetNameMode(True)
+    r.SetColorMode(variant not in ("nocolour", "bare"))
+    r.SetNameMode(variant not in ("noname", "bare"))
     r.SetLayerMode(False)
     r.SetPropsMode(False)
     if variant in ("lean", "nofix"):
@@ -62,6 +64,21 @@ def caf(path: str, variant: str) -> dict:
     st.GetShapes(labs)
     return {"parse s": round(t1 - t0, 2), "transfer s": round(t2 - t1, 2), "labels": labs.Length(),
             "sequence": seq}
+
+
+def plain(path: str) -> dict:
+    """STEPControl_Reader.TransferRoots: the whole assembly as one compound with its placements, no XCAF document."""
+    from OCP.IFSelect import IFSelect_RetDone
+    from OCP.STEPControl import STEPControl_Reader
+
+    t0 = time.perf_counter()
+    r = STEPControl_Reader()
+    if r.ReadFile(path) != IFSelect_RetDone:
+        raise RuntimeError("read failed")
+    t1 = time.perf_counter()
+    r.TransferRoots()
+    t2 = time.perf_counter()
+    return {"parse s": round(t1 - t0, 2), "transfer s": round(t2 - t1, 2), "shapes": r.NbShapes()}
 
 
 def split_child(path: str, k: int, n: int) -> dict:
@@ -106,6 +123,9 @@ def main() -> int:
         kids = [json.loads(p.communicate()[0].strip().splitlines()[-1]) for p in procs]
         res = {"children": kids, "wall s": round(time.perf_counter() - t, 2),
                "peak MB (sum of children)": sum(c["peak MB"] for c in kids)}
+    elif variant == "plain":
+        res = plain(path)
+        res["peak MB"] = round(peak_mb())
     else:
         res = caf(path, variant)
         res["peak MB"] = round(peak_mb())
