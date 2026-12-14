@@ -40,5 +40,4 @@ The owner's standard: a sales person imports a model and the first Final picture
 
 ## Report (filled in by the chat that did the task)
 
-*In progress (14 Dec 2026): the survey renders of all 71 tour sets and 11 backgrounds are running on the web
-machine; scripts in `tasks/0676/`. This line is replaced by the report.*
+In progress (14 Dec): survey of 86 pictures done; before / after pairs and the 2560 Final with all fixes rendering. Report and pick page follow.

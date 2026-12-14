@@ -119,7 +119,7 @@ FIXES = [
      "1.00 ×", "props FRSceneSettings.lighting default (a stored enum: new projects only, old ones keep theirs)",
      "Scene & Render lane"),
     ("E", "Edges that catch the light",
-     "Every part's material rounds its edges by 1 mm in the shading (Cycles' Bevel node; the mesh stays as it is): "
+     "Every part's material rounds its edges by 1–3 mm in the shading (Cycles' Bevel node; the mesh stays as it is): "
      "a thin line of light runs along each edge, as on every real part.",
      "measured below (Bevel rays cost render time)", "materials.build_nodes (one node before the BSDF's normal); "
      "EEVEE ignores it", "Looks lane"),

@@ -244,3 +244,8 @@ def metal_greys(scene):
         g.material = "aluminium_machined" if v >= 0xB0 else "steel_machined"
         changed.append(f"{g.name} -> {g.material}")
     print("FIX metal_greys:", changed)
+
+
+def edges3(scene):
+    """Fix E with a 3 mm radius: at 1 mm the line of light is under a pixel on a machine 2 m long at 1280 px."""
+    edges(scene, radius=0.003)

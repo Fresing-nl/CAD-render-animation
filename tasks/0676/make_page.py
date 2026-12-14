@@ -86,18 +86,20 @@ PAIRS = [
     ("V", "Factory hall set", "D_before", "D_view_neutral"),
     ("V", "Vessel deck set (sun)", "V_before", "V_view_neutral"),
     ("L", "Default import", "A_before", "A_light_product"),
-    ("E", "Default import", "A_before", "A_edges"),
-    ("E", "Mill set", "T_before", "T_edges"),
+    ("E", "Default import – 1 mm", "A_before", "A_edges"),
+    ("E", "Default import – 3 mm", "A_before", "A_edges3"),
+    ("E", "Mill set – 1 mm", "T_before", "T_edges"),
+    ("E", "Mill set – 3 mm", "T_before", "T_edges3"),
     ("X", "Sky, one click", "C_before", "C_sky_exposure"),
     ("M", "Mill set", "T_before", "T_metal_greys"),
     ("D", "Default import", "A_before", "A_blur_little"),
     ("D", "Mill set", "T_before", "T_blur_little"),
 ]
 ALL = [
-    ("Default import", "A_before", "A_view_neutral+light_product+edges"),
-    ("Mill set", "T_before", "T_view_neutral+edges+metal_greys"),
-    ("Factory hall set", "D_before", "D_view_neutral+edges"),
-    ("Sky, one click", "C_before", "C_view_neutral+sky_exposure+edges"),
+    ("Default import – V + L + E (3 mm)", "A_before", "A_view_neutral+light_product+edges3"),
+    ("Factory hall set – V + E (3 mm)", "D_before", "D_view_neutral+edges3"),
+    ("Sky, one click – V + X + E (1 mm)", "C_before", "C_view_neutral+sky_exposure+edges"),
+    ("Mill set – V + E (1 mm) + M (M is a question, not ★)", "T_before", "T_view_neutral+edges+metal_greys"),
 ]
 STARS = {"V": "take", "L": "take", "E": "take", "X": "take", "M": "later", "D": "no"}
 CROP_A = "760x430+900+330"          # a 100 % crop of the 1280 pictures: the cylinder and the trolley
@@ -125,7 +127,7 @@ def page():
     after_full = os.path.join(SRC, "out", "crane_all_qhd_final.png")
     hb, ha = HERO.get("hero_before"), HERO.get("hero_after")
     h.append('<div class="row">' + fig(jpg(full, "hero_before.jpg", q=85), "Today – 1420 s") +
-             (fig(jpg(after_full, "hero_after.jpg", q=85), "With fixes V + L + E – " + secs(ha) +
+             (fig(jpg(after_full, "hero_after.jpg", q=85), "With fixes V + L + E (3 mm) – " + secs(ha) +
                   (f" ({ha['seconds'] / 1420:.2f} ×)" if ha else "")) if os.path.exists(after_full) else "") +
              '</div>')
     h.append('<div class="row">' + fig(jpg(full, "hero_before_crop1.jpg", crop="1280x720+1000+330", q=88),
