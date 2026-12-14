@@ -14,8 +14,9 @@ list's and PC check's version fields, the three move-guard dumps of 0585d1 / d2 
   driver installed), sets both version files, turns every `"next"` (and any number the branch guessed) into the claimed
   version, writes the changed tour sets' `changed=` from their fingerprints, the tour record, the CHANGELOG section from
   the fragment (and deletes it), one commit. Measured on the real repository: **3.5 s**.
-- **Replayed on 84 real releases (0.2.440 – 0.2.523):** the session's hand-written numbers turned back into `"next"`,
-  its CHANGELOG section into a fragment, **its tour sets' `changed=` erased** – then `stamp` again: numbers in §6.
+- **Replayed on 75 real releases (0.2.440 – 0.2.523):** the session's hand-written numbers turned back into `"next"`,
+  its CHANGELOG section into a fragment, **its tour sets' `changed=` erased** – then `stamp` again: 69 the same tree,
+  6 differ, **none with a wrong number** (§6a); the 18 changed tour sets found from their fingerprints alone.
 - **Nothing changes in the app at run time.** `"next"` never reaches `main` (the precheck refuses it there and on a
   landed push); on a branch the app's readers already ignore it (What's new: not a version → not listed; PC check:
   read as 0.0.0). Tried: 5 real stamps set to `"next"`, 152 tests of the readers – all green after one fix (§5 R2).
@@ -123,8 +124,11 @@ a stamp main already has is never touched. A renamed id keeps its old number unl
 - **Replay of 84 releases 0.2.440 – 0.2.523** (`replay.py`, `replay.txt`): for each release, a worktree at the
   session's land commit; `to_next` against the release before it; every tour set `changed="next"` put back to main's
   value (or taken out) so the tool has to find those sets itself; `stamp` with the release's number and date; `git
-  status` = the difference from what the session wrote. Result in `replay.txt` (last line); differences explained in
-  §6a below once the run ends.
+  status` = the difference from what the session wrote. **75 replayed: 69 the same tree, 6 differ – none with a wrong
+  number** (§6a). 23 tour sets' `changed=` were erased; the tool found the **18 changed sets from their fingerprints
+  alone**, exactly as the sessions had written them (the other 5 were new sets: `added=`). 9 not replayed: the replay
+  could not tell which `main` the land merged (the session merged `main` again after its land: 4 "no release before
+  it in its history", 5 with several sections `main` lacked – `to_next` refuses those, as it should).
 - **First pass** (`replay_first.txt`, an older "main" guess, sets not erased): 81 of 84 the same tree; the 3 others
   were the replay's guess of "main" (a branch merged main twice) and 0585d2's own move of `functions.py` into
   `functions/` (main's stamps were in a file the glob of the time did not name).
@@ -137,11 +141,19 @@ a stamp main already has is never touched. A renamed id keeps its old number unl
   `looks`, set `crane` changed): `test_functions`, `test_tour_versions`, `test_start`, `test_learning`, `test_pccheck`,
   `test_pccheck_split`, `test_tour_split`, `test_apptools`, `test_lessons`, `test_stamps` – 150 passed, 2 red (R2),
   then green after the fix; `test_functions_split` likewise.
-- **Lane run** of the prototype branch: see the TASKS.md row (2 pytest jobs planned: `ci_groups.py --lane`).
+- **Lane run** of the prototype branch (run 49242740227, 6276bb0): green, 2 pytest pieces, 4.8 min. Locally the CI-tool
+  tests with the prototype: 224 passed (`test_ci_tools`, `test_claim_queue`, `test_ci_precheck_0464`, `test_functions`,
+  `test_tour_versions`, `test_stamps`, `test_tour_split`).
 
 ### 6a. The replay's differences
 
-(Filled in from `replay.txt` at the end of the session.)
+| Release | Task | What differs | Verdict |
+| --- | --- | --- | --- |
+| 0.2.458, 0.2.465, 0.2.499, 0.2.523 | 0619, 0617, 0622d, 0535 | a **new** tour set: the session wrote `added="V", changed="V"`, the tool only `added="V"` (and the record's `changed` empty) | both pass the precheck; the tool's is what the rule asks ("added= when new") |
+| 0.2.469 | 0585d2 | two function `since=` that main already had | replay only: 0585d2 itself moved `functions.py` into `functions/`, so main's stamps stood in a file the tool's glob does not name |
+| 0.2.482 | 0534 | one blank line in CHANGELOG.md | formatting |
+
+So in 75 real merges the land step wrote no number a session would not have written.
 
 ## 7. Tests (prototype `tests/test_stamps.py`, 13, 3.9 s)
 
