@@ -18,7 +18,7 @@ task 0715 · claude/cad-render-task-0715-on7vj9 · queued 14 Dec 21:17 · seen 1
 task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 14 Dec 23:33
 task 0693 · task/0693-sea-end-grips-catenary · queued 14 Dec 22:18 · seen 14 Dec 23:31
 task 0623c · task/0623c-runway-view · queued 14 Dec 22:59 · seen 14 Dec 23:24
-task 0713 · task/0713-lessons-hub-setup · queued 14 Dec 23:11 · seen 14 Dec 23:23
+task 0713 · task/0713-lessons-hub-setup · queued 14 Dec 23:11 · seen 14 Dec 23:35
 
 ## Left the queue
 
