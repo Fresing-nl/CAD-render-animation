@@ -373,7 +373,7 @@ def top_down(S: Subject, end_az=-60.0, end_el=10.0, distance="NORMAL", lens=40.0
                 options=dict(end_az=end_az, reverse=reverse))
 
 
-def fly_over(S: Subject, height=0.5, along=True, look="AHEAD", lens=28.0, aspect=16 / 9, pace="NORMAL") -> Move:
+def fly_over(S: Subject, height=0.5, along=True, look="MODEL", lens=28.0, aspect=16 / 9, pace="NORMAL") -> Move:
     """Comes in low on one end, passes over the top and leaves on the other end (along or across the model); a
     smooth curve (today's Path) through four places worked out from the size."""
     ax = 0 if (S.size[0] >= S.size[1]) == along else 1
