@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.530 – 14 Dec 2026 – Ctrl+Z while you click in the view no longer stops the app (task 0681)
+
+- **Ctrl+Z while you click in the view** ends the clicking first, then undoes – as Blender's own tools do. Before,
+  Ctrl+Z during **Set work zero**, **Coolant nozzle** or **Air nozzle** (4 Motion > CNC machine) stopped the app at the
+  next mouse move, and Ctrl+Z while **Lifting > Place…** placed a crane stopped it at once.
+- What the clicking already did (parts picked for a cylinder, a decal or a crane moved, path or lift points added) is
+  one step: Ctrl+Z takes it back, **Ctrl+Shift+Z** brings it back. This holds for every pick of 4 Motion (CNC machine,
+  Cylinders, Double-arm tool changer, Shape the route of a hose), Logos and stickers, People, the camera path's
+  **Edit in the view** and the Lifting plan's picks.
+- **Check rotary axes** (4 Motion > CNC machine > Rotary axes) is one undo step again: Ctrl+Z after it no longer also
+  undoes what you did before it.
+
 ## 0.2.529 – 14 Dec 2026 – Workshop looks you can pick (task 0621f)
 
 - **Surroundings maker › Workshop**: pick the look of every wall, roof, floor, door and window – sandwich panel,

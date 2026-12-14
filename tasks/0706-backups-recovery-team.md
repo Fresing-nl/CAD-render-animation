@@ -1,6 +1,6 @@
 # 0706 – Backups: after a crash, recovery and the team folder
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0706-backups-recovery-team`
+**Who:** worker · **Status:** running · **Branch:** `claude/loving-feynman-r1i0vt`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/backups.py`, `blender/backups.py`, `blender/prefs.py` (the Backups box – or move it to a `SETTINGS_SECTIONS` line in `backups.py`, CLAUDE.md §6), `core/settings_file.py`, `blender/quiet.py` (the splash's Recover only – 0712 owns its View menu entry)
 **Waits for:** nothing
