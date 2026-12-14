@@ -608,7 +608,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0692 | **A still crane does not redraw its zones** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0692-still-crane-redraws.md |
 | 0693 | **Sea end with grips, the cable above the water, one meaning of Min. bend 0** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0693-sea-end-grips-catenary.md |
 | 0694 | **Motion small: hand keys ride with their step, Sits on in one click, which way is +** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/vibrant-davinci-vbz6yk) | tasks/0694-motion-small-hand-keys.md |
-| 0695 | **Lead motions from joints in sight; loops and words** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0695-lead-motions-joints-loops.md |
+| 0695 | **Lead motions from joints in sight; loops and words** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec) | tasks/0695-lead-motions-joints-loops.md |
 | 0696 | **Exploded views × the Client view and unscrew; Build skips an untouched reset** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0696-xviews-client-unscrew.md |
 | 0697 | **Big models: no `update=` on the properties a drag or slider sets (the floor)** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0697-update-floor-props.md |
 | 0698 | **Clips, time tests and cameras: short clips on a slow PC, the product video, framing the machine** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (brief 14 Dec) | tasks/0698-clips-time-tests-cameras.md |
