@@ -119,6 +119,40 @@ def _grime(t, col, age, streaks=1.0, band=1.0, start=None, shift=None):
     return t.mix(g, col, t.scale_col(lin(DIRT), 0.8)), g
 
 
+STREAK_CELL = 0.42           # sandwich panels: one place for a streak per 0.42 m of a panel's length (about half used)
+
+
+def _joint_streaks(t, u, v, up, pv, amount):
+    """Rain streaks that run down from a sandwich panel's top joint, laid out so they never read as a pattern (owner
+    14 Dec 2026: "uneven lengths and spacing, no visible repeat"): each panel row is cut along the wall into cells of
+    ``STREAK_CELL`` shifted by a random amount per row; a cell holds a streak or not (about half do), at a random
+    place, with its own width (30–100 mm either side, narrower lower down), length (15–95 % of the panel's height, strongest under the joint,
+    fading down), strength and breaks. ``up`` = 0 at a panel's foot … 1 under its top joint; ``pv`` = the row's number.
+    Returns a 0 … ``0.85 * amount`` dirt amount."""
+    w = STREAK_CELL
+    row = t.white(t.m("ADD", t.m("MULTIPLY", pv, 1.731), 0.29))                   # 0 … 1, one value per row
+    uu = t.m("ADD", u, t.m("MULTIPLY", row, w * 7.0))
+    cell = t.m("FLOOR", t.m("DIVIDE", uu, w))
+    key = t.m("ADD", t.m("MULTIPLY", cell, 0.917), t.m("MULTIPLY", pv, 13.37))
+    r_pos = t.white(key)
+    r_wid = t.white(t.m("ADD", key, 0.311))
+    r_on = t.white(t.m("ADD", key, 0.613))
+    r_len = t.white(t.m("ADD", key, 0.877))
+    r_str = t.white(t.m("ADD", key, 0.151))
+    centre = t.m("ADD", t.m("MULTIPLY", cell, w), t.rng(r_pos, 0.0, 1.0, 0.12 * w, 0.88 * w))
+    length = t.rng(r_len, 0.0, 1.0, 0.15, 0.95)
+    down = t.m("DIVIDE", t.m("ADD", t.m("SUBTRACT", up, 1.0), length), length)   # 1 under the joint … 0 at its end
+    fade = t.rng(down, 0.0, 1.0, 0.0, 1.0, smooth=True)
+    half = t.m("MULTIPLY", t.rng(r_wid, 0.0, 1.0, 0.03, 0.10), t.rng(down, 0.0, 1.0, 0.45, 1.0))   # narrower lower down
+    across = t.rng(t.m("DIVIDE", t.m("ABSOLUTE", t.m("SUBTRACT", uu, centre)), half), 0.0, 1.0, 1.0, 0.0, smooth=True)
+    across = t.m("MULTIPLY", across, across)                                     # soft edges, a darker core
+    on = t.rng(r_on, 0.5, 0.56, 0.0, 1.0)
+    breaks = t.rng(t.noise(t.vec(t.m("MULTIPLY", u, 30.0), t.m("MULTIPLY", v, 1.6)), 1.0, 1.0, 0.5), 0.3, 0.7, 0.35, 1.0)
+    s = t.m("MULTIPLY", t.m("MULTIPLY", across, on), t.m("MULTIPLY", fade, breaks))
+    s = t.m("MULTIPLY", s, t.rng(r_str, 0.0, 1.0, 0.5, 1.0))
+    return t.m("MINIMUM", t.m("MULTIPLY", s, 0.85 * amount * 2.5), 0.85 * amount)
+
+
 def _rough(t, base, dirt, gain=0.35):
     return base if dirt is None else t.m("MULTIPLY_ADD", dirt, gain, base)
 
@@ -155,9 +189,10 @@ def r_sandwich(t, lk, c, p, age):
         ledge = t.m("MULTIPLY", t.rng(dj, 0.03, 0.006), age * 0.35)
         col = t.mix(ledge, col, lin(DIRT))
         up = t.m("FRACT", t.m("DIVIDE", v, mod))                           # 0 at a panel's foot … 1 under its top joint
-        col, g = _grime(t, col, age, streaks=1.3, start=t.rng(up, 0.15, 0.95, 0.0, 1.0, smooth=True),
-                        shift=t.m("MULTIPLY", pv, 0.61))
-        dirt = t.m("MAXIMUM", dirt, g)
+        js = _joint_streaks(t, u, v, up, pv, age * 1.3)
+        col = t.mix(js, col, t.scale_col(lin(DIRT), 0.8))
+        col, g = _grime(t, col, age, streaks=0.0)                          # the splash band only
+        dirt = t.m("MAXIMUM", dirt, t.m("MAXIMUM", g, js))
     return t.bsdf(col, _rough(t, 0.4 if not inside else 0.5, dirt), 0.0, t.bump(h))
 
 

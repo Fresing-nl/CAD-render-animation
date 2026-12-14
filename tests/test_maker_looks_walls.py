@@ -8,6 +8,7 @@ trees that differ. Blender as a Python module.
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 bpy = pytest.importorskip("bpy")
@@ -125,3 +126,60 @@ def test_brick_fades_its_tone_before_its_joints():
     assert len([n for n in _nodes(m, "ShaderNodeAttribute") if n.attribute_type == "VIEW_LAYER"]) == 1
     froms = {round(n.inputs["From Min"].default_value, 4) for n in _nodes(m, "ShaderNodeMapRange")}
     assert {MW.BRICK_FADE[0] / 4, MW.BRICK_FADE[1] / 4} <= froms
+
+
+class _Num:
+    """A numeric stand-in for ``maker_looks.T`` (task 0621f): the same calls on NumPy arrays, so the sandwich panels'
+    streak layout can be checked point by point without a render."""
+
+    OPS = {"ADD": np.add, "SUBTRACT": np.subtract, "MULTIPLY": np.multiply, "DIVIDE": np.divide,
+           "FLOOR": lambda a, b=None: np.floor(a), "ABSOLUTE": lambda a, b=None: np.abs(a),
+           "MINIMUM": np.minimum, "MAXIMUM": np.maximum}
+
+    def m(self, op, a, b=None, c=None, clamp=False):
+        f = self.OPS[op]
+        return f(np.asarray(a, float)) if b is None else f(np.asarray(a, float), np.asarray(b, float))
+
+    def rng(self, v, a, b, lo=0.0, hi=1.0, smooth=False):
+        x = np.clip((np.asarray(v, float) - a) / (b - a), 0.0, 1.0)
+        if smooth:
+            x = x * x * (3 - 2 * x)
+        return lo + (hi - lo) * x
+
+    def white(self, w):
+        return np.modf(np.abs(np.sin(np.asarray(w, float) * 12.9898 + 78.233) * 43758.5453))[0]
+
+    def vec(self, x, y, z=0.0):
+        return (np.asarray(x, float), np.asarray(y, float))
+
+    def noise(self, vec, scale, detail=3.0, rough=0.55):
+        x, y = vec
+        return 0.5 + 0.25 * np.sin(x * scale * 1.7 + 0.3) * np.cos(y * scale * 2.3 + 1.1)
+
+
+def test_sandwich_streaks_have_uneven_lengths_and_spacing_and_no_repeat():
+    """Owner 14 Dec 2026: the streaks under the sandwich panels' joints repeated too evenly. Each row has streaks at
+    other places, of different lengths, with uneven gaps, and no row repeats the one above."""
+    t = _Num()
+    u = np.arange(0.0, 36.0, 0.005)                   # 36 m of wall, 5 mm steps
+    rows = []
+    for pv in range(6):
+        up = np.full_like(u, 0.97)                      # just under the row's top joint
+        s = MW._joint_streaks(t, u, pv + 0.97, up, float(pv), 1.0)
+        on = s > 0.05
+        starts = u[1:][on[1:] & ~on[:-1]]
+        assert 25 <= len(starts) <= 70, len(starts)     # about half of the 0.42 m places hold one
+        gaps = np.diff(starts)
+        assert gaps.std() / gaps.mean() > 0.4          # uneven spacing (an even grid is ~0)
+        rows.append(on)
+        # lengths: how far down each streak reaches differs from streak to streak
+        reach = []
+        for x0 in starts[:20]:
+            i = int(round(x0 / 0.005)) + 2
+            col = [MW._joint_streaks(t, u[i:i + 1], pv + h, np.array([h]), float(pv), 1.0)[0] > 0.02
+                   for h in np.arange(0.97, 0.0, -0.02)]
+            reach.append(sum(col))
+        assert np.std(reach) > 2.0, reach
+    for a, b in zip(rows, rows[1:]):                    # no row lines up with the next
+        assert (a & b).sum() < 0.5 * min(a.sum(), b.sum())
+    assert MW._joint_streaks(t, u, 0.5, np.full_like(u, 0.5), 0.0, 1.0).max() <= 0.85 + 1e-9
