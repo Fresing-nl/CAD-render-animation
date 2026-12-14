@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.535 – 14 Dec 2026 – Three small fixes found by the crash hunt (task 0684)
+
+- **Fresing menu > My usage > Clear my usage data**: the question shows its text again (it was empty).
+- **Measure** started from a menu or key outside a 3D view now says it needs a 3D view instead of failing.
+- The helper programs that make the material pictures now stop when the app stops – also after a crash – so they no longer keep memory.
+
 ## 0.2.534 – 14 Dec 2026 – Big models: dragging steps and sliders no longer stalls (task 0697)
 
 - **6 Animation**: dragging a step's bar on the time line, and a step's Start, Duration and an Explode to view step's
