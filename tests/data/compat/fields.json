@@ -294,6 +294,7 @@
     "MECHANISM": 7,
     "MOTOR": 5,
     "POSE": 1,
+    "SCREEN": 17,
     "SEQUENCE": 11,
     "SHOW": 3,
     "VESSEL": 14,
@@ -442,6 +443,45 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRAnimBlock.scr_at": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.scr_do": {
+   "default": "PLAY",
+   "file": "blender/props.py",
+   "items": {
+    "GO_ON": 2,
+    "OFF": 5,
+    "PAUSE": 1,
+    "PICTURE": 3,
+    "PLAY": 0,
+    "STANDBY": 4
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.scr_key": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.scr_pick": {
+   "default": null,
+   "file": "blender/props.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRAnimBlock.scr_speed": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRAnimBlock.seq_axis": {
    "default": "Z",
@@ -12806,13 +12846,13 @@
     "blender/camera_path.py",
     "blender/cameras.py",
     "blender/logic.py",
-    "blender/ops_motion.py",
     "blender/ops_scene.py",
     "blender/product_video.py",
     "blender/props.py",
     "blender/queue.py",
     "blender/rebake.py",
     "blender/states.py",
+    "blender/steps/camera.py",
     "blender/tour_sets/basics.py",
     "blender/tour_sets/crane.py",
     "blender/web3d.py",
@@ -15450,6 +15490,7 @@
     "blender/kinds.py",
     "blender/lessons/basics.py",
     "blender/lessons/crane.py",
+    "blender/lessons/lay.py",
     "blender/models_listing.py",
     "blender/tour_sets/crane.py",
     "blender/tour_sets/cutaway.py",

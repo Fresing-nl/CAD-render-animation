@@ -457,6 +457,7 @@
 "animation.product_video",
 "animation.quick_look",
 "animation.ready_made",
+"animation.screen_step",
 "animation.sequence",
 "animation.trails",
 "animation.vessel_step",
@@ -900,6 +901,7 @@
 "animation.product_video",
 "animation.quick_look",
 "animation.ready_made",
+"animation.screen_step",
 "animation.sequence",
 "animation.trails",
 "animation.vessel_step",
@@ -5091,7 +5093,7 @@
 },
 {
 "id": "scene.screens_window",
-"title": "Screens window: click through the screens, what each plays, glass, brightness, View",
+"title": "Screens window: click through the screens, what each plays, when (its steps on the time line), glass, brightness, View",
 "family": "scene",
 "panel": "TOPBAR_MT_fresing",
 "fold": "",
@@ -5107,7 +5109,7 @@
 ],
 "lesson": "",
 "since": "0.2.515",
-"changed": "",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7618,6 +7620,40 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "animation.screen_step",
+"title": "Screen step: play, pause, go on, standby or switch off a screen",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.block_add",
+"text": "",
+"prop": "",
+"guide": "screen-step",
+"tour": [
+"screen_step"
+],
+"pccheck": [
+"scene.screen_step"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+300,
+"key a screen's video to play, hold and go off at the right moments"
+],
+"headline": false,
+"short": "Screen step"
 },
 {
 "id": "motion.lead_motions",

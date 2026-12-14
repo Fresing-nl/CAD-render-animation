@@ -2124,6 +2124,69 @@ def screens_line(ctx):
     return f"ten frames read back right ({seen[0][1]} … {seen[-1][1]}); a render {np.mean(cost):.2f} s each"
 
 
+@line("scene.screen_step", "Screen steps: an animation plays, pauses and switches off the screen", "0.2.526",
+      what="Fresing > 6 Animation > Add step > Screen: an animation with three Screen steps on the test mill's control "
+           "panel screen (Play from 0:03 at 1 s, Pause at 2 s, Off at 3 s) is built, and three frames are rendered "
+           "small (processor): ten frames after the play step the frame number read back from the picture is video "
+           "frame 85, after the pause it stays 100, after Off the screen is dark. Judge the picture (the paused "
+           "frame): a bright display, its frame number blocks reading 100, not black or pink",
+      order=2591)
+def screen_step_line(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, screens
+    from ...core import screens as core
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    it = screens.set_up_test_model(scene)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "PC check screen steps", "25", 1.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    for start, do, at in ((1.0, "PLAY", 3.0), (2.0, "PAUSE", 0.0), (3.0, "OFF", 0.0)):
+        b = a.blocks.add()
+        b.kind, b.start_rule, b.start, b.duration = "SCREEN", "AT", start, 0.0
+        b.scr_key, b.scr_do, b.scr_at, b.scr_speed = it.key, do, at, 1.0
+    animation.bake(scene, a)
+    _check(scene.fresing.anim_baked == a.name, "Build animation did not build the Screen steps")
+    cam = bpy.data.objects.new("PC check screen step", bpy.data.cameras.new("PC check screen step"))
+    scene.collection.objects.link(cam)
+    cam.data.type, cam.data.ortho_scale = "ORTHO", 0.31
+    cam.location = (1.52, -1.2, 1.565)
+    cam.rotation_euler = (np.pi / 2, 0.0, 0.0)
+    scene.camera = cam
+    r = scene.render
+    r.engine = "CYCLES"
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 1, False, "CPU"
+    r.resolution_x, r.resolution_y, r.resolution_percentage = 320, 180, 100
+    scene.view_settings.view_transform = "Standard"
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("PC check world")
+    scene.world.color = (0, 0, 0)
+    got, last = {}, ""
+    for frame in (36, 70, 90):                    # playing 10 frames in / paused since 2 s / off since 3 s
+        scene.frame_set(frame)
+        last = os.path.join(ctx.work, f"screen_step_{frame}.png")
+        r.filepath = last
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(last, check_existing=False)
+        w, h = img.size
+        px = np.empty(w * h * 4, np.float32)
+        img.pixels.foreach_get(px)
+        bpy.data.images.remove(img)
+        px = px.reshape(h, w, 4)[::-1, :, :3]
+        got[frame] = (core.frame_code(px), float((px.max(axis=2) > 0.6).mean()))   # share of bright pixels (1 sample: noise)
+        if frame == 70:
+            keep = last
+    _check(abs(got[36][0] - 85) <= 1, f"10 frames after the Play step the picture reads video frame {got[36][0]}, "
+           "expected 85 (the step plays from 0:03)")
+    _check(abs(got[70][0] - 100) <= 1, f"after the Pause step the picture reads video frame {got[70][0]}, expected "
+           "100 (the screen should stand still)")
+    _check(got[70][1] > 0.03 and got[90][1] < got[70][1] * 0.3,
+           f"after the Off step the screen is not dark (bright share {got[90][1]:.3f} against {got[70][1]:.3f})")
+    ctx.picture(keep, "screen_step", "The screen paused at 2 s: video frame 100 (processor, 320 px)", model_check=False)
+    return f"play from 0:03 reads {got[36][0]}, paused reads {got[70][0]}, Off is dark"
+
+
 @line("scene.screens_shape", "Screens: Shape – a corner of the screen dragged, it stays on its face, Ctrl+Z", "0.2.521",
       what="Fresing > 5 Scene & Render > Screens > Shape in the view: the screen on the test mill's control panel has a "
            "corner dragged by Shape's own call – inwards with its shape kept, then far out with a free shape (Shift). "

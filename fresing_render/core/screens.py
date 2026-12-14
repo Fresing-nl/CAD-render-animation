@@ -287,10 +287,36 @@ def video_frame_at(plan: Plan, f: int, raw: bool = False) -> tuple[int, int]:
 Key = tuple[int, int, str]         # (film frame, value, interpolation of the stretch after it)
 
 
+def _wrap_bounds(plan: Plan, bounds: list[int]) -> list[int]:
+    """Task 0579d: a looping video's stretches cut where the video starts again. Blender wraps only the film frame
+    (``(f - frame_start) % duration``) and adds the offset after that, so an offset past the video's end showed its
+    last frame for ever (a loop that started at 13 s of a 12 s video, found by 0579d's independent tester). The keys
+    wrap the video frame themselves and the image user's ``use_cyclic`` stays off."""
+    n = plan.video_frames
+    out = [bounds[0]]
+    for a, b in zip(bounds, bounds[1:]):
+        s = a
+        while True:
+            lap = video_frame_at(plan, s, raw=True)[1] // n
+            if video_frame_at(plan, b - 1, raw=True)[1] // n == lap:
+                break
+            lo, hi = s, b - 1                    # the first frame of the next lap: lo has `lap`, hi has more
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if video_frame_at(plan, mid, raw=True)[1] // n == lap:
+                    lo = mid
+                else:
+                    hi = mid
+            out.append(hi)
+            s = hi
+        out.append(b)
+    return out
+
+
 def plan_keys(plan: Plan) -> tuple[list[Key], list[Key]]:
     """Keys for ``image_user.frame_offset`` (with ``frame_start`` = the film's first frame) and for the screen's state.
 
-    Blender shows video frame ``f - frame_start + offset`` (held at the ends, or wrapped when cyclic). Between two
+    Blender shows video frame ``f - frame_start + offset`` (held at the ends; a loop is wrapped by the keys). Between two
     steps the wanted frame grows in a straight line with f, so two keys per stretch – LINEAR on its first frame,
     CONSTANT on its last – give every whole frame: exactly while paused or when the video plays at the film's rate,
     within one video frame otherwise (Blender rounds the keyed number; the exact frame is floored). The state is one
@@ -298,12 +324,18 @@ def plan_keys(plan: Plan) -> tuple[list[Key], list[Key]]:
     first, end = plan.first_frame, plan.first_frame + plan.film_frames
     bounds = sorted({first, end} | {first + frame_of(e.at, plan.film_fps) for e in plan.events})
     bounds = [b for b in bounds if first <= b <= end]
+    n = plan.video_frames
+    if plan.loop and n > 0:
+        bounds = _wrap_bounds(plan, bounds)
     off: list[Key] = []
     st: list[Key] = []
     for a, b in zip(bounds, bounds[1:]):
         last = b - 1
         sa, va = video_frame_at(plan, a, raw=True)
         _sl, vl = video_frame_at(plan, last, raw=True)
+        if plan.loop and n > 0:              # task 0579d: the keys wrap the video themselves (see _wrap_bounds)
+            lap = (va // n) * n
+            va, vl = va - lap, vl - lap
         oa = va - (a - first)
         ol = vl - (last - first)
         if last == a or oa == ol:

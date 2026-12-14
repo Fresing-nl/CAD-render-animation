@@ -219,7 +219,7 @@ _load_families()
 # ---------------------------------------------------------------------------
 
 ID = re.compile(r"[a-z0-9_]+\.[a-z0-9_]+\Z")
-VERSION = re.compile(r"\d+\.\d+\.\d+\Z")
+VERSION = re.compile(r"\d+\.\d+\.\d+\Z|next\Z")      # task 0584c: "next" on a branch, the land step writes the number
 
 
 def guide_anchors(text: str) -> list:

@@ -116,6 +116,8 @@ def _changed(what: str):
                 for ob in objects_of(self):
                     _object_values(ob, self)
             elif what == "name":
+                from .steps import screen as screen_step
+                screen_step.forget()                 # task 0579d: the steps' labels
                 for ob in objects_of(self):
                     ob.name = _object_name(self, ob.parent)
         except Exception as exc:          # a setting must never break the panel
@@ -691,7 +693,7 @@ def update_material(item) -> None:
     vid.image = item.movie
     info = movie_info(item)
     vid.image_user.frame_duration = max(1, info[1] if info else 1)
-    vid.image_user.use_cyclic = bool(item.loop)
+    vid.image_user.use_cyclic = False                # task 0579d: the keys wrap a loop
     me = item.mesh
     if me is not None:
         want = [mat] + ([cover_material()] if g.cover else [])
@@ -817,6 +819,8 @@ def add(part, face: int, point, normal, *, only_copy: bool = False, view_up=None
     """A new screen on this flat CAD face of ``part`` (``point`` / ``normal`` in part coordinates), upright, as large
     as fits in its shape clear of holes; playing ``video`` from the animation's start (standby until it has one).
     Raises ValueError with a plain reason: a round face, a face without an outline, no room."""
+    from .steps import screen as screen_step
+    screen_step.forget()                             # task 0579d: the steps' labels
     if decals.wraps_round(part, face):
         raise ValueError("Screens go on flat faces – this face is round")
     owner = part.fresing_screens if only_copy else decals.cad_mesh(part).fresing_screens
@@ -964,6 +968,8 @@ def sync_item(item) -> None:
 def remove(item) -> None:
     """The screen goes, with what shows it (mesh, material, movie, and the carrier when no other screen uses it). A
     ready-made screen's picture takes its whole ready-made screen with it."""
+    from .steps import screen as screen_step
+    screen_step.forget()                             # task 0579d: the steps' labels ("Screen ?")
     owner = item.id_data
     model = _ready_made(item)
     if model is not None:
@@ -1015,9 +1021,16 @@ def _film(scene) -> tuple[float, int, int]:
     return r.fps / r.fps_base, int(scene.frame_start), int(scene.frame_end - scene.frame_start + 1)
 
 
-def plan_of(scene, item) -> core.Plan:
-    """The screen's play plan: its start state as the first event (0579d adds the Screen steps here). Without a
-    video a "Video" start shows the standby picture."""
+_BUILT = object()
+
+
+def plan_of(scene, item, anim=_BUILT) -> core.Plan:
+    """The screen's play plan: its start state as the first event, then the Screen steps (task 0579d) of ``anim`` –
+    by default the built animation, none when nothing is built. Without a video a "Video" start shows the standby
+    picture."""
+    from .steps import screen as screen_step
+    if anim is _BUILT:
+        anim = screen_step.built_anim(scene)
     fps, first, frames = _film(scene)
     info = movie_info(item)
     start = item.start
@@ -1026,7 +1039,8 @@ def plan_of(scene, item) -> core.Plan:
     what = _START_EVENT[start]
     ev = core.Event(0.0, what, float(item.start_at) if what == core.PLAY else None, float(item.speed))
     return core.Plan(film_fps=fps, video_fps=info[0] if info else fps, video_frames=info[1] if info else 0,
-                     film_frames=frames, first_frame=first, loop=bool(item.loop), events=[ev])
+                     film_frames=frames, first_frame=first, loop=bool(item.loop),
+                     events=[ev] + screen_step.events(scene, anim, item))
 
 
 def shows(scene, item, frame: int) -> core.Shown:
@@ -1046,16 +1060,6 @@ def _fcurves(id_block) -> list:
         return list(getattr(ad.action, "fcurves", []))
 
 
-def _drop_action(id_block) -> None:
-    ad = getattr(id_block, "animation_data", None)
-    if ad is None or ad.action is None:
-        return
-    act = ad.action
-    ad.action = None
-    if act.users == 0:
-        bpy.data.actions.remove(act)
-
-
 def _set_interp(id_block, keys, path: str, extrapolate: bool) -> None:
     for fc in _fcurves(id_block):
         if fc.data_path != path:
@@ -1071,17 +1075,37 @@ def _set_interp(id_block, keys, path: str, extrapolate: bool) -> None:
         fc.update()
 
 
+def _rewrite_curve(id_block, path: str, keys, extrapolate: bool, put) -> None:
+    """The curve ``path`` of ``id_block`` holds exactly ``keys`` – its action and curve KEPT, the points written again
+    (task 0579d: a new action at every change crashed Ctrl+Z – memfile undo kept the node tree / object as in memory,
+    pointing at the action that undo had just removed; CLAUDE.md §8, task 0565). ``put(v)`` sets the property."""
+    keys = keys or [(0, core.OFF, "CONSTANT")]
+    fc = next((c for c in _fcurves(id_block) if c.data_path == path), None)
+    if fc is None:
+        put(int(keys[0][1]))
+        id_block.keyframe_insert(path, frame=keys[0][0])
+        fc = next((c for c in _fcurves(id_block) if c.data_path == path), None)
+        if fc is None:
+            return
+    pts = fc.keyframe_points
+    if len(pts) != len(keys):
+        pts.clear()
+        pts.add(len(keys))
+    co = [x for f, v, _i in keys for x in (float(f), float(v))]
+    pts.foreach_set("co", co)
+    pts.foreach_set("handle_left", co)
+    pts.foreach_set("handle_right", co)
+    put(int(keys[0][1]))
+    _set_interp(id_block, keys, path, extrapolate)
+
+
 def _write_state_keys(item, plan: core.Plan, objects=None) -> None:
     _offs, states = core.plan_keys(plan)
+    path = f'["{STATE_PROP}"]'
     for ob in (objects if objects is not None else objects_of(item)):
-        _drop_action(ob)
-        if not states:
-            ob[STATE_PROP] = core.OFF
-            continue
-        for f, v, _i in states:
-            ob[STATE_PROP] = int(v)
-            ob.keyframe_insert(f'["{STATE_PROP}"]', frame=f)
-        _set_interp(ob, states, f'["{STATE_PROP}"]', extrapolate=False)
+        def put(v, ob=ob):
+            ob[STATE_PROP] = v
+        _rewrite_curve(ob, path, states, False, put)
 
 
 def write_plan_keys(item, plan: core.Plan) -> None:
@@ -1092,23 +1116,23 @@ def write_plan_keys(item, plan: core.Plan) -> None:
         nt = mat.node_tree
         iu = nt.nodes["Video"].image_user
         iu.frame_start = plan.first_frame
-        iu.use_cyclic = plan.loop
+        iu.use_cyclic = False                        # task 0579d: the keys wrap a loop (core._wrap_bounds)
         iu.frame_duration = max(1, plan.video_frames)
-        _drop_action(nt)
         offs, _st = core.plan_keys(plan)
-        for f, v, _i in offs:
-            iu.frame_offset = int(v)
-            nt.keyframe_insert(OFFSET_PATH, frame=f)
-        _set_interp(nt, offs, OFFSET_PATH, extrapolate=True)
+
+        def put(v):
+            iu.frame_offset = v
+        _rewrite_curve(nt, OFFSET_PATH, offs, True, put)
     _write_state_keys(item, plan)
 
 
-def write_keys(item, scene=None) -> None:
-    """The screen's keys from its settings (the row: start, start at, speed, loop)."""
+def write_keys(item, scene=None, anim=_BUILT, built: bool = True) -> None:
+    """The screen's keys from its settings (the row: start, start at, speed, loop) and the Screen steps of ``anim``
+    (default: the built animation; ``built`` False: the start alone – Stop)."""
     sc = scene or bpy.context.scene
     if sc is None:
         return
-    write_plan_keys(item, plan_of(sc, item))
+    write_plan_keys(item, plan_of(sc, item, anim if built else None))
     if sc.get(KEYS_STAMP) is None:                   # the first keys: written for the scene as it is now
         sc[KEYS_STAMP] = _stamp(sc)
 
@@ -1238,7 +1262,14 @@ def on_render(scene, _dummy=None):
         print(f"Fresing Render: screens not ready for the render: {exc}")
 
 
-_HANDLERS = (("load_post", on_load), ("render_init", on_render))      # depsgraph_update_post: _set_active
+def _forget(*_a):
+    from .steps import screen as screen_step
+    screen_step.forget()
+
+
+_forget = persistent(_forget)
+_HANDLERS = (("load_post", on_load), ("render_init", on_render), ("undo_post", _forget), ("redo_post", _forget),
+             ("load_post", _forget))      # depsgraph_update_post: _set_active
 
 
 def install():

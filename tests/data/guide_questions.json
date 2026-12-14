@@ -15,6 +15,7 @@
  ["screens window", ["screens-window", "screens"]],
  ["add a monitor", ["screens-ready", "screens"]],
  ["video wall", ["screens-ready"]],
+ ["pause the video on the screen at 2 seconds", ["screen-step"]],
  ["hide parts", ["structure", "visibility"]],
  ["where are my renders", ["renders-folder"]],
  ["render in the background", ["queue"]],

@@ -1218,9 +1218,9 @@ def _after_claim(args, task: str, branch: str, line: str, version: str, note: st
         if note:
             print(note)
         if version != "no version":
-            print(f"Next: merge main once, raise both version files to {version}, its CHANGELOG heading, the "
-                  "tour / function versions, push once (a catch-up run when your [full run] was green). "
-                  "Green: fast-forward main, then --unclaim in the report push.")
+            print(f"Next: python3 tools/stamps.py --land (merges main, writes {version} into the version files, "
+                  "every \"next\" stamp, the tour sets and changes/ -> CHANGELOG, one commit), push once (a catch-up "
+                  "run when your [full run] was green). Green: fast-forward main, then --unclaim.")
         return 0
     others = [c for c in claims if not is_me(c, task, branch)]
     mine = [ln for ln, c, _ in claim_blocks(text) if is_me(c, task, branch)]

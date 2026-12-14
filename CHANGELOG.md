@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.526 – 14 Dec 2026 – Screen steps: play, pause or switch a screen in the film (task 0579d)
+
+- **6 Animation > Add step > Screen**: a new step that tells one screen on your model what to do from that moment on – **Play from** a time in its video (at a speed you choose), **Pause**, **Go on**, **Show a picture**, **Standby** or **Off**. It lasts until the same screen's next step.
+- **Build & play** to see it: the screens follow the built animation's steps, exactly on the step's frame; **Stop** puts every screen back to its own start. Change a step after Build and the screen follows at once.
+- **The Screens window** (Fresing > Screens…) shows each screen's steps under **When**: click a time to go there, **X** removes a step, **Add a step at m:ss** puts one at the frame you are on.
+- Fixed: Ctrl+Z after changing a screen twice could close the app; a looping video that ran past its end stood still on its last frame.
+
+## 0.2.525 – 14 Dec 2026 – Fresing Settings tidied behind the scenes (task 0585f)
+
+Nothing you see changes: every tab of Fresing Settings shows the same rows, and your kept settings keep every name.
+Behind the scenes the General, Look and Lessons pages are now drawn by the parts of the app they belong to, so later
+updates can add a setting without waiting for each other.
+
 ## 0.2.524 – 14 Dec 2026 – Animation steps tidied behind the scenes (task 0585g)
 
 - Nothing changes in what you see or get: every animation step (Move joint, Go to pose, Camera move, Show / Hide,

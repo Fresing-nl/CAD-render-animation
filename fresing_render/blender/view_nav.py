@@ -578,3 +578,36 @@ def check_on(scene) -> dict:
     whole = (Vector(every[1]) - Vector(every[0])).length if every is not None else size
     return {"tick_ms": tick_ms, "first_ms": first_ms, "turn_ms": turn_ms, "closest": closest, "step": step, "size": size,
             "everything": whole, "part": got[1], "parts": len(objs)}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Settings > General > View and its preference, declared here (order 30).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import BoolProperty  # noqa: E402
+
+from ..core.settings_pages import Section  # noqa: E402
+
+PREFS = {
+    "view_pointer": BoolProperty(
+        name="Turn and zoom around the point under the pointer", default=True,
+        description="The wheel and the middle-mouse drag zoom and turn around the point under the mouse pointer, and "
+                    "the view keeps going into a part instead of stopping in front of it (the app's own way). Off: "
+                    "Blender's own way, around the middle of the view"),
+}
+
+
+def draw_settings(layout, context, p) -> None:
+    """Task 0525: Settings > General > View – the two switches of moving the 3D view (0519's zoom, 0564's turn)."""
+    from . import ui
+    col = layout.column()
+    col.label(text="View", icon="VIEW3D")
+    try:
+        col.prop(context.preferences.inputs, "use_zoom_to_mouse", text="Zoom where the mouse points")
+    except AttributeError:
+        pass
+    col.prop(p, "view_pointer")
+    ui.hint(col, context, "Home and a double-click with the middle mouse button always show the whole model")
+
+
+SETTINGS_SECTIONS = (Section("general", "view", 30, draw_settings),)

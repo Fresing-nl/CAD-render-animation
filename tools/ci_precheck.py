@@ -89,6 +89,7 @@ INIT = "fresing_render/__init__.py"
 MANIFEST = "fresing_render/blender_manifest.toml"
 VERSION_FILES = (INIT, MANIFEST)
 DOC_PREFIXES = ("docs/", "tasks/", "site/",       # site/: the landing page (task 0047)
+                "changes/",                         # task 0584c: What's new fragments, turned into CHANGELOG at land
                 ".github/ISSUE_TEMPLATE/")        # the issue forms (task 0205)
 DOC_FILES = ("CHANGELOG.md", "CLAUDE.md", "README.md", "TASKS.md", "tools/build_site.py", "tests/test_site.py",
              "LICENSE", "THIRD-PARTY-NOTICES.md", "SECURITY.md", "CONTRIBUTING.md")      # repository basics (task 0205)
@@ -305,6 +306,26 @@ def check_tour_versions(version: str, *, raised: bool, main_ref: str = "origin/m
     except OSError:
         record = {}
     return tour_versions.check(tour_versions.current(ROOT), record, main_record, version=version, raised=raised)
+
+
+def check_next(landed: bool, root: str = ROOT) -> tuple[list[str], list[str]]:
+    """Task 0584c: on main and on a push that raised the version, no ``"next"`` stamp and no ``changes/`` file is left
+    (``tools/stamps.py --land`` writes them) – the backstop also finds a ``"next"`` outside the calls the land step
+    knows, anywhere under fresing_render/; on a branch still being built they are what it should have (a note). A
+    ``changes/`` file that cannot be read is a problem everywhere."""
+    import stamps
+    problems = stamps.fragment_problems(root)
+    left = stamps.next_problems(root)
+    if landed:
+        return problems + [f"{x} – run python3 tools/stamps.py --land" for x in left], []
+    notes = []
+    if left:
+        notes.append(f"{len(left)} \"next\" stamp(s) / changes/ file(s): tools/stamps.py --land writes the version "
+                     "after the claim")
+    if not stamps.fragment_files(root):
+        notes.append("no changes/<task>.md yet: a task with a version writes its What's new lines there before the "
+                     "claim (changes/README.md)")
+    return problems, notes
 
 
 def check_tasks(text: str) -> list[str]:
@@ -569,6 +590,9 @@ def lane_decision(event: str, ref: str, sha: str, message: str | None = None) ->
 
 STAMP = re.compile(r"\d+\.\d+\.\d+")
 EMPTY_STAMP = re.compile(r'(?<=since=")(?=")|(?<=added=")(?=")|(?<=changed=")(?=")')
+NEXT_STAMP = re.compile(r'(?<=["\'])next(?=["\'])')      # task 0584c: "next" -> the version at land
+INSERTED = r'(?:, (?:changed|added)="{v}"|(?:changed|added)="{v}", )'   # task 0584c: a tour set's changed= / added=
+                                                                         # inserted by the land step
 # Files the precheck itself checks against the tree (tools/tour_versions.py): any change to them is checked above.
 PRECHECKED = {"tests/data/tour_versions.json"}
 
@@ -588,8 +612,12 @@ def stamps_only(old: str, new: str, version: str) -> bool:
         if x != y:
             if version not in y:
                 return False
+            if len(re.findall(INSERTED.format(v=re.escape(version)), y)) == 1 \
+                    and re.sub(INSERTED.format(v=re.escape(version)), "", y, count=1) == x:
+                continue
             parts, pos = [], 0
-            for m in sorted(list(STAMP.finditer(x)) + list(EMPTY_STAMP.finditer(x)), key=lambda m: m.start()):
+            for m in sorted(list(STAMP.finditer(x)) + list(EMPTY_STAMP.finditer(x)) + list(NEXT_STAMP.finditer(x)),
+                            key=lambda m: m.start()):
                 parts += [re.escape(x[pos:m.start()]), f"(?:{re.escape(m.group())}|{re.escape(version)})"]
                 pos = m.end()
             parts.append(re.escape(x[pos:]))
@@ -1068,6 +1096,9 @@ def main(argv=None) -> int:
     problems += p
     notes += n
     problems += check_tasks(read("TASKS.md"))
+    p, n = check_next(on_main or version != (version_at(base) if base else main_v))
+    problems += p
+    notes += n
 
     import ci_groups
     import ci_layout

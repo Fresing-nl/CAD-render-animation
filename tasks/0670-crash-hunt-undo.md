@@ -1,6 +1,6 @@
 # 0670 – Crash hunt: undo, redo, file open / save and windows in the real app (findings only)
 
-**Who:** worker · **Status:** open – can start (brief on `main` 13 Dec 23:5x) · **Branch:** `task/0670-crash-hunt-undo`
+**Who:** worker · **Status:** done – findings (14 Dec) · **Branch:** `task/0670-crash-hunt-undo`
 **Started by:** lead, 13 Dec 2026 23:5x (owner 23:42: "a lot of tasks, prep tasks and studies to start now overnight … better to do more studies than too few") · **Model:** Opus · High
 **Area:** findings only. Pushes to `main` touch only `tasks/0670-crash-hunt-undo.md`, `tasks/0670/` and this task's `TASKS.md` row, each `[skip ci]`. No version, no claim, no `[full run]`; a prototype lives on the task branch only and is never merged.
 **Running beside it (13 Dec 23:5x):** **0585g** (step kinds registry – `props.py` `BLOCK_KINDS`, `animation.py`, `ui_motion.py`, `ops_motion.py`, new `blender/steps/`) · **0621f** (workshop looks tab, waits for the owner's OK on pictures) · studies **0663 – 0678** (findings only, `tasks/` pushes) · prep sessions **P0579d, P0585f, P0584c, P0613, P0624, P0625, P0629, P0630, P0631, P0632, P0639, P0655, P0657** (`tasks/NNNN_prep/` on `main`, prototypes on `prep/…` branches). Many sessions push `TASKS.md` tonight: fetch, change only your own row, push at once; on a refused push fetch + rebase and push again.
@@ -34,32 +34,27 @@ way the real-app tests start Blender on Linux, with a window – `tools/ui_test_
 
 ## Done when
 
-- [ ] the report with In short, the findings, Choices for the owner, For the lead; scripts and results in
+- [x] the report with In short, the findings, Choices for the owner, For the lead; scripts and results in
       `tasks/0670/`
-- [ ] TASKS.md row "done – findings"; pushed to `main` (`tasks/`-only, `[skip ci]`)
+- [x] TASKS.md row "done – findings"; pushed to `main` (`tasks/`-only, `[skip ci]`)
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
-**Interim – the hunt is still running; the numbers marked "still running" are filled in at the end.**
+*14 Dec 2026, Claude Code on the web. Findings only.*
 
 ### In short
 
-- **8 ways to crash the app with Ctrl+Z / Ctrl+Shift+Z found** (6 kinds). Each has a script that shows it. In every one, Blender's undo
-  frees memory the app still uses, as in 0565's crash.
-- The worst: the **CNC picks** (Set work zero, Coolant nozzle, Air nozzle): Ctrl+Z while you pick, then move the mouse,
-  crashes **3 out of 3 times**. They were behind all 5 crashes of the fuzz runs.
-- The others: **Quick look**, **Shape the route** (hoses), **Check rotary axes**, the crane set-up's **Save** and **Check**,
-  each followed by Ctrl+Z (and sometimes Ctrl+Shift+Z).
-- Three shared causes: (1) the CNC picks keep a pointer to the machine's settings that undo frees; (2) a few buttons
-  change the project without an undo step; (3) the live hose and cable update swaps meshes and undo does not know it.
-- **File > Open / Revert / New while a window or pick is open: no crash** in 487 tries. Quit with "Don't save" never
-  crashed, and Blender's own File > Recover > Last Session file was there every time.
-- Smaller things: one Python error (the "Clear my usage data?" box cannot draw its warning icon), and background picture
-  helpers keep running after the app crashes (17 left over here, about 7 GB of memory).
-- Everything was measured in the real app (Blender 5.2.3 on Linux under xvfb, the 4-core web machine) on the test-tour
-  projects of 0.2.523. Nothing was tried on Windows or on the owner's PC.
+- **8 ways to crash the app with Ctrl+Z / Ctrl+Shift+Z found**, each with a script that repeats it (0565's kind of crash).
+- Worst: the **CNC picks** (Set work zero, Coolant nozzle, Air nozzle). Ctrl+Z during the pick crashes **3 times out of 3**;
+  they caused all 5 crashes of the ~110 min of random testing.
+- Also: **Quick look**, **Shape the route** (hoses), **Check rotary axes**, crane set-up **Save** and **Check**, then Ctrl+Z.
+- Causes: picks keep a pointer that undo frees; some buttons change the project without an undo step; the live hose and
+  cable update swaps meshes behind undo's back.
+- **No crash** from File > Open / Revert / New with a window or pick open (487 tries) or from quit with "Don't save".
+- Small: one Python error ("Clear my usage data?"), one in Measure; picture helpers survive a crashed app (7 GB here).
+- Measured in the real app (Blender 5.2.3, Linux, 4-core web machine), test-tour projects of 0.2.523; not on Windows.
 
 ### What was run (all in the real app on Linux, 4-core web machine)
 
@@ -76,7 +71,9 @@ function windows).
 | 2 | Every window / modal open, then File > Revert, File > Open another project, New project, undo past the start; Quit with "Don't save" for every window | 487 (51 quits) | no crash, no Python error; 2 runs stopped by the memory limit were re-run fine |
 | 3 | 0565's shape for all 59 modals that start: click 2 parts, a data-changing button in the middle (New group / Add camera), more clicks, Ctrl+Z ×2, redo | 118 (58 ran modal and picked parts) | no crash, no Python error |
 | 4 | The 223 cases that changed the project or ran modal, again, with a dangling-pointer check after every step (every object's data, action, material slots, constraints, modifiers, the scene camera checked against the live datablocks) | 223 | 2 crashes (Shape the route, crane Save); dangling material slot after Rotary check; dangling action after Quick look |
-| Fuzz | Random fresing operators (45 %, 70 % of them with their window / pick), Ctrl+Z 25 %, Ctrl+Shift+Z 12 %, Esc 10 %, clicks, ID walks; 5 min per seed | crane (Learning hub): seeds **6700–6705**, 30 min · ship (Lay vessel): seeds **6800–6805** (still running – filled in at the end) · crane again without the known crashes: seeds **6710–6715**, 30 min | (still running – filled in at the end) |
+| Fuzz | Random fresing operators (45 %, 70 % of them with their window / pick), Ctrl+Z 25 %, Ctrl+Shift+Z 12 %, Esc 10 %, clicks, ID walks; 5 min per seed | **crane** (Learning hub): seeds 6700–6705, then without the known crashes 6710–6715 – about 60 min, ~4,900 steps · **ship** (Lay vessel): seeds 6800–6805 (6801, 6802 run again after the memory limit stopped them), then 6810–6812 – about 47 min, ~3,100 steps | 5 crashes, all C1: crane 6700, 6701, 6703 (Set work zero), 6710 (Coolant nozzle), ship 6802 (Air nozzle); E1 four times, E5 once; nothing new once those picks were left out (crane 6711–6715, ship 6810–6812) |
+
+**About the fuzz runs:** two crane seeds (6712, 6715) ended early because a random step ran "Open with the app's layout" with its default "save first". That saved the crane project and restarted the app, as designed (the button asks first). So seeds from 6711 on started from that saved copy of the crane project. The render queue's background renderer, started by a fuzz step, keeps running after its app ends; that is by design too (a queue runs overnight).
 
 ### Findings – crashes (severity 1)
 
@@ -104,16 +101,16 @@ Other picks that keep something from `invoke` in their hover callbacks and may d
 | # | What | Where measured | Detail |
 | --- | --- | --- | --- |
 | E1 | **"Clear my usage data?"** draws nothing under its title, and a Python error goes to the console at every draw | phase 1 + fuzz seed 6702 (2 ×) | `ops_usage.py:208` `label(..., icon="WARNING")`: `TypeError` – Blender 5.2.3's label icons have no `WARNING` (they have `ERROR`, `WARNING_LARGE`). The confirm button still works |
-| E2 | **Background picture helpers outlive a crashed app** | after the OOM kills of this hunt: 17 `blender --background … material_picture_runner.py` with parent 1, ~0.42 GB each, ~7 GB together | `material_picker._adjust_tick` starts one helper per group whose adjusted look is due (`subprocess.Popen`); nothing kills them when the app ends (`unregister` only stops the timer). After a normal quit they end once their picture is made (expectation, not measured); after a crash they hang on. On the owner's PC, with 24 cores and many groups, this is memory left behind after every crash |
+| E2 | **Background picture helpers outlive a crashed app** | after the OOM kills of this hunt: 17 `blender --background … material_picture_runner.py` with parent 1, ~0.42 GB each, ~7 GB together | `material_picker._adjust_tick` starts one helper per group whose adjusted look is due (`subprocess.Popen`); nothing kills them when the app ends (`unregister` only stops the timer). After a normal quit they end once their picture is made (expectation, not measured); after a crash they hang on. Expectation for the owner's PC: with many groups, memory is left behind after every crash |
 | E3 | Crane set-up **Check** blocks the window with no progress and no Cancel | 67 s and 71 s with 2–3 apps running, 353 s with 5 (phase 1 counted it as a hang) | see C6 |
-| E5 | **Measure** (`fresing.measure_key`) started outside a 3D view raises a `TypeError` | ship fuzz seed 6804 | `ops_measure.py:66` `start(context)` passes `kind=""`, which is not one of the tool's kinds; the M key itself is only in the 3D view, so a user reaches it only from a menu or script that calls it elsewhere |
 | E4 | `make_window` with an empty output name raises "No output is called ''" | phase 2 (a window opened by the harness with no output picked; a user cannot do this from the UI) | the only error in 325 phase 2 cases; harmless |
+| E5 | **Measure** (`fresing.measure_key`) started outside a 3D view raises a `TypeError` | ship fuzz seed 6804 | `ops_measure.py:66` `start(context)` passes `kind=""`, which is not one of the tool's kinds; the M key itself is only in the 3D view, so a user reaches it only from a menu or script that calls it elsewhere |
 
 **Not found:** no crash or Python error from File > Open / Revert / New while a window or pick was open. No stuck modal:
 every pick ended on Esc or on a file change. No drawing on freed data was seen (no draw-handler error in any log). No
 lost work after "Don't save": Blender wrote `quit.blend` every time, and the app's File menu keeps Recover > Last
 Session (the app's own backups are off under simulated events, so they were not tested). 0565's own sequence (Paint
-faces) stays fixed. The 12 other modals 0565 listed as still changing data while letting Ctrl+Z through did not crash in
+faces, 2 clicks, New group, Ctrl+Z ×2) stays fixed (phase 3, 2 / 2). The 12 other modals 0565 listed as still changing data while letting Ctrl+Z through did not crash in
 phases 1, 3 and 4, but they are unchanged in the code (no follow-up task ran), so the risk stays.
 
 ### Read in the code, not crashed here (the same pattern as C2 / C5 / C6)
@@ -157,16 +154,19 @@ Proposed rows (number left blank). They are split by file set, so the first four
 | Live hose and cable updates are undo-safe: no mesh swap without an undo step (resize in place or push one), skip while undo loads (`undo_pre` / `undo_post`) (C3, C4) | `blender/flex.py`, `blender/paths.py`, real-app tests from `repro/hose_route_undo.json` and the crane-save cases | – | Opus · High |
 | Quick look and the crane set-up push their undo steps: `make_quick_look`, `crane_save`, `crane_check` (UNDO, or bake through the Build operator); crane Check as a job with progress and Cancel (C2, C4, C6, E3) | `blender/ops_video.py`, `blender/quick_look.py`, `blender/ops_setup_crane.py`, `blender/setup_crane*.py` | – | Opus · Medium |
 | Small: the usage box's icon (E1), Measure's empty kind (E5), stop the picture helpers when the app ends (`atexit` / `unregister` kill) (E2) | `blender/ops_usage.py`, `blender/ops_measure.py`, `blender/material_picker.py` | – | Sonnet · Medium |
-| The undo rule as a test: every `fresing.*` operator that adds / removes datablocks or bakes has UNDO or a documented push; then fix the rest of the list above (`learn_view`, `lesson_do`, `learn_lesson`'s timer, `space_key`, `make_estimate_start*`, `sea_fine_*`, `library_add_*`, `from_project_read`, `gear_save`, `toolpath_save_as` …) | `tests/test_undo_rule.py`, the operator files it names – **not** `ops_motion.py` / `animation.py` while 0585g runs | the four above | Opus · Medium |
-| 0565's follow-up: the 12 modals that change IDs while passing Ctrl+Z through push a step per change or swallow undo | the 12 modals' files (0565's report) – **`ops_motion.py` is 0585g's** | 0585g merged, the first row (hover) | Opus · Medium |
+| The undo rule as a test: every `fresing.*` operator that adds / removes datablocks or bakes has UNDO or a documented push; then fix the rest of the list above (`learn_view`, `lesson_do`, `learn_lesson`'s timer, `space_key`, `make_estimate_start*`, `sea_fine_*`, `library_add_*`, `from_project_read`, `gear_save`, `toolpath_save_as` …) | `tests/test_undo_rule.py`, the operator files it names | the four above, 0579d | Opus · Medium |
+| 0565's follow-up: the 12 modals that change IDs while passing Ctrl+Z through push a step per change or swallow undo | the 12 modals' files (0565's report), incl. `ops_motion.py` | 0579d merged, the first row (hover) | Opus · Medium |
 | Crash hunt again as a findings task after the fixes (the harness in `tasks/0670/`) | `tasks/` only | the rows above | Opus · High |
 
-**Running tasks' files:** none of the first four rows touches 0585g's files (`props.py` `BLOCK_KINDS`, `animation.py`,
-`ui_motion.py`, `ops_motion.py`, `blender/steps/`). The undo-rule row and the 0565 follow-up do (picks in
-`ops_motion.py`, Build in `animation.py`), so they wait for 0585g.
+**Running tasks' files (14 Dec, 10:3x):** 0585g has merged (0.2.524). Running now: 0579d (the Screen step – `blender/steps/`,
+`props.py` `BLOCK_KINDS`, the keys at Build in `animation.py`), 0585f (Settings sections), 0621f (workshop looks). None of the
+first four rows touches their files. The undo-rule row and the 0565 follow-up may touch `animation.py` / `ops_motion.py`
+(Build, picks), so they wait for 0579d.
 
 **Measured where:** everything in the real app (Blender 5.2.3, Linux, under xvfb, 1800×1200, software drawing) on the
 4-core web machine, on the test-tour projects made by 0.2.523 (`main` at the start; 0585g's 0.2.524 merged during the
 hunt and changes none of the code above). Two to five apps ran at once, so times are slower than on one PC. Five runs
 were stopped by the machine running out of memory (exit 137, partly from the leftover helpers of E2). They were
 re-run and are not counted as crashes.
+
+**GitHub runs:** none – every push of this task was `tasks/` only with `[skip ci]`. No app code was changed.

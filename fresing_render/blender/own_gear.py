@@ -1006,3 +1006,33 @@ def example_summary(scene, name: str) -> dict:
     out.update(top=len(item.ticked("top")), bottom=len(item.position_points()), wll=item.lowest_wll(),
                triangles=len(row.mesh.polygons) if row.mesh is not None else 0)
     return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Make lifting gear's first button (task 0606): its preference and Settings > General > Own lifting gear (order 70).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import EnumProperty  # noqa: E402
+
+from ..core.settings_pages import Section  # noqa: E402
+
+PREFS = {
+    "own_gear_keep": EnumProperty(
+        name="Own lifting gear: keep it with", default="ONCE",
+        items=[("ONCE", "Use once", "Make lifting gear's first, blue button is Use once: a new item is kept in the "
+                                    "project you work on"),
+               ("SAVE", "Save to my library", "Make lifting gear's first, blue button is Save to my library: a new "
+                                              "item is saved in your Lifting equipment folder")],
+        description="Which of Make lifting gear's two Keep buttons comes first and blue (task 0606: Use once unless "
+                    "you change it here)"),
+}
+
+
+def draw_settings(layout, context, p) -> None:
+    """Task 0606: Settings > General > Own lifting gear – which Keep button of Make lifting gear is first and blue."""
+    col = layout.column()
+    col.label(text="Own lifting gear", icon="OUTLINER_OB_ARMATURE")
+    col.row().prop(p, "own_gear_keep", expand=True)
+
+
+SETTINGS_SECTIONS = (Section("general", "own_gear", 70, draw_settings),)

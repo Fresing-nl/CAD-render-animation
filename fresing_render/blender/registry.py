@@ -49,22 +49,40 @@ BEFORE_0585E = (
 
 _DECLARES = re.compile(r"^(CLASSES|PANELS)\s*[:=]", re.M)
 _OPTS_OUT = re.compile(r"^REGISTERS_ITSELF\s*=\s*True\b", re.M)
+_TEXTS: dict = {}          # folder -> {module name: its text}, read once a start (task 0585f)
+
+
+def texts(folder: str | None = None) -> dict:
+    """{module name: source text} of every top-level module of ``folder`` (``blender/`` by default), read ONCE and
+    kept: the scans for ``CLASSES``, ``SETTINGS_SECTIONS`` and ``PREFS`` share it (one read of ~400 files a start)."""
+    folder = os.path.abspath(folder or os.path.dirname(os.path.abspath(__file__)))
+    got = _TEXTS.get(folder)
+    if got is None:
+        got = {}
+        for entry in sorted(os.listdir(folder)):
+            if not entry.endswith(".py") or entry.startswith("_"):
+                continue
+            try:
+                with open(os.path.join(folder, entry), encoding="utf-8") as f:
+                    got[entry[:-3]] = f.read()
+            except OSError:
+                continue
+        _TEXTS[folder] = got
+    return got
+
+
+def declaring(pattern, folder: str | None = None) -> list[str]:
+    """The module names (sorted) whose text has a match of ``pattern`` (a compiled regex or a string, ``re.M``) – e.g.
+    ``^SETTINGS_SECTIONS\\s*[:=]`` (ui_settings) or ``^PREFS\\s*[:=]`` (prefs.gather)."""
+    rx = re.compile(pattern, re.M) if isinstance(pattern, str) else pattern
+    return [name for name, text in sorted(texts(folder).items()) if rx.search(text)]
 
 
 def found(folder: str) -> list[str]:
     """The module names in ``folder`` (top level only) that declare ``CLASSES`` or ``PANELS`` and do not opt out,
     in registration order: ``BEFORE_0585E`` first, then the rest by name."""
-    names = []
-    for entry in sorted(os.listdir(folder)):
-        if not entry.endswith(".py") or entry.startswith("_"):
-            continue
-        try:
-            with open(os.path.join(folder, entry), encoding="utf-8") as f:
-                text = f.read()
-        except OSError:
-            continue
-        if _DECLARES.search(text) and not _OPTS_OUT.search(text):
-            names.append(entry[:-3])
+    names = [name for name, text in sorted(texts(folder).items())
+             if _DECLARES.search(text) and not _OPTS_OUT.search(text)]
     known = [n for n in BEFORE_0585E if n in names]
     return known + sorted(n for n in names if n not in BEFORE_0585E)
 
@@ -81,4 +99,7 @@ def classes(package: str | None = None, folder: str | None = None) -> list:
                 if cls not in seen:
                     seen.add(cls)
                     out.append(cls)
+    if package == __package__:
+        from . import prefs
+        prefs.gather()        # task 0585f: every module's PREFS onto FRESING_AP_prefs, before anything is registered
     return out

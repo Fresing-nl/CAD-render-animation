@@ -155,6 +155,11 @@ LANE_REGISTRY_EXTRA = {"fresing_render/core/places.py": ({"tests/test_places.py"
 ADDITIVE_FILES = {"fresing_render/__init__.py", "fresing_render/blender/props.py", "fresing_render/blender/ui.py"}
 ADDITIVE_TESTS = {"tests/test_blender.py", "tests/test_places.py", "tests/test_functions.py"}
 IMPORT_HOPS = 2                                    # a file no test names: follow the files that import it this far
+# Task 0585f: a module that declares a Settings section or preferences by a marker line (found by name at the start,
+# so no test names it for that) also runs these checks in a lane run – two sections with one order on a page, a name
+# declared twice, every page drawing (pattern on the file's text, test files)
+LANE_MARKS = ((re.compile(r"^(SETTINGS_SECTIONS|SETTINGS_PAGES|PREFS)\s*[:=]", re.M),
+               {"tests/test_settings_sections.py"}),)
 
 
 def lane_registry(path: str) -> tuple[set, set] | None:
@@ -345,6 +350,14 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
             picked.add(f)
             why.append(f"{f}: itself")
             continue
+        if f.endswith(".py") and f.startswith("fresing_render/"):
+            text = None
+            for mark, checks in LANE_MARKS:                # task 0585f: declared by a marker line
+                text = _read(root, f) if text is None else text
+                got = {t for t in checks if t in texts} if mark.search(text) else set()
+                if got:
+                    picked |= got
+                    why.append(f"{f}: declares Settings sections / preferences → {', '.join(sorted(got))}")
         keys = _keys(f)
         hit = {t for t, txt in texts.items() if _strict(txt, keys)}
         hit_real = {k for k, txt in script_text.items() if _strict(txt, keys) or os.path.basename(f) == scripts[k]}

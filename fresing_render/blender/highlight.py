@@ -1322,3 +1322,47 @@ def unregister():
     _free_icons()
     _HOOKED.clear()
     _S.update(looks={}, pref={}, colour=None, pref_colour=None, clear=(), clock=None, lit=None, note="")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: how a lesson points (task 0062): its three preferences and the Settings > Lessons page (order 10).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import EnumProperty  # noqa: E402
+
+from ..core.settings_pages import Section  # noqa: E402
+
+PREFS = {
+    "lesson_button": EnumProperty(
+        name="Button", default="C",
+        description="How a lesson shows the button to press. Try both and keep the one you find clearer",
+        items=[("C", "Spotlight", "The rest of the side panel is dimmed, the button stays clear with a thin outline"),
+               ("D", "Bar and tint", "A bar on the button's left edge and the button tinted, breathing slowly")]),
+    "lesson_section": EnumProperty(
+        name="Folded section", default="5",
+        description="How a lesson shows a folded section or sub-panel that must be opened",
+        items=[("5", "Title in colour", "The title in the colour and a fold arrow that nods slowly"),
+               ("4", "Bar", "A bar on the left edge of the title row")]),
+    "lesson_part": EnumProperty(
+        name="Part", default="3",
+        description="How a lesson shows the part to click in the 3D view",
+        items=[("3", "Rest faded", "Everything else is faded, the part stays clear in its own colour"),
+               ("1", "Glow", "The part is covered in a see-through glow that breathes slowly")]),
+}
+
+
+def draw_settings(layout, context, p) -> None:
+    """Settings > Lessons (task 0271): how a lesson points at a button, a section and a part."""
+    col = layout.column()
+    col.label(text="Lesson highlight", icon="LIGHT")
+    col.prop(p, "lesson_button")
+    col.prop(p, "lesson_section")
+    col.prop(p, "lesson_part")
+    row = col.row(align=True)                   # task 0477a: the colour is the highlight colour of the Look tab
+    row.label(text="Colour: the highlight colour", icon="COLOR")
+    row.operator("fresing.settings_tab", text="Look", icon="RIGHTARROW").tab = "colours"
+    col.separator()
+    col.prop(p, "lesson_play_on")
+
+
+SETTINGS_SECTIONS = (Section("lessons", "lessons", 10, draw_settings),)

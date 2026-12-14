@@ -17,8 +17,9 @@ What is known already: measurements, earlier attempts, links to code, decisions 
 - [ ] Tests added/updated; full suite passes
 - [ ] (UI) screenshots checked with tools/ui_screens.py
 - [ ] (Windows-only code) reviewed by a chat or helper that did not write it
-- [ ] (tour or functions changed) version fields: `since=` on new entries / stops, `changed=` raised on a changed tour
-      set (`python3 tools/tour_versions.py --record`; the precheck says what to write)
+- [ ] (tour or functions changed) version fields: `since="next"` on new entries / stops / PC-check lines, `added="next"`
+      on a new tour set; a changed set's `changed=` is written by `tools/stamps.py --land` (task 0584c)
+- [ ] (a task with a version) What's new in `changes/NNNN.md` (`# <title>`, then the lines – `changes/README.md`)
 - [ ] Report below filled in, pull request opened
 
 ## Not in this task

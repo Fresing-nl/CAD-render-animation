@@ -1,6 +1,6 @@
 # 0585f – Wave 1: Settings sections – each feature declares its own rows and preferences
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0585f-settings-sections`
+**Who:** worker · **Status:** done (14 Dec, 0.2.525) · **Branch:** `task/0585f-settings-sections`
 **Started by:** lead, 14 Dec 2026 – owner's 0585 picks 10 Dec 17:57, pick 4 "Settings sections now"; prep
 `tasks/0585f_prep/` (prototype `prep/0585f-settings-sections`, `0cf0d14`) · **Model:** Opus · effort Medium
 **Area:** new `core/settings_pages.py`; `blender/ui_settings.py`, `blender/prefs.py`, `blender/registry.py` (2 lines);
@@ -73,15 +73,15 @@ it draws today, the settings file keeps every name.**
 
 ## Done when
 
-- [ ] The stored dump from `main` and the dump after the move are identical (the commit shows it)
-- [ ] The General and Look pages' sections and preferences live in their feature modules; `prefs.py` keeps only the
+- [x] The stored dump from `main` and the dump after the move are identical (the commit shows it)
+- [x] The General and Look pages' sections and preferences live in their feature modules; `prefs.py` keeps only the
       DESIGN §3 "stays" names, the gather block and the still unmoved pages' preferences
-- [ ] Adding a section or a preference needs no edit of `prefs.py` / `ui_settings.py` (a test adds one from a temporary
+- [x] Adding a section or a preference needs no edit of `prefs.py` / `ui_settings.py` (a test adds one from a temporary
       module, or the report shows it)
-- [ ] Tooltip report unchanged (`tools/tooltip_report.py --all`, prep: 1,256 lines)
-- [ ] Tests added; full suite passes; real-app Settings 76/76 and joint arrows 25/25
-- [ ] No PC-check line, tour stop, function entry or guide text needed (nothing visible changes) – the report says so
-- [ ] Report filled in (runs needed and why)
+- [x] Tooltip report unchanged (`tools/tooltip_report.py --all`, prep: 1,256 lines)
+- [x] Tests added; full suite passes; real-app Settings 76/76 and joint arrows 25/25
+- [x] No PC-check line, tour stop, function entry or guide text needed (nothing visible changes) – the report says so
+- [x] Report filled in (runs needed and why)
 
 ## Not in this task
 
@@ -92,10 +92,54 @@ setting; `settings_store` / the settings file format.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web (4 cores), 14 Dec 2026.
 
 **What changed:**
+- `core/settings_pages.py` (new): `Page`, `Section`, `ordered`, `problems` (no Blender). Taken from the prep prototype.
+- `blender/registry.py`: `texts()` reads `blender/`'s files ONCE a start and keeps them; `found()` (CLASSES), the
+  Settings scan and the PREFS scan all ask it (`declaring(pattern)`). `classes()` ends with `prefs.gather()`.
+- `blender/ui_settings.py`: the 14 pages are `SETTINGS_PAGES` (keys, titles, icons, order 10 … 140 as before; Look
+  `gap="line"`), sections found by name, `draw_page`; `TABS` / `KEYS` (module `__getattr__`), `tab()`, `current()`,
+  `draw_all`, `draw_general`, `draw_colours`, `draw_joint_arrows`, `ARROW_SETTINGS`, `draw_text_size` … kept as views.
+- `blender/prefs.py`: `gather()` / `OWN` / `FROM`; the General, Look and Lessons pages' 31 preferences and the wrappers
+  `_colour_changed`, `_look_changed`, `_arrow_changed`, `_part_show_changed`, `_part_show_look`, `draw_lessons` are gone
+  from it. What stays: the "stays" names of DESIGN §3, `draw_general` (its first section) and the unmoved pages
+  (side panel, backups, updates, assets, left panel, keys, window places, pick level, lifting).
+- Moved (section + its preferences, update functions above `PREFS`): General – `view_start` (20), `view_nav` (30,
+  view_pointer), `import_settings` (40, import_ask / import_saved), `gpu_choice` (50), `render_pace` (60), `own_gear`
+  (70, own_gear_keep); preferences drawn in the first section – `hover` (hover_highlight), `project_name`
+  (new_project_name), `workspaces` (default_workspace, ask_colleague_workspace, workspace_stars). Look – `modes` (10,
+  look_mode), `app_colour` (20 app colour, 30 highlight, 70 back; app_colour, highlight_same, lesson_colour),
+  `joint_show` (40, the six arrows; `ARROW_SETTINGS`), `part_show` (50, the ten looks), `blender_switch` (60).
+  Lessons – `highlight` (the page; lesson_button / section / part), `lesson` (lesson_play_on).
+- Q3 (lane runs): neither a file registry nor marker words existed for "a file that contains a line"; the simplest
+  was a small content registry `tools/ci_groups.LANE_MARKS` (pattern → tests): a lane run of any `fresing_render/` file
+  with a `SETTINGS_SECTIONS` / `SETTINGS_PAGES` / `PREFS` line also runs `tests/test_settings_sections.py` (tested on
+  view_nav.py).
+- `tools/settings_rows.py` (from the prep; every Locations folder now reads as reachable – on this machine a missing
+  default folder read "– one cannot be reached" on 15 rows, on the prep's not). CLAUDE.md §3 (settings_pages,
+  ui_settings / prefs.gather) and §6 "A new Settings section or preference".
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, venv bpy and real Blender 5.2.3 under xvfb):
+- The proof: `tools/settings_rows.py` on `main` (e90d3d2, 0.2.523+) = 1,357 lines, committed alone (2d9feec, same as the
+  prep's `rows_main.txt` once the folders read reachable); after the move the same 1,357 lines byte for byte (the test
+  compared them in d8b6c21); the stored file deleted in the last commit (Q2), the tool kept.
+- Tooltip report `--all`: 1,176 lines on `main` and on the branch, identical (the prep's 1,256 was an older main).
+- `tests/test_settings_sections.py` 7 (problems on broken copies, ordered, lane run, every page draws + old names,
+  the moved names with their modules and `gather` twice = the same, a name twice / a PREFS line without a dict / a name
+  of prefs.py again each stop with their sentence on a throw-away class, a section added from a temporary module shows
+  at its order with no edit of ui_settings and the same order twice stops with its sentence). 36 existing Settings,
+  colours, arrows, highlight, import, workspaces, units, registration files: 895 passed, unchanged.
+- Real app: `ui_test_settings.py` 76/76, `ui_test_joint_arrows.py` 25/25.
+- GitHub: 3 runs – one `[full run]` (49266558773) green first time, 11.1 min, 148 jobs; the catch-up after merging main
+  ran as a docs run (main had brought only documents; 6 min); main's run 49271703928 (docs mode) published v0.2.525.
+  One fast-forward was refused by a queue commit on main seconds earlier: merged once more (tasks only) and pushed.
+
+**Nothing visible changed:** no PC-check line, tour stop, function entry, guide text or picture needed.
 
 **Open points / follow-up tasks:**
+- 0585f2 (Sonnet · Medium, later): the other pages' sections and preferences (side panel, backups, updates, assets,
+  units, keys, locations, materials, usage, about, the hidden ones) – the same pattern; `tools/settings_rows.py` on main
+  and the branch must match.
+- `prefs.draw_general` still draws preferences of three modules (hover, project_name, workspaces): moving that
+  section's rows apart would change nothing visible but was not asked.

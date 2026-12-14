@@ -183,8 +183,8 @@
   },
   "maker": {
    "added": "0.2.458",
-   "changed": "0.2.524",
-   "fp": "7fc4e27fc04210d2"
+   "changed": "0.2.486",
+   "fp": "c17e6f9268040469"
   },
   "maker_doors": {
    "added": "0.2.499",
@@ -223,8 +223,8 @@
   },
   "operator": {
    "added": "0.2.132",
-   "changed": "0.2.521",
-   "fp": "f8b8c495dee1e2fd"
+   "changed": "0.2.526",
+   "fp": "2fa8da0807beb3b8"
   },
   "outdoor": {
    "added": "0.2.474",
