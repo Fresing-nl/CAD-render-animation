@@ -40,4 +40,39 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**What changed** (`blender/xviews.py`, `xview_client.py`, `ops_xviews.py`, `core/unscrew.py`):
+- **anim #1/7 – fixed.** `xviews.show_view` under the Client view's lock shows the scene's (or turntable's) own view with
+  `show(view=)` – as the lock's sliders do – and never sets `exploded_views_index` (whose update is the lock's `refuse`,
+  which put it back so the *active* view stood at the scene's %). `xview_client.shown_by_app` marks the lock's snapshot
+  "moved", so Unlock puts the model back. Test: crane, views A (Levels) / B (Radial), scene "B at 60", Client view, Use →
+  B's places within 1e-4 m (was 1.30 m off), the active index unchanged, after the lock off the CAD places again.
+- **anim #14 – fixed.** Duplicate copies every stored field of the view and of each row through `bl_rna` (`_copy_fields`;
+  skips the name, collections and the get/set `unscrew`), so a field added later is copied too. Test: trail on, dashed,
+  2.5, red, Unscrew Off all on the copy.
+- **anim #16 – fixed.** `_measure` takes the thread from the fastener's own round faces on its axis line
+  (`fr_axis_radii`, task 0608), the smallest; the line's radius only when the mesh has no own radii. M8x30 cap screw
+  13 → **8.0 mm**, KM 5 locknut 38 → **25.0 mm**. Named without a size: "SOCKET HEAD CAP SCREW" pitch 2.0 → **1.25 mm**;
+  "LOCK NUT" 4.0 → **3.0 mm** (the coarse pitch nearest Ø25 – a fine 1.5 mm cannot be known without a size in the name;
+  with its sized name it stays 1.5 mm).
+- **anim #18 – fixed.** `unscrew.words(n, capped, nuts=)` counts screws and nuts apart ("4 screws and 1 nut turn out",
+  "2 nuts turn out"); `Thread.nut` added (a plain field, not saved). `test_unscrew_blender.py`'s expected line updated.
+- **G3 – fixed.** `xviews.reset` returns before `model(scene)` when `_S["touched"]` is empty (the call in
+  `animation._bake` stays). **Measured** on the 4-core web machine, bpy module, ship 25k (24,913 objects, Draft), one
+  slide-joint step, Build twice each way: **before 2.43 / 2.69 s, after 2.14 / 2.44 s**; the reset alone **0.20–0.22 s →
+  0.0 s**. 100k not measured (an import there is ~5 min and ~6 GB; study 0669 measured that reset at 1.7 s).
+
+**Tests:** `tests/test_xviews_0696.py` (4, Blender module) + `test_unscrew.py::test_words_count_screws_and_nuts_apart`;
+all 6 (with the changed `test_unscrew_blender` line) fail on `main`'s code (stashed) and pass now. The neighbours –
+`test_xview*`, `test_xviews*`, `test_anim_xview`, `test_freeways*`, `test_web3d_xview_blender` – 111 passed locally;
+`test_functions`, `test_user_guide` 48 passed.
+
+**What the owner sees:** guide `010-layout.md` (Client view: Use scene / turntable show the scene's view),
+`090-motion/100-exploded-views.md` (the thread measured from the shank / bore, never the head); function entries
+`poses.exploded_views`, `poses.unscrew`, `motion.xview_sliders` `changed="next"`; `changes/0696.md`. No new PC-check
+line or tour stop (no new function; the existing `motion.realistic` / `bolts_unscrew` cover unscrewing).
+
+**Runs:** RUNS_TODO
+
+**Open:** the review's proofs in `tasks/0667/anim/proofs/` that assert the fault (`test_client_use_scene_view.py`,
+`test_xv_duplicate.py`) now fail – as their README says a fix makes them. Not mine: anim #2, #3, #13 (rows F / props),
+#5, #9–#11, #17 (other rows).
