@@ -1,0 +1,9 @@
+cases: 6 {'crash': 1, 'ok': 3, 'exit': 2}
+  CRASH    fuzz2-crane-seed6710  exit=139  last=['FUZZ\t0\t362\tundo', 'FUZZ\t0\t363\tredo']
+  EXIT     fuzz2-crane-seed6712  exit=0  last=['FUZZ\t1\t289\top\tfresing.open_app_layout', 'FUZZRES\t1\t289\tresult FINISHED']
+  EXIT     fuzz2-crane-seed6715  exit=0  last=['FUZZRES\t4\t98\tresult CANCELLED', 'FUZZ\t4\t99\tredo']
+python errors (distinct): 1
+  [1x] TypeError: UILayout.label(): error with keyword argument "icon" -  enum "WARNING" not found in ('NONE', 'CHAR_NOTDEF', 'CHAR_REPLACEMENT', 'NOT_FOUND', 'BLANK1', 'AUTOMERGE_OFF', 'AUTOMERGE_ON', 'CHEC
+        at File "/root/crash/user1/extensions/user_default/fresing_render/blender/ops_usage.py", line 208, in draw
+        e.g. fuzz2-crane-seed6712
+operators that raised (an error report or an exception): 0

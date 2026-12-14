@@ -1,0 +1,28 @@
+{
+ "model load s": 0.087,
+ "connect s": 0.27,
+ "notifications": 5295,
+ "frames": 1190,
+ "frame work ms (median)": 0.2,
+ "delay heartbeat source \u2192 joints in place ms": {
+  "n": 1190,
+  "median": 10.8,
+  "p95": 15.4,
+  "max": 19.0
+ },
+ "poses": {
+  "5": {
+   "Y": 0.25,
+   "X": 0.4,
+   "Z": -0.1502,
+   "Carousel": 2.0944
+  },
+  "2": {
+   "Y": -0.3,
+   "X": -0.5,
+   "Z": -0.1496,
+   "Carousel": 0.0
+  }
+ },
+ "writes to the server": 0
+}
