@@ -1,0 +1,56 @@
+09:12:56 start 0.2.523 23843 parts 24913 objects
+09:12:59 -- action joints_from_sheet
+09:13:02 ACTION make the sheet's joints (once) median 2.9533 draw 0.4593 peak 2561 12 joints
+09:13:03 -- action pick_levels
+09:13:06 ACTION click at pick level PART median 0.196 draw 0.3478 peak 2566 part CRANE HOUSE CH-40
+09:13:10 ACTION click at pick level SUB median 0.229 draw 0.3314 peak 2566 part CRANE HOUSE CH-40
+09:13:13 ACTION click at pick level L1 median 0.2243 draw 0.359 peak 2568 part CRANE HOUSE CH-40
+09:13:17 ACTION click at pick level L2 median 0.2162 draw 0.3548 peak 2568 part CRANE HOUSE CH-40
+09:13:20 ACTION click at pick level L3 median 0.208 draw 0.3638 peak 2568 part CRANE HOUSE CH-40
+09:13:25 ACTION click at pick level TOP median 0.3302 draw 0.4513 peak 2572 part CRANE HOUSE CH-40
+09:13:25 PROFILE click at pick level TOP 0.392 python 0.392
+09:13:26 -- action whole
+09:13:31 ACTION Show the whole model (fresing.view_whole) median 0.644 draw 1.0566 peak 2606 
+09:13:32 PROFILE Show the whole model (fresing.view_whole) 0.758 python 0.758
+09:13:34 -- action search
+09:13:35 ACTION guide search: the index made (first search of a session) median 0.2876 draw None peak 2608 source index
+09:13:35 ACTION guide search: ten questions median 0.0393 draw None peak 2608 s = all ten
+09:13:37 -- action lead
+09:13:39 ACTION lead motion: make it (a row per joint) median 0.1923 draw 1.1647 peak 2608 12 rows
+09:13:44 ACTION lead motion: one slider step (position + scene update) median 0.0784 draw None peak 0 12 joints; median of 20 steps
+09:14:02 ACTION lead motion: one slider step drawn median 1.2187 draw 1.11 peak 0 s = position + update + draw
+09:14:04 -- action multicrane
+09:15:19 ACTION multi-crane: two cranes + the beam placed, the lift made median 73.0363 draw 1.4862 peak 2895 
+09:16:02 PROFILE multi-crane: place one crane (AT-100 from the library) 43.113 python 51.649
+09:16:15 ACTION multi-crane: remove one crane median 11.3264 draw 1.4815 peak 2899 
+09:16:24 ACTION multi-crane: Propose median 7.1252 draw 1.4651 peak 2899 
+09:16:29 ACTION multi-crane: master slider, one step (position + update) median 0.0868 draw None peak 0 median of 20 steps
+09:16:33 ACTION multi-crane: master slider, one step drawn median 1.2206 draw 1.137 peak 0 s = position + update + draw
+09:16:37 ACTION multi-crane: Delete the lift median 3.3966 draw 1.1069 peak 2888 
+09:16:40 -- action sling
+09:16:43 ACTION sling: the part made a load + the card '2 slings round a part' median 1.4802 draw 1.3031 peak 2888 pipe SPOOL 150 D02-01; ['FINISHED']
+09:16:46 ACTION sling: one spot picked by a ray (a click on the part) median 0.327 draw 1.2201 peak 3046 spots tried along the pipe: [0.25, 0.75] (a ray that hits another part first is refused, as a click would be)
+09:16:50 ACTION sling: Put on the load median 0.7387 draw 3.0984 peak 3049 
+09:16:52 -- action screens
+09:16:58 ACTION screens: a monitor + a 2x2 video wall added, video set median 4.6424 draw 1.2256 peak 3120 
+09:17:20 ACTION screens: playing, one frame (frame_set, no draw) median 0.1417 draw None peak 0 50 frames per run
+09:18:33 ACTION screens: playing, one frame drawn median 1.1917 draw None peak 0 20 frames per run (Solid view: the screens' video is drawn in Material / Rendered view only)
+09:18:36 -- action workshop
+09:18:43 ACTION workshop: Make (Simple page, round the model) median 5.5357 draw 1.3706 peak 3155 150 x 90 m, eaves 42 m; Made a workshop of 150.00 m by 90.00 m, eaves 42.00 m.
+09:18:52 ACTION workshop: move a corner (rebuild what it touches) median 2.0068 draw 1.2054 peak 3168 
+09:18:55 PROFILE workshop: move a corner 2.189 python 2.189
+09:19:01 ACTION workshop: change the eaves (room setting) median 0.8781 draw 1.3611 peak 3170 
+09:19:02 PROFILE workshop: change the eaves 0.991 python 0.991
+09:19:09 ACTION workshop: Rebuild all median 0.6986 draw 1.3308 peak 3170 
+09:19:11 ACTION workshop: detail FULL median 0.7954 draw 1.2351 peak 3166 
+09:19:14 ACTION workshop: detail SHELL median 2.5547 draw 1.1085 peak 3167 
+09:19:18 ACTION workshop: Place the machine (in the room's middle) median 0.0024 draw 1.3356 peak 3146 
+09:19:22 -- action terrain
+09:19:26 ACTION terrain: make (round the model, 0.5 m) median 2.8813 draw 1.4331 peak 3201 200 x 200 m
+09:19:31 PROFILE terrain: make 4.832 python 4.832
+09:19:32 ACTION terrain: a ground layer's kind changed median 0.0001 draw 1.2927 peak 3252 
+09:19:57 ACTION terrain: paint stroke, one mouse point median 0.2875 draw None peak 0 30 points per stroke; s = a point
+09:20:22 ACTION terrain: raise stroke, one mouse point median 0.269 draw None peak 0 30 points per stroke; s = a point
+09:20:31 PROFILE terrain: paint stroke 9.047 python 9.047
+09:20:34 ACTION terrain: the window drawn with terrain + workshop median 0.0 draw 1.2518 peak 3227 s = nothing; draw s = the redraw
+09:20:37 DONE
