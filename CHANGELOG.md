@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.532 – 14 Dec 2026 – Multi-crane lift: right hook loads, quicker Propose and Delete (task 0688)
+
+- **Multi-crane lift – hook load per crane**: each crane now carries its share of the load (the contingency counted
+  once) plus only its own part of the slings and shackles, and its hook block. Before, the contingency was counted twice
+  and every crane carried all the rigging: a 12 t beam on two AT-100s with contingency 1.10 showed 8.33 t per hook
+  instead of 7.63 t. The crane use, the tandem limit row, the share bars and the plan sheets follow.
+- **Share bars**: a crane with no tandem limit entered shows the use of its chart again (it showed "use –").
+- **Propose again and Delete the lift** are quicker on a big project: next to a 100,000-part model Propose again took
+  23 s and now 3 s, Delete 13 s and now 7 s (measured on the 4-core test machine).
+
 ## 0.2.531 – 14 Dec 2026 – Lifting ratings: rounded corners, the basket, 4-leg sets (task 0689)
 
 - **Slings round a part – rounded corners**: a box or beam whose corners are rounded is now read as four rounded
