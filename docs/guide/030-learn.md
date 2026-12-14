@@ -91,7 +91,7 @@ a card beside them says what happens. At the start, and at every step that works
 parts (or the whole model) so they fill its left part and the card stands beside them, never on them. After a moment the
 app presses the button itself: a new joint swings out and back once so you see what it does, an exploded view comes
 apart for a moment, and **Build and play** plays the animation (if it cannot, the card says to press **Build & play**).
-Then it waits for **Next** in the **Lesson** panel on the left panel.
+Then it waits for **Next** in the **Lesson** panel – the top panel of the left side, above the Workspace switcher, so its **Back** and **Next** stay in sight when a step opens a panel below it.
 
 <img class="panel" src="img/lesson_show_me.jpg" alt="Show me points at Add rotate joint: the button is clear in the dimmed side panel, the boom is shown, the card beside it says what happens">
 

@@ -617,7 +617,15 @@ class FRESING_PT_hub(LeftPanel, bpy.types.Panel):
                 part.enabled = False
             part.operator("fresing.hub_mode", text=text, depress=st["in_hub"] and st["mode"] == mode).mode = mode
         if not st["in_hub"]:
-            ui.big_row(layout, ui.MEDIUM).operator("fresing.tour_take", text="Open the Learning hub", icon="LIGHT")
+            data = ops_tour.building()
+            if data.get("running"):          # task 0713: the button says it is being made (the click only reports it)
+                from ..core import hub_progress as words
+                from . import tour
+                ui.big_row(layout, ui.MEDIUM).operator(
+                    "fresing.tour_take", text=words.button_text(data.get("done", 0), data.get("total") or len(tour.SETS)),
+                    icon="TIME")
+            else:
+                ui.big_row(layout, ui.MEDIUM).operator("fresing.tour_take", text="Open the Learning hub", icon="LIGHT")
             ui.hint(layout, context, "Learn the app on sample projects. Your own project is not changed.")
             _search_field(layout, context)
             return

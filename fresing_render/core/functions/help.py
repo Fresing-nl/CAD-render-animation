@@ -16,7 +16,7 @@ fn(id="settings.side_look", order=210, common=True, task_ws=('essentials', 'sale
    panel="TOPBAR_MT_fresing", button="fresing.settings", guide="side-look", tour=("side_look",),
    pccheck=("panel.side_look",), since="0.2.440")
 fn(id="learn.hub", order=230, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Learning hub", title="Learning hub: View, Show me or Build it yourself in one click", family="help",
-   panel="FRESING_PT_hub", button="fresing.hub_mode", guide="learning-hub", pccheck=("panel.two",), lesson="ws_education:2", since="0.2.197")
+   panel="FRESING_PT_hub", button="fresing.hub_mode", guide="learning-hub", pccheck=("panel.two",), lesson="ws_education:2", since="0.2.197", changed="next")
 fn(id="learn.list", order=250, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My learning list: guide, Learning hub and done, ticked by itself after use on 3 days",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.learn_window", guide="learning-list", tour=("learn",),
    pccheck=("app.learning",), since="0.2.160", changed="0.2.197")
@@ -77,7 +77,7 @@ fn(id="help.welcome", order=2730, common=True, task_ws=('essentials', 'sales', '
 fn(id="help.first_setup", order=2740, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Set up again",
    title="First-start set-up: your work, your PC, your company's set-up file and folders, the Learning hub "
          "(Fresing > Set up again…)", family="help", panel="TOPBAR_MT_fresing", button="fresing.first_setup",
-   guide="first-start", tour=("start_here",), pccheck=("app.first_setup", "app.window_place"), since="0.2.235", changed="0.2.368",
+   guide="first-start", tour=("start_here",), pccheck=("app.first_setup", "app.window_place"), since="0.2.235", changed="next",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
 # task 0519 (user tests P1, P2, P4, P10, P11)
 fn(id="help.joined_workspace", order=2750, short="Joined workspace", title="Two or more kinds of work ticked at the first start: one workspace with just those "
