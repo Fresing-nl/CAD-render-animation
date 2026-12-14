@@ -66,7 +66,7 @@ def tools_region(area):
     return next((r for r in area.regions if r.type == "TOOLS"), None) if area is not None else None
 
 
-def sizex_address(region) -> int | None:
+def sizex_address(region, loose: bool = False) -> int | None:
     """The address of the width Blender keeps for this (shown) toolbar region – or side panel (task 0271) –, or None
     when it cannot be found for certain. See the top of this file."""
     if region is None or region.type not in _KINDS or region.width <= 1 or region.height <= 1:
@@ -84,7 +84,7 @@ def sizex_address(region) -> int | None:
     for off in range(0, SCAN - 16, 2):
         if short(off) == w and short(off + 2) == h and short(off + 8) == rtype and short(off + 10) == align:
             stored = short(off + 14)
-            if stored > 0 and abs(stored * scale - w) <= 8:
+            if stored > 0 and (loose or abs(stored * scale - w) <= 8):     # (loose: a squeezed region, task 0690)
                 found.append(base + off + 14)
     return found[0] if len(found) == 1 else None
 
@@ -105,6 +105,37 @@ def set_side_width(area, px: int) -> bool:
 
 
 _SIDE: dict = {}             # task 0308: side panel (region pointer) -> (address of its stored width, px per stored unit)
+
+
+def note_side(area):
+    """Task 0690: find and keep a shown side panel's stored width address (as ``fit_side`` does) without changing
+    anything – a later ``fit_side`` can then put its width back even after Blender squeezed it to a thin strip."""
+    region = next((r for r in area.regions if r.type == "UI"), None)
+    addr = sizex_address(region) if region is not None else None
+    if addr is None:
+        return False
+    stored = ctypes.c_short.from_address(addr).value
+    if stored <= 0:
+        return False
+    _SIDE[region.as_pointer()] = (addr, region.width / stored)
+    return region.width / stored
+
+
+def squeezed_side(area, px: int, ratio: float) -> bool:
+    """Task 0690 (0664 row 16): put back the width of a side panel Blender squeezed to a thin strip (27 px of a
+    292 px panel after the Lifting gear window's split was closed). Its stored width cannot be checked against the
+    width on screen any more, so the place is found by the region's own width, height, type and alignment (one hit
+    only) and ``ratio`` (px per stored unit, read before it was squeezed) is used."""
+    region = next((r for r in area.regions if r.type == "UI"), None)
+    addr = sizex_address(region, loose=True) if region is not None else None
+    if addr is None or ratio <= 0:
+        return False
+    ctypes.c_short.from_address(addr).value = int(max(160, min(900, px / ratio)))
+    space = area.spaces.active
+    space.show_region_ui = False
+    space.show_region_ui = True
+    area.tag_redraw()
+    return True
 
 
 def fit_side(area, px: int) -> bool:

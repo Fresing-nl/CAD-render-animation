@@ -80,7 +80,7 @@ because the crane in the project is still the old one.
    2700 …, from its look; change it in the fold under the mass). That one is always marked **estimate**.
 3. **Contingency**: the load's mass is multiplied by it (1.0 for a weighed load, up to 1.3 for an estimate).
 
-The box under it sums the **gross load**: load x contingency, + rigging (0 t: slings come in a later version), + the
+The box under it sums the **gross load**: load x contingency, + rigging (slings, shackles, spreader: the mass of the gear hung on the hook), + the
 hook block when the chart does not include it.
 
 <a id="lifting-cog"></a>
@@ -201,8 +201,11 @@ lift points and the gear stay. When you change the mass, the gear or the lift po
 
 <img src="img/gear_window.png" alt="The Lifting gear window: the cards on top, the set as nodes on the left with its words under it, the load with its numbered lifting points on the right">
 
-**Lifting gear…** (3 Lifting > Rigging) opens a window of its own for the active load. It opens again where you left
+**Lifting gear…** (8 Lifting plan > Rigging) opens a window of its own for the active load. It opens again where you left
 it, at its size.
+Closing it leaves the side panel of the main window as it was. Sizes and loads in its words, tooltips and hover texts
+follow your units (Fresing Settings > Units); a set's name keeps the size it was given, in mm. A second hook or crane
+beside the first is drawn as a tandem lift; **multi-crane lifts: the window to set one up comes next.**
 
 1. **Start from a card** at the top: *1 leg*, *2 legs*, *4 legs*, *Spreader + 4*, *Hoist + 2 legs* or *Frame on 2
    legs*. A card replaces the set on the canvas (Ctrl+Z brings the old one back). Your own saved sets stand next to
@@ -235,7 +238,7 @@ it, at its size.
 4. **Put on the load** draws the gear on the load: each end on its hole, the shackles turned to their legs, the load
    level or tilted as it would hang. The words under the canvas say what it found – the rating, the tilt, each
    shackle's jaw against its plate (amber when a plate fills little of a jaw). **Take off** takes the drawn gear off
-   again; the set and its points stay. 3 Lifting > Rigging now reads this set: **Hang on the hook** hangs the load on it.
+   again; the set and its points stay. 8 Lifting plan > Rigging now reads this set: **Hang on the hook** hangs the load on it.
 5. **Use once** keeps the set in this project only and closes the window; **Save to my library…** saves it for every
    project.
 
@@ -518,7 +521,7 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   with repeats counted (four chain legs are one row with a 4). **Use** is the rating at the legs' angles and the load,
   the same numbers the window shows; the weakest item is in bold and marked "weakest", a use over 100 % is red. A set
   that cannot be rated shows "–" as its use and the window's sentence under the table. A long set continues on the next
-  page. A load with only a sling, shackles or a spreader set in 3 Lifting > Rigging keeps its one line of words.
+  page. A load with only a sling, shackles or a spreader set in 8 Lifting plan > Rigging keeps its one line of words.
 <img src="img/lifting_plan_gear.png" alt="Page 1 of the printed lift plan with the Lifting gear table: a 4-leg chain set, the chain leg in bold as the weakest item">
 <a id="lifting-signoff"></a>
 - **Sign-off on the sheet** (a fold above the buttons): **Prepared by**, **Checked by** and **Approved by**, each a
@@ -557,7 +560,7 @@ seen from above and from the side, one per joint (a boom section, the counterwei
 #### Multi-crane lift (tandem lift): plan sheets
 
 For a load in a **multi-crane lift** (two or three cranes on one slider, Lead motions), the same two buttons make the
-plan of the whole lift. Choose the load in 3 Lifting > Loads; the panel then says "Multi-crane lift “<name>”: one sheet
+plan of the whole lift. Choose the load in 8 Lifting plan > Load; the panel then says "Multi-crane lift “<name>”: one sheet
 per crane + the combined sheet, and the drawings at each event."
 
 - **Plan sheet (PDF)…** writes **one sheet per crane** and **one combined sheet**, each a PDF of its own next to the
