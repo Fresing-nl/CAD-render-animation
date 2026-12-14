@@ -470,7 +470,7 @@ def backups_makes_one(ctx):
 
 @line("backups.after_a_crash", "After a crash: Blender's newer autosave is offered with \"closed by itself at …\", "
       "Recover Last Session opens it with a plain line, a recovered copy's Save asks where, never-saved backups stay "
-      "on this PC", "next",
+      "on this PC", "0.2.545",
       what="Writes a made-up Blender autosave and crash file in a temporary folder that stands in for Blender's own, "
            "as if the app had stopped: checks the start offers it (newer than the app's backup) with the plain line, "
            "that Recover Last Session would take it (no raw 'Cannot read file …quit.blend'), that a copy in Recovered "

@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.545 – 15 Dec 2026 – After a crash: your work back, and team backups kept apart (task 0706)
+
+- **Recover Last Session** on the start screen no longer shows "Cannot read file …quit.blend" after a crash: it opens
+  the newest autosave or backup of the last session and says which in one line.
+- **After the app closed by itself**, the start says "Fresing Render closed by itself at 08:08 – your work from 08:08
+  is here" when Blender's own autosave is newer than the app's backup, and opens it.
+- **A recovered project** (Restore of work never saved, an autosave from File > Recover) now asks where to save at its
+  first Ctrl+S, and its pictures, videos and "– for the customer" folder are no longer put in a temporary folder.
+- **Backups with a team folder**: a project you never saved keeps its backups on your own PC, so a colleague is never
+  offered your unsaved work and their clean-up never deletes it. Settings > Backups says where the backups really go
+  and no longer writes on the share each time the page is drawn.
+- An old "Every (minutes)" above 30 is now read as 30, not reset to 5.
+
 ## 0.2.544 – 15 Dec 2026 – Lead motions from a joint in three clicks; loops and words (task 0695)
 
 - **Edit lead motions…**: a **+** next to the Rows list opens the list of joints – click one (or type a few letters).

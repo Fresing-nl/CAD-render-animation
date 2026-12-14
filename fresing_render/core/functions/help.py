@@ -239,7 +239,7 @@ fn(id="usage.profiles", order=3100, common=True, task_ws=('essentials', 'sales',
 
 fn(id="help.backups", order=3110, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Backups", title="Automatic backups every few minutes (1–30) next to the "
    "project or in a folder you pick, each labelled; Fresing > Restore a backup… puts one back", family="help", panel="TOPBAR_MT_fresing", button="fresing.backups_window",
-   guide="backups", tour=("backups",), pccheck=("backups.makes_one", "backups.after_a_crash"), lesson="basics_app:6", since="0.2.187", changed="next",
+   guide="backups", tour=("backups",), pccheck=("backups.makes_one", "backups.after_a_crash"), lesson="basics_app:6", since="0.2.187", changed="0.2.545",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
 fn(id="help.project_names", order=3120, short="Project names", title="Saving a new project proposes its first model's name; Save "
    "As proposes \"name (1)\", selected to type over", family="help", panel="TOPBAR_MT_file", button="fresing.save",
