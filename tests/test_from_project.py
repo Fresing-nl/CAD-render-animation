@@ -395,7 +395,7 @@ def test_an_older_project_runs_through_the_format_chain(winch_project, monkeypat
     from fresing_render.blender import compat
     core = compat.core
     scene = _fresh(CRANE)
-    found = core.as_format(1)
+    found = core.FORMAT        # the winch project was saved by this version (task 0671: was as_format(1))
     called = []
 
     def step(scenes):

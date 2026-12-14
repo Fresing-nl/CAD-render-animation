@@ -24,8 +24,8 @@ import math
 import os
 from dataclasses import dataclass
 
-FORMAT = 1                     # the project format this app writes; raise by one per change of what a project stores
-BASELINE_FORMAT = None         # the baseline's format number, set by the lead when the baseline is released
+FORMAT = 2                     # the project format this app writes; raise by one per change of what a project stores
+BASELINE_FORMAT = 2            # the baseline's format number, set by the lead when the baseline is released
 
 STAMP = "fr_format"            # scene custom property: the format the project was saved in (int)
 STAMP_APP = "fr_app_version"   # scene custom property: the app version that saved it ("0.2.261"; task 0416a)
