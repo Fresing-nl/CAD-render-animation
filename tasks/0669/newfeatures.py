@@ -219,7 +219,14 @@ def a_multicrane():
         return None
     S = {}
     r = timed(setup)
-    record("multi-crane: two cranes + the beam placed, the lift made", [r])
+    record("multi-crane: two cranes + the beam placed, the lift made", [r], limit=5.0)
+    if r["s"] > 5.0:                          # where a crane's place goes: a third one placed and removed again
+        def probe():
+            c = lifting.place(bpy.context, lib, (bx, by - 30.0, 0.0), 0.0, "Probe")
+            S["probe"] = c
+        ev.profile("multi-crane: place one crane (AT-100 from the library)", probe)
+        r2 = timed(lambda: (lifting.remove(sc, S["probe"]), update()) and None)
+        record("multi-crane: remove one crane", [r2])
     it = lifting_multi.find(sc, S["it"])
     if it is None:
         R["notes"].append("multicrane: the lift item not found again")
@@ -313,14 +320,18 @@ def a_sling():
     mid = (lo + hi) / 2
     z = float(hi[2]) + 0.5
     runs = []
-    for k, f in enumerate((0.25, 0.75)):
+    tried = []
+    for f in (0.25, 0.75, 0.5, 0.15, 0.85, 0.35, 0.65, 0.05, 0.95):
+        if sum(1 for r_ in runs if r_["extra"]["got"][0] in ("A", "B")) >= 2:
+            break
         p = mid.copy()
         p[ax] = lo[ax] + f * (hi[ax] - lo[ax])
         o = (float(p[0]), float(p[1]), z)
         with override():
             rr = timed(lambda o=o: {"got": list(map(str, GW.pick_ray(bpy.context, o, (0.0, 0.0, -1.0))))})
+        tried.append(f)
         runs.append(rr)
-    record("sling: one spot picked by a ray (a click on the part)", runs, "2 spots")
+    record("sling: one spot picked by a ray (a click on the part)", runs, f"spots tried along the pipe: {tried} (a ray that hits another part first is refused, as a click would be)")
     with override():
         r = timed(lambda: (lambda p: {"blocked": bool(p.blocked), "objects": len(getattr(p, "objects", []) or []),
                                       "words": [w for w, s in p.words][:3]})(GW.put_on(bpy.context, GW.the_load(sc))))

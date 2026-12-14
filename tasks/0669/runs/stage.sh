@@ -18,6 +18,11 @@ S="/tmp/w/stressA/Fresing stress topside.joints.json"
 case "$1" in
   A)  ev /tmp/w/ship25k.blend /tmp/w/ship25k.joints.json /tmp/w/ev_25k_b "only=camera_curve,queue,sea,settings,save"
       nf /tmp/w/stress.blend "$S" /tmp/w/nf_stress ;;
+  R)  # 14 Dec: the stress drag again alone (47 ms in the first run?), and multicrane + sling after the script's fix
+      ev /tmp/w/stress.blend "$S" /tmp/w/ev_stress_drag "only=drag,build"
+      cp /tmp/w/stress.blend /tmp/w/nf_project.blend
+      timeout 3600 xvfb-run -a -s "-screen 0 1800x1200x24" $B /tmp/w/nf_project.blend --app-template fresing_render --enable-event-simulate \
+        --python tasks/0669/newfeatures.py -- /tmp/w/nf_stress_b "$S" only=multicrane,sling > /tmp/w/nf_stress_b.out 2>&1 ;;
   B1) ev /tmp/w/ship100k.blend /tmp/w/ship100k.joints.json /tmp/w/ev_100k "only=drag,undo_after_drag,joint_create,structure_click,click_view,joint_row,xviews" ;;
   B2) ev /tmp/w/ship100k.blend /tmp/w/ship100k.joints.json /tmp/w/ev_100k_b "nostart=1 only=build,add_from_project,hand_keys,camera_curve,queue,sea,settings,save" ;;
   C1) nf /tmp/w/ship25k.blend /tmp/w/ship25k.joints.json /tmp/w/nf_25k ;;
