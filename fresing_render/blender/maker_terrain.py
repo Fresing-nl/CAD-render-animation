@@ -604,10 +604,26 @@ def _slots_changed(scene, t: T.Terrain) -> None:
     _after(scene, t.tile_ids())
 
 
+def set_photo(scene, i: int, entry) -> bool:
+    """Prep 0632: slot ``i`` takes a material of the Assets window (an entry of 0273's ``material_picker``): the project
+    keeps its copy (``remember``), the slot's look becomes the entry's key, its kind stays."""
+    from . import material_picker as MP
+    if current(scene) is None:
+        return False
+    MP.remember(scene, entry)
+    return set_look(scene, i, entry.key)
+
+
 def slot_colour(scene, i: int) -> tuple:
     """Slot ``i``'s swatch colour (linear RGB) – its look's."""
     t = current(scene)
     s = (t.slots if t is not None else T.default_slots())[int(i)]
+    from ..core import ground_photo as GP
+    if GP.is_photo(s.look):
+        from . import ground_photo
+        sw = ground_photo.swatch(scene, s.look)
+        if sw is not None:
+            return sw
     from .ground_looks import app_look
     return G.swatch(app_look(s.look, s.kind))
 
