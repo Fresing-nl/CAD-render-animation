@@ -1,0 +1,96 @@
+# 0669 profile of 'camera path: Make curve': wall 0.708 s, Python (profiled) 0.708 s, rest = Blender's own (C) work
+
+         21273 function calls in 0.708 seconds
+
+   Ordered by: cumulative time
+   List reduced from 296 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.667    0.667    0.708    0.708 /home/user/CAD-render-animation/tasks/0669/everyday.py:687(curve)
+        1    0.000    0.000    0.038    0.038 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:212(call)
+        1    0.000    0.000    0.038    0.038 /root/fr_user/extensions/user_default/fresing_render/blender/usage.py:190(_run)
+        1    0.000    0.000    0.038    0.038 /root/fr_user/extensions/user_default/fresing_render/blender/ops_camera_path.py:312(execute)
+        1    0.000    0.000    0.037    0.037 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:612(make_curve)
+        1    0.000    0.000    0.012    0.012 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:525(changed)
+        1    0.000    0.000    0.011    0.011 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:200(fit_index)
+        1    0.000    0.000    0.010    0.010 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:488(rekey)
+       11    0.000    0.000    0.010    0.001 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:218(judge)
+       11    0.004    0.000    0.010    0.001 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:165(deviation)
+        1    0.000    0.000    0.008    0.008 /root/fr_user/extensions/user_default/fresing_render/blender/rebake.py:234(cameras)
+      101    0.003    0.000    0.007    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:88(locate)
+      572    0.002    0.000    0.006    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/linalg/_linalg.py:2623(norm)
+       14    0.000    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:57(__init__)
+        1    0.000    0.000    0.004    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:584(keyed_views)
+        2    0.000    0.000    0.004    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:293(_channelbag)
+        2    0.000    0.000    0.004    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:356(_note)
+        2    0.000    0.000    0.004    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:388(_holders)
+        2    0.000    0.000    0.004    0.002 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:299(users_scene)
+        4    0.004    0.001    0.004    0.001 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:309(<genexpr>)
+       59    0.002    0.000    0.004    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:31(_catmull_rom)
+      159    0.003    0.000    0.003    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+      311    0.002    0.000    0.003    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/rebake.py:197(_fcurve_values)
+     1357    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:87(_changed)
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/web3d.py:68(_only_selection)
+        1    0.000    0.000    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:1965(_camera_track)
+        1    0.002    0.002    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:372(show_path)
+       17    0.001    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:19(clean)
+      224    0.000    0.000    0.002    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/einsumfunc.py:1057(einsum)
+      224    0.002    0.000    0.002    0.000 {built-in method numpy._core._multiarray_umath.c_einsum}
+      102    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:260(target)
+      101    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:280(at)
+        9    0.001    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:1625(_write)
+        1    0.000    0.000    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:188(is_loop)
+        1    0.000    0.000    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:849(refresh_prints)
+      177    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:33(knot)
+      362    0.000    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:51(_wrapfunc)
+       65    0.001    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/function_base.py:26(linspace)
+        1    0.000    0.000    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:197(plan)
+        1    0.000    0.000    0.001    0.001 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:841(edited_keys)
+       20    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:524(_keys_of)
+      102    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:79(point)
+      101    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:340(roll_of)
+      317    0.001    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/bpy_extras/anim_utils.py:91(action_get_channelbag_for_slot)
+
+
+
+
+==== by own time ====
+         21273 function calls in 0.708 seconds
+
+   Ordered by: internal time
+   List reduced from 296 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.667    0.667    0.708    0.708 /home/user/CAD-render-animation/tasks/0669/everyday.py:687(curve)
+        4    0.004    0.001    0.004    0.001 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/_bpy_types.py:309(<genexpr>)
+       11    0.004    0.000    0.010    0.001 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:165(deviation)
+      159    0.003    0.000    0.003    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+      101    0.003    0.000    0.007    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:88(locate)
+     1357    0.002    0.000    0.002    0.000 {built-in method builtins.len}
+      311    0.002    0.000    0.003    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/rebake.py:197(_fcurve_values)
+       59    0.002    0.000    0.004    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:31(_catmull_rom)
+      572    0.002    0.000    0.006    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/linalg/_linalg.py:2623(norm)
+      224    0.002    0.000    0.002    0.000 {built-in method numpy._core._multiarray_umath.c_einsum}
+        1    0.002    0.002    0.002    0.002 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:372(show_path)
+       17    0.001    0.000    0.002    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:19(clean)
+        9    0.001    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:1625(_write)
+      317    0.001    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/scripts/modules/bpy_extras/anim_utils.py:91(action_get_channelbag_for_slot)
+       65    0.001    0.000    0.001    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/function_base.py:26(linspace)
+      140    0.000    0.000    0.000    0.000 {method 'foreach_get' of 'bpy_prop_collection' objects}
+       14    0.000    0.000    0.006    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:57(__init__)
+        1    0.000    0.000    0.004    0.004 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:584(keyed_views)
+      443    0.000    0.000    0.000    0.000 {method 'dot' of 'numpy.ndarray' objects}
+      102    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:79(point)
+     1715    0.000    0.000    0.000    0.000 {method 'append' of 'list' objects}
+      102    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:260(target)
+      203    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:56(look_at)
+      101    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:340(roll_of)
+      177    0.000    0.000    0.001    0.000 /root/fr_user/extensions/user_default/fresing_render/core/camera_path.py:33(knot)
+        1    0.000    0.000    0.008    0.008 /root/fr_user/extensions/user_default/fresing_render/blender/rebake.py:234(cameras)
+        1    0.000    0.000    0.037    0.037 /root/fr_user/extensions/user_default/fresing_render/blender/camera_path.py:612(make_curve)
+      340    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+      112    0.000    0.000    0.000    0.000 /root/blender-5.2.3/blender-5.2.3-linux-x64/5.2/python/lib/python3.13/site-packages/numpy/_core/_methods.py:98(_clip)
+      704    0.000    0.000    0.000    0.000 {built-in method numpy.asarray}
+
+
