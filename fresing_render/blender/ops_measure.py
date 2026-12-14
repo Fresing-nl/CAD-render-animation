@@ -57,7 +57,7 @@ def _project(region, rv3d):
 
 
 def _say(context, text: str) -> None:
-    """One line to the user (the status bar / the console in a background run)."""
+    """One line to the user: a small pop-up in the app, the console in a background run (a pop-up there crashes)."""
     if bpy.app.background:
         print("Fresing Render:", text)
         return
