@@ -752,3 +752,79 @@ def unregister() -> None:
     while _on_load in bpy.app.handlers.load_pre:
         bpy.app.handlers.load_pre.remove(_on_load)
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: the joint arrows' six preferences (task 0502) and Settings > Look > Joint arrows (order 40).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import BoolProperty, EnumProperty  # noqa: E402
+
+from ..core.settings_pages import Section  # noqa: E402
+
+
+def _arrow_changed(self, context):
+    redraw()
+
+
+PREFS = {
+    "joint_arrow_slide": EnumProperty(
+        name="Slide joint", default="LIMITS", update=_arrow_changed,
+        description="How a clicked slide joint's arrow looks in the view. The arrow follows the joint's value live",
+        items=[("LIMITS", "Both ways + limits", "A straight arrow with heads at both ends, a short bar at the lowest and "
+                "the highest limit and a dot where the joint is now. Without limits: the two-way arrow round now"),
+               ("LINE", "Line arrow", "A thin arrow along the axis, as before task 0502"),
+               ("SOLID", "Solid 3D arrow", "A shaded shaft and cone from where the joint is now, like a CAD move "
+                "handle"),
+               ("BAR", "Travel bar", "A rail from the lowest to the highest limit, filled up to where the joint is "
+                "now, a mark at now and a + at the positive end. Without limits: the two-way arrow")]),
+    "joint_arrow_rotate": EnumProperty(
+        name="Rotate joint", default="LIMITS", update=_arrow_changed,
+        description="How a clicked rotate joint's arrow looks in the view. The arrow follows the joint's value live",
+        items=[("LIMITS", "Curved + limits", "A three-quarter curved arrow round the axis, its head the positive way, "
+                "a small cross at the pivot, a see-through wedge from the lowest to the highest angle and a line at "
+                "the angle now. Without limits: the curved arrow alone"),
+               ("CURVED", "Curved arrow", "The curved arrow round the axis and the cross at the pivot, no range"),
+               ("RING", "Axis arrow + ring", "A straight arrow along the axis with a ring round it, as before task "
+                "0502"),
+               ("SOLID", "Solid curved arrow", "A shaded band with a head round the axis, like a CAD turn handle")]),
+    "joint_arrow_edge": BoolProperty(
+        name="Dark edge round it", default=True, update=_arrow_changed,
+        description="A thin dark rim under every line and shape of the arrow, so the yellow arrow reads on yellow and "
+                    "green paint. Untick it for the bare yellow"),
+    "joint_arrow_behind": EnumProperty(
+        name="Where it passes behind parts", default="FAINT", update=_arrow_changed,
+        description="How the arrow looks where a part is in front of it",
+        items=[("FAINT", "Fainter", "Full strength where nothing is in front of it, about a third where a part is in "
+                "front: you see where the axis runs through the model"),
+               ("OVER", "Over all", "Drawn over everything at full strength, as before task 0502")]),
+    "joint_arrow_label": EnumProperty(
+        name="Label beside it", default="NAME_VALUE", update=_arrow_changed,
+        description="A small dark box near the arrow's tip with the joint's name and its value",
+        items=[("NAME_VALUE", "Name + value", "\"Boom · 35.0°\", \"Trolley · 300.0 mm\" – the value as the joint's "
+                "panel shows it, live"),
+               ("NONE", "None", "No label")]),
+    "joint_arrow_size": EnumProperty(
+        name="Size", default="AUTO", update=_arrow_changed,
+        description="How big the arrow is drawn",
+        items=[("AUTO", "Auto", "About a third of the moved parts' size"),
+               ("SMALL", "Small", "60 % of Auto"),
+               ("LARGE", "Large", "160 % of Auto")]),
+}
+
+ARROW_SETTINGS = tuple(PREFS)
+
+
+def draw_settings(layout, context, p) -> None:
+    """Task 0502 (owner's picks 4 Dec 2026): how a clicked joint's arrow is drawn in the view – six settings, kept per
+    user like the colours (also drawn in 4 Motion > Joints, ``ui_motion``: one source)."""
+    from . import ui
+    col = layout.column()
+    col.label(text="Joint arrows", icon="EMPTY_SINGLE_ARROW")
+    ui.hint(col, context, "The arrow of a joint you click in 4 Motion > Joints. It stays yellow: yellow means \"this "
+                          "moves\"")
+    sp = ui.split_props(col)
+    for name in ARROW_SETTINGS:
+        sp.prop(p, name)
+
+
+SETTINGS_SECTIONS = (Section("colours", "joint_arrows", 40, draw_settings),)

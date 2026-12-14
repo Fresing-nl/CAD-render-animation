@@ -963,3 +963,19 @@ def unregister():
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:
             lst.remove(fn)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: the hover highlight's preference (drawn in Settings > General's first section, prefs.draw_general).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import BoolProperty  # noqa: E402
+
+PREFS = {
+    "hover_highlight": BoolProperty(
+        name="Highlight what is under the mouse when picking", default=True,
+        description="While you click on the model to pick something (an axis for a joint, a cylinder's pins, the sharp "
+                    "spot, a label's point, a decal, a trail point, the CNC zero, a nozzle, a tool-changer pocket), the "
+                    "face a click would use lights up in magenta with a short note, before you click. Switch it off "
+                    "if it ever gets in the way; the clicks work the same"),
+}

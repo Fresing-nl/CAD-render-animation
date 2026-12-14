@@ -1304,3 +1304,17 @@ def register():
 def unregister():
     stop()
     _remove_handlers()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Show me's Play on (lesson_play_on): its preference (drawn on Settings > Lessons, highlight.py).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import BoolProperty  # noqa: E402
+
+PREFS = {
+    "lesson_play_on": BoolProperty(
+        name="Play on", default=False,
+        description="Show me goes on to the next step by itself after a short pause, instead of waiting for Next. "
+                    "Remembered for your next lessons"),
+}

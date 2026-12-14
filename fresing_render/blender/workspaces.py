@@ -864,3 +864,27 @@ def unregister() -> None:
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:
             lst.remove(fn)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: the workspaces' preferences (task 0062, 0294, 0333; drawn in prefs.draw_general).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from bpy.props import BoolProperty, StringProperty  # noqa: E402
+
+PREFS = {
+    "default_workspace": StringProperty(
+        name="Workspace for new projects", default="",
+        description="The workspace a new project starts in, and the one a project from before workspaces opens in "
+                    "(with everything it uses shown). Empty: not chosen yet – new projects start in Essentials. "
+                    "Pick it in the Fresing tab: Workspace > Use for new projects"),
+    "ask_colleague_workspace": BoolProperty(
+        name="Say when a colleague's project opens in my workspace", default=True,
+        description="A project that someone else saved in another workspace opens in your own workspace. With this "
+                    "on, a small window says so and offers 'Switch to theirs'. Off: it opens in yours without the "
+                    "window"),
+    "workspace_stars": StringProperty(
+        default="", options={"HIDDEN"},
+        description="Task 0294: the workspaces you starred, in the order you starred them – they sit at the top of "
+                    "the Workspace drop-down"),
+}

@@ -454,3 +454,23 @@ def unregister_handlers() -> None:
         delattr(bpy.types.WindowManager, SETTING)
     except AttributeError:
         pass
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0585f: Settings > Look > Top bar (task 0647), declared here (order 60).
+# ---------------------------------------------------------------------------------------------------------------------
+
+from ..core.settings_pages import Section  # noqa: E402
+
+
+def draw_settings(layout, context, p) -> None:
+    """Task 0647 (owner 11 Dec 2026): the Fresing Render | Blender switch at the top bar's right end, off by default.
+    The value is the user's own file (this module), never a preference."""
+    from . import ui
+    col = layout.column()
+    col.label(text="Top bar", icon="TOPBAR")
+    col.prop(context.window_manager, SETTING)
+    ui.hint(col, context, "For users who know Blender. Fresing > Show all of Blender always works")
+
+
+SETTINGS_SECTIONS = (Section("colours", "blender_switch", 60, draw_settings),)
