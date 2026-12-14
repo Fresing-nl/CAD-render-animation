@@ -1182,7 +1182,9 @@ def test_unknown_keys_are_kept():
     ws = W.from_data(copy.deepcopy(d))
     assert json.loads(json.dumps(W.to_data(ws))) == d
     assert W.from_data(W.to_data(ws)) == ws
-    assert not W.check(ws) and W.parts(ws)
+    # (task 0623a: a crane entry now has a format – one without an id is said in words; it is kept all the same)
+    assert not [p for p in W.check(ws) if not p.code.startswith("crane")] and W.parts(ws)
+    assert [p.code for p in W.check(ws)] == ["crane_broken"]
 
 
 def _good():

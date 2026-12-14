@@ -348,13 +348,14 @@ class Placed:
 
 
 def place(graph, points, mass: float, cog, mode: str = "level", hook=None, swap=None, pick_shackles: bool = False,
-          lookup=None, groups=None) -> Placed:
+          lookup=None, groups=None, multi: str = "rigid") -> Placed:
     """Put a set whose legs meet at one node (1–4 legs; a shackle or a hook at each end, or nothing) on lift points.
 
     ``points``: LiftPoints (named here by ``name_points``); ``mass`` kg and ``cog`` (world m) of the load; ``mode``
     "level" (lengths solved, rounded up) or "equal" (the set's lengths); ``hook``: world point of the hook (default: over
     the CoG, as high as the longest leg lets it); ``pick_shackles``: the smallest shackle that carries and fits per point
-    instead of the set's own. Refuses (ValueError, plain words) what ``lifting_set.problems`` refuses."""
+    instead of the set's own. ``multi`` (task 0689): the "3 / 4 legs" rule of the plan's C3 (``lifting_set.rate``).
+    Refuses (ValueError, plain words) what ``lifting_set.problems`` refuses."""
     from . import lifting_set as LS
     g = LS.flatten(graph, groups)
     probs = LS.problems(g, len(points), solving=True, groups=groups, lookup=lookup)
@@ -456,7 +457,7 @@ def place(graph, points, mass: float, cog, mode: str = "level", hook=None, swap=
             s = shackles[where[e].name]
             nd.pop("ref", None)
             nd["wll"] = s.wll / 1000.0
-    rating = LS.rate(g2, angles, load=mass, lookup=lookup, derate=derate)
+    rating = LS.rate(g2, angles, load=mass, lookup=lookup, derate=derate, multi=multi)
     return Placed({e: where[e].name for e in ends}, snaps, shackles, lengths, legs, hk, hang, rating, words, notes)
 
 

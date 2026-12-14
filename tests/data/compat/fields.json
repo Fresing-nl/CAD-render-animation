@@ -13184,12 +13184,6 @@
    ],
    "kind": "derived"
   },
-  "fr_cable_anchor": {
-   "files": [
-    "blender/paths.py"
-   ],
-   "kind": "derived"
-  },
   "fr_cable_band": {
    "files": [
     "blender/cable_looks.py"
@@ -13258,12 +13252,6 @@
    "kind": "derived"
   },
   "fr_cable_places_obs": {
-   "files": [
-    "blender/paths.py"
-   ],
-   "kind": "derived"
-  },
-  "fr_cable_settle": {
    "files": [
     "blender/paths.py"
    ],
@@ -15252,7 +15240,6 @@
    "files": [
     "blender/fade.py",
     "blender/finishes.py",
-    "blender/kinds.py",
     "blender/look_adjust.py",
     "blender/machining.py",
     "blender/material_picker.py",
@@ -15747,12 +15734,6 @@
     "blender/maker_plan.py"
    ],
    "kind": "derived"
-  },
-  "fr_plan_length": {
-   "files": [
-    "blender/units_choice.py"
-   ],
-   "kind": "choice"
   },
   "fr_plan_lines": {
    "files": [
@@ -16441,12 +16422,6 @@
   "fr_spool": {
    "files": [
     "blender/copy.py",
-    "blender/spool.py"
-   ],
-   "kind": "derived"
-  },
-  "fr_spool_draw": {
-   "files": [
     "blender/spool.py"
    ],
    "kind": "derived"
@@ -17411,6 +17386,12 @@
     "blender/quiet.py"
    ],
    "kind": "derived"
+  },
+  "fr_ws_crane": {
+   "files": [
+    "blender/maker_cranes.py"
+   ],
+   "kind": "name"
   },
   "fr_ws_door": {
    "files": [
