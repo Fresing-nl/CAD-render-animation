@@ -12,7 +12,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.569", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.570", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
     patches of gravel, grass and sand, one raised mound – seen from a camera high on one side. Task 0628b: the plants
@@ -70,7 +70,7 @@ stop("outdoor_terrain", LOOK, "outdoor", "The ground round the crane",
      "Open Fresing > Surroundings maker…, Outdoor: Ground area says 128 × 128 m · 0.5 m; Raise, Lower, Smooth and "
      "Flatten shape it where you drag in the window's view; Paint with Gravel paints it; View: Map shows the ground "
      "kinds in colour with height lines.", where="Fresing > Surroundings maker… (Outdoor)",
-     since="0.2.474", changed="next", check=_check_outdoor, order=296)
+     since="0.2.474", changed="0.2.570", check=_check_outdoor, order=296)
 
 
 def _check_photo(scene):
@@ -119,4 +119,4 @@ stop("roads", LOOK, "outdoor", "Roads on the ground",
      "onto the street's edge, the street's own carriageway runs on unbroken, its kerb and centre line open only "
      "where the side street comes in. No green ground shows through either road or between them. Further off a "
      "country road with white edge lines crosses the raised mound.",
-     where="Fresing > Surroundings maker… (Outdoor)", since="next", check=_check_roads, order=296.8)
+     where="Fresing > Surroundings maker… (Outdoor)", since="0.2.570", check=_check_roads, order=296.8)

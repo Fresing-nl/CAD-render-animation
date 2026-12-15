@@ -2252,7 +2252,7 @@ def maker_plants(ctx):
     return f"{note}; a bush touch {dab:.0f} ms; project {size:.1f} MB; render {info['seconds']} s"
 
 
-@line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "next",
+@line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",
       what="The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with "
            "kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn "
            "as a ribbon of its own; the ground faces under them hidden, none missing and none showing through (rays "

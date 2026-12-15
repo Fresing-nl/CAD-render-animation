@@ -1537,7 +1537,7 @@ def heavy_terrain(ctx):
             f"project {size:.1f} MB")
 
 
-@line("heavy.roads", "Big ground with a long road: add, drag, the view turning", "next", (H,), expected=90,
+@line("heavy.roads", "Big ground with a long road: add, drag, the view turning", "0.2.570", (H,), expected=90,
       what="Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test "
            "crane, a country road of about 1 km across it added and one of its points dragged, the project saved; "
            "then a second Fresing Render with a window opens it and turns the 3D view round the whole ground (the "
