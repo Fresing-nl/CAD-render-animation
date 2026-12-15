@@ -5,6 +5,157 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.562 – 15 Dec 2026 – Assets window: a page at a time (task 0704)
+
+- **Assets window**: the pictures come about 60 at a time. The line above them says which ones ("1–60 of 800 360°
+  photos"); the arrows beside it and under the last row go to the next or previous page. Only the pictures of the page
+  you see are fetched – one look at a tab asked Poly Haven or ambientCG for every picture of the list (800), now at most
+  60 – so the window opens quicker and ambientCG's one-person server is asked for little.
+- **Downloads**: a Poly Haven or ambientCG item that finishes downloading after you opened another project is no longer
+  put into that project later. It stays on this PC; the window says so and **Use** puts it into the project open now.
+- **Blendkit (on this PC)**: their files' licences are read by a small Blender in the background, never inside your
+  project – on a big model (25,000 parts) the window no longer stutters for 1.3 s per new download.
+- **Client view**: in an Assets window already open, the pages, a 360° photo's size (1k · 2k · 4k) and ambientCG's
+  credit line work, as Use 360° photo already did.
+
+## 0.2.561 – 15 Dec 2026 – Workshop doors right and fast (task 0699)
+
+- **Workshop – doors that open**: taking a door out is much quicker beside a big model – removing a door or changing it
+  into a window now costs one scene update instead of two or three (1.7 s instead of 6.4 s beside 25,000 other objects
+  on the test machine), changing a door's kind 2.1 s instead of 5.6 s, and **Remove the workshop** 3.1 s instead of 13 s.
+- A door made again (another Kind, other hinges, another gate) keeps its joint's name: an animation step, a joint that
+  follows it and a lead motion still move it.
+- Every scene of a project gets its own doors (a second scene's workshop had none), and a door that went missing comes
+  back at the next change of the workshop.
+- A hinged door or gate stops where its leaf meets the wall beside it (about 127°) instead of turning into the wall;
+  the problems line says so when **Opens to** is set further.
+- A sliding gate is checked against the room its open gate and floor rail really take, up to the next wall's face (it
+  ran 0.3 m into the corner wall).
+
+## 0.2.560 – 15 Dec 2026 – Slings round a part from a spreader: the groundwork (task 0655a)
+
+- **8 Lifting plan > Lifting gear**: a sling round a part that cannot reach the crane hook now says so in its own words
+  – "Sling A is too short to reach the hook (… short): choose a longer sling, or hang it from a spreader." (before: "Leg
+  A is too short to reach its point").
+- Groundwork for slings round a part hung from a spreader beam or frame (task 0655): the spreader and the load are
+  worked out together, the slings hang from the spreader's padeyes (a shackle between them counted), and the spreader,
+  its top legs and the master link are drawn above the load. The gear window and Rigging still say "come later" until
+  the next two updates switch it on.
+
+## 0.2.559 – 15 Dec 2026 – Small fixes: parts list, travel check, brochure, Client view (task 0711)
+
+- **Parts list (CSV)**: a part name that Excel would read as a formula, a date or a number (`-M12 nut`, `=…`, `3-1`, `00123`) now stays text. A look the app has no density for says "steel assumed" in **Mass from**. The list is no longer available in the Client view.
+- **Before it leaves your PC**: a picture replaced by "a grey box" is grey in the saved copy (it was black).
+- **Brochure picture**: when a button takes a built animation off, the message now says so (Ctrl+Z brings it back).
+- **Client view**: Unlock… still goes back to the workspace you came from after the project's first save; a click in the view no longer adds an empty undo step.
+- **Big models**: the 3D view's pick row, the highlight of a shown list row and the Web 3D panel draw without a pass over every object.
+
+## 0.2.558 – 15 Dec 2026 – Sales first looks (task 0714)
+
+- **Logos in the solid view**: a logo now shows its own colour in the solid view instead of a grey box.
+- **Import settings window**: it never opens narrower than 560 px any more, so Continue is always in sight.
+- **Screens in Sales**: the Screens functions are in the Sales workspace, so Search finds them and Go there works.
+- **Plain words**: the render quality tips say "real light" instead of "Cycles"; the logos list says "logos and text" instead of "decals".
+
+## 0.2.557 – 15 Dec 2026 – Lifting gear window: your units, true place names, the side panel stays (task 0690)
+
+- **Lifting gear window**: the sizes and loads in its words, hover texts, node names and tooltips follow your units (lb and in with Imperial), also the sentence after Put on the load and the own-gear window.
+- **Lifting gear window**: closing it leaves the side panel of the main window as it was (it could stay squeezed to a thin strip).
+- **Lifting gear window**: slings round a part show their worst check on the end's dot after Put on the load.
+- **Lifting gear window**: texts that said a feature comes in "a later version" now say plainly what is next: multi-crane lifts, the window to set one up comes next.
+- **Plan sheet**: a set named "Skid: 4 legs" keeps its whole name; "1 item" instead of "1 items"; the crane's own hook is not counted as lifting gear; a chain's name keeps its size in mm.
+- **Gear pictures**: an own item's model edited to the same size with its time kept gets a new picture.
+
+## 0.2.556 – 14 Dec 2026 – 3D page: a workshop with a door exports, the sea comes along (task 0718)
+
+- **5 Scene & Render > Web 3D model**: a workshop with a door (or any part whose material has no standard shader) now exports; before, the export stopped with an error.
+- **Surroundings on the page**: a project with a sea or a moving vessel opens this fold and starts it as "As in the project", so the page shows the sea. Pick None to leave it out.
+- The size shown for the last export is the size of the page file you send, not of the model inside it; the result line names it too.
+- Clicking, hiding and moving parts cost a little less time on big models while the Web 3D model panel is open.
+
+## 0.2.555 – 15 Dec 2026 – Lessons: Back and Next in sight, no number pad, hub progress, Light or dark in the set-up (task 0713)
+
+- **Lessons**: the Lesson panel now sits at the top of the left panel, above the Workspace switcher – a step that opens a panel no longer pushes **Back** and **Next** out of sight.
+- **Move the view**: "Look from the front" and "Frame what is selected" name the menu (View > Viewpoint, View > Frame Selected) first; the number-pad keys are the extra.
+- **Learning hub**: while it is still being made, the button says "Learning hub still being made – 28 of 71" instead of "Open the Learning hub".
+- **Set-up**: the first page asks **Light or dark?** (Dark, Fresing Light, Follow Windows).
+
+## 0.2.554 – 15 Dec 2026 – Sea cable: top tension with the cable above the water, layback kept with grips, one Min. bend (task 0693)
+
+- **Top tension** of a cable into the sea now counts the piece between the waterline and the chute or horn at its
+  weight in air – what the tensioner really holds. On the lay line (chute 3 m above the water) it reads 6.46 kN, was
+  6.12 kN (5 % low); on an 8 m chute it was about 1 kN low. The tensioners' steps follow it.
+- **Layback with the tensioners gripping**: after a change of the water depth the touch-down now lands exactly on the
+  typed layback (was up to 0.4 m short, for good – 29.63 m for a typed 30 m at 40 m of water). A typed bottom tension
+  is met the same way.
+- **Min. bend 0** means 10 × the cable's diameter everywhere – on deck too, not only in the sea. The field shows a quiet
+  "(default)" beside it, and a bend tighter than that warns ("10 × Ø, from the diameter: type the data sheet's in
+  Min. bend").
+
+## 0.2.553 – 15 Dec 2026 – Pause the screens; screens' fixes (task 0579f)
+
+- **Lead motions (top bar) > Pause the screens**: one button holds every screen's picture while the animation goes on;
+  pressed again (Play the screens) they play on. Works in the Client view too. Never saved: a project always opens
+  playing; Build & play and Stop let the screens play again.
+- **Screens**: a video kept beside the project that is missing where the project opens (the folder was not sent along)
+  now shows the standby picture instead of a bright pink screen, and its row says "missing".
+- **Screens**: a second scene with another frame rate plays the screens at the right speed when it renders.
+- **Screens**: a project saved while "Add screen…" waited for a click no longer opens with it switched on.
+- **Screens**: Shape in the view stays quick on a big model (the screen is no longer looked up in the whole file at
+  every mouse move), and its handles go away when another project is opened while it runs.
+
+## 0.2.552 – 15 Dec 2026 – A lay route you can click (task 0715)
+
+- **Draw cable route** (4 Motion > Cables and paths): **one click on a tensioner** (its frame or a track) takes the
+  cable rollers between its tracks, in the cable's order; Backspace takes them all back.
+- A click on the **flat end of a roller or sheave** is that roller (on the side clicked); a flat face elsewhere still
+  ends the cable – and the text beside the mouse now says so before you click ("a click here ENDS the cable").
+- A route that would run **through a part you did not click** (a tensioner skipped: through its track) is no longer
+  drawn or refused with an unclear reason: the sentence names the part, the two clicks it lies between and what to click
+  next, and your clicks stay – press Backspace and go on. The whole sentence stays at the bottom of Cables and paths
+  (the left panel cut it off after a few words).
+- During the pick, what to click next is written at the top left of the 3D view, and the navigation gizmo, the left
+  panel, the side panel and the menus keep working (they were taken as "Missed the model"); a pick that ends because
+  of Undo or another file now says so.
+
+## 0.2.551 – 15 Dec 2026 – Sea fixes: faster ocean types, foam that follows, waves for a far camera (task 0702)
+
+- **5 Scene & Render > Background & surroundings**: picking another ocean type is fast again on a big project (on 25,000
+  parts: 1.9 s, was 14 s) – the water's look is set in place, with or without a current.
+- A new project's sea starts on **North Sea** instead of "The sea of older projects" (Custom); projects made before keep
+  their sea.
+- The foam round the hull follows a part moved or hidden inside a model (before, it stayed where the hull had been).
+- A long-lens shot from far away (700 m, 1.5 km) shows the waves at the vessel – before, the vessel lay on flat water.
+- From a camera high up (a helicopter view, 150–250 m) the sea reaches the sky: no grey band under the horizon.
+- **Floor: Used / Clean** of a hall swaps the floor's look in place – the hall is not built again (25,000 parts: 1.8 s,
+  was 4.1–4.7 s).
+- **The fine sea**: opening another project while it is being made stops it cleanly – the button works again (before,
+  it stayed greyed until the app was started again). **Delete the fine sea** keeps it for a copy of the project saved
+  under another name that uses it too.
+
+## 0.2.550 – 15 Dec 2026 – The lay lesson ends clean (task 0716)
+
+- **Lesson "Lay vessel"**: the lesson's cable now passes its own bend check – the loading arm's guide sheave and a new
+  inlet chute in front of the tensioners are larger than the cable's smallest bend (1.2 m), so nothing turns red at the
+  end. The lesson's model changed a little for it: the carousel stands a bit higher, the guide sheave is larger and an
+  inlet chute brings the cable down straight into the tensioners. Draw cable route has one more click (the inlet
+  chute).
+- **Lesson "Lay vessel"**: step 4 waits for the layback typed (35 m, not the 30 m default) and the sea's level and depth;
+  step 6 waits for 12 m/min for 10 s in the animation named Lay. Each says what is still off.
+- **Lesson "Lay vessel"**: the touch-down camera now comes before Build & play, so Build keeps it – after Save and Open
+  it is still the camera. It shows the stern, the hanging cable and the seabed. A second camera, **Whole lay**, shows
+  the whole spread from above the cut-away.
+- **Lesson "Lay vessel"**: the cable-lay words (carousel, tensioner, stern chute, touch-down, layback, MBR) are
+  explained once, in the step where they first come up.
+
+## 0.2.549 – 15 Dec 2026 – A still crane stays smooth beside a big model (task 0692)
+
+- **Lifting plan**: with a crane standing still beside a big model, turning the view or moving the mouse over the side
+  panel no longer stutters. Before, every redraw looked at the whole model again – about 0.3 s at 25,000 parts, about
+  1 s with the drawing on the ground on; now 1 ms or less. A part moved, shown or hidden next to the crane is still seen
+  at the next redraw.
+- **PC check (Heavy)**: "Big machine: a crane dragged and standing still beside it" also times redraws of the still crane.
+
 ## 0.2.548 – 15 Dec 2026 – Lifting plan sheet: leg forces and angles, clearer words (task 0691)
 
 - The plan sheet has a new table, **Sling legs as hung**: each leg's force (in t and kN), its angle from vertical, its

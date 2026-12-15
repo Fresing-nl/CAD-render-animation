@@ -817,6 +817,26 @@ def _keep_locked(scene) -> bool:
     return True
 
 
+_SAVING_FROM: list = [""]
+
+
+@persistent
+def _before_save(_dummy=None):
+    _SAVING_FROM[0] = bpy.data.filepath
+
+
+@persistent
+def _after_save(_dummy=None):
+    """Task 0711 (0668 E 7): a project that entered the Client view before its first save (or a Save As) keeps
+    where it came from – the key follows the file's new name."""
+    old, new = _SAVING_FROM[0], bpy.data.filepath
+    _SAVING_FROM[0] = new
+    if old == new:
+        return
+    for key in [k for k in CAME_FROM if k[0] == old]:
+        CAME_FROM[(new, key[1])] = CAME_FROM.pop(key)
+
+
 @persistent
 def _after_undo(_dummy=None):
     """Undo and redo put the project's workspace back; the lock and Blender's tabs follow it. Task 0227: never out
@@ -841,7 +861,7 @@ def _after_undo(_dummy=None):
         print("Fresing Render: lock not put right after undo:", exc)
 
 
-_HANDLERS = (("load_post", _on_load), ("save_pre", _on_save), ("undo_pre", _before_undo), ("redo_pre", _before_undo),
+_HANDLERS = (("load_post", _on_load), ("save_pre", _on_save), ("save_pre", _before_save), ("save_post", _after_save), ("undo_pre", _before_undo), ("redo_pre", _before_undo),
              ("undo_post", _after_undo), ("redo_post", _after_undo))
 
 

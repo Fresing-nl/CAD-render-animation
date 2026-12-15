@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from . import csv_out, units
 
 ESTIMATE = "estimate (volume x density)"
+ASSUMED_STEEL = "estimate (look not in the density table: steel assumed)"
 NOT_CLOSED = "unknown (not a closed solid)"
 MIXED = "estimate (copies differ)"
 HEAD = ("Name", "File", "Count", "Group", "Material")
@@ -79,7 +80,7 @@ class Row:
     @property
     def source(self) -> str:
         if self.known and self.mass_each is None:
-            return MIXED if all(s == ESTIMATE for s in self.sources) else " / ".join(_unique(self.sources))
+            return MIXED if all(s in (ESTIMATE, ASSUMED_STEEL) for s in self.sources) else " / ".join(_unique(self.sources))
         unknown = [s for m, s in zip(self.masses, self.sources) if m is None]
         if unknown:
             return unknown[0] if len(unknown) == len(self.masses) else \
@@ -160,11 +161,12 @@ def sheet(rs, project: str = "", when: _dt.datetime | None = None, choice: units
     title = f"Parts list – {project or 'project'} – {when:%Y-%m-%d %H:%M}"
     if scope:
         title += f" – {scope}"
-    out: list[list] = [[title],
+    out: list[list] = [[csv_out.safe_cell(title)],
                        list(HEAD) + [f"Mass each ({unit.word})", f"Mass total ({unit.word})", "Mass from"]]
     for r in rs:
-        out.append([r.name, r.file, r.count, r.group, r.material, _mass_cell(r.mass_each, unit, sep),
-                    _mass_cell(r.mass_total, unit, sep), r.source])
+        safe = csv_out.safe_cell
+        out.append([safe(r.name), safe(r.file), r.count, safe(r.group), safe(r.material),
+                    _mass_cell(r.mass_each, unit, sep), _mass_cell(r.mass_total, unit, sep), safe(r.source)])
     t = totals(rs)
     out.append([])
     out.append(["Total", "", t.parts, "", "", "", _mass_cell(t.mass if t.known_rows else None, unit, sep),

@@ -387,6 +387,8 @@ class FRESING_OT_polyhaven_resolution(bpy.types.Operator):
     bl_idname = "fresing.polyhaven_resolution"
     bl_label = "Resolution"
     bl_options = {"REGISTER", "INTERNAL"}
+    fr_client_view = "the download size of a 360° photo, as Use 360° photo is allowed; changes nothing in the " \
+                     "project (task 0704)"
 
     res: bpy.props.StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 

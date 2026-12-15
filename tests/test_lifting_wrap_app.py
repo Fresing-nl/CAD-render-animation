@@ -449,5 +449,109 @@ def test_over_the_balance_point_levels_two_chokes(tmp_path, model):
         LW.balance(sc, ld, "nope")
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0655a: from a spreader's padeyes (the refusals stay in the window and Rigging until 0655b / c)
+
+def _beam_under_sb10(tmp_path, model, xs=(-2.0, 2.0), shackles=False):
+    """The box beam (0.85 t) under the built-in SB-10, two web slings 1 t x 2 m choked with pads (DESIGN 4, 0655d)."""
+    sc = _scene(tmp_path, model)
+    *_r, LW, _l = _m()
+    g = LS.Graph()
+    hook = g.add("crane_hook")
+    sp = g.add("spreader", ref="builtin:SB-10")
+    g.link(hook, sp)
+    for i in range(2):
+        under = sp
+        if shackles:
+            under = g.add("shackle", wll=3.25, style="bow", pin="safety")
+            g.link(sp, under, i)
+        leg = g.add("web_sling", wll=1.0, length=2.0)
+        g.link(under, leg, None if shackles else i)
+        g.link(leg, g.add(LS.ROUND_PART, name="AB"[i], hitch="choke", wraps=1, turn=0.0, pads=True))
+    ld, beam = _load(sc, "BOX BEAM", 0.85, g)
+    for nid, x in zip(LW.end_ids(g), xs):
+        _click_top(sc, ld, nid, beam, x)
+    return sc, ld, beam, g
+
+
+def _padeyes_rest(res):
+    sh = res.spreader
+    M = np.linalg.inv(res.hang.poses[0]) @ sh.pose @ sh.rest
+    return [(M @ np.r_[np.asarray(b, float), 1.0])[:3] for b in res.plan["bottom"]]
+
+
+def test_put_on_under_a_spreader_draws_two_wraps_and_the_spreader(tmp_path, model):
+    sc, ld, beam, g = _beam_under_sb10(tmp_path, model)
+    *_r, LW, _l = _m()
+    t = time.perf_counter()
+    put = LW.put_on(sc, ld)
+    TIMES["put_on_beam_under_sb10_ms"] = (time.perf_counter() - t) * 1000
+    res = put["result"]
+    assert not put["blocked"], put["words"]
+    assert res.spreader is not None and res.plan["mass"] == pytest.approx(350.0)
+    assert res.hang.tilts[0] < 1.0
+    assert len(put["objects"]) == 2 and len(LW.drawn(ld)) == 2
+    names = sorted(o.name.removeprefix(f"FR gear {ld.name} ") for o in put["spreader"])
+    assert names == ["Link", "Spreader", "Top leg 1", "Top leg 2"]
+    assert all(o.parent == beam for o in put["spreader"])
+    # every sling hangs straight down from its padeye: its top at the padeye (± 2 mm), the padeye over its spot
+    pe = _padeyes_rest(res)
+    for p in res.paths:
+        k = res.plan["ports"][p.end]
+        assert np.linalg.norm(np.asarray(p.tops[0]["point_rest"], float) - pe[k]) < 0.002
+        assert p.tops[0]["target"] == "spreader"
+        assert not [c for c in p.rating.checks if "off the plumb" in c[1]]
+    # nothing of the spreader lies inside the load's box
+    from mathutils import Vector
+    bb = np.array([beam.matrix_world @ Vector(c) for c in beam.bound_box])
+    lo, hi = bb.min(axis=0), bb.max(axis=0)
+    for ob in put["spreader"]:                       # the spreader, its top legs and the link: all above the beam
+        V = np.empty(len(ob.data.vertices) * 3, np.float32)
+        ob.data.vertices.foreach_get("co", V)
+        M = np.array(ob.matrix_world)
+        W = V.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+        inside = np.all((W > lo + 1e-4) & (W < hi - 1e-4), axis=1)
+        assert not inside.any()
+        assert W[:, 2].min() > hi[2]
+    # Take off removes the spreader with the wraps; the set's text holds no part or spot
+    LW.take_off(ld)
+    assert not LW.drawn(ld) and not LW.drawn_spreader(ld)
+    assert not [o for o in bpy.data.objects if o.name.startswith(f"FR gear {ld.name} ")]
+
+
+def test_a_shackle_between_the_padeye_and_the_sling_under_a_spreader(tmp_path, model):
+    sc, ld, beam, g = _beam_under_sb10(tmp_path, model, shackles=True)
+    *_r, LW, _l = _m()
+    res = LW.solve(sc, ld)
+    assert not res.blocked, LW.words(res)
+    assert all(p.tops[0]["target"] == "shackle" for p in res.paths)
+    pe = _padeyes_rest(res)
+    for p in res.paths:
+        d = np.linalg.norm(np.asarray(p.tops[0]["point_rest"], float) - pe[res.plan["ports"][p.end]])
+        assert d == pytest.approx(res.plan["extra"][p.end], abs=0.002)      # the bow, a shackle's inside length below
+
+
+def test_over_the_balance_point_under_a_spreader(tmp_path, model):
+    sc, ld, beam, g = _beam_under_sb10(tmp_path, model, xs=(-2.0, 1.7))
+    *_r, LW, _l = _m()
+    axis = np.array([1.0, 0.0, 0.0])
+    t0 = abs(LWC.pitch_of(LW.solve(sc, ld).hang.poses[0], axis))
+    t = time.perf_counter()
+    left = LW.balance(sc, ld, LW.end_ids(g)[1])
+    TIMES["balance_under_sb10_ms"] = (time.perf_counter() - t) * 1000
+    res = LW.solve(sc, ld)
+    assert left < 0.1 and abs(LWC.pitch_of(res.hang.poses[0], axis)) < 0.1, (t0, left)
+    assert res.spreader is not None
+
+
+def test_the_window_and_rigging_still_refuse_a_spreader_above_the_slings(tmp_path, model):
+    """0655a changes nothing the user sees: the gear window's and Rigging's refusals stay until 0655b / c."""
+    sc, ld, beam, g = _beam_under_sb10(tmp_path, model)
+    _b, GN, BL, RG, LW, _l = _m()
+    from fresing_render.core import gear_points as GP
+    assert GP.refusal(g) == GP.UNDER_SPREADER
+    assert RG.wrap_refusal(ld) == RG.WRAPS_SPREADER
+
+
 def test_zz_times():
     print("\n0604a times (ms):", {k: round(v, 2) for k, v in TIMES.items()})

@@ -670,6 +670,227 @@ def remove_column(scene, cid: str) -> None:
     _change(scene, edit, extra=("columns",))
 
 
+# -------------------------------------------------- task 0624a: mezzanines, their stairs, floor markings (no button)
+
+def _mezz(ws, mid: str) -> dict:
+    from ..core import workshop_mezz as MZ
+    d = MZ.entry(ws, mid)
+    if d is None:
+        raise WorkshopError(f"There is no mezzanine \"{mid}\".")
+    return d
+
+
+def _fields(d: dict, keys: tuple, what: str, settings: dict) -> None:
+    """Settings into a mezzanine's / stair's / marking's dict; an unknown one is refused in words."""
+    for k, v in settings.items():
+        if k not in keys:
+            raise WorkshopError(f"A {what} has no setting \"{k}\".")
+        d[k] = v
+
+
+def _mezz_ok(d: dict) -> None:
+    """A value the mezzanine reader would have to replace is refused (it never stores a wrong one)."""
+    from ..core import workshop_mezz as MZ
+    m = MZ.Mezz(d)
+    if m.bad:
+        raise WorkshopError(f"A mezzanine's {MZ._WORDS.get(m.bad[0], 'its setting').removeprefix('its ')} is not what it should be (a "
+                            f"number in metres in its range, a stair at one of its edges: {', '.join(MZ.EDGES)}).")
+    for st in d.get("stairs", []):
+        for k in st:
+            if k not in MZ.STAIR_KEYS:
+                raise WorkshopError(f"A stair has no setting \"{k}\".")
+        if st.get("run", "out") not in MZ.RUNS:
+            raise WorkshopError(f"A stair runs {', '.join(MZ.RUNS)}, not \"{st.get('run')}\".")
+        for k in ("at", "width"):
+            if k in st and not W._is_num(st[k]):
+                raise WorkshopError(f"A stair's {k} is a number in metres.")
+    if d.get("rails", "free") not in MZ.RAILS:
+        raise WorkshopError(f"A mezzanine's rails are {', '.join(MZ.RAILS)}, not \"{d.get('rails')}\".")
+
+
+def add_mezzanine(scene, rid: str | None = None, side: str = "back", **settings) -> str:
+    """A mezzanine with one stair – against the ``side`` wall of room ``rid`` (``workshop_mezz.along_wall``: 60 % of
+    the room's length, the deck as high as the roof leaves room for), then ``settings`` (x, y, length, depth, turn,
+    deck, stairs, rails, deck_material, steel_material) over it. Without a room: the first room. Returns its id."""
+    from ..core import workshop_mezz as MZ
+
+    def edit(ws):
+        if not isinstance(ws.mezzanines, list):
+            ws.mezzanines = []
+        T = W._Topo(ws)
+        if not T.shapes:
+            raise WorkshopError("A mezzanine stands in a room: draw the walls of one first.")
+        room = rid if rid is not None else T.shapes[0].r.id
+        if room not in T.shape_of:
+            raise WorkshopError(f"There is no room \"{room}\".")
+        if side not in ("back", "front"):
+            raise WorkshopError("A mezzanine is put against the room's back or front wall.")
+        mid = MZ.new_id(ws)
+        depth = settings.get("depth", 5.0)
+        if not W._is_num(depth):
+            raise WorkshopError("A mezzanine's depth is a number in metres.")
+        d = MZ.along_wall(ws, room, side, float(depth), deck=None, mid=mid)
+        _fields(d, MZ.KEYS, "mezzanine", settings)
+        _mezz_ok(d)
+        ws.mezzanines.append(d)
+        return mid, {"mezzanine": mid}
+    return _change(scene, edit)
+
+
+def set_mezzanine(scene, mid: str, **settings) -> None:
+    """Mezzanine settings (x, y, length, depth, turn, deck, stairs, rails, deck_material, steel_material)."""
+    def edit(ws):
+        d = _mezz(ws, mid)
+        new = json.loads(json.dumps(d))
+        from ..core import workshop_mezz as MZ
+        _fields(new, MZ.KEYS, "mezzanine", settings)
+        _mezz_ok(new)
+        d.clear()
+        d.update(new)
+    _change(scene, edit, mezzanine=mid)
+
+
+def remove_mezzanine(scene, mid: str) -> None:
+    def edit(ws):
+        ws.mezzanines.remove(_mezz(ws, mid))
+    _change(scene, edit, mezzanine=mid)
+
+
+def _stair(d: dict, k: int) -> dict:
+    stairs = d.get("stairs", [])
+    if not isinstance(k, int) or isinstance(k, bool) or not 0 <= k < len(stairs):
+        raise WorkshopError(f"The mezzanine {d.get('id')} has no stair {k + 1 if isinstance(k, int) else k}.")
+    return stairs[k]
+
+
+def add_stair(scene, mid: str, edge: str = "front", at: float = 0.0, width: float = 1.0, run: str = "out") -> int:
+    """One more stair down from mezzanine ``mid``: at its ``edge`` (front / right / back / left), its middle ``at``
+    metres from the edge's middle, ``width`` wide, running out from the edge or along it to the left / right. Returns
+    its number in the mezzanine's list (0 = the first)."""
+    def edit(ws):
+        from ..core import workshop_mezz as MZ
+        d = _mezz(ws, mid)
+        if edge not in MZ.EDGES:
+            raise WorkshopError(f"A stair stands at one of the edges {', '.join(MZ.EDGES)}, not \"{edge}\".")
+        new = json.loads(json.dumps(d))
+        new.setdefault("stairs", []).append({"edge": edge, "at": at, "width": width, "run": run})
+        _mezz_ok(new)
+        d.clear()
+        d.update(new)
+        return len(new["stairs"]) - 1
+    return _change(scene, edit, mezzanine=mid)
+
+
+def set_stair(scene, mid: str, k: int, **settings) -> None:
+    """Stair ``k`` of mezzanine ``mid``: edge, at, width, run."""
+    def edit(ws):
+        from ..core import workshop_mezz as MZ
+        d = _mezz(ws, mid)
+        new = json.loads(json.dumps(d))
+        _fields(_stair(new, k), MZ.STAIR_KEYS, "stair", settings)
+        if _stair(new, k).get("edge") not in MZ.EDGES:
+            raise WorkshopError(f"A stair stands at one of the edges {', '.join(MZ.EDGES)}.")
+        _mezz_ok(new)
+        d.clear()
+        d.update(new)
+    _change(scene, edit, mezzanine=mid)
+
+
+def remove_stair(scene, mid: str, k: int) -> None:
+    def edit(ws):
+        d = _mezz(ws, mid)
+        d["stairs"].remove(_stair(d, k))
+    _change(scene, edit, mezzanine=mid)
+
+
+def _marking_ok(d: dict) -> None:
+    from ..core import workshop_marks as MK
+    if d.get("kind", "line") not in MK.KINDS:
+        raise WorkshopError(f"A marking is a {', '.join(MK.KINDS)}, not \"{d.get('kind')}\".")
+    if d.get("look", "") not in ("",) + MK.LOOKS:
+        raise WorkshopError(f"A marking's look is one of {', '.join(MK.LOOKS)}.")
+    for k in ("width", "line"):
+        if k in d and not W._is_num(d[k]):
+            raise WorkshopError(f"A marking's {k} is a number in metres.")
+    m = MK.Mark(d)
+    if m.bad:
+        raise WorkshopError(f"A marking's {MK._WORDS[m.bad[0]].removeprefix('its ')} is not what it should be (a "
+                            f"line {MK.LINE[0]:g}–{MK.LINE[1]:g} m wide, a walkway {MK.WIDTH[0]:g}–{MK.WIDTH[1]:g} m).")
+    if not m.ok:
+        raise WorkshopError("A marking needs its points: two or more on the floor (three for a zone or hatching), "
+                            "each two numbers.")
+
+
+def _walks(ws) -> list:
+    from ..core import floor_wear as FW
+    return FW._walkways(ws) if ws is not None else []
+
+
+def _marked(scene, was_walks: list) -> None:
+    """A walkway added, changed or removed: the floor's wear map again (its people lanes, 0621's floor wear)."""
+    if _walks(get(scene)) == was_walks:
+        return
+    from . import maker_looks_floors as LF
+    if LF.after in AFTER:
+        LF.walkways(scene, get(scene))
+
+
+def add_marking(scene, kind: str, points, **settings) -> str:
+    """A floor marking: a ``line``, a ``walkway`` (two lines ``width`` apart), a ``zone`` (a closed outline) or a
+    ``hatch`` (a closed area with stripes) through ``points`` ([[x, y], …] on the floor); settings closed, width,
+    line, look. Returns its id ("mk1" …)."""
+    from ..core import workshop_marks as MK
+    was = _walks(get(scene))
+
+    def edit(ws):
+        if not isinstance(ws.markings, list):
+            ws.markings = []
+        d = {"id": MK.new_id(ws), "kind": kind,
+             "points": [list(p) for p in points] if isinstance(points, (list, tuple)) else points}
+        _fields(d, MK.KEYS, "marking", settings)
+        _marking_ok(d)
+        ws.markings.append(d)
+        return d["id"], {"marking": d["id"]}
+    out = _change(scene, edit)
+    _marked(scene, was)
+    return out
+
+
+def _marking(ws, kid: str) -> dict:
+    from ..core import workshop_marks as MK
+    d = MK.entry(ws, kid)
+    if d is None:
+        raise WorkshopError(f"There is no marking \"{kid}\".")
+    return d
+
+
+def set_marking(scene, kid: str, **settings) -> None:
+    """Marking settings: kind, points, closed, width, line, look."""
+    from ..core import workshop_marks as MK
+    was = _walks(get(scene))
+
+    def edit(ws):
+        d = _marking(ws, kid)
+        new = json.loads(json.dumps(d))
+        if "points" in settings and isinstance(settings["points"], (list, tuple)):
+            settings["points"] = [list(p) for p in settings["points"]]
+        _fields(new, MK.KEYS, "marking", settings)
+        _marking_ok(new)
+        d.clear()
+        d.update(new)
+    _change(scene, edit, marking=kid)
+    _marked(scene, was)
+
+
+def remove_marking(scene, kid: str) -> None:
+    was = _walks(get(scene))
+
+    def edit(ws):
+        ws.markings.remove(_marking(ws, kid))
+    _change(scene, edit, marking=kid)
+    _marked(scene, was)
+
+
 def remove_wall(scene, wid: str) -> None:
     """A wall and its openings (rooms it closed are gone; corners left without a wall too)."""
     def edit(ws):

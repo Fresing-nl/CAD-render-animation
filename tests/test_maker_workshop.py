@@ -413,7 +413,8 @@ def test_the_picked_wall_opening_column_and_corner_fields():
     mk.opening_open = 0.5                       # task 0622b: a door that opens moves its joint, not the text
     o = MW.get(sc).opening("o1")
     assert (o.kind, o.flip) == ("sectional", True)
-    if any(j.name == "Sectional door o1" for j in sc.fresing.joints):
+    from fresing_render.blender import maker_doors
+    if maker_doors.joint(sc, "o1") is not None:          # (task 0699: its joint keeps the roller's name)
         assert abs(mk.opening_open - 0.5) < 1e-5 and o.open == 0.0
     else:
         assert o.open == 0.5

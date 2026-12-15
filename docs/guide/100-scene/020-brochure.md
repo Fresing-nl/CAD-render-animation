@@ -16,3 +16,5 @@ picture, and every brochure button uses the same one again. The first three need
 background becomes the plain sky; on the sea, the deck or the quay the background stays. The pressed button is the one
 in use; change anything afterwards as usual (the Weather & time panel shows the weather).
 
+A brochure button sets its own camera and weather, so it takes a **built animation off** (the message says so; Ctrl+Z
+brings it back). Press **Build animation** again when you want the film.

@@ -532,6 +532,13 @@ fresing_render/            the Blender extension (Python package)
                            ``model`` → empties, pieces (``workshop.Part``s), ONE user joint each (a pair's leaf 2 follows);
                            the roller's roll (``coil``, ``curtain_point``: the curtain winds onto it), the sectional's track
                            (``track``, ``panel_place``) – the same curves 0618's still frame draws; ``problems``)
+                           workshop_steel.py / workshop_mezz.py / workshop_marks.py (task 0624a: ``workshop.ADDONS`` –
+                           each gives ``plan`` / ``changes`` / ``check`` for parts of its own: a room's roof steel
+                           (rafters, trusses, purlins; ``ceiling`` / ``lowest`` = the lowest thing over a place or band –
+                           0623's runway and the lamps read it; ``default_steel`` for a new room), mezzanines with straight
+                           stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
+                           ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
+                           lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -610,7 +617,8 @@ fresing_render/            the Blender extension (Python package)
                            ~1.5 s at 25k objects), the lamps one point cloud instancing a light; the change calls
                            (`move_corner`, `set_room` …, `apply_chain`, `from_layer`, `doors_from_layer`, `place_machine`),
                            `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623),
-                           `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`)
+                           `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`); task 0624a: `add_/set_/remove_mezzanine`, `_stair`, `_marking` (no button
+                           yet; a walkway change remakes the floor's wear map, `maker_looks_floors.walkways`)
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
                            door, its joint(s) made for every door of one change in ONE batch (`finish`, first in `AFTER`;

@@ -1018,12 +1018,13 @@ def test_a_wall_goes_up_to_the_roof_on_both_its_sides():
 # ----------------------------------------------------------------------------------------------------------------------
 
 def test_the_surface_kinds_the_owner_asked_for():
-    assert len(set(W.KIND_IDS)) == len(W.KINDS) == 22
+    assert len(set(W.KIND_IDS)) == len(W.KINDS) == 28            # prep 0624: +6 kinds
     assert {"wall_out", "wall_in", "plinth", "roof_out", "roof_in", "roof_light", "floor", "frame", "glass", "column",
             "lamp_body", "lamp_glow"} <= set(W.KIND_IDS)
     assert all(W.KIND_WORDS[k] and len(W.KIND_COLOUR[k]) == 3 for k in W.KIND_IDS)
     used = {k for case in ("example", "island", "curved") for p in W.parts(CASES[case](), "full").values() for k in p.K}
-    assert used == set(W.KIND_IDS) - {"column_base"} | {"column_base"}   # every kind is made by something
+    new = {"steel", "deck", "deck_under", "handrail", "tread", "marking"}      # prep 0624: made in test_workshop_0624.py
+    assert used == set(W.KIND_IDS) - new                                  # every kind is made by something
 
 
 def test_speed_on_this_machine(capsys):

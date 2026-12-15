@@ -12,10 +12,13 @@ from dataclasses import dataclass, field
 
 from . import lifting_set as LS
 from . import units_text as UT
+from .words import plural
 
 SKIP = ("lift_point", "group", LS.ROUND_PART)   # (task 0604e: an end round a part is no gear: its sling says the hitch)          # points on the load have no WLL; groups are flattened before the list is made
 COLS = [("Item", 62.0), ("WLL", 20.0), ("Use", 16.0), ("Count", 14.0), ("Mass", 18.0)]   # mm; the sheet scales to its width
 WEAKEST = "weakest"
+CODES = ("builtin", "own", "project")      # the prefixes of a library code
+NOT_GEAR = ("crane_hook",)            # task 0690: the crane's own hook is the crane's, not gear the plan's user brings
 
 
 @dataclass
@@ -41,8 +44,9 @@ class Gear:
 def clean(text) -> str:
     """A name for a sheet: never a path or a library code ('builtin:CH8-2L-10', 'own:…', 'C:\\x\\y.json')."""
     t = str(text or "").strip()
-    if ":" in t and " " not in t.split(":", 1)[0] and len(t.split(":", 1)[0]) <= 8:
-        t = t.split(":", 1)[1]
+    head, sep, rest = t.partition(":")
+    if sep and head.strip().lower() in CODES:         # task 0690: only the library's own codes, never "Skid: 4 legs"
+        t = rest
     t = t.replace("\\", "/").rsplit("/", 1)[-1]
     if t.lower().endswith(".json"):
         t = t[:-5]
@@ -59,7 +63,7 @@ def label(kind: str, node: dict) -> str:
     if kind == "shackle":
         return ("D shackle" if node.get("style") == "d" else "Bow shackle")
     if kind in ("chain", "wire") and node.get("diameter"):
-        return f"{title} {UT.size(float(node['diameter']) / 1000.0, 'g')}"
+        return f"{title} {float(node['diameter']):g} mm"      # a name keeps its size in mm (0536e: names stay metric)
     if kind == "hoist":
         ref = str(node.get("ref") or "")
         return "Lever hoist" if clean(ref).startswith("LH") else "Chain hoist"
@@ -124,7 +128,7 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
     groups: dict = {}
     for n in g.nodes:
         k = n.get("kind", "")
-        if k in SKIP:
+        if k in SKIP or k in NOT_GEAR:
             continue
         nm = LS.numbers(n, lookup)
         lab = label(k, n)
@@ -174,4 +178,4 @@ def words(gr: Gear | None, fallback: str = "") -> str:
     if gr is None or not gr.items:
         return fallback
     n = sum(i.count for i in gr.items)
-    return f"{gr.name} – {n} item{'s' if n != 1 else ''}, {UT.kg(gr.mass, 'g')}" if gr.mass else f"{gr.name} – {n} items"
+    return f"{gr.name} – {plural(n, 'item')}, {UT.kg(gr.mass, 'g')}" if gr.mass else f"{gr.name} – {plural(n, 'item')}"

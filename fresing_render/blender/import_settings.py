@@ -1560,7 +1560,7 @@ class FRESING_OT_import_settings(bpy.types.Operator):
         start(context, self)
         from . import form_window
         return form_window.open(self, context, width=620, height=1040, title="Import settings", confirm="Continue",
-                                icon="IMPORT")
+                                icon="IMPORT", min_width=560)
 
     def draw(self, context):
         draw_window(self, self.layout, context)
