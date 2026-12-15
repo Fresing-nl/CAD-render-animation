@@ -971,3 +971,96 @@ def test_the_saved_project_holds_none_of_the_runs_words(tmp_path):
         "in_the_blend": {"fr_joint_id of the Boom": True, "fr_review (the folder's project id)": True},
         "ids_given_by_this_work": sorted({k for o in bpy.data.objects for k in o.keys()
                                           if k in (TB.FR_ID, TB.JOINT_ID)})})
+
+
+# ================================================================================================ 8. the stress model
+def test_times_on_the_stress_model(tmp_path):
+    """The PC check's invented ~11,000-part topside with its 8 joints (a saved project the worker made; opened,
+    never saved over). Seconds on the 4-core web machine, bpy module – a time, not a speed check (no limit set
+    except a generous end)."""
+    import bpy
+    blend = os.path.join(STRESS, "stress.blend")
+    if not (os.path.isfile(os.path.join(STRESS, "READY")) and os.path.isfile(blend)):
+        pytest.skip("the stress project is not there: not measured")
+    from fresing_render.blender import joints
+    projects.register()
+    stamp = (os.path.getmtime(blend), os.path.getsize(blend))
+    t0 = time.perf_counter()
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    opened = time.perf_counter() - t0
+    sc = bpy.context.scene
+    s = sc.fresing
+    rv = review(sc, tmp_path, "stress")
+    luff = next(j for j in s.joints if j.name.endswith("Boom luff"))
+    slew = next(j.name for j in s.joints if j.name.endswith(": Slew"))
+    davit = next(j.name for j in s.joints if j.name.endswith("Davit slew"))
+    out = {"where": "4-core web machine, bpy module (no graphics card); the PC check's invented stress topside",
+           "objects": len(sc.objects), "joints": len(s.joints), "open_seconds": round(opened, 2)}
+
+    def timed(fn):
+        t = time.perf_counter()
+        res = fn()
+        return res, round(time.perf_counter() - t, 4)
+
+    # a record for a joint's limit: made, applied, taken back
+    run = rv.new_run("the boom may not go above 60°", "stand-in:0593", "stop_at_doubt")
+    lk = TB.link_to(sc, "joint", luff)
+    recs, out["propose_limit_s"] = timed(lambda: rv.propose(run, [C.record(
+        run["id"], 1, "Boom luff: highest angle 60°", "set", lk, "rot_max", DEG(60), "…", "motion",
+        "motion.joint_limits")]))
+    rid = recs[0]["id"]
+    out["parts_the_joint_moves"] = recs[0]["parts"]["n"]
+    got, out["apply_limit_s"] = timed(lambda: rv.apply(rid))
+    assert got["state"] == "applied" and abs(J(luff.name).rot_max - DEG(60)) < 1e-6
+    took, out["take_back_limit_s"] = timed(lambda: rv.take_back(rid))
+    assert took["took_back"] == [rid] and abs(J(luff.name).rot_max - got["before"]) < 1e-6
+
+    # what hangs on a joint (the crane's slew: the luff rides on it, the hoist on that)
+    hangs, out["hangs_on_joint_s"] = timed(lambda: rv.hangs_on(TB.link_to(sc, "joint", J(slew))))
+    out["hangs_on_says"] = C.also_goes(hangs)
+
+    # one joint taken away and made again: a remove record (the app's own remove, its description kept) …
+    link = TB.link_to(sc, "joint", J(davit))
+    rr = rv.propose(run, [C.record(run["id"], 2, "Remove the davit's joint", "remove", link, why="…")])[0]
+    got, out["remove_joint_s"] = timed(lambda: rv.apply(rr["id"]))
+    assert "error" not in got and J(davit) is None
+    spec = got["spec"]
+    back, out["joint_made_again_from_its_description_s"] = timed(lambda: rv.take_back(rr["id"]))
+    assert J(davit) is not None and J(davit).motion[TB.JOINT_ID] == link["id"]
+    # … and a joint a helper made, with a step the user built on it, taken back
+    rv.apply(rv.propose(run, [C.record(run["id"], 3, "Remove it once more", "remove", link, why="…")])[0]["id"])
+    mk = rv.propose(run, [dict(C.record(run["id"], 4, "New turning joint for the davit", "make",
+                                        T.link("joint", "", davit), why="…"), spec=spec)])[0]
+    got, out["make_joint_s"] = timed(lambda: rv.apply(mk["id"]))
+    assert "error" not in got and J(davit) is not None
+    assert bpy.ops.fresing.anim_add() == {"FINISHED"}
+    s.joints_index = [j.name for j in s.joints].index(davit)
+    assert bpy.ops.fresing.block_add(kind="JOINT") == {"FINISHED"}
+    s.animations[len(s.animations) - 1].blocks[0].joint = davit
+    first, out["list_what_hangs_first_s"] = timed(lambda: rv.list_first(mk["id"]))
+    assert first["says"] == "also goes: 1 animation step (1 of them you made yourself)"
+    took, out["take_back_joint_with_its_step_s"] = timed(lambda: rv.take_back(mk["id"]))
+    assert J(davit) is None and len(took["removed_yours"]) == 1
+
+    # the list: 100 records against the scene
+    names = [j.name for j in s.joints]
+    run2 = rv.new_run("limits for every joint", "stand-in:0593")
+    t = time.perf_counter()
+    n = 0
+    while n < 100:
+        for name in names:
+            j = J(name)
+            fld = ("rot_max", "rot_min") if j.kind == "ROTATE" else ("slide_max", "slide_min")
+            for f in fld:
+                if n < 100:
+                    one_value(rv, sc, "joint", J(name), f, getattr(J(name), f) * 0.99 - 0.001, f"{name}: {f}",
+                              run=run2, step=n + 1, apply=True)
+                    n += 1
+    out["propose_and_apply_100_values_s"] = round(time.perf_counter() - t, 2)
+    rows, out["status_100_records_s"] = timed(lambda: rv.status(run2["id"]))
+    assert len(rows) == 100 and {r["whose"] for r in rows} <= {C.STANDS, C.REPLACED}
+    _all, out["status_all_records_s"] = timed(lambda: rv.status())
+    out["records_in_the_folder"] = len(_all)
+    assert out["status_100_records_s"] < 30.0
+    assert (os.path.getmtime(blend), os.path.getsize(blend)) == stamp          # the shared file was not written
+    save_result("a_stress.json", out)

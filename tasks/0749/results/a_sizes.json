@@ -7,10 +7,10 @@
    "bytes": 1215341,
    "bytes_per_record": 1215,
    "of_which_the_proposal_line": 958,
-   "write_seconds": 0.09,
-   "read_seconds": 0.017,
-   "fold_seconds": 0.01,
-   "status_seconds_incl_read_and_fold": 0.031
+   "write_seconds": 0.1,
+   "read_seconds": 0.019,
+   "fold_seconds": 0.008,
+   "status_seconds_incl_read_and_fold": 0.039
   },
   {
    "records": 10000,
@@ -18,10 +18,10 @@
    "bytes": 12152441,
    "bytes_per_record": 1215,
    "of_which_the_proposal_line": 958,
-   "write_seconds": 0.92,
-   "read_seconds": 0.301,
-   "fold_seconds": 0.092,
-   "status_seconds_incl_read_and_fold": 0.639
+   "write_seconds": 0.87,
+   "read_seconds": 0.219,
+   "fold_seconds": 0.094,
+   "status_seconds_incl_read_and_fold": 0.625
   }
  ]
 }

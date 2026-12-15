@@ -1,6 +1,6 @@
 {
  "where": "4-core web machine, bpy module; tour crane, test_crane_a.step -> test_crane_b.step",
- "update_seconds": 0.13,
+ "update_seconds": 0.14,
  "app_said": "Model updated: 19 parts kept, 1 new, 1 missing",
  "ids_lost_by_the_update": [
   "joint",
