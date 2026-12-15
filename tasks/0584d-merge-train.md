@@ -101,14 +101,18 @@ an **independent tester** (a subagent that did not write the train) tried to bre
 13 of the tester's cases held from the start (crash after the claim push / after the fast-forward, main moving
 between read and fast-forward, a queue line during a build or a land, dry step leaves main alone, odd task numbers,
 branch gone / pushed over, mixed no-version batch, flaky re-runs, conflicts, held versions, a red train of one).
-Locally: 60 tests (train 19 + breaker 24 + merge driver 17) pass in 46 s.
+Locally: 61 tests (train 20 + breaker 24 + merge driver 17) pass in 46 s.
 
 **Dry run on real branches** (0691, 0692, 0693 – green and queued that evening): built locally in **14 s** (3 merges,
 one version 0.2.545 beside 0695's held 0.2.544 claim, one CHANGELOG section with 3 parts, 5 stamps, tour set
 "lifting" changed); the whole step (fetch, checks of 3 runs, build, push) **60 s**. Pushed `train/dry-15-Dec-0036`
-(9703d24); its Tests run 49421062404 ran **full** (149 jobs). RESULT_DRY
+(9703d24); its Tests run 49421062404 ran **full** (149 jobs). Red, but not by the batch: three tests main fixed or knew later – `test_stamps_breaker.py`'s typed "14 Dec 2026" (main: task 0695), `test_widths_with_the_organizations_500_slots` (main itself planned 146 jobs; task 0698 raised the bound) and the known flaky `test_lifting_path_app` timing.
 
-**Runs:** lane run 49421091678 (1f707a8, 14 jobs, 5.6 min, green); `[full run]` RUN_FULL. GitHub ran only ~9 jobs at
+**Dry run 2 on the main of 15 Dec 03:00** (0693, 0702, 0715 named with `--branches`): 0693 was **sent back** – a conflict with main in `tests/data/steps_0585g/dump.json.gz` (a binary file, rightly not settled) –, 0702 + 0715 built into **0.2.551** in **15 s**, the whole step **1 min 53 s**; pushed `train/dry-15-Dec-0301` (0055865); its Tests run 49443235491 ran **full** (157 jobs) and is **green** in 108 min (641 job-minutes; ~9 jobs at once). It found one flaw: 0702's branch `claude/modest-brown-m0gprq` has no task number in its name and the dry step used the name as the task – `task_for_branch` now reads it from QUEUE.md / TRAIN.md first (test `test_a_dry_branch_gets_its_task_number_from_the_queue`).
+
+**Lesson:** GitHub skips a push whose head commit message holds the skip marker *anywhere*, also in its body: a commit body that quoted the marker started no run (a49caac); the train's own state commits carry none.
+
+**Runs:** lane run 49421091678 (1f707a8, 14 jobs, 5.6 min, green); `[full run]` 49425147143 red only in `test_stamps_breaker.py`'s typed "14 Dec 2026" (main's task 0695 fixed it: main merged in); 49442743958 cancelled by the next push (the `task_for_branch` fix); **49443456544 green** (155 jobs, 103 min) after re-running only r21 – task 0660's crane-drag timing check on GitHub's software screen (10 passes, 4 allowed), nothing of this task. Landing: `--claim --when-free` waited ~9 h in a queue of 12 (claim 14:11); `--land` merged main (nothing to number, no version); its run 49548058535 was a **lane** run, not a catch-up – main had brought `props.py` and the package's `__init__.py` since 3a0d393, so a catch-up would have to run full, and the precheck then falls back to a lane run for a no-version branch (a lane run is no basis for a reuse). The same merge pushed again with `[full run]`: **49549993062 green in 12.2 min** (149 jobs – the runner cap was gone by then). Main moved by task-list commits only before the fast-forward: merged once more, fast-forwarded to f03480889. 7 runs in all (2 dry, 1 lane, 4 full, of which 1 cancelled).. GitHub ran only ~9 jobs at
 once that night (100+ queued; see the runner cap after the enterprise move of 10 Dec) – every run took hours, not
 11 min.
 
@@ -116,5 +120,6 @@ once that night (100+ queued; see the runner cap after the enterprise move of 10
 - The owner's App + key (WAITING FOR YOU in the chat); then a dispatch of the workflow (dry) on GitHub – the job and
   the App's token have never run.
 - Lead review of `tasks/0584d/SWITCH-OVER-DRAFT.md`; the switch-over commit (CLAUDE.md §2/§7) after it.
-- Leftover branches for the owner to delete: `train/dry-15-Dec-0036`.
+- Leftover branches for the owner to delete: `train/dry-15-Dec-0036`, `train/dry-15-Dec-0301`.
+- **Precheck gap (for the lead):** a no-version branch whose catch-up would have to be full (main brought a core shared file since its green run) gets a *lane* run after `--land`, which main cannot reuse; the worker has to re-push with `[full run]`. Fix: in `decide_plan`, a claim holder's branch whose catch-up says "full" should run full, not lane. (The train is not affected: a batch always runs full or as its own catch-up.)
 - The train's minutes: every 15 min a short job (~30 s) once the App exists – public repository, free.
