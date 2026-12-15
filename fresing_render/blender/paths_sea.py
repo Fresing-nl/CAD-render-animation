@@ -112,6 +112,17 @@ def weight(item) -> float:
     return w if w > 0.0 else C.wet_weight(float(item.diameter))
 
 
+def dry_weight(item) -> float:
+    """kg/m in air (task 0693): the weight in water plus the water its diameter pushes aside."""
+    return C.dry_weight(weight(item), float(item.diameter))
+
+
+def air_height(scene, item, h):
+    """m of the hang-off's height ``h`` (over the cable's middle on the seabed) that lies above the water: the cable
+    between the waterline and the hang-off hangs in air there (task 0693, 0667 choice 2)."""
+    return np.maximum(np.asarray(h, dtype=float) + bottom_z(scene, item), 0.0)
+
+
 def bottom_z(scene, item) -> float:
     """Height of the middle of the cable lying on the seabed, in the seabed's coordinates (0 = the waterline)."""
     return -depth(scene, item) + (0.5 - SINK) * float(item.diameter)
@@ -850,7 +861,8 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
         bad[idx], held[idx] = res["bad"], res["held"]
         for j, text in res["problems"].items():
             problems[int(idx[j])] = text
-        bottom, top = C.tensions(hr["a"], hr["h"], weight(item))
+        bottom, top = C.tensions(hr["a"], hr["h"], weight(item), air=air_height(scene, item, hr["h"]),
+                                 dry=dry_weight(item))
         part = {"kind": kind, "psi": psi, "a": hr["a"], "layback": hr["layback"], "angle": hr["angle"],
                 "laid": hr["laid"], "suspended": s_h, "excess": hr["excess"], "steep": hr["steep"],
                 "short": hr["short"], "kink": hr["kink"], "tdp": hr["tdp"], "T": hr["T"], "pay": a.pay,
@@ -958,7 +970,7 @@ def straight_laid(hr: dict) -> np.ndarray:
 def min_bend(item) -> float:
     """m: the tightest a cable may bend – its smallest bend (MBR) when it has one, else 10 x its diameter (task 0248:
     the bight a let-go cable lies in on the seabed is never tighter; task 0531: what a cable into the sea is checked
-    against)."""
+    against; task 0693, 0667 choice 3: a cable on deck too – "Min. bend 0" has one meaning)."""
     mbr = float(getattr(item, "mbr", 0.0) or 0.0)
     if mbr > 0.0:
         return mbr
@@ -1152,12 +1164,7 @@ def anchor(scene, item, live: bool = False) -> list[str]:
         return [f"Cable '{paths.label(item)}': {ar.res['problems'].get(0, 'no path')}"]
     u = np.array(item.sea_dir, dtype=float)
     zb = bottom_z(scene, item)
-    if item.sea_mode == "TENSION":
-        a = float(item.sea_tension) * 1000.0 / (weight(item) * C.G)
-        an = C.anchor(ar.centre, ar.axis, ar.radius, ar.side, ar.arrive, ar.wmax, u, zb, a=a, laid=item.sea_laid)
-    else:
-        an = C.anchor(ar.centre, ar.axis, ar.radius, ar.side, ar.arrive, ar.wmax, u, zb,
-                      layback=float(item.sea_layback), laid=item.sea_laid)
+    an = _anchor_kept(item, ar, u, zb)
     mark = float(ar.s_arrive[0] + an["length0"][0] - ar.pay[0])
     with flex._quiet(item):
         item.sea_start = tuple(float(v) for v in an["start"][0])
@@ -1170,6 +1177,47 @@ def anchor(scene, item, live: bool = False) -> list[str]:
     if float(an["T"][0, 2]) <= zb:
         out.append(f"Cable '{paths.label(item)}': its hang-off is under the seabed – a smaller water depth?")
     return out
+
+
+ANCHOR_ROUNDS = 30                      # rounds of the typed layback / tension against the hang drawn (task 0693)
+ANCHOR_TOL = 1e-6                       # m (layback) or m of a (tension): close enough
+
+
+def _anchor_kept(item, ar, u, zb) -> dict:
+    """``core.catenary.anchor`` for the typed layback (or bottom tension), checked against the hang the cable is drawn
+    with (``hang_off``, still water). Task 0693 (0667 cable 0532c #1): where the catenary wants to leave beyond the
+    hang-off's end (a chute's end – the tensioners' grips bring the cable in level, so it needs more wrap than the
+    chute has), the drawn cable leaves at the end and bends freely into the catenary; the anchor knew nothing of that
+    bend and the touch-down came 0.37 m short of a typed 30 m at 40 m of water, for good. The anchor's own catenary
+    is moved until the drawn one has the typed number (a fixed point: the bend shifts it by about the same at nearby
+    laybacks)."""
+    tension = item.sea_mode == "TENSION"
+    want = float(item.sea_tension) * 1000.0 / (weight(item) * C.G) if tension else float(item.sea_layback)
+    laid = float(item.sea_laid)
+
+    def put(v):
+        kw = {"a": v} if tension else {"layback": v}
+        return C.anchor(ar.centre, ar.axis, ar.radius, ar.side, ar.arrive, ar.wmax, u, zb, laid=laid, **kw)
+
+    an = put(want)
+    v = want
+    for _ in range(ANCHOR_ROUNDS):
+        try:
+            hr = C.hang_off(ar.centre, ar.axis, ar.radius, ar.side, ar.arrive, ar.wmax, an["start"][0], u, zb,
+                            an["length0"], turn_r=min_bend(item))
+        except Exception:                       # (a hang that cannot be drawn: the plain anchor, as before)
+            break
+        if int(hr["kind"][0]) != C.NORMAL or not np.isfinite(hr["layback"][0]):
+            break
+        got = float(hr["a"][0] if tension else hr["layback"][0])
+        err = want - got
+        if abs(err) < ANCHOR_TOL:
+            break
+        v = v + err
+        if v <= 0.0:
+            break
+        an = put(v)
+    return an
 
 
 def add_sea_end(scene, item) -> list[str]:

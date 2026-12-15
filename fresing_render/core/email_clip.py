@@ -12,6 +12,7 @@ SECONDS = 5.0                    # the clip's own picture time
 TITLE_SECONDS = 1.5
 END_SECONDS = 2.0
 RESOLUTION = "preview"           # 960 x 540 (16:9)
+SMALL = "mail"                   # task 0698 (0663 #7): 480 x 270, "Half size" when the clip takes long on a slow PC
 KBPS = 3500                      # the video's fixed bit rate, kbit/s: the size can be said before it is made
 LIMIT_MB = 10.0                  # what most mail servers take
 OVERHEAD = 1.03                  # the MP4's own bookkeeping

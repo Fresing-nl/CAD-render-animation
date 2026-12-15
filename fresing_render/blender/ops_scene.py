@@ -3,6 +3,8 @@ turntable video. (Background, camera and render buttons of earlier versions: ops
 
 from __future__ import annotations
 
+import math
+
 import bpy
 from bpy.props import BoolProperty, EnumProperty
 
@@ -181,6 +183,10 @@ class FRESING_OT_turntable(bpy.types.Operator):
         msg = (f"Turntable video in 7 Render queue: {info['seconds']:.0f} s, {info['frames']} frames, "
                f"{info['size'].width} × {info['size'].height}" + (f" – {took}" if took else ""))
         note = turntable.slow_note(s)
+        # task 0698 (0665 #9): a turn above the workshop's roof says so
+        shell = cameras.blocked_words(scene, cameras.orbit_positions(scene, info["camera"], 2 * math.pi, 12))
+        if shell:
+            note = f"{note}. {shell}" if note else shell
         if queue.is_running(scene):
             msg += ". It starts when you press Start queue (another render is running)"
         else:
@@ -198,13 +204,18 @@ class FRESING_OT_turntable(bpy.types.Operator):
         return {"FINISHED"}
 
 
+LOCKED_PRODUCT = ("There is no product video in this project yet: it is made in the full app (Make a product video), "
+                  "then its Time test works here too")
+
+
 class FRESING_OT_output_time_test(bpy.types.Operator):
     """Renders 2 frames of this video with the quality and size it will have (only this job starts, other waiting jobs
     stay waiting), then shows how long the whole video will take. Makes the video's animation first, as its Make
     button does"""
 
     bl_idname = "fresing.output_time_test"
-    fr_client_view = "renders a picture or a video – changes nothing in the model"
+    fr_client_view = ("renders 2 frames – in the Client view the Product video is tested as it is, never made "
+                      "(task 0698)")
     bl_label = "Time test (2 frames)"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -227,8 +238,13 @@ class FRESING_OT_output_time_test(bpy.types.Operator):
         from . import product_video, queue
         scene = context.scene
         if self.output == "PRODUCT":
+            from . import workspaces
             a = product_video.find_animation(scene)
-            if a is None or not product_video.changed(scene):     # steps the user changed stay
+            if workspaces.locked(scene):          # task 0698 (0667 #9): the Client view makes nothing in the project
+                if a is None:
+                    self.report({"WARNING"}, LOCKED_PRODUCT)
+                    return {"CANCELLED"}
+            elif a is None or not product_video.changed(scene):     # steps the user changed stay
                 a = product_video.make(scene)["animation"]
         else:
             if turntable.is_turntable_running(scene):

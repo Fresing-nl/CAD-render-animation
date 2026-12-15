@@ -332,11 +332,25 @@ def _part_colour(ob) -> tuple:
 # show, clear, what is shown
 # ---------------------------------------------------------------------------
 
+def _selected_count(context) -> int:
+    """How many objects are selected, as a cheap number for the draw (task 0711, 0668 BC 11: ``len(selected_objects)``
+    made a list of every selected object – 7 ms at 100,000 all selected, at every draw of every 3D view). The selection
+    changes only with a depsgraph update, which the handler sees: the number is kept until then."""
+    if _SEL["n"] is None:
+        _SEL["n"] = len(context.selected_objects)
+    return _SEL["n"]
+
+
+_SEL = {"n": None}
+
+
 def _sel_sig(context=None) -> tuple:
+    cheap = context is not None                  # a draw handler passes its context: the kept number; a script asks exactly
     context = context or bpy.context
     try:
         act = context.view_layer.objects.active
-        return (act.name if act is not None else "", len(context.selected_objects))
+        return (act.name if act is not None else "",
+                _selected_count(context) if cheap else len(context.selected_objects))
     except (AttributeError, ReferenceError):
         return ("", 0)
 
@@ -459,6 +473,16 @@ def settle(c=None) -> bool:
     c = c if c is not None else held()
     if c is None:
         return False
+    try:
+        return _settle(c)
+    except ReferenceError:              # task 0711 (0668 BC 10): a part freed between the 3 that ``_valid`` looks at
+        _S["c"] = None
+        c = held()
+        _S["geo"] = None
+        return _settle(c) if c is not None else False
+
+
+def _settle(c) -> bool:
     if _S["check"]:
         _S["check"] = False
         if _sig(c) != c["sig"]:
@@ -486,7 +510,12 @@ def active() -> dict:
     if not _S["kind"]:
         return {"kind": "", "source": None, "main": [], "riders": []}
     c = held()
-    names = (([o.name for o in c["main"]], [o.name for o in c["riders"]]) if c is not None else _S["names"])
+    try:
+        names = (([o.name for o in c["main"]], [o.name for o in c["riders"]]) if c is not None else _S["names"])
+    except ReferenceError:              # task 0711 (0668 BC 10): a freed part in the list – take the parts again by name
+        _S["c"] = None
+        c = held()
+        names = (([o.name for o in c["main"]], [o.name for o in c["riders"]]) if c is not None else _S["names"])
     return {"kind": _S["kind"], "source": _S["source"], "label": _S["label"], "look": _S["look"],
             "main": names[0], "riders": names[1], "hidden": hidden(), "plan": _S["plan"], "text": label_text()}
 
@@ -543,10 +572,11 @@ def _redraw() -> None:
 def still_wanted(context=None) -> bool:
     """False once the show should end: the selection changed, the animation plays, the list's panel was folded, the
     row is no longer the list's (``still``), or a lesson started pointing at parts."""
+    given = context                      # a draw handler passes its context (the kept selection count, 0711)
     context = context or bpy.context
     if not _S["kind"]:
         return False
-    if _sel_sig(context) != _S["sel"]:
+    if _sel_sig(given) != _S["sel"]:
         return False
     screen = getattr(context, "screen", None)
     if screen is not None and screen.is_animation_playing:
@@ -579,6 +609,7 @@ def _on_update(_scene, depsgraph) -> None:
     try:
         if not _S["kind"]:
             return
+        _SEL["n"] = None                         # the selection may have changed (0711)
         if (depsgraph.id_type_updated("OBJECT") or depsgraph.id_type_updated("COLLECTION")
                 or depsgraph.id_type_updated("SCENE")):
             _S["check"] = True

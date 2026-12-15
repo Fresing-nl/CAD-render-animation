@@ -412,6 +412,52 @@ class FRESING_PT_lifting_load(_Panel, bpy.types.Panel):
         row = layout.row(align=True)
         row.operator("fresing.lifting_load_refresh", text="Work out again", icon="FILE_REFRESH")
         row.operator("fresing.lifting_load_remove", text="Remove", icon="TRASH")
+        under = resting_parts(ld)                      # task 0691 (0664 row 9): at the bottom – the panel stays still
+        if under:
+            gap(layout)
+            wrap(layout, context, f"{plural(len(under), 'part')} the load rests on {'are' if len(under) != 1 else 'is'} "
+                                  f"counted ({rest_names(under)}): leave {'them' if len(under) != 1 else 'it'} out?",
+                 icon="INFO")
+            op = layout.operator("fresing.lifting_load_leave_out", text="Leave them out" if len(under) != 1 else
+                                 "Leave it out", icon="REMOVE")
+            op.names = "\n".join(o.name for o in under)
+
+
+_RESTING: dict = {}                     # load name -> (key, [object names]) – worked out once per load state
+
+
+def resting_parts(ld) -> list:
+    """Task 0691 (0664 row 9): the parts of a load of parts that it only rests on (saddles under a pipe, in the same CAD
+    assembly) – ``core/lifting_load.resting_on`` on the parts' boxes in the world; kept until the load changes."""
+    if ld.kind != "PARTS":
+        return []
+    import numpy as np
+    from ..core import lifting_load as LL
+    from . import logic
+    parts = lifting.load_parts(ld)
+    key = (len(parts), round(float(ld.volume), 9), round(float(ld.volume_mass), 6), ld.rig_state,
+           tuple(o.name for o in parts))
+    hit = _RESTING.get(ld.name)
+    if hit is None or hit[0] != key:
+        items = []
+        for ob in parts:
+            M = np.array(logic.world(ob))
+            c = np.array([list(v) for v in ob.bound_box], float)
+            w = (M @ np.c_[c, np.ones(len(c))].T).T[:, :3]
+            items.append((ob.name, w.min(axis=0), w.max(axis=0)))
+        try:
+            hit = (key, LL.resting_on(items) if ld.rig_state == "NONE" else [])
+        except Exception:  # noqa: BLE001 – no line rather than a broken panel
+            hit = (key, [])
+        _RESTING[ld.name] = hit
+    return [o for o in (bpy.data.objects.get(n) for n in hit[1]) if o is not None]
+
+
+def rest_names(objs) -> str:
+    """"SADDLE ×2": the parts' own names, counted."""
+    from ..core import lifting_load as LL
+    from . import build
+    return LL.counted(str(o.get(build.PROP_NAME, o.name)) for o in objs)
 
 
 def _draw_gross(layout, context, scene, ld):

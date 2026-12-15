@@ -180,15 +180,26 @@ class FRESING_OT_sea_fine_make(bpy.types.Operator):
             pass
 
     def _stop(self, context) -> None:
-        sea_detail._STATE.update(running=False, cancel=False, progress=0.0, key="")
+        sea_detail.reset()
         if self._timer is not None:
-            context.window_manager.event_timer_remove(self._timer)
+            try:
+                context.window_manager.event_timer_remove(self._timer)
+            except Exception:                          # noqa: BLE001 - (the window went with another project)
+                pass
             self._timer = None
         try:
             context.workspace.status_text_set(None)
         except Exception:                              # noqa: BLE001
             pass
         _redraw(context)
+
+    def cancel(self, context):
+        """Task 0702 (review 0666 C 9): Blender ends the job without a word when another project is opened – the
+        half-made fine sea is thrown away and Make can be pressed again (else it stayed greyed until a restart)."""
+        if self._gen is not None:
+            self._gen.close()                          # (the half-made folder is deleted)
+            self._gen = None
+        self._stop(context)
 
     def modal(self, context, event):
         from . import longjob
@@ -239,7 +250,8 @@ class FRESING_OT_sea_fine_cancel(bpy.types.Operator):
 
 class FRESING_OT_sea_fine_delete(bpy.types.Operator):
     """Deletes this project's fine seas from the app's cache folder (every shot's): the sea is drawn as Low again
-    until you make it again. The project itself does not change"""
+    until you make it again. The project itself does not change. A copy saved under another name that uses the same
+    fine seas keeps them"""
 
     bl_idname = "fresing.sea_fine_delete"
     bl_label = "Delete"
@@ -251,9 +263,14 @@ class FRESING_OT_sea_fine_delete(bpy.types.Operator):
                 and bool(context.scene.fresing.sea.bake_project) and sea_detail.project_size(context.scene) > 0)
 
     def execute(self, context):
+        others = sea_detail.other_users(context.scene)
         n = sea_detail.remove(context.scene)
         sea_detail.check(context.scene)
-        self.report({"INFO"}, f"Fine sea deleted ({n / 1e6:,.0f} MB freed)")
+        if others:                                     # task 0702: a copy of this project still uses it
+            self.report({"INFO"}, f"This project no longer uses its fine sea; it is kept for "
+                                  f"{os.path.basename(others[0])}, which uses it too")
+        else:
+            self.report({"INFO"}, f"Fine sea deleted ({n / 1e6:,.0f} MB freed)")
         _redraw(context)
         return {"FINISHED"}
 

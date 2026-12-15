@@ -94,12 +94,25 @@ def wet_weight(diameter: float) -> float:
     return WET_200 * (float(diameter) / 0.2) ** 2
 
 
-def tensions(a, h, weight: float):
+def dry_weight(weight: float, diameter: float) -> float:
+    """A cable's weight in air (kg/m) from its weight in water (kg/m) and its diameter (m): the water it pushes aside
+    added back (task 0693)."""
+    return float(weight) + RHO_SEA * math.pi / 4.0 * max(float(diameter), 0.0) ** 2
+
+
+def tensions(a, h, weight: float, air=0.0, dry=None):
     """(bottom, top) tension in kN for the catenary parameter a (m), the height h (m) and the weight in water
-    (kg/m): H = a w g, top = H + w g h."""
+    (kg/m): H = a w g, top = H + w g h. Task 0693 (owner's pick, 0667 choice 2): ``air`` (m, ≤ h) of that height lies
+    above the water – the cable between the waterline and the hang-off weighs ``dry`` kg/m there (its weight in air),
+    so top = H + w g (h − air) + dry g air: what the tensioner really holds. The shape stays the wet catenary's."""
     wg = float(weight) * G
     a = np.asarray(a, dtype=float)
-    return a * wg / 1000.0, (a + np.asarray(h, dtype=float)) * wg / 1000.0
+    h = np.asarray(h, dtype=float)
+    top = (a + h) * wg
+    if dry is not None:
+        air = np.clip(np.asarray(air, dtype=float), 0.0, np.maximum(h, 0.0))
+        top = top + air * (float(dry) - float(weight)) * G
+    return a * wg / 1000.0, top / 1000.0
 
 
 # ---------------------------------------------------------------------------
