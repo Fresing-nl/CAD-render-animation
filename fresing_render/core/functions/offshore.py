@@ -35,6 +35,10 @@ fn(id="paths.along", order=1077, short="Bend and pull", title="The bend and the 
    guide="along", tour=("along",), pccheck=("cables.along",), lesson="lay:10", since="next",
    manual_estimate=("use", 2400, "work out the bend radius at every sheave, roller, tensioner and the touch-down and the "
                                  "pull at each station along the lay, frame by frame, and find the tightest"))
+fn(id="surroundings.cut_camera", order=1078, short="Touch-down in view",
+   title="The sea cut-away grows so the camera sees the touch-down", family="offshore", panel="FRESING_PT_scene",
+   prop="sea_cut_camera", button="fresing.sea_cut_fit", guide="cut-camera", tour=("along",),
+   pccheck=("motion.sea_cable",), since="next", workspaces=("offshore", "education"))
 
 fn(id="paths.cable_kinds", order=1080, title="Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
    family="offshore", panel="FRESING_PT_cables", prop="cable_kind", text="Kind", guide="cable-kinds",

@@ -1137,13 +1137,13 @@
     "full"
    ],
    "requires": [],
-   "what": "A cable over rollers and a stern horn hangs into 15 m of water in a catenary to the seabed and lies on it; a Run motor step pays it out at 60 m/min: the touch-down stays 20 m behind the horn, the seabed and the cable's end on it move aft, the CPS set goes over the horn and down the catenary; seen through the cut-away behind the stern; a label shows its top tension, layback and speed (task 0173)",
+   "what": "A cable over rollers and a stern horn hangs into 15 m of water in a catenary to the seabed and lies on it; a Run motor step pays it out at 60 m/min: the touch-down stays 20 m behind the horn, the seabed and the cable's end on it move aft, the CPS set goes over the horn and down the catenary; seen through the cut-away behind the stern, the box grown at Build so the camera sees all of it under water (task 0532d); a label shows its top tension, layback and speed (task 0173)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_sea_cable",
-   "code": "96ebcf88458eafed"
+   "code": "1c13fa7a786d6d9c"
   },
   {
    "id": "motion.sea_cable_current",
@@ -1224,6 +1224,22 @@
    "limit": 0.0,
    "fn": "cables_grip",
    "code": "089649649b615073"
+  },
+  {
+   "id": "cables.along",
+   "title": "The bend and the pull along the whole cable: every station, the tightest first",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model set up as in 'cables.lay_line' (Ø 120 cable, no Min. bend typed: 10 × Ø = 1.2 m): 4 Motion > Cables and paths > Along the cable lists every station from the carousel's inner turns to the touch-down with its bend and pull; the three under 1.2 m – the carousel's inner turns, the guide sheave and the inlet roller – are named, the tightest (the roller, R 0.16 m) first and the others in one 'also' line in order along the cable; the pulls at the start, the chute's top, the hang-off and the touch-down are worked out; a 10 s lay is built; a Min. bend of 1.0 m typed leaves the guide sheave and the roller (task 0532d)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_along",
+   "code": "3f87e2f9d0cd1425"
   },
   {
    "id": "motion.moving_cable",
@@ -4596,7 +4612,7 @@
   {
    "id": "scene.plants",
    "title": "Surroundings maker: trees, bushes, rocks and grass painted on the ground",
-   "since": "next",
+   "since": "0.2.569",
    "modes": [
     "full"
    ],
@@ -5212,7 +5228,7 @@
   {
    "id": "heavy.plants",
    "title": "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed",
-   "since": "next",
+   "since": "0.2.569",
    "modes": [
     "heavy"
    ],
@@ -5942,6 +5958,7 @@
   "assets_use_new",
   "backups_after_a_crash",
   "backups_makes_one",
+  "cables_along",
   "cables_grip",
   "cables_lay_line",
   "cables_lay_route",
@@ -6268,6 +6285,7 @@
    "cables.lay_line",
    "cables.lay_route",
    "cables.grip",
+   "cables.along",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
@@ -6722,6 +6740,7 @@
     "cables.lay_line",
     "cables.lay_route",
     "cables.grip",
+    "cables.along",
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
@@ -7047,6 +7066,7 @@
     "tour.tracks",
     "tour.track_drive",
     "tour.sea_cable",
+    "tour.along",
     "tour.lay_line",
     "tour.lay_touchdown",
     "tour.lay_whole",
@@ -7257,6 +7277,7 @@
    "cables.lay_line",
    "cables.lay_route",
    "cables.grip",
+   "cables.along",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",

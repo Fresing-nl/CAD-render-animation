@@ -674,7 +674,8 @@ def motion_spool(ctx):
       what="A cable over rollers and a stern horn hangs into 15 m of water in a catenary to the seabed and lies on it; "
            "a Run motor step pays it out at 60 m/min: the touch-down stays 20 m behind the horn, the seabed and the "
            "cable's end on it move aft, the CPS set goes over the horn and down the catenary; seen through the "
-           "cut-away behind the stern; a label shows its top tension, layback and speed (task 0173)", order=660)
+           "cut-away behind the stern, the box grown at Build so the camera sees all of it under water (task 0532d); "
+           "a label shows its top tension, layback and speed (task 0173)", order=660)
 def motion_sea_cable(ctx):
     from ...blender import animation, paths, paths_sea, render, tour
     scene = ctx.fresh(SEA_CABLE)
@@ -698,6 +699,10 @@ def motion_sea_cable(ctx):
     info = animation.bake(scene, a)
     ctx.metric("build with the cable into the sea", time.time() - t0, "s")
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    from ...blender import sea_cut              # task 0532d: Build fitted the cut-away to the camera
+    seen = sea_cut.seen(scene)
+    _check(seen is not None and seen > 0.999, f"the camera sees {0.0 if seen is None else seen:.0%} of the cable "
+                                              "under water through the cut-away (Keep the touch-down in view)")
     note = tour._check_sea_cable(scene)
     times = []
     for f in range(scene.frame_start, scene.frame_end + 1, 4):

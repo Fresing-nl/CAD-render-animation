@@ -1149,6 +1149,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRCable.along_info": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
   "FRCable.angle": {
    "default": 0.785398,
    "file": "blender/props.py",
@@ -1551,6 +1557,12 @@
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FRCable.show_tightest": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRCable.size": {
    "default": null,
@@ -9622,6 +9634,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRSceneSettings.sea_cut_camera": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.sea_cut_ground": {
    "default": false,
    "file": "blender/props.py",
@@ -13405,6 +13423,14 @@
    ],
    "kind": "derived"
   },
+  "fr_cables_along": {
+   "files": [
+    "blender/cable_mark.py",
+    "blender/ui_paths.py",
+    "core/functions/offshore.py"
+   ],
+   "kind": "name"
+  },
   "fr_cables_more": {
    "files": [
     "blender/ui_paths.py"
@@ -16380,6 +16406,12 @@
   "fr_sea_box": {
    "files": [
     "blender/paths_sea.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sea_box_fit": {
+   "files": [
+    "blender/sea_cut.py"
    ],
    "kind": "derived"
   },

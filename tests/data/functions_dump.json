@@ -3961,6 +3961,61 @@
 "short": "Tensioner grip"
 },
 {
+"id": "paths.along",
+"title": "The bend and the pull along the whole cable: every station, the tightest first",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "fr_cables_along",
+"button": "fresing.cable_tightest_frame",
+"text": "",
+"prop": "",
+"guide": "along",
+"tour": [
+"along"
+],
+"pccheck": [
+"cables.along"
+],
+"lesson": "lay:10",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+2400,
+"work out the bend radius at every sheave, roller, tensioner and the touch-down and the pull at each station along the lay, frame by frame, and find the tightest"
+],
+"headline": false,
+"short": "Bend and pull"
+},
+{
+"id": "surroundings.cut_camera",
+"title": "The sea cut-away grows so the camera sees the touch-down",
+"family": "offshore",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.sea_cut_fit",
+"text": "",
+"prop": "sea_cut_camera",
+"guide": "cut-camera",
+"tour": [
+"along"
+],
+"pccheck": [
+"motion.sea_cable"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Touch-down in view"
+},
+{
 "id": "paths.cable_kinds",
 "title": "Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
 "family": "offshore",
@@ -5634,7 +5689,7 @@
 "scene.plants"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.569",
 "changed": "",
 "workspaces": [
 "cnc",

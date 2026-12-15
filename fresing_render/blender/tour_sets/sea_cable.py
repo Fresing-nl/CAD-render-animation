@@ -32,6 +32,9 @@ def build_sea(b: Build):
     cam = _camera(b, "ISO", "Tour view", lens=30.0)
     cam.matrix_world = paths_sea.view_matrix(sc, paths.find(sc, made["cable"]))
     cam.data.lens = 22.0                    # task 0234: wider, so the hull shows with the cable
+    from .. import sea_cut                   # task 0532d: "Fit to the camera" – the touch-down seen through the box
+    sea_cut.fit_now(sc)
+    sea_cut.redraw(sc)
     shot = _shot(b, "Tour: into the sea")
     a = s.animations[made["animation"]]
     a.start_shot = shot.name
@@ -133,7 +136,11 @@ def _check_along(scene):
            f"the pull at the touch-down is {rows[-1]['pull']} kN, the bottom tension {n.get('bottom')} kN")
     _check(all(r["pull"] is None or math.isfinite(r["pull"]) for r in rows), "a pull is not a number")
     _check(not any(r["low"] for r in rows), f"a station is under the MBR: {[r['label'] for r in rows if r['low']]}")
-    return (f"{len(rows)} stations; pull {rows[0]['pull']:.2f} kN at the start, {n['top']:.2f} kN at the hang-off, "
+    from .. import sea_cut
+    seen = sea_cut.seen(scene)
+    _check(seen is not None and seen > 0.999, f"the camera sees {0.0 if seen is None else seen:.0%} of the cable "
+                                              "under water through the cut-away")
+    return (f"the touch-down seen through the cut-away; {len(rows)} stations; pull {rows[0]['pull']:.2f} kN at the start, {n['top']:.2f} kN at the hang-off, "
             f"{n['bottom']:.2f} kN at the touch-down")
 
 
