@@ -107,6 +107,7 @@ def hall_of(lay) -> Hall | None:
 #
 # - traffic: lanes from every door a truck or a person comes through (none from a window), straight into the room,
 #   the most just inside the door, and an aisle along each room's long side that joins them (0 … 1, as ``traffic``);
+#   a walkway painted on the floor is a people lane too (task 0624a);
 # - dust: along every wall of every room (a room inside a room too), less where the traffic goes;
 # - spill: where a stain is likely – near the walls between the doors and round the columns, never in a lane;
 # - across: metres from the middle of the nearest truck lane (``ACROSS``: 0.5 = on it; 1 = no truck lane here) – the
@@ -121,6 +122,7 @@ DOOR_TRAFFIC = {"roller": 1.0, "sectional": 1.0, "gate": 1.0, "double": 0.55, "d
 TRUCKS = 0.5                        # doors at least this busy bring trucks (tyre marks): roller, sectional, gate, double
 AISLE = 0.7                         # an aisle along a room's long side (the halls' long lanes: AMOUNTS["lanes"])
 PERSON_LANE = 0.6                   # half the width of a lane from a personnel door (m)
+WALKWAY = 0.55                      # task 0624a: the traffic along a painted walkway (people, no trucks)
 DUST_REACH = 0.45                   # metres from a wall where the dust has fallen to 1/e
 
 
@@ -187,6 +189,12 @@ def _inside(poly, gx, gy):
         cross = ((y1 > gy) != (y2 > gy)) & (gx < x1 + (gy - y1) * (x2 - x1) / (y2 - y1))
         out ^= cross
     return out
+
+
+def _walkways(ws) -> list:
+    """[(points, closed, half its width)] of the workshop's walkway markings (``core/workshop_marks``)."""
+    from . import workshop_marks as MK
+    return [(list(m.points), m.closed, m.width / 2.0) for m in MK._read(ws) if m.kind == "walkway"]
 
 
 def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARGIN) -> WearMap | None:
@@ -286,6 +294,18 @@ def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARG
         half = min(LANE, 0.2 * short)
         d, _t, side = _segment(gx, gy, ax, ay, bx, by)
         lane(_lane_profile(d, half) * AISLE * own[id(info)], side, True)
+    # task 0624a: a walkway painted on the floor (``workshop_marks``) is a people lane – worn along its middle, inside
+    # the rooms only
+    walks = _walkways(ws)
+    if walks:
+        floor = np.zeros((h, w), bool)
+        for info in rooms:
+            floor |= own[id(info)]
+        for pts, closed, half in walks:
+            segs = list(zip(pts, pts[1:] + pts[:1])) if closed else list(zip(pts[:-1], pts[1:]))
+            for (ax, ay), (bx, by) in segs:
+                d, _t, side = _segment(gx, gy, ax, ay, bx, by)
+                lane(_lane_profile(d, half) * WALKWAY * floor, side, False)
     # dust along every wall of every room
     near = np.full((h, w), 1e9)
     for o in (r.outline for r in rooms):

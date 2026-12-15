@@ -456,7 +456,7 @@ def scene_sea_detail(ctx):
       what="Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture "
            "(processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and "
            "just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away "
-           "keeps the sea's rings round it", order=1160)
+           "takes the sea's rings towards it, within half the waved area of the machine (task 0702)", order=1160)
 def scene_sea_horizon(ctx):
     import numpy as np
     from bpy_extras.object_utils import world_to_camera_view
@@ -498,14 +498,19 @@ def scene_sea_horizon(ctx):
     band = float(lum[y0 - 1:y0 + 12].min())
     _check(band >= 0.9 * below, f"a band under the horizon darker than the sea below it ({band:.2f} against "
                                 f"{below:.2f})")
-    # a camera 1 km along: the rings go with it (the Horizon group reads the scene camera, no Python)
+    # a camera 1 km along: the rings go with it, but stay within half the waved area of the machine so the vessel keeps
+    # its waves (task 0702; the Horizon group reads the scene camera, no Python)
+    import bpy
+    root = surroundings.root_object()
+    size = np.maximum(np.subtract(root["fr_max"], root["fr_min"]), 0.05)
+    half = 0.5 * max(40.0, 5.0 * float(max(size[0], size[1])))
     cam.location.x += 1000.0
     _update()
-    import bpy
     dg = bpy.context.evaluated_depsgraph_get()
     centre = sea.evaluated_get(dg).data.vertices[0].co
-    _check(abs(centre.x + sea.matrix_world.translation.x - cam.location.x) <= 0.5 + 1e-3,
-           f"the sea's rings did not follow the camera 1 km along (centre at x = {centre.x:.1f} m)")
+    _check(centre.x > 0.8 * half and math.hypot(centre.x, centre.y) <= half + 2.0,
+           f"the sea's rings did not follow the camera 1 km along towards it, within {half:.0f} m of the machine "
+           f"(centre at x = {centre.x:.1f}, y = {centre.y:.1f} m)")
     ctx.metric("sea horizon: band / sea below", round(band / max(below, 1e-6), 3), "")
     return f"rendered in {info['seconds']} s; eye row {y0}, sky held {sky_near / sky_far:.3f}, band {band / below:.3f}"
 
@@ -882,10 +887,13 @@ def scene_hall_floor(ctx):
     _check(len(meshes) <= 11, f"the racks have {len(meshes)} meshes: they are not copies of a few bays")
     _small_output(s)
     info = _cpu_still(ctx, scene, "hall_floor", "Warehouse, Floor: Used (processor, draft)", model_check=False)
+    kept = {ob.as_pointer() for ob in surroundings._objects(scene)}
     s.env_floor = "CLEAN"
     t0 = time.time()
     _check(surroundings.MAT_PREFIX + "floor_concrete" in names() and worn not in names(),
            f"Floor: Clean does not give the clean floor: {sorted(names())}")
+    _check({ob.as_pointer() for ob in surroundings._objects(scene)} == kept,
+           "Floor: Clean built the hall again (task 0702: only its floor's look is swapped)")
     s.env_floor = "USED"
     ctx.metric("build the warehouse again (Floor: Used)", time.time() - t0, "s")
     _check(worn in names(), "back on Used the floor stays clean")
@@ -2185,6 +2193,71 @@ def screen_step_line(ctx):
            f"after the Off step the screen is not dark (bright share {got[90][1]:.3f} against {got[70][1]:.3f})")
     ctx.picture(keep, "screen_step", "The screen paused at 2 s: video frame 100 (processor, 320 px)", model_check=False)
     return f"play from 0:03 reads {got[36][0]}, paused reads {got[70][0]}, Off is dark"
+
+
+@line("scene.screens_pause", "Screens: Pause the screens holds the picture; a project saved paused opens playing",
+      "0.2.553",
+      what="Lead motions (top bar) > Pause the screens: the test mill's control panel screen plays the shipped test "
+           "video; at frame 30 the button pauses every screen and the time line goes on to frame 60 – a small render "
+           "(processor) there must read back the same video frame as at frame 30; Play the screens again and frame 60 "
+           "reads its own frame. The project is saved while paused and opened again: it must play. Judge the "
+           "picture (frame 60, paused): a bright display, its frame number blocks reading about 30, not black or pink",
+      order=2592)
+def screens_pause_line(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import screens
+    from ...core import screens as core
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    it = screens.set_up_test_model(scene)
+    key = it.key
+    scene.frame_start, scene.frame_end = 1, 100
+    cam = bpy.data.objects.new("PC check screen pause", bpy.data.cameras.new("PC check screen pause"))
+    scene.collection.objects.link(cam)
+    cam.data.type, cam.data.ortho_scale = "ORTHO", 0.31
+    cam.location = (1.52, -1.2, 1.565)             # in front of the panel, looking along +y with z up
+    cam.rotation_euler = (np.pi / 2, 0.0, 0.0)
+    scene.camera = cam
+    r = scene.render
+    r.engine = "CYCLES"
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 1, False, "CPU"
+    r.resolution_x, r.resolution_y, r.resolution_percentage = 320, 180, 100
+    scene.view_settings.view_transform = "Standard"
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("PC check world")
+    scene.world.color = (0, 0, 0)
+
+    def code(frame, tag):
+        scene.frame_set(frame)
+        path = os.path.join(ctx.work, f"screens_pause_{tag}.png")
+        r.filepath = path
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(path, check_existing=False)
+        w, h = img.size
+        px = np.empty(w * h * 4, np.float32)
+        img.pixels.foreach_get(px)
+        bpy.data.images.remove(img)
+        return core.frame_code(px.reshape(h, w, 4)[::-1, :, :3]), path
+
+    at30, _p = code(30, "30")
+    scene.frame_set(30)
+    _check(bpy.ops.fresing.screen_pause_all() == {"FINISHED"} and screens.paused(), "Pause the screens did nothing")
+    held, keep = code(60, "60_paused")
+    _check(held == at30, f"paused at frame 30 (video frame {at30}), frame 60 reads video frame {held}")
+    blend = os.path.join(ctx.work, "screens_paused.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)
+    _check(screens.paused(), "saving took the pause off the open project")
+    bpy.ops.fresing.screen_pause_all()
+    playing, _p = code(60, "60_playing")
+    _check(playing == screens.shows(scene, screens.find(key)[1], 60).video_frame,
+           f"after Play the screens frame 60 reads {playing}, its keys say "
+           f"{screens.shows(scene, screens.find(key)[1], 60).video_frame}")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    _check(not screens.paused(), "the project saved while paused opened paused")
+    ctx.picture(keep, "screens_pause", "The screen paused at frame 30, shown at frame 60 (processor, 320 px)",
+                model_check=False)
+    return f"paused at {at30}, frame 60 holds {held}; playing again {playing}; the saved project opens playing"
 
 
 @line("scene.screens_shape", "Screens: Shape – a corner of the screen dragged, it stays on its face, Ctrl+Z", "0.2.521",

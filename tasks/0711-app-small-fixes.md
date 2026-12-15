@@ -42,4 +42,16 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+Released as 0.2.559 (15 Dec 2026). All 12 rows fixed, each with a test that failed before:
+- **H 10** travel check's stand-in picture is grey, not black (`travel_check.py`).
+- **H 12** brochure setting says when it took a built animation off (`sales.py`).
+- **H 13** parts list / CSV: text that starts `= + - @`, or looks like a number or date, gets a leading `'` (`core/csv_out.safe_cell`).
+- **H 14** the "estimate" wording now says when steel is assumed because the look is not in the density table. The mass shown in t (0.0015) follows the user's units setting and was left as it is.
+- **H 15** Parts list is no longer allowed in the Client view (`NO_CLIENT`; `test_client_view_frozen.py` 121 → 120 on purpose, then 121 after merging main's +1).
+- **E 7** a saved-as project keeps its "came from" workspace (`workspaces.py` save_pre / save_post).
+- **D 4 / D 5** click pick uses the kept tree without walking the scene; a click in the Client view is cancelled.
+- **BC 10 / BC 11** part show survives a freed object (ReferenceError) and caches the selection count for the draw handler only.
+- **FG 8** 3D-page caps line reads `bpy.data.materials`, not every object's slots.
+
+Tests: `tests/test_small_fixes_0711.py`, `tests/test_workspaces_came_save.py`, plus changes in test_parts_list, test_sales, test_travel_check.
+Runs: 3 full runs (frozen function dump; a date-dependent `test_stamps_breaker.py`, outside my area, now uses a fixed day; then green after re-running one known flake), catch-up with 2 flakes re-run (`test_drag_is_no_slower_with_the_plan`, a drum-side timing test), one conflict in `test_client_view_frozen.py` settled by hand. Open: the travel check's tour stop (H 11) is for task 0727.

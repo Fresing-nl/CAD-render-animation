@@ -960,7 +960,8 @@ theme itself and saves them. Six steps, a step bar on top (click a number to jum
 bottom, and **Skip set-up** at the top right on every step. What you choose is kept as you go; every choice is also
 in **Fresing > Settings…**.
 
-1. **Welcome** – what the app is for, and the **language**. Fresing Render's own buttons and texts are in English;
+1. **Welcome** – what the app is for, **Light or dark?** (Dark, Fresing Light or Follow Windows – the same three as in
+   [Look](#colours); it changes the app at once and you can change it any time) and the **language**. Fresing Render's own buttons and texts are in English;
    Nederlands or Deutsch changes only Blender's own menus under them.
    <a id="text-size"></a>On a screen **wider than 2000 px** it also asks the **text size**: **100 %**, **125 %** or
    **150 %**. The side panel changes at once, so you see how it reads; it sets Blender's Resolution Scale and keeps it for

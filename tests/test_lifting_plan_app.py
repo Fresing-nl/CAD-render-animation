@@ -109,7 +109,7 @@ def test_the_pdf_names_the_set_and_lists_its_gear(lift):
     from fresing_render.core import lifting_set as LSET
     sc, c, ld, wall, d = lift
     g = LSET.template("4 legs")
-    g.extra["name"] = os.environ.get("FRESING_PLAN_GEARNAME", "builtin:CH8-4L-10")   # a code is never printed
+    g.extra["name"] = os.environ.get("FRESING_PLAN_GEARNAME", "builtin:CH8-4L-10")   # the library prefix ("builtin:") is never printed
     GN.set_graph(ld, g, "card")
     try:
         got = PL.write_pdf(sc, os.path.join(d, "plan_gear.pdf"))
@@ -118,7 +118,7 @@ def test_the_pdf_names_the_set_and_lists_its_gear(lift):
             assert w in text, w
         assert "builtin:" not in text
         info = PL.info(sc, c, ld, "x")
-        assert info.gear is not None and info.rigging.startswith("CH8-4L-10 – ") or os.environ.get("FRESING_PLAN_GEARNAME")
+        assert info.gear is not None and (info.rigging.startswith("CH8-4L-10 – ") or os.environ.get("FRESING_PLAN_GEARNAME"))
     finally:
         del ld[GN.KEY]
 

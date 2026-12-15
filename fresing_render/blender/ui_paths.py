@@ -12,7 +12,7 @@ from . import units_fields as UF
 from ..core import offshore_units as U
 from ..core import units_text as ut
 from ..core.words import plural
-from . import joints, ops_paths, paths
+from . import joints, ops_drawn, ops_paths, paths
 from .ops_flex import _name
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, hint, list_rows, split_props,
                  steps, where, wrap)
@@ -394,6 +394,18 @@ def _bend_box(body, context, cb, b: dict) -> None:
              icon="ERROR" if low else ("MOD_CURVE" if k == 0 else "BLANK1"))
 
 
+
+def mbr_row(col, cb, text: str) -> None:
+    """The cable's smallest bend field; task 0693 (0667 choice 3): 0 means 10 x Ø on deck and in the sea alike, said
+    by a quiet "(default)" on the field's own row (the panel stays still)."""
+    from . import paths_sea
+    row = col.row(align=True)
+    UF.prop(row, cb, "mbr", text=text)
+    if paths_sea.mbr_default(cb):
+        sub = row.row(align=True)
+        sub.active = False
+        sub.label(text="(default)")
+
 def _sea_fold(layout, context, cb) -> None:
     """The fold "Into the sea": the sea end's settings and numbers, then the things fitted on the cable."""
     from . import paths_riders, paths_sea
@@ -420,7 +432,7 @@ def _sea_fold(layout, context, cb) -> None:
         UF.prop(col, cb, "sea_laid", text="On seabed")
         col.prop(cb, "sea_speed", text="Vessel speed")
         col.prop(cb, "sea_settle", text="Settles in")       # (task 0125: what is let go sinks onto the seabed)
-        UF.prop(col, cb, "mbr", text="Min. bend")
+        mbr_row(col, cb, "Min. bend")
         n = paths_sea.numbers(scene, cb)
         if n:
             if n.get("left"):                   # (task 0082: information, not a problem)
@@ -484,6 +496,13 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         header_status(self.layout, "none" if text == "–" else text, alert=alert, limit=11)
 
     def draw(self, context):
+        FRESING_PT_cables._body(self, context)  # (``self`` may be the frame's stand-in: its layout is the frame's)
+        refused = ops_drawn.notice(context.scene)
+        if refused:                             # task 0715: the whole refusal, at the bottom (the panel stays still)
+            gap(self.layout)
+            wrap(self.layout, context, "Draw cable route – " + refused, icon="ERROR", alert=True)
+
+    def _body(self, context):
         layout = self.layout
         scene = context.scene
         s = scene.fresing
@@ -614,7 +633,7 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         if body:
             col = split_props(body)                 # (labels of up to 15 letters fit beside their field)
             col.prop(cb, "diameter", text="Diameter")
-            UF.prop(col, cb, "mbr", text="Min. bend (MBR)")      # task 0551h: the one field
+            mbr_row(col, cb, "Min. bend (MBR)")     # task 0551h: the one field
             if cb.a_free_end:
                 UF.prop(col, cb, "a_free", text="Free at start")
             if cb.b_free_end and cb.b_kind != "SEA":

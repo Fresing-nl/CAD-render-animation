@@ -191,8 +191,8 @@ def test_the_crane_whole_model(crane, tmp_path):
     # groups and looks as the app shows them, masses with their source
     for r in body:
         assert r[3] and r[4], r
-        assert r[7] in (PL.ESTIMATE, PL.NOT_CLOSED) or r[7].startswith(PL.NOT_CLOSED), r
-    known = [r for r in body if r[7] == PL.ESTIMATE]
+        assert r[7] in (PL.ESTIMATE, PL.ASSUMED_STEEL, PL.NOT_CLOSED) or r[7].startswith(PL.NOT_CLOSED), r
+    known = [r for r in body if r[7] in (PL.ESTIMATE, PL.ASSUMED_STEEL)]
     assert known and all(float(r[6].replace(",", ".")) > 0 for r in known)
     assert BPL.LAST["totals"].parts == len(parts)
 
@@ -248,6 +248,25 @@ def test_the_default_place_and_name(crane, tmp_path):
     assert BPL.default_path(crane) == str(tmp_path / "Crane Ø parts list.csv")
 
 
-def test_allowed_in_the_client_view():
+def test_refused_in_the_client_view():
+    """Task 0711 (0668 H 15, owner's pick): a customer at the PC cannot save the full list with masses."""
     from fresing_render.blender import lock
-    assert "fresing.parts_list" in lock.ALLOWED
+    assert "fresing.parts_list" not in lock.ALLOWED
+
+
+@pytest.mark.parametrize("name", ["=HYPERLINK(\"http://x\",\"a\")", "-M12 nut", "+5 V sensor", "@frame", "3-1", "00123",
+                                  "1/2", "12:30"])
+def test_names_a_spreadsheet_would_misread_get_a_quote_mark(name, monkeypatch):
+    """Task 0711 (0668 H 13): formulas, dates and numbers made of a part's name."""
+    monkeypatch.setenv(csv_out.ENV, ";")
+    rows = _parse(PL.text(PL.rows([PL.Part(name, "f.step", "G", "Steel", 1.0, PL.ESTIMATE)]), "p", WHEN), ";")
+    assert rows[2][0] == "'" + name
+    assert csv_out.safe_cell("Bolt M12x40") == "Bolt M12x40" and csv_out.safe_cell("123") == "123"
+    assert csv_out.safe_cell("") == ""
+
+
+def test_a_look_not_in_the_density_table_says_steel_was_assumed():
+    """Task 0711 (0668 H 14)."""
+    assert "steel assumed" in PL.ASSUMED_STEEL
+    r = PL.rows([PL.Part("Cover", "f.step", "G", "Odd look", 5.0, PL.ASSUMED_STEEL)])[0]
+    assert r.source == PL.ASSUMED_STEEL

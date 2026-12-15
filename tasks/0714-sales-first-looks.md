@@ -1,6 +1,6 @@
 # 0714 – Sales first looks: the logo in the solid view, the import window's width, plain words
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0714-sales-first-looks`
+**Who:** worker · **Status:** done (0.2.558) · **Branch:** `task/0714-sales-first-looks`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Sonnet · effort Medium
 **Area (files you own):** `blender/decals.py` (the solid-view draw of a logo), `blender/import_settings.py` (the window's width only – 0686 owns `adjust`), the words of the row (Cycles, EEVEE, decal, "You do just pictures") in their own files, `core/functions/` (the screens entry's Sales list)
 **Not:** `video.py` (0698: title card + logo default), `first_setup.py` (0713), search (0710)
@@ -38,4 +38,11 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+Done, 0.2.558. Rows fixed: logo drawn in its own average colour in the solid view (`decals.mean_ink` / `picture_tint`; tests
+in `test_decals.py`); Import settings window never opens under 560 px (`form_window.window_size`, `min_width`; I could not
+reproduce the narrow window itself without a screen – the cause I assumed is a narrow kept size, so this is a guard, untested in
+the real app); the four Screens functions are in Sales' list (`test_functions_split.py`); words: quality tips say "real light"
+instead of Cycles, logos list says "logos and text". Not done: "Texture size" (guide uses it in many places), "Fast preview
+(EEVEE)", "Just pictures of my models" (first_setup.py, 0713's). Light question / top bar in Light: not mine (0713).
+Runs: 1 full run (one lifting timing piece red, re-run green), 1 catch-up red because of main's own `fr_depth` / `fr_flow`
+unmarked in compat fields (marked derived), then green; main moved twice (queue lines) before the fast-forward.

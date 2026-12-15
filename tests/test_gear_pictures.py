@@ -415,3 +415,17 @@ def test_old_version_folders_go_only_when_unused_and_never_newer(GP, monkeypatch
     assert GP.folder()
     assert newer.exists() and lately.exists() and not stale.exists()
     assert (base / f"v{cur}" / ".used").is_file()
+
+
+def test_an_edit_of_the_same_size_with_its_time_put_back_gets_another_key(tmp_path):
+    """Task 0690 (0667 gear 0551f #2): copy tools that keep times must not keep the old picture."""
+    import os
+    from fresing_render.core import lifting_pictures as LP
+    f = tmp_path / "gear.stp"
+    f.write_bytes(b"A" * 10000 + b"B" * 10000)
+    st = os.stat(f)
+    first = LP.own_hash(str(f))
+    f.write_bytes(b"A" * 10000 + b"C" * 10000)
+    os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
+    assert os.stat(f).st_size == st.st_size and os.stat(f).st_mtime_ns == st.st_mtime_ns
+    assert LP.own_hash(str(f)) != first
