@@ -27,7 +27,7 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from . import build
 from ..core import units_text as ut
@@ -272,6 +272,149 @@ def world_spot(part, point, direction) -> tuple:
     p = w[:3, :3] @ np.asarray(point, dtype=float) + w[:3, 3]
     d = w[:3, :3] @ np.asarray(direction, dtype=float)
     return p, d / (np.linalg.norm(d) or 1.0)
+
+
+# ---------------------------------------------------------------------------
+# a click of Draw cable route (task 0715)
+# ---------------------------------------------------------------------------
+
+TRACK_WORDS = ("TRACK", "PAD", "CATERPILLAR", "CRAWLER", "RUPS", "KETTING", "SCHAKEL", "KETTE", "GLIED", "RAUPE",
+               "CHAIN LINK")    # a part of a tensioner's track (``grips.GRIP_WORDS`` without the tensioner's own)
+TENSIONER_AXIS = 0.2            # a tensioner's cable roller turns about an axis this close to square to the cable
+
+
+def _named_like_track(ob, below) -> bool:
+    """``ob`` or an assembly between it and ``below`` (not counted) is named like a track's part."""
+    p = ob
+    while p is not None and p != below:
+        name = str(p.get(build.PROP_NAME, p.name) or "").upper()
+        if any(w in name for w in TRACK_WORDS):
+            return True
+        p = p.parent
+    return False
+
+
+def _round_about(ob):
+    """(the axis' point at the part's middle along it, the axis (unit), the part's outer radius about it) in the world,
+    when ``ob`` is round all the way about its axis (a roller, a sheave, a drum); else None."""
+    from ..core import paths as P
+    from . import flex, paths
+    found = paths._axis_of(ob, None)
+    if found is None:
+        return None
+    w = _np(ob.matrix_world)
+    verts, tris = flex._mesh_arrays(ob.data)
+    if not len(verts):
+        return None
+    vw = verts @ w[:3, :3].T + w[:3, 3]
+    o = w[:3, :3] @ np.asarray(found[0], dtype=float) + w[:3, 3]
+    d = w[:3, :3] @ np.asarray(found[1], dtype=float)
+    d = d / (np.linalg.norm(d) or 1.0)
+    if not P.is_round(vw, o, d, tris):
+        return None
+    t = (vw - o) @ d
+    rel = vw - o - np.outer(t, d)
+    reach = float(np.linalg.norm(rel, axis=1).max())
+    return o + d * float(0.5 * (t.min() + t.max())), d, reach
+
+
+def tensioner_rollers(scene, ob, before, cable_r: float) -> list:
+    """Task 0715 (0665 F1 row 2): a click on any part of a tensioner whose tracks are not made (its frame, a pad, a
+    track's link) takes the tensioner's cable rollers – the round parts of the tensioner outside its tracks that turn
+    square to the cable and whose tops lie on one line through it, the line nearest the tensioner's middle – as
+    [(part, the top of it the cable rests on (world))], in the order the cable meets them coming from ``before``
+    (world). [] when ``ob`` is in no tensioner or it has no such rollers."""
+    from . import paths, tracks
+    tens = paths._tensioner_of(ob)
+    if tens is None:
+        return []
+    parts = []
+    for o in paths._below(tens):
+        if o.type == "MESH" and o.get(build.PROP_KIND) == "part" and not o.get(build.PROP_EXCLUDED) \
+                and len(o.data.vertices):
+            parts.append(o)
+    if not parts:
+        return []
+    corners = np.array([tuple(o.matrix_world @ Vector(c)) for o in parts for c in o.bound_box])
+    mid = 0.5 * (corners.min(axis=0) + corners.max(axis=0))
+    u = mid - np.asarray(before, dtype=float)
+    if float(np.linalg.norm(u)) < 1e-9:
+        return []
+    u = u / np.linalg.norm(u)
+    made = {o.name for o in tracks.track_parts(scene)} | {w.part.name for t in scene.fresing.tracks for w in t.wheels
+                                                           if w.part is not None}
+    cands = []
+    for o in parts:
+        if o.name in made or _named_like_track(o, tens):
+            continue
+        r = _round_about(o)
+        if r is None:
+            continue
+        c, d, reach = r
+        box = np.array([tuple(o.matrix_world @ Vector(k)) for k in o.bound_box]) @ d
+        at = float(mid @ d)                            # the cable passes the tensioner's middle: within the roller's
+        if abs(float(d @ u)) <= TENSIONER_AXIS and reach >= 0.5 * cable_r \
+                and box.min() - cable_r <= at <= box.max() + cable_r:      # length (not beside a bolt or a rod)
+            cands.append((o, c, d, reach))
+    lines, seen = [], set()
+    tol = max(0.002, 0.25 * cable_r)
+    for a in range(len(cands)):                      # two rollers with parallel axes make a line on their tops; the
+        oa, ca, d, ra = cands[a]                     # rollers whose tops lie on it carry the cable
+        for b in range(a + 1, len(cands)):
+            ob_, cb, db, rb = cands[b]
+            if abs(float(db @ d)) <= 0.99:
+                continue
+            t = (cb - ca) - d * float((cb - ca) @ d)
+            if float(np.linalg.norm(t)) < 2.0 * cable_r:
+                continue
+            t /= np.linalg.norm(t)
+            if abs(float(t @ u)) < 0.5:
+                continue                              # (a row across the cable: not what carries it)
+            n = np.cross(d, t)
+            if float((mid - ca) @ n) < 0.0:
+                n = -n                               # the side towards the tensioner's middle
+            h = float((ca + n * ra) @ n)
+            on = [k for k, f in enumerate(cands) if abs(float(f[2] @ d)) > 0.99
+                  and abs(float((f[1] + n * f[3]) @ n) - h) <= tol and float((mid - f[1]) @ n) >= 0.0]
+            key = frozenset(on)
+            if len(on) < 2 or key in seen:
+                continue
+            seen.add(key)
+            line = [(cands[k][0], cands[k][1] + n * cands[k][3], cands[k][1], cands[k][3]) for k in on]
+            off = abs(h + cable_r - float(mid @ n))
+            lines.append((off, line, d))
+    if lines:
+        _off, line, d = min(lines, key=lambda x: x[0])
+    elif len(cands) == 1:                                 # one roller: its side towards the tensioner's middle
+        o, c, d, reach = cands[0]
+        v = mid - c
+        n = v - d * float(v @ d) - u * float(v @ u)
+        if float(np.linalg.norm(n)) < 1e-6:
+            return []
+        line = [(o, c + n / np.linalg.norm(n) * reach, c, reach)]
+    else:
+        return []
+    keep = []
+    for f in sorted(line, key=lambda f: -f[3]):          # one part per axis line: the widest (not its shaft)
+        if not any(float(np.linalg.norm(np.cross(f[2] - k[2], d))) < 0.005 for k in keep):
+            keep.append(f)
+    b0 = np.asarray(before, dtype=float)
+    return [(f[0], f[1]) for f in sorted(keep, key=lambda f: float((f[2] - b0) @ u))]
+
+
+def end_cap_hit(ob, loc):
+    """Task 0715 (0665 F1 row 3): a click on a flat face of a part round all the way (a roller's end cap, a sheave's
+    side) means that roller or sheave: the point on its rim at its middle, on the side clicked (world) – or None
+    (no such part, or the click is on its axis: no side)."""
+    r = _round_about(ob)
+    if r is None:
+        return None
+    c, d, reach = r
+    rel = np.asarray(loc, dtype=float) - c
+    rel = rel - d * float(rel @ d)
+    if float(np.linalg.norm(rel)) < 0.15 * reach:
+        return None
+    return c + rel / np.linalg.norm(rel) * reach
 
 
 # ---------------------------------------------------------------------------

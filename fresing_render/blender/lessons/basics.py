@@ -163,15 +163,15 @@ lesson(Lesson(
              ready=view_ref("basics_view.zoom"), done=view_moved("basics_view.zoom", "zoom"),
              do=L.move_view("basics_view.zoom", _zoom)),
         Step("settings.keys", "Look from the front",
-             "Press 1 on the number pad: you look straight at the front. 3 is the right side, 7 the top; Ctrl+1, "
-             "Ctrl+3, Ctrl+7 the other sides.",
-             more="Without a number pad: View > Viewpoint in the 3D view's header, or the small axis ball at the top "
-                  "right of the view – click an axis. 5 switches between perspective and flat (orthographic).",
+             "In the 3D view's header open View > Viewpoint > Front (or click an axis on the small ball at "
+             "the top right of the view): you look straight at the front.",
+             more="With a number pad: 1 is the front, 3 the right side, 7 the top; Ctrl+1, Ctrl+3, Ctrl+7 the other "
+                  "sides. 5 (or View > Perspective / Orthographic) switches between perspective and flat.",
              ready=view_ref("basics_view.axis"), done=view_moved("basics_view.axis", "axis"),
              do=L.move_view("basics_view.axis", _front)),
         Step("settings.keys", "Frame what is selected",
-             "The boom is selected. Press . on the number pad (or View > Frame Selected): the view comes round it.",
-             more="Home (or View > Frame All) shows the whole model again. Select a part first by clicking it – the "
+             "The boom is selected. In the 3D view's header open View > Frame Selected: the view comes round it.",
+             more="With a number pad, . does the same. Home (or View > Frame All) shows the whole model again. Select a part first by clicking it – the "
                   "Basics lesson \"Select parts\" shows how.",
              select=("BOOM",), ready=view_ref("basics_view.frame"), done=view_moved("basics_view.frame", "frame"),
              do=L.move_view("basics_view.frame", _frame)),

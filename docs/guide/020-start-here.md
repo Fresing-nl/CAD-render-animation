@@ -898,7 +898,7 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
 - **Where:** in a folder **Backups** next to the project file, named `<project> backup 2026-11-20 14-35.blend`. A
   project you never saved gets its backups in **Documents\Fresing Render\Backups\Unsaved projects**, named after its
   first model (as its first save would be – see [Saving a project](#saving)); with nothing imported yet "Unsaved
-  project". When the folder
+  project" – always on this PC, also with a backup folder of your own (below). When the folder
   next to the project cannot be written (a read-only network folder), they go to
   Documents\Fresing Render\Backups\Projects\<project> … and the app says so once; the same when a colleague has
   the project open (their backups next to it are theirs: not offered to you, not cleaned by you) or when the path next
@@ -912,23 +912,34 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
 - **Fresing > Restore a backup…** lists this project's backups (time, size, **newer than your saved project**).
   **Restore** first keeps your work as it is now as a backup too, then the chosen backup replaces the project file and
   opens – nothing is lost. The folder button opens the Backups folder with the file selected. A project that was never
-  saved opens as a new file in Documents\Fresing Render\Recovered projects: save it with **File > Save As**.
+  saved opens as a new file in Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
+  to keep it, as for a new project; until then its pictures and videos go where a new project's go, never next to
+  the recovered copy.
 - **A question when you open a project:** when its newest backup is newer than the saved file (Blender or the PC
   stopped before you saved), a small window asks: **Open the backup** or **Cancel** (keeps the saved project; the
   backup stays in Restore a backup…). At the start of the app, work that was never saved (from the last 24 hours) is
   offered the same way. **After a sudden stop** (the app killed, the PC switched off) the start also offers the project
   that was open then, with its newer backup: **Work that was not saved** – one question with both choices when there
-  is also unsaved work; Open puts the chosen one back, the other stays in Restore a backup…. A backup is asked about
+  is also unsaved work; Open puts the chosen one back, the other stays in Restore a backup…. When Blender's own
+  autosave of that session is newer than the app's last backup, the question says so in one line – **Fresing Render
+  closed by itself at 08:08 – your work from 08:08 is here** – and opens that copy. A backup is asked about
   once per start. When the welcome or What's new shows, the question waits until it is closed.
+- **Recover Last Session** on the start screen opens Blender's own copy of the last session when the app was closed
+  the usual way; after a crash (no such copy) it opens the newest autosave or backup of that session instead and says
+  which, in one line. Work that was never saved opens as a new file: its first Save asks where. Blender's own
+  **File > Recover > Auto Save** works too – the file it opens also asks where at its first Save.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
-  (minutes)** 1–30, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
+  (minutes)** 1–30 (a value set earlier above 30 is read as 30), **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
   project's backups take. A big project (the demo is about 226 MB) takes that much per backup. **Back up now** makes
   one at once.
 - **A folder of your own (for a team):** **Backup folder** in the same box sends the backups to a folder you pick –
   for example a folder on the company share – instead of the Backups folder next to the project. Each project gets a
   folder of its own inside it, so two colleagues' projects of the same name do not mix. When that folder cannot be
   reached (the share is not there), the backups go to the usual place and the app says so once; they move back by
-  themselves when the share is back. Leave it empty for the usual place.
+  themselves when the share is back. Leave it empty for the usual place. **A project you never saved keeps its
+  backups on your own PC** (Documents\Fresing Render\Backups\Unsaved projects): a colleague never sees them, and
+  their clean-up never deletes yours. The box shows where this project's backups go; opening the page writes nothing
+  on the share.
 - **Labels:** every backup says why it was made – **automatic** (the timer), **saved** (Back up now), **before
   Restore**, **before model update** (updating a model with a new STEP file), **before new looks**, **before app
   update** (Update without saving). The label is in the file's name, in brackets.
@@ -949,7 +960,8 @@ theme itself and saves them. Six steps, a step bar on top (click a number to jum
 bottom, and **Skip set-up** at the top right on every step. What you choose is kept as you go; every choice is also
 in **Fresing > Settings…**.
 
-1. **Welcome** – what the app is for, and the **language**. Fresing Render's own buttons and texts are in English;
+1. **Welcome** – what the app is for, **Light or dark?** (Dark, Fresing Light or Follow Windows – the same three as in
+   [Look](#colours); it changes the app at once and you can change it any time) and the **language**. Fresing Render's own buttons and texts are in English;
    Nederlands or Deutsch changes only Blender's own menus under them.
    <a id="text-size"></a>On a screen **wider than 2000 px** it also asks the **text size**: **100 %**, **125 %** or
    **150 %**. The side panel changes at once, so you see how it reads; it sets Blender's Resolution Scale and keeps it for

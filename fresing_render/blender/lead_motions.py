@@ -184,14 +184,22 @@ def usable(scene, lm, lib=None) -> list:
 def left_out(scene, lm, lib=None) -> list:
     """What a lead motion leaves out: [(name, reason)] – its rows that run a missing / looping lead motion, then every
     joint (its own or a child's) that is missing or follows another joint."""
-    out = [(r.child or "?", child_problem(scene, lm, r)) for r in lm.rows if is_child(r)]
-    out = [(n, w) for n, w in out if w]
+    return [(n, w) for n, w, _owner in left_out_owned(scene, lm, lib)]
+
+
+def left_out_owned(scene, lm, lib=None) -> list:
+    """``left_out`` with the lead motion each row is in: [(name, reason, owner)] – a missing joint of a child is a row
+    of that child, not of the one played (task 0695, 0667 lead 5: "the row 'Bolt 1' of 'All'" was a row of 'Bolts')."""
+    out = [(r.child or "?", child_problem(scene, lm, r), lm.name) for r in lm.rows if is_child(r)]
+    out = [(n, w, o) for n, w, o in out if w]
     if any(not r.joint for r in lm.rows if not is_child(r)):
-        out.append(("?", "pick a joint"))
-    for n in leaf_joints(scene, lm, lib):
+        out.append(("?", "pick a joint", lm.name))
+    look = lib or lib_of(scene)
+    owners = core.joint_owners(to_core(lm), look)
+    for n in leaf_joints(scene, lm, look):
         w = _joint_problem(scene, n)
         if w:
-            out.append((n, w))
+            out.append((n, w, owners.get(n, lm.name)))
     return out
 
 
@@ -439,8 +447,10 @@ def status(scene, lm) -> str:
 # making a lead motion
 # ---------------------------------------------------------------------------
 
-def unique_name(scene, base: str = "Lead motion") -> str:
-    names = {lm.name for lm in scene.fresing.lead_motions}
+def unique_name(scene, base: str = "Lead motion", skip=None) -> str:
+    """``base``, or "<base> 2", "<base> 3" … when it is taken. ``skip``: a lead motion that does not count (the new one
+    itself – its default name is "Lead motion", so the first one was called "Lead motion 2", task 0695)."""
+    names = {lm.name for lm in scene.fresing.lead_motions if skip is None or lm != skip}
     if base not in names:
         return base
     i = 2
@@ -454,7 +464,7 @@ def add(scene, name: str = "", rows=(), seconds: float = core.SECONDS, descripti
     s = scene.fresing
     with quiet():
         lm = s.lead_motions.add()
-        lm.name = unique_name(scene, name.strip() or "Lead motion")
+        lm.name = unique_name(scene, name.strip() or "Lead motion", skip=lm)
         lm["_old_name"] = lm.name
         lm.seconds = seconds
         lm.description = description
@@ -900,8 +910,8 @@ def bake_step(scene, anim, b, f0: int, f1: int, jstate: dict, jkeys: dict, busy_
         return
     lib = lib_of(scene)
     rows = usable(scene, lm, lib)
-    for n, why in left_out(scene, lm, lib):
-        warnings.append(f"'{label}': the row '{n}' of '{lm.name}' is left out ({why})")
+    for n, why, owner in left_out_owned(scene, lm, lib):
+        warnings.append(f"'{label}': the row '{n}' of '{owner}' is left out ({why})")
     p1, why = step_to(scene, b, lm)
     if why:
         warnings.append(f"'{label}': {why}")

@@ -175,6 +175,7 @@ def s_wait():
         return "wait"
     s = sc.fresing
     s.env_detail = "DETAILED"
+    s.sea.type = "CUSTOM"          # task 0702: a new project starts on North Sea; Heading and Calm are Custom's
     s.background = "DECK"
     op("fresing.camera_add", view="ISOMETRIC")
     win, area, region, sb = ui()

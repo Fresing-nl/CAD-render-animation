@@ -53,16 +53,25 @@ lessons follow with later updates.
 
 <a id="learn-lay"></a>
 **Lay vessel** (9 steps) lays one power cable from a workboat: import the lay line, a turning joint for the loading
-arm, the cable drawn from the carousel through the guide sheave, both tensioners and over the stern chute, the sea and
-the cable's end on the seabed (20 m deep, 30 m layback), both tensioners gripping, a cable motor that pays out 2 m,
-Build & play, a camera under water that looks at the touch-down point with the sea cut away, and a Draft picture in the
-render queue. While it plays the carousel turns, the arm swings with the layers and the tensioners' tracks run with the
-cable. The model is the lay line alone (no quadrant): the import gives exactly what the lesson works on.
+arm, the cable drawn from the carousel over the guide sheave and the inlet chute, through both tensioners and over the
+stern chute, the sea and the cable's end on the seabed (20 m deep, a 35 m layback you type), both tensioners gripping,
+a cable motor named Lay that pays out 2 m (12 m/min for 10 s), a camera under water that looks at the touch-down point
+with the sea cut away, Build & play and a Draft picture in the render queue. While it plays the carousel turns, the arm
+swings with the layers and the tensioners' tracks run with the cable. The model is the lay line alone (no quadrant):
+the import gives exactly what the lesson works on.
 
-<img src="img/lesson_lay.jpg" alt="Lay vessel: the touch-down camera under water – the cable hangs from the stern chute to the seabed and lies along it towards the camera">
+The steps explain the cable-lay words where they first come up: carousel, tensioner, stern chute, touch-down, layback
+and the cable's smallest bend (MBR). The lesson's cable passes its own bend check – the guide sheave and both chutes
+are larger than its MBR of 1.2 m (10 × its 120 mm), so no bend line turns red. Steps 4 and 6 wait until their numbers
+are set (the layback 35 m, not the 30 m default; 12 m/min for 10 s in the animation named Lay) and say what is still
+off.
 
-After **Save** and **Open**, **Build & play** puts back the camera of the first Build (the import's view). To look at
-the touch-down again, click **Touch-down** in the camera list of 5 Scene & Render > Camera.
+<img src="img/lesson_lay.jpg" alt="Lay vessel: the touch-down camera under water in the solid view – the stern with its chute at the top, the cable hanging down to the seabed and lying along it towards the camera">
+
+The camera comes before Build & play, so Build keeps it: after **Save** and **Open**, **Build & play** still looks
+through **Touch-down**. Do it for me also leaves a second camera, **Whole lay**, above the cut-away: the workboat,
+carousel to chute, and the cable down to the seabed in one picture – click it in the camera list of 5 Scene & Render >
+Camera.
 
 Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
 project is not changed – save it first. The new project is not saved until you save it.
@@ -91,7 +100,7 @@ a card beside them says what happens. At the start, and at every step that works
 parts (or the whole model) so they fill its left part and the card stands beside them, never on them. After a moment the
 app presses the button itself: a new joint swings out and back once so you see what it does, an exploded view comes
 apart for a moment, and **Build and play** plays the animation (if it cannot, the card says to press **Build & play**).
-Then it waits for **Next** in the **Lesson** panel on the left panel.
+Then it waits for **Next** in the **Lesson** panel – the top panel of the left side, above the Workspace switcher, so its **Back** and **Next** stay in sight when a step opens a panel below it.
 
 <img class="panel" src="img/lesson_show_me.jpg" alt="Show me points at Add rotate joint: the button is clear in the dimmed side panel, the boom is shown, the card beside it says what happens">
 
