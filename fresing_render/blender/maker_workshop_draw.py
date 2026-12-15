@@ -272,17 +272,17 @@ def draw_view() -> None:
                 line.uniform_float("lineWidth", 3.0 * scale)
                 line.uniform_float("color", RAIL)
                 batch_for_shader(line, "LINES", {"pos": pos}).draw(line)
-        if DRAW["decks"]:                                 # task 0624c: the mezzanines' tools
+        if DRAW.get("decks"):                             # task 0624c: the mezzanines' tools
             loops(DRAW["decks"], WHITE, 1.5)
-        if DRAW["mezz"]:
+        if DRAW.get("mezz"):
             tint(DRAW["mezz"], (1.0, 0.55, 0.1, 0.25))
             loops(DRAW["mezz"], ORANGE, 2.0)
-        if DRAW["stair"] is not None:
+        if DRAW.get("stair") is not None:
             shapes, bad = DRAW["stair"]
             col = RED if bad else CYAN
             tint(shapes, (col[0], col[1], col[2], 0.3))
             loops(shapes, col, 2.5)
-        if DRAW["paths"]:
+        if DRAW.get("paths"):
             pos = [(q[0], q[1], Z) for path in DRAW["paths"] for seg in zip(path, path[1:]) for q in seg]
             if pos:
                 line.uniform_float("viewportSize", (region.width, region.height))

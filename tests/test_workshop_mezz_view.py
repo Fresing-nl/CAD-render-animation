@@ -195,10 +195,12 @@ def test_a_click_on_the_first_point_closes_and_a_zone_needs_three():
     assert line.click((1.0, 1.1), 0.3) == "closed" and line.result()[2] == {"closed": True}
 
 
-def test_the_same_point_twice_is_refused():
+def test_the_last_point_again_ends_the_chain_once_it_has_enough_points():
     ch = V.MarkChain("line")
     ch.click((1.0, 1.0), 0.3)
-    assert ch.click((1.0, 1.0), 0.3).startswith("refused")
+    assert ch.click((1.1, 1.0), 0.3).startswith("refused") and len(ch.points) == 1
+    ch.click((5.0, 1.0), 0.3)
+    assert ch.click((5.1, 1.0), 0.3) == "ended" and len(ch.points) == 2
 
 
 def test_a_walkway_shows_its_two_edges():

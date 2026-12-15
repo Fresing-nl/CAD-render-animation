@@ -298,7 +298,8 @@ def stair_at(ws, p, radius: float, width: float = 1.0, run: str = "out", show=No
 # ------------------------------------------------------------------------------------------------- Draw marking
 
 class MarkChain:
-    """A marking's points as they are clicked. ``click`` answers "added", "closed" or "refused: <why>"."""
+    """A marking's points as they are clicked. ``click`` answers "added", "closed", "ended" (the last point clicked
+    again – what a double click is – with enough points) or "refused: <why>"."""
 
     def __init__(self, kind: str = "walkway"):
         self.kind = kind if kind in MK.KINDS else "walkway"
@@ -320,8 +321,8 @@ class MarkChain:
         if self.near_first(p, radius):
             self.closed = True
             return "closed"
-        if self.points and math.dist(self.points[-1], p) < 1e-3:
-            return "refused: click a point away from the last one"
+        if self.points and math.dist(self.points[-1], p) <= max(radius, 1e-3):
+            return "ended" if self.ready() else "refused: click a point away from the last one"
         self.points.append(p)
         return "added"
 

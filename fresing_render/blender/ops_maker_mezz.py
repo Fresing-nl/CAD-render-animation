@@ -9,7 +9,7 @@ line). What they work out is ``core/workshop_mezz_view.py``'s; what they change 
 | --- | --- | --- |
 | Draw mezzanine | ``fresing.ws_mezzanine`` | two corners of the deck (they catch on the rooms' wall faces and corners, columns, other decks and the plan's lines); along the room's ridge unless the first corner caught on a wall or line at another angle; it gets a stair where one fits. **Press on a deck and drag** to move it (a corner catches on a wall face, a corner or a column); Ctrl = no catching; Esc drops the first corner / puts a dragged deck back (a second Esc stops) |
 | Add stair | ``fresing.ws_stair`` | the mezzanine edge nearest the mouse shows the stair (red, with the reason on the help line, where it cannot stand); Tab turns its run (out / left / right); a click puts it there |
-| Draw marking | ``fresing.ws_marking`` | the kind picked on the button (Walkway, Line, Zone, Hatched area); a chain of clicks; Enter or a double click ends, a click on the first point closes it; Backspace = the last point back; Esc drops the chain (a second Esc stops) |
+| Draw marking | ``fresing.ws_marking`` | the kind picked on the button (Walkway, Line, Zone, Hatched area); a chain of clicks; Enter or a double click (a click on the last point again) ends, a click on the first point closes it; Backspace = the last point back; Esc drops the chain (a second Esc stops) |
 
 **Undo** (CLAUDE.md section 8, task 0565): each tool pushes one undo step after every finished change
 (``ops_panels.undo_step``) and has no ``UNDO`` flag. While a first corner is down, a deck is dragged or a chain is half
@@ -444,7 +444,7 @@ class FRESING_OT_ws_marking(_WsTool, bpy.types.Operator):
         closes = ch.near_first(s.point, r)
         if event.type == "LEFTMOUSE" and event.value in ("PRESS", "DOUBLE_CLICK"):
             res = ch.click(s.point, r)
-            if res == "closed" or (event.value == "DOUBLE_CLICK" and ch.ready()):
+            if res in ("closed", "ended") or (event.value == "DOUBLE_CLICK" and ch.ready()):
                 self._preview()
                 self._finish(scene)
                 return {"RUNNING_MODAL"}

@@ -306,6 +306,15 @@ def test_a_click_on_the_first_point_closes_a_hatched_area():
     assert len(got) == 1 and got[0]["kind"] == "hatch" and len(got[0]["points"]) == 3
 
 
+def test_a_click_on_the_last_point_again_ends_a_line():
+    MW, DR, O = _mods()
+    sc = _scene()
+    t = _open(O.FRESING_OT_ws_marking, kind="line")
+    t.run(*click((3.0, 3.0)), *click((8.0, 3.0)), *click((8.05, 3.0)))
+    got = _data(sc)["markings"]
+    assert len(got) == 1 and got[0]["points"] == [[3.0, 3.0], [8.0, 3.0]]
+
+
 def test_a_double_click_ends_a_line():
     MW, DR, O = _mods()
     sc = _scene()
