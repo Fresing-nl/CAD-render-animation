@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.549 – 15 Dec 2026 – A still crane stays smooth beside a big model (task 0692)
+
+- **Lifting plan**: with a crane standing still beside a big model, turning the view or moving the mouse over the side
+  panel no longer stutters. Before, every redraw looked at the whole model again – about 0.3 s at 25,000 parts, about
+  1 s with the drawing on the ground on; now 1 ms or less. A part moved, shown or hidden next to the crane is still seen
+  at the next redraw.
+- **PC check (Heavy)**: "Big machine: a crane dragged and standing still beside it" also times redraws of the still crane.
+
 ## 0.2.548 – 15 Dec 2026 – Lifting plan sheet: leg forces and angles, clearer words (task 0691)
 
 - The plan sheet has a new table, **Sling legs as hung**: each leg's force (in t and kN), its angle from vertical, its
