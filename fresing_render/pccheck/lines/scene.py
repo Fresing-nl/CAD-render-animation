@@ -2252,6 +2252,66 @@ def maker_plants(ctx):
     return f"{note}; a bush touch {dab:.0f} ms; project {size:.1f} MB; render {info['seconds']} s"
 
 
+@line("scene.plants_brush", "Surroundings maker: the Plants and rocks step – add a layer, paint it with the Plants brush",
+      "next",
+      what="Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: Add ▾ Bushes "
+           "and Boulders (the new layer is picked), the Plants brush dragged in a row along the pad as a mouse does it, "
+           "one point at a time (the time of each mouse move with its plants), Erase over half of it, Density 0.5, "
+           "Size 1.5, Shuffle, the eye off and on, and the Map's dots of every layer (at most 2,000 a layer); a stroke "
+           "on the boulders changes no bush", order=2589)
+def maker_plants_brush(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import maker_scatter as MS, maker_terrain as M, ops_maker_scatter as P
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    _check(bpy.ops.fresing.plants_add(kind="bush") == {"FINISHED"}, "Add Bushes did not add a layer")
+    bush = P.picked(scene)
+    _check(bpy.ops.fresing.plants_add(kind="boulder") == {"FINISHED"}, "Add Boulders did not add a layer")
+    rock = P.picked(scene)
+    _check(rock != bush and len(MS.layers(scene)) == 2, "the new layer is not the picked one")
+    P.pick(scene, bush)
+    o = scene.fresing.maker.outdoor
+    o.radius, o.strength = 4.0, 1.0
+    pts = [(cx - 24.0 + 0.5 * k, cy - 24.0) for k in range(97)]
+    per = []
+    d = P._dabber(scene, t, bush, False)
+    for x, y in pts:                                   # as the brush tool: one mouse point, its dabs, its plants
+        t0 = _time.perf_counter()
+        if d.stroke.to(x, y, 1.0):
+            M.update(scene)
+            per.append((_time.perf_counter() - t0) * 1000.0)
+    _check(d.dabs > 10, f"the stroke made only {d.dabs} dabs")
+    ctx.metric("plants.brush_move", float(np.mean(per)), "ms")
+    ctx.metric("plants.brush_move_max", float(np.max(per)), "ms")
+    full = MS.count(scene, bush)
+    _check(full > 10, f"the painted row has only {full} bushes")
+    before = MS.layer_points(scene, bush)["x"].copy()
+    P.plants_stroke(scene, rock, [(cx + 24.0, cy + 14.0)], radius=8.0)
+    _check(np.array_equal(before, MS.layer_points(scene, bush)["x"]), "a stroke on the boulders moved the bushes")
+    P.plants_stroke(scene, bush, pts[:48], erase=True)
+    half = MS.count(scene, bush)
+    _check(0 < half < full, f"Erase over half the row left {half} of {full} bushes")
+    o.plants_density = 0.5
+    o.plants_size = 1.5
+    ly = MS.live(scene).layer(bush)
+    _check(abs(ly.density - 0.5) < 1e-6 and ly.size is not None, "Density / Size did not reach the layer")
+    _check(bpy.ops.fresing.plants_shuffle() == {"FINISHED"}, "Shuffle did nothing")
+    o.plants_show = False
+    _check(not P.shown(scene, bush), "the eye did not hide the layer in the view")
+    o.plants_show = True
+    dots = {lid: len(xy) for lid, _c, xy in P.dots(scene)}
+    _check(set(dots) == {bush, rock} and max(dots.values()) <= P.DOTS, f"the Map's dots are wrong: {dots}")
+    rows = "; ".join(P.row_text(r) for r in P.tab_rows(scene))
+    return (f"{rows}; a mouse move {np.mean(per):.0f} ms (at most {np.max(per):.0f}); after Erase {half} of {full} "
+            f"bushes; Map dots {sum(dots.values())}")
+
+
 @line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",
       what="The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with "
            "kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn "

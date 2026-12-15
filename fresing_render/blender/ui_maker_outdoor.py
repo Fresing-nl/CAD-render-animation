@@ -5,7 +5,10 @@ Steps top to bottom: **1 Ground area** (Size, Make terrain; More: typed size, De
 Remove), **2 Shape** (Hills…, the brushes as a row of icons, Size, Strength; More: Hardness, Spacing, Pen pressure,
 Flatten's typed height, the pad's margin and slope; always Fit the pad to the machine with its state), **3 Ground**
 (the 8 ground kinds as swatches – a click picks one and starts Paint –, Paint / Erase; More: the picked kind and the
-ragged edge; task 0632: the swatch's Look – Pick… a photo ground in the Assets window, App look), **4 View** (3D · Map · Camera), then greyed lines for what comes later. Steps 2–4 only
+ragged edge; task 0632: the swatch's Look – Pick… a photo ground in the Assets window, App look), **4 View** (3D · Map · Camera),
+**5 Plants and rocks** (task 0628c: the layers as a list – swatch, name, count, eye –, Add ▾ the kinds or a prop from the
+picker, Remove; the picked layer's Density, Size, Shuffle, Show in the view, More: Grows like for a prop and the view's
+two ticks; the Plants brush Paint / Erase with Size and Strength), then greyed lines for what comes later. Steps 2–5 only
 with a terrain. Lengths through ``core/units.py``. The panel stays still: a state that comes and goes sits on a row
 that is always drawn (CLAUDE.md 6).
 """
@@ -17,8 +20,8 @@ from ..core import terrain as T
 from ..core import units
 from . import ops_maker_terrain as OPS
 
-LATER = (("Plants and rocks", "OUTLINER_OB_FORCE_FIELD"), ("Roads", "IPO_LINEAR"), ("Water", "MOD_OCEAN"),
-         ("Buildings", "HOME"))
+LATER = (("Roads", "IPO_LINEAR"), ("Water", "MOD_OCEAN"), ("Buildings", "HOME"))
+LATER_FROM = 6                   # the number of the first later step (task 0628c: 5 is Plants and rocks)
 _ICONS = {"pc": None}
 
 
@@ -231,10 +234,72 @@ def draw_view(col, context) -> None:
     col.row(align=True).prop(o, "view", expand=True)
 
 
+def draw_plants(col, context, t, more: bool) -> None:
+    """Task 0628c: step 5 Plants and rocks. Every row but the list's own is always drawn (greyed with no layer), so the
+    panel stays still when a layer comes or goes (CLAUDE.md 6)."""
+    from . import maker_scatter as MS
+    from . import ops_maker_scatter as P
+    scene = context.scene
+    o = scene.fresing.maker.outdoor
+    rows = P.tab_rows(scene)
+    lid = P.picked(scene)
+    _box_title(col, "5", "Plants and rocks", f"{len(rows)} layer{'s' if len(rows) != 1 else ''}" if rows
+               else "none yet")
+    bad = MS.problem(scene)
+    if bad:
+        r = col.row()
+        r.alert = True
+        r.label(text=bad[:90] + ("…" if len(bad) > 90 else ""), icon="ERROR")
+    if not rows:
+        _hint(col, context, "Add a layer of trees, bushes, rocks or grass, then paint where it grows with the Plants "
+                            "brush. Nothing stands until you paint.")
+    sc = MS.live(scene)
+    lst = col.column(align=True)
+    for row in rows:
+        r = lst.row(align=True)
+        ly = sc.layer(row[0]) if sc is not None else None
+        op = r.operator("fresing.plants_pick", text=P.row_text(row), depress=row[0] == lid, **swatch(P.colour(ly)))
+        op.layer = row[0]
+        r.operator("fresing.plants_view", text="", icon="HIDE_OFF" if row[4] else "HIDE_ON",
+                   emboss=False).layer = row[0]
+    r = col.row(align=True)
+    r.menu("FRESING_MT_plants_add", text="Add", icon="ADD")
+    r.operator("fresing.plants_remove", text="Remove", icon="TRASH").layer = lid or ""
+    # the picked layer's settings: always drawn, greyed when there is none
+    ly = P.picked_layer(scene)
+    c = col.column(align=True)
+    c.active = ly is not None
+    c.prop(o, "plants_density", slider=True)
+    r = c.row(align=True)
+    r.prop(o, "plants_size")
+    r.operator("fresing.plants_shuffle", text="Shuffle", icon="FILE_REFRESH")
+    c.prop(o, "plants_show")
+    if more:
+        r = c.row(align=True)
+        r.active = ly is not None and str(ly.source).startswith("lib:")
+        r.prop(o, "plants_grows")
+        c = col.column(align=True)
+        c.active = bool(rows)
+        c.prop(o, "plants_full_view")
+        c.prop(o, "plants_cull_view")
+    # the Plants brush
+    running = P.running()
+    r = col.row(align=True)
+    r.scale_y = 1.3
+    r.enabled = lid is not None
+    for erase, text, icon in ((False, "Paint", "BRUSH_DATA"), (True, "Erase", "TRASH")):
+        op = r.operator("fresing.plants_brush", text=text, icon=icon,
+                        depress=running and P.running_erase() == erase)
+        op.erase = erase
+    c = col.column(align=True)
+    UF.prop(c, o, "radius")
+    c.prop(o, "strength", slider=True)
+
+
 def draw_later(col, context) -> None:
     c = col.column(align=True)
     c.active = False
-    for n, (title, icon) in enumerate(LATER, start=5):
+    for n, (title, icon) in enumerate(LATER, start=LATER_FROM):
         c.label(text=f"{n}  {title} – a later update", icon=icon)
 
 
@@ -255,4 +320,5 @@ def draw(layout, context) -> None:
         draw_shape(layout.box().column(), context, t, more)
         draw_ground(layout.box().column(), context, t, more)
         draw_view(layout.box().column(), context)
+        draw_plants(layout.box().column(), context, t, more)
     draw_later(layout.box().column(), context)

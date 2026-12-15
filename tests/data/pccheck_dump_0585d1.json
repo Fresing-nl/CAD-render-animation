@@ -4612,7 +4612,7 @@
   {
    "id": "scene.roads",
    "title": "Roads on the ground: a street, a side street joined to it, a country road",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "full"
    ],
@@ -4624,6 +4624,22 @@
    "limit": 0.0,
    "fn": "roads_line",
    "code": "52984d4a64c668a3"
+  },
+  {
+   "id": "scene.plants_brush",
+   "title": "Surroundings maker: the Plants and rocks step – add a layer, paint it with the Plants brush",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: Add ▾ Bushes and Boulders (the new layer is picked), the Plants brush dragged in a row along the pad as a mouse does it, one point at a time (the time of each mouse move with its plants), Erase over half of it, Density 0.5, Size 1.5, Shuffle, the eye off and on, and the Map's dots of every layer (at most 2,000 a layer); a stroke on the boulders changes no bush",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_plants_brush",
+   "code": "37a54118a31d8032"
   },
   {
    "id": "app.switch",
@@ -5228,7 +5244,7 @@
   {
    "id": "heavy.roads",
    "title": "Big ground with a long road: add, drag, the view turning",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "heavy"
    ],
@@ -6063,6 +6079,7 @@
   "maker_looks",
   "maker_plan",
   "maker_plants",
+  "maker_plants_brush",
   "maker_terrain",
   "maker_terrain_photo",
   "maker_workshop",
@@ -6507,6 +6524,7 @@
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",
+   "scene.plants_brush",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -6963,6 +6981,7 @@
     "maker.terrain_photo",
     "scene.plants",
     "scene.roads",
+    "scene.plants_brush",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -7041,6 +7060,7 @@
     "tour.outdoor_terrain",
     "tour.outdoor_photo",
     "tour.outdoor_plants",
+    "tour.outdoor_plants_tab",
     "tour.roads",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -7501,6 +7521,7 @@
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",
+   "scene.plants_brush",
    "app.switch",
    "scene.screens",
    "scene.screen_step",

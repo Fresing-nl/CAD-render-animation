@@ -6516,6 +6516,30 @@ def _tr_kind_set(self, value):
     maker_terrain.set_kind(self.id_data, self.slot, _TERRAIN_KINDS[value][0])
 
 
+def _pl_get(key):
+    """Task 0628c: the picked plant layer's setting (``ops_maker_scatter.setting``) – nothing stored here."""
+    def get(self):
+        from . import ops_maker_scatter
+        return ops_maker_scatter.setting(self.id_data, key)
+    return get
+
+
+def _pl_set(key):
+    def set_(self, value):
+        from . import ops_maker_scatter
+        ops_maker_scatter.set_setting(self.id_data, key, value)
+    return set_
+
+
+def _plant_grows_items():
+    from ..core import scatter as _S
+    return [(k.id, k.words, f"Spaced, sized and placed on the ground like {k.words.lower()}", i)
+            for i, k in enumerate(k for k in _S.KINDS.values() if not k.dense)]
+
+
+_PLANT_GROWS = _plant_grows_items()
+
+
 class FRMakerOutdoor(bpy.types.PropertyGroup):
     """The Outdoor tab's choices (task 0627b). The terrain itself (its heights, paint, slots and pad) is one store on
     the terrain's collection (``maker_terrain.STORE``), not here."""
@@ -6598,6 +6622,29 @@ class FRMakerOutdoor(bpy.types.PropertyGroup):
     slot_kind: EnumProperty(
         name="Kind", get=_tr_kind_get, set=_tr_kind_set, items=_TERRAIN_KINDS,
         description="What the picked ground kind is: its look, its grip for vehicles and what grows on it follow it")
+    plants_density: FloatProperty(
+        name="Density", min=0.0, max=1.0, subtype="FACTOR", get=_pl_get("density"), set=_pl_set("density"),
+        description="How thickly the picked layer grows where it is painted: 1 = as close as its kind grows, 0.5 = half "
+                    "as many. Its plants are worked out again at once")
+    plants_size: FloatProperty(
+        name="Size", min=0.25, max=4.0, soft_min=0.5, soft_max=2.0, get=_pl_get("size"), set=_pl_set("size"),
+        description="How large the picked layer's plants are, times their kind's own sizes (1 = as the kind grows; "
+                    "each plant still varies a little)")
+    plants_show: BoolProperty(
+        name="Show in the view", get=_pl_get("show"), set=_pl_set("show"),
+        description="Show the picked layer in the window's view. Renders always show it: switch it off when a dense "
+                    "forest slows the view")
+    plants_full_view: BoolProperty(
+        name="Full plants in the view", get=_pl_get("full"), set=_pl_set("full"),
+        description="Draw every plant in the view as it renders. Off: plants far off are simple shapes, so a forest "
+                    "still turns smoothly (renders always show them in full)")
+    plants_cull_view: BoolProperty(
+        name="Only what the camera sees", get=_pl_get("cull"), set=_pl_set("cull"),
+        description="Show in the view only the plants the scene's camera can see (and those near it). Off: every plant")
+    plants_grows: EnumProperty(
+        name="Grows like", items=_PLANT_GROWS, get=_pl_get("grows"), set=_pl_set("grows"),
+        description="A prop from the picker is spaced, sized and placed on the ground like this kind: Conifers for a "
+                    "tree, Boulders for a rock scan")
 
 
 class FRMaker(bpy.types.PropertyGroup):

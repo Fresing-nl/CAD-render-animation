@@ -113,6 +113,8 @@
  ["height lines map", ["terrain-map"]],
  ["put trees round the machine", ["terrain-plants"]],
  ["rocks and bushes on the ground", ["terrain-plants"]],
+ ["paint trees with a brush", ["plants-brush"]],
+ ["shuffle the trees", ["plants-brush"]],
  ["dxf of the hall under the machine", ["surroundings-maker"]],
  ["make my own spreader beam", ["lifting-own-gear"]],
  ["crane in the hall", ["overhead-crane"]],

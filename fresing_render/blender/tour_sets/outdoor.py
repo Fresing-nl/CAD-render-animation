@@ -108,9 +108,31 @@ stop("outdoor_plants", LOOK, "outdoor", "Trees, bushes, rocks and grass",
      "From low beside the pad: broadleaf trees on the hill to the left, darker conifers to the right, a row of round "
      "bushes along the front of the pad, grey boulders and stones on the gravel patch and grass round the crane, "
      "thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees "
-     "grow into each other. The tour painted these six plant layers itself: the Outdoor tab's buttons to add and "
-     "paint them come in a later update.", where="Fresing > Surroundings maker… (Outdoor)",
-     since="0.2.569", check=_check_plants, order=296.7)
+     "grow into each other. The tour painted these six plant layers itself; the stop \"The Plants and rocks step\" "
+     "shows them in the Outdoor tab.", where="Fresing > Surroundings maker… (Outdoor)",
+     since="0.2.569", changed="next", check=_check_plants, order=296.7)
+
+
+def _check_plants_tab(scene):
+    from .. import ops_maker_scatter as P
+    rows = P.tab_rows(scene)
+    if len(rows) != 6:
+        raise RuntimeError(f"the step lists {len(rows)} layers, not the six the tour painted")
+    dots = {lid: len(xy) for lid, _c, xy in P.dots(scene)}
+    want = {r[0] for r in rows if r[3]}                  # every layer with plants has its dots (grass has none)
+    if set(dots) != want or not dots or max(dots.values()) > P.DOTS:
+        raise RuntimeError(f"the Map's dots are wrong: {dots}")
+    return "; ".join(P.row_text(r) for r in rows) + f"; Map dots {sum(dots.values()):,}"
+
+
+stop("outdoor_plants_tab", LOOK, "outdoor", "The Plants and rocks step",
+     "The same view as \"Trees, bushes, rocks and grass\". Open Fresing > Surroundings maker…, Outdoor: step 5 Plants "
+     "and rocks lists the six layers – Broadleaf trees, Conifers, Bushes, Boulders, Stones, each with its colour and "
+     "its number of plants, and Grass \"near the camera\". Click Bushes, then Paint, and drag over the ground in the "
+     "window's view: new bushes stand where you dragged and the count grows; Ctrl+Z takes the stroke back. Shuffle "
+     "moves the picked layer's plants to new places in the same painted area. View: Map shows the plants as dots in "
+     "their layer's colour.", where="Fresing > Surroundings maker… (Outdoor > 5 Plants and rocks)",
+     shot="Trees, bushes, rocks and grass", since="next", check=_check_plants_tab, order=296.75)
 
 
 stop("roads", LOOK, "outdoor", "Roads on the ground",

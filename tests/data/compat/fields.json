@@ -6710,6 +6710,49 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMakerOutdoor.plants_cull_view": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMakerOutdoor.plants_density": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.plants_full_view": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMakerOutdoor.plants_grows": {
+   "default": "broadleaf",
+   "file": "blender/props.py",
+   "items": {
+    "boulder": 3,
+    "broadleaf": 0,
+    "bush": 2,
+    "conifer": 1,
+    "stones": 4
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMakerOutdoor.plants_show": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMakerOutdoor.plants_size": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMakerOutdoor.pressure": {
    "default": true,
    "file": "blender/props.py",

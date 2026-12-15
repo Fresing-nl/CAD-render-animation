@@ -5637,7 +5637,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5652,6 +5652,40 @@
 ],
 "headline": false,
 "short": "Plants and rocks"
+},
+{
+"id": "scene.plants_brush",
+"title": "Plants and rocks step: add layers, the Plants brush, density, size, shuffle, dots on the map",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.plants_brush",
+"text": "",
+"prop": "",
+"guide": "plants-brush",
+"tour": [
+"outdoor_plants_tab"
+],
+"pccheck": [
+"scene.plants_brush"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"scatter trees and rocks by hand and move them one by one where they should stand"
+],
+"headline": false,
+"short": "Plants brush"
 },
 {
 "id": "scene.sea_more",

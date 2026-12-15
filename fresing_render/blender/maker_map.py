@@ -6,7 +6,8 @@ colours drawn from above as a texture over the terrain, plus the view switch 3D 
 * ``refresh(scene, tiles=None)`` – the picture (NumPy RGBA uint8 per scene, row 0 = south) made again, only the windows of
   ``tiles`` when given; then, with a graphics context and the map shown, a GPU texture and a redraw. ``picture(scene)``.
 * a POST_VIEW handler draws the texture as a quad over the terrain's rectangle in the maker window's view only; nothing is
-  put in ``bpy.data`` and nothing shows in a render.
+  put in ``bpy.data`` and nothing shows in a render. Task 0628c: over it the plants as dots in their layer's colour
+  (``ops_maker_scatter.dots`` / ``draw_dots``, at most 2,000 a layer).
 Without a graphics context (background, tests) only the NumPy picture and the state are kept."""
 
 from __future__ import annotations
@@ -215,6 +216,11 @@ def draw_view() -> None:
     sh.uniform_sampler("image", tex)
     batch.draw(sh)
     gpu.state.blend_set("NONE")
+    try:                                          # task 0628c: the plants as dots in their layer's colour
+        from . import ops_maker_scatter
+        ops_maker_scatter.draw_dots(scene)
+    except Exception:  # noqa: BLE001 - the map never breaks over its dots
+        pass
 
 
 def _on_load(_d=None):
