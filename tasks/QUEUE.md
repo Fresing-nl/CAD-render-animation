@@ -7,7 +7,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 
 task 0709 · claude/eager-fermat-gjsg2q · queued 15 Dec 08:21 · seen 15 Dec 14:36
 task 0719 · task/0719-part-maps-once · queued 15 Dec 13:39 · seen 15 Dec 14:27
-task 0720 · task/0720-guide-picture-tool · queued 15 Dec 14:14 · seen 15 Dec 14:26
+task 0720 · task/0720-guide-picture-tool · queued 15 Dec 14:14 · seen 15 Dec 14:38
 
 ## Left the queue
 
