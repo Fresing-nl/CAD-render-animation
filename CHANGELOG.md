@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.551 – 15 Dec 2026 – Sea fixes: faster ocean types, foam that follows, waves for a far camera (task 0702)
+
+- **5 Scene & Render > Background & surroundings**: picking another ocean type is fast again on a big project (on 25,000
+  parts: 1.9 s, was 14 s) – the water's look is set in place, with or without a current.
+- A new project's sea starts on **North Sea** instead of "The sea of older projects" (Custom); projects made before keep
+  their sea.
+- The foam round the hull follows a part moved or hidden inside a model (before, it stayed where the hull had been).
+- A long-lens shot from far away (700 m, 1.5 km) shows the waves at the vessel – before, the vessel lay on flat water.
+- From a camera high up (a helicopter view, 150–250 m) the sea reaches the sky: no grey band under the horizon.
+- **Floor: Used / Clean** of a hall swaps the floor's look in place – the hall is not built again (25,000 parts: 1.8 s,
+  was 4.1–4.7 s).
+- **The fine sea**: opening another project while it is being made stops it cleanly – the button works again (before,
+  it stayed greyed until the app was started again). **Delete the fine sea** keeps it for a copy of the project saved
+  under another name that uses it too.
+
 ## 0.2.550 – 15 Dec 2026 – The lay lesson ends clean (task 0716)
 
 - **Lesson "Lay vessel"**: the lesson's cable now passes its own bend check – the loading arm's guide sheave and a new
