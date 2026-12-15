@@ -668,7 +668,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0726 | **Surroundings words** (0666 Words row: Hinges / Swing tooltips, the doors guide page, `scene.sea_more`, problem lines) (fix wave 14 Dec) | worker | Sonnet · Low | brief later (lead) – after 0699, 0621f | – |
 | 0727 | **Missing entries, stamps and numbering** (0667 row L + 0668 fix 12: tour stops, function entries, unique `order=`, title length in the precheck) (fix wave 14 Dec) | worker | Sonnet · Medium | brief later (lead) – after 0704, 0711, 0692 | – |
 | 0728 | **Guide retakes A:** 1 Import – 3 Looks, the top, Settings, first start, Help menu (≈ 30 pictures, 0677) (fix wave 14 Dec) | worker | Sonnet · Low | open – can start (brief 15 Dec) | tasks/0728-guide-retakes-start-settings.md |
-| 0729 | **Guide retakes B:** 4 Motion (≈ 25, 0677) (fix wave 14 Dec) | worker | Sonnet · Low | open – can start (brief 15 Dec) | tasks/0729-guide-retakes-motion.md |
+| 0729 | **Guide retakes B:** 4 Motion (≈ 25, 0677) (fix wave 14 Dec) | worker | Sonnet · Low | done | tasks/0729-guide-retakes-motion.md |
 | 0730 | **Guide retakes C:** 5 Scene & Render (≈ 25, 0677) (fix wave 14 Dec) | worker | Sonnet · Low | open – can start (brief 15 Dec; screens + queue pictures go to 0731) | tasks/0730-guide-retakes-rest.md |
 | 0731 | **Guide retakes D:** 6 Animation – 8 Lifting, learn / usage windows (≈ 25, 0677) (fix wave 14 Dec) | worker | Sonnet · Low | brief later (lead) – after 0705, 0721 (+ panel_5_screens, panel_7_queue from 0730) | – |
 | 0732 | **Terrain brush writes when the mouse stops** (0669 choice 2 ★: a light overlay while you drag) (fix wave 14 Dec) | worker | Opus · Medium | brief later (lead) – 0701 done (0.2.537) | – |
