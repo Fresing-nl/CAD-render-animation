@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.559 – 15 Dec 2026 – Fresing Light: texts you can read (task 0709)
+
+- **Fresing Light**: the Lifting gear window's strip (hooks, master links) now has black text on its light ground; the node editor's and top bar's header text and the highlighted header texts are black on a light header; the Video editor's text is no longer darkened on its dark back; the grey line under each lesson in the Learn window is easier to read.
+
 ## 0.2.558 – 15 Dec 2026 – Sales first looks (task 0714)
 
 - **Logos in the solid view**: a logo now shows its own colour in the solid view instead of a grey box.
