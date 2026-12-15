@@ -290,3 +290,431 @@ def test_a_take_back_under_a_built_animation_says_first_that_the_build_goes(tmp_
     sc.frame_set(sc.frame_end)
     assert abs(math.degrees(CB.read_field(sc, "joint", J("Boom"), "value")) - 30.0) < 0.01
     animation.clear_keys(sc)
+
+
+# ================================================================================================ 2. whose value is it
+def one_value(rv, sc, kind, ref, fld, value, title, ask="", inside=None, level="stop_at_doubt", run=None, step=1,
+              apply=False):
+    """A run of one ``set`` record, proposed (and applied when asked)."""
+    run = run or rv.new_run(ask or title, helper="stand-in:0593", level=level)
+    lk = TB.link_to(sc, kind, ref, inside)
+    rec = rv.propose(run, [C.record(run["id"], step, title, "set", lk, fld, value,
+                                    "the stand-in helper's reason", "motion", "motion.joint_limits")])[0]
+    if apply:
+        res = rv.apply(rec["id"])
+        assert "error" not in res, res
+    return run, rv.record(rec["id"])
+
+
+def row(rv, rid):
+    return next(r for r in rv.status() if r["id"] == rid)
+
+
+def test_a_users_value_survives_a_second_helper_run(tmp_path):
+    """Done when: the helper wrote 75°, the user made it 80° in the panel, a second run wants 70° – 80° stays."""
+    sc, rv, out = crane_run(tmp_path, skip=("Luffing cylinder",))
+    run1, r75 = one_value(rv, sc, "joint", J("Boom"), "rot_max", DEG(75), "Boom: highest angle 75°")
+    assert r75["state"] == "proposed" and abs(r75["before"] - DEG(37)) < 1e-6
+    done = rv.accept(run1)                                   # level "stop_at_doubt": nothing to doubt, it is applied
+    assert done == {"applied": [r75["id"]], "stopped_at": "", "why": ""}
+    assert row(rv, r75["id"])["says"] == "75°" and abs(J("Boom").rot_max - DEG(75)) < 1e-6
+
+    J("Boom").rot_max = DEG(80)                              # the user: the panel's own field (the property)
+    assert row(rv, r75["id"])["says"] == "yours: 80° (the helper wrote 75°)"
+
+    run2 = rv.new_run("the boom may not go above 70°, the trolley not past 1.6 m", "stand-in:0593", "stop_at_doubt")
+    _r, r70 = one_value(rv, sc, "joint", J("Boom"), "rot_max", DEG(70), "Boom: highest angle 70°", run=run2)
+    _r, r16 = one_value(rv, sc, "joint", J("Trolley"), "slide_max", 1.6, "Trolley: furthest position 1600 mm",
+                        run=run2, step=2)
+    assert r70["state"] == "choose" and r70["meets"] == r75["id"]
+    assert [(c["label"], round(math.degrees(c["value"]), 3)) for c in r70["candidates"]] == [("yours", 80.0),
+                                                                                           ("proposed", 70.0)]
+    assert row(rv, r70["id"])["says"] == "yours 80° · proposed 70°"
+    stop = rv.accept(run2)                                   # "stop at doubt" stops AT it …
+    assert stop == {"applied": [], "stopped_at": r70["id"], "why": "two values to choose from"}
+    rest = rv.accept_rest(run2)                              # … and "accept all that passed their checks" goes past it
+    assert rest["applied"] == [r16["id"]] and [x["record"] for x in rest["left"]] == [r70["id"]]
+    assert abs(J("Boom").rot_max - DEG(80)) < 1e-6           # the user's 80° is still in the project
+    assert abs(J("Trolley").slide_max - 1.6) < 1e-6
+    assert rv.record(r70["id"])["state"] == "choose"
+    # he keeps his own: the record says who chose what, the helper's 70° stays readable
+    rv.apply(r70["id"], candidate="yours", by="Sebastian")
+    got = rv.record(r70["id"])
+    assert got["state"] == "changed" and got["chose"] == "yours" and abs(got["written"] - DEG(80)) < 1e-6
+    assert abs(got["proposed"] - DEG(70)) < 1e-12 and abs(J("Boom").rot_max - DEG(80)) < 1e-6
+    assert row(rv, r75["id"])["says"] == "replaced by a later change – now 80°"
+
+
+def test_the_other_rows_of_the_whose_table(tmp_path):
+    """stands · taken back outside the review · the thing is gone · a value no record knows."""
+    from fresing_render.blender import joints
+    sc, rv, out = crane_run(tmp_path, skip=("Luffing cylinder",))
+    run1, r75 = one_value(rv, sc, "joint", J("Boom"), "rot_max", DEG(75), "Boom: highest angle 75°", apply=True)
+    # stands: a second run's proposal is an ordinary one and may be applied by "stop at doubt"
+    run2, r70 = one_value(rv, sc, "joint", J("Boom"), "rot_max", DEG(70), "Boom: highest angle 70°")
+    assert r70["state"] == "proposed" and "candidates" not in r70 and not r70.get("asks")
+    assert abs(r70["before"] - DEG(75)) < 1e-6 and rv.accept(run2)["applied"] == [r70["id"]]
+    assert row(rv, r70["id"])["says"] == "70°"
+    assert row(rv, r75["id"])["says"] == "replaced by a later change – now 70°"
+    # taken back outside the review: he typed the old value again
+    J("Boom").rot_max = DEG(75)
+    assert row(rv, r70["id"])["says"] == "taken back – 75° again"
+    run3, r60 = one_value(rv, sc, "joint", J("Boom"), "rot_max", DEG(60), "Boom: highest angle 60°")
+    assert r60["asks"] == "you took the helper's 70° back to 75° yourself"
+    assert rv.accept(run3) == {"applied": [], "stopped_at": r60["id"], "why": r60["asks"]}
+    assert abs(J("Boom").rot_max - DEG(75)) < 1e-6
+    # the thing is gone: he removed the trolley himself (the app's own remove)
+    t_max = next(r for r in rv.records() if r["title"] == "Trolley: furthest position 1750 mm")
+    link = dict(t_max["thing"])
+    joints.remove(sc, J("Trolley"))
+    assert row(rv, t_max["id"])["whose"] == C.GONE
+    assert row(rv, t_max["id"])["says"] == 'The joint "Trolley" is no longer in the project'
+    run4 = rv.new_run("trolley to 1.2 m", "stand-in:0593", "stop_at_doubt")
+    gone = rv.propose(run4, [C.record(run4["id"], 1, "Trolley: furthest position 1200 mm", "set", link, "slide_max",
+                                      1.2, "…")])[0]
+    assert gone["state"] == "skipped" and rv.accept(run4)["applied"] == []
+    # a value no record knows: he made a joint by hand and gave it a limit before any helper came
+    h = CB._helper(sc)
+    h.call("add_joint", {"name": "Trolley 2", "kind": "SLIDE", "parts": ["TROLLEY.ASM"], "axis": "along:BOOM",
+                         "plus": "out", "low": 0, "high": 900})
+    run5, r5 = one_value(rv, sc, "joint", J("Trolley 2"), "slide_max", 1.2, "Trolley 2: furthest position 1200 mm")
+    assert r5["state"] == "proposed" and r5["asks"] == "you set this yourself: 900 mm"
+    assert rv.accept(run5)["why"] == "you set this yourself: 900 mm" and abs(J("Trolley 2").slide_max - 0.9) < 1e-6
+    rv.apply(r5["id"])                                       # his click: a shown change with its "before"
+    assert abs(rv.record(r5["id"])["before"] - 0.9) < 1e-6 and abs(J("Trolley 2").slide_max - 1.2) < 1e-6
+
+
+def test_a_value_changed_in_review_keeps_the_first_proposal(tmp_path):
+    """A4: Apply with another value, back to the proposal, take back – and nothing is ever rewritten."""
+    sc, rv, out = crane_run(tmp_path, skip=("Luffing cylinder",))
+    run, rec = one_value(rv, sc, "joint", J("Boom"), "rot_max", DEG(75), "Boom: highest angle 75°")
+    rid = rec["id"]
+    got = rv.apply(rid, value=DEG(72), by="Sebastian")
+    assert got["state"] == "changed" and abs(got["written"] - DEG(72)) < 1e-6 and got["by_who"] == "Sebastian"
+    assert abs(got["proposed"] - DEG(75)) < 1e-12 and abs(J("Boom").rot_max - DEG(72)) < 1e-6
+    assert row(rv, rid)["says"] == "72°"
+    got = rv.back_to_proposal(rid, by="Sebastian")
+    assert got["state"] == "applied" and abs(J("Boom").rot_max - DEG(75)) < 1e-6
+    assert abs(got["before"] - DEG(37)) < 1e-6               # "before" is the value before the FIRST write
+    J("Boom").rot_max = DEG(80)                              # now his own value in the panel
+    asked = rv.take_back(rid)
+    assert asked["took_back"] == [] and asked["asks"] == "You changed this since (80°) – take back to 37° anyway?"
+    assert abs(J("Boom").rot_max - DEG(80)) < 1e-6
+    took = rv.take_back(rid, force=True, by="Sebastian")
+    assert took["took_back"] == [rid] and abs(J("Boom").rot_max - DEG(37)) < 1e-6
+    hist = rv.record(rid)["history"]
+    assert [h.get("state") for h in hist] == ["proposed", "changed", "applied", "taken_back"]
+    assert [round(math.degrees(h["written"]), 2) for h in hist if "written" in h] == [72.0, 75.0]
+    assert hist[-1]["was_yours"] is True and rv.record(rid)["proposed"] == rec["proposed"]
+    # the file itself: four lines about this record, none rewritten
+    lines = [ln for ln in rv.store.lines() if ln["id"] == rid]
+    assert [ln["e"] for ln in lines] == ["record", "record.set", "record.set", "record.set"]
+
+
+# ================================================================================================ 6. A5 and A6
+def test_two_candidates_wait_in_one_record_without_a_copy_of_the_project(tmp_path):
+    """A5: the record holds both values and each one's checks; the project keeps ``before`` until one is chosen."""
+    sc, rv, out = crane_run(tmp_path)
+    before = CB.snapshot(sc, CRANE_POSES)
+    run, rec = one_value(rv, sc, "joint", J("Trolley"), "slide_max", 1.5, "Trolley: furthest position")
+    rid = rec["id"]
+    rv._set(rid, C.candidates(rec, [
+        {"label": "A", "value": 1.5, "says": "1500 mm: stops 250 mm before the boom's tip",
+         "checks": [{"id": "reach", "level": "fine", "says": "The trolley stays on the boom"}]},
+        {"label": "B", "value": 1.9, "says": "1900 mm: to the very tip",
+         "checks": [{"id": "reach", "level": "look", "says": "150 mm past the end of the rail"}]}]))
+    assert rv.record(rid)["state"] == "choose" and row(rv, rid)["says"] == "A 1500 mm · B 1900 mm"
+    assert CB.differences(before, CB.snapshot(sc, CRANE_POSES)) == []        # nothing in the project changed
+    assert sorted(os.listdir(rv.store.folder)) == ["in", "pictures", "project.json", "w-5b21c0de.frreview"]
+    assert rv.accept(run) == {"applied": [], "stopped_at": rid, "why": "two values to choose from"}
+    got = rv.apply(rid, candidate="A", by="Sebastian")
+    assert got["chose"] == "A" and abs(J("Trolley").slide_max - 1.5) < 1e-6
+    assert [c["label"] for c in got["candidates"]] == ["A", "B"]             # the other one stays readable
+    assert row(rv, rid)["says"] == "1500 mm"
+    size = len(json.dumps({k: v for k, v in got.items() if k != "history"}))
+    save_result("a_candidates.json", {"where": "4-core web machine, bpy module (tour crane)",
+                                      "record_with_two_candidates_bytes": size, "copies_of_the_project": 0,
+                                      "files_in_the_review_folder": sorted(os.listdir(rv.store.folder))})
+
+
+def as_proposed(rec: dict) -> dict:
+    """A record as it stood before anyone answered it (state of its first line, the checks it ended with)."""
+    first = rec["history"][0]
+    return dict(rec, state=first.get("state", "proposed"))
+
+
+def test_the_two_levels_on_the_stand_in_runs(tmp_path):
+    """A6 in numbers: per run and level, how many records apply by themselves, where it stops, the clicks."""
+    import copy
+    no_cyl = copy.deepcopy(plans.R2)             # a variant of mine: 0593's request 2 with the cylinder call left out
+    no_cyl["turns"] = [dict(t, calls=[c for c in t.get("calls", []) if c[0] != "add_cylinder"])
+                       for t in no_cyl["turns"]]
+    rows = []
+    for label, model, req in (("0593 request 1", "crane", plans.R1), ("0593 request 2", "crane", plans.R2),
+                              ("0593 request 3", "gantry", plans.R3),
+                              ("request 2 without its cylinder (my variant)", "crane", no_cyl)):
+        sc = CB.fresh_import(model)
+        rv = review(sc, tmp_path, label.replace(" ", "_"))
+        out = CB.run_plan(rv, req, build=False)
+        recs = [as_proposed(r) for r in rv.records(out["run"]["id"])]
+        steps_n = len({r["step"] for r in recs})
+        each, doubt = C.plan_level(recs, "each_step"), C.plan_level(recs, "stop_at_doubt")
+        rows.append({"run": label, "records": len(recs), "helper_steps_with_records": steps_n,
+                     "tries": out["tries"], "calls_without_a_record": out["not_recorded"],
+                     "each_step": {"apply_by_themselves": each["apply_by_themselves"], "clicks_per_record": each["clicks"],
+                                   "clicks_per_step": steps_n},
+                     "stop_at_doubt": {"apply_by_themselves": doubt["apply_by_themselves"], "clicks": doubt["clicks"],
+                                       "stops": [{"title": s["title"], "why": s["why"]} for s in doubt["stops"]]}})
+    by = {r["run"]: r for r in rows}
+    assert by["0593 request 2"]["records"] == 15 and by["0593 request 2"]["helper_steps_with_records"] == 7
+    assert by["0593 request 2"]["stop_at_doubt"] == {"apply_by_themselves": 15, "clicks": 0, "stops": []}
+    assert by["0593 request 2"]["each_step"]["clicks_per_record"] == 15
+    assert by["0593 request 3"]["records"] == 19 and by["0593 request 3"]["stop_at_doubt"]["clicks"] == 0
+    assert by["0593 request 1"]["records"] == 13
+    stops = by["request 2 without its cylinder (my variant)"]["stop_at_doubt"]["stops"]
+    assert len(stops) == 1 and stops[0]["title"] == "New turning joint 'Boom' on BOOM.ASM"
+    assert stops[0]["why"].startswith("Left behind: ") and "HYDRAULIC CYLINDER.ROD" in stops[0]["why"]
+    save_result("a_levels.json", {
+        "where": "4-core web machine, bpy module; study 0593's stand-in requests run through the change list",
+        "note": "The owner's outside report with 'four levels' is not in the repository (only the brief's one-line "
+                "summary), so only the brief's two levels are counted here.",
+        "runs": rows})
+
+
+# ================================================================================================ 3. where A2 fails
+def tour_crane(tmp_path):
+    """The tour's crane project (joints Boom + Trolley, a cylinder, lead motions, animations, scenes, labels)."""
+    import bpy
+    projects.register()
+    sc, folder = projects.make("crane")
+    rv = CB.Review(sc, S.Store(os.path.join(str(tmp_path), "crane_review"), WHO))
+    return bpy, sc, rv
+
+
+def test_where_whose_value_is_right_and_where_it_is_wrong(tmp_path):
+    """Every case is run on the real project; the table says what "whose" answers and whether that is right.
+    A row with right = False is a FINDING (the rule of DESIGN A2 is wrong there), asserted as it is."""
+    from fresing_render.blender import animation, build, cylinders, joints, states, tour
+    bpy, sc, rv = tour_crane(tmp_path)
+    s = sc.fresing
+    run = rv.new_run("the A2 cases", "stand-in:0593")
+    table = []
+
+    def rec(kind, ref, fld, val, title, inside=None):
+        _r, r = one_value(rv, bpy.context.scene, kind, ref, fld, val, title, run=run, inside=inside, apply=True)
+        return r
+
+    def case(name, did, rid, expect, right, why, **more):
+        r = row(rv, rid)
+        table.append(dict(case=name, did=did, whose=r["whose"], shown=r["says"], right=right, why=why, **more))
+        assert r["whose"] == expect, (name, r["whose"], r["says"])
+        return dict(r, shown=r["says"])
+
+    # ---- a. a typed value that rounds
+    p = DEG(30.0)
+    lim = rec("joint", J("Boom"), "rot_max", p, "Boom: highest angle 30°")
+    back = lim["written"]
+    assert back != p and abs(back - p) < 1e-7                     # 32-bit storage: not the number proposed
+    exact = C.whose(back, lim["before"], p, C.ANGLE, tol=0.0)
+    case("the helper's 30° is stored as a 32-bit number", "nothing", lim["id"], C.STANDS, True,
+         "'written' is the value read back, so rounding is already in it", proposed=p, read_back=back,
+         compared_exactly_with_the_proposal=exact)
+    assert exact == C.YOURS                                       # … which is why "read back" is needed at all
+    J("Boom").rot_max = DEG(30.0)
+    case("he types 30 again in the field", "typed 30", lim["id"], C.STANDS, True, "same number, same rounding")
+    J("Boom").rot_max = DEG(30.04)
+    r = case("he types 30.04", "typed 30.04", lim["id"], C.YOURS, True, "a real change, shown with enough digits")
+    assert r["shown"] == "yours: 30.04° (the helper wrote 30°)"
+    J("Boom").rot_max = back
+
+    # ---- b. a limit that clamps the joint's value
+    joints.set_value(J("Boom"), DEG(25))
+    pose = rec("joint", J("Boom"), "value", DEG(25), "Boom at 25° (a pose claimed by a record – DESIGN says never)")
+    lim20 = rec("joint", J("Boom"), "rot_max", DEG(20), "Boom: highest angle 20°")
+    assert [(a["field"], a["sort"]) for a in lim20["also"]] == [("value", C.POSE)]
+    assert abs(math.degrees(joints.get_value(J("Boom"))) - 20.0) < 1e-3
+    case("a new limit (20°) clamps the joint (it stood at 25°)", "applied the limit record", lim20["id"], C.STANDS, True,
+         "the limit is a setting; the clamp is recorded as its side effect ('also')")
+    case("… the POSE record of that joint", "applied the limit record", pose["id"], C.YOURS, False,
+         "the app's own clamp moved the joint – nobody's choice. A pose must not be a record")
+    rv.take_back(lim20["id"])
+    assert abs(math.degrees(J("Boom").rot_max) - 30.0) < 1e-3 and abs(math.degrees(joints.get_value(J("Boom"))) - 20) < 1e-3
+    table.append(dict(case="take back of the clamping limit", did="take_back", whose="-", right=True,
+                      shown="the limit is 30° again; the joint stays at 20°",
+                      why="a take-back restores the setting, never a pose (a try's Reset does that)"))
+
+    # ---- c. Build animation / Stop
+    joints.set_value(J("Boom"), 0.0)
+    pose10 = rec("joint", J("Boom"), "value", DEG(10), "Boom at 10° (a pose record)")
+    a = s.animations["Boom and trolley"]
+    s.animations_index = list(s.animations).index(a)
+    dur = rec("step", a.blocks[0], "duration", 6.0, "The boom's step lasts 6 s", a)
+    s1 = CB.snapshot(sc)
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    case("Build animation: a limit record", "Build", lim["id"], C.STANDS, True, "Build writes no setting")
+    case("Build animation: a step's seconds", "Build", dur["id"], C.STANDS, True, "Build writes no setting")
+    case("Build animation: the pose record", "Build", pose10["id"], C.TAKEN_BACK, False,
+         "Build put the joint at the animation's first frame (0°): 'taken back' is wrong")
+    built = CB.differences(s1["settings"], CB.snapshot(sc)["settings"])
+    animation.clear_keys(sc)
+    stopped = CB.differences(s1["settings"], CB.snapshot(sc)["settings"])
+    names = sorted({d.split(":")[0].split(".")[-1] for d in built + stopped})
+    assert set(names) <= {"anim_baked", "anim_restore_pose", "anim_restore_pose_before", "anim_restore_saved",
+                          "stroke", "anim_restore_values"}, names
+    table.append(dict(case="Build / Stop: which stored values of the project change", did="Build, then Stop",
+                      whose="-", shown=", ".join(names), right=True,
+                      why="only the app's own bookkeeping of the Build and a cylinder's stroke read-out (a pose)"))
+    case("Stop: a limit record", "Stop", lim["id"], C.STANDS, True, "Stop writes no setting")
+
+    # ---- d. a pose applied · e. a lead motion's slider
+    states.save_pose(sc, "P1")
+    joints.set_value(J("Boom"), DEG(15))
+    states.save_pose(sc, "P2")
+    s4 = CB.snapshot(sc)
+    states.apply_pose(sc, "P1")
+    assert CB.differences(s4["settings"], CB.snapshot(sc)["settings"], skip=("stroke",)) == []
+    case("a pose applied: a limit record", "Go to pose", lim["id"], C.STANDS, True, "a pose writes joint values only")
+    lm = s.lead_motions[0]
+    s6 = CB.snapshot(sc)
+    lm.position = 50.0
+    bpy.context.view_layer.update()
+    lead = sorted({d.split(":")[0].split(".")[-1] for d in CB.differences(s6["settings"], CB.snapshot(sc)["settings"])})
+    assert set(lead) <= {"position", "lead_last", "stroke"}, lead
+    case("a lead motion's slider: a limit record", "slider to 50 %", lim["id"], C.STANDS, True,
+         "the slider writes joint values, its own position and the app's 'moved by' note")
+    case("a lead motion's slider: the pose record", "slider to 50 %", pose10["id"], C.YOURS, False,
+         "the slider moved the joint: a pose, not his setting")
+    lm.position = 0.0
+
+    # ---- f. a rename of the thing a value names
+    sj = rec("step", a.blocks[1], "joint", {"link": TB.link_to(sc, "joint", J("Boom"))},
+             "The trolley's step moves the Boom instead", a)
+    J("Boom").name = "Jib"
+    assert a.blocks[1].joint == "Jib"                              # the app renames the step's reference itself
+    case("the joint a step names is renamed (Boom -> Jib)", "rename", sj["id"], C.STANDS, True,
+         "the value is stored as a LINK (id + name), not as the name")
+    as_text = C.whose(a.blocks[1].joint, "Trolley", "Boom", C.TEXT)
+    table.append(dict(case="… the same value stored as plain text", did="rename", whose=as_text,
+                      shown='yours: "Jib" (the helper wrote "Boom")', right=False,
+                      why="a value that names a thing must be a link in the record (DESIGN v1 stores the app's name)"))
+    assert as_text == C.YOURS
+    r = case("the renamed joint's own limit record", "rename", lim["id"], C.STANDS, True, "found by its id")
+    assert r["name_now"] == "Jib" and r["was"] == "Boom"
+    J("Jib").name = "Boom"
+
+    # ---- changed and changed back · undo (emulated) · limits switched off
+    J("Boom").rot_max = DEG(12)
+    J("Boom").rot_max = back
+    case("changed to 12° and back to 30°", "two edits", lim["id"], C.STANDS, True,
+         "cannot be known from the value – and nothing is lost by not knowing")
+    J("Boom").rot_max = lim["before"]
+    r = case("Ctrl+Z of the Apply – EMULATED: the value set back to 'before' (the bpy module has no undo stack)",
+             "value = before", lim["id"], C.TAKEN_BACK, True, "what the table promises", emulated=True)
+    assert r["shown"].startswith("taken back – ") and r["shown"].endswith("° again")
+    J("Boom").rot_max = back
+    J("Boom").use_limits = False
+    case("the joint's limits are switched off", "use_limits off", lim["id"], C.STANDS, False,
+         "the 30° still stands but does nothing: the line should add 'limits are off' (a value that needs another)")
+    J("Boom").use_limits = True
+
+    # ---- a value the app works out from another one
+    msg = cylinders.set_mode(sc, s.cylinders[0], "DRIVE")
+    r = case("the cylinder is set to 'drives the arm': the app rewrites the joint's limits", "cylinder mode",
+             lim["id"], C.TAKEN_BACK if abs(J("Boom").rot_max - lim["before"]) < 1e-6 else C.YOURS, False,
+             "derived by the app from the cylinder's stroke – neither his nor a take-back", app_said=str(msg))
+    c = s.cylinders[0]
+    c.full_stroke = c.full_stroke * 0.9
+    case("… then the cylinder's full stroke is made 10 % shorter", "full_stroke", lim["id"], C.YOURS, False,
+         "the joint's limit followed the cylinder: derived, not typed by him")
+    cylinders.set_mode(sc, s.cylinders[0], "FOLLOW")
+    J("Boom").rot_max = back
+    st = rec("step", a.blocks[1], "start", 3.0, "The trolley's step starts at 3 s", a)
+    table.append(dict(case="a step's start under 'After the one above': what the write gives", did="applied",
+                      whose=row(rv, st["id"])["whose"], shown=row(rv, st["id"])["says"], right=True,
+                      why=f"rule {a.blocks[1].start_rule}: the app keeps its own start; read back = "
+                          f"{st['written']:g} s, state '{st['state']}'"))
+    a.blocks[0].duration = 8.0
+    case("… then the step above is made longer", "duration of the step above", st["id"], C.YOURS, False,
+         "the start is worked out by the rule: derived")
+    a.blocks[0].duration = 6.0
+
+    # ---- flip
+    ax = rec("joint", J("Trolley"), "axis", CB.read_field(sc, "joint", J("Trolley"), "axis"), "Trolley: its axis")
+    joints.flip(sc, J("Trolley"))
+    case("he flips the joint's direction", "Flip", ax["id"], C.YOURS, True, "his change of a setting")
+    joints.flip(sc, J("Trolley"))
+    case("… and flips it back", "Flip", ax["id"], C.STANDS, True, "the same axis again")
+
+    # ---- g. removed parts
+    tmax = rec("joint", J("Trolley"), "slide_max", 1.2, "Trolley: furthest position 1200 mm")
+    n0 = tmax["parts"]["n"]
+    kids = [o for o in sc.objects if o.parent in joints.members(J("Trolley")) and o.type == "MESH"]
+    bpy.data.objects.remove(kids[0], do_unlink=True)
+    n1 = CB.parts_of(sc, "joint", J("Trolley"))["n"]
+    case("one of the joint's parts is deleted", "delete a part", tmax["id"], C.STANDS, True,
+         "the value still stands – but the record's stored part count is stale", parts_in_record=n0, parts_now=n1)
+    assert n1 == n0 - 1
+
+    def rm_tree(o):
+        for ch in list(o.children):
+            rm_tree(ch)
+        bpy.data.objects.remove(o, do_unlink=True)
+    rm_tree(joints.members(J("Trolley"))[0])
+    case("everything the joint moves is deleted", "delete the sub-assembly", tmax["id"], C.STANDS, False,
+         "the joint is still in the list and moves nothing: the line should say so",
+         joint_valid=bool(joints.is_valid(J("Trolley"))), members=len(joints.members(J("Trolley"))))
+
+    wrong = [t["case"] for t in table if t["right"] is False]
+    assert len(wrong) == 9, wrong
+    save_result("a_whose.json", {"where": "4-core web machine, bpy module; the tour's crane project",
+                                 "rows": table, "wrong": wrong})
+
+
+def test_whose_value_after_a_real_model_update(tmp_path):
+    """A model update (crane A -> B, the app's own Update): do the records still say the right thing?"""
+    from fresing_render.blender import build, tour
+    bpy, sc, rv = tour_crane(tmp_path)
+    s = sc.fresing
+    run = rv.new_run("before the update", "stand-in:0593")
+    a = s.animations["Boom and trolley"]
+
+    def rec(kind, ref, fld, val, title, inside=None):
+        return one_value(rv, sc, kind, ref, fld, val, title, run=run, inside=inside, apply=True)[1]["id"]
+    ids = {"a joint's limit": rec("joint", J("Boom"), "rot_max", DEG(30), "Boom: highest angle 30°"),
+           "a slide limit": rec("joint", J("Trolley"), "slide_max", 1.2345678, "Trolley: furthest position"),
+           "a joint's axis": rec("joint", J("Trolley"), "axis", CB.read_field(sc, "joint", J("Trolley"), "axis"),
+                                 "Trolley: its axis"),
+           "a cylinder's full stroke": rec("cylinder", s.cylinders[0], "full_stroke", 0.7, "Full stroke 700 mm"),
+           "a step's seconds": rec("step", a.blocks[0], "duration", 6.0, "The boom's step lasts 6 s", a),
+           "the joint a step names": rec("step", a.blocks[1], "joint",
+                                         CB.read_field(sc, "step", a.blocks[1], "joint", give=True), "step joint", a)}
+    assert all(row(rv, i)["whose"] == C.STANDS for i in ids.values())
+    jid, cid = J("Boom").motion.get(TB.JOINT_ID), s.cylinders[0].get(TB.FR_ID)
+    assert jid and cid
+    root = build.model_roots(sc)[0]
+    t0 = time.perf_counter()
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(tour.DATA, "test_crane_b.step"), quality="draft",
+                                       update_root=root.name) == {"FINISHED"}
+    secs = time.perf_counter() - t0
+    said = s.last_message
+    # FINDING: the update drops the joint's and the cylinder's lasting id (the lists are made again from specs)
+    lost = {"joint": J("Boom").motion.get(TB.JOINT_ID) is None, "cylinder": s.cylinders[0].get(TB.FR_ID) is None}
+    assert lost == {"joint": True, "cylinder": True}
+    rows = {k: row(rv, i) for k, i in ids.items()}
+    assert all(r["whose"] == C.STANDS for r in rows.values()), {k: r["says"] for k, r in rows.items()}
+    assert J("Boom").motion.get(TB.JOINT_ID) is None              # showing the list writes nothing
+    took = rv.take_back(ids["a joint's limit"])                   # acting on a record finds it by name, writes the id
+    assert took["took_back"] and J("Boom").motion.get(TB.JOINT_ID) == jid
+    # THE HOLE: update, then a rename before anything looked the thing up -> the link has neither id nor name
+    J("Trolley").name = "Cat"
+    hole = row(rv, ids["a slide limit"])
+    assert hole["whose"] == C.GONE and hole["says"] == 'The joint "Trolley" is no longer in the project'
+    save_result("a_update.json", {
+        "where": "4-core web machine, bpy module; tour crane, test_crane_a.step -> test_crane_b.step",
+        "update_seconds": round(secs, 2), "app_said": said,
+        "ids_lost_by_the_update": [k for k, v in lost.items() if v],
+        "records_after_the_update": {k: {"whose": r["whose"], "shown": r["says"]} for k, r in rows.items()},
+        "after_update_then_rename": {"whose": hole["whose"], "shown": hole["says"], "right": False,
+                                     "why": "the update dropped fr_joint_id, the rename changed the name: the joint "
+                                            "IS in the project. The id must survive the update (app change), or "
+                                            "every link must be resolved right after an update"}})

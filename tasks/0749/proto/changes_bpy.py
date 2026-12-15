@@ -563,6 +563,11 @@ class Review:
                                               f"{C.show(last.get('written'), what)})"},
                                      {"label": "proposed", "value": rec["proposed"], "whose": "helper",
                                       "says": f"proposed: {C.show(rec['proposed'], what)}"}]
+            elif v == C.TAKEN_BACK:
+                # he put the old value back by hand: that is a decision of his too – never written over by itself
+                rec["meets"] = last["id"]
+                rec["asks"] = (f"you took the helper's {C.show(last.get('written'), what)} back to "
+                               f"{C.show(now, what)} yourself")
             return
         if (lk.get("id") or lk.get("name")) in made_here or C.is_pose(lk["kind"], rec["field"]):
             return
