@@ -194,6 +194,8 @@ def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched",
     stops = [p for p in W.check(ws) if p.stops]
     if stops:
         raise MW.WorkshopError(stops[0].sentence(MW._show))
+    from . import ui_maker_mezz
+    ui_maker_mezz.new_steel(ws)                       # task 0624b: a new workshop starts with its roof steel (Q2)
     MW.new_from(scene, ws)
     off = hall_background_off(scene)
     from ..core import units
