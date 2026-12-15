@@ -554,6 +554,39 @@ def _new_cable_joint(scene, name: str, joint_name: str = ""):
     return j
 
 
+def place_joint(scene, item, line) -> bool:
+    """Task 0532d (0550 row 22): the speed joint the app made for a cable sits on the model the cable starts on (the
+    first station's model: a spool's, the start part's, the CAD cable's), at the cable's start point with its arrow
+    along the cable's first direction – so its arrow stands where the cable begins, and a second model's cable never
+    hangs its joint on the first model. ``line``: the cable's middle line (world, start first). A cable with no model
+    under it keeps its joint where it is. True when the joint was placed."""
+    if not item.made_joint or not item.joint or line is None or len(line) < 2:
+        return False
+    j = joints.find(scene, item.joint)
+    if j is None or j.frame is None or len(j.members):
+        return False
+    root = None
+    for ob in (item.a_part, item.part):
+        if _alive(scene, ob):
+            root = build.model_root_of(ob)
+            if root is not None:
+                break
+    if root is None:
+        return False
+    pts = np.asarray(line, dtype=float)
+    gone = np.linalg.norm(pts - pts[0], axis=1)
+    k = int(np.argmax(gone > 1e-3)) if (gone > 1e-3).any() else 0
+    if k == 0:
+        return False
+    world = joints.axis_matrix(Vector(pts[0]), Vector(_unit(pts[k] - pts[0])))
+    if j.frame.parent != root:
+        joints.set_base(scene, j, root)
+    joints._set_world(j.frame, world, joints.world_of(scene, root))
+    joints._settle(j.frame, world)
+    joints.tag_moved(j.frame)
+    return True
+
+
 def add_cable(scene, name: str = "", joint: str = ""):
     """A new cable. ``joint``: the slide joint whose value is its metres paid out ('' = the app makes one,
     "Cable <name>"). Raises PathError when that joint is missing or no slide joint, or there is no model."""
@@ -1323,6 +1356,11 @@ def read_cad(scene, item, part, update: bool = False) -> list[str]:
     notes += _rebuild(scene, _cable(scene, name))
     from . import grips as _grips                               # its tensioners grip it (task 0532c)
     notes += _grips.find_on(scene, _cable(scene, name))
+    if not update:                              # task 0532d (0550 row 22): its joint on its own model, at its start
+        try:
+            place_joint(scene, _cable(scene, name), geo["line"])
+        except Exception as exc:                # noqa: BLE001 - the cable stands; its joint stays where it was made
+            print("Fresing Render: the cable's joint not placed:", exc)
     return notes
 
 
