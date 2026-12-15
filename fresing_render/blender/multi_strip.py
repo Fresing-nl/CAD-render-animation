@@ -114,7 +114,9 @@ def layout(width: float, height: float, scale: float, cranes, bars: dict, events
 def name_x(lay: Layout, at: float, w: float) -> float:
     """Where an event's name starts: right of its tick, or left of it when it would run past the strip's end."""
     x = lay.x_of(at) + 3 * lay.scale
-    return x if x + w <= lay.right else lay.x_of(at) - 3 * lay.scale - w
+    if x + w > lay.right:
+        x = lay.x_of(at) - 3 * lay.scale - w
+    return max(0.0, min(x, lay.width - w))       # a long name in a narrow strip: kept inside, from its left edge
 
 
 def name_rows(lay: Layout, events, width_of) -> list:
@@ -124,6 +126,9 @@ def name_rows(lay: Layout, events, width_of) -> list:
     out = []
     for at, name, *_ in events:
         w = width_of(name)
+        if w > lay.width:                         # wider than the strip: its tick only (the name: Events, the hint)
+            out.append(None)
+            continue
         x = name_x(lay, at, w)
         row = next((r for r in (0, 1) if x >= ends[r] + 4 * lay.scale), None)
         if row is not None:

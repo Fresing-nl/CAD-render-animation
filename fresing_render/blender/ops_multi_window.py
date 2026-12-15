@@ -286,6 +286,14 @@ class FRESING_OT_multi_pose(bpy.types.Operator):
 
     def execute(self, context):
         sc, it = context.scene, _it(context)
+        try:
+            return self._run(sc, it)
+        except MM.LiftError as e:                     # the load or a crane gone: say it, never a traceback
+            MW.say(str(e), True)
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+
+    def _run(self, sc, it):
         n = len(MW.draft_poses(it))
         if self.what != "ADD" and not 0 <= self.index < n:
             return {"CANCELLED"}

@@ -105,9 +105,9 @@ def draft(it) -> dict:
         d = {}
     if not isinstance(d, dict):
         d = {}
-    d.setdefault("recipe", "TANDEM")
-    d.setdefault("args", {})
-    d.setdefault("poses", [])
+    for k, kind, empty in (("recipe", str, "TANDEM"), ("args", dict, None), ("poses", list, None)):
+        if not isinstance(d.get(k), kind):           # a damaged draft: read what is right, never raise
+            d[k] = empty if empty is not None else kind()
     return d
 
 
@@ -210,9 +210,12 @@ def _rest_cog(scene, it) -> np.ndarray:
 def ghost(scene, it, make: bool = True):
     """The lift's pose handle (by name – never a pass over every object: it is asked at every view draw). ``make``:
     one is made where there is none, standing on the load's CoG at rest (only from a button: one undo step)."""
-    ob = bpy.data.objects.get(GHOST + it.name)
+    ob = bpy.data.objects.get(_HANDLES.get(it.uid) or GHOST + it.name)
     if ob is not None and ob.get(T.TAG) != it.uid:
         ob = None
+    if ob is None and (make or time.monotonic() - _HANDLES.get("_looked", 0.0) > 2.0):
+        _HANDLES["_looked"] = time.monotonic()       # renamed lift / renamed handle: one look at most every 2 s
+        ob = next((o for o in bpy.data.objects if o.name.startswith(GHOST) and o.get(T.TAG) == it.uid), None)
     if ob is None and make:
         ob = bpy.data.objects.new(GHOST + it.name, None)
         ob.empty_display_type = "ARROWS"
@@ -222,15 +225,20 @@ def ghost(scene, it, make: bool = True):
         ob["fr_no_clash"] = True
         scene.collection.objects.link(ob)
         ob.matrix_world = Matrix.Translation(Vector(_rest_cog(scene, it).tolist()))
+    if ob is not None:
+        _HANDLES[it.uid] = ob.name
     return ob
 
 
+_HANDLES: dict = {}                    # lift uid -> its handle's name (names only: undo frees datablocks)
+
+
 def remove_ghost(scene, it) -> bool:
-    ob = ghost(scene, it, make=False)
-    if ob is None:
-        return False
-    bpy.data.objects.remove(ob, do_unlink=True)
-    return True
+    obs = [o for o in bpy.data.objects if o.name.startswith(GHOST) and o.get(T.TAG) == it.uid]
+    for ob in obs:                                    # every handle of this lift, whatever it is called now
+        bpy.data.objects.remove(ob, do_unlink=True)
+    _HANDLES.pop(it.uid, None)
+    return bool(obs)
 
 
 def _G0(scene, it) -> np.ndarray:
@@ -702,7 +710,7 @@ def draw_view() -> None:
     try:
         scene = ctx.scene
         it = the_lift(scene)
-        ob = ghost(scene, it, make=False) if it is not None else None
+        ob = ghost(scene, it, make=False) if it is not None and ML._load(scene, it) is not None else None
         tris = _ghost_tris(scene, it) if ob is not None else None
         if tris is None:
             return
