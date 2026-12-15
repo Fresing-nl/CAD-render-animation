@@ -59,6 +59,11 @@ fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a pa
    pccheck=("lifting.wrap",), since="0.2.500", changed="0.2.557",
    workspaces=_LIFT)   # tasks 0604a–f; task 0689: rounded corners, the basket's use
 
+fn(id="lifting.wrap_spreader", order=1823, short="From a spreader", title="Slings round a part, hung from a spreader: Put on the load, then hung on the hook",
+   family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-spreader",
+   tour=("lifting_wrap_spreader",), pccheck=("lifting.wrap_spreader",), since="next",
+   workspaces=_LIFT)   # tasks 0655a–d
+
 fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
    "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.own_gear_open", guide="lifting-own-gear",

@@ -6498,6 +6498,32 @@
 "short": "Round a part"
 },
 {
+"id": "lifting.wrap_spreader",
+"title": "Slings round a part from a spreader's padeyes: the card Beam + 2 slings round a part, Put on the load, hung on the hook with the spreader",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-wrap-spreader",
+"tour": [
+"lifting_wrap_spreader"
+],
+"pccheck": [
+"lifting.wrap_spreader"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "From a spreader"
+},
+{
 "id": "lifting.own_gear",
 "title": "Make lifting gear: your own spreader, frame or yoke from its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
 "family": "lifting",

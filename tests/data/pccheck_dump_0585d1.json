@@ -407,6 +407,22 @@
    "code": "0f6c78fcbef19230"
   },
   {
+   "id": "lifting.wrap_spreader",
+   "title": "Slings round a part from a spreader: a box beam under the SB-10, Put on the load, hung on the hook",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0655d: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without the window – the card 'Beam + 2 slings round a part' (the built-in spreader beam SB-10, two web slings 1 t x 2 m choked with pads), each sling's spot clicked on the beam from above, Put on the load (two slings, the spreader, its two top legs and the link drawn) – then hung on the AT-40's hook: the beam level under the spreader, no C4 row red, Rigging's row per sling; a small picture of it (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_wrap_spreader",
+   "code": "b0b87f5f2e8d5766"
+  },
+  {
    "id": "lifting.gear_fold",
    "title": "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold",
    "since": "0.2.450",
@@ -4612,7 +4628,7 @@
   {
    "id": "scene.roads",
    "title": "Roads on the ground: a street, a side street joined to it, a country road",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "full"
    ],
@@ -5228,7 +5244,7 @@
   {
    "id": "heavy.roads",
    "title": "Big ground with a long road: add, drag, the view turning",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "heavy"
    ],
@@ -6037,6 +6053,7 @@
   "lifting_setup",
   "lifting_user_tests",
   "lifting_wrap",
+  "lifting_wrap_spreader",
   "lifting_zones",
   "line",
   "look_modes",
@@ -6250,6 +6267,7 @@
    "lifting.own_gear",
    "lifting.gear_window",
    "lifting.wrap",
+   "lifting.wrap_spreader",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -6706,6 +6724,7 @@
     "lifting.own_gear",
     "lifting.gear_window",
     "lifting.wrap",
+    "lifting.wrap_spreader",
     "lifting.gear_fold",
     "lifting.multi_slider",
     "lifting.multi_sheet",
@@ -7102,6 +7121,7 @@
     "tour.lifting_spreader",
     "tour.lifting_gear",
     "tour.lifting_wrap",
+    "tour.lifting_wrap_spreader",
     "tour.lifting_own_gear",
     "tour.lifting_path",
     "tour.lifting_zones",
@@ -7244,6 +7264,7 @@
    "lifting.own_gear",
    "lifting.gear_window",
    "lifting.wrap",
+   "lifting.wrap_spreader",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",

@@ -331,6 +331,48 @@ def lifting_wrap(ctx):
     return msg
 
 
+@line("lifting.wrap_spreader", "Slings round a part from a spreader: a box beam under the SB-10, Put on the load, hung on the hook", "next",
+      what="Task 0655d: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without "
+           "the window – the card 'Beam + 2 slings round a part' (the built-in spreader beam SB-10, two web slings 1 t x "
+           "2 m choked with pads), each sling's spot clicked on the beam from above, Put on the load (two slings, the "
+           "spreader, its two top legs and the link drawn) – then hung on the AT-40's hook: the beam level under the "
+           "spreader, no C4 row red, Rigging's row per sling; a small picture of it (processor, draft)", order=247)
+def lifting_wrap_spreader(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting, lifting_rig
+    from ...blender.tour_sets import lifting_wrap as TW
+    from ...blender.tour_sets import lifting_wrap_spreader as TS
+    from ..checks import _cpu_still, _small_output
+    scene = ctx.fresh(os.path.join(DATA, "test_wrap.step"))
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TW.WRAP_CRANE), (*TW.WRAP_CRANE_AT, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    lifting._update()
+    t0 = time.time()
+    ld, put = TS.set_up_example(scene, c, hang=False)
+    t_put = time.time() - t0
+    _check(not put.blocked, "Put on the load was stopped by a red check")
+    _check(len(put.objects) == 2, f"{len(put.objects)} slings drawn by Put on the load: 2 expected")
+    _check(len(put.spreader) >= 3, f"{len(put.spreader)} spreader pieces drawn by Put on the load: 3 or more expected")
+    _check(put.rating.rating > 0, "Put on the load gave no rating")
+    t1 = time.time()
+    p = lifting.above_load(scene, ld, rigging=True, crane=c)
+    _check(p is not None, "the AT-40 does not reach above the beam")
+    a = lifting.hook_to(scene, c, p, ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    lifting._update()
+    t_hang = time.time() - t1
+    msg = TS._check_lifting_wrap_spreader(scene)
+    _small_output(scene.fresing)
+    cam = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check wrap spreader", points=TS._points(scene))
+    scene.camera = cam
+    _cpu_still(ctx, scene, "lifting_wrap_spreader", "A box beam on two slings under the SB-10, on the AT-40's hook (processor, draft)")
+    ctx.metric("card to Put on (2 clicks, spreader)", round(t_put, 2), "s")
+    ctx.metric("hook + hang under the spreader", round(t_hang, 2), "s")
+    return msg
+
+
 @line("lifting.gear_fold", "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold", "0.2.450",
       what="The pump skid of test_loads.step as a load on the card '4 legs' (task 0548): the canvas draws one leg with "
            "\"× 4\", a swivel added to the drawn leg's shackle goes to all four legs in one change, the badge unfolds "

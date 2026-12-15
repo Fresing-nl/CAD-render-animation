@@ -16,11 +16,12 @@ guide's picture of the window with the slings put on is made from ``0604f_2_put_
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "wrap",
-    "checks": 15,
+    "checks": 20,
     "run": "app",
     "about": ("Real app: two slings round a pipe in the Lifting gear window (task 0604f) – the card, the section lit "
               "under the mouse, two real clicks on the pipe (the saddle refused), Ctrl+Z / Ctrl+Shift+Z of a spot, Put on "
-              "the load drawing both slings, Ctrl+Z of Put on, Take off (ui_test_wrap.py)"),
+              "the load drawing both slings, Ctrl+Z of Put on, Take off; task 0655d: the card Beam + 2 slings round a part, "
+              "two clicks on the beam, Put on drawing the slings and the spreader, Take off (ui_test_wrap.py)"),
 }
 
 import importlib
@@ -441,6 +442,115 @@ def s_redo_put():
     r = op("gear_take_off")
     check("Take off: the slings go, the spots stay",
           r == {"FINISHED"} and not LW().drawn(the_load()) and len(GW().wraps_taken(the_load())) == 2, str(r))
+    return 0.4
+
+
+@step
+def s_beam_load():
+    """Task 0655d: the box beam as a second load, on the card 'Beam + 2 slings round a part'."""
+    BL = mod("blender.lifting")
+    sc = bpy.context.scene
+    ld = BL.new_load(sc, [named("BOX BEAM")[0]], "Beam")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 0.85, "ESTIMATE"
+    sc.fresing.lifting.load_index = len(sc.fresing.lifting.loads) - 1
+    GW().set_load(ld)
+    bpy.context.view_layer.update()
+    redraw()
+    return 0.8
+
+
+@step
+def s_beam_card():
+    r = op("gear_card", card=LS().BEAM_ROUND)
+    ld = the_load()
+    g = GN().graph(ld)
+    kinds = [n["kind"] for n in g.nodes]
+    check("the card 'Beam + 2 slings round a part' starts the set: a spreader, two 'Round a part' ends",
+          r == {"FINISHED"} and "spreader" in kinds and kinds.count(LS().ROUND_PART) == 2, (str(r), kinds))
+    GN().select_node(None)
+    with ov():
+        bpy.ops.ed.undo_push(message="Ready")
+    redraw()
+    return 0.6
+
+
+def beam_xy(x):
+    """The window point in the load's view of the beam's top face at world x (the spots 2 m either side of its middle)."""
+    from bpy_extras import view3d_utils
+    import numpy as np
+    from mathutils import Vector
+    v = part("view")
+    r = region(v)
+    beam = named("BOX BEAM")[0]
+    bb = np.array([beam.matrix_world @ Vector(c) for c in beam.bound_box])
+    p = view3d_utils.location_3d_to_region_2d(r, r.data, Vector((x, float(bb[:, 1].mean()), float(bb[:, 2].max()))))
+    return None if p is None else (r.x + int(p[0]), r.y + int(p[1]))
+
+
+@step
+def s_beam_hover():
+    S["ba"], S["bb"] = beam_xy(-2.0), beam_xy(2.0)
+    if None in (S["ba"], S["bb"]):
+        check("the beam's spots are in the view", False, str((S["ba"], S["bb"])))
+        S.pop("ba")
+        return 0.1
+    v = part("view")
+    move(S["ba"][0], S["ba"][1], frm=(v.x + 30, v.y + 30), steps=4)
+    return 0.5
+
+
+@step
+def s_beam_pick():
+    if "ba" not in S:
+        return 0.1
+    click(S["ba"][0], S["ba"][1])
+    return 0.6
+
+
+@step
+def s_beam_pick2():
+    if "ba" not in S:
+        return 0.1
+    click(S["bb"][0], S["bb"][1])
+    return 0.6
+
+
+@step
+def s_beam_put_on():
+    if "ba" not in S:
+        return 0.1
+    ld = the_load()
+    check("two clicks on the beam store both slings' spots", len(GW().wraps_taken(ld)) == 2, len(ld.wraps))
+    t = time.perf_counter()
+    r = op("gear_put_on")
+    R["times"]["put_on_spreader_s"] = round(time.perf_counter() - t, 2)
+    ld = the_load()
+    drawn, sp = LW().drawn(ld), LW().drawn_spreader(ld)
+    st = GW().state_of(ld)
+    check("Put on the load draws both slings round the beam, nothing red",
+          r == {"FINISHED"} and len(drawn) == 2 and st in ("ok", "warn"), (str(r), len(drawn), st))
+    check("… and the spreader, its two top legs and the link above them", len(sp) == 4, [o.name for o in sp])
+    log("put words", GW().put_words(ld))
+    return 0.8
+
+
+@step
+def s_beam_shot():
+    if "ba" not in S:
+        return 0.1
+    shot("0655d_1_put_on", "window")
+    return 0.4
+
+
+@step
+def s_beam_take_off():
+    if "ba" not in S:
+        return 0.1
+    r = op("gear_take_off")
+    ld = the_load()
+    check("Take off: the slings and the spreader go, the spots stay",
+          r == {"FINISHED"} and not LW().drawn(ld) and not LW().drawn_spreader(ld) and len(GW().wraps_taken(ld)) == 2,
+          str(r))
     return 0.4
 
 

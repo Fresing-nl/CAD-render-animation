@@ -130,6 +130,7 @@
  ["dirty floor in the hall", ["hall-floor"]],
  ["tensioner squeeze the cable", ["grip"]],
  ["choke a sling round a pipe", ["lifting-wrap"]],
+ ["beam with two slings round it hung from a spreader", ["lifting-wrap-spreader"]],
  ["dark mode", ["look"]],
  ["light theme", ["look"]],
  ["change the wall cladding to brick", ["workshop-looks"]],
