@@ -16,7 +16,7 @@ task 0718 · claude/cad-render-animation-0718-y7qzvr · queued 14 Dec 23:44 · s
 task 0690 · claude/affectionate-euler-bcrnvt · queued 15 Dec 00:41 · seen 15 Dec 02:21
 task 0623b · claude/sharp-lamport-tjx7ft · queued 15 Dec 00:42 · seen 15 Dec 02:19
 task 0631a · claude/brave-planck-wm8hye · queued 15 Dec 00:52 · seen 15 Dec 02:20
-task 0714 · claude/keen-thompson-drczqt · queued 15 Dec 01:11 · seen 15 Dec 02:13
+task 0714 · claude/keen-thompson-drczqt · queued 15 Dec 01:11 · seen 15 Dec 02:28
 task 0709 · claude/eager-fermat-gjsg2q · queued 15 Dec 01:18 · seen 15 Dec 02:18
 
 ## Left the queue
