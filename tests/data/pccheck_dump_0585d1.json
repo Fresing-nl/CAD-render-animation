@@ -516,7 +516,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_plan",
-   "code": "828b5d19a6158a9a"
+   "code": "bb1fb85a5545c6ab"
   },
   {
    "id": "lifting.user_tests",
@@ -3174,6 +3174,22 @@
    "code": "fc1a5593116ace6c"
   },
   {
+   "id": "queue.safe_end",
+   "title": "When the queue is done: unsaved work in a Fresing Render window keeps the PC on",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0703 (0668 H 1): each open Fresing Render window keeps a small note beside the PC queue; a window with unsaved work keeps the PC on (the shut-down is never asked for, the reason is said), one that only renders keeps it on before sleep too, and a window that is gone no longer counts. Nothing is shut down here: the command is caught",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_safe_end",
+   "code": "e8cc44dbcec54f5d"
+  },
+  {
    "id": "queue.one_queue",
    "title": "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
    "since": "0.2.378",
@@ -5149,7 +5165,7 @@
   },
   {
    "id": "heavy.crane_drag",
-   "title": "Big machine: a crane's slew dragged beside it, ground drawing on and off",
+   "title": "Big machine: a crane dragged and standing still beside it, ground drawing on and off",
    "since": "0.2.508",
    "modes": [
     "heavy"
@@ -5157,13 +5173,13 @@
    "requires": [
     "heavy.import"
    ],
-   "what": "An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse drag does, with the lifting plan's drawing on the ground (exclusion zone, outlines, reach rings, footprint) off and then on; the crane taken away again",
-   "expected": 90,
-   "shows": "The time of one drag step with the drawing on the ground off and on (the aim: on costs a few ms more, task 0660 – before it a step took ~0.4–0.7 s), the slowest step, and that the rest of the project is not looked at while the crane moves",
+   "what": "An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse drag does, with the lifting plan's drawing on the ground (exclusion zone, outlines, reach rings, footprint) off and then on; then the crane standing still and the view redrawn 6 times 0.25 s apart (an orbit, a hover over the panel), the drawing off and on; the crane taken away again",
+   "expected": 95,
+   "shows": "The time of one drag step with the drawing on the ground off and on (the aim: on costs a few ms more, task 0660 – before it a step took ~0.4–0.7 s), the slowest step, and that the rest of the project is not looked at while the crane moves; the time of one redraw of a still crane, off and on (task 0692: before it every redraw passed over the whole project again – ~0.3 s at 25k objects, ~1 s with the drawing on)",
    "not_shown": "Drawing the lines on your screen (the check runs without a window); a drag with the mouse in the side panel (the panel's own redraws)",
    "limit": 0.0,
    "fn": "heavy_crane_drag",
-   "code": "66aa40ae8f2b76a3"
+   "code": "df5a51c411c8098a"
   },
   {
    "id": "stress.model",
@@ -5985,6 +6001,7 @@
   "queue_eevee",
   "queue_frame_shown",
   "queue_one_queue",
+  "queue_safe_end",
   "queue_schemes",
   "queue_time_test",
   "queue_video",
@@ -6270,6 +6287,7 @@
    "scene.sales",
    "queue.words",
    "render.pace",
+   "queue.safe_end",
    "queue.one_queue",
    "app.layout",
    "app.editors",
@@ -6717,6 +6735,7 @@
     "scene.sales",
     "queue.words",
     "render.pace",
+    "queue.safe_end",
     "queue.one_queue",
     "app.layout",
     "app.editors",
@@ -7241,6 +7260,7 @@
    "scene.sales",
    "queue.words",
    "render.pace",
+   "queue.safe_end",
    "queue.one_queue",
    "app.layout",
    "app.editors",
