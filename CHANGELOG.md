@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.565 – 15 Dec 2026 – Slings round a part from a spreader's padeyes (task 0655b)
+
+- **8 Lifting plan > Lifting gear window**: slings round a part may now hang from a spreader's bottom padeyes. The new
+  card **Beam + 2 slings round a part** starts with the spreader beam SB-10 (4 m, 10 t) and two web slings (1 t × 2 m,
+  choked, with pads); click the two spots on the load and press **Put on the load** – the slings, the spreader, its top
+  legs and the link are drawn on the load, and **Take off** removes them all.
+- The spreader's node shows how much of its WLL is used; a spreader that carries more than its WLL is red in the words.
+  A choke hanging more than 5° off the plumb from its spreader padeye is amber on its end's node.
+- Still refused in words: slings round a part from two spreaders in one set, or some of them under the spreader and
+  some not. **Hang on the hook** with a spreader above slings round a part follows in the next update.
+
 ## 0.2.564 – 15 Dec 2026 – Fresing Light: texts you can read (task 0709)
 
 - **Fresing Light**: the Lifting gear window's strip (hooks, master links) now has black text on its light ground; the node editor's and top bar's header text and the highlighted header texts are black on a light header; the Video editor's text is no longer darkened on its dark back; the grey line under each lesson in the Learn window is easier to read.

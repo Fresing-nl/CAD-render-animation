@@ -22,8 +22,9 @@ change from the set's links alone (their port order, ``core/lifting_set``); noth
 * ``STRIP`` / ``strip_items`` – the gear strip's groups and pieces (pick 2 + note a), the user's own items as nodes.
 * **Slings round a part** (task 0604b, study 0504 pick 1): "Round a part" is an end like a lift point – nothing hangs
   below it, it hangs only right below a sling that goes round a part (round, web, chain), nothing is put in between
-  them; a set never mixes lift points and round parts, and no round part hangs below a spreader – for now (the owner's
-  answers of 11 Dec, ``lifting_set.wrap_refusals``). ``decide`` tries the drop on a copy of the set and refuses one that
+  them; a set never mixes lift points and round parts – for now (the owner's answer 1 of 11 Dec,
+  ``lifting_set.wrap_refusals``); since task 0655b a round part may hang below a spreader (not below two, and every
+  round part or none). ``decide`` tries the drop on a copy of the set and refuses one that
   would make such a set (a set that already was one is not made worse – any other change of it is left as it is).
 """
 from __future__ import annotations
@@ -226,8 +227,9 @@ def decide(g, target: str, kind: str | None = None, moving: str | None = None, e
 
 
 def _wraps_refused(g, d: Decision, kind: str, moving: str | None, extra=()) -> str:
-    """Task 0604b: the set after the drop, tried on a copy – a new mix of lift points and round parts, or a round part
-    newly below a spreader, is refused in ``lifting_set``'s words."""
+    """Task 0604b: the set after the drop, tried on a copy – a new mix of lift points and round parts is refused in
+    ``lifting_set``'s words; since task 0655b also a new set of round parts W4 does not hang (two spreaders, some of
+    them under a spreader and some not – ``lifting_set.wrap_refusals``)."""
     kinds = {n.get("kind") for n in g.nodes} | {kind} | set(extra)
     if LS.ROUND_PART not in kinds:
         return ""

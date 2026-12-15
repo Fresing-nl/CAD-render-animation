@@ -262,7 +262,9 @@ A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** i
 
 1. **Start from the card** *Sling round a part* or *2 slings round a part* (or drop **Round a part** from the strip's
    group *Ends* under a round sling, web sling or chain). Each sling ends in a node **Round a part**, named A, B …
-   The card's round slings are 2 t and 3 m long.
+   The card's round slings are 2 t and 3 m long. The card *Beam + 2 slings round a part* hangs two web slings (1 t,
+   2 m, choked, with pads) from the two padeyes of the spreader beam SB-10 (4 m, 10 t): for a long beam or a load that
+   must not be squeezed.
 2. **Click the part** in the load's view (right). The cut through the part under the mouse lights up as a ring with a
    faint disc of its plane; a click puts the selected sling – or the next one without a spot – there ("Sling A: round
    PIPE, choke – Put on the load to see it"). Each click is one undo step. Only parts of the load can be clicked: a
@@ -289,7 +291,10 @@ A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** i
 
 After a model update the slings are made again round the same spots by themselves; a spot whose part changed under it
 is amber ("pick the spot again"), a part that left the model red. For now a set has either lifting points or slings
-round a part (not both), and slings round a part hang from the hook, not from a spreader's hooks – the words say so.
+round a part (not both). Slings round a part may hang from a spreader's padeyes – every one of them, from one
+spreader (the words say so otherwise): Put on the load draws the spreader, its top legs and the link too, the
+spreader's node shows how much of its WLL is used (red above it), and a choke hanging more than 5° off the plumb from
+its padeye is amber on its end's node.
 
 <a id="lifting-own-gear"></a>
 ### Make your own lifting gear
