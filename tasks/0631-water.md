@@ -126,8 +126,13 @@ shore's offshore edge took the side edges → seaward line only; 9 dry ground be
 10 a river drew water over its pond → `sync` shares the points; 11–13 numbers as text, a level of 1e300, `move_body`
 with an unknown setting or `id` → normalised / refused in words. What held is in the file (64 tests).
 
-**Runs:** 1 lane run on the branch (green, 4.9 min) + the catch-up after the claim. No `[full run]` (an API piece, as
-0627a).
+**Runs:** 2 lane runs on the branch (green, 4.9 min each; the second after the claim, the merge of `main`). No `[full run]`
+(an API piece, as 0627a). **`main` went red once because of this task:** its full run (49471773769) failed
+`test_compat_fields` – the water mesh's attributes `fr_depth` / `fr_flow` were not in `tests/data/compat/fields.json` (a lane
+run does not run that test). Fixed on `main` (9682b50, marked derived); its run 49474663894 green after one "re-run failed
+jobs" of `test_step_kinds_0585g` (`lay` set's Build dump 2e-5 off; red on both main runs, green locally on the same code and
+on the re-run – not touched by this task). Lesson for the next API piece: run `tools/compat_fields.py --record` when the core
+names an `fr_` key, even in a docstring or a returned dict.
 
 **Open / for the next tasks:**
 - 0631b: write the stamps' settings to `fields.json` in 0631d (`meets` = derived); import `core.water` before a store
