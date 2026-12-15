@@ -7,7 +7,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 
 task 0698 · claude/epic-sagan-6mnelv · queued 14 Dec 20:04 · seen 15 Dec 01:09
 task 0703 · claude/loving-brahmagupta-60rqhg · queued 14 Dec 20:30 · seen 15 Dec 01:12
-task 0691 · task/0691-lifting-sheet-words · queued 14 Dec 20:30 · seen 15 Dec 01:02
+task 0691 · task/0691-lifting-sheet-words · queued 14 Dec 20:30 · seen 15 Dec 01:14
 task 0692 · task/0692-still-crane-redraws · queued 14 Dec 20:34 · seen 15 Dec 01:01
 task 0716 · claude/cad-render-animation-0716-gl8345 · queued 14 Dec 20:42 · seen 15 Dec 01:10
 task 0702 · claude/modest-brown-m0gprq · queued 14 Dec 20:47 · seen 15 Dec 01:04
