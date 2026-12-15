@@ -5,15 +5,15 @@ One line per task whose `[full run]` is green, oldest first (task 0584b; CLAUDE.
 The first task still waiting takes the claim when it is free; its line goes in the same commit as the claim line.
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
-task 0704 · claude/ecstatic-rubin-v0e9k8 · queued 15 Dec 03:33 · seen 15 Dec 09:16
-task 0624a · claude/funny-pascal-3faee4 · queued 15 Dec 04:10 · seen 15 Dec 09:11
-task 0719 · task/0719-part-maps-once · queued 15 Dec 04:22 · seen 15 Dec 09:16
-task 0720 · task/0720-guide-picture-tool · queued 15 Dec 04:31 · seen 15 Dec 09:17
-task 0717 · task/0717-render-window-small · queued 15 Dec 04:33 · seen 15 Dec 09:12
-task 0629a · claude/pensive-fermi-dohyg5 · queued 15 Dec 04:42 · seen 15 Dec 09:19
-task 0584d · task/0584d-merge-train · queued 15 Dec 04:55 · seen 15 Dec 09:22
-task 0628a · claude/great-keller-rne79z · queued 15 Dec 05:15 · seen 15 Dec 09:18
-task 0709 · claude/eager-fermat-gjsg2q · queued 15 Dec 08:21 · seen 15 Dec 09:22
+task 0704 · claude/ecstatic-rubin-v0e9k8 · queued 15 Dec 03:33 · seen 15 Dec 10:04
+task 0624a · claude/funny-pascal-3faee4 · queued 15 Dec 04:10 · seen 15 Dec 10:00
+task 0719 · task/0719-part-maps-once · queued 15 Dec 04:22 · seen 15 Dec 10:04
+task 0720 · task/0720-guide-picture-tool · queued 15 Dec 04:31 · seen 15 Dec 09:54
+task 0717 · task/0717-render-window-small · queued 15 Dec 04:33 · seen 15 Dec 10:01
+task 0629a · claude/pensive-fermi-dohyg5 · queued 15 Dec 04:42 · seen 15 Dec 09:55
+task 0584d · task/0584d-merge-train · queued 15 Dec 04:55 · seen 15 Dec 09:58
+task 0628a · claude/great-keller-rne79z · queued 15 Dec 05:15 · seen 15 Dec 09:54
+task 0709 · claude/eager-fermat-gjsg2q · queued 15 Dec 08:21 · seen 15 Dec 09:59
 
 ## Left the queue
 
