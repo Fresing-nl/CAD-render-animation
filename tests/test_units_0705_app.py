@@ -113,3 +113,21 @@ def test_units_for_outputs_pushes_an_undo_step(monkeypatch):
     monkeypatch.setattr(UC, "_undo_step", steps.append)
     UC._output_set(None, 0)                    # "As my units"
     assert steps == ["Units for outputs"]
+
+
+def test_the_crane_dialogs_lists_read_back_exactly():
+    """Review 0668 A 4 / A 5: a list in feet + inches had the last piece's inches as its "word" ("118′ 1 5/16″ 3 3/8″",
+    36.085 m read back); a value given back unchanged in ft moved (34.0 m → "111.5 ft" → 33.985 m)."""
+    from fresing_render.blender import ui_lifting_make as M
+    from fresing_render.lifting_model import params as P
+    f = next(x for fs in P.FIELDS.values() for x in fs if x.is_list and x.unit == "m")
+    ft_in = U.Choice(U.IMPERIAL)
+    text = M.field_text(f, (24.0, 30.5, 36.0), ft_in)
+    assert "″ " not in text and text.count("′") == 3, text
+    back = [float(v) for v in M.field_read(f, text, ft_in, old=(24.0, 30.5, 36.0)).replace(";", ",").split(",")]
+    assert back == [24.0, 30.5, 36.0]
+    back = [float(v) for v in M.field_read(f, text, ft_in).replace(";", ",").split(",")]
+    assert all(abs(a - b) < 0.002 for a, b in zip(back, (24.0, 30.5, 36.0))), back
+    feet = U.Choice(U.Preset("Imperial", "builtin", dict(U.IMPERIAL_UNITS, distance="ft")))
+    g = next(x for fs in P.FIELDS.values() for x in fs if not x.is_list and x.unit == "m")
+    assert M.field_read(g, M.field_text(g, 34.0, feet), feet, old=34.0) == 34.0
