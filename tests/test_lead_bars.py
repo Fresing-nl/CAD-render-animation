@@ -222,7 +222,7 @@ def test_record_bars_with_a_jump_and_a_pause(scene, monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(lead_strip.time, "monotonic", lambda: clock[0])
     sc.fresing.lead_index = [m.name for m in sc.fresing.lead_motions].index("Set up")
-    assert bpy.ops.fresing.lead_record_bars() == {"FINISHED"}          # (no question in a background run)
+    assert bpy.ops.fresing.lead_record_bars() == {"CANCELLED"}   # (no question here; task 0695: no undo step)
     assert lead_strip.recording() == "Set up"
     trol = sc.fresing.lead_motions["Trolley out"]
     for k in range(1, 11):                                              # 0–2 s: Trolley out dragged 0 → 100 %
