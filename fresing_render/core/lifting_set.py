@@ -407,7 +407,7 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
                    + ": link it to the gear above it, or take it out.")
     if solving:
         try:
-            out += wrap_refusals(g, groups)
+            out += wrap_refusals(g, groups, lookup)
         except Exception:  # noqa: BLE001 – a group that cannot be opened is said above
             pass
     if solving and not out:                  # each item's own numbers (a size not in the table, a leg shortened away)
@@ -428,11 +428,12 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
     return out
 
 
-def wrap_refusals(graph, groups=None) -> list[str]:
+def wrap_refusals(graph, groups=None, lookup=None) -> list[str]:
     """Task 0604b (the owner's answers of 11 Dec 1 and 2): a set that mixes lift points and ends round a part is
     refused for now, in the same words on the canvas (``gear_layout.decide``), in the window and here (``problems``
     with ``solving``). Task 0655b: ends round a part may hang from a spreader's padeyes – only what W4 does not hang is
-    refused (``core/lifting_wrap.spreader_plan``'s words: two spreaders, some ends under it and some not)."""
+    refused (``core/lifting_wrap.spreader_plan``'s words: two spreaders, some ends under it and some not). Task 0655c:
+    ``lookup`` reads a spreader kept in the project (0607), else the library's."""
     g = flatten(graph, groups)
     kinds = {n.get("kind") for n in g.nodes}
     out = []
@@ -441,7 +442,7 @@ def wrap_refusals(graph, groups=None) -> list[str]:
     if ROUND_PART in kinds and "spreader" in kinds:
         from . import lifting_wrap as LW                # imports this module: here, not at the top
         try:
-            LW.spreader_plan(g)
+            LW.spreader_plan(g, lookup=lookup)
         except LW.WrapError as exc:
             out.append(str(exc))
         except Exception:  # noqa: BLE001 – a spreader the library cannot give: its own problem is said elsewhere

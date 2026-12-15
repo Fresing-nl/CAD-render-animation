@@ -37,7 +37,7 @@ owner's questions Q1–Q7 (DESIGN §8; the draft uses the ★ defaults).*
 
 # 0630a – Site core: buildings on the ground (pure Python)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0630a-site-core` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** done (16 Dec, no version) · **Branch:** `claude/lucid-curie-1q78wk` · **Model:** Opus · effort Medium
 **Started by:** (chat / date) · **Area:** `core/workshop.py` (0618's core – levels, aprons, yards), `core/workshop_site.py`
 (new), `tests/test_workshop_site.py` (new); **no version** (like 0627a / 0628a)
 
@@ -58,29 +58,60 @@ with a hand-over note the Outdoor tab (0630b), roads (0629) and saved areas (063
 
 ## Done when
 
-- [ ] `core/workshop.py`: `Room.level` (num, default 0, in `_SETTINGS`); every part, `opening_spec` (+ a `"level"`
+- [x] `core/workshop.py`: `Room.level` (num, default 0, in `_SETTINGS`); every part, `opening_spec` (+ a `"level"`
       key), `lamp_points`, `column_points` and the single columns at their building's level (one place: a lift at
       the end of each builder); `Workshop.yards` (`to_data` / `from_data`, refusals in words); parts `apron <opening
       id>` and `yard <yard id>` (concrete / asphalt; gravel = none); `changes(yard=…)` and aprons named by an
       opening's / wall's / room's change; `check` code `levels` ("<room>: its rooms stand at different levels …").
       `FORMAT` stays 1 (additions only).
-- [ ] `core/workshop_site.py` as in DESIGN §3.3: `buildings`, `Door`, `aprons`, `BuildingStamp` ("building", order 80),
+- [x] `core/workshop_site.py` as in DESIGN §3.3: `buildings`, `Door`, `aprons`, `BuildingStamp` ("building", order 80),
       `YardStamp` ("yard", order 70), `fit_level` (own stamp left out), `fit_yard`, `site_stamps`, `sync`,
       `add_building` / `RECIPES`, `move_building`, `set_level`; the flat margin `max(MARGIN, 2 × t.step)` (R1).
       Deterministic as TERRAIN-API §3 asks (no hypot / exp / trig in what a stamp writes).
-- [ ] Tests: the prototype's 10; **every part at level L = the same part at 0 lifted by L, vertex for vertex** (R2);
+- [x] Tests: the prototype's 10; **every part at level L = the same part at 0 lifted by L, vertex for vertex** (R2);
       0620's "rebuild = fresh build" still green; a store round trip with building and yard stamps; a removed building
       leaves the user's ground bit for bit; a yard meeting a building passes through its apron height; step 2 m.
-- [ ] An **independent tester** (an agent that did not write the code) breaks it from DESIGN.md: a building over the
+- [x] An **independent tester** (an agent that did not write the code) breaks it from DESIGN.md: a building over the
       terrain's edge, a building inside a yard room, a door in a curved wall, two buildings touching, a 60 m cut,
       a yard round a building (a hole), NaN / text in a level or a plane; findings fixed.
-- [ ] `tasks/0630/SITE-API.md`: calls, data, units, stamp orders, and the lines for 0629 (road from an apron's far
+- [x] `tasks/0630/SITE-API.md`: calls, data, units, stamp orders, and the lines for 0629 (road from an apron's far
       edge – F4), 0628 (keep – F5), 0634 / 0635 A2 / 0636 (F6, F7).
-- [ ] TASKS.md row; report filled in; merged without a version (`--no-version` claim, as an API piece).
+- [x] TASKS.md row; report filled in; merged without a version (`--no-version` claim, as an API piece).
 
 ## Not in this task
 
 Blender (0630b). `blender/maker_*` files. Roads (0629), water (0631). Mass buildings from map data (F6).
+
+## Report (0630a, 16 Dec 2026)
+
+**What changed.** `core/workshop.py`: `Room.level`, `Workshop.yards` (refusals in words), one lift of every part to its
+building's level at the end of `_plan` (addons included; `workshop_site.ABSOLUTE` = aprons / yards at their own
+height), `opening_spec["level"]`, `lamp_points` / `column_points` / `RoomFrame.level` / `room_level` with the level,
+`changes(level=, yard=)`, aprons named by an opening's / wall's change, `workshop_site` in `ADDONS`.
+`core/workshop_site.py` (new): buildings, doors, aprons, `BuildingStamp` (80), `YardStamp` (70), `fit_level`,
+`fit_yard`, `meets`, yards, `site_stamps` / `sync`, `RECIPES` + `add_building` / `move_building` / `remove_building`,
+`set_level`, the check codes `levels` and `yard`. Hand-over note `tasks/0630/SITE-API.md`.
+
+**Tested.** `tests/test_workshop_site.py` (41: the prototype's 10, R2 – every part at level L = its level-0 part lifted
+vertex for vertex – on the example, a hall, the 0624 saw-tooth and shop cases, Simple and Full; rebuild = fresh build
+after a level change; store round trip; removal bit for bit; a yard through its apron; a 2 m terrain step; a 60 m
+cut). Older workshop tests changed only where they count parts or floor area (the aprons are new parts).
+**Independent tester** (subagent, did not write the code): `tests/test_workshop_site_independent.py`, 120 tests; it
+found 6 faults, all fixed – raw errors from `fit_yard` (bad corners / meeting point), `add_building` (a list as kind),
+`yard_part` (no surface), `to_data` (yards not a list); the ground 1.8 m inside a building behind a door pulled up to
+12 cm towards the apron (R1); an apron's edge UVs moved with the level.
+A local run of the 74 test files that name the workshop or the maker: 2,420 green, 1 red under load
+(`test_maker_doors.py::test_doors_on_a_big_scene` 16.7 s against 8.6 s; alone 7.2 s, `main` 6.7 s).
+
+**Runs:** 2 – the `[full run]` (49647655640, green, 14.8 min, 151 jobs) and the lane run of the merge with `main`
+(49667629605, green, 7.4 min).
+
+**Subagents:** one independent tester (worktree); its test file was taken over as it was, the fixes made by the worker.
+
+**Open.** F1: `asphalt` has no look yet (0630b). 0630b must call `changes(level=)` after `set_level`, add
+`spec["level"]` in `maker_doors.py` and import `core.workshop_site` in `maker_terrain` before reading a store (R3).
+Near a door the terrain grid (0.5 m) blends the step at the wall: the ground can lie up to the slab's thickness under
+an apron's top there (hidden by the slab).
 
 ---
 

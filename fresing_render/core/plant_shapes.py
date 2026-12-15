@@ -120,18 +120,27 @@ def blob(buf: MeshBuf, centre, radii, mat: str, seed: int, rough: float = 0.25, 
 
 
 def leaf_cards(buf: MeshBuf, centres, normals, size, rng, mat: str = "leaf"):
-    """Diamond-shaped leaves (4 corners, no alpha: no transparency cost in Cycles)."""
-    V, F = [], []
-    for c, n in zip(centres, normals):
-        s, u = _frame(n)
-        a = rng.uniform(0, math.pi)
-        d1 = (math.cos(a) * s + math.sin(a) * u)
-        d2 = (-math.sin(a) * s + math.cos(a) * u)
-        sz = size * rng.uniform(0.7, 1.3)
-        k = len(V)
-        V += [c - d1 * sz, c - d2 * sz * 0.45, c + d1 * sz, c + d2 * sz * 0.45]
-        F.append((k, k + 1, k + 2, k + 3))
-    buf.add(np.array(V), F, mat)
+    """Diamond-shaped leaves (4 corners, no alpha: no transparency cost in Cycles). All leaves at once (task 0628b:
+    a loop per leaf took 1.9 s for the three broadleaf trees); the random numbers are drawn in the same order as the
+    loop drew them (an angle, then a size, per leaf), so the leaves are the same."""
+    c = np.asarray(centres, float).reshape(-1, 3)
+    n = np.asarray(normals, float).reshape(-1, 3)
+    if not len(c):
+        return
+    d = n / np.linalg.norm(n, axis=1)[:, None]
+    a = np.where((np.abs(d[:, 2]) > 0.9)[:, None], np.array((1.0, 0.0, 0.0)), np.array((0.0, 0.0, 1.0)))
+    s = np.cross(d, a)
+    s /= np.linalg.norm(s, axis=1)[:, None]
+    u = np.cross(s, d)
+    r = rng.random((len(c), 2))
+    ang = 0.0 + (math.pi - 0.0) * r[:, 0]
+    sz = (size * (0.7 + (1.3 - 0.7) * r[:, 1]))[:, None]
+    ca, sa = np.cos(ang)[:, None], np.sin(ang)[:, None]
+    d1 = ca * s + sa * u
+    d2 = -sa * s + ca * u
+    V = np.stack([c - d1 * sz, c - d2 * sz * 0.45, c + d1 * sz, c + d2 * sz * 0.45], axis=1).reshape(-1, 3)
+    k = np.arange(len(c)) * 4
+    buf.add(V, np.stack([k, k + 1, k + 2, k + 3], axis=1).tolist(), mat)
 
 
 # ---------------------------------------------------------------------------

@@ -813,7 +813,8 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
             self.report({"WARNING"}, "The load has no parts")
             return {"CANCELLED"}
         h, how = lifting_rig.rigging_height(scene, lifting.active_crane(scene), ld)
-        extra = (f"Rigging {ut.m(h, 2)} + clearance {ut.m(ld.clearance, 2)} over the load's top ({how})." if ld.points
+        extra = (f"Rigging {ut.m(h, 2)} + clearance {ut.m(ld.clearance, 2)} over the load's top ({how})."
+                 if ld.points or lifting_rig.has_wraps(ld)
                  else f"Clearance {ut.m(ld.clearance, 2)} over the load's top – {how}.")
         return _hook(self, context, tuple(p), "hook", extra)
 

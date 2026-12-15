@@ -246,4 +246,46 @@ are the Sea lane's.
 
 ## Changes after 14 Dec 2026
 
-(none yet)
+### 15 Dec – 0631b: the water in the scene (`blender/maker_water.py`) – for 0631c, 0631d, 0631e
+
+**Change water through these, never `t.add_stamp` + `maker_terrain.update` alone** (they keep the settings, the
+tiles, the water and its material in step; one undo step is the caller's, `ops_panels.undo_step`):
+
+```
+MW.add(scene, body)                          a W.Pond / W.Lake / W.River (core §2 checks it; WaterError = a refusal
+                                             in plain words, nothing changed)
+MW.move(scene, bid, **changes)               level=, depth=, outline=, points=, width=, seed=, banks= … (core move_body)
+MW.remove(scene, bid)                        its object, mesh and material go too
+MW.bodies(scene) -> [stamp …]                the water stamps in order (copies; for the page's list)
+MW.water(scene) -> W.Water | None            the worked-out bodies (cached; ``body(bid)`` = levels, wet, win)
+MW.warnings(scene) -> [str]                  the core's warnings in plain words ("river 1: its path climbs …")
+MW.objects(scene) -> {bid: Object}           tag ``fr_terrain_water`` = bid; collection "FR terrain water" (tag
+                                             ``fr_terrain_waters``), a child of the terrain's collection
+MW.refresh(scene, new=True) -> n             draw what changed; ``new`` False (load / undo): no datablock is made
+MW.wind(scene) -> (bft, toward°)             the weather's wind, or Beaufort 2 when the weather is off
+MW.wetness(t, water, shore) -> float32 grid  0 dry … 1 wet; ``MW.shore(scene, t)`` = core shore() of the drawn sea
+MW.set_up_test(scene) -> t                   lake 1, pond 1, river 1 on maker_terrain.set_up_test's site
+```
+
+- **One object per body**, at the world origin, its mesh = `W.surface_mesh` in world coordinates (the sea's shader
+  reads Object coordinates), rewritten in place. Never in the walks, the clash check, Place the machine, the sorting,
+  the web 3D model or the part count (they look under model roots; the water is under the terrain's collection).
+- **Material** "FR water · <id>" (tag `fr_water_body` = id, `fr_water_key` = its waves' key): the sea's
+  `_water_material` with the body's own 16 rows from `spec_of` at `wind()`, taken over (no `fr_env` tag – the sea never
+  reuses it) + the depth layer (Attribute `fr_depth` → the bed's colour where shallower than 0.6 m). Made again only
+  when its waves change (a lake's fetch, the wind); 0.14–0.2 s.
+- **When it is drawn:** `maker_terrain.AFTER_UPDATE` (any terrain change: drawn at once) – **except while a brush
+  stroke runs** (`ops_maker_terrain._TOOL["stroking"]`): then only a note when the tiles meet water (or the sea), and
+  the water is drawn by `ops_maker_terrain.STROKE_END` (a list of `fn(scene)` run at the stroke's end, before its undo
+  step – 0629c's roads may use it too). Measured on the test site (web machine): a dab far from water 2.33 ms with the
+  hook, 2.29 ms without; the end of that stroke 1.2 ms (nothing written); the end of a stroke in the lake 3.2 ms.
+- **The wet band:** the terrain tiles' POINT attribute **`fr_wet`** (0 … 1; a dry tile has none), read inside the
+  ground's look groups (`ground_looks.wet_band`: Attribute "FR wet band" → Base Color × 0.5, Roughness → 0.2; no
+  closure added – Cycles' count 96 with and without). Not `fr_wb` as the brief said: an Attribute node reads 0 where a
+  tile has no attribute, and 0 m above the water would be wet – a 0 … 1 wetness reads 0 = dry. The band:
+  `STILL_BAND` above still water, the sea's `setup + r2` up its beach (the sea's mask from `shore()`; reached at most
+  `SEA_REACH` 30 m sideways), faded over 0.1 m.
+- **Save / open / undo:** the water meshes are emptied while a file is written (derived) and filled again; on open and
+  after undo they are read back from the terrain without making a datablock (CLAUDE.md §8, task 0682).
+- **Not yet:** a change of the weather's wind or of the sea (background, water level) redraws nothing by itself – the
+  next terrain or water change does, or `MW.refresh(scene)`. 0631c's page may call `refresh` after such a change.

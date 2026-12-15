@@ -107,6 +107,51 @@ class _WsTool(_ViewTool):
     def radius(self, f) -> float:
         return SNAP_PX * f[2]
 
+    def on_wall(self, context, event):
+        """Task 0700 (0664 row 13): the point a click on a wall's FACE means – the floor point under where the ray
+        meets the wall – as ``floor`` gives it, or None when the ray meets no wall first. In a view turned to see the
+        walls, the floor behind a clicked wall lies metres from it (the click "did nothing")."""
+        try:
+            return wall_hit(context, event, self._area)
+        except (ReferenceError, RuntimeError, AttributeError):
+            return None
+
+
+def wall_hit(context, event, area):
+    """(x, y, px → m) on the floor under the point where the mouse's ray first meets a workshop wall, or None (it
+    meets no wall). Only the walls are tried (a few small meshes): a roof or a machine in front does not hide them."""
+    from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
+    region = maker_window.view_region(area)
+    if region is None:
+        return None
+    x, y = event.mouse_x - region.x, event.mouse_y - region.y
+    if not (0 <= x < region.width and 0 <= y < region.height):
+        return None
+    rv = area.spaces.active.region_3d
+    o = region_2d_to_origin_3d(region, rv, (x, y))
+    d = region_2d_to_vector_3d(region, rv, (x, y))
+    dg = context.evaluated_depsgraph_get()
+    best = None
+    for name, ob in maker_workshop.objects(context.scene).items():      # the walls only: a few small meshes, never
+        if not name.startswith("wall ") or ob.type != "MESH":           # the whole scene at every mouse move
+            continue
+        inv = ob.matrix_world.inverted_safe()
+        lo = inv @ o
+        ld = (inv.to_3x3() @ d).normalized()
+        ok, hit, _n, _i = ob.evaluated_get(dg).ray_cast(lo, ld)
+        if ok:
+            w = ob.matrix_world @ hit
+            dist = (w - o).length
+            if best is None or dist < best[0]:
+                best = (dist, w)
+    if best is None:
+        return None
+    dist, loc = best
+    o2 = region_2d_to_origin_3d(region, rv, (x + 1, y))
+    d2 = region_2d_to_vector_3d(region, rv, (x + 1, y))
+    px = ((o2 + d2 * dist) - (o + d * dist)).length
+    return loc.x, loc.y, max(px, 1e-6)
+
 
 # ------------------------------------------------------------------------------------------------------ Draw walls
 
@@ -254,6 +299,7 @@ class _Drag:
             self.held = True
         TIMES["drag_steps"] = []
         TIMES["live"] = self.live
+        self.objs = _objs(scene) if self.live else None
 
     def move(self, p, radius: float, snap: bool = True) -> T.Snap:
         s = self.core.at(p, radius, snap)
@@ -280,13 +326,23 @@ class _Drag:
         TIMES["cranes"] = maker_cranes.release(self.scene)
         TIMES["cranes_s"] = time.perf_counter() - t0
 
+    def _came_or_went(self) -> None:
+        """Task 0700 (review 0666 A 12): the walls are back where they were, but a live drag that passed a place where
+        parts appear or go removed objects and made new ones after the last undo step – memory no longer is that step
+        (CLAUDE.md 8, task 0565). One step is pushed then, so Ctrl+Z reads what is really there."""
+        if self.objs is not None and _objs(self.scene) != self.objs:
+            _push("Corner put back")
+            TIMES["put_back_step"] = True
+
     def commit(self) -> bool:
         """Put it down: True when the workshop changed (one undo step is pushed)."""
         DR.DRAW["outline"] = []
+        TIMES["put_back_step"] = False
         try:
             if not self.moved:
                 if self.live and self.at != self.start:
                     maker_workshop.move_corner(self.scene, self.nid, *self.start)
+                self._came_or_went()
                 return False
             if not self.live:
                 t0 = time.perf_counter()
@@ -299,6 +355,7 @@ class _Drag:
 
     def cancel(self) -> None:
         DR.DRAW["outline"] = []
+        TIMES["put_back_step"] = False
         try:
             if self.live and self.at != self.start:
                 maker_workshop.move_corner(self.scene, self.nid, *self.start)
@@ -306,6 +363,16 @@ class _Drag:
             self._let_go()
         self.at = self.start
         self.moved = False
+        self._came_or_went()
+
+
+def _objs(scene) -> tuple:
+    """What tells that objects were made or removed: the workshop's count of them (an address can be used again), the
+    file's objects and meshes (a door's), and the parts' objects and meshes by their addresses."""
+    obs = maker_workshop.objects(scene)
+    return (maker_workshop.MADE_OR_DROPPED[0], len(bpy.data.objects), len(bpy.data.meshes),
+            frozenset((n, ob.as_pointer(), ob.data.as_pointer() if ob.data is not None else 0)
+                      for n, ob in obs.items()))
 
 
 def _pick(scene, p, radius: float) -> str:
@@ -559,7 +626,7 @@ class FRESING_OT_ws_opening(_WsTool, bpy.types.Operator):
             return self.end(context, "FINISHED")
         if event.type not in {"MOUSEMOVE", "LEFTMOUSE"}:
             return {"RUNNING_MODAL"}
-        f = self.floor(context, event)
+        f = self.on_wall(context, event) or self.floor(context, event)
         if f is None:
             DR.DRAW["opening"] = None
             return {"PASS_THROUGH"} if event.type == "LEFTMOUSE" else {"RUNNING_MODAL"}
@@ -744,7 +811,9 @@ class FRESING_OT_ws_from_layer(bpy.types.Operator):
 
 class FRESING_OT_ws_doors_from_layer(bpy.types.Operator):
     """Puts doors in the walls from a layer of the DXF plan where doors are drawn on their own: a line along a wall
-    gives a door as long as the line, a line across a wall (an open leaf) one as wide as the line is long"""
+    gives a door as long as the line, a line across a wall (an open leaf) one as wide as the line is long. Each is of
+    the Kind picked above when its width suits that kind, else of the kind its width gives (the line under it says
+    which)"""
 
     bl_idname = "fresing.ws_doors_from_layer"
     bl_label = "Doors from layer"
@@ -778,7 +847,8 @@ class FRESING_OT_ws_doors_from_layer(bpy.types.Operator):
 
 class FRESING_OT_ws_rebuild(bpy.types.Operator):
     """Makes every part of the workshop again from its settings – after you changed or removed some of its objects
-    by hand"""
+    by hand: a part moved or deleted by hand is put back. A material you put on a part yourself stays, and a copy you
+    made of a part (Shift+D) becomes your own object outside the workshop"""
 
     bl_idname = "fresing.ws_rebuild"
     bl_label = "Rebuild all"

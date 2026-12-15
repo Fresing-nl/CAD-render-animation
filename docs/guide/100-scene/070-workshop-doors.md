@@ -2,10 +2,11 @@
 ### Workshop: doors and windows
 
 **4 Doors and windows.** Pick the **Kind** (personnel door, double door, roller door, sectional door, gate, window) and
-press **Add a …**, then click the wall in the view: it goes where you click, its middle on whole 10 cm, kept clear of the end
+press **Add a …**, then click the wall in the view – seen from above, or turned so you see the wall's face: it goes where you click, its middle on whole 10 cm, kept clear of the end
 walls and under the eaves (if it does not fit, it says why at the click). **Doors from layer…** reads the doors of a
 door layer of your DXF: a door line along a wall, or a door leaf drawn across it (with its swing arc), becomes an
-opening of its width. The openings are listed; a click on one shows its place along the wall, width, height, sill and
+opening of its width. A roller door, sectional door or gate picked as **Kind** is what they become where their width fits
+that kind (a sectional door 2–8 m); the others keep the kind their width gives, and the line says how many. The openings are listed; a click on one shows its place along the wall, width, height, sill and
 side. Every door opens (below); a window stands still.
 
 <a id="maker-doors"></a>

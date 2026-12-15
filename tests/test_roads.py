@@ -185,7 +185,13 @@ def test_a_side_road_joins_without_a_step():
     assert np.abs(z_side - z_main).max() < 0.02
     m = R.mesh(main, R.roads(t))
     full = R.mesh(main, [])
-    assert len(m["faces"]) < len(full["faces"]) and (m["mark"] == 0).any()
+
+    def walk(mm):                                                   # the pavement's area: the mouth opens it
+        co = mm["co"]
+        q = co[mm["faces"]][:, :, :2]
+        d1, d2 = q[:, 2] - q[:, 0], q[:, 3] - q[:, 1]
+        return float((0.5 * np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]))[mm["mat"] == R.MAT_WALK].sum())
+    assert walk(m) < walk(full) - 5.0 and (m["mark"] == 0).any()
 
 
 def test_lane_lines_and_mesh():
