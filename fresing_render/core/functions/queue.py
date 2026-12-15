@@ -24,7 +24,7 @@ fn(id="queue.video", order=2490, task_ws=('sales', 'animator', 'video'), title="
    pccheck=("queue.video", "queue.eevee", "queue.words"), since="0.2.0",
    changed="0.2.322")                                  # task 0445: no second copy, can wait for a later start
 fn(id="queue.time_test", order=2500, task_ws=('animator', 'video'), title="Time test", family="queue", panel="FRESING_PT_queue", button="fresing.queue_add",
-   text="Time test (2 frames)", guide="queue", pccheck=("queue.time_test",), since="0.2.4",
+   text="Time test (2 frames)", guide="queue-time-test", pccheck=("queue.time_test",), since="0.2.4",
    changed="0.2.371")                                  # task 0513: times only the piece From – to
 fn(id="queue.each_weather", order=2570, task_ws=('sales',), short="Each weather", title="Queue a picture in each weather",
    family="queue", panel="FRESING_PT_weather", button="fresing.queue_weathers", guide="each-weather",
