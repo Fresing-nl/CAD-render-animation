@@ -11,20 +11,28 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.567", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.569", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
-    patches of gravel, grass and sand, one raised mound – seen from a camera high on one side."""
+    patches of gravel, grass and sand, one raised mound – seen from a camera high on one side. Task 0628b: the plants
+    painted on it (``maker_scatter.set_up_test``, shared with the PC check's scene.plants), seen from a low camera."""
     import numpy as np
+    from mathutils import Euler, Matrix, Vector
 
-    from .. import cameras, maker_terrain
+    from .. import cameras, maker_scatter, maker_terrain
     t = maker_terrain.set_up_test(b.scene)
+    maker_scatter.set_up_test(b.scene)
     x0, y0, x1, y1 = t.rect
     cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     pts = np.array([(cx - 30.0, cy - 30.0, 0.0), (cx + 30.0, cy + 30.0, 0.0), (cx - 30.0, cy + 30.0, 6.0),
                     (cx + 30.0, cy - 30.0, 6.0)])
     cameras.add_camera(b.scene, "HIGH", 35.0, "Tour terrain", points=pts)
     _shot(b, "@outdoor_terrain")
+    cam = cameras.add_camera(b.scene, "HIGH", 30.0, "Tour plants", points=pts)
+    gz = float(t.height(np.array([cx - 5.0]), np.array([cy - 62.0]))[0])
+    cam.matrix_world = Matrix.LocRotScale(Vector((cx - 5.0, cy - 62.0, gz + 9.0)),
+                                          Euler((np.radians(80.0), 0.0, np.radians(-10.0))), None)
+    _shot(b, "@outdoor_plants")
     # task 0632: the gravel swatch takes a made-up photo ground (a texture of Mine, written into the tour's files)
     from .. import ground_photo
     e = ground_photo.make_test_texture(b.file("ground texture"))
@@ -43,11 +51,12 @@ def _check_outdoor(scene):
 
 stop("outdoor_terrain", LOOK, "outdoor", "The ground round the crane",
      "The test crane stands level on a grey concrete pad in a green landscape of soft hills, about 120 m across. "
-     "Patches of gravel, grass and sand are painted on it with ragged edges, and one mound is raised beside the crane. "
+     "Patches of gravel, grass and sand are painted on it with ragged edges, and one mound is raised beside the crane; "
+     "trees, bushes and rocks stand on it (the stop \"Trees, bushes, rocks and grass\" shows them close). "
      "Open Fresing > Surroundings maker…, Outdoor: Ground area says 128 × 128 m · 0.5 m; Raise, Lower, Smooth and "
      "Flatten shape it where you drag in the window's view; Paint with Gravel paints it; View: Map shows the ground "
      "kinds in colour with height lines.", where="Fresing > Surroundings maker… (Outdoor)",
-     since="0.2.474", check=_check_outdoor, order=296)
+     since="0.2.474", changed="0.2.569", check=_check_outdoor, order=296)
 
 
 def _check_photo(scene):
@@ -67,8 +76,24 @@ def _check_photo(scene):
 
 stop("outdoor_photo", LOOK, "outdoor", "A photo ground on a swatch",
      "Close to the gravel patch beside the crane: the ground there is a photo texture (a made-up brown grain), drawn at "
-     "its real size of 2 m, with no grid of repeats and no straight seam where the terrain's tiles meet. In Fresing > "
+     "its real size of 2 m, with no grid of repeats and no straight seam where the terrain's tiles meet (the plants' "
+     "boulders and stones lie on it). In Fresing > "
      "Surroundings maker…, Outdoor, 3 Ground, the swatch is called \"Gravel path 2 m\"; with More, under \"… is Gravel\" "
      "the row Look: Gravel path 2 m · Pick… · App look. Pick… opens the Assets window on Materials with \"Use for … "
      "(ground)\"; App look gives the swatch its gravel look and name back.",
-     where="Fresing > Surroundings maker… (Outdoor > 3 Ground, More)", since="0.2.567", check=_check_photo, order=296.5)
+     where="Fresing > Surroundings maker… (Outdoor > 3 Ground, More)", since="0.2.567", changed="0.2.569", check=_check_photo,
+     order=296.5)
+
+
+def _check_plants(scene):
+    from .. import maker_scatter
+    return maker_scatter.check_text(scene)
+
+
+stop("outdoor_plants", LOOK, "outdoor", "Trees, bushes, rocks and grass",
+     "From low beside the pad: broadleaf trees on the hill to the left, darker conifers to the right, a row of round "
+     "bushes along the front of the pad, grey boulders and stones on the gravel patch and grass round the crane, "
+     "thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees "
+     "grow into each other. The tour painted these six plant layers itself: the Outdoor tab's buttons to add and "
+     "paint them come in a later update.", where="Fresing > Surroundings maker… (Outdoor)",
+     since="0.2.569", check=_check_plants, order=296.7)

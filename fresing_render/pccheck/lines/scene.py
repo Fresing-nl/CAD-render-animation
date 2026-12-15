@@ -2191,6 +2191,67 @@ def maker_terrain_photo(ctx):
             f"{secs['photo']:.1f} s with the photo, {secs['app']:.1f} s with the app's look ({ratio:.2f} ×)")
 
 
+@line("scene.plants", "Surroundings maker: trees, bushes, rocks and grass painted on the ground", "0.2.569",
+      what="Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted "
+           "where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and "
+           "stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked "
+           "out again), the project saved (its plants' points emptied in the file) and opened again (the same plants "
+           "back, point for point); rendered small (processor, draft) from a low camera: judge green trees and "
+           "darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, "
+           "nothing pink or floating", order=2587)
+def maker_plants(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ...blender import maker_scatter as MS, maker_terrain as M, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    ids = MS.set_up_test(scene)
+    ctx.metric("plants.make", _time.perf_counter() - t0, "s")
+    note = MS.check_text(scene)
+    before = MS.check_test(scene)
+    from ...core import scatter as SC
+    _check(all(before[i] > 0 for i, ly in enumerate(MS.layers(scene)) if not SC.KINDS[ly.kind].dense),
+           "a painted layer has no plants: " + note)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    others = {lid: MS.layer_points(scene, lid)["x"].copy() for kind, lid in ids.items() if kind not in ("bush", "grass")}
+    t0 = _time.perf_counter()
+    MS.paint(scene, ids["bush"], cx + 30.0, cy - 34.0, 4.0)
+    dab = (_time.perf_counter() - t0) * 1000.0
+    ctx.metric("plants.bush_touch", dab, "ms")
+    for lid, xs in others.items():
+        _check(np.array_equal(MS.layer_points(scene, lid)["x"], xs), "a bush touch changed another layer's plants")
+    want = MS.check_test(scene)
+    blend = os.path.join(ctx.work, "maker_plants.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    size = os.path.getsize(blend) / 1e6
+    ctx.metric("plants.project", size, "MB")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MS.check_test(scene) == want, "the plants differ after saving and opening the project")
+    s = scene.fresing
+    t = M.current(scene)
+    gz = float(t.height(np.array([cx - 5.0]), np.array([cy - 62.0]))[0])
+    cam = bpy.data.objects.new("PC check plants", bpy.data.cameras.new("PC check plants"))
+    scene.collection.objects.link(cam)
+    cam.location = (cx - 5.0, cy - 62.0, gz + 9.0)
+    cam.rotation_euler = Euler((np.radians(80.0), 0.0, np.radians(-10.0)))
+    cam.data.lens = 30.0
+    scene.camera = cam
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "maker_plants.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "maker_plants", "Trees, bushes, rocks and grass round the test crane (processor, draft)",
+                model_check=False)
+    return f"{note}; a bush touch {dab:.0f} ms; project {size:.1f} MB; render {info['seconds']} s"
+
+
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",
       what="Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm "
            "face) playing the shipped test video, a made-up machine display with its frame number as 12 black and "

@@ -34,6 +34,8 @@ GREY = (0.5, 0.5, 0.5, 1.0)
 STAND_IN = "Grey stand-in"
 SHOWN_ROWS = 8
 LAST: dict = {}                     # target -> the Result the question shows (and the walk's time, for the PC check)
+GREY_HOOKS: list = []               # task 0628b: fn(applied, scene, target, item, grey material or None, datablock)
+#                                     -> True when it took care of the item (the plants' scattered picker props)
 
 
 # ---------------------------------------------------------------------------------------------- the walk
@@ -416,6 +418,9 @@ def _apply_one(a: Applied, scene, target: str, it: core.Item, mat) -> None:
     idb = _lookup(it.ref)
     if idb is None:
         return
+    for hook in GREY_HOOKS:
+        if hook(a, scene, target, it, mat, idb):
+            return
     if it.kind == "object":
         if mat is not None:
             _box(a, idb.name, [idb], (idb.users_collection or [scene.collection])[0], mat)
