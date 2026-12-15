@@ -327,8 +327,9 @@ def caps_line(scene, ch: dict, size: int) -> str:
             width = min(q["sky"], 2 ** int(math.log2(max(pic[0].size[0], 256))))
             photo = assets_caps.lowered(True, width, "photo")
         if assets_caps.lowered(True, size, "look"):
-            looks = any(assets_looks.pack_trees(m) for m in {s.material for ob in scene.objects
-                                                             for s in ob.material_slots if s.material})
+            # task 0711 (0668 FG 8): the file's materials in use – a few hundred – not every object's slots (21 ms a redraw
+            # at 25,000 objects)
+            looks = any(assets_looks.pack_trees(m) for m in bpy.data.materials if m.users > 0)
     except Exception:  # noqa: BLE001 - a line in a window must never fail
         pass
     return assets_caps.line(photo, looks)

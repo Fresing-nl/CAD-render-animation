@@ -593,7 +593,7 @@ def test_problem_says_why_a_store_cannot_be_read():
     coll = MT().collection(sc)
     for ob in MT().tiles(sc):
         ob.data.clear_geometry()
-    coll[MT().STORE] = "FRT2:" + "x" * 50
+    coll[MT().STORE] = "FRT9:" + "x" * 50
     MT().forget()
     assert MT().current(sc) is None
     said = MT().problem(sc)

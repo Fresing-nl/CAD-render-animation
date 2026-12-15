@@ -1109,7 +1109,8 @@
 "help.tour",
 "help.demo",
 "help.start_here",
-"help.windows"
+"help.windows",
+"make.parts_list"
 ],
 "always": [
 "import",
@@ -1548,7 +1549,7 @@
 ],
 "lesson": "",
 "since": "0.2.430",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [
 "part",
@@ -9751,7 +9752,7 @@
 },
 {
 "id": "scene.assets",
-"title": "The Assets window: Materials, Environments, 360° photos and Props in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this PC, pictures with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & surroundings and Props for scale with the last used",
+"title": "The Assets window: Materials, Environments, 360° photos and Props in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this PC, pictures a page of about 60 at a time with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & surroundings and Props for scale with the last used",
 "family": "scene",
 "panel": "FRESING_PT_scene",
 "fold": "",
@@ -9767,7 +9768,7 @@
 ],
 "lesson": "",
 "since": "0.2.425",
-"changed": "",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",

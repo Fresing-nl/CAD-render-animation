@@ -66,9 +66,10 @@ def floor(t, lk, c, p, age):
 
 
 def marking(t, lk, c, p, age):
-    """A painted line on a maker floor, worn with the floor under it (the same map)."""
-    _u, _v, uv = t.uv()
-    return FL.worn_line(_NT(t), lin(c), wear=_curve(WEAR, age), seed=SEED, vec=uv, wear_map=FL.WEAR_IMAGE)
+    """A painted line on a maker floor, worn with the floor under it (the same map). Read at the object's own
+    coordinates – a marking's UVs run along its line (task 0624a), the floor's are the world's x, y, and the workshop
+    sits at the origin, so both read the map at the same spot."""
+    return FL.worn_line(_NT(t), lin(c), wear=_curve(WEAR, age), seed=SEED, vec=t.obj(), wear_map=FL.WEAR_IMAGE)
 
 
 RECIPES = {"floor": floor, "marking": marking}
@@ -80,7 +81,7 @@ RECIPES = {"floor": floor, "marking": marking}
 
 def floor_objects(scene) -> list:
     from . import maker_workshop as MW
-    return [ob for name, ob in MW.objects(scene).items() if name.startswith("floor ")]
+    return [ob for name, ob in MW.objects(scene).items() if name.startswith("floor ") or name == "markings"]
 
 
 def make_map(ws, obs):
@@ -98,6 +99,31 @@ def after(scene, ws, names) -> None:
     if ws is None or not names:
         return
     if not any(n.startswith(("floor ", "wall ", "opening ", "roof ", "flashings ")) for n in names):
+        if "markings" in names:                      # task 0624a: only the markings – they read the map that stands
+            _tell_markings(scene)
+        return
+    t0 = time.perf_counter()
+    make_map(ws, floor_objects(scene))
+    TIMES.clear()
+    TIMES["map"] = time.perf_counter() - t0
+
+
+def _tell_markings(scene) -> None:
+    """The markings object told where the map lies (copied from a floor; the map itself stays as it is)."""
+    from . import maker_workshop as MW
+    obs = floor_objects(scene)
+    mk = next((ob for ob in obs if ob.get(MW.TAG) == "markings"), None)
+    src = next((ob for ob in obs if ob is not mk and FL.ATTR_MAP_A in ob), None)
+    if mk is None or src is None:
+        return
+    for k in (FL.ATTR_MAP_A, FL.ATTR_MAP_B):
+        if tuple(mk.get(k, ())) != tuple(src[k]):
+            mk[k] = tuple(src[k])
+
+
+def walkways(scene, ws) -> None:
+    """Task 0624a: a walkway marking was added, changed or removed – the map again (walkways are people lanes)."""
+    if ws is None:
         return
     t0 = time.perf_counter()
     make_map(ws, floor_objects(scene))

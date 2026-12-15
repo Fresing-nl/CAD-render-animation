@@ -152,6 +152,21 @@ def test_brochure_sets_weather_and_a_fitted_camera(crane, addon):
     assert bs.brochure_matches(sc, "OVERCAST_STUDIO")
 
 
+def test_a_brochure_button_says_it_took_the_built_animation_off(crane, addon):
+    """Task 0711 (0668 H 12): the Build went without a word."""
+    bpy = addon
+    from fresing_render.blender import animation, lesson, workspaces
+    sc = crane
+    workspaces.switch(sc, "All functions")
+    lesson.run(sc, "crane")
+    animation.bake(sc, sc.fresing.animations[0])
+    assert animation.has_keys(sc)
+    assert bpy.ops.fresing.brochure(preset="CLEAR_NOON") == {"FINISHED"}
+    assert not animation.has_keys(sc) and "taken off" in sc.fresing.last_message
+    assert bpy.ops.fresing.brochure(preset="NIGHT_PARK") == {"FINISHED"}
+    assert "taken off" not in sc.fresing.last_message          # nothing was built: no such words
+
+
 def test_scheme_from_ral_numbers(crane, addon):
     bpy = addon
     from fresing_render.blender import sales as bs

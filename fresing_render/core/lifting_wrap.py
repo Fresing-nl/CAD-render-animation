@@ -953,6 +953,9 @@ class End:
     edges: list = field(default_factory=list)       # Corners of the section (all)
     overhang: float = 0.0
     timings: dict = field(default_factory=dict)
+    top_on: tuple | None = None     # task 0655a: (body index >= 1, point of that body at rest, world m) – a spreader's
+                                    # padeye that hangs and turns with the spreader (``solve(bodies=…)``); wins over top
+    top_extra: float = 0.0          # task 0655a: m between that padeye and the sling (a shackle's inside length)
 
 
 def end_of(node: dict, sling: Sling, V, T, spot, axis=None, top=None, top_target: str = "crane_hook",
@@ -1096,6 +1099,7 @@ class Result:
     seconds: float
     problems: list = field(default_factory=list)   # what keeps the wraps from being worked out (plain words)
     notes: list = field(default_factory=list)
+    spreader: object = None            # task 0655a: the ``SpreaderHang`` when the slings hang from a spreader
 
     @property
     def blocked(self) -> bool:
@@ -1106,9 +1110,15 @@ class Result:
         return {p.end: p.rating.factor for p in self.paths if p.rating and p.end}
 
 
-def solve(ends, mass: float, cog, hook, legs=(), max_rounds: int = MAX_ROUNDS, tol: float = SETTLE) -> Result:
+def solve(ends, mass: float, cog, hook, legs=(), max_rounds: int = MAX_ROUNDS, tol: float = SETTLE,
+          bodies=()) -> Result:
     """Hang a load from its wrap ends (and any other legs: ``lifting_hang.Leg`` of lift points, body 0). ``hook``: the
-    crane hook (world) for ends without their own ``top``. Rounds until the wraps' points move less than ``tol``."""
+    crane hook (world) for ends without their own ``top``. Rounds until the wraps' points move less than ``tol``.
+
+    Task 0655a: ``bodies`` = more ``lifting_hang.Body``s (index 1 …: a spreader) hung by ``legs`` (from the hook to its
+    top padeyes); an end with ``top_on = (b, point)`` hangs from that body's point – each round its top is where the
+    last round's pose of body b put it, seen in the load's rest frame. An end's ``top_extra`` (a shackle between the
+    padeye and the sling) lengthens its legs; the sling's drawn top is that much below the padeye, in line with the leg."""
     t0 = time.perf_counter()
     try:
         for e in ends:
@@ -1117,13 +1127,15 @@ def solve(ends, mass: float, cog, hook, legs=(), max_rounds: int = MAX_ROUNDS, t
     except WrapError as err:
         return Result(None, [], 0, time.perf_counter() - t0, [str(err)])
     hook = np.asarray(hook, float)
+    bodies = list(bodies)
     pose, prev, h, rnd = np.eye(4), None, None, 0
+    poses = [np.eye(4)] * (1 + len(bodies))
     owner = []
     for rnd in range(1, max_rounds + 1):
         Pi = np.linalg.inv(pose)
         try:
             for e in ends:
-                top = hook if e.top is None else e.top
+                top = _top_world(e, hook, poses)
                 place(e, (Pi @ np.r_[top, 1.0])[:3])
         except WrapError as err:
             return Result(None, [], rnd, time.perf_counter() - t0, [str(err)])
@@ -1131,10 +1143,11 @@ def solve(ends, mass: float, cog, hook, legs=(), max_rounds: int = MAX_ROUNDS, t
         hl, owner = list(legs), [None] * len(legs)
         for e in ends:
             for nm, q, L in zip(e.leg_names, e.points, e.lengths):
-                hl.append(HG.Leg(nm, None if e.top is None else HG.fixed(e.top), (0, q), L))
+                hl.append(HG.Leg(nm, _leg_top(e), (0, q), L + e.top_extra))
                 owner.append(e)
-        h = HG.solve([HG.Body(mass, tuple(cog))], hl, hook)
+        h = HG.solve([HG.Body(mass, tuple(cog))] + bodies, hl, hook)
         pose = np.asarray(h.poses[0])
+        poses = [np.asarray(P, float) for P in h.poses]
         if prev is not None and float(np.max(np.linalg.norm(pts - prev, axis=1))) < tol:
             break
         prev = pts
@@ -1148,12 +1161,51 @@ def solve(ends, mass: float, cog, hook, legs=(), max_rounds: int = MAX_ROUNDS, t
         touched = _touched(e)
         rr = rate_wrap(e.sling, e.hitch, [lg.angle for lg in mine], e.wrap.choke_angle, touched, is_round(e.edges),
                        e.wraps, lean, e.pads, e.name, e.overhang, carried, slack=not any(lg.taut for lg in mine))
-        paths.append(_path(e, pose, [lg.top for lg in mine], touched, lean, rr))
+        paths.append(_path(e, pose, [_sling_top(lg, e.top_extra) for lg in mine], touched, lean, rr))
     notes = list(h.notes)
     for e in ends:
         if e.hitch == "choke" and e.wrap.slid > 0.5:
             notes.append(f"The choke of sling {e.name} slid {ut.deg(e.wrap.slid, 0)} round the part from where it was put.")
-    return Result(h, paths, rnd, time.perf_counter() - t0, list(h.problems), notes)
+    return Result(h, paths, rnd, time.perf_counter() - t0, _sling_words(h.problems, ends), notes)
+
+
+def _sling_words(problems, ends) -> list:
+    """The hang's "Leg A is too short to reach its point …" said of a sling round a part as what it is (task 0655a,
+    DESIGN 5.4): the sling cannot reach the hook – or its spreader's padeye."""
+    out = []
+    for p in problems:
+        e = next((e for e in ends for nm in e.leg_names if p.startswith(f"Leg {nm} is too short to reach its point")), None)
+        if e is None:
+            out.append(p)
+            continue
+        short = p[p.find("(") + 1:p.find(")")] if "(" in p else ""
+        where = "the spreader's padeye" if e.top_on is not None else "the hook"
+        more = "" if e.top_on is not None else ", or hang it from a spreader"
+        out.append(f"Sling {e.name} is too short to reach {where}{f' ({short})' if short else ''}: choose a longer "
+                   f"sling{more}.")
+    return out
+
+
+def _top_world(e: End, hook, poses) -> np.ndarray:
+    """Where the end's top is now (world): a spreader's hook moved by its body's last pose, a fixed top, the hook."""
+    if e.top_on is not None:
+        b, q = e.top_on
+        return (np.asarray(poses[b], float) @ np.r_[np.asarray(q, float), 1.0])[:3]
+    return hook if e.top is None else np.asarray(e.top, float)
+
+
+def _sling_top(lg, extra: float) -> np.ndarray:
+    """Where the sling itself ends on a hang leg: the leg's top, or ``extra`` below it along the leg (a shackle's bow)."""
+    top = np.asarray(lg.top, float)
+    if extra <= 0:
+        return top
+    return top + _unit(np.asarray(lg.bottom, float) - top) * min(float(extra), 0.5 * float(np.linalg.norm(lg.bottom - top)))
+
+
+def _leg_top(e: End):
+    if e.top_on is not None:
+        return (int(e.top_on[0]), np.asarray(e.top_on[1], float))
+    return None if e.top is None else HG.fixed(e.top)
 
 
 def _touched(e: End) -> list:
@@ -1373,7 +1425,7 @@ def pitch_of(pose, axis) -> float:
     return math.degrees(math.asin(max(-1.0, min(1.0, float((R @ _unit(axis))[2])))))
 
 
-def balance(ends, mass: float, cog, hook, index: int = -1, tries: int = 14) -> tuple:
+def balance(ends, mass: float, cog, hook, index: int = -1, tries: int = 14, **hang) -> tuple:
     """Over the balance point: how far the end ``ends[index]`` must move along its part (along its plane's normal, m)
     for the load to hang level, and the pitch left (degrees). One end: under the CoG first, then the same search;
     two or more: a secant search on the pitch – a few solves. Raises ``WrapError`` in words when moving that end
@@ -1393,7 +1445,7 @@ def balance(ends, mass: float, cog, hook, index: int = -1, tries: int = 14) -> t
         es = [_fresh(e) for e in ends]
         es[index] = _fresh(ends[index], spot0 + a * s)
         try:
-            res = solve(es, mass, cog, hook)
+            res = solve(es, mass, cog, hook, **hang)      # task 0655a: legs= / bodies= of a spreader
         except WrapError as err:
             raise WrapError(f"Sling {who} would leave the part {'+' if s >= 0 else ''}{ut.m(s, 2)} along it: it cannot level the load by "
                             f"itself – move another sling. ({err})") from err
@@ -1420,3 +1472,178 @@ def balance(ends, mass: float, cog, hook, index: int = -1, tries: int = 14) -> t
         raise WrapError(f"Sling {who} cannot level the load by moving along the part: it still hangs {ut.deg(abs(f1), 1)} "
                         "off level – move another sling, or check the load's centre of gravity.")
     return s1, abs(f1)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 11. From a spreader's padeyes (task 0655a, W4; prep 0655; the owner's answer 2 of 11 Dec and Q2 of 14 Dec: amber)
+
+SPREADER_PLUMB = 5.0           # degrees (planning, no source read): a choke leaning more than this off the plumb from
+                               # its spreader padeye pulls the padeye sideways – amber (the owner's pick, 14 Dec)
+
+
+def spreader_rest(spots, bottoms, sp_cog, z_bottom: float) -> np.ndarray:
+    """The spreader at rest over the load (4 x 4, its own frame -> world): level, turned so that the bottom padeyes the
+    slings hang from (``bottoms``, own frame, one per end in the ends' order) lie best over the ends' spots (``spots``,
+    world at rest: a 2-D fit of the turn), the mean of those padeyes over the mean of the spots, their height
+    ``z_bottom``. One end: not turned, that padeye over its spot."""
+    S = np.asarray(spots, float)[:, :2]
+    B = np.asarray(bottoms, float)
+    Bxy = B[:, :2]
+    yaw = 0.0
+    if len(S) >= 2:
+        s0, b0 = S - S.mean(axis=0), Bxy - Bxy.mean(axis=0)
+        yaw = math.atan2(float(np.sum(b0[:, 0] * s0[:, 1] - b0[:, 1] * s0[:, 0])), float(np.sum(b0 * s0)))
+    c, sn = math.cos(yaw), math.sin(yaw)
+    R = np.array([[c, -sn, 0.0], [sn, c, 0.0], [0.0, 0.0, 1.0]])
+    M = np.eye(4)
+    M[:3, :3] = R
+    mid = R @ B.mean(axis=0)
+    M[:3, 3] = [S[:, 0].mean() - mid[0], S[:, 1].mean() - mid[1], z_bottom - float(B[:, 2].mean())]
+    return M
+
+
+@dataclass
+class SpreaderHang:
+    """What ``from_spreader`` hands back besides the wrap ``Result``: the spreader's rest matrix, its hung pose, the top
+    legs' names and the per-end padeye checks."""
+    rest: np.ndarray
+    pose: np.ndarray
+    top_legs: list
+    checks: dict                      # end node id -> [(status, text)]
+
+
+def spreader_hang(ends, ports, sp_mass: float, sp_cog, sp_top, sp_bottom, top_lengths, top_names=None,
+                  gap: float | None = None, extras=None, between=None) -> tuple:
+    """The spreader as body 1 of the wrap hang: put at rest (``spreader_rest`` – its bottom ``gap``, default half the
+    shortest sling, over the highest point of the parts the slings go round), each end ``ends[i]`` given its padeye
+    ``ports[i]`` as ``top_on`` (and ``extras[i]`` m between: a shackle's inside length; ``between[i]`` the kinds there
+    – "shackle" names the sling's top), the top legs from the hook. Returns (rest 4 x 4, {"legs", "bodies"} for
+    ``solve`` / ``balance``, the top legs' names). Changes the ends."""
+    ends = list(ends)
+    if len(ports) != len(ends):
+        raise WrapError("Every sling round a part under a spreader needs its padeye.")
+    for k in ports:
+        if not 0 <= int(k) < len(sp_bottom):
+            raise WrapError(f"The spreader has no bottom padeye {int(k) + 1}.")
+    if not len(sp_top):
+        raise WrapError("The spreader has no top padeye to hang it from the hook.")
+    extras = [0.0] * len(ends) if extras is None else [float(x or 0.0) for x in extras]
+    between = [[] for _ in ends] if between is None else [list(b or []) for b in between]
+    Bown = [np.asarray(sp_bottom[k], float) for k in ports]
+    if gap is None:
+        gap = 0.5 * min(e.sling.length for e in ends)
+    zb = max(float(np.max(e.V[:, 2])) for e in ends) + gap + max(extras)
+    M = spreader_rest([e.spot for e in ends], Bown, sp_cog, zb)
+    w = lambda q: (M @ np.r_[np.asarray(q, float), 1.0])[:3]          # noqa: E731
+    for e, k, x, bt in zip(ends, ports, extras, between):
+        e.top_on = (1, w(sp_bottom[k]))
+        e.top_extra = x
+        e.top_target = "shackle" if "shackle" in bt else "spreader"
+    tl = list(top_lengths) if np.ndim(top_lengths) else [float(top_lengths)] * len(sp_top)
+    names = list(top_names) if top_names else [f"top {i + 1}" for i in range(len(sp_top))]
+    legs = [HG.Leg(names[i], None, (1, w(sp_top[i])), float(tl[i])) for i in range(len(sp_top))]
+    return M, {"legs": legs, "bodies": [HG.Body(float(sp_mass), tuple(w(sp_cog)), "spreader")]}, names
+
+
+def plumb_checks(res: Result, ends) -> dict:
+    """{end node id: [(AMBER, words)]} – a choke hanging more than ``SPREADER_PLUMB`` off the plumb from its spreader
+    padeye (a basket's two legs from one padeye always lean: not checked)."""
+    out = {}
+    if res.hang is None:
+        return out
+    for e in ends:
+        if e.top_on is None or e.hitch != "choke":
+            continue
+        worst = max((lg.angle for lg in res.hang.legs if lg.name in e.leg_names), default=0.0)
+        if worst > SPREADER_PLUMB:
+            out[e.node] = [(AMBER, f"Sling {e.name} hangs {ut.deg(worst, 0)} off the plumb from the spreader's padeye: "
+                                   "it pulls the padeye sideways – move the spot under the padeye, or use the padeye over "
+                                   "it.")]
+    return out
+
+
+def from_spreader(ends, ports, mass: float, cog, hook, sp_mass: float, sp_cog, sp_top, sp_bottom, top_lengths,
+                  top_names=None, gap: float | None = None, extras=None, between=None, **kw):
+    """Slings round a part hung from a spreader's bottom padeyes: the spreader is body 1 of the hang (its top legs from
+    the crane hook, ``top_lengths``), each end ``ends[i]`` hangs from bottom padeye ``ports[i]`` (spreader frame:
+    ``sp_bottom``, ``sp_top``, ``sp_cog``; ``spreader_hang``). Returns (``Result``, ``SpreaderHang``); the result's
+    ``spreader`` is the same ``SpreaderHang`` and each path's checks carry its end's plumb check."""
+    ends = list(ends)
+    M, hang, names = spreader_hang(ends, ports, sp_mass, sp_cog, sp_top, sp_bottom, top_lengths, top_names, gap,
+                                   extras, between)
+    res = solve(ends, mass, cog, hook, **hang, **kw)
+    pose = np.asarray(res.hang.poses[1], float) if res.hang is not None else np.eye(4)
+    checks = plumb_checks(res, ends)
+    for p in res.paths:
+        if p.rating is not None and p.end in checks:
+            p.rating.checks.extend(checks[p.end])
+    sh = SpreaderHang(M, pose, names, checks)
+    res.spreader = sh
+    return res, sh
+
+
+def spreader_plan(graph, lookup=None, groups=None) -> dict | None:
+    """The spreader the set's round-part ends hang from (task 0655a), read from the set: None when no end has a spreader
+    above it; else {"node", "mass" (kg), "wll" (kg), "cog", "height", "top", "bottom" (its own frame, m), "top_lengths"
+    (m, one per top padeye), "top_nodes" (the legs it hangs by when they are in the set), "ports" {end id: bottom
+    padeye}, "between" {end id: [kinds between the padeye and the sling]}, "extra" {end id: m – the shackles' inside
+    lengths there}}. Raises
+    ``WrapError`` in words for what W4 does not hang (two spreaders, some ends under it and some not)."""
+    g = LS.flatten(graph, groups)
+    ends = [n["id"] for n in g.nodes if n.get("kind") == LS.ROUND_PART]
+    ups = {e: LS.path_up(g, e) for e in ends}
+    sps = {x for up in ups.values() for x in up if g.kind(x) == "spreader"}
+    if not sps:
+        return None
+    if len(sps) > 1:
+        raise WrapError("Slings round a part from two spreaders in one set are not worked out – use one spreader.")
+    sid = next(iter(sps))
+    if any(sid not in up for up in ups.values()):
+        raise WrapError("Hang every sling round a part from the spreader, or none of them.")
+    sp = g.node(sid)
+    nd = dict(sp)
+    if sp.get("ref"):
+        d = (lookup or LS.default_lookup)(sp["ref"]) or {}
+        nd = {**dict(d.get("rigging") or {}), **{k: v for k, v in sp.items() if k != "ref"}}
+    num = LS.numbers(sp, lookup)
+    bottom = [list(map(float, b[:3])) for b in LS.spreader_bottom(sp, lookup)]
+    top = [list(map(float, t[:3])) for t in (LS.spreader_top(sp, lookup) or [[0.0, 0.0, float(nd.get("height", 0.3)) / 2]])]
+    uppers = [k["from"] for k in LS.ins_in_order(g, sid) if g.kind(k["from"]) in LS.LEGS]
+    if len(uppers) > 1:                                   # a frame hung by two legs (task 0545): those are the top legs
+        ins = {k["from"]: k.get("in") for k in g.ins(sid)}
+        top = [top[ins[u]] if isinstance(ins[u], int) and ins[u] < len(top) else top[i] for i, u in enumerate(uppers)]
+        tl = [float(LS.numbers(g.node(u), lookup).length) for u in uppers]
+    else:
+        tl = [float(nd.get("top_length") or 2.0)] * len(top)
+    ports, between, extra = {}, {}, {}
+    for e, up in ups.items():
+        k = up.index(sid)
+        child = up[k - 1]
+        link = next(ln for ln in g.links if ln["from"] == sid and ln["to"] == child)
+        port = int(link.get("port", 0) or 0)
+        if not 0 <= port < len(bottom):
+            raise WrapError(f"The spreader has no bottom padeye {port + 1} for sling {g.title(e)}.")
+        ports[e] = port
+        between[e] = [g.kind(x) for x in up[2:k]]         # up[0] = the end, up[1] = its sling
+        extra[e] = sum(_inside_length(g.node(x), lookup) for x in up[2:k] if g.kind(x) == "shackle")
+    return {"node": sid, "mass": float(num.mass or 0.0), "wll": float(num.wll or 0.0),
+            "cog": list(map(float, (nd.get("cog") or [0, 0, 0])[:3])), "height": float(nd.get("height") or 0.3),
+            "top": top, "bottom": bottom, "top_lengths": tl, "top_nodes": uppers, "ports": ports, "between": between,
+            "extra": extra}
+
+
+def _inside_length(node: dict, lookup=None) -> float:
+    """A shackle's inside length (m): its own number (mm), its library item's, else the 0232 rule from its WLL."""
+    d = dict(node or {})
+    if d.get("ref"):
+        try:
+            item = (lookup or LS.default_lookup)(d["ref"]) or {}
+        except Exception:  # noqa: BLE001 – a library not found: the rule below
+            item = {}
+        d = {**dict(item.get("rigging") or {}), **{k: v for k, v in d.items() if k != "ref"}}
+    mm = d.get("inside_length")
+    if not isinstance(mm, (int, float)) or isinstance(mm, bool) or mm <= 0:
+        from . import lifting_gear as LG
+        wll = float(LS.numbers(node, lookup).wll or 0.0) / 1000.0
+        mm = LG.shackle_numbers(max(wll, 0.33), str(d.get("style") or "bow"))["inside_length"]
+    return float(mm) / 1000.0

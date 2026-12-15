@@ -328,7 +328,7 @@ class Follow(T.Stamp):
         inside = (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)
         return np.where(inside, H + self._ref(), H)
 
-    def keep(self, X, Y):
+    def keep(self, X, Y, reach=0.0):
         return np.full(np.shape(X), 0.5)
 
     def base_changed(self, rect):
@@ -641,7 +641,7 @@ def _good():
 @pytest.mark.parametrize("make", [
     lambda: "", lambda: "FRT1:", lambda: "FRT1:abc", lambda: "FRT0:xx", lambda: "nonsense", lambda: None,
     lambda: b"FRT1:", lambda: _good()[:-40], lambda: _good()[:len(_good()) // 2], lambda: _good() + "0000",
-    lambda: _good().replace("FRT1:", "FRT1: "), lambda: _good()[:5] + _good()[6:],
+    lambda: _good().replace(T.STORE_MARK, T.STORE_MARK + " "), lambda: _good()[:5] + _good()[6:],
     lambda: _raw_store([1, 2]), lambda: _raw_store(None), lambda: _raw_store("x"),
     lambda: _raw_store({"format": 1, "step": 0.5, "tiles": [0, 0, 0, 1]}),
     lambda: _raw_store({"format": 1, "step": 0.5, "tiles": [0, 0, 1]}),
@@ -661,7 +661,7 @@ def test_damaged_stores_are_refused_in_words(make):
 
 def test_a_newer_store_and_format_are_refused_in_words():
     with pytest.raises(TerrainError, match="newer"):
-        T.from_store("FRT2:" + _good()[5:])
+        T.from_store("FRT3:" + _good()[5:])
     meta, arrays = _saved_terrain().to_data()
     meta["format"] = T.FORMAT + 1
     with pytest.raises(TerrainError, match="newer"):

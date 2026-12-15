@@ -135,11 +135,17 @@ The tabs Environments, 360° photos and Props work alike:
   folders again after you copied files into them.
 - **Find**: words in the name, the description, the tags, the source or the licence. It searches only what is on this
   PC – the libraries' listings included – and never asks the internet.
+- **A page at a time**: the window shows about 60 pictures at once. The line above them says which ones ("1–60 of
+  800 360° photos"); the arrows beside it (and under the last row) go to the next and the previous page. A new search
+  or another source starts at the first page again. Only the pictures of the page you see are fetched, so the window
+  opens quickly and the online sources are asked for little.
 - **The pictures**: one per item, with its **source** under it and a **licence badge**: **FAL** (the Fresing assets
   licence), **CC0**, **RF** (royalty-free), **CC BY**, **GPL** (the app's own built-in looks), **own** (your
   own), **?** (not known). A **download mark** (an arrow into a tray) means the item is not on this PC yet: Use
   downloads it first (a line in the window shows how far). Without internet such items say so
-  and only what is on this PC can be used – nothing waits and no window pops up.
+  and only what is on this PC can be used – nothing waits and no window pops up. A download that comes in after you
+  opened another project is not put into that one: it stays on this PC, and the window says so – press **Use** to put
+  it into the project open now.
 - **Fresing's own environments and props** (the halls, the deck, the quay, the sea, the pallet, the person …) are
   pictured by a small drawing of the app's own model: a hall seen from above with its near walls left out, your
   machine as a pale box in the middle. The app draws each one the first time it is shown (a fraction of a second;
@@ -168,7 +174,8 @@ The strip holds as many pictures as the side panel's width allows (3 at its usua
 to read whole (Factory, Sea, Quay) – rest the mouse on it for the whole name.
 
 **Client view**: the window cannot be opened (as before); a 360° photo of the strip can still be used (the background
-is a look of the picture), environments and props cannot (they change the scene).
+is a look of the picture), environments and props cannot (they change the scene). In a window that was already open,
+the pages, a photo's size (1k · 2k · 4k) and ambientCG's credit line work too – they change nothing in the project.
 
 **The tab Materials** always works on the group picked in 3 Looks (its name is in the window): pick another group in
 3 Looks and the window follows, so you can walk through the groups with the window open.
@@ -216,7 +223,9 @@ Under the **Source** list of the [Assets window](#assets-window) there is one li
 
 What you download from Blendkit shows in the Assets window as **Blendkit (on this PC)**, on the tab of its kind (Props,
 Materials, 360° photos), with the licence their file says: **RF** (Royalty Free) or **CC0**; a file that does not say
-shows "see Blendkit". The app only reads their download folders (`blenderkit_data` in your user folder, and the folder
+shows "see Blendkit". The licence is read by a small helper Blender in the background (an empty project; a second or
+so for all files), so your project is never touched and the window does not stutter on a big model. The app only reads
+their download folders (`blenderkit_data` in your user folder, and the folder
 beside your project) – nothing is changed there. **Use** works as for every other source. A Royalty Free asset may
 be part of a project you send to a customer, but not of a public web page or Viewer file: the check before a project
 leaves the PC asks about it.

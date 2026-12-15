@@ -77,6 +77,35 @@ PC, after save and open – with a hand-over note the Blender piece and the Outd
 
 Blender files, the Outdoor tab, `maker_terrain.py`. The shapes' looks (0633).
 
+## Report – 0628a (14 Dec 2026, Claude Code on the web, branch `claude/great-keller-rne79z`)
+
+**What changed** (no version – a pure-core piece):
+- `core/scatter.py` (from the prep prototype, finished): layers (`Layer`, refused in words), 6 kinds, one candidate per
+  cell from an integer hash, density = paint × ground × slope × stamps' `keep(reach)` × density – only element-wise
+  IEEE operations (own `up_z` instead of `Terrain.normal`'s sum). `Scatter`: `add`, `remove` (drops the channel),
+  `change` (all or none), `update` (also the tiles near a stamp that came / went / changed, kept pending until every
+  layer saw them), `to_data` / `from_data` (newer or damaged refused in words).
+- `core/plant_shapes.py`: `shape(kind, variant, lod)` – DETAILED / LIGHT and a new **VIEW** version ≤ 40 triangles.
+- `core/terrain.py` (0627b did not take them): store **format 2** (`FRT2:`, paint float32 exact; `FRT1:` still read),
+  `snap_channel` in `channel_dab`, `drop_channel`, `keep(X, Y, reach)` on every stamp, `HEIGHT_MAX` (heights finite),
+  stores with non-finite heights / paint outside 0 … 1 refused. 0627's tests: 4 lines changed (FRT2 is now current).
+- `tasks/0628/SCATTER-API.md` (with DESIGN's Contract word for word); `tasks/0627/TERRAIN-API.md` changes section.
+
+**Tests:** `tests/test_scatter.py` 23 (the prep's 9 + golden list `tests/data/scatter_golden.json` of 667 plants in a
+plain-arithmetic project, store round trip of every kind, the old store, removal, settings change, a moved pad,
+cliffs, 8 layers, the hash, shapes); `tests/test_scatter_breakers.py` 40 by an **independent tester** (a subagent that
+did not write the code). It found 8 faults, all fixed: a stamp change lost when a layer was changed / added in
+between; broadleaf / conifer `reach` smaller than their own crowns (4.0 / 2.5 → 7.0 / 4.0; measured crowns 7.1 /
+4.2 m); NaN heights and paint outside 0 … 1 accepted from a store; a huge raise overflowing to inf; bare Python errors
+for a bad rect, a bad tile list, a shape variant out of range. Locally all terrain / maker / scatter files: 684 passed.
+
+**Measured (web machine, 4 cores):** the whole 260 m site, 5 layers painted at 0.5 (~28,700 plants): 0.43 s (prep:
+0.27–0.33 s on its site); a channel dab + its plants r 3 / 8 / 25 m: 4.5 / 4.7 / 38 ms.
+
+**Runs:** see below. **Left open:** `Layer(kind="bush", source="kind:boulder")` is allowed (a shape of another kind –
+on purpose); `Pad.keep` at exactly 0.5 + reach is ~1e-30, not 0 (no plant can grow there). Leftover branch:
+`prep/0628-scatter` (the owner may delete it).
+
 ---
 
 # 0628b – Plants in Blender

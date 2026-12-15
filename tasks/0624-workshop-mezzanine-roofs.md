@@ -51,7 +51,7 @@ names (`git show prep/0624-mezzanine-roofs:<file>`); **never merge that branch**
 
 ## 0624a – Workshop W4 P0: saw-tooth roof, roof steel, mezzanines, markings in the core (no button)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0624a-workshop-w4-api`
+**Who:** worker · **Status:** done (15 Dec 2026) · **Branch:** `claude/funny-pascal-3faee4` (the session's)
 **Model:** Opus · effort High · **Area:** new `core/workshop_steel.py`, `core/workshop_mezz.py`,
 `core/workshop_marks.py`; `core/workshop.py` (shared, additive), `core/workshop_looks.py` (shared, additive),
 `blender/maker_workshop.py` (change calls only), `blender/floor_wear.py` (walkways, additive), tests.
@@ -88,11 +88,96 @@ each builds and rebuilds in place, with its problems in plain words – the call
 9. An **independent tester** (agent that did not write the code) breaks it from DESIGN.md §3–4.
 
 ### Done when
-- [ ] Every prototype test kept, split per module; the independent tester's tests pass; full suite on GitHub green
-- [ ] A workshop dict without the new keys builds exactly as on `main` (parts, triangles, UVs)
-- [ ] Stair / rail numbers from a named source
-- [ ] Mezzanine change ≤ 0.05 s and marking change ≤ 0.05 s in the example; the 25k numbers in the report
-- [ ] Report filled in
+- [x] Every prototype test kept, split per module; the independent tester's tests pass; full suite on GitHub green
+- [x] A workshop dict without the new keys builds exactly as on `main` (parts, triangles, UVs)
+- [x] Stair / rail numbers from a named source
+- [x] Mezzanine change ≤ 0.05 s and marking change ≤ 0.05 s in the example; the 25k numbers in the report
+- [x] Report filled in
+
+### Report (0624a)
+
+**What changed.**
+- The prototype of `prep/0624-mezzanine-roofs` is in, merged with 0623a's `check()`, and tidied (`_sheared`,
+  `_outward`, `_build_saw`). New core modules:
+  - `core/workshop_steel.py`: rafters, trusses and purlins; `ceiling`, `lowest`, `default_steel`.
+  - `core/workshop_mezz.py`: mezzanines with straight stairs; `along_wall`, `new_id`, `entry`.
+  - `core/workshop_marks.py`: line, walkway, zone and hatch; `new_id` = "mk1" …
+- Surface kinds 22 → 28: steel, deck, deck_under, handrail, tread, marking, all at the end.
+- Stair and rail numbers are from **EN ISO 14122-3** (stairs: risers ≤ 0.19 m, 2 × rise + going 0.60–0.66 m, going
+  0.21–0.31 m, one flight up to 4 m, then flights ≤ 3 m with landings ≥ 0.8 m; head room 2.3 m) and **14122-3 guard
+  rails** (1.1 m top rail, knee rail, 0.15 m toe board, ≤ 0.5 m clear gaps, posts ≤ 1.5 m). The standard itself is
+  paid; the numbers were read from three free summaries (gt-engineering.it, cedanismani.com, item24) on 14 Dec 2026.
+  All three agree, and they are named in the docstring of `workshop_mezz.py`.
+- Looks (0621's style):
+  - steel RAL 7035, handrails RAL 1023;
+  - treads and deck "Galvanised chequer plate" (new recipe in `blender/maker_looks_steel.py`);
+  - deck underside `deck_liner`;
+  - saw-tooth glass clear (`roof_light` in a saw-tooth roof resolves to `glass_clear`).
+  Render test (Cycles, bpy module): the floor under the glass ~0.6, under the solid face ~0.28.
+- `maker_workshop.py` gets nine change calls, each one `_change(…)` and one undo step (a test undoes each one):
+  - `add_ / set_ / remove_mezzanine`;
+  - `add_ / set_ / remove_stair`;
+  - `add_ / set_ / remove_marking`.
+  A wrong value is refused in words, and nothing changes.
+- **Walkways are people lanes** in `core/floor_wear.py` (`WALKWAY` 0.55). A walkway change remakes the floor's wear
+  map (`maker_looks_floors.walkways`); any other marking change only re-tells the markings object where the map lies.
+- **Crane runway:** 0623's `ceiling` reads `workshop_steel.lowest`, the lowest thing under a band, with breaks. A rail
+  under trusses fits lower. `mezz_runway` is new: a mezzanine's rail top that reaches the hook block (+0.5 m).
+- **Hatch far away (R6):** wider stripes, not a far fade. With 0.1 m stripes, a hatch 25 m away in a 960 px picture
+  blurred into a solid patch; 0.2 m stripes still read as stripes. `HATCH = 0.2` m is the least stripe width.
+
+**From the independent tester** (an agent that did not write the code; 187 tests in
+`tests/test_workshop_0624_independent.py`). It was stopped by a restart of the web machine before it wrote its own
+report; its tests found these faults, all fixed:
+1. A stair running along an edge left the deck's edge open beside its landing, over a 3 m drop, and the landing had
+   no guard rail on its open sides. Now the deck rail opens only over the landing, and the landing has rails on its
+   end and outer side.
+2. Head room over a mezzanine was read only at its corners and middle, so a saw-tooth valley between them (1.78 m)
+   was missed. Now it is the lowest point over the whole deck, and over a stair's top.
+3. A stair past the end of its edge is now said (`stair_edge`).
+4. Out-of-range values were replaced silently. Now each one is said as well:
+   - a mezzanine's length, depth or deck height, a stair's width, unknown rails;
+   - a mezzanine without a name, and two mezzanines with one name;
+   - a marking's kind, width, line or look;
+   - a saw-tooth's glazing angle (60–85°) and its teeth (≤ one per 2 m);
+   - an unknown roof steel.
+5. A marking with no length or area (a double click, or a zone through three points on one line) drew faces without
+   area. It is now said and not drawn. A marking's name in a sentence was "nan" or "{}"; it is now quoted or left out.
+
+Three of its tests were corrected, and they are marked in the file:
+- two landing tests looked at x = 15 while the deck stands at x = 20, and counted a rail only where a post stood;
+- "along_wall fits every room" asked a mezzanine to fit 3.35 m under the trusses of a flat 20 m roof at 5 m eaves.
+  That cannot fit, so the test now asks that it is said.
+
+**Tested.**
+- Every prototype check is kept, split per module:
+  - `test_workshop_sawtooth.py`, `_steel.py`, `_mezz.py`, `_marks.py`;
+  - `test_workshop_0624.py`;
+  - `test_maker_workshop_0624.py` (bpy).
+- A dict without the new keys builds exactly as on `main`: every `test_workshop.py` case × detail has the same
+  fingerprint (parts, triangles, UVs).
+- Web machine (4 cores), all green: the workshop core, mezzanine, marking and steel tests (330), 0618 / 0620–0623
+  tests (866), and the bpy maker and looks tests (66).
+- GitHub: the full run of 3248af3ef.
+
+**Measured** (web machine, 4 cores, bpy module):
+- In the example: a mezzanine change takes 0.0075–0.008 s and a marking change 0.005 s (limit 0.05 s).
+- At 25k objects (0620's big case):
+  - first build: 5.28 s;
+  - first rebuild of a saw-tooth room with trusses on meshes made before 0624 (6 slots fewer): 0.099 s, or 1.339 s
+    with Blender's scene update, with 0 slot rewrites;
+  - mezzanine change: 0.015 s, or 0.16–0.17 s with Blender's update;
+  - walkway change: 0.028 s, or 0.17–0.18 s with the update.
+
+**Subagents.** One independent tester (above). It did not write the code, and its findings were fixed by the
+worker.
+
+**Runs.** Lane runs while building, then two `[full run]`s: the first (3248af3ef) was red only in `tests/test_stamps_breaker.py` (its date crossed midnight; main already had task 0695's fix), the second after merging main (fe1fa521e) green. The land merge (fe6ac4097) ran as a lane run, green; `main` fast-forwarded to 125359e5d on 15 Dec. No version is raised (claim `--no-version`).
+
+**Open.**
+- Nothing of this shows a button yet (0624b page, 0624c view tools).
+- Quarter-turn stairs (Q6), an office on the deck (Q4) and floor symbols (Q5) come later.
+- A mezzanine's own problems name the edge in English words (front / right / back / left) as the page will.
 
 ---
 

@@ -67,13 +67,13 @@ def duration_words(seconds: float) -> str:
 
 
 def running_words(device: str, st: Stats | None) -> str:
-    """The status line while a still renders: "Rendering on CPU – about 6 min left (sample 3 of 512). Esc or ✕ stops it"."""
+    """The status line while a still renders: "Rendering on CPU – about 6 min left (sample 3 of 512). Esc over the picture, or ✕, stops it"."""
     where = f"Rendering on {device}" if device else "Rendering"
     left = left_words(st.remaining) if st is not None else ""
     text = where + (" – " + left if left else " – working out the time left")
     if st is not None and st.samples and st.sample:
         text += f" (sample {st.sample} of {st.samples})"
-    return text + ". Esc or ✕ stops it"
+    return text + ". Esc over the picture, or ✕, stops it"
 
 
 def size_words(width: int, height: int, pct: int, quality_name: str) -> str:

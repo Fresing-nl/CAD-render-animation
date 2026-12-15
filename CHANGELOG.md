@@ -5,9 +5,57 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.559 – 15 Dec 2026 – Fresing Light: texts you can read (task 0709)
+## 0.2.563 – 15 Dec 2026 – Render window small fixes (task 0717)
 
-- **Fresing Light**: the Lifting gear window's strip (hooks, master links) now has black text on its light ground; the node editor's and top bar's header text and the highlighted header texts are black on a light header; the Video editor's text is no longer darkened on its dark back; the grey line under each lesson in the Learn window is easier to read.
+- **5 Scene & Render > Picture**: a new size **Tiny (270p)** – 480 × 270 pixels, for a quick look on a slow PC.
+- **Render this view**: the window's "Saved in …" line names the folder the picture really goes to (a Final or Best
+  picture goes to the "for the customer" folder next to the project, a Draft to Renders).
+- The line shown while a picture renders now says where Esc works: "Esc over the picture, or ✕, stops it".
+
+## 0.2.562 – 15 Dec 2026 – Assets window: a page at a time (task 0704)
+
+- **Assets window**: the pictures come about 60 at a time. The line above them says which ones ("1–60 of 800 360°
+  photos"); the arrows beside it and under the last row go to the next or previous page. Only the pictures of the page
+  you see are fetched – one look at a tab asked Poly Haven or ambientCG for every picture of the list (800), now at most
+  60 – so the window opens quicker and ambientCG's one-person server is asked for little.
+- **Downloads**: a Poly Haven or ambientCG item that finishes downloading after you opened another project is no longer
+  put into that project later. It stays on this PC; the window says so and **Use** puts it into the project open now.
+- **Blendkit (on this PC)**: their files' licences are read by a small Blender in the background, never inside your
+  project – on a big model (25,000 parts) the window no longer stutters for 1.3 s per new download.
+- **Client view**: in an Assets window already open, the pages, a 360° photo's size (1k · 2k · 4k) and ambientCG's
+  credit line work, as Use 360° photo already did.
+
+## 0.2.561 – 15 Dec 2026 – Workshop doors right and fast (task 0699)
+
+- **Workshop – doors that open**: taking a door out is much quicker beside a big model – removing a door or changing it
+  into a window now costs one scene update instead of two or three (1.7 s instead of 6.4 s beside 25,000 other objects
+  on the test machine), changing a door's kind 2.1 s instead of 5.6 s, and **Remove the workshop** 3.1 s instead of 13 s.
+- A door made again (another Kind, other hinges, another gate) keeps its joint's name: an animation step, a joint that
+  follows it and a lead motion still move it.
+- Every scene of a project gets its own doors (a second scene's workshop had none), and a door that went missing comes
+  back at the next change of the workshop.
+- A hinged door or gate stops where its leaf meets the wall beside it (about 127°) instead of turning into the wall;
+  the problems line says so when **Opens to** is set further.
+- A sliding gate is checked against the room its open gate and floor rail really take, up to the next wall's face (it
+  ran 0.3 m into the corner wall).
+
+## 0.2.560 – 15 Dec 2026 – Slings round a part from a spreader: the groundwork (task 0655a)
+
+- **8 Lifting plan > Lifting gear**: a sling round a part that cannot reach the crane hook now says so in its own words
+  – "Sling A is too short to reach the hook (… short): choose a longer sling, or hang it from a spreader." (before: "Leg
+  A is too short to reach its point").
+- Groundwork for slings round a part hung from a spreader beam or frame (task 0655): the spreader and the load are
+  worked out together, the slings hang from the spreader's padeyes (a shackle between them counted), and the spreader,
+  its top legs and the master link are drawn above the load. The gear window and Rigging still say "come later" until
+  the next two updates switch it on.
+
+## 0.2.559 – 15 Dec 2026 – Small fixes: parts list, travel check, brochure, Client view (task 0711)
+
+- **Parts list (CSV)**: a part name that Excel would read as a formula, a date or a number (`-M12 nut`, `=…`, `3-1`, `00123`) now stays text. A look the app has no density for says "steel assumed" in **Mass from**. The list is no longer available in the Client view.
+- **Before it leaves your PC**: a picture replaced by "a grey box" is grey in the saved copy (it was black).
+- **Brochure picture**: when a button takes a built animation off, the message now says so (Ctrl+Z brings it back).
+- **Client view**: Unlock… still goes back to the workspace you came from after the project's first save; a click in the view no longer adds an empty undo step.
+- **Big models**: the 3D view's pick row, the highlight of a shown list row and the Web 3D panel draw without a pass over every object.
 
 ## 0.2.558 – 15 Dec 2026 – Sales first looks (task 0714)
 

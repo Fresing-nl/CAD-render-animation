@@ -105,7 +105,7 @@ fn(id="scene.terrain_map", order=1508, title="The ground as a map: ground kinds 
    short="Map view", workspaces=("cnc", "offshore", "product", "education", "lifting"))           # task 0627b
 fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open – roller, sectional, double, gates; Open the doors",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.maker_open_doors", guide="maker-doors",
-   tour=("maker_doors",), pccheck=("maker.doors",), since="0.2.499", short="Doors that open",
+   tour=("maker_doors",), pccheck=("maker.doors",), since="0.2.499", changed="0.2.561", short="Doors that open",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
 fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
@@ -196,11 +196,11 @@ fn(id="scene.add_own", order=3010, short="Add my own", title="+ Add my own…: a
    workspaces=_WORK + ("lifting",))          # task 0507; not the Client view: it never adds files
 fn(id="scene.assets", order=3030, task_ws=('sales',), short="Assets window", title="The Assets window: Materials, Environments, 360° photos and Props "
    "in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this "
-   "PC, pictures with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its "
+   "PC, pictures a page of about 60 at a time with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its "
    "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
-   since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
+   since="0.2.425", changed="0.2.562", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list); 0704: pages
 fn(id="scene.overhead_crane", order=3035, short="Overhead crane", title="Overhead crane made by the app: a bridge crane from its "
    "span, runway, rail height and capacity (single or double girder), with joints for bridge, trolley and hoist and "
    "a rope that follows the hook, a colour per section (bridge, trolley, hook block, runway), a pendant or a radio "

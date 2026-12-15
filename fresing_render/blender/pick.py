@@ -212,7 +212,7 @@ def picked_depth(context):
     part = context.view_layer.objects.active if context.view_layer else None
     if part is None or part.get(build.PROP_KIND) != "part":
         return None
-    tree = logic.cached_tree(context.scene)
+    tree = logic.cached_tree(context.scene, trust=True)     # a header draw: no count of 50,000 objects (0711)
     chain = logic.chain_of(part, tree)
     node = logic.picked_node(part)
     depth = chain.index(node) if node in chain else core.depth_of(logic.pick_level(context.scene), len(chain))
@@ -225,7 +225,7 @@ def listed_depth(context):
     node = context.view_layer.objects.active if context.view_layer else None
     if node is None or node.get(build.PROP_KIND) == "part" or not node.select_get():
         return None
-    tree = logic.cached_tree(context.scene)
+    tree = logic.cached_tree(context.scene, trust=True)
     chain = logic.chain_of(node, tree)
     if len(chain) < 2 or chain[-1] != node:
         return None
@@ -381,7 +381,7 @@ class FRESING_OT_click_pick(bpy.types.Operator):
             from . import lock
             lock.LAST_PICK[0] = part.name   # the Client view selects nothing; Measure's size follows the click
             _S["last"] = None
-            return {"FINISHED"}
+            return {"CANCELLED"}            # task 0711 (0668 D 5): nothing changed, so no empty undo step
         if part.hide_select:
             _S["last"] = None                # a part that cannot be selected: as before (Blender's own)
             return {"PASS_THROUGH"}
