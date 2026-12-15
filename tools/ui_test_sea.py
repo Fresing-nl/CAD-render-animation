@@ -1,6 +1,6 @@
 """Real-app test, task 0402: the Sea's rows in 5 Scene & Render > Background & surroundings.
 
-On the test crane with the sea behind it: Custom (an older project) shows the old "Sea" drop-down; an ocean type
+On the test crane with the sea behind it: a new project starts on North Sea (task 0702); Custom (an older project) shows the old "Sea" drop-down; an ocean type
 (North Sea, picked as the drop-down picks it) shows the 9 Simple rows (Hs and Tp up front since task 0554), and the fold More holds the other 16 (the
 highlight finds each one where the panel draws it, opening the fold itself). A change in More makes the title
 "North Sea (changed)" and the status row with its reset button stays on its pixel; the reset button puts the type
@@ -14,7 +14,7 @@ back. Pictures (cropped) of the panel go to $UITEST_OUT.
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "sea",
-    "checks": 37,
+    "checks": 38,
     "run": "app",
     "about": ("Real app: the Sea's rows – Custom keeps the old drop-down, an ocean type shows 9 Simple rows (Hs, Tp up "
               "front) and 16 in the fold More, '(changed)' and Back to the type, the status row stays put "
@@ -246,6 +246,8 @@ def s_imported():
     if bpy.context.scene.fresing.model_count == 0:
         return "wait"
     s = bpy.context.scene.fresing
+    check("a new project's sea is North Sea (task 0702)", s.sea.type == "NORTH_SEA", s.sea.type)
+    s.sea.type = "CUSTOM"                                   # as an older project has it
     s.background = "SEA"
     check("an older project's sea is Custom", s.sea.type == "CUSTOM" and settings().spec(bpy.context.scene) is None)
     P = mod("blender.panels")

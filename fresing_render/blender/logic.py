@@ -586,10 +586,10 @@ def subassembly_for_pick(ob, tree: Tree | None = None, level=1):
     return node_at(ob, level, tree)
 
 
-def rebuild_tree(scene) -> None:
-    """Rebuild the structure list (2 Structure): see tree.py."""
+def rebuild_tree(scene, new_roots=None) -> None:
+    """Rebuild the structure list (2 Structure): see tree.py (``new_roots``: only these models are new)."""
     from . import tree as tree_mod
-    tree_mod.rebuild(scene)
+    tree_mod.rebuild(scene, new_roots)
 
 
 _BOXES: dict = {}   # task 0686: scene name -> {"roots": {root name: box entry}, "loose": entry, "wrote": (min, max)}

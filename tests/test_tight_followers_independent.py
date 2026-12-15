@@ -145,6 +145,13 @@ def sea_cable(sc):
     return paths.find(sc, paths_sea.TEST_CABLE)
 
 
+def rise(sc, w, h):
+    """Top minus bottom tension (kN): the cable's weight in water below the waterline, in air above it (task 0693)."""
+    it = sea_cable(sc)
+    air = paths_sea.air_height(sc, it, h)
+    return (w * (h - air) + C.dry_weight(w, float(it.diameter)) * air) * C.G / 1000.0
+
+
 def state(sc):
     it = sea_cable(sc)
     n = paths_sea.numbers(sc, it)
@@ -171,7 +178,7 @@ def test_default_weight_is_from_the_diameter(sea):
     assert n["weight"] == pytest.approx(38.0 * (float(it.diameter) / 0.2) ** 2, rel=1e-9)
     # the tensions shown are those of that weight
     assert n["bottom"] == pytest.approx(n["a"] * n["weight"] * C.G / 1000.0, rel=1e-6)
-    assert n["top"] - n["bottom"] == pytest.approx(n["weight"] * C.G * n["height"] / 1000.0, rel=1e-6)
+    assert n["top"] - n["bottom"] == pytest.approx(rise(sea, n["weight"], n["height"]), rel=1e-6)
 
 
 def test_layback_mode_keeps_the_shape_whatever_the_weight(sea):
@@ -189,8 +196,7 @@ def test_layback_mode_keeps_the_shape_whatever_the_weight(sea):
         for k in ("layback", "angle", "laid", "hanging", "a", "height"):
             assert n[k] == pytest.approx(n0[k], rel=1e-6, abs=1e-6), (w, k)
         assert n["bottom"] == pytest.approx(n0["bottom"] * ww / w0, rel=1e-6)
-        assert n["top"] == pytest.approx(n0["top"] * ww / w0, rel=1e-6)
-        assert n["top"] - n["bottom"] == pytest.approx(ww * C.G * n["height"] / 1000.0, rel=1e-6)
+        assert n["top"] - n["bottom"] == pytest.approx(rise(sc, ww, n["height"]), rel=1e-6)
 
 
 def test_tension_mode_with_the_default_weight(sea):
@@ -207,7 +213,7 @@ def test_tension_mode_with_the_default_weight(sea):
     assert n1["bottom"] == pytest.approx(3.0, rel=1e-5)      # (the solve along reads a back: ~2e-6)
     assert n1["a"] == pytest.approx(3000.0 / (w0 * C.G), rel=1e-5)
     assert n1["layback"] == pytest.approx(float(C.span(n1["a"], n1["height"])), abs=1e-3)
-    assert n1["top"] - n1["bottom"] == pytest.approx(w0 * C.G * n1["height"] / 1000.0, rel=1e-6)
+    assert n1["top"] - n1["bottom"] == pytest.approx(rise(sc, w0, n1["height"]), rel=1e-6)
     sea_cable(sc).sea_weight = w0                           # the same weight, typed
     n2, line2, start2, _m = state(sc)
     assert float(np.abs(line2 - line1).max()) < 1e-4 and n2["layback"] == pytest.approx(n1["layback"], abs=1e-6)
@@ -220,7 +226,8 @@ def test_tension_mode_with_the_default_weight(sea):
         assert n3[k] == pytest.approx(n1[k], rel=1e-5, abs=1e-5), k
     assert float(np.abs(start3 - start1).max()) < 1e-4
     assert seg_dist(line3, line1).max() < 2e-3 and seg_dist(line1, line3).max() < 2e-3
-    assert n3["bottom"] == pytest.approx(6.0, rel=1e-5) and n3["top"] == pytest.approx(2 * n1["top"], rel=1e-5)
+    assert n3["bottom"] == pytest.approx(6.0, rel=1e-5)
+    assert n3["top"] - n3["bottom"] == pytest.approx(rise(sc, 2 * w0, n3["height"]), rel=1e-5)
     sea_cable(sc).sea_tension = 3.0                         # heavier at the same tension: steeper, nearer
     n4, _l, _s, _m = state(sc)
     assert n4["a"] == pytest.approx(n1["a"] / 2, rel=1e-5) and n4["layback"] < n1["layback"] - 0.5
@@ -254,7 +261,7 @@ def test_built_layback_animation_tensions_follow_a_weight_typed_after_build(sea)
         assert n["layback"] == pytest.approx(n0["layback"], abs=1e-4), f
         assert float(np.abs(line - line0).max()) < 1e-3, f
         assert n["bottom"] == pytest.approx(3 * n0["bottom"], rel=1e-4), (f, n["bottom"], n0["bottom"])
-        assert n["top"] == pytest.approx(3 * n0["top"], rel=1e-4), (f, n["top"], n0["top"])
+        assert n["top"] - n["bottom"] == pytest.approx(rise(sc, 3 * w0, n["height"]), rel=1e-4), f
 
 
 # ===========================================================================

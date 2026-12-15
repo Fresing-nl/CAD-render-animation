@@ -53,6 +53,10 @@ class Info:
     units: object = "m"                            # task 0536k: the Units for outputs (``LD.sheet_units``)
     signoff: list = field(default_factory=lambda: [(r, "", "") for r in SIGN_ROLES])   # [(role, name, date)]
     gear: object = None                            # task 0547: a ``core.lifting_gear_list.Gear`` – the set's name + list
+    hung: bool | None = None                       # task 0691: the load hangs on this crane's hook (None: not known)
+    legs: list = field(default_factory=list)       # task 0691: the hang's legs [{name, force N, angle °, length m,
+                                                   # planned N, taut}] – a table of leg forces and angles
+    legs_note: str = ""                            # task 0691: e.g. the hang is out of date
 
 
 SIGN_ROLES = ("Prepared by", "Checked by", "Approved by")
@@ -203,6 +207,53 @@ def boom_text(m: dict, units: str) -> str:
     return LD.length_text(m["boom"], units) + (f", row {LD.length_text(m['row'], units)}" if m.get("row") else "")
 
 
+LEG_COLS = [("Leg", 14.0), ("Force", 34.0), ("Angle from vertical", 28.0), ("Length", 20.0), ("Planned for", 34.0)]
+LEG_NOTE = ("Force: the leg's pull as hung (the legs' vertical parts add up to the load). Planned for: the force its "
+            "check uses (3 or 4 legs: the C3 rule). Above 60° from vertical a leg is not rated.")
+
+
+def force_words(newtons: float | None, units) -> str:
+    """Task 0691: a leg force in the sheet's units, as a mass and as a force: "1.59 t (15.6 kN)"."""
+    if newtons is None:
+        return "–"
+    from . import units_text as UT
+    return (f"{LD.mass_text(newtons / lifting.G / 1000.0, units)} "
+            f"({UT.kn(newtons / 1000.0, 1, choice=LD.sheet_units(units))})")
+
+
+def leg_rows(legs: list, units) -> tuple:
+    """Task 0691 (0664 choice 4): the sheet's sling-leg table – one row per leg of the hang: its force, its angle from
+    vertical, its length, the force its check is planned for; and per row 'bad' (red) for a leg above 60°."""
+    from . import units_text as UT
+    rows, marks = [], []
+    for lg in legs or ():
+        a = lg.get("angle")
+        slack = lg.get("taut") is False
+        rows.append([str(lg.get("name", "")),
+                     force_words(lg.get("force"), units) + (" – slack" if slack else ""),
+                     "–" if a is None else UT.deg(float(a), 1, choice=LD.sheet_units(units))
+                     + (" – not rated" if float(a) > lifting.MAX_LEG_ANGLE + lifting.EPS else ""),
+                     LD.length_text(lg.get("length"), units),
+                     force_words(lg.get("planned", lg.get("force")), units)])
+        marks.append("bad" if a is not None and float(a) > lifting.MAX_LEG_ANGLE + lifting.EPS else "")
+    return rows, marks
+
+
+def gear_cells(rows: list, marks: list) -> list:
+    """Task 0691 (0664 row 10): a gear row over 100 % says so in words too ("341 % – over"), not only in red."""
+    out = []
+    for r, mk in zip(rows, list(marks) + [""] * len(rows)):
+        r = list(r)
+        if mk == "bad" and len(r) > 2 and r[2] not in ("", "–"):
+            r[2] = f"{r[2]} – over"
+        out.append(r)
+    return out
+
+
+GEAR_NOT_HUNG = ("Use % here: the Lifting gear window's own figure for its load and leg angles. The sling and shackle "
+                 "checks are worked out once the load hangs on the hook (8 Lifting plan > Rigging > Hang on the hook).")
+
+
 def step_rows(steps_measures: list, units: str) -> list:
     rows = []
     for m in steps_measures:
@@ -299,7 +350,10 @@ def _sheet_pdf(info: Info, steps: list, paper: str) -> bytes:
         y -= 2.0
         gw = min(W - 20.0, 150.0)
         gcols = [(t, w * gw / sum(w for _t, w in GL.COLS)) for t, w in GL.COLS]
-        grows, gmarks = GL.rows(gr), GL.marks(gr)
+        gmarks = GL.marks(gr)
+        grows = gear_cells(GL.rows(gr), gmarks)
+        rated = any(r[2] not in ("", "–") for r in grows)
+        over = sum(1 for m in gmarks if m == "bad")
         while grows:
             n0 = len(gmarks)
             y, left = table(p, 10.0, y, gcols, grows, fs, bottom=tb_top, marks=gmarks)
@@ -311,13 +365,44 @@ def _sheet_pdf(info: Info, steps: list, paper: str) -> bytes:
                 y -= 2.0
                 continue
             grows = []
-        note = gr.problem or gr.summary
-        if note:
+        notes = [(gr.problem or gr.summary, bool(gr.problem))]
+        if over:
+            notes.append((f"{over} item{'s' if over != 1 else ''} over {'their' if over != 1 else 'its'} WLL (red).",
+                          True))
+        if info.hung is False and rated:
+            notes.append((GEAR_NOT_HUNG, False))
+        for note, bad in notes:
+            if not note:
+                continue
             lines = pdf.wrap(note, W - 20.0, fs - 0.5)
             if y - len(lines) * (fs - 0.5) * 1.25 / pdf.MM - 2.0 < tb_top:
                 p, y = new_page(True)
-            y = p.lines(10.0, y - 3.0, lines, fs - 0.5, colour=RED_TEXT if gr.problem else GREY) - 3.0
-        y -= 3.0
+            y = p.lines(10.0, y - 3.0, lines, fs - 0.5, colour=RED_TEXT if bad else GREY) + 1.5
+        y -= 4.5
+    # the sling legs as hung (task 0691, 0664 choice 4): each leg's force and angle, to check by hand
+    if info.legs:
+        lrows, lmarks = leg_rows(info.legs, info.units)
+        if y - 22.0 < tb_top:
+            p, y = new_page(True)
+        p.text(10.0, y, "Sling legs as hung", fs + 2.0, bold=True)
+        y -= 2.0
+        lw = min(W - 20.0, 150.0)
+        lcols = [(t, w * lw / sum(w for _t, w in LEG_COLS)) for t, w in LEG_COLS]
+        while lrows:
+            n0 = len(lmarks)
+            y, left = table(p, 10.0, y, lcols, lrows, fs, bottom=tb_top, marks=lmarks)
+            if left:
+                lmarks = lmarks[n0 - len(left):]
+                lrows = left
+                p, y = new_page(True)
+                continue
+            lrows = []
+        for note in ([info.legs_note] if info.legs_note else []) + [LEG_NOTE]:
+            lines = pdf.wrap(note, W - 20.0, fs - 0.5)
+            if y - len(lines) * (fs - 0.5) * 1.25 / pdf.MM - 2.0 < tb_top:
+                p, y = new_page(True)
+            y = p.lines(10.0, y - 3.0, lines, fs - 0.5, colour=RED_TEXT if note == info.legs_note else GREY)
+        y -= 6.0
     # the checks
     p.text(10.0, y, "Checks", fs + 2.0, bold=True)
     y -= 2.0

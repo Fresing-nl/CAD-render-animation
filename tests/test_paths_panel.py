@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 
 import fresing_render  # noqa: E402
 import test_paths as T  # noqa: E402  (its helpers: the model, a part by name, the drawn tube's rings)
-from fresing_render.blender import animation, build, joints, ops_paths, paths, ui_paths  # noqa: E402
+from fresing_render.blender import animation, build, joints, ops_paths, paths, paths_sea, ui_paths  # noqa: E402
 from test_blender import FakeLayout  # noqa: E402
 
 MM = 0.001
@@ -65,6 +65,7 @@ def added(model):
     """… and the rope added with the button."""
     pick([T.ob(model, ROPE)])
     assert bpy.ops.fresing.cable_add() == {"FINISHED"}
+    cable(model).mbr = 0.1                  # task 0693: "Min. bend 0" = 10 x Ø on deck too; SHEAVE 2 (R 180 mm) is tighter
     return model
 
 
@@ -75,6 +76,11 @@ def pick(obs, active=None):
     for o in obs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = active if active is not None else (obs[0] if obs else None)
+
+
+def ok(sc, it) -> bool:
+    """OK, or only the 10 x Ø default MBR's word (task 0693: the test rope's sheaves are tighter than 10 x Ø)."""
+    return paths.status(sc, it)[1] == "OK" or paths_sea.default_mbr_note(it.problem)
 
 
 def cable(sc):
@@ -158,7 +164,7 @@ def test_add_cable_reads_the_selected_part(model):
     assert names(sc) == [ROPE] and it.part == rope and it.joint == SPEED and it.made_joint
     assert contacts(sc) == T.ORDER and [c.kind for c in it.contacts] == T.KINDS
     assert said(sc).startswith(FIRST) and said(sc).endswith(" mm off the cable as drawn in CAD")
-    assert paths.status(sc, it) == ("14.84 m over 6 contacts", "OK")
+    assert ok(sc, it) and round(it.length, 2) == 14.84 and len(it.contacts) == 6
     assert it.look == "ROPE" and it.pitch == pytest.approx(paths.ROPE_LAY * it.diameter, rel=1e-6)   # named a rope
     assert rope.modifiers.get(paths.MOD) is not None
     T.update()
@@ -275,7 +281,7 @@ def test_add_a_run_motor_step(added):
     assert len(s.animations) == 1 and len(a.blocks) == 2 and a.blocks[1].start == pytest.approx(5.0)
     assert a.blocks_index == 1
     r = animation.bake(sc, a)                                        # … and it runs: 10 s at 10 m/min
-    assert not r["warnings"], r["warnings"]
+    assert not paths_sea.without_default_mbr(r["warnings"]), r["warnings"]
     sc.frame_set(sc.frame_end)
     assert joints.get_value(joints.find(sc, SPEED)) == pytest.approx(10.0 / 60.0 * 10.0, rel=1e-4)
     animation.clear_keys(sc)
@@ -307,7 +313,7 @@ def test_remove_a_contact_and_add_it_back(added):
     assert bpy.ops.fresing.cable_contact_remove() == {"FINISHED"}
     assert contacts(sc) == T.ORDER[:1] + T.ORDER[2:] and joints.find(sc, "SHEAVE 1 rotate") is None
     assert said(sc) == "'SHEAVE 1' removed: cable 'WIRE ROPE' no longer runs over it"
-    assert cable(sc).contacts_index == 1 and paths.status(sc, cable(sc))[1] == "OK"
+    assert cable(sc).contacts_index == 1 and ok(sc, cable(sc))
 
     sheave = T.ob(sc, "SHEAVE 1")                                    # "click" it where the rope lay
     assert bpy.ops.fresing.cable_contact_add(part=sheave.name, point=tuple(hit)) == {"FINISHED"}
@@ -354,7 +360,7 @@ def test_flip_side_and_its_refusal(folder):
     assert c.side == 1 and c.user and math.degrees(c.wrap) > 180.0
     assert said(sc) == "Cable 'Wire rope' now goes round the other side of 'SHEAVE 2'"
     T.update()
-    assert ui_paths.pass_word(sc, cable(sc), k) == "round" and paths.status(sc, cable(sc))[1] == "OK"   # over its top
+    assert ui_paths.pass_word(sc, cable(sc), k) == "round" and ok(sc, cable(sc))   # over its top
     # and on round its bottom: more than half a turn
     assert bpy.ops.fresing.cable_contact_flip() == {"FINISHED"}      # and back: the rope lies as before
     T.update()
@@ -476,6 +482,7 @@ def test_the_panel_draws_empty_and_with_a_cable(model, monkeypatch):
     pick([T.ob(sc, ROPE)])
     assert bpy.ops.fresing.cable_add() == {"FINISHED"}
     it = cable(sc)
+    it.mbr = 0.1                            # (task 0693: the test rope's sheaves are tighter than 10 x Ø)
     T.update()
     texts, head, rows, touched = draw_panel()
     joined = " ".join(texts)
@@ -529,14 +536,14 @@ def test_the_panel_draws_empty_and_with_a_cable(model, monkeypatch):
     assert paths.status(sc, it)[1] == "WARN" and ui_paths.short_status(sc, it) == ("tight bend", True)
     assert head == ["1 of 1"] and rows == ["tight bend"] and ui_paths.counts(sc) == ("1 warning", True)
     assert "Cable bends tighter than its smallest bend (MBR 250 mm) at 'SHEAVE 2': 180 mm" in " ".join(texts)
-    it.mbr = 0.0
+    it.mbr = 0.1                            # (task 0693: 0 would be 10 x Ø = 240 mm – tighter than SHEAVE 2 too)
     it.enabled = False                                               # off: said so, and no warning
     texts, head, rows, touched = draw_panel()
     assert rows == ["off"] and head == ["1 cable"]
     assert any(t.startswith("Off: it shows as in the CAD file") for t in texts)
     it.enabled = True
     T.update()
-    assert draw_panel()[1] == ["1 cable"] and paths.status(sc, cable(sc))[1] == "OK"
+    assert draw_panel()[1] == ["1 cable"] and ok(sc, cable(sc))
 
     assert bpy.ops.fresing.cable_end(end="B", part=T.ob(sc, "CHUTE STAND").name) == {"FINISHED"}
     texts = draw_panel()[0]

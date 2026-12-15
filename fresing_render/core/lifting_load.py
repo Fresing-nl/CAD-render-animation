@@ -122,3 +122,52 @@ def gross(load: float, contingency: float = 1.0, hook_block: float = 0.0, chart_
     hb = 0.0 if chart_includes_block else max(0.0, hook_block)
     return Gross(load=load, contingency=contingency, factored=f, rigging=rigging, hook_block=hb,
                  total=f + rigging + hb)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# parts the load rests on (task 0691, 0664 row 9)
+
+REST_TOL = 0.01        # m: a part whose bottom is this close to the load's lowest point stands on the floor
+REST_SHARE = 0.5       # a support is at most this share of the main part's length (a skid's frame is longer: no support)
+
+
+def resting_on(items, tol: float = REST_TOL) -> list:
+    """The parts of a load that the load only rests on – saddles, blocks, a stand – picked up with it because they are
+    in the same CAD assembly (0664 row 9: a pipe of 1.12 t on two saddles of 0.30 t each was lifted as 1.72 t).
+
+    ``items``: [(name, lo xyz, hi xyz)] – each part's box in the world (m). The main part is the largest box. A part
+    counts when the main part does not reach down to the load's lowest point, the part does (it stands on the floor),
+    it stays below the main part's middle, lies under it in plan and is short beside it (at most ``REST_SHARE`` of its
+    length along each horizontal side) – so a skid's frame, a pallet or a base the whole load stands on never counts.
+    Returns their names, in the given order."""
+    items = [(n, np.asarray(lo, float), np.asarray(hi, float)) for n, lo, hi in items]
+    if len(items) < 2:
+        return []
+    size = [float(np.prod(np.maximum(hi - lo, 0.0))) for _n, lo, hi in items]
+    k = int(np.argmax(size))
+    _mn, mlo, mhi = items[k]
+    lowest = min(float(lo[2]) for _n, lo, _hi in items)
+    if mlo[2] <= lowest + tol:
+        return []                                   # the main part stands on the floor itself
+    middle = 0.5 * (mlo[2] + mhi[2])
+    out = []
+    for i, (n, lo, hi) in enumerate(items):
+        if i == k or lo[2] > lowest + tol or hi[2] >= middle:
+            continue
+        if lo[0] >= mhi[0] or hi[0] <= mlo[0] or lo[1] >= mhi[1] or hi[1] <= mlo[1]:
+            continue                                # not under the main part
+        long = int(np.argmax((mhi - mlo)[:2]))
+        if (hi - lo)[long] > REST_SHARE * (mhi - mlo)[long]:
+            continue                                # as long as the main part: a base, not a support
+        out.append(n)
+    return out
+
+
+def counted(names) -> str:
+    """"SADDLE ×2, BLOCK": names counted, their copies' numbers left off ("SADDLE:1", "SADDLE:2" -> SADDLE ×2)."""
+    import re
+    order: dict = {}
+    for n in names:
+        base = re.sub(r"(\s+v\d+)?([\s_.:-]*\d+)?$", "", str(n)).strip() or str(n)
+        order[base] = order.get(base, 0) + 1
+    return ", ".join(b + (f" ×{c}" if c > 1 else "") for b, c in order.items())

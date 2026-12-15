@@ -291,8 +291,9 @@ def test_drift_nodes_without_a_current_are_todays(flip):
     for lay in (None, {}, {"sign": 1.0}):
         xb, lat, Vt, flow = vw.drift_nodes(b, x, y, 3.5, 17.0, 1.2, flip, V, lay)
         xb0, ay0, V0, flow0 = _todays_trail_inputs(b, x, y, 3.5, 17.0, 1.2, flip, V)
-        assert np.array_equal(xb, xb0) and np.array_equal(np.abs(lat), ay0) and Vt is V
-        assert all(np.array_equal(f, g) for f, g in zip(flow, flow0))
+        # task 0702: the same nodes as with a current, giving today's numbers (the flow to rounding)
+        assert np.array_equal(xb, xb0) and np.array_equal(np.abs(lat), ay0) and np.array_equal(Vt, V)
+        assert all(np.allclose(f, g, atol=1e-9) for f, g in zip(flow, flow0))
 
 
 @pytest.mark.parametrize("flip,kn,cur,trail", [(0.0, 4.0, (0.0, 1.0), 1), (1.0, 4.0, (0.0, 1.0), 1),

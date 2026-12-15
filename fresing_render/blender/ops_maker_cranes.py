@@ -1,0 +1,458 @@
+"""The Workshop tab's step **6 Cranes** – what the page reads and its buttons (task 0623b, designed in prep P0623:
+``tasks/0623_prep/DESIGN.md`` §5).
+
+The cranes' choices live in the workshop's ONE settings text (``ws.cranes``: a runway per entry, one or two cranes on
+it – ``core/workshop_runway.py``); the models follow by ``maker_cranes.sync`` (task 0623a). A crane is picked as
+``maker.pick = "crane k1"`` (the second on a runway "crane k1.2"); the picked crane's fields on ``FRMaker``
+(``crane_*``, get / set in ``props.py``) read and write its entry through ``maker_cranes.set_crane`` /
+``set_runway`` – one workshop change each, so one undo step each; nothing is stored twice.
+
+**Add crane** puts a crane in a room by the room's size (the owner's Q7, 14 Dec 2026): 5 t with one girder when the
+span is 12 m or less, else 10 t with two girders – the capacity and girders stay changeable on the picked crane
+afterwards, and a workshop change keeps what was typed. The Simple page's *Overhead crane* tick does the same after
+Make the workshop.
+
+Everything read here is kept per stored text (``plan`` once per change of the workshop): the page is drawn at every
+redraw and never walks the scene.
+"""
+
+from __future__ import annotations
+
+import bpy
+
+from ..core import ral as RAL
+from ..core import units
+from ..core import workshop as W
+from ..core import workshop_crane as C
+from ..core import workshop_runway as R
+from . import maker_workshop as MW
+
+PICK = "crane"                      # maker.pick = "crane k1"
+SMALL_SPAN = 12.0                   # m: up to this span a crane by size is 5 t with one girder (Q7), else 10 t / two
+SMALL = {"capacity_t": 5.0, "girders": 1}
+BIG = {"capacity_t": 10.0, "girders": 2}
+LEAD = "fresing.ws_crane_lead"      # task 0623c's Lift and move (drawn greyed until it is registered)
+
+_PLAN: dict = {"ws": None, "placed": [], "error": ""}
+SAID: dict = {"line": "", "cid": ""}  # a refusal of the last change: the crane's line shows it until the next change
+_ADD: dict = {"room": ""}           # the room Add crane puts the next crane in (the page's choice; not saved)
+
+
+# ------------------------------------------------------------------------------------------------------- reading
+
+def ids(cid: str) -> tuple:
+    """"k1" -> ("k1", 0); "k1.2" -> ("k1", 1)."""
+    runway, _, n = cid.partition(".")
+    try:
+        return runway, (int(n) - 1 if n else 0)
+    except ValueError:
+        return runway, -1
+
+
+def placed(scene) -> list:
+    """``workshop_runway.plan`` of the stored workshop, worked out once per change of its text."""
+    ws = MW.get(scene)
+    if ws is None:
+        return []
+    if _PLAN["ws"] is not ws:
+        try:
+            got, why = R.plan(ws), ""
+        except Exception as exc:  # noqa: BLE001 – a redraw never stops; ``check`` says it in words
+            got, why = [], str(exc)
+        _PLAN.update(ws=ws, placed=got, error=why)
+    return _PLAN["placed"]
+
+
+def placed_of(scene, cid: str):
+    return next((p for p in placed(scene) if p.id == cid), None)
+
+
+def entries(scene) -> list:
+    """The workshop's runway entries that can be read (dicts with an id)."""
+    ws = MW.get(scene)
+    if ws is None or not isinstance(ws.cranes, list):
+        return []
+    return [e for e in ws.cranes if isinstance(e, dict) and isinstance(e.get("id"), str) and e.get("id")]
+
+
+def crane_ids(scene) -> list:
+    """Every crane's id, runway by runway ("k1", "k1.2", "k2" …)."""
+    out = []
+    for e in entries(scene):
+        cranes = e.get("cranes") if isinstance(e.get("cranes"), list) else []
+        out += [R.crane_id(e["id"], i) for i in range(len(cranes))]
+    return out
+
+
+def picked(scene):
+    """(crane id, runway entry, the crane's raw dict) of the picked crane, or None."""
+    kind, _, cid = MW.state(scene).pick.partition(" ")
+    if kind != PICK or not cid:
+        return None
+    runway, index = ids(cid)
+    for e in entries(scene):
+        if e["id"] == runway:
+            cranes = e.get("cranes")
+            if isinstance(cranes, list) and 0 <= index < len(cranes) and isinstance(cranes[index], dict):
+                return cid, e, cranes[index]
+    return None
+
+
+def name_of(raw: dict) -> str:
+    n = raw.get("name") if isinstance(raw, dict) else None
+    return n if isinstance(n, str) and n else C.Crane.name
+
+
+def _len(v) -> str:
+    return units.show(float(v), "distance")
+
+
+def _t(v) -> str:
+    return f"{float(v):g} t"
+
+
+def row_state(scene, cid: str) -> str:
+    """The grey words beside a crane's row: "10 t · 16.56 m · rail 5.77 m", or why it has no model."""
+    p = placed_of(scene, cid)
+    if p is None:
+        return ""
+    c = p.crane
+    if not p.made:
+        return f"{_t(c.capacity_t)} · not made"
+    if p.index > 0:
+        return f"{_t(c.capacity_t)} · on the same runway"
+    return f"{_t(c.capacity_t)} · {_len(c.span)} · rail {_len(c.rail_z)}"
+
+
+def problem_line(scene, cid: str) -> str:
+    """The picked crane's line (always drawn): a refusal just made, its first problem (and how many more), or "Fits."."""
+    if SAID["line"] and SAID["cid"] == cid:
+        return SAID["line"]
+    p = placed_of(scene, cid)
+    if p is None:
+        return _PLAN["error"] or "Fits."
+    said = [pr.sentence(MW._show) for pr in p.problems]
+    if not said:
+        return "Fits."
+    return said[0] + (f" (and {len(said) - 1} more)" if len(said) > 1 else "")
+
+
+def problem_stops(scene, cid: str) -> bool:
+    p = placed_of(scene, cid)
+    return (bool(SAID["line"]) and SAID["cid"] == cid) or (p is not None and not p.made)
+
+
+# --------------------------------------------------------------------------------------------- choosing a room
+
+def rooms(scene) -> list:
+    ws = MW.get(scene)
+    return list(ws.rooms) if ws is not None else []
+
+
+def _area(ws, r) -> float:
+    pts = [ws.nodes[n] for n in r.nodes if n in ws.nodes]
+    if len(pts) < 3:
+        return 0.0
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))) / 2.0
+
+
+def add_room(scene) -> str:
+    """The room Add crane uses: the one chosen beside it, else the picked crane's or the picked room, else the
+    largest room with a roof."""
+    ws = MW.get(scene)
+    if ws is None or not ws.rooms:
+        return ""
+    have = {r.id for r in ws.rooms}
+    if _ADD["room"] in have:
+        return _ADD["room"]
+    got = picked(scene)
+    if got is not None and got[1].get("room") in have:
+        return got[1]["room"]
+    kind, _, ident = MW.state(scene).pick.partition(" ")
+    if kind == "room" and ident in have:
+        return ident
+    roofed = [r for r in ws.rooms if r.roof != "open"] or list(ws.rooms)
+    return max(roofed, key=lambda r: _area(ws, r)).id
+
+
+def set_add_room(rid: str) -> None:
+    _ADD["room"] = rid
+
+
+def by_size(ws: W.Workshop, room: str) -> dict:
+    """The crane Add crane makes in ``room`` (Q7): 5 t with one girder when its span comes to 12 m or less, else
+    10 t with two girders."""
+    trial = W.from_data(W.to_data(ws))
+    if not isinstance(trial.cranes, list):
+        trial.cranes = []
+    e = R.new_entry(trial, room, **SMALL)
+    trial.cranes.append(e)
+    try:
+        p = next((q for q in R.plan(trial) if q.runway == e["id"]), None)
+    except Exception:  # noqa: BLE001 – the room cannot be worked out: the bigger crane, its sentence says why
+        p = None
+    if p is not None and p.made and p.crane.span <= SMALL_SPAN + 1e-9:
+        return dict(SMALL)
+    return dict(BIG)
+
+
+def add_by_size(scene, room: str) -> str:
+    """A crane by the room's size in ``room`` (one workshop change); picks it. Returns its id."""
+    from . import maker_cranes
+    ws = MW.get(scene)
+    if ws is None:
+        raise MW.WorkshopError("There is no workshop yet: make one first.")
+    rid = maker_cranes.add(scene, room, **by_size(ws, room))
+    MW.state(scene).pick = f"{PICK} {rid}"
+    SAID["line"] = ""
+    return rid
+
+
+# ------------------------------------------------------------------------------------- the picked crane's fields
+
+def own_value(scene, key: str, default):
+    got = picked(scene)
+    if got is None:
+        return default
+    v = got[2].get(key, getattr(C.Crane, key, default))
+    return default if v is None else v
+
+
+def set_own(scene, **choices) -> None:
+    """One of the picked crane's own choices, as one workshop change (a refusal shows on the crane's line)."""
+    from . import maker_cranes
+    got = picked(scene)
+    if got is None:
+        return
+    cid, e, raw = got
+    if all(raw.get(k, object()) == v for k, v in choices.items()):
+        return
+    try:
+        maker_cranes.set_crane(scene, e["id"], ids(cid)[1], **choices)
+        SAID["line"] = ""
+    except W.WorkshopError as exc:
+        said(scene, exc)
+
+
+def runway_value(scene, key: str, default):
+    got = picked(scene)
+    if got is None:
+        return default
+    return got[1].get(key, default)
+
+
+def set_runway(scene, **settings) -> None:
+    from . import maker_cranes
+    got = picked(scene)
+    if got is None:
+        return
+    e = got[1]
+    if all(k in e and e[k] == v for k, v in settings.items()):
+        return
+    try:
+        maker_cranes.set_runway(scene, e["id"], **settings)
+        SAID["line"] = ""
+    except W.WorkshopError as exc:
+        said(scene, exc)
+
+
+def rail_shown(scene) -> float:
+    """The rail's height as the page shows it: the typed one, else the one that fits (0 when there is none)."""
+    got = picked(scene)
+    if got is None:
+        return 0.0
+    rz = got[1].get("rail_z")
+    if isinstance(rz, (int, float)) and not isinstance(rz, bool):
+        return float(rz)
+    p = placed_of(scene, R.crane_id(got[1]["id"], 0))
+    if p is not None and p.rail_fit is not None:
+        return float(p.rail_fit)
+    return float(p.crane.rail_z) if p is not None and p.made else 0.0
+
+
+def colour_text(scene, key: str) -> str:
+    """The colour a section is painted with, as the crane will have it ("RAL 1003")."""
+    got = picked(scene)
+    if got is None:
+        return C.SECTIONS[key][2]
+    try:
+        c = C.fitted(C.Crane(**{k: v for k, v in got[2].items() if k in R.OWN}))
+    except (TypeError, ValueError):
+        c = C.Crane()
+    return C.colour_of(c, C.SECTIONS[key][0])
+
+
+def colour_words(scene, key: str) -> str:
+    """"RAL 1003 Signal yellow", with "as the bridge" for a section that follows it."""
+    got = picked(scene)
+    own = got[2].get(key) if got is not None else None
+    text = colour_text(scene, key)
+    found = RAL.parse_colour(text)
+    words = found[0] if found else text
+    if key in ("colour_trolley", "colour_hook") and not (isinstance(own, str) and own.strip()):
+        return "as the bridge"
+    return words
+
+
+def colour_rgb(scene, key: str) -> tuple:
+    """The section's colour in Blender's (linear) numbers, for the swatch."""
+    found = RAL.parse_colour(colour_text(scene, key))
+    if not found:
+        return (0.5, 0.5, 0.5)
+    return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in found[1])
+
+
+# --------------------------------------------------------------------------------------------------- operators
+
+def _redraw() -> None:
+    try:
+        from . import maker_window
+        maker_window.redraw()
+    except Exception:  # noqa: BLE001 – a redraw never fails a change
+        pass
+
+
+def said(scene, exc) -> None:
+    got = picked(scene)
+    SAID.update(line=" ".join(str(exc).split()), cid=got[0] if got else "")
+
+
+def _refused(op, exc) -> set:
+    said(bpy.context.scene, exc)
+    op.report({"ERROR"}, SAID["line"])
+    _redraw()
+    return {"CANCELLED"}
+
+
+class FRESING_OT_ws_crane_add(bpy.types.Operator):
+    """Puts an overhead crane in the room chosen beside this button: a runway along the room, as wide and as high as
+    the room lets it be. Its size follows the room (5 t with one girder up to 12 m span, else 10 t with two) – change
+    it below afterwards. Ctrl+Z takes it away again"""
+
+    bl_idname = "fresing.ws_crane_add"
+    bl_label = "Add crane"
+    bl_options = {"REGISTER", "UNDO"}
+
+    room: bpy.props.StringProperty(options={"SKIP_SAVE"}, description="The room's id (empty: the one chosen)")
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and MW.get(context.scene) is not None and bool(rooms(context.scene))
+
+    def execute(self, context):
+        scene = context.scene
+        room = self.room or add_room(scene)
+        try:
+            add_by_size(scene, room)
+        except W.WorkshopError as exc:
+            return _refused(self, exc)
+        _redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_ws_crane_second(bpy.types.Operator):
+    """Puts a second crane on the picked crane's runway. It waits at the runway's far end, and each crane's bridge
+    leaves the other room to park. Two cranes share a runway at most"""
+
+    bl_idname = "fresing.ws_crane_second"
+    bl_label = "Add a second crane on this runway"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        got = context.scene is not None and picked(context.scene)
+        return bool(got) and len(got[1].get("cranes", [])) < R.MOST
+
+    def execute(self, context):
+        from . import maker_cranes
+        scene = context.scene
+        cid, e, raw = picked(scene)
+        own = {k: raw[k] for k in ("capacity_t", "girders") if k in raw}
+        own["name"] = f"{name_of(raw)} 2"
+        try:
+            new = maker_cranes.add_second(scene, e["id"], **own)
+        except W.WorkshopError as exc:
+            return _refused(self, exc)
+        MW.state(scene).pick = f"{PICK} {new}"
+        SAID["line"] = ""
+        _redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_ws_crane_remove(bpy.types.Operator):
+    """Takes the picked crane out of the workshop, with its moves. The last crane of a runway takes the runway with
+    it; the other crane on a runway stays where it is. Ctrl+Z brings it back"""
+
+    bl_idname = "fresing.ws_crane_remove"
+    bl_label = "Remove"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and picked(context.scene) is not None
+
+    def execute(self, context):
+        from . import maker_cranes
+        scene = context.scene
+        cid, e, _raw = picked(scene)
+        runway, index = ids(cid)
+        try:
+            maker_cranes.remove(scene, runway, index=index if len(e.get("cranes", [])) > 1 else None)
+        except W.WorkshopError as exc:
+            return _refused(self, exc)
+        MW.state(scene).pick = ""
+        SAID["line"] = ""
+        self.report({"INFO"}, "The crane is removed.")
+        _redraw()
+        return {"FINISHED"}
+
+
+START = "START"
+RAL_ITEMS: list = []                 # (kept alive while Blender shows them)
+
+
+def _ral_items(_self, _context):
+    if not RAL_ITEMS:
+        RAL_ITEMS.append((START, "Its start colour", "The trolley and hook block as the bridge, the bridge signal "
+                                                     "yellow, the runway grey"))
+        RAL_ITEMS.extend((c, f"RAL {c} {n}", h) for c, n, h in RAL.RAL_CLASSIC)
+    return RAL_ITEMS
+
+
+class FRESING_OT_ws_crane_ral(bpy.types.Operator):
+    """Pick a RAL colour for this part of the picked crane: type a few letters or the number to find it. "Its start
+    colour" puts it back (the trolley and the hook block then follow the bridge)"""
+
+    bl_idname = "fresing.ws_crane_ral"
+    bl_label = "Crane colour"
+    bl_options = {"REGISTER", "UNDO"}
+    bl_property = "code"
+
+    code: bpy.props.EnumProperty(items=_ral_items, description="The RAL colour")
+    section: bpy.props.StringProperty(options={"SKIP_SAVE"},
+                                      description="Which part of the crane: colour, colour_trolley, colour_hook or "
+                                                  "colour_runway")
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and picked(context.scene) is not None
+
+    def invoke(self, context, event):
+        context.window_manager.invoke_search_popup(self)
+        return {"RUNNING_MODAL"}
+
+    def execute(self, context):
+        if self.section not in C.SECTIONS:
+            return {"CANCELLED"}
+        value = "" if self.code == START else f"RAL {self.code}"
+        if self.section == "colour" and not value:
+            value = C.SECTIONS["colour"][2]
+        set_own(context.scene, **{self.section: value})
+        if SAID["line"]:
+            self.report({"ERROR"}, SAID["line"])
+            return {"CANCELLED"}
+        _redraw()
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_ws_crane_add, FRESING_OT_ws_crane_second, FRESING_OT_ws_crane_remove, FRESING_OT_ws_crane_ral)

@@ -34,6 +34,26 @@ WATERMARK_ANGLE = math.radians(25)
 # ---------------------------------------------------------------------------
 
 
+def readable_name(name: str) -> str:
+    """A CAD name as a title (task 0698, 0663 #19): 'TEST.MILL.ENCLOSED' -> 'Test mill enclosed', 'pump_unit-2'
+    -> 'Pump unit-2'; a name with small letters keeps them."""
+    t = " ".join(name.replace(".", " ").replace("_", " ").split())
+    if t and t.upper() == t and any(ch.isalpha() for ch in t):
+        t = t.capitalize()
+    return t
+
+
+def project_title(scene) -> str:
+    """The title card's text when none is typed (task 0698, 0663 #19): the project's name (its file), else the
+    machine's name made readable – never the workshop's doors or cranes. '' when there is nothing."""
+    n = bpy.path.display_name_from_filepath(bpy.data.filepath) if bpy.data.filepath else ""
+    if n:
+        return n
+    from . import build
+    roots = [r for r in build.model_roots(scene) if not any(t in r for t in ("fr_ws_doors", "fr_wcrane"))]
+    return readable_name(str(roots[0].get(build.PROP_NAME, roots[0].name))) if roots else ""
+
+
 def watermark_words(s) -> str:
     return brand.watermark_text(s.wm_kind, s.wm_text)
 
@@ -99,7 +119,7 @@ def finishing_for_animation(scene, anim, watermark: bool = False) -> Finishing:
     fin = Finishing(cards=_cards_of(anim), music=_music_of(anim),
 
         logo_corner=anim.fin_logo, logo_file=logo, logo_size=anim.fin_logo_size,
-        title_on=anim.fin_title_on, title=anim.fin_title, subtitle=anim.fin_subtitle,
+        title_on=anim.fin_title_on, title=anim.fin_title.strip() or project_title(scene), subtitle=anim.fin_subtitle,
         title_seconds=anim.fin_title_seconds, end_on=anim.fin_end_on, end_seconds=anim.fin_end_seconds,
         captions_on=anim.fin_captions or bool(change_captions(anim, scene)), **_wm_fields(s, watermark), **_kit_fields(s))
     if anim.get("fr_email"):                 # task 0514: the e-mail clip – its cards stay, the size is known before

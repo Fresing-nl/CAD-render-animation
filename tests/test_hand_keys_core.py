@@ -99,3 +99,15 @@ def test_keys_keep_their_order_however_the_step_moves():
         to = HK.carry(fr, old2, {"s1": (b[0], b[1]), "s2": (b[2], b[3])})
         if to is not None:
             assert all(y > x for x, y in zip(to, to[1:])), (old2, b, fr, to)
+
+
+def test_a_key_before_a_step_moved_to_the_very_start_is_not_put_inside_it():
+    """Task 0694 (review 0667 lead #9): the step 10–20 moved to 1–11 leaves no room for a key at 5 (before its motion);
+    ``carry`` gave [5.0] – the key now INSIDE the moved step – and [5, 6] with a second key inside it."""
+    assert HK.carry([5], [["s", 10, 20]], {"s": (1, 11)}) is None
+    assert HK.carry([5, 15], [["s", 10, 20]], {"s": (1, 11)}) is None
+    assert HK.carry([1], [["s", 10, 20]], {"s": (1, 11)}) is None       # frame 1 and the step's start meet: no room
+    assert HK.carry([15], [["s", 10, 20]], {"s": (1, 11)}) == [6.0]     # inside it: carried as before
+    assert HK.carry([25], [["s", 10, 20]], {"s": (1, 11)}) == [16.0]    # after it: shifts with it
+    got = HK.carry([5], [["s", 10, 20]], {"s": (12, 22)})            # room before it: spread from frame 1
+    assert got is not None and abs(got[0] - (1 + 4 * 11 / 9)) < 1e-9, got

@@ -107,7 +107,11 @@ def test_sea_end_hangs_from_the_horn(sea):
     n = paths_sea.numbers(sc, it)
     assert n["layback"] == pytest.approx(20.0, abs=1e-4) and n["laid"] == pytest.approx(40.0, abs=1e-4)
     assert n["kind"] == C.NORMAL and 45.0 < n["angle"] < 80.0
-    assert n["top"] - n["bottom"] == pytest.approx(paths_sea.weight(it) * C.G * n["height"] / 1000.0, rel=1e-6)
+    # T_top = T_bottom + w g h in water, + the dry weight above the waterline (task 0693, 0667 choice 2)
+    air = n["height"] + paths_sea.bottom_z(sc, it)
+    assert air > 0.5
+    wet, dry = paths_sea.weight(it), paths_sea.dry_weight(it)
+    assert n["top"] - n["bottom"] == pytest.approx((wet * (n["height"] - air) + dry * air) * C.G / 1000.0, rel=1e-6)
     line = paths.shape_now(sc, it)
     end = line[-1]
     assert end[2] == pytest.approx(-15.0 + (0.5 - paths_sea.SINK) * 0.12, abs=1e-4)      # on the seabed
