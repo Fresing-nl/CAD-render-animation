@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.557 – 15 Dec 2026 – Lifting gear window: your units, true place names, the side panel stays (task 0690)
+
+- **Lifting gear window**: the sizes and loads in its words, hover texts, node names and tooltips follow your units (lb and in with Imperial), also the sentence after Put on the load and the own-gear window.
+- **Lifting gear window**: closing it leaves the side panel of the main window as it was (it could stay squeezed to a thin strip).
+- **Lifting gear window**: slings round a part show their worst check on the end's dot after Put on the load.
+- **Lifting gear window**: texts that said a feature comes in "a later version" now say plainly what is next: multi-crane lifts, the window to set one up comes next.
+- **Plan sheet**: a set named "Skid: 4 legs" keeps its whole name; "1 item" instead of "1 items"; the crane's own hook is not counted as lifting gear; a chain's name keeps its size in mm.
+- **Gear pictures**: an own item's model edited to the same size with its time kept gets a new picture.
+
 ## 0.2.556 – 14 Dec 2026 – 3D page: a workshop with a door exports, the sea comes along (task 0718)
 
 - **5 Scene & Render > Web 3D model**: a workshop with a door (or any part whose material has no standard shader) now exports; before, the export stopped with an error.
