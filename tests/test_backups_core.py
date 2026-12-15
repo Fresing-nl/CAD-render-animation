@@ -243,17 +243,18 @@ def test_labels_are_in_the_name_and_read_back(tmp_path):
 
 
 def test_the_picked_folder_comes_first_and_holds_one_folder_per_project(tmp_path):
-    """Task 0525: Settings > Backups > Backup folder (a share): a folder per project place, unsaved ones apart."""
+    """Task 0525: Settings > Backups > Backup folder (a share): a folder per project place; task 0706: unsaved ones
+    stay in this PC's Documents."""
     share = str(tmp_path / "share")
     a = os.path.join("C", "a", "Mill.blend")
     b = os.path.join("C", "b", "Mill.blend")
     assert B.custom_folder("", a) == ""
     fa, fb = B.custom_folder(share, a), B.custom_folder(share, b)
     assert fa != fb and os.path.dirname(fa) == share and os.path.basename(fa).startswith("Mill ")
-    assert B.custom_folder(share, "") == os.path.join(share, B.UNSAVED)
+    assert B.custom_folder(share, "") == ""             # task 0706: never-saved work stays on this PC
     docs = str(tmp_path / "docs")
     assert B.folders(a, docs, share)[0] == fa and B.folders(a, docs)[0] == B.folder_next_to(a)
-    assert B.folders("", docs, share) == [os.path.join(share, B.UNSAVED), B.unsaved_folder(docs)]
+    assert B.folders("", docs, share) == [B.unsaved_folder(docs)]
     os.makedirs(fa)
     t = datetime(2026, 12, 9, 9, 0)
     _files(fa, "Mill", [t])

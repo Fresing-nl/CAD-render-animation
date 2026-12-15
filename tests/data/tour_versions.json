@@ -291,6 +291,11 @@
    "changed": "0.2.230",
    "fp": "0f0627f4961fe9b7"
   },
+  "sits_on": {
+   "added": "0.2.543",
+   "changed": "",
+   "fp": "94914f5efe75990a"
+  },
   "spool": {
    "added": "0.2.85",
    "changed": "0.2.321",

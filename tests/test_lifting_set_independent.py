@@ -18,6 +18,7 @@ from fresing_render.core import lifting_gear as GEAR
 from fresing_render.core import lifting_set as LS
 
 G8 = {7: 1500.0, 8: 2000.0, 10: 3150.0, 13: 5300.0, 16: 8000.0, 18: 10000.0, 20: 12500.0, 22: 15000.0}
+EQ = "equalised"   # task 0689: these tests check the EN uniform-load table; "rigid" (two legs carry) is the default now
 
 
 def _set(legs: int, diameters=None, shackle_t=None, method="uniform"):
@@ -104,7 +105,7 @@ def test_set_ind_chain_pitch_and_shortening():
 def test_set_ind_four_legs_uniform_30deg():
     # 2.1 x 3150 = 6615 kg; master link 100 t, no shackles
     g, legs, _ = _set(4)
-    r = LS.rate(g, angles=30.0)
+    r = LS.rate(g, angles=30.0, multi=EQ)
     assert r.rating == pytest.approx(6615.0, rel=1e-6)
     assert r.method == "uniform"
 
@@ -112,7 +113,7 @@ def test_set_ind_four_legs_uniform_30deg():
 def test_set_ind_three_legs_uniform_50deg():
     # 3 legs at 50 deg: 1.5 x 3150 = 4725
     g, _, _ = _set(3)
-    assert LS.rate(g, angles=50.0).rating == pytest.approx(4725.0, rel=1e-6)
+    assert LS.rate(g, angles=50.0, multi=EQ).rating == pytest.approx(4725.0, rel=1e-6)
 
 
 def test_set_ind_two_legs_mixed_wll_smallest_counts():
@@ -152,7 +153,7 @@ def test_set_ind_shackle_limits_four_leg_set():
     # chain alone: 2.1 x 3150 = 6615; each shackle carries its leg's share rating / 2.1, so with 2 t shackles
     # rating = 2.1 x 2000 = 4200, named "limited by the shackle ..."
     g, legs, shackles = _set(4, shackle_t=2.0)
-    r = LS.rate(g, angles=30.0)
+    r = LS.rate(g, angles=30.0, multi=EQ)
     assert r.rating == pytest.approx(4200.0, rel=1e-6)
     assert r.weakest in shackles
     assert "limited by the shackle" in r.words
@@ -160,7 +161,7 @@ def test_set_ind_shackle_limits_four_leg_set():
 
 def test_set_ind_big_shackles_do_not_limit():
     g, legs, shackles = _set(4, shackle_t=4.75)
-    r = LS.rate(g, angles=30.0)
+    r = LS.rate(g, angles=30.0, multi=EQ)
     assert r.rating == pytest.approx(6615.0, rel=1e-6)
     assert r.weakest not in shackles
     # each shackle's need = 6615 / 2.1 = 3150 kg, use 3150 / 4750 = 0.663
@@ -191,14 +192,14 @@ def test_set_ind_master_link_limits():
 def test_set_ind_uses_at_a_load():
     # 4 legs 30 deg, load 3000 kg: each leg 3000 / 2.1 = 1428.6 kg -> use 1428.6 / 3150 = 0.4535
     g, legs, _ = _set(4)
-    r = LS.rate(g, angles=30.0, load=3000.0)
+    r = LS.rate(g, angles=30.0, load=3000.0, multi=EQ)
     assert r.row(legs[0]).use == pytest.approx(3000.0 / 2.1 / 3150.0, rel=1e-4)
 
 
 def test_set_ind_template_four_legs_rating():
     # template "4 legs", 13 mm grade 8, 6.5 t shackles: 2.1 x 5300 = 11130 (quad set QS8-13 must carry it or limit)
     g = LS.template("4 legs", diameter=13, shackle=6.5)
-    r = LS.rate(g, angles=30.0)
+    r = LS.rate(g, angles=30.0, multi=EQ)
     qs = [n for n in g.nodes if n["kind"] == "quad_set"][0]
     qs_wll = LS.numbers(qs).wll
     assert r.rating == pytest.approx(min(11130.0, qs_wll), rel=1e-3)
@@ -372,7 +373,7 @@ def test_set_ind_from_old_four_leg_sling_with_2t_shackle():
     assert json.dumps(sling, sort_keys=True) == before          # the file's data unchanged
     assert len(LS.ends_of(g)) == 4
     assert LS.problems(g, points=4) == []
-    assert LS.rate(g, angles=30.0).rating == pytest.approx(4200.0, rel=1e-6)
+    assert LS.rate(g, angles=30.0, multi=EQ).rating == pytest.approx(4200.0, rel=1e-6)
 
 
 def test_set_ind_from_old_two_leg_wire_no_shackle():

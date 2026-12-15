@@ -132,15 +132,28 @@ class FRESING_OT_xv_duplicate(bpy.types.Operator):
         scene = context.scene
         v0 = xviews.active_view(scene)
         v = xviews.views(scene).add()
-        v.name, v.target, v.kind, v.spread = v0.name + " copy", v0.target, v0.kind, v0.spread
+        v.name = v0.name + " copy"
+        _copy_fields(v0, v, skip=("name", "parts", "unscrew"))   # task 0696: every choice (trail lines, unscrew too)
         for p in v0.parts:
-            q = v.parts.add()
-            q.uid, q.offset, q.keep, q.spread_at = p.uid, p.offset, p.keep, p.spread_at
-            q.order_only, q.together, q.win_set = p.order_only, p.together, p.win_set      # task 0480i
-            q.win_start, q.win_end = p.win_start, p.win_end
+            _copy_fields(p, v.parts.add())
         xviews.explode(scene, v)
         xviews.redraw()
         return {"FINISHED"}
+
+
+def _copy_fields(src, dst, skip=()) -> None:
+    """Task 0696 (review 0667 anim #14): every stored field of a view (or a part's row) copied, so a field added later
+    is copied too – Duplicate dropped the trail lines and the Unscrew choice. ``skip``: collections, the name, and
+    fields worked out by ``get`` / ``set`` from another field."""
+    for prop in src.bl_rna.properties:
+        k = prop.identifier
+        if k == "rna_type" or k in skip or prop.is_readonly or prop.type in ("COLLECTION", "POINTER"):
+            continue
+        val, now = getattr(src, k), getattr(dst, k)
+        if getattr(prop, "is_array", False):
+            val, now = tuple(val), tuple(now)
+        if now != val:
+            setattr(dst, k, val)
 
 
 class FRESING_OT_xv_remove(bpy.types.Operator):

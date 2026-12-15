@@ -17,9 +17,11 @@ rebuild of its material, not one per field) and keeps a copy of an own material 
 
 from __future__ import annotations
 
+import atexit
 import json
 import math
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -706,6 +708,41 @@ def picture_item(e) -> dict:
     return {"out": out, "base": e.base, "changes": ch}
 
 
+def _spawn(cmd, log, env, work):
+    """Start a picture helper that ends with the app (task 0684): its own process group on Linux / macOS (killed
+    together with whatever it started), the app's pid in its environment so it ends itself when the app is gone."""
+    env = dict(env or os.environ)
+    env[PARENT_ENV] = str(os.getpid())
+    kwargs = {}
+    if sys.platform == "win32":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    else:
+        kwargs["start_new_session"] = True
+    proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, cwd=work, **kwargs)
+    _HELPERS.add(proc)
+    return proc
+
+
+def kill_helpers() -> None:
+    """End every picture helper still running (the app ends, or the add-on is switched off)."""
+    for proc in list(_HELPERS):
+        _HELPERS.discard(proc)
+        if proc.poll() is not None:
+            continue
+        try:
+            if sys.platform == "win32":
+                proc.kill()
+            else:
+                os.killpg(proc.pid, signal.SIGKILL)
+        except (OSError, ProcessLookupError):
+            pass
+
+
+PARENT_ENV = "FRESING_PARENT_PID"
+_HELPERS: set = set()
+atexit.register(kill_helpers)
+
+
 def make_picture(e) -> bool:
     """Start making an own material's picture (the app does not wait). False when it cannot be made."""
     if not e.folder or not e.ok:
@@ -715,12 +752,9 @@ def make_picture(e) -> bool:
     with open(job, "w", encoding="utf-8") as fh:
         json.dump({"items": [picture_item(e)]}, fh)
     cmd, env = runner_command(job)
-    kwargs = {}
-    if sys.platform == "win32":
-        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
         with open(os.path.join(work, "log.txt"), "w", encoding="utf-8") as log:    # the child keeps its own handle
-            proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, cwd=work, **kwargs)
+            proc = _spawn(cmd, log, env, work)
     except OSError as exc:
         print("Fresing Render: the material picture was not started:", exc)
         return False
@@ -866,10 +900,9 @@ def _adjust_tick():
             with open(job, "w", encoding="utf-8") as fh:
                 json.dump({"items": [item]}, fh)
             cmd, env = runner_command(job)
-            kwargs = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)} if sys.platform == "win32" else {}
             try:
                 log = open(os.path.join(work, "log.txt"), "w", encoding="utf-8")
-                st["proc"] = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, cwd=work, **kwargs)
+                st["proc"] = _spawn(cmd, log, env, work)
                 log.close()
                 st["out"] = item["out"]
             except OSError as exc:
@@ -886,6 +919,7 @@ def forget() -> None:
 
 
 def unregister() -> None:
+    kill_helpers()
     for fn in (_make_chips, _take_own, _watch_jobs, _adjust_tick):
         if bpy.app.timers.is_registered(fn):
             bpy.app.timers.unregister(fn)
