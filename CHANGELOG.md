@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.563 – 15 Dec 2026 – Render window small fixes (task 0717)
+
+- **5 Scene & Render > Picture**: a new size **Tiny (270p)** – 480 × 270 pixels, for a quick look on a slow PC.
+- **Render this view**: the window's "Saved in …" line names the folder the picture really goes to (a Final or Best
+  picture goes to the "for the customer" folder next to the project, a Draft to Renders).
+- The line shown while a picture renders now says where Esc works: "Esc over the picture, or ✕, stops it".
+
 ## 0.2.562 – 15 Dec 2026 – Assets window: a page at a time (task 0704)
 
 - **Assets window**: the pictures come about 60 at a time. The line above them says which ones ("1–60 of 800 360°
