@@ -491,6 +491,16 @@ def tour_crane(tmp_path):
     return bpy, sc, rv
 
 
+def top(diff_line: str) -> str:
+    """'cylinders[0].stroke: 1 -> 2' -> 'cylinders.stroke'; 'anim_restore_pose.joints[0].value: …' ->
+    'anim_restore_pose' (the setting of the project a difference belongs to)."""
+    path = diff_line.split(":")[0]
+    first = path.split(".")[0].split("[")[0]
+    if first in ("cylinders", "lead_motions", "joints", "animations"):
+        return first + "." + path.split(".")[-1].split("[")[0]
+    return first
+
+
 def test_where_whose_value_is_right_and_where_it_is_wrong(tmp_path):
     """Every case is run on the real project; the table says what "whose" answers and whether that is right.
     A row with right = False is a FINDING (the rule of DESIGN A2 is wrong there), asserted as it is."""
@@ -558,9 +568,9 @@ def test_where_whose_value_is_right_and_where_it_is_wrong(tmp_path):
     built = CB.differences(s1["settings"], CB.snapshot(sc)["settings"])
     animation.clear_keys(sc)
     stopped = CB.differences(s1["settings"], CB.snapshot(sc)["settings"])
-    names = sorted({d.split(":")[0].split(".")[-1] for d in built + stopped})
-    assert set(names) <= {"anim_baked", "anim_restore_pose", "anim_restore_pose_before", "anim_restore_saved",
-                          "stroke", "anim_restore_values"}, names
+    names = sorted({top(d) for d in built + stopped})
+    assert set(names) <= {"anim_baked", "anim_restore_pose", "anim_restore_saved", "cylinders.stroke"}, \
+        (names, built, stopped)
     table.append(dict(case="Build / Stop: which stored values of the project change", did="Build, then Stop",
                       whose="-", shown=", ".join(names), right=True,
                       why="only the app's own bookkeeping of the Build and a cylinder's stroke read-out (a pose)"))
@@ -578,8 +588,8 @@ def test_where_whose_value_is_right_and_where_it_is_wrong(tmp_path):
     s6 = CB.snapshot(sc)
     lm.position = 50.0
     bpy.context.view_layer.update()
-    lead = sorted({d.split(":")[0].split(".")[-1] for d in CB.differences(s6["settings"], CB.snapshot(sc)["settings"])})
-    assert set(lead) <= {"position", "lead_last", "stroke"}, lead
+    lead = sorted({top(d) for d in CB.differences(s6["settings"], CB.snapshot(sc)["settings"])})
+    assert set(lead) <= {"lead_motions.position", "lead_last", "cylinders.stroke"}, lead
     case("a lead motion's slider: a limit record", "slider to 50 %", lim["id"], C.STANDS, True,
          "the slider writes joint values, its own position and the app's 'moved by' note")
     case("a lead motion's slider: the pose record", "slider to 50 %", pose10["id"], C.YOURS, False,
@@ -628,15 +638,17 @@ def test_where_whose_value_is_right_and_where_it_is_wrong(tmp_path):
          "the joint's limit followed the cylinder: derived, not typed by him")
     cylinders.set_mode(sc, s.cylinders[0], "FOLLOW")
     J("Boom").rot_max = back
-    st = rec("step", a.blocks[1], "start", 3.0, "The trolley's step starts at 3 s", a)
-    table.append(dict(case="a step's start under 'After the one above': what the write gives", did="applied",
-                      whose=row(rv, st["id"])["whose"], shown=row(rv, st["id"])["says"], right=True,
-                      why=f"rule {a.blocks[1].start_rule}: the app keeps its own start; read back = "
-                          f"{st['written']:g} s, state '{st['state']}'"))
-    a.blocks[0].duration = 8.0
-    case("… then the step above is made longer", "duration of the step above", st["id"], C.YOURS, False,
-         "the start is worked out by the rule: derived")
-    a.blocks[0].duration = 6.0
+    rule_was = a.blocks[1].start_rule
+    a.blocks[1].start_rule = "AFTER"                              # "After the one above" (what a new step has)
+    ends = a.blocks[0].start + a.blocks[0].duration
+    st = rec("step", a.blocks[1], "start", ends, "The trolley's step starts when the boom's ends", a)
+    case("a step's start under 'After the one above'", "applied", st["id"], C.STANDS, True,
+         "the helper wrote the very value the rule gives", rule_before_the_case=rule_was, written=st["written"])
+    a.blocks[0].duration = a.blocks[0].duration + 2.0
+    r = case("… then the step above is made 2 s longer", "duration of the step above", st["id"], C.YOURS, False,
+             "the start is worked out by the rule: derived by the app, not typed by him")
+    assert abs(a.blocks[1].start - (ends + 2.0)) < 1e-6
+    a.blocks[0].duration = a.blocks[0].duration - 2.0
 
     # ---- flip
     ax = rec("joint", J("Trolley"), "axis", CB.read_field(sc, "joint", J("Trolley"), "axis"), "Trolley: its axis")
