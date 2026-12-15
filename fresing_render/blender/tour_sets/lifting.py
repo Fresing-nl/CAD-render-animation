@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.508", order=580)
+          changed="0.2.548", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -447,7 +447,7 @@ def _check_lifting_plan(scene):
     _check(lifting_path.result(scene) is not None and not lifting_path.stale(scene), "the lift path was not checked")
     out = tempfile.mkdtemp(prefix="fr_tour_plan_")
     got = lifting_plan.write_pdf(scene, os.path.join(out, "plan.pdf"))
-    _check(got["steps"] >= 4 and got["pages"] == 1 + got["steps"],
+    _check(got["steps"] >= 4 and 1 <= got["pages"] - got["steps"] <= 2,      # task 0691: page 1 may go on to a 2nd
            f"{got['pages']} pages for {got['steps']} steps (the pick, hoist, slew, luff, lower expected)")
     dx = lifting_plan.write_dxf(scene, os.path.join(out, "drawings"))
     _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")

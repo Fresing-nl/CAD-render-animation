@@ -556,22 +556,65 @@ def rigging_words(load, gear=None) -> str:
     return words
 
 
-def chart_line(rows, steps, ro, units: str) -> str:
+def chart_line(rows, steps, ro, units: str, read=None) -> str:
     """The chart the worst crane-use moment used: its name, the boom there and the chart row (not the pose shown's: a
-    luffing crane has another chart per boom length – 0483 B7 row 6)."""
+    luffing crane has another chart per boom length – 0483 B7 row 6). ``read``: frame -> the readout there (task 0691,
+    0664 row 21: the chart is read AT the Crane use row's frame, so the sheet names one worst moment; without it the
+    nearest step's readout, named by that step's frame)."""
     c1 = next((r for r in rows if r.id == "C1" and r.t is not None), None)
     timed = [st for st in steps if st.frame is not None]
-    st = min(timed, key=lambda x: abs(x.frame - c1.t)) if (c1 is not None and timed) else (steps[0] if steps else None)
-    rd = (st.readout if st is not None else None) or {}
-    name = rd.get("chart") if st is not None else (ro.chart.name if ro.chart is not None else None)
+    rd, frame = None, None
+    if c1 is not None and read is not None:
+        try:
+            rd, frame = read(float(c1.t)) or {}, float(c1.t)
+        except Exception:  # noqa: BLE001 – the nearest step's readout instead
+            rd, frame = None, None
+    if rd is None:
+        st = min(timed, key=lambda x: abs(x.frame - c1.t)) if (c1 is not None and timed) else (steps[0] if steps else None)
+        rd = (st.readout if st is not None else None) or {}
+        frame = st.frame if st is not None else None
+        if st is None:
+            rd = {"chart": ro.chart.name if ro.chart is not None else None}
+    name = rd.get("chart")
     if not name:
         return "none applies"
     boom, row = rd.get("boom"), rd.get("row")
     bits = [f"boom {LD.length_text(boom, units)}"] if boom else []
     if row:
         bits.append(f"chart row {LD.length_text(row, units)} radius")
-    at = f"frame {st.frame:.0f}" if (st is not None and st.frame is not None) else "the pose shown"
-    return f"{name} – at {'the worst moment, ' if c1 is not None and timed else ''}{at}" + (": " + ", ".join(bits) if bits else "")
+    at = f"frame {frame:.0f}" if frame is not None else "the pose shown"
+    worst = c1 is not None and (timed or read is not None) and frame is not None
+    return f"{name} – at {'the worst moment, ' if worst else ''}{at}" + (": " + ", ".join(bits) if bits else "")
+
+
+def chart_reader(scene, crane, ck):
+    """frame -> the crane's readout there (chart name, boom, chart row) from the built animation's keys (task 0691)."""
+    from . import lifting_path as LP
+    rig = lifting.rig_of(crane)
+    at, _keys, _span = LP.reader(scene, crane)
+
+    def read(frame: float) -> dict:
+        ro = LR.readout(rig, at(frame), ck.charts, lifting.setup(scene, crane), load_kg=ck.plan.load_kg,
+                        contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg,
+                        rigging_kg=ck.plan.rigging_kg)
+        return {"chart": ro.chart.name if ro.chart is not None else None, "boom": ro.boom, "row": ro.row}
+    return read
+
+
+def leg_info(scene, crane, load) -> tuple:
+    """(hung, legs, note) for the sheet (task 0691, 0664 choice 4): the hang's legs – name, force N, angle from
+    vertical, length, the force its check is planned for, taut – when the load hangs on this crane's hook."""
+    if load is None:
+        return None, [], ""
+    hung = load.rig_state == "HUNG" and load.hung_on == crane.name
+    if not hung:
+        return False, [], ""
+    from . import lifting_rig as RG
+    r = RG.result(load) or {}
+    legs = [{k: lg.get(k) for k in ("name", "force", "angle", "length", "planned", "taut")}
+            for lg in r.get("legs") or []]
+    note = "The load or its gear changed since it was hung: Hang on the hook again." if RG.stale(scene, load) else ""
+    return True, legs, note
 
 
 def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
@@ -592,7 +635,12 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     m, _how = lifting.load_mass(scene, load) if load is not None else (0.0, "")
     gear = gear_of(load)
     rig_words = rigging_words(load, gear)
-    chart_words = chart_line(rows, steps or [], ro, u)
+    try:
+        read = chart_reader(scene, crane, ck) if fresh else None
+    except Exception:  # noqa: BLE001 – the nearest step's readout instead
+        read = None
+    chart_words = chart_line(rows, steps or [], ro, u, read=read)
+    hung, legs, legs_note = leg_info(scene, crane, load)
     lines = [("Crane", f"{crane.name} – {lifting.boom_words(crane)}"), ("Chart", chart_words),
              ("Load", f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" + (f" x {float(load.contingency):g} contingency"
                                                               if load is not None and float(load.contingency) != 1.0
@@ -623,7 +671,8 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     return LS.Info(title=f"Lift plan – {load.name if load else crane.name}", project=proj, lift=lift,
                    crane=crane.name, load=(f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
                    rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
-                   lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene), gear=gear)
+                   lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene), gear=gear,
+                   hung=hung, legs=legs, legs_note=legs_note)
 
 
 def sheet_rows(scene, crane, load, out, fresh: bool) -> list:

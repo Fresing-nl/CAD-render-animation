@@ -334,8 +334,8 @@ _WHEN = (("nothing", "Nothing", "The PC stays on when the queue is done"),
          ("sleep", "Sleep", "When the whole queue is done the PC goes to sleep after a 2-minute warning that Cancel in "
                             "the render queue stops"),
          ("shutdown", "Shut down", "When the whole queue is done the PC shuts down after a 2-minute warning "
-                                   "(Cancel in the render queue stops it). Never forced: a program with unsaved work "
-                                   "keeps the PC on"))
+                                   "(Cancel in the render queue stops it). A Fresing Render window with unsaved work "
+                                   "or a long job running keeps the PC on, and so does a failed job"))
 
 
 def _when_get(self):
@@ -410,9 +410,10 @@ class FRRenderPace(bpy.types.PropertyGroup):
                     "queue")
     queue_when_done: EnumProperty(
         name="When done", items=_WHEN, get=_queue_when_get, set=_queue_when_set,
-        description="What the PC does when this render queue is done – only after the whole queue, not after Stop. "
-                    "Sleep and Shut down come with a 2-minute warning that Cancel here stops. Used once: the next "
-                    "queue starts from your standard in Settings")
+        description="What the PC does when this render queue is done – only after Start queue's whole queue: not "
+                    "after Stop or a failed job, not after Render animation or a Time test started by itself. Sleep "
+                    "and Shut down come with a 2-minute warning that Cancel here stops; unsaved work in a Fresing "
+                    "Render window keeps the PC on. Used once: the next queue starts from your standard in Settings")
 
 
 def ui_values(context=None):
@@ -562,12 +563,46 @@ def draw_queue_job(box, context, scene, job) -> None:
     """The selected job's line in 7 Render queue: "Graphics card: 70 % · quiet 22:00–07:00" + Change."""
     from . import queue, ui
     pace = queue.job_pace(job)
-    row = box.row(align=True)
-    row.label(text=f"Graphics card: {RP.short(pace)}", icon="MEMORY")
+    text = f"{device_label()}: {RP.short(pace)}"
     if job.status in ("WAITING", "STOPPED", "FAILED") and queue.may_change(scene, job):
+        # task 0703 (0663 row 13): the words on a row of their own wrap, Change beside a short title – never cut
+        words = RP.short(pace)
+        short = len(text) <= ui._chars_per_line(context, 12) * 0.75  # fits beside Change (6.6 px a char is safe)
+        row = box.split(factor=0.7 if short else 0.5, align=True)
+        row.label(text=text if short else f"{device_label()}:", icon="MEMORY")
         row.operator_menu_enum("fresing.queue_pace", "key", text="Change")
+        if not short:
+            ui.wrap(box, context, words, inset=12)
+    else:
+        ui.wrap(box, context, text, icon="MEMORY", inset=12)
     if pace is None and job.status in ("WAITING", "STOPPED", "FAILED"):
         ui.hint(box, context, "Added before the graphics card's limits came in: full speed")
+
+
+def renders_on() -> str:
+    """Task 0703 (0663 row 13): "GPU" / "CPU" – what this PC renders on – or "" when not known yet. This app's own
+    last render first, then Cycles' devices when they were read in this start, then what the renderer noted in the PC
+    queue. Never reads the devices itself (a panel's draw must not)."""
+    from . import queue, render
+    plan = render.LAST.get("plan")
+    if plan is not None:
+        return "GPU" if plan.gpu else "CPU"
+    devices = render.known_devices()
+    if devices is not None:
+        from ..core import gpu_choice as GC
+        from . import gpu_choice as gs
+        return "GPU" if GC.render_plan(devices, gs.render_choice()).gpu else "CPU"
+    if queue.pc_mode():
+        try:
+            return queue.qs.view(queue.store_path()).get("renders_on") or ""
+        except Exception:  # noqa: BLE001
+            return ""
+    return ""
+
+
+def device_label() -> str:
+    """The job box's word for what its limits are for: "Graphics card", or "Processor" on a PC without one."""
+    return "Processor" if renders_on() == "CPU" else "Graphics card"
 
 
 def draw_queue_end(layout, context, scene) -> None:
@@ -585,10 +620,18 @@ def draw_queue_end(layout, context, scene) -> None:
     v = ui_values(context)
     if v is None or not scene.fresing.queue:
         return
-    row = layout.row(align=True)
-    row.prop(v, "queue_when_done")
+    split = layout.split(factor=0.36, align=True)       # task 0703 (0663 row 13): "When done" whole, not "When do…"
+    split.label(text="When done")
+    split.prop(v, "queue_when_done", text="")
     if v.queue_when_done != "nothing":
-        ui.hint(layout, context, "After the whole queue, with a 2-minute warning that Cancel here stops")
+        ui.hint(layout, context, END_HINT)
+    kept = queue.kept_on(scene)                # task 0703: the last end kept the PC on – say why, once
+    if kept:
+        ui.hint(layout, context, f"The PC stayed on: {kept}")
+
+
+END_HINT = ("After Start queue's whole queue, with a 2-minute warning that Cancel here stops. Unsaved work in a "
+            "Fresing Render window keeps the PC on")
 
 
 class FRESING_OT_make_estimate_start_paced(bpy.types.Operator):
