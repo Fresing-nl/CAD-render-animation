@@ -32,6 +32,15 @@ fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for s
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.maker_looks", order=1491, title="Workshop looks: cladding, brick, concrete, roofs, floors, doors – any RAL colour",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_look", guide="workshop-looks",
+   tour=("maker_workshop_looks",), pccheck=("maker.looks",), since="0.2.529", short="Workshop looks",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 2400, "make real-looking cladding, roof and floor materials for a machine hall"))  # task 0621f
+fn(id="scene.maker_weather", order=1492, title="Workshop weather: New, Used or Old – dirt, streaks and wear",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_weather", guide="workshop-looks",
+   tour=("maker_workshop_looks",), since="0.2.529", short="Workshop weather",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0621f
 fn(id="scene.screens", order=1495, title="Screens: a video playing on a flat face of the model", family="scene",
    panel="FRESING_PT_screens", button="fresing.screen_add", guide="screens", tour=("screen",),
    pccheck=("scene.screens",), since="0.2.498", short="Screens",
@@ -54,7 +63,7 @@ fn(id="scene.screens_ready", order=1498, title="Ready-made screens: a monitor, H
    manual_estimate=("use", 1800, "model a monitor or a video wall to size, put it in the scene and map a video on it"))   # task 0579e
 fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-maker",
-   tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", short="Floor plan",
+   tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", changed="0.2.537", short="Floor plan",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
 fn(id="scene.maker_walls", order=1501, title="Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
@@ -76,7 +85,7 @@ fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in t
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
-   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.474", short="Terrain",
+   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.474", changed="0.2.537", short="Terrain",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
 fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
@@ -85,7 +94,7 @@ fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower,
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
 fn(id="scene.terrain_paint", order=1507, title="Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_slot", guide="terrain-paint",
-   since="0.2.474", short="Paint the ground",
+   since="0.2.474", changed="0.2.537", short="Paint the ground",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
 fn(id="scene.terrain_map", order=1508, title="The ground as a map: ground kinds in colour, hill shading, height lines",
    family="scene", panel="FRESING_PT_maker_window", prop="view", guide="terrain-map", since="0.2.474",

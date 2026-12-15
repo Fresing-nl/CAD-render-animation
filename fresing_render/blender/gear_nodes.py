@@ -400,7 +400,7 @@ def solve(g, load=None) -> None:
     kg, angles = _load_input(load)
     if g.nodes and not probs:
         try:
-            r = LS.rate(g, angles=angles, load=kg, lookup=look)
+            r = LS.rate(g, angles=angles, load=kg, lookup=look, multi=RG.multi_of(load))   # task 0689: as C3
         except Exception as exc:  # noqa: BLE001 – a set G1 cannot rate: said, never a crash
             r = None
             STATE["summary"] = f"Not rated: {exc}"

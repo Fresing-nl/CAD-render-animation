@@ -247,8 +247,8 @@ def frame_on_terrain(scene) -> None:
 
 class FRESING_OT_terrain_make(bpy.types.Operator):
     """Makes the ground round the machine at the Size and Detail picked above, flat at the machine's floor with a level
-    pad under the machine; the background's own floor goes (a studio background becomes the sky). Then shape it with
-    Hills… and the brushes, and paint it. Making it again replaces it (Ctrl+Z brings the old one back)"""
+    pad under the machine; the background's own floor goes (a studio background becomes the sky – Remove puts both
+    back). Then shape it with Hills… and the brushes, and paint it. Making it again replaces it (Ctrl+Z brings the old one back)"""
 
     bl_idname = "fresing.terrain_make"
     bl_label = "Make terrain"
@@ -269,12 +269,15 @@ class FRESING_OT_terrain_make(bpy.types.Operator):
                     + (f". {warn}" if warn else ""))
         if maker_window.window() is not None:
             frame_on_terrain(scene)
+        if floor:
+            maker_window.say(f"Terrain made: {floor}")   # task 0701: in the window too, not only the status bar
         maker_window.redraw()
         return {"FINISHED"}
 
 
 class FRESING_OT_terrain_remove(bpy.types.Operator):
-    """Takes the ground away: its heights, paint and pad. Ctrl+Z brings it back"""
+    """Takes the ground away: its heights, paint and pad. The background's floor and a studio background that Make
+    terrain switched off come back. Ctrl+Z brings the ground back"""
 
     bl_idname = "fresing.terrain_remove"
     bl_label = "Remove"
@@ -287,8 +290,10 @@ class FRESING_OT_terrain_remove(bpy.types.Operator):
     def execute(self, context):
         end_tool()
         _mt().remove(context.scene)
-        maker_window.redraw()
-        self.report({"INFO"}, "The terrain was removed")
+        back = getattr(_mt(), "SAID", {}).get("remove", "")
+        if back:
+            maker_window.say(f"The terrain was removed; {back}")
+        self.report({"INFO"}, "The terrain was removed" + (f"; {back}" if back else ""))
         return {"FINISHED"}
 
 

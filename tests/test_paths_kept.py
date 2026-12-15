@@ -202,37 +202,15 @@ def test_one_route_only_works_out_again_when_the_motion_changed(folder, monkeypa
 # row 14: let-go sea cables of older projects stay where they were let go
 # ---------------------------------------------------------------------------
 
-def test_an_older_project_keeps_its_let_go_cable_still(folder, tmp_path):
+def test_an_older_project_with_a_cable_opens_without_a_crash(folder, tmp_path):
+    """Task 0350e: no cable fix-up at opening or at Build any more; a project saved without ``sea_settle`` opens
+    and keeps its cable."""
     sc = moving_scene(folder)
-    it = cable(sc)
-    del it["sea_settle"]                        # as saved by 0.2.95 … 0.2.102: never set
-    del sc[paths.SETTLE_STAMP]
-    assert it.sea_settle == pytest.approx(4.0)
+    del cable(sc)["sea_settle"]
     path = str(tmp_path / "old.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
-    sc = bpy.context.scene
-    assert cable(sc).sea_settle == 0.0 and sc.get(paths.SETTLE_STAMP)
-    cable(sc).sea_settle = 3.0                  # set by the user now: kept at the next opening
-    bpy.ops.wm.save_as_mainfile(filepath=path)
-    bpy.ops.wm.open_mainfile(filepath=path)
-    assert cable(bpy.context.scene).sea_settle == pytest.approx(3.0)
-
-
-def test_versioning_leaves_set_values_and_cables_not_let_go(folder):
-    sc = moving_scene(folder)
-    it = cable(sc)
-    del sc[paths.SETTLE_STAMP]
-    assert paths.version_settle(sc) == 0        # set by the set-up (2 s): kept
-    assert it.sea_settle == pytest.approx(paths.MOVING_SETTLE)
-    del sc[paths.SETTLE_STAMP]
-    del it["sea_settle"]
-    for w in ("a", "b"):
-        setattr(it, w + "_let_go_frame", -1)
-    for c in it.contacts:
-        c.let_go_frame = -1
-    assert paths.version_settle(sc) == 0        # nothing let go: the default stays
-    assert it.sea_settle == pytest.approx(4.0)
+    assert cable(bpy.context.scene) is not None
 
 
 # ---------------------------------------------------------------------------

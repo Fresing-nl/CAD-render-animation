@@ -78,7 +78,7 @@ def test_the_screws_and_the_locknut_turn_the_rest_does_not(sc):
     assert sum(1 for u in xviews._S["spins"] if xviews.name_of(xviews.model(sc).by_uid[u]) == SCREW) == 4
     assert turning[SCREW][2].turns == U.CAP and turning[SCREW][2].pitch == pytest.approx(0.00125)
     assert turning[NUT][2].pitch == pytest.approx(0.0015) and 1.0 < turning[NUT][2].turns < U.CAP
-    assert xviews.unscrew_words(sc, v) == "5 screws and nuts turn out (at most 8 turns shown)"
+    assert xviews.unscrew_words(sc, v) == "4 screws and 1 nut turn out (at most 8 turns shown)"   # task 0696
     xviews.show(sc, 0.0)
 
 

@@ -194,6 +194,17 @@ def _set(self, values):
             return
 
 
+def shown_by_app(scene) -> None:
+    """Task 0696: the app showed a view under the lock (Use scene, the turntable – ``xviews.show_view``): the model is
+    put back when the lock goes off, as after a slider."""
+    snap = SNAP.get(getattr(scene, "name", ""))
+    if snap is None and scene is not None and hasattr(scene, "fresing"):
+        lock_on(scene)
+        snap = SNAP.get(scene.name)
+    if snap is not None:
+        snap["moved"] = True
+
+
 def slide(scene, index: int, pct: float) -> bool:
     """Show view ``index`` at ``pct`` (0–100). Writes nothing of the project."""
     from . import xviews

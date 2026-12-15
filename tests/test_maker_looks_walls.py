@@ -8,6 +8,7 @@ trees that differ. Blender as a Python module.
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 bpy = pytest.importorskip("bpy")
@@ -125,3 +126,101 @@ def test_brick_fades_its_tone_before_its_joints():
     assert len([n for n in _nodes(m, "ShaderNodeAttribute") if n.attribute_type == "VIEW_LAYER"]) == 1
     froms = {round(n.inputs["From Min"].default_value, 4) for n in _nodes(m, "ShaderNodeMapRange")}
     assert {MW.BRICK_FADE[0] / 4, MW.BRICK_FADE[1] / 4} <= froms
+
+
+class _Num:
+    """A numeric stand-in for ``maker_looks.T`` (task 0621f): the same calls on NumPy arrays, so the sandwich panels'
+    streak layout can be checked point by point without a render."""
+
+    OPS = {"ADD": np.add, "SUBTRACT": np.subtract, "MULTIPLY": np.multiply, "DIVIDE": np.divide,
+           "FLOOR": lambda a, b=None: np.floor(a), "ABSOLUTE": lambda a, b=None: np.abs(a),
+           "MINIMUM": np.minimum, "MAXIMUM": np.maximum}
+
+    def m(self, op, a, b=None, c=None, clamp=False):
+        f = self.OPS[op]
+        return f(np.asarray(a, float)) if b is None else f(np.asarray(a, float), np.asarray(b, float))
+
+    def rng(self, v, a, b, lo=0.0, hi=1.0, smooth=False):
+        x = np.clip((np.asarray(v, float) - a) / (b - a), 0.0, 1.0)
+        if smooth:
+            x = x * x * (3 - 2 * x)
+        return lo + (hi - lo) * x
+
+    def white(self, w):
+        return np.modf(np.abs(np.sin(np.asarray(w, float) * 12.9898 + 78.233) * 43758.5453))[0]
+
+    def vec(self, x, y, z=0.0):
+        return (np.asarray(x, float), np.asarray(y, float))
+
+    def noise(self, vec, scale, detail=3.0, rough=0.55):
+        x, y = vec
+        return 0.5 + 0.25 * np.sin(x * scale * 1.7 + 0.3) * np.cos(y * scale * 2.3 + 1.1)
+
+
+def _wall_streaks(t, u, v, up, pv, length=36.0, height=8.0, seed=0.37):
+    gen = (np.asarray(u, float) / length, np.zeros_like(np.asarray(u, float)), np.asarray(v, float) / height)
+    return MW._sandwich_streaks(t, u, v, up, pv, gen, seed, 1.0)
+
+
+def test_sandwich_streaks_are_few_uneven_and_never_repeat():
+    """Owner 14 Dec 2026: first "uneven lengths and spacing, no visible repeat", then (13:4x) "fainter and softer and far
+    fewer: only under some seams, below fixings, the eaves and the flashings". A 36 m wall, 8 m high: under a seam few
+    places streak, at uneven gaps, and no row repeats the one above; nothing is darker than ``STREAK_MAX``."""
+    t = _Num()
+    u = np.arange(0.0, 36.0, 0.005)
+    rows = []
+    for pv in range(5):                                 # rows well below the eaves' streaks
+        v = np.full_like(u, pv + 0.97)
+        s = _wall_streaks(t, u, v, np.full_like(u, 0.97), float(pv))
+        on = s > 0.02
+        assert on.mean() < 0.12, on.mean()              # most of a seam stays clean
+        starts = u[1:][on[1:] & ~on[:-1]]
+        assert 2 <= len(starts) <= 22, len(starts)      # some seams, not every one
+        rows.append(on)
+    allstarts = np.concatenate([u[1:][r[1:] & ~r[:-1]] + 100 * i for i, r in enumerate(rows)])
+    gaps = np.diff(np.sort(allstarts % 100))
+    assert gaps.std() / gaps.mean() > 0.5               # uneven spacing
+    for a, b in zip(rows, rows[1:]):
+        assert (a & b).sum() < 0.5 * min(a.sum(), b.sum()) + 1
+    every = _wall_streaks(t, u, np.full_like(u, 7.9), np.full_like(u, 0.9), 7.0)
+    assert every.max() <= MW.STREAK_MAX + 1e-9
+
+
+def test_sandwich_streaks_keep_their_width_and_fade_gently():
+    """No pointed ends (the retake read as icicles): a streak is as wide at its foot as at its top, and it fades to
+    nothing without a step."""
+    t = _Num()
+    x = np.linspace(-0.2, 0.2, 401)
+    top = MW._run(t, x, 0.06, np.full_like(x, 0.9), 1.0)
+    low = MW._run(t, x, 0.06, np.full_like(x, 0.2), 1.0)
+    w_top = (top > 0.5 * top.max()).sum()
+    w_low = (low > 0.5 * low.max()).sum()
+    assert abs(w_top - w_low) <= 1, (w_top, w_low)
+    down = np.linspace(1.0, -0.1, 551)                  # top … foot, 2 mm steps on a 1 m streak
+    along = MW._run(t, np.zeros_like(down), 0.06, down, 1.0)
+    assert along[-1] == 0.0 and along.max() > 0.95
+    assert np.abs(np.diff(along)).max() < 0.04          # no edge anywhere, also at its soft start
+    foot = down < 0.8
+    assert np.abs(np.diff(along[foot])).max() < 0.006   # a long gentle fade to the foot
+
+
+def test_sandwich_streaks_come_from_fixings_eaves_and_corners():
+    """Streaks start under some screws on the column lines, under the eaves – more often by the corner flashings."""
+    t = _Num()
+    cols = np.arange(0.0, 36.1, MW.COLUMNS)
+    runs = 0
+    for pv in range(5):
+        up = np.full_like(cols, 1.0 - 0.10)             # 50 mm under the screw
+        runs += int((_wall_streaks(t, cols, pv + up, up, float(pv)) > 0.01).sum())
+    assert 3 <= runs <= 22, runs                         # some of the 35 screws, not all
+    u = np.arange(0.0, 36.0, 0.005)
+    ends, mid = (u < 0.7) | (u > 35.3), (u > 3.0) & (u < 33.0)
+    at_ends, at_mid, firsts = [], [], []
+    for seed in np.linspace(0.01, 0.99, 25):            # 25 walls
+        top = _wall_streaks(t, u, np.full_like(u, 7.9), np.full_like(u, 0.9), 7.0, seed=seed) > 0.02
+        at_ends.append(top[ends].mean())
+        at_mid.append(top[mid].mean())
+        firsts.append(top[:400].copy())
+    assert 0.03 < np.mean(at_mid) < 0.3, np.mean(at_mid)
+    assert np.mean(at_ends) > 1.5 * np.mean(at_mid), (np.mean(at_ends), np.mean(at_mid))
+    assert len({f.tobytes() for f in firsts}) > 15    # no two walls alike

@@ -717,14 +717,18 @@ def lifting_plan(ctx):
     data = open(got["path"], "rb").read()
     _check(data.startswith(b"%PDF-1.4") and data.rstrip().endswith(b"%%EOF"), "the plan sheet is not a PDF")
     _check(got["steps"] >= 4, f"only {got['steps']} steps drawn (the pick + hoist, slew, luff, lower expected)")
-    _check(got["pages"] == 1 + got["steps"], f"{got['pages']} pages for {got['steps']} steps")
     import re
     import zlib
     text = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
                    for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
+    more = text.count("\\(continued\\)")                # task 0691: page 1's tables may go on to a next page
+    _check(got["pages"] == 1 + more + got["steps"], f"{got['pages']} pages for {got['steps']} steps "
+                                                    f"(+ {more} follow-on pages)")
     from ...core import lifting as core
     _check(text.count(core.SAMPLE_PAGE_MARK) == got["pages"], "the SAMPLE mark is not on every page")
     _check(text.count("Prepared with") == got["pages"], "a page without its title block")
+    _check("Sling legs as hung" in text and "Angle from vertical" in text,     # task 0691
+           "the plan sheet has no table of the sling legs' forces and angles")
     dx = PL.write_dxf(scene, os.path.join(out, "drawings"))
     ctx.metric("drawings (DXF)", round(dx["seconds"] * 1000.0), "ms")
     _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")

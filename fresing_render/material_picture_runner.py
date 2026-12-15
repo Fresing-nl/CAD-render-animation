@@ -34,7 +34,41 @@ def _status(job: str, data: dict) -> None:
         pass
 
 
+def _parent_alive(pid: int) -> bool:
+    if sys.platform == "win32":
+        import ctypes
+        h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ok = ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code))
+        ctypes.windll.kernel32.CloseHandle(h)
+        return bool(ok) and code.value == 259                           # STILL_ACTIVE
+    return os.getppid() == pid
+
+
+def _end_with_parent() -> None:
+    """Task 0684: the app that started this helper (FRESING_PARENT_PID) is gone, e.g. after a crash: end at once."""
+    try:
+        pid = int(os.environ.get("FRESING_PARENT_PID", "0"))
+    except ValueError:
+        return
+    if pid <= 0:
+        return
+    import threading
+    import time
+
+    def watch():
+        while True:
+            time.sleep(2.0)
+            if not _parent_alive(pid):
+                os._exit(3)
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def main() -> int:
+    _end_with_parent()
     job, package, folder = _args()
     if folder:
         sys.path.insert(0, folder)
