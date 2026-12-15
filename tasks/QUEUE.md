@@ -5,7 +5,7 @@ One line per task whose `[full run]` is green, oldest first (task 0584b; CLAUDE.
 The first task still waiting takes the claim when it is free; its line goes in the same commit as the claim line.
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
-task 0691 · task/0691-lifting-sheet-words · queued 14 Dec 20:30 · seen 15 Dec 01:50
+task 0691 · task/0691-lifting-sheet-words · queued 14 Dec 20:30 · seen 15 Dec 02:02
 task 0692 · task/0692-still-crane-redraws · queued 14 Dec 20:34 · seen 15 Dec 01:51
 task 0716 · claude/cad-render-animation-0716-gl8345 · queued 14 Dec 20:42 · seen 15 Dec 02:00
 task 0702 · claude/modest-brown-m0gprq · queued 14 Dec 20:47 · seen 15 Dec 01:55
