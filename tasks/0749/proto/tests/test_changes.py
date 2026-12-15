@@ -730,3 +730,244 @@ def test_whose_value_after_a_real_model_update(tmp_path):
                                      "why": "the update dropped fr_joint_id, the rename changed the name: the joint "
                                             "IS in the project. The id must survive the update (app change), or "
                                             "every link must be resolved right after an update"}})
+
+
+# ================================================================================================ 4. lasting ids
+ID_KINDS = ["joint", "step", "part", "assembly", "cylinder", "lead", "animation", "scene", "pose", "group", "label",
+            "camera"]
+
+
+def holders(sc, kind):
+    if kind == "step":
+        return [b for a in sc.fresing.animations for b in a.blocks]
+    if kind == "joint":
+        return list(sc.fresing.joints)
+    if kind in ("part", "assembly"):
+        return [o for o in sc.objects if o.get("fr_uid") and ((o.type == "MESH") == (kind == "part"))]
+    if kind == "camera":
+        return [o for o in sc.objects if o.type == "CAMERA"]
+    return list(getattr(sc.fresing, TB.LISTS[kind]))
+
+
+def test_which_lasting_ids_survive_what(tmp_path):
+    """DESIGN section 2's open question, on the tour's crane with the app's own functions. Per thing and event:
+    kept · lost (no thing has the id any more; 'found by name' when rule L2 still finds it) · copied (two things)."""
+    import bpy
+    from fresing_render.blender import animation, build, cylinders, joints, lead_motions, states, tour
+    projects.register()
+    sc, folder = projects.make("crane")
+    states.save_pose(sc, "Work")
+    table, notes = {}, {}
+
+    def event(name, fn):
+        sc = bpy.context.scene
+        links = {k: [TB.link_to(sc, k, t.ref, t.inside) for t in TB.things(sc, k)[:3]] for k in ID_KINDS}
+        notes[name] = fn()
+        sc = bpy.context.scene
+        out = {}
+        for k, lks in links.items():
+            hs = holders(sc, k)
+            res = set()
+            for lk in lks:
+                n = sum(1 for h in hs if TB.id_of(k, h) == lk["id"])
+                found = TB.resolve(sc, dict(lk))["state"]            # rule L2 (writes the id back when found by name)
+                res.add("kept" if n == 1 else "COPIED: two things, one id" if n > 1
+                        else "LOST, found by name" if found != T.GONE else "LOST and not found")
+            out[k] = " / ".join(sorted(res)) if res else "(none in this project)"
+        table[name] = out
+        return out
+
+    def rename():
+        sc = bpy.context.scene
+        s = sc.fresing
+        s.joints[0].name, s.animations[0].blocks[0].name, s.cylinders[0].name = "Jib", "Lift", "Luff"
+        s.lead_motions[0].name, s.animations[0].name, s.shots[0].name = "LM renamed", "Anim renamed", "Shot renamed"
+        s.poses[0].name, s.groups[0].name, s.callouts[0].text = "Pose renamed", "Group renamed", "Label renamed"
+        next(o for o in sc.objects if o.type == "CAMERA").name = "Cam renamed"
+        next(o for o in sc.objects if o.type == "MESH" and o.get("fr_uid"))["fr_name"] = "Part renamed"
+    got = event("rename", rename)
+    assert set(got.values()) == {"kept"}
+
+    def dup_step():
+        s = bpy.context.scene.fresing
+        s.animations_index, s.animations[0].blocks_index = 0, 0
+        assert bpy.ops.fresing.block_duplicate() == {"FINISHED"}
+        ids = [b.get(TB.STEP_ID) for b in s.animations[0].blocks]
+        return {"step ids in the animation after the copy": [bool(i) for i in ids]}
+    got = event("duplicate a step (the app's own)", dup_step)
+    assert got["step"] == "kept"                                    # the copy gets no id: nothing to mix up
+
+    def dup_camera():
+        sc = bpy.context.scene
+        cam = next(o for o in sc.objects if o.type == "CAMERA")
+        new = cam.copy()                                            # what Blender's Shift+D does to the object
+        sc.collection.objects.link(new)
+        return {"the copy carries the id": new.get(TB.FR_ID) == cam.get(TB.FR_ID)}
+    got = event("duplicate a camera (Blender's own copy)", dup_camera)
+    assert got["camera"].startswith("COPIED")
+
+    def copy_paste():
+        sc = bpy.context.scene
+        root = build.model_roots(sc)[0]
+        assert bpy.ops.fresing.copy(names=root.name) == {"FINISHED"}
+        assert bpy.ops.fresing.paste(open_place=False) == {"FINISHED"}
+        s = sc.fresing
+        return {"joints": [j.name for j in s.joints],
+                "joint ids": [bool(j.motion.get(TB.JOINT_ID)) for j in s.joints],
+                "cylinder ids": [bool(c.get(TB.FR_ID)) for c in s.cylinders],
+                "label ids": [c.get(TB.FR_ID) for c in s.callouts]}
+    got = event("copy + paste the model (the app's own)", copy_paste)
+    assert got["joint"] == "kept" and got["cylinder"] == "kept" and got["part"] == "kept"
+    assert got["label"].startswith("COPIED")                        # FINDING: the pasted labels carry the same fr_id
+
+    def build_stop():
+        sc = bpy.context.scene
+        sc.fresing.animations_index = 1
+        assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+        animation.clear_keys(sc)
+    got = event("Build animation + Stop", build_stop)
+    assert not [k for k, v in got.items() if "LOST" in v], got       # (the copies made above are still there)
+
+    def save_open():
+        path = os.path.join(str(tmp_path), "ids.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        bpy.ops.wm.open_mainfile(filepath=path)
+    got = event("save + reopen", save_open)
+    assert not [k for k, v in got.items() if "LOST" in v], got       # (the copies made above are still there)
+
+    got = event("cylinders.rebuild (a cylinder's pins or lengths changed)",
+                lambda: cylinders.rebuild(bpy.context.scene, bpy.context.scene.fresing.cylinders[0]) and None)
+    assert got["cylinder"] == "LOST, found by name / kept"          # FINDING (kept: the pasted copy's, untouched)
+
+    def updates():
+        s = bpy.context.scene.fresing
+        s.shots_index = s.poses_index = 0
+        assert bpy.ops.fresing.shot_update() == {"FINISHED"} and bpy.ops.fresing.pose_update() == {"FINISHED"}
+        lead_motions.rebuild(bpy.context.scene)
+        j = s.joints[1]
+        name = j.name
+        joints.set_kind(bpy.context.scene, j, "ROTATE")
+        joints.set_kind(bpy.context.scene, joints.find(bpy.context.scene, name), "SLIDE")
+    got = event("Update a saved scene, a pose, lead motions' rows; a joint's kind there and back", updates)
+    assert not [k for k, v in got.items() if "LOST" in v], got       # (the copies made above are still there)
+
+    def update():
+        sc = bpy.context.scene
+        root = build.model_roots(sc)[0]
+        assert bpy.ops.fresing.import_step(filepath=os.path.join(tour.DATA, "test_crane_b.step"), quality="draft",
+                                           update_root=root.name) == {"FINISHED"}
+        return {"the app said": sc.fresing.last_message[:200]}
+    got = event("model update (crane A -> B)", update)
+    assert "LOST, found by name" in got["joint"] and "LOST, found by name" in got["cylinder"]     # FINDINGS
+    assert got["step"] == "kept" and got["part"] == "kept" and got["animation"] == "kept"
+    save_result("a_ids.json", {
+        "where": "4-core web machine, bpy module; the tour's crane; events one after the other on one project",
+        "ids": {"joint": "fr_joint_id on its motion helper", "step": "fr_step_id", "part / assembly": "fr_uid",
+                "the others": "the new fr_id (given when first linked)"},
+        "table": table, "notes": notes,
+        "need_found_by_name_then_written_back": ["joint (after a model update)", "cylinder (after a model update and "
+                                                 "after cylinders.rebuild)"],
+        "need_two_things_one_id_handled": ["camera (Blender's duplicate)", "label (the app's paste of a model)"],
+        "not_tried": ["a paste from ANOTHER project (the same code path as copy + paste here: the clipboard file)",
+                      "mechanism (the tour's crane has none)"]})
+
+
+# ================================================================================================ 5. the record's size
+def test_the_size_of_1000_and_10000_records(tmp_path):
+    """A1: realistic records through ``Store`` – bytes, seconds to read + fold, seconds for the list's one pass."""
+    import bpy
+    projects.register()
+    sc, _folder = projects.make("crane")
+    s = sc.fresing
+    a = s.animations["Boom and trolley"]
+    boom, trolley = TB.link_to(sc, "joint", J("Boom")), TB.link_to(sc, "joint", J("Trolley"))
+    step = TB.link_to(sc, "step", a.blocks[0], a)
+    parts = CB.parts_of(sc, "joint", J("Boom"))
+    why = ("The cylinder is at the end of its stroke at 37.6°, so the boom cannot go higher; the trolley stops 250 mm "
+           "before the tip of the boom.")
+    check = [{"id": "left_behind", "level": "fine", "says": "Nothing is left behind", "numbers": {"at": 30}}]
+    pattern = [(boom, "rot_max", DEG(37.6), "Boom: highest angle 37.6° (the rod fully out)"),
+               (boom, "rot_min", DEG(-1.5), "Boom: lowest angle -1.5° (the rod fully in)"),
+               (boom, "use_limits", True, "Boom: limits on"),
+               (trolley, "slide_max", 1.75, "Trolley: furthest position 1750 mm"),
+               (trolley, "slide_min", 0.0, "Trolley: shortest position 0 mm"),
+               (step, "duration", 4.0, "The boom goes up 30°: 4 s")]
+    out = {"where": "4-core web machine, bpy module; records on the tour's crane (2 joints, 1 step), 15 a run",
+           "sizes": []}
+    for n in (1000, 10000):
+        store = S.Store(os.path.join(str(tmp_path), f"size{n}_review"), WHO)
+        rv = CB.Review(sc, store)
+        t0 = time.perf_counter()
+        run = None
+        for i in range(n):
+            if i % 15 == 0:
+                run = rv.new_run("After the boom is up, the trolley must run out 1.5 metres along the boom. Put both "
+                                 "in one clip with captions.", "model:stand-in", "stop_at_doubt")
+            lk, fld, val, title = pattern[i % len(pattern)]
+            r = C.record(run["id"], 1 + (i % 15) // 2, title, "set", lk, fld, val, why, "motion",
+                         "motion.joint_limits", axis="about the boom pin, + lifts" if lk is boom else "")
+            r.update(before=CB.read_field(sc, lk["kind"], CB.Finder(sc).resolve(lk)["thing"].ref, fld), parts=parts,
+                     checks=check)
+            store.append("record", r["id"], {k: v for k, v in r.items() if k != "id"})
+            store.append("record.set", r["id"], {"by_who": "helper", "written": val, "wrote": True, "also": [],
+                                                 "state": "applied", "ms": 0.4})
+        wrote = time.perf_counter() - t0
+        size = os.path.getsize(store.my_file)
+        t0 = time.perf_counter()
+        lines = S.Store(store.folder, WHO).lines()
+        read = time.perf_counter() - t0
+        t0 = time.perf_counter()
+        _runs, recs = C.fold_records(lines)
+        fold = time.perf_counter() - t0
+        t0 = time.perf_counter()
+        rows = rv.status()
+        status = time.perf_counter() - t0
+        assert len(recs) == n and len(rows) == n
+        newest = sum(1 for r in rows if r["whose"] in (C.STANDS, C.YOURS, C.TAKEN_BACK))
+        assert newest == len(pattern) and sum(1 for r in rows if r["whose"] == C.REPLACED) == n - len(pattern)
+        out["sizes"].append({"records": n, "lines": len(lines), "bytes": size, "bytes_per_record": round(size / n),
+                             "of_which_the_proposal_line": round(len(json.dumps(
+                                 {k: v for k, v in r.items()}, separators=(",", ":"))) + 80),
+                             "write_seconds": round(wrote, 2), "read_seconds": round(read, 3),
+                             "fold_seconds": round(fold, 3), "status_seconds_incl_read_and_fold": round(status, 3)})
+    one, ten = out["sizes"]
+    assert 500 < one["bytes_per_record"] < 2500
+    assert ten["status_seconds_incl_read_and_fold"] < 20.0          # a generous end: once per showing of the list
+    save_result("a_sizes.json", out)
+
+
+# ================================================================================================ 7. what leaves
+def test_the_saved_project_holds_none_of_the_runs_words(tmp_path):
+    """A7: after a run, a value changed by the user and a take-back, the .blend holds ids – and no word of the run."""
+    import bpy
+    sc, rv, out = crane_run(tmp_path)
+    run = rv.new_run("QQASKQQ make the boom stop earlier please", "stand-in:0593")
+    _r, rec = one_value(rv, sc, "joint", J("Boom"), "rot_max", DEG(33), "QQTITLEQQ Boom: highest angle 33°", run=run)
+    rv._set(rec["id"], {"why": "QQWHYQQ the hook would touch the cabin"})
+    rv.apply(rec["id"], by="QQNAMEQQ")
+    J("Boom").rot_max = DEG(35)
+    rv.take_back(out["made"]["Trolley"])
+    folder_id = rv.store.head()["project"]
+    sc["fr_review"] = folder_id                                    # DESIGN section 8's one stamp in the project
+    path = os.path.join(str(tmp_path), "leaves.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, compress=False)
+    data = open(path, "rb").read()
+    assert data[:7] == b"BLENDER"                                  # not compressed: the bytes can be searched
+    words = ["QQASKQQ", "QQTITLEQQ", "QQWHYQQ", "QQNAMEQQ", "must run out 1.5 metres", "riding on it",
+             "the rod fully out", "furthest position", "stand-in:0593", "Sebastian", "w-5b21c0de", ".frreview",
+             "taken_back", rec["id"], run["id"]]
+    found = [w for w in words if w.encode() in data or w.encode("utf-16-le") in data]
+    assert found == []
+    boom_id = J("Boom").motion[TB.JOINT_ID]
+    assert boom_id.encode() in data and folder_id.encode() in data  # what IS there: the ids and the stamp
+    review_bytes = sum(os.path.getsize(os.path.join(rv.store.folder, f)) for f in os.listdir(rv.store.folder)
+                       if os.path.isfile(os.path.join(rv.store.folder, f)))
+    file_text = open(rv.store.my_file, encoding="utf-8").read()
+    assert all(w in file_text for w in ("QQASKQQ", "QQTITLEQQ", "QQWHYQQ", "QQNAMEQQ"))   # … they are in the folder
+    save_result("a_leaves.json", {
+        "where": "4-core web machine, bpy module; fresh crane + 0593's request 2 + one more run",
+        "blend_bytes": len(data), "review_folder_bytes": review_bytes, "words_searched": len(words),
+        "words_found_in_the_blend": found,
+        "in_the_blend": {"fr_joint_id of the Boom": True, "fr_review (the folder's project id)": True},
+        "ids_given_by_this_work": sorted({k for o in bpy.data.objects for k in o.keys()
+                                          if k in (TB.FR_ID, TB.JOINT_ID)})})
