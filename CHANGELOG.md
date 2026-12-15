@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.559 – 15 Dec 2026 – Small fixes: parts list, travel check, brochure, Client view (task 0711)
+
+- **Parts list (CSV)**: a part name that Excel would read as a formula, a date or a number (`-M12 nut`, `=…`, `3-1`, `00123`) now stays text. A look the app has no density for says "steel assumed" in **Mass from**. The list is no longer available in the Client view.
+- **Before it leaves your PC**: a picture replaced by "a grey box" is grey in the saved copy (it was black).
+- **Brochure picture**: when a button takes a built animation off, the message now says so (Ctrl+Z brings it back).
+- **Client view**: Unlock… still goes back to the workspace you came from after the project's first save; a click in the view no longer adds an empty undo step.
+- **Big models**: the 3D view's pick row, the highlight of a shown list row and the Web 3D panel draw without a pass over every object.
+
 ## 0.2.558 – 15 Dec 2026 – Sales first looks (task 0714)
 
 - **Logos in the solid view**: a logo now shows its own colour in the solid view instead of a grey box.
