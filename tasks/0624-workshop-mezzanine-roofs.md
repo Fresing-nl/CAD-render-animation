@@ -172,7 +172,7 @@ Three of its tests were corrected, and they are marked in the file:
 **Subagents.** One independent tester (above). It did not write the code, and its findings were fixed by the
 worker.
 
-**Runs.** Lane runs while building, and one `[full run]` (3248af3ef). No version is raised (claim `--no-version`).
+**Runs.** Lane runs while building, then two `[full run]`s: the first (3248af3ef) was red only in `tests/test_stamps_breaker.py` (its date crossed midnight; main already had task 0695's fix), the second after merging main (fe1fa521e) green. The land merge (fe6ac4097) ran as a lane run, green; `main` fast-forwarded to 125359e5d on 15 Dec. No version is raised (claim `--no-version`).
 
 **Open.**
 - Nothing of this shows a button yet (0624b page, 0624c view tools).
