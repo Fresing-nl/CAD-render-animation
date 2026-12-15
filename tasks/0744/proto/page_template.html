@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>0744 – Splitting a machine that hangs in cranes</title>
+<style>
+:root{color-scheme:light}
+html,body{background:#fff;color:#1c2430}
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 150px;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+.lead{color:#4a5566}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0;background:#fff}
+.choice h3{margin:0 0 6px;font-size:17px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}
+.star{color:#b06f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:5}
+#bar code{flex:1;min-width:200px;background:#2c3646;color:#fff;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap;user-select:all}
+#bar button{padding:7px 16px;font-weight:600;cursor:pointer;background:#fff;color:#1c2430;border:0;border-radius:4px}
+#bar small{color:#c3ccd9}
+table{border-collapse:collapse;font-size:14px;margin:8px 0}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}
+th{background:#f3f5f9}
+.scroll{overflow-x:auto}
+figure{margin:10px 0}figure img,figure video{max-width:100%;height:auto;border:1px solid #d6dbe4;border-radius:4px;background:#fff}
+figcaption{font-size:13px;color:#4a5566}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sk{border:2px solid #c9d1dd;border-radius:8px;background:#f4f6f9;padding:12px;display:flex;gap:12px;flex-wrap:wrap}
+.panel{background:#fff;border:1px solid #cfd6e0;border-radius:6px;padding:10px 12px;min-width:0;box-sizing:border-box}
+.ctl{flex:0 0 330px}.view{flex:1 1 480px}
+.panel h4{margin:0 0 8px;font-size:15px}
+.seg{display:flex;gap:0;margin-bottom:8px}.seg button{flex:1;font:inherit;font-size:13px;padding:5px 4px;border:1px solid #b7c0cc;background:#fff;color:#1c2430;cursor:pointer}
+.seg button.on{background:#1f6fb2;color:#fff;border-color:#1f6fb2}
+.btn{font:inherit;font-size:13px;padding:4px 10px;border:1px solid #b7c0cc;background:#fff;color:#1c2430;border-radius:4px;cursor:pointer}
+.btn.go{background:#1f6fb2;color:#fff;border-color:#1f6fb2;font-weight:600}
+.row{display:flex;align-items:center;gap:6px;font-size:13px;margin:4px 0}
+.row .lb{flex:0 0 120px;color:#4a5566}.row .val{flex:1;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;accent-color:#2d8a4e}
+input[type=number]{width:60px;font:inherit;font-size:13px;padding:1px 3px;background:#fff;color:#1c2430;border:1px solid #b7c0cc;border-radius:3px}
+.say{font-size:13px;border-radius:4px;padding:5px 8px;margin-top:6px;color:#2e6b3a;background:#eef8f0;border:1px solid #c5e3cc}
+.say.warn{color:#8a4b00;background:#fff8e6;border-color:#f0d9a8}.say.bad{color:#9b1c14;background:#fdeceb;border-color:#f1c2be}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.hint{font-size:12px;color:#6a7484}
+@media (max-width:700px){#svg text{font-size:30px}body{padding:14px 12px 210px}h1{font-size:21px}.ctl{flex:1 1 100%}.view{flex:1 1 100%}.two{grid-template-columns:1fr}td,th{font-size:13px}}
+</style>
+</head>
+<body>
+<h1>0744 – Splitting a machine that hangs in cranes</h1>
+<p class="lead">Study, 15 Dec 2026 – findings only, nothing in the app is changed. A bolted machine (section A + section B)
+hangs in one or two cranes, or A hangs and B stands on a frame. The bolts come out and the sections part. What do the bolts
+carry, what must each crane hold before the first bolt goes, and what jumps when the last one comes out? Below: the answers on
+an invented 100 t machine, a sketch you can drag, a clip, and the choices with my recommendation (★). Pick and press
+<b>Copy</b>. All numbers are worked out by the prototype (Python) and checked by hand; nothing here says a lift is safe.</p>
+
+<h2>In short</h2>
+<ul>
+<li><b>The lead's three hand sums are right</b> (51.43 / 48.57 t, 8.57 t and 25.7 t·m through the flange; the frame at 60 / 50 / 40 t).
+<b>One correction:</b> when the last bolt goes with A's hook 1 m beside A's CoG, A does not just bounce to ~68.6 t – it <b>swings
+over about 30°</b> (twice that at the end of its first swing) and the hook load peaks at <b>~106 t</b> in the simulation (12 m rope, 2 % damping),
+and the flange faces knock. The simple spring formula is good only while each hook is within ~0.25 m of its section's CoG.</li>
+<li><b>Two plumb ropes (one per section):</b> the shares follow from where the hooks are, never from hoisting. Hoisting crane 1
+by 50 mm changes nothing (it tilts the machine 0.4°). The flange is empty only when <b>each hook is over its own section's CoG</b>.
+Readings equal to the weights do <b>not</b> prove it: hooks at 1 m and 9.5 m read exactly 60 / 40 t while the flange carries 60 t·m.</li>
+<li><b>One crane + a frame:</b> the crane's pull decides the flange's shear, the hook's place its bending. Here a <b>load-cell target
+means something</b>: 60 t on the hook <i>and</i> the hook over A's CoG = flange empty; the reading moves ~0.44 t per mm of hoist.</li>
+<li><b>So the app must first say which case it is</b>: "move the hook" (two ropes), "hoist to the target" (crane + frame), or
+"statics cannot say – unload by feel" (three in a line, feet under both sections) – and refuse a section with no hold of its own.</li>
+<li><b>Bolts:</b> while the joint is one piece, the flange force does not change as bolts come out – the last ones carry all of it.
+With 24 × M30 the worst bolt stays under its EN 1993-1-8 limit when the right bolts are kept for last (0.60 at the last one); with M20 the last bolt is over (1.38).
+Taking them out round the circle from the top puts the last 4 M30 bolts over (5.4 at the last). Preload hides all of this until the bolts are slackened.</li>
+<li><b>How wrong can the input be?</b> With hooks planned over each CoG, hooks 200 mm off and CoGs 100 mm off leave up to <b>±5.3 t and
+±15.8 t·m</b> in the flange (weights don't matter here). On a frame, "60 t" really means <b>56–64 t</b> on the cell. A target is a range.</li>
+</ul>
+
+<h2>Try it</h2>
+<div class="sk" id="sk">
+ <div class="panel ctl">
+  <h4>How it hangs</h4>
+  <div class="seg" id="mode"><button data-m="two" class="on">Two cranes</button><button data-m="frame">Crane + frame</button></div>
+  <div class="hint" id="howto">Drag a hook left or right.</div>
+  <div id="pullrow" style="display:none"><div class="row"><span class="lb">Crane 1 pull</span><span class="val" id="pullv"></span></div>
+   <input type="range" id="pull" min="30" max="75" step="0.1" value="50"></div>
+  <div class="row"><span class="lb">Crane gives</span><span class="val"><input type="number" id="give" value="2" min="0.2" max="10" step="0.1"> mm per t</span></div>
+  <div class="row"><span class="lb">Crane 1 reads</span><span class="val" id="r1"></span></div>
+  <div class="row"><span class="lb" id="r2l">Crane 2 reads</span><span class="val" id="r2"></span></div>
+  <div class="row"><span class="lb">Flange carries</span><span class="val" id="fl"></span></div>
+  <div class="row"><span class="lb">Target (flange empty)</span><span class="val" id="tg"></span></div>
+  <div class="row"><span class="lb">When the last bolt goes</span><span class="val" id="jp"></span></div>
+  <div class="say" id="say"></div>
+  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn go" id="go">Take the bolts out</button><button class="btn" id="back">Bolt it back</button>
+   <button class="btn" id="bal">Balance it</button></div>
+  <div class="hint" style="margin-top:6px">The motion is a small simulation in this page (12 m ropes, 2 % damping, no contact between the faces) – the same as the prototype's.</div>
+ </div>
+ <div class="panel view"><h4>Side view <span class="hint" id="clock"></span></h4><svg id="svg" viewBox="0 0 780 540"></svg></div>
+</div>
+
+<h2>The clip</h2>
+<figure><img src="{{img:release.gif}}" alt="the release, side by side">
+<figcaption>An invented two-part housing (A 60 t, B 40 t, a ring flange with 24 bolts) in two cranes, side view. Left: crane 1 is 1 m
+beside A's CoG – the flange carries 8.57 t and 25.7 t·m; bolts out; A swings ~30° and its flange knocks B. Right: each hook over its own
+section's CoG – the flange carries nothing; bolts out; nothing moves. Motion from the prototype's simulation.</figcaption></figure>
+<div class="two"><figure><img src="{{img:frame_bolted.png}}" alt="bolted"><figcaption>Before: the readings and the flange.</figcaption></figure>
+<figure><img src="{{img:frame_free_0.6.png}}" alt="0.6 s after"><figcaption>0.6 s after the last bolt: crane 1 reads 89 t on the way up.</figcaption></figure></div>
+
+<h2>What holds it – can the flange be emptied, and how?</h2>
+<p>The rule behind every row: <b>the flange is empty when each section hangs on its own holds in balance</b> – the target readings are
+always each section's own statics. Whether you can reach them, and by what, depends on how many holds there are.</p>
+<div class="scroll"><table>
+<tr><th>Way of holding</th><th>What sets the flange force</th><th>Empty by</th><th>Reading on each load cell when empty</th><th>Example (A 60 t at 2 m, B 40 t at 8 m)</th></tr>
+<tr><td>Two cranes, one plumb rope each</td><td>the hook places only (determinate)</td><td>moving a hook over its section's CoG (or ballast that moves the CoG under it); hoisting does nothing</td><td>each section's weight – but equal readings don't prove it (see 1 m / 9.5 m)</td><td>hooks 1 / 8: 8.57 t, 25.7 t·m · 1 / 9.5: 0 t, 60 t·m · 2 / 8: 0</td></tr>
+<tr><td>One crane on A + a frame under B (feet only push)</td><td>the pull (shear) and the hook's place (bending)</td><td>hook over A's CoG + hoisting until the cell reads A's weight</td><td>crane: A's weight (56–64 t with the tolerances); feet: B's own split</td><td>60 t: 0 · 50 t: 10 t, 30 t·m · 40 t: outer foot off, it tips</td></tr>
+<tr><td>One crane on both (a 2-leg sling, one leg per section), then crane 2 takes B</td><td>the sling's geometry; crane 2 can take load only by tilting the whole machine</td><td><b>not possible</b> without re-rigging: give A its own hold over its CoG first</td><td>–</td><td>start: 8.57 t, 75 t·m + 29 t squeeze · crane 2 at 40.7 t: tilted 13°, flange 13.9 t, 46 t·m</td></tr>
+<tr><td>Both cranes on A (or a spreader on A), nothing on B</td><td>B hangs on the flange</td><td><b>never</b> – B falls when the bolts go: refuse</td><td>–</td><td>40 t, 120 t·m</td></tr>
+<tr><td>A sling / spreader with 4 legs to both sections</td><td>the legs' lengths (indeterminate)</td><td>shortening / lengthening legs (chain hoists in the legs) with a load link in each</td><td>each leg: its section's own 2-leg split</td><td>– (mm of leg length move tonnes)</td></tr>
+<tr><td>Three ropes in a line, or feet under both sections</td><td>how stiff each hold is and how far each was hoisted – statics cannot say</td><td>hoisting until the other section's holds go free, then by feel: bolts that turn freely</td><td>a range, not a number</td><td>three ropes: 1–14 t, 3–41 t·m over the cranes' gives · feet under both: 2.4–7.2 t at 40 t on crane 2; 5.1 t when B's feet come free</td></tr>
+<tr><td>3-D: a CoG beside the line of the lugs</td><td>the machine rolls until the whole CoG is under the line; the flange carries the twist</td><td>lugs over each section's CoG across too (or a 2-leg sling across)</td><td>as above</td><td>A's CoG 0.25 m aside: rolls 5.04°, flange 5.98 t·m twist; free, A rolls to 8.37°, B back to 0°</td></tr>
+</table></div>
+
+<h2>The bolts</h2>
+<figure><img src="{{img:sequence.png}}" alt="bolt sequence"><figcaption>Bolt by bolt (hooks at 1 and 8 m, 24 bolts on a Ø 2.6 m circle, no preload): the worst
+bolt's EN 1993-1-8 tension + shear use. The flange force stays the same while bolts come out (the joint is far stiffer than a crane),
+so the last ones carry all of it. Best order found: keep for last a bolt in the tension zone (here the bottom, 274°) with one opposite it;
+on a frame the bending turns the other way and the last bolts are at the top.</figcaption></figure>
+<p><b>Left out, in plain words:</b> preload and friction (a tight joint hides the force – the bolts only feel it once slackened; a bolt
+that is hard to turn or will not come out is carrying load), prying (flange plates that bend give the bolts more), dowels and fitted
+pins (they take the shear), a joint stuck by rust or paint (it lets go later and all at once), the weight of an operator's tool. That is
+why the honest result is <b>the flange force and "near zero or not"</b>; a check per bolt is a second step, for a flange whose bolts
+and pattern are known.</p>
+
+<h2>The moment of release</h2>
+<div class="two"><figure><img src="{{img:release.png}}" alt="release"><figcaption>Hook loads after the last bolt, hooks at 1 and 8 m. Crane 2 drops from 48.6 to
+~40 t (as the formula says); crane 1 swings far past the formula's 68 t.</figcaption></figure>
+<figure><img src="{{img:offset.png}}" alt="offset"><figcaption>Crane 1's peak against how far its lug is beside A's CoG: formula and simulation agree up to
+~0.25 m (a 15° tilt); beyond it the swing dominates, whatever the rope length.</figcaption></figure></div>
+<p>With the lug over the CoG (the frame case at 50 t) A simply drops: 20 mm, 39 mm at the bottom of the bounce, and the hook peaks at
+69.4 t – formula and simulation agree within 0.1 %. With the lug beside the CoG the section swings until its CoG is under the lug
+(tan of the tilt = offset ÷ lug height over the CoG: 1 m ÷ 1.7 m = 30°), overshoots to ~57°, and the top of its flange presses into the
+other section within half a second. <b>When the jump is more than the section's own weight, the rope goes slack</b> and snatches.</p>
+
+<h2>How wrong can the input be?</h2>
+<div class="scroll"><table><tr><th>Case</th><th>Errors</th><th>Flange force left (all corners)</th></tr>
+<tr><td>Two ropes, planned over each CoG</td><td>weights ±5 %, CoGs ±100 mm, hooks ±200 mm</td><td>±5.25 t across, ±15.75 t·m; cranes read 52–68 t and 33–47 t</td></tr>
+<tr><td>… one error at a time</td><td>weights 5 % · a CoG 100 mm · a hook 200 mm</td><td>0 · 1.0 t, 3.0 t·m · 2.07 t, 6.2 t·m</td></tr>
+<tr><td>Crane + frame, crane hoisted until the cell shows 60 t</td><td>the same + the cell ±2 %</td><td>±4.2 t across, ±30.6 t·m; the empty point lies anywhere from 55.9 to 64.3 t on the cell</td></tr>
+</table></div>
+
+<h2>What the trade does (read 15 Dec 2026)</h2>
+<p>No published source sets a load-cell target for splitting a flange in the hook; what they share: the force must be out of a connection
+before it is undone, the parts must be supported so they stay stable when it goes, and nobody stands under or in the line of the release.
+OSHA 1926.1405 (crane booms): "None of the pins in the pendants are to be removed … when the pendants are in tension"; 1926.1404(h)(7):
+sections "must be rigged or supported to maintain stability upon the removal of the pins"; 1926.1432: a multiple-crane lift is planned by a
+qualified person and directed by a lift director; HSE (UK) maintenance guidance: "release any stored energy" and "support parts of plant that
+could fall". The rest (DNV-ST-N001, IMCA, LEEA, EN 13001-2's release factor, ISO 12480-1) could not be read at the source – the report lists them.</p>
+
+<h2>Choices</h2>
+<div id="choices"></div>
+
+<h2>What would be built (proposal)</h2>
+<ol>
+<li><b>S1 – the core</b> (<code>core/lifting_split.py</code>, no Blender, on 0609's <code>lifting_multi</code>): two sections of one load, the flange's
+place and frame, the cut, each section's own targets, which case it is (move the hook / hoist to the target / statics cannot say / refused),
+the target range from the entered tolerances, the jump and the tilt when free, the events. Opus · High.</li>
+<li><b>S2 – in the app</b>: pick section B (a sub-assembly or ticked parts), the flange from its bolts; the split as a phase of the multi-crane
+window (0611) with its rows and the events "Bolts unloaded", "Last bolt out", "Section B on crane 2". Opus · High, after 0611 and S1.</li>
+<li><b>S3 – plan sheet</b>: a table per step on 0612's sheets (readings before / target range / after, the flange force, hold points, the jump).
+Sonnet · Medium, after S2.</li>
+<li><b>S4 – the picture</b>: arrows at the flange that grow and shrink, the readings by the hooks, the release in 0613's clip and page. Sonnet ·
+Medium, after S2 and 0613.</li>
+<li><b>Later, by pick 2</b>: bolt by bolt (which bolts stay last, each bolt's force). Opus · High.</li>
+</ol>
+
+<div id="bar"><b>Your picks:</b><code id="line"></code><button id="copy">Copy</button><small id="copied"></small></div>
+
+<script>
+const DATA = /*DATA*/null;
+"use strict";
+// ---------------------------------------------------------------------------------------------------------------
+// the machine (as the prototype's example): m, t; side view x along, z up
+const G = 9.80665, T = 1000 * G;
+const M = {WA: 60, WB: 40, xA: 2, xB: 8, xf: 5, zc: 1.5, lug: 3.2, r: 1.5, x0: 0, x1: 11, feet: [6, 10]};
+const W = M.WA + M.WB, xG = (M.WA * M.xA + M.WB * M.xB) / W;
+const S = {mode: "two", h1: 1.0, h2: 8.0, pull: 50, give: 2, sim: null, play: 0, raf: 0};
+
+function statics() {
+  // returns {holds: [{name, x, sec, F}], tips, words}
+  if (S.mode === "two") {
+    const F1 = W * (S.h2 - xG) / (S.h2 - S.h1), F2 = W - F1;
+    return {holds: [{name: "crane 1", x: S.h1, sec: "A", F: F1, rope: true}, {name: "crane 2", x: S.h2, sec: "B", F: F2, rope: true}],
+            tips: F1 < 0 || F2 < 0};
+  }
+  let F = S.pull;
+  const [a, b] = M.feet;
+  let Rb = ((W * xG - F * S.h1) - a * (W - F)) / (b - a), Ra = W - F - Rb, tips = "";
+  if (Rb < 0) { F = W * (a - xG) / (a - S.h1); Ra = W - F; Rb = 0; tips = "out"; }
+  else if (Ra < 0) { F = W * (b - xG) / (b - S.h1); Rb = W - F; Ra = 0; tips = "in"; }
+  return {holds: [{name: "crane 1", x: S.h1, sec: "A", F: F, rope: true}, {name: "foot " + a, x: a, sec: "B", F: Ra},
+                  {name: "foot " + b, x: b, sec: "B", F: Rb}], tips: tips};
+}
+function cut(st) {      // on B from A: the shear (t, + = A pulls B down) and the bending (t·m)
+  let up = 0, mom = 0;
+  for (const h of st.holds) if (h.sec === "B") { up += h.F; mom += h.F * (h.x - M.xf); }
+  return {V: up - M.WB, Mb: mom - M.WB * (M.xB - M.xf)};
+}
+function formula(before, after, give, zeta) {
+  const d = after - before, ov = Math.exp(-Math.PI * zeta / Math.sqrt(1 - zeta * zeta));
+  return {peak: d > 0 ? after + d * ov : after, low: d < 0 ? after + d * ov : after, move: d * give, moveP: d * give * (1 + ov)};
+}
+// ---------------------------------------------------------------------------------------------------------------
+// the release: the prototype's 2-D simulation (split.release), RK4
+function shell(name) {
+  const x0 = name === "A" ? M.x0 : M.xf, x1 = name === "A" ? M.xf : M.x1, L = x1 - x0;
+  const mass = (name === "A" ? M.WA : M.WB) * 1000;
+  return {name, mass, cog: name === "A" ? [M.xA, M.zc] : [M.xB, M.zc], k2: L * L / 12 + M.r * M.r / 2 * 0.75,
+          corners: [[x0, M.zc - M.r], [x1, M.zc - M.r], [x1, M.zc + M.r], [x0, M.zc + M.r]],
+          face: name === "A" ? [[x1, M.zc + M.r], [x1, M.zc - M.r]] : [[x0, M.zc + M.r], [x0, M.zc - M.r]]};
+}
+function release(st, opt) {
+  opt = Object.assign({rope: 12, zeta: 0.02, dt: 4e-4, tEnd: 4, every: 0.04, first: 2, giveFoot: 0.00005}, opt || {});
+  const B = {A: shell("A"), B: shell("B")}, names = ["A", "B"];
+  const hs = st.holds.map(h => {
+    const b = B[h.sec], give = h.rope ? S.give / 1000 : opt.giveFoot, k = T / give;
+    const pz = h.rope ? M.lug : M.zc - M.r, r0 = [h.x - b.cog[0], pz - b.cog[1]], F0 = Math.max(h.F, 0) * T;
+    return {name: h.name, sec: h.sec, rope: !!h.rope, k, r0, x0: [h.x, pz], top: h.rope ? [h.x, pz + opt.rope] : [h.x, pz],
+            L0: h.rope ? opt.rope - F0 / k : -F0 / k, c: 2 * opt.zeta * Math.sqrt(k * b.mass)};
+  });
+  const accel = s => {
+    const f = {A: [0, -B.A.mass * G, 0], B: [0, -B.B.mass * G, 0]}, loads = {};
+    for (const e of hs) {
+      const [x, z, th, vx, vz, w] = s[e.sec], c = Math.cos(th), sn = Math.sin(th);
+      const r = [c * e.r0[0] - sn * e.r0[1], sn * e.r0[0] + c * e.r0[1]], p = [x + r[0], z + r[1]];
+      const v = [vx - w * r[1], vz + w * r[0]];
+      let F = [0, 0], fm = 0;
+      if (e.rope) {
+        const d = [e.top[0] - p[0], e.top[1] - p[1]], L = Math.hypot(d[0], d[1]), u = [d[0] / L, d[1] / L], s_ = L - e.L0;
+        fm = s_ > 0 ? Math.max(e.k * s_ - e.c * (v[0] * u[0] + v[1] * u[1]), 0) : 0;
+        F = [fm * u[0], fm * u[1]];
+      } else {
+        const pen = e.top[1] - p[1] - e.L0;
+        if (pen > 0) { fm = Math.max(e.k * pen - e.c * v[1], 0); F = [-e.k * (p[0] - e.x0[0]) - e.c * v[0], fm]; }
+      }
+      loads[e.name] = fm;
+      const g = f[e.sec]; g[0] += F[0]; g[1] += F[1]; g[2] += r[0] * F[1] - r[1] * F[0];
+    }
+    const out = {};
+    for (const n of names) { const b = B[n], s0 = s[n], g = f[n]; out[n] = [s0[3], s0[4], s0[5], g[0] / b.mass, g[1] / b.mass, g[2] / (b.mass * b.k2)]; }
+    return [out, loads];
+  };
+  let s = {A: [B.A.cog[0], B.A.cog[1], 0, 0, 0, 0], B: [B.B.cog[0], B.B.cog[1], 0, 0, 0, 0]};
+  const add = (a, d, h) => { const o = {}; for (const n of names) o[n] = a[n].map((x, i) => x + h * d[n][i]); return o; };
+  const hist = [], peak = {}, low = {};
+  for (const e of hs) { peak[e.name] = Math.max(0, st.holds.find(h => h.name === e.name).F) * T; low[e.name] = peak[e.name]; }
+  const steps = Math.round(opt.tEnd / opt.dt), every = Math.max(1, Math.round(opt.every / opt.dt));
+  for (let i = 0; i <= steps; i++) {
+    const [k1, l1] = accel(s);
+    if (i % every === 0) hist.push({t: i * opt.dt, A: s.A.slice(0, 3), B: s.B.slice(0, 3), loads: Object.assign({}, l1)});
+    if (i * opt.dt <= opt.first) for (const n in l1) { peak[n] = Math.max(peak[n], l1[n]); low[n] = Math.min(low[n], l1[n]); }
+    if (i === steps) break;
+    const [k2] = accel(add(s, k1, opt.dt / 2)), [k3] = accel(add(s, k2, opt.dt / 2)), [k4] = accel(add(s, k3, opt.dt));
+    const o = {};
+    for (const n of names) o[n] = s[n].map((x, j) => x + opt.dt / 6 * (k1[n][j] + 2 * k2[n][j] + 2 * k3[n][j] + k4[n][j]));
+    s = o;
+  }
+  let thMax = 0;
+  for (const h of hist) if (Math.abs(h.A[2]) > Math.abs(thMax)) thMax = h.A[2];
+  const pk = {}, lw = {};
+  for (const n in peak) { pk[n] = peak[n] / T; lw[n] = low[n] / T; }
+  return {hist, peak: pk, low: lw, B, thMaxA: thMax * 180 / Math.PI};
+}
+// ---------------------------------------------------------------------------------------------------------------
+// drawing
+const svg = document.getElementById("svg"), NS = "http://www.w3.org/2000/svg";
+const PX = 60, OX = 60, OY = 400;                       // 60 px per metre, x = -1 m at the left
+const X = x => OX + x * PX, Y = z => OY - z * PX;
+function el(tag, a, parent) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; }
+function place(b, s, pts) { const c = Math.cos(s[2]), sn = Math.sin(s[2]);
+  return pts.map(p => { const dx = p[0] - b.cog[0], dz = p[1] - b.cog[1]; return [s[0] + c * dx - sn * dz, s[1] + sn * dx + c * dz]; }); }
+function draw() {
+  svg.innerHTML = "";
+  const st = statics(), c = cut(st), playing = S.sim && S.play >= 0;
+  const fr = playing ? S.sim.hist[Math.min(S.play, S.sim.hist.length - 1)] : null;
+  const B = S.sim ? S.sim.B : {A: shell("A"), B: shell("B")};
+  const pose = n => fr ? fr[n] : [B[n].cog[0], B[n].cog[1], 0];
+  if (S.mode === "frame") for (const x of M.feet) {
+    el("rect", {x: X(x - 0.25), y: Y(0), width: 0.5 * PX, height: 0.9 * PX, fill: "#9aa5b5"});
+    el("rect", {x: X(x - 0.6), y: Y(-0.9), width: 1.2 * PX, height: 8, fill: "#6f7b8c"});
+  }
+  for (const [n, col] of [["A", "#7fa6c9"], ["B", "#c9a77f"]]) {
+    const P = place(B[n], pose(n), B[n].corners).map(p => X(p[0]) + "," + Y(p[1])).join(" ");
+    el("polygon", {points: P, fill: col, stroke: "#1c2430", "stroke-width": 1.5});
+    const g = place(B[n], pose(n), [B[n].cog])[0];
+    el("circle", {cx: X(g[0]), cy: Y(g[1]), r: 6, fill: "#fff", stroke: "#1c2430"});
+    const tx = el("text", {x: X(g[0]), y: Y(g[1]) + 22, "text-anchor": "middle", "font-size": 18}); tx.textContent = n + " · " + (n === "A" ? M.WA : M.WB) + " t";
+  }
+  const fa = place(B.A, pose("A"), B.A.face);
+  el("line", {x1: X(fa[0][0]), y1: Y(fa[0][1]), x2: X(fa[1][0]), y2: Y(fa[1][1]), stroke: playing ? "#1c2430" : "#d0342c", "stroke-width": 4});
+  for (const h of st.holds) {
+    if (!h.rope) { const tx = el("text", {x: X(h.x), y: Y(-1.05), "text-anchor": "middle", "font-size": 17}); tx.textContent = (fr ? fr.loads[h.name] / T : h.F).toFixed(1) + " t"; continue; }
+    const b = B[h.sec], lug = place(b, pose(h.sec), [[h.x, M.lug]])[0];
+    el("line", {x1: X(lug[0]), y1: Y(lug[1]), x2: X(h.x), y2: 0, stroke: "#1c2430", "stroke-width": 1.5});
+    el("circle", {cx: X(lug[0]), cy: Y(lug[1]), r: 5, fill: "#1c2430"});
+    const hk = el("g", {class: "hook", "data-h": h.name === "crane 1" ? "h1" : "h2", style: "cursor:ew-resize"});
+    el("rect", {x: X(h.x) - 14, y: 18, width: 28, height: 30, rx: 5, fill: h.name === "crane 1" ? "#2f8f5b" : "#c07a12"}, hk);
+    const lab = el("text", {x: X(h.x) + 20, y: 38, "font-size": 18, "font-weight": 700, fill: h.name === "crane 1" ? "#24734a" : "#9a5f08"});
+    lab.textContent = h.name + " " + (fr ? fr.loads[h.name] / T : h.F).toFixed(1) + " t";
+  }
+  if (!playing && Math.abs(c.V) > 0.01) {                     // the flange force: an arrow that grows with it
+    const len = Math.min(110, 12 + Math.abs(c.V) * 6), d = c.V > 0 ? 1 : -1;
+    el("line", {x1: X(M.xf) + 14, y1: Y(2.4), x2: X(M.xf) + 14, y2: Y(2.4) + d * len, stroke: "#d0342c", "stroke-width": 4, "marker-end": "url(#ah)"});
+    const tl = el("text", {x: X(M.xf) + 24, y: Y(2.4) + 4, "font-size": 17, fill: "#b0271f", "font-weight": 700});
+    tl.textContent = Math.abs(c.V).toFixed(1) + " t, " + Math.abs(c.Mb).toFixed(0) + " t·m";
+  } else if (!playing && Math.abs(c.Mb) > 0.05) {
+    const tl = el("text", {x: X(M.xf) + 10, y: Y(2.4) + 4, "font-size": 17, fill: "#b0271f", "font-weight": 700});
+    tl.textContent = "0 t, " + Math.abs(c.Mb).toFixed(0) + " t·m";
+  }
+  const defs = el("defs", {}); const mk = el("marker", {id: "ah", markerWidth: 8, markerHeight: 8, refX: 4, refY: 4, orient: "auto"}, defs);
+  el("path", {d: "M0,0 L8,4 L0,8 z", fill: "#d0342c"}, mk);
+  document.getElementById("clock").textContent = fr ? "last bolt out + " + fr.t.toFixed(1) + " s" : "";
+}
+// ---------------------------------------------------------------------------------------------------------------
+function words() {
+  const st = statics(), c = cut(st), $ = id => document.getElementById(id);
+  const f1 = st.holds[0].F, say = $("say");
+  $("r1").textContent = f1.toFixed(2) + " t";
+  if (S.mode === "two") { $("r2l").textContent = "Crane 2 reads"; $("r2").textContent = st.holds[1].F.toFixed(2) + " t"; }
+  else { $("r2l").textContent = "Feet carry"; $("r2").textContent = st.holds[1].F.toFixed(1) + " t + " + st.holds[2].F.toFixed(1) + " t"; }
+  $("fl").textContent = Math.abs(c.V).toFixed(2) + " t across, " + Math.abs(c.Mb).toFixed(1) + " t·m bending";
+  $("pullv").textContent = S.pull.toFixed(1) + " t";
+  const offA = S.h1 - M.xA, offB = S.h2 - M.xB, tilt = o => Math.atan(Math.abs(o) / (M.lug - M.zc)) * 180 / Math.PI;
+  if (S.mode === "two") $("tg").textContent = "crane 1 over x = " + M.xA.toFixed(2) + " m, crane 2 over x = " + M.xB.toFixed(2) + " m (then 60 / 40 t)";
+  else $("tg").textContent = "60.0 t (56–64 t with the tolerances), hook over x = " + M.xA.toFixed(2) + " m";
+  const fA = formula(f1, M.WA, S.give / 1000, 0.02);
+  let jp = "crane 1 " + (f1 < M.WA ? "→ " + fA.peak.toFixed(1) + " t peak, A drops " + (fA.moveP * 1000).toFixed(0) + " mm" : "→ " + M.WA + " t, A rises " + (-fA.moveP * 1000).toFixed(0) + " mm");
+  if (tilt(offA) > 0.5) jp += "; A tilts " + tilt(offA).toFixed(0) + "° (to ~" + (2 * tilt(offA)).toFixed(0) + "° in its first swing)";
+  if (S.mode === "two" && tilt(offB) > 0.5) jp += "; B tilts " + tilt(offB).toFixed(0) + "°";
+  if (S.sim && S.sim.peak) jp += " · simulated peak: " + S.sim.peak["crane 1"].toFixed(1) + " t";
+  $("jp").textContent = jp;
+  say.className = "say";
+  if (st.tips) { say.className = "say bad"; say.textContent = S.mode === "two" ? "The CoG is outside the hooks: one rope would have to push – it tips." :
+      (st.tips === "out" ? "The outer foot is off: the machine tips about the inner foot – crane 1 cannot read less than " + f1.toFixed(1) + " t here." : "Crane 1 lifts B off its inner foot."); }
+  else if (Math.abs(c.V) < 0.05 && Math.abs(c.Mb) < 0.3) say.textContent = "The flange carries next to nothing: the sections stay where they are when the bolts go.";
+  else if (S.mode === "two") { say.className = Math.abs(c.V) > 3 || Math.abs(c.Mb) > 10 ? "say bad" : "say warn";
+    say.textContent = "Hoisting a crane changes nothing here (it only tilts the machine): move the hooks over each section's CoG." +
+      (Math.abs(st.holds[0].F - M.WA) < 0.05 ? " Note: the readings equal the weights, yet the flange is bending – readings alone don't prove it." : ""); }
+  else { say.className = Math.abs(c.V) > 3 || Math.abs(c.Mb) > 10 ? "say bad" : "say warn";
+    say.textContent = (Math.abs(f1 - M.WA) > 0.05 ? "Hoist crane 1 " + (f1 < M.WA ? "up" : "down") + " ~" + (Math.abs(M.WA - f1) / 0.44).toFixed(0) + " mm to read 60 t. " : "") +
+      (Math.abs(offA) > 0.01 ? "Move the hook " + Math.abs(offA).toFixed(2) + " m " + (offA < 0 ? "right" : "left") + " over A's CoG." : ""); }
+}
+function update() { S.sim = null; S.play = -1; cancelAnimationFrame(S.raf); words(); draw(); }
+function go() {
+  const st = statics();
+  S.sim = release(st); S.play = 0; words();
+  const t0 = performance.now();
+  const tick = () => { S.play = Math.floor((performance.now() - t0) / 1000 / 0.04); draw();
+    if (S.play < S.sim.hist.length - 1) S.raf = requestAnimationFrame(tick); };
+  tick();
+}
+// dragging the hooks
+let drag = null;
+const toX = ev => { const r = svg.getBoundingClientRect(); return ((ev.clientX - r.left) / r.width * 780 - OX) / PX; };
+svg.addEventListener("pointerdown", ev => { const g = ev.target.closest(".hook"); if (g) { drag = g.dataset.h; svg.setPointerCapture(ev.pointerId); ev.preventDefault(); } });
+svg.addEventListener("pointermove", ev => { if (!drag) return; const x = Math.round(toX(ev) * 20) / 20;
+  if (drag === "h1") S.h1 = Math.min(4.8, Math.max(0.2, x)); else S.h2 = Math.min(10.8, Math.max(5.2, x)); update(); });
+svg.addEventListener("pointerup", () => { drag = null; });
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b)); S.mode = b.dataset.m;
+  document.getElementById("pullrow").style.display = S.mode === "frame" ? "" : "none";
+  document.getElementById("howto").textContent = S.mode === "frame" ? "Drag crane 1's hook, or change its pull (hoisting)." : "Drag a hook left or right.";
+  if (S.mode === "frame") { S.h1 = 2; S.pull = 50; document.getElementById("pull").value = 50; } else { S.h1 = 1; S.h2 = 8; }
+  update(); });
+document.getElementById("pull").oninput = e => { S.pull = +e.target.value; update(); };
+document.getElementById("give").oninput = e => { S.give = Math.max(0.2, +e.target.value || 2); update(); };
+document.getElementById("go").onclick = go;
+document.getElementById("back").onclick = update;
+document.getElementById("bal").onclick = () => { S.h1 = M.xA; S.h2 = M.xB; S.pull = M.WA; document.getElementById("pull").value = M.WA; update(); };
+window.sketch = {set: o => { Object.assign(S, o); update(); return {statics: statics(), cut: cut(statics())}; },
+                 mode: m => document.querySelector('#mode button[data-m="' + m + '"]').click(),
+                 release: o => release(statics(), o), state: S};
+update();
+// ---------------------------------------------------------------------------------------------------------------
+// the choices
+const CH = [
+ ["1", "Which cases come first", [
+   ["a", "★ Two cranes (one hold per section) and one crane + a frame; the rest refused or warned in words", "The two cases where statics gives a clear answer – one is steered by the hook place, the other by a load-cell target. A section with no hold of its own is refused; three in a line or feet under both get the line \"statics cannot say – unload by feel\".", true],
+   ["b", "Also the indeterminate ones with a range (three in a line, feet under both, 4-leg slings)", "Needs each hold's stiffness entered (crane give, frame) and gives a range – more to enter, an answer that is still a range."],
+   ["c", "Two cranes only", "The smallest start; the frame case – the one where a target means something – waits."]]],
+ ["2", "Flange force or each bolt", [
+   ["a", "Flange force only, and \"near zero or not\"", "The honest core: preload, friction, prying and dowels make a per-bolt number shaky."],
+   ["b", "★ Flange force + which bolts to keep for last and what the last bolt carries", "Cheap once the bolts are read from the model, and it answers the real question at the end (the last bolt carries everything). A per-bolt table stays out.", true],
+   ["c", "Every bolt, every step, with an EN 1993-1-8 use", "Full table on the sheet; needs bolt size and grade, and says less than it seems (no preload, no prying)."]]],
+ ["3", "The target on the load cell", [
+   ["a", "One number (60 t)", "Simple; hides that the weight itself is ±5 %."],
+   ["b", "★ A range from tolerances the planner enters (weights, CoG, hook place, the cell)", "\"58–62 t\" style; nothing entered = an amber line that says so, as elsewhere in the lifting lane. In the example: 56–64 t.", true],
+   ["c", "A range + the sentence \"slacken the bolts in steps and stop when one stays tight\"", "Adds the practical check (a bolt that will not turn is carrying load) as a hold point text."]]],
+ ["4", "The jump when the last bolt goes", [
+   ["a", "★ A number (spring formula) + the tilt when free + \"the faces knock\" when a hook is beside its CoG", "Exact enough while each hook is within ~0.25 m of its CoG; beyond that the right message is \"re-rig\", not a precise peak.", true],
+   ["b", "Also simulated and played in the animation", "The section drops and swings as in this page's sketch; a solver to keep in step with the app's hang."],
+   ["c", "Not shown", "Only the flange force; the jump is left to the engineer."]]],
+ ["5", "How the sections are picked", [
+   ["a", "★ Section B = a sub-assembly from 2 Structure, or ticked parts; the flange from B's bolts (found by name) or a picked face", "Uses what the model already has; the flange's place and frame come from the bolt pattern (lifting_own) or the face.", true],
+   ["b", "A cut plane dragged in the 3D view", "Splits any model, also one without sub-assemblies; parts across the plane need a decision."],
+   ["c", "Only a picked flange face; B = everything on one side", "Fewest clicks; wrong when parts reach across the flange."]]],
+ ["6", "What goes on the plan sheet", [
+   ["a", "★ A table per step: readings before / target range / after, the flange force, hold points, the jump", "\"Hold: readings within range before the first bolt is slackened\" and \"Hold: last 4 bolts\" as lines to sign.", true],
+   ["b", "Only the target readings", "Short; the why is missing."],
+   ["c", "The table + the bolt order drawn on the flange", "Goes with pick 2b / 2c."]]],
+ ["7", "What is built first", [
+   ["a", "★ The core (S1), then the window rows and events (S2), then the sheet (S3), then the picture (S4)", "Each step usable on its own; the core can start now (0609 is done).", true],
+   ["b", "The picture first (arrows at the flange in the animation)", "Shows the idea soonest; the numbers come later."],
+   ["c", "All in one task", "One big task in the Lifting lane while 0611 runs – collides with it."]]]];
+const box = document.getElementById("choices");
+for (const [n, title, opts] of CH) {
+  const d = document.createElement("div"); d.className = "choice"; d.innerHTML = "<h3>" + n + " · " + title + "</h3>";
+  for (const [k, lab, p, rec] of opts) {
+    const o = document.createElement("div"); o.className = "opt";
+    o.innerHTML = '<label><input type="radio" name="c' + n + '" value="' + k + '"' + (rec ? " checked" : "") + "> " + k + " – " +
+      lab.replace("★", '<span class="star">★</span>') + "</label><p>" + p + "</p>";
+    d.appendChild(o);
+  }
+  box.appendChild(d);
+}
+function line() { let s = "0744 pick:"; for (const [n] of CH) { const v = document.querySelector('input[name="c' + n + '"]:checked'); s += " " + n + " " + (v ? v.value : "–") + " ·"; } return s; }
+function showLine() { document.getElementById("line").textContent = line(); }
+box.addEventListener("change", showLine); showLine();
+document.getElementById("copy").onclick = async () => {
+  const t = line(); let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+    const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove(); }
+  document.getElementById("copied").textContent = ok ? "Copied – paste it in the lead chat." : "Select the line and copy it by hand.";
+};
+</script>
+</body>
+</html>
