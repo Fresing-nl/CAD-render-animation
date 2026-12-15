@@ -436,7 +436,7 @@ def test_save_pre_and_post_leave_the_scene_as_it_was():
     coll = MT().collection(sc)
     assert isinstance(coll.get(MT().STORE), str) and coll[MT().STORE].startswith(T.STORE_MARK)
     assert all(len(ob.data.vertices) == 0 for ob in MT().tiles(sc))
-    assert all(len(ob.data.materials) == 1 for ob in MT().tiles(sc))
+    assert all(len(ob.data.materials) == T.SLOTS for ob in MT().tiles(sc))
     MT().save_post()
     assert _tile_bytes(sc) == before
     assert set(MT().collection(sc).keys()) == keys

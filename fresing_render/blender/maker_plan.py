@@ -35,9 +35,13 @@ NAME = "FR plan"                 # the image empty
 TWIN = "FR plan picture"         # its render twin (only with Show in the picture)
 LINES = "fr_plan_lines"          # on the picture: a PDF page's line art, float32 x0 y0 x1 y1 in pixels (y up)
 TWIN_KEY = "fr_plan_twin"       # on the empty: its twin (an ID pointer)
+LINES_ID = "fr_plan_lines_id"    # task 0701: on the plan's DXF text / picture: a new mark per plan and page (``_LINES``)
 TAG = "fr_plan"                  # on the empty and its twin: what they are (the travel check, tests)
 _QUIET = [0]                     # > 0 while load / remove set the choices themselves (their update calls wait)
 _DRAWINGS: dict = {}             # text name -> (signature, Drawing): a DXF read again only when its text changed
+_LINES: dict = {}                # task 0701: (scene, kind, text / picture, ticked layers) -> the plan's native lines –
+#                                  Set the scale's snap at every mouse move and Draw walls' floor_lines never read the
+#                                  packed DXF again (dropped at a load, an undo, a new plan, a layer ticked)
 MOVED: list = []                 # task 0620b: [fn(scene, was, now)] – the plan was moved / turned / scaled (the walls
 #                                  drawn over it follow: maker_workshop.follow_plan); not for a newly loaded plan
 PREVIEW: list = []               # task 0620b: [fn(scene, place or None)] – Move / Turn show the plan at ``place`` for
@@ -63,6 +67,31 @@ def has_plan(scene) -> bool:
 def placement(scene) -> P.Placement:
     p = state(scene)
     return P.Placement(p.unit_m or 1.0, p.turn, p.x, p.y)
+
+
+def set_field(scene, p, key: str, value) -> None:
+    """Task 0701: a typed plan field (get / set in ``props.FRPlan``: X, Y, Turn, Scale, Fade). The placement's four
+    move what was drawn over the plan with it (``MOVED``, as Move / Turn / Set the scale do); nothing else of the
+    scene is evaluated again."""
+    value = float(value)
+    if key == "unit_m":
+        value = max(value, 1e-9)
+    elif key == "fade":
+        value = min(1.0, max(0.1, value))
+    if _QUIET[0] or scene is None or not isinstance(scene, bpy.types.Scene):
+        p[key] = value
+        return
+    if key == "fade":
+        p[key] = value
+        fade_changed(scene)
+        return
+    was = placement(scene)
+    p[key] = value
+    now = placement(scene)
+    if MOVED and has_plan(scene) and was != now:
+        for fn in list(MOVED):
+            fn(scene, was, now)
+    apply_place(scene)
 
 
 def _store_place(scene, place: P.Placement, follow: bool = True) -> None:
@@ -231,6 +260,7 @@ def _load(scene, path: str, page: int = 1) -> str:
         p.left_out = d.skipped_text()
         what = f"{len(d.segments)} lines on {len(p.layers)} layers, {d.unit_text}"
     p.kind = kind
+    _new_lines_id(p.text if kind == "DXF" else img)
     p.file_name = name
     p.source_path = path
     p.file_bytes = min(size, 2**31 - 1)
@@ -312,6 +342,7 @@ def page_changed(scene) -> str:
         return str(exc).splitlines()[0] if str(exc) else "The PDF page could not be read"
     _replace_pixels(p.image, rgba.astype(np.float32) * np.float32(1.0 / 255.0))
     _store_lines(p.image, lines)
+    _new_lines_id(p.image)
     h, w = rgba.shape[:2]
     if (w, h) != (round(p.w), round(p.h)):
         place = placement(scene)
@@ -342,10 +373,64 @@ def _store_lines(img, lines) -> None:
 
 # -------------------------------------------------------------------------------------------------------- the lines
 
+def _lines_key(scene, p) -> tuple:
+    src = p.text if p.kind == "DXF" else p.image
+    try:
+        mark = src.get(LINES_ID, "") if src is not None else ""
+    except ReferenceError:
+        mark = ""
+    if not mark:
+        return None
+    return (scene.name, p.kind, mark, tuple(_ticked(p)) if p.kind == "DXF" else ())
+
+
+_FLOOR: dict = {}                # task 0701: the last floor_lines answer and its (lines key, placement)
+
+
+def _new_lines_id(src) -> None:
+    """A new mark on the plan's text / picture: lines kept for another plan (or another page) are never used for it.
+    It is in the file, so an undo that brings an older plan back brings its own mark back too."""
+    import uuid
+    if src is not None:
+        src[LINES_ID] = uuid.uuid4().hex
+    _LINES.clear()
+    _FLOOR.clear()
+
+
 def native_lines(scene) -> np.ndarray:
     """The plan's lines for snapping, (n, 4) in native units: a DXF's ticked layers, a PDF page's line art, none for
-    a photo."""
+    a photo. Kept per plan (task 0701): asked at every mouse move of Set the scale."""
     p = state(scene)
+    key = _lines_key(scene, p)
+    got = _LINES.get(key) if key is not None else None
+    if got is not None:
+        return got[0]
+    arr = _native_lines(scene, p)
+    arr.setflags(write=False)
+    if key is not None:
+        _LINES.clear()                           # (one plan at a time: the newest only)
+        _LINES[key] = (arr, None)
+    return arr
+
+
+def _plan_segments(scene, p) -> list:
+    """[(layer, x0, y0, x1, y1)] in native units – a DXF's ticked layers' with their layers, kept with the lines."""
+    key = _lines_key(scene, p)
+    got = _LINES.get(key) if key is not None else None
+    if got is not None and got[1] is not None:
+        return got[1]
+    if p.kind == "DXF":
+        d = drawing(scene)
+        segs = d.only(_ticked(p)) if d is not None else []
+    else:
+        segs = [("",) + tuple(r) for r in native_lines(scene)]
+    arr = native_lines(scene)
+    if key is not None:
+        _LINES[key] = (arr, segs)
+    return segs
+
+
+def _native_lines(scene, p) -> np.ndarray:
     if p.kind == "DXF":
         d = drawing(scene)
         if d is None:
@@ -364,16 +449,26 @@ def floor_lines(scene) -> list:
     if not has_plan(scene):
         return []
     place = placement(scene)
-    out = []
-    if p.kind == "DXF":
-        d = drawing(scene)
-        segs = d.only(_ticked(p)) if d is not None else []
-    else:
-        segs = [("",) + tuple(r) for r in native_lines(scene)]
-    for lay, x0, y0, x1, y1 in segs:
-        a = place.to_floor(x0, y0)
-        b = place.to_floor(x1, y1)
-        out.append((lay, a[0], a[1], b[0], b[1]))
+    key = (_lines_key(scene, p), place)
+    got = _FLOOR.get("key")
+    if key[0] is not None and got == key:
+        return list(_FLOOR["lines"])
+    segs = _plan_segments(scene, p)
+    if not segs:
+        return []
+    arr = native_lines(scene)
+    if len(arr) != len(segs):                    # (never: both come from the same ticked layers)
+        arr = np.asarray([s[1:] for s in segs], np.float64).reshape(-1, 4)
+    # task 0701: one NumPy step for every line (was a Python loop: 100–180 ms with 100,000 lines)
+    c, sn, k = math.cos(place.turn), math.sin(place.turn), place.unit_m
+    x0 = place.x + k * (c * arr[:, 0] - sn * arr[:, 1])
+    y0 = place.y + k * (sn * arr[:, 0] + c * arr[:, 1])
+    x1 = place.x + k * (c * arr[:, 2] - sn * arr[:, 3])
+    y1 = place.y + k * (sn * arr[:, 2] + c * arr[:, 3])
+    rows = np.stack([x0, y0, x1, y1], 1).tolist()
+    out = [(s[0], *r) for s, r in zip(segs, rows)]
+    if key[0] is not None:
+        _FLOOR.update(key=key, lines=tuple(out))
     return out
 
 
@@ -572,7 +667,11 @@ def make_smaller(scene) -> str:
     f = w / nw
     img.scale(nw, nh)
     img.pack()
-    p.unit_m *= f
+    _QUIET[0] += 1                                  # (the plan keeps its size on the floor: nothing follows)
+    try:
+        p.unit_m *= f
+    finally:
+        _QUIET[0] -= 1
     p.w, p.h = float(nw), float(nh)
     p.file_bytes = 0                                # (the offer is answered)
     apply_place(scene)

@@ -105,7 +105,8 @@ def test_the_project_made_now_opens_the_same(made, tmp_path):
     for path in made["files"].values():
         size = os.path.getsize(path)
         # task 0413: the house set holds the 5.9 MB example house (3.1 MB compressed) – the one allowed big project
-        limit = 4e6 if os.path.basename(path) == "house.blend" else 1.2e6
+        # task 0671a: the maker holds the workshop and an overhead crane (README)
+        limit = {"house.blend": 4e6, "maker.blend": 1.5e6}.get(os.path.basename(path), 1.2e6)
         assert size < limit, f"{os.path.basename(path)} is {size // 1024} KB: keep a test project small"
         assert os.path.isfile(path[:-len(".blend")] + ".png")
     with open(os.path.join(folder, "summary.json"), encoding="utf-8") as fh:
@@ -166,3 +167,65 @@ def test_the_check_sees_a_changed_choice_and_a_changed_look(made, tmp_path):
     assert compat.picture(sc, now)
     d = core.picture_difference(compat.read_picture(os.path.join(folder, "crane.png")), compat.read_picture(now))
     assert d > core.PICTURE_TOLERANCE, d
+
+
+# Task 0671a: choices stored as JSON text that no kept project holds, each with the reason. Keep it short: a change
+# inside one of these passes every test.
+NOT_KEPT = {
+    "fr_grips_was": "stands on a cable item only while a model update makes its tracks again",
+    "fr_roller_was": "stands on a motion empty only while an animation is built (a kept project is not built)",
+    "fr_swivel_was": "stands on a motion empty only while an animation is built (a kept project is not built)",
+    "fr_terrain_store": "written into the file at every save (outdoor.blend has it) and read into the terrain at "
+                        "load, then taken out of memory: the open project shows it as fr_terrain_meta + the terrain",
+    "fr_route": "a drawn cable route: the cables set's drum holds a spool the clicks cannot pass, and the tour's "
+                "flex_drawn set that draws one is 1.4 MB",
+    "FRMultiLift.poses": "a tandem lift needs two more cranes in the lifting project (~1 MB more)",
+}
+
+
+def _filled_in(paths) -> tuple[set, set]:
+    from fresing_render.blender import compat
+    from fresing_render.core import compat_fields as cf
+    fields, keys = cf.json_marked(cf.load(os.path.join(ROOT, cf.LIST)))
+    got_f, got_k = set(), set()
+    for path in paths:
+        bpy.ops.wm.open_mainfile(filepath=path)
+        f, k = compat.filled(fields, keys)
+        got_f |= f
+        got_k |= k
+    return set(fields) - got_f, set(keys) - got_k
+
+
+def test_every_choice_stored_as_json_is_in_a_kept_project(made, tmp_path):
+    """Task 0671a (0671 finding 6): a choice stored as JSON text (fields.json "json": true) is only a string to the
+    format list's guard – some kept project must hold one that is not empty, so its summary compares it."""
+    from fresing_render.core import compat_fields as cf
+    listed = cf.load(os.path.join(ROOT, cf.LIST))
+    assert cf.json_problems(listed) == []
+    paths = []
+    for name, src in made["files"].items():
+        dst = str(tmp_path / f"{name}.blend")
+        shutil.copy(src, dst)
+        paths.append(dst)
+    for folder in KEPT_FOLDERS:
+        for src in glob.glob(os.path.join(folder, "*.blend")):
+            dst = str(tmp_path / f"{os.path.basename(folder)}_{os.path.basename(src)}")
+            shutil.copy(src, dst)
+            paths.append(dst)
+    missing_f, missing_k = _filled_in(paths)
+    missing = sorted((missing_f | missing_k) - set(NOT_KEPT))
+    assert missing == [], ("no kept project holds these choices stored as JSON (add them to a set's project in "
+                           f"tools/make_compat_project.py HAND_WORK): {missing}")
+    stale = sorted(set(NOT_KEPT) - missing_f - missing_k)
+    assert stale == [], f"kept after all – take them out of NOT_KEPT: {stale}"
+
+
+def test_the_hand_work_is_in_the_summary(made):
+    """Task 0671a: the hand work the summary compares whole (blender/compat.LONG_CHOICES) is in the kept summary."""
+    from fresing_render.blender import compat
+    with open(os.path.join(made["folder"], "summary.json"), encoding="utf-8") as fh:
+        text = fh.read()
+    for key in sorted(compat.LONG_CHOICES):
+        assert f'"{key}"' in text, f"no kept project's summary holds {key}"
+    for key in ("fr_copy_of", "fr_removed", "fr_wcrane"):
+        assert f'"{key}"' in text, f"no kept project's summary holds {key}"

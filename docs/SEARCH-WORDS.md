@@ -17,7 +17,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | --- | --- |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
-| arrow, arrows, pointer, callout, callouts, leader line, annotation | #labels |
+| arrow, arrows, pointer, callout, callouts, leader line, annotation, text arrows, text arrows pointing at parts, pointing at parts, text on the parts | #labels |
+| label with a line, label with a line to a part, a line from a label to a part | #how-labels |
 | preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |
 | colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
@@ -36,6 +37,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | unscrew, screw out, bolts turn, nuts turn, thread, turning bolts, screwing | #unscrew-fasteners |
 | overnight, batch, later, background | #queue |
 | timeline, sequence, gantt, one after another, order of motions, combine motions | #lead-bars |
+| which way is plus, positive direction, plus is up, goes down instead of up, reverse direction, rides on, mounted on | #motion |
 | blender button, full blender, blender switch, switch to blender, back to fresing, pill | #blender-switch |
 | fan, noise, noisy, loud, hot, temperature, gpu, nvidia, cool down, shut down, shutdown, sleep, power | #render-pace |
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
@@ -78,7 +80,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | program, toolpath, cam | #toolpath |
 | spindle, end mill, cutter, drill | #tools |
 | tool change, atc, magazine | #tool-changes |
-| lift plan, rigging plan, lifting plan | #lifting |
+| lift plan, rigging plan, lifting plan, kraan, hijsplan, kran, hebeplan | #lifting |
 | capacity, load chart, swl, wll | #lifting-hook |
 | sling, slings, shackle, shackles, spreader bar | #lifting-rigging |
 | new revision, new model version, changed model, reimport | #update-model |
@@ -97,3 +99,19 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | level, assembly level, select parent, select the whole assembly, select sub-assembly, pick level, breadcrumb, page up, page down | #pick-row |
 | imperial, inch, inches, feet, foot, metric, millimetres, decimal comma, comma, knots, kn, kt, company units, department units, standard units, copy to mine, unit in brackets, in my units | #units, #units-organisation, #setup-units |
 | worn floor, dirty floor, used floor, clean floor, tyre marks, tire marks, oil stains, racks, shelves, pallet racks | #hall-floor |
+| disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
+| collide, collision, hit, hits, hitting, interference, touch each other, crash into, botsing, kollision, aanvaring | #clash, #how-clash-check |
+| rotate, rotation, turn a part, swing, move the arm, pivot, make the arm rotate, rotate the arm | #move-joints, #how-move-a-part |
+| camera flying around the machine, fly, flying, fly around, camera flight, drone shot, camera move, camera moving | #camera-path, #how-camera-move |
+| where is my video, where did my video go, output folder, my renders, finished video, saved video, output | #renders-folder |
+| new version, revision, new revision of the step, changed step file, new version of the step file, new step file | #update-model, #how-new-revision |
+| white background, plain background, studio background, cut-out, cutout | #brochure, #how-brochure-picture |
+| bill of materials, bom, part list, parts count | #parts-list |
+| background music, soundtrack, song, audio | #pictures-music, #how-title-card-music |
+| customer colour, customer color, client colour, ral colour of the customer | #how-customer-colour, #schemes |
+| company logo on the machine, sticker, our logo, logo on the machine, aufkleber | #how-customer-logo, #decals |
+| vessel at work step, vessel work step, the vessel step, step of the vessel at work | #vessel-work-step |
+| kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
+| draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
+| render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
+| person for size, person next to the machine, show a person next to the machine for size, human for scale | #props |

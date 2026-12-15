@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import time
 
 import bpy
@@ -86,8 +87,13 @@ def samples(lift: MM.Lift, pr: MM.Proposal | None, step: float = STEP) -> list:
 
 
 def _use(m, crane) -> float:
-    r = m.row(crane, "TANDEM") or m.row(crane, "C1")
-    return float(r.use) if r is not None and r.use is not None else float("nan")
+    """The bar's use: of the crane's tandem limit, or of its chart when no limit was entered (task 0688: the TANDEM row
+    is always there, with no use without a limit – the chart's C1 must then be read)."""
+    for cid in ("TANDEM", "C1"):
+        r = m.row(crane, cid)
+        if r is not None and r.use is not None and math.isfinite(float(r.use)):
+            return float(r.use)
+    return float("nan")
 
 
 def _status(m, crane) -> str:
@@ -419,12 +425,63 @@ def write_drivers(scene, it, xs, Ms) -> None:
         ch = _channels(Ms[:, b])
         emp = hang_empty(scene, it, b)
         ad = emp.animation_data or emp.animation_data_create()
+        maps = [joints.Map(xs=xs / 100.0, ys=ch[:, k]) for k in range(len(CHANNELS))]
+        if _keys_in_place(ad, src, maps):                # task 0688: the same drivers, new keys – no relations rebuild
+            emp.update_tag(refresh={"OBJECT"})
+            continue
         for fc in list(ad.drivers):
             ad.drivers.remove(fc)
         for k, (path, index) in enumerate(CHANNELS):
             fc = emp.driver_add(path, index)
-            joints._table_driver(fc, src, joints.Map(xs=xs / 100.0, ys=ch[:, k]), joints.BIAS)
+            joints._table_driver(fc, src, maps[k], joints.BIAS)
     _drop_extra(scene, it, Ms.shape[1])
+
+
+def _keys_in_place(ad, src, maps) -> bool:
+    """Task 0688: when the hang empty already has exactly the table's drivers, reading ``src`` with the expression the
+    new table needs, write only their keys (and the generator's bias) – changing a driver's variables, adding or
+    removing a driver makes Blender rebuild the relations of the whole scene (~6 s on 100,000 objects; new keys ~0).
+    False (nothing changed) when anything else differs: the caller writes them anew."""
+    fcs = []
+    for path, index in CHANNELS:
+        fc = ad.drivers.find(path, index=index)
+        if fc is None:
+            return False
+        fcs.append(fc)
+    if len(ad.drivers) != len(CHANNELS):
+        return False
+    plan = []
+    for fc, m in zip(fcs, maps):
+        drv = fc.driver
+        xs, ys, k = joints.table_keys(m.xs, m.ys)
+        if (drv.type != "SCRIPTED" or len(drv.variables) != 1 or drv.variables[0].targets[0].id != src
+                or drv.variables[0].targets[0].data_path != joints.COUPLING_PATH
+                or drv.expression != joints.expression(k, joints.BIAS)):
+            return False
+        gens = [g for g in fc.modifiers if g.type == "GENERATOR"]
+        if len(fc.modifiers) != 1 or len(gens) != 1:
+            return False
+        plan.append((fc, xs, ys))
+    lin = bpy.types.Keyframe.bl_rna.properties["interpolation"].enum_items["LINEAR"].value
+    bias = joints.BIAS
+    for fc, xs, ys in plan:
+        kp = fc.keyframe_points
+        n = len(xs)
+        if len(kp) != n:
+            kp.clear()
+            kp.add(n)
+        co = np.empty(2 * n, dtype=np.float32)
+        co[0::2] = xs + joints.BIAS
+        co[1::2] = ys + bias
+        kp.foreach_set("co", co)
+        kp.foreach_set("interpolation", np.full(n, lin, dtype=np.int32))
+        kp.foreach_set("handle_left", co)
+        kp.foreach_set("handle_right", co)
+        g = fc.modifiers[0]
+        if tuple(g.coefficients) != (-bias, 0.0):
+            g.coefficients = (-bias, 0.0)
+        fc.update()
+    return True
 
 
 def _write(scene, it, xs, Ms, bars, k: str | None = None) -> None:
@@ -433,7 +490,8 @@ def _write(scene, it, xs, Ms, bars, k: str | None = None) -> None:
     attach(scene, it)
 
 
-def drive(scene, it, lift: MM.Lift, pr: MM.Proposal | None = None, inline: bool | None = None) -> None:
+def drive(scene, it, lift: MM.Lift, pr: MM.Proposal | None = None, inline: bool | None = None,
+          update: bool = True) -> None:
     """Work the table out now and write it: drivers, the parts on their empties, the share bars. A lift whose table
     would take longer than ``INLINE_S`` gets a quick table (every ``COARSE`` %) now and the full one from the job
     (``inline`` True: always the full one now; in a background Blender always)."""
@@ -447,7 +505,8 @@ def drive(scene, it, lift: MM.Lift, pr: MM.Proposal | None = None, inline: bool 
             quick = Table(lift, pr, step=COARSE, refine=False).run()
             _write(scene, it, *quick.result(), k="")     # stale on purpose: the job makes the full table
             TIMING.update(table_s=time.perf_counter() - t0, table_n=len(quick.got), table_extra=0, table_quick=True)
-            lifting._update()
+            if update:
+                lifting._update()
             schedule(scene, it)
             return
     full.run()
@@ -455,7 +514,8 @@ def drive(scene, it, lift: MM.Lift, pr: MM.Proposal | None = None, inline: bool 
     _write(scene, it, xs, Ms, bars)
     TIMING.update(table_s=time.perf_counter() - t0, table_n=len(xs), table_extra=full.extra, table_quick=False,
                   off_before=full.off_before)
-    lifting._update()
+    if update:                                           # (``update=False``: the caller updates once at its end)
+        lifting._update()
 
 
 def attach(scene, it) -> None:
@@ -464,7 +524,11 @@ def attach(scene, it) -> None:
     for b, objs in enumerate(ML.body_objects(scene, it)):
         emp = hang_empty(scene, it, b)
         for ob in objs:
-            c = ob.constraints.get(CON) or ob.constraints.new("CHILD_OF")
+            c = ob.constraints.get(CON)
+            if (c is not None and c.target == emp and not c.set_inverse_pending      # task 0688: already on it –
+                    and c.inverse_matrix == Matrix.Identity(4)):                     # a set would rebuild relations
+                continue
+            c = c or ob.constraints.new("CHILD_OF")
             c.name = CON
             c.target = emp
             c.set_inverse_pending = False
@@ -485,10 +549,13 @@ def detach(scene, it) -> None:
         detach_objects(objs)
 
 
-def remove_objects(scene, it) -> None:
+def remove_objects(scene, it, keep=()) -> None:
+    """Remove the lift's own objects, but those in ``keep`` (the slider joint's empties: ``joints.remove`` takes them)."""
     cancel(it.uid)
+    keep = {o.name for o in keep if o is not None}
     for o in tagged(it):
-        bpy.data.objects.remove(o, do_unlink=True)
+        if o.name not in keep:
+            bpy.data.objects.remove(o, do_unlink=True)
     forget(it.uid)
 
 

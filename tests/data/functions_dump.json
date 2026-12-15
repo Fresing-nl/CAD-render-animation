@@ -500,6 +500,7 @@
 "joints.hover",
 "joints.move",
 "joints.rotate",
+"joints.sits_on",
 "joints.slide",
 "joints.stack",
 "learn.build",
@@ -811,6 +812,7 @@
 "joints.hover",
 "joints.move",
 "joints.rotate",
+"joints.sits_on",
 "joints.slide",
 "joints.stack",
 "learn.build",
@@ -1956,7 +1958,7 @@
 ],
 "lesson": "",
 "since": "0.2.428",
-"changed": "",
+"changed": "0.2.541",
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
@@ -3043,7 +3045,7 @@
 ],
 "lesson": "crane:3",
 "since": "0.2.0",
-"changed": "0.2.224",
+"changed": "0.2.543",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3063,7 +3065,7 @@
 "pccheck": [],
 "lesson": "mill:3",
 "since": "0.2.0",
-"changed": "0.2.224",
+"changed": "0.2.543",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3089,6 +3091,30 @@
 "lesson": "crane:4",
 "since": "0.2.10",
 "changed": "0.2.224",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
+"id": "joints.sits_on",
+"title": "Sits on: a new joint offered to ride on the joint whose parts it rests on",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.joint_sits_on",
+"text": "",
+"prop": "",
+"guide": "motion",
+"tour": [
+"sits_on"
+],
+"pccheck": [
+"joints.sits_on"
+],
+"lesson": "",
+"since": "0.2.543",
+"changed": "",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3200,7 +3226,7 @@
 ],
 "lesson": "",
 "since": "0.2.385",
-"changed": "",
+"changed": "0.2.543",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3305,7 +3331,7 @@
 ],
 "lesson": "crane:10",
 "since": "0.2.380",
-"changed": "0.2.459",
+"changed": "0.2.540",
 "workspaces": [
 "offshore",
 "product",
@@ -3370,7 +3396,7 @@
 ],
 "lesson": "",
 "since": "0.2.449",
-"changed": "",
+"changed": "0.2.540",
 "workspaces": [
 "offshore",
 "product",
@@ -5212,7 +5238,7 @@
 ],
 "lesson": "",
 "since": "0.2.458",
-"changed": "",
+"changed": "0.2.537",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5364,7 +5390,7 @@
 ],
 "lesson": "",
 "since": "0.2.474",
-"changed": "",
+"changed": "0.2.537",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5420,7 +5446,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.474",
-"changed": "",
+"changed": "0.2.537",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6090,7 +6116,7 @@
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "0.2.530",
+"changed": "0.2.536",
 "workspaces": [
 "lifting"
 ],
@@ -6168,7 +6194,7 @@
 ],
 "lesson": "",
 "since": "0.2.156",
-"changed": "",
+"changed": "0.2.548",
 "workspaces": [
 "lifting"
 ],
@@ -6329,7 +6355,7 @@
 ],
 "lesson": "",
 "since": "0.2.419",
-"changed": "0.2.450",
+"changed": "0.2.531",
 "workspaces": [
 "lifting"
 ],
@@ -6355,7 +6381,7 @@
 ],
 "lesson": "",
 "since": "0.2.500",
-"changed": "",
+"changed": "0.2.531",
 "workspaces": [
 "lifting"
 ],
@@ -6513,7 +6539,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "0.2.429",
+"changed": "0.2.548",
 "workspaces": [
 "lifting"
 ],
@@ -6537,7 +6563,7 @@
 ],
 "lesson": "",
 "since": "0.2.502",
-"changed": "",
+"changed": "0.2.532",
 "workspaces": [
 "lifting"
 ],
@@ -6613,7 +6639,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.508",
-"changed": "",
+"changed": "0.2.549",
 "workspaces": [
 "lifting"
 ],
@@ -7675,7 +7701,7 @@
 ],
 "lesson": "crane:12",
 "since": "0.2.236",
-"changed": "0.2.512",
+"changed": "0.2.544",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7740,7 +7766,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.420",
-"changed": "",
+"changed": "0.2.540",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8119,7 +8145,7 @@
 ],
 "lesson": "",
 "since": "0.2.81",
-"changed": "0.2.426",
+"changed": "0.2.546",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -8264,7 +8290,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.371",
-"changed": "",
+"changed": "0.2.546",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8312,7 +8338,7 @@
 ],
 "lesson": "",
 "since": "0.2.384",
-"changed": "",
+"changed": "0.2.546",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8509,11 +8535,12 @@
 "render_pace"
 ],
 "pccheck": [
-"render.pace"
+"render.pace",
+"queue.safe_end"
 ],
 "lesson": "",
 "since": "0.2.435",
-"changed": "",
+"changed": "0.2.547",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8901,7 +8928,7 @@
 ],
 "lesson": "",
 "since": "0.2.368",
-"changed": "0.2.424",
+"changed": "0.2.538",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8925,7 +8952,7 @@
 ],
 "lesson": "",
 "since": "0.2.426",
-"changed": "0.2.463",
+"changed": "0.2.539",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9969,11 +9996,12 @@
 "backups"
 ],
 "pccheck": [
-"backups.makes_one"
+"backups.makes_one",
+"backups.after_a_crash"
 ],
 "lesson": "basics_app:6",
 "since": "0.2.187",
-"changed": "0.2.463",
+"changed": "0.2.545",
 "workspaces": [
 "cnc",
 "offshore",
