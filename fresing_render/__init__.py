@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.569"
+__version__ = "0.2.572"
 
 _modules = []
 
@@ -247,6 +247,8 @@ def register():
     from .blender import maker_terrain, maker_map
     maker_terrain.register()                 # task 0627b: the terrain's save / load / undo handlers
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
+    from .blender import maker_roads
+    maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import maker_looks
@@ -379,6 +381,8 @@ def unregister():
     from .blender import maker_workshop
     maker_workshop.unregister()
     from .blender import maker_terrain, maker_map, maker_scatter
+    from .blender import maker_roads
+    maker_roads.unregister()
     maker_scatter.unregister()
     maker_map.unregister()
     maker_terrain.unregister()

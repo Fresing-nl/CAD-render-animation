@@ -6570,6 +6570,12 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRMaker.source": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "stamp",
+   "type": "STRING"
+  },
   "FRMaker.tab": {
    "default": "WORKSHOP",
    "file": "blender/props.py",
@@ -14652,6 +14658,12 @@
    ],
    "kind": "choice"
   },
+  "fr_hide": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
   "fr_highlight_": {
    "files": [
     "blender/highlight.py"
@@ -16123,6 +16135,36 @@
   "fr_ripples": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_half": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_mark": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_style": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_roads": {
+   "files": [
+    "blender/maker_roads.py"
    ],
    "kind": "derived"
   },

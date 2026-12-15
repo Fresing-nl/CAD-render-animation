@@ -4596,7 +4596,7 @@
   {
    "id": "scene.plants",
    "title": "Surroundings maker: trees, bushes, rocks and grass painted on the ground",
-   "since": "next",
+   "since": "0.2.569",
    "modes": [
     "full"
    ],
@@ -4608,6 +4608,22 @@
    "limit": 0.0,
    "fn": "maker_plants",
    "code": "56aa1090d856a4d4"
+  },
+  {
+   "id": "scene.roads",
+   "title": "Roads on the ground: a street, a side street joined to it, a country road",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn as a ribbon of its own; the ground faces under them hidden, none missing and none showing through (rays straight down, the T-junction included), a point of the side street dragged (the time), saved and opened again; rendered small (processor, draft): judge the grey roads with white lines on the green ground, the side street's kerbs turning onto the street, no green showing through",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "roads_line",
+   "code": "52984d4a64c668a3"
   },
   {
    "id": "app.switch",
@@ -5210,9 +5226,25 @@
    "code": "25f6a0deb04dc04a"
   },
   {
+   "id": "heavy.roads",
+   "title": "Big ground with a long road: add, drag, the view turning",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test crane, a country road of about 1 km across it added and one of its points dragged, the project saved; then a second Fresing Render with a window opens it and turns the 3D view round the whole ground (the ground's hole modifier on every tile)",
+   "expected": 90,
+   "shows": "Whether adding and dragging a long road stays quick on this PC (s), the ribbon's size and the ground faces hidden under it, and how smoothly the 3D view turns with the roads' holes in the ground (pictures a second; judged only with a graphics card)",
+   "not_shown": "The road tools of the Surroundings maker (clicking the road's points), a render of the road",
+   "limit": 0.0,
+   "fn": "heavy_roads",
+   "code": "989822b8459c678b"
+  },
+  {
    "id": "heavy.plants",
    "title": "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed",
-   "since": "next",
+   "since": "0.2.569",
    "modes": [
     "heavy"
    ],
@@ -6111,6 +6143,7 @@
   "render_gpu",
   "render_pace",
   "render_stop",
+  "roads_line",
   "rules_switch",
   "scene_blur",
   "scene_format_fit",
@@ -6473,6 +6506,7 @@
    "maker.terrain",
    "maker.terrain_photo",
    "scene.plants",
+   "scene.roads",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -6508,6 +6542,7 @@
    "heavy.mesh",
    "heavy.spool",
    "heavy.terrain",
+   "heavy.roads",
    "heavy.plants",
    "heavy.welds",
    "heavy.maker_workshop",
@@ -6927,6 +6962,7 @@
     "maker.terrain",
     "maker.terrain_photo",
     "scene.plants",
+    "scene.roads",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -6962,6 +6998,7 @@
     "heavy.mesh",
     "heavy.spool",
     "heavy.terrain",
+    "heavy.roads",
     "heavy.plants",
     "heavy.welds",
     "heavy.maker_workshop",
@@ -7004,6 +7041,7 @@
     "tour.outdoor_terrain",
     "tour.outdoor_photo",
     "tour.outdoor_plants",
+    "tour.roads",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7462,6 +7500,7 @@
    "maker.terrain",
    "maker.terrain_photo",
    "scene.plants",
+   "scene.roads",
    "app.switch",
    "scene.screens",
    "scene.screen_step",

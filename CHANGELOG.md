@@ -5,6 +5,37 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.572 – 15 Dec 2026 – Saved workshops: the groundwork (task 0625a)
+
+- **Surroundings maker > Workshop**: two corners lying at one place (two rooms drawn on top of each other, or a corner
+  dropped next to another without snapping) are now named in the workshop's problems, with how to fix it.
+- Behind the scenes for the next updates: a workshop can be saved as one file (with its floor plan, a PDF page's lines
+  for snapping included) and used again in another project, the four ready-made halls are ready as workshops sized
+  round your machine, and a project's workshop travels in the list Add model from project… reads.
+
+## 0.2.571 – 15 Dec 2026 – Hang on the hook with a spreader over slings round a part (task 0655c)
+
+- **8 Lifting plan > Rigging – Hang on the hook**: a load on slings round a part that hang from a spreader's padeyes now
+  hangs on the crane (it said "come later"). The spreader, its top legs and the master link ride on the hook; your own
+  lifting tool is drawn with its own model. Rigging adds the spreader's C4 row (the load and the slings under it against
+  its WLL), the top legs' row and, for your own tool, its Own gear row; a sling more than 5° off the plumb is amber.
+  Set down hides the spreader, Remove takes it off.
+- **Above the load** now leaves room for slings round a part (and a spreader over them): before, the hook stopped too
+  low and Hang on the hook said the load would hang in the ground.
+
+## 0.2.570 – 15 Dec 2026 – Roads in Blender: ribbons on the ground (task 0629b)
+
+- **Surroundings maker (Outdoor)**: a road on the terrain is now drawn as a road of its own – one object per road with
+  its asphalt, kerbs, pavements and painted lines, lying on the ground. The ground under it is hidden, so grass never
+  shows through the road, and nothing is missing where a side street joins. The roads are kept through Save, Open and
+  Ctrl+Z. The buttons to draw roads come in the next roads update (task 0629c).
+- **A side street's mouth**: the main road's kerb and pavement now make way exactly where the side street meets it,
+  the side street's kerbs run round into the main road's pavement, and a slanted side street meets the main road's
+  edge along its whole width.
+- Roads stay out of the clash check, Place the machine, sorting and the travel check.
+- **PC check**: new line "Roads on the ground" (a street, a side street joined to it and a country road, with a picture)
+  and a Heavy line for a 1 km road on a 1 km site. **Test tour**: new stop "Roads on the ground" in the outdoor set.
+
 ## 0.2.569 – 15 Dec 2026 – Trees, bushes, rocks and grass on the ground (task 0628b)
 
 - **Surroundings maker, Outdoor**: the ground can carry plant layers – broadleaf trees, conifers, bushes, boulders,

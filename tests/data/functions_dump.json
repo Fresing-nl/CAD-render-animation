@@ -5421,10 +5421,12 @@
 "prop": "",
 "guide": "outdoor-terrain",
 "tour": [
-"outdoor_terrain"
+"outdoor_terrain",
+"roads"
 ],
 "pccheck": [
-"maker.terrain"
+"maker.terrain",
+"scene.roads"
 ],
 "lesson": "",
 "since": "0.2.474",
@@ -5634,7 +5636,7 @@
 "scene.plants"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.569",
 "changed": "",
 "workspaces": [
 "cnc",

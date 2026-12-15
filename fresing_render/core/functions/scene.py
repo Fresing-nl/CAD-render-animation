@@ -89,7 +89,8 @@ fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in t
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
-   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.474", changed="0.2.537", short="Terrain",
+   tour=("outdoor_terrain", "roads"), pccheck=("maker.terrain", "scene.roads"), since="0.2.474", changed="0.2.537",
+   short="Terrain",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
 fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",

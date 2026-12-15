@@ -2252,6 +2252,65 @@ def maker_plants(ctx):
     return f"{note}; a bush touch {dab:.0f} ms; project {size:.1f} MB; render {info['seconds']} s"
 
 
+@line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",
+      what="The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with "
+           "kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn "
+           "as a ribbon of its own; the ground faces under them hidden, none missing and none showing through (rays "
+           "straight down, the T-junction included), a point of the side street dragged (the time), saved and opened "
+           "again; rendered small (processor, draft): judge the grey roads with white lines on the green ground, the "
+           "side street's kerbs turning onto the street, no green showing through", order=2588)
+def roads_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_roads as MR, maker_terrain as M, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    MR.set_up_test(scene)
+    ctx.metric("roads.add3", _time.perf_counter() - t0, "s")
+    got = MR.check_test(scene)
+    _check(got[0] == 3, f"{got[0]} road ribbons instead of 3 (street, side street, country road)")
+    _check(got[2] > 1000, f"only {got[2]} ground faces are hidden under the roads")
+    _check(all(ob.hide_select for ob in MR.ribbons(scene)), "a road ribbon can be clicked (it must not be selectable)")
+    miss = MR.ground_missing(scene)
+    _check(miss == 0, f"{miss} places under the roads have neither ground nor road (a hole)")
+    up = MR.ground_through(scene)
+    _check(up < 0.0, f"the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    side = t.stamp("Side street")
+    x, y = side.points[0]
+    t0 = _time.perf_counter()
+    MR.drag_point(scene, "Side street", 0, (x + 2.0, y))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.drag", drag, "s")
+    _check(MR.ground_missing(scene) == 0 and MR.ground_through(scene) < 0.0,
+           "after dragging the side street the ground shows through it or has a hole")
+    want = MR.check_test(scene)
+    blend = os.path.join(ctx.work, "scene_roads.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MR.check_test(scene) == want, f"the roads differ after saving and opening: {MR.check_test(scene)} "
+                                         f"instead of {want}")
+    _check(MR.ground_missing(scene) == 0, "after opening the project the ground under a road has a hole")
+    note = MR.check_text(scene)
+    t = M.current(scene)
+    p = MR._rel(t, ((-26.0, -40.0), (26.0, -40.0), (-26.0, -10.0), (26.0, -10.0)))
+    z = float(np.mean(t.height_fine(np.array([q[0] for q in p]), np.array([q[1] for q in p]))))
+    pts = np.array([(x, y, z) for x, y in p] + [(p[0][0], p[0][1], z + 2.0)])
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check roads", points=pts)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_roads.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_roads", "Roads on the ground round the test crane (processor, draft)",
+                model_check=False)
+    return f"{note}; a drag {drag:.2f} s; render {info['seconds']} s"
+
+
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",
       what="Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm "
            "face) playing the shipped test video, a made-up machine display with its frame number as 12 black and "

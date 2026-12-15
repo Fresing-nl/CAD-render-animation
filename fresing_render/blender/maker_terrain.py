@@ -55,7 +55,10 @@ REFILL_AFTER = 1.0               # s: the safety timer of a save that never fini
 PAD_TOL = 1e-3                   # m: a pad this close to the models' footprint has not moved
 
 AFTER_UPDATE: list = []          # hooks fn(scene, tiles): the tiles written (the Map view's refresh; task 0628b: the
-#                                  plants) – also after a read (open, undo) and the tiles made again after a save
+#                                  plants; task 0629b: the roads' holes) – also after a read (open, undo) and the tiles
+#                                  made again after a save
+_FILLED: list = []               # task 0629b: tiles ``_sync_tiles`` made or filled (Grow): told to the AFTER_UPDATE
+#                                  hooks once the core is kept (``_flush``); a read / refill tells every tile (``_all``)
 TIMES: dict = {}                 # the last operations' times (s) – tests and the PC check read them
 
 _CACHE: dict = {}                # collection pointer -> T.Terrain: ONE core per terrain collection, whichever scene
@@ -325,12 +328,14 @@ def _sync_tiles(coll, t: T.Terrain, new: bool = True) -> int:
         if ob is None:
             _new_tile(coll, t, tx, ty, mats, blank)
             made += 1
+            _FILLED.append((tx, ty))
         else:
             fewer = len(ob.data.materials) < len(mats)
             _give_mats(ob.data, mats)
             if not _full(ob):
                 ob.data.clear_geometry()
                 _fill(ob.data, t.tile_arrays(tx, ty))
+                _FILLED.append((tx, ty))
             elif fewer:                                  # (a terrain made before 0701: its faces get their slots)
                 _face_slots(ob.data, t.tile_arrays(tx, ty))
     blank.done()
@@ -430,7 +435,7 @@ def current(scene) -> T.Terrain | None:
         TIMES["read"] = time.perf_counter() - t0
         if t is not None:
             _CACHE[key] = t
-            _after(scene, t.tile_ids())          # task 0628b: tiles read back (open, undo) – the hooks follow
+            _all(scene, t)                       # task 0628b: tiles read back (open, undo) – the hooks follow
     return t
 
 
@@ -449,6 +454,21 @@ def _after(scene, ids) -> None:
             fn(scene, ids)
         except Exception as e:  # noqa: BLE001 – a hook's fault never stops a stroke
             print(f"Fresing Render: a terrain hook failed ({e})")
+
+
+def _all(scene, t) -> None:
+    """Every tile of ``t`` told to the hooks (a read, a refill): the tiles filled meanwhile are among them."""
+    _FILLED.clear()
+    _after(scene, t.tile_ids())
+
+
+def _flush(scene) -> None:
+    """Task 0629b: the tiles ``_sync_tiles`` made or filled told to the hooks (their attributes are new: a road's
+    holes are written again)."""
+    if _FILLED:
+        ids = list(dict.fromkeys(_FILLED))
+        _FILLED.clear()
+        _after(scene, ids)
 
 
 def update(scene) -> int:
@@ -865,6 +885,7 @@ def grow(scene, metres: float) -> int:
     coll = collection(scene)
     made = _sync_tiles(coll, t)
     _put_meta(coll, t)
+    _flush(scene)
     update(scene)
     return made
 
@@ -1079,7 +1100,7 @@ def _refill() -> int:
         t = current(sc)
         if t is not None:
             _sync_tiles(coll, t, new=False)
-            _after(sc, t.tile_ids())             # task 0628b: the tiles made again after a save – the hooks follow
+            _all(sc, t)                          # task 0628b: the tiles made again after a save – the hooks follow
             done += 1
         if STORE in coll:
             del coll[STORE]
@@ -1102,7 +1123,7 @@ def refill_empty():
             t = current(sc)
             if t is not None:
                 _sync_tiles(coll, t, new=False)
-                _after(sc, t.tile_ids())         # task 0628b
+                _all(sc, t)                      # task 0628b
     return None
 
 

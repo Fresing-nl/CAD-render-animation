@@ -1537,6 +1537,88 @@ def heavy_terrain(ctx):
             f"project {size:.1f} MB")
 
 
+@line("heavy.roads", "Big ground with a long road: add, drag, the view turning", "0.2.570", (H,), expected=90,
+      what="Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test "
+           "crane, a country road of about 1 km across it added and one of its points dragged, the project saved; "
+           "then a second Fresing Render with a window opens it and turns the 3D view round the whole ground (the "
+           "ground's hole modifier on every tile)",
+      shows="Whether adding and dragging a long road stays quick on this PC (s), the ribbon's size and the ground "
+            "faces hidden under it, and how smoothly the 3D view turns with the roads' holes in the ground (pictures "
+            "a second; judged only with a graphics card)",
+      not_shown="The road tools of the Surroundings maker (clicking the road's points), a render of the road")
+def heavy_roads(ctx):
+    import bpy
+
+    from ..blender import maker_roads as MR, maker_terrain as M
+    from . import stress
+    f = 0.25 if small() else 1.0
+    side = 1000.0 * f
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.time()
+    t = M.make(scene, side, side, 1.0)
+    ctx.metric("ground made", time.time() - t0, "s")
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    pts = [(x0 + 20.0 * f, cy - 250.0 * f), (cx - 250.0 * f, cy - 120.0 * f), (cx, cy - 80.0 * f),
+           (cx + 250.0 * f, cy - 120.0 * f), (x1 - 20.0 * f, cy - 250.0 * f)]
+    t0 = time.time()
+    road = MR.add(scene, "road", pts, rid="Long road")
+    add = time.time() - t0
+    ctx.metric("road added", add, "s")
+    length = road.line().length
+    ctx.metric("road length", round(length), "m")
+    x, y = pts[2]
+    t0 = time.time()
+    MR.drag_point(scene, "Long road", 2, (x, y - 10.0 * f))
+    drag = time.time() - t0
+    ctx.metric("point dragged", drag, "s")
+    got = MR.check_test(scene)
+    ctx.metric("ribbon faces", got[1], "")
+    ctx.metric("ground faces hidden", got[2], "")
+    _check(got[0] == 1 and got[2] > 0, f"the long road has {got[0]} ribbons and {got[2]} hidden ground faces")
+    _check(MR.ground_missing(scene) == 0, "the ground under the long road has a hole")
+    g = MR._hole_group()
+    for ob in M.tiles(scene):                      # every tile with the hole modifier (most without a hidden face)
+        if ob.modifiers.get(MR.HOLE_MOD) is None:
+            mod = ob.modifiers.new(MR.HOLE_MOD, "NODES")
+            mod.node_group = g
+            mod.show_in_editmode = False
+    tiles = len(M.tiles(scene))
+    text = (f"{side:.0f} m ground, a {length:.0f} m road: added in {add:.1f} s, a point dragged in {drag:.1f} s; "
+            f"{got[1]:,} ribbon faces, {got[2]:,} ground faces hidden; {tiles} tiles with the hole modifier")
+    exe = stress.orbit_program()
+    if not exe:
+        _memory(ctx)
+        return text + "; the view's turning not measured (Blender as a Python module has no window)"
+    if not ctx.has_gpu and sys.platform == "win32":       # (a Windows machine without one has no OpenGL at all:
+        _memory(ctx)                                      # a Blender with a window waits for ever)
+        return text + "; the view's turning not measured (no graphics card here)"
+    folder = os.path.join(ctx.work, "roads_orbit")
+    os.makedirs(folder, exist_ok=True)
+    blend = os.path.join(folder, "Heavy roads.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)
+    pictures = stress.ORBIT_PICTURES if ctx.has_gpu else stress.ORBIT_PICTURES_NO_GPU
+    answer = os.path.join(folder, "answer.json")
+    ans = stress.run_orbit_child(stress.orbit_command(exe, blend, answer, pictures), answer,
+                                 os.path.join(folder, "blender.log"))
+    if ans.get("error"):
+        if not ctx.has_gpu:
+            ctx.gpu_optional(RuntimeError(ans["error"]))
+        raise RuntimeError("the Blender with a window: " + str(ans["error"])[:200])
+    for name, value, unit in stress.orbit_metrics(ans, ctx.has_gpu):
+        ctx.metric(name, value, unit)
+    turn = ans.get("turning") or {}
+    _check(turn.get("n", 0) >= pictures, f"only {turn.get('n', 0)} of {pictures} pictures were drawn")
+    fps = turn.get("pictures_per_s", 0.0)
+    text += f"; the view turns at {fps:.1f} pictures a second"
+    if not ctx.has_gpu:
+        text += " (no graphics card here: not judged)"
+    elif fps < stress.ORBIT_SLOW_BELOW:
+        text += f"; slow: below {stress.ORBIT_SLOW_BELOW:.0f}"
+    _memory(ctx)
+    return text
+
+
 @line("heavy.plants", "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed", "0.2.569", (H,),
       expected=240,
       what="Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) "
