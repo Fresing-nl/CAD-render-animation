@@ -232,8 +232,9 @@ def test_failing_names_reads_pytest_real_app_and_tracebacks():
 
 
 def test_only_known_flakes_get_a_second_re_run():
-    assert mt.only_flaky({"tests/test_lifting_path_app.py", "realapp:liftdrawing"})
-    assert not mt.only_flaky({"tests/test_lifting_path_app.py", "tests/test_sea.py"})
+    assert mt.only_flaky({"tests/test_project_files.py", "realapp:switch"})
+    assert not mt.only_flaky({"tests/test_project_files.py", "tests/test_sea.py"})
+    assert not mt.only_flaky({"tests/test_lifting_path_app.py", "realapp:liftdrawing"})     # made steady (task 0745)
     assert not mt.only_flaky(set())
     assert not mt.only_flaky({"fresing_render/blender/lock.py"})
 

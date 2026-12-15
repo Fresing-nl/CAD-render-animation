@@ -42,3 +42,18 @@ holds up to six tasks. 15 Dec, 16:22: `main` itself went red on `test_wind_speed
 - [ ] report below
 
 ## Report (filled in by the chat that did the task)
+
+### Findings (GitHub, 10 – 15 Dec 2026)
+
+Red pieces read from the failed jobs of 263 red or re-run test runs since 10 Dec (annotations, `gh api`), with the
+workers' notes of 12 – 14 Dec.
+
+| Check | Red on GitHub | What it measures | Why it swings |
+| --- | --- | --- | --- |
+| `test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan` | 14 jobs 14 Dec 22:00 – 15 Dec 14:00 alone, ~15 more 12 – 14 Dec | the plan's redraw work against 5 % of a drag step, the whole step with / without the plan (+10 %) | the plan's work on the clock (0.46 ms on a slow runner, 0.34 here) against a step that is mostly a fixed 8 ms `sleep`: a slower processor raises one side only; the live rows' count follows the clock too |
+| `test_drum_side_0409_independent.py::test_wind_speed_ten_layers_twenty_turns[LEBUS]` | 7 (main twice on 15 Dec: 1.64 / 1.54 s) + once 13 Dec (1.501 s) | one wind of 10 layers x 20 turns on the clock, < 1.5 s | **not the app**: `core/spool.py` is unchanged since 4 Dec except refusal texts (0536f); 0.84 s best here on 4 Dec's code and on main alike, same 40,697 pieces. The piece runs 4 pytest workers on 4 cores beside `test_render_kit` (171 s, its own helper programs): the clock doubles |
+| real app `liftdrawing` "no pass over the project while the crane moves" | 3 + ~9 in the notes | passes over the project during a 40-step drag | the app passes once a pose stood `LIVE_STILL` (0.3 s); a software screen's frame lasts 0.37 s here, 0.4 – 0.5 s on GitHub, so passes inside a long step are right – the old "0, or 4 when the mean draw is slow" missed them (6 – 76 passes) |
+| real app `lessoni` "Ctrl+Z after the app's Build" | 3 + ~4 in the notes | the lesson goes back one step after a simulated Ctrl+Z | the key was **lost** (run 49513839693: the next `ed.undo` went 10 -> 9, every later check one step off); a fixed 1.5 s wait. Beside 4 busy processes here the first key was lost in every round, on an idle machine never |
+| `test_lead_bars.py::test_add_and_its_refusals_word_for_word` | 4 in the notes (12 – 14 Dec), 0 since 14 Dec 20:29 | `len(boom.rows)` after refusals | not timing: a reference into a collection that grew (CLAUDE.md 8), fixed by 0712 / 0707 on 14 Dec |
+| (not timing, for the lead) `test_step_kinds_0585g.py::test_the_dump_equals_the_one_made_on_main_before_the_move` | 9 (15 Dec) | a Build's key values against a dump | a float key -47.48217 vs -47.48219: a tolerance question, not speed |
+

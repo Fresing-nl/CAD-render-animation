@@ -62,12 +62,12 @@ def made(tmp_path_factory):
     add_lead_motions(sc)
     sc.frame_set(sc.frame_start + 30)                 # the export's pose: the animation's boom partly up
     shown = {j.name: joints.get_value(j) for j in sc.fresing.joints}
-    job = web3d.Job(sc, str(tmp / "lead.glb"), size=256, animation=True)
+    job = web3d.Job(sc, str(tmp / "lead.glb"), size=256, animation=True, light="LIVE")
     out = job.run()
     data = open(out["path"], "rb").read()
     doc, binary = core.read_glb(data)
     st = env.page_settings(open(out["html"], encoding="utf-8").read())
-    plain = web3d.export(sc, str(tmp / "plain.glb"), size=256, animation=True, lead_motions=False)
+    plain = web3d.export(sc, str(tmp / "plain.glb"), size=256, animation=True, lead_motions=False, light="LIVE")
     after = {j.name: joints.get_value(j) for j in sc.fresing.joints}
     return {"sc": sc, "job": job, "out": out, "data": data, "doc": doc, "binary": binary, "st": st, "plain": plain,
             "shown": shown, "after": after, "frame": sc.frame_current}
@@ -230,7 +230,7 @@ def composite(tmp_path_factory):
     sc.fresing.lead_motions["Boom up"].in_menu = False
     for x in sc.fresing.lead_motions:
         x["position"] = 0.0
-    job = web3d.Job(sc, str(tmp / "composite.glb"), size=256, animation=True)
+    job = web3d.Job(sc, str(tmp / "composite.glb"), size=256, animation=True, light="LIVE")
     out = job.run()
     data = open(out["path"], "rb").read()
     doc, binary = core.read_glb(data)

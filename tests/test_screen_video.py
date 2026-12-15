@@ -353,7 +353,7 @@ def test_the_3d_page_shows_the_still_of_the_first_frame(tmp_path, glass):
     before = (ob.data.name, [s.link for s in ob.material_slots], [s.material for s in ob.material_slots],
               item_of(key).movie.name, len(bpy.data.materials), len(bpy.data.images), len(bpy.data.meshes))
     t = time.perf_counter()
-    out = web3d.export(sc, str(tmp_path / "s.glb"), size=512, page=False)
+    out = web3d.export(sc, str(tmp_path / "s.glb"), size=512, page=False, light="LIVE")
     TIMES[f"web export with a screen ({glass})"] = time.perf_counter() - t
     assert out["decals"] == 1
     data = open(out["path"], "rb").read()
@@ -385,5 +385,5 @@ def test_a_screen_off_at_the_first_frame_is_dark_glass_on_the_page(tmp_path):
     finally:
         sv.web_end(st)
     assert ob.material_slots[0].link == "DATA"
-    out = web3d.export(sc, str(tmp_path / "o.glb"), size=256, page=False)
+    out = web3d.export(sc, str(tmp_path / "o.glb"), size=256, page=False, light="LIVE")
     assert out["decals"] == 1

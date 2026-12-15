@@ -127,7 +127,7 @@ def _export(sc, tmp_path, name, project=False):
         web3d_env.fill_from_project(sc)
         sc.fresing.web3d.env_sea = False
     out = web3d.export(sc, str(tmp_path / f"{name}.glb"), size=128,
-                       surroundings=web3d_env.choice(sc) if project else None)
+                       surroundings=web3d_env.choice(sc) if project else None, light="LIVE")
     page = open(out["html"], encoding="utf-8").read()
     st = env.page_settings(page)
     pics = {}

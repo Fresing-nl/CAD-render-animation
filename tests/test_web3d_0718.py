@@ -85,6 +85,6 @@ def test_a_workshop_with_doors_exports(tmp_path):
     MW.forget()
     MW.new_from(sc, W.example())
     bpy.context.view_layer.update()
-    out = web3d.export(sc, str(tmp_path / "workshop.glb"), page=False) if "page" in web3d.export.__code__.co_varnames \
-        else web3d.export(sc, str(tmp_path / "workshop.glb"))
+    out = web3d.export(sc, str(tmp_path / "workshop.glb"), page=False, light="LIVE") if "page" in web3d.export.__code__.co_varnames \
+        else web3d.export(sc, str(tmp_path / "workshop.glb"), light="LIVE")
     assert out.get("triangles", 0) > 0 and os.path.exists(str(tmp_path / "workshop.glb"))

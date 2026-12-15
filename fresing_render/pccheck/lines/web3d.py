@@ -51,7 +51,7 @@ def web3d_export(ctx):
     shown = len([p for p in build.iter_parts(scene) if p.visible_get()])
     tt = cameras.turntable_camera(scene, 30.0, 20.0)       # task 0336: an app-made camera starts unticked
     own = [ob.name for ob in web3d.all_cameras(scene) if ob != tt]
-    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Test mill web 3D.glb"), size=1024, compress=True)
+    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Test mill web 3D.glb"), size=1024, compress=True, light="LIVE")
     with open(out["path"], "rb") as fh:
         data = fh.read()
     bad = core.problems(data)
@@ -98,7 +98,7 @@ def web3d_units(ctx):
         pages = {}
         for name, choice in (("metric", U.Choice(U.METRIC, decimal=".")), ("imperial", U.Choice(U.IMPERIAL, decimal="."))):
             units_choice.set_output(choice)
-            out = web3d.export(scene, os.path.join(ctx.work, "web3d", f"Units {name}.glb"), size=512, hide_names=False)
+            out = web3d.export(scene, os.path.join(ctx.work, "web3d", f"Units {name}.glb"), size=512, hide_names=False, light="LIVE")
             with open(out["html"], encoding="utf-8") as fh:
                 pages[name] = env.page_settings(fh.read())
             with open(out["path"], "rb") as fh:
@@ -150,7 +150,7 @@ def web3d_small(ctx):
     scene.frame_start, scene.frame_end = 1, 41
     scene.frame_set(1)
     scene.fresing.anim_baked = "PC check"
-    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Small file.glb"), size=512, animation=True, compress=True)
+    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Small file.glb"), size=512, animation=True, compress=True, light="LIVE")
     out = job.run()
     with open(out["path"], "rb") as fh:
         data = fh.read()
@@ -222,7 +222,7 @@ def web3d_film(ctx):
     scene = ctx.fresh(CRANE_A)
     film_b.set_up_test(scene)
     out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Crane film.glb"), size=512, animation=True,
-                       film_captions=True, film_labels=True, film_cards=True)
+                       film_captions=True, film_labels=True, film_cards=True, light="LIVE")
     with open(out["html"], encoding="utf-8") as fh:
         st = env.page_settings(fh.read())
     films = st.get("films") or []
@@ -301,7 +301,7 @@ def web3d_lead_motions(ctx):
     for x in scene.fresing.lead_motions:
         x["position"] = 0.0
     t0 = time.perf_counter()
-    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Crane lead motions.glb"), size=512, animation=True)
+    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Crane lead motions.glb"), size=512, animation=True, light="LIVE")
     out = job.run()
     seconds = time.perf_counter() - t0
     data = open(out["path"], "rb").read()
@@ -386,7 +386,7 @@ def web3d_explode(ctx):
     before = [(v.name, v.kind, v.spread, v.target, len(v.parts)) for v in scene.fresing.exploded_views]
     places = {o.name: np.array(o.matrix_basis) for o in scene.objects}
     t0 = time.perf_counter()
-    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Crane exploded.glb"), size=512, animation=False)
+    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Crane exploded.glb"), size=512, animation=False, light="LIVE")
     out = job.run()
     seconds = time.perf_counter() - t0
     data = open(out["path"], "rb").read()
@@ -510,7 +510,7 @@ def web3d_moving(ctx):
     made = spool.set_up_test_model(scene)
     animation.bake(scene, scene.fresing.animations[made["animation"]])
     scene.frame_set(scene.frame_start)
-    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Spools web 3D.glb"), size=512, animation=True)
+    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Spools web 3D.glb"), size=512, animation=True, light="LIVE")
     out = job.run()
     with open(out["path"], "rb") as fh:
         data = fh.read()
@@ -577,7 +577,7 @@ def web3d_under(ctx):
     s.web3d.env_mode = "PROJECT"
     ch = web3d_env.choice(scene)
     out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Sea cable web 3D.glb"), size=512, surroundings=ch,
-                       animation=True)
+                       animation=True, light="LIVE")
     with open(out["path"], "rb") as fh:
         bad = core.problems(fh.read())
     _check(not bad, f"the file breaks the glTF rules: {bad[:2]}")
@@ -623,7 +623,7 @@ def web3d_welds(ctx):
     from ...core import web3d_env as env
     scene = ctx.fresh(WELDMENT)
     welds.set_up_test_model(scene)
-    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Weldment web 3D.glb"), size=512)
+    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Weldment web 3D.glb"), size=512, light="LIVE")
     with open(out["path"], "rb") as fh:
         data = fh.read()
     bad = core.problems(data)
@@ -742,7 +742,7 @@ def web3d_surroundings(ctx):
     w.env_haze = w.env_rain = w.env_shadows = True
     ch = web3d_env.choice(scene)
     _check(ch["sea"] and ch["vessel"], "the fold did not take the sea and vessel motion from the project")
-    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Crane at sea web 3D.glb"), size=512, surroundings=ch)
+    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Crane at sea web 3D.glb"), size=512, surroundings=ch, light="LIVE")
     with open(out["path"], "rb") as fh:
         bad = core.problems(fh.read())
     _check(not bad, f"the file breaks the glTF rules: {bad[:2]}")
@@ -782,7 +782,7 @@ def web3d_milling(ctx):
     machining.sample(scene)
     scene.frame_set(scene.frame_start)
     out = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Milled web 3D.glb"), size=512, animation=True,
-                    page=False).run()
+                    page=False, light="LIVE").run()
     with open(out["path"], "rb") as fh:
         data = fh.read()
     bad = core.problems(data)

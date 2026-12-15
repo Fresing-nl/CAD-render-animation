@@ -259,14 +259,40 @@ def s_hold_and_stop_play():
 
 # ----- Ctrl+Z right after the app's Build -----
 
-@step
-def s_ctrl_z():
+def _ctrl_z():
     win, area, region, _sb = ui()
     x, y = region.x + region.width // 2, region.y + region.height // 2
     win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
     win.event_simulate(type="Z", value="PRESS", ctrl=True, x=x, y=y)
     win.event_simulate(type="Z", value="RELEASE", ctrl=True, x=x, y=y)
-    return 1.5
+
+
+@step
+def s_ctrl_z():
+    _ctrl_z()
+    S["t_ctrl_z"] = time.time()
+    return 0.5
+
+
+@step
+def s_wait_ctrl_z():
+    """Task 0745: wait for the undo itself (the lesson leaves step 10 or the Build is gone), not a fixed 1.5 s. On
+    GitHub the simulated key was now and then lost (run 49513839693: no undo at all – the next ``ed.undo`` went from
+    step 10 to 9): timers run in the loop that handles the events, so after 3 s of ticks with nothing changed the key
+    was handled and dropped – it is sent once more (logged); 20 s at most, then the check below says what it saw.
+    Beside four busy processes on the web machine the first key was lost in every round, on an idle one never; the
+    second key always gave exactly one undo (the lesson at step 9, never 8)."""
+    st = les().state()
+    took = time.time() - S["t_ctrl_z"]
+    if st["step"] == 9 and bpy.context.scene.fresing.anim_baked and took < 20.0:
+        if took > 3.0 and not S.get("ctrl_z_again"):
+            S["ctrl_z_again"] = True
+            log("Ctrl+Z: nothing happened in 3 s – the key is sent once more")
+            _ctrl_z()
+        redraw()
+        return "again"
+    log(f"Ctrl+Z: the lesson at step {st['step'] + 1} after {took:.1f} s (sent again: {bool(S.get('ctrl_z_again'))})")
+    return 0.5
 
 
 @step

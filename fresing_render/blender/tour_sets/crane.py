@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.513", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.566", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1315,7 +1315,7 @@ def _check_web3d(scene):
     _check(web3d.include_animation(scene) == film,       # task 0516 (S3): Animation ticks itself when the camera moves
            "Animation did not tick itself (the built animation's camera moves)")
     out = web3d.export(scene, os.path.join(out_dir, "Crane web 3D.glb"), size=512,
-                       animation=web3d.include_animation(scene))
+                       animation=web3d.include_animation(scene), light="LIVE")
     with open(out["path"], "rb") as fh:
         data = fh.read()
     bad = core.problems(data)

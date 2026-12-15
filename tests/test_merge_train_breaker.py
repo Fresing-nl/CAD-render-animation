@@ -495,8 +495,8 @@ def test_held_known_flakes_get_two_re_runs_then_the_named_task_goes(repo, monkey
     mt.step(env, log=silent)
     t = train(env)["train"]
     run = env.give_run(t["sha"], t["branch"], conclusion="failure")
-    env.logs = "FAILED tests/test_lead_bars.py::t\n"
-    monkeypatch.setattr(mt, "tests_of", lambda files, plan=None: {"tests/test_lead_bars.py"}
+    env.logs = "FAILED tests/test_project_files.py::t\n"
+    monkeypatch.setattr(mt, "tests_of", lambda files, plan=None: {"tests/test_project_files.py"}
                         if "fresing_render/b.py" in files else {"tests/test_x.py"})
     mt.step(env, log=silent)
     mt.step(env, log=silent)

@@ -63,6 +63,9 @@ class FRESING_OT_materials(bpy.types.Operator):
 
     tab: EnumProperty(name="Tab", items=[(t[0], t[2], "") for t in AP.TABS], default="MATERIALS",
                       options={"SKIP_SAVE"})
+    target: StringProperty(name="For", options={"SKIP_SAVE", "HIDDEN"},
+                           description="What Use gives the material to: empty = the group picked in 3 Looks, "
+                                       "\"terrain:<n>\" = ground swatch n of the Surroundings maker (task 0632)")
 
     @classmethod
     def description(cls, context, properties):
@@ -79,7 +82,9 @@ class FRESING_OT_materials(bpy.types.Operator):
         if st is not None:
             if st.tab != self.tab:
                 st.tab = self.tab                    # task 0508: the window opens on the tab the button names
-        if st is not None and g is not None and self.tab == "MATERIALS":
+            if st.target != self.target:
+                st.target = self.target              # task 0632: a ground swatch's Pick…, or "" (3 Looks and the rest)
+        if st is not None and g is not None and self.tab == "MATERIALS" and not self.target:
             st.picked = MP.group_key(g)
         MP.refresh_own()
         if bpy.app.background:
@@ -132,6 +137,9 @@ class FRESING_OT_materials_close(bpy.types.Operator):
 
 
 def close_all():
+    st = UI.state()
+    if st is not None and st.target:
+        st.target = ""                               # task 0632: a closed window forgets the ground swatch
     for win in materials_windows():
         with bpy.context.temp_override(window=win, screen=win.screen, area=win.screen.areas[0]):
             bpy.ops.wm.window_close()
@@ -156,6 +164,9 @@ class FRESING_OT_mat_pick(bpy.types.Operator):
         text = f"{e.name} ({e.badge}): {e.description or UI.tag_line(e)}"
         if e.problems:
             return text + ". Cannot be used: " + "; ".join(e.problems)
+        slot = UI.ground_target(context)
+        if slot is not None:
+            return text + f". Click again to use it for the ground swatch '{UI.ground_name(context, slot)}'"
         return text + ". Click again to use it for the group picked in 3 Looks"
 
     def execute(self, context):
@@ -187,6 +198,11 @@ class FRESING_OT_mat_use(bpy.types.Operator):
         e = MP.find(context.scene, properties.key) if context.scene is not None else None
         if e is None:
             return cls.__doc__
+        slot = UI.ground_target(context)
+        if slot is not None:
+            return (f"Gives the ground swatch '{UI.ground_name(context, slot)}' the photo ground {e.name} "
+                    f"({e.badge}): the ground painted with it shows the photo at its real size. Its kind stays. "
+                    + (e.description or ""))
         g = _group(context)
         who = f"'{g.name}'" if g is not None else "the group picked in 3 Looks"
         return f"Gives {who} the material {e.name} ({e.badge}). " + (e.description or "")
@@ -198,6 +214,9 @@ class FRESING_OT_mat_use(bpy.types.Operator):
 def use(op, context, key: str, group: str = "") -> set:
     """Give the group (picked in 3 Looks, or ``group``) the entry ``key`` – the work of Use and of a second click
     (an operator called from an operator gets no undo step of its own: CLAUDE.md)."""
+    slot = UI.ground_target(context)
+    if slot is not None and not group:
+        return use_for_ground(op, context, slot, key)
     s = context.scene.fresing
     g = s.groups.get(group) if group else _group(context)
     if g is None:
@@ -219,7 +238,39 @@ def use(op, context, key: str, group: str = "") -> set:
     return {"FINISHED"}
 
 
-def _download_then_use(op, item, key: str, group: str) -> set:
+def use_for_ground(op, context, slot: int, key: str) -> set:
+    """Task 0632: ground swatch ``slot`` of the Surroundings maker takes the entry ``key`` (a "⤓" library item is
+    downloaded first, then used for the same swatch). Texture materials only (owner, Q3)."""
+    from . import maker_terrain
+    from ..core import ground_photo as GP
+    scene = context.scene
+    if maker_terrain.current(scene) is None:
+        op.report({"WARNING"}, "Make the terrain first (Surroundings maker > Outdoor > 1 Ground area)")
+        return {"CANCELLED"}
+    e = MP.find(scene, key)
+    if e is None:
+        op.report({"WARNING"}, "That material is not there any more")
+        return {"CANCELLED"}
+    no = GP.takes(e.key, e.is_blend)
+    if no:
+        op.report({"WARNING"}, no)
+        return {"CANCELLED"}
+    it = MP.library_item(key)
+    name = UI.ground_name(context, slot)
+    if it is not None and not it.on_pc and not e.source == "project":
+        return _download_then_use(op, it, key, "", slot=slot, who=f"{name} (ground)")
+    try:
+        maker_terrain.set_photo(scene, slot, e)
+    except (ValueError, TypeError, OSError, RuntimeError) as exc:
+        return _report_error(op, exc)
+    op.report({"INFO"}, f"{name} (ground): {e.name}")
+    MP.redraw()
+    from . import maker_window
+    maker_window.redraw()
+    return {"FINISHED"}
+
+
+def _download_then_use(op, item, key: str, group: str, slot: int | None = None, who: str = "") -> set:
     """Task 0508: a library material not on this PC – downloaded in a helper thread, then given to the group."""
     from . import asset_sources, libraries
     if not asset_sources.online():
@@ -233,15 +284,19 @@ def _download_then_use(op, item, key: str, group: str) -> set:
             MP.redraw()
             return
         scene = bpy.context.scene
-        g = scene.fresing.groups.get(group)
-        e = MP.find(scene, key) if g is not None else None
+        g = scene.fresing.groups.get(group) if slot is None else None
+        e = MP.find(scene, key) if g is not None or slot is not None else None
         if e is None or not os.path.isfile(e.blend or ""):
             MP.redraw()
             return
         try:
-            MP.apply(bpy.context, g, e)
+            if slot is not None:                     # task 0632: the ground swatch Pick… named
+                from . import maker_terrain
+                maker_terrain.set_photo(scene, slot, e)
+            else:
+                MP.apply(bpy.context, g, e)
             if not bpy.app.background:
-                bpy.ops.ed.undo_push(message=f"{group}: {e.name}")
+                bpy.ops.ed.undo_push(message=f"{who or group}: {e.name}")
         except (ValueError, TypeError, OSError, RuntimeError) as exc:
             libraries.DOWNLOADS.setdefault(item.key, {})["error"] = " ".join(str(exc).split())
         MP.redraw()
@@ -249,7 +304,7 @@ def _download_then_use(op, item, key: str, group: str) -> set:
     if not libraries.download(item, done):
         op.report({"WARNING"}, f"\"{item.name}\" cannot be downloaded now")
         return {"CANCELLED"}
-    op.report({"INFO"}, f"Downloading \"{item.name}\" – {group} gets it as soon as it is in")
+    op.report({"INFO"}, f"Downloading \"{item.name}\" – {who or group} gets it as soon as it is in")
     MP.redraw()
     return {"FINISHED"}
 

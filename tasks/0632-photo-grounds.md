@@ -114,10 +114,47 @@ repeats from a crane's height, at most 1.3 × the render time of the app's own g
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 15 Dec 2026. No subagents (none needed; the independent tester was skipped –
+no Windows-only code). Branch `claude/cad-render-task-0632-2et66r` (the session's name); files taken from
+`prep/0632-photo-grounds` with `git show` / `git apply -3`, the prep branch never merged.
 
 **What changed:**
+- `core/ground_photo.py` (no Blender: ids, kind guess, size note, breaker numbers, `takes` = the part-look refusal,
+  `swatch_name`, `offer_kind`, `target_slot`) and `blender/ground_photo.py` (the slot group: the material's tree copied,
+  every coordinate input → world position, the colour picture's turned twin mixed by noise – always on, owner Q2 –,
+  Metallic unlinked and 0; `make_test_texture` = a made-up 64 px texture of Mine for tests, tour and PC check).
+- Hooks: `ground_looks._slot_groups`, `maker_terrain.set_photo / app_look / look_info / photo_keys / slot_colour`,
+  `travel_check._stand_in` greys the group's outputs (a stand-in is grey, not black).
+- The page: More under 3 Ground → "Look: <name> · Pick… · App look", a problem / size line, the offer
+  "Looks like grass – make it Grass" (owner Q1: never by itself). Operators `fresing.terrain_app_look`,
+  `fresing.terrain_make_kind`.
+- Assets window: `FRMatPickState.target` ("terrain:<n>"), its header line, the box "Use for <swatch> (ground)" (refused
+  in words for a part look, owner Q3), the download path ("⤓" items download then go on the swatch), the target
+  forgotten when the window closes. `material_picker.used_by_project` also counts ground photos (a shared file of the
+  Looks lane – only that union was added).
+- Tests `test_ground_photo.py`, `test_ground_photo_blender.py` (incl. a Cycles render across a tile corner: step ≤ 0.002
+  with world position; with object coordinates it is 0.033 – the test fails as it should), `test_ops_maker_terrain.py`;
+  real-app test `tools/ui_test_photo_ground.py` (12 checks); tour stop `outdoor_photo` (set outdoor); PC-check line
+  `maker.terrain_photo`; function `scene.terrain_photo`; guide section `#terrain-photo`; search words (merged into the
+  terrain-paint row – the list's limit of 100 rows was reached) and a guide question.
+- `docs/COMPANY-USE.md` unchanged: nothing new reaches the network (the download path is the Assets window's own).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card):
+- Real-app test 12/12 (31 s); the PC-check line alone OK in 6.5 s (a photo change 122 ms on the crane's Small terrain);
+  tour stop and the outdoor set's clash test pass; neighbour suites (terrain, ground looks, picker, travel check) pass.
+- **Cost – the 1.3 x target is NOT met on this machine.** `tasks/0632_prep/measure_blender.py` (Cycles, processor,
+  640 x 360, 24 samples, three Poly Haven CC0 1k textures – downloaded to the session's scratch folder only, never
+  committed – on the three slots, interleaved rounds against the app's own looks): high view 1.57–1.65 x, low view
+  1.36–1.47 x (single rounds 1.27–1.81 x; the app's looks alone vary ±0.1 x between rounds). For comparison on the same
+  runs: the photo without the breaker 1.42 / 1.24 x, without the bump 1.28 / 1.13 x, without the ARM map 1.22 / 1.25 x.
+  The prep's 1.26–1.34 x was not reproduced (its own script and prototype on today's main gave 1.50 / 1.46 x). Kept the
+  owner's design (breaker always, owner Q2). The graphics card's cost can only be measured on the owner's PC.
+- Runs: 2 – one `[full run]` (one job re-run: `test_drum_side_0409_independent` 1.51 s vs 1.5 s, a timing box) and the catch-up after the claim (0.2.567; run as full; re-runs of two jobs: the lift drawing's drag test on a runner drawing 0.5 s a frame, and `test_lead_dropdown`'s 5 ms box – 0.8–0.96 ms here on the branch and on main alike). Then `main` moved by task files only: merged, fast-forwarded.
 
 **Open points / follow-up tasks:**
+- **Cost (lead / owner):** 1.36–1.65 x on the processor here. Choices if it must come down: no bump from the height
+  picture on grounds (~ -0.3 x), or a measurement on the owner's RTX 3090 first.
+- **F1** (closures): the terrain material's mix of eight slot groups – 0633's single-Principled mix.
+- **F2** (Metallic on parts' texture materials) – the Looks lane.
+- Found while reading (not tested, older than this task): the travel check's Leave out / Grey remaps the users, but a
+  fake-user FRM copy with its packed pictures still goes into a project copy – the same for 3 Looks' picker materials.

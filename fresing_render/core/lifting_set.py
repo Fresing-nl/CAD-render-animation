@@ -96,6 +96,7 @@ HITCHES = ("choke", "basket")
 # Task 0604b (owner's answers of 11 Dec 1 and 2): what the canvas, the window and the solver refuse, in one wording.
 MIXED_ENDS = "Use lift points or slings round a part in one set, not both – for now."
 WRAP_UNDER_SPREADER = "Slings round a part from a spreader's hooks come later – hang them from the hook for now."
+# ^ task 0655b: no longer said – slings round a part may hang from a spreader's padeyes (W4); kept for older callers
 ROUND_PART_IS_END = "Round a part is an end: nothing hangs below it."
 
 TITLES = {
@@ -422,17 +423,23 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
 
 
 def wrap_refusals(graph, groups=None) -> list[str]:
-    """Task 0604b (the owner's answers of 11 Dec 1 and 2): a set that mixes lift points and ends round a part, and an
-    end round a part below a spreader – refused for now, in the same words on the canvas (``gear_layout.decide``), in
-    the window and here (``problems`` with ``solving``)."""
+    """Task 0604b (the owner's answers of 11 Dec 1 and 2): a set that mixes lift points and ends round a part is
+    refused for now, in the same words on the canvas (``gear_layout.decide``), in the window and here (``problems``
+    with ``solving``). Task 0655b: ends round a part may hang from a spreader's padeyes – only what W4 does not hang is
+    refused (``core/lifting_wrap.spreader_plan``'s words: two spreaders, some ends under it and some not)."""
     g = flatten(graph, groups)
     kinds = {n.get("kind") for n in g.nodes}
     out = []
     if "lift_point" in kinds and ROUND_PART in kinds:
         out.append(MIXED_ENDS)
-    if any(n.get("kind") == ROUND_PART and any(g.kind(x) == "spreader" for x in path_up(g, n["id"]))
-           for n in g.nodes):
-        out.append(WRAP_UNDER_SPREADER)
+    if ROUND_PART in kinds and "spreader" in kinds:
+        from . import lifting_wrap as LW                # imports this module: here, not at the top
+        try:
+            LW.spreader_plan(g)
+        except LW.WrapError as exc:
+            out.append(str(exc))
+        except Exception:  # noqa: BLE001 – a spreader the library cannot give: its own problem is said elsewhere
+            pass
     return out
 
 
@@ -1161,6 +1168,8 @@ def template(name: str, material: str = "chain", diameter: float = 10, length: f
     inline). Task 0604b: "round part" / "2 round part" = 1 or 2 slings choked round a part (``round_part_set``;
     ``sling``: round_sling, web_sling or chain; ``wll`` / ``length`` of a textile sling, ``diameter`` / ``grade`` of a
     chain) – the spot is picked in the window."""
+    if name == BEAM_ROUND:
+        return beam_round_part_set()
     if name in ROUND_TEMPLATES:
         return round_part_set(2 if name.startswith("2") else 1, sling, "choke",
                               wll if wll is not None else 2.0, 3.0 if length == 2.5 else length, diameter, grade)
@@ -1220,7 +1229,7 @@ def template(name: str, material: str = "chain", diameter: float = 10, length: f
         depth += 1
     else:
         raise ValueError(f"Unknown template '{name}': 1 leg, 2 legs, 4 legs, spreader, hoist, frame on 2 legs, round "
-                         "part or 2 round part.")
+                         "part, 2 round part or beam 2 round part.")
     for i in range(legs):
         leg = g.add(**_leg(material, diameter, length, grade, wll))
         g.link(under, leg, i if legs > 1 else None)
@@ -1238,7 +1247,25 @@ def template(name: str, material: str = "chain", diameter: float = 10, length: f
 
 TEMPLATES = ("1 leg", "2 legs", "4 legs", "spreader", "hoist")
 MORE_TEMPLATES = ("frame on 2 legs",)              # task 0545: a frame hung by two legs (the mock-up's "Spreader + 4")
-ROUND_TEMPLATES = ("round part", "2 round part")   # task 0604b: slings choked round a part (the cards of 0604d)
+BEAM_ROUND = "beam 2 round part"                  # task 0655b (owner's answer 1 of 14 Dec): Beam + 2 slings round a part
+ROUND_TEMPLATES = ("round part", "2 round part", BEAM_ROUND)   # task 0604b: slings choked round a part (0604d's cards)
+
+
+def beam_round_part_set(spreader: str = "builtin:SB-10", kind: str = WEB_SLING, wll: float = 1.0,
+                        length: float = 2.0, pads: bool = True) -> Graph:
+    """Task 0655b: the card "Beam + 2 slings round a part" – a crane hook, a spreader beam (default the built-in
+    SB-10, 4 m, 10 t) and from each of its two bottom padeyes a sling choked round the part (default web slings 1 t x
+    2 m with pads). The ends' part and spot are clicked in the window."""
+    g = Graph()
+    top = g.add("crane_hook")
+    sp = g.add("spreader", ref=spreader)
+    g.link(top, sp)
+    for i in range(2):
+        leg = g.add(kind, wll=wll, length=length)
+        g.link(sp, leg, i)
+        end = g.add(ROUND_PART, name=chr(ord("A") + i), hitch="choke", wraps=1, turn=0.0, pads=pads)
+        g.link(leg, end)
+    return g
 
 
 def round_part_set(slings: int = 1, kind: str = "round_sling", hitch: str = "choke", wll: float = 2.0,

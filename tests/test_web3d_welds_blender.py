@@ -34,7 +34,7 @@ def made(tmp_path_factory):
     assert bpy.ops.fresing.import_step(filepath=WELDMENT, quality="draft") == {"FINISHED"}
     scene = bpy.context.scene
     welds.set_up_test_model(scene)
-    out = web3d.export(scene, str(tmp_path_factory.mktemp("welds") / "Weldment.glb"), size=256)
+    out = web3d.export(scene, str(tmp_path_factory.mktemp("welds") / "Weldment.glb"), size=256, light="LIVE")
     with open(out["path"], "rb") as fh:
         data = fh.read()
     yield scene, out, data
@@ -205,13 +205,13 @@ def test_sea_page_gets_the_apps_sun_and_a_studio_page_its_pictures_colour(made, 
     from fresing_render.blender import web3d_env
     sc = _crane("SEA")
     sc.fresing.web3d.env_mode = "PROJECT"
-    out = web3d.export(sc, str(tmp_path / "sea.glb"), size=256, surroundings=web3d_env.choice(sc))
+    out = web3d.export(sc, str(tmp_path / "sea.glb"), size=256, surroundings=web3d_env.choice(sc), light="LIVE")
     sky = env.page_settings(open(out["html"], encoding="utf-8").read())["sky"]
     assert sky["kind"] == "SKY" and sky["sun_table"] == env.sun_table()
     rgb, k = env.sky_sun(30.0)
     assert rgb[0] > 3.0 * 3.2 and 0.5 < k < 0.9
     sc = _crane("")
-    out = web3d.export(sc, str(tmp_path / "plain.glb"), size=256)
+    out = web3d.export(sc, str(tmp_path / "plain.glb"), size=256, light="LIVE")
     sky = env.page_settings(open(out["html"], encoding="utf-8").read())["sky"]
     assert sky["kind"] == "PHOTO" and "sun_table" not in sky
     c = sky["sun_colour"]

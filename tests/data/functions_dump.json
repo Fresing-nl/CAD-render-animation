@@ -5471,6 +5471,40 @@
 "short": "Shape the ground"
 },
 {
+"id": "scene.terrain_photo",
+"title": "Photo grounds: a ground swatch takes a texture – Poly Haven, ambientCG or your own",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.terrain_app_look",
+"text": "",
+"prop": "",
+"guide": "terrain-photo",
+"tour": [
+"outdoor_photo"
+],
+"pccheck": [
+"maker.terrain_photo"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"set up a photo texture on the ground at its real size, without seams or a grid"
+],
+"headline": false,
+"short": "Photo ground"
+},
+{
 "id": "scene.terrain_paint",
 "title": "Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
 "family": "scene",
@@ -7004,7 +7038,7 @@
 ],
 "lesson": "",
 "since": "0.2.89",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

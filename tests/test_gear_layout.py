@@ -568,9 +568,10 @@ def test_a_set_mixing_lift_points_and_round_parts_is_refused():
     assert words in LS.wrap_refusals(k)
 
 
-def test_round_parts_below_a_spreader_are_refused():
-    words = "Slings round a part from a spreader's hooks come later – hang them from the hook for now."
-    assert LS.WRAP_UNDER_SPREADER == words
+def test_round_parts_below_a_spreader_are_allowed():
+    """Task 0655b (turned round from 0604b's refusal): a round part may hang below a spreader's padeye – dropped there,
+    a spreader put in between, a sling moved under one. What W4 does not hang is still refused in words."""
+    assert LS.WRAP_UNDER_SPREADER not in LS.wrap_refusals(LS.template("beam 2 round part"))
     g = LS.Graph()
     top = g.add("crane_hook")
     sp = g.add("spreader", **TD.SPREADER)
@@ -578,25 +579,49 @@ def test_round_parts_below_a_spreader_are_refused():
     s = g.add("round_sling", wll=2.0, length=2.0)
     g.link(sp, s, 0)
     d = TD.decide(g, s, "round_part")
-    assert not d.ok and d.message == words
+    assert d.ok, d.message
     # a spreader put in between a fixed point (one place below) and its round sling
     h = LS.Graph()
     fp = h.add("fixed_point", wll=10.0)
     sl = h.add("round_sling", wll=2.0, length=2.0)
     h.link(fp, sl)
     h.link(sl, h.add("round_part", name="A", hitch="choke"))
-    d = TD.decide(h, fp, "spreader")
-    assert not d.ok and d.message == words
-    assert TD.decide(h, fp, "shackle").ok                 # anything else may still go in between there
+    assert TD.decide(h, fp, "spreader").ok
+    assert TD.decide(h, fp, "shackle").ok
     # moving a sling with its round part under a spreader
     m = LS.round_part_set(1)
     sp2 = m.add("spreader", **TD.SPREADER)
     m.link(_ids(m, "crane_hook")[0], sp2)
     d = TD.decide(m, sp2, moving=_ids(m, "round_sling")[0])
-    assert not d.ok and d.message == words
+    assert d.ok, d.message
     e = g.add("round_part", name="A", hitch="choke")
     g.link(s, e)
-    assert words in LS.problems(g, solving=True) and words in LS.wrap_refusals(g)
+    assert LS.wrap_refusals(g) == []
+    assert not [p for p in LS.problems(g, solving=True) if "spreader" in p]
+    # refused: one of two slings moved under a spreader (the other still from the master link) …
+    half = "Hang every sling round a part from the spreader, or none of them."
+    two = LS.round_part_set(2)
+    sp3 = two.add("spreader", **TD.SPREADER)
+    two.link(_ids(two, "master_link")[0], sp3, 1)
+    d = TD.decide(two, sp3, moving=_ids(two, "round_sling")[0])
+    assert not d.ok and d.message == half
+    # … and slings from two spreaders
+    both = "Slings round a part from two spreaders in one set are not worked out – use one spreader."
+    k = LS.template("beam 2 round part")
+    ml = k.add("master_link", wll=14.0, mass=2.0)
+    k.links = [x for x in k.links if not (k.kind(x["from"]) == "crane_hook")]
+    k._ver += 1
+    k.link(_ids(k, "crane_hook")[0], ml)
+    k.link(ml, _ids(k, "spreader")[0], 0)
+    sp4 = k.add("spreader", **TD.SPREADER)
+    k.link(ml, sp4, 1)
+    d = TD.decide(k, sp4, moving=_ids(k, "web_sling")[1])
+    assert not d.ok and d.message == both
+    w = _ids(k, "web_sling")[1]                        # made by hand, the core says the same
+    k.links = [x for x in k.links if x["to"] != w]
+    k._ver += 1
+    k.link(sp4, w, 0)
+    assert both in LS.wrap_refusals(k) and both in LS.problems(k, solving=True)
 
 
 def test_a_set_with_web_slings_and_round_parts_reads_back_unchanged_from_its_text():
@@ -616,6 +641,15 @@ def test_the_round_part_templates():
         assert LS.problems(g, solving=False) == []
     assert {x["kind"] for x in LS.template("2 round part", sling="web_sling").nodes} >= {"web_sling", "round_part"}
     assert "round part" in LS.ROUND_TEMPLATES and "2 round part" in LS.ROUND_TEMPLATES
+    # task 0655b (owner's answer 1 of 14 Dec): Beam + 2 slings round a part – SB-10, two web slings 1 t x 2 m choked, pads
+    b = LS.template("beam 2 round part")
+    assert LS.BEAM_ROUND in LS.ROUND_TEMPLATES
+    assert [n["kind"] for n in b.nodes] == ["crane_hook", "spreader"] + ["web_sling", "round_part"] * 2
+    assert _ids(b, "spreader") and b.node(_ids(b, "spreader")[0])["ref"] == "builtin:SB-10"
+    assert all(b.node(i)["wll"] == 1.0 and b.node(i)["length"] == 2.0 for i in _ids(b, "web_sling"))
+    assert all(b.node(i)["hitch"] == "choke" and b.node(i)["pads"] for i in _ids(b, "round_part"))
+    assert sorted(k.get("port") for k in b.links if b.kind(k["from"]) == "spreader") == [0, 1]
+    assert all(p.endswith(": pick the spot on the part.") for p in LS.problems(b))
     # solving, a fresh card only asks for its spots – never one of the 0604b refusals
     assert all(p.endswith(": pick the spot on the part.") for p in LS.problems(LS.template("2 round part")))
 

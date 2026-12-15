@@ -102,6 +102,9 @@ def _stub_terrain():
     m.slot_colour = lambda scene, i: tuple(c / 255 for c in list(T.KINDS.values())[i].colour)
     m.slot_kind = lambda scene, i: current(scene).slots[i].kind if current(scene) else list(T.KINDS)[i]
     m.set_kind = lambda scene, i, kind: current(scene).set_slot(i, kind=kind)
+    m.look = {"name": "the app's", "photo": False, "problem": "", "note": "", "offer": ""}     # task 0632
+    m.look_info = lambda scene, i: dict(m.look)
+    m.app_look = lambda scene, i: m.calls.append(("app_look", i)) or True
     return m
 
 
@@ -418,7 +421,7 @@ def test_the_buttons(mt):
 
 
 OPERATORS = ("terrain_make", "terrain_remove", "terrain_grow", "terrain_hills", "terrain_fit_pad", "terrain_slot",
-             "terrain_brush")
+             "terrain_brush", "terrain_app_look", "terrain_make_kind")
 
 
 def test_every_button_and_setting_has_a_tooltip():
@@ -531,6 +534,26 @@ def test_the_page_draws_with_and_without_a_terrain(mt, mode):
     mt.off = True
     text = " | ".join(_draw(sc))
     assert "The machine has moved off its pad" in text
+
+
+def test_the_look_row_pick_app_look_and_the_kind_offer(mt):
+    """Task 0632: More draws "Look: … · Pick…" always; App look, the size line and the kind offer only for a photo."""
+    sc = _scene()
+    sc.fresing.maker.mode = "MORE"
+    mt.make(sc, 120.0, 120.0, 0.5)
+    out = _draw(sc)
+    assert "Look: the app's" in out and "Pick…" in out and "App look" not in out
+    mt.look = {"name": "Gravel path 2 m", "photo": True, "problem": "", "note": "This picture is only 0.3 m across: "
+               "it repeats every 0.3 m on the ground.", "offer": "gravel"}
+    out = _draw(sc)
+    text = " | ".join(out)
+    assert "Look: Gravel path 2 m" in out and "App look" in out and "op:terrain_app_look" in out
+    assert "repeats every 0.3 m" in text and "Looks like gravel – make it Gravel" in out
+    mt.look["problem"] = "Its material is no longer in this project"
+    assert "no longer in this project" in " | ".join(_draw(sc))
+    sc.fresing.maker.mode = "SIMPLE"
+    assert "Pick…" not in _draw(sc)
+    assert bpy.ops.fresing.terrain_app_look(index=2) == {"FINISHED"} and ("app_look", 2) in mt.calls
 
 
 def test_the_page_stays_still_when_the_size_warning_comes(mt):

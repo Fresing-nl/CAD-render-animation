@@ -204,7 +204,7 @@ def test_obj_units_and_split(tmp_path):
 
 def test_web_3d_export_of_textured_parts(tmp_path):
     sc = fresh(tmp_path)
-    out = web3d.export(sc, str(tmp_path / "m.glb"), size=256, page=False, hide_names=False)
+    out = web3d.export(sc, str(tmp_path / "m.glb"), size=256, page=False, hide_names=False, light="LIVE")
     data = open(out["path"], "rb").read()
     assert web3d_core.problems(data) == []
     doc, binary = web3d_core.read_glb(data)
