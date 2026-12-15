@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.571 – 15 Dec 2026 – Hang on the hook with a spreader over slings round a part (task 0655c)
+
+- **8 Lifting plan > Rigging – Hang on the hook**: a load on slings round a part that hang from a spreader's padeyes now
+  hangs on the crane (it said "come later"). The spreader, its top legs and the master link ride on the hook; your own
+  lifting tool is drawn with its own model. Rigging adds the spreader's C4 row (the load and the slings under it against
+  its WLL), the top legs' row and, for your own tool, its Own gear row; a sling more than 5° off the plumb is amber.
+  Set down hides the spreader, Remove takes it off.
+- **Above the load** now leaves room for slings round a part (and a spreader over them): before, the hook stopped too
+  low and Hang on the hook said the load would hang in the ground.
+
 ## 0.2.570 – 15 Dec 2026 – Roads in Blender: ribbons on the ground (task 0629b)
 
 - **Surroundings maker (Outdoor)**: a road on the terrain is now drawn as a road of its own – one object per road with
