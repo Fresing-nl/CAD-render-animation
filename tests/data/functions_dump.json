@@ -5337,10 +5337,12 @@
 "tour": [
 "maker_workshop_inside"
 ],
-"pccheck": [],
+"pccheck": [
+"maker.kept"
+],
 "lesson": "",
 "since": "0.2.486",
-"changed": "",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5368,7 +5370,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5396,7 +5398,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5467,6 +5469,40 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Shape the ground"
+},
+{
+"id": "scene.terrain_photo",
+"title": "Photo grounds: a ground swatch takes a texture – Poly Haven, ambientCG or your own",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.terrain_app_look",
+"text": "",
+"prop": "",
+"guide": "terrain-photo",
+"tour": [
+"outdoor_photo"
+],
+"pccheck": [
+"maker.terrain_photo"
+],
+"lesson": "",
+"since": "0.2.567",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"set up a photo texture on the ground at its real size, without seams or a grid"
+],
+"headline": false,
+"short": "Photo ground"
 },
 {
 "id": "scene.terrain_paint",
@@ -7036,7 +7072,7 @@
 ],
 "lesson": "",
 "since": "0.2.89",
-"changed": "",
+"changed": "0.2.566",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

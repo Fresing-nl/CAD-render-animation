@@ -47,4 +47,34 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+Branch `claude/cad-render-task-0700-wsx9r9` (a web session's branch name; the tools ran with `--task 0700`).
+
+**Every row, with the test that failed before** (`tests/test_maker_0700.py`: all 16 tests fail on `main` 5ed409f and
+pass now; real app `tools/ui_test_maker_0700.py`, 14 checks, key `maker_0700`):
+
+| Row | What was wrong | Fix | Test |
+| --- | --- | --- | --- |
+| 0666 A10 ★ | the page's fields changed the workshop under the Client view's lock | `maker_workshop.locked`: `set_picked`, `set_detail`, `_change` refuse; `lock.apply` → `maker_window.lock_on` closes the window from a timer | 2 pytest + real app (window closes, a field changes nothing) |
+| 0666 A7 ★ | a material put on a wall by hand was gone at the next change | the faces' (surface, choice) key kept as a face attribute; a surface whose faces mostly carry a material that is not the workshop's keeps it (`hand_materials`, `fr_ws_hand` = a choice in fields.json) | 2 pytest + PC check `maker.kept` |
+| 0666 A8 | Rebuild all left a part moved by hand where it was | `build` puts kept objects' transform and parent back | pytest |
+| 0666 A9 | a Shift+D copy carried the part's tag: one of the two stopped following | the copy is untagged, gets its own mesh, moves to the scene collection; the part named for it follows | 2 pytest |
+| 0666 A12 | Esc after a drag that made / removed objects left memory past the last undo step | `_Drag` pushes "Corner put back" when objects came or went | pytest + real app (drag 35 m, Esc, Ctrl+Z ×2, Ctrl+Shift+Z ×2) |
+| 0664 13 | a roller-door click on a wall did nothing (3 of 3) | **reproduced**: the click was read on the floor plane – in a turned view a click on a wall's face lands metres behind the wall; and Make the workshop framed only the 2 m machine (the roof filled the view). Now the opening tool first rays the walls (only the walls' meshes, never the whole scene), and the maker frames the workshop | real app (failed before: 0 doors; now one on each of 3 walls) |
+| 0664 14 | Depth 20 shown under "Made a workshop of 30 by 15" after a reopen | the form is refilled from the workshop that stands (`load_post`, undo, redo); the line shows only for the workshop it was said for | 3 pytest |
+| 0664 23 | Place the machine moved the whole model | a selected part / sub-assembly is placed alone (top objects of the selection); the page says what it will place | pytest |
+| 0664 11 | the maker came back over the switcher after a reopen | a maker window brought by a project closes after the load (as the function windows); the workspace stayed "All functions" here – "back on Essentials" not reproduced (no window manager: check on your PC) | real app |
+| 0664 12 | side panel ~110 px beside the window | the main view's side panel width is put back while the window is open (0690's way) | real app (295 → 296 px) |
+| 0665 F6 12 | no Close, no Esc | Close button on the page; Esc in "Frames" (page) and "3D View" (the view took Esc first – measured) | real app |
+| 0665 F6 18 | Kind Sectional gave a roller door | Doors from layer uses the picked Kind where the width fits it, and says how many kept another kind | 2 pytest |
+
+Also: guide (040, 050, 060, 070, 080 of `docs/guide/100-scene/`), `changes/0700.md`, function entries maker_rooms /
+openings / machine `changed="next"`, PC-check line `maker.kept` (OK in the bpy module, 3.5 s), dumps rewritten
+(`test_functions_split.py --write` – main's dump was stale on five version stamps –, `test_pccheck_split.py --write`).
+Outside the listed area: `ops_maker_machine.py` and `ui_maker_workshop.py` (two lines each, for row 23).
+
+**Open:** 0664 row 11's "workspace back on Essentials" not reproduced here. Plan opacity (`maker_plan`, 0701's area)
+still changes under the lock – the window is closed there, so nothing reaches it. Under xvfb the first Esc into the
+window after working in the main window sometimes only focused it (1 of 3 runs); the test sends a second.
+
+**Runs:** _filled in after the merge._
+

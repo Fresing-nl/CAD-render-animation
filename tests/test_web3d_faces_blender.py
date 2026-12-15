@@ -30,7 +30,7 @@ def crane():
 
 
 def export(scene, path, **kw):
-    out = web3d.Job(scene, str(path), size=256, page=False, **kw).run()
+    out = web3d.Job(scene, str(path), size=256, page=False, light=kw.pop("light", "LIVE"), **kw).run()
     with open(out["path"], "rb") as fh:
         return out, fh.read()
 

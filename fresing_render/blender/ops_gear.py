@@ -21,13 +21,16 @@ CARDS = (("1 leg", "1 leg", "group", {"legs": 1}), ("2 legs", "2 legs", "group",
          ("4 legs", "4 legs", "group", {"legs": 4}), ("spreader", "Spreader + 4", "spreader", None),
          ("hoist", "Hoist + 2 legs", "hoist", None), ("frame on 2 legs", "Frame on 2 legs", "spreader", None),
          ("round part", "Sling round a part", LS.ROUND_PART, None),            # task 0604d: slings round a part
-         ("2 round part", "2 slings round a part", LS.ROUND_PART, None))
-ROUND_CARDS = {"round part": 1, "2 round part": 2}       # card -> how many slings (``LS.round_part_set``)
+         ("2 round part", "2 slings round a part", LS.ROUND_PART, None),
+         (LS.BEAM_ROUND, "Beam + 2 slings round a part", "spreader", None))   # task 0655b: from a spreader's padeyes
+ROUND_CARDS = {"round part": 1, "2 round part": 2, LS.BEAM_ROUND: 2}   # card -> how many slings round a part
 
 
 def card_graph(card: str):
     """The set a card starts from: a template of ``lifting_set`` – the round-part cards are ``round_part_set`` (1 or 2
     round slings choked round the part; the part and spot are clicked on the load)."""
+    if card == LS.BEAM_ROUND:                             # task 0655b: SB-10, two web slings 1 t x 2 m choked, pads
+        return LS.beam_round_part_set()
     if card in ROUND_CARDS:
         return LS.round_part_set(ROUND_CARDS[card])
     return LS.template(card)

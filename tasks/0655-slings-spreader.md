@@ -139,7 +139,7 @@ The refusals, the canvas, the window, Rigging (0655b / c); `core/lifting_shapes.
 
 ## 0655b – W4 P1: the gear window allows it
 
-**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0655b-wrap-spreader-window`
+**Who:** worker · **Status:** done (0.2.565, 15 Dec) · **Branch:** `task/0655b-wrap-spreader-window` (built on `claude/task-0655-slings-spreader-a79xy2`)
 **Model:** Opus · effort Medium · **Area:** `core/lifting_set.py`, `core/gear_points.py`, `blender/gear_window.py`,
 `blender/gear_nodes.py`; their tests (`test_gear_points.py`, `test_gear_layout.py`, `test_gear_window_wrap.py`,
 `test_lifting_set.py`).
@@ -157,13 +157,56 @@ the spreader; the spreader's node shows its use.
    choked, pads).
 
 ### Done when
-- [ ] The four refusal tests now prove the opposite (allowed, put on, drawn); two spreaders / ends half under it are
+- [x] The four refusal tests now prove the opposite (allowed, put on, drawn); two spreaders / ends half under it are
       refused in words
-- [ ] `test_gear_window_wrap.py`: a set under SB-10 picked, Put on, the spreader drawn, Take off removes it
-- [ ] Merged with a version
+- [x] `test_gear_window_wrap.py`: a set under SB-10 picked, Put on, the spreader drawn, Take off removes it
+- [x] Merged with a version
 
 ### Not in this task
 `lifting_rig.py` (0655c); lift points + round parts in one set (0656, still refused).
+
+### Report – 0655b (filled in by the worker)
+
+**Chat / date:** Claude Code on the web, 15 Dec 2026, branch `claude/task-0655-slings-spreader-a79xy2`; merged as
+**0.2.565**.
+
+**What changed:**
+- `core/lifting_set.py`: `wrap_refusals` no longer says `WRAP_UNDER_SPREADER` (the constant stays, unused, for older
+  callers); it says `core/lifting_wrap.spreader_plan`'s refusals instead (two spreaders; some ends under it and some
+  not) – so `problems(solving=True)`, the canvas (`gear_layout.decide`) and the window say them in one wording. New
+  card set `beam_round_part_set` / `BEAM_ROUND` = "beam 2 round part" in `ROUND_TEMPLATES` (owner's Q1: SB-10, two web
+  slings 1 t × 2 m choked, pads).
+- `core/gear_points.py`: `refusal` without `UNDER_SPREADER` (constant removed); `core/gear_layout.py`: docstrings only.
+- `blender/gear_window.py`: `WrapPut.spreader` (the spreader, top legs, link that `lifting_wrap.put_on` draws);
+  `spreader_carries` / `spreader_words` – the load + gear below the spreader against its WLL: red over it, amber from
+  80 %, first line of the Put on words (said, still drawn – as a lift-point set below its load is).
+- `blender/ops_gear.py`: the card "Beam + 2 slings round a part" (picture: the 2-eye spreader beam).
+- Node dots: nothing new needed – once the refusal went, G1's `rate` gives the spreader its use % (0.85 t beam: 8.5 %
+  of SB-10), and 0655a's plumb amber is in each path's checks, so `gear_nodes.rated` puts it on the end's dot.
+- `blender/lifting_wrap.py`: one docstring line. `docs/guide/130-lifting.md`: the card in step 1, the last paragraph
+  says slings may hang from a spreader (0655d writes the section "From a spreader" with its picture).
+
+**Tested:** turned round: `test_gear_layout.py::test_round_parts_below_a_spreader_are_allowed` (drop, spreader in
+between, a sling moved under one – allowed; half under and two spreaders refused in words, on the canvas and in the
+core), `test_gear_points.py::test_round_parts_under_a_spreader_are_allowed`, the card in `test_the_round_part_templates`,
+`test_lifting_wrap_app.py` (window allows, Rigging still refuses until 0655c). New in `test_gear_window_wrap.py`: the
+card; the box beam under SB-10 – both spots clicked, Put on: 2 wraps + Spreader / Top leg 1 / 2 / Link, tilt < 1°,
+the spreader's dot 8.5 %, the ends green, Take off removes all; a spot 0.6 m off its padeye: amber "off the plumb" on
+A's dot; a 0.8 t spreader: red "The spreader carries 0.8x t – more than its WLL 0.80 t"; ends half under: refused at
+Put on. Locally: the lane's 31 pytest files 759 passed; real-app gear 51/51, gear_end 15/15, wrap 32/32, gearnodes
+45/45 (unchanged scripts). Put on under SB-10 in the window: see `TIMES` (bpy module, ~0.6 s as 0655a measured).
+
+**Runs:** 2. `[full run]` 49622611912: two timing flakes only (`test_drum_side_0409_independent` wind speed 1.545 s vs
+1.5 s – red on `main` the same hour; `test_lead_dropdown` 5.8 ms vs 5.0 ms) – one "re-run failed jobs" green. Land
+23a59ef: run 49626488604 ran as **docs** (main had brought only task files) – green; then a merge of a queue-only main
+commit and the fast-forward (7f9ff28).
+
+**Open points:**
+- Under a spreader the core's "leans along the part … or use a spreader" amber can show next to the plumb amber; its
+  advice "use a spreader" reads odd when there already is one (core words, 0655a's file) – the lead may want 0655d or
+  0657a to reword it.
+- The spreader is drawn with its plain own shape even for an own spreader with a model (0655a's open point stays).
+- Merge train: CLAUDE.md on main still says "until the lead's switch-over" – the queue + claim way was used.
 
 ---
 

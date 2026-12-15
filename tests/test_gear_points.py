@@ -127,7 +127,8 @@ def test_lift_points_and_round_parts_in_one_set_are_refused_in_words():
     assert GP.target(g, GP.round_parts(g)[0], {}, {}) == (None, GP.MIXED)
 
 
-def test_round_parts_under_a_spreader_are_refused_in_words():
+def test_round_parts_under_a_spreader_are_allowed():
+    """Task 0655b (turned round from 0604c): a round part under a spreader takes its click like any other."""
     g = LS.round_part_set(1, "round_sling")
     hook = next(n["id"] for n in g.nodes if n["kind"] == "crane_hook")
     leg = next(n["id"] for n in g.nodes if n["kind"] == "round_sling")
@@ -136,9 +137,11 @@ def test_round_parts_under_a_spreader_are_refused_in_words():
     g._ver += 1
     g.link(hook, sp)
     g.link(sp, leg, 0)
-    assert GP.refusal(g) == GP.UNDER_SPREADER
-    assert GP.UNDER_SPREADER == "Slings round a part from a spreader's hooks come later – hang them from the hook for now"
-    assert GP.target(g, None, {}, {}) == (None, GP.UNDER_SPREADER)
+    assert GP.refusal(g) == ""
+    assert not hasattr(GP, "UNDER_SPREADER")
+    end = GP.round_parts(g)[0]
+    assert GP.target(g, None, {}, {})[0] == end
+    assert GP.refusal(LS.template("beam 2 round part")) == ""
 
 
 def test_the_words_of_a_picked_spot():

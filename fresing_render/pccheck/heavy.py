@@ -1164,7 +1164,7 @@ def heavy_web3d(ctx):
     from ..blender import web3d
     from ..core import web3d as core
     scene = ctx.scene_of("heavy.import")
-    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Big machine web 3D.glb"), size=1024)
+    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Big machine web 3D.glb"), size=1024, light="LIVE")
     with open(out["path"], "rb") as fh:
         data = fh.read()
     bad = core.problems(data)

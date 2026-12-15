@@ -113,11 +113,53 @@ class FRMatPickState(bpy.types.PropertyGroup):
                              default="ALL", update=_redraw)
     asset_picked: StringProperty(name="Picked item", update=_redraw,
                                  description="The item picked in the window (shown large on the right)")
+    # task 0632: what Use gives the material to – "" = the group picked in 3 Looks, "terrain:<n>" = ground swatch n
+    # of the Surroundings maker (set by its Pick…, cleared when the window closes or another button opens it)
+    target: StringProperty(name="For", update=_redraw,
+                           description="What Use gives the material to: the group picked in 3 Looks, or a ground "
+                                       "swatch of the Surroundings maker")
 
 
 def state(context=None):
     wm = (context or bpy.context).window_manager
     return getattr(wm, "fresing_matpick", None)
+
+
+def ground_target(context=None):
+    """Task 0632: the ground swatch (slot number) the window picks for, or None (the group picked in 3 Looks)."""
+    from ..core import ground_photo as GP
+    st = state(context)
+    return GP.target_slot(st.target) if st is not None else None
+
+
+def ground_name(context, slot: int) -> str:
+    """The swatch's name as the Outdoor page shows it."""
+    from . import maker_terrain
+    from ..core import terrain as T
+    scene = (context or bpy.context).scene
+    t = maker_terrain.current(scene) if scene is not None else None
+    try:
+        return str((t.slots if t is not None else T.default_slots())[int(slot)].name)
+    except (IndexError, TypeError, ValueError):
+        return "the ground"
+
+
+def _ground_box(col, context, e, slot: int) -> None:
+    """Task 0632: the Use box for a ground swatch – texture materials only (owner, Q3), refused in words."""
+    from ..core import ground_photo as GP
+    name = ground_name(context, slot)
+    box = col.box()
+    _dwrap(box, context, f"Ground: {name}", icon="WORLD")
+    no = GP.takes(e.key, e.is_blend)
+    b = box.row()
+    b.scale_y = 1.4
+    b.enabled = e.ok and not no
+    op = b.operator("fresing.mat_use", text=f"Use for {_short(name, max(8, int(_detail_width(context) / 7.0) - 21))}"
+                    " (ground)", icon="CHECKMARK")
+    op.key = e.key
+    r = box.row()                                    # (always drawn: the box stays still)
+    r.active = False
+    r.label(text=no or "Drawn at its real size; the swatch keeps its kind", icon="INFO" if no else "NONE")
 
 
 def visible(context) -> list:
@@ -327,7 +369,10 @@ def _details(col, context, st, g) -> None:
         _dwrap(col, context, f"Uses {ui.plural(len(e.images_outside), 'picture file')} outside its folder: on "
                               "another PC they are missing", icon="ERROR")
     ui.gap(col)
-    if g is None:
+    slot = ground_target(context)
+    if slot is not None:
+        _ground_box(col, context, e, slot)
+    elif g is None:
         ui.hint(col, context, "Pick a group in 3 Looks to give it a material")
     else:
         box = col.box()
@@ -421,7 +466,13 @@ def draw_window(layout, context) -> None:
         ui_asset_picker.draw_tab(layout, context, st, width)
         return
     from ..core import colour_words           # task 0287: a colour group's colour in words too
-    if g is not None:
+    slot = ground_target(context)
+    if slot is not None:                      # task 0632: picking for a ground swatch of the Surroundings maker
+        r = layout.row()
+        r.active = False
+        r.label(text=f"For {ground_name(context, slot)} (ground) – a photo ground: Poly Haven, ambientCG or a texture "
+                     "of your own", icon="WORLD")
+    elif g is not None:
         r = layout.row()
         r.active = False
         r.label(text=f"For {colour_words.group_label(g.name)}", icon="MATERIAL")

@@ -2005,6 +2005,48 @@ def find_in(ctx):
     return f"{len(got)} places for {boom.name} in {first_ms:.1f} ms; the joint line picked '{j.name}'"
 
 
+@line("maker.kept", "Surroundings maker: the workshop keeps your own work – a material, a part moved, a copy", "0.2.568",
+      what="The example workshop round the test mill: a material of your own put on its front wall, then a corner moved "
+           "and Rebuild all – the wall keeps your material; a wall moved by hand goes back with Rebuild all; a copy "
+           "of a wall (Shift+D) becomes your own object and stays when the workshop changes (task 0700)",
+      order=2578)
+def maker_kept(ctx):
+    import bpy
+
+    from ...blender import maker_workshop as M
+    from ...core import workshop as W
+    scene = ctx.fresh(MILL)
+    M.new_from(scene, W.example())
+    wall = M.objects(scene)["wall wAB"]
+    mine = bpy.data.materials.new("PC check own paint")
+    for i in range(len(wall.data.materials)):
+        wall.data.materials[i] = mine
+    x, y = M.get(scene).nodes["A"]
+    t0 = time.perf_counter()
+    M.move_corner(scene, "A", x - 0.5, y)
+    bpy.ops.fresing.ws_rebuild()
+    secs = time.perf_counter() - t0
+    wall = M.objects(scene)["wall wAB"]
+    kept = sum(1 for p in wall.data.polygons if wall.data.materials[p.material_index] == mine)
+    _check(kept == len(wall.data.polygons) > 0,
+           f"your material is on {kept} of the wall's {len(wall.data.polygons)} faces after a change and Rebuild all")
+    other = M.objects(scene)["wall wBC"]
+    other.location.x += 2.0
+    bpy.ops.fresing.ws_rebuild()
+    other = M.objects(scene)["wall wBC"]
+    _check(other.location.length < 1e-6, f"Rebuild all left a wall moved by hand {other.location.length:.2f} m off")
+    src = M.objects(scene)["wall wCD"]
+    dup = src.copy()
+    dup.data = src.data.copy()
+    M.collection(scene).objects.link(dup)
+    M.move_corner(scene, "C", *M.get(scene).nodes["C"])
+    M.move_corner(scene, "A", x, y)
+    _check(M.TAG not in dup and M.objects(scene)["wall wCD"] == src,
+           "a copy of a wall (Shift+D) was taken for the workshop's own wall")
+    ctx.metric("maker_kept.change_and_rebuild", secs, "s")
+    return f"your material on all {kept} faces, a moved wall back, the copy your own; change + Rebuild all {secs:.2f} s"
+
+
 @line("maker.terrain", "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
       "0.2.474",
       what="Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "
@@ -2069,6 +2111,86 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
+@line("maker.terrain_photo", "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)", "0.2.567",
+      what="Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, "
+           "roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is "
+           "given to the gravel swatch of the test terrain round the crane: its kind stays Gravel, it takes the "
+           "texture's name, the ground reads the pictures by world position (no seam where the terrain's pieces "
+           "meet), the colour picture has its turned twin (no grid of repeats), Metallic stays off, the travel check "
+           "lists it once, and it comes back after saving and opening with the texture's folder gone. Rendered small "
+           "(processor, draft) close to the gravel patch, with the app's gravel look and with the photo – the render "
+           "time of both is measured. Judge the second picture: a brown grain on the patch, no straight seams",
+      order=2585)
+def maker_terrain_photo(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import cameras, ground_photo as GPB, maker_terrain as M, material_picker as MP, render
+    from ...blender import travel_check as TC
+    from ...blender.ground_looks import slot_groups
+    import numpy as np
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "terrain_app_look"), "the swatch's App look button is missing")
+    t = M.set_up_test(scene)
+    work = os.path.join(ctx.work, "photo ground é")
+    e = GPB.make_test_texture(work)
+    _check(e.ok and e.is_blend, f"the test texture is no usable material: {e.problems}")
+    t0 = _time.perf_counter()
+    _check(M.set_photo(scene, 1, e), "the gravel swatch did not take the texture")
+    ctx.metric("terrain.photo_change", (_time.perf_counter() - t0) * 1000.0, "ms")
+    sl = M.current(scene).slots[1]
+    _check(sl.kind == "gravel" and sl.look == e.key and sl.name == GPB.TEST_NAME,
+           f"the swatch is {sl.kind} / {sl.look} / {sl.name!r} – it should keep Gravel and take the texture's name")
+    ng = GPB.group(scene, e.key)
+    _check(ng is not None, "no ground group was made from the texture")
+    kinds = [n.bl_idname for n in ng.nodes]
+    _check("ShaderNodeTexCoord" not in kinds, "the ground still reads object coordinates (a seam at every tile)")
+    imgs = [n for n in ng.nodes if n.bl_idname == "ShaderNodeTexImage"]
+    _check(len(imgs) == 4, f"{len(imgs)} picture look-ups – 3 pictures and the colour's turned twin expected")
+    _check(all(not n.inputs["Metallic"].is_linked and n.inputs["Metallic"].default_value == 0.0
+               for n in ng.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"), "the ground is metal")
+    rows = [st for attr, _k, idb, st in TC.stamped(scene) if attr == "node_groups" and idb == ng]
+    _check(len(rows) == 1, f"the travel check lists the photo ground {len(rows)} times")
+    blend = os.path.join(ctx.work, "maker_terrain_photo.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    shutil.rmtree(work, ignore_errors=True)            # the texture's folder gone: the project keeps its pictures
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    s = scene.fresing
+    mat = M.tiles(scene)[0].data.materials[0]
+    _check(slot_groups(mat)[1] == e.key, "the photo ground did not come back when the project was opened again")
+    ng = GPB.group(scene, e.key)
+    _check(ng is not None and all(n.image is not None and n.image.packed_file is not None
+                                  for n in ng.nodes if n.bl_idname == "ShaderNodeTexImage"),
+           "the photo's pictures are not inside the project")
+    x0, y0, x1, y1 = M.current(scene).rect
+    gx, gy = (x0 + x1) / 2.0 + 24.0, (y0 + y1) / 2.0 + 14.0
+    pts = np.array([(gx - 6.0, gy - 6.0, 0.0), (gx + 6.0, gy + 6.0, 0.0), (gx - 6.0, gy + 6.0, 1.0),
+                    (gx + 6.0, gy - 6.0, 1.0)])
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check photo ground", points=pts)
+    _small_output(s)
+    s.use_gpu = False
+    secs = {}
+    for name, use in (("app", False), ("photo", True)):
+        if use:
+            _check(M.set_photo(scene, 1, MP.find(scene, e.key) or e), "the swatch did not take the photo again")
+        else:
+            M.app_look(scene, 1)
+        pic_path = os.path.join(ctx.work, f"maker_terrain_photo_{name}.png")
+        render.render_still(scene, s, "draft", filepath=pic_path)          # (the first render compiles the shaders)
+        t0 = _time.perf_counter()
+        render.render_still(scene, s, "draft", filepath=pic_path)
+        secs[name] = _time.perf_counter() - t0
+    ctx.picture(pic_path, "maker_terrain_photo", "A photo ground on the gravel patch (processor, draft)",
+                model_check=False)
+    ratio = secs["photo"] / max(secs["app"], 1e-6)
+    ctx.metric("terrain.photo_render", ratio, "x the app's look")
+    return (f"swatch '{GPB.TEST_NAME}' (gravel), {len(imgs)} look-ups, back after reopening; render "
+            f"{secs['photo']:.1f} s with the photo, {secs['app']:.1f} s with the app's look ({ratio:.2f} ×)")
+
+
 @line("scene.plants", "Surroundings maker: trees, bushes, rocks and grass painted on the ground", "next",
       what="Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted "
            "where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and "
@@ -2076,7 +2198,7 @@ def maker_terrain(ctx):
            "out again), the project saved (its plants' points emptied in the file) and opened again (the same plants "
            "back, point for point); rendered small (processor, draft) from a low camera: judge green trees and "
            "darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, "
-           "nothing pink or floating", order=2585)
+           "nothing pink or floating", order=2587)
 def maker_plants(ctx):
     import time as _time
 

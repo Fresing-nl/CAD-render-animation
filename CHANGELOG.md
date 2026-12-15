@@ -5,6 +5,51 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.568 – 15 Dec 2026 – The workshop keeps your work; small Surroundings maker fixes (task 0700)
+
+- A material you put on a workshop wall, roof or floor yourself now stays through every later change, Rebuild all and Shell / Full.
+- Rebuild all puts a workshop part you moved by hand back in its place; a copy of a part (Shift+D) becomes your own object outside the workshop.
+- The Surroundings maker closes when you switch to the Client view, and its fields can no longer change the workshop there.
+- The maker window has a Close button, and Esc closes it. It no longer comes back over the main window when you open a project again, and the main window's side panel keeps its width while it is open.
+- Add opening: a click on a wall's face in a turned view now adds the door (before, only a view from above worked). Make the workshop shows the whole hall in the view.
+- Place the machine moves only the part or sub-assembly you selected in the main window (a skid, a frame); with nothing selected the whole model, as before.
+- Doors from layer uses the picked Kind (a sectional door, a gate …) where the door's width fits it, and says how many kept another kind.
+- The Simple page shows the numbers of the workshop that stands after you open the project again (Depth 15, not 20).
+- Esc after dragging a corner far, then Ctrl+Z, no longer risks a crash.
+
+## 0.2.567 – 15 Dec 2026 – Photo grounds on the terrain (task 0632)
+
+- **Surroundings maker > Outdoor > 3 Ground**: every swatch can take a real ground photo – a texture from Poly Haven,
+  ambientCG, your own or your company's. Under More: **Look: … · Pick…** opens the Assets window on Materials for
+  that swatch; **Use for <swatch> (ground)** puts the photo on it. The photo is drawn at its real size, with no seams
+  where the terrain's tiles meet and no grid of repeats from far away.
+- The swatch keeps its kind (gravel stays gravel for the travel and the paint brush) and takes the photo's name.
+  When the photo looks like another kind, one button offers it ("Looks like grass – make it Grass"); nothing changes
+  by itself. **App look** gives the swatch the app's own look and name back.
+- Only texture materials can be a ground; a part's look is refused in words. The photo travels inside the project
+  (its pictures are packed in) and comes back after Ctrl+Z, saving and opening again.
+
+## 0.2.566 – 15 Dec 2026 – 3D page: soft light baked is the standard light (task 0742)
+
+- **3D page > Light**: **Soft light baked, sun live** is now the standard – in a new project's export window and in
+  exports made without the window. Live only stays one click away; a project that picked Live only keeps it. A project
+  that never touched Light now starts on Soft light baked (made with an earlier test version: allowed before the
+  baseline).
+- When the bake is estimated at more than about 2 minutes (a big machine), the estimate line turns orange and Export
+  asks once: **Export with baked light** or **Live only for this export**. An export nobody is asked about bakes
+  anyway and says so in its result line.
+
+## 0.2.565 – 15 Dec 2026 – Slings round a part from a spreader's padeyes (task 0655b)
+
+- **8 Lifting plan > Lifting gear window**: slings round a part may now hang from a spreader's bottom padeyes. The new
+  card **Beam + 2 slings round a part** starts with the spreader beam SB-10 (4 m, 10 t) and two web slings (1 t × 2 m,
+  choked, with pads); click the two spots on the load and press **Put on the load** – the slings, the spreader, its top
+  legs and the link are drawn on the load, and **Take off** removes them all.
+- The spreader's node shows how much of its WLL is used; a spreader that carries more than its WLL is red in the words.
+  A choke hanging more than 5° off the plumb from its spreader padeye is amber on its end's node.
+- Still refused in words: slings round a part from two spreaders in one set, or some of them under the spreader and
+  some not. **Hang on the hook** with a spreader above slings round a part follows in the next update.
+
 ## 0.2.564 – 15 Dec 2026 – Fresing Light: texts you can read (task 0709)
 
 - **Fresing Light**: the Lifting gear window's strip (hooks, master links) now has black text on its light ground; the node editor's and top bar's header text and the highlighted header texts are black on a light header; the Video editor's text is no longer darkened on its dark back; the grey line under each lesson in the Learn window is easier to read.

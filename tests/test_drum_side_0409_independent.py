@@ -10,10 +10,11 @@ B. The fleet-angle ease into the groove (core/paths.py, ``ease=K``): the eased p
 import math
 import os
 import sys
-import time
 
 import numpy as np
 import pytest
+
+import steady  # noqa: E402  (tests/steady.py, task 0745)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -367,9 +368,10 @@ def test_old_model_overlapped_and_the_measure_sees_it():
 
 def test_many_layers_touch_and_wind_fast():
     sp = drum(a_hi=0.0212 * 4 + D, layers=12, r1=0.12)
-    t = time.perf_counter()
-    path = S.wind(sp)
-    assert time.perf_counter() - t < 2.0
+    got = {}
+    took, y = steady.best(lambda: got.setdefault("path", S.wind(sp)))      # task 0745: processor time, best of 3,
+    assert steady.scaled(took, y) < 2.0, (took, y)                          # on the web machine's yardstick
+    path = got["path"]
     assert path.layer_count == 12
     _, gap = S.turn_gaps(path, step=D / 3.0)
     assert gap.min() >= 0.99 * D, gap.min() / D
@@ -378,12 +380,10 @@ def test_many_layers_touch_and_wind_fast():
 @pytest.mark.parametrize("groove", [S.SPIRAL, S.LEBUS])
 def test_wind_speed_ten_layers_twenty_turns(groove):
     sp = drum(a_hi=20 * PITCH + D, layers=10, groove=groove)
-    S.wind(sp)
-    t = time.perf_counter()
-    path = S.wind(sp)
-    took = time.perf_counter() - t
-    assert path.layer_count == 10
-    assert took < 1.5, took
+    got = {}
+    took, y = steady.best(lambda: got.setdefault("path", S.wind(sp)))      # task 0745: processor time, best of 3,
+    assert got["path"].layer_count == 10                                    # on the web machine's yardstick (main
+    assert steady.scaled(took, y) < 1.5, (took, y)                          # went red at 1.64 s clock on a busy runner)
 
 
 @pytest.mark.parametrize("hand,start", [(1, 1), (-1, 1), (1, -1), (-1, -1)])

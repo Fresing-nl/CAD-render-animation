@@ -2238,3 +2238,13 @@ the release → Delete); the next run on `main` publishes it again.
 - Never write `[skip ci]` in a commit you fast-forward `main` to: GitHub then starts no run for that push, so no
   release follows (task 0403's merge of a queue-only `main`). Recover as for a task-list-only push: a documents change
   on top (a docs run, then the release jobs).
+- **A speed check is written steady (task 0745).** A test piece runs four pytest workers (and their helper programs) on
+  four cores of a runner that may be a slower processor, so the clock time of the same work swung 2 x: `main` went red
+  on the drum's wind speed (1.64 s against 1.5 s) while the code was as quick as on 4 Dec (0.84 s), and a plan's 0.46 ms
+  against 5 % of a step that was mostly a fixed 8 ms sleep. Write a speed check as: (1) count the work where you can
+  (passes, calls, points – `liftdrawing` counts passes step by step against the app's own rule); else (2) processor
+  time (`time.process_time`; `time.thread_time` in Blender, whose worker threads spin), (3) the best of several tries,
+  never one or the median, (4) scaled by the yardstick of `tests/steady.py` (`steady.best`, `steady.scaled`: the
+  limit stays seconds on the web machine), and never compare processor work with a sleep's clock time. A real-app wait
+  waits for the thing itself with a generous end, not a fixed time. Prove it twice: it still fails with the app made
+  slow on purpose, and passes 30 times beside four busy processes.

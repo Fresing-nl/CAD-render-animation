@@ -28,7 +28,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | hall, shed, building, factory hall, walls, wall, draw walls | #workshop |
 | landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
-| gravel, grass, sand, asphalt, mud, ground texture, paint the ground | #terrain-paint |
+| gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |

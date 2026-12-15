@@ -166,7 +166,7 @@ def export_page(sc, case: str, path: str) -> str:
     else:
         w.env_mode = "NONE"
         ch = None
-    out = web3d.export(sc, path, size=256, surroundings=ch)
+    out = web3d.export(sc, path, size=256, surroundings=ch, light="LIVE")
     return out["html"]
 
 

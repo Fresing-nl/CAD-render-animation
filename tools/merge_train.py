@@ -266,9 +266,10 @@ TRAIN_HEAD = (
     "`tools/merge_train.py` writes this file – never edit it by hand. A `tasks/`-only push starts no test run.\n"
     "Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon HH:MM>` (Amsterdam time).\n")
 #: every failing test here is known to fail now and then on a slow runner (memory of tasks 0579c – 0695): a train whose
-#: failures are all among them gets a second re-run before anyone is sent back
-FLAKY = ("tests/test_lifting_path_app.py", "tests/test_lead_bars.py", "tests/test_project_files.py",
-         "tests/test_drum_side_0409_independent.py", "liftdrawing", "lessoni", "switch", "quiet")
+#: failures are all among them gets a second re-run before anyone is sent back. Task 0745 made the drag, drum, lead bars,
+#: liftdrawing and lessoni checks steady and took them out; left: a segfault at teardown (project files) and two
+#: real-app pieces no task has looked at yet
+FLAKY = ("tests/test_project_files.py", "switch", "quiet")
 DOC_PATHS = ("TASKS.md", "tasks/")                # a conflict only here is settled for the task (its own row)
 VERSION_ONLY = re.compile(r"\d+\.\d+\.\d+\Z")
 

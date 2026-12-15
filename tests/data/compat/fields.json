@@ -12386,7 +12386,7 @@
    "type": "BOOLEAN"
   },
   "FRWeb3D.light": {
-   "default": "LIVE",
+   "default": "SOFT",
    "file": "blender/props.py",
    "items": {
     "ALL": 2,
@@ -14563,7 +14563,28 @@
   },
   "fr_ground_look": {
    "files": [
-    "blender/ground_looks.py"
+    "blender/ground_looks.py",
+    "blender/ground_photo.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_photo_key": {
+   "files": [
+    "blender/ground_photo.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_size": {
+   "files": [
+    "blender/ground_photo.py",
+    "blender/tour_sets/outdoor.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_swatch": {
+   "files": [
+    "blender/ground_looks.py",
+    "blender/ground_photo.py"
    ],
    "kind": "derived"
   },
@@ -15752,6 +15773,7 @@
   },
   "fr_own_stamp": {
    "files": [
+    "blender/ground_photo.py",
     "blender/material_picker.py",
     "blender/materials.py"
    ],
@@ -16795,6 +16817,8 @@
   },
   "fr_texture": {
    "files": [
+    "blender/ground_photo.py",
+    "blender/maker_terrain.py",
     "blender/texture_material.py",
     "pccheck/lines/app.py"
    ],
@@ -17665,11 +17689,30 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_hand": {
+   "files": [
+    "blender/maker_workshop.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_ws_k": {
+   "files": [
+    "blender/maker_workshop.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_key": {
    "files": [
     "blender/maker_looks.py",
+    "blender/maker_workshop.py",
     "blender/ui_maker_looks.py",
     "pccheck/lines/scene.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_keys": {
+   "files": [
+    "blender/maker_workshop.py"
    ],
    "kind": "derived"
   },

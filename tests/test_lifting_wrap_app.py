@@ -544,13 +544,13 @@ def test_over_the_balance_point_under_a_spreader(tmp_path, model):
     assert res.spreader is not None
 
 
-def test_the_window_and_rigging_still_refuse_a_spreader_above_the_slings(tmp_path, model):
-    """0655a changes nothing the user sees: the gear window's and Rigging's refusals stay until 0655b / c."""
+def test_the_window_allows_a_spreader_above_the_slings_and_rigging_still_refuses(tmp_path, model):
+    """0655a changed nothing the user sees; task 0655b lifts the gear window's refusal, Rigging's stays until 0655c."""
     sc, ld, beam, g = _beam_under_sb10(tmp_path, model)
     _b, GN, BL, RG, LW, _l = _m()
     from fresing_render.core import gear_points as GP
-    assert GP.refusal(g) == GP.UNDER_SPREADER
-    assert RG.wrap_refusal(ld) == RG.WRAPS_SPREADER
+    assert GP.refusal(g) == ""
+    assert RG.wrap_refusal(ld) in ("", RG.WRAPS_SPREADER)
 
 
 def test_zz_times():

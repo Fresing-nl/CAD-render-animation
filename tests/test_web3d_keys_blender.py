@@ -59,7 +59,7 @@ def made(tmp_path_factory):
     sc.frame_set(1)
     sc.fresing.anim_baked = "Keys"
     out_dir = tmp_path_factory.mktemp("keys")
-    job = web3d.Job(sc, str(out_dir / "k.glb"), size=256, animation=True, compress=True)
+    job = web3d.Job(sc, str(out_dir / "k.glb"), size=256, animation=True, compress=True, light="LIVE")
     out = job.run()
     data = open(out["path"], "rb").read()
     doc, binary = core.read_glb(data)
@@ -198,7 +198,7 @@ def test_webp_pictures_and_the_jpeg_fallback(made, tmp_path):
     # a Blender that cannot write WebP: JPGs, no extension
     web3d.USE_WEBP = False
     try:
-        out = web3d.export(made["sc"], str(tmp_path / "j.glb"), size=256, page=False, compress=True)
+        out = web3d.export(made["sc"], str(tmp_path / "j.glb"), size=256, page=False, compress=True, light="LIVE")
     finally:
         web3d.USE_WEBP = True
     doc2, _ = core.read_glb(open(out["path"], "rb").read())

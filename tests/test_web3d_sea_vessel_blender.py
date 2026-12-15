@@ -79,7 +79,7 @@ def _page_cable(scene, path, vessel: bool, animated: bool, t: float = 0.0):
     w = scene.fresing.web3d
     w.env_mode = "PROJECT"
     ch = dict(web3d_env.choice(scene), vessel=vessel)
-    job = web3d.Job(scene, str(path), size=256, hide_names=False, surroundings=ch, animation=animated)
+    job = web3d.Job(scene, str(path), size=256, hide_names=False, surroundings=ch, animation=animated, light="LIVE")
     out = job.run()
     data = open(out["path"], "rb").read()
     doc, binary = core.read_glb(data)

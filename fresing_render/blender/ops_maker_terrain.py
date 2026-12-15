@@ -438,6 +438,51 @@ class FRESING_OT_terrain_slot(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_terrain_app_look(bpy.types.Operator):
+    """Gives this ground swatch the app's own look of its kind again, and its kind's name. The photo stays in the
+    project, so Ctrl+Z or another swatch can still use it"""
+
+    bl_idname = "fresing.terrain_app_look"
+    bl_label = "App look"
+    bl_options = {"REGISTER", "UNDO"}
+
+    index: IntProperty(name="Ground swatch", default=0, min=0, max=T.SLOTS - 1, options={"SKIP_SAVE"},
+                       description="Which of the 8 ground swatches")
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and terrain(context.scene) is not None
+
+    def execute(self, context):
+        if not _mt().app_look(context.scene, self.index):
+            return {"CANCELLED"}
+        maker_window.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_terrain_make_kind(bpy.types.Operator):
+    """Makes this ground swatch the kind its photo looks like – how vehicles grip it, what grows on it and its colour on
+    the Map follow. The photo and the paint stay"""
+
+    bl_idname = "fresing.terrain_make_kind"
+    bl_label = "Make it this kind"
+    bl_options = {"REGISTER", "UNDO"}
+
+    index: IntProperty(name="Ground swatch", default=0, min=0, max=T.SLOTS - 1, options={"SKIP_SAVE"},
+                       description="Which of the 8 ground swatches")
+    kind: StringProperty(name="Kind", options={"SKIP_SAVE"}, description="The ground kind it becomes")
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and terrain(context.scene) is not None
+
+    def execute(self, context):
+        if self.kind not in T.KINDS or not _mt().set_kind(context.scene, self.index, self.kind):
+            return {"CANCELLED"}
+        maker_window.redraw()
+        return {"FINISHED"}
+
+
 # --------------------------------------------------------------------------------------------------------------------
 # the brush tool
 
@@ -671,4 +716,5 @@ class FRESING_OT_terrain_brush(bpy.types.Operator):
 
 
 CLASSES = (FRESING_OT_terrain_make, FRESING_OT_terrain_remove, FRESING_OT_terrain_grow, FRESING_OT_terrain_hills,
-           FRESING_OT_terrain_fit_pad, FRESING_OT_terrain_slot, FRESING_OT_terrain_brush)
+           FRESING_OT_terrain_fit_pad, FRESING_OT_terrain_slot, FRESING_OT_terrain_brush, FRESING_OT_terrain_app_look,
+           FRESING_OT_terrain_make_kind)
