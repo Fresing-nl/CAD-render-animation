@@ -88,7 +88,7 @@ fn(id="animation.clash_model", order=2450, title="Clash check: overlaps in the m
    since="0.2.285", changed="0.2.301")
 fn(id="animation.product_video", order=2460, task_ws=('sales', 'animator', 'video'), short="Product video", title="One-click product video", family="animation", panel="FRESING_PT_animation",
    fold="fr_product_video", button="fresing.product_video", guide="product-video", tour=("productvideo",),
-   pccheck=("animation.product_video",), since="0.2.81", changed="next",     # task 0566: a Time test; 0698: framing
+   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.546",     # task 0566: a Time test; 0698: framing
    manual_estimate=("use", 3600, "shots, cameras, titles and cuts in a video editor"))
 # task 0513 (user tests V1, V2, V3): a quick look of the motion, a piece of the film, the time before every Make
 fn(id="animation.quick_look", order=2510, task_ws=('sales', 'animator', 'video'), short="Quick look", title="Quick look: the 3D view's drawing of the film as an MP4 in seconds",
@@ -96,7 +96,7 @@ fn(id="animation.quick_look", order=2510, task_ws=('sales', 'animator', 'video')
    tour=("quicklook",), pccheck=("video.quick_look",), since="0.2.371")
 fn(id="animation.piece", order=2520, task_ws=('sales', 'animator', 'video'), short="Only a piece", title="Only a piece of the film: From – to in seconds",
    family="animation", panel="FRESING_PT_make_anim", prop="piece_on", guide="film-piece", tour=("quicklook",),
-   since="0.2.371", changed="next")                    # task 0698: keeps the film's Time test
+   since="0.2.371", changed="0.2.546")                    # task 0698: keeps the film's Time test
 fn(id="animation.email_clip", order=2540, task_ws=('sales', 'quick', 'animator', 'video'), short="E-mail clip", title="Short clip for e-mail: 5 s, the whole model, your title and logo",
    family="animation", panel="FRESING_PT_make_anim", button="fresing.email_clip", guide="email-clip", tour=("emailclip",),
-   pccheck=("video.email_clip",), since="0.2.384", changed="next")     # task 0698: Half size (480 x 270)
+   pccheck=("video.email_clip",), since="0.2.384", changed="0.2.546")     # task 0698: Half size (480 x 270)

@@ -5,6 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.546 – 15 Dec 2026 – Clips on a slow PC, the product video's camera, framing the machine (task 0698)
+
+- **Short clip for e-mail** on a slow PC: when its time is long, the question now offers **Half size (270p)** – the clip
+  at 480 × 270, about a quarter of the work. The project keeps the choice.
+- **Only a piece of the film (From – to)** keeps the **Time test** of the whole film: the line gives the piece's own
+  time, and Render animation uses it. "Changed – test again" only for another piece, quality or size.
+- **Product video**: the camera keeps the **whole machine** in the picture all the way round the turn and while its
+  joints move (it no longer turns to watch the moving part, which put half the machine out of the picture). A model
+  without joints says where motions come from: "Machine builder – ask who set up the model".
+- **Product video and films**: an empty title card shows the project's name (before the first save, the machine's name
+  made readable – "Test mill enclosed", not "TEST.MILL.ENCLOSED"); a new Product video takes the brand kit's logo.
+- **Product video's Time test** keeps every step you changed (its Motion, an Assembly sequence's direction …), and in
+  the **Client view** it tests the video as it is – it never makes one there.
+- **Cameras in a workshop**: **Whole model**, the hero shots and **Fit** frame the machine, not the workshop's walls and
+  doors or a House Planner house (a workshop crane stays in the picture). **Fit camera to the whole motion**, the turntable and the product video say so when
+  the camera ends above the workshop's roof or inside or behind a wall.
+
 ## 0.2.545 – 15 Dec 2026 – After a crash: your work back, and team backups kept apart (task 0706)
 
 - **Recover Last Session** on the start screen no longer shows "Cannot read file …quit.blend" after a crash: it opens
