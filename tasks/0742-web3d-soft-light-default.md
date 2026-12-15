@@ -73,3 +73,47 @@ merges second merges `main` and keeps both.
 - [ ] tests green, guide + function list + tooltip + `changes/0742.md`; merged via the queue (`--claim --when-free`)
 
 ## Report (filled in by the chat that did the task)
+
+**What changed**
+- `FRWeb3D.light` default `SOFT` (ids and numbers kept; tooltip says "the standard"); `web3d.Job(light="SOFT")`, so
+  `web3d.export` and scripts bake soft light when they name none. `tests/data/compat/fields.json` re-recorded (default).
+- `web3d.LONG_BAKE_S = 120`, `long_bake(s)`, `long_bake_line(s, gpu)`. The Light fold's estimate line turns orange
+  above it (same text – the panel stays still). Export asks once: the existing "Baked shadows will not move" ask when
+  only that applies, else "The light bake takes a while" with **Export with baked light / Live only for this export**
+  + Cancel (both texts in one dialog when both apply). Live only for this export changes nothing in the project.
+- An export no one was asked about (`Job.attended` False: scripts, `export()`, the operator called without its window)
+  bakes anyway and puts the line in its result text (`out["long_bake"]`) and the console.
+- 66 calls in the PC check (`lines/web3d.py` 11, `heavy.py`, `stress.py`), tour sets (crane, vessel), tests and two
+  measuring tools got `light="LIVE"`; operator callers (tests, `pccheck/lines/app.py`, `ui_test_customer.py`) set
+  `light = "LIVE"` beside their `texture_size`. The two light lines / stop already passed `SOFT`. Frozen dumps rewritten
+  (PC check, tour, functions); the land step will stamp `changed=` on the crane and vessel tour sets (their build
+  changed only by that argument).
+- Guide Light fold (Soft first, "the default"; the long-bake ask), `web.light` `changed="next"`, `changes/0742.md`,
+  `tests/test_web3d_light_default.py` (11 tests).
+
+**Findings**
+- Where an export gets its light when nobody chose one: the window reads the scene's `web3d.light` (now SOFT unless
+  saved otherwise); scripts / PC check / tour through `Job`'s default. **The render queue has no web-3D job** and the
+  **ToolBox inbox has none** (`queue.py` only waits for a running export); presets / `.frsetup` / Locations store no web-3D
+  light; "Take from the project" and "Auto quality" touch only the surroundings – nothing resets `light` to LIVE.
+  House Planner's export (`house_bake.py`) keeps its own recipe's light.
+- Old projects: one that never touched Light now opens on Soft; one that saved Live keeps it (tested).
+- Measured on the 4-core web machine (CPU, no graphics card), Normal, Auto points, 512 px:
+
+  | model | estimate | real bake | export Soft | export Live | file Soft / Live |
+  | --- | --- | --- | --- | --- | --- |
+  | test mill (45 parts) | 146 s | 232 s | 236 s | 1.4 s | 0.56 / 0.31 MB |
+  | test crane (21 parts) | 146 s | 177 s | 181 s | 1.4 s | 0.38 / 0.20 MB |
+  | stress topside (11,228 parts) | 146 s (Draft 25 s, Fine 32 min) | not run (hours on this CPU) | – | – | – |
+
+  At Auto points the estimate is the quality's fixed light-point budget, so it is the **same for every model** (146 s
+  on a processor, ~15 s worked out for a graphics card with `GPU_FACTOR` 20); the real CPU bake ran 1.2–1.6 x longer.
+  So on a PC **without** a graphics card every Soft export at Normal asks once; on the owner's RTX 3090 Normal stays
+  well under 2 min and only Fine or a high points-per-metre asks. The estimate's spread with model size is a
+  `lightbake.py` matter (not this task's file) – open point for the lead.
+
+**Owner's check:** open any project → Make → 3D page → fold Light: it shows **Soft light baked, sun live**. Set Bake
+quality Fine: the estimate line turns orange; click Export… – a small window asks "Export with baked light" or "Live
+only for this export".
+
+**Open:** estimate vs real bake on a CPU (above); no new PC-check line (the existing light line covers it).
