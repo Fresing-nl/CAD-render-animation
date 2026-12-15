@@ -1007,7 +1007,10 @@ installer/                 Install.bat / Install-FresingRender.ps1 (Windows, no 
                            installer, by core/installed_apps.py at the app's start and by update_helper.py after Update now)
 changes/                   task 0584c: the What's new text of tasks not yet landed, one `<task>.md` each (`# <title>`, then the
                            lines; README.md = the form); `tools/stamps.py --land` turns it into the CHANGELOG section
-tools/                     stamps.py (task 0584c: `--land` after the claim – merge main, write every version number,
+tools/                     merge_train.py (task 0584a: the counts merge driver; task 0584d: the merge train – `--queue`,
+                           `--step` run by .github/workflows/merge-train.yml with the GitHub App "Fresing merge train",
+                           waiting list tasks/TRAIN.md; until the lead's switch-over only `--step --dry` is used),
+                           stamps.py (task 0584c: `--land` after the claim – merge main, write every version number,
                            `"next"` stamps, tour sets' `changed=`, changes/ → CHANGELOG, one commit + push; `--check`,
                            `--to-next`), build_release.py, release_tools.py (release job), test-model makers (task 0122: details from
                            model_details.py – chamfers, outlines, ISO bolts/screws/nuts – and machine_parts.py – rails,
@@ -1238,6 +1241,8 @@ python3 tools/ci_status.py --claim / --unclaim  # take / give back the claim (se
 python3 tools/ci_status.py --claim --when-free --wait-min 110   # task 0584b: queue + take the claim in turn (background)
 python3 tools/stamps.py --land                  # task 0584c: after the claim – merge main, write the numbers, commit, push
 python3 tools/stamps.py --check                 # "next" stamps and changes/ files in this tree
+python3 tools/merge_train.py --queued          # task 0584d: the merge train (tasks/TRAIN.md) – in use after the switch-over
+python3 tools/merge_train.py --step --dry --branches <a>,<b>   # build a train of these green branches, push train/dry-<time>
 python3 tools/ci_status.py --check              # do I still hold the claim? exit 3 = lost (task 0438) – before the fast-forward
 python3 tools/ci_usage.py --since 2026-11-29T16:00   # task 0400: where the job slots went (modes, waits, per task, claims)
 ```

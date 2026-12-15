@@ -266,7 +266,7 @@ class FakeEnv(mt.Env):
         return DAY
 
     def push_main(self, files, message):
-        git(self.cwd, "fetch", "-q", "origin")
+        """As ci_status.push_claim: on the LOCAL origin/main, no fetch before (a stale read is refused by the push)."""
         wt = self.cwd + "-wt"
         git(self.cwd, "worktree", "add", "-q", "--detach", wt, "origin/main")
         try:
@@ -278,7 +278,13 @@ class FakeEnv(mt.Env):
             return r.returncode == 0, r.stderr
         finally:
             git(self.cwd, "worktree", "remove", "--force", wt, check=False)
-            git(self.cwd, "fetch", "-q", "origin")
+
+    def claim_expired(self, claim):
+        """ci_status.claim_expired without GitHub: a claim whose branch's head main has is freed ('merged')."""
+        head = self.fetch_branch(claim["branch"])
+        if head and self.is_ancestor(head, "origin/main"):
+            return f"merged: task {claim['task']} had merged ({claim['version']}, {claim['branch']}), claim freed"
+        return ""
 
     def give_run(self, sha, branch, conclusion="success", status="completed"):
         self.next_id += 1

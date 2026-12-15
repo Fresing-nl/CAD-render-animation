@@ -188,7 +188,15 @@ def test_fault_a_broken_whats_new_blocks_the_train_for_ever(repo):
     env = FakeEnv(repo)
     task_branch(repo, "0601", {"fresing_render/a.py": "A = 1\n", "changes/0601.md": "# A\n\n## a heading\n- a\n"})
     task_branch(repo, "0602", {"fresing_render/b.py": "B = 1\n", "changes/0602.md": "# B\n\n- b\n"})
-    queue_all(env, "0601", "0602")                 # both accepted
+    a = git(repo, "rev-parse", "origin/task/0601-x")
+    env.give_run(a, "task/0601-x")
+    said = []
+    assert mt.queue("0601", "task/0601-x", no_version=False, env=env, log=said.append) == 1     # fixed: refused
+    assert "changes/0601.md cannot be read" in said[-1], said
+    # a line written anyway (an older --queue, a hand edit): the train sends it back and goes on
+    st = mt.train_enqueue(train(env), entry("0601", a, run=str(env.runs[a]["id"])))
+    env.push_main({mt.TRAIN: mt.write_train(st)}, "an old line")
+    queue_all(env, "0602")
     outs = []
     for _ in range(3):
         mt.step(env, log=outs.append)
@@ -256,7 +264,11 @@ def test_fault_a_changed_tour_set_without_whats_new_gets_a_version_without_a_cha
     queued_rc = mt.queue("0603", "task/0603-x", no_version=True, env=env, log=silent)
     main = git(repo, "rev-parse", "origin/main")
     git(repo, "checkout", "-q", "--detach", main)
-    got = mt.build(main, [entry("0603", c, no_version=True)], lambda: "0.2.545", DAY, repo)
+    assert queued_rc != 0                                      # fixed: the queue refuses it (as --land would)
+    with pytest.raises(mt.TrainError) as exc:                  # and a line written anyway goes back, by name
+        mt.build(main, [entry("0603", c, no_version=True)], lambda: "0.2.545", DAY, repo)
+    assert exc.value.tasks == ["0603"]
+    got = {"version": ""}
     if got["version"]:
         log = show(repo, got["head"], S.CHANGELOG)
         assert f"## {got['version']} " in log or queued_rc != 0, (
