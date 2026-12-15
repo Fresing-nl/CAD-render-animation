@@ -96,6 +96,11 @@ fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower,
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_brush", guide="terrain-brushes",
    since="0.2.474", short="Shape the ground",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
+fn(id="scene.terrain_photo", order=1506.5, title="Photo grounds: a ground swatch takes a texture – Poly Haven, ambientCG or your own",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_app_look", guide="terrain-photo",
+   tour=("outdoor_photo",), pccheck=("maker.terrain_photo",), since="next", short="Photo ground",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 900, "set up a photo texture on the ground at its real size, without seams or a grid"))   # task 0632
 fn(id="scene.terrain_paint", order=1507, title="Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_slot", guide="terrain-paint",
    since="0.2.474", changed="0.2.537", short="Paint the ground",

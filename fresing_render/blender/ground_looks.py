@@ -99,11 +99,30 @@ def _looks(t: T.Terrain) -> list:
     return [app_look(s.look, s.kind) for s in t.slots]
 
 
+def _slot_groups(t: T.Terrain, n: int) -> list:
+    """Per slot (look id drawn, its group, its key): a picker material's own group when it can be made (task 0632,
+    ``ground_photo.group``), else the app's look of the slot (its own, or its kind's)."""
+    from . import ground_photo
+    from ..core import ground_photo as GP
+    scene = getattr(bpy.context, "scene", None)
+    out = []
+    for s in t.slots[:n]:
+        if GP.is_photo(s.look):
+            ng = ground_photo.group(scene, s.look)
+            if ng is not None:
+                out.append((s.look, ng, ground_photo.key(scene, s.look)))
+                continue
+        lk = app_look(s.look, s.kind)
+        out.append((lk, None, G.key(lk)))
+    return out
+
+
 def material(t: T.Terrain, mat=None, slots: int = T.SLOTS) -> bpy.types.Material:
     """The terrain's material, made (``mat`` None: a new one) or made again in place when its slots' looks changed.
     ``slots`` < 8 builds only the first slots (the render-cost measurement compares 1 with 8)."""
-    looks = _looks(t)[:slots]
-    key = json.dumps([looks, [G.key(lk) for lk in looks]])
+    drawn = _slot_groups(t, slots)
+    looks = [d[0] for d in drawn]
+    key = json.dumps([looks, [d[2] for d in drawn]])
     if mat is None:
         from . import maker_terrain
         mat = bpy.data.materials.new(maker_terrain.MAT)
@@ -129,7 +148,7 @@ def material(t: T.Terrain, mat=None, slots: int = T.SLOTS) -> bpy.types.Material
     shader = acc = None
     for k, look_id in enumerate(looks):
         gn = nodes.new("ShaderNodeGroup")
-        gn.node_tree = group(look_id)
+        gn.node_tree = drawn[k][1] or group(look_id)
         gn.location = (0, -k * 200)
         gn.label = t.slots[k].name
         if shader is None:
@@ -154,7 +173,8 @@ def material(t: T.Terrain, mat=None, slots: int = T.SLOTS) -> bpy.types.Material
         shader, acc = mix.outputs["Shader"], add.outputs[0]
     links.new(shader, out.inputs["Surface"])
     mat[MAT_KEY] = key
-    mat.diffuse_color = (*G.swatch(looks[0]), 1.0)     # the solid view's colour
+    ng0 = drawn[0][1]
+    mat.diffuse_color = (*(tuple(ng0["fr_ground_swatch"]) if ng0 is not None else G.swatch(looks[0])), 1.0)
     _weather(mat)
     return mat
 

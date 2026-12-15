@@ -4562,6 +4562,22 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "maker.terrain_photo",
+   "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is given to the gravel swatch of the test terrain round the crane: its kind stays Gravel, it takes the texture's name, the ground reads the pictures by world position (no seam where the terrain's pieces meet), the colour picture has its turned twin (no grid of repeats), Metallic stays off, the travel check lists it once, and it comes back after saving and opening with the texture's folder gone. Rendered small (processor, draft) close to the gravel patch, with the app's gravel look and with the photo – the render time of both is measured. Judge the second picture: a brown grain on the patch, no straight seams",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_terrain_photo",
+   "code": "b8b16449a4f7d6b6"
+  },
+  {
    "id": "app.switch",
    "title": "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth",
    "since": "0.2.472",
@@ -4612,7 +4628,7 @@
   {
    "id": "scene.screens_pause",
    "title": "Screens: Pause the screens holds the picture; a project saved paused opens playing",
-   "since": "next",
+   "since": "0.2.553",
    "modes": [
     "full"
    ],
@@ -5966,6 +5982,7 @@
   "maker_looks",
   "maker_plan",
   "maker_terrain",
+  "maker_terrain_photo",
   "maker_workshop",
   "milling_air",
   "milling_chips",
@@ -6403,6 +6420,7 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.terrain_photo",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -6853,6 +6871,7 @@
     "maker.doors",
     "lifting.own_gear_use",
     "maker.terrain",
+    "maker.terrain_photo",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -6927,6 +6946,7 @@
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
+    "tour.outdoor_photo",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7382,6 +7402,7 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.terrain_photo",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
