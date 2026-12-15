@@ -655,7 +655,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0712 | **Show everything = the whole model (right-click, View menu, the header's box fast)** (fix wave 14 Dec) | worker | Sonnet · Medium | done (0.2.538) | tasks/0712-show-whole-model.md |
 | 0713 | **Lessons and the hub: Back / Next in sight, no number pad, hub progress; the set-up's Light question** (fix wave 14 Dec) | worker | Sonnet · Medium | running (14 Dec) | tasks/0713-lessons-hub-setup.md |
 | 0714 | **Sales first looks: the logo in the solid view, the import window's width, plain words** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0714-sales-first-looks.md |
-| 0715 | **Cable-lay L1b: a lay route an engineer can click** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/cad-render-task-0715-on7vj9) | tasks/0715-lay-route-clickable.md |
 | 0717 | **Render window small fixes: Esc stops, sizes below 540p, the true folder** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0717-render-window-small.md |
 | 0718 | **3D page: a workshop with a door exports; the project's sea on the page; lighter updates** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0718-web3d-door-sea-update.md |
 | 0719 | **One part map per redraw in the joint rows; a group's look to its own parts** (fix wave 14 Dec) | worker | Sonnet · Low | open – can start (brief 14 Dec) | tasks/0719-part-maps-once.md |
@@ -688,6 +687,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0715 | A lay route an engineer can click: a route that would run through a part nobody clicked (a skipped tensioner) is refused naming the part, the two clicks around it and the next click, the clicks kept (Backspace); one click on a tensioner takes its rollers; the words beside the mouse say what a click does (a hull or deck end); gizmo, panels and menus work while picking; the refusal stays in Cables and paths | 0.2.552 |
 | 0702 | Sea fixes – an ocean type change makes the water in place (25k: 14.2 → 1.9 s), the foam follows a part moved / hidden inside a model, no grey band under the horizon from 150–250 m, waves at the hull from a far camera (the rings' centre kept within half the waved area of the machine), Hall Floor swapped in place (25k: 4.1–4.7 → 1.8 s), the fine-sea job stops on open + Delete keeps a copy's, a new project's sea is North Sea | 0.2.551 |
 | 0716 | The lay lesson ends clean: no red bend warning (lesson model: R 1.3 m guide sheave + inlet chute, smallest bend 1.3 m > 10 × Ø), step 4 waits for the typed 35 m layback, step 6 for 12 m/min · 10 s named Lay, the camera before Build (Build keeps it), a Whole lay camera + tour stop `lay_whole`, the cable-lay words explained once | 0.2.550 |
 | 0692 | A still crane does not redraw its zones: with the crane standing still a redraw no longer passes over the whole project (25k objects: 340 → 0.5 ms a redraw, drawing on ~955 → ~0.9 ms); PC check Heavy `heavy.crane_drag` times a still crane too | 0.2.549 |
