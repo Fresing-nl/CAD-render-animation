@@ -28,7 +28,11 @@ def crossings(cam, pts, waterline: float) -> np.ndarray:
 
 def seen(box, cam, pts, waterline: float) -> np.ndarray:
     """(n,) bool for the points under water: seen through the box."""
-    q = crossings(cam, pts, waterline)
+    p = np.asarray(pts, float).reshape(-1, 3)
+    n = int((p[:, 2] < waterline).sum())
+    q = crossings(cam, p, waterline)
+    if len(q) != n:                             # a camera at or under the water: nothing seen through the box
+        return np.zeros(n, bool)
     o, u, v = frame(box)
     d = q - o
     a, b = d @ u, d @ v

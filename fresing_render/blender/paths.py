@@ -1357,8 +1357,9 @@ def read_cad(scene, item, part, update: bool = False) -> list[str]:
     from . import grips as _grips                               # its tensioners grip it (task 0532c)
     notes += _grips.find_on(scene, _cable(scene, name))
     if not update:                              # task 0532d (0550 row 22): its joint on its own model, at its start
-        try:
-            place_joint(scene, _cable(scene, name), geo["line"])
+        try:                                    # (as drawn now: a spool has taken the start – the line read is not it)
+            line = shape_now(scene, _cable(scene, name))
+            place_joint(scene, _cable(scene, name), line if len(line) > 1 else geo["line"])
         except Exception as exc:                # noqa: BLE001 - the cable stands; its joint stays where it was made
             print("Fresing Render: the cable's joint not placed:", exc)
     return notes
@@ -2005,6 +2006,15 @@ def draw_cable(scene, start: dict, wheels: list, end: dict | None = None, name: 
                              f"up ({exc}): add it in 4 Motion > Drums and carousels")
             else:
                 notes += _spool_followers(scene, sp, iname)
+        # task 0532d: drawn again on its spool – the joint at the cable's start, and the bend notes with the
+        # spool's inner turns (read before the spool took the start they missed them)
+        item = find(scene, iname)
+        again = _rebuild(scene, item)
+        notes = [n for n in notes if "smallest bend" not in n] + [n for n in again if "smallest bend" in n]
+        try:
+            place_joint(scene, find(scene, iname), shape_now(scene, find(scene, iname)))
+        except Exception as exc:                # noqa: BLE001 - the cable stands; its joint stays where it was made
+            print("Fresing Render: the cable's joint not placed:", exc)
     return find(scene, iname), notes
 
 

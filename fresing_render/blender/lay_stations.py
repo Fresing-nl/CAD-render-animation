@@ -133,9 +133,8 @@ def stations(scene, item, res: dict) -> list:
                         out.append(L.Station(c.name, L.KINK, s=float(c.s) + (half if side else -half),
                                              radius=np.where(a > _grips.KINK_NOTE, 0.0, math.inf),
                                              z=np.full(F, math.nan), extra={"side": side}))
-        else:
-            out.append(L.Station(c.name, L.GRIP if c.kind == "GRIP" else L.ROLLER, s=float(c.s),
-                                 z=np.full(F, math.nan)))
+        else:                                   # a roller, or a tensioner that does not grip: the cable runs
+            out.append(L.Station(c.name, L.ROLLER, s=float(c.s), z=np.full(F, math.nan)))     # straight, holds nothing
     _fill_heights(out, res, scale, z_of)
     sea = res.get("sea")
     if sea is not None:
@@ -144,28 +143,36 @@ def stations(scene, item, res: dict) -> list:
 
 
 def _sea_stations(scene, item, res, sea, z_of, wheels) -> list:
-    paths = _paths()
+    """Where the cable leaves its hang-off wheel (the wheel it hangs from at each moment: ``extra["names"]``), the end of
+    a chute it bends over (a kink), and the touch-down. ``s``: (F,) metres along the cable from its start – the drawn
+    cable's point nearest the hang-off point, and the hanging length past it for the touch-down."""
     ps = _sea()
     F = len(res["ok"])
     hang = np.asarray(sea.get("hang", np.full(F, len(wheels) - 1)), dtype=int)
     names = [wheels[int(h)].name if 0 <= int(h) < len(wheels) else "" for h in hang]
-    name = max(set(names), key=names.count) if names else ""
+    name = names[0] if names else ""
+    T = np.asarray(sea["T_part"], float)
+    pts = np.asarray(res["points"], float)
+    along = np.asarray(res["s"], float) * float(res["scale"])
+    j = np.argmin(np.linalg.norm(pts - T[:, None, :], axis=2), axis=1)
+    s_hang = np.take_along_axis(along, j[:, None], axis=1)[:, 0]
+    s_tdp = s_hang + np.nan_to_num(np.asarray(sea["suspended"], float))
+    per = {"names": names}
     out = []
     steep = np.asarray(sea["steep"], dtype=bool) & (np.asarray(sea["kink"], float) > ps.STEEP_NOTE)
     if steep.any():
-        r_h = np.array([paths.radius_of(item, wheels[int(h)]) if 0 <= int(h) < len(wheels) else math.inf
+        r_h = np.array([_paths().radius_of(item, wheels[int(h)]) if 0 <= int(h) < len(wheels) else math.inf
                         for h in hang])
-        out.append(L.Station(name, L.CHUTE_END, s=float(item.length), radius=np.where(steep, r_h, math.inf),
-                             z=z_of(np.asarray(sea["T_part"], float))))
-    Tz = z_of(np.asarray(sea["T_part"], float))
-    out.append(L.Station(name, L.HANG, s=float(item.length), z=Tz))
+        out.append(L.Station(name, L.CHUTE_END, s=s_hang, radius=np.where(steep, r_h, math.inf), z=z_of(T),
+                             extra=dict(per)))
+    out.append(L.Station(name, L.HANG, s=s_hang, z=z_of(T), extra=dict(per)))
     hangs = (np.asarray(sea["suspended"], float) >= ps.NO_HANG) & (np.asarray(sea["h"], float) >= ps.NO_HANG)
     kind = np.asarray(sea["kind"])
     from ..core import catenary as C
     touches = hangs & ((kind == C.NORMAL) | (kind == C.PILED))
     a = np.where(touches, np.asarray(sea["a"], float), math.inf)
     bottom = np.where(hangs, np.asarray(sea["bottom"], float), math.nan)
-    out.append(L.Station("Touch-down", L.TDP, s=float(item.length), radius=a,
+    out.append(L.Station("Touch-down", L.TDP, s=s_tdp, radius=a,
                          z=z_of(np.asarray(sea["tdp_part"], float)), under=True, extra={"pull": bottom}))
     return out
 
@@ -199,22 +206,30 @@ def table(scene, item, res: dict, first=None, shown=None) -> dict:
            "tightest": L.tightest(st, mbr, ok=ok), "low": L.too_tight(st, mbr, ok=ok), "pulls": None}
     sea = res.get("sea")
     if sea is not None:
-        hang = next(x for x in st if x.kind == L.HANG)
-        wet = ps.weight(item)
-        top = np.asarray(sea["top"], float)
-        hangs = (np.asarray(sea["suspended"], float) >= ps.NO_HANG) & (np.asarray(sea["h"], float) >= ps.NO_HANG)
-        grips = any(x.kind == L.GRIP for x in st)
-        pulls = L.pulls(st, top=top, z_top=np.asarray(hang.z, float), w_air=ps.dry_weight(item), w_water=wet,
-                        waterline=0.0, back=float(item.back_tension) if grips else None)
-        for i, x in enumerate(st):              # a wheel the cable was let go from carries nothing of it
-            rel = x.extra.get("released")
-            if rel is not None:
-                pulls[i] = np.where(np.asarray(rel, bool), math.nan, pulls[i])
-        out["pulls"] = [np.where(hangs, p, math.nan) for p in pulls]
-        for x in st:
-            if x.held is not None:
-                x.held = np.where(hangs, x.held, math.nan)
+        out["sea"] = sea
+        _pull(out, item)
     return out
+
+
+def _pull(out: dict, item) -> None:
+    """The table's pulls from its sea numbers and the cable's Back tension (again when that was changed since)."""
+    ps, st, sea = _sea(), out["stations"], out["sea"]
+    hang = next(x for x in st if x.kind == L.HANG)
+    wet = ps.weight(item)
+    top = np.asarray(sea["top"], float)
+    hangs = (np.asarray(sea["suspended"], float) >= ps.NO_HANG) & (np.asarray(sea["h"], float) >= ps.NO_HANG)
+    grips = any(x.kind == L.GRIP for x in st)
+    pulls = L.pulls(st, top=top, z_top=np.asarray(hang.z, float), w_air=ps.dry_weight(item), w_water=wet,
+                    waterline=0.0, back=float(item.back_tension) if grips else None)
+    for i, x in enumerate(st):              # a wheel the cable was let go from carries nothing of it
+        rel = x.extra.get("released")
+        if rel is not None:
+            pulls[i] = np.where(np.asarray(rel, bool), math.nan, pulls[i])
+    out["pulls"] = [np.where(hangs, p, math.nan) for p in pulls]
+    for x in st:
+        if x.held is not None:
+            x.held = np.where(hangs, x.held, math.nan)
+    out["back"] = float(item.back_tension)
 
 
 def _show(r: float) -> str:
@@ -247,10 +262,26 @@ def notes(item, tab: dict, when) -> dict:
             text = text.replace(f"'{name}'", name, 1)
         main = (text, first.moment)
     others = [b for b in low if st[b.station].kind not in own]
-    also = L.also_words(st, others, first, show=_show, when=lambda k: "")
+    show = _paths()._mmu if float(item.mbr) > 0.0 else _show   # (the unit of the warning's first line)
+    also = L.also_words(st, others, first, show=show, when=lambda k: "")
     if also and tab.get("default"):
         also += f" {_sea().mbr_source(item)}"
     return {"main": main, "also": (also, others[0].moment) if also else None}
+
+
+def _num(v, k: int):
+    """Moment ``k`` of an (F,) array as a number, None where there is none (NaN, or no array)."""
+    if v is None:
+        return None
+    a = np.asarray(v, dtype=float).reshape(-1)
+    x = float(a[min(k, len(a) - 1)]) if len(a) else math.nan
+    return x if math.isfinite(x) else None
+
+
+def _at_name(x, name: str):
+    """A copy of station ``x`` named ``name`` (for its words at one moment)."""
+    import dataclasses
+    return dataclasses.replace(x, name=name)
 
 
 def _row(tab: dict, k: int) -> dict:
@@ -269,10 +300,13 @@ def _row(tab: dict, k: int) -> dict:
         if x.held is not None:
             h = float(np.asarray(x.held)[k])
             held = h if math.isfinite(h) else None
+        if "names" in x.extra:                  # (the wheel it hangs from at this moment)
+            x = _at_name(x, x.extra["names"][k] if k < len(x.extra["names"]) else x.name)
         rows.append({"name": x.name, "label": L.label(x), "kind": x.kind, "r": r if math.isfinite(r) else None,
                      "pull": pull, "held": held, "checked": bool(x.checked),
                      "low": bool(x.checked and x.kind not in L.NOT_BENT and L.under(r, tab["mbr"])),
-                     "z": float(x.arr("z", F)[k]), "s": float(np.asarray(x.s).reshape(-1)[0])})
+                     "z": float(x.arr("z", F)[k]), "s": float(x.arr("s", F)[k]),
+                     "pull_in": _num(x.extra.get("pull_in"), k)})
     now = L.tightest(st, tab["mbr"], ok=np.arange(F) == k) if F else L.Bend(-1, math.inf, 0, False)
     return {"stations": rows, "mbr": tab["mbr"], "default": tab.get("default", False),
             "now": {"station": now.station, "r": now.radius if math.isfinite(now.radius) else None,
@@ -297,15 +331,27 @@ def remember_moment(scene, item, res: dict, frame: int) -> None:
     _STATE["moment"][(_paths()._k(scene, item), int(frame))] = tab
 
 
+def _fresh(tab, item) -> None:
+    """A Back tension typed since the table was made: its pulls again (the bends stand)."""
+    if tab is None or tab.get("sea") is None or tab.get("back") == float(item.back_tension):
+        return
+    try:
+        _pull(tab, item)
+    except Exception as exc:                            # noqa: BLE001 - the panel never stops over this
+        print("Fresing Render: the pulls not worked out again:", exc)
+
+
 def now(scene, item) -> dict | None:
     """The stations at the frame shown as plain data (``_row``), or None before the cable was solved."""
     paths = _paths()
     key = paths._k(scene, item)
     tab = _STATE["now"].get(key)
+    _fresh(tab, item)
     if tab is not None and tab["first"] is not None and len(tab["ok"]) > 1:
         return _row(tab, paths._moment_now(scene, item))
     hit = _STATE["moment"].get((key, int(scene.frame_current)))
     if hit is not None:
+        _fresh(hit, item)
         return _row(hit, 0)
     if (tab is None or len(tab["ok"]) == 1) and paths._baked(scene) and item.b_kind == "SEA":
         try:
@@ -332,6 +378,8 @@ def info_of(tab: dict) -> dict:
 
     def one(b):
         x = st[b.station]
+        if "names" in x.extra and b.moment < len(x.extra["names"]):
+            x = _at_name(x, x.extra["names"][b.moment])
         return {"label": L.label(x), "name": x.name, "kind": x.kind,
                 "r": round(float(b.radius), 5) if math.isfinite(b.radius) else None, "frame": frame(b.moment)}
     t = tab["tightest"]

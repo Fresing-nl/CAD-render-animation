@@ -112,9 +112,6 @@ def test_a_new_cables_joint_sits_on_the_cables_own_model(two):
     assert not len(j.members)                                    # (it still moves nothing)
 
 
-@pytest.mark.xfail(strict=True, reason="paths.place_joint places the joint by geo['line'] – the route as read before the "
-                   "spool takes the cable's start (spool.after_read): on the lay line the arrow stands on the wound coil "
-                   "0.8 m before where the cable leaves the carousel, its axis 29 degrees off the cable's first direction")
 def test_its_arrow_stands_at_the_cables_start_along_its_first_direction(two):
     sc, made, _crane, _lay = two
     it = paths.find(sc, made["cable"])

@@ -1023,10 +1023,10 @@ def test_a_bend_tighter_than_the_smallest_bend_warns(rope):
     assert paths.status(sc, cable(sc)) == (text, "WARN")
     r = animation.bake(sc, run_step(sc, 1.0))
     # task 0532d: the tightest first, then the other stations under the MBR in one line along the cable – the drum's
-    # inner turns (R 0.26 m) are checked too once an MBR is typed
+    # inner turns (R 257 mm) are checked too once an MBR is typed
     assert r["warnings"] == [f"Cable 'Wire rope' {text}",
-                             "Cable 'Wire rope' also bends tighter than its smallest bend at 'WIRE ON DRUM' (R 0.26 m)"
-                             " and 'SHEAVE 1' (R 0.25 m)"]
+                             "Cable 'Wire rope' also bends tighter than its smallest bend at 'WIRE ON DRUM' (R 257 mm)"
+                             " and 'SHEAVE 1' (R 250 mm)"]
     cable(sc).mbr = 0.19
     assert "'SHEAVE 2'" in paths.status(sc, cable(sc))[0]
     cable(sc).mbr = 0.17

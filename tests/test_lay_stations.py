@@ -163,9 +163,6 @@ def test_every_station_from_the_carousels_inner_turns_to_the_touch_down(folder):
     assert rows[-2]["label"] == "where it leaves 'STERN CHUTE'" and rows[-1]["label"] == "the touch-down"
 
 
-@pytest.mark.xfail(strict=True, reason="lay_stations._sea_stations gives the hang-off AND the touch-down s = item.length "
-                   "(the whole cable, 119.5 m with 60 m laid; ~0 at the first live solve, before the length is known): "
-                   "the touch-down is not a hanging length past the hang-off")
 def test_the_stations_distance_along_the_cable_grows_to_the_touch_down(folder):
     """DESIGN 1: stations "in order from the start", ``s`` = m along the cable from its start (the red mark is put at
     a station's ``s`` along the drawn cable, ``cable_mark.place``). The hang-off lies a few metres past the chute, the
@@ -251,9 +248,6 @@ def test_live_the_tightest_is_named_and_the_others_kept(folder):
     assert low_names(it) == [("SPOOL", "Carousel"), ("SHEAVE", "GUIDE SHEAVE"), ("SHEAVE", "CABLE ROLLER")]
 
 
-@pytest.mark.xfail(strict=True, reason="paths.draw_cable's notes are written before the spool takes the cable's start "
-                   "(read_cad -> _note before spool.after_read): the notes a user gets after drawing the lay line name "
-                   "only 'GUIDE SHEAVE' in the 'also' line, not the carousel's inner turns (a later solve does)")
 def test_the_notes_after_drawing_name_the_carousels_inner_turns_too(folder):
     sc, made = model(folder, "lay")
     also = [x for x in made["notes"] if "also bends tighter" in x]
@@ -261,9 +255,6 @@ def test_the_notes_after_drawing_name_the_carousels_inner_turns_too(folder):
     assert "'Carousel'" in also[0] and also[0].find("'Carousel'") < also[0].find("'GUIDE SHEAVE'"), also
 
 
-@pytest.mark.xfail(strict=True, reason="with a typed MBR the tightest's sentence (kinds.mbr_words: the Sizes unit, "
-                   "'160 mm') and the 'also' line (lay_stations.notes -> offshore_units 'bend': 'R 0.8 m') say their "
-                   "radii in two units one under the other")
 def test_with_a_typed_mbr_the_tightest_and_the_also_line_say_one_unit(folder):
     import re
     sc, made = model(folder, "lay")
@@ -430,9 +421,6 @@ def test_two_grips_share_the_drop_evenly_from_the_back_tension(folder):
     assert v["grip3"] is None and v["held4"] is None
 
 
-@pytest.mark.xfail(strict=True, reason="two numbers for one grip: the Tensioners rows (grips.tensions -> core/grip."
-                   "tension_steps, ui_paths.grip_lines) leave out the height term DESIGN 3 asks for, the stations "
-                   "(lay_stations) count it – 4.23 vs 4.60 kN on Tensioner 1's sea side, 2.230 vs 2.239 kN held")
 def test_the_tensioners_rows_and_the_stations_say_the_same_pull(folder):
     sc, made = model(folder, "grips")
     it = cable(sc, made)
@@ -463,9 +451,6 @@ def test_a_larger_back_tension_starts_the_line_higher_and_each_grip_holds_less(f
         paths.changed(sc, cable(sc, made))
 
 
-@pytest.mark.xfail(strict=True, reason="lay_stations.stations makes a GRIP station of a grip contact that does not grip "
-                   "(the else branch) and core/lay_line.pulls shares the drop over every GRIP station: Tensioner 1 "
-                   "with 'Grips the cable' off still holds 2.24 kN")
 def test_a_grip_that_lets_go_holds_nothing(folder):
     """A tensioner set not to grip (task 0532c: "Grips the cable" off) holds none of the pull: the other one holds it
     all, as the Tensioners rows say (``grips.tensions`` counts only the grips that grip)."""
@@ -478,10 +463,12 @@ def test_a_grip_that_lets_go_holds_nothing(folder):
         paths.changed(sc, cable(sc, made))
         update()
         it = cable(sc, made)
-        g = {r["name"]: r for r in _grip_rows(rows_now(sc, it))}
+        rows = rows_now(sc, it)
+        g = {r["name"]: r for r in _grip_rows(rows)}
         steps = grips.tensions(sc, it)
         assert [s[0] for s in steps] == ["Tensioner 2"]
-        assert not g["Tensioner 1"]["held"], g["Tensioner 1"]
+        t1 = next(r for r in rows if r["name"] == "Tensioner 1")     # still a station: the cable runs through it
+        assert t1["kind"] != "GRIP" and not t1.get("held"), t1
         assert g["Tensioner 2"]["held"] == pytest.approx(steps[0][3], abs=0.02)
     finally:
         c1 = next(c for c in cable(sc, made).contacts if c.kind == "GRIP" and c.name == "Tensioner 1")
@@ -540,9 +527,6 @@ def test_heights_follow_each_moment(folder):
     assert np.ptp(zs) > 1.0, zs
 
 
-@pytest.mark.xfail(strict=True, reason="lay_stations._sea_stations names the hang-off once for the whole Build (the wheel "
-                   "it leaves most often): at frame 1 the moving model's cable leaves the HORN, the row says 'SHEAVE' "
-                   "(and values()['chute'] reads the SHEAVE's pull there)")
 def test_the_hang_off_is_named_after_the_wheel_it_leaves_at_the_frame_shown(folder):
     """At the start of the animation the cable hangs off the HORN (the chute, before the hanger tilts)."""
     sc, made = model(folder, "moving")
@@ -557,9 +541,6 @@ def test_the_hang_off_is_named_after_the_wheel_it_leaves_at_the_frame_shown(fold
     assert hang["label"] == f"where it leaves '{n['hang_off']}'", (hang["label"], n["hang_off"])
 
 
-@pytest.mark.xfail(strict=True, reason="the touch-down station's s is item.length (lay_stations._sea_stations), so "
-                   "cable_mark.place puts the ring at the end of the laid cable on the seabed – 66 m from the touch-down "
-                   "on the moving model")
 def test_the_red_mark_at_the_touch_down_when_it_is_the_tightest(folder):
     """0550 row 18: the ring stands at the tightest station – here the touch-down, at the frame it is tightest."""
     sc, made = model(folder, "moving")

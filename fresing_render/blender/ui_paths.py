@@ -306,8 +306,8 @@ def grip_lines(scene, cb, ct) -> dict:
     why = "Tension: only for a cable into the sea"
     for name, a, b, h in grips.tensions(scene, cb):
         if name == ct.name:
-            held = (f"Holds {ut.like(h * 1000.0, 'force', 1)}: {ut.like(a * 1000.0, 'force', 1)} on the sea side, "
-                    f"{ut.like(b * 1000.0, 'force', 1)} after it")
+            held = (f"Holds {ut.like(h * 1000.0, 'force', 1)}: {ut.like(a * 1000.0, 'force', 1)} on the carousel "
+                    f"side, {ut.like(b * 1000.0, 'force', 1)} on the sea side")
     if not ct.grips and cb.b_kind == "SEA":
         why = "Tension: this grip does not grip the cable"
     return {"tracks": " and ".join(names) if names else "no tracks", "closes": closes, "pads": pads,

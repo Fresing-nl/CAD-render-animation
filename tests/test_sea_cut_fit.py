@@ -239,8 +239,6 @@ def test_random_cameras_aft_and_beside_are_seen_whole_or_capped():
                 fitted["width"]), cam
 
 
-@pytest.mark.xfail(strict=True, reason="core/sea_cut_fit.seen returns an empty array (not n x False) for a camera under "
-                   "the water: its answers no longer line up with the points (minor: seen_share guards it today)")
 def test_seen_says_one_answer_per_point_under_water():
     """``seen``'s docstring: "(n,) bool for the points under water" – also from a camera that cannot see them."""
     n = int((CABLE[:, 2] < WATER).sum())
