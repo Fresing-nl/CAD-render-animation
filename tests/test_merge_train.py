@@ -497,3 +497,15 @@ def test_main_moved_by_code_meanwhile_the_train_is_tested_again(repo):
     assert mt.step(env, log=out.append) == 0 and "no run yet" in out[-1]
     env.give_run(t2["sha"], t["branch"])
     assert mt.step(env, log=out.append) == 0 and "landed on main" in out[-1]
+
+
+def test_a_dry_branch_gets_its_task_number_from_the_queue(repo):
+    """--step --dry --branches: a web session's branch name has no task number – the claim queue's line gives it."""
+    env = FakeEnv(repo)
+    q = "# q\n\ntask 0702 · claude/modest-brown-m0gprq · queued 14 Dec 20:47 · seen 15 Dec 02:55\n"
+    env.push_main({"tasks/QUEUE.md": q}, "a session queued")
+    env.fetch_main()
+    assert mt.task_for_branch(env, "claude/modest-brown-m0gprq") == "0702"
+    assert mt.task_for_branch(env, "task/0585d3-x") == "0585d3"
+    assert mt.task_for_branch(env, "claude/cad-render-task-0715-on7vj9") == "0715"
+    assert mt.task_for_branch(env, "claude/no-number") == "claude/no-number"

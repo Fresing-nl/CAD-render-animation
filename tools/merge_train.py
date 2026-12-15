@@ -1254,6 +1254,15 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print) -> int:
     return 0
 
 
+def task_for_branch(env, branch: str) -> str:
+    """The task number of a branch: its line in tasks/QUEUE.md or tasks/TRAIN.md on main (a web session's branch name
+    has none), else from its name (task/NNNN-…, or a number standing alone in it), else the name itself."""
+    known = {e["branch"]: e["task"] for e in env.cs.read_queue(env.main_text(env.cs.QUEUE))}
+    known.update({e["branch"]: e["task"] for e in read_train(env.main_text(TRAIN))["waiting"]})
+    m = re.search(rf"(?<![0-9a-z]){TASK_NO}(?![0-9])", branch)
+    return known.get(branch) or env.cs.task_of_branch(branch) or (m.group(0) if m else branch)
+
+
 def describe_train(text: str) -> list[str]:
     st = read_train(text)
     out = []
@@ -1320,7 +1329,7 @@ def main(argv=None) -> int:
             for b in [x.strip() for x in a.branches.split(",") if x.strip()]:
                 head = env.fetch_branch(b)
                 sha, run = green_commit(env, b, head) if head else ("", None)
-                task = env.cs.task_of_branch(b) or (re.search(TASK_NO, b).group(0) if re.search(TASK_NO, b) else b)
+                task = task_for_branch(env, b)
                 entries.append({"task": task, "branch": b, "sha": sha or "0" * 40,
                                 "run": str(run["id"]) if run else "0", "no_version": False, "when": env.now()})
         return step(env, k=a.k, dry=a.dry, entries=entries, trailer="\n".join(a.trailer))
