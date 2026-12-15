@@ -1,6 +1,6 @@
 # 0695 – Lead motions from joints in sight; loops and words
 
-**Who:** worker · **Status:** running · **Branch:** `task/0695-lead-motions-joints-loops`
+**Who:** worker · **Status:** done (0.2.544)
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/lead_motions.py`, `blender/lead_motions.py` (`unique_name` / `add` + the loop findings), `blender/ui_lead_motions.py`, `blender/lead_strip.py`, `blender/ops_lead_strip.py`, `core/web3d_lead.py`, `web/fr_page.js` (the lead-motion part only), guide `docs/guide/090-motion/` (the lead-motion section)
 **Not:** `ops_lead_motions.py` (0685)
@@ -66,5 +66,14 @@ Visible: guide 090-motion/110 (the + way, the first name, a loop picked in a bar
 motions), and `pccheck/lines/motion.py` belongs to 0694. **Guide picture** `lead_motions_editor.png` still shows the
 Rows list without its + – for 0729 (guide retakes B, after 0695).
 
-Local: the lead / page / function / registration / client-view / guide tests (371 passed). Runs: see below.
+Local: the lead / page / function / registration / client-view / guide tests (371 passed).
+
+**Runs (released as 0.2.544):** `[full run]` 1 red – my new real-app test was missing from the colour checklist
+(`tools/colour_inventory.py`; fixed) and `test_drag_is_no_slower_with_the_plan` (known timing flake); `[full run]` 2
+red only on that timing test, one "re-run failed jobs" green. Landing run (full: main brought shared code) red on
+`test_stamps_breaker` – a test of task 0584c with the day pinned in its asserts but not in `land()`, red for every task
+after midnight; fixed here (autouse fixture pins `stamps.amsterdam_today`) – plus two known flakes (lesson Ctrl+Z,
+headless browser in `web3d.surroundings`). The next run: only `test_modes`' 200 ms switch timing red, green on the
+third "re-run failed jobs" (passes locally, no modes code changed). Main's run: docs mode, release published and
+offered. Left on GitHub for the owner to delete: branch `task/0695-lead-motions-joints-loops` (a stray push).
 
