@@ -138,8 +138,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.508",
-   "fp": "d0a40907cc89e601"
+   "changed": "0.2.548",
+   "fp": "2944d36565ec3362"
   },
   "lifting_make": {
    "added": "0.2.159",

@@ -5038,7 +5038,7 @@
 "maker.looks"
 ],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5070,7 +5070,7 @@
 ],
 "pccheck": [],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.529",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8534,7 +8534,8 @@
 "render_pace"
 ],
 "pccheck": [
-"render.pace"
+"render.pace",
+"queue.safe_end"
 ],
 "lesson": "",
 "since": "0.2.435",
@@ -9994,11 +9995,12 @@
 "backups"
 ],
 "pccheck": [
-"backups.makes_one"
+"backups.makes_one",
+"backups.after_a_crash"
 ],
 "lesson": "basics_app:6",
 "since": "0.2.187",
-"changed": "0.2.463",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",

@@ -18,7 +18,7 @@ import bpy
 
 from ..core import email_clip as EC
 from ..core import presets, studio
-from . import animation, build, cameras, logic, states
+from . import animation, cameras, logic, states
 
 CAMERA = "E-mail clip camera"
 
@@ -37,11 +37,8 @@ def film_of(scene):
 
 
 def project_name(scene) -> str:
-    n = bpy.path.display_name_from_filepath(bpy.data.filepath) if bpy.data.filepath else ""
-    if n:
-        return n
-    roots = build.model_roots(scene)
-    return str(roots[0].get(build.PROP_NAME, roots[0].name)) if roots else "Fresing Render"
+    from . import video                    # task 0698: the project's name, else the machine's name made readable
+    return video.project_title(scene) or "Fresing Render"
 
 
 def _copy(src, dst, skip=()) -> None:
@@ -135,6 +132,25 @@ def _shot(scene, cam, film=None):
     return shot
 
 
+SIZE_KEY = "fr_email_res"        # task 0698 (0663 #7): on the scene – the clip's size the user took ("mail" = 480 x 270)
+
+
+def size_of(scene) -> str:
+    """The clip's size: 960 x 540 (``EC.RESOLUTION``), or 480 x 270 once "Half size" was taken on a slow PC."""
+    v = scene.get(SIZE_KEY, "")
+    return v if v in (EC.RESOLUTION, EC.SMALL) else EC.RESOLUTION
+
+
+def set_size(scene, res: str) -> None:
+    scene[SIZE_KEY] = res if res in (EC.RESOLUTION, EC.SMALL) else EC.RESOLUTION
+
+
+def size_words(scene) -> str:
+    """"960 × 540" / "480 × 270"."""
+    size = presets.compute("presentation", size_of(scene), "auto", 300, 0.0, 1920, 1080)
+    return f"{size.width} × {size.height}"
+
+
 LOCKED_FILM = ("In the Client view the clip turns round the model – the start of the film needs the full app")
 
 
@@ -176,7 +192,7 @@ def make(scene, mode: str, keep_build: bool = False) -> dict:
         a.tail = 0.0
         a.quality = s.turntable_quality
         a.music_on = False
-    a.out_resolution = EC.RESOLUTION
+    a.out_resolution = size_of(scene)
     a.video = "MP4"
     _brand(scene, a, film)
 
