@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.566 – 15 Dec 2026 – 3D page: soft light baked is the standard light (task 0742)
+
+- **3D page > Light**: **Soft light baked, sun live** is now the standard – in a new project's export window and in
+  exports made without the window. Live only stays one click away; a project that picked Live only keeps it. A project
+  that never touched Light now starts on Soft light baked (made with an earlier test version: allowed before the
+  baseline).
+- When the bake is estimated at more than about 2 minutes (a big machine), the estimate line turns orange and Export
+  asks once: **Export with baked light** or **Live only for this export**. An export nobody is asked about bakes
+  anyway and says so in its result line.
+
 ## 0.2.565 – 15 Dec 2026 – Slings round a part from a spreader's padeyes (task 0655b)
 
 - **8 Lifting plan > Lifting gear window**: slings round a part may now hang from a spreader's bottom padeyes. The new

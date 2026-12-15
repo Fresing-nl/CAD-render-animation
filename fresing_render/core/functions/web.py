@@ -23,7 +23,7 @@ fn(id="web.surroundings", order=2000, task_ws=('sales', 'houses'), title="Web 3D
 fn(id="web.marine_detail", order=2010, title="Web 3D model: Marine detail Normal / Fine", family="web", panel="FRESING_PT_web3d",
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", order=2020, task_ws=('sales', 'houses'), title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",
-   guide="web3d-light", tour=("web3d_light",), pccheck=("web3d.bake",), since="0.2.89", changed="next")
+   guide="web3d-light", tour=("web3d_light",), pccheck=("web3d.bake",), since="0.2.89", changed="0.2.566")
 fn(id="web.moving", order=2030, title="Web 3D model: cables, ropes, hoses and tracks move with their looks; a milled block is cut as the program plays", family="web",
    panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving", "web3d.milling"), since="0.2.114",
    changed="0.2.441")                                  # task 0575: a milled block cut on the page
