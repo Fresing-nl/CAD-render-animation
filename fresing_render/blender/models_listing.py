@@ -95,6 +95,20 @@ def models(scene) -> list:
     return rows
 
 
+def stamp_of(scenes) -> tuple:
+    """(format, app version) of the newest scene stamp of ``scenes``."""
+    fmt, app = 0, ""
+    for sc in scenes:
+        f = sc.get("fr_format")
+        try:
+            f = int(f) if f is not None else 0
+        except (TypeError, ValueError):
+            f = 0
+        if f >= fmt:
+            fmt, app = f, str(sc.get("fr_app_version", "") or sc.get("fr_saved_by", "") or "")
+    return fmt, app
+
+
 def listing(scenes=None, stamp=None) -> dict:
     """Every scene's models (``scenes``: this project's own when None): {"version", "format", "app", "scenes":
     [{"name", "models"}]}; ``stamp`` = (format, app version) of the newest scene stamp, read from the scenes when
@@ -102,16 +116,7 @@ def listing(scenes=None, stamp=None) -> dict:
     if scenes is None:
         scenes = [sc for sc in bpy.data.scenes if sc.library is None]
     if stamp is None:
-        fmt, app = 0, ""
-        for sc in scenes:
-            f = sc.get("fr_format")
-            try:
-                f = int(f) if f is not None else 0
-            except (TypeError, ValueError):
-                f = 0
-            if f >= fmt:
-                fmt, app = f, str(sc.get("fr_app_version", "") or sc.get("fr_saved_by", "") or "")
-        stamp = (fmt, app)
+        stamp = stamp_of(scenes)
     out = []
     for sc in scenes:
         rows = models(sc)
@@ -120,9 +125,24 @@ def listing(scenes=None, stamp=None) -> dict:
     return {"version": VERSION, "format": stamp[0], "app": stamp[1], "scenes": out}
 
 
-def write(stamp=None) -> None:
-    """The listing into this project (a save calls it, after the format stamp)."""
+_KEPT: dict = {"key": None, "body": None}
+STATS = {"made": 0, "kept": 0}      # tests: how many saves worked the listing out / kept it
+
+
+def write(stamp=None, key=None) -> None:
+    """The listing into this project (a save calls it, after the format stamp). ``key``: what the models depend on
+    (the caller's – task 0708, review 0668 H 9: a pass over every object cost every save 0.1 s at 25,000 parts and
+    0.5 s at 100,000); the same key as at the last write, with the stamp and the text unchanged = nothing to do."""
     txt = next((t for t in bpy.data.texts if t.name == NAME and t.library is None), None)
+    if key is not None:
+        scenes = [sc for sc in bpy.data.scenes if sc.library is None]
+        key = (key, stamp if stamp is not None else stamp_of(scenes))
+        if _KEPT["key"] == key and txt is not None and _KEPT["body"] is not None and \
+                txt.as_string() == _KEPT["body"]:
+            STATS["kept"] += 1
+            return
+    STATS["made"] += 1
+    _KEPT["key"] = _KEPT["body"] = None
     got = listing(stamp=stamp)
     if txt is None:
         if not got["scenes"]:
@@ -132,6 +152,8 @@ def write(stamp=None) -> None:
     body = json.dumps(got, separators=(",", ":"))
     if txt.as_string() != body:
         txt.from_string(body)
+    if key is not None:
+        _KEPT["key"], _KEPT["body"] = key, body
 
 
 def read(path: str):

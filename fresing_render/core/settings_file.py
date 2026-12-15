@@ -61,8 +61,10 @@ def _num(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float("inf")
 
 
-def clean(value, kind: Kind):
-    """The value as the setting takes it, or raise ValueError with a plain reason."""
+def clean(value, kind: Kind, clamp: bool = False):
+    """The value as the setting takes it, or raise ValueError with a plain reason. ``clamp`` (task 0706, 0668 E 5): a
+    number outside the setting's range is brought to its nearer end (a range a later version narrowed: an old 45 of
+    "Every (minutes)" 1–30 reads as 30, not as the default)."""
     t = kind.type
     if t == "bool":
         if isinstance(value, bool):
@@ -73,11 +75,11 @@ def clean(value, kind: Kind):
             value = int(value)
         if not isinstance(value, int) or isinstance(value, bool):
             raise ValueError("not a whole number")
-        return int(_limit(value, kind))
+        return int(_clamp(value, kind) if clamp else _limit(value, kind))
     if t == "float":
         if not _num(value):
             raise ValueError("not a number")
-        return float(_limit(float(value), kind))
+        return float(_clamp(float(value), kind) if clamp else _limit(float(value), kind))
     if t == "str":
         if not isinstance(value, str):
             raise ValueError("not a text")
@@ -100,6 +102,14 @@ def _limit(v, kind: Kind):
         raise ValueError(f"below {kind.min:g}")
     if kind.max is not None and v > kind.max:
         raise ValueError(f"above {kind.max:g}")
+    return v
+
+
+def _clamp(v, kind: Kind):
+    if kind.min is not None and v < kind.min:
+        return type(v)(kind.min)
+    if kind.max is not None and v > kind.max:
+        return type(v)(kind.max)
     return v
 
 
@@ -151,6 +161,7 @@ def read(path: str, spec: dict) -> Result:
         return res
     res.version = version
     bad = []
+    moved = []
     for name, value in settings.items():
         if not isinstance(name, str):
             continue
@@ -158,11 +169,17 @@ def read(path: str, spec: dict) -> Result:
             res.extra[name] = value
             continue
         try:
-            res.values[name] = clean(value, spec[name])
+            res.values[name] = clean(value, spec[name], clamp=True)
         except ValueError as exc:
             bad.append(f"{name} ({exc})")
+            continue
+        if spec[name].type in ("int", "float") and not same(res.values[name], value):
+            moved.append(f"{name} ({value:g} → {res.values[name]:g})")
     if bad:
         res.notes.append("Some Fresing settings were left at their default: " + ", ".join(sorted(bad)) + ".")
+    if moved:
+        res.notes.append("Some Fresing settings were outside what this version allows and were set to the nearest "
+                         "value it does: " + ", ".join(sorted(moved)) + ".")
     return res
 
 
