@@ -1,6 +1,6 @@
 # 0703 – The render queue: safe end (no Shut down with unsaved work) and plain words
 
-**Who:** worker · **Status:** running (14 Dec) · **Branch:** `claude/loving-brahmagupta-60rqhg`
+**Who:** worker · **Status:** done (15 Dec, 0.2.547) · **Branch:** `claude/loving-brahmagupta-60rqhg`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `fresing_render/queue_runner.py`, `core/render_pace.py`, `blender/render_pace.py`, `blender/queue.py` (dirty flag, `only=` runs, the words – 0705 owns the job-env units lines, 0350d `on_load`'s old-row move), `blender/ui_motion.py` (`FRESING_PT_queue` only – 0694 owns the rest), `blender/ui_video.py`, `docs/guide/120-queue.md`, tests
 **Not:** `video.py` (0698)
@@ -93,5 +93,16 @@ before Python ends, which takes `handlers.py`'s exit step away – the note now 
 - Not tested on Windows by me: the notes' `os.replace` while the renderer reads (the reviewer judged it safe: a refused
   write is retried, a refused read keeps the PC on), the real `shutdown /s`. The PC check line runs on the owner's PC.
 
-**Runs:** _filled in below_
+**Runs:** 4 test runs on GitHub.
+- Lane run 49319459184 was red. The function list's frozen copy (`tests/data/functions_dump.json`) did not name the new PC-check line, so I added it.
+- `[full run]` 49323678510 was red in 4 pieces:
+  - 2 were mine, both fixed:
+    - the PC-check line's temporary folder `fr_apps_…` looked like a saved `fr_` key to `test_compat_fields` (now `fresing_open_apps_…`);
+    - the PC check's frozen copy (`tests/data/pccheck_dump_0585d1.json`) did not name `queue.safe_end` (written again).
+  - 2 were outside the change: web3d.surroundings (chromium gave no answer in 45 s) and the lifting drawing's drag count (ui_test r47).
+- Second `[full run]` 49348970296 was green after a re-run of one job: `test_drag_is_no_slower_with_the_plan`, a known flaky time box.
+- Catch-up 49433253258 (0.2.547) was green in 16 min.
+- Main was fast-forwarded to it, plus a merge of main's task list.
+
+The task waited about 5 h in the merge queue (14 Dec 20:30 → 15 Dec 01:52); one container restart stopped the queue command and it was started again.
 
