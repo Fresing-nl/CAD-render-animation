@@ -1590,6 +1590,9 @@ def heavy_roads(ctx):
     if not exe:
         _memory(ctx)
         return text + "; the view's turning not measured (Blender as a Python module has no window)"
+    if not ctx.has_gpu and sys.platform == "win32":       # (a Windows machine without one has no OpenGL at all:
+        _memory(ctx)                                      # a Blender with a window waits for ever)
+        return text + "; the view's turning not measured (no graphics card here)"
     folder = os.path.join(ctx.work, "roads_orbit")
     os.makedirs(folder, exist_ok=True)
     blend = os.path.join(folder, "Heavy roads.blend")

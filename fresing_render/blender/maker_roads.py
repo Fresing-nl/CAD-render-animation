@@ -567,9 +567,10 @@ def roads(scene) -> list:
 @persistent
 def save_pre(*_args) -> None:
     """Every ribbon emptied (derived: the terrain's refill writes it again through the hook)."""
-    if MT._blocked():
-        return
-    for sc, coll in MT._terrains():
+    found = MT._terrains()
+    if not found or MT._blocked():                  # no terrain: ask nothing (as the terrain's own save_pre: blocked()
+        return                                      # takes a newer stamp in memory as look-only)
+    for sc, coll in found:
         rc = next((c for c in coll.children if c.get(COLL_TAG)), None)
         if rc is None:
             continue
