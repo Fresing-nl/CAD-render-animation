@@ -1549,7 +1549,7 @@
 ],
 "lesson": "",
 "since": "0.2.430",
-"changed": "next",
+"changed": "0.2.559",
 "workspaces": [],
 "manual_estimate": [
 "part",
@@ -1773,7 +1773,7 @@
 ],
 "lesson": "ws_education:2",
 "since": "0.2.197",
-"changed": "",
+"changed": "0.2.555",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4027,7 +4027,7 @@
 ],
 "lesson": "ws_offshore:2",
 "since": "0.2.91",
-"changed": "0.2.157",
+"changed": "0.2.554",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4051,7 +4051,7 @@
 ],
 "lesson": "",
 "since": "0.2.381",
-"changed": "",
+"changed": "0.2.554",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5108,7 +5108,7 @@
 ],
 "lesson": "",
 "since": "0.2.498",
-"changed": "next",
+"changed": "0.2.558",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5142,7 +5142,7 @@
 ],
 "lesson": "",
 "since": "0.2.515",
-"changed": "0.2.526",
+"changed": "0.2.558",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5176,7 +5176,7 @@
 ],
 "lesson": "",
 "since": "0.2.521",
-"changed": "next",
+"changed": "0.2.558",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5210,7 +5210,7 @@
 ],
 "lesson": "",
 "since": "0.2.520",
-"changed": "next",
+"changed": "0.2.558",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5243,7 +5243,7 @@
 "scene.screens_pause"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.553",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5538,7 +5538,7 @@
 ],
 "lesson": "",
 "since": "0.2.499",
-"changed": "",
+"changed": "0.2.561",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5580,6 +5580,40 @@
 "manual_estimate": [],
 "headline": true,
 "short": ""
+},
+{
+"id": "scene.plants",
+"title": "Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.plants_add",
+"text": "",
+"prop": "",
+"guide": "terrain-plants",
+"tour": [
+"outdoor_plants"
+],
+"pccheck": [
+"scene.plants"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"place trees, bushes and rocks round the machine by hand"
+],
+"headline": false,
+"short": "Plants and rocks"
 },
 {
 "id": "scene.sea_more",
@@ -6391,7 +6425,7 @@
 ],
 "lesson": "",
 "since": "0.2.419",
-"changed": "0.2.531",
+"changed": "0.2.557",
 "workspaces": [
 "lifting"
 ],
@@ -6417,7 +6451,7 @@
 ],
 "lesson": "",
 "since": "0.2.500",
-"changed": "0.2.531",
+"changed": "0.2.557",
 "workspaces": [
 "lifting"
 ],
@@ -6954,7 +6988,7 @@
 ],
 "lesson": "",
 "since": "0.2.86",
-"changed": "",
+"changed": "0.2.556",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8877,7 +8911,7 @@
 ],
 "lesson": "",
 "since": "0.2.235",
-"changed": "0.2.368",
+"changed": "0.2.555",
 "workspaces": [
 "cnc",
 "offshore",
@@ -9768,7 +9802,7 @@
 ],
 "lesson": "",
 "since": "0.2.425",
-"changed": "next",
+"changed": "0.2.562",
 "workspaces": [
 "cnc",
 "offshore",

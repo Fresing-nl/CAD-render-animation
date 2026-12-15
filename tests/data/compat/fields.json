@@ -16215,13 +16215,33 @@
   },
   "fr_scale": {
    "files": [
-    "blender/chips.py"
+    "blender/chips.py",
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
   "fr_scatter": {
    "files": [
+    "blender/maker_scatter.py",
     "blender/surroundings.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_scatter_layer": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "name"
+  },
+  "fr_scatter_shapes": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_scatter_view_of": {
+   "files": [
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
@@ -16475,7 +16495,8 @@
   "fr_size": {
    "files": [
     "blender/asset_use.py",
-    "blender/coolant.py"
+    "blender/coolant.py",
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
@@ -16686,6 +16707,7 @@
   },
   "fr_tc_": {
    "files": [
+    "blender/maker_scatter.py",
     "blender/maker_terrain.py"
    ],
    "kind": "derived"
@@ -16979,6 +17001,7 @@
   "fr_tw0": {
    "files": [
     "blender/ground_looks.py",
+    "blender/maker_scatter.py",
     "blender/maker_terrain.py"
    ],
    "kind": "derived"
@@ -16986,6 +17009,7 @@
   "fr_tw1": {
    "files": [
     "blender/ground_looks.py",
+    "blender/maker_scatter.py",
     "blender/maker_terrain.py"
    ],
    "kind": "derived"
@@ -17023,6 +17047,12 @@
     "blender/ui_units.py"
    ],
    "kind": "name"
+  },
+  "fr_up": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
   },
   "fr_up_axis": {
    "files": [
@@ -17070,9 +17100,16 @@
    ],
    "kind": "derived"
   },
+  "fr_var": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_version": {
    "files": [
     "blender/fade.py",
+    "blender/maker_scatter.py",
     "blender/props_scale.py"
    ],
    "kind": "stamp"
@@ -17714,6 +17751,12 @@
    "files": [
     "blender/web3d_xview.py",
     "pccheck/lines/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yaw": {
+   "files": [
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },

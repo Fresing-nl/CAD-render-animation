@@ -30,6 +30,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground | #terrain-paint |
 | contour lines, height lines, top view map | #terrain-map |
+| tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |

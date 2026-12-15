@@ -4562,6 +4562,22 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "scene.plants",
+   "title": "Surroundings maker: trees, bushes, rocks and grass painted on the ground",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked out again), the project saved (its plants' points emptied in the file) and opened again (the same plants back, point for point); rendered small (processor, draft) from a low camera: judge green trees and darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, nothing pink or floating",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_plants",
+   "code": "56aa1090d856a4d4"
+  },
+  {
    "id": "app.switch",
    "title": "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth",
    "since": "0.2.472",
@@ -4612,7 +4628,7 @@
   {
    "id": "scene.screens_pause",
    "title": "Screens: Pause the screens holds the picture; a project saved paused opens playing",
-   "since": "next",
+   "since": "0.2.553",
    "modes": [
     "full"
    ],
@@ -5160,6 +5176,22 @@
    "limit": 0.0,
    "fn": "heavy_terrain",
    "code": "25f6a0deb04dc04a"
+  },
+  {
+   "id": "heavy.plants",
+   "title": "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) with a broadleaf and a conifer layer painted: first a patch of about 10,000 trees, then the whole ground (about 100,000; scaled down about 10,000). Each time: how long the trees take to be worked out, a small picture from inside the forest (graphics card, draft), the Solid view's picture as the view draws it, the work of one camera move (the trees cut to what the camera sees) and the memory",
+   "expected": 240,
+   "shows": "Whether a forest of this size stays usable on this PC: render time, how long the view takes to follow a camera move, how much memory the trees take",
+   "not_shown": "The 3D view's real frame rate on your screen (the check runs without a window: the Solid picture and a camera move's work stand in for it), grass (it is made near the camera only)",
+   "limit": 0.0,
+   "fn": "heavy_plants",
+   "code": "a1670e04dfef5887"
   },
   {
    "id": "heavy.welds",
@@ -5965,6 +5997,7 @@
   "maker_doors",
   "maker_looks",
   "maker_plan",
+  "maker_plants",
   "maker_terrain",
   "maker_workshop",
   "milling_air",
@@ -6403,6 +6436,7 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
+   "scene.plants",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -6438,6 +6472,7 @@
    "heavy.mesh",
    "heavy.spool",
    "heavy.terrain",
+   "heavy.plants",
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.crane_drag"
@@ -6853,6 +6888,7 @@
     "maker.doors",
     "lifting.own_gear_use",
     "maker.terrain",
+    "scene.plants",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -6888,6 +6924,7 @@
     "heavy.mesh",
     "heavy.spool",
     "heavy.terrain",
+    "heavy.plants",
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.crane_drag"
@@ -6927,6 +6964,7 @@
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
+    "tour.outdoor_plants",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7382,6 +7420,7 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
+   "scene.plants",
    "app.switch",
    "scene.screens",
    "scene.screen_step",

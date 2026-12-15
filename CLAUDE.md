@@ -619,6 +619,14 @@ fresing_render/            the Blender extension (Python package)
                            `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623),
                            `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`); task 0624a: `add_/set_/remove_mezzanine`, `_stair`, `_marking` (no button
                            yet; a walkway change remakes the floor's wear map, `maker_looks_floors.walkways`)
+    maker_scatter.py       task 0628b: plants on the terrain (core/scatter.py's layers) – the collection "FR plants" (its
+    ops_maker_scatter.py   JSON in `fr_scatter`), one point object per layer (tag `fr_scatter_layer`, points written only
+                           for the layers whose tiles changed: `maker_terrain.AFTER_UPDATE` → `on_tiles`), the "FR
+                           scatter" Geometry Nodes (camera culling + reach, a ring for shadows, Far, LOD, view shapes,
+                           Cull in view / Full in view) and "FR grass" (per tile near the camera, 15–45 m thinning, a
+                           hash of the place: no shimmer); point meshes emptied in `save_pre`, refilled after; a picker
+                           prop as a layer's source; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
+                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
                            door, its joint(s) made for every door of one change in ONE batch (`finish`, first in `AFTER`;

@@ -54,7 +54,8 @@ TILE_POINTS = (T.TILE + 1) ** 2
 REFILL_AFTER = 1.0               # s: the safety timer of a save that never finished
 PAD_TOL = 1e-3                   # m: a pad this close to the models' footprint has not moved
 
-AFTER_UPDATE: list = []          # hooks fn(scene, tiles): the tiles written (the Map view's refresh)
+AFTER_UPDATE: list = []          # hooks fn(scene, tiles): the tiles written (the Map view's refresh; task 0628b: the
+#                                  plants) – also after a read (open, undo) and the tiles made again after a save
 TIMES: dict = {}                 # the last operations' times (s) – tests and the PC check read them
 
 _CACHE: dict = {}                # collection pointer -> T.Terrain: ONE core per terrain collection, whichever scene
@@ -429,6 +430,7 @@ def current(scene) -> T.Terrain | None:
         TIMES["read"] = time.perf_counter() - t0
         if t is not None:
             _CACHE[key] = t
+            _after(scene, t.tile_ids())          # task 0628b: tiles read back (open, undo) – the hooks follow
     return t
 
 
@@ -1010,6 +1012,7 @@ def _refill() -> int:
         t = current(sc)
         if t is not None:
             _sync_tiles(coll, t, new=False)
+            _after(sc, t.tile_ids())             # task 0628b: the tiles made again after a save – the hooks follow
             done += 1
         if STORE in coll:
             del coll[STORE]
@@ -1032,6 +1035,7 @@ def refill_empty():
             t = current(sc)
             if t is not None:
                 _sync_tiles(coll, t, new=False)
+                _after(sc, t.tile_ids())         # task 0628b
     return None
 
 
