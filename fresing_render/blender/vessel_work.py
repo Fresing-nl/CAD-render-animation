@@ -610,6 +610,8 @@ def _flow_nodes(b, V, cur):
     knots, (cos, sin) of the drift) – the drift's direction is (aft, port). ``V``: the speed channel (knots ahead);
     ``cur``: the current (u, v) m/s, a constant of the build."""
     cu, cv = float(cur[0]), float(cur[1])
+    # (task 0702: no current and no speed: W = 0 and no direction (0, 0) – the wake and the Kelvin waves are 0 then
+    # by their speed)
     w = b.comb(b.math("MULTIPLY_ADD", V, core.KNOT, -cu), cv, 0.0)
     knots = b.math("DIVIDE", b.vec("LENGTH", w), core.KNOT)
     d = b.sep(b.vec("NORMALIZE", w))
@@ -679,8 +681,8 @@ def _jet_nodes(b, u, v, V, i, tu, tv, hl, hb, cur=None):
     pv = b.math("SUBTRACT", v, b.math("MULTIPLY_ADD", dv, r, tv))
     s = b.math("MULTIPLY_ADD", pu, du, b.math("MULTIPLY", pv, dv))
     qn = b.math("SUBTRACT", b.math("MULTIPLY", pv, du), b.math("MULTIPLY", pu, dv))
-    if cur is not None and (float(cur[0]) or float(cur[1])):
-        cu, cv = float(cur[0]) / core.JET_SPEED, float(cur[1]) / core.JET_SPEED
+    if True:      # task 0702: always these nodes (no current: 1 + 0 and 0 – the same numbers), so a type change
+        cu, cv = (float(c) / core.JET_SPEED for c in (cur or (0.0, 0.0)))     # sets them in place
         ud = b.math("MULTIPLY_ADD", du, cu, b.math("MULTIPLY_ADD", dv, cv, 1.0))         # 1 + U.d / c
         un = b.math("MULTIPLY_ADD", du, cv, b.math("MULTIPLY", dv, -cu))                  # U.n / c
         s = b.math("DIVIDE", s, b.math("MAXIMUM", ud, core.JET_STRETCH_MIN))
@@ -699,19 +701,18 @@ def _jet_nodes(b, u, v, V, i, tu, tv, hl, hb, cur=None):
 def water_nodes(b, x, y, time, dist, lay: dict):
     """The vessel's water in the sea's shader: (foam of the jets or None, height for a bump or None). ``x``, ``y``:
     the sea object's coordinates; ``lay``: ``layout`` as built."""
+    height, foam = None, None
+    if not lay.get("ahead") and not lay.get("thrusters"):       # task 0702: no nodes at all (a still vessel)
+        return foam, height
     sign, (mx, my) = float(lay["sign"]), lay["mid"]
     hl, hb = float(lay["hl"]), float(lay["hb"])
     u = b.math("MULTIPLY", b.math("SUBTRACT", x, mx), sign)
     v = b.math("MULTIPLY", b.math("SUBTRACT", y, my), sign)
     V = speed_socket(b)
-    cur = lay.get("cur")                      # task 0403: the current (vessel frame, m/s); none: as before
-    height, foam = None, None
+    cur = lay.get("cur") or (0.0, 0.0)        # task 0403: the current (vessel frame, m/s); task 0702: 0 = as before
     if lay.get("ahead"):
-        if cur:
-            Vw, turn = _flow_nodes(b, V, cur)
-            height = _kelvin_nodes(b, u, v, Vw, hl, dist, turn)
-        else:
-            height = _kelvin_nodes(b, u, v, V, hl, dist)
+        Vw, turn = _flow_nodes(b, V, cur)     # (task 0702: always along W – no current: W = V, no turn)
+        height = _kelvin_nodes(b, u, v, Vw, hl, dist, turn)
     jets = None
     for i, (_kind, tu, tv) in enumerate(lay.get("thrusters", [])[:core.MAX_THRUSTERS]):
         j = _jet_nodes(b, u, v, V, i, float(tu), float(tv), hl, hb, cur)
@@ -736,27 +737,34 @@ def water_nodes(b, x, y, time, dist, lay: dict):
     return foam, height
 
 
+TRAIL_FREE = 1e6          # knots added to the cap on the trail's speed when the current makes a trail (task 0702)
+
+
 def drift_nodes(b, x, y, t, stern, mid, flip, V, lay: dict | None = None):
     """The trail's coordinates for ``surroundings._wake_shader`` (task 0403): (xb, lat, speed, flow) – ``xb`` metres
     aft of the stern along the trail, ``lat`` across it (``_wake_shader`` takes its absolute value), ``speed`` the
     knots the trail is drawn at, ``flow`` the noise's coordinates moving with the water. ``x``, ``y``: the sea
     object's coordinates; ``stern``, ``mid``, ``flip``: from its ``fr_wake`` / ``fr_wake_flip``; ``V``: the speed
-    channel; ``lay``: the layout as built (``fr_vw``: its ``cur`` and ``trail``). No current: exactly the nodes and
-    numbers of before (the stern line, the speed ahead, the noise moving along x)."""
+    channel; ``lay``: the layout as built (``fr_vw``: its ``cur`` and ``trail``). No current: the numbers of before
+    (the stern line, the speed ahead, the noise moving along x) from the same nodes as with one (task 0702)."""
     x = b.math("MULTIPLY", x, b.math("MULTIPLY_ADD", flip, -2.0, 1.0))      # task 0082: bow at +x (stern at min x)
     xb = b.math("SUBTRACT", x, stern)
     lat = b.math("SUBTRACT", y, mid)
-    cur = (lay or {}).get("cur")
-    if not cur:
-        flow = b.comb(b.math("MULTIPLY_ADD", b.math("MULTIPLY", V, core.KNOT), b.math("MULTIPLY", t, -1.0), x), y, 0.0)
-        return xb, lat, V, flow
-    port = b.math("MULTIPLY", lat, b.math("MULTIPLY_ADD", flip, 2.0, -1.0))   # to port (bow at -x: port is -y)
+    # task 0702: the same nodes with or without a current (a current of 0 turns nothing and adds no speed), so an
+    # ocean type with a current and one without set the water's numbers in place instead of making ~1,800 nodes again
+    lay = lay or {}
+    cur = lay.get("cur") or (0.0, 0.0)
+    side = b.math("MULTIPLY_ADD", flip, 2.0, -1.0)
+    port = b.math("MULTIPLY", lat, side)       # to port (bow at -x: port is -y)
     Vw, turn = _flow_nodes(b, V, cur)
     xb, lat = _turned(b, xb, port, turn)
-    if not lay.get("trail"):                  # below "Trail from current": the current adds no trail (core.trail_knots)
-        Vw = b.math("MINIMUM", Vw, V)
-    flow = b.comb(b.math("MULTIPLY_ADD", b.math("MULTIPLY", Vw, core.KNOT), b.math("MULTIPLY", t, -1.0), xb), lat,
-                  0.0)
+    # below "Trail from current" the current adds no trail (core.trail_knots): the speed at most the speed ahead
+    Vw = b.math("MINIMUM", Vw, b.math("ADD", V, TRAIL_FREE if lay.get("trail") else 0.0))
+    # the noise moves with the water; with no current exactly today's coordinates (x, y) – the stern and the middle
+    # added back, the side turned back
+    fx = b.math("ADD", b.math("MULTIPLY_ADD", b.math("MULTIPLY", Vw, core.KNOT), b.math("MULTIPLY", t, -1.0), xb), stern)
+    fy = b.math("MULTIPLY_ADD", lat, side, mid)
+    flow = b.comb(fx, fy, 0.0)
     return xb, lat, Vw, flow
 
 

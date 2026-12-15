@@ -97,6 +97,8 @@ class Moving:
         self.sc = load(folder, MOVING)
         self.made = paths.set_up_moving_model(self.sc, with_let_go=with_let_go)
         paths.find(self.sc, paths.MOVING_CABLE).sea_settle = 0.0     # (settling: tests/test_paths_settle.py, 0125)
+        for it in self.sc.fresing.cables:            # task 0693: "Min. bend 0" = 10 x Ø on deck too; this model's sheaves are
+            it.mbr = 0.05                       # tighter than that – a data sheet's MBR keeps these tests on what they test
         update()
         self.cad = {n: mat(part(self.sc, n)) for n in ("HEAD SHEAVE", "BLOCK", "SHEAVE", "CLAMP", "HORN")}
 
@@ -228,7 +230,7 @@ def test_build_keys_the_payout_at_every_frame(plain):
     sc = m.sc
     L0 = wire_free_mine(m)
     warns = bake(sc, m.anim())
-    assert not [w for w in warns if WIRE in w], warns
+    assert not [w for w in paths_sea.without_default_mbr(warns) if WIRE in w], warns
     first, last = sc.frame_start, sc.frame_end
     n, j = key_count(sc, WIRE)
     assert n == last - first + 1, (n, first, last)
@@ -805,7 +807,7 @@ def test_spool_wire_kept_tight_turns_the_drum_by_its_table(folder):
     L0 = paths.free_length(sc, paths.find(sc, "Wire"), cad=True)
     assert abs(L0 - (800.0 + math.pi / 2 * 100.0 + 344.641) * MM) < 2 * MM, L0      # tools/make_test_spool.py
     warns = bake(sc, a)
-    assert not [w for w in warns if "Wire" in w], warns
+    assert not [w for w in paths_sea.without_default_mbr(warns) if "Wire" in w], warns
     rows = spool_rows(sc)
     assert rows[:, 1].max() > 14.0, rows[:, 1].max()   # it really paid out about 15 m (and went over a layer)
     assert (np.diff(rows[:, 2]) * np.diff(rows[:, 1]) >= -1e-9).all()      # the drum turns the way the wire pays

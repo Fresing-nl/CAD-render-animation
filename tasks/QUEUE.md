@@ -5,19 +5,20 @@ One line per task whose `[full run]` is green, oldest first (task 0584b; CLAUDE.
 The first task still waiting takes the claim when it is free; its line goes in the same commit as the claim line.
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
-task 0708 · claude/adoring-euler-3toz5o · queued 14 Dec 18:48 · seen 14 Dec 22:48
-task 0694 · claude/vibrant-davinci-vbz6yk · queued 14 Dec 19:56 · seen 14 Dec 22:36
-task 0695 · claude/vigilant-hypatia-jnd3hh · queued 14 Dec 19:58 · seen 14 Dec 22:38
-task 0706 · claude/loving-feynman-r1i0vt · queued 14 Dec 20:00 · seen 14 Dec 22:39
-task 0698 · claude/epic-sagan-6mnelv · queued 14 Dec 20:04 · seen 14 Dec 22:43
-task 0703 · claude/loving-brahmagupta-60rqhg · queued 14 Dec 20:30 · seen 14 Dec 22:46
-task 0691 · task/0691-lifting-sheet-words · queued 14 Dec 20:30 · seen 14 Dec 22:48
-task 0692 · task/0692-still-crane-redraws · queued 14 Dec 20:34 · seen 14 Dec 22:49
-task 0716 · claude/cad-render-animation-0716-gl8345 · queued 14 Dec 20:42 · seen 14 Dec 22:42
-task 0702 · claude/modest-brown-m0gprq · queued 14 Dec 20:47 · seen 14 Dec 22:48
-task 0715 · claude/cad-render-task-0715-on7vj9 · queued 14 Dec 21:17 · seen 14 Dec 22:41
-task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 14 Dec 22:43
-task 0693 · task/0693-sea-end-grips-catenary · queued 14 Dec 22:18 · seen 14 Dec 22:43
+task 0631a · claude/brave-planck-wm8hye · queued 15 Dec 00:52 · seen 15 Dec 06:01
+task 0714 · claude/keen-thompson-drczqt · queued 15 Dec 01:11 · seen 15 Dec 06:09
+task 0709 · claude/eager-fermat-gjsg2q · queued 15 Dec 01:18 · seen 15 Dec 06:02
+task 0711 · claude/determined-goldberg-xhs5qg · queued 15 Dec 02:55 · seen 15 Dec 05:59
+task 0655a · task/0655a-wrap-spreader-api · queued 15 Dec 03:06 · seen 15 Dec 06:09
+task 0699 · claude/gracious-ptolemy-2bhu68 · queued 15 Dec 03:26 · seen 15 Dec 06:02
+task 0704 · claude/ecstatic-rubin-v0e9k8 · queued 15 Dec 03:33 · seen 15 Dec 06:01
+task 0624a · claude/funny-pascal-3faee4 · queued 15 Dec 04:10 · seen 15 Dec 06:11
+task 0719 · task/0719-part-maps-once · queued 15 Dec 04:22 · seen 15 Dec 06:00
+task 0720 · task/0720-guide-picture-tool · queued 15 Dec 04:31 · seen 15 Dec 06:00
+task 0717 · task/0717-render-window-small · queued 15 Dec 04:33 · seen 15 Dec 05:59
+task 0629a · claude/pensive-fermi-dohyg5 · queued 15 Dec 04:42 · seen 15 Dec 06:06
+task 0584d · task/0584d-merge-train · queued 15 Dec 04:55 · seen 15 Dec 06:07
+task 0628a · claude/great-keller-rne79z · queued 15 Dec 05:15 · seen 15 Dec 06:04
 
 ## Left the queue
 

@@ -424,7 +424,7 @@ def test_record_ignores_the_slider_of_the_lead_motion_being_recorded(scene, monk
     clock = [10.0]
     monkeypatch.setattr(lead_strip.time, "monotonic", lambda: clock[0])
     select(sc, "Set up")
-    assert bpy.ops.fresing.lead_record_bars() == {"FINISHED"}
+    assert bpy.ops.fresing.lead_record_bars() == {"CANCELLED"}   # task 0695: starting pushes no undo step
     clock[0] = 11.0
     comp.position = 50.0
     clock[0] = 12.0

@@ -22,6 +22,13 @@ def project_line(done: int, total: int, step: str = "") -> str:
     return f"project {now} of {total}" + (f" – {step}" if step else "")
 
 
+def button_text(done: int, total: int) -> str:
+    """The Learning hub button while the hub is still being made (task 0713, 0436 B-row 10): the click does not open a
+    window, so the button says why – "Still being made – 28 of 71" (the projects finished of all of them)."""
+    total = max(int(total), 1)
+    return f"Learning hub still being made – {min(max(int(done), 0), total)} of {total}"
+
+
 def seconds_left(done: int, total: int, elapsed: float, expected_total: float) -> float:
     """What is left, from the time per project so far; before the first project is ready, from the expected total."""
     total = max(total, 1)

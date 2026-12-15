@@ -124,10 +124,20 @@ renders at full speed (its box says so). A picture rendered in the app (not in t
 temperature: when the card is too hot it asks **Wait**, **Start now anyway** or **Cancel**.
 
 **When done** (under the list) is the choice for this queue: it starts as your standard and is used once.
-**Sleep** and **Shut down** only happen after the **whole** queue has finished – never after **Stop**, a failed job,
-or while another render is still going. First the queue shows "The PC shuts down at 06:12" for 2 minutes: **Cancel** there keeps the PC on, and so does a
-new render started in that time. A shut-down is never forced: a program with unsaved work asks first and keeps the PC
-on.
+**Sleep** and **Shut down** only happen after the **whole** queue that **Start queue** (or a start at a set time)
+began has finished – never after **Stop** or a failed job, never after **Render animation**, **Time test** or
+**Current view** started by itself, never while other jobs still wait in the list (the night's jobs) or another render
+is still going. First the queue shows "The PC shuts down at 06:12" for 2 minutes: **Cancel** there keeps the PC on,
+and so does a new render started in that time.
+
+**Your unsaved work is safe.** The app cannot answer Windows' "close this program?", so before it shuts the PC down
+the queue asks every open Fresing Render window itself – at the start of the 2 minutes, every second during them and
+once more at the end. A window with **unsaved work** keeps the PC on (a **Sleep** keeps your work in memory, so it may
+still sleep), and a window that is busy with a long job – a render, a Web 3D export, a clash check, a House bake –
+keeps it on before a sleep too. The queue then says why under **When done**: "The PC stayed on: an open Fresing
+Render window has unsaved work ('crane.blend')". Save your work before you leave the PC, or close the app. Other
+programs are not asked by the app: Windows' own shut-down (never forced) lets programs that ask about unsaved work
+keep the PC on.
 
 The **Time test** always renders at full speed, so it measures the card itself.
 

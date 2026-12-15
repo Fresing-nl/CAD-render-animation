@@ -9,6 +9,7 @@ import os
 import bpy
 
 from ..core import lifting_own as LO
+from ..core import units_text as UT
 from ..core.words import plural
 from . import own_gear as OG
 
@@ -46,7 +47,7 @@ def state(step: str) -> str:
         if it.positions:
             n = sum(1 for p in f.positions if p.wll > 0)
             return f"WLL {n} of {len(it.positions)} typed"
-        return (f"WLL {f.wll:g} t" if f.wll > 0 else "WLL not typed") + (f" · {it.mass:.2f} t" if it.mass else "")
+        return (f"WLL {UT.t(f.wll)}" if f.wll > 0 else "WLL not typed") + (f" · {UT.t(it.mass, 2)}" if it.mass else "")
     if step == "name":
         return it.name or "no name"
     return ""
@@ -155,7 +156,7 @@ class FRESING_PT_own_gear_page(bpy.types.Panel):
             s = r.row()
             s.alignment = "RIGHT"
             s.active = False
-            s.label(text=(f"Ø{q.bore * 1000:.0f} mm  " if q.bore else "") + f"z {q.p[2]:+.2f} m")
+            s.label(text=(f"Ø{UT.mm(q.bore)}  " if q.bore else "") + f"z {UT.m(q.p[2], 2)}")
         if len(rows) > ROWS:
             g = col.row()
             g.active = False
@@ -207,7 +208,7 @@ class FRESING_PT_own_gear_page(bpy.types.Panel):
             r.alert = f.wll <= 0
             r.prop(f, "wll", text="WLL (t)")
         m = it.mass_model
-        _wrap(layout, context, (f"Own mass {m:.2f} t from the model" if m else "No mass from the model") +
+        _wrap(layout, context, (f"Own mass {UT.t(m, 2)} from the model" if m else "No mass from the model") +
               (" (some parts are not closed solids: type the plate's mass)" if it.open_parts else ""), icon="INFO")
         layout.prop(f, "mass_plate", text="Mass on the plate (t)")
         r = layout.row(align=True)

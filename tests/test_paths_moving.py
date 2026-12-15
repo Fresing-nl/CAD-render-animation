@@ -61,6 +61,8 @@ def moving(folder):
     # these tests are about what is let go staying where it was (0082); its settling onto the seabed (task 0125) is
     # tested in tests/test_paths_settle.py
     paths.find(sc, paths.MOVING_CABLE).sea_settle = 0.0
+    for it in sc.fresing.cables:            # task 0693: "Min. bend 0" = 10 x Ø on deck too; this model's sheaves are
+        it.mbr = 0.05                       # tighter than that – a data sheet's MBR keeps these tests on what they test
     return sc
 
 
@@ -267,7 +269,7 @@ def test_a_spool_drum_turns_with_the_keep_tight_payout(folder):
     b.use_from = True
     b.to_dist = 0.3
     r = animation.bake(sc, a)
-    assert not [t for t in r["warnings"] if "Wire" in t], r["warnings"]
+    assert not [t for t in paths_sea.without_default_mbr(r["warnings"]) if "Wire" in t], r["warnings"]
     w = paths.find(sc, "Wire")
     sp = spool.of_cable(sc, w)
     drum = joints.find(sc, sp.joint)
@@ -311,7 +313,8 @@ def test_a_cable_following_a_kept_tight_winch_moves_at_the_first_build(folder):
     b.use_from = True
     b.to_dist = 0.3
     r = animation.bake(sc, a)
-    assert not [t for t in r["warnings"] if "cable" in t.lower() or "Wire" in t], r["warnings"]
+    assert not [t for t in paths_sea.without_default_mbr(r["warnings"]) if "cable" in t.lower() or "Wire" in t], \
+        r["warnings"]
     pc = paths.find(sc, "Power cable")
     assert pc.moving
 

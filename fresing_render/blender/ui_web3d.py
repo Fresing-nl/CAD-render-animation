@@ -278,11 +278,41 @@ def draw_light(context, layout, w):
         wrap(body, context, "Everything baked: the shadows stay where they are while the parts or the vessel "
                             "move. Soft light baked keeps the sun's shadows moving.", inset=12, icon="ERROR")
 
+def project_has_sea(scene) -> bool:
+    """Task 0718 (0665 F7, owner's pick 3): the project has a sea, or a vessel that moves on one."""
+    try:
+        return bool(web3d_env.project_sea(scene) or vessel_motion.effective(scene))
+    except Exception:  # noqa: BLE001 - a redraw never fails on it
+        return False
+
+
+def _start_as_project(scene) -> None:
+    """A project with a sea starts the page's surroundings as "As in the project" – once a session, from a timer (a
+    draw may not write); a visitor who picks None afterwards keeps it."""
+    rt = web3d.runtime(scene)
+    if rt.get("env_auto") or web3d.settings(scene).env_mode == "PROJECT":
+        rt["env_auto"] = True
+        return
+    rt["env_auto"] = True
+    name = scene.name
+    bpy.app.timers.register(lambda: _set_project_mode(name), first_interval=0.05)
+
+
+def _set_project_mode(name: str):
+    sc = bpy.data.scenes.get(name)
+    if sc is not None and web3d.settings(sc).env_mode == "NONE":
+        web3d.settings(sc).env_mode = "PROJECT"          # its update fills the ticks from the project
+    return None
+
+
 def draw_surroundings(context, layout, w):
     """The fold "Surroundings on the page" (task 0106): folded, its state in the header."""
     scene = context.scene
-    head, body = layout.panel("fr_web3d_env", default_closed=not ui._OPEN_FOLDS)
+    has_sea = project_has_sea(scene)
+    head, body = layout.panel("fr_web3d_env", default_closed=not (ui._OPEN_FOLDS or has_sea))   # task 0718 (0665 F7)
     head.label(text="Surroundings on the page")
+    if has_sea:
+        _start_as_project(scene)
     if body is None:
         return
     body.row().prop(w, "env_mode", expand=True)

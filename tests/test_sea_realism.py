@@ -90,10 +90,11 @@ def a_for(X: float, h: float) -> float:
     return math.sqrt(lo * hi)
 
 
-def by_hand(X: float, h: float, w: float) -> dict:
+def by_hand(X: float, h: float, w: float, air: float = 0.0, dry: float = 0.0) -> dict:
+    """The catenary by hand; ``air`` m of the hanging height above the water weigh ``dry`` kg/m (task 0693)."""
     a = a_for(X, h)
     s = math.sqrt(h * h + 2.0 * a * h)
-    return {"a": a, "bottom": a * w * G / 1000.0, "top": (a + h) * w * G / 1000.0, "hanging": s,
+    return {"a": a, "bottom": a * w * G / 1000.0, "top": ((a + h) * w + air * (dry - w)) * G / 1000.0, "hanging": s,
             "angle": math.degrees(math.atan2(s, a))}
 
 
@@ -108,7 +109,9 @@ def test_the_cable_weighs_38_kg_per_m_and_its_tensions_follow(sea):
     assert n["layback"] == pytest.approx(20.0, abs=0.05)                # the layback as set
     h = n["height"]
     assert 15.0 < h < 20.0, h                                           # 15 m of water + the horn above it
-    want = by_hand(n["layback"], h, WEIGHT)
+    air = paths_sea.air_height(sc, it, h)
+    assert 0.0 < air < 5.0, air                                         # the horn above the water
+    want = by_hand(n["layback"], h, WEIGHT, air, paths_sea.dry_weight(it))
     assert n["a"] == pytest.approx(want["a"], rel=1e-4)
     assert n["bottom"] == pytest.approx(want["bottom"], rel=1e-4)
     assert n["top"] == pytest.approx(want["top"], rel=1e-4)
@@ -136,7 +139,9 @@ def test_the_cable_weighs_38_kg_per_m_and_its_tensions_follow(sea):
     it.sea_weight = WEIGHT / 2.0
     half = paths_sea.numbers(sc, resolve(sc))
     assert half["bottom"] == pytest.approx(n["bottom"] / 2.0, rel=1e-6)
-    assert half["top"] == pytest.approx(n["top"] / 2.0, rel=1e-6)
+    # the top less the part above the water (at its weight in air, which halves less: task 0693)
+    want_half = by_hand(n["layback"], h, WEIGHT / 2.0, air, paths_sea.dry_weight(cable(sc)))
+    assert half["top"] == pytest.approx(want_half["top"], rel=1e-4) and half["top"] > n["top"] / 2.0
     assert half["layback"] == pytest.approx(n["layback"], abs=1e-6) and half["a"] == pytest.approx(n["a"], rel=1e-6)
     it = cable(sc)
     it.sea_weight = 0.0                             # (from the diameter)

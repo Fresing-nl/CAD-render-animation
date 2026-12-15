@@ -174,3 +174,68 @@ def test_the_product_video_button_keeps_steps_the_user_changed(tmp_path, monkeyp
     sc.fresing.queue[0].status = "DONE"
     assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"FINISHED"}
     assert len(a.blocks) == n and product_video.changed(sc), "not made again over the user's steps"
+
+
+# ---- task 0698 (review 0667 anim #9 – #11) ---------------------------------------------------------------------
+
+def test_the_client_view_time_test_makes_no_product_video(tmp_path, monkeypatch):
+    """0667 #9: in the Client view the Time test of the Product video made a new animation and camera in the locked
+    project; it now tests the video as it is, and with none it says where it is made."""
+    from fresing_render.blender import lock, workspaces
+    sc, started = _crane(tmp_path, monkeypatch)
+    try:
+        workspaces.switch(sc, "Client view")
+        assert lock.ON[0] and workspaces.locked(sc)
+        n_anim, n_obj = len(sc.fresing.animations), len(bpy.data.objects)
+        assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"CANCELLED"}
+        assert (len(sc.fresing.animations), len(bpy.data.objects)) == (n_anim, n_obj) and not started
+        workspaces.switch(sc, "All functions")
+        assert bpy.ops.fresing.product_video() == {"FINISHED"}
+        a = product_video.find_animation(sc)
+        a.blocks[0].easing = "SMOOTH" if a.blocks[0].easing != "SMOOTH" else "LINEAR"
+        sig, n_obj = product_video._sig(a), len(bpy.data.objects)
+        workspaces.switch(sc, "Client view")
+        sc.fresing.pv_seconds = "20"                     # Make would plan another video: it is not made
+        assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"FINISHED"}
+        assert product_video._sig(a) == sig and len(bpy.data.objects) == n_obj
+        assert [j.animation for j in sc.fresing.queue if j.kind == "TEST"] == [a.name]
+    finally:
+        workspaces.switch(bpy.context.scene, "All functions")
+
+
+def test_every_change_to_a_step_is_kept_by_the_time_test(tmp_path, monkeypatch):
+    """0667 #10 / #11: the "changed" check knew only some fields – a step's Motion (easing), an Assembly sequence's
+    direction or a camera's look were not seen and the Time test made the video again over them."""
+    sc, started = _crane(tmp_path, monkeypatch)
+    assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"FINISHED"}
+    a = product_video.find_animation(sc)
+    assert not product_video.changed(sc)
+    b = a.blocks[0]
+    old = b.easing
+    new = next(e.identifier for e in b.bl_rna.properties["easing"].enum_items if e.identifier != old)
+    b.easing = new                                               # only the Motion of the step
+    assert product_video.changed(sc)
+    sc.fresing.queue[0].status = "DONE"
+    assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"FINISHED"}
+    assert product_video.find_animation(sc).blocks[0].easing == new, "the user's change is kept"
+    b.easing = old
+    assert not product_video.changed(sc)
+    for key in ("seq_direction", "seq_order"):                   # settings no first list named
+        if key in b.bl_rna.properties and b.bl_rna.properties[key].type == "ENUM":
+            items = [e.identifier for e in b.bl_rna.properties[key].enum_items]
+            was = getattr(b, key)
+            setattr(b, key, next(i for i in items if i != was))
+            assert product_video.changed(sc), key
+            setattr(b, key, was)
+            assert not product_video.changed(sc), key
+
+
+def test_a_build_is_no_change_of_the_product_video(tmp_path, monkeypatch):
+    from fresing_render.blender import animation
+    sc, started = _crane(tmp_path, monkeypatch)
+    assert bpy.ops.fresing.product_video() == {"FINISHED"}
+    a = product_video.find_animation(sc)
+    animation.bake(sc, a)
+    assert not product_video.changed(sc)
+    animation.clear_keys(sc)
+    assert not product_video.changed(sc)

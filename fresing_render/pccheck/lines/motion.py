@@ -68,6 +68,38 @@ def joints_stack(ctx):
     return "boom 30° + trolley 1000 mm"
 
 
+@line("joints.sits_on", "Joints: a new trolley joint is offered to sit on the boom", "0.2.543",
+      what="A trolley slide joint made on its own says it rests on the boom; its Sits on button makes it ride the boom",
+      order=535)
+def joints_sits_on(ctx):
+    from mathutils import Vector
+
+    from ...blender import joints
+    scene = ctx.fresh(CRANE_A)
+    jb = _boom_joint(scene)
+    trolley = _ob(scene, "TROLLEY.ASM")
+    jt = joints.create(scene, "SLIDE", [trolley], trolley.matrix_world.translation.copy(), Vector((1, 0, 0)),
+                       name="Trolley")
+    hints = joints.note_rests(scene, jt)
+    _check(len(hints) == 1 and hints[0]["sitter"] == "Trolley", f"no 'rests on the boom' line for the trolley: {hints}")
+    boom_asm = _ob(scene, "BOOM.ASM")
+    _check(hints[0]["onto"] == boom_asm.name, f"it offers to sit on {hints[0]['onto']!r}, not on BOOM.ASM")
+    import bpy
+    r = bpy.ops.fresing.joint_sits_on(joint=hints[0]["sitter"], onto=hints[0]["onto"])
+    _check(r == {"FINISHED"} and jt.base == boom_asm, f"Sits on did not take: {r}, base {jt.base}")
+    _check(not joints.rest_hints_for(scene, jt), "the line still shows after Sits on")
+    part = _ob(scene, "TROLLEY")
+    _update()
+    p0 = part.matrix_world.translation.copy()
+    joints.set_value(jb, math.radians(10))
+    _update()
+    moved = (part.matrix_world.translation - p0).length
+    joints.set_value(jb, 0.0)
+    _update()
+    _check(moved > 0.05, f"the boom 10° up moved the trolley only {moved * 1000:.0f} mm")
+    return f"trolley rides the boom: {moved * 1000:.0f} mm at 10°"
+
+
 @line("joints.show", "Joints: a clicked joint shows what it moves", "0.2.224",
       what="Clicking the boom's joint in 4 Motion > Joints lights up the boom, the trolley riding on it lighter", order=540)
 def joints_show(ctx):
@@ -827,6 +859,39 @@ def cables_lay_line(ctx):
     _check(abs(arm[1] - arm[0]) > 1e-5, "the loading arm did not swing while the cable was paid out")
     return (f"{len(names)} stations, layback {n['layback']:.2f} m, top tension {n.get('top') or 0.0:.2f} kN, "
             f"layer {sp.layer} of the carousel, {worst * 1000:.2f} mm off a station at most")
+
+
+@line("cables.lay_route", "Draw cable route on the lay line: a tensioner in one click, a skipped one refused in words",
+      "0.2.552",
+      what="The lay-line test model: one click on each tensioner's frame takes its two cable rollers in the cable's "
+           "order, and carousel, guide sheave, both tensioners, deck rollers and chute can be drawn; the same route "
+           "without the tensioners runs through a tensioner's track and is refused in a sentence that names the "
+           "tensioner and says to go back with Backspace and click it (task 0715)", order=682)
+def cables_lay_route(ctx):
+    import numpy as np
+
+    from ...blender import drawn, paths
+    scene = ctx.fresh(LAY_LINE)
+    start, wheels = paths.lay_clicks(scene)
+    ws, before = [wheels[0]], np.asarray(wheels[0][1], dtype=float)
+    t0 = time.time()
+    for frame in ("BASE FRAME", "BASE FRAME.001"):
+        ob = scene.objects.get(frame)
+        _check(ob is not None, f"the test model has no '{frame}'")
+        got = drawn.tensioner_rollers(scene, ob, before, 0.06)
+        names = [o.name.split(".")[0] for o, _h in got]
+        _check(names == ["CABLE ROLLER"] * 2, f"a click on '{frame}' takes {names} (two cable rollers)")
+        ws += [(o, np.asarray(h, dtype=float), False) for o, h in got]
+        before = ws[-1][1]
+    ctx.metric("one click on each tensioner", time.time() - t0, "s")
+    ws += wheels[5:]
+    t0 = time.time()
+    why = paths.check_route(scene, start, ws, None, 0.12)
+    ctx.metric("check the clicked route", time.time() - t0, "s")
+    _check(why == "", f"the route over both tensioners is refused: {why}")
+    why = paths.check_route(scene, start, [wheels[0]] + wheels[5:], None, 0.12)
+    _check("'TENSIONER'" in why and "Backspace" in why, f"the route without the tensioners says: '{why}'")
+    return why[:120]
 
 
 @line("cables.grip", "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",

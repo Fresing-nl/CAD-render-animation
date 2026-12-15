@@ -1,6 +1,6 @@
 """The Lifting gear window (task 0546, Lifting G2b; study 0503 + 0478's window A).
 
-Fresing > 3 Lifting > Rigging > **Lifting gear…** opens a window of its own (screen mark ``MARK``), made like the app's
+Fresing > 8 Lifting plan > Rigging > **Lifting gear…** opens a window of its own (screen mark ``MARK``), made like the app's
 other windows (``ops_setup.open_window``), then laid out in timer steps (CLAUDE.md section 8: no area change in a
 handler, nothing set on a 3D view before it was drawn):
 
@@ -40,6 +40,8 @@ from mathutils import Matrix, Vector
 from ..core import axis_radii
 from ..core import gear_points as GP
 from ..core import lifting_set as LS
+from ..core import places
+from ..core import units_text as UT
 from . import gear_nodes as GN
 from . import lifting
 
@@ -296,7 +298,7 @@ def _through_hole(context, origin, direction, ld):
         name_shown, member = hover._name_of(ob, start)
         h = hover.Hover(part=ob.name, face=face, tris=(int(starts[face]), int(starts[face + 1])), origin=ow,
                         direction=dw, kind="hole", diameter=r * 2000.0,
-                        text=f"{name_shown}: Hole Ø{r * 2000.0:.0f} mm – axis through its centre", member=member,
+                        text=f"{name_shown}: Hole Ø{UT.mm(r * 2.0)} – axis through its centre", member=member,
                         member_name=name_shown if member >= 0 else "")
         h.ends = hover._axis_ends(ob, "hole", ow, dw)
         hover.face_shape(me, face)
@@ -463,7 +465,7 @@ def pick(context, h, nid: str) -> int:
     W["picks"] += 1
     GN.select_node(None)
     W["label_key"] = None
-    words = f"Lifting point {n}: hole Ø{hole * 1000:.0f} mm, plate {plate * 1000:.0f} mm"
+    words = f"Lifting point {n}: hole Ø{UT.mm(hole)}, plate {UT.mm(plate)}"
     if GP.is_eye_bolt(ob.get("fr_name", ob.name)) or GP.is_eye_bolt(h.member_name):
         words += " – " + GP.EYE_BOLT
     say(words)
@@ -651,7 +653,7 @@ def put_on(context, ld) -> object:
     from . import lifting_rig as RG
     t0 = time.perf_counter()
     if ld.rig_state != "NONE":
-        raise ValueError("The load is on the hook or set down: Remove the rigging in 3 Lifting > Rigging first.")
+        raise ValueError(f"The load is on the hook or set down: Remove the rigging in {places.where('lifting_rigging')} first.")
     g = graph(ld)
     if not g.nodes:
         raise ValueError(GP.NO_SET)
@@ -669,7 +671,7 @@ def put_on(context, ld) -> object:
                          + " on the load first (click it in the view on the right).")
     kg, _src = lifting.load_mass(context.scene, ld)
     if kg <= 0:
-        raise ValueError("The load has no mass yet: enter it in 3 Lifting > Load.")
+        raise ValueError(f"The load has no mass yet: enter it in {places.where('lifting_load')}.")
     lifting._update()
     cog = np.asarray(lifting.cog_world(ld), float)
     pts = [lift_point(ld.points[have[nid]], str(k)) for k, nid in enumerate(ids, 1)]
@@ -701,7 +703,6 @@ def put_on(context, ld) -> object:
     for n in placed.notes:
         words.append((n, "ok"))
     if LS.TWO_CARRY in str(getattr(placed.rating, "words", "")):     # task 0689: the window rates as the sheet's C3
-        from ..core import places
         words.append(("3 or 4 legs on a rigid load: rated as two legs carrying it, as the plan's C3 row "
                       f"({places.where('lifting_rigging')}: 3 / 4 legs)", "ok"))
     angles = {leg: float(lg.angle) for leg, lg in leg_pairs(placed)}
@@ -711,7 +712,7 @@ def put_on(context, ld) -> object:
     put = {"words": words, "tilt": float(placed.tilt), "rating": rating, "angles": angles,
            "slack": list(placed.slack()), "load": float(kg)}
     if rating and kg / rating >= 1.0:
-        words.insert(0, (f"The set carries {rating / 1000:.2f} t – less than the load's {kg / 1000:.2f} t", "bad"))
+        words.insert(0, (f"The set carries {UT.t(rating / 1000, 2)} – less than the load's {UT.t(kg / 1000, 2)}", "bad"))
     elif rating and kg / rating >= 0.8:
         words.insert(0, (f"The set is used {kg / rating * 100:.0f} % (amber from 80 %)", "warn"))
     ld[PUT] = json.dumps(put)
@@ -765,7 +766,7 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
     ld[PUT] = json.dumps({"words": words, "tilt": tilt, "rating": rating, "load": float(kg), "wraps": True,
                           "objects": len(got["objects"]), "ms": float(got["ms"])})
     lifting._READ.clear()
-    GN.solve(graph(ld), ld)
+    GN.rated(ld, res)                               # task 0690: each end's dot shows its sling's worst check (solves too)
     W["put_ms"] = (time.perf_counter() - t0) * 1000.0
     return WrapPut(got, tilt, rating)
 
@@ -1025,8 +1026,50 @@ def open_window(context, ld) -> str:
     W.update(laid=False, layout_s=None, t_open=time.perf_counter(), tries=0, view=0, hover=None, msg="", bad=False)
     GN.STATE["open"].clear()                  # task 0548: a window opened folds alike branches again
     size = ops_make.kept_size(PLACE) or SIZE
+    _remember_side(win)
     ops_setup.open_window(win, area, mark=MARK, value=PLACE, done=_opened, size=size)
     return ""
+
+
+def _main_views(win) -> list:
+    return [a for a in win.screen.areas if a.type == "VIEW_3D"]
+
+
+def _remember_side(win) -> None:
+    """Task 0690 (0664 row 16): the main window's side panels as they are now, view by view – Blender squeezed one to
+    ~27 px after the gear window had been closed (the split gives the main window new areas, so a view is told apart by
+    its place in the list, not by its address). ``_watch_close`` puts the width back."""
+    from . import ui_left
+    side = []
+    for a in _main_views(win):
+        r = next((x for x in a.regions if x.type == "UI"), None)
+        shown = r is not None and a.spaces.active.show_region_ui and r.width > 60
+        ratio = ui_left.note_side(a) if shown else None
+        side.append((int(r.width), ratio or 0.0) if shown else None)
+    W["side"] = side
+
+
+def _watch_close():
+    """A timer while the window is open; once it is gone (its Close button, the window's own X) the main view's side
+    panel gets its width back; it looks for about 6 s (a region takes its size at a draw, a little after the close)."""
+    if window() is not None:
+        W["side_tries"] = 0
+        return 0.5
+    side = W.get("side") or []
+    if not any(side) or W.get("side_tries", 0) > 20:
+        W["side"] = []
+        W["watching"] = False
+        return None
+    W["side_tries"] += 1
+    from . import ui_left
+    views = _main_views(bpy.context.window_manager.windows[0])
+    for a, kept in zip(views, side):
+        r = next((x for x in a.regions if x.type == "UI"), None)
+        if kept and r is not None and a.spaces.active.show_region_ui and r.width < kept[0] - 8:
+            if not (ui_left.fit_side(a, kept[0]) or ui_left.squeezed_side(a, kept[0], kept[1])):
+                ui_left.note_side(a)
+            W["side_tries"] = max(W["side_tries"], 8)       # it had to be put back: a few more looks
+    return 0.3
 
 
 def _opened(win) -> None:
@@ -1035,6 +1078,9 @@ def _opened(win) -> None:
         ops_make._placed(win)
     finally:
         bpy.app.timers.register(_layout_timer, first_interval=0.15)
+        if not W.get("watching"):
+            W["watching"] = True
+            bpy.app.timers.register(_watch_close, first_interval=0.5)
 
 
 def _layout_timer():
@@ -1512,7 +1558,7 @@ def _mouse_words() -> tuple:
         ob = bpy.data.objects.get(h.part)
         return f"{_part_name(ob)} – click: sling {GP.letter_of(graph(ld), nid)} goes round it here", False
     k = number_of(ld, nid) if nid else 0
-    return f"Hole Ø{h.diameter:.0f} mm – click: lifting point {k}", False
+    return f"Hole Ø{UT.mm(h.diameter / 1000.0)} – click: lifting point {k}", False
 
 
 # --------------------------------------------------------------------------------------------------------------------
