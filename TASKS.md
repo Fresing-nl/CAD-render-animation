@@ -653,7 +653,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0714 | **Sales first looks: the logo in the solid view, the import window's width, plain words** (fix wave 14 Dec) | worker | Sonnet · Medium | done (0.2.558) | tasks/0714-sales-first-looks.md |
 | 0717 | **Render window small fixes: Esc stops, sizes below 540p, the true folder** (fix wave 14 Dec) | worker | Sonnet · Medium | done – 0.2.563 | tasks/0717-render-window-small.md |
 | 0718 | **3D page: a workshop with a door exports; the project's sea on the page; lighter updates** (fix wave 14 Dec) | worker | Sonnet · Medium | done (15 Dec, 0.2.556) | tasks/0718-web3d-door-sea-update.md |
-| 0719 | **One part map per redraw in the joint rows; a group's look to its own parts** (fix wave 14 Dec) | worker | Sonnet · Low | open – can start (brief 14 Dec) | tasks/0719-part-maps-once.md |
+| 0719 | **One part map per redraw in the joint rows; a group's look to its own parts** (fix wave 14 Dec) | worker | Sonnet · Low | done 15 Dec (no version) | tasks/0719-part-maps-once.md |
 | 0720 | **Guide picture tool: background sample, Workspace crop, wait for thumbnails** (fix wave 14 Dec) | worker | Sonnet · Medium | running (task/0720-guide-picture-tool) | tasks/0720-guide-picture-tool.md |
 | 0721 | **Guide: 6 Animation in sections + the missing function anchors** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0721-animation-chapter-sections.md |
 | 0350e | **Old-project cleanup round e: cables and drums** (fix wave 14 Dec) | worker | Opus · Medium | done (14 Dec, no version) | tasks/0350e-old-cleanup-cables-drums.md |

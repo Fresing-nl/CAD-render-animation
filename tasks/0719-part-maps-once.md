@@ -37,4 +37,9 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done 15 Dec 2026, no version (nothing visible changed).**
+- G8a: `part_rows._joints` makes ONE `tree_maps.Maps` for all the joints of a row and hands it to `joint_show.joint_parts(scene, j, maps)`. Test `test_joint_rows_make_one_part_map_for_all_their_joints` (3 joints: ≤1 pass over the objects; failed before: 3).
+- G8b: `props._looks_to_parts` now assigns only for the groups it was given (`grp in mats`); it still reads every part's group name in one pass. NOT done: a kept group → parts map (could go stale; the gain is the smaller part). Test `test_a_group_look_reaches_only_that_groups_parts`.
+- No times at 25k taken (no 25k model run here) – not measured.
+- Runs: 3 full runs on the branch (1st red: date-hardcoded `test_stamps_breaker`, fixed on main by 0695; 2nd green), catch-up after the claim (a timing test `test_drag_is_no_slower_with_the_plan` failed once on a slow runner, re-run green). One claim lost (a merge of tasks-only `main` starts no run, so my wait never ended and the claim ran out); queued again.
+- Open: the group → parts map of G8b.
