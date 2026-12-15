@@ -646,7 +646,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0697 | **Big models: no `update=` on the properties a drag or slider sets (the floor)** (fix wave 14 Dec) | worker | Opus · Medium | done (0.2.534, 14 Dec): 14 fields get / set (lead rows, step start / duration / From / To %, trail width / colour) – 160–250 ms → < 1 ms a step at 25k objects; anim #17 fixed; anim #2 left (pre-baseline rule) | tasks/0697-update-floor-props.md |
 | 0700 | **The workshop page keeps your work and the Client view's lock; small maker fixes** (fix wave 14 Dec) | worker | Opus · Medium | done (15 Dec, 0.2.568) | tasks/0700-workshop-page-kept.md |
 | 0703 | **The render queue: safe end (no Shut down with unsaved work) and plain words** (fix wave 14 Dec) | worker | Opus · High | done (15 Dec, 0.2.547) | tasks/0703-queue-safety-words.md |
-| 0705 | **Units round 2: every output in the user's units** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (0350d merged 14 Dec; brief 14 Dec) | tasks/0705-units-round-2.md |
+| 0705 | **Units round 2: every output in the user's units** (fix wave 14 Dec) | worker | Opus · Medium | running (15 Dec, branch `task/0705-units-round-2`) | tasks/0705-units-round-2.md |
 | 0707 | **View at the mouse + hover ray ties** (fix wave 14 Dec) | worker | Opus · Medium | done (0.2.539) | tasks/0707-view-mouse-hover-ties.md |
 | 0708 | **Copy / paste / bring + Add model from project: the last whole-model passes** (fix wave 14 Dec) | worker | Opus · Medium | done – 0.2.542 | tasks/0708-copy-paste-bring.md |
 | 0709 | **Light mode fixes** (fix wave 14 Dec) | worker | Sonnet · Medium | done – 0.2.564 (15 Dec) | tasks/0709-light-mode-fixes.md |
