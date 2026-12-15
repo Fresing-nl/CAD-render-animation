@@ -1,6 +1,6 @@
 # 0725 – Workshop looks: weather on the doors, wear round the machine, the floor's wear map in place
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0725-workshop-looks-wear` or the session's
+**Who:** worker · **Status:** running (branch `claude/happy-gates-shq7tv`) · **Branch:** `task/0725-workshop-looks-wear` or the session's
 **Started by:** lead, 15 Dec 2026 (0666 "Looks" row, 0669 G6; 0621f has merged) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/ui_maker_looks.py` (`set_weather`, `restyle`, the check), `blender/maker_looks.py`, `core/floor_wear.py`, `blender/maker_looks_floors.py`,
 `blender/floor_looks.py` (`map_image`, `set_map`, `map_nodes`), `tests/test_maker_looks.py`, `tests/test_floor_wear_map.py`
