@@ -534,18 +534,45 @@ def _meshes(scene, ob) -> list:
 
 def bounds(scene, ob) -> tuple:
     """(lowest corner, highest corner) of what ``ob`` stands for, in the world (boxes of its parts)."""
-    lo = np.full(3, np.inf)
-    hi = np.full(3, -np.inf)
-    for m in _meshes(scene, ob):
-        M = np.array(m.matrix_world)
-        c = np.array([tuple(v) for v in m.bound_box], dtype=float)
-        w = c @ M[:3, :3].T + M[:3, 3]
-        lo = np.minimum(lo, w.min(axis=0))
-        hi = np.maximum(hi, w.max(axis=0))
-    if not np.all(np.isfinite(lo)):
-        t = ob.matrix_world.translation
-        return Vector(t), Vector(t)
-    return Vector(lo), Vector(hi)
+    return bounds_many(scene, [ob])[0]
+
+
+def bounds_many(scene, obs) -> list:
+    """``bounds`` of each of ``obs`` in one pass (task 0708: a paste beside the other models read every part's box one
+    by one, 8 corners each – the box of each mesh is read once here, and the parts' boxes are worked out together)."""
+    out = []
+    local: dict = {}
+    for ob in obs:
+        ms = _meshes(scene, ob)
+        if not ms:
+            t = ob.matrix_world.translation
+            out.append((Vector(t), Vector(t)))
+            continue
+        M = np.array([m.matrix_world for m in ms], dtype=float)        # (n, 4, 4)
+        box = []
+        for m in ms:
+            key = None if m.modifiers else m.data.name_full        # a modifier draws its own shape: its own box
+            b = local.get(key) if key else None
+            if b is None:
+                c = np.array(m.bound_box, dtype=float)
+                b = (c.min(axis=0), c.max(axis=0))
+                if key:
+                    local[key] = b
+            box.append(b)
+        lo_l = np.array([b[0] for b in box])
+        hi_l = np.array([b[1] for b in box])
+        mid = (lo_l + hi_l) / 2.0
+        half = (hi_l - lo_l) / 2.0
+        R = M[:, :3, :3]
+        wm = np.einsum("nij,nj->ni", R, mid) + M[:, :3, 3]
+        wh = np.einsum("nij,nj->ni", np.abs(R), half)
+        lo, hi = (wm - wh).min(axis=0), (wm + wh).max(axis=0)
+        if not np.all(np.isfinite(lo)):
+            t = ob.matrix_world.translation
+            out.append((Vector(t), Vector(t)))
+            continue
+        out.append((Vector(lo), Vector(hi)))
+    return out
 
 
 def pivot(scene, objs) -> Vector:

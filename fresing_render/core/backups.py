@@ -197,18 +197,18 @@ def recovered_folder(documents: str) -> str:
 
 def custom_folder(base: str, project_path: str) -> str:
     """Task 0525: where this project's backups go inside the folder the user picked (a share): one folder per project
-    PLACE (like the fallback's), so a team's projects of the same name never mix; never saved: ``Unsaved projects``."""
-    if not base:
+    PLACE (like the fallback's), so a team's projects of the same name never mix. Task 0706 (owner's pick 0668
+    choice 2): a project never saved has none there – its backups stay on this PC (Documents), so a colleague never
+    sees them, nor cleans them."""
+    if not base or not project_path:
         return ""
-    if not project_path:
-        return os.path.join(base, UNSAVED)
     return os.path.join(base, f"{project_name(project_path)} {place_key(project_path)}")
 
 
 def folders(project_path: str, documents: str, custom: str = "") -> list[str]:
     """Every folder that may hold this project's backups, the usual one first (the picked folder's, when set, before
     them)."""
-    own = [custom_folder(custom, project_path)] if custom else []
+    own = [custom_folder(custom, project_path)] if custom and project_path else []
     if not project_path:
         return own + [unsaved_folder(documents)]
     return own + [folder_next_to(project_path), fallback_folder(documents, project_path)]
@@ -263,6 +263,95 @@ def size_text(n: int) -> str:
     if n >= 1024:
         return f"{n / 1024:.0f} kB"
     return f"{n} bytes"
+
+
+# ---------------------------------------------------------------------------
+# task 0706: Blender's own copies (autosave, quit.blend) and projects that stand in for a never-saved one
+# ---------------------------------------------------------------------------
+
+QUIT = "quit.blend"                      # Blender's copy of the last session, written at a clean quit
+_AUTOSAVE = re.compile(r"(?:(.*)_)?(\d+)_autosave\.blend", re.IGNORECASE)
+CRASH_EXT = ".crash.txt"                 # Blender's crash file in its temp folder (``blender.crash.txt``)
+
+
+def autosave_pid(file_name: str) -> int | None:
+    """The process number in a Blender autosave's name (``509_autosave.blend``, ``Crane_509_autosave.blend``)."""
+    m = _AUTOSAVE.fullmatch(file_name or "")
+    return int(m.group(2)) if m else None
+
+
+def autosaves(tempdir: str, pid: int | None = None) -> list:
+    """Blender's autosave files in its temp folder, newest first: [(path, mtime)]; ``pid``: only that app's."""
+    out = []
+    try:
+        entries = list(os.scandir(tempdir))
+    except OSError:
+        return out
+    for e in entries:
+        got = autosave_pid(e.name)
+        if got is None or (pid is not None and got != pid):
+            continue
+        try:
+            if e.is_file():
+                out.append((e.path, e.stat().st_mtime))
+        except OSError:
+            continue
+    out.sort(key=lambda x: x[1], reverse=True)
+    return out
+
+
+def crash_time(tempdir: str, after: float, within: float = 3600.0) -> float | None:
+    """When Blender wrote a crash file in its temp folder, from ``after`` on (within the hour), else None."""
+    best = None
+    try:
+        entries = list(os.scandir(tempdir))
+    except OSError:
+        return None
+    for e in entries:
+        if not e.name.lower().endswith(CRASH_EXT):
+            continue
+        try:
+            t = e.stat().st_mtime
+        except OSError:
+            continue
+        if after - NEWER_MARGIN <= t <= after + within and (best is None or t > best):
+            best = t
+    return best
+
+
+def is_stand_in(project_path: str, documents: str, tempdir: str) -> bool:
+    """Is this open file only a stand-in for work never saved – a backup opened in ``Recovered projects``, a Blender
+    autosave or quit.blend? Its first Save asks where, its outputs and backups go as for a project never saved."""
+    if not project_path:
+        return False
+    name = os.path.basename(project_path)
+    here = os.path.normcase(os.path.dirname(os.path.abspath(project_path)))
+    if documents and here == os.path.normcase(os.path.abspath(recovered_folder(documents))):
+        return True
+    if autosave_pid(name) is not None:
+        return True
+    return name.lower() == QUIT and bool(tempdir) and here == os.path.normcase(os.path.abspath(tempdir))
+
+
+def hm(t: float) -> str:
+    at = datetime.fromtimestamp(t)
+    return at.strftime("%H:%M") if at.date() == date.today() else at.strftime("%d %b %H:%M")
+
+
+def closed_text(closed_at: float, work_at: float) -> str:
+    """The start's line when Blender's own autosave is newer than the app's backup (0663: "… at 08:08 – your work
+    from 08:08 is here")."""
+    return f"Fresing Render closed by itself at {hm(closed_at)} – your work from {hm(work_at)} is here."
+
+
+def autosave_newer(autosave_mtime: float, newest_backup: float | None, saved: float | None) -> bool:
+    """Is Blender's autosave newer than both the app's newest backup and the saved project (beyond the margin)?"""
+    return all(autosave_mtime > t + NEWER_MARGIN for t in (newest_backup, saved) if t is not None)
+
+
+def autosave_key(path: str, mtime: float) -> str:
+    """How an autosave is noted as dealt with: name and time (a process number comes back after a restart)."""
+    return f"{os.path.basename(path)}@{int(mtime)}"
 
 
 # ---------------------------------------------------------------------------

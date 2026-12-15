@@ -38,4 +38,50 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done 14 Dec 2026, released as 0.2.542** (branch `claude/adoring-euler-3toz5o`). Measured on the 4-core web machine, Blender 5.2.3 as a
+Python module.
+
+**H 6 – Copy wrote the whole project (fixed).** Copy now writes only its note; the clipboard file is written when
+another app asks for it (a `.want` file beside the note, answered by a 0.5 s timer; the asking app waits up to 20 s),
+when this project is closed or another one opened (`load_pre`), or at once when a place is given (`where=`: PC check,
+tour). A paste in the same project never touches the file. Copy at 25k objects: **1.0–1.2 s → 0.001–0.010 s**; the
+71.8 MB file is written only when needed (1.1–1.3 s then). A temporary slim scene was tried and dropped: adding or
+removing any datablock or linking objects into a collection makes Blender rebuild every object's relations (1.4–1.8 s
+at 25k). New message when the other app does not answer. `core/clip_file.read_note` (not in the Area) reads a
+"pending" note. Test: `test_copy_writes_the_file_only_when_it_is_needed`.
+
+**H 7 – Paste doubled the looks and meshes (fixed).** The crane pasted twice into a project with the crane:
+materials **10 → 19 → 28 now stay 10**, meshes **14 → 27 → 40 now stay 14**. An app look ("FR …", `fr_material`
+stamped) with the same name and the same stamps, and a part mesh with the same `fr_mesh_key`, counts, materials and
+material indices are this project's own; a look that differs still comes along. Test:
+`test_paste_twice_shares_the_looks_and_meshes_this_project_has`.
+
+**H 9 – Every save wrote the model list (fixed).** The list is written only when the objects' count, the scenes or the
+kept part tree changed (or the text was changed by hand). Save at 25k: **124 → 1.4 ms**, at 100k **495 → 13 ms**. Test:
+`test_a_save_writes_the_model_list_only_when_the_models_changed`.
+
+**G5 – Add model from project** (synthetic big project = test crane + N parts in 200 subassemblies; source = the tiny
+ship, 3,076 objects):
+
+| | before | after |
+| --- | --- | --- |
+| 25,000 parts | 14.3 s | 11.9 s |
+| 100,000 parts | 37.3 s | 31.6 s |
+
+Removed: every model's box read part by part, 8 corners each, three times (now one pass, `place.bounds_many`, each
+mesh's box once), and 2 Structure's whole list made again (the new model's rows are added at the end when the list
+holds every other model – same rows as a full rebuild – on the kept part tree). Test:
+`test_a_paste_adds_its_rows_and_reads_the_boxes_once`. **The ~20 s target is not reached – what is left is
+Blender's own** (profiled at 100k, gdb backtraces): taking the linked project away 14 s – Blender walks every
+collection and syncs every view layer for EACH removed object (`libblock_remap_data_postprocess_object_update`,
+~2.7 ms per object at 100k; appending instead pays the same per object); copying the 3,076 objects 6.8 s – Blender
+sorts each new name into the file's name list (~2.2 ms per object at 100k; a name that sorts last costs nothing,
+measured); the one view update after the new objects ~5 s; linking 2 s. "Copy without linking the whole library":
+the chosen model is the whole source file here; `make_local` on the linked objects does nothing (they are
+indirectly linked). A smaller removal needs fewer brought objects or a Blender change.
+
+**Not in the Area, touched:** `core/clip_file.py` (reads a pending note), `blender/logic.py` (`rebuild_tree` passes
+`new_roots`).
+
+**Runs:** one `[full run]` (2 flaky pieces re-run: libraries-by-address listing, a drum time box 1.58 s > 1.5 s), one catch-up (full mode, green), then a merge of queue lines only and the fast-forward.
+
