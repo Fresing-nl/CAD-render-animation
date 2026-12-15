@@ -6570,6 +6570,12 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRMaker.source": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "stamp",
+   "type": "STRING"
+  },
   "FRMaker.tab": {
    "default": "WORKSHOP",
    "file": "blender/props.py",
@@ -14652,6 +14658,12 @@
    ],
    "kind": "choice"
   },
+  "fr_hide": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
   "fr_highlight_": {
    "files": [
     "blender/highlight.py"
@@ -16126,6 +16138,36 @@
    ],
    "kind": "derived"
   },
+  "fr_road": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_half": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_mark": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_style": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_roads": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
   "fr_roller_still": {
    "files": [
     "blender/paths_rollers.py"
@@ -16237,13 +16279,39 @@
   },
   "fr_scale": {
    "files": [
-    "blender/chips.py"
+    "blender/chips.py",
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
   "fr_scatter": {
    "files": [
+    "blender/maker_scatter.py",
     "blender/surroundings.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_scatter_layer": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "name"
+  },
+  "fr_scatter_shape": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_scatter_shapes": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_scatter_view_of": {
+   "files": [
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
@@ -16497,7 +16565,8 @@
   "fr_size": {
    "files": [
     "blender/asset_use.py",
-    "blender/coolant.py"
+    "blender/coolant.py",
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },
@@ -16708,6 +16777,7 @@
   },
   "fr_tc_": {
    "files": [
+    "blender/maker_scatter.py",
     "blender/maker_terrain.py"
    ],
    "kind": "derived"
@@ -17003,6 +17073,7 @@
   "fr_tw0": {
    "files": [
     "blender/ground_looks.py",
+    "blender/maker_scatter.py",
     "blender/maker_terrain.py"
    ],
    "kind": "derived"
@@ -17010,6 +17081,7 @@
   "fr_tw1": {
    "files": [
     "blender/ground_looks.py",
+    "blender/maker_scatter.py",
     "blender/maker_terrain.py"
    ],
    "kind": "derived"
@@ -17047,6 +17119,12 @@
     "blender/ui_units.py"
    ],
    "kind": "name"
+  },
+  "fr_up": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
   },
   "fr_up_axis": {
    "files": [
@@ -17094,9 +17172,16 @@
    ],
    "kind": "derived"
   },
+  "fr_var": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_version": {
    "files": [
     "blender/fade.py",
+    "blender/maker_scatter.py",
     "blender/props_scale.py"
    ],
    "kind": "stamp"
@@ -17646,11 +17731,30 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_hand": {
+   "files": [
+    "blender/maker_workshop.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_ws_k": {
+   "files": [
+    "blender/maker_workshop.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_key": {
    "files": [
     "blender/maker_looks.py",
+    "blender/maker_workshop.py",
     "blender/ui_maker_looks.py",
     "pccheck/lines/scene.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_keys": {
+   "files": [
+    "blender/maker_workshop.py"
    ],
    "kind": "derived"
   },
@@ -17738,6 +17842,12 @@
    "files": [
     "blender/web3d_xview.py",
     "pccheck/lines/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_yaw": {
+   "files": [
+    "blender/maker_scatter.py"
    ],
    "kind": "derived"
   },

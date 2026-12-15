@@ -32,7 +32,8 @@ def put(roots: list, was: list, centre, x: float, y: float, turn_deg: float) -> 
 class FRESING_OT_ws_machine(bpy.types.Operator):
     """Puts the machine where you want it in the workshop: move the mouse and it follows, click to put it down.
     R or Ctrl and the wheel turn it by 15°. Esc puts it back. Only the model moves – its parts and joints stay as
-    they are, so Build keeps the place"""
+    they are, so Build keeps the place. To place only a part or a sub-assembly (a skid of a load), select it in the
+    main window first"""
 
     bl_idname = "fresing.ws_machine"
     bl_label = "Place the machine"
@@ -50,7 +51,7 @@ class FRESING_OT_ws_machine(bpy.types.Operator):
         if area is None:
             self.report({"INFO"}, "Open the Surroundings maker first (Fresing > Surroundings maker…)")
             return {"CANCELLED"}
-        self._roots = MW.machine_roots(context.scene)
+        self._roots, words = MW.place_targets(context.scene)   # task 0700: the selected part, else every model
         if not self._roots:
             self.report({"INFO"}, "There is no model to place – import a STEP file first")
             return {"CANCELLED"}
