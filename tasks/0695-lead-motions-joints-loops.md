@@ -1,6 +1,6 @@
 # 0695 – Lead motions from joints in sight; loops and words
 
-**Who:** worker · **Status:** running · **Branch:** `task/0695-lead-motions-joints-loops`
+**Who:** worker · **Status:** done (0.2.544)
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/lead_motions.py`, `blender/lead_motions.py` (`unique_name` / `add` + the loop findings), `blender/ui_lead_motions.py`, `blender/lead_strip.py`, `blender/ops_lead_strip.py`, `core/web3d_lead.py`, `web/fr_page.js` (the lead-motion part only), guide `docs/guide/090-motion/` (the lead-motion section)
 **Not:** `ops_lead_motions.py` (0685)
@@ -44,4 +44,36 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done, 14 Dec 2026** (Claude Code on the web; branch `claude/vigilant-hypatia-jnd3hh` – the session's own branch;
+an early push also left `task/0695-lead-motions-joints-loops` on GitHub with only the "running" commit: it can be deleted).
+
+Each row proven on `main` first by a test that failed there (all 10 new checks failed before, pass now):
+
+| Row | Fix | Test |
+| --- | --- | --- |
+| 0664 row 6 / pick 3 | **+ next to the Rows list** (`FRESING_MT_lead_pick_joint`, a menu you can type in, ✓ on joints already used) → `fresing.lead_row_pick` (in `ops_lead_strip.py`; makes a lead motion when there is none). The fold keeps poses / Record / the old picker. The empty strip: "No rows yet: + by the Rows list adds a joint, Add a lead motion …" (no "above"/"below" at all) | real app `tools/ui_test_lead_first.py` 7/7: **+, + by the rows, Boom = 3 real clicks**, menu item hit on the first try; `tests/test_lead_words_0695.py` |
+| 0664 row 19 | `unique_name(skip=)`: the new item's own default name no longer counts – the first is "Lead motion" | `test_the_first_one_is_called_lead_motion` |
+| 0667 lead 3 | **Loop rule** in `core/lead_motions._child`: a child row is left out when its lead motion runs (at any depth) one already on the way – so in A › B › A both rows are left out whichever is played, exactly the rows the app marks red; C › B plays B as B alone. Twins: `core/web3d_lead._kid` + `_reach`, `fr_page.js` `kidOf` + `reachOf` | `tests/test_lead_loops_0695.py` (core, Python twin, the page's JS in Chromium); the proof's own case in the app; `test_lead_motions_compose.py`'s hand-made loop updated to the new rule (it pinned the old "played through once") |
+| 0667 lead 5 | `left_out_owned` + `core.joint_owners`: the Build says "the row 'Bolt 1' of 'Bolts'" | `test_the_build_names_the_lead_motion_the_row_is_in` |
+| 0667 lead 7 | Record bars' start returns CANCELLED: no empty undo step (Stop still makes one) | the two older tests that wanted FINISHED changed; new check |
+| 0667 lead 8 | `stop_recording_text` → "Stop recording (1 slider)" | new check |
+
+The search field itself (`prop_search` on `FRLeadRow.child`, a `props.py` field of row F) still lets a loop be picked;
+it is now shown red **and** left out, as it says. A refusal in the field needs `props.py` – left for row F's task.
+
+Visible: guide 090-motion/110 (the + way, the first name, a loop picked in a bar's field), `motion.lead_motions`
+`changed="next"`, `changes/0695.md`. No PC-check line or tour stop added: no new function (a new button of Lead
+motions), and `pccheck/lines/motion.py` belongs to 0694. **Guide picture** `lead_motions_editor.png` still shows the
+Rows list without its + – for 0729 (guide retakes B, after 0695).
+
+Local: the lead / page / function / registration / client-view / guide tests (371 passed).
+
+**Runs (released as 0.2.544):** `[full run]` 1 red – my new real-app test was missing from the colour checklist
+(`tools/colour_inventory.py`; fixed) and `test_drag_is_no_slower_with_the_plan` (known timing flake); `[full run]` 2
+red only on that timing test, one "re-run failed jobs" green. Landing run (full: main brought shared code) red on
+`test_stamps_breaker` – a test of task 0584c with the day pinned in its asserts but not in `land()`, red for every task
+after midnight; fixed here (autouse fixture pins `stamps.amsterdam_today`) – plus two known flakes (lesson Ctrl+Z,
+headless browser in `web3d.surroundings`). The next run: only `test_modes`' 200 ms switch timing red, green on the
+third "re-run failed jobs" (passes locally, no modes code changed). Main's run: docs mode, release published and
+offered. Left on GitHub for the owner to delete: branch `task/0695-lead-motions-joints-loops` (a stray push).
+

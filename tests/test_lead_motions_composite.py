@@ -285,22 +285,39 @@ def test_from_where_it_is_and_the_step_notes_go_through_the_lookup(scene):
 # ---------------------------------------------------------------------------
 
 def test_a_model_update_that_removes_a_childs_joint(scene):
+    """Task 0694 (review 0667 lead #6): the joint goes WITH the model update – crane B leaves out one of crane A's
+    four ISO 4017 bolts, and the slide joint on it goes with it – not removed by hand after the update."""
+    from mathutils import Vector
+    from fresing_render.blender import build
     sc = scene
-    _boom, trol, comp = family(sc)
-    root = __import__("fresing_render.blender.build", fromlist=["x"]).model_roots(sc)[0]
+    bolts = sorted((o for o in sc.objects if str(o.get(build.PROP_NAME, "")).startswith("ISO 4017")),
+                   key=lambda o: o.name)
+    assert len(bolts) == 4
+    names = [joints.create(sc, "SLIDE", [o], o.matrix_world.translation.copy(), Vector((0, 0, 1)),
+                           name=f"Bolt {k + 1}").name for k, o in enumerate(bolts)]
+    lead_motions.add(sc, "Boom up", [core.Row("Boom", 0.0, DEG(30))])
+    lead_motions.add(sc, "Bolts out", [core.Row(n, 0.0, 0.2, easing="LINEAR") for n in names])
+    comp = lead_motions.add(sc, "Set up")
+    lead_motions.add_child_row(sc, comp, "Boom up", 0.0, 60.0)
+    lead_motions.add_child_row(sc, comp, "Bolts out", 40.0, 100.0)
+    root = build.model_roots(sc)[0]
     assert bpy.ops.fresing.import_step(filepath=CRANE_B, quality="draft", update_root=root.name) == {"FINISHED"}
-    joints.remove(sc, joints.find(sc, "Trolley"))                  # the joint's parts gone with the update
+    gone = [n for n in names if joints.find(sc, n) is None]
+    assert len(gone) == 1, [j.name for j in sc.fresing.joints]      # the update itself took the bolt's joint
     comp = sc.fresing.lead_motions["Set up"]
-    assert len(comp.rows) == 2 and [r.child for r in comp.rows] == ["Boom up", "Trolley out"]   # no lost rows
-    assert lead_motions.leaf_joints(sc, comp) == ["Boom", "Trolley"]
-    assert [j.name for j in lead_motions.usable(sc, comp)] == ["Boom"]  # resolves to fewer joints
-    assert ("Trolley", "missing") in lead_motions.left_out(sc, comp)
+    assert [r.child for r in comp.rows] == ["Boom up", "Bolts out"]  # no lost rows
+    assert len(sc.fresing.lead_motions["Bolts out"].rows) == 4
+    assert lead_motions.leaf_joints(sc, comp) == ["Boom"] + names
+    assert [j.name for j in lead_motions.usable(sc, comp)] == ["Boom"] + [n for n in names if n not in gone]
+    assert (gone[0], "missing") in lead_motions.left_out(sc, comp)
     comp.position = 100.0                                          # no crash
     assert val(sc, "Boom") == pytest.approx(DEG(30), abs=1e-6)
+    left = [n for n in names if n not in gone]
+    assert all(val(sc, n) == pytest.approx(0.2, abs=1e-6) for n in left)
     a = _anim(sc)
     lead_motions.add_step(sc, a, comp, 0.0, 100.0, use_from=False)
     res = animation.bake(sc, a)
-    assert any("'Trolley'" in w and "missing" in w for w in res.get("warnings", []))
+    assert any(f"'{gone[0]}'" in w and "missing" in w for w in res.get("warnings", [])), res.get("warnings")
 
 
 # ---------------------------------------------------------------------------
