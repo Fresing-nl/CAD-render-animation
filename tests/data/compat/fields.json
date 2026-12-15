@@ -13943,6 +13943,12 @@
    ],
    "kind": "derived"
   },
+  "fr_depth": {
+   "files": [
+    "core/water.py"
+   ],
+   "kind": "derived"
+  },
   "fr_draw_key": {
    "files": [
     "blender/spool.py"
@@ -14303,6 +14309,12 @@
    ],
    "kind": "derived"
   },
+  "fr_flow": {
+   "files": [
+    "core/water.py"
+   ],
+   "kind": "derived"
+  },
   "fr_foam": {
    "files": [
     "blender/surroundings.py"
@@ -14368,6 +14380,7 @@
   "fr_format": {
    "files": [
     "blender/models_listing.py",
+    "blender/sea_settings.py",
     "core/compat.py",
     "core/compat_fields.py"
    ],
@@ -15365,6 +15378,7 @@
   },
   "fr_material": {
    "files": [
+    "blender/copy.py",
     "blender/fade.py",
     "blender/finishes.py",
     "blender/look_adjust.py",
@@ -15407,7 +15421,8 @@
     "blender/vessel_motion.py",
     "blender/vessel_work.py",
     "blender/weather_sky.py",
-    "blender/web3d_env.py"
+    "blender/web3d_env.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -15500,7 +15515,8 @@
     "blender/vessel_motion.py",
     "blender/vessel_work.py",
     "blender/weather_sky.py",
-    "blender/web3d_env.py"
+    "blender/web3d_env.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -17207,7 +17223,6 @@
   },
   "fr_wcrane_part": {
    "files": [
-    "blender/cameras.py",
     "blender/logic.py",
     "blender/workshop_crane.py"
    ],
