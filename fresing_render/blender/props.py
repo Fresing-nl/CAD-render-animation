@@ -135,10 +135,10 @@ def held_looks():
 def _looks_to_parts(scene, mats: dict) -> None:
     """Every part of a group in ``mats`` gets its group's material; the milled workpiece's cut faces follow."""
     from . import build, materials               # task 0117: to and from "From file" the parts change material
-    for ob in build.iter_parts(scene):
-        mat = mats.get(ob.get(build.PROP_GROUP), _NONE)
-        if mat is not _NONE:
-            materials.assign(ob, mat)
+    for ob in build.iter_parts(scene):           # task 0719: one cheap read per part (the group name), assign only a changed group's own
+        grp = ob.get(build.PROP_GROUP)
+        if grp in mats:
+            materials.assign(ob, mats[grp])
     from . import machining                      # the milled workpiece's cut faces follow its look (task 0051)
     try:
         machining.cut_look_changed(scene)

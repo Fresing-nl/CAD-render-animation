@@ -465,7 +465,7 @@ def judge_child(got):
               c.get("files_after") == c.get("files_before") and c.get("last_after") == "",
               str(sorted(set(c.get("files_after", [])) - set(c.get("files_before", [])))))
         check(f"{key}: while it ran, the status line said how to stop it",
-              "Esc or ✕ stops it" in c.get("note_running", ""), c.get("note_running", ""))
+              "Esc over the picture, or ✕, stops it" in c.get("note_running", ""), c.get("note_running", ""))
     v = cases.get("view_esc", {})
     check("view_esc: the temporary view camera is gone after the stop", v and not v.get("view_cameras")
           and v.get("camera") and not v.get("camera", "").startswith("FR view"), f"{v.get('view_cameras')} {v.get('camera')}")
@@ -533,7 +533,7 @@ def parent_step():
             check("the app's Render image runs with no Fresing modal operator on any window (0439 row 1: it sat in "
                   "front of Blender's render)", sampling() and not mods
                   and any("RENDER_OT_render" in w for w in render_modals()), f"{render_modals()}")
-            check("the side panel's line says how to stop it", "Esc or ✕ stops it" in sc.get("fr_render_note", ""),
+            check("the side panel's line says how to stop it", "Esc over the picture, or ✕, stops it" in sc.get("fr_render_note", ""),
                   sc.get("fr_render_note", ""))
         w = bpy.context.window_manager.windows[-1]
         w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=w.width // 2, y=w.height // 2)

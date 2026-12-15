@@ -92,11 +92,11 @@ def _meshes(objs, maps=None) -> list:
     return list(dict.fromkeys(out))
 
 
-def joint_parts(scene, j) -> tuple[list, list]:
+def joint_parts(scene, j, maps=None) -> tuple[list, list]:
     """(the parts ``j`` moves only by itself, the parts that also have a joint of their own: those of the joints
     riding on it – a stack – and those inside its subassembly that another joint moves): mesh objects, each once."""
     from . import joints, tree_maps
-    maps = tree_maps.Maps()
+    maps = maps or tree_maps.Maps()      # task 0719: one map per redraw / action when the caller hands it down
     above = []
     for r in joints.all_riders(scene, j):
         above += joints.members(r)

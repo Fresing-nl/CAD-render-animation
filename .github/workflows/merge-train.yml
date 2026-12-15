@@ -1,0 +1,88 @@
+# Task 0584d: the merge train. Sessions only queue (python3 tools/merge_train.py --queue) and end their turn; this job
+# takes the waiting tasks (tasks/TRAIN.md on main), merges up to 6 onto main with the counts driver, writes ONE version
+# for them, pushes train/<version>, and fast-forwards main when that run is green (main's run is then a reuse run and
+# publishes the release). A red train: failed jobs re-run once, then the tasks the failing tests name go back.
+#
+# The key: the GitHub App "Fresing merge train" (the owner's; this repository only; Contents, Actions and Workflows
+# read and write). Its App ID is the repository VARIABLE TRAIN_APP_ID, its private key the repository SECRET
+# TRAIN_APP_KEY. A push made with the workflow's own GITHUB_TOKEN starts no other workflow, so the train's test run and
+# main's release run need the App's token. Without the variable every trigger skips the job (no runner is used).
+#
+# The train holds the version claim (tasks/MERGING.md) like a session, and waits while a session of the claim path
+# still waits in tasks/QUEUE.md – both ways work side by side, never at once (CLAUDE.md section 2).
+name: Merge train
+
+on:
+  push:
+    branches: [main]
+    paths: ["tasks/TRAIN.md"]          # a session queued, or the train wrote its state: next step
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]                 # a train's run (or its re-run) ended: next step
+    branches: ["train/**"]
+  schedule:
+    - cron: "4,19,34,49 * * * *"       # the safety net: a missed event costs at most 15 minutes
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Dry run: build a train and push train/dry-<time>; never main, no claim"
+        type: boolean
+        default: true
+      branches:
+        description: "Dry run only: these branches (comma-separated) instead of the waiting list"
+        type: string
+        default: ""
+      k:
+        description: "Tasks per train at most"
+        type: string
+        default: "6"
+
+concurrency:
+  group: merge-train                   # one step at a time; a waiting step is never cancelled by a running one
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  step:
+    name: Merge train - one step
+    if: vars.TRAIN_APP_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: The train's key (GitHub App "Fresing merge train")
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.TRAIN_APP_ID }}
+          private-key: ${{ secrets.TRAIN_APP_KEY }}
+
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none            # the whole history for merges, file contents fetched when a merge needs them
+          token: ${{ steps.app.outputs.token }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: One train step
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry && '1' || '' }}
+          BRANCHES: ${{ inputs.branches }}
+          K: ${{ inputs.k || '6' }}
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          git config user.name "${{ steps.app.outputs.app-slug }}[bot]"
+          git config user.email "${{ steps.app.outputs.app-slug }}[bot]@users.noreply.github.com"
+          set -o pipefail
+          args=(--step --k "$K" --trailer "Merge train run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}")
+          if [ -n "$DRY" ]; then args+=(--dry); [ -n "$BRANCHES" ] && args+=(--branches "$BRANCHES"); fi
+          echo "### Merge train ($TRIGGER${DRY:+, dry run})" >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/merge_train.py "${args[@]}" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/merge_train.py --queued | tee -a "$GITHUB_STEP_SUMMARY"

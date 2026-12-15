@@ -260,7 +260,7 @@ PLACES = {
     B + "gear_nodes.py": row("Gear canvas: node body / text / line read from the theme (_theme l.806-815); DOT, AMBER, RED as text "
         "(l.~820, 1231); tip boxes (0.10,0.10,0.11,0.94) l.1266 and tooltip (0.08,0.08,0.09,0.95) l.1432 with white text",
         "node canvas + own dark boxes", "partly", ASKS,
-        "Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
+        "Task 0709: the strip's text (strip_text) asks the side panel's ground, not the node canvas. Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
     B + "gear_pictures.py": row("Gear icons and node pictures drawn off screen (read_color l.313, icon_pixels_float l.489)",
         "icon/picture", "no", OUT_, "Pictures of content with a dark rim."),
     B + "item_window.py": row("Item windows' picture made in memory (icon_pixels_float, task 0579b2): BACK grey round the "

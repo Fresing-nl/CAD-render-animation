@@ -156,3 +156,39 @@ def test_hiding_a_part_makes_the_batch_again(shown):
     part_show._make(held)
     assert len(part_show._S["geo"]["main"]["tint"]) < before
     assert part_show.active()["hidden"] == 1
+
+
+def test_joint_rows_make_one_part_map_for_all_their_joints(shown):
+    """Task 0719 (G8a): the rows of several joints ask ONE ``tree_maps.Maps``, not one pass over every object each."""
+    from fresing_render.blender import part_rows, tree_maps
+    from fresing_render.blender import build
+    sc = shown
+    arm = next(o for o in sc.objects if o.get(build.PROP_NAME) == "ARM.ASM")
+    joints.create(sc, "ROTATE", [arm], P0, Y, name="Luff2")
+    joints.create(sc, "ROTATE", [arm], P0, Y, name="Luff3")
+    names = ["Luff", "Luff2", "Luff3"]
+    base = tree_maps.SCANS[0]
+    got = part_rows._joints(sc, names)
+    assert got["main"] or got["riders"]
+    assert tree_maps.SCANS[0] - base <= 1, tree_maps.SCANS[0] - base
+    # a map handed down is used as it is
+    maps = tree_maps.Maps()
+    base = tree_maps.SCANS[0]
+    for n in names:
+        joint_show.joint_parts(sc, sc.fresing.joints[n], maps)
+    assert tree_maps.SCANS[0] - base <= 1
+
+
+def test_a_group_look_reaches_only_that_groups_parts(shown, monkeypatch):
+    """Task 0719 (G8b): ``_looks_to_parts`` assigns a material only to the parts of the groups it was given."""
+    from fresing_render.blender import build, materials, props
+    sc = shown
+    parts = list(build.iter_parts(sc))
+    assert len(parts) >= 2
+    parts[0][build.PROP_GROUP] = "A"
+    for p in parts[1:]:
+        p[build.PROP_GROUP] = "B"
+    hit = []
+    monkeypatch.setattr(materials, "assign", lambda ob, mat: hit.append(ob.name))
+    props._looks_to_parts(sc, {"A": None})
+    assert hit == [parts[0].name]

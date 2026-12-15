@@ -191,7 +191,7 @@ def test_plain_land_writes_everything_and_is_a_cheap_catchup(repo, monkeypatch):
     assert 'version = "0.2.11"' in get(repo.work, "fresing_render/blender_manifest.toml")
     assert 'schema_version = "1.0.0"' in get(repo.work, "fresing_render/blender_manifest.toml")
     cl = get(repo.work, "CHANGELOG.md")
-    assert cl.index("## 0.2.11 – 14 Dec 2026 – Something new (task 0900)") < cl.index("## 0.2.10")
+    assert cl.index(f"## 0.2.11 – {stamps.heading_date(stamps.amsterdam_today())} – Something new (task 0900)") < cl.index("## 0.2.10")
     assert not os.path.exists(os.path.join(str(repo.work), "changes/0900.md"))
     assert os.path.exists(os.path.join(str(repo.work), "changes/README.md"))
     assert repo.beyond(green, "0.2.11", monkeypatch) == []
@@ -632,7 +632,7 @@ def test_to_next_then_land_equals_landing_directly(repo, monkeypatch):
     commit(repo.work, "to next")
     assert repo.land("0.2.13") == 0
     cl = get(repo.work, "CHANGELOG.md")
-    assert "## 0.2.13 – 14 Dec 2026 – Mine (task 0900)\n\nOne line.\n\n- more\n" in cl
+    assert f"## 0.2.13 – {stamps.heading_date(stamps.amsterdam_today())} – Mine (task 0900)\n\nOne line.\n\n- more\n" in cl
     assert 'since="0.2.13"' in get(repo.work, "fresing_render/core/functions/fam.py")
     assert stamps.next_problems(str(repo.work)) == []
 

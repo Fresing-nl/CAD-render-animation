@@ -176,19 +176,21 @@ def _refs(coll, attr: str = "obj") -> list:
     return _objs(*(getattr(r, attr, None) for r in coll))
 
 
-def _joint(scene, name: str) -> dict:
+def _joint(scene, name: str, maps=None) -> dict:
     from . import joint_show
     j = scene.fresing.joints.get(name) if name else None
     if j is None:
         return {}
-    main, riders = joint_show.joint_parts(scene, j)
+    main, riders = joint_show.joint_parts(scene, j, maps)
     return {"main": main, "riders": riders}
 
 
 def _joints(scene, names) -> dict:
+    from . import tree_maps
+    maps = tree_maps.Maps()                      # task 0719: ONE map for all the joints of this row
     main, riders = [], []
     for n in dict.fromkeys(n for n in names if n):
-        got = _joint(scene, n)
+        got = _joint(scene, n, maps)
         main += got.get("main", [])
         riders += got.get("riders", [])
     main = list(dict.fromkeys(main))

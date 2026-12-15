@@ -206,3 +206,17 @@ before it uses them**. `bump_h` / `bump_l` = height and length of the ground's o
   bounds include its paint; `Stroke` places dab k at k · spacing; `normal` at the area's edge from the inside;
   NaN / infinity / wrong types refused in words everywhere; `from_data` refuses two stamps with one id and an area too
   large for memory; a refused `take_tile` changes nothing; a negative seed is refused.
+- 14 Dec 2026 (task 0628a, for the plants – `tasks/0628/SCATTER-API.md`): **the store is format 2** (`STORE_MARK`
+  `"FRT2:"`): the paint is kept as float32, exact (+~63 kB on a 260 m site); a `"FRT1:"` store (paint as bytes) is
+  still read, and written back as format 2. `channel_dab` keeps a channel on the store's 1/255 grid
+  (`T.snap_channel(a)`), so what is in memory is what comes back – a code that writes a channel itself snaps it too
+  before `touch`. `t.drop_channel(name)` takes a channel off (every tile dirty). **`keep(X, Y, reach=0.0)`** on every
+  stamp and on `Terrain.keep`: 0 on the stamp AND `reach` m round it (a tree's crown); a new stamp kind that keeps plants
+  off takes the argument (Pad: `smoothstep(0.5 + reach, 1.5 + reach, distance outside its rect)`).
+  Also (the independent tester of 0628a): heights stay within `T.HEIGHT_MAX` (10,000 km – a dab's strength above it
+  is refused, the base is clipped to it), and a store with a non-finite height or paint outside 0 … 1 is refused as
+  damaged.
+- 14 Dec 2026 (task 0629a): `Stamp.areas()` (default `[self.bounds()]`) and `Terrain.refresh_areas(rects)`:
+  `add_stamp`, `move_stamp` and `remove_stamp` work out again only the tiles the stamp's areas meet (each tile once).
+  A road gives one rectangle per 24 m of line – a 1 km road dragged: 2.4 s → 0.54 s on a 1 km site (web machine).
+  A stamp of your own with a long thin footprint returns several rectangles; one box stays right for any other.

@@ -43,7 +43,9 @@ SLOTS = 8
 POINT_BUDGET = 4_000_000        # a terrain with more points is allowed, with a plain warning (never a block)
 BYTES_PER_POINT = 4 * (1 + 1 + SLOTS + SLOTS + 3)   # base, h, paint, shares + a map's / tiles' normals (float32),
                                                     # before channels
-STORE_MARK = "FRT1:"            # the start of a store string (``store_text``); a later store format gets a new mark
+HEIGHT_MAX = 10_000_000.0         # m: a height, a brush's strength at most (task 0628a: float32 never overflows)
+STORE_MARK = "FRT2:"            # the start of a store string (``store_text``); a later store format gets a new mark
+                                # (task 0628a: 2 = the paint as float32, exact; "FRT1:" – paint as bytes – is still read)
 _CHANNEL_NAME = re.compile(r"[a-z][a-z0-9_]{0,23}\Z")   # a channel's name is part of a mesh attribute's name
 
 
@@ -187,6 +189,12 @@ class Stamp:
         """(x0, y0, x1, y1): nothing outside changes."""
         raise NotImplementedError
 
+    def areas(self) -> list:
+        """Rectangles (x0, y0, x1, y1) that together hold everything this stamp changes – a long diagonal road gives
+        one per piece of its line, so a change refreshes its corridor's tiles, not its whole bounds box (prep 0629).
+        Default: ``[bounds()]``."""
+        return [self.bounds()]
+
     def shape(self, X, Y, H):
         """The heights as drawn, given the heights so far at the points X, Y (any shape; the grid's points, or the
         fine tiles' 5 cm points for the Vehicles lane – so a bump is exact on both)."""
@@ -196,8 +204,10 @@ class Stamp:
         """The slot shares as drawn (W: SLOTS x shape, adds up to 1), or None when this stamp paints nothing."""
         return None
 
-    def keep(self, X, Y):
-        """0 … 1 per point: how much scatter (plants, rocks – 0628) may stand here. None = everywhere."""
+    def keep(self, X, Y, reach: float = 0.0):
+        """0 … 1 per point: how much scatter (plants, rocks – 0628) may stand here. None = everywhere. ``reach`` (m,
+        task 0628a): how far the thing spreads from its point (a tree's crown) – 0 on the stamp AND ``reach`` round it,
+        so a crown never hangs over a machine's pad, a road or water. A stamp that keeps plants off must take it."""
         return None
 
     def base_changed(self, rect) -> tuple | None:
@@ -300,8 +310,9 @@ class Pad(Stamp):
         w = smoothstep(self.paint_margin + 0.6, self.paint_margin, d)
         return _give(W, self.slot, w)
 
-    def keep(self, X, Y):
-        return smoothstep(0.5, 1.5, _rect_dist(X, Y, self.rect))
+    def keep(self, X, Y, reach: float = 0.0):
+        r = max(0.0, float(reach))
+        return smoothstep(0.5 + r, 1.5 + r, _rect_dist(X, Y, self.rect))
 
     def check(self):
         if len(tuple(self.rect)) != 4:
@@ -580,6 +591,17 @@ class Terrain:
         if win is not None:
             self._refresh(win)
 
+    def refresh_areas(self, rects) -> None:
+        """``refresh_rect`` of several rectangles, each tile's points worked out once: the rectangles are cut into
+        the tiles they meet (prep 0629)."""
+        tiles = set()
+        for r in rects:
+            win = self.window(*r, pad=1)
+            if win is not None:
+                tiles |= self._tiles_of(win)
+        for tx, ty in sorted(tiles):
+            self._refresh(self.tile_window(tx, ty))
+
     def refresh_all(self) -> None:
         """Work h / shares out again everywhere (after ``take_tile`` filled the work in); every tile is dirty."""
         self._refresh(self._all())
@@ -603,7 +625,7 @@ class Terrain:
             raise TerrainError(f"There is already a '{st.id}' on this terrain")
         _checked(st)
         self.stamps.append(st)
-        self.refresh_rect(st.bounds())
+        self.refresh_areas(st.areas())
         return st
 
     def stamp(self, sid: str) -> Stamp | None:
@@ -621,7 +643,7 @@ class Terrain:
         for k in settings:
             if k not in known:
                 raise TerrainError(f"A {st.KIND} has no setting '{k}'" + (" (a stamp's id stays)" if k == "id" else ""))
-        old_bounds = st.bounds()
+        old_areas = st.areas()
         old = {k: getattr(st, k) for k in settings}
         for k, v in settings.items():
             setattr(st, k, v)
@@ -631,16 +653,16 @@ class Terrain:
             for k, v in old.items():
                 setattr(st, k, v)
             raise
-        self.refresh_rect(old_bounds)
-        self.refresh_rect(st.bounds())
+        self.refresh_areas(old_areas + st.areas())
 
     def remove_stamp(self, sid: str) -> None:
         """Take a stamp off (nothing happens when there is none with that id): the ground under it is the user's
         again."""
         st = self.stamp(sid)
         if st is not None:
+            areas = st.areas()
             self.stamps.remove(st)
-            self.refresh_rect(st.bounds())
+            self.refresh_areas(areas)
 
     # ---- brushes (one dab) -------------------------------------------------------------------------------------------
     def _falloff(self, X, Y, x, y, r, hardness=0.0):
@@ -666,6 +688,8 @@ class Terrain:
         self._brush_args(radius, hardness)
         x, y = _number(x, "A brush's place"), _number(y, "A brush's place")
         amount = _number(amount, "A brush's strength")
+        if abs(amount) > HEIGHT_MAX:
+            raise TerrainError(f"A brush's strength is at most {HEIGHT_MAX:g} m")
         if target is not None:
             target = _number(target, "Flatten's height")
         win = self.window(x - radius, y - radius, x + radius, y + radius, pad=1 if brush == "smooth" else 0)
@@ -690,7 +714,7 @@ class Terrain:
             b += (k - b) * np.clip(w * amount, 0.0, 1.0)
         elif brush == "reset":
             b -= b * np.clip(w * amount, 0.0, 1.0)
-        self.base[win] = b
+        self.base[win] = np.clip(b, -HEIGHT_MAX, HEIGHT_MAX)     # task 0628a: heights stay finite (float32)
         self._changed(win)
         return True
 
@@ -748,7 +772,17 @@ class Terrain:
             a *= (1.0 - w).astype(np.float32)
         else:
             np.maximum(a, (w * value).astype(np.float32), out=a)
+        a[...] = snap_channel(a)              # task 0628a: on the store's 1/255 grid – a reopen gives the same bits
         self._dirty(win)
+        return True
+
+    def drop_channel(self, name: str) -> bool:
+        """Take a channel off the terrain (task 0628a: a layer of plants removed); every tile is written again (its
+        mesh loses the channel's attribute). False when there was no such channel."""
+        if name not in self.channels:
+            return False
+        del self.channels[name]
+        self._dirty(self._all())
         return True
 
     def touch(self, rect=None) -> None:
@@ -793,11 +827,12 @@ class Terrain:
         self.base += (amp * fbm(X, Y, scale, 5, int(seed)) * fade).astype(np.float32)
         self._changed(win)
 
-    def keep(self, X, Y):
-        """0 … 1 per point: how much scatter the stamps allow (0628 multiplies its densities by it)."""
+    def keep(self, X, Y, reach: float = 0.0):
+        """0 … 1 per point: how much scatter the stamps allow (0628 multiplies its densities by it). ``reach`` (m, task
+        0628a): how far the thing spreads from its point – each stamp keeps it that much further off."""
         k = np.ones(np.shape(X))
         for st in self.stamps:
-            a = st.keep(X, Y)
+            a = st.keep(X, Y, reach)
             if a is not None:
                 k = k * a
         return k
@@ -1183,6 +1218,12 @@ def _plain(v):
     raise TypeError(f"{type(v).__name__} cannot be saved")
 
 
+def snap_channel(a) -> np.ndarray:
+    """A channel's values on the store's grid (k / 255) as float32 – exactly what ``from_store`` gives back (task
+    0628a: what decides a plant must not move at a save + open)."""
+    return (np.floor(np.clip(np.asarray(a, np.float64), 0.0, 1.0) * 255.0 + 0.5) / 255.0).astype(np.float32)
+
+
 def _shares_to_bytes(P: np.ndarray) -> np.ndarray:
     """Shares (k, n) adding up to 1 → uint8 adding up to exactly 255 per point (largest remainder): each share comes
     back within 1/255 and the shares still add up to 1."""
@@ -1210,14 +1251,15 @@ def _unshuffle(b: bytes, n: int) -> np.ndarray:
 
 def store_text(t: Terrain) -> str:
     """The terrain as ONE text for the project (0627b keeps it on the terrain's collection; a preset – 0634 – in a
-    file): the settings and stamps as JSON, the heights as float32 (exact), the paint and the channels as bytes (each
-    within 1/255; the paint still adds up to 1), zlib, base85 – text, because Blender 5.2.3 cuts a bytes property at
+    file): the settings and stamps as JSON, the heights and the paint as float32 (exact – task 0628a: the plants are
+    worked out from the paint, so a reopen must give the same bits), the channels as bytes (``channel_dab`` keeps them
+    on that 1/255 grid, so they come back exact too), zlib, base85 – text, because Blender 5.2.3 cuts a bytes property at
     its first zero byte. Starts with ``STORE_MARK``."""
     meta, arrays = t.to_data()
     head = json.dumps(meta, sort_keys=True, separators=(",", ":"), default=_plain).encode("utf-8")
     n = t.points
     parts = [len(head).to_bytes(4, "little"), head, _shuffle(arrays["base"]),
-             _shares_to_bytes(arrays["paint"].reshape(SLOTS, n)).tobytes()]
+             b"".join(_shuffle(arrays["paint"][k]) for k in range(SLOTS))]
     for k in meta["channels"]:
         c = np.clip(arrays["c_" + k].reshape(-1).astype(np.float64), 0.0, 1.0)
         parts.append(np.floor(c * 255.0 + 0.5).astype(np.uint8).tobytes())
@@ -1231,10 +1273,12 @@ def from_store(text: str) -> Terrain:
     m = re.match(r"FRT(\d+):", text)
     if m is None:
         raise TerrainError("The saved terrain is damaged")
-    if text[:m.end()] != STORE_MARK:
-        if int(m.group(1)) > int(STORE_MARK[3:-1]):
+    fmt = int(m.group(1))
+    if text[:m.end()] not in (STORE_MARK, "FRT1:"):
+        if fmt > int(STORE_MARK[3:-1]):
             raise TerrainError("This terrain was saved by a newer version of the app: update the app to open it")
         raise TerrainError("The saved terrain is damaged")
+    pb = 4 if fmt >= 2 else 1                       # bytes per paint value: format 2 float32, format 1 uint8
     try:
         raw = zlib.decompress(base64.b85decode(text[m.end():]))
         hl = int.from_bytes(raw[:4], "little")
@@ -1247,14 +1291,26 @@ def from_store(text: str) -> Terrain:
         raise
     except (ValueError, KeyError, TypeError, AttributeError, zlib.error, UnicodeDecodeError) as e:
         raise TerrainError("The saved terrain is damaged") from e
+    if isinstance(meta, dict) and isinstance(meta.get("format"), int) and meta["format"] > FORMAT:
+        raise TerrainError("This terrain was made by a newer version of the app: update the app to open it")
     n = ny * nx
-    if len(raw) != 4 + hl + 4 * n + SLOTS * n + len(chans) * n:
+    if len(raw) != 4 + hl + 4 * n + pb * SLOTS * n + len(chans) * n:
         raise TerrainError("The saved terrain is damaged")
     o = 4 + hl
     arrays = {"base": _unshuffle(raw[o:o + 4 * n], n).reshape(ny, nx)}
     o += 4 * n
-    arrays["paint"] = (np.frombuffer(raw[o:o + SLOTS * n], np.uint8).reshape(SLOTS, ny, nx) / 255.0).astype(np.float32)
-    o += SLOTS * n
+    if pb == 4:
+        arrays["paint"] = np.stack([_unshuffle(raw[o + 4 * n * k:o + 4 * n * (k + 1)], n).reshape(ny, nx)
+                                    for k in range(SLOTS)])
+        P = arrays["paint"]
+        if not (np.isfinite(P).all() and P.min() >= -1e-6 and P.max() <= 1.0 + 1e-6):
+            raise TerrainError("The saved terrain is damaged")
+    else:
+        arrays["paint"] = (np.frombuffer(raw[o:o + SLOTS * n], np.uint8).reshape(SLOTS, ny, nx) / 255.0
+                           ).astype(np.float32)
+    o += pb * SLOTS * n
+    if not np.isfinite(arrays["base"]).all() or np.abs(arrays["base"]).max() > HEIGHT_MAX:
+        raise TerrainError("The saved terrain is damaged")
     for k in chans:
         arrays["c_" + k] = (np.frombuffer(raw[o:o + n], np.uint8).reshape(ny, nx) / 255.0).astype(np.float32)
         o += n
