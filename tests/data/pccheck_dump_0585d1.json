@@ -1194,6 +1194,22 @@
    "code": "cd1e5bef43b0e966"
   },
   {
+   "id": "cables.lay_route",
+   "title": "Draw cable route on the lay line: a tensioner in one click, a skipped one refused in words",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model: one click on each tensioner's frame takes its two cable rollers in the cable's order, and carousel, guide sheave, both tensioners, deck rollers and chute can be drawn; the same route without the tensioners runs through a tensioner's track and is refused in a sentence that names the tensioner and says to go back with Backspace and click it (task 0715)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_lay_route",
+   "code": "90b181ac7f00491d"
+  },
+  {
    "id": "cables.grip",
    "title": "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",
    "since": "0.2.477",
@@ -5848,6 +5864,7 @@
   "backups_makes_one",
   "cables_grip",
   "cables_lay_line",
+  "cables_lay_route",
   "camera_curve",
   "camera_path",
   "couplings_motor",
@@ -6165,6 +6182,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.lay_route",
    "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
@@ -6613,6 +6631,7 @@
     "motion.sea_cable_current",
     "motion.sea_bends",
     "cables.lay_line",
+    "cables.lay_route",
     "cables.grip",
     "motion.moving_cable",
     "motion.swivel",
@@ -7138,6 +7157,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.lay_route",
    "cables.grip",
    "motion.moving_cable",
    "motion.swivel",

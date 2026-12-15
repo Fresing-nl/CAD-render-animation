@@ -861,6 +861,39 @@ def cables_lay_line(ctx):
             f"layer {sp.layer} of the carousel, {worst * 1000:.2f} mm off a station at most")
 
 
+@line("cables.lay_route", "Draw cable route on the lay line: a tensioner in one click, a skipped one refused in words",
+      "next",
+      what="The lay-line test model: one click on each tensioner's frame takes its two cable rollers in the cable's "
+           "order, and carousel, guide sheave, both tensioners, deck rollers and chute can be drawn; the same route "
+           "without the tensioners runs through a tensioner's track and is refused in a sentence that names the "
+           "tensioner and says to go back with Backspace and click it (task 0715)", order=682)
+def cables_lay_route(ctx):
+    import numpy as np
+
+    from ...blender import drawn, paths
+    scene = ctx.fresh(LAY_LINE)
+    start, wheels = paths.lay_clicks(scene)
+    ws, before = [wheels[0]], np.asarray(wheels[0][1], dtype=float)
+    t0 = time.time()
+    for frame in ("BASE FRAME", "BASE FRAME.001"):
+        ob = scene.objects.get(frame)
+        _check(ob is not None, f"the test model has no '{frame}'")
+        got = drawn.tensioner_rollers(scene, ob, before, 0.06)
+        names = [o.name.split(".")[0] for o, _h in got]
+        _check(names == ["CABLE ROLLER"] * 2, f"a click on '{frame}' takes {names} (two cable rollers)")
+        ws += [(o, np.asarray(h, dtype=float), False) for o, h in got]
+        before = ws[-1][1]
+    ctx.metric("one click on each tensioner", time.time() - t0, "s")
+    ws += wheels[5:]
+    t0 = time.time()
+    why = paths.check_route(scene, start, ws, None, 0.12)
+    ctx.metric("check the clicked route", time.time() - t0, "s")
+    _check(why == "", f"the route over both tensioners is refused: {why}")
+    why = paths.check_route(scene, start, [wheels[0]] + wheels[5:], None, 0.12)
+    _check("'TENSIONER'" in why and "Backspace" in why, f"the route without the tensioners says: '{why}'")
+    return why[:120]
+
+
 @line("cables.grip", "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",
       "0.2.477",
       what="The lay-line test model set up as in 'cables.lay_line' and its four tensioner tracks added (4 Motion > "
