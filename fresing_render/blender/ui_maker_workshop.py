@@ -512,6 +512,7 @@ def draw_machine(col, context, scene, ws) -> None:
         return
     ui.hint(col, context, "The machine follows the mouse in the view; a click puts it down, R turns it 15°. "
                           + ("Every model moves together." if n > 1 else "Its parts keep their places on it."))
+    ui.hint(col, context, MW.place_targets(scene, quick=True)[1] + ".")       # task 0700: what moves (a selection: only that)
     button(col, "machine", style="big")
 
 
