@@ -6600,6 +6600,28 @@ class FRMakerOutdoor(bpy.types.PropertyGroup):
         description="What the picked ground kind is: its look, its grip for vehicles and what grows on it follow it")
 
 
+# ---- task 0631c: the Water step's picked body – read from and written to the terrain's store (nothing kept twice)
+
+def _wt_get(setting, default):
+    def get(self):
+        from . import ops_maker_water as OW
+        st = OW.picked(self.id_data)
+        if st is None:
+            return default
+        if setting == "level":
+            return OW.level_of(st)
+        v = getattr(st, setting, default)
+        return type(default)(v) if v is not None else default
+    return get
+
+
+def _wt_set(setting):
+    def put(self, value):
+        from . import ops_maker_water as OW
+        OW.field_set(self.id_data, setting, value)
+    return put
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
@@ -6903,6 +6925,36 @@ class FRMaker(bpy.types.PropertyGroup):
     crane_paint_runway: FloatVectorProperty(
         name="Runway", subtype="COLOR", size=3, get=_kc_paint("colour_runway"),
         description="The runway beams' and brackets' colour. The search button beside it changes it")
+    # ---- task 0631c: the Outdoor tab's Water step (ops_maker_water.py): the picked body and its settings
+    water_pick: StringProperty(
+        name="Picked water", default="",
+        description="The pond, lake or river picked on the Water step (its id): its settings show under the list")
+    water_level: FloatProperty(
+        name="Level", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_wt_get("level", 0.0), set=_wt_set("level"),
+        description="The height of the water's surface. A river: its water at its first point – the whole river "
+                    "moves up or down by the same amount. Rivers that end in a lake or pond follow its level")
+    water_depth: FloatProperty(
+        name="Depth", min=0.05, max=100.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_wt_get("depth", 1.0), set=_wt_set("depth"),
+        description="How deep the water is at its deepest (a pond) or in its middle (a river): the bed is dug that "
+                    "far under the water")
+    water_width: FloatProperty(
+        name="Width", min=0.5, max=1000.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_wt_get("width", 6.0), set=_wt_set("width"),
+        description="How wide the river's water is at its surface")
+    water_bank: FloatProperty(
+        name="Bank 1 :", min=0.2, max=100.0, precision=1,
+        get=_wt_get("bank", 3.0), set=_wt_set("bank"),
+        description="How steep the banks are: 1 m up for this many metres across. 3 is a gentle bank, 1 a steep one")
+    water_berm: FloatProperty(
+        name="Berm", min=0.0, max=100.0, subtype="DISTANCE", unit="LENGTH", precision=1,
+        get=_wt_get("berm", 2.0), set=_wt_set("berm"),
+        description="How wide the ring round a pond is where low ground is lifted so the pond holds its water")
+    water_dig: BoolProperty(
+        name="Dig the ground", get=_wt_get("dig", True), set=_wt_set("dig"),
+        description="Ticked: the pond's bed and banks are dug into the ground. Unticked (leave the ground as it is): "
+                    "only the ground's own hollows inside the outline fill with water")
 
 
 class FRSceneSettings(bpy.types.PropertyGroup):
@@ -7616,6 +7668,7 @@ _uf.twins(FRSea, "distance", "m", "hs", "swell_hs", "swell2_hs")
 _uf.twin(FRSea, "from_deg", "angle", "°")
 _uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
 _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
+_uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
 _uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")
 _uf.twin(FRAnimBlock, "speed_mms", "feed", "mm/s")        # a slide: mm/s in Metric, in/min in Imperial
