@@ -1,6 +1,6 @@
 # 0747 – The 3D view goes blank and every wheel tick shows an error
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0747-blank-3d-view` or the session's
+**Who:** worker · **Status:** running (branch `claude/admiring-euler-czatek`) · **Branch:** `task/0747-blank-3d-view` or the session's
 **Started by:** lead, 15 Dec 2026 (the owner's bug, 15 Dec 23:15, on his PC) · **Model:** Opus · effort High
 **Area (files you own):** `blender/view_nav.py`, `core/view_nav.py`, `blender/hover.py` (`_region_ray` only), `blender/ops_lifting.py`
 (`_region_ray` only), `blender/ui_header.py` (`view_whole`, `whole_model_box`), `blender/ops_setup.py` (`FAR` in `_dress` and the window opening), the view numbers in
