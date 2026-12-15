@@ -628,9 +628,10 @@ def check_test(scene) -> tuple:
 @persistent
 def save_pre(*_args) -> None:
     """Every water mesh emptied (derived: written again after the save and after an open)."""
-    if MT._blocked():
-        return
-    for sc, _tc in MT._terrains():
+    found = MT._terrains()
+    if not found or MT._blocked():                 # no terrain: ask nothing (as maker_terrain.save_pre – blocked()
+        return                                     # takes a newer stamp in memory as look-only)
+    for sc, _tc in found:
         c = collection(sc)
         if c is None:
             continue
