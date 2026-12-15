@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.548 – 15 Dec 2026 – Lifting plan sheet: leg forces and angles, clearer words (task 0691)
+
+- The plan sheet has a new table, **Sling legs as hung**: each leg's force (in t and kN), its angle from vertical, its
+  length and the force its check is planned for – so you can check the legs by hand.
+- A sling leg that is red because it hangs more than 60° from vertical now says so ("red: the leg is 66° from vertical,
+  above 60° it is not rated") instead of only its % of the WLL.
+- The sheet's gear table says "over" next to a use above 100 %, and – until the load hangs on the hook – that its use
+  figures are the gear window's own and the sling checks come with Hang on the hook.
+- The Chart line and the Crane use row now name the same worst-moment frame.
+- Load: when the selected assembly also holds parts the load only rests on (saddles under a pipe), the panel says so
+  and **Leave them out** takes them out of the load.
+
 ## 0.2.547 – 15 Dec 2026 – The render queue: a safe Shut down and plain words (task 0703)
 
 - **7 Render queue > When done > Shut down** never closes your work: every open Fresing Render window tells the queue
