@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.550 – 15 Dec 2026 – The lay lesson ends clean (task 0716)
+
+- **Lesson "Lay vessel"**: the lesson's cable now passes its own bend check – the loading arm's guide sheave and a new
+  inlet chute in front of the tensioners are larger than the cable's smallest bend (1.2 m), so nothing turns red at the
+  end. The lesson's model changed a little for it: the carousel stands a bit higher, the guide sheave is larger and an
+  inlet chute brings the cable down straight into the tensioners. Draw cable route has one more click (the inlet
+  chute).
+- **Lesson "Lay vessel"**: step 4 waits for the layback typed (35 m, not the 30 m default) and the sea's level and depth;
+  step 6 waits for 12 m/min for 10 s in the animation named Lay. Each says what is still off.
+- **Lesson "Lay vessel"**: the touch-down camera now comes before Build & play, so Build keeps it – after Save and Open
+  it is still the camera. It shows the stern, the hanging cable and the seabed. A second camera, **Whole lay**, shows
+  the whole spread from above the cut-away.
+- **Lesson "Lay vessel"**: the cable-lay words (carousel, tensioner, stern chute, touch-down, layback, MBR) are
+  explained once, in the step where they first come up.
+
 ## 0.2.549 – 15 Dec 2026 – A still crane stays smooth beside a big model (task 0692)
 
 - **Lifting plan**: with a crane standing still beside a big model, turning the view or moving the mouse over the side

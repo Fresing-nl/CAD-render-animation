@@ -15,7 +15,7 @@ TOUCHDOWN_SHOT = "Lay vessel: touch-down"
 WHOLE_SHOT = "Lay vessel: whole lay"     # task 0716: the lesson's second camera "Whole lay"
 
 
-@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.523", order=225)
+@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.550", order=225)
 def build_lay(b: Build):
     """The lay lesson's 9 steps (import, the arm's joint, the cable drawn from the carousel, into the sea, the four
     tensioner tracks, the Run motor step, the touch-down camera – task 0716: before Build, so Build keeps it –, Build,
@@ -164,16 +164,16 @@ stop("lay_line", MOTION, "lay", "Lay vessel: cable into the sea",
      "arm swings over the turn being paid out, the tensioners' tracks run with the cable and its stripes run down "
      "the curve.",
      where="4 Motion > Cables and paths (Draw cable route) · Tracks and belts", animation=LAY_ANIM, play=True,
-     since="0.2.523", changed="next", check=_check_lay, auto="clip", order=682)
+     since="0.2.523", changed="0.2.550", check=_check_lay, auto="clip", order=682)
 stop("lay_touchdown", MOTION, "lay", "Lay vessel: touch-down camera",
      "Seen from inside the cut-away behind the stern, under the water: the stern with its chute at the top, the "
      "cable hanging down from the chute in a curve to the sandy seabed, the touch-down below the middle and the "
      "cable lying on the seabed coming towards you.",
      where="5 Scene & Render > Background (Cut-away behind the stern) · Camera views", shot=TOUCHDOWN_SHOT,
-     since="0.2.523", changed="next", check=_check_touchdown, order=684)
+     since="0.2.523", changed="0.2.550", check=_check_touchdown, order=684)
 stop("lay_whole", MOTION, "lay", "Lay vessel: the whole lay",
      "The lesson's camera 'Whole lay', from above the water on the starboard quarter: the workboat with the carousel "
      "on its plinth, the loading arm, both tensioners and the chute, and behind the stern the cut-away box with the "
      "cable hanging down to the seabed and lying on it.",
      where="5 Scene & Render > Camera views (Whole lay)", shot=WHOLE_SHOT,
-     since="next", check=_check_whole, order=686)
+     since="0.2.550", check=_check_whole, order=686)

@@ -23,7 +23,7 @@ fn(id="paths.draw_cable", order=1060, short="Draw a cable", title="Draw a cable 
 fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one cable: carousel, loading arm, tensioners, chute, sea",
    family="offshore", panel="FRESING_PT_cables", button="fresing.cable_draw", guide="lay-line",
    tour=("lay_line", "lay_whole"), pccheck=("cables.lay_line", "app.lesson_lay"), lesson="lay:3", since="0.2.403",
-   changed="next", manual_estimate=("use", 3600, "draw the cable from the carousel over every tensioner and the chute into the sea, "
+   changed="0.2.550", manual_estimate=("use", 3600, "draw the cable from the carousel over every tensioner and the chute into the sea, "
                                  "and keep the carousel, the arm and the cable in step through the lay"))
 fn(id="paths.grip", order=1075, short="Tensioner grip", title="A tensioner that grips the cable: pads closed on its Ø, tension steps",
    family="offshore", panel="FRESING_PT_cables", prop="grips", text="Grips the cable", guide="grip",
