@@ -6570,6 +6570,12 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRMaker.source": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "stamp",
+   "type": "STRING"
+  },
   "FRMaker.tab": {
    "default": "WORKSHOP",
    "file": "blender/props.py",

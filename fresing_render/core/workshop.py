@@ -3122,6 +3122,40 @@ def check(ws: Workshop) -> list:
     return out
 
 
+SAME_PLACE = 0.01      # m: two corners closer than this lie at one place (task 0625a)
+
+
+def _same_place(T) -> list:
+    """Task 0625a (prep P0625 finding F1): two corners of walls closer than ``SAME_PLACE`` – two workshops laid on one
+    spot, or a corner dropped on a corner without snapping – build two rooms on top of each other without a word. A
+    loose wall end near a corner is the "gap" problem's; here only corners with two or more walls each. Cells of
+    ``SAME_PLACE``: one pass, whatever the size."""
+    cells: dict = {}
+    for v, lst in T.inc.items():
+        if isinstance(v, tuple) or len(lst) < 2 or v not in T.P:
+            continue
+        x, y = T.P[v]
+        cells.setdefault((math.floor(x / SAME_PLACE), math.floor(y / SAME_PLACE)), []).append((v, x, y))
+    out, done = [], set()
+    for (i, j), here in sorted(cells.items(), key=lambda c: c[0]):
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                for v, x, y in here:
+                    for u, qx, qy in cells.get((i + di, j + dj), ()):
+                        if u == v or frozenset((u, v)) in done:
+                            continue
+                        d = math.hypot(qx - x, qy - y)
+                        if d < SAME_PLACE:
+                            done.add(frozenset((u, v)))
+                            a, b = sorted((str(u), str(v)))
+                            at = "at the same place" if d < 1e-4 else "{gap} apart"
+                            out.append(Problem("same_corner", f"Two corners at one place: {_q(a)} and {_q(b)} lie "
+                                                              f"{at}, so walls are drawn twice there. Remove one of "
+                                                              f"the rooms, or drag one corner onto the other.",
+                                               ("node", a), {"gap": (d, "size")}))
+    return out
+
+
 def _unfit(out: list, obj, what: str, where: tuple, codes: dict | None = None) -> None:
     """The problems for the settings of one thing that do not hold what they should."""
     spec = _SETTINGS[type(obj).__name__]
@@ -3219,6 +3253,7 @@ def _check(ws: Workshop) -> list:
                 text = (f"{_cap(_wall_words(ws, w))} ends on {best[1]} without a corner there. Put a corner "
                         f"where they meet.")
             out.append(Problem("gap", text, ("node", v), {"gap": (best[0], "distance")}))
+    out += _same_place(T)                            # task 0625a (finding F1 of prep P0625)
     seen = {}
     for w in T.all_walls:
         if w.id in T.of_wall and T.walls[w.id] is w and abs(w.bulge) < EPS:

@@ -1160,8 +1160,17 @@ def travel_item(scene):
     if not has_workshop(scene):
         return None
     ws = get(scene)
-    return core.Item(name=(ws.name if ws is not None and getattr(ws, "name", "") else "Workshop"), kind="workshop",
-                     source="own", ref=("collections", COLLECTION, ""))
+    name = ws.name if ws is not None and getattr(ws, "name", "") else "Workshop"
+    try:                                              # task 0625a: a company's / department's saved workshop says so
+        from . import maker_presets
+        src = maker_presets.source_of(scene) or {}
+    except Exception:  # noqa: BLE001 - the check lists the workshop whatever its source
+        src = {}
+    level = src.get("level")
+    if level in ("company", "department"):
+        name = f"{name} (your {level}'s saved workshop{' ' + src['file'] if src.get('file') else ''})"
+    return core.Item(name=name, kind="workshop", source="own",
+                     ref=("collections", COLLECTION, ""))
 
 
 # ------------------------------------------------------------------------------------------- the tour and the PC check
