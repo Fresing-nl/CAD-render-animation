@@ -654,7 +654,9 @@
   {
    "id": "multi_window",
    "title": "Multi-crane lift window",
-   "models": [],
+   "models": [
+    "test_loads.step"
+   ],
    "build": "build_multi_window",
    "added": "next",
    "changed": ""
@@ -7238,10 +7240,12 @@
    }
   },
   "multi_window": {
-   "fp": "820415815e23d6af",
+   "fp": "12e1e83e6700fd7e",
    "added": "next",
    "changed": "",
-   "models": [],
+   "models": [
+    "test_loads.step"
+   ],
    "helpers": [
     "_check_multi_window",
     "set_up"

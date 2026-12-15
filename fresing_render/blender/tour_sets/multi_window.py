@@ -15,13 +15,15 @@ from ..tour import (  # noqa: F401
     Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, stop, tour_set)
 
 LIFT = "Beam in tandem"
+YARD_AT = (0.0, -25.0)         # a clear part of the quay: the yard's skid (test_loads.step) stands at the origin
 TANDEM = {"lift_by": 1.5, "dx": 0.0, "dy": 3.0, "turn": 0.0, "set_down": 0.5}
 
 
-def set_up(scene, limit_by: str = "Test tour"):
+def set_up(scene, limit_by: str = "Test tour", at=(0.0, 0.0)):
     """The window's steps without the window: two AT-100s at (∓6, −10) in 'Set up', the beam on two lift points 4 m
     either side of its middle, a lift made as New does (each point on its nearest crane), the tandem recipe in the
-    draft, the limits entered by ``limit_by``, Propose and Check. Returns (load, lift, Propose's result)."""
+    draft, the limits entered by ``limit_by``, Propose and Check; ``at``: all of it moved by (x, y) m (the tour's yard
+    has its own model at the origin). Returns (load, lift, Propose's result)."""
     import bpy
     import numpy as np
     from mathutils import Vector
@@ -31,11 +33,12 @@ def set_up(scene, limit_by: str = "Test tour"):
     from .. import ops_multi_window as OPS
     lifting.forget()
     lib = os.path.join(DATA, "lifting", "AT-100")
-    c1 = lifting.place(bpy.context, lib, (-6.0, -10.0, 0.0), 0.0, "West")
-    c2 = lifting.place(bpy.context, lib, (6.0, -10.0, 0.0), 0.0, "East")
+    ax, ay = at
+    c1 = lifting.place(bpy.context, lib, (ax - 6.0, ay - 10.0, 0.0), 0.0, "West")
+    c2 = lifting.place(bpy.context, lib, (ax + 6.0, ay - 10.0, 0.0), 0.0, "East")
     for c in (c1, c2):
         lifting.apply_pose(scene, c, "Set up")
-    ld = lifting.new_box(scene, (9.0, 0.6, 1.0), 12.0, location=(0.0, 0.0, 0.0), name="Beam")
+    ld = lifting.new_box(scene, (9.0, 0.6, 1.0), 12.0, location=(ax, ay, 0.0), name="Beam")
     lifting._update()
     for x in (-4.0, 4.0):
         lifting_rig.add_point(scene, ld, ld.box, np.array(ld.box.matrix_world @ Vector((x, 0.0, 1.0))))
@@ -54,7 +57,7 @@ def set_up(scene, limit_by: str = "Test tour"):
     return ld, it, pr
 
 
-@tour_set("multi_window", "Multi-crane lift window", added="next", order=608)
+@tour_set("multi_window", "Multi-crane lift window", "test_loads.step", added="next", order=608)
 def build_multi_window(b: Build):
     """Task 0611: the tandem beam on the quayside yard made with the window's steps; its slider at the lift-off event
     (the strip's first chip); the camera from the beam's side with both cranes in the picture."""
@@ -64,7 +67,7 @@ def build_multi_window(b: Build):
     from .. import multi_window as MW
     sc = b.scene
     _yard(b)
-    _ld, it, _pr = set_up(sc)
+    _ld, it, _pr = set_up(sc, at=YARD_AT)
     at = MW.lift_off_at(it)
     MW.set_now(sc, it, 50.0 if at is None else at)
     _update()
