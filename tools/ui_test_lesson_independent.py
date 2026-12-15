@@ -279,7 +279,9 @@ def s_wait_ctrl_z():
     """Task 0745: wait for the undo itself (the lesson leaves step 10 or the Build is gone), not a fixed 1.5 s. On
     GitHub the simulated key was now and then lost (run 49513839693: no undo at all – the next ``ed.undo`` went from
     step 10 to 9): timers run in the loop that handles the events, so after 3 s of ticks with nothing changed the key
-    was handled and dropped – it is sent once more (logged); 20 s at most, then the check below says what it saw."""
+    was handled and dropped – it is sent once more (logged); 20 s at most, then the check below says what it saw.
+    Beside four busy processes on the web machine the first key was lost in every round, on an idle one never; the
+    second key always gave exactly one undo (the lesson at step 9, never 8)."""
     st = les().state()
     took = time.time() - S["t_ctrl_z"]
     if st["step"] == 9 and bpy.context.scene.fresing.anim_baked and took < 20.0:
