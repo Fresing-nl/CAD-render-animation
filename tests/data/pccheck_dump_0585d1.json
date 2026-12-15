@@ -2263,7 +2263,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_export",
-   "code": "55041f8cb3d6f75d"
+   "code": "791ccdd3f7ab0d0b"
   },
   {
    "id": "web3d.units",
@@ -2279,7 +2279,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_units",
-   "code": "aa2072f7916991e9"
+   "code": "f8cde62fbe217c35"
   },
   {
    "id": "web3d.small",
@@ -2295,7 +2295,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_small",
-   "code": "d6f8f71fb9e247b5"
+   "code": "2a941e7a1a8ace56"
   },
   {
    "id": "web3d.film",
@@ -2311,7 +2311,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_film",
-   "code": "0cc0b3dfae9d3456"
+   "code": "36f71663d64c859d"
   },
   {
    "id": "outputs.customer",
@@ -2327,7 +2327,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "outputs_customer",
-   "code": "39a3ce4ef69e3391"
+   "code": "c5dfa62478ccf1fb"
   },
   {
    "id": "web3d.lead_motions",
@@ -2343,7 +2343,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_lead_motions",
-   "code": "8703543df8134ef4"
+   "code": "8b555574af2d14ac"
   },
   {
    "id": "web3d.explode",
@@ -2359,7 +2359,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_explode",
-   "code": "16e23b33ae610460"
+   "code": "7d98cea3a3eda75b"
   },
   {
    "id": "web3d.moving",
@@ -2375,7 +2375,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_moving",
-   "code": "d8ee6d8e7ab20803"
+   "code": "ccdf60846531d31c"
   },
   {
    "id": "web3d.under",
@@ -2391,7 +2391,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_under",
-   "code": "8395ad7e757b6aaf"
+   "code": "bc5428ab6c33ffb8"
   },
   {
    "id": "web3d.welds",
@@ -2407,7 +2407,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_welds",
-   "code": "c7bc4a246b1a18f5"
+   "code": "b97541353d1a4b5b"
   },
   {
    "id": "web3d.bake",
@@ -2439,7 +2439,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_surroundings",
-   "code": "477f26f3b447e3a3"
+   "code": "49fff5eae022eed4"
   },
   {
    "id": "scene.vessel_motion",
@@ -2759,7 +2759,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_milling",
-   "code": "0e8b1063d8df2807"
+   "code": "05cc60bb172e93da"
   },
   {
    "id": "milling.cut_look",
@@ -4562,6 +4562,22 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "maker.terrain_photo",
+   "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is given to the gravel swatch of the test terrain round the crane: its kind stays Gravel, it takes the texture's name, the ground reads the pictures by world position (no seam where the terrain's pieces meet), the colour picture has its turned twin (no grid of repeats), Metallic stays off, the travel check lists it once, and it comes back after saving and opening with the texture's folder gone. Rendered small (processor, draft) close to the gravel patch, with the app's gravel look and with the photo – the render time of both is measured. Judge the second picture: a brown grain on the patch, no straight seams",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_terrain_photo",
+   "code": "b8b16449a4f7d6b6"
+  },
+  {
    "id": "app.switch",
    "title": "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth",
    "since": "0.2.472",
@@ -4612,7 +4628,7 @@
   {
    "id": "scene.screens_pause",
    "title": "Screens: Pause the screens holds the picture; a project saved paused opens playing",
-   "since": "next",
+   "since": "0.2.553",
    "modes": [
     "full"
    ],
@@ -5041,7 +5057,7 @@
    "not_shown": "How fast a browser shows it (try the page on a phone), the animation (not included)",
    "limit": 0.0,
    "fn": "heavy_web3d",
-   "code": "f5f2254b5eb74a55"
+   "code": "ac89b858eab6b2cb"
   },
   {
    "id": "heavy.web3d_bake",
@@ -5695,7 +5711,7 @@
    "not_shown": "How fast a browser shows it (open the page on a phone)",
    "limit": 100,
    "fn": "stress_web3d",
-   "code": "ef0a399a453f952c"
+   "code": "c2d2cc6a2d6da666"
   },
   {
    "id": "stress.travel_check",
@@ -5966,6 +5982,7 @@
   "maker_looks",
   "maker_plan",
   "maker_terrain",
+  "maker_terrain_photo",
   "maker_workshop",
   "milling_air",
   "milling_chips",
@@ -6403,6 +6420,7 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.terrain_photo",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -6853,6 +6871,7 @@
     "maker.doors",
     "lifting.own_gear_use",
     "maker.terrain",
+    "maker.terrain_photo",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -6927,6 +6946,7 @@
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
+    "tour.outdoor_photo",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7382,6 +7402,7 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.terrain_photo",
    "app.switch",
    "scene.screens",
    "scene.screen_step",

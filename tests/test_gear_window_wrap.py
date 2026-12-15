@@ -2,8 +2,8 @@
 window. A click on the load with a "Round a part" end to place (``gear_window.look`` / ``pick_ray`` / ``pick_wrap``)
 stores the end's spot in ``FRLiftLoad.wraps`` (never ``ld.points``) with one undo step; the hover's section preview
 (the slice round the spot, closed, its plane square to the part); the refusals in words (not the load, nothing under
-the mouse, the cut not closed, lift points and round parts in one set, round parts under a spreader, a spot still to
-pick); Put on the load through ``lifting_wrap.put_on`` (drawn, words, only red stops it) and the Put on button; Take
+the mouse, the cut not closed, lift points and round parts in one set, a spot still to pick); task 0655b: round parts
+under a spreader's padeyes (the card "Beam + 2 slings round a part", Put on draws the spreader, its use, its WLL); Put on the load through ``lifting_wrap.put_on`` (drawn, words, only red stops it) and the Put on button; Take
 off; a removed end loses its spot; a new set takes the spots off; the canvas's node line. Blender as a Python module on
 the invented ``tools/make_test_wrap.py`` model (a pipe Ø610 on two saddles, a box beam)."""
 
@@ -201,7 +201,7 @@ def test_a_marker_per_sling_carries_its_letter(tmp_path, model):
     assert at[0] == pytest.approx(0.0, abs=2e-3) and at[2] == pytest.approx(0.455 + PIPE_R, abs=0.01)
 
 
-def test_mixed_and_spreader_sets_are_refused_at_the_click_and_at_put_on(tmp_path, model):
+def test_mixed_sets_are_refused_at_the_click_and_at_put_on(tmp_path, model):
     sc = _scene(tmp_path, model)
     _b, _GN, GW, _BL, _LW, _l = _m()
     g = LS.round_part_set(2, "round_sling")
@@ -211,6 +211,103 @@ def test_mixed_and_spreader_sets_are_refused_at_the_click_and_at_put_on(tmp_path
     ld, pipe = _load(sc, g)
     assert GW.pick_ray(bpy.context, *_top_ray(pipe, 0.0)) == (0, GP.MIXED) and len(ld.wraps) == 0
     with pytest.raises(ValueError, match="not both – for now"):
+        GW.put_on(bpy.context, ld)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0655b: from a spreader's padeyes
+
+def _beam(tmp_path, model, g=None, xs=(-2.0, 2.0)):
+    """The box beam (0.85 t) on the card "Beam + 2 slings round a part" (SB-10, two web slings 1 t x 2 m choked, pads),
+    both spots clicked from above at world x = ``xs``."""
+    from fresing_render.blender import ops_gear
+    sc = _scene(tmp_path, model)
+    _b, _GN, GW, _BL, _LW, _l = _m()
+    g = ops_gear.card_graph(LS.BEAM_ROUND) if g is None else g
+    ld, beam = _load(sc, g, "BOX BEAM", 0.85)
+    for x in xs:
+        assert GW.pick_ray(bpy.context, *_top_ray(beam, x))[1] == ""
+    return sc, ld, beam, g
+
+
+def test_the_card_beam_and_two_slings_round_a_part(tmp_path, model):
+    from fresing_render.blender import ops_gear
+    assert (LS.BEAM_ROUND, "Beam + 2 slings round a part") in [(n, t) for n, t, _k, _p in ops_gear.CARDS]
+    g = ops_gear.card_graph(LS.BEAM_ROUND)
+    assert ops_gear.ROUND_CARDS[LS.BEAM_ROUND] == 2 and len(GP.round_parts(g)) == 2
+    assert GP.refusal(g) == ""
+    kind, node = ops_gear.card_picture(LS.BEAM_ROUND)
+    assert kind == "spreader" and node.get("ref") == "builtin:SB-10"
+
+
+def test_a_set_under_sb10_is_picked_put_on_drawn_and_taken_off(tmp_path, model, pushes):
+    sc, ld, beam, g = _beam(tmp_path, model)
+    _b, GN, GW, _BL, LWB, _l = _m()
+    assert set(GW.wraps_taken(ld)) == set(GP.round_parts(g)) and len(pushes) == 2
+    put = GW.put_on(bpy.context, ld)
+    TIMES["put on under SB-10 ms"] = GW.W["put_ms"]
+    assert isinstance(put, GW.WrapPut) and not put.blocked, put.words
+    assert len(put.objects) == 2 and len(LWB.drawn(ld)) == 2
+    names = sorted(o.name.removeprefix(f"FR gear {ld.name} ") for o in put.spreader)
+    assert names == ["Link", "Spreader", "Top leg 1", "Top leg 2"] and LWB.drawn_spreader(ld) == put.spreader
+    assert 0.0 <= put.tilt < 1.0 and put.rating.rating > 0
+    assert GW.state_of(ld) == "ok", GW.put_words(ld)
+    assert not [w for w, _s in GW.put_words(ld) if "spreader" in w.lower()]       # 0.85 t of 10 t: nothing to say
+    # the spreader's node shows its use (load + slings of its 10 t), the ends their sling's checks
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    st, use = GN.STATE["res"][sp]
+    assert st == "ok" and use == pytest.approx(0.085, abs=0.01)
+    assert all(GN.RATED[(GN._ref(ld), e)][0] == "ok" for e in GP.round_parts(g))
+    GW.take_off(sc, ld)
+    assert LWB.drawn(ld) == [] and LWB.drawn_spreader(ld) == [] and len(ld.rig_objects) == 0
+    assert not [o for o in bpy.data.objects if o.name.startswith(f"FR gear {ld.name} ")]
+
+
+def test_a_sling_off_the_plumb_is_amber_on_its_end(tmp_path, model):
+    sc, ld, beam, g = _beam(tmp_path, model, xs=(-1.4, 2.0))
+    _b, GN, GW, _BL, _LW, _l = _m()
+    put = GW.put_on(bpy.context, ld)
+    assert not put.blocked
+    a, b = GP.round_parts(g)
+    st, words = GN.RATED[(GN._ref(ld), a)][:2]
+    assert st == "warn" and words                          # its worst check: amber (the plumb, and how it leans)
+    assert [w for w, s in GW.put_words(ld) if s == "warn" and "Sling A hangs" in w
+            and "off the plumb from the spreader's padeye" in w]
+    assert GW.state_of(ld) == "warn"
+
+
+def test_a_spreader_over_its_wll_is_red_in_the_words(tmp_path, model):
+    from fresing_render.blender import ops_gear
+    g = ops_gear.card_graph(LS.BEAM_ROUND)
+    sp = next(n for n in g.nodes if n["kind"] == "spreader")
+    sp.pop("ref")
+    sp.update(wll=0.8, mass=350.0, top=[[-0.6, 0.0, 0.26], [0.6, 0.0, 0.26]],
+              bottom=[[-2.0, 0.0, -0.26], [2.0, 0.0, -0.26]], height=0.36, cog=[0.0, 0.0, 0.0])
+    sc, ld, beam, g = _beam(tmp_path, model, g)
+    _b, GN, GW, _BL, _LW, _l = _m()
+    put = GW.put_on(bpy.context, ld)
+    w, st = GW.put_words(ld)[0]
+    assert st == "bad" and w.startswith("The spreader carries 0.8") and "more than its WLL 0.80 t" in w, w
+    assert GW.state_of(ld) == "bad"
+    assert GN.STATE["res"][sp["id"]][0] == "bad"
+    assert put.spreader                                      # said red, still drawn (as a set below its load is)
+
+
+def test_ends_half_under_the_spreader_are_refused_in_words(tmp_path, model):
+    from fresing_render.blender import ops_gear
+    g = ops_gear.card_graph(LS.BEAM_ROUND)
+    hook = next(n["id"] for n in g.nodes if n["kind"] == "crane_hook")
+    sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
+    leg = [n["id"] for n in g.nodes if n["kind"] == "web_sling"][1]
+    ml = g.add("master_link", wll=14.0, mass=2.0)
+    g.links = [k for k in g.links if k["to"] not in (sp, leg)]
+    g._ver += 1
+    g.link(hook, ml)
+    g.link(ml, sp, 0)
+    g.link(ml, leg, 1)
+    sc, ld, beam, g = _beam(tmp_path, model, g)
+    _b, _GN, GW, _BL, _LW, _l = _m()
+    with pytest.raises(ValueError, match="Hang every sling round a part from the spreader, or none of them"):
         GW.put_on(bpy.context, ld)
 
 

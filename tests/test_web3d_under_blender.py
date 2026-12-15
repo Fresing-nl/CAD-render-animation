@@ -44,7 +44,7 @@ def export(scene, tmp_path, name, animated=True, mode="PROJECT"):
     w = scene.fresing.web3d
     w.env_mode = mode
     ch = web3d_env.choice(scene)
-    out = web3d.export(scene, str(tmp_path / f"{name}.glb"), size=256, surroundings=ch, animation=animated)
+    out = web3d.export(scene, str(tmp_path / f"{name}.glb"), size=256, surroundings=ch, animation=animated, light="LIVE")
     with open(out["html"], encoding="utf-8") as fh:
         return out, env.page_settings(fh.read())
 

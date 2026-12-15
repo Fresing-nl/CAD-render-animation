@@ -15,7 +15,7 @@ from ..tour import (  # noqa: F401
 VESSEL_PROPS = ("PERSON", "IBC")          # beside the 8 m test crane on the deck
 
 
-@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.479", order=470)
+@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.566", order=470)
 def build_vessel(b: Build):
     from mathutils import Vector
 
@@ -144,7 +144,7 @@ def _check_web3d_env(scene):
     ch = web3d_env.choice(scene)
     _check(ch is not None and ch["sea"] and ch["vessel"], "Surroundings on the page is not 'As in the project' "
                                                           "with the sea and vessel motion")
-    out = web3d.export(scene, os.path.join(out_dir, "Crane at sea web 3D.glb"), size=512, surroundings=ch)
+    out = web3d.export(scene, os.path.join(out_dir, "Crane at sea web 3D.glb"), size=512, surroundings=ch, light="LIVE")
     with open(out["path"], "rb") as fh:
         bad = core.problems(fh.read())
     _check(not bad, f"the file is not valid glTF: {bad[:1]}")

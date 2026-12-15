@@ -2015,7 +2015,7 @@ def stress_web3d(ctx):
 
     from ..blender import web3d
     from ..core import web3d as core
-    out = web3d.export(bpy.context.scene, os.path.join(ctx.work, "web3d", "Stress model.glb"), size=1024)
+    out = web3d.export(bpy.context.scene, os.path.join(ctx.work, "web3d", "Stress model.glb"), size=1024, light="LIVE")
     with open(out["path"], "rb") as fh:
         data = fh.read()
     bad = core.problems(data)

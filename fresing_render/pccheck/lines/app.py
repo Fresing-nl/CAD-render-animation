@@ -248,6 +248,7 @@ def outputs_customer(ctx):
     _check(not web3d.include_animation(scene) and w.animation_unticked, "an untick of Animation is not kept")
     w.animation_shown = True
     w.texture_size = "512"
+    w.light = "LIVE"    # task 0742: not about light – as before
     page = web3d.default_page_path(scene)
     _check(os.path.dirname(page) == fin, f"the 3D page would go to {os.path.dirname(page)}")
     _check(bpy.ops.fresing.web3d_export(filepath=page) == {"FINISHED"}, "the export did not finish")

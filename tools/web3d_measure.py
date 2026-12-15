@@ -57,7 +57,7 @@ def main(argv=None) -> int:
     os.makedirs(a.out, exist_ok=True)
     name = f"{os.path.splitext(os.path.basename(a.step))[0]}_{a.quality}_{a.size}_{a.compress}.glb"
     comp = {"auto": None, "on": True, "off": False}[a.compress]
-    out = web3d.Job(bpy.context.scene, os.path.join(a.out, name), size=a.size, page=a.page, compress=comp).run()
+    out = web3d.Job(bpy.context.scene, os.path.join(a.out, name), size=a.size, page=a.page, compress=comp, light="LIVE").run()
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
     with open(out["path"], "rb") as fh:
         data = fh.read()

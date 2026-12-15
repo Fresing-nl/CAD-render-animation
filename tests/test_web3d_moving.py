@@ -58,7 +58,7 @@ def build(sc):
 
 
 def export(sc, tmp_path, name="m.glb", **kw):
-    job = web3d.Job(sc, str(tmp_path / name), size=256, hide_names=False, **kw)
+    job = web3d.Job(sc, str(tmp_path / name), size=256, hide_names=False, light=kw.pop("light", "LIVE"), **kw)
     out = job.run()
     data = open(out["path"], "rb").read()
     assert core.problems(data) == []

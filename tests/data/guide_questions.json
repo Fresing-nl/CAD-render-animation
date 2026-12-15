@@ -109,6 +109,7 @@
  ["landscape round the machine", ["outdoor-terrain"]],
  ["make hills", ["outdoor-terrain", "terrain-brushes"]],
  ["paint gravel on the ground", ["terrain-paint"]],
+ ["poly haven texture on the ground", ["terrain-photo"]],
  ["height lines map", ["terrain-map"]],
  ["dxf of the hall under the machine", ["surroundings-maker"]],
  ["make my own spreader beam", ["lifting-own-gear"]],

@@ -57,8 +57,31 @@ The same drag always gives the same ground – on any PC.
 **3 Ground** shows eight swatches: **Grass**, **Gravel**, **Sand**, **Asphalt**, **Concrete**, **Rock**, **Mud** and
 **Snow**. Click one and drag over the ground to paint it; **Erase** takes paint off again (back to the first kind,
 grass). The paint's edge is a little ragged so it does not look stamped (**Ragged edge** in More). In **More** you can
-change what a swatch is (its **Kind**). The looks are plain for now – more realistic ground looks and photo grounds
-follow in later updates. Rain and snow from [Weather](#weather) show on the terrain too.
+change what a swatch is (its **Kind**), or give it a [photo ground](#terrain-photo). More realistic edges where two
+grounds meet follow in a later update. Rain and snow from [Weather](#weather) show on the terrain too.
+
+<a id="terrain-photo"></a>
+#### Photo grounds
+
+A swatch can show a real photo texture instead of the app's own look: a ground from **Poly Haven** or **ambientCG**,
+or a texture folder of your own or your company's.
+
+1. In **3 Ground**, click the swatch (for example **Grass**) and switch the window to **More**.
+2. Under "Grass is …" the row **Look: the app's · Pick…** shows. Click **Pick…**: the Assets window opens on
+   **Materials** and says "For Grass (ground)".
+3. Click a texture's name to see it large, then **Use for Grass (ground)** (or click the name twice). A texture with
+   the download mark "⤓" is downloaded first and then used for the same swatch.
+
+The ground painted with that swatch now shows the photo at its real size (a Poly Haven ground is 2–4 m across), with
+no seam where the terrain's pieces meet and no grid of repeats when seen from far away. The swatch takes the photo's
+colour and name. Its **kind stays** – how vehicles grip it, what grows on it and its colour on the map are still
+"Grass". When the photo's name says it is something else, a button offers it: **Looks like gravel – make it Gravel**.
+It never changes by itself. **App look** gives the swatch its own look and name back. **Ctrl+Z** undoes either.
+
+Only textures can be a ground. The app's own part looks (painted steel, concrete …) are not offered here – the app's
+ground looks are the swatches' kinds. A photo ground costs about 1.3 × the render time of the app's own ground looks.
+The project keeps its own copy of the pictures, so it opens on another PC, and the check before a project copy or a
+web page leaves your PC names it like any other library item.
 
 <a id="terrain-map"></a>
 #### The map

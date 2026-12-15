@@ -17,9 +17,9 @@ one without a point) or why none (in words).
 **Slings round a part** (task 0604c, Lifting W3 P2; study 0504 picks 2 and 4): a "Round a part" end takes a click on
 ANY face of a load part – the spot the sling goes round. ``target`` gives it the click when its node is selected, or
 when no lift point is left free; the end is known by its letter ("A"), not by a number. A set that mixes lift points
-and round parts (``MIXED``) and round parts under a spreader (``UNDER_SPREADER``) are refused in words for now (the
-owner's answers 1–2 of 11 Dec 2026; the same words as the canvas's, task 0604b). ``as_gear`` reads a set as the gear today's Rigging works with (task 0232:
-a sling set, a shackle, a spreader), so Hang on the hook reads the set.
+and round parts (``MIXED``) is refused in words for now (the owner's answer 1 of 11 Dec 2026; the same words as the
+canvas's, task 0604b); since task 0655b round parts may hang from a spreader's padeyes. ``as_gear`` reads a set as
+the gear today's Rigging works with (task 0232: a sling set, a shackle, a spreader), so Hang on the hook reads the set.
 """
 
 from __future__ import annotations
@@ -38,7 +38,6 @@ PLATE_MIN = 0.002            # m: a "plate" thinner than this is a sheet's edge,
 NOT_PART = "Not the load – click a part of the load (the parts of 8 Lifting plan > Load)"
 NO_SECTION = "The cut through the part is not closed here – click on its body"
 MIXED = "Use lift points or slings round a part in one set, not both – for now"
-UNDER_SPREADER = "Slings round a part from a spreader's hooks come later – hang them from the hook for now"
 
 
 def already(n: int) -> str:
@@ -100,7 +99,8 @@ def letter_of(g, nid: str) -> str:
 
 def refusal(g) -> str:
     """Why a set with round-part ends cannot be picked or put on in this version ('' when it can): lift points and
-    round parts in one set, or round parts below a spreader."""
+    round parts in one set. Round parts below a spreader are fine since task 0655b (what W4 does not hang – two
+    spreaders, some ends under it and some not – is said by ``lifting_set.problems``)."""
     g = LS.as_graph(g)
     if not round_parts(g):
         return ""
@@ -108,8 +108,6 @@ def refusal(g) -> str:
     kinds = {n.get("kind") for n in flat.nodes}
     if "lift_point" in kinds:
         return MIXED
-    if "spreader" in kinds:
-        return UNDER_SPREADER
     return ""
 
 

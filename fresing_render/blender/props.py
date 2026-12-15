@@ -4670,15 +4670,15 @@ class FRWeb3D(bpy.types.PropertyGroup):
                     "(Blender 5.2, Chrome, Edge, Firefox and Safari can). Off: the plain file, about twice as big")
     # ---- baked light (task 0107): a choice per export; the names are fixed (the house format uses them)
     light: EnumProperty(
-        name="Light", default="LIVE",
-        description="How the light gets onto the parts in the web model. Live only: the page lights them itself "
-                    "(smallest file, fastest export). Soft light baked: shadows from the sky, light in corners and "
-                    "bounce light come from a Cycles bake; the sun stays live. Everything baked: the sun's shadows "
-                    "too, closest to a render, but they do not move with the parts",
-        items=[("LIVE", "Live only", "The page lights the parts itself, as before: smallest file, fastest export"),
+        name="Light", default="SOFT",
+        description="How the light gets onto the parts in the web model. Soft light baked, sun live (the standard): "
+                    "shadows from the sky, light in corners and bounce light come from a Cycles bake; the sun stays "
+                    "live. Live only: the page lights them itself (smallest file, fastest export). Everything baked: "
+                    "the sun's shadows too, closest to a render, but they do not move with the parts",
+        items=[("LIVE", "Live only", "The page lights the parts itself: smallest file, fastest export"),
                ("SOFT", "Soft light baked, sun live",
-                "Shadows from the sky, light in corners and bounce light are baked with Cycles; the sun's sharp "
-                "shadows stay live and move with the parts, the vessel and the sea. The choice for animations"),
+                "The standard. Shadows from the sky, light in corners and bounce light are baked with Cycles; the "
+                "sun's sharp shadows stay live and move with the parts, the vessel and the sea"),
                ("ALL", "Everything baked",
                 "The sun's shadows are baked too: closest to the render, but right only for a machine that stands "
                 "still – baked shadows do not move with the parts")])
