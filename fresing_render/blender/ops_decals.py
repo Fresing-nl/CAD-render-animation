@@ -127,6 +127,10 @@ class FRESING_OT_decal_add(bpy.types.Operator):
         return result
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)         # task 0681: Ctrl+Z / Ctrl+Shift+Z ends the pick, then undoes
+        if asked:
+            self._end(context, None)
+            return hover.passed(asked)
         d = context.scene.fresing_decal
         hover.on_event(self, context, event)
         if not d.placing:
@@ -200,6 +204,8 @@ class FRESING_OT_decal_move(bpy.types.Operator):
                       for k in _KEEP}
         self.parts = {p.name for p in decals.users(item)}
         self.last = None
+        self.moved = False
+        hover.watch(self)
         context.window_manager.modal_handler_add(self)
         _status(context, self._HINT)
         context.window.cursor_modal_set("HAND")
@@ -218,6 +224,9 @@ class FRESING_OT_decal_move(bpy.types.Operator):
         decals.sync_item(item)
 
     def modal(self, context, event):
+        asked = hover.undo_asked(self, event)         # task 0681: Ctrl+Z ends the move (its step), then undoes it
+        if asked:
+            return self._end(context, hover.passed(asked, changed=self.moved))
         item = _item(self.key)
         if item is None:
             return self._end(context, {"CANCELLED"})
@@ -235,6 +244,7 @@ class FRESING_OT_decal_move(bpy.types.Operator):
             else:
                 decals._set_quiet(item, "angle", item.angle + sign * math.radians(5.0 if event.shift else 15.0))
             decals.rebuild(item)
+            self.moved = True
             _redraw(context)
             return {"RUNNING_MODAL"}
         if event.type == "MOUSEMOVE":
@@ -245,6 +255,7 @@ class FRESING_OT_decal_move(bpy.types.Operator):
                 if self.last is None or face != self.last[0] or (Vector(point) - Vector(self.last[1])).length > 2e-5:
                     self.last = (face, point)
                     decals.place(item, part, face, point, normal)
+                    self.moved = True
                     _redraw(context)
             return {"RUNNING_MODAL"}
         return {"PASS_THROUGH"}

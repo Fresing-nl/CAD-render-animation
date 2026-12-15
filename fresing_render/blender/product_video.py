@@ -25,6 +25,10 @@ NAME = "Product video"
 CAM_TAG = "fr_product_video_cam"
 SIG = "fr_pv_sig"
 
+# task 0698 (0663 choice 1, owner's pick): a model's motions are its joints, made in Machine builder – never guessed
+MOTIONS_FROM = ("the machine's motions – they come from Machine builder (its joints): ask who set up the model to add "
+                "them, then make the video again")
+
 LENGTHS = (20, 30, 60, 90)    # pv_seconds: 30, 60, 90 keep their stored numbers 0, 1, 2; 20 is 3 (task 0480a)
 MIN_PARTS = 5                 # a subassembly worth taking apart
 CARD_S = 3.0
@@ -150,8 +154,7 @@ def plan(scene, seconds: int | None = None) -> dict:
 
     js = usable_joints(scene, diag)[:max(0, s.pv_motions)] if s.pv_motions else []
     if not js:
-        left.append("the machine's motions (no joint with a range to show)" if s.pv_motions
-                    else "the machine's motions (you chose none)")
+        left.append(MOTIONS_FROM if s.pv_motions else "the machine's motions (you chose none)")
     poses = list(s.poses)[:max(0, s.pv_motions)] if s.pv_motions else []
     sub, why = chosen_subassembly(scene, tree)
     parts = []
@@ -199,14 +202,12 @@ def plan(scene, seconds: int | None = None) -> dict:
                 far = now + (math.radians(45) if j.kind == "ROTATE" else 0.1 * diag)
             if abs(far - now) < 1e-6:
                 continue
-            m = next(m.obj for m in j.members if m.obj is not None)
             half = each / 2
+            # task 0698 (0663 #14): no camera that turns to watch the moving part – it put the machine half out of
+            # the picture; the camera stays where the turn ended, fitted to the whole motion (``make``)
             for way, (a, b) in (("", (now, far)), (" back", (far, now))):
                 add(kind="JOINT", label=f"{j.name}{way}", joint=j.name, from_value=a, to_value=b, duration=half,
                     easing="SMOOTH")
-                if not way:
-                    add(kind="CAMERA", label="", camera_mode="AIM", aim_uid=_uid(m), aim_name=m.name,
-                        duration=each, start=clock)
                 clock += half
         for p in poses:
             add(kind="POSE", label=f"Pose {p.name}", pose=p.name, duration=each, easing="SMOOTH")
@@ -381,12 +382,41 @@ def pick_spots(scene, js: list | None = None, tree=None, n: int = CLOSE_UPS) -> 
 # writing it
 # ---------------------------------------------------------------------------
 
+SIG_SKIP = {"rna_type", "seq_id"}       # seq_id: a new id at every make, nothing the owner chose
+
+
+def _value_text(v) -> str:
+    if isinstance(v, float):
+        return f"{v:.4f}"
+    if hasattr(v, "name") and hasattr(v, "bl_rna") and isinstance(getattr(v, "name", None), str):
+        return v.name                                      # an object, camera, material …: by its name
+    if hasattr(v, "__len__") and not isinstance(v, str):
+        try:
+            return "(" + ",".join(_value_text(x) for x in v) + ")"
+        except TypeError:
+            pass
+    return str(v)
+
+
+def _block_sig(b) -> str:
+    """Every setting of a step (task 0698, review 0667 #10: easing, an Assembly sequence's direction / order /
+    distance, a camera's look, a fade colour … – not only the ones a first list named), its lists by their items."""
+    out = []
+    for key, p in b.bl_rna.properties.items():
+        if key in SIG_SKIP:
+            continue
+        v = getattr(b, key, None)
+        if p.type == "COLLECTION":
+            out.append(f"{key}=[" + ";".join(_block_sig(x) for x in v) + "]")
+        elif p.type == "POINTER" and v is not None and not hasattr(v, "users"):
+            out.append(f"{key}={{{_block_sig(v)}}}")       # a nested settings group
+        else:
+            out.append(f"{key}={_value_text(v)}")
+    return "|".join(out)
+
+
 def _sig(a) -> str:
-    rows = []
-    for b in a.blocks:
-        rows.append(f"{b.kind}|{b.name}|{b.joint}|{b.pose}|{b.camera_mode}|{b.target_uid}|{b.enabled}|"
-                    f"{b.start:.3f}|{b.duration:.3f}|{b.to_angle:.4f}|{b.to_dist:.4f}|{getattr(b.camera, 'name', '')}")
-    return "\n".join(rows)
+    return "\n".join(_block_sig(b) for b in a.blocks)
 
 
 def changed(scene) -> bool:
@@ -460,6 +490,7 @@ def make(scene) -> dict:
     tree = logic.Tree(scene)
 
     a = find_animation(scene)
+    new = a is None
     if a is None:
         src = animation.active(scene)          # task 0451: the animation the user set music and a logo on
         a = s.animations.add()
@@ -552,6 +583,9 @@ def make(scene) -> dict:
     a.fin_end_on = bool(s.pv_end_on)
     a.fin_end_seconds = CARD_S
     a.fin_captions = bool(s.pv_captions)
+    if new and a.fin_logo == "NONE" and video_logo(scene):       # task 0698 (0663 #19): the brand kit's logo
+        a.fin_logo = "BR"
+    info["note"] = _fit_start(scene, a, cam0, size, cameras.SPACE.get(s.view_space, 1.06) + 0.1)
     a[SIG] = _sig(a)
     s.animations_index = list(s.animations).index(a)
     info["animation"] = a
@@ -561,16 +595,60 @@ def make(scene) -> dict:
 
 
 def _project_name(scene) -> str:
+    from . import video
+    return video.project_title(scene) or "Product video"
+
+
+def video_logo(scene) -> str:
+    from . import video
+    return video._logo_path(scene.fresing)
+
+
+def _whole_frames(a) -> int:
+    """The last frame that shows the whole machine: before the first step whose camera moves to a closer view (the
+    subassembly's camera, the close-ups)."""
+    starts = [b.start for b in a.blocks if b.kind == "CAMERA" and b.camera_mode in ("MOVE", "CUT") and b.enabled]
+    end = min(starts) if starts else animation.length_seconds(a)
+    return max(1, animation.frame_of(a, end))
+
+
+def _fit_start(scene, a, cam, size, margin: float) -> str:
+    """Task 0698 (0663 #14): the start camera keeps the whole machine in the picture through the turn round it and
+    the motions after it – fitted as the turntable is (every angle of the turn) to the machine's place at moments of
+    those steps. Returns a line when that camera looks through the workshop's roof or a wall ('' when not)."""
+    d = cameras.VIEWS["ISO"][1]
+    az = math.degrees(math.atan2(d[1], d[0]))
+    el = math.degrees(math.atan2(d[2], math.hypot(d[0], d[1])))
+    r = scene.render
+    old = (r.resolution_x, r.resolution_y, r.pixel_aspect_x, r.pixel_aspect_y)
+    r.resolution_x, r.resolution_y = size.width, size.height
+    r.pixel_aspect_x = r.pixel_aspect_y = 1.0
+    try:
+        moves = any(b.enabled and b.kind != "CAMERA" for b in a.blocks)
+        pts = None
+        if moves:
+            built = animation.bake(scene, a)
+            last = min(int(built.get("frames", 1)), _whole_frames(a))
+            frames = sorted({1, last} | {1 + round(k * (last - 1) / 23) for k in range(24)})
+            pts = cameras.points_over_frames(scene, frames)
+            animation.clear_keys(scene)
+        cameras.fit_turntable(cam, scene, az, el, margin, points=pts)
+    finally:
+        r.resolution_x, r.resolution_y, r.pixel_aspect_x, r.pixel_aspect_y = old
+    bpy_update()
+    turn = next((b.orbit_angle for b in a.blocks if b.kind == "CAMERA" and b.camera_mode == "ORBIT"), 0.0)
+    return cameras.blocked_words(scene, cameras.orbit_positions(scene, cam, turn or 0.0, 12 if turn else 0))
+
+
+def bpy_update() -> None:
     import bpy
-    n = bpy.path.display_name_from_filepath(bpy.data.filepath) if bpy.data.filepath else ""
-    if n:
-        return n
-    roots = build.model_roots(scene)
-    return str(roots[0].get(build.PROP_NAME, roots[0].name)) if roots else "Product video"
+    bpy.context.view_layer.update()
 
 
 def status(info: dict) -> str:
     text = f"{length_text(info['animation'])}, {len(info['animation'].blocks)} steps."
     if info["left_out"]:
         text += " Left out: " + "; ".join(info["left_out"]) + "."
+    if info.get("note"):
+        text += " " + info["note"] + "."
     return text

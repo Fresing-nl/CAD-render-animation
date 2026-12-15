@@ -85,6 +85,114 @@ def limits_note(row, beyond: bool, text: str = "Beyond limits",
         sub.label(text="")
 
 
+# ---------------------------------------------------------------------------
+# task 0694 (user tests 0664 row 15): which way + is, beside the value ("+ = up") – a rotate joint picked on a pin
+# face turned the boom DOWN at +30°, and nothing said which way it would go
+# ---------------------------------------------------------------------------
+
+_PLUS: dict = {}                 # {joint name: ((file, members' names, where its frame is), the moved parts' centre in the
+#                                  motion empty's space)} – keyed on the frame's whole matrix: a flip keeps its place
+
+
+def plus_words(kind: str, axis, pivot=None, centre=None) -> str:
+    """Which way a joint's + goes, in words ('up', 'down', 'left seen from above', 'to +X' …), from its axis (world
+    direction), its pivot and the centre of what it moves (world points; a slide needs only the axis). '' when it
+    cannot be said (no length)."""
+    ax = [float(v) for v in axis]
+    if kind == "ROTATE":
+        if pivot is None or centre is None:
+            return ""
+        r = [float(c) - float(p) for c, p in zip(centre, pivot)]
+        v = [ax[1] * r[2] - ax[2] * r[1], ax[2] * r[0] - ax[0] * r[2], ax[0] * r[1] - ax[1] * r[0]]   # axis × r
+    else:
+        v = ax
+    n = math.sqrt(sum(x * x for x in v))
+    if n < 1e-9:
+        if kind == "ROTATE" and abs(ax[2]) > 0.7:          # (turning about its own centre: say it from above)
+            return "left seen from above" if ax[2] > 0 else "right seen from above"
+        return ""
+    v = [x / n for x in v]
+    if abs(v[2]) >= 0.5:
+        return "up" if v[2] > 0 else "down"
+    if kind == "ROTATE" and abs(ax[2]) > 0.7:
+        return "left seen from above" if ax[2] > 0 else "right seen from above"
+    k = 0 if abs(v[0]) >= abs(v[1]) else 1
+    return f"to {'+' if v[k] > 0 else '-'}{'XY'[k]}"
+
+
+def plus_way(scene, j) -> str:
+    """'+ = up' (and so on) for joint ``j`` as it stands now: the centre of what it moves is read once per joint and
+    its members (``joints._boxes``, capped – never a pass over the model per redraw), kept in the joint's own space."""
+    if j.frame is None or j.motion is None:
+        return ""
+    try:
+        origin, axis = joints.axis_world(j)
+        if j.kind != "ROTATE":
+            words = plus_words("SLIDE", axis)
+        else:
+            names = (bpy.data.filepath, tuple(m.name for m in joints.members(j)),
+                     tuple(round(float(x), 4) for row in j.frame.matrix_world for x in row))
+            kept = _PLUS.get(j.name)
+            if kept is None or kept[0] != names:
+                import numpy as np
+                boxes = joints._boxes(joints.moved_objects(scene, j))
+                if not boxes:
+                    return ""
+                lo = np.min([b[4] for b in boxes], axis=0)
+                hi = np.max([b[5] for b in boxes], axis=0)
+                from mathutils import Vector
+                c = Vector(((lo + hi) / 2).tolist())
+                kept = (names, j.motion.matrix_world.inverted() @ c)
+                _PLUS[j.name] = kept
+            words = plus_words("ROTATE", axis, origin, j.motion.matrix_world @ kept[1])
+    except (ValueError, ReferenceError, RuntimeError):
+        return ""
+    return f"+ = {words}" if words else ""
+
+
+def _plus_note(row, scene, j) -> None:
+    """The short '+ = up' after the value (its tooltip says more); nothing for a follower or a motor."""
+    text = plus_way(scene, j)
+    sub = row.row(align=True)
+    sub.ui_units_x = 3.6 if len(text) < 10 else 6.4
+    if not text:
+        sub.label(text="")
+        return
+    word = text[4:]
+    op = sub.operator("fresing.joint_plus_way", text=text, emboss=False)
+    op.why = (f"A positive {'angle' if j.kind == 'ROTATE' else 'distance'} moves it {word}; a negative one the other "
+              "way. To swap them: open 'Set-up: what moves, axis, type' and click the ⇆ button beside Axis")
+
+
+def hold_problem(a, b) -> str:
+    """Task 0694 (0667 anim #12): a step that starts at a set time while the step above it that moves the same picked
+    parts still runs – Take apart · hold · back's Put together once the take-apart was made slower: parts would fly
+    back while others still fly out. Asks the kinds' flags (moves parts, picks a target), never a kind by name.
+    "" when it starts after it (the hold kept) or has no such step above it."""
+    from ..core import anim_presets
+
+    def moves_target(x):
+        k = step_kinds.get(x.kind)
+        return k is not None and k.motion and k.target and x.enabled and bool(x.target_uid)
+
+    if b.start_rule != "AT" or not moves_target(b):
+        return ""
+    i = next((n for n, x in enumerate(a.blocks) if x == b), None)
+    if i is None:
+        return ""
+    times = animation.step_times_of(a)
+    for n in range(i - 1, -1, -1):
+        x = a.blocks[n]
+        if moves_target(x) and x.target_uid == b.target_uid:
+            end = times[n].start + times[n].duration
+            if times[i].start < end - 1e-3:
+                return (f"Starts at {times[i].start:.1f} s, before '{animation.block_label(x)}' above ends "
+                        f"({end:.1f} s): both move the same parts at once. Set Starts to "
+                        f"{end + anim_presets.HOLD:.1f} s for a {anim_presets.HOLD:.0f} s hold between them")
+            return ""
+    return ""
+
+
 def joint_icon(j) -> str:
     if joints.is_motor(j):
         return "FORCE_VORTEX"
@@ -310,6 +418,8 @@ def _draw_joints(context, layout, s):
             if said:
                 limits_note(row, True, "Clamped", said + ". Build holds the joint at its limit: change the step, or "
                                                   "the limits (Limits, below)", keep=False)
+            elif not joints.is_motor(j):
+                _plus_note(row, scene, j)           # task 0694: which way + is ("+ = up"), on the value row
         if joints.is_motor(j):
             box.label(text=f"= {joints.get_value(j) / joints.TURN:.2f} turns", icon="FORCE_VORTEX")
         if not j.follows:
@@ -1086,6 +1196,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                 else:
                     col.prop(b, "easing", text="Motion")
             col.prop(b, "name", text="Label")
+            problem = problem or hold_problem(a, b)                 # task 0694: the hold of a take-apart lost
             if problem:                             # (rare: at the bottom of the box, so nothing above it moves)
                 wrap(box, context, problem, icon="ERROR", alert=True, inset=12)
             if kind is None or not kind.own_limits_line:      # task 0558: a joint step says it on its Limits line

@@ -306,27 +306,13 @@ def _give_back(scene, ob) -> None:
     runtime(scene).clear()
 
 
-def _drop_copied_decals(s) -> None:
-    """Projects milled before 0.2.43 copied the block's decals onto the milled mesh, where an edit emptied them
-    (bug hunt 0045 row 3): drop the copies and make the real ones (on the CAD mesh) again."""
-    cut = s.cut_mesh
-    if cut is None or not len(cut.fresing_decals):
-        return
-    cut.fresing_decals.clear()
-    from . import decals
-    for it in s.stock_mesh.fresing_decals:
-        decals.rebuild(it)
-
-
 def _ensure_own_mesh(scene, ob) -> bool:
     """The workpiece shows its milled mesh (after a model update it may have a new CAD mesh)."""
     s = settings(scene)
     if ob.data is not None and ob.data is s.cut_mesh and s.stock_mesh is not None:
-        _drop_copied_decals(s)
         return True
     if ob.data is not None and ob.data.get(CUT_TAG) and s.stock_mesh is not None:
         s.cut_mesh = ob.data
-        _drop_copied_decals(s)
         return True
     if ob.data is not None and ob.data.get(CUT_TAG):
         return False                             # the CAD mesh is lost: nothing to cut from

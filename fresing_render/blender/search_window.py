@@ -10,11 +10,12 @@ functions, sections of the user guide and steps of the lessons while you type.
 * **The window** is a function window (``form_window``, task 0282) with only Close: one field, the rows under it as you
   type, grouped Functions · User guide · Lessons. Each row has the buttons that exist for it: **Go there** (opens its
   side-panel section and points at the button for a few seconds, ``usage.go`` as the favourites bar does; a menu
-  function opens as its menu line does), **Show me** (its lesson at that step in a new project, the app doing it – else
+  function's menu opens and the window says which line – nothing runs, task 0710: ``usage.open_menu``), **Show me** (its lesson at that step in a new project, the app doing it – else
   its Learning-hub stop), **Guide** (the user guide at its section).
 * **Keys:** typing goes into the field; Return ends the typing, then ↑ ↓ pick a row and Return does its first button;
   Esc closes the window (``form_window``'s key).
-* **Workspaces:** Go there opens what the project's workspace shows; a function it hides says which workspace shows it.
+* **Workspaces:** Go there opens what the project's workspace shows; for a function it hides it asks, then switches the
+  project to All functions and goes there (task 0710).
   Full access shows every function. The Client view: Go there and Guide work, Show me is greyed (it opens another
   project; the customer stays in the customer's project).
 """
@@ -40,7 +41,7 @@ WIDTH, HEIGHT = 600, 640
 ICONS = {"function": "TOOL_SETTINGS", "guide": "HELP", "lesson": "PLAY"}
 
 _IDX: dict = {"idx": None, "source": "", "ms": 0.0}
-_STATE: dict = {"pick": 0, "msg": "", "rows": [], "text": None, "ms": 0.0}
+_STATE: dict = {"pick": 0, "msg": "", "alert": False, "rows": [], "text": None, "ms": 0.0}
 
 
 # ---------------------------------------------------------------------------
@@ -163,9 +164,18 @@ def show_me_of(row: A.Row) -> str:
     return ""
 
 
-def go_there(context, fid: str) -> str:
+def switch_to(fid: str) -> str:
+    """The workspace Go there offers for a function the project's workspace hides (task 0710): All functions – it
+    shows this one and keeps every function the user had."""
+    from ..core import workspaces as W
+    return W.NAMES.get("all", "All functions")
+
+
+def go_there(context, fid: str, switch: bool = False) -> str:
     """Go there: the function's section opens and its button is pointed at (as the favourites bar does). Returns ""
-    when it worked, else the sentence the window shows."""
+    when it worked, else the sentence the window shows. A menu function's menu opens and nothing runs (task 0710:
+    ``_STATE["msg"]`` says where its line is). ``switch``: a function the workspace hides – the project switches to
+    ``switch_to`` first (the user said yes)."""
     from . import usage
     f = F.FUNCTIONS.get(fid)
     if f is None:
@@ -175,10 +185,19 @@ def go_there(context, fid: str) -> str:
         ws = workspace_of(context) or "this"
         if locked(context):
             return f"“{f.title}” is not part of the Client view: it shows only what a customer may use."
-        return (f"“{f.title}” is not shown in the workspace “{ws}”" + (f" – “{where[0]}” shows it" if where else "")
-                + ": switch with Workspace at the top of the left panel.")
+        if not switch:
+            return (f"“{f.title}” is not shown in the workspace “{ws}”" + (f" – “{where[0]}” shows it" if where else "")
+                    + ": switch with Workspace at the top of the left panel.")
+        try:
+            if bpy.ops.fresing.workspace_pick(name=switch_to(fid)) != {"FINISHED"}:
+                return f"The workspace could not be switched to “{switch_to(fid)}”."
+        except Exception as exc:  # noqa: BLE001 - said in the window
+            return f"The workspace could not be switched: {exc}"
     try:
-        usage.go(context, fid)
+        if f.panel in F.MENUS:
+            _STATE["note"] = usage.open_menu(context, fid)
+        else:
+            usage.go(context, fid)
     except Exception as exc:  # noqa: BLE001 - said in the window
         return f"It could not be opened: {exc}"
     return ""
@@ -214,10 +233,25 @@ def first_action(row: A.Row) -> str:
     return "GUIDE"
 
 
-def _set_msg(text: str) -> None:
-    _STATE["msg"] = text
+def _set_msg(text: str, alert: bool = True) -> None:
+    _STATE["msg"], _STATE["alert"] = text, bool(text) and alert
     from . import ops_setup
     ops_setup.redraw_all()
+
+
+def redraw_window() -> None:
+    """Only the search window's own areas (task 0710: a keystroke redrew every area of every window – the main 3D view
+    too)."""
+    wm = getattr(bpy.context, "window_manager", None)
+    for win in (wm.windows if wm is not None else ()):
+        if form_window.key_of(win) == IDNAME:
+            for area in win.screen.areas:
+                area.tag_redraw()
+
+
+def letters(text: str) -> int:
+    """How many letters / digits are typed (the search wants ``GS.MIN_LETTERS``)."""
+    return len("".join(GS._WORD.findall(GS.norm(text))))
 
 
 # ---------------------------------------------------------------------------
@@ -225,9 +259,8 @@ def _set_msg(text: str) -> None:
 # ---------------------------------------------------------------------------
 
 def _typed(self, context):
-    from . import ops_setup
     _STATE["msg"] = ""
-    ops_setup.redraw_all()
+    redraw_window()
 
 
 class FRESING_OT_search(bpy.types.Operator):
@@ -252,6 +285,10 @@ class FRESING_OT_search(bpy.types.Operator):
         if d is not None and words and d.text != words:          # the Learning hub's words, also into an open window
             d.text = words
         _STATE["msg"] = ""
+        try:
+            index()                    # task 0710: made as the window opens, not at the first key (171 ms)
+        except Exception as exc:  # noqa: BLE001 - the first search tries again
+            print("Fresing Render (search): the index could not be made:", exc)
         return res
 
     def execute(self, context):
@@ -285,6 +322,8 @@ def draw_window(layout, context, text: str) -> None:
     line.active = False
     if not text.strip():
         line.label(text="Functions, the user guide and the lessons – while you type")
+    elif letters(text) < GS.MIN_LETTERS:
+        line.label(text="Type at least 2 letters", icon="INFO")
     elif not rows:
         line.label(text=f"Nothing found for “{text.strip()}”", icon="INFO")
     elif all(r.typo for r in rows):
@@ -295,8 +334,8 @@ def draw_window(layout, context, text: str) -> None:
     else:
         line.label(text=plural(len(rows), "result") + " – Return, then ↑ ↓ and Return to open one")
     msg = layout.row()                                   # the last button's answer (kept as one row)
-    msg.alert = bool(_STATE["msg"])
-    msg.label(text=_STATE["msg"] or " ", icon="ERROR" if _STATE["msg"] else "BLANK1")
+    msg.alert = bool(_STATE["msg"]) and _STATE.get("alert", True)
+    msg.label(text=_STATE["msg"] or " ", icon=("ERROR" if msg.alert else "INFO") if _STATE["msg"] else "BLANK1")
     if not text.strip():
         ui.hint(layout, context, "Go there opens the function in the side panel and points at its button. Show me "
                                  "lets the app do it in a lesson. Guide opens the user guide at its section.")
@@ -319,7 +358,7 @@ def draw_window(layout, context, text: str) -> None:
             buttons = box.row(align=True)
             first = first_action(r)
             if r.kind == "function":
-                ok = shown(context, r.fid)
+                ok = not client or shown(context, r.fid)            # elsewhere it offers to switch (task 0710)
                 _button(buttons, r, "GO", "Go there", "RIGHTARROW", picked and first == "GO" and ok, enabled=ok)
             if show_me_of(r):
                 _button(buttons, r, "SHOW", "Show me", "PLAY", picked and first == "SHOW", enabled=not client)
@@ -339,6 +378,8 @@ class FRESING_OT_search_do(bpy.types.Operator):
     fid: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
     anchor: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
     lesson: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+    switch: bpy.props.BoolProperty(options={"HIDDEN", "SKIP_SAVE"},
+                                   description="Switch the project to a workspace that shows it first")
 
     @classmethod
     def description(cls, context, props):
@@ -348,12 +389,15 @@ class FRESING_OT_search_do(bpy.types.Operator):
         if props.how == "GO":
             if f is None:
                 return "Opens the function in the side panel"
-            if f.panel in F.MENUS:
-                return f"Does what its line does: {F.MENUS[f.panel]}"
             if not shown(context, props.fid):
+                if locked(context):
+                    return "Not part of the Client view: it shows only what a customer may use"
                 where = shown_in(props.fid)
-                return ("Not in this project's workspace" + (f": “{where[0]}” shows it" if where else "")
-                        + ". Switch with Workspace at the top of the left panel")
+                return ("Not in this project's workspace" + (f" (“{where[0]}” shows it)" if where else "")
+                        + f". Asks first, then switches the project to “{switch_to(props.fid)}” and goes there")
+            if f.panel in F.MENUS:
+                return (f"Opens the {F.MENUS[f.panel]} and says which line it is – nothing runs. Click the line "
+                        "yourself")
             return (f"Opens {A.place_of(f).split(': ', 1)[-1]} in the side panel and points at its button for a few "
                     "seconds")
         if props.how == "SHOW":
@@ -372,6 +416,14 @@ class FRESING_OT_search_do(bpy.types.Operator):
         return "Opens the user guide in your web browser at this section"
 
     def invoke(self, context, event):
+        if (self.how == "GO" and not self.switch and self.fid in F.FUNCTIONS and not shown(context, self.fid)
+                and not locked(context)):
+            f, ws, to = F.FUNCTIONS[self.fid], workspace_of(context) or "this", switch_to(self.fid)
+            self.switch = True
+            return context.window_manager.invoke_confirm(
+                self, event, title=f"Switch to the workspace “{to}”?", confirm_text="Switch and go there",
+                message=f"“{f.title[:60]}” is not shown in the workspace “{ws}”. “{to}” shows every function; you "
+                        "can switch back with Workspace at the top of the left panel.")
         if self.how == "SHOW" and bpy.data.is_dirty and not locked(context):
             from . import tour
             if not (not self.lesson and tour.is_tour(context.scene)):
@@ -381,13 +433,14 @@ class FRESING_OT_search_do(bpy.types.Operator):
         return self.execute(context)
 
     def execute(self, context):
+        _STATE["note"] = ""
         if self.how == "GO":
-            why = go_there(context, self.fid)
+            why = go_there(context, self.fid, switch=self.switch)
         elif self.how == "SHOW":
             why = show_me(context, self.lesson, self.fid)
         else:
             why = guide(self.anchor)
-        _set_msg(why)
+        _set_msg(why or _STATE.pop("note", ""), alert=bool(why))
         if why:
             self.report({"INFO"}, why)
             return {"CANCELLED"}
@@ -416,14 +469,14 @@ class FRESING_OT_search_key(bpy.types.Operator):
             if rows:
                 step = -1 if self.key == "UP" else 1
                 _STATE["pick"] = max(0, min(len(rows) - 1, _STATE["pick"] + step))
-            _set_msg(_STATE["msg"])
+            redraw_window()
             return {"FINISHED"}
         if not rows:
             return {"CANCELLED"}
         r = rows[min(_STATE["pick"], len(rows) - 1)]
         how = first_action(r)
-        if how == "GO" and not shown(context, r.fid):
-            how = "GUIDE"
+        if how == "GO" and not shown(context, r.fid) and locked(context):
+            how = "GUIDE"                          # elsewhere Go there asks to switch the workspace (task 0710)
         win, area, region = _main(context)
         override = {"window": win, "screen": win.screen, "area": area, "region": region} if win is not None else {}
         with context.temp_override(**override):

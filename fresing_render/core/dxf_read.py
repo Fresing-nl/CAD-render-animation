@@ -35,6 +35,9 @@ ARC_TOL = 0.005                       # … and at most 5 mm (in the plan) betwe
 MOST_PIECES = 256                     # pieces of one arc at most
 DEPTH = 12                            # blocks in blocks at most this deep (deeper: counted as left out)
 MOST_ARRAY = 10_000                   # copies of one INSERT array at most
+MOST_LINES = 2_000_000                # straight pieces in the whole drawing at most (task 0701: blocks in arrays in
+#                                       arrays multiply – a 363-byte file made 39.7 M pieces in 25 s)
+MOST_THINGS = 2_000_000               # entities read at most, inserts' copies counted (the same, without lines)
 DRAWN = ("LINE", "LWPOLYLINE", "POLYLINE", "ARC", "CIRCLE", "INSERT")
 
 BINARY = ("This is a binary DXF. Save it again from your CAD program as an ASCII DXF (any version), "
@@ -42,6 +45,14 @@ BINARY = ("This is a binary DXF. Save it again from your CAD program as an ASCII
 DWG = ("This is a DWG file, which the app does not read. Save it as DXF from your CAD program "
        "(Inventor: File > Save Copy As > DXF), then load that.")
 NOT_DXF = "This file is not a DXF drawing the app can read"
+TOO_MANY = ("This drawing holds more than {n} lines once its blocks are copied out (blocks repeated in arrays inside "
+            "arrays). Save a simpler copy of the floor plan from your CAD program – only the walls, doors and columns "
+            "– and load that.")
+
+
+def too_many() -> str:
+    """The sentence for a drawing over the cap (task 0701)."""
+    return TOO_MANY.format(n=f"{MOST_LINES:,}")
 
 
 class DxfError(ValueError):
@@ -354,6 +365,8 @@ def _read(text: str) -> Drawing:
                     total += L
             prev = p
         ly.length += total
+        if len(segs) > MOST_LINES:
+            raise DxfError(too_many())
 
     def poly(pts, bul, closed, tol):
         if closed and len(pts) > 1:
@@ -365,8 +378,12 @@ def _read(text: str) -> Drawing:
             out.extend(seg if not out else seg[1:])
         return out
 
+    copies = [0]                                         # insert copies walked (an array of empty blocks too)
+
     def walk(es, m, parent_layer, depth, stack):
         d.entities += len(es)
+        if d.entities > MOST_THINGS:
+            raise DxfError(too_many())
         tol = tol0 / _scale_of(m)
         vertices = None
         for typ, body in es:
@@ -463,6 +480,9 @@ def _read(text: str) -> Drawing:
                 if cols * rows > MOST_ARRAY:
                     skip("INSERT (array too large)")
                     continue
+                copies[0] += cols * rows
+                if copies[0] > MOST_THINGS:
+                    raise DxfError(too_many())
                 cr, sr = math.cos(rot), math.sin(rot)
                 a, b, c_, d_ = cr * sx, -sr * sy, sr * sx, cr * sy
                 for col in range(cols):

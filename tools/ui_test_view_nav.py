@@ -20,7 +20,7 @@ The log goes to $UITEST_OUT (default ~/fresing_ui_test_view_nav)."""
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "viewnav",
-    "checks": 21,
+    "checks": 24,
     "run": "app",
     "about": ('Real app: moving the view where the mouse is (task 0564) – on the crane with the sea, 40 wheel ticks '
               "over a part reach it (each tick through the app once, Blender's own zoom still zooms), a middle drag "
@@ -380,6 +380,33 @@ def s_home():
 def s_home_check():
     share = share_of_view()
     check("Home outside Full access shows the whole crane", 0.3 < share < 1.05, f"share {share:.3f}")
+    return 0.2
+
+
+@step
+def s_zoom_all():
+    """Task 0712: right-click Zoom to all and View > Frame All show the crane, not the sea round it."""
+    set_view(scale=12.0)
+    with override():
+        bpy.ops.fresing.ctx_zoom("EXEC_DEFAULT", part="")
+    return 0.5
+
+
+@step
+def s_zoom_all_check():
+    share = share_of_view()
+    check("Right-click Zoom to all shows the whole crane, the sea left out (task 0712)", 0.3 < share < 1.05,
+          f"share {share:.3f}")
+    set_view(scale=12.0)
+    quiet = mod("blender.quiet")
+    with override():
+        seen = quiet.lines(quiet._view_menu, bpy.context)
+    check("The View menu's Frame All is Show the whole model (task 0712)",
+          "fresing.view_whole" in seen and "view3d.view_all" not in seen, str(seen[:12]))
+    with override():
+        bpy.ops.fresing.view_whole("EXEC_DEFAULT")
+    share = share_of_view()
+    check("The View menu's entry shows the whole crane too", 0.3 < share < 1.05, f"share {share:.3f}")
     return 0.2
 
 

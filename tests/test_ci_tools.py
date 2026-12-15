@@ -1664,7 +1664,7 @@ def test_widths_with_the_organizations_500_slots():
     ~125 jobs a run – three full runs side by side, a claim held, each still runs every job at once."""
     P = _pre()
     n = len(_layout().plan()["jobs"])
-    assert n <= 145, n
+    assert n <= 148, n          # task 0698: 148 = the most for which three full runs + the claim's reserve still fit
     busy = 0
     for _ in range(3):                                                # three full runs side by side, a claim held
         assert P.share(False, {"task": "0001"}, busy, n) == 0

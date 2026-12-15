@@ -56,8 +56,11 @@ you go back to.
 
 **Finding things in this guide.** The box at the top of the contents (left) searches the whole guide: press
 <kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> anywhere on the page, or click it, and type a word or two – a button's
-name, a part of the machine, or your own word ("arrow" finds **Labels**, "STL" finds **Export mesh**). Every word you
-type must be in the section; the start of a word is enough ("cyl" finds **Cylinders**). Only when that finds little
+name, a part of the machine, or your own word ("arrow" finds **Labels**, "STL" finds **Export mesh**). You can also
+type a sentence: "put our logo on the machine", "where did my video go" – small words (put, our, the, did …) are left
+out, "flying" counts as "fly", "moved" as "move", and a word nearly every section holds ("machine", "part") need not
+be in it. Every other word you type must be in the section; the start of a word is enough ("cyl" finds
+**Cylinders**). One letter alone finds nothing. Only when that finds little
 does it also try words one letter off (two letters swapped in "turntable" still find **Turntable video**, with a line
 "close to: turntable").
 <kbd>↑</kbd> <kbd>↓</kbd> choose, <kbd>Enter</kbd> opens the section, <kbd>Esc</kbd> closes the list. The contents
@@ -281,8 +284,9 @@ a realistic take-apart round by round – one view at a time: moving one puts th
 only shows: no view, row or setting of the project changes, and a save keeps the parts where the CAD file has them. On
 a model of more than 20,000 parts the slider moves outlines first and the parts follow when you let go. The
 **Exploded views** window closes when the Client view comes on; opened from a script or still open in another window,
-everything in it is greyed and a value typed in is put back. **Unlock…** (back to Full access) puts the model back as it
-stood before the Client view.
+everything in it is greyed and a value typed in is put back. A saved scene (**Use**) or the turntable that shows an
+exploded view shows that scene's own view at its %, here too – without making it the window's active view. **Unlock…**
+(back to Full access) puts the model back as it stood before the Client view.
 
 Importing, the surroundings, camera views (also **New camera view**), saved scenes (also **Save scene**),
 the turntable, **Render image** and the queue (also **Every paint scheme**) still work. A new camera is

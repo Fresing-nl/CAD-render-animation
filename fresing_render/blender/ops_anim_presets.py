@@ -175,8 +175,11 @@ class FRESING_OT_anim_ready(bpy.types.Operator):
                 camera_path.changed(scene, b)            # its line in the view (and a built film follows)
         STATS.update(preset=self.preset, seconds=time.perf_counter() - t, steps=len(made))
         from ..core.words import plural
-        self.report({"INFO"}, f"{P.TITLES[self.preset]}: {plural(len(made), 'step')} added "
-                              f"({P.length(steps):.0f} s)")
+        msg = f"{P.TITLES[self.preset]}: {plural(len(made), 'step')} added ({P.length(steps):.0f} s)"
+        if self.preset == P.APART:              # task 0694 (0667 anim #12): the hold is the gap, not a rule
+            msg += (f". Put together starts at a set time, {P.HOLD:.0f} s after the take-apart: make the take-apart "
+                    "longer and move Put together's start too (its box says so)")
+        self.report({"INFO"}, msg)
         return {"FINISHED"}
 
 
