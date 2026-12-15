@@ -21,8 +21,10 @@ its corridor of ground and is applied on top of the user's work, so moving or re
   ground (a gravel or farm track).
 - **Keep:** no plants on the corridor nor within ``reach`` metres of it (0628's contract: ``keep(X, Y, reach)``).
 - **Joins (T-junctions):** a road whose end lies on another road's carriageway (``join``) ends there at that road's
-  surface (a pin and a plane) and is applied after it (``tier``): its carriageway wins over the other's kerb. The other
-  road's kerb mesh and edge line have a gap there (``mesh(road, others)``) – derived, not saved. A joined end always
+  surface (a pin and a plane) and is applied after it (``tier``): its corridor ends on the other road's carriageway
+  edge (task 0629b: ``edge_in``, the other's carriageway stays its own) and wins over the other's kerb and pavement
+  there; its ribbon is mitred onto that edge (``end_mitre``), the other road's pavement and edge line make way
+  (``mesh(road, others)``) – derived, not saved. A joined end always
   lies on its main road: when the main road moves, its side roads follow (``move``).
 - **Roads never cross without a junction:** ``add`` / ``move`` / ``join`` refuse in words a road that crosses another
   one or itself (crossings and roundabouts are 0629d's).
@@ -52,10 +54,16 @@ LIFT = 0.005              # m the ribbon is drawn over the stamped ground (DESIG
 SHOULDER_FALL = 0.04      # shoulders fall 4 % away from the road
 WALK_FALL = 0.02          # a pavement falls 2 % towards the kerb
 KERB_W = 0.15             # m: the kerb stone's top
+KERB_LIP = 0.003          # m: the kerb top's first strip – it stays in a mouth, under a side road's mitred end (0629b)
 REACH_MAX = 40.0          # m: the furthest a bank may go (a bank cut off there is a problem in words)
 EDGE_SOFT = 0.15          # m: the paint's soft edge
 JOIN_FADE = 10.0          # m: a joined end's crown fades out over this
+BAND_RAMP = 2.0           # m: a joined end's kerbs and pavements ramp into the main road's pavement over this (0629b)
 JOIN_IN = 0.05            # m: a joined end lies this far inside the main road's carriageway edge
+LANDING = 6.0             # m: a joined end's last stretch lies at the join's height (a landing; task 0629b)
+EDGE_FIT = 33             # steps of the main road's edge a joined end keeps (``edge_in``; ~0.8 m apart)
+JOIN_LEN = 10 + 2 * EDGE_FIT  # numbers of a joined end (``ends[k]``; task 0629b – 6 before it)
+MITRE_OUT = 0.001         # m: a joined end's kerb and pavement end this far before that edge (task 0629b)
 JOIN_SNAP = 5.0           # m: an end further than this beyond the main road's corridor does not join it
 PIN_ROUND = 12.0          # m: a pin's smooth bump reaches this far along the road
 COARSE = 16               # dense points per coarse segment in ``locate`` (4 m)
@@ -169,8 +177,9 @@ class Road(T.Stamp):
     pins: tuple = ()                 # ((point index, z), …): heights the user typed, a join's end
     follow: bool = True              # fit again after a brush stroke met it
     joins: tuple = ("", "")          # the road its start / end lies on ("" = none)
-    ends: tuple = ((), ())           # per joined end: that road's surface there as a plane (x0, y0, z0, gx, gy) and
+    ends: tuple = ((), ())           # per joined end: that road's surface there as a plane (x0, y0, z0, gx, gy),
                                      # how far the mouth reaches past the end (m: a skewed end's wedge, ``shape``)
+                                     # and that road's carriageway edge (``edge_in``; task 0629b)
     tier: int = 0                    # 1 + the tier of a road it joins: applied after it
     slot: int = 3                    # carriageway paint (asphalt)
     shoulder_slot: int = 1           # gravel
@@ -276,8 +285,9 @@ class Road(T.Stamp):
         if len(tuple(self.ends)) != 2:
             raise T.TerrainError("A road has two ends")
         self.ends = tuple(tuple(_num(v, "A road's joined end") for v in e) for e in self.ends)
-        if any(len(e) not in (0, 6) for e in self.ends):
-            raise T.TerrainError("A road's joined end is a plane and its mouth: six numbers")
+        if any(len(e) not in (0, 6, JOIN_LEN) for e in self.ends):
+            raise T.TerrainError(f"A road's joined end is a plane, its mouth and the other road's edge: {JOIN_LEN} "
+                                 "numbers")
         if isinstance(self.tier, bool) or not isinstance(self.tier, int) or not 0 <= self.tier <= MAX_TIER:
             raise T.TerrainError(f"Side roads of side roads go {MAX_TIER} deep at most")
         for s in (self.slot, self.shoulder_slot, self.walk_slot, self.middle_slot):
@@ -389,21 +399,123 @@ class Road(T.Stamp):
         h, w = self.half, self.outer
         oc = np.clip(o, -h, h)
         carr = zc - self.camber_at(s) * np.abs(oc)
+        side = carr                                       # what the kerb / pavement / shoulder stand on
         if any(self.ends):
             ln = self.line()
             L = ln.length
             c, tg, _k = ln.at(s)
             px, py = c[..., 0] - tg[..., 1] * oc, c[..., 1] + tg[..., 0] * oc
+            ow = np.clip(o, -w, w)                        # (task 0629b: the pavement follows the plane at its own
+            qx, qy = c[..., 0] - tg[..., 1] * ow, c[..., 1] + tg[..., 0] * ow   # point – the main road's grade)
             for k, pl in enumerate(self.ends):
                 if not pl:
                     continue
                 x0, y0, z0, gx, gy = pl[:5]
                 wgt = T.smoothstep(JOIN_FADE, 0.0, s if k == 0 else L - s)
                 carr = carr + (z0 + gx * (px - x0) + gy * (py - y0) - carr) * wgt
+                side = side + (z0 + gx * (qx - x0) + gy * (qy - y0) - side) * wgt
         beyond = np.minimum(np.maximum(d - h, 0.0), w - h)
         if self.kerb_h > 0:
-            return np.where(d > h, carr + self.kerb_h + WALK_FALL * np.minimum(beyond, self.walk), carr)
-        return np.where(d > h, carr - SHOULDER_FALL * beyond, carr)
+            return np.where(d > h, side + self.kerb_h + WALK_FALL * np.minimum(beyond, self.walk), carr)
+        return np.where(d > h, side - SHOULDER_FALL * beyond, carr)
+
+    def _end_regions(self, X, Y, s, o, a):
+        """Task 0629b: at a joined end (``ends[k]`` with the main road's edge, ``edge_in``) the corridor ends ON the main
+        road's carriageway edge: ``in_main`` = points
+        past that line (the main road's carriageway – a skewed end's corner there stays the main road's, no kerb or
+        pavement step in it), ``more`` = points past the end but not yet at the line (the obtuse corner of a skewed
+        end: the corridor carries on to the line). Both False without such an end."""
+        in_main = np.zeros(np.shape(X), bool)
+        more = np.zeros(np.shape(X), bool)
+        L = self.line().length
+        span = 2.0 * self.outer + 2.0
+        for k, pl in enumerate(self.ends):
+            if len(pl) < JOIN_LEN:
+                continue
+            past = edge_in(pl, X, Y)
+            near = (s <= span) if k == 0 else (s >= L - span)
+            at_end = (s <= 0.0) if k == 0 else (s >= L)
+            in_main |= near & (past > 0.0)
+            more |= near & at_end & (a > 0.0) & (a <= span) & (past <= 0.0) & (np.abs(o) <= self.outer)
+        return in_main, more
+
+    def cover(self, X, Y, margin: float = 0.0, side: float | None = None):
+        """Task 0629b: the points the ribbon covers (``mesh``), ``margin`` m inside its edge: across ``edge`` (or
+        ``side``), along the line – and at a joined end up to its mitre on the main road's edge (``end_mitre``)."""
+        w = (self.edge if side is None else side) - margin
+        s, o, a, near = self.locate(X, Y, far=w + 1.0)
+        L = self.line().length
+        out = near & (np.abs(o) <= w)
+        along = (a <= 0.0) & (s >= max(margin, 0.0)) & (s <= L - max(margin, 0.0))
+        span = 2.0 * self.outer + 2.0
+        for k, pl in enumerate(self.ends):
+            if len(pl) < JOIN_LEN:
+                continue
+            nr = (s <= span) if k == 0 else (s >= L - span)
+            ok = edge_in(pl, X, Y) <= self._end_at(o) - margin
+            at_end = (s <= 0.0) if k == 0 else (s >= L)
+            along = np.where(nr, ok & (at_end | (a <= 0.0)) & (a <= span), along)
+        return out & along
+
+    def _end_at(self, o):
+        """How far past the main road's edge a joined end's column at offset ``o`` ends (``edge_in``): the carriageway
+        ``JOIN_IN`` inside it (on the main carriageway's surface), a kerb or pavement ``MITRE_OUT`` before it (on its
+        own surface – the main road's kerb face stands there)."""
+        return np.where(np.abs(o) > self.half + 1e-6, -MITRE_OUT, JOIN_IN)
+
+    def ribbon_at_end(self, X, Y, margin: float = 0.0):
+        """Task 0629b: the points of this road's ribbon (``edge`` + ``margin``) near a joined end, up to the main road's
+        carriageway edge – where the main road's kerb and pavement make way for it (``mouth_gaps``; its verge beyond
+        stays the main road's pavement)."""
+        s, o, a, near = self.locate(X, Y, far=self.edge + margin + 1.0)
+        L = self.line().length
+        span = 2.0 * self.outer + 2.0
+        out = np.zeros(np.shape(s), bool)
+        for k, pl in enumerate(self.ends):
+            if len(pl) < JOIN_LEN:
+                continue
+            nr = (s <= span) if k == 0 else (s >= L - span)
+            out |= near & nr & (np.abs(o) <= self.edge + margin) & (a <= span) & (edge_in(pl, X, Y) <= JOIN_IN)
+        return out
+
+    def end_mitre(self, k: int, offsets) -> np.ndarray:
+        """Task 0629b: the station (m, may lie past the line's ends) where the ribbon's column at offset ``o`` ends
+        on a joined end ``k``: on the main road's edge (``_end_at``). A free end: the line's end."""
+        ln = self.line()
+        L = ln.length
+        o = np.asarray(offsets, float)
+        pl = self.ends[k]
+        if len(pl) < JOIN_LEN:
+            return np.full(o.shape, 0.0 if k == 0 else L)
+        P0 = ln.xy[0] if k == 0 else ln.xy[-1]
+        t0 = ln.t[0] / np.hypot(*ln.t[0]) if k == 0 else ln.t[-1] / np.hypot(*ln.t[-1])
+        te = -t0 if k == 0 else t0                        # out of the road
+        n = np.array([-t0[1], t0[0]])
+        ix, iy = pl[6], pl[7]
+        dn = te[0] * ix + te[1] * iy
+        if dn < 0.2:                                      # (a join this skewed is refused; keep the plain end)
+            return np.full(o.shape, 0.0 if k == 0 else L)
+        target = self._end_at(o)
+        e0 = float(edge_in(pl, np.array([P0[0]]), np.array([P0[1]]))[0])
+        d = (-o * (n[0] * ix + n[1] * iy) - (target - e0)) / dn
+        lim = 2.0 * self.outer + 1.0
+        for _ in range(5):                                # the edge and the line bend: a few steps on the line itself
+            d = np.clip(d, -lim, lim)
+            P = self.place(-d if k == 0 else L + d, o)
+            d = d - (edge_in(pl, P[:, 0], P[:, 1]) - target) / dn
+        d = np.clip(d, -lim, lim)
+        return -d if k == 0 else L + d
+
+    def place(self, s, o) -> np.ndarray:
+        """Task 0629b: (N x 2) points at stations ``s`` and offsets ``o``; a station past an end goes on straight
+        along that end's tangent (a mitred end)."""
+        ln = self.line()
+        s = np.asarray(s, float)
+        o = np.broadcast_to(np.asarray(o, float), s.shape)
+        sc = np.clip(s, 0.0, ln.length)
+        xy, tg, _k = ln.at(sc)
+        ex = s - sc
+        return np.stack([xy[:, 0] + tg[:, 0] * ex - tg[:, 1] * o, xy[:, 1] + tg[:, 1] * ex + tg[:, 0] * o], -1)
 
     def camber_at(self, s):
         """The crown fades out over the last ``JOIN_FADE`` metres to a joined end (the mouth meets the other road's
@@ -440,27 +552,59 @@ class Road(T.Stamp):
         banked = H + (banked - H) * k
         out = np.where(near, banked, H)
         out = np.where(inside, road, out)
+        if any(len(e) >= JOIN_LEN for e in self.ends):
+            in_main, more = self._end_regions(X, Y, s, o, a)
+            out = np.where(more, road, out)               # (s is clipped to the end: the end's own section)
+            out = np.where(in_main & near, H, out)
+            out = self._main_band(X, Y, s, a, near, (inside | more) & (d <= self.half), H, out)
         if any(self.ends):
             out = self._mouth(X, Y, s, o, a, near, out)
+        return out
+
+    def _main_band(self, X, Y, s, a, near, own, H, out):
+        """Task 0629b: beside a joined end, the main road's kerb, pavement and verge (``pl[9]`` past its carriageway
+        edge) stay the main road's – this road's banks would lift its pavement over the main road's ribbon, and its
+        own kerbs and pavements run into the main road's pavement there (the kerb face takes the step). 1 there, 0
+        ``BAND_RAMP`` further out, never on this road's carriageway ``own``."""
+        X = np.asarray(X, float)
+        Y = np.asarray(Y, float)
+        L = self.line().length
+        span = 2.0 * self.outer + 2.0
+        for k, pl in enumerate(self.ends):
+            if len(pl) < JOIN_LEN:
+                continue
+            nr = (s <= span) if k == 0 else (s >= L - span)
+            band = pl[9]
+            past = edge_in(pl, X, Y)
+            w = T.smoothstep(-band - BAND_RAMP, -band, past) * (near & nr & (a <= span) & ~own)
+            if not w.any():
+                continue
+            out = out + (np.where(past >= -band, H, band_height(pl, X, Y)) - out) * w   # out there: the edge's height
         return out
 
     def _mouth(self, X, Y, s, o, a, near, out):
         """Past a joined end, as far as the end's mouth reaches (``ends[k][5]``): the main road's kerb or pavement
         that a skewed end leaves in front of the carriageway comes down to the main carriageway's plane – a dropped
-        kerb – so the wheels meet no step. Only what lies above that plane comes down."""
+        kerb – so the wheels meet no step. Only what lies above that plane comes down; the main road's carriageway
+        itself (``_end_regions``) is left as it is."""
+        in_main = None
+        if any(len(e) >= JOIN_LEN for e in self.ends):
+            in_main, _more = self._end_regions(X, Y, s, o, a)
         L = self.line().length
         X = np.asarray(X, float)
         Y = np.asarray(Y, float)
         for k, pl in enumerate(self.ends):
             if not pl or pl[5] <= 0:
                 continue
-            x0, y0, z0, gx, gy, reach = pl
+            x0, y0, z0, gx, gy, reach = pl[:6]
             at_end = (s <= 0.0) if k == 0 else (s >= L)
             m = near & at_end & (a > 0.0) & (a <= reach)
             if not m.any():
                 continue
             zp = z0 + gx * (X - x0) + gy * (Y - y0)
             wgt = T.smoothstep(self.half + 0.3, self.half, np.abs(o)) * m
+            if in_main is not None:
+                wgt = wgt * ~in_main                       # (the main road's carriageway is its own)
             out = out + (np.minimum(out, zp) - out) * wgt
         return out
 
@@ -678,15 +822,20 @@ def profile(t: T.Terrain, road: Road, smooth_m: float = 15.0):
     z = g.copy()
     for _ in range(3):                                  # three box passes ≈ a Gaussian of ~smooth_m
         z = _box(z, n)
-    pins = [(_pin_s(road, i), float(v)) for i, v in road.pins]
+    last = len(road.points) - 1
+    # task 0629b: a joined end's pin holds a landing – its last ``LANDING`` m at the join's height, so the side road
+    # meets the main road's pavement level beside the mouth instead of running into it on a slope
+    pins = [(_pin_s(road, i), float(v), LANDING if (i == 0 and road.joins[0]) or (i == last and road.joins[1])
+             else 0.0) for i, v in road.pins]
     g_max = road.max_grade
     if pins:
         for gt in (PIN_TENT * g_max, g_max):            # gently where the pins allow it, else at the steepest grade
             lo = np.full(m, -np.inf)
             hi = np.full(m, np.inf)
-            for sp, v in pins:
-                lo = np.maximum(lo, v - gt * np.abs(s - sp))
-                hi = np.minimum(hi, v + gt * np.abs(s - sp))
+            for sp, v, flat in pins:
+                far = np.maximum(np.abs(s - sp) - flat, 0.0)
+                lo = np.maximum(lo, v - gt * far)
+                hi = np.minimum(hi, v + gt * far)
             if (lo <= hi).all():
                 break
         z = np.where(lo <= hi, np.minimum(np.maximum(z, lo), hi), 0.5 * (lo + hi))
@@ -756,6 +905,32 @@ def _ancestors(t: T.Terrain, road: Road) -> set:
     return seen
 
 
+def edge_in(pl, X, Y):
+    """Task 0629b: how far points lie past the main road's carriageway edge into it (m, < 0: not yet) – a joined end's
+    numbers ``pl`` (``JOIN_LEN``): the edge point is (x0, y0) less ``JOIN_IN`` along ``pl[6:8]`` (the way into the main
+    road's middle); along the edge (u, the way into turned a quarter left) the edge lies ``pl[10:10 + EDGE_FIT]``
+    further in at ``EDGE_FIT`` even steps over ±``pl[8]`` m (the main road's own edge, read at ``_place``), straight
+    between them. ``pl[9]`` = how far the main road's corridor reaches past that edge (its kerb, pavement and verge),
+    ``pl[10 + EDGE_FIT:]`` = the height of that corridor's outer edge at the same steps (``band_height``)."""
+    x0, y0, ix, iy, span = pl[0], pl[1], pl[6], pl[7], pl[8]
+    ex, ey = x0 - ix * JOIN_IN, y0 - iy * JOIN_IN
+    dx = np.asarray(X, float) - ex
+    dy = np.asarray(Y, float) - ey
+    u = -iy * dx + ix * dy
+    v = ix * dx + iy * dy
+    return v - np.interp(u, np.linspace(-span, span, EDGE_FIT), np.asarray(pl[10:10 + EDGE_FIT], float))
+
+
+def band_height(pl, X, Y):
+    """Task 0629b: the height of the main road's corridor's outer edge (``pl[9]`` past its carriageway edge) at the
+    points' place along that edge (``edge_in``'s u)."""
+    x0, y0, ix, iy, span = pl[0], pl[1], pl[6], pl[7], pl[8]
+    dx = np.asarray(X, float) - (x0 - JOIN_IN * ix)
+    dy = np.asarray(Y, float) - (y0 - JOIN_IN * iy)
+    u = -iy * dx + ix * dy
+    return np.interp(u, np.linspace(-span, span, EDGE_FIT), np.asarray(pl[10 + EDGE_FIT:10 + 2 * EDGE_FIT], float))
+
+
 def _place(road: Road, k: int, main: Road, strict: bool, snap: bool = True) -> tuple | None:
     """Where end ``k`` (0 start, 1 end) of ``road`` joins ``main``: (point, pinned height, plane + mouth reach). With
     ``strict`` a place that cannot be a T-junction is refused in words; else None. ``snap`` off (a side road
@@ -805,7 +980,25 @@ def _place(road: Road, k: int, main: Road, strict: bool, snap: bool = True) -> t
     ux, uy = (q[0] - nb[0]) / dn, (q[1] - nb[1]) / dn
     c = max(abs(ux * ix + uy * iy), 0.1)
     reach = min(road.half * math.sqrt(max(1.0 - c * c, 0.0)) / c + 0.3, main.half)
-    plane = (float(x0), float(y0), float(pz[0]), g_al * tx + g_in * ix, g_al * ty + g_in * iy, round(reach, 3))
+    # task 0629b: the main road's carriageway edge there – the way into its middle and the edge's bend (+ = bending
+    # towards the middle) – so the corridor ends on that edge (``Road._end_regions``)
+    span = 2.0 * road.outer + 2.0
+    us = np.linspace(-span, span, EDGE_FIT)
+    ex, ey = x0 - ix * JOIN_IN, y0 - iy * JOIN_IN
+    ue = np.clip(s + us * (-iy * tx + ix * ty), 0.0, L)              # (the u axis runs along or against the road)
+    E = main.place(ue, np.full(ue.shape, side * main.half))
+    eu = -iy * (E[:, 0] - ex) + ix * (E[:, 1] - ey)
+    ev = ix * (E[:, 0] - ex) + iy * (E[:, 1] - ey)
+    order = np.argsort(eu)
+    table = np.interp(us, eu[order], ev[order])                     # (the edge read at even steps of u)
+    band = main.outer - main.half                                   # the main road's kerb, pavement and verge
+    B = main.place(ue, np.full(ue.shape, side * main.outer))        # its outer edge's height at the same steps
+    bu = -iy * (B[:, 0] - ex) + ix * (B[:, 1] - ey)
+    bo = np.argsort(bu)
+    zband = np.interp(us, bu[bo], main.section(ue, np.full(ue.shape, side * main.outer))[bo])
+    plane = (float(x0), float(y0), float(pz[0]), g_al * tx + g_in * ix, g_al * ty + g_in * iy, round(reach, 3),
+             float(ix), float(iy), float(span), round(band, 4))
+    plane += tuple(round(float(v), 5) for v in table) + tuple(round(float(v), 4) for v in zband)
     return q, z, plane
 
 
@@ -1186,6 +1379,69 @@ def _gaps(road: Road, others) -> list:
     return out
 
 
+GAP_STEP = 0.05          # m between the samples that find where a side road's ribbon crosses a column (``mouth_gaps``)
+
+
+def _sides(road: Road, others) -> list:
+    """The ribbon roads joined to ``road`` (their mouths open its kerb and pavement)."""
+    return [r for r in others if r is not road and r.id != road.id and road.id in r.joins and r.surface == "ribbon"]
+
+
+def mouth_gaps(road: Road, others, offsets) -> list:
+    """Task 0629b: per column offset ``o`` of ``road``'s ribbon, the stretches (s0, s1) where a joined side road's
+    ribbon crosses it on its side (from the carriageway's edge out): the kerb top and pavement make way there, the
+    kerb face stays (``mesh``: its top column runs on, down on the side road's surface). [] for a column of the
+    carriageway."""
+    out = [[] for _ in offsets]
+    sides = _sides(road, others)
+    if not sides or road.kerb_h <= 0:
+        return out
+    L = road.line().length
+    for sd in sides:
+        for k, j in enumerate(sd.joins):
+            if j != road.id or len(sd.ends[k]) < JOIN_LEN:
+                continue
+            p = sd.points[0] if k == 0 else sd.points[-1]
+            s0, off, _a, _n = road.locate(np.array([p[0]]), np.array([p[1]]), far=1e9)
+            sign = 1.0 if float(off[0]) >= 0 else -1.0
+            reach = 2.0 * (sd.edge + road.outer) + 4.0
+            ss = np.arange(max(float(s0[0]) - reach, 0.0), min(float(s0[0]) + reach, L) + GAP_STEP, GAP_STEP)
+            for ci, o in enumerate(offsets):
+                if o * sign <= 0 or abs(o) <= road.half + 1e-9:
+                    continue
+                P = road.place(ss, np.full(ss.shape, o))
+                inside = sd.ribbon_at_end(P[:, 0], P[:, 1])
+                if not inside.any():
+                    continue
+                idx = np.nonzero(inside)[0]
+                lo, hi = int(idx[0]), int(idx[-1])
+                g0 = ss[lo] - (0.5 * GAP_STEP if lo > 0 else 0.0)
+                g1 = ss[hi] + (0.5 * GAP_STEP if hi < len(ss) - 1 else 0.0)
+                out[ci].append((float(g0), float(g1)))
+    return out
+
+
+def _band_rows(road: Road, offs) -> np.ndarray:
+    """Task 0629b: rows every 0.2 m where a joined end's kerbs and pavements ramp into the main road's pavement
+    (``Road._main_band``, ``BAND_RAMP``) – the ribbon bends with the ground there."""
+    L = road.line().length
+    span = 2.0 * road.outer + 2.0
+    out = []
+    for k, pl in enumerate(road.ends):
+        if len(pl) < JOIN_LEN:
+            continue
+        band = pl[9]
+        ss = np.arange(0.0, span, 0.2) if k == 0 else np.arange(L, L - span, -0.2)
+        ss = np.clip(ss, 0.0, L)
+        for o in offs:
+            if abs(o) <= road.half:
+                continue
+            P = road.place(ss, np.full(ss.shape, o))
+            past = edge_in(pl, P[:, 0], P[:, 1])
+            out.append(ss[(past > -band - BAND_RAMP - 0.2) & (past < -band + 0.2)])
+    return np.unique(np.concatenate(out)) if out else np.zeros(0)
+
+
 def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict | None:
     """The ribbon: ``co`` (V x 3, world), ``faces`` (F x 4), ``mat`` (F) 0 asphalt / 1 kerb / 2 pavement, ``uv``
     (V x 2: u = offset m, + = left of the drawn direction; v = station m), ``mark`` (V: 1 = an edge line may be drawn
@@ -1197,40 +1453,77 @@ def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict | None:
     ln = road.line()
     n = max(2, int(math.ceil(ln.length / MESH_STEP)) + 1)
     s = np.linspace(0.0, ln.length, n)
-    xy, tg, _k = ln.at(s)
-    nx, ny = -tg[:, 1], tg[:, 0]
     h, w = road.half, road.edge
     eps = 1e-4
     if road.kerb_h > 0:
-        cols = [(-w, MAT_WALK), (-(h + KERB_W), MAT_KERB), (-(h + eps), MAT_KERB), (-h, MAT_ASPHALT),
-                (-h / 2, MAT_ASPHALT), (0.0, MAT_ASPHALT), (h / 2, MAT_ASPHALT), (h, MAT_KERB),
-                (h + eps, MAT_KERB), (h + KERB_W, MAT_WALK), (w, None)]
+        cols = [(-w, MAT_WALK), (-(h + KERB_W), MAT_KERB), (-(h + KERB_LIP), MAT_KERB), (-(h + eps), MAT_KERB),
+                (-h, MAT_ASPHALT), (-h / 2, MAT_ASPHALT), (0.0, MAT_ASPHALT), (h / 2, MAT_ASPHALT), (h, MAT_KERB),
+                (h + eps, MAT_KERB), (h + KERB_LIP, MAT_KERB), (h + KERB_W, MAT_WALK), (w, None)]
     else:
         cols = [(-h, MAT_ASPHALT), (-h / 2, MAT_ASPHALT), (0.0, MAT_ASPHALT), (h / 2, MAT_ASPHALT), (h, None)]
     m = len(cols)
+    offs = np.array([c[0] for c in cols])
+    s_lo, s_hi = road.end_mitre(0, offs), road.end_mitre(1, offs)    # a joined end ends on the main road's edge
+    pre = np.arange(-MESH_STEP, float(s_lo.min()), -MESH_STEP)[::-1]   # rows of their own where it reaches past
+    post = ln.length + np.arange(MESH_STEP, float(s_hi.max()) - ln.length, MESH_STEP)
+    s = np.concatenate([pre, s, post, _band_rows(road, offs)])
+    mg = mouth_gaps(road, others, offs)                   # a side road's mouth: kerb top and pavement make way
+    extra = [v for col in mg for g in col for v in g]
+    s = np.unique(np.concatenate([s, np.clip(extra, 0.0, ln.length)]))
+    s = s[np.concatenate([[True], np.diff(s) > 1e-6])]
+    n = len(s)
     V = np.zeros((n, m, 3))
     UV = np.zeros((n, m, 2))
+    S = np.clip(s[:, None], s_lo[None, :], s_hi[None, :])
+    S[0], S[-1] = s_lo, s_hi
+    for j in range(m):                                    # rows inside a gap fold onto its ends (the column's own; the
+        if abs(offs[j]) <= h + 2 * KERB_LIP:              # kerb face's top runs on, on the side road's surface)
+            continue
+        for g0, g1 in mg[j]:
+            mid = 0.5 * (g0 + g1)
+            inn = (S[:, j] > g0) & (S[:, j] < g1)
+            S[:, j] = np.where(inn, np.where(S[:, j] < mid, g0, g1), S[:, j])
     for j, (o, _mat) in enumerate(cols):
+        sj = S[:, j]
         oo = np.full(n, o)
-        z = road.section(s, oo)
+        z = road.section(sj, oo)
         if road.kerb_h > 0 and abs(abs(o) - h) < 1e-9:      # the kerb face's foot: the gutter
-            z = road.section(s, np.full(n, np.sign(o) * h))
-        V[:, j, 0] = xy[:, 0] + nx * o
-        V[:, j, 1] = xy[:, 1] + ny * o
+            z = road.section(sj, np.full(n, np.sign(o) * h))
+        P = road.place(sj, oo)
+        V[:, j, 0] = P[:, 0]
+        V[:, j, 1] = P[:, 1]
         if t is not None:
             z = t.height_fine(V[:, j, 0], V[:, j, 1])
+            if mg[j] and abs(o) <= h + 2 * KERB_LIP:      # the kerb face's top in a mouth: on the side road's surface
+                inn = np.zeros(n, bool)                   # (read 2 cm out: the main road's edge is its own)
+                for g0, g1 in mg[j]:
+                    inn |= (sj > g0) & (sj < g1)
+                if inn.any():
+                    Q = road.place(sj[inn], np.full(int(inn.sum()), np.sign(o) * (h + 0.02)))
+                    z[inn] = t.height_fine(Q[:, 0], Q[:, 1])
         V[:, j, 2] = z + LIFT
         UV[:, j, 0] = o
-        UV[:, j, 1] = s
+        UV[:, j, 1] = sj
     gaps = _gaps(road, others)
+    kerb_face = [abs(cols[j][0] + h) < 1e-9 and abs(cols[j + 1][0] + h + eps) < 1e-9 or
+                 abs(cols[j][0] - h) < 1e-9 and abs(cols[j + 1][0] - h - eps) < 1e-9 for j in range(m - 1)]
+
+    def in_gap(i, j):
+        return any(g0 - 1e-9 <= S[i, j] and S[i + 1, j] <= g1 + 1e-9 for g0, g1 in mg[j])
+
     faces, mats = [], []
     for i in range(n - 1):
-        sm = 0.5 * (s[i] + s[i + 1])
         for j in range(m - 1):
+            if S[i, j] == S[i + 1, j] and S[i, j + 1] == S[i + 1, j + 1] and not kerb_face[j]:
+                continue                                  # (rows folded onto a mitred end or a gap's end)
             mat = cols[j][1]
-            o_mid = 0.5 * (cols[j][0] + cols[j + 1][0])
-            if mat != MAT_ASPHALT and any(a <= sm <= b and o_mid * side > 0 for a, b, side in gaps):
-                continue                                  # a join: no kerb or pavement here
+            if (not kerb_face[j] and mg[j] and mg[j + 1] and in_gap(i, j) and in_gap(i, j + 1)
+                    and min(abs(offs[j]), abs(offs[j + 1])) > h + KERB_LIP / 2):   # (the lip stays: it meets the side
+                #                                                                   road's mitre)
+                continue                                  # a mouth: the side road's ribbon (the kerb face stays:
+                #                                           from the carriageway up to the side road's surface)
+            if kerb_face[j] and S[i, j] == S[i + 1, j] and S[i, j + 1] == S[i + 1, j + 1]:
+                continue
             faces.append((i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j))
             mats.append(mat)
     mark = np.ones((n, m))
@@ -1259,11 +1552,11 @@ def hidden_faces(t: T.Terrain, rds, tx: int, ty: int) -> np.ndarray:
         x0, y0, x1, y1 = r.bounds()
         if x1 < X[0, 0] or x0 > X[0, -1] or y1 < Y[0, 0] or y0 > Y[-1, 0]:
             continue
-        s, o, a, near = r.locate(X, Y, far=r.edge + 1.0)
-        lim = np.full(X.shape, r.edge - HIDE_IN)
-        for g0, g1, side in _gaps(r, rds):                # a mouth: no pavement there, the side road covers it
-            lim = np.where((s >= g0) & (s <= g1) & (o * side > 0), r.half - HIDE_IN, lim)
-        inside |= near & (a <= 0.0) & (np.abs(o) <= lim)
+        cov = r.cover(X, Y, HIDE_IN)                      # (a joined end: up to its mitre)
+        for sd in _sides(r, rds):                         # a mouth: the kerb top and pavement made way for the side
+            cov &= ~(sd.ribbon_at_end(X, Y, HIDE_IN) & ~r.cover(X, Y, -HIDE_IN, side=r.half))   # road's ribbon
+            cov |= r.cover(X, Y, -HIDE_IN, side=r.half) & sd.cover(X, Y, -HIDE_IN)   # the carriageway to its edge
+        inside |= cov
     return inside[:-1, :-1] & inside[1:, :-1] & inside[:-1, 1:] & inside[1:, 1:]
 
 

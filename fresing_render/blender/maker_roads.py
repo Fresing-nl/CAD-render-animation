@@ -1,0 +1,759 @@
+"""Roads in the scene (task 0629b; designed in prep 0629, ``tasks/0629_prep/DESIGN.md`` "Blender"). The numbers live in
+``core/roads.py`` (``tasks/0629/ROADS-API.md``): a road is a stamp of the terrain, so its settings are saved in the
+terrain's own store (``maker_terrain.META`` / ``STORE``) and an undo brings them back with the terrain's settings. This
+file only draws them – **nothing here is a saved choice**.
+
+- **Ribbons.** One object per road with ``surface`` "ribbon" ("FR road <id>", tag ``TAG`` = the road's id) in the
+  collection "FR roads" (tag ``COLL_TAG``) inside the terrain's collection. Unselectable, no ``fr_kind`` / ``fr_env``
+  (as the tiles): the part walks – clash check, Place the machine, Structure and the sorting, model updates – never
+  meet them, and the travel check looks only at ``fr_lib`` datablocks. The mesh is ``core/roads.mesh`` draped on the
+  ground as drawn (``height_fine`` + 5 mm), a side road 1 mm higher per tier (its mouth lies on the main road's
+  carriageway), standing at a whole metre near the road's corner (32-bit points stay good far from the origin).
+  Written in place (``clear_geometry`` + ``foreach_set``: CLAUDE.md 8, task 0682 – undo keeps or reads a mesh whole).
+- **Markings** are drawn by the asphalt material from the ribbon's UVs (u = offset m, + = left of the drawn
+  direction; v = station m) and its point attribute ``fr_road_mark`` (0 = no edge line: a mouth), the style from the
+  object's ``fr_road_style`` (0 none, 1 centre, 2 edges, 3 edges + centre) and ``fr_road_half`` – Attribute nodes of
+  type OBJECT / GEOMETRY, no texture, no driver. White, the centre line dashed 3 m in 9 m, edge lines 0.15 m wide 0.3 m
+  in from the edge. 0633 replaces the looks, never the UVs or the attributes.
+- **Holes in the ground.** The tiles' faces wholly under a ribbon (``core/roads.hidden_faces``) get the FACE attribute
+  ``fr_hide``; ONE Geometry Nodes group "FR terrain hole" (Named Attribute → Delete Geometry) on each tile that has had
+  a hidden face deletes them – else a kerb's 0.5 m ramp shows 12 cm into the carriageway.
+- **Hooks.** ``on_tiles`` is in ``maker_terrain.AFTER_UPDATE`` (a brush, the pad, Grow, the refill after a save, a
+  load): the written tiles' holes, then the ribbons that are empty or whose road (or a stamp over it) changed. A hook
+  never makes a datablock (CLAUDE.md 8, task 0682); the page calls below make and remove ribbon objects – a user's
+  change, before its undo step.
+- **Saving.** ``save_pre`` empties every ribbon (derived, like the tiles); the terrain's refill (``save_post``, the
+  safety timer, a load) calls the hook, which writes them again (``save_post`` / ``load_post`` write any still
+  empty). An undo brings the ribbons back with the tiles (the meshes as they were at that step); one that came back
+  empty is written again in place.
+- **The page's calls** (0629c): ``add``, ``change``, ``drag_point``, ``insert_point``, ``delete_point``, ``join``,
+  ``unjoin``, ``pin``, ``unpin``, ``remove``, ``fit_stale`` – each ONE change of the ground: the core's call, the
+  terrain's settings kept, its tiles written, the ribbons written. A refusal is the core's ``TerrainError`` in words.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import time
+
+import bpy
+import numpy as np
+from bpy.app.handlers import persistent
+
+from ..core import roads as R
+from ..core import terrain as T
+from . import maker_terrain as MT
+
+COLL = "FR roads"
+COLL_TAG = "fr_roads"            # on the roads' collection (inside the terrain's)
+TAG = "fr_road"                  # on a ribbon: its road's id
+STYLE = "fr_road_style"          # on a ribbon: the markings as a number (the asphalt material reads it)
+HALF = "fr_road_half"            # on a ribbon: half the carriageway (m)
+MARK = "fr_road_mark"            # point attribute: 1 = an edge line may be drawn here, 0 = a mouth
+HIDE = "fr_hide"                 # FACE attribute on a tile: the faces under a ribbon
+HOLE_GROUP = "FR terrain hole"
+HOLE_MOD = "FR terrain hole"
+MAT_NAMES = ("FR road asphalt", "FR road kerb", "FR road pavement")
+STYLES = {"none": 0, "centre": 1, "edges": 2, "edges_centre": 3}
+TIER_LIFT = 0.001                # m a side road lies above the road it joins, per tier (its mouth is on that road)
+EDGE_LINE_IN = 0.30              # m from the carriageway's edge to the edge line's middle
+EDGE_LINE_W = 0.15               # m
+CENTRE_LINE_W = 0.12             # m
+DASH, DASH_EVERY = 3.0, 9.0      # m: the centre line's dashes (owner 14 Dec, Q3)
+
+TIMES: dict = {}                 # the last operations' times (s) – tests and the PC check read them
+_KEYS: dict = {}                 # (collection pointer, road id) -> what the ribbon was written from (``_key``)
+_PENDING: list = []              # inside a page call: the ribbons the hook found, written once at the call's end
+
+
+# ---------------------------------------------------------------------------------------------------- finding things
+
+def collection(scene):
+    """The scene's roads collection (inside its terrain's), or None."""
+    tc = MT.collection(scene)
+    if tc is None:
+        return None
+    for c in tc.children:
+        if c.get(COLL_TAG):
+            return c
+    return None
+
+
+def _make_coll(scene):
+    c = collection(scene)
+    if c is not None:
+        return c
+    tc = MT.collection(scene)
+    if tc is None:
+        return None
+    c = bpy.data.collections.new(COLL)
+    c[COLL_TAG] = 1
+    tc.children.link(c)
+    return c
+
+
+def ribbons(scene) -> list:
+    """The scene's ribbon objects (none: [])."""
+    c = collection(scene)
+    return [ob for ob in c.objects if ob.get(TAG) is not None] if c is not None else []
+
+
+def is_ribbon(ob) -> bool:
+    return ob is not None and ob.get(TAG) is not None
+
+
+def _ribbon_map(coll) -> dict:
+    return {str(ob.get(TAG)): ob for ob in coll.objects if ob.get(TAG) is not None} if coll is not None else {}
+
+
+def forget() -> None:
+    """Drop what was kept of the ribbons (a load, an undo): the next change writes a ribbon it is not sure of."""
+    _KEYS.clear()
+
+
+# ---------------------------------------------------------------------------------------------------- materials
+
+def _mat(name, build, new=True):
+    m = bpy.data.materials.get(name)
+    if m is None and new:
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        build(m.node_tree)
+    return m
+
+
+def _asphalt(nt):
+    """Dark asphalt with grain and patches; white markings from the UVs and the ribbon's attributes."""
+    N, L = nt.nodes, nt.links
+    bsdf = N["Principled BSDF"]
+    uv = N.new("ShaderNodeUVMap")
+    uv.uv_map = "UVMap"
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(uv.outputs[0], sep.inputs[0])
+    u, v = sep.outputs[0], sep.outputs[1]
+
+    def op(kind, a, b=None):
+        n = N.new("ShaderNodeMath")
+        n.operation = kind
+        for k, x in enumerate((a, b)):
+            if x is None:
+                continue
+            if isinstance(x, (int, float)):
+                n.inputs[k].default_value = x
+            else:
+                L.new(x, n.inputs[k])
+        return n.outputs[0]
+
+    def attr(name, kind="OBJECT"):
+        a = N.new("ShaderNodeAttribute")
+        a.attribute_type = kind
+        a.attribute_name = name
+        return a.outputs["Fac"]
+
+    style, half, mark = attr(STYLE), attr(HALF), attr(MARK, "GEOMETRY")
+    au = op("ABSOLUTE", u)
+    centre_line = op("LESS_THAN", au, CENTRE_LINE_W / 2)
+    dash = op("LESS_THAN", op("FRACT", op("DIVIDE", v, DASH_EVERY)), DASH / DASH_EVERY)
+    has_centre = op("GREATER_THAN", op("MODULO", style, 2.0), 0.5)            # 1 and 3
+    centre = op("MULTIPLY", op("MULTIPLY", centre_line, dash), has_centre)
+    edge_at = op("SUBTRACT", half, EDGE_LINE_IN)
+    edge_line = op("LESS_THAN", op("ABSOLUTE", op("SUBTRACT", au, edge_at)), EDGE_LINE_W / 2)
+    has_edges = op("GREATER_THAN", style, 1.5)                                  # 2 and 3
+    edges = op("MULTIPLY", op("MULTIPLY", edge_line, has_edges), op("GREATER_THAN", mark, 0.5))
+    paint = op("MAXIMUM", centre, edges)
+    tex = N.new("ShaderNodeTexNoise")
+    tex.inputs["Scale"].default_value = 0.35
+    tex.inputs["Detail"].default_value = 6.0
+    grain = N.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value = 60.0
+    ramp = N.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (0.028, 0.028, 0.03, 1)
+    ramp.color_ramp.elements[1].color = (0.075, 0.073, 0.07, 1)
+    L.new(op("ADD", op("MULTIPLY", tex.outputs["Fac"], 0.7), op("MULTIPLY", grain.outputs["Fac"], 0.3)),
+          ramp.inputs[0])
+    mix = N.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    L.new(paint, mix.inputs["Factor"])
+    L.new(ramp.outputs[0], mix.inputs[6])
+    mix.inputs[7].default_value = (0.72, 0.72, 0.70, 1)
+    L.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    L.new(op("SUBTRACT", 0.88, op("MULTIPLY", paint, 0.25)), bsdf.inputs["Roughness"])
+    bump = N.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.15
+    L.new(grain.outputs["Fac"], bump.inputs["Height"])
+    L.new(bump.outputs[0], bsdf.inputs["Normal"])
+
+
+def _plain(colour, rough):
+    def build(nt):
+        b = nt.nodes["Principled BSDF"]
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 8.0
+        r = nt.nodes.new("ShaderNodeValToRGB")
+        r.color_ramp.elements[0].color = tuple(c * 0.85 for c in colour) + (1,)
+        r.color_ramp.elements[1].color = tuple(min(1.0, c * 1.1) for c in colour) + (1,)
+        nt.links.new(n.outputs["Fac"], r.inputs[0])
+        nt.links.new(r.outputs[0], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = rough
+    return build
+
+
+KERB = (0.55, 0.54, 0.52)
+WALK = (0.42, 0.40, 0.38)
+
+
+def materials(new: bool = True) -> list:
+    """The three road materials (slot 0 asphalt, 1 kerb, 2 pavement – ``core/roads.MAT_*``); made when missing."""
+    out = [_mat(MAT_NAMES[0], _asphalt, new), _mat(MAT_NAMES[1], _plain(KERB, 0.8), new),
+           _mat(MAT_NAMES[2], _plain(WALK, 0.85), new)]
+    for m, c in zip(out[1:], (KERB, WALK)):
+        if m is not None and tuple(m.diffuse_color)[:3] != c:
+            m.diffuse_color = c + (1.0,)                 # the solid view's colour
+    if out[0] is not None and out[0].diffuse_color[0] > 0.2:
+        out[0].diffuse_color = (0.06, 0.06, 0.06, 1.0)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------- ribbons
+
+def _origin(road) -> tuple:
+    x0, y0, _x1, _y1 = road.bounds()
+    return (float(math.floor(x0)), float(math.floor(y0)), 0.0)
+
+
+def _fill(ob, m: dict, lift: float) -> None:
+    """The ribbon's mesh written in place (the same datablock): points relative to the object, quads, slots, UVs, the
+    edge-line attribute."""
+    me = ob.data
+    me.clear_geometry()
+    o = np.array(ob.location, float)
+    V = (m["co"] - o + (0.0, 0.0, lift)).astype(np.float32)
+    F = m["faces"].astype(np.int32)
+    me.vertices.add(len(V))
+    me.vertices.foreach_set("co", V.ravel())
+    me.loops.add(len(F) * 4)
+    me.loops.foreach_set("vertex_index", F.ravel())
+    me.polygons.add(len(F))
+    me.polygons.foreach_set("loop_start", np.arange(0, len(F) * 4, 4, dtype=np.int32))
+    me.polygons.foreach_set("material_index", m["mat"].astype(np.int32))
+    me.update(calc_edges=True)
+    uv = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
+    uv.data.foreach_set("uv", m["uv"][F.ravel()].astype(np.float32).ravel())
+    a = me.attributes.get(MARK) or me.attributes.new(MARK, "FLOAT", "POINT")
+    a.data.foreach_set("value", m["mark"].astype(np.float32))
+    me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
+
+
+def _key(t: T.Terrain, road) -> str:
+    """What a ribbon is drawn from: the road's settings and every stamp worked out after it that meets it (a side
+    road's mouth, the machine's pad). The corridor's heights never depend on the brushed ground (``Road.shape``)."""
+    x0, y0, x1, y1 = road.bounds()
+    parts = [road.to_data()]
+    for st in t.stamps:
+        if st is road or st.order <= road.order:
+            continue
+        a0, b0, a1, b1 = st.bounds()
+        if a1 >= x0 and a0 <= x1 and b1 >= y0 and b0 <= y1:
+            parts.append(st.to_data())
+    return json.dumps(parts, sort_keys=True, default=str)
+
+
+def _write_one(ob, t, road, rds) -> bool:
+    m = R.mesh(road, rds, t)
+    if m is None:
+        return False
+    loc = _origin(road)
+    if tuple(ob.location) != loc:
+        ob.location = loc
+    ob[STYLE] = float(STYLES.get(road.markings, 0))
+    ob[HALF] = float(road.half)
+    _fill(ob, m, TIER_LIFT * road.tier)
+    return True
+
+
+def _new_ribbon(coll, road, mats):
+    name = f"FR road {road.id}"
+    me = bpy.data.meshes.new(name)
+    for mt in mats:
+        me.materials.append(mt)
+    ob = bpy.data.objects.new(name, me)
+    ob[TAG] = road.id
+    ob.hide_select = True
+    ob.location = _origin(road)
+    coll.objects.link(ob)
+    return ob
+
+
+def write(scene, ids=None, new: bool = True) -> int:
+    """Write the ribbons of the roads ``ids`` (None: every ribbon road) from the terrain in memory; returns how many.
+    ``new``: ribbon objects are made for roads that have none, and taken away for roads that are gone or painted –
+    only a user's change does that (a hook never makes or removes a datablock)."""
+    t = MT.current(scene)
+    if t is None:
+        return 0
+    t0 = time.perf_counter()
+    rds = R.roads(t)
+    coll = _make_coll(scene) if new else collection(scene)
+    if coll is None:
+        return 0
+    have = _ribbon_map(coll)
+    ck = coll.as_pointer()
+    mats = materials() if new else None
+    n = 0
+    for r in rds:
+        if r.surface != "ribbon" or (ids is not None and r.id not in ids):
+            continue
+        ob = have.get(r.id)
+        if ob is None:
+            if not new:
+                continue
+            ob = _new_ribbon(coll, r, mats)
+        if _write_one(ob, t, r, rds):
+            _KEYS[(ck, r.id)] = _key(t, r)
+            n += 1
+    if new:
+        keep = {r.id for r in rds if r.surface == "ribbon"}
+        gone = [ob for rid, ob in have.items() if rid not in keep]
+        if gone:
+            for ob in gone:
+                _KEYS.pop((ck, str(ob.get(TAG))), None)
+            MT._remove_objects(gone)
+    TIMES["write"] = time.perf_counter() - t0
+    return n
+
+
+def _empty(ob) -> bool:
+    return ob.data is None or len(ob.data.vertices) == 0
+
+
+# ---------------------------------------------------------------------------------------------------- holes
+
+def _hole_group(new: bool = True):
+    g = bpy.data.node_groups.get(HOLE_GROUP)
+    if g is not None or not new:
+        return g
+    g = bpy.data.node_groups.new(HOLE_GROUP, "GeometryNodeTree")
+    g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    gi = g.nodes.new("NodeGroupInput")
+    go = g.nodes.new("NodeGroupOutput")
+    na = g.nodes.new("GeometryNodeInputNamedAttribute")
+    na.data_type = "BOOLEAN"
+    na.inputs["Name"].default_value = HIDE
+    dg = g.nodes.new("GeometryNodeDeleteGeometry")
+    dg.domain = "FACE"
+    g.links.new(gi.outputs[0], dg.inputs["Geometry"])
+    g.links.new(na.outputs["Attribute"], dg.inputs["Selection"])
+    g.links.new(dg.outputs[0], go.inputs[0])
+    return g
+
+
+def holes(scene, ids, t=None) -> int:
+    """The tiles ``ids``' faces under a ribbon marked ``fr_hide`` (the modifier put on a tile the first time it has
+    one); returns how many faces are hidden on them."""
+    t = t or MT.current(scene)
+    coll = MT.collection(scene)
+    if t is None or coll is None:
+        return 0
+    rds = [r for r in R.roads(t) if r.surface == "ribbon"]
+    have = MT._tile_map(coll)
+    g = None
+    n = 0
+    step = t.step * T.TILE
+    for tid in ids:
+        tid = (int(tid[0]), int(tid[1]))
+        ob = have.get(tid)
+        if ob is None or not MT._full(ob):
+            continue
+        tx, ty = tid
+        near = [r for r in rds if r.meets((tx * step - 1.0, ty * step - 1.0, (tx + 1) * step + 1.0,
+                                           (ty + 1) * step + 1.0))]
+        mask = R.hidden_faces(t, near, tx, ty) if near else None
+        me = ob.data
+        a = me.attributes.get(HIDE)
+        if mask is None or not mask.any():
+            if a is not None:
+                a.data.foreach_set("value", np.zeros(len(me.polygons), bool))
+            continue
+        if a is None or a.domain != "FACE" or a.data_type != "BOOLEAN":
+            if a is not None:
+                me.attributes.remove(a)
+            a = me.attributes.new(HIDE, "BOOLEAN", "FACE")
+        a.data.foreach_set("value", mask.ravel())
+        n += int(mask.sum())
+        if ob.modifiers.get(HOLE_MOD) is None:
+            g = g or _hole_group()
+            mod = ob.modifiers.new(HOLE_MOD, "NODES")
+            mod.node_group = g
+            mod.show_in_editmode = False
+        me.update()
+    return n
+
+
+def hidden_count(scene) -> int:
+    """How many ground faces the ribbons hide now (every tile)."""
+    n = 0
+    for ob in MT.tiles(scene):
+        a = ob.data.attributes.get(HIDE) if ob.data is not None else None
+        if a is None or a.domain != "FACE" or len(ob.data.polygons) == 0:
+            continue
+        v = np.zeros(len(ob.data.polygons), bool)
+        a.data.foreach_get("value", v)
+        n += int(v.sum())
+    return n
+
+
+# ---------------------------------------------------------------------------------------------------- the hook
+
+def _meets(road, tiles, step) -> bool:
+    for x0, y0, x1, y1 in road.areas():
+        for tx, ty in tiles:
+            if x0 <= (tx + 1) * step and x1 >= tx * step and y0 <= (ty + 1) * step and y1 >= ty * step:
+                return True
+    return False
+
+
+def _drop_orphans() -> None:
+    """The terrain was taken away (Remove, or Make made a new one): its roads' collection and ribbons go with it."""
+    gone = [c for c in bpy.data.collections if c.get(COLL_TAG) and c.users == 0]
+    for c in gone:
+        obs = [ob for ob in c.objects if ob.get(TAG) is not None]
+        if obs:
+            MT._remove_objects(obs)
+        bpy.data.collections.remove(c)
+    if gone:
+        _KEYS.clear()
+
+
+def on_tiles(scene, ids) -> None:
+    """``maker_terrain.AFTER_UPDATE``: the written tiles' holes, then the ribbons on them that are empty or whose road
+    changed (inside a page call: kept for its end)."""
+    t = MT.current(scene)
+    if t is None:
+        _drop_orphans()
+        return
+    if not ids:
+        return
+    t0 = time.perf_counter()
+    holes(scene, ids, t)
+    coll = collection(scene)
+    if coll is None:
+        TIMES["hook"] = time.perf_counter() - t0
+        return
+    tiles = {(int(i[0]), int(i[1])) for i in ids}
+    step = t.step * T.TILE
+    have = _ribbon_map(coll)
+    ck = coll.as_pointer()
+    want = set()
+    for r in R.roads(t):
+        ob = have.get(r.id)
+        if ob is None or r.surface != "ribbon":
+            continue
+        if _empty(ob) or (_KEYS.get((ck, r.id)) != _key(t, r) and _meets(r, tiles, step)):
+            want.add(r.id)
+    if _PENDING:
+        _PENDING[-1].update(want)
+    elif want:
+        write(scene, want, new=False)
+    TIMES["hook"] = time.perf_counter() - t0
+
+
+def register_hook() -> None:
+    if on_tiles not in MT.AFTER_UPDATE:
+        MT.AFTER_UPDATE.append(on_tiles)
+
+
+# ---------------------------------------------------------------------------------------------------- the page's calls
+
+def _change(scene, fn, ids=()):
+    """ONE change of the ground: ``fn(t)`` (the core's call), the terrain's settings kept, its tiles written, the
+    ribbons written (the roads ``ids``, every road whose ribbon the change touched, new ones made, gone ones taken
+    away). Returns ``fn``'s answer; a refusal raises the core's ``TerrainError`` and changes nothing."""
+    t = MT.current(scene)
+    if t is None:
+        raise T.TerrainError("There is no ground to put a road on: make the terrain first")
+    t0 = time.perf_counter()
+    out = fn(t)
+    MT._put_meta(MT.collection(scene), t)
+    _PENDING.append(set(ids))
+    try:
+        MT.update(scene)
+    finally:
+        want = _PENDING.pop()
+    keep = {r.id for r in R.roads(t)}
+    write(scene, {i for i in want if i in keep} | {r.id for r in R.roads(t) if (collection(scene) is None or
+                                                    r.id not in _ribbon_map(collection(scene)))})
+    TIMES["change"] = time.perf_counter() - t0
+    return out
+
+
+def new_id(scene, kind: str = "road") -> str:
+    """A free road name: "<Kind words> 1", "… 2" …"""
+    t = MT.current(scene)
+    used = {st.id for st in t.stamps} if t is not None else set()
+    words = R.KINDS[kind].words.split(" with ")[0] if kind in R.KINDS else "Road"
+    k = 1
+    while f"{words} {k}" in used:
+        k += 1
+    return f"{words} {k}"
+
+
+def add(scene, kind: str, points, rid: str | None = None, **settings):
+    """A new road of ``kind`` through ``points`` ((x, y), …) on the scene's terrain; returns it."""
+    rid = rid or new_id(scene, kind)
+    return _change(scene, lambda t: R.add(t, R.new(kind, points, id=rid, **settings)), {rid})
+
+
+def change(scene, rid: str, refit=None, **settings) -> None:
+    """Change a road's settings (``core/roads.move``)."""
+    _change(scene, lambda t: R.move(t, rid, refit=refit, **settings), {rid})
+
+
+def drag_point(scene, rid: str, i: int, xy) -> None:
+    _change(scene, lambda t: R.drag_point(t, rid, i, xy), {rid})
+
+
+def insert_point(scene, rid: str, i: int, xy) -> None:
+    _change(scene, lambda t: R.insert_point(t, rid, i, xy), {rid})
+
+
+def delete_point(scene, rid: str, i: int) -> None:
+    _change(scene, lambda t: R.delete_point(t, rid, i), {rid})
+
+
+def join(scene, rid: str, end: int, main_id: str) -> None:
+    """A T-junction: the road's end 0 / -1 onto ``main_id`` (its kerb opens at the mouth)."""
+    _change(scene, lambda t: R.join(t, rid, end, main_id), {rid, main_id})
+
+
+def unjoin(scene, rid: str, end: int) -> None:
+    t = MT.current(scene)
+    r = t.stamp(rid) if t is not None else None
+    was = set(r.joins) - {""} if r is not None and getattr(r, "KIND", "") == "road" else set()
+    _change(scene, lambda t: R.unjoin(t, rid, end), {rid} | was)
+
+
+def pin(scene, rid: str, i: int, z: float) -> None:
+    _change(scene, lambda t: R.pin(t, rid, i, z), {rid})
+
+
+def unpin(scene, rid: str, i: int) -> None:
+    _change(scene, lambda t: R.unpin(t, rid, i), {rid})
+
+
+def remove(scene, rid: str) -> None:
+    """Take a road away (its ribbon too; side roads joined to it let go)."""
+    _change(scene, lambda t: R.remove(t, rid))
+
+
+def fit_stale(scene) -> list:
+    """After a brush stroke (0629c's ``STROKE_END`` hook, inside the stroke's undo step): the roads with "Follow the
+    ground" the stroke met fitted again; returns their ids."""
+    t = MT.current(scene)
+    if t is None or not any(getattr(r, "_stale", False) for r in R.roads(t)):
+        return []
+    return _change(scene, lambda t: R.fit_stale(t))
+
+
+def roads(scene) -> list:
+    """The scene's roads (``core/roads.Road``), in the order added; [] without a terrain."""
+    t = MT.current(scene)
+    return R.roads(t) if t is not None else []
+
+
+# ---------------------------------------------------------------------------------------------------- saving
+
+@persistent
+def save_pre(*_args) -> None:
+    """Every ribbon emptied (derived: the terrain's refill writes it again through the hook)."""
+    found = MT._terrains()
+    if not found or MT._blocked():                  # no terrain: ask nothing (as the terrain's own save_pre: blocked()
+        return                                      # takes a newer stamp in memory as look-only)
+    for sc, coll in found:
+        rc = next((c for c in coll.children if c.get(COLL_TAG)), None)
+        if rc is None:
+            continue
+        for ob in rc.objects:
+            if ob.get(TAG) is not None and ob.data is not None and len(ob.data.vertices):
+                ob.data.clear_geometry()
+
+
+@persistent
+def save_post(*_args) -> None:
+    """Ribbons still empty after the terrain's refill written again."""
+    _refill()
+
+
+def _refill() -> None:
+    for sc, coll in MT._terrains():
+        rc = next((c for c in coll.children if c.get(COLL_TAG)), None)
+        if rc is None:
+            continue
+        empty = {str(ob.get(TAG)) for ob in rc.objects if ob.get(TAG) is not None and _empty(ob)}
+        if empty and MT.current(sc) is not None:
+            write(sc, empty, new=False)
+
+
+@persistent
+def load_post(*_args) -> None:
+    forget()
+    _refill()                                       # (the terrain's own load_post has filled the tiles: the hook)
+
+
+@persistent
+def undo_post(*_args) -> None:
+    """Undo brought the ribbons back with the tiles: what was kept of them is dropped, and a ribbon that came back
+    empty is written again in place (undo is over: no new datablock, task 0682)."""
+    forget()
+    _refill()
+
+
+redo_post = undo_post
+
+_HANDLERS = (("save_pre", save_pre), ("save_post", save_post), ("load_post", load_post), ("undo_post", undo_post),
+             ("redo_post", redo_post))
+
+
+def register() -> None:
+    register_hook()
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        if fn not in lst:
+            lst.append(fn)
+
+
+def unregister() -> None:
+    while on_tiles in MT.AFTER_UPDATE:
+        MT.AFTER_UPDATE.remove(on_tiles)
+    for name, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        while fn in lst:
+            lst.remove(fn)
+    forget()
+
+
+# ---------------------------------------------------------------------------------------------------- tour / PC check
+
+def _rel(t: T.Terrain, pts) -> list:
+    st = t.stamp(MT.PAD)
+    x0, y0, x1, y1 = st.rect if st is not None else t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    return [(cx + x, cy + y) for x, y in pts]
+
+
+STREET = ((-54.0, -20.0), (-30.0, -25.0), (0.0, -23.0), (30.0, -27.0), (54.0, -22.0))
+SIDE = ((6.0, -54.0), (5.0, -45.0), (2.0, -24.0))
+COUNTRY = ((-54.0, 46.0), (-20.0, 52.0), (20.0, 47.0), (54.0, 51.0))
+
+
+def set_up_test(scene) -> list:
+    """The tour's / PC check's roads on the test terrain (``maker_terrain.set_up_test``): a street with kerbs and
+    pavements south of the crane, a side street joined to it, a country road with edge lines north of it (over the
+    raised mound). Returns the roads."""
+    t = MT.current(scene) or MT.set_up_test(scene)
+    add(scene, "street", _rel(t, STREET), rid="Street")
+    add(scene, "street", _rel(t, SIDE), rid="Side street")
+    join(scene, "Side street", -1, "Street")
+    add(scene, "road", _rel(t, COUNTRY), rid="Country road")
+    return roads(scene)
+
+
+def ground_through(scene, per_road: int = 4000, seed: int = 7) -> float:
+    """How far (mm) the ground as drawn – the tiles after their holes – comes above a ribbon anywhere under it: rays
+    straight down at ``per_road`` random points on each ribbon (inside its edge by 5 cm, and 1.5 cells in from a
+    free end, where a ground face across the end stays), the ground's first hit against the ribbon's. Below 0:
+    never seen through."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    t = MT.current(scene)
+    if t is None:
+        return 0.0
+    dg = bpy.context.evaluated_depsgraph_get()
+    tiles = MT._tile_map(MT.collection(scene))
+    step = t.step * T.TILE
+    trees: dict = {}
+    rng = np.random.default_rng(seed)
+    have = _ribbon_map(collection(scene))
+    worst = -1e9
+    for r in R.roads(t):
+        ob = have.get(r.id)
+        if ob is None or _empty(ob):
+            continue
+        rt = BVHTree.FromObject(ob, dg)
+        ro = Vector(ob.location)
+        L = r.line().length
+        # a free end: a ground face across the ribbon's end stays (else a hole) – start a cell's diagonal in
+        free = t.step * 1.5
+        s0 = 0.0 if len(r.ends[0]) else free
+        s1 = L - (0.0 if len(r.ends[1]) else free)
+        s = rng.uniform(s0, s1, per_road)
+        o = rng.uniform(-(r.edge - 0.05), r.edge - 0.05, per_road)
+        xy, tg, _k = r.line().at(s)
+        X, Y = xy[:, 0] - tg[:, 1] * o, xy[:, 1] + tg[:, 0] * o
+        for x, y in zip(X, Y):
+            tid = (int(math.floor(x / step)), int(math.floor(y / step)))
+            tob = tiles.get(tid)
+            if tob is None:
+                continue
+            if tid not in trees:
+                trees[tid] = (BVHTree.FromObject(tob, dg), Vector(tob.location))
+            tt, to = trees[tid]
+            top = Vector((x, y, 1e4))
+            down = Vector((0.0, 0.0, -1.0))
+            hr = rt.ray_cast(top - ro, down)
+            hg = tt.ray_cast(top - to, down)
+            if hr[0] is None or hg[0] is None:
+                continue
+            worst = max(worst, (hg[0].z + to.z) - (hr[0].z + ro.z))
+    return round(worst * 1000.0, 1) if worst > -1e9 else -1e9
+
+
+def ground_missing(scene, inset: float = 0.02) -> int:
+    """How many rays find no ribbon over a hidden ground face (a hole in the ground): straight down at every hidden
+    face's middle and ``inset`` m in from each of its corners, against every ribbon. 0 = nothing missing."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    rib = [(BVHTree.FromObject(ob, dg), Vector(ob.location)) for ob in ribbons(scene) if not _empty(ob)]
+    down = Vector((0.0, 0.0, -1.0))
+    miss = 0
+    for tob in MT.tiles(scene):
+        me = tob.data
+        a = me.attributes.get(HIDE) if me is not None else None
+        if a is None or a.domain != "FACE" or not len(me.polygons):
+            continue
+        v = np.zeros(len(me.polygons), bool)
+        a.data.foreach_get("value", v)
+        to = Vector(tob.location)
+        for fi in np.nonzero(v)[0]:
+            poly = me.polygons[int(fi)]
+            c = poly.center
+            pts = [c] + [c + (me.vertices[vi].co - c) * (1.0 - inset / max((me.vertices[vi].co - c).length, 1e-9))
+                         for vi in poly.vertices]
+            for p in pts:
+                top = Vector((p.x + to.x, p.y + to.y, 1e4))
+                if not any(tr.ray_cast(top - ro, down)[0] is not None for tr, ro in rib):
+                    miss += 1
+    return miss
+
+
+def check_test(scene) -> tuple:
+    """Plain numbers of the test roads (the same build gives the same numbers): ribbons, their faces, the ground
+    faces hidden, the roads' lengths (dm)."""
+    rds = roads(scene)
+    obs = ribbons(scene)
+    faces = sum(len(ob.data.polygons) for ob in obs)
+    return (len(obs), faces, hidden_count(scene)) + tuple(int(round(r.line().length * 10)) for r in rds)
+
+
+def check_text(scene) -> str:
+    got = check_test(scene)
+    if not got or not got[0]:
+        raise RuntimeError("there are no road ribbons on the ground")
+    from ..core.words import plural
+    probs = sum(len(R.problems(MT.current(scene), r)) for r in roads(scene))
+    lengths = ", ".join(f"{v / 10:g} m" for v in got[3:])
+    hid = f"{got[2]:,} ground face{'' if got[2] == 1 else 's'}"
+    return (f"{plural(got[0], 'ribbon')} ({got[1]:,} faces), {hid} hidden under them; "
+            f"roads {lengths}; {plural(probs, 'problem line')}")
