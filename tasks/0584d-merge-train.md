@@ -48,4 +48,73 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**State (15 Dec, night):** the train is built and tested; the workflow is in place but **does nothing until the owner's
+GitHub App exists** (the job is skipped while the variable `TRAIN_APP_ID` is empty). The switch-over waits for the
+lead: draft in `tasks/0584d/SWITCH-OVER-DRAFT.md`. Sessions keep the claim path. Nothing the owner sees in the app
+changed: merged with `--no-version`.
+
+**What was made**
+- `tools/merge_train.py` (0584a's merge driver kept): `--queue` (a session: one line in **`tasks/TRAIN.md`** on main,
+  then end the turn), `--step` (one step of the train: start / wait / land / after red), `--step --dry` (builds a batch
+  on `train/dry-<time>`, never main, no claim), `--queued` (what waits, rides, left). `build` merges up to K = 6 green
+  branches onto main with the counts driver (the first task is the base, so a train of one has the shape of
+  `stamps.py --land`: G, main merged in, the numbers = a catch-up run; a batch runs full), writes ONE version with
+  `stamps.stamp` (version files, `"next"` stamps from the batch's oldest fork point, tour sets and record, one CHANGELOG
+  section with every task's fragment), one commit. `after_red`: failed jobs re-run once (twice when only known flaky
+  tests failed), then the tasks whose lane tests (`ci_groups.lane_plan`) or changed files the failing tests name go back;
+  nobody / everybody named: a train of one goes back, a batch → the next train takes half.
+- **Why a file of its own (`tasks/TRAIN.md`) and not `tasks/QUEUE.md`:** sessions of the claim path rewrite QUEUE.md
+  whole (`ci_status.write_queue`) and would drop lines they do not know. The train holds the claim in
+  `tasks/MERGING.md` like a session (`<version> · task <first> · train/<version> · …`) and waits while a claim is held
+  or a session still waits in QUEUE.md – the two ways never run at once; a claim whose task merged long ago or expired
+  is freed by the train as by `--claim`.
+- `.github/workflows/merge-train.yml`: on a push to main that changes `tasks/TRAIN.md`, at the end of a Tests run of a
+  `train/**` branch, every 15 min (safety net), by hand (dry by default). One at a time (concurrency, never cancelled).
+- **Key: two settings instead of one `TRAIN_TOKEN`**: an App's installation token lives 1 hour, so a stored token would
+  stop working; the workflow makes a fresh one each time from the App id (repository **variable** `TRAIN_APP_ID`) and
+  its private key (repository **secret** `TRAIN_APP_KEY`) with `actions/create-github-app-token`. The App needs
+  Contents, Actions and **Workflows** read and write (Workflows: a train that merges a task which changed
+  `.github/workflows/` is refused without it). A push with the workflow's own `GITHUB_TOKEN` starts no Tests run –
+  that is why the App is needed at all.
+
+**The rows.** The study's §3(b), §4, §5, §6.2 are design rows (what the train must do), not bugs on today's main: none
+"reproduces" on main, there is no train there. Each is built and has a test in `tests/test_merge_train.py` (19). Then
+an **independent tester** (a subagent that did not write the train) tried to break it: `tests/test_merge_train_breaker.py`
+(24 tests). **11 failed on the first train** – each now fixed, its test kept:
+1. a red train wrote the waiting list it had read at the step's start: a task queued meanwhile was lost → every write
+   reads main again and retries;
+2. a train whose claim was taken over still landed (one version twice) → it checks the claim right before the
+   fast-forward, else all wait again;
+3. report push + red train: an innocent task was sent back ("not the run of its queued commit") → a rider keeps its
+   green commit and run, the branch head is what is merged;
+4. a `changes/` file the land step cannot read blocked the train for ever → refused at `--queue`, sent back by the
+   train; a build error that names nobody makes the next train smaller;
+5. `[skip ci]` on the train's own commits stopped its push trigger → removed (task-list commits start no Tests run
+   anyway);
+6. `--queue` while riding dropped a newer green commit → it waits for the next train;
+7. a `--no-version` task with a changed tour set got a version without a CHANGELOG heading → refused at `--queue` (as
+   `--land` refuses it), sent back by name in the train;
+8. the first task's own TASKS.md row lost to main's edit of the same row → the task's words win;
+9. a claim of the old path that merged and never unclaimed stopped the train for ever → freed as `--claim` frees it;
+10. a guessed number below main's version was not moved to the new version → stamps from the batch's oldest fork point;
+11. one GitHub API error sent a task back for good → an unreadable answer makes the step wait.
+13 of the tester's cases held from the start (crash after the claim push / after the fast-forward, main moving
+between read and fast-forward, a queue line during a build or a land, dry step leaves main alone, odd task numbers,
+branch gone / pushed over, mixed no-version batch, flaky re-runs, conflicts, held versions, a red train of one).
+Locally: 60 tests (train 19 + breaker 24 + merge driver 17) pass in 46 s.
+
+**Dry run on real branches** (0691, 0692, 0693 – green and queued that evening): built locally in **14 s** (3 merges,
+one version 0.2.545 beside 0695's held 0.2.544 claim, one CHANGELOG section with 3 parts, 5 stamps, tour set
+"lifting" changed); the whole step (fetch, checks of 3 runs, build, push) **60 s**. Pushed `train/dry-15-Dec-0036`
+(9703d24); its Tests run 49421062404 ran **full** (149 jobs). RESULT_DRY
+
+**Runs:** lane run 49421091678 (1f707a8, 14 jobs, 5.6 min, green); `[full run]` RUN_FULL. GitHub ran only ~9 jobs at
+once that night (100+ queued; see the runner cap after the enterprise move of 10 Dec) – every run took hours, not
+11 min.
+
+**Open points**
+- The owner's App + key (WAITING FOR YOU in the chat); then a dispatch of the workflow (dry) on GitHub – the job and
+  the App's token have never run.
+- Lead review of `tasks/0584d/SWITCH-OVER-DRAFT.md`; the switch-over commit (CLAUDE.md §2/§7) after it.
+- Leftover branches for the owner to delete: `train/dry-15-Dec-0036`.
+- The train's minutes: every 15 min a short job (~30 s) once the App exists – public repository, free.
