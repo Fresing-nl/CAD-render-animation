@@ -1,6 +1,6 @@
 # 0742 – 3D page: "Soft light baked, sun live" is the standard light
 
-**Who:** worker · **Status:** open – can start (`ui_web3d.py` / `ops_web3d.py` only after 0718 merges) · **Branch:** `task/0742-web3d-soft-light-default`
+**Who:** worker · **Status:** done (15 Dec 2026, 0.2.566) · **Branch:** `task/0742-web3d-soft-light-default`
 **Started by:** lead, 15 Dec 2026 00:4x (owner 00:34: "in the 3d web export i want 'soft light baked, sun live' to be standard setting"; box 00:4x: everywhere · big models stay Soft and warn · yes, push) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/props.py` (`FRWeb3D.light`'s default + its description only), `blender/web3d.py` (`Job.__init__`'s `light=` default + the long-bake line; nothing else), `blender/ui_web3d.py` (the bake estimate line only) and `blender/ops_web3d.py` (the Export ask only) – **both after 0718 merges**, every export caller that needs an explicit `light=` (`pccheck/lines/web3d.py`, `pccheck/heavy.py`, `blender/tour_sets/*.py`, `tests/test_*web3d*.py`, `tests/test_lightbake.py` – one argument per call, nothing else), `docs/guide/100-scene/210-web3d.md` (the Light fold), the function list entry's `changed=`, `changes/0742.md`, new `tests/test_web3d_light_default.py`
 **Not:** `blender/house_bake.py`, `blender/ui_house.py` (House Planner's export keeps its own choice), `blender/lightbake.py` (the bake itself), `blender/web3d_env.py` (0711), `fresing_render/web/` (the page)
@@ -115,5 +115,8 @@ merges second merges `main` and keeps both.
 **Owner's check:** open any project → Make → 3D page → fold Light: it shows **Soft light baked, sun live**. Set Bake
 quality Fine: the estimate line turns orange; click Export… – a small window asks "Export with baked light" or "Live
 only for this export".
+
+**Runs:** 2 – one `[full run]` (49624610911, green first time, 149 jobs, 11.5 min) and the catch-up (49628081218, green); main reuse run 49629746971 published 0.2.566. No subagents.
+PC check / tour / tests: every non-light export pinned to Live, so their work is as before (the full run had no red or slow web-3D piece).
 
 **Open:** estimate vs real bake on a CPU (above); no new PC-check line (the existing light line covers it).
