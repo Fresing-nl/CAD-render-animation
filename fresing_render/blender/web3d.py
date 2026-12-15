@@ -43,6 +43,20 @@ BAKE_SAMPLES = 4
 PROBE = 48                     # px of the quick first bake that finds the inputs that are one number
 BAKE_NAME = "FR web bake"
 LIGHT_JPG = 90                 # JPG quality of the baked-light atlases (task 0107)
+LONG_BAKE_S = 120.0            # task 0742: a light bake estimated longer than this turns the line orange and asks
+
+
+def long_bake(seconds: float) -> bool:
+    """Task 0742: the estimated light bake is long enough to ask before Export (and to say so when no one is asked)."""
+    return float(seconds or 0.0) > LONG_BAKE_S
+
+
+def long_bake_line(seconds: float, gpu: bool = False) -> str:
+    """Task 0742: the one plain line an export with no one to ask (a script, a job) writes before a long bake."""
+    from . import lightbake
+    where = "graphics card" if gpu else "processor"
+    return (f"The light bake takes {lightbake.duration(seconds)} on this PC's {where} (estimate): baked anyway, "
+            f"no one to ask. Pass light=\"LIVE\" for a quick export")
 _RUN: dict = {}
 _SKIP_PROPS = {"name", "label", "location", "location_absolute", "width", "height", "dimensions", "select",
                "show_options", "show_preview", "hide", "show_texture", "color", "use_custom_color", "parent",
@@ -1382,7 +1396,7 @@ class Job:
 
     def __init__(self, scene, path: str, size: int = core.DEFAULT_SIZE, hide_names: bool = True,
                  animation: bool = False, page: bool = True, compress: bool | None = None,
-                 surroundings: dict | None = None, light: str = "LIVE", light_quality: str = "NORMAL",
+                 surroundings: dict | None = None, light: str = "SOFT", light_quality: str = "NORMAL",
                  light_texels: float = 0.0, light_samples: int = 0, marine_detail: str = "NORMAL",
                  faces: bool = True, view_names: str = "CAMERA", film_captions: bool = False,
                  film_labels: bool = False, film_cards: bool = False, lead_motions: bool = True,
@@ -1390,7 +1404,9 @@ class Job:
         from . import lightbake
         self.scene = scene
         self.marine_detail = marine_detail if marine_detail in core.MARINE_DETAILS else "NORMAL"
-        self.light = lightbake.choice_id(light)  # task 0107: LIVE | SOFT | ALL
+        self.light = lightbake.choice_id(light)  # task 0107: LIVE | SOFT | ALL; task 0742: SOFT is the standard
+        self.attended = False                  # task 0742: True when the export window asked (or had nothing to ask)
+        self.long_note = ""                    # task 0742: the long-bake line of an export no one was asked about
         self.light_quality = light_quality
         self.light_texels = float(light_texels or 0.0)
         self.light_samples = int(light_samples or 0)
@@ -2050,6 +2066,12 @@ class Job:
         sky = None
         if ch.get("sky_source") == "TIME":
             sky = {"sun_height": float(ch["sun_height"]), "sun_direction": float(ch["sun_direction"])}
+        if not self.attended:                  # task 0742: no one to ask – bake anyway, say so once
+            device = self.scene.cycles.device if hasattr(self.scene, "cycles") else ""
+            est = lightbake.quick_estimate(targets, self.light, self.light_quality, self.light_texels or None, device)
+            if long_bake(est["seconds"]):
+                self.long_note = long_bake_line(est["seconds"], est["gpu"])
+                print("Fresing Render web 3D:", self.long_note)
         self._bake = lightbake.Bake(targets, self.light, sky=sky, occluders=live, quality=self.light_quality,
                                     texels_per_m=self.light_texels or None, samples=self.light_samples or None,
                                     scene=self.scene)
@@ -2386,6 +2408,9 @@ class Job:
                                light_items=len(lit.items), light_problems=list(lit.problems),
                                light_timing={k: round(v, 1) for k, v in lit.timing.items()})
             self.result["text"] += " · " + core.light_line(self.light, int(self._light_bytes), lit.seconds)
+        if self.long_note:                               # task 0742: an unattended long bake, in the report
+            self.result["long_bake"] = self.long_note
+            self.result["text"] += " · " + self.long_note
         if self.result.get("own"):                       # task 0161: the marine looks baked on the parts themselves
             o = self.result["own"]
             self.result["text"] += " · " + core.own_line(o["parts"], o["finest_mm"], o["coarsest_mm"],

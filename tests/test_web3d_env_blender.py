@@ -140,7 +140,7 @@ def test_export_with_surroundings(tmp_path):
     vessel_motion.sync(sc)
     before = part.matrix_world.copy()
     muted = [c.mute for _o, c in vessel_motion._constraints(sc)]
-    out = web3d.export(sc, str(tmp_path / "Crane é.glb"), size=512, surroundings=web3d_env.choice(sc))
+    out = web3d.export(sc, str(tmp_path / "Crane é.glb"), size=512, surroundings=web3d_env.choice(sc), light="LIVE")
     assert [c.mute for _o, c in vessel_motion._constraints(sc)] == muted              # the motion is back on
     assert np.allclose(np.array(part.matrix_world), np.array(before))
     page = open(out["html"], encoding="utf-8").read()
@@ -155,11 +155,11 @@ def test_export_with_surroundings(tmp_path):
     assert deck >= 1 and out["parts"] == len(web3d.objects(sc)[0]) + deck              # the deck goes on the page
     # the parts are written where they stand on a still sea, whatever frame the project shows
     sc.frame_set(77)
-    out2 = web3d.export(sc, str(tmp_path / "Crane 2.glb"), size=512, surroundings=web3d_env.choice(sc))
+    out2 = web3d.export(sc, str(tmp_path / "Crane 2.glb"), size=512, surroundings=web3d_env.choice(sc), light="LIVE")
     assert open(out2["path"], "rb").read() == open(out["path"], "rb").read()
     # Surroundings None: the same player in its plain form (task 0134; model-viewer before)
     w.env_mode = "NONE"
-    out3 = web3d.export(sc, str(tmp_path / "Crane 3.glb"), size=512, surroundings=web3d_env.choice(sc))
+    out3 = web3d.export(sc, str(tmp_path / "Crane 3.glb"), size=512, surroundings=web3d_env.choice(sc), light="LIVE")
     plain = open(out3["html"], encoding="utf-8").read()
     st3 = env.page_settings(plain)
     assert "<model-viewer" not in plain and "FRTHREE" in plain and "surroundings" not in out3["text"]
@@ -185,7 +185,7 @@ def test_page_opens_in_a_browser(tmp_path):
     w.env_mode = "PROJECT"
     w.env_rain = w.env_haze = True
     w.env_clouds = "SOME"
-    out = web3d.export(sc, str(tmp_path / "page.glb"), size=512, surroundings=web3d_env.choice(sc))
+    out = web3d.export(sc, str(tmp_path / "page.glb"), size=512, surroundings=web3d_env.choice(sc), light="LIVE")
     if not _browser():
         page = open(out["html"], encoding="utf-8").read()
         for name in ("fr_math.js", "fr_page.js"):

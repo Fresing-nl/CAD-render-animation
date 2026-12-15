@@ -6,7 +6,7 @@ import os
 import time
 
 import bpy
-from bpy.props import BoolProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, StringProperty
 
 from . import longjob
 from . import web3d, web3d_env
@@ -53,6 +53,16 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
     asked: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})
     asking: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})
     travel: StringProperty(options={"HIDDEN", "SKIP_SAVE"})       # task 0512: the travel check's answer
+    # task 0742: a light bake estimated over ~2 min asks once – bake it, or Live only for this export
+    long_answer: EnumProperty(
+        name="Light for this export", default="BAKE", options={"SKIP_SAVE"},
+        description="What this export does with the long light bake. The project's Light setting does not change",
+        items=[("BAKE", "Export with baked light", "Bake the light as set (Soft light baked, sun live is the "
+                                                     "standard): the nicest page, but the bake takes a while"),
+               ("LIVE", "Live only for this export", "No bake this time: the page lights the parts itself – quick, "
+                                                     "smallest file. Light stays as it is for the next export")])
+    long_seconds: FloatProperty(default=0.0, options={"HIDDEN", "SKIP_SAVE"})
+    live_once: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})
 
 
     _timer = None
@@ -77,10 +87,18 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
             return {"CANCELLED"}
         if travel_check.ask(context, "page", self):          # task 0512: an asset that may not travel – ask first
             return {"CANCELLED"}
-        if not self.asked and web3d.needs_light_question(context.scene):     # task 0107: ask once
-            self.asking = True
-            return context.window_manager.invoke_props_dialog(self, title="Baked shadows will not move",
-                                                              confirm_text="Bake them anyway")
+        if not self.asked:                       # task 0107 / 0742: one ask at most – moving shadows, a long bake
+            moving = web3d.needs_light_question(context.scene)
+            w = web3d.settings(context.scene)
+            secs = web3d.light_estimate(context.scene)["seconds"] if w.light != "LIVE" else 0.0
+            if moving or web3d.long_bake(secs):
+                self.asking = True
+                self.long_seconds = secs if web3d.long_bake(secs) else 0.0
+                if moving and not self.long_seconds:
+                    return context.window_manager.invoke_props_dialog(self, title="Baked shadows will not move",
+                                                                      confirm_text="Bake them anyway")
+                return context.window_manager.invoke_props_dialog(self, title="The light bake takes a while",
+                                                                  confirm_text="Export", width=380)
         self.modal_run = True
         self.filepath = web3d.start_path(context.scene)                  # task 0516: the page, in the customer folder
         context.window_manager.fileselect_add(self)
@@ -89,16 +107,24 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
     def draw(self, context):
         if self.asking:
             col = self.layout.column(align=True)
-            col.label(text="Everything baked puts the sun's shadows into the file.")
-            col.label(text="The animation or the vessel motion moves the parts,")
-            col.label(text="but their baked shadows stay where they are.")
-            col.label(text="Soft light baked, sun live keeps the sun's shadows moving.")
+            if web3d.needs_light_question(context.scene):
+                col.label(text="Everything baked puts the sun's shadows into the file.")
+                col.label(text="The animation or the vessel motion moves the parts,")
+                col.label(text="but their baked shadows stay where they are.")
+                col.label(text="Soft light baked, sun live keeps the sun's shadows moving.")
+            if self.long_seconds:                        # task 0742: the long bake's ask
+                from . import lightbake
+                if web3d.needs_light_question(context.scene):
+                    col.separator()
+                col.label(text=f"The light bake takes {lightbake.duration(self.long_seconds)} on this PC.", icon="TIME")
+                self.layout.prop(self, "long_answer", expand=True)
 
     def execute(self, context):
         context.scene.fresing.rendered_once = True       # task 0062: the What's next card is done
         if self.asking:                                  # the answer to the question: go on
             self.asking = False
-            bpy.ops.fresing.web3d_export("INVOKE_DEFAULT", asked=True, travel=self.travel)
+            bpy.ops.fresing.web3d_export("INVOKE_DEFAULT", asked=True, travel=self.travel,
+                                         live_once=bool(self.long_seconds) and self.long_answer == "LIVE")
             return {"FINISHED"}
         scene = context.scene
         why = web3d.can_export(scene)
@@ -114,12 +140,14 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
         self._travel = travel_check.apply(scene, "page", self.travel)     # task 0512: put back in _stop / below
         self._job = web3d.Job(scene, path, size=int(w.texture_size), hide_names=w.hide_names, page_path=page,
                               animation=web3d.include_animation(scene), compress=None if w.compress else False,
-                              surroundings=self._travel.surroundings(web3d_env.choice(scene)), light=w.light,
+                              surroundings=self._travel.surroundings(web3d_env.choice(scene)),
+                              light="LIVE" if self.live_once else w.light,      # task 0742: Live only, once
                               light_quality=w.light_quality,
                               light_texels=w.light_texels, marine_detail=w.marine_detail,
                               faces=w.measure_faces, view_names=w.view_names, film_captions=w.film_captions,
                               film_labels=w.film_labels, film_cards=w.film_cards,
                               lead_motions=w.lead_sliders)
+        self._job.attended = bool(self.modal_run)        # task 0742: the window asked (or had nothing to ask)
         if not self.modal_run or context.window is None:
             try:
                 out = self._job.run()

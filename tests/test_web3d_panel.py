@@ -208,7 +208,7 @@ def test_app_cameras_are_off_by_default_and_ticks_choose_the_views(tmp_path):
     assert not web3d.on_page(hero) and web3d.on_page(tt)
     names = web3d.view_names(sc)
     assert "Hero shot" not in names and tt.name in names
-    out = web3d.export(sc, str(tmp_path / "ticked.glb"), size=512)
+    out = web3d.export(sc, str(tmp_path / "ticked.glb"), size=512, light="LIVE")
     st = env.page_settings(open(out["html"], encoding="utf-8").read())
     assert [v["name"] for v in st["views"]] == names and out["views"] == len(names)
     assert bpy.ops.fresing.web3d_view(every=True, on=False) == {"FINISHED"}

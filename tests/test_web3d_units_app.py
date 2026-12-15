@@ -47,6 +47,7 @@ def test_an_imperial_project_exports_an_imperial_page(tmp_path, monkeypatch):
     assert bpy.ops.fresing.import_step(filepath=MILL, quality="draft") == {"FINISHED"}
     sc = bpy.context.scene
     sc.fresing.web3d.texture_size = "512"
+    sc.fresing.web3d.light = "LIVE"    # task 0742: not about light – as before
     sc.fresing.web3d.hide_names = False                     # the labels become the parts' cards
     part = next(ob for ob in sc.objects if ob.type == "MESH" and ob.name.startswith("BED"))
     callouts.add(sc, part, part.matrix_world.translation, text="Load {load} t\nRadius {radius} m")

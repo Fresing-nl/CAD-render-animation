@@ -139,6 +139,7 @@ def export(tmp_path, name, monkeypatch, size="2048"):
         g.material = mid
     logic.refresh_group_materials(sc)
     s.web3d.texture_size = size
+    s.web3d.light = "LIVE"    # task 0742: not about light – as before
     asked = []
     real = web3d.Baker.tiles
 
