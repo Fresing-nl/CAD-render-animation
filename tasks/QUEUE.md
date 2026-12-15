@@ -5,8 +5,19 @@ One line per task whose `[full run]` is green, oldest first (task 0584b; CLAUDE.
 The first task still waiting takes the claim when it is free; its line goes in the same commit as the claim line.
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
-task 0350d · claude/nice-mccarthy-ml8puy · queued 14 Dec 15:43 · seen 14 Dec 16:07
-task 0689 · claude/intelligent-planck-f0nhce · queued 14 Dec 15:59 · seen 14 Dec 16:11
+task 0693 · task/0693-sea-end-grips-catenary · queued 14 Dec 22:18 · seen 15 Dec 04:02
+task 0623c · task/0623c-runway-view · queued 14 Dec 22:59 · seen 15 Dec 04:05
+task 0713 · task/0713-lessons-hub-setup · queued 14 Dec 23:11 · seen 15 Dec 04:01
+task 0718 · claude/cad-render-animation-0718-y7qzvr · queued 14 Dec 23:44 · seen 15 Dec 04:00
+task 0690 · claude/affectionate-euler-bcrnvt · queued 15 Dec 00:41 · seen 15 Dec 03:57
+task 0623b · claude/sharp-lamport-tjx7ft · queued 15 Dec 00:42 · seen 15 Dec 03:56
+task 0631a · claude/brave-planck-wm8hye · queued 15 Dec 00:52 · seen 15 Dec 03:58
+task 0714 · claude/keen-thompson-drczqt · queued 15 Dec 01:11 · seen 15 Dec 03:54
+task 0709 · claude/eager-fermat-gjsg2q · queued 15 Dec 01:18 · seen 15 Dec 03:55
+task 0711 · claude/determined-goldberg-xhs5qg · queued 15 Dec 02:55 · seen 15 Dec 03:56
+task 0655a · task/0655a-wrap-spreader-api · queued 15 Dec 03:06 · seen 15 Dec 03:55
+task 0699 · claude/gracious-ptolemy-2bhu68 · queued 15 Dec 03:26 · seen 15 Dec 04:02
+task 0704 · claude/ecstatic-rubin-v0e9k8 · queued 15 Dec 03:33 · seen 15 Dec 03:57
 
 ## Left the queue
 

@@ -15,14 +15,16 @@ see where the machine stands and draw the walls over it ([The workshop](#worksho
    **Page** of a PDF with several) or a **DXF** (from AutoCAD, Inventor, Fusion …; save a DWG as DXF first). A DXF
    lists its **layers** with how many lines each has: untick a layer (texts, dimensions, furniture) and its lines go.
    Layers that were switched off in the drawing start unticked. Texts and hatches are left out – the plan shows lines
-   only – and the step says which layers had nothing else.
+   only – and the step says which layers had nothing else. A DXF with more than 2,000,000 lines once its blocks are
+   copied out is refused in one sentence: save a simpler copy with only the walls, doors and columns.
 2. **Set the scale** – a DXF lands to scale by itself (its unit shows: "the drawing's unit: millimetres"); a picture
    or a PDF lies 40 m long until you scale it. Click the two ends of a distance you know – a wall, a dimension line:
    the click snaps to the end or middle of a line nearby (a ring shows it, and "end of a line"). Then type the
    distance (**40.3 m**, **40300 mm**, **132 ft**) and press **Set the scale**. A line within 10° of straight across
    or up the screen is turned straight too (untick **Straighten it** in the form to leave it as it is). Esc stops clicking.
 3. **Move** and **Turn** – drag in the view: the plan follows the mouse; Ctrl turns in steps of 15°. A click keeps
-   it, Esc or a right-click puts it back. Or type **X**, **Y** and **Turn** (More).
+   it, Esc or a right-click puts it back. Or type **X**, **Y**, **Turn** and **Scale** (More). Walls you drew over
+   the plan move, turn and scale with it, whichever way you place it.
 4. **Fade** makes the plan lighter so the machine stands out; **Show in the picture** puts it in renders too (off by
    default – the plan is for laying out, not for the picture).
 5. **Remove the plan** takes it away; Ctrl+Z brings it back.

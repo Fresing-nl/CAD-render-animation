@@ -68,7 +68,8 @@ halls start with a floor that is worked on. Under **Background & surroundings**,
   grows, the hall and its lanes grow with it. It never repeats, also not in a hall of 60 m.
 - **Floor: Clean**: the spotless floor of before, for a showroom picture.
 
-Changing it builds the hall again (under a second). A used floor renders a little slower than a clean one: 1.15 to
+Changing it swaps the floor's and the lines' looks in place – the hall is not built again, also not on a big
+project. A used floor renders a little slower than a clean one: 1.15 to
 1.25 times as long for the test crane in each hall (measured on a 4-core test machine without a graphics card, 1280
 px, Preview). With the Fresing assets pack a hall whose floor comes from the pack keeps the pack's floor for both
 choices.
@@ -88,8 +89,8 @@ glassy, dark deep water), **Tropical** (a trade-wind sea and a gentle swell, cle
 North Sea gale, Hs about 6.5 m), **Severe North Sea storm** (Hs about 11 m, Beaufort 11 – for weather limits, not for
 work), **Glassy swell** (no wind, a long smooth swell – beauty shots), **Lake** (short ripples, brown-green fresh
 water) and **Shallow coast** (8 m of water: the waves feel the bottom – shorter, steeper, slower). **Custom** is the
-sea of projects made before the types: Calm, Rough or From the wind, exactly as before. A new project starts as
-Custom (Calm) too, until you pick a type.
+sea of projects made before the types: Calm, Rough or From the wind, exactly as before. A new project starts on
+**North Sea**; a project made before the types keeps Custom until you pick a type.
 
 Under the type:
 
@@ -143,15 +144,18 @@ Low, so nothing changes by itself. The waves repeat every 30 seconds without a s
 The fine sea is kept in the app's **cache folder** (next to the stored imports), not in the project: the project stays
 small, and a project opened on another PC draws the sea as Low until it is made there too. Each sea gets its own: a
 shot with another ocean type, another wave height, another frame rate or another Foam fade asks for its own (the old one
-is kept for when you go back). **Delete the fine sea** (the bin next to the button) deletes this project's fine seas;
+is kept for when you go back). Opening another project while it is being made stops it; the button can be pressed again there. **Delete the fine
+sea** (the bin next to the button) deletes this project's fine seas – a copy of the project saved under another name
+that uses the same fine sea keeps it (only this project lets go of it);
 **1 Import > More > Clear import cache** deletes every project's. A sea with no short wind waves (Harbour, Sheltered
 fjord, Glassy swell) looks the same at every quality.
 
 <a id="sea-horizon"></a>
-**The sea follows the camera; the horizon.** The fine water is always where the camera is: the sea's finest rings go
-with the scene camera, also when it flies a kilometre away from the machine, and the waves are drawn round it. The far
-sea bends down with the earth's curve, so the horizon is a clean line where sea meets sky from any camera height – no
-grey band. This needs nothing from you and changes nothing in the project. In the 3D view without a scene camera the
+**The sea follows the camera; the horizon.** The fine water goes with the scene camera, but never further than half
+the waved area from the machine: the waves are drawn round the camera and the vessel at once, so a long-lens shot from
+far away still shows the waves at the hull. The far sea bends down with the earth's curve and reaches the sky also from
+a camera high up (a helicopter view at 150–250 m), so the horizon is a clean line where sea meets sky from any camera
+height – no grey band. This needs nothing from you and changes nothing in the project. In the 3D view without a scene camera the
 sea stays round the machine as before.
 
 <a id="sea-presets"></a>

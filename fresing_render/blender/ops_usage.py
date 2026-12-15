@@ -205,7 +205,7 @@ class FRESING_OT_usage_clear(bpy.types.Operator):
                                                           confirm_text="Clear")
 
     def draw(self, context):
-        self.layout.label(text="The counts and times on this PC are deleted.", icon="WARNING")
+        self.layout.label(text="The counts and times on this PC are deleted.", icon="ERROR")
         self.layout.prop(self, "also_list")
 
     def execute(self, context):

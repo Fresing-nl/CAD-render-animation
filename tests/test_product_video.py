@@ -60,7 +60,7 @@ def test_with_a_joint_and_a_subassembly(sc):
     assert ks[0] == "CAMERA" and a.blocks[0].camera_mode == "ORBIT"
     assert ks.count("JOINT") == 2 and ks.count("SEQUENCE") == 2
     assert [b.seq_mode for b in a.blocks if b.kind == "SEQUENCE"] == ["APART", "TOGETHER"]
-    assert any(b.kind == "CAMERA" and b.camera_mode == "AIM" for b in a.blocks)
+    assert not any(b.kind == "CAMERA" and b.camera_mode == "AIM" for b in a.blocks)   # task 0698: the whole machine stays
     assert info["left_out"] == [] or all("close-ups" in x for x in info["left_out"])
     assert 50 <= info["seconds"] <= 70                                  # the 60 s option, cards included
     res = animation.bake(sc, a)

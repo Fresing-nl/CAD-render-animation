@@ -516,7 +516,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_plan",
-   "code": "828b5d19a6158a9a"
+   "code": "bb1fb85a5545c6ab"
   },
   {
    "id": "lifting.user_tests",
@@ -906,6 +906,22 @@
    "code": "469c0d8e56233ad0"
   },
   {
+   "id": "joints.sits_on",
+   "title": "Joints: a new trolley joint is offered to sit on the boom",
+   "since": "0.2.543",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A trolley slide joint made on its own says it rests on the boom; its Sits on button makes it ride the boom",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_sits_on",
+   "code": "5d30402f4ba735d7"
+  },
+  {
    "id": "joints.show",
    "title": "Joints: a clicked joint shows what it moves",
    "since": "0.2.224",
@@ -1176,6 +1192,22 @@
    "limit": 0.0,
    "fn": "cables_lay_line",
    "code": "cd1e5bef43b0e966"
+  },
+  {
+   "id": "cables.lay_route",
+   "title": "Draw cable route on the lay line: a tensioner in one click, a skipped one refused in words",
+   "since": "0.2.552",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model: one click on each tensioner's frame takes its two cable rollers in the cable's order, and carousel, guide sheave, both tensioners, deck rollers and chute can be drawn; the same route without the tensioners runs through a tensioner's track and is refused in a sentence that names the tensioner and says to go back with Backspace and click it (task 0715)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_lay_route",
+   "code": "90b181ac7f00491d"
   },
   {
    "id": "cables.grip",
@@ -1969,13 +2001,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture (processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away keeps the sea's rings round it",
+   "what": "Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture (processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away takes the sea's rings towards it, within half the waved area of the machine (task 0702)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_sea_horizon",
-   "code": "f1971fe9a32be4e7"
+   "code": "f1b08b1dce034ebc"
   },
   {
    "id": "scene.sea_ground",
@@ -2487,7 +2519,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_hall_floor",
-   "code": "c4f127aeac6ac396"
+   "code": "310b07430a2dff3b"
   },
   {
    "id": "scene.props",
@@ -3158,6 +3190,22 @@
    "code": "fc1a5593116ace6c"
   },
   {
+   "id": "queue.safe_end",
+   "title": "When the queue is done: unsaved work in a Fresing Render window keeps the PC on",
+   "since": "0.2.547",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0703 (0668 H 1): each open Fresing Render window keeps a small note beside the PC queue; a window with unsaved work keeps the PC on (the shut-down is never asked for, the reason is said), one that only renders keeps it on before sleep too, and a window that is gone no longer counts. Nothing is shut down here: the command is caught",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_safe_end",
+   "code": "e8cc44dbcec54f5d"
+  },
+  {
    "id": "queue.one_queue",
    "title": "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
    "since": "0.2.378",
@@ -3257,7 +3305,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "backups_makes_one",
-   "code": "f1443e85302ec1d3"
+   "code": "5d8c791447ce0f21"
+  },
+  {
+   "id": "backups.after_a_crash",
+   "title": "After a crash: Blender's newer autosave is offered with \"closed by itself at …\", Recover Last Session opens it with a plain line, a recovered copy's Save asks where, never-saved backups stay on this PC",
+   "since": "0.2.545",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Writes a made-up Blender autosave and crash file in a temporary folder that stands in for Blender's own, as if the app had stopped: checks the start offers it (newer than the app's backup) with the plain line, that Recover Last Session would take it (no raw 'Cannot read file …quit.blend'), that a copy in Recovered projects and an autosave count as never saved (their first Save asks where, their outputs do not go next to them), and that with a backup folder on a share a never-saved project's backups stay in Documents",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "backups_after_a_crash",
+   "code": "9c0e2a87d92f89b9"
   },
   {
    "id": "app.quiet",
@@ -3273,7 +3337,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_quiet",
-   "code": "78dff6f031bcec78"
+   "code": "cb4589fcda3b0059"
   },
   {
    "id": "app.keys",
@@ -5133,7 +5197,7 @@
   },
   {
    "id": "heavy.crane_drag",
-   "title": "Big machine: a crane's slew dragged beside it, ground drawing on and off",
+   "title": "Big machine: a crane dragged and standing still beside it, ground drawing on and off",
    "since": "0.2.508",
    "modes": [
     "heavy"
@@ -5141,13 +5205,13 @@
    "requires": [
     "heavy.import"
    ],
-   "what": "An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse drag does, with the lifting plan's drawing on the ground (exclusion zone, outlines, reach rings, footprint) off and then on; the crane taken away again",
-   "expected": 90,
-   "shows": "The time of one drag step with the drawing on the ground off and on (the aim: on costs a few ms more, task 0660 – before it a step took ~0.4–0.7 s), the slowest step, and that the rest of the project is not looked at while the crane moves",
+   "what": "An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse drag does, with the lifting plan's drawing on the ground (exclusion zone, outlines, reach rings, footprint) off and then on; then the crane standing still and the view redrawn 6 times 0.25 s apart (an orbit, a hover over the panel), the drawing off and on; the crane taken away again",
+   "expected": 95,
+   "shows": "The time of one drag step with the drawing on the ground off and on (the aim: on costs a few ms more, task 0660 – before it a step took ~0.4–0.7 s), the slowest step, and that the rest of the project is not looked at while the crane moves; the time of one redraw of a still crane, off and on (task 0692: before it every redraw passed over the whole project again – ~0.3 s at 25k objects, ~1 s with the drawing on)",
    "not_shown": "Drawing the lines on your screen (the check runs without a window); a drag with the mouse in the side panel (the panel's own redraws)",
    "limit": 0.0,
    "fn": "heavy_crane_drag",
-   "code": "66aa40ae8f2b76a3"
+   "code": "df5a51c411c8098a"
   },
   {
    "id": "stress.model",
@@ -5812,9 +5876,11 @@
   "assets_small",
   "assets_update",
   "assets_use_new",
+  "backups_after_a_crash",
   "backups_makes_one",
   "cables_grip",
   "cables_lay_line",
+  "cables_lay_route",
   "camera_curve",
   "camera_path",
   "couplings_motor",
@@ -5850,6 +5916,7 @@
   "joints_mechanism",
   "joints_rotate",
   "joints_show",
+  "joints_sits_on",
   "joints_stack",
   "lead_bars",
   "lead_motion",
@@ -5967,6 +6034,7 @@
   "queue_eevee",
   "queue_frame_shown",
   "queue_one_queue",
+  "queue_safe_end",
   "queue_schemes",
   "queue_time_test",
   "queue_video",
@@ -6113,6 +6181,7 @@
    "workspace.round3",
    "joints.rotate",
    "joints.stack",
+   "joints.sits_on",
    "joints.show",
    "motion.joint_arrows",
    "view.part_show",
@@ -6130,6 +6199,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.lay_route",
    "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
@@ -6252,12 +6322,14 @@
    "scene.sales",
    "queue.words",
    "render.pace",
+   "queue.safe_end",
    "queue.one_queue",
    "app.layout",
    "app.editors",
    "files.model_name",
    "files.name",
    "backups.makes_one",
+   "backups.after_a_crash",
    "app.quiet",
    "app.keys",
    "app.click_pick",
@@ -6559,6 +6631,7 @@
     "workspace.round3",
     "joints.rotate",
     "joints.stack",
+    "joints.sits_on",
     "joints.show",
     "motion.joint_arrows",
     "view.part_show",
@@ -6576,6 +6649,7 @@
     "motion.sea_cable_current",
     "motion.sea_bends",
     "cables.lay_line",
+    "cables.lay_route",
     "cables.grip",
     "motion.moving_cable",
     "motion.swivel",
@@ -6698,12 +6772,14 @@
     "scene.sales",
     "queue.words",
     "render.pace",
+    "queue.safe_end",
     "queue.one_queue",
     "app.layout",
     "app.editors",
     "files.model_name",
     "files.name",
     "backups.makes_one",
+    "backups.after_a_crash",
     "app.quiet",
     "app.keys",
     "app.click_pick",
@@ -6896,6 +6972,7 @@
     "tour.sea_cable",
     "tour.lay_line",
     "tour.lay_touchdown",
+    "tour.lay_whole",
     "tour.vessel_work",
     "tour.moving_cable",
     "tour.sea_bends",
@@ -6935,6 +7012,7 @@
     "tour.paste_across",
     "tour.basics_place",
     "tour.basics_flight",
+    "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_doors",
     "tour.operator",
@@ -7082,6 +7160,7 @@
    "workspace.round3",
    "joints.rotate",
    "joints.stack",
+   "joints.sits_on",
    "joints.show",
    "motion.joint_arrows",
    "view.part_show",
@@ -7099,6 +7178,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.lay_route",
    "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
@@ -7221,12 +7301,14 @@
    "scene.sales",
    "queue.words",
    "render.pace",
+   "queue.safe_end",
    "queue.one_queue",
    "app.layout",
    "app.editors",
    "files.model_name",
    "files.name",
    "backups.makes_one",
+   "backups.after_a_crash",
    "app.quiet",
    "app.keys",
    "app.click_pick",

@@ -206,7 +206,9 @@ def draw_editor(layout, context) -> None:
     row = col.row()
     row.template_list("FRESING_UL_lead_motions", "", s, "lead_motions", s, "lead_index", rows=4)
     side = row.column(align=True)
-    side.operator("fresing.lead_new", text="", icon="ADD")
+    plus = side.column(align=True)
+    plus.active = MARK[0] != "new"         # (a real-app test finds the button greyed once: tools/ui_test_lead_first.py)
+    plus.operator("fresing.lead_new", text="", icon="ADD")
     side.operator("fresing.lead_remove", text="", icon="REMOVE")
     side.separator()
     side.operator("fresing.lead_move", text="", icon="TRIA_UP").direction = "UP"
@@ -234,6 +236,11 @@ def draw_editor(layout, context) -> None:
     row = col.row()
     row.template_list("FRESING_UL_lead_rows", "", lm, "rows", lm, "rows_index", rows=3)
     side = row.column(align=True)
+    # task 0695 (0664 row 6, pick 3): + picks a joint, as Add does a lead motion – a new lead motion from a joint in
+    # three clicks (+ above, this +, the joint); the fold below keeps the poses and the recording
+    plus = side.column(align=True)
+    plus.active = MARK[0] != "rows"
+    plus.menu(FRESING_MT_lead_pick_joint.bl_idname, text="", icon="ADD")
     side.operator("fresing.lead_row_remove", text="", icon="REMOVE")
     side.separator()
     side.operator("fresing.lead_row_move", text="", icon="TRIA_UP").direction = "UP"
@@ -287,6 +294,14 @@ def warning_line(scene, lm) -> tuple[str, bool, str, tuple]:
     return warn[0], True, "\n".join(warn), lead_strip.put_after_pair(scene, lm)
 
 
+MARK = [""]                                # "new" / "rows": that + drawn greyed, for a real-app test to find it
+
+
+def stop_recording_text(n: int) -> str:
+    """The Record bars button while it records: "Stop recording (1 slider)" (task 0695: was "1 sliders")."""
+    return f"Stop recording ({plural(n, 'slider')})"
+
+
 def draw_bars(col, context, scene, lm) -> None:
     """The bars' buttons (task 0572c, study 0572 picks 2–5, 7, 10) and the warning line, always there."""
     from . import form_window, lead_strip, ui
@@ -314,7 +329,7 @@ def draw_bars(col, context, scene, lm) -> None:
     r = box.row(align=True)
     if lead_strip.recording() == lm.name:
         n = len({e[1] for e in lead_strip.REC["events"]})
-        r.operator("fresing.lead_record_bars", text=f"Stop recording ({n} sliders)", icon="CHECKMARK",
+        r.operator("fresing.lead_record_bars", text=stop_recording_text(n), icon="CHECKMARK",
                    depress=True).stop = True
     else:
         r.operator("fresing.lead_record_bars", text="Record bars", icon="REC")
@@ -492,4 +507,27 @@ def _same_joint_steps(anim, b, names: set) -> list:
     return out
 
 
-CLASSES = (TOPBAR_PT_fresing_lead, FRESING_UL_lead_motions, FRESING_UL_lead_rows)
+class FRESING_MT_lead_pick_joint(bpy.types.Menu):
+    """Adds a joint as a row of this lead motion: from where it is now to its upper limit. Type to search the list"""
+
+    bl_idname = "FRESING_MT_lead_pick_joint"
+    bl_label = "Add a joint"
+    bl_description = ("Adds a joint as a row of this lead motion: from where it is now to its upper limit. Pick it "
+                      "in the list (type to search), then change its values and its part of the slider below")
+    bl_options = {"SEARCH_ON_KEY_PRESS"}
+
+    def draw(self, context):
+        layout = self.layout
+        lm = lead_motions.active(context.scene)
+        used = {r.joint for r in lm.rows} if lm is not None else set()
+        free = lead_motions.free_joints(context.scene)
+        if not free:
+            layout.label(text="No joints yet: make them in 4 Motion > Joints", icon="INFO")
+            return
+        for j in free:
+            icon = "CHECKMARK" if j.name in used else ("DRIVER_ROTATIONAL_DIFFERENCE" if j.kind == "ROTATE"
+                                                       else "ARROW_LEFTRIGHT")
+            layout.operator("fresing.lead_row_pick", text=j.name, icon=icon).joint = j.name
+
+
+CLASSES = (TOPBAR_PT_fresing_lead, FRESING_UL_lead_motions, FRESING_UL_lead_rows, FRESING_MT_lead_pick_joint)

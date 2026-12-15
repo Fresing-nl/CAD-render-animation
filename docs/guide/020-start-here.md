@@ -36,15 +36,17 @@ own things in one place, whatever workspace you are in (also in the Client view)
 my renders* – and the rows come while you type, in three groups:
 
 - **Functions** – what the app can do, with where it sits ("Side panel: 5 Scene & Render > Turntable"). **Go there**
-  opens that section of the side panel and points at the button for a few seconds. A function of a menu (Settings…,
-  My usage…) opens as its menu line does.
+  opens that section of the side panel and points at the button for a few seconds. For a function of a menu
+  (Settings…, My usage…) it opens that menu and says which line it is ("It is in the File menu › Save") – it never
+  runs the line itself: you click it.
 - **User guide** – sections of this guide that explain no single function ("Where are my renders?"). **Guide** opens
   the guide in your web browser at that section; a function's row has **Guide** too.
 - **Lessons** – steps of the lessons on the sample projects. **Show me** opens the lesson at that step in a new
   project and the app does the step while you watch (your open project is not changed – save it first). A function
   without a lesson that the Learning hub shows gets **Show me** too: it opens the Learning hub at its stop.
 
-It finds the way this guide's own search box does – the same words, the same list of words people type (*colour*
+It finds the way this guide's own search box does – sentences too (*where did my video go*), the same words, the same
+list of words people type (*colour*
 finds the materials, *see-through* the X-ray look), and help with a typing slip (one letter wrong, missing or two swapped) only when the exact
 words find little ("Nothing exact – close to: …"). When the guide's best answer is a section without a function, the User
 guide group comes first.
@@ -56,8 +58,9 @@ work like the other function windows; Fresing > Search… again brings it to the
 The **Learning hub** on the left panel has the same search as a field: type and press Return – the window opens with
 your words.
 
-**Workspaces:** Go there opens what your workspace shows. A function your workspace hides keeps its row with Go there
-greyed; its tooltip names a workspace that shows it (Workspace at the top of the left panel switches). In **Full
+**Workspaces:** Go there opens what your workspace shows. For a function your workspace hides, Go there first asks
+"Switch to the workspace “All functions”?" – with **Switch and go there** the project shows every function and the
+function opens (Workspace at the top of the left panel switches back). In **Full
 access** every function shows. In the **Client view** Go there and Guide work; Show me is greyed – it would open another
 project, and the Client view stays in the customer's project.
 
@@ -798,7 +801,7 @@ mode "Subassembly", its subassembly) and a short menu titled **Fresing** opens:
   was copied – puts a copy of it where you right-clicked ([Copy and paste](#copy-paste)).
 - **Remove…** – the window that lists what goes with it ([Remove](#remove-model)).
 
-**Right-click on empty space:** **Zoom to all** and **Show all** (and **Paste** once something was copied: the copy goes
+**Right-click on empty space:** **Zoom to all** (the whole model, as Home: the sea and the hall are left out) and **Show all** (and **Paste** once something was copied: the copy goes
 beside the original). In the **Client view** the menu has only Zoom, Find in (when a list it shows holds the part), Hide, Show only this and Show all (no Move / turn…, no Copy, no Remove…) – and its Hide only hides in the view: renders, the built animation and
 the project stay as they are, and leaving the Client view shows those parts again.
 
@@ -895,7 +898,7 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
 - **Where:** in a folder **Backups** next to the project file, named `<project> backup 2026-11-20 14-35.blend`. A
   project you never saved gets its backups in **Documents\Fresing Render\Backups\Unsaved projects**, named after its
   first model (as its first save would be – see [Saving a project](#saving)); with nothing imported yet "Unsaved
-  project". When the folder
+  project" – always on this PC, also with a backup folder of your own (below). When the folder
   next to the project cannot be written (a read-only network folder), they go to
   Documents\Fresing Render\Backups\Projects\<project> … and the app says so once; the same when a colleague has
   the project open (their backups next to it are theirs: not offered to you, not cleaned by you) or when the path next
@@ -909,23 +912,34 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
 - **Fresing > Restore a backup…** lists this project's backups (time, size, **newer than your saved project**).
   **Restore** first keeps your work as it is now as a backup too, then the chosen backup replaces the project file and
   opens – nothing is lost. The folder button opens the Backups folder with the file selected. A project that was never
-  saved opens as a new file in Documents\Fresing Render\Recovered projects: save it with **File > Save As**.
+  saved opens as a new file in Documents\Fresing Render\Recovered projects. Its first **Save** (Ctrl+S) asks where
+  to keep it, as for a new project; until then its pictures and videos go where a new project's go, never next to
+  the recovered copy.
 - **A question when you open a project:** when its newest backup is newer than the saved file (Blender or the PC
   stopped before you saved), a small window asks: **Open the backup** or **Cancel** (keeps the saved project; the
   backup stays in Restore a backup…). At the start of the app, work that was never saved (from the last 24 hours) is
   offered the same way. **After a sudden stop** (the app killed, the PC switched off) the start also offers the project
   that was open then, with its newer backup: **Work that was not saved** – one question with both choices when there
-  is also unsaved work; Open puts the chosen one back, the other stays in Restore a backup…. A backup is asked about
+  is also unsaved work; Open puts the chosen one back, the other stays in Restore a backup…. When Blender's own
+  autosave of that session is newer than the app's last backup, the question says so in one line – **Fresing Render
+  closed by itself at 08:08 – your work from 08:08 is here** – and opens that copy. A backup is asked about
   once per start. When the welcome or What's new shows, the question waits until it is closed.
+- **Recover Last Session** on the start screen opens Blender's own copy of the last session when the app was closed
+  the usual way; after a crash (no such copy) it opens the newest autosave or backup of that session instead and says
+  which, in one line. Work that was never saved opens as a new file: its first Save asks where. Blender's own
+  **File > Recover > Auto Save** works too – the file it opens also asks where at its first Save.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
-  (minutes)** 1–30, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
+  (minutes)** 1–30 (a value set earlier above 30 is read as 30), **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
   project's backups take. A big project (the demo is about 226 MB) takes that much per backup. **Back up now** makes
   one at once.
 - **A folder of your own (for a team):** **Backup folder** in the same box sends the backups to a folder you pick –
   for example a folder on the company share – instead of the Backups folder next to the project. Each project gets a
   folder of its own inside it, so two colleagues' projects of the same name do not mix. When that folder cannot be
   reached (the share is not there), the backups go to the usual place and the app says so once; they move back by
-  themselves when the share is back. Leave it empty for the usual place.
+  themselves when the share is back. Leave it empty for the usual place. **A project you never saved keeps its
+  backups on your own PC** (Documents\Fresing Render\Backups\Unsaved projects): a colleague never sees them, and
+  their clean-up never deletes yours. The box shows where this project's backups go; opening the page writes nothing
+  on the share.
 - **Labels:** every backup says why it was made – **automatic** (the timer), **saved** (Back up now), **before
   Restore**, **before model update** (updating a model with a new STEP file), **before new looks**, **before app
   update** (Update without saving). The label is in the file's name, in brackets.

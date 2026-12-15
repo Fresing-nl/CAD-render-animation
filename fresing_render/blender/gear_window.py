@@ -680,7 +680,8 @@ def put_on(context, ld) -> object:
             placed = SN.place_spreader(g, list(pts), kg, cog, lookup=look)
         else:
             named = SN.name_points(list(pts), cog)            # (names them A, B … by angle: the swap below)
-            placed = SN.place(g, named, kg, cog, swap=GP.swap_for(ids, by_end, named), lookup=look)
+            placed = SN.place(g, named, kg, cog, swap=GP.swap_for(ids, by_end, named), lookup=look,
+                              multi=RG.multi_of(ld))            # task 0689: as the plan's C3 row
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001 – G1 cannot solve this kind of set yet: said, never a traceback
@@ -699,6 +700,10 @@ def put_on(context, ld) -> object:
                       else "warn"))
     for n in placed.notes:
         words.append((n, "ok"))
+    if LS.TWO_CARRY in str(getattr(placed.rating, "words", "")):     # task 0689: the window rates as the sheet's C3
+        from ..core import places
+        words.append(("3 or 4 legs on a rigid load: rated as two legs carrying it, as the plan's C3 row "
+                      f"({places.where('lifting_rigging')}: 3 / 4 legs)", "ok"))
     angles = {leg: float(lg.angle) for leg, lg in leg_pairs(placed)}
     rating = float(placed.rating.rating or 0.0)
     if not rating and getattr(placed.rating, "words", ""):

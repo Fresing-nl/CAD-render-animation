@@ -572,8 +572,6 @@ def add_cable(scene, name: str = "", joint: str = ""):
     made = ""
     if not joint:
         made = _new_cable_joint(scene, name).name
-    scene[SETTLE_STAMP] = 1                    # (a new cable: "Settles in" means what it says, task 0137)
-    scene[ANCHOR_STAMP] = 1                    # (its touch-down is set at the first frame from the start, 0160)
     item = s.cables.add()
     item["name_was"] = name                    # (first: the rename callback sees nothing renamed, task 0160)
     with _quiet(item):
@@ -1527,6 +1525,236 @@ def _tube_points(path) -> np.ndarray:
     return pts[keep]
 
 
+CUT_DEPTH = 0.001                       # m: a drawn route that runs deeper than this into a part nobody clicked is
+#                                         refused, naming that part (task 0715)
+TENSIONER_WORDS = ("TENSIONER", "SPANNER", "SPANNVORRICHTUNG", "LINEAR WINCH")   # an assembly named so
+
+
+def _home_of(ob):
+    """The nearest assembly above ``ob`` in the CAD structure – the empties a joint puts in between are skipped (None:
+    it sits right under its model's root)."""
+    p = build.logical_parent(ob) if ob is not None else None
+    if p is None or p.get(build.PROP_KIND) != "assembly" or p.get(build.PROP_ROOT):
+        return None
+    return p
+
+
+def _below(home, maps=None) -> list:
+    """Every object below ``home`` (joint empties and what they carry included), from one parent map."""
+    from . import tree_maps
+    return (maps or tree_maps.Maps()).children_recursive(home)
+
+
+def _tensioner_of(ob):
+    """The assembly above ``ob`` named like a tensioner (None: it is in none)."""
+    p = build.logical_parent(ob) if ob is not None else None
+    while p is not None and p.get(build.PROP_KIND) in ("part", "assembly"):
+        if p.get(build.PROP_ROOT):
+            return None
+        name = str(p.get(build.PROP_NAME, p.name) or "").upper()
+        if any(w in name for w in TENSIONER_WORDS):
+            return p
+        p = build.logical_parent(p)
+    return None
+
+
+def cuts_into(scene, path, rows: list, clicked: set, cable_r: float, mounts: dict | None = None,
+              free_end: bool = False) -> tuple | None:
+    """Task 0715: the first part nobody clicked that a drawn route runs into – (part, how deep (m), how far along the
+    route (m)) – or None. The route's middle line is looked at every half radius; a part counts when the cable's skin
+    reaches more than ``CUT_DEPTH`` into its mesh. ``clicked``: the names of the parts the route was clicked on (they
+    carry it; ``route_clicked``). ``mounts``: name -> [(centre, reach)] – the frames that hold a clicked wheel, left
+    alone that near it, and touching up to half the cable's thickness between the wheels on either side
+    (``route_mounts``). Hoses, cables, chains, tracks that are made, parts named like a cable,
+    drawn objects and hidden parts are not looked at. ``free_end``: the end hangs free – its drop after the last wheel
+    only stands for "it goes on from here" and is not looked at."""
+    from mathutils.bvhtree import BVHTree
+    pts = np.asarray(path.points, dtype=float)
+    if free_end and len(path.first) and len(path.counts) == len(path.first):
+        pts = pts[:int(path.first[-1]) + max(1, int(path.counts[-1]))]
+    if len(pts) < 2:
+        return None
+    step = max(0.5 * float(cable_r), 0.002)
+    seg = np.diff(pts, axis=0)
+    length = np.linalg.norm(seg, axis=1)
+    out, s_out, s0 = [pts[:1]], [np.zeros(1)], 0.0
+    for a, d, n in zip(pts[:-1], seg, length):
+        k = max(1, int(math.ceil(n / step)))
+        t = np.arange(1, k + 1, dtype=float) / k
+        out.append(a + d * t[:, None])
+        s_out.append(s0 + n * t)
+        s0 += float(n)
+    samples, along = np.concatenate(out), np.concatenate(s_out)
+    lo, hi = samples.min(axis=0) - cable_r, samples.max(axis=0) + cable_r
+    from . import drawn as _drawn
+    from . import tracks as _tracks
+    skip = set(clicked) | {ob.name for ob in flex.flex_parts(scene)} | {ob.name for ob in cable_parts(scene)} | \
+        {ob.name for ob in _tracks.track_parts(scene)} | {ob.name for ob in candidates(scene)}
+    mounts = mounts or {}
+    worst = None
+    for ob in build.iter_parts(scene):
+        if ob.name in skip or ob.get(build.PROP_EXCLUDED) or _drawn.is_drawn(ob) or not len(ob.data.vertices):
+            continue
+        try:
+            if not ob.visible_get():
+                continue
+        except (AttributeError, ReferenceError, RuntimeError):
+            continue
+        w = _world(ob)
+        box = _at(w, np.array([tuple(c) for c in ob.bound_box], dtype=float))
+        blo, bhi = box.min(axis=0) - cable_r, box.max(axis=0) + cable_r
+        if not ((blo <= hi) & (bhi >= lo)).all():
+            continue
+        near = np.flatnonzero(((samples >= blo) & (samples <= bhi)).all(axis=1))
+        if not len(near):
+            continue
+        verts, tris = flex._mesh_arrays(ob.data)
+        if not len(tris) or len(tris) > HUGE:
+            continue
+        tree = BVHTree.FromPolygons([tuple(v) for v in verts], [tuple(t) for t in tris], all_triangles=True)
+        inv = np.linalg.inv(w)
+        local = _at(inv, samples[near])
+        held = mounts.get(ob.name, ())
+        for k, q in zip(near, local):
+            if any(float(np.linalg.norm(samples[k] - c)) < reach for c, reach, _s0, _s1 in held):
+                continue
+            limit = max(CUT_DEPTH, 0.5 * cable_r) if any(s0 <= along[k] <= s1 for _c, _r, s0, s1 in held) \
+                else CUT_DEPTH
+            hit, normal, _i, _d = tree.find_nearest(Vector(q))
+            if hit is None:
+                continue
+            at = _at(w, np.array(hit, dtype=float))
+            d = float(np.linalg.norm(samples[k] - at))
+            if d >= cable_r:
+                continue
+            rel = np.asarray(q, dtype=float) - np.array(hit, dtype=float)
+            facing = float(rel @ np.array(normal, dtype=float)) / max(float(np.linalg.norm(rel)), 1e-12)
+            # inside only when the point lies straight below a face (beside a sharp edge the nearest face's normal
+            # can point away: CLAUDE.md §8, the clash check's knife edge)
+            depth = cable_r + d if facing < -0.999 else cable_r - d
+            if depth > limit and (worst is None or along[k] < worst[2]):
+                worst = (ob, depth, float(along[k]))
+                break
+    return worst
+
+
+def route_clicked(rows: list, start_part, end_part, on_drum: bool) -> set:
+    """The names of the parts a drawn route rests on (``cuts_into`` leaves them alone): every wheel's, the start's and
+    the end's – and when it starts on a drum or carousel, the parts of the assembly that turns with it (its flanges,
+    rim fence and core: the cable leaves over them)."""
+    out = {r["part"].name for r in rows if r.get("part") is not None}
+    for ob in (start_part, end_part):
+        if ob is not None:
+            out.add(ob.name)
+    home = _home_of(start_part) if on_drum and start_part is not None else None
+    if home is not None:
+        out.update(o.name for o in _below(home))
+    return out
+
+
+MOUNT_ROOM = 1.0          # m beyond a clicked wheel's diameter where the frame holding it may come near the cable
+
+
+def route_mounts(rows: list, path=None) -> dict:
+    """The parts of the assembly that holds each clicked wheel (an A-frame's cheeks round its sheave) -> [(the wheel's
+    centre, how near it they are left alone, the stretch along the route (m) from the wheel before to the wheel after
+    it, where they may touch the cable up to half its thickness)]: the cable comes close to them near the wheel."""
+    out: dict = {}
+    first = np.asarray(getattr(path, "first", ()), dtype=int)
+    s = np.asarray(getattr(path, "s", ()), dtype=float)
+    span = len(first) == len(rows) and len(s)
+    from . import tree_maps
+    maps = tree_maps.Maps()
+    for i, r in enumerate(rows):
+        ob, home = r.get("part"), _home_of(r.get("part")) if r.get("part") is not None else None
+        if home is None or r.get("centre") is None:
+            continue
+        reach = 2.0 * float(r.get("radius") or 0.0) + MOUNT_ROOM
+        s0 = float(s[first[i - 1]]) if span and i > 0 else 0.0
+        s1 = float(s[first[i + 1]]) if span and i + 1 < len(rows) else (float(s[-1]) if span else 0.0)
+        for o in _below(home, maps):
+            if o is not ob:
+                out.setdefault(o.name, []).append((np.asarray(r["centre"], dtype=float), reach, s0, s1))
+    return out
+
+
+def check_route(scene, start: dict, wheels: list, end=None, diameter: float = 0.0, replace=None) -> str:
+    """Task 0715: what ``draw_cable`` would refuse for these clicks, worked out without making anything ('' = it can
+    be drawn as far as the route goes; the read-back of the drawn cable may still refuse). Draw cable route asks it
+    before it ends the pick, so a refused route keeps its clicks."""
+    cable_r = 0.5 * float(diameter or DRAWN_DIAMETER)
+    try:
+        path, rows, on_drum = _lay(scene, start, wheels, end, cable_r)
+    except PathError as exc:
+        return str(exc)
+    clicked = route_clicked(rows, start["part"], (end or {}).get("part"), on_drum)
+    clicked |= {replace.name} if replace is not None else set()     # the simplified CAD part it replaces
+    cut = cuts_into(scene, path, rows, clicked, cable_r, route_mounts(rows, path), free_end=end is None)
+    return cut_words(scene, cut, path, rows, _part_name(start["part"]), on_drum) if cut is not None else ""
+
+
+def cut_words(scene, cut: tuple, path, rows: list, start_name: str, on_drum: bool) -> str:
+    """The refusal of a route that runs into a part nobody clicked (``cuts_into``): which part, between which two
+    clicks, and what to click there (task 0715)."""
+    ob, depth, s = cut
+    name = _part_name(ob)
+    tens = _tensioner_of(ob)
+    home = tens if tens is not None else _home_of(ob)
+    hname = _bare(_part_name(home)) if home is not None else ""
+    where = f"'{name}'" + (f" (in '{hname}')" if hname and hname != name else "")
+    before, after, off = _between(path, rows, s, start_name)
+    between = f"{ut.m(off, 1)} after '{before}'" + (f", before '{after}'" if after else "")
+    if any(r.get("flip") and _part_name(r["part"]) == before for r in rows):
+        # the same wheel clicked twice in a row: the cable passes it on its other side
+        return (f"The cable would run {ut.mm(depth, 0)} into {where}, {between}: '{before}' was clicked twice in a "
+                f"row, so the cable passes it on its other side. Take the second click on '{before}' back with Backspace, "
+                "then go on from there.")
+    if tens is not None:
+        what = (f"click the cable rollers between the tracks of '{hname}' – one click on the tensioner takes them "
+                "all –")
+    else:
+        what = f"click the roller or sheave that carries it past '{name}' (or '{before}' again: its other side)"
+    return (f"The cable would run {ut.mm(depth, 0)} into {where}, {between}. Go back to '{before}' with Backspace, "
+            f"{what} and go on from there.")
+
+
+def _between(path, rows: list, s: float, start_name: str) -> tuple:
+    """(the click before the place ``s`` m along a drawn route, the click after it or '', how far after the first)."""
+    starts = [float(path.s[int(path.first[i])]) for i in range(len(rows))] if len(path.first) == len(rows) else []
+    before, after, s_before = start_name, "", 0.0
+    for i, si in enumerate(starts):
+        if si <= s:
+            before, s_before = _part_name(rows[i]["part"]), si
+        elif not after:
+            after = _part_name(rows[i]["part"])
+    return before, after, max(0.0, s - s_before)
+
+
+def _read_back_words(why: str, path, rows: list, start_name: str) -> str:
+    """Task 0715 (0665 F1 rows 1, 4): the read-back of a drawn route refused it – say where between the user's clicks
+    and what to do, before the read-back's own words ("'a bend' …" are its names, not hers)."""
+    m = re.search(r"([\d.]+) m from its start", why)
+    where = ""
+    if m:
+        before, after, off = _between(path, rows, float(m.group(1)), start_name)
+        where = f" {ut.m(off, 1)} after '{before}'" + (f", before '{after}'" if after else "")
+    names = [_part_name(r["part"]) for r in rows]
+    twice = next((n for n in names if f"'{n}' and '{n}' overlap" in why), "")
+    if twice:
+        what = f"'{twice}' was clicked twice in a row with too little room between: take the second click back"
+    elif "'a bend'" in why or "bend" in why:
+        what = ("click each roller or sheave the cable rests on there, in order – rollers in one straight line, a "
+                "tensioner (one click on it takes its cable rollers) – or fewer of the rollers that lie in line")
+    else:
+        what = "click the roller or sheave the cable rests on there, or take the click before it back"
+    return f"The route cannot be drawn{where}: {what}. (The app's reason: {why})"
+
+
+def _bare(name: str) -> str:
+    """An assembly's name as the user says it: 'TENSIONER.ASM' -> 'TENSIONER'."""
+    return re.sub(r"\.(ASM|IAM|SLDASM)$", "", str(name or ""), flags=re.IGNORECASE)
+
+
 def _free_end(rows: list, a_point, on_drum: bool) -> np.ndarray:
     """Where a free end hangs after the last wheel: ``FREE_DROP`` straight down from where the cable leaves it on the
     side it passes. Task 0532b (F1): that side comes from the way the cable arrives (the stop before it) and the click,
@@ -1685,6 +1913,11 @@ def draw_cable(scene, start: dict, wheels: list, end: dict | None = None, name: 
     if start is None or start.get("part") is None:
         raise PathError("Click where the cable starts: a drum, the top of a carousel's coil, or a point on a part.")
     path, rows, on_drum = _lay(scene, start, wheels, end, cable_r)
+    clicked = route_clicked(rows, start["part"], (end or {}).get("part"), on_drum)
+    clicked |= {replace.name} if replace is not None else set()     # the simplified CAD part it replaces
+    cut = cuts_into(scene, path, rows, clicked, cable_r, route_mounts(rows, path), free_end=end is None)
+    if cut is not None:                         # task 0715: through a part nobody clicked (a tensioner's track)
+        raise PathError(cut_words(scene, cut, path, rows, _part_name(start["part"]), on_drum))
     if on_drum and abs(float(rows[0]["axis"][2])) > CAROUSEL_UP:
         wind = True                             # task 0532b: a carousel clicked first always gets its layers
     item = add_cable(scene, name or "Cable 1", joint)
@@ -1708,13 +1941,15 @@ def draw_cable(scene, start: dict, wheels: list, end: dict | None = None, name: 
             early.append(str(exc))
     try:
         notes = read_cad(scene, find(scene, iname), part)
-    except Exception:
+    except Exception as exc:
         it = find(scene, iname)
         if it is not None:
             remove(scene, index_of(scene, it))
         drawn.delete_object(part)
         if made and joints.find(scene, made) is not None:
             joints.remove(scene, joints.find(scene, made))
+        if isinstance(exc, PathError):          # task 0715: say it between the clicks, not the read-back's contacts
+            raise PathError(_read_back_words(str(exc), path, rows, _part_name(start["part"]))) from None
         raise
     notes = [n.replace("off the cable as drawn in CAD", "off the route as drawn") for n in notes] + early
     item = find(scene, iname)
@@ -3516,8 +3751,9 @@ def _group(scene, item) -> None:
             part["fr_group_manual"] = was
         else:
             del part["fr_group_manual"]
-    logic.apply_rules(scene)
-    logic.refresh_group_materials(scene)
+    # task 0687: only the cable's own part changed group – sort and paint only it (the whole project: 13 s at 100k)
+    logic.apply_rules(scene, objs=[part])
+    logic.refresh_group_materials(scene, objs=[part])
 
 
 def _pay_driver(scene, item) -> None:
@@ -3709,15 +3945,6 @@ def cable_renamed(scene, item) -> None:
     if item.drawn:                              # task 0240: its own object and the CAD parts it replaces
         from . import drawn
         drawn.renamed(item, old)
-
-
-def version_names(scene) -> None:
-    """Cables of a project made before 0.2.125 have no ``name_was``: they know their own name from now on."""
-    if not hasattr(scene, "fresing"):
-        return
-    for it in scene.fresing.cables:
-        if it.name_was != it.name:
-            it["name_was"] = it.name
 
 
 def joint_renamed(scene, old: str, new: str) -> None:
@@ -4568,10 +4795,6 @@ def bake(scene, anim) -> list[str]:
         flex.drop_read()
         return []
     forget()
-    try:
-        version_scene(scene, live=True)         # an appended older scene: as when it is opened (task 0160)
-    except Exception as exc:                    # a Build never fails over a cable
-        print("Fresing Render: cables not brought up to date:", exc)
     _STATE["busy"] += 1
     try:
         out = _bake(scene)
@@ -5157,11 +5380,6 @@ def _on_frame(scene, _depsgraph=None):
 @persistent
 def _on_load(_dummy=None):
     forget()
-    for sc in bpy.data.scenes:
-        try:
-            version_scene(sc)
-        except Exception as exc:                # never stop a project from opening
-            print("Fresing Render: cables not brought up to date:", exc)
     # task 0216 (bug hunt 7 row 7): a copy saved while a re-bake ran holds the new water or sea with the shapes of the
     # old one; it is worked out again when it opens (in the window once the app has settled)
     if bpy.app.background:
@@ -5180,67 +5398,6 @@ def _check_opened():
     except Exception as exc:                    # never stop a project from opening
         print("Fresing Render: cables and hoses not checked on opening:", exc)
     return None
-
-
-SETTLE_STAMP = "fr_cable_settle"        # on the scene: opened (or a cable made) with 0.2.110 or newer (task 0137)
-
-
-ANCHOR_STAMP = "fr_cable_anchor"       # on the scene: its sea cables' touch-down set at the first frame (task 0160)
-
-
-def version_scene(scene, live: bool = False) -> None:
-    """Bring an older project's cables up to date, once per scene: when it opens (``load_post``) and at Build – a
-    scene appended from an older file builds the same in every session (task 0160, bug hunt 0147 row 20).
-    ``live``: Build is running (the places stored are the last Build's)."""
-    version_names(scene)
-    version_anchor(scene, live=live)            # (before the settle: it reads whether the scene is older than 0.2.110)
-    version_settle(scene)
-
-
-def version_anchor(scene, live: bool = False) -> int:
-    """A project last built at a late frame by 0.2.104 – 0.2.112 kept a touch-down set in that frame's pose, and since
-    0.2.113 the same water set again keeps it for good (bug hunt 0147 row 5: up to 73 m off on the demo). Every cable
-    into the sea gets its touch-down at the animation's first frame once (from its layback or tension, as a Build in
-    0.2.113 and newer sets it), then the scene is stamped. Returns how many cables were set."""
-    if scene.get(ANCHOR_STAMP) or not hasattr(scene, "fresing") or scene.get("fr_bake"):
-        return 0
-    # only where the old fault can be: a built animation when it opens (the touch-down a late Build set), and at Build
-    # a scene older than 0.2.110 (never opened since). A touch-down kept on purpose in a pose moved by hand (not built)
-    # is left alone (found by the independent tester).
-    old = not scene.get(SETTLE_STAMP)
-    built = bool(scene.fresing.anim_baked)
-    scene[ANCHOR_STAMP] = 1
-    if not (old if live else built):
-        return 0
-    from . import paths_sea as _sea
-    n = 0
-    for i, it in enumerate(scene.fresing.cables):
-        if not (it.enabled and it.b_kind == "SEA" and _wheels(it)):
-            continue
-        try:
-            if not _sea.anchor(scene, scene.fresing.cables[i], live=live):
-                n += 1
-        except Exception as exc:                # never stop a project from opening or a Build over it
-            print("Fresing Render: touch-down not set again:", exc)
-    if n:
-        forget()
-    return n
-
-
-def version_settle(scene) -> int:
-    """A project saved before "Settles in" meant anything to it (0.2.109 and older): a let-go cable into the sea whose
-    "Settles in" was never set gets 0 – it stays where it was let go, as it did when the project was made (task 0137;
-    0.2.103 made it sink over 4 s). The scene is stamped so it happens once. Returns how many cables changed."""
-    if scene.get(SETTLE_STAMP) or not hasattr(scene, "fresing"):
-        return 0
-    n = 0
-    for it in scene.fresing.cables:
-        if it.b_kind == "SEA" and it.get("sea_settle") is None and _let_goes(it):
-            with _quiet(it):
-                it.sea_settle = 0.0
-            n += 1
-    scene[SETTLE_STAMP] = 1
-    return n
 
 
 @persistent

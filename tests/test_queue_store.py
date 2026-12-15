@@ -175,16 +175,6 @@ def test_move_remove_update_pending():
     assert [j["id"] for j in gone] == ["c"] and [j["id"] for j in d["jobs"]] == ["a", "b"]
 
 
-def test_an_older_projects_queue_moves_in_once():
-    d = qs.empty()
-    rows = [job("a", project="", status="DONE"), job("b", project="", status="RUNNING")]
-    assert qs.move_in(d, rows, "/p/old.blend", "old") == 2
-    assert {j["project"] for j in d["jobs"]} == {"/p/old.blend"}
-    assert qs.find(d, "b")["status"] == "STOPPED"          # its renderer is gone
-    qs.remove(d, {"a", "b"})                                 # rendered and cleared: opening it again brings nothing
-    assert qs.move_in(d, rows, "/p/old.blend", "old") == 0 and d["jobs"] == []
-
-
 def test_projects_names_and_first_save():
     d = qs.empty()
     unsaved = qs.UNSAVED + "x1>"

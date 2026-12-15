@@ -139,7 +139,7 @@ def _runner(tmp_path, when, stop=False, store=None):
     blend = str(tmp_path / "p.blend")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.wm.save_as_mainfile(filepath=blend)
-    q = {"blend": blend, "when_done": when,
+    q = {"blend": blend, "when_done": when, "apps_dir": str(tmp_path / RP.OPEN_APPS),   # task 0703: no window open
          "jobs": [{"id": "a", "kind": "STILL", "shot": "X", "animation": "", "camera": "", "quality": "draft",
                    "label": "Image: X", "out_dir": str(tmp_path)}]}
     if store:
