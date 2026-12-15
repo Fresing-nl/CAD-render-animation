@@ -843,7 +843,9 @@ def test_tension_mode_numbers(sea):
     n = paths_sea.numbers(sc, it)
     assert n["bottom"] == pytest.approx(6.0, rel=1e-6)
     assert n["a"] == pytest.approx(6000.0 / (30.0 * C.G), rel=1e-6)
-    assert n["top"] - n["bottom"] == pytest.approx(30.0 * C.G * n["height"] / 1000.0, rel=1e-6)
+    air = max(n["height"] + paths_sea.bottom_z(sc, it), 0.0)       # task 0693: the piece above the water at its dry weight
+    dry = C.dry_weight(30.0, it.diameter)
+    assert n["top"] - n["bottom"] == pytest.approx((30.0 * (n["height"] - air) + dry * air) * C.G / 1000.0, rel=1e-6)
     assert n["layback"] == pytest.approx(float(C.span(n["a"], n["height"])), abs=1e-3)
     drawn_ok(sc, it)
 

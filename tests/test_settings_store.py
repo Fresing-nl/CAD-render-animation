@@ -176,11 +176,22 @@ def test_a_damaged_file_gives_the_defaults_and_a_note_and_the_app_goes_on(store)
 def test_a_wrong_value_is_left_at_its_default(store):
     from fresing_render.blender import prefs
     with open(store.path(), "w", encoding="utf-8") as fh:
-        json.dump({"format": sf.FORMAT, "version": 1, "settings": {"backup_minutes": 999, "keep_howto": True}}, fh)
+        json.dump({"format": sf.FORMAT, "version": 1, "settings": {"backup_minutes": "999", "keep_howto": True}}, fh)
     store.load()
     p = prefs.get()
     assert p.backup_minutes == 5 and p.keep_howto is True
     assert len(store.notes()) == 1 and "backup_minutes" in store.notes()[0]
+
+
+def test_a_value_beyond_a_narrowed_range_takes_its_end(store):
+    """Task 0706 (0668 E 5): 0525 narrowed "Every (minutes)" to 1–30; an earlier 45 is now 30, not the default 5."""
+    from fresing_render.blender import prefs
+    with open(store.path(), "w", encoding="utf-8") as fh:
+        json.dump({"format": sf.FORMAT, "version": 1, "settings": {"backup_minutes": 45, "keep_howto": True}}, fh)
+    store.load()
+    p = prefs.get()
+    assert p.backup_minutes == 30 and p.keep_howto is True
+    assert len(store.notes()) == 1 and "45 → 30" in store.notes()[0]
 
 
 def test_nothing_is_read_or_written_in_a_background_blender_without_the_test_file(store, monkeypatch):

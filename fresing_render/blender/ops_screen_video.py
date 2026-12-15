@@ -241,6 +241,7 @@ def repoint(blend: str = "") -> int:
 def on_load(_dummy=None):
     try:
         repoint()
+        screens.check_videos()                  # 0668 FG 2: a video still missing shows standby, never pink
     except Exception as exc:  # noqa: BLE001 - a load must never stop here
         print("Fresing Render (screens): could not find the videos beside the project:", exc)
 

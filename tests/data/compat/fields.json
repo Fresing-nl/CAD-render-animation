@@ -1021,6 +1021,7 @@
    "items": {
     "4k": 3,
     "hd": 1,
+    "mail": 4,
     "preview": 0,
     "qhd": 2
    },
@@ -13879,6 +13880,12 @@
    ],
    "kind": "derived"
   },
+  "fr_email_res": {
+   "files": [
+    "blender/email_clip.py"
+   ],
+   "kind": "choice"
+  },
   "fr_env": {
    "files": [
     "blender/assets_scene.py",
@@ -14544,6 +14551,7 @@
   },
   "fr_house": {
    "files": [
+    "blender/cameras.py",
     "blender/house_import.py",
     "blender/toolbox_inbox.py"
    ],
@@ -17092,6 +17100,7 @@
   "fr_wcrane": {
    "files": [
     "blender/maker_workshop.py",
+    "blender/video.py",
     "blender/workshop_crane.py"
    ],
    "json": true,
@@ -17099,6 +17108,7 @@
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/workshop_crane.py"
    ],
@@ -17422,7 +17432,8 @@
   },
   "fr_ws_age": {
    "files": [
-    "blender/maker_looks.py"
+    "blender/maker_looks.py",
+    "blender/ui_maker_looks.py"
    ],
    "kind": "derived"
   },
@@ -17452,6 +17463,7 @@
   },
   "fr_ws_door_key": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/maker_doors.py"
    ],
@@ -17466,7 +17478,8 @@
   "fr_ws_doors": {
    "files": [
     "blender/maker_doors.py",
-    "blender/maker_workshop.py"
+    "blender/maker_workshop.py",
+    "blender/video.py"
    ],
    "kind": "derived"
   },
@@ -17478,7 +17491,9 @@
   },
   "fr_ws_key": {
    "files": [
-    "blender/maker_looks.py"
+    "blender/maker_looks.py",
+    "blender/ui_maker_looks.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -17496,6 +17511,7 @@
   },
   "fr_ws_part": {
    "files": [
+    "blender/cameras.py",
     "blender/maker_workshop.py"
    ],
    "kind": "derived"

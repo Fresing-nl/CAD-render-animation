@@ -200,6 +200,39 @@ lead motion; 0623a's file, 0623a merged first), their tests.
    floor) to over the machine's middle at its top + 0.5 m; the hook travels at its highest; one undo step.
 4. Tests (the drag held and followed; the pick; the lead motion's rows; 0 clashes along it on the test mill).
 
+### Report (0623c, 14 Dec 2026 – branch `task/0623c-runway-view`)
+
+**What changed.** `ops_maker_workshop._Drag`: a live corner drag raises `maker_cranes.HOLD` (the cranes stand as
+they are while the walls follow the mouse) and takes it down at the release or Esc (`_let_go`, also when the release
+fails) – the one sync runs before the "Move corner" undo step is pushed (R5); a big-file drag holds nothing (the walls
+are made once at the release anyway). `_pick`: a click that lands on no corner / wall / opening / column but inside a
+runway's area picks its crane, `maker.pick = "crane k1"` (of two on one runway, the one whose hook is nearer);
+the help line says "The crane "…": 10 t, span …, rail …". `maker_workshop_draw`: the runways' two rails (amber) and the
+bridge's swept area drawn while the step's fold `maker_ws_step_cranes` is open, a crane is picked, or the page holds
+`cranes_step(True)`; a picked crane shows its area like any pick. `maker_cranes`: `placed(scene)` (the plan, kept per
+settings text), `at_point`, `picked`, `lift_points`, `lift_and_move`. New operator **`fresing.ws_crane_lead`** (Lift and
+move, `UNDO` = one step): the picked crane (or the only one); pick = 1.0 m inside the room's largest door (area of
+door / double / roller / sectional / gate), on the floor; place = 0.5 m over the machine's middle at its top (the
+machine's box from `machine_roots` and what hangs below them – doors and cranes left out); the hook travels at its
+highest (`clear=0`). No door: the runway's near end; no machine: the middle of the bridge's area on the floor (said in
+the message). Nothing saved is new (no `fields.json` change).
+
+**Tests.** New `tests/test_maker_cranes_view.py` (8, bpy): the live drag held and followed (one corner out → hidden and
+said; the second corner → back 6 m longer, joints kept), Esc / put down where it was / a failing release take the hold
+down, the big-file drag, the pick (two cranes, nearer hook, corners still win, the room outside the area), the drawing's
+rails / area / hold, the plan cache, Lift and move on the test mill in the tour's hall (rows, hook at its highest, end
+point over the mill within 1 cm, **no box of the bridge / trolley / hook block / rope comes within 0.2 m over a box of
+the mill's parts at 21 slider positions** – the nearest 0.56 m, the hook block at 100 %), the words when nothing fits.
+`test_ops_maker_workshop.py`'s id list gets the new operator. Locally: these + `test_maker_cranes*.py`,
+`test_ops_maker_workshop.py`, `test_ui_maker_workshop.py` 97 passed; real app `maker_workshop` 18/18.
+
+**For 0623b / 0623d.** The page's step draw calls `maker_workshop_draw.cranes_step(<step open>)` so the runways show
+while no tool runs (today the handler is on only while a tool runs); `ui_maker_workshop.FRESING_OT_ws_show` refuses kinds
+outside `MW.PICK_KINDS` – a crane row on the page that picks needs "crane" allowed there (`maker_cranes.picked` reads
+it). `fresing.ws_crane_lead` takes `crane=` (empty = picked / only one).
+
+**Runs.** See TASKS.md row (filled at the merge).
+
 ---
 
 ## 0623d – Runway cranes P3: tour stop, PC check, function entry, guide, real-app test

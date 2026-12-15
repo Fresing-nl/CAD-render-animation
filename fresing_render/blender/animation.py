@@ -905,6 +905,9 @@ def _aside_curves(scene, warnings: list) -> None:
 LOST_LINE = "Build replaced"         # the start of the line that says a kept edit went (anim_build's message row)
 WINDOWS = "fr_anim_windows"        # on the scene: JSON {curve key: [[first, last frame], …]} of the steps that moved
 #                                    each joint in the last Build (task 0422): a step's new time carries the edits along
+OB_WINDOWS = "#parts"              # in WINDOWS (task 0694): {object name: [[first, last frame], …]} of the steps that
+#                                    moved each part (an exploded-view piece, a pose, an assembly sequence) – its keys
+#                                    changed by hand ride with them too (a curve key never starts with '#')
 EDITS = "fr_anim_edits"            # on the scene: JSON {animation: {"edits": {key: [label, keys, print]},
 #                                    "extra": {key: [label, keys]}}} – kept while the animation is not built
 
@@ -915,6 +918,48 @@ def _read_windows(scene) -> dict:
     except (TypeError, ValueError):
         return {}
     return d if isinstance(d, dict) else {}
+
+
+def _win_of(windows: dict, key: str, idb=None):
+    """The windows of the steps that moved the curve ``key`` at a Build: a joint's by its curve key, a part's
+    (``OB:…``, task 0694) by the part's name."""
+    w = windows.get(key)
+    if w is None and idb is not None and key.startswith("OB:"):
+        parts = windows.get(OB_WINDOWS)
+        w = parts.get(idb.name) if isinstance(parts, dict) else None
+    return w
+
+
+def _part_windows(okeys: dict) -> dict:
+    """{part name: [[first, last frame], …]} of the moves Build keyed for each part (task 0694): every key that runs
+    on to the next (not held) starts one – the steps' windows, read from the keys they made."""
+    out = {}
+    for name, keys in okeys.items():
+        ks = sorted(keys, key=lambda k: k[0])
+        w = [[float(a[0]), float(b[0])] for a, b in zip(ks, ks[1:]) if a[2] != "CONSTANT" and b[0] > a[0]]
+        if w:
+            out[name] = w
+    return out
+
+
+def _carried(keys: dict, old_win, new_win) -> dict:
+    """``keys`` (``_keys_of``) moved in time along the steps' new windows (a curve of the user's own on a part the
+    steps move, task 0694); the same keys when nothing moved or the windows cannot be matched."""
+    tm = _time_map(old_win, new_win)
+    if tm is None or not keys["n"]:
+        return keys
+    import numpy as np
+    n = keys["n"]
+    out = dict(keys)
+    co = keys["co"].reshape(n, 2).astype(np.float64)
+    to = _mapped(co[:, 0], *tm)
+    if np.any(np.diff(to) <= 1e-6):
+        return keys                                # (two keys would meet: they stay where they are)
+    for name in ("co", "handle_left", "handle_right"):
+        a = keys[name].reshape(n, 2).astype(np.float64)
+        a[:, 0] += to - co[:, 0]
+        out[name] = a.astype(keys[name].dtype).reshape(-1)
+    return out
 
 
 def _pack(keys: dict) -> dict:
@@ -1002,12 +1047,13 @@ def _stash(scene) -> None:
     for key, (idb, fc) in _built_curves(scene).items():
         keys = _keys_of(fc)
         info = {"alt": _alt(scene, key, idb)}
+        win = _win_of(windows, key, idb)
+        if win:
+            info["win"] = win
         if key not in old:
             if keys["n"]:
                 extra[key] = [_label(scene, idb), _pack(keys), info]
         elif _print_of(keys) != old[key]:
-            if key in windows:
-                info["win"] = windows[key]
             edits[key] = [_label(scene, idb), _pack(keys), old[key], per_key.get(key, ""), info]
     store = _read_edits(scene)
     store[name] = {"edits": edits, "extra": extra}
@@ -1069,7 +1115,7 @@ def _keep_edits(scene, kept: dict, warnings: list) -> list[str]:
             keep.add(name)
         else:                                    # the steps' keys changed somewhere: key by key
             got, gone, why = _merge_keys(hit[1], keys, _prints_read(more[0] if more else ""), info.get("win"),
-                                         windows.get(now_key))
+                                         _win_of(windows, now_key, hit[0]))
             if got:
                 keep.add(name)
             if gone:
@@ -1104,6 +1150,8 @@ def _keep_edits(scene, kept: dict, warnings: list) -> list[str]:
         except (RuntimeError, TypeError):
             lost.setdefault(name, "")
             continue
+        if info.get("win"):                      # task 0694: on a part a step moves, they ride with the step
+            keys = _carried(keys, info["win"], _win_of(windows, key, idb))
         _put_keys(fc, keys)
         keep.add(name)
     if keep:
@@ -2543,8 +2591,11 @@ def _bake(scene, anim) -> dict:
     _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name)   # task 0498: what this Build tagged
     ids = _joint_ids(scene, make=True)             # task 0422: kept edits go by the joint's id, not its name
     by_joint = {j.name: uid for uid, j in ids.values()}
-    scene[WINDOWS] = json.dumps({f'J:{by_joint[n]}:["{joints.VALUE}"]:0': sorted(w) for n, w in jwin.items()
-                                 if n in by_joint})
+    wins = {f'J:{by_joint[n]}:["{joints.VALUE}"]:0': sorted(w) for n, w in jwin.items() if n in by_joint}
+    parts = _part_windows(okeys)                   # task 0694: the parts' own keys ride with their steps too
+    if parts:
+        wins[OB_WINDOWS] = parts
+    scene[WINDOWS] = json.dumps(wins)
     prints, per_key = {}, {}
     for k, (_i, fc) in _built_curves(scene).items():
         keys = _keys_of(fc)

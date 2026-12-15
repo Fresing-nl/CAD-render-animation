@@ -22,7 +22,8 @@ fn(id="looks.light_look", order=1440, task_ws=('essentials', 'sales', 'quick', '
 fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Background & surroundings", family="scene", panel="FRESING_PT_scene",
    prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall", "scene.sea_spec"), since="0.2.12")
 fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
-   prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475")
+   prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475",
+   changed="0.2.551")     # task 0702: swapped in place
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
@@ -50,6 +51,10 @@ fn(id="scene.screens_window", order=1496, title="Screens window: click through t
    pccheck=("scene.screens",), since="0.2.515", changed="0.2.526", short="Screens window",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 300, "step through the screens of a model and set each one's glass, brightness and start"))   # task 0579b4
+fn(id="scene.screens_pause", order=1499, title="Pause the screens in the Client view and play them on again",
+   family="scene", panel="TOPBAR_PT_fresing_lead", button="fresing.screen_pause_all", guide="screens-pause",
+   tour=("screen_pause",), pccheck=("scene.screens_pause",), since="0.2.553", short="Pause screens",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0579f
 fn(id="scene.screens_shape", order=1497, title="Shape a screen: drag its corners, edges or middle on its face",
    family="scene", panel="FRESING_PT_screens", button="fresing.screen_shape", guide="screens-shape",
    tour=("screen_shape",), pccheck=("scene.screens_shape",), since="0.2.521", short="Shape a screen",
@@ -106,7 +111,7 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
 fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
-   since="0.2.360", changed="0.2.434", workspaces=("offshore", "education", "product"))
+   since="0.2.360", changed="0.2.551", workspaces=("offshore", "education", "product"))    # task 0702: a new project on North Sea
 fn(id="scene.sea_more", order=1520, title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
@@ -115,7 +120,7 @@ fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your 
    since="0.2.360", workspaces=("offshore", "education"))
 fn(id="scene.sea_fine", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
    family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
-   tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", workspaces=("offshore", "education", "product"))
+   tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", changed="0.2.551", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))
