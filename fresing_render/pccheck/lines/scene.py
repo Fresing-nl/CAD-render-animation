@@ -1958,6 +1958,58 @@ def maker_doors(ctx):
             f"puts it, shut and 60 % open; made in {r['made']:.2f} s, opened in {opened:.2f} s; render "
             f"{info['seconds']} s")
 
+@line("maker.crane", "Surroundings maker: an overhead crane on a runway in the workshop", "next",
+      what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: the made-up hall round the test mill, Add crane in "
+           "its room (10 t, two girders: the span, the runway's length and the rail's height worked out from the room), "
+           "Lift and move from the roller door to over the mill; then the room's eaves raised 1 m – the crane is "
+           "remade in place, its rail 1 m higher, its joints and the lead motion kept – and put back; rendered small "
+           "from inside the hall at the runway's end (processor, draft): judge a yellow crane spanning the hall on its "
+           "rails, the mill under it, the lamps above it", order=2578)
+def maker_crane(ctx):
+    import bpy
+
+    from ...blender import maker_cranes as MC, maker_workshop as M, render
+    from ...blender import workshop_crane as WC
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_crane_add"), "the Workshop tab's Add crane is missing")
+    _check(hasattr(bpy.ops.fresing, "ws_crane_lead"), "the Workshop tab's Lift and move is missing")
+    t0 = time.perf_counter()
+    M.set_up_test(scene, ctx.work)
+    made = time.perf_counter() - t0
+    r = MC.set_up_test(scene, ctx.work)
+    note = MC.check_test(scene)
+    root = MC.roots(scene)[r["crane"]]
+    names = {k: WC.joint(scene, root, k).name for k in ("bridge", "trolley", "hoist")}
+    rail0 = WC.crane_of(root).rail_z
+    rid = M.get(scene).rooms[0].id
+    t0 = time.perf_counter()
+    M.set_room(scene, rid, eaves=M.TEST_EAVES + 1.0)
+    bpy.context.view_layer.update()
+    eaves = time.perf_counter() - t0
+    root2 = MC.roots(scene).get(r["crane"])
+    _check(root2 is not None and root2 == root, "the crane was made again, not remade in place, after the eaves "
+                                                "change")
+    rail1 = WC.crane_of(root).rail_z
+    _check(abs(rail1 - rail0 - 1.0) < 0.01, f"the eaves 1 m higher moved the rail {rail1 - rail0:+.2f} m, not +1.00 m")
+    _check({k: WC.joint(scene, root, k).name for k in names} == names, "the crane's joints were not kept")
+    _check(scene.fresing.lead_motions.get(WC.LIFT_AND_MOVE) is not None, "Lift and move was lost by the eaves change")
+    M.set_room(scene, rid, eaves=M.TEST_EAVES)
+    bpy.context.view_layer.update()
+    MC.check_test(scene)
+    for key, v in (("workshop", made), ("crane_added", r["add"]), ("lift_and_move", r["lead_s"]),
+                   ("eaves_remake", eaves)):
+        ctx.metric(f"maker_crane.{key}", v, "s")
+    _small_output(s)
+    s.use_gpu = False
+    scene.camera = MC.test_camera(scene)
+    path = os.path.join(ctx.work, "maker_crane.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_crane", "The workshop's crane over the test mill, from the runway's end (processor, draft)",
+                model_check=False)
+    return (f"{note}; added in {r['add']:.2f} s, the eaves +1 m remade it in {eaves:.3f} s (rail "
+            f"{rail0:.2f} -> {rail1:.2f} m, joints kept); render {info['seconds']} s")
+
 @line("view.find_in", "Right-click Find in: every place a part is, one click to its row", "0.2.484",
       what="On the test crane the boom (on a joint, in a paint group and in a visibility set) right-clicked: "
            "its Find in lists Structure, its paint group, the joint that moves it and Visibility sets; a click "

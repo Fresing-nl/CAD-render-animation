@@ -83,6 +83,11 @@ fn(id="scene.maker_openings", order=1503, title="Workshop: doors and windows, al
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-doors",
    tour=("maker_workshop",), since="0.2.486", short="Workshop doors",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
+fn(id="scene.maker_cranes", order=1503.5, title="Workshop: overhead cranes on a runway – the size follows the hall; Lift and move",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_crane_add", guide="maker-cranes",
+   tour=("maker_crane",), pccheck=("maker.crane",), since="next", short="Workshop cranes",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "model an overhead crane and its runway to the hall's size and rig it to move"))   # task 0623d
 fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in the hall",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-machine",
    tour=("maker_workshop",), since="0.2.486", short="Place machine",

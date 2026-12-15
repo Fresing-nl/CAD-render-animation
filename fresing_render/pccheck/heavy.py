@@ -1677,6 +1677,62 @@ def heavy_maker_workshop(ctx):
             f"a door's Open step in {max(steps):.3f} s (slowest of 5); a door added in {added:.2f} s")
 
 
+@line("heavy.maker_crane", "Big machine: an overhead crane in the workshop round it, the hall changed", "next", (H,),
+      requires=("heavy.import",), expected=45,
+      what="The made-up hall of the Surroundings maker built round the 3,000-part machine, a 10 t double-girder crane "
+           "added in its room (Workshop, More, 6 Cranes: Add crane) and its Lift and move made; then the room's eaves "
+           "raised five times by 0.2 m – each change remakes the crane in place, its rail higher, its joints and lead "
+           "motion kept – and a change that does not touch the crane (a door added and taken out again)",
+      shows="How long a workshop change that remakes the crane takes with a big model in the project (about 0.2–0.3 s "
+            "with 25,000 objects on the 4-core test machine) and one that leaves it alone (a few hundredths of a second "
+            "more than without a crane); adding the crane once takes a few seconds",
+      not_shown="The crane drawn in the maker's view while a corner is dragged (it follows at the release), your own "
+                "halls and cranes")
+def heavy_maker_crane(ctx):
+    import bpy
+
+    from ..blender import maker_cranes as MC, maker_workshop as M
+    from ..blender import workshop_crane as WC
+    scene = ctx.scene_of("heavy.import")
+    M.set_up_test(scene, ctx.work)
+    t0 = time.perf_counter()
+    r = MC.set_up_test(scene, ctx.work)
+    MC.check_test(scene)
+    root = MC.roots(scene)[r["crane"]]
+    rail0 = WC.crane_of(root).rail_z
+    rid = M.get(scene).rooms[0].id
+    remakes = []
+    for k in range(5):
+        t0 = time.perf_counter()
+        M.set_room(scene, rid, eaves=M.TEST_EAVES + 0.2 * (k + 1))
+        bpy.context.view_layer.update()
+        remakes.append(time.perf_counter() - t0)
+    rail1 = WC.crane_of(root).rail_z
+    if abs(rail1 - rail0 - 1.0) > 0.01:
+        raise RuntimeError(f"the eaves 1 m higher moved the crane's rail {rail1 - rail0:+.2f} m, not +1.00 m")
+    if MC.roots(scene).get(r["crane"]) != root:
+        raise RuntimeError("the crane was made again instead of remade in place")
+    wid = M.get(scene).openings[0].wall
+    t0 = time.perf_counter()
+    per = M.add_opening(scene, wid, 30.0, "door", width=1.0, height=2.1)
+    bpy.context.view_layer.update()
+    untouched = time.perf_counter() - t0
+    M.remove_opening(scene, per)
+    M.set_room(scene, rid, eaves=M.TEST_EAVES)
+    MC.check_test(scene)
+    n = len(scene.objects)
+    M.remove(scene)                              # the lines after this one see the machine as it was (the crane goes too)
+    if MC.roots(scene):
+        raise RuntimeError("the crane stayed when the workshop was taken away")
+    ctx.metric("objects in the project", n, "")
+    ctx.metric("crane added", r["add"], "s")
+    ctx.metric("eaves change, crane remade (slowest of 5)", max(remakes), "s")
+    ctx.metric("change that leaves the crane alone", untouched, "s")
+    _memory(ctx)
+    return (f"{n} objects: the crane added in {r['add']:.2f} s, an eaves change that remakes it in {max(remakes):.2f} s "
+            f"(slowest of 5, rail {rail0:.2f} -> {rail1:.2f} m), a door added beside it in {untouched:.2f} s")
+
+
 @line("heavy.crane_drag", "Big machine: a crane dragged and standing still beside it, ground drawing on and off", "0.2.508", (H,),
       requires=("heavy.import",), expected=95,
       what="An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse "

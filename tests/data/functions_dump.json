@@ -5381,6 +5381,40 @@
 "short": "Workshop doors"
 },
 {
+"id": "scene.maker_cranes",
+"title": "Workshop: overhead cranes on a runway – the size follows the hall; Lift and move",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_crane_add",
+"text": "",
+"prop": "",
+"guide": "maker-cranes",
+"tour": [
+"maker_crane"
+],
+"pccheck": [
+"maker.crane"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"model an overhead crane and its runway to the hall's size and rig it to move"
+],
+"headline": false,
+"short": "Workshop cranes"
+},
+{
 "id": "scene.maker_machine",
 "title": "Workshop: place the machine in the hall",
 "family": "scene",
@@ -5485,7 +5519,7 @@
 "maker.terrain_photo"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.567",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7036,7 +7070,7 @@
 ],
 "lesson": "",
 "since": "0.2.89",
-"changed": "next",
+"changed": "0.2.566",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

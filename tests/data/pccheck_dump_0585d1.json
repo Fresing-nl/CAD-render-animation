@@ -4530,6 +4530,22 @@
    "code": "b39318cccf98d92e"
   },
   {
+   "id": "maker.crane",
+   "title": "Surroundings maker: an overhead crane on a runway in the workshop",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: the made-up hall round the test mill, Add crane in its room (10 t, two girders: the span, the runway's length and the rail's height worked out from the room), Lift and move from the roller door to over the mill; then the room's eaves raised 1 m – the crane is remade in place, its rail 1 m higher, its joints and the lead motion kept – and put back; rendered small from inside the hall at the runway's end (processor, draft): judge a yellow crane spanning the hall on its rails, the mill under it, the lamps above it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_crane",
+   "code": "729f8f511e82d826"
+  },
+  {
    "id": "lifting.own_gear_use",
    "title": "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own model and checked with its own WLL",
    "since": "0.2.471",
@@ -4564,7 +4580,7 @@
   {
    "id": "maker.terrain_photo",
    "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
-   "since": "next",
+   "since": "0.2.567",
    "modes": [
     "full"
    ],
@@ -5210,6 +5226,24 @@
    "limit": 0.0,
    "fn": "heavy_maker_workshop",
    "code": "e7717a1f0159c339"
+  },
+  {
+   "id": "heavy.maker_crane",
+   "title": "Big machine: an overhead crane in the workshop round it, the hall changed",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "The made-up hall of the Surroundings maker built round the 3,000-part machine, a 10 t double-girder crane added in its room (Workshop, More, 6 Cranes: Add crane) and its Lift and move made; then the room's eaves raised five times by 0.2 m – each change remakes the crane in place, its rail higher, its joints and lead motion kept – and a change that does not touch the crane (a door added and taken out again)",
+   "expected": 45,
+   "shows": "How long a workshop change that remakes the crane takes with a big model in the project (about 0.2–0.3 s with 25,000 objects on the 4-core test machine) and one that leaves it alone (a few hundredths of a second more than without a crane); adding the crane once takes a few seconds",
+   "not_shown": "The crane drawn in the maker's view while a corner is dragged (it follows at the release), your own halls and cranes",
+   "limit": 0.0,
+   "fn": "heavy_maker_crane",
+   "code": "34c1db85553519e6"
   },
   {
    "id": "heavy.crane_drag",
@@ -5978,6 +6012,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_crane",
   "maker_doors",
   "maker_looks",
   "maker_plan",
@@ -6418,6 +6453,7 @@
    "maker.workshop",
    "maker.looks",
    "maker.doors",
+   "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
    "maker.terrain_photo",
@@ -6458,6 +6494,7 @@
    "heavy.terrain",
    "heavy.welds",
    "heavy.maker_workshop",
+   "heavy.maker_crane",
    "heavy.crane_drag"
   ],
   "ci_layout.requires": {
@@ -6585,6 +6622,9 @@
     "own.import"
    ],
    "heavy.maker_workshop": [
+    "heavy.import"
+   ],
+   "heavy.maker_crane": [
     "heavy.import"
    ],
    "heavy.crane_drag": [
@@ -6869,6 +6909,7 @@
     "maker.workshop",
     "maker.looks",
     "maker.doors",
+    "maker.crane",
     "lifting.own_gear_use",
     "maker.terrain",
     "maker.terrain_photo",
@@ -6909,6 +6950,7 @@
     "heavy.terrain",
     "heavy.welds",
     "heavy.maker_workshop",
+    "heavy.maker_crane",
     "heavy.crane_drag"
    ],
    "tour": [
@@ -7035,6 +7077,7 @@
     "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_doors",
+    "tour.maker_crane",
     "tour.operator",
     "tour.screen",
     "tour.screen_pause",
@@ -7400,6 +7443,7 @@
    "maker.workshop",
    "maker.looks",
    "maker.doors",
+   "maker.crane",
    "lifting.own_gear_use",
    "maker.terrain",
    "maker.terrain_photo",

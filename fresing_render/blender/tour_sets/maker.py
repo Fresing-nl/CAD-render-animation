@@ -1,14 +1,17 @@
 """Test tour set "maker": Your floor plan under the mill – its build and its stops.
 
 Task 0619 (one file per set, task 0585d3): the Surroundings maker's Plan step; task 0620e: the Workshop tab – the hall
-built from the plan's layers round the mill, seen from outside and inside; task 0621f: its looks close up at a corner.
+built from the plan's layers round the mill, seen from outside and inside; task 0621f: its looks close up at a corner;
+task 0623d: a 10 t crane on a runway in the hall, Lift and move from the roller door to over the mill.
 ``order=`` puts the set and its stops at their place in the tour."""
 
 from __future__ import annotations
 
 import os
 
-from ..tour import Build, LOOK, _shot, stop, tour_set
+from ..tour import Build, LOOK, MOTION, _animation, _shot, stop, tour_set
+
+CRANE_ANIM = "Crane in the workshop"     # task 0623d: the workshop crane's Lift and move as an animation
 
 
 @tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.529",
@@ -38,6 +41,15 @@ def build_maker(b: Build):
     from .. import ui_maker_looks
     b.scene.camera = ui_maker_looks.corner_camera(b.scene)
     _shot(b, "@maker_workshop_looks")
+    # task 0623d: the crane – Add crane in the hall's room (10 t, two girders), Lift and move from the roller door to
+    # over the mill, an animation that plays it; the other stops show the hall without it
+    from .. import lead_motions, maker_cranes
+    lm = maker_cranes.set_up_test(b.scene, folder)["lead"]
+    b.scene.camera = maker_cranes.test_camera(b.scene)
+    shot = _shot(b, "@maker_crane")
+    a = _animation(b, CRANE_ANIM, shot.name)
+    lead_motions.add_step(b.scene, a, lm, 0.0, 100.0, start=0.0, seconds=10.0, label="Lift and move")
+    _cranes_shown(b.scene, False)
     _workshop_shown(b.scene, False)              # the plan's stop (and the set's start) without the hall
 
 
@@ -50,12 +62,34 @@ def _workshop_shown(scene, on: bool) -> None:
         coll.hide_viewport = not on
 
 
+def _cranes_shown(scene, on: bool) -> None:
+    """Task 0623d: the workshop's crane shows only at its own stop (its own collection, never a part)."""
+    from .. import maker_cranes
+    for root in maker_cranes.roots(scene).values():
+        maker_cranes._show(root, on)
+
+
 def _plan_only(scene):
     _workshop_shown(scene, False)
+    _cranes_shown(scene, False)
 
 
 def _with_workshop(scene):
     _workshop_shown(scene, True)
+    _cranes_shown(scene, False)
+
+
+def _with_crane(scene):
+    _workshop_shown(scene, True)
+    _cranes_shown(scene, True)
+
+
+def _check_crane(scene):
+    from .. import maker_cranes, maker_workshop
+    a = scene.fresing.animations.get(CRANE_ANIM)
+    if a is None or not any(blk.kind == "LEAD" for blk in a.blocks):
+        raise RuntimeError(f"no animation '{CRANE_ANIM}' with a Lead motion step")
+    return maker_workshop.check_test(scene) + "; " + maker_cranes.check_test(scene)
 
 
 def _check_workshop(scene):
@@ -106,3 +140,14 @@ stop("maker_workshop_looks", LOOK, "maker", "The workshop's looks close up",
      "7 Building the Weather New · Used · Old. A look change rebuilds nothing: only the faces change.",
      where="Fresing > Surroundings maker… (Workshop, More, 2 Walls)", since="0.2.529", check=_check_ws_looks,
      setup=_with_workshop, order=298)
+
+stop("maker_crane", MOTION, "maker", "A crane on a runway in the hall",
+     "Inside the hall, looking along its length: a yellow 10 t double-girder overhead crane spans the hall on runway "
+     "rails carried by the walls' columns, as wide as the room and as high as fits under the roof and its lamps. "
+     "Playing: the hook goes up from just inside the roller door, the bridge and the trolley take it over the mill at "
+     "its highest, and it comes down to half a metre over the mill. In Fresing > Surroundings maker…, Workshop, More, "
+     "step 6 Cranes: Add crane makes it (its size follows the room), the picked crane's Capacity, Girders, Control and "
+     "a colour per section are its rows, Lift and move makes the lead motion; a click in the runway's area in the view "
+     "picks it, and moving a corner of the hall makes it follow.",
+     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="next", animation=CRANE_ANIM, play=True,
+     check=_check_crane, setup=_with_crane, auto="clip", order=1046.5)

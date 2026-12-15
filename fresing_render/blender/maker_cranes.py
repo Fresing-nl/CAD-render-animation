@@ -449,3 +449,94 @@ def lift_and_move(scene, cid: str = ""):
     lm = WC.lift_and_move(scene, root, pick, place, clear=0.0)
     lm.position = 0.0
     return lm, words
+
+
+# ------------------------------------------------------------------------- task 0623d: the tour stop and PC check
+
+TEST_CHOICES = {"capacity_t": 10.0, "girders": 2}       # the tour's and the PC check's crane: 10 t, two girders
+
+
+def set_up_test(scene, folder: str) -> dict:
+    """The tour stop's and the PC check's crane (task 0623d): the workshop of ``maker_workshop.set_up_test`` round the
+    model (made when there is none yet), one 10 t double-girder crane added to its room as Add crane does, and *Lift
+    and move* from the roller door to over the machine. Returns {"crane", "lead", "add" (s), "lead_s" (s)}."""
+    if MW.get(scene) is None:
+        MW.set_up_test(scene, folder)
+    rid = MW.get(scene).rooms[0].id
+    t0 = time.perf_counter()
+    kid = add(scene, rid, **TEST_CHOICES)
+    bpy.context.view_layer.update()
+    t_add = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    lm, _words = lift_and_move(scene, kid)
+    bpy.context.view_layer.update()
+    return {"crane": kid, "lead": lm, "add": t_add, "lead_s": time.perf_counter() - t0}
+
+
+def check_test(scene) -> str:
+    """What the tour stop and the PC check check: one crane standing in the hall, its span / runway / rail as the
+    plan works them out, its three joints within their limits, the room's lamps above it, *Lift and move* with its
+    four rows ending with the hook over the machine. Raises RuntimeError with the reason."""
+    from . import joints
+    ps = [q for q in placed(scene) if q.id]
+    MW._need(len(ps) == 1, f"the workshop has {len(ps)} cranes, the test hall has 1")
+    p = ps[0]
+    MW._need(p.made, "the crane cannot stand: " + (p.problems[0].sentence(MW._show) if p.problems else "?"))
+    root = roots(scene).get(p.id)
+    MW._need(root is not None, f"the crane {p.id} has no model in the scene")
+    c = WC.crane_of(root)
+    want = C.fitted(p.crane)
+    MW._need(abs(c.span - want.span) < 1e-3 and abs(c.rail_z - want.rail_z) < 1e-3,
+             f"the crane's model is {c.span:.2f} m span at {c.rail_z:.2f} m, the plan says {want.span:.2f} m at "
+             f"{want.rail_z:.2f} m")
+    lim = C.sizes(c).limits
+    for key in ("bridge", "trolley", "hoist"):
+        j = WC.joint(scene, root, key)
+        MW._need(j is not None and j.use_limits, f"the crane's {key} joint is missing or has no limits")
+        v = joints.get_value(j)
+        MW._need(lim[key][0] - 1e-4 <= v <= lim[key][1] + 1e-4, f"the {key} joint is at {v:.2f} m, outside its limits")
+    lm = scene.fresing.lead_motions.get(WC.LIFT_AND_MOVE)
+    MW._need(lm is not None and len(lm.rows) == 4, f"no lead motion '{WC.LIFT_AND_MOVE}' with four rows")
+    keep = lm.position
+    lm.position = 100.0
+    bpy.context.view_layer.update()
+    hook = WC.hook_point(scene, root)
+    lm.position = keep
+    bpy.context.view_layer.update()
+    box = _machine_box(scene)
+    MW._need(box is not None, "there is no machine under the crane")
+    lo, hi = box
+    mid = ((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0)
+    off = ((hook.x - mid[0]) ** 2 + (hook.y - mid[1]) ** 2) ** 0.5
+    MW._need(off < 0.05 and abs(hook.z - hi[2] - PLACE_ABOVE) < 0.05,
+             f"at the end of Lift and move the hook is {off:.2f} m beside and {hook.z - hi[2]:.2f} m over the machine")
+    return (f"1 crane {C.capacity_text(c.capacity_t)}, {c.girders} girders: span {c.span:.2f} m, rail {c.rail_z:.2f} m "
+            f"on {p.carried}; Lift and move ends {hook.z - hi[2]:.2f} m over the machine")
+
+
+def test_camera(scene):
+    """A camera inside the test hall, a few metres past the machine on the side away from the door it is lifted from,
+    at eye height near the door's wall, looking back along the runway: the machine in front, the bridge across the hall
+    over it, the rails on their brackets. The scene's camera is left as it was."""
+    from mathutils import Vector
+    from . import cameras
+    keep = scene.camera
+    p = next(q for q in placed(scene) if q.id and q.made)
+    c = C.fitted(p.crane)
+    (ax, ay), (bx, by) = p.rails[0]
+    along = Vector((bx - ax, by - ay, 0.0)).normalized()
+    side = Vector((-along.y, along.x, 0.0))
+    box = _machine_box(scene)
+    mid = Vector(((box[0][0] + box[1][0]) / 2.0, (box[0][1] + box[1][1]) / 2.0, 0.0))
+    pick, _place, _w = lift_points(scene, p.id)
+    away = -along if (pick - mid).dot(along) > 0.0 else along
+    toward_door = side if (pick - mid).dot(side) > 0.0 else -side
+    eye = mid + away * 9.0 + toward_door * (0.3 * c.span) + Vector((0.0, 0.0, 2.0))
+    aim = mid - away * 3.0 + Vector((0.0, 0.0, 0.55 * c.rail_z))
+    cam = cameras.add_camera(scene, "ISO", 20.0, "Workshop crane")
+    m = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = eye
+    cam.rotation_mode = "XYZ"
+    cam.matrix_world = m
+    scene.camera = keep
+    return cam
