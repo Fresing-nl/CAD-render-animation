@@ -2346,6 +2346,22 @@
    "code": "8b555574af2d14ac"
   },
   {
+   "id": "web3d.multi_lift",
+   "title": "Web 3D model: a multi-crane lift on the page – both cranes, the hooks, the load, the shares",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_multi_lift",
+   "code": "14baf3795a6e2a88"
+  },
+  {
    "id": "web3d.explode",
    "title": "Web 3D model: exploded views as sliders",
    "since": "0.2.420",
@@ -4564,7 +4580,7 @@
   {
    "id": "maker.terrain_photo",
    "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
-   "since": "next",
+   "since": "0.2.567",
    "modes": [
     "full"
    ],
@@ -6132,6 +6148,7 @@
   "web3d_lead_motions",
   "web3d_milling",
   "web3d_moving",
+  "web3d_multi_lift",
   "web3d_small",
   "web3d_surroundings",
   "web3d_under",
@@ -6288,6 +6305,7 @@
    "web3d.film",
    "outputs.customer",
    "web3d.lead_motions",
+   "web3d.multi_lift",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -6739,6 +6757,7 @@
     "web3d.film",
     "outputs.customer",
     "web3d.lead_motions",
+    "web3d.multi_lift",
     "web3d.explode",
     "web3d.moving",
     "web3d.under",
@@ -7007,6 +7026,7 @@
     "tour.lifting_spreader",
     "tour.lifting_gear",
     "tour.lifting_wrap",
+    "tour.multi_lift_page",
     "tour.lifting_own_gear",
     "tour.lifting_path",
     "tour.lifting_zones",
@@ -7270,6 +7290,7 @@
    "web3d.film",
    "outputs.customer",
    "web3d.lead_motions",
+   "web3d.multi_lift",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",

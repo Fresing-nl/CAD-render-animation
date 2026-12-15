@@ -267,6 +267,25 @@ def _top_of(scene, stock):
     return depth
 
 
+def _tandem_beam(ctx):
+    """0610's lift, shared by lifting.multi_slider, lifting.multi_sheet and web3d.multi_lift: two AT-100s "West" and
+    "East" and a 12 t beam 9 m long on two lift points, proposed (lift 1.5 m, travel 3 m, set down) – the test tour's
+    set-up of the set "multi_lift" (task 0613a: one set-up for both). Returns (scene, ld, it, seconds of Propose)."""
+    import bpy
+
+    from ..blender import workspaces
+    from ..blender.tour_sets import multi_lift
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
+    try:
+        ld, it, _pr, seconds = multi_lift.set_up_beam(scene, limit_by="PC check")
+    except ValueError as exc:
+        _check(False, str(exc))
+    return scene, ld, it, seconds
+
+
 def _load_lines() -> None:
     """Task 0585d1: imports every ``lines/<area>.py`` (name order), copies the names they define that this file does not
     have into its own, and sorts ``LINES`` by ``order=`` (a line without one comes last, in the order registered)."""
