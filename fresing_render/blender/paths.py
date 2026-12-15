@@ -5462,7 +5462,8 @@ def register() -> None:
 
 
 def unregister() -> None:
-    from . import clash
+    from . import cable_mark, clash
+    cable_mark.unregister()                     # (task 0532d: the red ring at a cable's tightest bend)
     for lst, fn in _handlers():
         while fn in lst:
             lst.remove(fn)

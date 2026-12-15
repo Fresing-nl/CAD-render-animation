@@ -37,6 +37,8 @@ def forget() -> None:
     """Dropped at load / undo with the cables' other runtime caches."""
     _STATE["now"].clear()
     _STATE["moment"].clear()
+    from . import cable_mark                    # (the ring's places go with the tables)
+    cable_mark.forget()
 
 
 def _paths():
