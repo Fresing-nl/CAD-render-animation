@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.573 – 16 Dec 2026 – Company sling tables – the groundwork (task 0657a)
+
+- **Lifting gear**: a sling between two colour steps (for example 2.5 t) is drawn in its step's colour – green – in the
+  3D view and in Rigging too; before, it was light grey there while its picture was green.
+- **Lifting gear**: the EN 1492 sling colours are one shade in the gear pictures and on a sling round a part in the 3D
+  view (the 3D view's was a darker, "used" shade). The gear pictures are made again once.
+- Groundwork for a company's own sling colours and sizes: a sling table can be kept in the Lifting equipment folders
+  (Company, Department or Mine), and a sling picked from it keeps its colour and sizes in the project, also on a PC
+  without that folder. Picking a size in the gear window and the window to make a table follow in the next updates.
+
 ## 0.2.572 – 15 Dec 2026 – Saved workshops: the groundwork (task 0625a)
 
 - **Surroundings maker > Workshop**: two corners lying at one place (two rooms drawn on top of each other, or a corner
