@@ -182,6 +182,42 @@ remote, walkway and a colour per section – each a change he can undo.
 - [ ] the step and the tick work; tests green; merged after 0623a (`--no-version` unless something visible ships –
       the lead says)
 
+### Report (0623b, 14–15 Dec 2026 – branch `claude/sharp-lamport-tjx7ft`)
+
+**What changed.** The Workshop tab's More page has a step **6 Cranes** (The machine and Building are now 7 and 8;
+`PICK_STEP["crane"]`, a pick "crane k1" / "crane k1.2" opens it). New `blender/ops_maker_cranes.py`: what the page reads
+(`plan` once per change of the workshop's text, the rows' words, the crane's line), Add crane by the room's size
+(**Q7**: the span worked out on a trial copy – 5 t one girder up to 12 m, else 10 t two), and the operators
+`fresing.ws_crane_add` (blue, with the room beside it – the largest room until another is chosen), `ws_crane_second`
+(the same size, named "… 2"), `ws_crane_remove` (the picked crane; the last takes its runway), `ws_crane_ral` (a RAL
+search per section, "Its start colour" first). `props.py`: the picked crane's fields on `FRMaker` (`crane_name`,
+`crane_capacity`, `crane_girders`, `crane_hook_low`, `crane_room`, `crane_rail_auto` + `crane_rail_z`, `crane_on`,
+`crane_bay`, `crane_control`, `crane_remote`, `crane_walkway`, `crane_add_room`, four get-only colour swatches) – all
+get / set through 0623a's `set_crane` / `set_runway` (one workshop change = one undo step), no `update=`, nothing stored
+(fields.json: "derived"). The crane's line under its buttons is always drawn: "Fits.", its first problem, or a refusal.
+Lift and move is drawn greyed (`fresing.ws_later`) until 0623c registers `fresing.ws_crane_lead` – 0623c merged first, so on `main` it is live. `maker_simple`: the
+**Overhead crane** tick is live – Make the workshop adds a crane by size and says "With a 10 t double-girder crane,
+span 16.56 m." (or why it cannot stand). Guide: step 6 in `080-workshop-machine.md`, the tick in `050-workshop.md`, the
+steps renumbered (7 → 8 Building, 6 → 7 The machine).
+
+**Q7 kept by hand:** a capacity / girders typed after Add crane stays through a workshop change (eaves changed) – test.
+
+**Page fit (1920 × 1080, real app, the maker window as it opens):** UI scale 1 – the whole page with step 6 open and two
+cranes fits (to step 8); UI scale 1.25 – with one crane it fits to the bottom edge, with two cranes step 8's title row
+goes below the edge (the page scrolls). Labels: none cut at either scale (checked on the pictures). Draw of the page with
+step 6 open and two cranes: median 0.72 ms (web machine).
+
+**Tests.** New `tests/test_maker_cranes_page.py` (9: Q7 both sizes and kept through a change, every field into the text
+and back, the colour search + start colour, second crane + Remove, the step's rows / fields / line drawn and the line
+of a crane that cannot stand, a refusal on the line, the Simple tick in four halls, tooltips, draw time);
+`test_ui_maker_workshop.py`'s step titles. Locally 136 passed (page, maker, cranes, simple, compat, registration, Client
+view, guide, colour inventory); real-app `maker_workshop_tab` 13/13.
+
+**Runs.** 2: the `[full run]` 49401542202 (one piece red on the known slow-runner flake `test_drag_is_no_slower_with_the_plan`; re-running that job → green), then after the claim (no version, 15 Dec 06:11) the merge of `main` (with 0623c) 49469106877 green (lane mode – a no-version merge raises nothing); `main` fast-forwarded to aebddbac (a task-list-only merge on top), claim given back. The queue waited ~5.5 h (16 tasks); the container restarted once while queued and the queue line was renewed in time.
+
+**Left open.** Picking a crane by a click in the view is 0623c's (the hint says "Pick a crane above"); the real-app
+test with Ctrl+Z, the pictures and the function entry are 0623d's. No subagents (a one-panel task along 0620's pattern).
+
 ---
 
 ## 0623c – Runway cranes P2: the view, the live drag, Lift and move
