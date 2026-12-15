@@ -1,6 +1,6 @@
 # 0749 – Study: the review mode – changes, motions and film notes in one window (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0749-study-review-mode` or the session's
+**Who:** worker · **Status:** running (15 Dec) · **Branch:** `claude/confident-mccarthy-3m80u6` (the session's)
 **Started by:** lead, 16 Dec 2026 (owner 15 Dec 23:55 – 16 Dec 00:07; "maybe do a Fable research task?") · **Model:** Fable · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0749-*.md`, `tasks/0749/`, `tasks/0749_page/` and this row, each `[skip ci]`.
 **Not:** app code on `main`; project "branches"; live working together over the internet; accounts or a server; deciding the open picks of 0590, 0593, 0596.
