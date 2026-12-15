@@ -7,7 +7,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 
 task 0655c · claude/epic-cray-icv9pw · queued 15 Dec 21:59 · seen 15 Dec 23:12
 task 0625a · claude/elegant-knuth-s05e8z · queued 15 Dec 22:04 · seen 15 Dec 23:05
-task 0624c · claude/vibrant-brown-f2mn6j · queued 15 Dec 22:12 · seen 15 Dec 23:00
+task 0624c · claude/vibrant-brown-f2mn6j · queued 15 Dec 22:12 · seen 15 Dec 23:12
 task 0630a · claude/lucid-curie-1q78wk · queued 15 Dec 22:23 · seen 15 Dec 23:11
 task 0729 · claude/confident-johnson-7v3uak · queued 15 Dec 23:04 · seen 15 Dec 23:04
 
