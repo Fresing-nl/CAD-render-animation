@@ -247,7 +247,7 @@ puts the steps' own key back there. Your keys belong to the animation: **Stop an
 you gave them last, also when you dragged one up or down in the Graph Editor – and with the
 animation not built, 6 Animation says "Your own keys of joint 'Boom' come back at the next Build & play" with
 **Forget** beside it, which lets them go. Change a step's start or **Duration** and your keys inside it move with the
-step (a key halfway through stays halfway through) – **Build & play asks first**: "Build moves your own keys: joint
+step (a key halfway through stays halfway through; also a key you set in the Graph Editor on a piece an Explode to view step or a take-apart moves: it rides with that step) – **Build & play asks first**: "Build moves your own keys: joint
 'Boom': your key at frame 51 → 76 (its step got another time)"; Undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) after the Build
 puts them back. Build & play asks only when a key really lands on another frame: a step that kept its time moves
 nothing (also a Back to CAD step after a Take apart, which moves the joints only in its last part). When a step is
@@ -465,7 +465,7 @@ Ctrl+Z.
 
 | Ready-made | What it adds | How long |
 | --- | --- | --- |
-| **Take apart · hold · back** | the sub-assembly selected (in the 3D view or 2 Structure; nothing selected: the whole model) taken apart part by part, fasteners first; a hold; then put together again (two Assembly sequence steps – the second starts 2 s after the first ends) | about 4 s each way (the time per part follows the number of parts, at most 1 s a part) + 2 s |
+| **Take apart · hold · back** | the sub-assembly selected (in the 3D view or 2 Structure; nothing selected: the whole model) taken apart part by part, fasteners first; a hold; then put together again (two Assembly sequence steps – the second starts at a set time, 2 s after the first ends: make the take-apart longer and move Put together's start too – its box says so in red while it starts before the take-apart ends) | about 4 s each way (the time per part follows the number of parts, at most 1 s a part) + 2 s |
 | **Explode · hold · back** | three Explode to view steps: 0 → 100 %, held at 100 %, 100 → 0 %. Pick the view from the list, or **Make one now** – a new view of the whole model by assembly level, ready to edit in Fresing > Exploded views… | 3 s + 2 s + 3 s |
 | **Turn around** | a Camera step that goes once round the model (Orbit 360°) at an even speed | 8 s |
 | **Fly through the cameras** | a Camera step that flies a smooth path through your saved cameras (5 Scene & Render > Cameras) in their order, looking at the model. Needs two saved cameras | 3 s from one camera to the next |

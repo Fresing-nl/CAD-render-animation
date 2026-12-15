@@ -2588,7 +2588,8 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
 
 REST_HINTS: dict = {}            # {scene name: [hint dict]} made after a new joint (``note_rests``); not saved
 REST_GAP = 0.002                 # m: boxes this close count as touching
-REST_MOST = 4000                 # parts at most read per joint (a bigger joint is judged by its biggest parts)
+REST_MOST = 4000                 # parts at most read per joint: a bigger joint is judged by the first 4000 mesh parts
+#                                  below its members in tree order (task 0694: never a pass over all of them)
 
 
 def _carried(a, b) -> bool:
@@ -2673,6 +2674,7 @@ def rest_hints(scene, j, gap: float = REST_GAP) -> list:
     if j is None or j.motion is None:
         return []
     mine = None
+    my_objs: set = set()
     out = []
     for k in scene.fresing.joints:
         if k == j or k.motion is None or k.frame is None or not k.members:
@@ -2680,10 +2682,12 @@ def rest_hints(scene, j, gap: float = REST_GAP) -> list:
         if _carried(j, k) or _carried(k, j):
             continue
         if mine is None:
-            mine = _boxes(moved_objects(scene, j))
+            objs = moved_objects(scene, j)                  # (task 0694: once, not again per part of the other joint)
+            my_objs = set(objs)
+            mine = _boxes(objs)
             if not mine:
                 return []
-        theirs = _boxes([o for o in moved_objects(scene, k) if o not in moved_objects(scene, j)])
+        theirs = _boxes([o for o in moved_objects(scene, k) if o not in my_objs])
         hit = _touching(mine, theirs, gap)
         if hit is None:
             continue
