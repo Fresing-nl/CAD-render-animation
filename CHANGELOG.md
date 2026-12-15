@@ -5,6 +5,58 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.549 – 15 Dec 2026 – A still crane stays smooth beside a big model (task 0692)
+
+- **Lifting plan**: with a crane standing still beside a big model, turning the view or moving the mouse over the side
+  panel no longer stutters. Before, every redraw looked at the whole model again – about 0.3 s at 25,000 parts, about
+  1 s with the drawing on the ground on; now 1 ms or less. A part moved, shown or hidden next to the crane is still seen
+  at the next redraw.
+- **PC check (Heavy)**: "Big machine: a crane dragged and standing still beside it" also times redraws of the still crane.
+
+## 0.2.548 – 15 Dec 2026 – Lifting plan sheet: leg forces and angles, clearer words (task 0691)
+
+- The plan sheet has a new table, **Sling legs as hung**: each leg's force (in t and kN), its angle from vertical, its
+  length and the force its check is planned for – so you can check the legs by hand.
+- A sling leg that is red because it hangs more than 60° from vertical now says so ("red: the leg is 66° from vertical,
+  above 60° it is not rated") instead of only its % of the WLL.
+- The sheet's gear table says "over" next to a use above 100 %, and – until the load hangs on the hook – that its use
+  figures are the gear window's own and the sling checks come with Hang on the hook.
+- The Chart line and the Crane use row now name the same worst-moment frame.
+- Load: when the selected assembly also holds parts the load only rests on (saddles under a pipe), the panel says so
+  and **Leave them out** takes them out of the load.
+
+## 0.2.547 – 15 Dec 2026 – The render queue: a safe Shut down and plain words (task 0703)
+
+- **7 Render queue > When done > Shut down** never closes your work: every open Fresing Render window tells the queue
+  whether it has unsaved work, and such a window keeps the PC on (a window that is still rendering or baking keeps it
+  awake too). The panel then says why: "The PC stayed on: …". Shut down and Sleep come only after Start queue's whole
+  queue – never after Stop, a failed job, Render animation or a Time test on its own, or while other jobs still wait.
+- After the PC or the app was restarted, a job that was rendering no longer shows "5 % done" for ever: it says in one
+  plain sentence that the renderer stopped and that Start queue renders it again (never Blender's start-up lines).
+- The job's box says **Processor** instead of "Graphics card" on a PC that renders without one.
+- A job that has rendered keeps the size it was rendered at when you change Size; a stopped job says what it renders
+  when started again.
+- The queue's rows shorten their words rather than cut the job's name, and "When done" and the graphics card's choice
+  are no longer cut off.
+- **Render animation** says that it started and how far it is ("Rendering now: 23 % · 6 min left") or where it waits.
+
+## 0.2.546 – 15 Dec 2026 – Clips on a slow PC, the product video's camera, framing the machine (task 0698)
+
+- **Short clip for e-mail** on a slow PC: when its time is long, the question now offers **Half size (270p)** – the clip
+  at 480 × 270, about a quarter of the work. The project keeps the choice.
+- **Only a piece of the film (From – to)** keeps the **Time test** of the whole film: the line gives the piece's own
+  time, and Render animation uses it. "Changed – test again" only for another piece, quality or size.
+- **Product video**: the camera keeps the **whole machine** in the picture all the way round the turn and while its
+  joints move (it no longer turns to watch the moving part, which put half the machine out of the picture). A model
+  without joints says where motions come from: "Machine builder – ask who set up the model".
+- **Product video and films**: an empty title card shows the project's name (before the first save, the machine's name
+  made readable – "Test mill enclosed", not "TEST.MILL.ENCLOSED"); a new Product video takes the brand kit's logo.
+- **Product video's Time test** keeps every step you changed (its Motion, an Assembly sequence's direction …), and in
+  the **Client view** it tests the video as it is – it never makes one there.
+- **Cameras in a workshop**: **Whole model**, the hero shots and **Fit** frame the machine, not the workshop's walls and
+  doors or a House Planner house (a workshop crane stays in the picture). **Fit camera to the whole motion**, the turntable and the product video say so when
+  the camera ends above the workshop's roof or inside or behind a wall.
+
 ## 0.2.545 – 15 Dec 2026 – After a crash: your work back, and team backups kept apart (task 0706)
 
 - **Recover Last Session** on the start screen no longer shows "Cannot read file …quit.blend" after a crash: it opens

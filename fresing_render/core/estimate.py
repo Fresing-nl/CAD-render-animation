@@ -175,6 +175,7 @@ def per_frame_of_test(message: str) -> float | None:
 
 
 _FACTS = re.compile(r"for (\d+) frames at (\d+)x(\d+)")
+_FACTS_TAIL = re.compile(r"about [^:]*? for \d+ frames at \d+x\d+")
 LONG_TEST = 30 * 60              # task 0559: a Time test that says more than ~30 min offers Quick look / From – to
 CHANGED = "Changed – test again"
 
@@ -196,13 +197,44 @@ def test_is_long(message: str) -> bool:
     return total is not None and total > LONG_TEST
 
 
-def test_changed(test_quality: str, message: str, quality: str, width: int, height: int, frames: int) -> bool:
+def test_changed(test_quality: str, message: str, quality: str, width: int, height: int, frames: int,
+                 film_frames: int | None = None, test_piece=(0, 0), piece=(0, 0)) -> bool:
     """Task 0559 (0550 row 28): the Time test was made with other settings than the video has now (quality, size,
-    frames). A test line that names no size (one frame) is judged by its quality only."""
+    frames). A test line that names no size (one frame) is judged by its quality only. Task 0698 (0663 #7): a test
+    of the whole film (``film_frames``) still holds when only From – to took a piece of it – its seconds per frame are
+    the same (``test_line`` says the piece's time); a test of a piece holds only for that same piece."""
     if test_quality != quality:
         return True
     facts = test_facts(message)
-    return facts is not None and facts != (frames, width, height)
+    if facts is None:
+        return False
+    if facts[1:] != (width, height):
+        return True
+    if tuple(test_piece or (0, 0))[0]:
+        return tuple(test_piece) != tuple(piece or (0, 0)) or facts[0] != frames
+    if facts[0] == frames:
+        return False
+    return not (film_frames is not None and facts[0] == film_frames)
+
+
+def duration_words(seconds: float) -> str:
+    """"40 s" / "17 min" / "1.8 h" – as a Time test's line says it (the queue's own words)."""
+    if seconds < 90:
+        return f"{seconds:.0f} s"
+    if seconds < 5400:
+        return f"{seconds / 60:.0f} min"
+    return f"{seconds / 3600:.1f} h"
+
+
+def test_line(message: str, frames: int) -> str:
+    """Task 0698 (0663 #7): a finished Time test's line for ``frames`` frames (a From – to piece of the film it
+    tested): "130.0 s per frame on X: about 17 min for 8 frames at 960x540". The line as it is when it names no
+    frames or the same number."""
+    facts, per = test_facts(message), per_frame_of_test(message)
+    if facts is None or per is None or facts[0] == frames:
+        return message or ""
+    return _FACTS_TAIL.sub(f"about {duration_words(per * max(1, frames))} for {frames} frames at "
+                           f"{facts[1]}x{facts[2]}", message)
 
 
 def test_progress(progress: float, left: float | None) -> str:
@@ -224,7 +256,8 @@ class Choice:
 
 
 SMALLER_SIZE = {"8k": "4k", "4k": "hd", "qhd": "preview", "hd": "preview"}   # about half the width and height
-SIZE_NAMES = {"preview": "540p", "hd": "1080p", "qhd": "1440p", "4k": "4K", "8k": "8K"}
+EMAIL_SMALLER = {"preview": "mail"}   # task 0698 (0663 #7): only the e-mail clip goes on down to 480 x 270
+SIZE_NAMES = {"mail": "270p", "preview": "540p", "hd": "1080p", "qhd": "1440p", "4k": "4K", "8k": "8K"}
 
 
 def smaller(video: bool, seconds_of, quality: str, resolution: str, piece: tuple | None) -> list[Choice]:

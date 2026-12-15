@@ -237,14 +237,16 @@ def _film(a) -> tuple[int, int]:
 
 
 def _test_per_frame(scene, a, quality: str, w: int, h: int, piece) -> float | None:
-    """Seconds per frame of a finished Time test of the same quality, size and piece with no step changed since."""
+    """Seconds per frame of a finished Time test of the same quality, size and piece with no step changed since.
+    Task 0698 (0663 #7): a test of the whole film holds for a From – to piece of it too (the same seconds per
+    frame); a test of a piece only for that piece."""
     from . import animation, queue
     test = queue.last_time_test(scene, a.name)
     if test is None or test.status != "DONE" or a.get(animation.TEST_OLD) == test.job_id:
         return None
     if test.quality != quality or f"at {w}x{h}" not in (test.message or ""):
         return None
-    if (test.piece_first, test.piece_last) != tuple(piece or (0, 0)):
+    if test.piece_first and (test.piece_first, test.piece_last) != tuple(piece or (0, 0)):
         return None
     return E.per_frame_of_test(test.message)
 
@@ -317,7 +319,7 @@ def email_seconds(scene, mode: str | None = None, quality: str | None = None,
     fps = int(film.fps) if film is not None else 25
     q = quality or (film.quality if film is not None else s.turntable_quality)
     frames = studio.turntable_timing(EC.SECONDS, fps)[0] if film is None else int(round(EC.SECONDS * fps)) + 1
-    w, h = _video_size("presentation" if film is None else film.out_format, resolution or EC.RESOLUTION)
+    w, h = _video_size("presentation" if film is None else film.out_format, resolution or email_clip.size_of(scene))
     sp = measure(scene, q, w, h, video=True)
     return None if sp is None else E.video_seconds(sp, _samples(q), w, h, frames)
 
@@ -419,8 +421,15 @@ def _piece_choice(scene, a):
 
 def choices(scene, make: Make) -> list[E.Choice]:
     s = scene.fresing
-    if make.what in ("QUEUE", "EMAIL"):
-        return []                                  # the clip is small already (960 x 540, 5 s)
+    if make.what == "QUEUE":
+        return []
+    if make.what == "EMAIL":                       # task 0698 (0663 #7): on a slow PC the clip at 480 x 270
+        from . import email_clip
+        half = E.EMAIL_SMALLER.get(email_clip.size_of(scene))
+        if not half:
+            return []
+        secs = paced(scene, make, seconds(scene, make, resolution=half))
+        return [] if secs is None else [E.Choice("HALF", f"Half size ({E.SIZE_NAMES.get(half, half)})", secs)]
     if make.what == "VIDEO":
         a = _anim(scene, make.anim)
         if a is None:
@@ -561,6 +570,13 @@ def smaller(scene, make: Make, what: str) -> str:
         if what == "HALF" and a.out_resolution in E.SMALLER_SIZE:
             a.out_resolution = E.SMALLER_SIZE[a.out_resolution]
             return f"Size: {E.SIZE_NAMES.get(a.out_resolution, a.out_resolution)}"
+        return ""
+    if make.what == "EMAIL":
+        from . import email_clip
+        half = E.EMAIL_SMALLER.get(email_clip.size_of(scene))
+        if what == "HALF" and half:
+            email_clip.set_size(scene, half)
+            return f"Size: {email_clip.size_words(scene)}"
         return ""
     if make.what == "TURNTABLE":
         from . import turntable
