@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.558 – 15 Dec 2026 – Sales first looks (task 0714)
+
+- **Logos in the solid view**: a logo now shows its own colour in the solid view instead of a grey box.
+- **Import settings window**: it never opens narrower than 560 px any more, so Continue is always in sight.
+- **Screens in Sales**: the Screens functions are in the Sales workspace, so Search finds them and Go there works.
+- **Plain words**: the render quality tips say "real light" instead of "Cycles"; the logos list says "logos and text" instead of "decals".
+
 ## 0.2.557 – 15 Dec 2026 – Lifting gear window: your units, true place names, the side panel stays (task 0690)
 
 - **Lifting gear window**: the sizes and loads in its words, hover texts, node names and tooltips follow your units (lb and in with Imperial), also the sentence after Put on the load and the own-gear window.

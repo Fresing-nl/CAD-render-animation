@@ -43,12 +43,12 @@ fn(id="scene.maker_weather", order=1492, title="Workshop weather: New, Used or O
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0621f
 fn(id="scene.screens", task_ws=("sales",), order=1495, title="Screens: a video playing on a flat face of the model", family="scene",
    panel="FRESING_PT_screens", button="fresing.screen_add", guide="screens", tour=("screen",),
-   pccheck=("scene.screens",), since="0.2.498", changed="next", short="Screens",
+   pccheck=("scene.screens",), since="0.2.498", changed="0.2.558", short="Screens",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 900, "put a video on a display face as a movie texture, fitted and keyed to the animation"))   # task 0579b1
 fn(id="scene.screens_window", task_ws=("sales",), order=1496, title="Screens window: click through the screens, what each plays, when (its steps on the time line), glass, brightness, View",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.screens_window", guide="screens-window", tour=("screen",),
-   pccheck=("scene.screens",), since="0.2.515", changed="next", short="Screens window",
+   pccheck=("scene.screens",), since="0.2.515", changed="0.2.558", short="Screens window",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 300, "step through the screens of a model and set each one's glass, brightness and start"))   # task 0579b4
 fn(id="scene.screens_pause", order=1499, title="Pause the screens in the Client view and play them on again",
@@ -57,12 +57,12 @@ fn(id="scene.screens_pause", order=1499, title="Pause the screens in the Client 
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0579f
 fn(id="scene.screens_shape", task_ws=("sales",), order=1497, title="Shape a screen: drag its corners, edges or middle on its face",
    family="scene", panel="FRESING_PT_screens", button="fresing.screen_shape", guide="screens-shape",
-   tour=("screen_shape",), pccheck=("scene.screens_shape",), since="0.2.521", changed="next", short="Shape a screen",
+   tour=("screen_shape",), pccheck=("scene.screens_shape",), since="0.2.521", changed="0.2.558", short="Shape a screen",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 300, "resize and move a movie-texture plane by hand so it stays inside a display face"))   # task 0579c
 fn(id="scene.screens_ready", task_ws=("sales",), order=1498, title="Ready-made screens: a monitor, HMI, wall TV, pendant or status display, a control desk or a video wall made by the app",
    family="scene", panel="FRESING_PT_screens", button="fresing.screen_ready_add", guide="screens-ready",
-   tour=("screen_ready",), pccheck=("scene.screens_ready",), since="0.2.520", changed="next", short="Ready screens",
+   tour=("screen_ready",), pccheck=("scene.screens_ready",), since="0.2.520", changed="0.2.558", short="Ready screens",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a monitor or a video wall to size, put it in the scene and map a video on it"))   # task 0579e
 fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
