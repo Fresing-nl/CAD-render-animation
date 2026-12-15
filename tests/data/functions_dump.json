@@ -9056,11 +9056,12 @@
 "whole_model"
 ],
 "pccheck": [
-"app.view_nav"
+"app.view_nav",
+"app.view_heals"
 ],
 "lesson": "",
 "since": "0.2.426",
-"changed": "0.2.539",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

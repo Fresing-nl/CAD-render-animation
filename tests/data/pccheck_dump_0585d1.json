@@ -4418,6 +4418,22 @@
    "code": "c0f2b468b9a1cd21"
   },
   {
+   "id": "app.view_heals",
+   "title": "A lost 3D view heals itself: one wheel tick puts a view that went blank right again",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0747: views 1 km out turned every way with the near clip of 0.01 mm that made the owner's view go blank (its matrix could not be inverted, every wheel tick raised an error), worked out as Blender does: some are lost, none with the app's near-clip floor. With a window: the main 3D view broken on purpose that way (3 km out), one wheel tick through the app's own operator – the clips put right, no error, the quiet line; the page windows' empty place in the main window – one wheel tick shows the whole crane; the time of the check on a normal tick",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_view_heals",
+   "code": "147f9b4d455d954c"
+  },
+  {
    "id": "make.parts_list",
    "title": "Parts list (CSV)",
    "since": "0.2.430",
@@ -4612,7 +4628,7 @@
   {
    "id": "scene.roads",
    "title": "Roads on the ground: a street, a side street joined to it, a country road",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "full"
    ],
@@ -5228,7 +5244,7 @@
   {
    "id": "heavy.roads",
    "title": "Big ground with a long road: add, drag, the view turning",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "heavy"
    ],
@@ -5891,6 +5907,7 @@
   "WELDMENT_GAP",
   "_Drop",
   "_TOUR_MAKE_WHAT",
+  "_Wheel",
   "_banded",
   "_boom_joint",
   "_check",
@@ -5902,7 +5919,9 @@
   "_finish_scene",
   "_gcode_fusion_g43",
   "_gltf_triangles",
+  "_inverts",
   "_load_lines",
+  "_lost_views",
   "_mean_light",
   "_mill_scene",
   "_ob",
@@ -5961,6 +5980,7 @@
   "app_tools",
   "app_units",
   "app_usage",
+  "app_view_heals",
   "app_view_nav",
   "app_window_place",
   "app_windows",
@@ -6494,6 +6514,7 @@
    "assets.poly_haven",
    "assets.ambientcg",
    "app.view_nav",
+   "app.view_heals",
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
@@ -6950,6 +6971,7 @@
     "assets.poly_haven",
     "assets.ambientcg",
     "app.view_nav",
+    "app.view_heals",
     "make.parts_list",
     "make.instructions",
     "scene.overhead_crane",
@@ -7488,6 +7510,7 @@
    "assets.poly_haven",
    "assets.ambientcg",
    "app.view_nav",
+   "app.view_heals",
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
