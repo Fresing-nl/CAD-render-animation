@@ -190,7 +190,9 @@ def after(scene, ws, names) -> None:
 
 def machine_moved(scene) -> None:
     """Task 0725: Place the machine put it down (its click, once – never while the mouse moves): the footprint is
-    measured again and the map made again, so the truck lanes keep clear of where it now stands."""
+    measured again and the map made again, so the truck lanes keep clear of where it now stands. Called by the click
+    in ops_maker_machine.py; a script that calls maker_workshop.place_machine itself calls this after it (else the map
+    follows the machine at the next change of the workshop)."""
     from . import maker_workshop as MW
     ws = MW.get(scene)
     if ws is None:
