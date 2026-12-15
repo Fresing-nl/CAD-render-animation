@@ -1,6 +1,6 @@
 # 0706 – Backups: after a crash, recovery and the team folder
 
-**Who:** worker · **Status:** running · **Branch:** `claude/loving-feynman-r1i0vt`
+**Who:** worker · **Status:** done in 0.2.545 · **Branch:** `claude/loving-feynman-r1i0vt`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/backups.py`, `blender/backups.py`, `blender/prefs.py` (the Backups box – or move it to a `SETTINGS_SECTIONS` line in `backups.py`, CLAUDE.md §6), `core/settings_file.py`, `blender/quiet.py` (the splash's Recover only – 0712 owns its View menu entry)
 **Waits for:** nothing
@@ -72,7 +72,14 @@ the other two prove Blender's raw "Cannot read file …quit.blend" and that a sa
   operator and the question's autosave choice), `pccheck/lines/app.py`, `tools/ui_test_quiet.py`, `tests/test_quiet.py`.
 
 **Tested:** locally (4-core web machine) the 17 files of the area, 346 tests; the PC-check lines backups.makes_one,
-backups.after_a_crash, app.quiet (bpy module); real-app `backups`, `quiet`. GitHub: see runs below.
+backups.after_a_crash, app.quiet (bpy module); real-app `backups`, `quiet`. GitHub: 16 of the 18 new tests failed on main before the fix.
+
+**Runs needed: 3.** `[full run]` 49318335786 red – three frozen dumps / a monkeypatch this change must update
+(`test_pccheck_split`, `test_functions_split`, `test_settings_assets`) and an unrelated `test_lead_dropdown` timing;
+fixed and pushed once. `[full run]` 49343252685 green after one "re-run failed jobs" (`test_drag_is_no_slower_with_the_plan`,
+known flake). Landing run 49424426744 (full: main brought core files) green after one "re-run failed jobs" (real-app
+`liftdrawing`, known runner-speed flake). Released as **0.2.545** (main run 49427711159: published, Windows update
+check, offered to the apps). Merge queue: queued 14 Dec 20:00, claimed 15 Dec 00:56.
 
 **Not done / open:** the crash itself (row 2 of 0663) is 0670's. The reviewer's own repro
 `tasks/0668/E_settings/test_e_backups_share.py` now errors in its helper (it writes into `<share>/Unsaved projects`,

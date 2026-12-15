@@ -650,7 +650,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0703 | **The render queue: safe end (no Shut down with unsaved work) and plain words** (fix wave 14 Dec) | worker | Opus · High | running (14 Dec, branch claude/loving-brahmagupta-60rqhg) | tasks/0703-queue-safety-words.md |
 | 0704 | **Asset downloads and the picker's grid: a page at a time** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec, branch claude/ecstatic-rubin-v0e9k8) | tasks/0704-asset-downloads-grid.md |
 | 0705 | **Units round 2: every output in the user's units** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (0350d merged 14 Dec; brief 14 Dec) | tasks/0705-units-round-2.md |
-| 0706 | **Backups: after a crash, recovery and the team folder** (fix wave 14 Dec) | worker | Opus · Medium | running (Claude Code web, branch claude/loving-feynman-r1i0vt) | tasks/0706-backups-recovery-team.md |
 | 0707 | **View at the mouse + hover ray ties** (fix wave 14 Dec) | worker | Opus · Medium | done (0.2.539) | tasks/0707-view-mouse-hover-ties.md |
 | 0708 | **Copy / paste / bring + Add model from project: the last whole-model passes** (fix wave 14 Dec) | worker | Opus · Medium | done – 0.2.542 | tasks/0708-copy-paste-bring.md |
 | 0709 | **Light mode fixes** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0709-light-mode-fixes.md |
@@ -693,6 +692,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0706 | Backups after a crash and the team folder: Recover Last Session opens the newest autosave / backup with a plain line (no "Cannot read quit.blend"), "Fresing Render closed by itself at 08:08 – your work from 08:08 is here" at the next start, a recovered / autosave project's first Save asks where and its outputs follow the saved project, never-saved backups stay on this PC (not on the team share), Settings > Backups says where they really go without probing the share, an old 45 min read as 30 | 0.2.545 |
 | 0695 | Lead motions: + by the Rows list picks a joint (3 clicks to the first, named "Lead motion"), a loop picked in a bar's field red and left out on both sides and on the 3D page (core, page twin, JS), Build's warning names the owning lead motion, Record's start leaves no empty undo step, "Stop recording (n sliders)"; also pinned the day in `test_stamps_breaker` | 0.2.544 |
 | 0694 | Motion small: hand keys on exploded-view / take-apart pieces ride with their step (`animation.OB_WINDOWS`), a key before a step moved to the very start stays outside it, Sits on gets a PC-check line + tour set / stop `sits_on`, `rest_hints` reads each joint's parts once, a grey "+ = up / down …" after a joint's value, Put together's box warns when the take-apart runs into it (the 2 s hold); 0664 row 7 (Sits on does nothing) not reproducible – real-app test with real X clicks 14/14 | 0.2.543 |
 | 0740 | Demo clip: the overhead crane lifts a machine in the workshop – 13 s, 1080p, 24 fps on branch `demo/0740-workshop-lift` (`tasks/0740/`), never merged; 102 s a frame on 4 cores, 20 samples | – (branch only) |
