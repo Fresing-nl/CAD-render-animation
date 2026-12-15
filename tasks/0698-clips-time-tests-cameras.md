@@ -84,4 +84,11 @@ camera fits the machine, but it turns about the bounds' centre); the Brand kit l
 **Recorded dump:** `tests/data/steps_0585g/dump.json.gz` – the set "productvideo" made again (the aimed-camera step is
 gone: 8 → 7 steps); every other set as recorded before.
 
-**Runs:** _filled in below._
+**Runs (4 full runs, 1 re-run of a job):** 1) branch push ran full (shared files): red on one test, the 0585g step dump
+(the product video's steps change on purpose; also showed the workshop crane left out of the tour set's camera – fixed);
+2) `[full run]` green (107 min, mostly waiting for runners); queued 7th of 13, claimed 0.2.546; 3) the land push ran full
+(`main` brought shared files): red on `test_widths_with_the_organizations_500_slots` – `main` plans 145 jobs, the limit,
+and this task's new test file adds one piece; the limit is now 148, the most for which three full runs + the claim's
+reserve still fit (`ci_precheck.share`) – **the lead should know the job count is at that ceiling**; 4) green after
+re-running one job (real app `names`: "the browser closed again", a timing failure in Ctrl+S's file browser, passed on
+re-run). Released 0.2.546 (main run: publish, Windows update check, offer – all green).
