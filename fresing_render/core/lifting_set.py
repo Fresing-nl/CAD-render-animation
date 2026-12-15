@@ -38,7 +38,7 @@ data and writes it back; G3 puts hoists into assemblies. Nothing here is stored 
   spot is the project's (``FRLiftWrap``). A set with both lift points and ends round a part, and an end round a part
   below a spreader, are refused for now (``wrap_refusals``).
 * Several start nodes are allowed in the format (two hoists or two cranes on one load); ``problems`` with
-  ``solving=True`` says "two starts: solved in a later version" (tandem is its own task).
+  ``solving=True`` says "two starts: multi-crane lifts come next" (tandem is its own task).
 
 **Refused in plain words** (``problems``: a list of sentences, never an exception): a loop, a path that splits and joins
 again ("not solved yet"), a leg straight into a leg, a node with no way to a start, an end that is not a lift point,
@@ -339,7 +339,7 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
         out.append("The set has no start: add a crane hook, a hoist's hook or a fixed point at the top.")
     elif len(starts) > 1 and solving:
         out.append(f"{len(starts)} starts (" + ", ".join(g.title(s['id']) for s in starts)
-                   + "): two hoists or cranes on one load are solved in a later version.")
+                   + "): two hoists or cranes on one load. Multi-crane lifts: the window to set one up comes next.")
     # loops (a way round back to a node)
     loop = _loop(g)
     if loop:

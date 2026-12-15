@@ -152,7 +152,7 @@ def test_every_set_has_no_problems_but_tandem():
         p = LS.problems(make())
         if name in ("w", "r"):                             # task 0604b: their spots are picked in the window
             p = [x for x in p if not x.endswith(": pick the spot on the part.")]
-        assert p == [] or (name == "h" and "later version" in p[0]), (name, p)
+        assert p == [] or (name == "h" and "comes next" in p[0]), (name, p)
 
 
 @pytest.mark.parametrize("n", [40, 200])

@@ -9,7 +9,7 @@ where a click would land stand on the help line (``maker_window.say``); what is 
 | Tool | Id | Clicks |
 | --- | --- | --- |
 | Draw walls | ``fresing.ws_draw`` | corners, snapped; back on the first point closes; a corner or a wall of the workshop ends the chain; Enter ends; Backspace = the last point back; Ctrl = no snaps; Esc drops the chain (a second Esc stops) |
-| Pick | ``fresing.ws_pick`` | a click picks a corner / opening / wall / column / room (the page shows its settings); press on a corner and drag it; Delete removes the picked item |
+| Pick | ``fresing.ws_pick`` | a click picks a corner / opening / wall / column / crane (task 0623c: inside a runway's area) / room (the page shows its settings); press on a corner and drag it; Delete removes the picked item |
 | Move corner | ``fresing.ws_corner`` | the picked corner follows the mouse, a click puts it down |
 | Add opening | ``fresing.ws_opening`` | the kind from the page (``maker.opening_kind``); a click on a wall; its middle on whole 0.1 m or the wall's middle |
 | Add column | ``fresing.ws_column`` | a click (snapped to the plan's lines – a column grid's crossings) |
@@ -21,10 +21,13 @@ pending it passes to Blender and the tool reads the workshop again.
 
 **A corner dragged on a big model** (DESIGN §4): with fewer than ``LIVE_LIMIT`` objects in the file the walls are
 made again while the mouse moves; above it the view draws the walls' outlines and they are made once, at the release
-(a change costs ~0.25 s with 25,000 objects).
+(a change costs ~0.25 s with 25,000 objects). The workshop's cranes (task 0623c) stand still while the walls follow
+the mouse (``maker_cranes.HOLD``: a crane remake costs 0.1–0.3 s) and follow once at the release, before its undo
+step is pushed (DESIGN R5 of prep P0623).
 
 **The page's buttons:** Walls from layer ▾ (replace the workshop or add them – asked when it has walls), Doors from
-layer ▾, Rebuild all, Remove the workshop, Remove (the picked item).
+layer ▾, Rebuild all, Remove the workshop, Remove (the picked item), and (task 0623c) *Lift and move* on the picked
+crane (``fresing.ws_crane_lead``).
 """
 
 from __future__ import annotations
@@ -244,6 +247,11 @@ class _Drag:
         self.at = self.start
         self.live = len(bpy.data.objects) < LIVE_LIMIT
         self.moved = False
+        self.held = False
+        if self.live:                                         # task 0623c: the cranes follow at the release
+            from . import maker_cranes
+            maker_cranes.HOLD[0] += 1
+            self.held = True
         TIMES["drag_steps"] = []
         TIMES["live"] = self.live
 
@@ -262,24 +270,40 @@ class _Drag:
         self.moved = self.at != self.start
         return s
 
+    def _let_go(self) -> None:
+        """The cranes' hold taken down: they follow the corner now (once), inside this change's undo step."""
+        if not self.held:
+            return
+        self.held = False
+        from . import maker_cranes
+        t0 = time.perf_counter()
+        TIMES["cranes"] = maker_cranes.release(self.scene)
+        TIMES["cranes_s"] = time.perf_counter() - t0
+
     def commit(self) -> bool:
         """Put it down: True when the workshop changed (one undo step is pushed)."""
         DR.DRAW["outline"] = []
-        if not self.moved:
-            if self.live and self.at != self.start:
-                maker_workshop.move_corner(self.scene, self.nid, *self.start)
-            return False
-        if not self.live:
-            t0 = time.perf_counter()
-            maker_workshop.move_corner(self.scene, self.nid, *self.at)
-            TIMES["release_s"] = time.perf_counter() - t0
+        try:
+            if not self.moved:
+                if self.live and self.at != self.start:
+                    maker_workshop.move_corner(self.scene, self.nid, *self.start)
+                return False
+            if not self.live:
+                t0 = time.perf_counter()
+                maker_workshop.move_corner(self.scene, self.nid, *self.at)
+                TIMES["release_s"] = time.perf_counter() - t0
+        finally:
+            self._let_go()
         _push("Move corner")
         return True
 
     def cancel(self) -> None:
         DR.DRAW["outline"] = []
-        if self.live and self.at != self.start:
-            maker_workshop.move_corner(self.scene, self.nid, *self.start)
+        try:
+            if self.live and self.at != self.start:
+                maker_workshop.move_corner(self.scene, self.nid, *self.start)
+        finally:
+            self._let_go()
         self.at = self.start
         self.moved = False
 
@@ -297,6 +321,11 @@ def _pick(scene, p, radius: float) -> str:
                     break
             except TypeError:
                 continue
+    if kind in ("", "room") and ws.cranes:                    # task 0623c: inside a runway's area = its crane
+        from . import maker_cranes
+        cid = maker_cranes.at_point(scene, p)
+        if cid:
+            kind, ident = maker_cranes.PICK, cid
     st = maker_workshop.state(scene)
     text = f"{kind} {ident}" if kind else ""
     if st.pick != text:
@@ -305,6 +334,17 @@ def _pick(scene, p, radius: float) -> str:
 
 
 def _picked_words(scene) -> str:
+    from . import maker_cranes
+    cid, q = maker_cranes.picked(scene)
+    if cid:
+        if q is None:
+            return "Nothing picked"
+        try:
+            name = q.crane.name
+            return (f"The crane \"{name}\": {q.crane.capacity_t:g} t, span {_show(q.crane.span)}, "
+                    f"rail {_show(q.crane.rail_z)}" if q.made else f"The crane \"{name}\" (cannot stand there now)")
+        except (AttributeError, TypeError, ValueError):
+            return "A crane"
     kind, ident, item = maker_workshop.picked(scene)
     if item is None:
         return "Nothing picked"
@@ -329,7 +369,8 @@ class FRESING_OT_ws_pick(_WsTool, bpy.types.Operator):
     bl_label = "Pick"
     bl_options = set()                       # no UNDO: a moved corner pushes its own step (task 0565)
     WHO = "pick"
-    WORDS = "Click a corner, wall, door, column or room to pick it · drag a corner to move it · Delete removes · Esc"
+    WORDS = ("Click a corner, wall, door, column, crane or room to pick it · drag a corner to move it · Delete removes"
+             " · Esc")
 
     @classmethod
     def poll(cls, context):
@@ -804,6 +845,38 @@ class FRESING_OT_ws_remove_item(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_ws_crane_lead(bpy.types.Operator):
+    """Makes the lead motion "Lift and move" for the picked crane: its hook goes up from just inside the room's
+    largest door, travels across at its highest and comes down over the machine's middle, half a metre above its top.
+    Play it with the Lead motions slider in the top bar; Ctrl+Z takes it away again"""
+
+    bl_idname = "fresing.ws_crane_lead"
+    bl_label = "Lift and move"
+    bl_options = {"REGISTER", "UNDO"}
+
+    crane: bpy.props.StringProperty(
+        options={"SKIP_SAVE"}, description="The crane's id in the workshop (\"k1\"); empty = the picked one")
+
+    @classmethod
+    def poll(cls, context):
+        if context.scene is None or not maker_workshop.has_workshop(context.scene):
+            return False
+        from . import maker_cranes
+        return any(q.made for q in maker_cranes.placed(context.scene))
+
+    def execute(self, context):
+        from . import maker_cranes
+        try:
+            lm, words = maker_cranes.lift_and_move(context.scene, self.crane)
+        except (W.WorkshopError, ValueError) as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        maker_window.redraw()
+        self.report({"INFO"}, f"Made the lead motion \"{lm.name}\": the hook {words}. Play it with Lead motions in "
+                              f"the top bar")
+        return {"FINISHED"}
+
+
 CLASSES = (FRESING_OT_ws_draw, FRESING_OT_ws_pick, FRESING_OT_ws_corner, FRESING_OT_ws_opening,
            FRESING_OT_ws_column, FRESING_OT_ws_from_layer, FRESING_OT_ws_doors_from_layer, FRESING_OT_ws_rebuild,
-           FRESING_OT_ws_remove, FRESING_OT_ws_remove_item)
+           FRESING_OT_ws_remove, FRESING_OT_ws_remove_item, FRESING_OT_ws_crane_lead)

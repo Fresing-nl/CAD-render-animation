@@ -10,7 +10,7 @@ along each long wall, or a grid over the whole room; their distances and section
 or light lines, their distance and how far they hang). A setting with a link button follows the room's size until you change it. A change
 rebuilds only the parts it touches; **Ctrl+Z** puts it back.
 
-**7 Building.** **Shell** – walls, roofs and floor only, the quickest – or **Full**, which adds the frames of doors and
+**8 Building.** **Shell** – walls, roofs and floor only, the quickest – or **Full**, which adds the frames of doors and
 windows, columns, lamps, plinths, gutters and trims. **Rebuild all** makes it again from its settings; **Remove the
 workshop** takes the building and its settings out of the project. The lamps light the hall in Cycles.
 

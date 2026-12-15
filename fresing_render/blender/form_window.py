@@ -320,12 +320,22 @@ def _own(cls) -> set:
 # opening
 # ---------------------------------------------------------------------------
 
+def window_size(kept, width: int = 0, height: int = 0, min_width: int = 0) -> tuple:
+    """The size a form window opens at: the kept one, else the first one asked for; never narrower than ``min_width``
+    (task 0714)."""
+    size = tuple(kept) if kept else (width or WIDTH, height or HEIGHT)
+    if min_width and size[0] < min_width:
+        size = (min_width, size[1])
+    return size
+
+
 def open(op, context, width: int = 0, height: int = 0, title: str = "", confirm: str | None = "OK",  # noqa: A001
-         icon: str = "", extra: dict | None = None, **dialog) -> set:
+         icon: str = "", extra: dict | None = None, min_width: int = 0, **dialog) -> set:
     """Show ``op``'s form in a window of its own (see the top of this file). Call it at the end of ``invoke`` in place
     of ``invoke_props_dialog`` / ``invoke_popup``. ``confirm`` is the Make / OK button's text (None: only Close),
     ``extra`` what the draw needs besides the properties (``invoke``'s own findings), ``width`` / ``height`` the
-    window's first size (px at UI scale 1; a size the user gave it later wins)."""
+    window's first size (px at UI scale 1; a size the user gave it later wins, but never below ``min_width`` – task 0714:
+    the Import settings window had been kept at 250 px, "Continue" out of sight)."""
     cls = type(op)
     idname = cls.bl_idname
     wm = context.window_manager
@@ -359,7 +369,7 @@ def open(op, context, width: int = 0, height: int = 0, title: str = "", confirm:
                                "(Ctrl+Space), then press it again")
         return {"CANCELLED"}
     from . import ops_make
-    size = ops_make.kept_size(place_key(idname)) or (width or WIDTH, height or HEIGHT)
+    size = window_size(ops_make.kept_size(place_key(idname)), width, height, min_width)
     ops_setup.open_window(win, area, mark=FORM_MARK, value=idname, done=_opened, size=size)
     return {"FINISHED"}
 

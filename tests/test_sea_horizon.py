@@ -45,6 +45,13 @@ def _sea():
     return _env("sea")[0]
 
 
+def _near():
+    """The sea's ``near`` (``surroundings._make_sea``: 5 x the machine's size, at least 40 m)."""
+    root = surroundings.root_object()
+    size = np.maximum(np.subtract(root["fr_max"], root["fr_min"]), 0.05)
+    return max(40.0, 5.0 * float(max(size[0], size[1])))
+
+
 def _drawn(ob=None):
     """The sea's points as drawn (the sea's own frame) and as made (the flat rings round (0, 0))."""
     ob = ob or _sea()
@@ -132,8 +139,9 @@ def test_the_curve_is_the_earths_beyond_the_flat_water(scene):
 
 
 def test_the_camera_flies_and_the_rings_follow_without_python(scene):
-    """A camera keyed 1 km along: at every frame the rings lie round it (Geometry Nodes, no driver, no handler) and
-    the waves are drawn near it."""
+    """A camera keyed 1 km along: at every frame the rings follow it (Geometry Nodes, no driver, no handler) and the
+    waves are drawn round their centre. Task 0702: the centre is the camera's place kept within near / 2 of the
+    machine, so a camera far away still sees the vessel among the waves."""
     _sea_scene(scene)
     sea = _sea()
     zw = sea.matrix_world.translation.z
@@ -145,17 +153,21 @@ def test_the_camera_flies_and_the_rings_follow_without_python(scene):
         ad = ob.animation_data
         assert ad is None or not any(fc.driver.type == "SCRIPTED" and not fc.driver.is_simple_expression
                                      for fc in ad.drivers)
+    half = 0.5 * _near()
     for f in (1, 51, 101):
         scene.frame_set(f)
         co, made = _drawn()
         cx = co[0, 0]                              # (the centre point of the fan)
-        assert abs(cx + sea.matrix_world.translation.x - cam.matrix_world.translation.x) <= sea_core.FOLLOW_SNAP, f
+        at = cam.matrix_world.translation.x - sea.matrix_world.translation.x
+        want = at * min(1.0, half / max(abs(at), 1e-6))
+        assert abs(cx - want) <= sea_core.FOLLOW_SNAP, f
         near = np.hypot(co[:, 0] - cx, co[:, 1] - co[0, 1]) < 30.0
         assert np.ptp(co[near, 2]) > 0.05, f"frame {f}: waves drawn near the camera"
 
 
 def test_the_waves_fade_from_the_camera_not_the_origin(scene):
-    """1 km away from the machine the waves are drawn round the camera; the same distance from the camera they fade."""
+    """1 km away from the machine the waves are drawn round the rings' centre (task 0702: the camera's place kept
+    within near / 2 of the machine); 2.5–3.5 km from it they fade."""
     _sea_scene(scene)
     sea = _sea()
     _camera(scene, (1000.0, 0.0, sea.matrix_world.translation.z + 10.0))

@@ -31,6 +31,7 @@ from __future__ import annotations
 import copy
 
 from . import lifting_set as LS
+from . import units_text as UT
 
 # --------------------------------------------------------------------------------------------------------------------
 # reading
@@ -681,4 +682,4 @@ def tooltip(kind: str, label: str, numbers: dict, lookup=None) -> str:
         w = None
     if w is None and isinstance(numbers.get("wll"), (int, float)):
         w = numbers["wll"] * 1000.0
-    return f"{label} – WLL {w / 1000:g} t" if w else label
+    return f"{label} – WLL {UT.t(w / 1000)}" if w else label

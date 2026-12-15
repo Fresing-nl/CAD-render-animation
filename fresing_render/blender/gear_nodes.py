@@ -45,6 +45,7 @@ import bpy
 
 from ..core import gear_layout as GL
 from ..core import lifting_set as LS
+from ..core import units_text as UT
 
 TREE = "FRGearTree"
 CANVAS = "FR gear canvas"
@@ -420,7 +421,7 @@ def solve(g, load=None) -> None:
                         res[s["id"]] = (_state(own), own)
                     else:                            # a fixed point: the set's state as its dot, no %
                         res[s["id"]] = (_state(u) if u is not None else "ok", None)
-                STATE["summary"] = (f"Rating {r.rating / 1000:.2f} t" + (f" · load {kg / 1000:g} t" if kg else "")
+                STATE["summary"] = (f"Rating {UT.t(r.rating / 1000, 2)}" + (f" · load {UT.t(kg / 1000)}" if kg else "")
                                     + (" · " + LS.weakest_words(r) if LS.weakest_words(r) else ""))
                 # the set against the load: amber from 80 %, red when the rating is below the load (owner, task 0546)
                 STATE["summary_state"] = _state(u) if u is not None else ""
@@ -543,7 +544,7 @@ def summary_look() -> tuple:
 def short_name(kind: str, d: dict) -> str:
     """The node's one line before the use %: 'Bow 4.75 t', 'Chain 10 mm', 'Point A'."""
     def t(v):
-        return f"{v:g} t" if isinstance(v, (int, float)) else ""
+        return UT.t(float(v)) if isinstance(v, (int, float)) else ""
     ref = str(d.get("ref") or "")
     cls = ref.split(":", 1)[-1].split("/")[-1] if ref else ""
     if kind == "lift_point":
@@ -558,9 +559,9 @@ def short_name(kind: str, d: dict) -> str:
     if kind == "shackle":
         return (("D " if d.get("style") == "d" else "Bow ") + t(d.get("wll"))).strip()
     if kind == "chain":
-        return f"Chain {d.get('diameter', '')} mm" if d.get("diameter") else "Chain leg"
+        return f"Chain {UT.size(float(d['diameter']) / 1000.0, 'g')}" if d.get("diameter") else "Chain leg"
     if kind == "wire":
-        return f"Wire {d.get('diameter', '')} mm" if d.get("diameter") else "Wire rope"
+        return f"Wire {UT.size(float(d['diameter']) / 1000.0, 'g')}" if d.get("diameter") else "Wire rope"
     if kind == "round_sling":
         return ("Sling " + t(d.get("wll"))).strip()
     if kind == "web_sling":
@@ -800,7 +801,7 @@ def _reconcile_new(t, g, load, new, ids):
             nid = GL.add_root(g, kind)
             write(g, load, "tandem")
             build(g, t, select=nid)
-            say(f"A second {GL.word(kind)} beside the first: a tandem lift (shown – solved in a later version).")
+            say(f"A second {GL.word(kind)} beside the first: a tandem lift (shown). Multi-crane lifts: the window to set one up comes next.")
             return ("new", kind, None)
         build(g, t)
         say("Drop it on a node: it snaps in below that node.", True)
@@ -2134,7 +2135,7 @@ def add(kind: str, under: str | None = None, numbers: dict | None = None, push: 
             nid = GL.add_root(g, kind, numbers)
             write(g, load, "tandem")
             build(g, t, select=nid)
-            say(f"A second {GL.word(kind)} beside the first: a tandem lift (shown – solved in a later version).")
+            say(f"A second {GL.word(kind)} beside the first: a tandem lift (shown). Multi-crane lifts: the window to set one up comes next.")
             if push:
                 _push("Gear: tandem")
             return Added(True, nid, STATE["msg"])

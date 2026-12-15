@@ -316,6 +316,8 @@ class Plan:
     spread: float | None = None          # the outrigger spread the chart is picked for (m); None = from the pose
     hung: bool = False                   # the load hangs on this crane's hook
     rig_checks: list = field(default_factory=list)   # the hang's checks (lifting_rig.results "checks")
+    rig_legs: list = field(default_factory=list)     # task 0691: the hang's legs (lifting_rig.results "legs": name,
+                                                     # force N, angle ° from vertical …) – why a leg is red
     rig_stale: bool = False
     allowable_pa: float | None = None    # the ground's allowable pressure (entered)
     mat: tuple | None = None             # (w, l) m of a mat under each outrigger pad; None = the pad
@@ -525,7 +527,10 @@ class Checks:
             row.value = _pct(worst["use"]) if worst.get("use") is not None else ""
             row.limit = "WLL"
             what = worst.get("title") or chk.get("title", cid)
-            if worst.get("use") is not None:
+            why = leg_reason(worst, p.rig_legs)
+            if worst.get("use") is not None and why:
+                row.words = f"{what}: {_pct(worst['use'])} of its WLL – {COLOUR[row.status]}: {why}."
+            elif worst.get("use") is not None:
                 row.words = (f"{what}: {_pct(worst['use'])} of its WLL – "
                              f"{_limit_words(row.status, p.limits.rigging)}.")
             else:
@@ -536,6 +541,33 @@ class Checks:
         if not out:
             out.append(grey("C2", "the hang has no checks"))
         return out
+
+
+def leg_reason(worst: dict, legs) -> str:
+    """Task 0691 (0664 row 8): why a sling leg's row is red when its use is not over 100 % – the leg hangs more than
+    60° from vertical ("the leg is 66° from vertical, above 60° it is not rated"); '' when its use says it or no leg
+    is that steep. ``worst``: the row's worst item (its title "Sling leg B WLL" names the leg); ``legs``: the hang's
+    legs (``name``, ``angle``)."""
+    if worst.get("status") != lifting.RED:
+        return ""
+    use = worst.get("use")
+    if use is not None and use > 1.0 + 1e-9:
+        return ""
+    title = str(worst.get("title") or "").strip().lower()
+    if not title.startswith("sling"):
+        return ""
+    cand = [lg for lg in legs or () if lg.get("angle") is not None]
+    words = title.split()
+    if len(words) >= 3 and words[1] == "leg":
+        named = [lg for lg in cand if str(lg.get("name", "")).strip().lower() == words[2]]
+        cand = named or cand
+    if not cand:
+        return ""
+    steep = max(cand, key=lambda lg: float(lg["angle"]))
+    a = float(steep["angle"])
+    if a <= lifting.MAX_LEG_ANGLE + lifting.EPS:
+        return ""
+    return (f"the leg is {ut.deg(a, 0)} from vertical, above {ut.angle(lifting.MAX_LEG_ANGLE)} it is not rated")
 
 
 # ---------------------------------------------------------------------------------------------------------------------
