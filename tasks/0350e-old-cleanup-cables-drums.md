@@ -1,6 +1,6 @@
 # 0350e – Old-project cleanup round e: cables and drums
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0350e-old-cleanup-cables-drums`
+**Who:** worker · **Status:** done · **Branch:** `task/0350e-old-cleanup-cables-drums`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/paths.py` (`version_scene` / `version_names` / `version_anchor` / `version_settle` and the call at every Build only – 0682, 0687, 0715 own other functions), `blender/spool.py` (`upgrade` / `needs_upgrade`, `fr_spool_draw`), `blender/kinds.py` (`band_changed`'s 0.2.182–0.2.286 branch), `tests/test_paths_kept.py`, `tests/test_spool_full*.py` old cases
 **Waits for:** nothing (start before 0532d)
@@ -38,4 +38,13 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done 14 Dec 2026.** Removed: `paths.version_scene / version_names / version_anchor / version_settle` with their two
+calls (load and every Build) and the stamps `fr_cable_settle` / `fr_cable_anchor`; `spool.upgrade / needs_upgrade`, the
+`DRAW` constant and `fr_spool_draw`; `kinds._band_nodes` (0.2.182–0.2.286 branch of `band_changed`). `fields.json`
+re-recorded (3 keys + 1 file line dropped). Old-project tests that proved the fix-ups were replaced by "opens without a
+crash" tests (`test_paths_kept`, `test_spool_full*`, `test_cable_renames`); `test_sea_after_build`'s old-project cases and
+`test_flex_followups_0376`'s old band-nodes case deleted. Nothing visible changed: claimed `--no-version`, no changes file.
+Not reproducible / not measured: Build time before/after on `make_test_lay.py` was not measured – the removed call returned
+at once on a stamped scene, so the expected change is nil (an expectation, not a measurement).
+Runs: 2 full (first red: `test_cable_renames` still tested the removed name fix-up; fixed), 1 catch-up green, tasks-only
+merge fast-forwarded. Open: none.

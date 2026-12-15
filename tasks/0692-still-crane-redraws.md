@@ -1,6 +1,6 @@
 # 0692 – A still crane does not redraw its zones
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0692-still-crane-redraws`
+**Who:** worker · **Status:** running · **Branch:** `task/0692-still-crane-redraws`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/lifting_zones.py`, `pccheck/heavy.py` (`heavy.crane_drag` also times a still crane), guide 130-lifting (one line)
 **Waits for:** nothing

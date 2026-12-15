@@ -24,7 +24,7 @@ import numpy as np
 from ..core import fasteners
 from ..core import freeways as F
 from ..core import freeways_pool
-from . import build
+from . import build, longjob
 
 STATS: dict = {}            # the last work-out: seconds, pieces, rounds, stays, helpers (tests, the Heavy line, report)
 SYNC_PIECES = 400           # fewer pieces: worked out at once when asked (no job), even in the window
@@ -328,9 +328,27 @@ def words(a, name: str, blockers: list) -> str:
 # the job (big targets): progress and Cancel in the window
 # ---------------------------------------------------------------------------
 
+def _on_undo(*_args):
+    """Task 0685 (review 0667 anim #5, the 0565 rule; owner's pick 0670 #2: a running job ends itself at an undo): an undo
+    or redo the job cannot see as a key (Edit > Undo) cancels it – it stops at its next tick, writes nothing and pushes no
+    step of its own, so the redo stays. Before 0685 the job went on, placed its pieces on the undone state and its own
+    step wiped the redo (the step before Explode was lost). Only hooked while the job runs."""
+    if _C["job"] is not None:
+        _C["job"]["cancel"] = True
+
+
+def _hook(on: bool) -> None:
+    for h in (bpy.app.handlers.undo_pre, bpy.app.handlers.redo_pre):
+        if on and _on_undo not in h:
+            h.append(_on_undo)
+        elif not on and _on_undo in h:
+            h.remove(_on_undo)
+
+
 class FRESING_OT_xv_realistic(bpy.types.Operator):
     """Works out each piece's own way out and the order they leave in, then shows the realistic take-apart at 100 %.
-    On a big sub-assembly it runs in the background (helper programs) with a progress line: Esc or Cancel stops it"""
+    On a big sub-assembly it runs in the background (helper programs) with a progress line: Esc or Cancel stops it, and
+    Ctrl+Z stops it and undoes"""
     bl_idname = "fresing.xv_realistic"
     bl_label = "Work out the ways out"
     bl_options = {"REGISTER", "UNDO"}
@@ -367,6 +385,7 @@ class FRESING_OT_xv_realistic(bpy.types.Operator):
         forget()
         _C["job"] = {"progress": 0.0, "view": v.name}
         self._gen = steps(scene, v)
+        _hook(True)
         wm = context.window_manager
         self._timer = wm.event_timer_add(0.05, window=context.window)
         wm.modal_handler_add(self)
@@ -377,6 +396,10 @@ class FRESING_OT_xv_realistic(bpy.types.Operator):
         from . import xviews
         if event.type == "ESC" or _C["job"] is None or _C["job"].get("cancel"):
             return self._stop(context, cancelled=True)
+        if longjob.is_undo(event):          # task 0685: Ctrl+Z / Ctrl+Shift+Z ends the job (nothing written), then undoes
+            self._stop(context, cancelled=True)
+            self.report({"INFO"}, "Stopped working out the ways out (undo)")
+            return {"CANCELLED", "PASS_THROUGH"}
         if event.type != "TIMER":
             return {"PASS_THROUGH"}
         t = time.perf_counter()
@@ -411,6 +434,7 @@ class FRESING_OT_xv_realistic(bpy.types.Operator):
             context.window_manager.event_timer_remove(self._timer)
             self._timer = None
         _C["job"] = None
+        _hook(False)
         xviews.redraw()
         return {"CANCELLED"} if cancelled else {"FINISHED"}
 

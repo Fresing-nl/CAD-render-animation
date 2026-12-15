@@ -290,8 +290,8 @@ def _draw_strip(region, scene) -> None:
         return
     STATE["drawn_key"] = _key(scene, lm)
     if not len(lm.rows):
-        _text(S.PAD_X * sc, region.height / 2, "No rows yet: add a lead motion (Add) or a joint above – each row is a "
-                                               "bar here.", 13 * sc, k["text"])
+        _text(S.PAD_X * sc, region.height / 2, "No rows yet: + by the Rows list adds a joint, Add a lead motion – each "
+                                               "row is a bar here.", 13 * sc, k["text"])
         return
     lay = layout_of(region, scene, lm)
     base = _app_colour()

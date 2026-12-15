@@ -71,6 +71,7 @@ longer).
   rides on the other, the joint's box ends with a line such as **"TROLLEY rests on BOOM but does not move with it"**
   and a button **'Trolley' sits on BOOM** – one click and the trolley rides the boom up (the same as picking it in
   Sits on). Only the parts these joints move are looked at, so it is quick on a big model too.
+- **+ = up** (grey, after the Angle / Distance value) says which way a positive value moves the joint: **up** or **down**, **left / right seen from above** for a joint that turns about an upright axis, **to +X** … for a slide that lies flat. A boom that says **+ = down** was picked the other way round: ⇆ beside Axis in Set-up turns it round. Rest the mouse on it for the sentence.
 - **Clamped** (red, on the Angle / Distance row): a step of the built animation asked this joint for more than its
   limit, so the joint stops there – rest the mouse on it for the step and the value it asked for.
 - **−** next to the list removes the joint; its parts go back to their CAD position. Joints that

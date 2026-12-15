@@ -138,8 +138,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.508",
-   "fp": "d0a40907cc89e601"
+   "changed": "0.2.548",
+   "fp": "2944d36565ec3362"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -290,6 +290,11 @@
    "added": "0.2.116",
    "changed": "0.2.230",
    "fp": "0f0627f4961fe9b7"
+  },
+  "sits_on": {
+   "added": "0.2.543",
+   "changed": "",
+   "fp": "94914f5efe75990a"
   },
   "spool": {
    "added": "0.2.85",
