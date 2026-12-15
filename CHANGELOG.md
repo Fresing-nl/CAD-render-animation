@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.560 – 15 Dec 2026 – Slings round a part from a spreader: the groundwork (task 0655a)
+
+- **8 Lifting plan > Lifting gear**: a sling round a part that cannot reach the crane hook now says so in its own words
+  – "Sling A is too short to reach the hook (… short): choose a longer sling, or hang it from a spreader." (before: "Leg
+  A is too short to reach its point").
+- Groundwork for slings round a part hung from a spreader beam or frame (task 0655): the spreader and the load are
+  worked out together, the slings hang from the spreader's padeyes (a shackle between them counted), and the spreader,
+  its top legs and the master link are drawn above the load. The gear window and Rigging still say "come later" until
+  the next two updates switch it on.
+
 ## 0.2.559 – 15 Dec 2026 – Small fixes: parts list, travel check, brochure, Client view (task 0711)
 
 - **Parts list (CSV)**: a part name that Excel would read as a formula, a date or a number (`-M12 nut`, `=…`, `3-1`, `00123`) now stays text. A look the app has no density for says "steel assumed" in **Mass from**. The list is no longer available in the Client view.
