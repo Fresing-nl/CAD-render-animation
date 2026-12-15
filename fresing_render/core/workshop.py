@@ -612,7 +612,7 @@ def to_data(ws: Workshop) -> dict:
             "openings": [dump(o) for o in ws.openings], "columns": [dump(c) for c in ws.columns],
             "mezzanines": list(ws.mezzanines), "cranes": list(ws.cranes), "markings": list(ws.markings),
             "plan": ws.plan, "weather": ws.weather}
-    if getattr(ws, "yards", None):                   # task 0630a: only when there are yards (older dicts stay as they were)
+    if isinstance(getattr(ws, "yards", None), list) and ws.yards:   # task 0630a: only when there are yards (older dicts stay as they were)
         data["yards"] = [dict(y) if isinstance(y, dict) else y for y in ws.yards]
     data.update({k: v for k, v in ws.more.items() if k not in data})
     return data

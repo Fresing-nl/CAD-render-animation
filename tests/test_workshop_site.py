@@ -84,7 +84,7 @@ def test_aprons_on_their_slope_and_the_ground_never_above_them():
         s, _t = a.local(X, Y)
         top = a.z0 + (a.z1 - a.z0) * s / a.depth
         assert np.all(t.height(X, Y) <= top + 1e-6)
-        assert np.all(t.height(X, Y) >= top - 0.06)
+        assert np.all(t.height(X, Y) >= top - S.APRON_THICK)          # never under the slab's bottom (the grid blends the step at the wall)
     roller = next(a for a in S.aprons(hall) if a.depth == 6.0)
     assert roller.z1 < roller.z0 and roller.far[2] == roller.z1
 

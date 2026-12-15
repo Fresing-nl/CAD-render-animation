@@ -281,8 +281,10 @@ def apron_part(a: Apron, name: str) -> W.Part:
     p = W.Part(name, "floor")
     c = a.corners()
     zt = [a.z0, a.z1, a.z1, a.z0]
+    fall = min(APRON_FALL * a.depth, STEP_DOWN - APRON_TOP)
+    zr = [0.0, -fall, -fall, 0.0]                     # the edges' v from the top at the wall: the same at any level
     if _area(c) < 0:
-        c, zt = c[::-1], zt[::-1]
+        c, zt, zr = c[::-1], zt[::-1], zr[::-1]
     ux, uy = a.out
     top = [(x, y, z) for (x, y), z in zip(c, zt)]
     along = math.sqrt(1.0 + ((a.z0 - a.z1) / a.depth) ** 2) if a.depth > 0 else 1.0     # UVs in metres on the slope
@@ -291,13 +293,15 @@ def apron_part(a: Apron, name: str) -> W.Part:
     for i in range(4):
         (x0, y0), (x1, y1) = c[i], c[(i + 1) % 4]
         z0, z1 = zt[i], zt[(i + 1) % 4]
+        r0, r1 = zr[i], zr[(i + 1) % 4]
         s0 = (x0 - a.origin[0]) * ux + (y0 - a.origin[1]) * uy
         s1 = (x1 - a.origin[0]) * ux + (y1 - a.origin[1]) * uy
         if abs(s0) < 1e-6 and abs(s1) < 1e-6:
             continue                                  # the edge against the wall
         L = math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2)
         p.poly([(x0, y0, z0 - APRON_THICK), (x1, y1, z1 - APRON_THICK), (x1, y1, z1), (x0, y0, z0)],
-               [(0.0, z0 - APRON_THICK), (L, z1 - APRON_THICK), (L, z1), (0.0, z0)], "slab", "concrete")
+               [(0.0, r0 - APRON_THICK), (L, r1 - APRON_THICK), (L, r1), (0.0, r0)],
+               "slab", "concrete")
     return p
 
 
@@ -315,6 +319,7 @@ def _under_apron(a_tuple, X, Y):
     dt = np.maximum(np.abs(t) - hw, 0.0)
     dd = np.sqrt(ds * ds + dt * dt)
     w = T._fall(APRON_SKIRT + 0.3, 0.3, dd)
+    w = np.where(s < 0.0, 0.0, w)                     # never behind the wall's outer face: inside stays at the level (R1)
     return z, w, dd
 
 
@@ -526,7 +531,10 @@ def fit_yard(t: T.Terrain, poly, grade: float = YARD_GRADE, at=None, own: str | 
     """A yard's plane (c, gx, gy): the best plane through the ground under it, its slope cut back to ``grade``;
     ``at`` = (x, y, z) a point it must pass (given, or with ``ws`` where it ``meets`` a building: its apron's far edge
     – a yard runs into the apron without a step). ``own``: the yard's stamp id, left out of the ground read."""
-    poly = [(float(x), float(y)) for x, y in poly]
+    try:
+        poly = [(float(x), float(y)) for x, y in poly]
+    except (TypeError, ValueError):
+        raise SiteError("A yard needs at least 3 corners, each two numbers.") from None
     if len(poly) < 3 or not all(_finite(v) for p in poly for v in p):
         raise SiteError("A yard needs at least 3 corners, each two numbers.")
     if not _finite(grade) or grade < 0:
@@ -542,7 +550,12 @@ def fit_yard(t: T.Terrain, poly, grade: float = YARD_GRADE, at=None, own: str | 
     if g > grade:
         gx, gy = (gx * grade / g, gy * grade / g) if g > 0 else (0.0, 0.0)
     if at is not None:
-        x, y, z = (float(v) for v in at)
+        try:
+            x, y, z = (float(v) for v in at)
+        except (TypeError, ValueError):
+            raise SiteError("A yard's meeting point is three numbers (x, y, z).") from None
+        if not all(_finite(v) for v in (x, y, z)):
+            raise SiteError("A yard's meeting point is three numbers (x, y, z).")
         c = z - gx * (x - mx) - gy * (y - my)
     return (float(c - gx * mx - gy * my), float(gx), float(gy))
 
@@ -649,7 +662,7 @@ def yard_part(y: dict, name: str, holes=()) -> W.Part | None:
         zz = z(x, yy) - c
         return (x * e1[0] + yy * e1[1] + zz * e1[2], x * e2[0] + yy * e2[1] + zz * e2[2])
     p = W.Part(name, "floor")
-    m = y["surface"]
+    m = y.get("surface", "concrete")
     outline = W._with_holes(pts, holes) if holes else pts
     for q in W._triangles(outline):
         if _area(q) < 0:
@@ -794,7 +807,7 @@ def add_building(ws: W.Workshop, kind: str, at=(0.0, 0.0), turn: float = 0.0, le
                  name: str = "") -> list:
     """A ready-made building of ``kind`` (``RECIPES``) put into the workshop: its middle at ``at``, turned ``turn``
     degrees, its floor at ``level``; no lamps (an outdoor building is seen from outside – F8). Returns its room ids."""
-    if kind not in RECIPES:
+    if not isinstance(kind, str) or kind not in RECIPES:
         raise SiteError(f"A building is one of {', '.join(RECIPES)}.")
     lv = _level_number(level)
     try:
