@@ -76,5 +76,11 @@ Outside the listed area: `ops_maker_machine.py` and `ui_maker_workshop.py` (two 
 still changes under the lock – the window is closed there, so nothing reaches it. Under xvfb the first Esc into the
 window after working in the main window sometimes only focused it (1 of 3 runs); the test sends a second.
 
-**Runs:** _filled in after the merge._
+**Runs:** two `[full run]`s and the catch-up (which ran full). Full run 1 (49629…): red on `maker_terrain` (15/16 –
+**mine**: the maker opened right after a reopen was closed by the new "a project's window closes" timer; fixed, the
+close is dropped once the user opens the maker) and the known `test_drag_is_no_slower_with_the_plan`. Full run 2
+(49632319833): `welds` "Cancel stops the picker" and `quiet` "redo panel back" – one "re-run failed jobs" green. The
+landing run (49640014273, 0.2.568): `quiet` + `welds` once, `test_lead_dropdown` draw time (5.6–6.0 ms vs 5.0 on
+GitHub; 1.0–1.8 ms here on the branch and on `main` alike) three times – the 3rd "re-run failed jobs" green. `welds`
+passes here alone and in its piece's order. Then `main` merged (task files only) and fast-forwarded to 0351c45.
 
