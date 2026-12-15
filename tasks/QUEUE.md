@@ -8,7 +8,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 task 0718 · claude/cad-render-animation-0718-y7qzvr · queued 14 Dec 23:44 · seen 15 Dec 05:14
 task 0690 · claude/affectionate-euler-bcrnvt · queued 15 Dec 00:41 · seen 15 Dec 05:25
 task 0623b · claude/sharp-lamport-tjx7ft · queued 15 Dec 00:42 · seen 15 Dec 05:21
-task 0631a · claude/brave-planck-wm8hye · queued 15 Dec 00:52 · seen 15 Dec 05:13
+task 0631a · claude/brave-planck-wm8hye · queued 15 Dec 00:52 · seen 15 Dec 05:25
 task 0714 · claude/keen-thompson-drczqt · queued 15 Dec 01:11 · seen 15 Dec 05:20
 task 0709 · claude/eager-fermat-gjsg2q · queued 15 Dec 01:18 · seen 15 Dec 05:24
 task 0711 · claude/determined-goldberg-xhs5qg · queued 15 Dec 02:55 · seen 15 Dec 05:23
