@@ -413,7 +413,8 @@ def along_view(scene, cb) -> dict:
     from . import lay_stations
     info = lay_stations.along_info(cb)
     t = info.get("tightest")
-    low_now = bool(t) and t.get("r") is not None and float(t["r"]) < float(info.get("mbr") or 0.0)
+    from ..core import lay_line as _L
+    low_now = bool(t) and t.get("r") is not None and bool(_L.under(float(t["r"]), float(info.get("mbr") or 0.0)))
     if t and t.get("r") is not None:
         first = (f"Tightest bend: R {U.show('bend', t['r'])} at {t['label']}"
                  + (f", frame {t['frame']}" if t.get("frame") is not None else ""), low_now)

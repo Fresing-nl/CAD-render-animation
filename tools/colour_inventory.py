@@ -99,6 +99,8 @@ PLACES = {
     # --- 3D-view overlays (gpu) ------------------------------------------------------------------------------------
     B + "clash.py": row("Red clash overlay RED (1,0.08,0.05,0.5) drawn over the clashing parts (l.46, 1323)", "on the 3D view",
         "no", FINE, "A meaning colour (clash red), half see-through: reads on dark and light views. Table `clash red` in MEANING."),
+    B + "cable_mark.py": row("Red ring RED (0.95,0.12,0.1) round a cable's tightest bend (task 0532d, l.23, 127)",
+        "on the 3D view", "no", FINE, "A meaning colour (a problem: red), a thin ring: reads on dark and light views."),
     B + "joint_show.py": row("Joint highlight GREEN (app colour), riders LIGHT (0.62,0.85,0.55), ARROW warm yellow (l.38-42, 441)",
         "on the 3D view", "partly", FINE,
         "Since 0502 every line and shape has the dark EDGE and the label its LABEL_BOX: fine on any view (prep 0549a). Was: " "Yellow ARROW (1,0.78,0.1) and pale-green LIGHT riders (alpha 0.25) have low contrast on a light 3D background; "
