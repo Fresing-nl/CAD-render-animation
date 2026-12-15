@@ -151,7 +151,7 @@ Blender files, the Outdoor tab, `maker_terrain.py`. The looks (0633). Crossings 
 
 # 0629b – Roads in Blender
 
-**Who:** worker · **Status:** done (15 Dec) · **Branch:** `ccr-36f80ae9-z96aoh` (the session's branch) · **Model:** Opus · effort High
+**Who:** worker · **Status:** done (15 Dec, 0.2.570) · **Branch:** `ccr-36f80ae9-z96aoh` (the session's branch) · **Model:** Opus · effort High
 **Area:** `blender/maker_roads.py` (new); additive: `blender/maker_terrain.py` (hook calls only), `pccheck/lines/scene.py`,
 `pccheck/heavy.py`, a tour set, `tests/data/compat/fields.json`
 
@@ -238,6 +238,16 @@ all: the Blender with a window never answered) – on Windows without a graphics
 measured (a two-line Windows-only skip, no independent review: it only skips). The second full run: one timing test
 of the lifting lane (`test_lifting_path_app`, 0.446 s against 0.444 s) – re-run, green.
 
+**Landed as 0.2.570** (15 Dec). The merge of `main` met task 0628b (plants) in six files: the terrain's hooks are
+now told every tile after a read or a refill (0628b's call; the tiles `_sync_tiles` filled are dropped from `_FILLED`
+there, `_all`), Grow still tells only the tiles it made (`_flush`); the tour set builds the roads before the plants (the
+plants stand on the final ground), the roads' stop moved to order 296.8 and the PC line `scene.roads` to 2588 (0628b's
+photo swatch and plants took 296.5 / 2585 / 2587); a broken auto-merge of the two `unregister` lines in the package's
+`__init__.py` was fixed by hand. Checked locally on the merge: 894 terrain / roads / plants / split tests, the outdoor
+tour set and its clash test, the PC lines maker.terrain, maker.terrain_photo, scene.plants, scene.roads (all OK).
+The catch-up went **full** (a conflict settled by hand in code): green at the first try (run 49656265847, 151 jobs,
+12 min). In all: 3 full runs + 2 job re-runs.
+
 **Subagents:** none.
 
 **Open points**
@@ -251,7 +261,7 @@ of the lifting lane (`test_lifting_path_app`, 0.446 s against 0.444 s) – re-ru
 
 # 0629c – The Roads step on the Outdoor tab
 
-**Who:** worker · **Status:** open · **Branch:** `task/0629c-roads-step` · **Model:** Opus · effort Medium (Sonnet for
+**Who:** worker · **Status:** open – can start · **Branch:** `task/0629c-roads-step` · **Model:** Opus · effort Medium (Sonnet for
 the guide text)
 **Area:** `blender/ops_maker_roads.py` (new); shared: `blender/ui_maker_outdoor.py` (the new step, after 0628c),
 `blender/maker_map.py` (roads on the Map view), `blender/ops_maker_terrain.py` (the `STROKE_END` hook, one line),
