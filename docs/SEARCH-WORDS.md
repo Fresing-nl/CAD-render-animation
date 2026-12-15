@@ -114,4 +114,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
 | draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
+| password, passcode, pin code, code for the client view, lock the laptop, hand over the laptop, customer cannot leave, lock with a pin | #client-pin |
 | person for size, person next to the machine, show a person next to the machine for size, human for scale | #props |

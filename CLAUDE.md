@@ -671,6 +671,9 @@ fresing_render/            the Blender extension (Python package)
                            hands the same read to the lesson highlight (`highlight.draw_shared`); any error or two misses
                            = `off()` (one console line, the fallback boxes); Settings > Side panel: One function open at a
                            time, Lines and shaded rows; the theme's box outline via `app_colour.EXTRA_FIELDS`
+    client_pin.py          task 0733: the optional PIN on the Client view – in memory only (a salted hash, core/client_pin.py), set by
+                           ``fresing.client_pin_set`` (Workspace list, under Client view), asked by Unlock… (``lock.py``), cleared when
+                           the lock goes off; it keeps a visitor in the Client view and protects no data (list of the ways out in its docstring)
     workspaces.py lock.py  task 0062: the project's workspace (`ws_name`, `ws_data`, `ws_ticks`), what a project uses
                            (`in_use`), switching, own-workspace files; lock.py = the Client view's lock (operators
                            refused except `ALLOWED`, objects unclickable + locked and put back, keys swallowed, Outliner

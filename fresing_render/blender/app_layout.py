@@ -160,6 +160,15 @@ class FRESING_OT_open_app_layout(bpy.types.Operator):
         name="Unsaved changes", items=SAVE_ITEMS, default="SAVE", options={"SKIP_SAVE"},
         description="What happens to unsaved changes: saved first, or left out")
 
+    @classmethod
+    def poll(cls, context):
+        # task 0733: starting again forgets the PIN – with one on, the Client view is left through Unlock… only
+        from . import client_pin
+        if client_pin.active():
+            cls.poll_message_set("The Client view has a PIN: Fresing > Unlock… leaves it first")
+            return False
+        return True
+
     def invoke(self, context, event):
         from . import updates
         if updates.project_dirty() and not os.environ.get(DRY_ENV):

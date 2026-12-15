@@ -4532,7 +4532,7 @@
   {
    "id": "maker.kept",
    "title": "Surroundings maker: the workshop keeps your own work – a material, a part moved, a copy",
-   "since": "next",
+   "since": "0.2.568",
    "modes": [
     "full"
    ],
@@ -4580,7 +4580,7 @@
   {
    "id": "maker.terrain_photo",
    "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
-   "since": "next",
+   "since": "0.2.567",
    "modes": [
     "full"
    ],
@@ -4688,6 +4688,22 @@
    "limit": 0.0,
    "fn": "screens_ready_line",
    "code": "96031c53221a2505"
+  },
+  {
+   "id": "app.client_pin",
+   "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Locks the test crane in the Client view with a PIN (the dialog's own steps), tries Unlock… with a wrong PIN (it stays locked and says so; five wrong tries in a row make it wait), then with the right one (it leaves and the PIN is gone). The PIN keeps a visitor in the Client view; it protects no data",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_client_pin",
+   "code": "29a72b95b72df896"
   },
   {
    "id": "heavy.scene",
@@ -5876,6 +5892,7 @@
   "animation_sequence_frame",
   "annotations",
   "app_click_pick",
+  "app_client_pin",
   "app_editors",
   "app_first_setup",
   "app_first_start_view",
@@ -6444,7 +6461,8 @@
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
-   "scene.screens_ready"
+   "scene.screens_ready",
+   "app.client_pin"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -6896,7 +6914,8 @@
     "scene.screen_step",
     "scene.screens_pause",
     "scene.screens_shape",
-    "scene.screens_ready"
+    "scene.screens_ready",
+    "app.client_pin"
    ],
    "heavy": [
     "heavy.scene",
@@ -7428,7 +7447,8 @@
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
-   "scene.screens_ready"
+   "scene.screens_ready",
+   "app.client_pin"
   ]
  }
 }

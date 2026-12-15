@@ -3172,3 +3172,44 @@ def app_switch(ctx):
             workspaces.switch(scene, ws_before)
         except KeyError:
             pass
+
+
+@line("app.client_pin", "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving", "next",
+      what="Locks the test crane in the Client view with a PIN (the dialog's own steps), tries Unlock… with a wrong PIN "
+           "(it stays locked and says so; five wrong tries in a row make it wait), then with the right one (it leaves "
+           "and the PIN is gone). The PIN keeps a visitor in the Client view; it protects no data", order=2600)
+def app_client_pin(ctx):
+    import bpy
+
+    from ...blender import client_pin, lock, workspaces
+    scene = ctx.fresh(MACHINE)
+    was = workspaces.name_of(scene)
+    clock = [1000.0]
+    real, client_pin.CLOCK[0] = client_pin.CLOCK[0], (lambda: clock[0])
+    try:
+        _check(bpy.ops.fresing.client_pin_set.poll(), "Client view with a PIN… cannot be pressed")
+        _check(bpy.ops.fresing.client_pin_set("EXEC_DEFAULT", pin1="1234", pin2="1235") == {"CANCELLED"},
+               "two different PINs were taken")
+        _check(not lock.ON[0] and not client_pin.active(), "a PIN set with two different entries changed something")
+        _check(bpy.ops.fresing.client_pin_set("EXEC_DEFAULT", pin1="1234", pin2="1234") == {"FINISHED"},
+               "Client view with a PIN did not lock")
+        _check(lock.ON[0] and client_pin.active(), "the PIN is not on in the Client view")
+        _check(not bpy.ops.fresing.client_pin_set.poll(), "Client view with a PIN… can be pressed inside the Client view")
+        _check(bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="0000") == {"CANCELLED"} and lock.ON[0],
+               "a wrong PIN left the Client view")
+        for _ in range(3):
+            bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="1111")
+        bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="2222")        # the 5th wrong try: the wait starts
+        _check(client_pin.waiting() > 0, "five wrong tries did not start the wait")
+        bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="1234")
+        _check(lock.ON[0], "the right PIN worked during the wait")
+        clock[0] += 31
+        _check(bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="1234") == {"FINISHED"} and not lock.ON[0],
+               "the right PIN did not leave the Client view")
+        _check(not client_pin.active() and workspaces.name_of(scene) == was, "the PIN stayed or the workspace is not back")
+        return "set; wrong PIN stays; 5 wrong tries wait 30 s; the right PIN leaves; no PIN afterwards"
+    finally:
+        client_pin.CLOCK[0] = real
+        client_pin.clear()
+        if workspaces.locked(scene):
+            workspaces.switch(scene, was)

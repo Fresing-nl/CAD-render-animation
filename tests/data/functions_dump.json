@@ -1347,6 +1347,28 @@
 "short": ""
 },
 {
+"id": "panel.client_pin",
+"title": "Client view with a PIN: Unlock… asks for four digits (kept while the app runs)",
+"family": "panel",
+"panel": "FRESING_PT_workspace",
+"fold": "",
+"button": "fresing.client_pin_set",
+"text": "",
+"prop": "",
+"guide": "client-pin",
+"tour": [],
+"pccheck": [
+"app.client_pin"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
 "id": "panel.essentials",
 "title": "Essentials: where a new user starts – a first picture and a simple motion",
 "family": "panel",
@@ -5342,7 +5364,7 @@
 ],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5370,7 +5392,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5398,7 +5420,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5487,7 +5509,7 @@
 "maker.terrain_photo"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.567",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7038,7 +7060,7 @@
 ],
 "lesson": "",
 "since": "0.2.89",
-"changed": "next",
+"changed": "0.2.566",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
