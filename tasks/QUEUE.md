@@ -10,7 +10,7 @@ task 0715 · claude/cad-render-task-0715-on7vj9 · queued 14 Dec 21:17 · seen 1
 task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 15 Dec 02:50
 task 0693 · task/0693-sea-end-grips-catenary · queued 14 Dec 22:18 · seen 15 Dec 02:59
 task 0623c · task/0623c-runway-view · queued 14 Dec 22:59 · seen 15 Dec 02:52
-task 0713 · task/0713-lessons-hub-setup · queued 14 Dec 23:11 · seen 15 Dec 02:49
+task 0713 · task/0713-lessons-hub-setup · queued 14 Dec 23:11 · seen 15 Dec 03:01
 task 0718 · claude/cad-render-animation-0718-y7qzvr · queued 14 Dec 23:44 · seen 15 Dec 03:00
 task 0690 · claude/affectionate-euler-bcrnvt · queued 15 Dec 00:41 · seen 15 Dec 02:57
 task 0623b · claude/sharp-lamport-tjx7ft · queued 15 Dec 00:42 · seen 15 Dec 02:56
