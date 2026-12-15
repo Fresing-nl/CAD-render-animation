@@ -6,7 +6,10 @@
 The **Surroundings maker** builds the place round your machine. Open it from the **Fresing** menu > **Surroundings
 maker…**: a window of its own, with the steps on the left and the floor seen from above on the right. Two tabs along
 its top: **Outdoor** (the [ground round the machine](#outdoor-terrain)) and
-**Workshop**; **Simple** shows the main settings, **More** all of them.
+**Workshop**; **Simple** shows the main settings, **More** all of them. **Close** (beside them) or **Esc** closes the
+window – a click tool that runs takes its own Esc first. The window does not come back with the project when you
+open it again, and it closes when the workspace changes to the Client view (the page cannot change the workshop
+there).
 
 The Workshop's first step is **1 Floor plan**: a drawing of your hall lies on the floor under the machine, so you can
 see where the machine stands and draw the walls over it ([The workshop](#workshop)).
