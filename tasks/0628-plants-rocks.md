@@ -102,7 +102,7 @@ for a bad rect, a bad tile list, a shape variant out of range. Locally all terra
 **Measured (web machine, 4 cores):** the whole 260 m site, 5 layers painted at 0.5 (~28,700 plants): 0.43 s (prep:
 0.27–0.33 s on its site); a channel dab + its plants r 3 / 8 / 25 m: 4.5 / 4.7 / 38 ms.
 
-**Runs:** see below. **Left open:** `Layer(kind="bush", source="kind:boulder")` is allowed (a shape of another kind –
+**Runs:** 4 full runs + 1 lane run. Full 1 red on two things outside this task (a date pinned in `test_stamps_breaker.py`, fixed on main by 0695; the `liftdrawing` flake); full 2 red on the job count 146 > 145 (raised on main by 0698); full 3 red only on the `lessoni` flake, green after re-running that job. After the claim, the land merge brought shared core files from main, so the catch-up came out as a lane run; the merge got its own `[full run]` (full 4), red only on the timing test `test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan`, green after re-running that job. Merged without a version on 15 Dec. **Left open:** `Layer(kind="bush", source="kind:boulder")` is allowed (a shape of another kind –
 on purpose); `Pad.keep` at exactly 0.5 + reach is ~1e-30, not 0 (no plant can grow there). Leftover branch:
 `prep/0628-scatter` (the owner may delete it).
 
