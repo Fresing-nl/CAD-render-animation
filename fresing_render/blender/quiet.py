@@ -600,9 +600,15 @@ def _has(idname: str) -> bool:
 def splash_lines() -> list:
     """The operator ids of the splash's Fresing lines, in order (tests, the PC check)."""
     from . import ops_demo
-    out = ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session", "fresing.tour_take",
+    out = ["fresing.close_ask", "wm.open_mainfile", _recover_id(), "fresing.tour_take",
            ops_demo.FRESING_OT_demo_make.bl_idname, "fresing.user_guide"]
     return [i for i in out if not i.startswith("fresing.") or _has(i)]
+
+
+def _recover_id() -> str:
+    """Task 0706 (0663): the splash's Recover Last Session is the app's – never Blender's raw "Cannot read file
+    …quit.blend" when the app did not close the usual way."""
+    return "fresing.recover_last" if _has("fresing.recover_last") else "wm.recover_last_session"
 
 
 def _splash(self, context):
@@ -619,7 +625,7 @@ def _splash(self, context):
     col1.operator_context = "INVOKE_DEFAULT"
     new_project(col1)
     col1.operator("wm.open_mainfile", text="Open...", icon="FILE_FOLDER")
-    col1.operator("wm.recover_last_session", icon="RECOVER_LAST")
+    col1.operator(_recover_id(), text="Recover Last Session", icon="RECOVER_LAST")
     col1.separator()
     if _has("fresing.tour_take"):                    # the same operator as Fresing > Take the test tour
         col1.operator("fresing.tour_take", text="Open the Learning hub", icon="VIEW_CAMERA")

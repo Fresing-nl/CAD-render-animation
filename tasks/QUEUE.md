@@ -5,20 +5,21 @@ One line per task whose `[full run]` is green, oldest first (task 0584b; CLAUDE.
 The first task still waiting takes the claim when it is free; its line goes in the same commit as the claim line.
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
-task 0695 · claude/vigilant-hypatia-jnd3hh · queued 14 Dec 19:58 · seen 15 Dec 00:02
-task 0706 · claude/loving-feynman-r1i0vt · queued 14 Dec 20:00 · seen 15 Dec 00:04
-task 0698 · claude/epic-sagan-6mnelv · queued 14 Dec 20:04 · seen 15 Dec 00:08
-task 0703 · claude/loving-brahmagupta-60rqhg · queued 14 Dec 20:30 · seen 15 Dec 00:11
-task 0691 · task/0691-lifting-sheet-words · queued 14 Dec 20:30 · seen 15 Dec 00:00
-task 0692 · task/0692-still-crane-redraws · queued 14 Dec 20:34 · seen 15 Dec 00:01
-task 0716 · claude/cad-render-animation-0716-gl8345 · queued 14 Dec 20:42 · seen 15 Dec 00:08
-task 0702 · claude/modest-brown-m0gprq · queued 14 Dec 20:47 · seen 15 Dec 00:01
-task 0715 · claude/cad-render-task-0715-on7vj9 · queued 14 Dec 21:17 · seen 15 Dec 00:05
-task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 15 Dec 00:09
-task 0693 · task/0693-sea-end-grips-catenary · queued 14 Dec 22:18 · seen 15 Dec 00:08
-task 0623c · task/0623c-runway-view · queued 14 Dec 22:59 · seen 15 Dec 00:01
-task 0713 · task/0713-lessons-hub-setup · queued 14 Dec 23:11 · seen 15 Dec 00:11
-task 0718 · claude/cad-render-animation-0718-y7qzvr · queued 14 Dec 23:44 · seen 15 Dec 00:09
+task 0691 · task/0691-lifting-sheet-words · queued 14 Dec 20:30 · seen 15 Dec 02:02
+task 0692 · task/0692-still-crane-redraws · queued 14 Dec 20:34 · seen 15 Dec 01:51
+task 0716 · claude/cad-render-animation-0716-gl8345 · queued 14 Dec 20:42 · seen 15 Dec 02:00
+task 0702 · claude/modest-brown-m0gprq · queued 14 Dec 20:47 · seen 15 Dec 01:55
+task 0715 · claude/cad-render-task-0715-on7vj9 · queued 14 Dec 21:17 · seen 15 Dec 01:55
+task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 15 Dec 02:01
+task 0693 · task/0693-sea-end-grips-catenary · queued 14 Dec 22:18 · seen 15 Dec 01:58
+task 0623c · task/0623c-runway-view · queued 14 Dec 22:59 · seen 15 Dec 01:52
+task 0713 · task/0713-lessons-hub-setup · queued 14 Dec 23:11 · seen 15 Dec 02:00
+task 0718 · claude/cad-render-animation-0718-y7qzvr · queued 14 Dec 23:44 · seen 15 Dec 02:00
+task 0690 · claude/affectionate-euler-bcrnvt · queued 15 Dec 00:41 · seen 15 Dec 01:56
+task 0623b · claude/sharp-lamport-tjx7ft · queued 15 Dec 00:42 · seen 15 Dec 01:55
+task 0631a · claude/brave-planck-wm8hye · queued 15 Dec 00:52 · seen 15 Dec 01:54
+task 0714 · claude/keen-thompson-drczqt · queued 15 Dec 01:11 · seen 15 Dec 02:01
+task 0709 · claude/eager-fermat-gjsg2q · queued 15 Dec 01:18 · seen 15 Dec 01:54
 
 ## Left the queue
 
