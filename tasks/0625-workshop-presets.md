@@ -121,7 +121,7 @@ with `"kind": "outdoor"` and the same Add model from project rows.
 
 ---
 
-## Report – 0625a (15–16 Dec 2026, Claude Code web, Opus · Medium)
+## Report – 0625a (15–16 Dec 2026, Claude Code web, Opus · Medium) – done, **0.2.572**
 
 **What changed**
 - `core/workshop_presets.py`, `blender/maker_presets.py`, the listing's workshop and the 19 prototype tests taken from
@@ -178,3 +178,7 @@ objects at 25k – the 0498 floor), not the preset's: a second use in the same p
   saved list and the background read alike – 0625c should leave them out of the models (they come with the workshop).
 - Without the add-on (the background read of an older project) only the workshop's text is listed, not its plan's
   choices: it comes without its plan (said in the docstring).
+
+**Runs:** 3 – one `[full run]` (green, 10.1 min, 151 jobs), the catch-up after the claim (ran full: `main` had brought
+shared files; green, 12.8 min, 152 jobs), and a docs run for the fast-forward (only task files had come in from
+`main` meanwhile). No red run. No subagents. Release 0.2.572 published and offered to the apps.
