@@ -993,6 +993,69 @@ def stress_click_level(ctx):
     return text + note
 
 
+@stress_line("stress.pick_list", "Stress model: Alt+click Pick from list – open and show a level, ms", 3, 15,
+             requires=("stress.import_normal",), since="next",
+             what="Alt+click without a mouse (task 0553c): rays at 8 of the model's deepest parts from 3 sides, each opens "
+                  "the list (every part on the ray front to back, the rows), right after the list's own pick of the part "
+                  "before; then resting on level 1 of 3 of them shows its parts (Tint + edges, the first time and again)",
+             shows="How long opening the list takes (the app's work) and how long a whole deck takes to light up when the "
+                   "pointer rests on its row – the owner's question Q2 of task 0553c; and that the ray index is not made "
+                   "again after a pick from the list",
+             not_shown="Blender's update after the selection (see the click line); the screen's own refresh")
+def stress_pick_list(ctx):
+    import statistics
+
+    import bpy
+
+    from ..blender import build, hover, logic, pick_list
+    scene = ctx.scene_of("stress.import_normal")
+    _check(scene is not None, "the imported project is not open")
+    context = bpy.context
+    tree = logic.cached_tree(scene)
+    parts = sorted(build.iter_parts(scene), key=lambda o: (-len(logic.chain_of(o, tree)), o.name))
+    rays = []
+    for part in parts:
+        got = pick_list.aim(scene, part, behind=1, out=8.0)
+        if got is not None:
+            rays.append(got)
+        if len(rays) >= 8:
+            break
+    _check(len(rays) >= 3, f"only {len(rays)} rays met a deep part first with a part behind")
+    hover.box_index(scene, context.evaluated_depsgraph_get(), build_now=True)
+    builds = hover.stats()["builds"]
+    opens, hovers, again, sizes = [], [], [], []
+    try:
+        for k, (o, d) in enumerate(rays * 3):
+            _check(pick_list.open_at(context, None, (400, 300), o, d), "the list did not open")
+            t = pick_list.TIMES[-1]
+            opens.append(t["ray_ms"] + t["rows_ms"])
+            rows = pick_list._S["rows"]
+            if k < 3:
+                l1 = next(i for i, r in enumerate(rows) if r.kind == "level" and r.depth == 1)
+                first = pick_list.show_row(l1)
+                pick_list.show_row(-1)
+                second = pick_list.show_row(l1)
+                hovers.append(first["show_ms"] + first["members_ms"])
+                again.append(second["show_ms"] + second["members_ms"])
+                sizes.append(first["parts"])
+            pick_list.pick_row(context, len(rows) - 1)          # the last row: a part behind (or the part)
+            pick_list.close()
+            context.view_layer.update()
+    finally:
+        pick_list.close()
+    rebuilt = hover.stats()["builds"] - builds
+    ctx.metric("open: the app's work (median)", round(statistics.median(opens), 2), "ms")
+    ctx.metric("open: the app's work (max)", round(max(opens), 2), "ms")
+    ctx.metric("level 1 shown, first time (median)", round(statistics.median(hovers), 1), "ms")
+    ctx.metric("level 1 shown, again (median)", round(statistics.median(again), 1), "ms")
+    ctx.metric("level 1: parts (median)", statistics.median(sizes), "")
+    ctx.metric("ray index made again after a pick", rebuilt, "")
+    _check(rebuilt == 0, f"the ray index was made again {rebuilt} times after the list's own picks")
+    return (f"{len(opens)} openings: {statistics.median(opens):.1f} ms median, {max(opens):.1f} max; level 1 "
+            f"({statistics.median(sizes):.0f} parts) shown in {statistics.median(hovers):.0f} ms, again "
+            f"{statistics.median(again):.0f} ms; the ray index kept")
+
+
 @stress_line("stress.panel", "Stress model: side panel redraw, part selected, ms", 2, 10,
              requires=("stress.import_normal",),
              what="a part selected, then what every redraw of the side panel asks of the whole model (task 0482: the "

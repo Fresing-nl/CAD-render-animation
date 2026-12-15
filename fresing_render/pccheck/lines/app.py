@@ -802,6 +802,56 @@ def app_pick_row(ctx):
     return f"Top: {top.get(build.PROP_NAME)}, a level down, up, the part by its crumb"
 
 
+@line("app.pick_list", "Alt+click: Pick from list – the levels and the parts behind; a row's parts shown, a part behind "
+      "picked alone", "next", (F,),
+      what="On the test crane: Alt+click is in the 3D view's key map (before Blender's own Select Menu) and the right-"
+           "click menu offers Pick from list…; a ray at the boom's luff pin (as an Alt+click there) opens the list: the "
+           "levels from the whole model down to the pin and at least one part behind, front to back; resting on level "
+           "1 shows its parts; the first part behind is picked alone; the ms of opening (ray + rows) and of showing "
+           "level 1", order=1947)
+def app_pick_list(ctx):
+    import bpy
+
+    from ...blender import build, context_menu, pick_list
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    if not bpy.app.background:
+        got = {(kmi.idname, kmi.type, kmi.value, bool(kmi.alt)) for _km, kmi in pick_list._KEYMAPS}
+        _check(("fresing.pick_from_list", "LEFTMOUSE", "CLICK", True) in got,
+               f"Alt+click is not in the 3D view's key map: {sorted(got)}")
+    _check("Pick from list…" in context_menu.ON_PART, "the right-click menu does not offer Pick from list…")
+    pin = next((o for o in scene.objects if o.get(build.PROP_NAME) == "BOOM.LUFF.PIN"), None)
+    _check(pin is not None, "the test crane has no BOOM.LUFF.PIN")
+    bpy.context.view_layer.update()
+    ray = pick_list.aim(scene, pin)
+    _check(ray is not None, "no ray from outside the crane meets the luff pin first with a part behind it")
+    ctx_ = bpy.context
+    sel = list(ctx_.selected_objects)
+    try:
+        _check(pick_list.open_at(ctx_, None, (400, 300), ray[0], ray[1]), "the list did not open on the pin")
+        _check(selected_names(ctx_) == sorted(o.name for o in sel), "opening the list changed the selection")
+        t = pick_list.TIMES[-1]
+        rows = pick_list._S["rows"]
+        levels = [r.text for r in rows if r.kind == "level"]
+        behind = list(pick_list._S["behind"])
+        _check(levels[0] == "TEST.CRANE" and levels[-1] == "BOOM.LUFF.PIN" and behind,
+               f"the rows are {levels}, behind {behind}")
+        l1 = next(i for i, r in enumerate(rows) if r.kind == "level" and r.depth == 1)
+        shown = pick_list.show_row(l1)
+        _check(shown["parts"] >= 2, f"level 1 showed {shown['parts']} parts")
+        i = next(i for i, r in enumerate(rows) if r.kind == "behind")
+        _check(pick_list.pick_row(ctx_, i) == 1 and selected_names(ctx_) == [behind[0]],
+               f"the part behind was not picked alone: {selected_names(ctx_)}")
+    finally:
+        pick_list.close()
+    ctx.metric("open (ray + rows)", t["ray_ms"] + t["rows_ms"], "ms")
+    ctx.metric("show level 1", shown["show_ms"] + shown.get("members_ms", 0), "ms")
+    return f"{' > '.join(levels)}; {len(behind)} behind; picked {behind[0]} alone"
+
+
+def selected_names(context) -> list:
+    return sorted(o.name for o in context.selected_objects)
+
+
 @line("app.menus", "Shorter top-bar menus: File, Render, Window and Help hold what the app uses (Blender's help in a "
       "sub-menu Blender); Blender's side-panel tabs Tool, View, Animation, Item, glTF Variants hidden; Blender's key "
       "settings greyed in the Client view", "0.2.270",

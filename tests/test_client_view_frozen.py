@@ -51,7 +51,9 @@ FROZEN_ALLOWED = [
     "fresing.lifting_ground",    # task 0660: the header button for the drawing on the ground
     "fresing.light_look", "fresing.look_use", "fresing.open_app_folder", "fresing.open_app_layout", "fresing.open_file",
     "fresing.open_folder", "fresing.open_read_only", "fresing.output_time_test", "fresing.part_show_clear",
-    "fresing.part_zoom", "fresing.pc_check", "fresing.pc_check_cancel", "fresing.pick_crumb", "fresing.pick_hdri", "fresing.pick_step",
+    "fresing.part_zoom", "fresing.pc_check", "fresing.pc_check_cancel", "fresing.pick_crumb",
+    "fresing.pick_from_list",                                       # task 0553c: a row tells Measure the part
+    "fresing.pick_hdri", "fresing.pick_step",
     "fresing.polyhaven_resolution",                                 # task 0704: size, as Use 360° photo
     "fresing.preview", "fresing.queue_add", "fresing.queue_end_cancel", "fresing.queue_later", "fresing.queue_log",
     "fresing.queue_move", "fresing.queue_open", "fresing.queue_pace", "fresing.queue_remove", "fresing.queue_schemes",
@@ -143,7 +145,7 @@ def test_frozen_lists_have_no_repeats():
     for name, lst in (("ALLOWED", FROZEN_ALLOWED), ("WINDOWS", FROZEN_WINDOWS), ("POPUPS", FROZEN_POPUPS)):
         assert len(lst) == len(set(lst)), name
         assert lst == sorted(lst), name
-    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (125, 50, 25)          # task 0704: + ambientcg_credit, ambientcg_resolution, asset_page, polyhaven_resolution; task 0711: - parts_list (0668 H 15); task 0579f: + screen_pause_all; task 0549b: + look_use; task 0572d: + lead_play_to_stop; task 0660: + lifting_ground; task 0536c: + units_copy; task 0658: + find_in_go, find_in_all (a window); 0579b2: + screen_pick, screen_view, screens_window (a window)
+    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (126, 50, 25)          # task 0553c: + pick_from_list; task 0704: + ambientcg_credit, ambientcg_resolution, asset_page, polyhaven_resolution; task 0711: - parts_list (0668 H 15); task 0579f: + screen_pause_all; task 0549b: + look_use; task 0572d: + lead_play_to_stop; task 0660: + lifting_ground; task 0536c: + units_copy; task 0658: + find_in_go, find_in_all (a window); 0579b2: + screen_pick, screen_view, screens_window (a window)
     assert not set(FROZEN_WINDOWS) & set(FROZEN_POPUPS)
 
 

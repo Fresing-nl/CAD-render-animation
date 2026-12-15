@@ -1895,6 +1895,55 @@ stop("pick_row", OUT, HUB_SET, "Level row and Page Up / Down",
      check=_check_pick_row, auto=lambda ctx, scene, st: "", order=1615)
 
 
+def _check_pick_list(scene):
+    """Task 0553c: Alt+click the boom's luff pin – the list (the levels, the parts behind), level 1 shown, a part
+    behind picked alone (the list's own work without a window: ``pick_list.open_at`` / ``show_row`` / ``pick_row``;
+    the selection is put back)."""
+    import bpy
+
+    from .. import pick_list
+    pin = next((o for o in scene.objects if o.get("fr_name") == "BOOM.LUFF.PIN"), None)
+    _check(pin is not None, "the boom's luff pin is missing")
+    _check(hasattr(bpy.ops.fresing, "pick_from_list"), "Pick from list is missing")
+    ray = pick_list.aim(scene, pin)
+    _check(ray is not None, "no ray meets the luff pin first with a part behind it")
+    ctx = bpy.context
+    vl = ctx.view_layer
+    before = [o for o in ctx.selected_objects]
+    act = vl.objects.active
+    try:
+        _check(pick_list.open_at(ctx, None, (400, 300), ray[0], ray[1]), "the list did not open on the pin")
+        rows = pick_list._S["rows"]
+        levels = [r.text for r in rows if r.kind == "level"]
+        behind = list(pick_list._S["behind"])
+        _check(levels[-1] == "BOOM.LUFF.PIN" and len(levels) >= 2 and behind, f"rows: {levels} behind {behind}")
+        l1 = next(i for i, r in enumerate(rows) if r.kind == "level" and r.depth == 1)
+        shown = pick_list.show_row(l1)["parts"]
+        i = next(i for i, r in enumerate(rows) if r.kind == "behind")
+        n = pick_list.pick_row(ctx, i)
+        got = [o.name for o in ctx.selected_objects]
+        _check(n == 1 and got == [behind[0]], f"the part behind picked {got}, not {behind[0]} alone")
+    finally:
+        pick_list.close()
+        for o in ctx.selected_objects:
+            o.select_set(False)
+        for o in before:
+            o.select_set(True)
+        vl.objects.active = act
+    name = bpy.data.objects[behind[0]].get("fr_name", behind[0])
+    return f"levels {' > '.join(levels)}; {len(behind)} behind; level 1 shows {shown} parts; picked {name} alone"
+
+
+stop("pick_list", OUT, HUB_SET, "Pick from list (Alt+click)",
+     "Alt+click the boom's luff pin (the pin at the boom's foot): a small list opens by the pointer – the levels from "
+     "TEST.CRANE (the whole model) down to the pin, then the parts behind it, front to back. Rest the pointer on "
+     "BOOM.ASM: the boom's parts light up and a label says how many. Rest on a part behind: only that part lights up. "
+     "Click the part behind: it alone is selected. Alt+click again and press Esc: the list closes, nothing changes. "
+     "Right-click the pin: Pick from list… opens the same list.",
+     where="The 3D view: Alt+click a part (or right-click > Pick from list…)", since="next", shot="Tour view",
+     check=_check_pick_list, auto=lambda ctx, scene, st: "", order=1617)
+
+
 def _check_usage(scene):
     """The usage tracker (task 0181): its panel, buttons and menu lines, and its rules on a made-up state (the
     user's own usage file is never touched by the tour)."""

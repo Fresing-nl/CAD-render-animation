@@ -199,5 +199,6 @@
  ["rain and fog", ["weather", "weather-mist", "how-weather-change"]],
  ["render is black", ["render-problems", "graphics-card"]],
  ["vessel at work step", ["vessel-work-step"]],
- ["kabel", ["cables", "hoses", "draw-chain"]]
+ ["kabel", ["cables", "hoses", "draw-chain"]],
+ ["select the part behind", ["pick-from-list"]]
 ]

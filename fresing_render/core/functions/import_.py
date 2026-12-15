@@ -61,6 +61,12 @@ fn(id="structure.click_pick", order=440, short="Click picks", title="A click in 
    "sub-assembly; click it again to go one level deeper", family="import", panel="VIEW3D_HT_header",
    button="fresing.click_pick", guide="click-pick", tour=("click_pick",), pccheck=("app.click_pick",), since="0.2.423",
    changed="0.2.481", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0553c: Alt+click a part – a list of its levels and the parts behind it; a row's parts shown on hover
+fn(id="structure.pick_list", order=445, short="Pick from list", title="Alt+click a part: a list of its levels, from the "
+   "whole model down to the part, and the parts behind it – rest on a row to see its parts, click to pick it",
+   family="import", panel="VIEW3D_HT_header", button="fresing.pick_from_list", guide="pick-from-list",
+   tour=("pick_list",), pccheck=("app.pick_list",), since="next",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left
 fn(id="structure.move", order=450, task_ws=('builder',), short="Move / turn", title="Move and turn a model, subassembly or part with G / R; a locked one "

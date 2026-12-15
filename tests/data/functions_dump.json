@@ -2304,6 +2304,36 @@
 "short": "Click picks"
 },
 {
+"id": "structure.pick_list",
+"title": "Alt+click a part: a list of its levels, from the whole model down to the part, and the parts behind it – rest on a row to see its parts, click to pick it",
+"family": "import",
+"panel": "VIEW3D_HT_header",
+"fold": "",
+"button": "fresing.pick_from_list",
+"text": "",
+"prop": "",
+"guide": "pick-from-list",
+"tour": [
+"pick_list"
+],
+"pccheck": [
+"app.pick_list"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pick from list"
+},
+{
 "id": "structure.move",
 "title": "Move and turn a model, subassembly or part with G / R; a locked one opens a small Unlock popup by the mouse (then Lock it again); a line in the status bar when it cannot move",
 "family": "import",
@@ -5634,7 +5664,7 @@
 "scene.plants"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.569",
 "changed": "",
 "workspaces": [
 "cnc",
