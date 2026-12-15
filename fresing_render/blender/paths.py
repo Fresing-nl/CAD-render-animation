@@ -2582,6 +2582,7 @@ def _solve_item(scene, item, rel: np.ndarray, known: bool = True, ref=None, firs
     names = [c.name for c in wheels]
     res["problems"] = {f: _named(t, names) for f, t in res["problems"].items()}
     res["scale"], res["names"] = scale, names
+    res["rel"] = rel                            # (task 0532d: lay_stations reads the seabed's and the spool's places)
     res["ease"] = EASE if item.b_kind != "SEA" else 0
     _spread_lifted(res)
     return res
@@ -2709,45 +2710,39 @@ def _note(scene, item, res: dict, first) -> list[str]:
                 found.append((f"goes {ut.deg(math.degrees(float(wrap[int(np.argmax(wide)), i])), 0)} round '{c.name}'{at} "
                               f"(drawn: {ut.deg(math.degrees(float(c.wrap_cad)), 0)}): check its side and the order of the "
                               "contacts", frame(k)))
-        from . import kinds                     # task 0376 row D: not on the CAD model's own sheaves; Ø and D/d
-        checked = [i for i, on in enumerate(kinds.mbr_checked(item, wheels)) if on]
-        limit = float(item.mbr)
-        if limit <= 0.0:                            # task 0531: no MBR typed = 10 x Ø (said as such), checked on what
-            from . import paths_sea as _sea_mbr     # it bends round, not on its rollers; task 0693 (0667 choice 3):
-            limit = _sea_mbr.min_bend(item)         # on deck too – one meaning of "Min. bend 0"
-            checked = [i for i in checked if wheels[i].kind != "ROLLER"]
-        if limit > 0.0 and checked:
-            j, radius = P.tightest([P.Wheel(None, None, radius_of(item, wheels[i]), int(wheels[i].side))
-                                    for i in checked], wrap.max(axis=0)[checked])
-            i = checked[j] if j >= 0 else -1
-            if i >= 0 and radius < limit - 1e-6:
-                k = int(rows[int(np.argmax(wrap[:, i] >= math.radians(1.0)))])
-                mbr_found = (kinds.mbr_words(item, wheels[i].name, radius, _mmu, limit=limit),
-                             frame(k) if first is not None else 0)
-                if float(item.mbr) > 0.0:
-                    found.append(mbr_found)
-                else:                           # (the 10 x Ø default: after every other note, task 0531)
-                    late.append(mbr_found)
-    if np.size(res.get("grip_kink", ())):       # a kink at a tensioner's mouth (task 0532c): bend radius 0
+    # task 0532d: the bend along the WHOLE cable – the spool's inner turns, every wheel, a tensioner's mouth, the chute's
+    # end, the touch-down – over every moment counted; the tightest under the MBR first, the others in one line
+    tab = along = None
+    try:
+        from . import lay_stations
+        tab = lay_stations.table(scene, item, res, first=first, shown=vis)
+        along = lay_stations.notes(item, tab, when)
+    except Exception as exc:                    # noqa: BLE001 - the stations never stop a draw or a Build
+        print(f"Fresing Render: the bend along cable '{name}' not read:", exc)
+    if np.size(res.get("grip_kink", ())):       # a kink at a tensioner's mouth (task 0532c): its own sentence
         from . import grips as _grips
-        from . import kinds
-        kinked = _grips.kinked(item, res, ok & vis)
-        for c, words, k in kinked:
+        for c, words, k in _grips.kinked(item, res, ok & vis):
             found.append((words, frame(k)))
-        limit = float(item.mbr)
-        if limit <= 0.0:                        # (task 0693: 10 x Ø on deck too)
-            from . import paths_sea as _sea_mbr
-            limit = _sea_mbr.min_bend(item)
-        if kinked and limit > 0.0 and not any("smallest bend" in t for t, _f in found + late):
-            c, _w, k = kinked[0]
-            found.append((kinds.mbr_words(item, c.name, 0.0, _mmu, limit=limit), frame(k)))
+    if along is not None and along["main"] is not None:
+        text, k = along["main"]
+        kink = tab["stations"][tab["tightest"].station].kind == "KINK" if tab["tightest"].station >= 0 else False
+        if float(item.mbr) > 0.0 or kink:
+            found.append((text, frame(k)))
+        else:                                   # (the 10 x Ø default: after every other note, task 0531)
+            late.append((text, frame(k)))
     sea_notes = res.get("sea_notes", ())
     if res.get("sea") is not None:              # only where the cable is shown; a hang-off let go lies (task 0125)
         from . import paths_sea as _sea
         sea_notes = _sea._notes(item, res["sea"], ok & vis, _laid_down(scene, item, res["sea"], first, len(ok)))
     for k, words in sea_notes:                  # the cable into the sea (task 0081)
         found.append((f"{words} {when(k)}", frame(k)))
+    if along is not None and along["also"] is not None:     # (owner's answer 7: one line, in order along the cable)
+        (late if float(item.mbr) <= 0.0 else found).append((along["also"][0], frame(along["also"][1])))
     found += late
+    if tab is not None:
+        lay_stations.remember(scene, item, tab)
+        if first is not None or not _baked(scene):     # (a Build's table is kept over the frame shown's)
+            lay_stations.write_info(item, tab)
     text, at_frame = found[0] if found else ("", 0)
     if item.problem != text or item.problem_frame != at_frame:
         with _quiet(item):

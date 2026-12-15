@@ -132,4 +132,36 @@ interfaces of piece A, and commit it before any subagent starts.
 
 ---
 
+## Design (worker, 15 Dec – the subagents' brief; split = DESIGN.md section 7)
+
+**Piece A (worker, committed first).** `core/lay_line.py` (Station, kinds START/SPOOL/SHEAVE/ROLLER/CHUTE/BEND/GRIP/KINK/
+CHUTE_END/HANG/TDP, `TOLERANCE` 0.5 %, `under(r, mbr)`, `label`, `tightest`, `too_tight`, `also_words`, `pulls`),
+`core/sea_cut_fit.py` (`fit(box, cams, pts, waterline)` → box + `"capped"`, `seen_share`, `frame`),
+`blender/lay_stations.py` (`stations` / `table(scene, item, res, first, shown)` / `notes` / `remember` /
+`remember_moment` / `now(scene, item)` → plain rows `{"stations": [{name, label, kind, r, pull, held, checked, low, z,
+s}], "mbr", "default", "now": {station, r, low}}` / `along_info(item)` / `values(scene, item)` = the label fields),
+`spool.wound_at` / `spool.tightest_wound`, `kinds.mbr_by_rule`, `paths._solve_item` keeps `res["rel"]`, props:
+`FRCable.along_info` (derived), `FRCable.show_tightest` (choice, update → `cable_mark.refresh(context)`),
+`FRSettings.sea_cut_camera` (choice, update `_world_changed`), label fields `{start} {grip1…4} {held1…4} {chute} {bend}
+{bendat}` (`core/callouts.py`).
+
+**Piece B (worker).** `paths._note` reads the table (one MBR source: `paths_sea.min_bend`), tightest first, "also at …"
+after the sea's notes; `paths_sea.numbers` adds `lay_stations.values`; `_moment` remembers the frame's table;
+`_new_cable_joint` on the cable's own model at its start (row 22).
+
+**Piece C (subagent, worktree; owns `surroundings.py` `_cable_box`/`_cut_key` only, `sea_settings.py`, `ui_sea.py`, new
+`ops_sea_cut.py`, a hook call at the end of `animation.bake`).** `fr_sea_box_fit` on the cable's part (JSON: origin,
+dir, length, width, capped, seen) written by `sea_cut.fit_now(scene, cams=None)` – at Build from the animation camera's
+places over the built frames (read once in Build's pass, never `frame_set` again), at "Fit to the camera" and Touch-down
+here from the scene camera; `_cable_box` takes it when `sea_cut_camera` is on; the panel row "Keep the touch-down in
+view" + "Fit to the camera" + the "too low" line kept on a fixed row.
+
+**Piece D (subagent, worktree; owns `ui_paths.py`'s new fold function, new `cable_mark.py`, `ops_paths.py`'s new
+operators, `joint_show.py`'s label).** Fold "Along the cable" drawn from `lay_stations.now()` – the same rows for a cable
+always; `cable_mark.refresh(context)` + a POST_VIEW ring at the tightest station's place (`lay_stations` row `s` along
+the drawn cable); "Go to frame" (`fresing.cable_tightest_frame`, UNDO); a cable joint's arrow label in metres paid out.
+
+**Piece E (independent agent).** `tests/test_lay_stations.py`, `tests/test_sea_cut_fit.py`,
+`tests/test_cable_joint_place.py` from this design and DESIGN.md; findings to the author by SendMessage.
+
 ## Report (filled in by the chat that did the task)

@@ -440,6 +440,43 @@ def starts(scene, item, rel: np.ndarray, slots, scale: float) -> np.ndarray:
     return np.einsum("fij,fj->fi", rel[:, ks, :3, :3], pt) + rel[:, ks, :3, 3]
 
 
+def wound_at(scene, item, res: dict) -> np.ndarray:
+    """(F,) metres still wound on the cable's spool at each moment of a solve (task 0532d): from the slots' places the
+    solve was given (``res["rel"]``, as ``starts`` reads them); the pose shown when there are none."""
+    sp = of_cable(scene, item)
+    F = len(res["ok"])
+    if sp is None:
+        return np.zeros(F)
+    path = path_of(scene, sp)
+    rel = res.get("rel")
+    from . import paths as _paths
+    slots = _paths._inputs_of(item)[1]
+    roles = {sl.role: k for k, sl in enumerate(slots) if sl.role}
+    if rel is not None and "pay_frame" in roles and "pay_motion" in roles:
+        local = np.linalg.inv(rel[:, roles["pay_frame"]]) @ rel[:, roles["pay_motion"]]
+        _top, k, c, sign = _pay_map(scene, sp)
+        p = sign * (k * local[:, 2, 3] + c)
+    else:
+        p = np.full(F, payout(scene, sp))
+    return np.clip(float(sp.wound) - p, 0.0, float(path.total))
+
+
+def tightest_wound(scene, sp, on) -> np.ndarray:
+    """(F,) m: the tightest radius of the rope still wound on the spool when ``on`` (F,) metres are on it – its inner
+    turns (task 0532d, study 0532 note n1; a carousel's core, a drum's first layer). ``inf`` when nothing is on it."""
+    path = path_of(scene, sp)
+    on = np.atleast_1d(np.asarray(on, dtype=float))
+    n = len(path.L0)
+    if not n:
+        return np.full(on.shape, math.inf)
+    R = 1.0 / np.maximum(np.asarray(S._curvature(path, np.arange(n)), dtype=float), 1e-12)
+    order = np.argsort(path.L0, kind="stable")
+    L0 = np.asarray(path.L0, dtype=float)[order]
+    worst = np.minimum.accumulate(R[order])        # the tightest of every piece wound from the anchor up to here
+    k = np.searchsorted(L0, on, side="left")       # pieces with L0 < on are (partly) still on the spool
+    return np.where(k > 0, worst[np.maximum(k - 1, 0)], math.inf)
+
+
 def start_ease(scene, item, rel: np.ndarray, slots, scale: float) -> tuple:
     """(dirs (F, 3), radius (F,)) for ``starts``' moments (task 0409): the way the wound rope runs off the spool where
     it leaves (in the cable part's coordinates) and its radius there (part units) – the free span eases from that

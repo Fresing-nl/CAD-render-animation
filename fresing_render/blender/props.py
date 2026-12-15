@@ -3622,6 +3622,15 @@ class FRCableRider(bpy.types.PropertyGroup):
     note: StringProperty(default="")
 
 
+def _tightest_shown(self, context):
+    """Task 0532d: the ring at the tightest bend on or off (blender/cable_mark.py draws it)."""
+    try:
+        from . import cable_mark
+        cable_mark.refresh(context)
+    except Exception:                           # noqa: BLE001 - a redraw never breaks a setting
+        pass
+
+
 class FRCable(bpy.types.PropertyGroup):
     """A cable or wire rope on its path (task 0078). See blender/paths.py."""
     name: StringProperty(name="Name", description="Name of this cable. Double-click to rename it",
@@ -3849,6 +3858,13 @@ class FRCable(bpy.types.PropertyGroup):
     riders: CollectionProperty(type=FRCableRider)          # things fitted on the cable (CPS sets, bend restrictors)
     riders_index: IntProperty(name="Rider row", default=0, **_row_shows("riders", "riders_index"),
         description="Which row of the rider list is selected")
+    # task 0532d: the bend and the pull along the whole cable (blender/lay_stations.py)
+    along_info: StringProperty(default="")                 # JSON (derived): the tightest bend over the last Build or
+    #                                                        the pose shown, the stations under the MBR (lay_stations)
+    show_tightest: BoolProperty(
+        name="Show where", default=True, update=_tightest_shown,
+        description="Shows a ring round the cable where it bends tightest, red when that is tighter than its smallest "
+                    "bend. Only while the fold 'Along the cable' is open")
 
 
 # ---------------------------------------------------------------------------
@@ -7172,6 +7188,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         name="Sideways", default=0.0, soft_min=-200.0, soft_max=200.0, unit="LENGTH", precision=1,
         update=_world_changed,
         description="Moves the box to the side (to starboard is negative)")
+    sea_cut_camera: BoolProperty(
+        name="Keep the touch-down in view", default=True, update=_world_changed,
+        description="On: the cut-away placed by the cable grows towards the camera until the camera sees the hanging "
+                    "cable and its touch-down through it (fitted at Build, at Touch-down here and with 'Fit to the "
+                    "camera'). Off: the box only reaches from the stern to past the touch-down")
     water_level: FloatProperty(name="Water level", default=0.0, unit="LENGTH", soft_min=-20.0, soft_max=20.0,
                                update=_sea_water_changed,
                                description="Height of the water from the machine's lowest point. 0: the machine "
