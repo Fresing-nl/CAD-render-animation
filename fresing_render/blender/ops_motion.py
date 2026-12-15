@@ -359,6 +359,25 @@ class FRESING_OT_joint_sits_on(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_joint_plus_way(bpy.types.Operator):
+    """Which way a positive value moves this joint (up, down, left seen from above …). To swap it, turn the axis round
+    with the ⇆ button beside Axis in its Set-up fold"""
+
+    bl_idname = "fresing.joint_plus_way"
+    bl_label = "Which way + is"
+    bl_options = {"INTERNAL"}
+
+    why: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        return properties.why or cls.__doc__.replace("\n    ", " ")
+
+    def execute(self, context):
+        self.report({"INFO"}, self.why or "A positive value moves the joint the way the note says")
+        return {"FINISHED"}
+
+
 class FRESING_OT_joint_remove(bpy.types.Operator):
     """Remove the joint. Its parts go back to the joint it rode on, or to their CAD position;
     joints riding on it move down"""
@@ -2227,6 +2246,7 @@ CLASSES = (
     FRESING_OT_anim_fit_camera, FRESING_OT_anim_graph, FRESING_OT_anim_clear, FRESING_OT_anim_forget,
     FRESING_OT_anim_value_note, FRESING_OT_graph_back,
     FRESING_OT_joint_key, FRESING_OT_joint_key_here, FRESING_OT_joint_keys, FRESING_OT_joint_sits_on,
+    FRESING_OT_joint_plus_way,
     FRESING_OT_queue_add, FRESING_OT_queue_start, FRESING_OT_queue_stop, FRESING_OT_time_test_esc, FRESING_OT_queue_remove,
     FRESING_OT_queue_start_later, FRESING_OT_queue_start_cancel, FRESING_OT_queue_start_now,
     FRESING_OT_queue_open, FRESING_OT_queue_log, FRESING_OT_open_file, FRESING_OT_show_in_folder,

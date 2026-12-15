@@ -5,6 +5,55 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.545 – 15 Dec 2026 – After a crash: your work back, and team backups kept apart (task 0706)
+
+- **Recover Last Session** on the start screen no longer shows "Cannot read file …quit.blend" after a crash: it opens
+  the newest autosave or backup of the last session and says which in one line.
+- **After the app closed by itself**, the start says "Fresing Render closed by itself at 08:08 – your work from 08:08
+  is here" when Blender's own autosave is newer than the app's backup, and opens it.
+- **A recovered project** (Restore of work never saved, an autosave from File > Recover) now asks where to save at its
+  first Ctrl+S, and its pictures, videos and "– for the customer" folder are no longer put in a temporary folder.
+- **Backups with a team folder**: a project you never saved keeps its backups on your own PC, so a colleague is never
+  offered your unsaved work and their clean-up never deletes it. Settings > Backups says where the backups really go
+  and no longer writes on the share each time the page is drawn.
+- An old "Every (minutes)" above 30 is now read as 30, not reset to 5.
+
+## 0.2.544 – 15 Dec 2026 – Lead motions from a joint in three clicks; loops and words (task 0695)
+
+- **Edit lead motions…**: a **+** next to the Rows list opens the list of joints – click one (or type a few letters).
+  A new lead motion from one joint is now three clicks: **+**, **+** by the rows, the joint. The fold "More ways to give
+  it joints" keeps From two poses and Record.
+- The first lead motion is called "Lead motion" (it was "Lead motion 2"). The empty strip says where to add a row.
+- A loop (A runs B and B runs A, picked in a bar's field) is now really left out where it says "This row is left out" –
+  before, B still moved A's joints. The web 3D page does the same.
+- Build & play names the lead motion a left-out row is in ("the row 'Bolt 1' of 'Bolts'", not of the one that runs it).
+- Record bars: starting it no longer leaves an empty Undo step; the button says "Stop recording (1 slider)".
+
+## 0.2.543 – 14 Dec 2026 – Motion: your keys ride with their step, Sits on, which way is + (task 0694)
+
+- **4 Motion > Joints**: beside each joint's Angle / Distance a grey **"+ = up"** (or down, left / right seen from
+  above, to +X …) says which way a positive value moves it; a boom that says "+ = down" was picked the other way round
+  – ⇆ beside Axis turns it.
+- **Sits on** ("'Trolley' sits on BOOM"): checked to take in one click – after Add joint, after picking an axis in the
+  view, with real mouse clicks – and it now has a test-tour stop and a PC-check line. Working out the line reads each
+  joint's parts once instead of again for every other joint.
+- **Your own keys** on a piece that an Explode to view step or a take-apart moves now move with that step when you
+  make the step longer or later (they stayed on their old frames). A key before a step that was moved to the very
+  start of the film stays where it is instead of landing inside the step.
+- **Take apart · hold · back**: Put together starts at a set time, 2 s after the take-apart. Make the take-apart slower
+  and Put together's box now says in red that it starts before the take-apart ends, with the start that gives the hold
+  back; the button's message says how the hold is made.
+- A lead motion of several motions keeps working after a model update that removed one of its joints (checked on a
+  real model update).
+
+## 0.2.542 – 14 Dec 2026 – Copy, paste and Add model from project on big models (task 0708)
+
+- **Copy** is instant on a big model: the copy is written to the clipboard file only when another Fresing Render asks for it, or when this project is closed (it took over a second at 25,000 parts).
+- **Paste** into the project it came from no longer writes or reads a file. Pasting into another app that is busy says so and asks you to try again in a moment.
+- **Paste** and **Add model from project** use this project's own colours and looks when they are the same, so no more "FR Colour …001" copies, and the same part shapes are shared.
+- **Add model from project** no longer rebuilds 2 Structure's whole list or reads every part's box one by one: the new model's rows are added at the end.
+- **Save** writes the list of models (what Add model from project shows) only when the models changed.
+
 ## 0.2.541 – 14 Dec 2026 – Search: sentences, and Go there that never runs a menu line (task 0710)
 
 - The search (Fresing > Search… and the user guide's own search box) now understands sentences: "put our logo on the

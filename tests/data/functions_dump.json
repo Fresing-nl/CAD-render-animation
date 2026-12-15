@@ -500,6 +500,7 @@
 "joints.hover",
 "joints.move",
 "joints.rotate",
+"joints.sits_on",
 "joints.slide",
 "joints.stack",
 "learn.build",
@@ -811,6 +812,7 @@
 "joints.hover",
 "joints.move",
 "joints.rotate",
+"joints.sits_on",
 "joints.slide",
 "joints.stack",
 "learn.build",
@@ -3043,7 +3045,7 @@
 ],
 "lesson": "crane:3",
 "since": "0.2.0",
-"changed": "0.2.224",
+"changed": "0.2.543",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3063,7 +3065,7 @@
 "pccheck": [],
 "lesson": "mill:3",
 "since": "0.2.0",
-"changed": "0.2.224",
+"changed": "0.2.543",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3089,6 +3091,30 @@
 "lesson": "crane:4",
 "since": "0.2.10",
 "changed": "0.2.224",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
+"id": "joints.sits_on",
+"title": "Sits on: a new joint offered to ride on the joint whose parts it rests on",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.joint_sits_on",
+"text": "",
+"prop": "",
+"guide": "motion",
+"tour": [
+"sits_on"
+],
+"pccheck": [
+"joints.sits_on"
+],
+"lesson": "",
+"since": "0.2.543",
+"changed": "",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3200,7 +3226,7 @@
 ],
 "lesson": "",
 "since": "0.2.385",
-"changed": "",
+"changed": "0.2.543",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -7674,7 +7700,7 @@
 ],
 "lesson": "crane:12",
 "since": "0.2.236",
-"changed": "0.2.512",
+"changed": "0.2.544",
 "workspaces": [
 "cnc",
 "offshore",
@@ -9968,11 +9994,12 @@
 "backups"
 ],
 "pccheck": [
-"backups.makes_one"
+"backups.makes_one",
+"backups.after_a_crash"
 ],
 "lesson": "basics_app:6",
 "since": "0.2.187",
-"changed": "0.2.463",
+"changed": "0.2.545",
 "workspaces": [
 "cnc",
 "offshore",
