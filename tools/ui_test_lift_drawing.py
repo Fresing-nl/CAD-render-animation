@@ -185,20 +185,52 @@ def s_off_again():
 def s_drag():
     sc = bpy.context.scene
     D = mod("pccheck.lift_drag")
+    LZ = mod("blender.lifting_zones")
     c = next(x for x in mod("blender.lifting").plan(sc).cranes if x.name == S["crane"])
-    off = D.drag(sc, c, ground=False, steps=40, redraw=redraw)
-    on = D.drag(sc, c, ground=True, steps=40, redraw=redraw)
+    # task 0745: the app passes over the project once a pose has stood LIVE_STILL (0.3 s) – also inside one drag step
+    # when the screen's frame lasts longer than that (a software screen: ~0.37 s here, ~0.4-0.5 s on GitHub, where
+    # the old count went red with up to 76 passes). So the passes are counted step by step: one before the step's
+    # redraw (milliseconds after the move) is always a fault; one during the redraw only in a step shorter than
+    # LIVE_STILL.
+    steps = []
+    orig = D._step
+
+    def rec(scene, crane, j, value, timing, redraw=None):
+        w0, t0, mark = LZ.COUNT["walk"], time.perf_counter(), {}
+
+        def drawn():
+            mark["before"] = LZ.COUNT["walk"] - w0
+            redraw()
+        out = orig(scene, crane, j, value, timing, drawn if redraw is not None else None)
+        if redraw is not None:
+            before = mark["before"]
+            steps.append((time.perf_counter() - t0, before, LZ.COUNT["walk"] - w0 - before))
+        return out
+
+    D._step = rec
+    try:
+        off = D.drag(sc, c, ground=False, steps=40, redraw=redraw)
+        steps_off, steps[:] = list(steps), []
+        on = D.drag(sc, c, ground=True, steps=40, redraw=redraw)
+        steps_on = list(steps)
+    finally:
+        D._step = orig
     for name, r in (("off", off), ("on", on)):
         log(f"drag, drawing {name}: {r['ms']:.1f} ms a step (slowest {r['worst']:.0f}), {r['split']}, "
             f"{r['walks']} passes, view {r['views']}, outlines {r['outlines']}")
-    # a pass waits until the crane has stood LIVE_STILL (0.3 s); a software screen's frame can last longer than that
-    # (GitHub: ~0.45 s), so there one now and then counts as standing – a pass in ten steps at most
-    still_ms = 1000.0 * mod("blender.lifting_zones").LIVE_STILL
-    allowed = lambda r: 0 if r["split"].get("draw", 0.0) < still_ms else 40 // 10
-    check("dragging with the drawing on: no pass over the project while the crane moves", on["walks"] <= allowed(on),
-          f"{on['walks']} passes, {allowed(on)} allowed")
-    check("dragging with the drawing off: no pass either (the hook bar's clearance row waits too)",
-          off["walks"] <= allowed(off), f"{off['walks']} passes, {allowed(off)} allowed")
+
+    def faults(st):
+        early = sum(b for _t, b, _d in st)
+        late = sum(d for t, _b, d in st if t < LZ.LIVE_STILL)
+        stood = sum(1 for t, _b, _d in st if t >= LZ.LIVE_STILL)
+        return early + late, (f"{early} passes right after a move, {late} in steps shorter than {LZ.LIVE_STILL} s; "
+                              f"{stood} of {len(st)} steps stood longer")
+    bad_on, why_on = faults(steps_on)
+    bad_off, why_off = faults(steps_off)
+    check("dragging with the drawing on: no pass over the project while the crane moves", bad_on == 0,
+          f"{on['walks']} passes – {why_on}")
+    check("dragging with the drawing off: no pass either (the hook bar's clearance row waits too)", bad_off == 0,
+          f"{off['walks']} passes – {why_off}")
     check("dragging with the drawing on: it follows the crane", on["views"] >= 1 and on["outlines"] >= 1)
     check("a drag step with the drawing on is about as quick as off",
           on["ms"] < 2.0 * off["ms"] + 15.0, f"{on['ms']:.1f} ms on, {off['ms']:.1f} ms off")
