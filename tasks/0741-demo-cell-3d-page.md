@@ -1,6 +1,6 @@
 # 0741 – Demo 3D page: the automated cell (robot loads the mill, two blocks cut) from the 0594 prototype
 
-**Who:** worker · **Status:** running · **Branch:** `demo/0741-cell-3d-page` (made from
+**Who:** worker · **Status:** done – waiting for the owner (page on the branch) · **Branch:** `demo/0741-cell-3d-page` (made from
 `claude/pensive-volta-4anr74`, study 0594's branch; **never merged**)
 **Started by:** lead, 14 Dec 2026 23:4x – owner: "the test with a CNC mill and a robot arm – could that be made into a
 3D web page?" · **Model:** Opus · effort Medium · **Place:** Claude Code on the web
@@ -53,20 +53,61 @@ page's sliders / stop chips show what the app's export gives today. Plus 3 pictu
 
 ## Done when
 
-- [ ] `tasks/0741/cell.page.html` on the branch: opens offline, turns / zooms, the Film plays the cell (both blocks cut,
+- [x] `tasks/0741/cell.page.html` on the branch: opens offline, turns / zooms, the Film plays the cell (both blocks cut,
       or one cycle – said why), no console errors in headless Chromium
-- [ ] 3 pictures checked by you at full size; the page's size, the export time, the Film's length in the report
-- [ ] "What the export handles today / what it missed" as a short table – rows for the lead where the app needs work
-- [ ] Report filled in; nothing merged
+- [x] 3 pictures checked by you at full size; the page's size, the export time, the Film's length in the report
+- [x] "What the export handles today / what it missed" as a short table – rows for the lead where the app needs work
+- [x] Report filled in; nothing merged
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 14 Dec 2026 (Opus · Medium).
 
-**What was made:**
+**What was made** (branch `demo/0741-cell-3d-page` = 0594's branch + `main` merged in; nothing merged anywhere):
+- `tasks/0741/cell.page.html` – **2.33 MB**, one file, opens offline. The whole cell, **170.3 s** (4,258 frames at 25 fps),
+  both blocks: infeed → robot → doors open → vise → doors close → **the cut (material goes)** → robot → outfeed, twice.
+  The Film (▶ camera button) plays the whole cell with three camera moves per part; three saved views (1 Whole cell,
+  2 Robot at the mill, 3 Outfeed). No cut to one cycle needed (aim was ≤ 40 MB).
+- `tasks/0741/make_page.py` – builds the cell with 0594's prototype (`cell_bpy.build`) and exports with the app's own
+  `web3d.export` (what Export… calls). On top of the prototype it adds, in the scene / the script only: 3 cameras + 8
+  Camera steps (Move to) in the animation before Build (→ the app's Animation camera → the Film); block 1's cut written
+  on the page (below); the safety fence hidden (it stands in front of every good view).
+- `tasks/0741/check_page.js` (headless Chromium check + pictures), `check_result.json`, `numbers.json`,
+  `img/1_start_view.png`, `img/2_robot_in_the_mill.png` (11.5 s: block 1 going into the vise),
+  `img/3_finished_part_on_outfeed.png` (90 s: block 1 with pocket and holes) – 2560 × 1440, checked at full size.
 
-**Tested and measured** (name the machine):
+**Tested and measured** (web machine: 4 cores Intel Xeon 2.1 GHz, Blender 5.2.3 as the venv's bpy, no graphics card;
+Chromium headless with software WebGL):
+| What | Measured |
+|---|---|
+| Prototype after merging `main` | runs as in 0594: 14 joints, G-code 53.2 s, cell 170.3 s, tool point vs plan 0.002 mm, bake 21 s |
+| STEP + import + build + keys + both cuts | 19.5 s |
+| **Export** (app's `web3d.export`, animation on) | **73.5 s** (block 2's cut read 9.1 s, block 1's 13.5 s) |
+| Page | **2.33 MB** (model 1.6 MB: 72 parts, 15,702 triangles, 7 textures; each block's cut 0.31 MB; Film 11 KB, 344 keys) |
+| Opens in headless Chromium | 2.1 s to ready; **no console errors**, no page errors |
+| Film | on, plays (camera moves with the time); length 170.3 s |
+| Both cuts on the page | checked by eye at 100 s and 170 s: both blocks show the pocket and the 4 holes |
+
+Playing speed in headless Chromium is not a measure (software drawing: 1.1 s of film per 3 s at "Phone" quality); a
+laptop with a graphics card was **not** tried here – the owner's PC is the check.
 
 **What the export handles today / missed:**
+| Part of the cell | Today's export | Here |
+|---|---|---|
+| Robot's keyed joints (A1–A6, fingers) | ✔ plays | – |
+| Mill X/Y/Z, vise, doors (Build's steps) | ✔ plays | – |
+| Blocks riding belts → gripper → vise → gripper → outfeed (keyed world places) | ✔ plays | – |
+| Cut of the app's workpiece (block 2) | ✔ (task 0575 `fr_stock`) | – |
+| **Cut of a second block** (block 1) | ✘ shows the raw block all film long | script runs 0575's recorder on the prototype's own timeline and writes it on block 1's node – **app gap = 0594's CL1** |
+| Film | only with a built Animation camera – the prototype had none | 3 cameras + Camera steps added before Build |
+| Page size for 170 s | ✔ 2.3 MB | – |
+| **Start view** | ✘ always the page's own orbit of the whole model; the export cannot pick a saved view as the start (only `?orbit=` / `?at=` in the link) | the home view shows the whole cell – fine here |
+| Page title | the file name ("cell") | – |
 
 **Open points for the lead:**
+- Row CL1 (every workpiece cut) should include the **page**: `web3d_stock.add` for each workpiece – ~15 lines once
+  `machining` has a list (`make_page.py` `stock_of` is the shape of it).
+- Row (small, web 3D lane): "start on saved view N" as an export choice – a sales page wants to open on its best view.
+- Row (small): the page title could be the project's / animation's name instead of the file name.
+- The robot is drawn in a pale white that washes out near the camera on the page (Live light) – a look choice, not a fault.
+- Nothing merged; the branch can be deleted when the owner has the page.

@@ -222,8 +222,8 @@ def _draw_pixel():
     st = _DRAW
     ctx = bpy.context
     try:
-        _owner, item = screens.find(st["key"])
         part = bpy.data.objects.get(st["part"])
+        item = screens.find_on(st["part"], st["key"])          # 0668 FG 5: never a pass over the file
         if item is None or part is None or ctx.region_data is None:
             return
         rect = _rect(item)
@@ -451,8 +451,16 @@ class FRESING_OT_screen_shape(_Key, bpy.types.Operator):
                            f"{'' if event.ctrl else ', snaps'}  ·  Esc: this drag back")
 
     # ---- the modal ----
+    def cancel(self, context):
+        """Blender ends the Shape itself (another project opened, the window closed): its drawing goes too (0668
+        FG 6 – the handler stayed for the session)."""
+        try:
+            self._end(context, None)
+        except Exception:  # noqa: BLE001 - the drawing must go whatever else is gone
+            stop_drawing()
+
     def modal(self, context, event):
-        _owner, item = screens.find(self.key)
+        item = screens.find_on(self._part, self.key)         # 0668 FG 5: on its part, never a pass over the file
         if _DRAW.get("token") is not self._token and _DRAW["key"] != self.key and shaping():
             self._superseded = True             # Shape was started on another screen: its drawing stays
             return self._end(context, item)

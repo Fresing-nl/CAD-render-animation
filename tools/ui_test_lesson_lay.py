@@ -4,11 +4,11 @@
   quadrant), the lesson at step 2;
 * each step not done before and done after Do it for me (``fresing.lesson_do`` = the step's own button / the function
   its clicks end in), the lesson going on by itself: the arm's joint, ONE cable from the carousel, into the sea, both
-  tensioners grip, the Run motor step "Lay", Build & play (timed), the camera at the touch-down (picture
-  ``lesson_lay.png`` at 2560 px for the guide, the lesson card beside the view through that camera), the Draft picture
-  in the queue;
-* the project saved, opened again, built again (timed): the lay is built, both grips are there, the touch-down camera
-  (Use camera) has the touch-down in its picture at the first and the last frame; nothing of the lesson left running.
+  tensioners grip, the Run motor step "Lay", the camera at the touch-down (picture ``lesson_lay.png`` at 2560 px for
+  the guide, the lesson card beside the view through that camera; task 0716: before Build), Build & play (timed), the
+  Draft picture in the queue;
+* the project saved, opened again, built again (timed): the lay is built, both grips are there, Build keeps the
+  touch-down camera (task 0716) and it has the touch-down in its picture at the first and the last frame; nothing of the lesson left running.
 
     BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/lay xvfb-run -a -s "-screen 0 2560x1440x24" \\
         blender -p 0 0 2560 1440 --app-template fresing_render --enable-event-simulate \\
@@ -22,8 +22,8 @@ META = {
     "checks": 33,
     "run": "app",
     "about": ('Real app: the lesson "Lay vessel" from an empty project – each of its 9 steps by Do it for me (the '
-              "arm's joint, one cable from the carousel, into the sea, both tensioners grip, the lay, Build, the "
-              "touch-down camera, a Draft picture), then Save, Open, Build again (ui_test_lesson_lay.py)"),
+              "arm's joint, one cable from the carousel, into the sea, both tensioners grip, the lay, the touch-down "
+              "camera, Build, a Draft picture), then Save, Open, Build again (ui_test_lesson_lay.py)"),
 }
 
 import importlib
@@ -171,23 +171,9 @@ for _k in range(2, 8):
 
 
 @step
-def s_after_build():
-    sc = bpy.context.scene
-    L = lay()
-    check("both tensioners grip the ONE cable", L.grips(sc) == ["Tensioner 1", "Tensioner 2"]
-          and len(sc.fresing.cables) == 1, L.grips(sc))
-    check("the lay is built", sc.fresing.anim_baked == L.ANIM, sc.fresing.anim_baked)
-    log(f"Build & play (Do it for me of step 7): {S['t7']:.2f} s")
-    return 0.5
-
-
-_do(8)
-
-
-@step
 def s_picture():
     """The guide's picture: the whole window (2560 px) with the lesson card beside the view through the touch-down
-    camera."""
+    camera (task 0716: step 7, before Build)."""
     sc = bpy.context.scene
     check("the camera at the touch-down sees it (cut-away on)", sc.fresing.sea_cutaway
           and sc.camera is not None and sc.camera.name == lay().CAMERA and lay().sees(sc, sc.camera, lay().touchdown(sc)))
@@ -201,6 +187,20 @@ def s_picture_take():
     subprocess.run(["import", "-window", "root", path], check=False)
     check("the guide's picture is taken", os.path.isfile(path) and os.path.getsize(path) > 50_000, path)
     return 0.3
+
+
+_do(8)
+
+
+@step
+def s_after_build():
+    sc = bpy.context.scene
+    L = lay()
+    check("both tensioners grip the ONE cable", L.grips(sc) == ["Tensioner 1", "Tensioner 2"]
+          and len(sc.fresing.cables) == 1, L.grips(sc))
+    check("the lay is built", sc.fresing.anim_baked == L.ANIM, sc.fresing.anim_baked)
+    log(f"Build & play (Do it for me of step 8): {S['t8']:.2f} s")
+    return 0.5
 
 
 _do(9)
@@ -241,9 +241,8 @@ def s_build_again():
     S["t_again"] = time.time() - t
     log(f"Build again after Open: {S['t_again']:.2f} s")
     check("Build again", r == {"FINISHED"} and sc.fresing.anim_baked == L.ANIM, (r, sc.fresing.anim_baked))
-    with override():
-        r = bpy.ops.fresing.camera_activate(name=L.CAMERA)
-    check("Use camera: the touch-down camera", r == {"FINISHED"} and sc.camera.name == L.CAMERA, r)
+    check("Build keeps the touch-down camera (made before the first Build, task 0716 – no Use camera)",
+          sc.camera is not None and sc.camera.name == L.CAMERA, sc.camera.name if sc.camera else None)
     seen = []
     for f in (sc.frame_start, sc.frame_end):
         sc.frame_set(f)

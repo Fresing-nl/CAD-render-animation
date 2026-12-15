@@ -47,7 +47,10 @@ The list shows every screen of the project; click one to open its settings below
 16:10, 4:3, 21:9 or your own) with the turn button for a portrait screen, **Fit** (black bars, fill or stretch),
 **Glass** (matt, glossy, film, rugged cover glass, dark tint or bare), **Brightness**, what it shows **At the start**
 (the video from **Start at**, at a **Speed**, looped or not; a standby picture; a still; off) and **Off**. Without a
-video a screen shows a calm standby picture. A video up to 100 MB is kept inside the project, so it travels with it.
+video a screen shows a calm standby picture. A video up to 100 MB is kept inside the project, so it travels with it;
+a larger one is kept beside it. When such a video is not there where the project opens (the folder was not sent
+along), its screen shows the standby picture and its row says "missing": put the video back beside the project and
+open it again.
 
 <img class="shot" src="img/screens.jpg" alt="The test mill's control panel with a screen playing a machine display">
 
@@ -108,6 +111,13 @@ are on (it pauses a playing screen and goes on with a paused one). "**N more in 
 steps in your other animations. Nothing shows until the animation is built: press **Build & play** in 6 Animation.
 
 <img class="panel" src="img/screens_window.png" alt="The Screens window: When with two steps, the Pause opened">
+
+<a id="screens-pause"></a>
+**Pause the screens.** Showing a model to a customer and want to talk about what one screen shows? Open **Lead motions**
+on the top bar and press **Pause the screens** (⏸): every screen of the project holds the picture it shows now, while
+the time line and the model go on. **Play the screens** (▶) lets them play on with the animation, exactly as before.
+It works in every workspace, the Client view too. A pause is never saved: the project always opens playing, and
+**Build & play** or **Stop** lets the screens play again.
 
 After a model update a screen moves with its part. When its face changed it stays in the list, off, with a line in the
 update's report: press **Place again** and click a flat face of its part.

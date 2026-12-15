@@ -8,6 +8,8 @@ from bpy.props import EnumProperty, StringProperty
 from ..core import gear_points as GP
 from ..core import lifting_library as LL
 from ..core import lifting_set as LS
+from ..core import places
+from ..core import units_text as UT
 from . import gear_nodes as GN
 from . import gear_window as GW
 from . import lifting, locations
@@ -53,7 +55,7 @@ def _poll_load(cls, context) -> bool:
     if context.scene is None or not hasattr(context.scene, "fresing"):
         return False
     if _ld(context) is None:
-        cls.poll_message_set("Make a load first: 3 Lifting > Load")
+        cls.poll_message_set(f"Make a load first: {places.where('lifting_load')}")
         return False
     return True
 
@@ -290,7 +292,7 @@ class FRESING_OT_gear_save(bpy.types.Operator):
 
 
 class FRESING_OT_gear_use_once(bpy.types.Operator):
-    """Uses this set for this load only: it is kept in the project (not in your library) and 3 Lifting > Rigging hangs
+    """Uses this set for this load only: it is kept in the project (not in your library) and 8 Lifting plan > Rigging hangs
     the load on it. Closes the window"""
     bl_idname = "fresing.gear_use_once"
     bl_label = "Use once"
@@ -316,7 +318,7 @@ class FRESING_OT_gear_use_once(bpy.types.Operator):
 class FRESING_OT_gear_put_on(bpy.types.Operator):
     """Puts the set on the load: each end on its picked hole, the shackles turned to their legs, the legs' lengths
     worked out so the load hangs level, and the gear drawn on the load. What does not fit is said in amber or red
-    under the canvas. Hang on the hook (3 Lifting > Rigging) then hangs the load on it"""
+    under the canvas. Hang on the hook (8 Lifting plan > Rigging) then hangs the load on it"""
     bl_idname = "fresing.gear_put_on"
     bl_label = "Put on the load"
     bl_options = {"REGISTER", "UNDO"}
@@ -340,7 +342,7 @@ class FRESING_OT_gear_put_on(bpy.types.Operator):
             return {"CANCELLED"}
         st = GW.state_of(ld)
         words = {"ok": "all fits", "warn": "see the amber lines", "bad": "see the red lines"}[st or "ok"]
-        rated = f"rating {placed.rating.rating / 1000:.2f} t" if placed.rating.rating else "not rated"
+        rated = f"rating {UT.t(placed.rating.rating / 1000, 2)}" if placed.rating.rating else "not rated"
         GW.say(f"On the load: tilt {placed.tilt:.1f}°, {rated} – {words}", st == "bad")
         self.report({"INFO"}, f"{ld.name}: the set is on the load ({words})")
         GW.redraw()

@@ -1,6 +1,6 @@
 # 0584d – The merge train on GitHub: sessions queue and stop, one version per train run
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0584d-merge-train`
+**Who:** worker · **Status:** running (15 Dec) · **Branch:** `task/0584d-merge-train`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** new `.github/workflows/merge-train.yml` (from `tasks/0584/merge-train.yml.draft`), `tools/merge_train.py` (`--step`, a batch's catch-up plan over several green commits, `after_red`), `tools/ci_status.py` / `tools/stamps.py` (the train's calls only), new `tests/test_merge_train.py` (the 19 tests of the study branch `task/0584-study-merges-without-waiting` as the start), CLAUDE.md §2 ("One merge at a time") and §7 – rewritten at the switch-over
 **Not:** app code

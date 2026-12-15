@@ -266,7 +266,8 @@ and **Settings… > Assets** say "Online access is off" with a button:
 
 The button with the four corners at the right end of the 3D view's header (beside Blender's zoom buttons) frames
 **the model** – every part shown – and leaves the surroundings out: the hall, the sea, the seabed, the quay and the
-props for scale do not count. Two quicker ways do the same:
+props for scale do not count. The same goes for a new camera's **Whole model** framing, the hero shots and Fit:
+the workshop's walls and doors and a House Planner house are surroundings (a workshop crane stays in), so the camera frames the machine. Two quicker ways do the same:
 
 - **Double-click the middle mouse button** (the wheel) anywhere in the 3D view – in every workspace.
 - Press <kbd>Home</kbd> with the mouse over the 3D view. In **Full access** <kbd>Home</kbd> stays Blender's own

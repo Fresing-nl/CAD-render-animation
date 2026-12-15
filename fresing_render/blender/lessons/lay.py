@@ -1,10 +1,13 @@
 """The lay lesson (task 0535; user tests C7, study 0532 pick 7 + notes n6, n8): on the invented workboat line
-(test_lay_lesson.step: a small carousel with a loading arm, two tensioners, two deck rollers, the stern chute) ONE power
-cable is drawn from the carousel over every station into the sea, both tensioners grip it, a 10 s lay is built and a
-camera in the cut-away looks at the touch-down. 9 steps – the lay only (no pull-in, no quadrant: 0532g / 0532h).
+(test_lay_lesson.step: a small carousel with a loading arm, an inlet chute, two tensioners, two deck rollers, the stern
+chute) ONE power
+cable is drawn from the carousel over every station into the sea, both tensioners grip it, a camera in the cut-away
+looks at the touch-down and a 10 s lay is built. 9 steps – the lay only (no pull-in, no quadrant: 0532g / 0532h).
+Task 0716: the lesson's model passes its own bend check (no red line at the end), steps 4 and 6 wait for their numbers,
+the camera comes before Build (Build keeps it) and shows ship, cable and seabed; a second camera "Whole lay".
 
 Each step's ``do`` is the button's own call (``bpy.ops.fresing.…``), or for clicks on the model the function the clicks
-end in (Draw cable route's Enter → ``paths.draw_cable`` from the plain clicks ``paths.lay_clicks``; Add track's Enter
+end in (Draw cable route's Enter → ``paths.draw_cable`` from the plain clicks ``clicks``; Add track's Enter
 → ``tracks.add`` from ``paths.lay_tracks``; a click on the arm's slew post → ``joints.create``). The test tour's set
 "lay" (``tour_sets/lay.py``) runs these steps first: View, Show me and Build it yourself make the same project.
 """
@@ -20,14 +23,30 @@ from ..lesson import Lesson, Step, import_model, lesson
 ARM = "ARM.ASM"                   # the loading arm (its joint: "Arm slew", +Z through LAY_PIVOT)
 DEPTH = 20.0                      # m of water under the line (5 Scene & Render > Background: Open sea)
 DRAFT = 2.0                       # m: the workboat's draft – the water level over the keel (as the sea cable set)
-LAYBACK = 30.0                    # m behind the chute to the touch-down
+LAYBACK = 35.0                    # m behind the chute to the touch-down (task 0716: not the 30 m default – the user types it)
 SPEED = 12.0                      # m/min, for SECONDS s: 2 m paid out
 SECONDS = 10.0
 ANIM = "Lay"
 CAMERA = "Touch-down"
+WHOLE = "Whole lay"               # task 0716: a camera over the cut-away that shows the whole lay, carousel to seabed
 LENS = 14.0                       # mm: wide, so the hanging cable and the touch-down both show
 MARGIN = 0.06                     # the touch-down must lie this far inside the picture's edges
 AIM = math.radians(40.0)          # ... and within this angle of where the camera looks (the import's camera is not it)
+# task 0716: the clicks of "Draw cable route" on the lesson's line (test_lay_lesson.step, tools/make_test_lay.py
+# ``model(lesson=True)``: the carousel a little higher, a guide sheave and an inlet chute of radius 1.3 m – more than
+# the cable's MBR – so the cable enters the tensioners straight), model mm: (where the ray starts, its direction, the
+# part it must hit) – the coil's top 30° before the cable comes off, the guide sheave from aft and below, the inlet
+# chute, the tensioners' four cable rollers, the two deck rollers and the stern chute from above
+CLICKS = ((((19270.0, -206.0, 4300.0), (0.0, 0.0, -1.0)), "CABLE COIL"),
+          (((16000.0, 0.0, 3977.0), (0.9979, 0.0, -0.0647)), "GUIDE SHEAVE"),
+          (((15400.0, 0.0, 4600.0), (0.0, 0.0, -1.0)), "INLET CHUTE"),
+          (((14200.0, 0.0, 4470.0), (0.0, 0.0, -1.0)), "CABLE ROLLER"),
+          (((11400.0, 0.0, 4470.0), (0.0, 0.0, -1.0)), "CABLE ROLLER"),
+          (((10400.0, 0.0, 4470.0), (0.0, 0.0, -1.0)), "CABLE ROLLER"),
+          (((7600.0, 0.0, 4470.0), (0.0, 0.0, -1.0)), "CABLE ROLLER"),
+          (((6000.0, 0.0, 4600.0), (0.0, 0.0, -1.0)), "DECK ROLLER"),
+          (((4300.0, 0.0, 4600.0), (0.0, 0.0, -1.0)), "DECK ROLLER"),
+          (((2000.0, 0.0, 4600.0), (0.0, 0.0, -1.0)), "STERN CHUTE"))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -81,8 +100,12 @@ def _gripped(scene) -> bool:
     return len(grips(scene)) >= 2
 
 
-def lay_step(scene):
-    """A Run motor step on the lesson cable's speed that pays it out (speed > 0), or None."""
+def _near(a, b, tol=0.05) -> bool:
+    return abs(float(a) - float(b)) <= tol
+
+
+def motor_step(scene):
+    """A Run motor step on the lesson cable's speed that pays it out (speed > 0), as the user may have set it, or None."""
     it = cable(scene)
     if it is None or not it.joint:
         return None
@@ -91,6 +114,60 @@ def lay_step(scene):
             if b.kind == "MOTOR" and b.joint == it.joint and b.speed_mmin > 0.0 and b.duration > 0.0:
                 return a, b
     return None
+
+
+def lay_step(scene):
+    """The lesson's lay (task 0716: only with its numbers): a Run motor step on the lesson cable's speed at ``SPEED``
+    m/min for ``SECONDS`` s, in the animation named ``ANIM`` – (animation, step), or None."""
+    it = cable(scene)
+    if it is None or not it.joint:
+        return None
+    a = scene.fresing.animations.get(ANIM)
+    for b in (a.blocks if a is not None else ()):
+        if b.kind == "MOTOR" and b.joint == it.joint and _near(b.speed_mmin, SPEED) and _near(b.duration, SECONDS):
+            return a, b
+    return None
+
+
+def _motor_why(scene) -> str:
+    got = motor_step(scene)
+    if got is None:
+        return ""
+    a, b = got
+    off = []
+    if not _near(b.speed_mmin, SPEED):
+        off.append(f"Speed {SPEED:g} m/min (it is {b.speed_mmin:g})")
+    if not _near(b.duration, SECONDS):
+        off.append(f"Duration {SECONDS:g} s (it is {b.duration:g})")
+    if a.name != ANIM:
+        off.append(f"the animation's name {ANIM} (it is '{a.name}')")
+    return ("in 6 Animation set " + " and ".join(off)) if off else ""
+
+
+def _sea_set(scene) -> bool:
+    """Step 4 done (task 0716: only with the lesson's numbers): the cable into the sea, Open sea with water level
+    ``DRAFT`` and depth ``DEPTH``, the layback typed as ``LAYBACK`` (not the 30 m default)."""
+    s = scene.fresing
+    it = cable(scene)
+    return (it is not None and it.b_kind == "SEA" and s.background == "SEA" and _near(s.water_level, DRAFT)
+            and _near(it.sea_depth or s.sea_depth, DEPTH) and _near(it.sea_layback, LAYBACK))
+
+
+def _sea_why(scene) -> str:
+    s = scene.fresing
+    it = cable(scene)
+    if it is None or it.b_kind != "SEA":
+        return ""
+    off = []
+    if s.background != "SEA":
+        off.append("Open sea in 5 Scene & Render > Background")
+    if not _near(s.water_level, DRAFT):
+        off.append(f"water level {DRAFT:g} m (it is {s.water_level:g})")
+    if not _near(it.sea_depth or s.sea_depth, DEPTH):
+        off.append(f"water depth {DEPTH:g} m (it is {it.sea_depth or s.sea_depth:g})")
+    if not _near(it.sea_layback, LAYBACK):
+        off.append(f"layback {LAYBACK:g} m in Into the sea (it is {it.sea_layback:g})")
+    return ("set " + ", ".join(off)) if off else ""
 
 
 def touchdown(scene):
@@ -123,13 +200,9 @@ def _sees_touchdown(scene) -> bool:
     return bool(scene.fresing.sea_cutaway) and sees(scene, scene.camera, touchdown(scene))
 
 
-def touchdown_view(scene):
-    """Where a camera in the cut-away looks at the touch-down (4 x 4 world matrix), or None: just under the water, 16 m
-    aft of the touch-down and 8 m to starboard (inside the box the cut-away takes away), looking forward and down at
-    the seabed 6 m in front of it – the stern at the top of the picture, the cable hanging down to the seabed, the laid
-    cable coming towards you."""
+def _frame(scene):
+    """(cable, touch-down, aft unit, starboard unit, water z) in world, or None before Into the sea."""
     import numpy as np
-    from mathutils import Matrix, Vector
     it = cable(scene)
     tdp = touchdown(scene)
     if it is None or tdp is None:
@@ -138,13 +211,78 @@ def touchdown_view(scene):
     u[2] = 0.0
     u /= max(float(np.linalg.norm(u)), 1e-12)                      # aft, flat
     side = np.cross(np.array([0.0, 0.0, 1.0]), u)                  # to starboard of a vessel sailing forward
-    water = float(tdp[2]) + float(it.sea_depth or scene.fresing.sea_depth)
-    loc = tdp + 16.0 * u + 8.0 * side
-    loc[2] = water - 1.0
-    target = tdp - 6.0 * u
-    target[2] = float(tdp[2]) + 3.0
+    return it, tdp, u, side, float(tdp[2]) + float(it.sea_depth or scene.fresing.sea_depth)
+
+
+def _look(loc, target):
+    from mathutils import Matrix, Vector
     look = Vector(tuple(target - loc)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     return Matrix.Translation(Vector(tuple(loc))) @ look
+
+
+def carousel_top(scene):
+    """The middle of the carousel coil's top (world, numpy), or None: what the "Whole lay" view keeps in sight."""
+    import numpy as np
+    from mathutils import Vector
+
+    from .. import build
+    root = _root(scene)
+    coil = next((o for o in scene.objects if o.get(build.PROP_NAME) == "CABLE COIL"
+                 and (root is None or build.model_root_of(o) is root)), None)
+    if coil is None:
+        return None
+    pts = np.array([tuple(coil.matrix_world @ Vector(c)) for c in coil.bound_box])
+    mid = 0.5 * (pts.min(0) + pts.max(0))
+    mid[2] = pts[:, 2].max()
+    return mid
+
+
+def stern(scene):
+    """The chute's top (where the cable leaves the ship) in world, or None: what the lesson's views keep in sight."""
+    import numpy as np
+    root = _root(scene)
+    if root is None:
+        return None
+    m = np.array(root.matrix_world)
+    return m[:3, :3] @ np.array([2.0, 0.0, 4.5]) + m[:3, 3]
+
+
+def touchdown_view(scene):
+    """Where a camera in the cut-away looks at the touch-down (4 x 4 world matrix), or None (task 0716: it shows the
+    ship, the cable and the seabed): 14 m under the water, 12 m aft of the touch-down and 10 m to starboard (inside the
+    box the cut-away takes away), looking forward at the middle of the hanging cable – the stern and the chute at the
+    top, the cable hanging down to the seabed, the touch-down and the laid cable on the sandy seabed in front."""
+    got = _frame(scene)
+    top = stern(scene)
+    if got is None or top is None:
+        return None
+    _it, tdp, u, side, water = got
+    loc = tdp + 12.0 * u + 10.0 * side
+    loc[2] = water - 14.0
+    target = 0.5 * (top + tdp)
+    target[2] = water - 12.0
+    return _look(loc, target)
+
+
+def whole_view(scene):
+    """The "Whole lay" camera (task 0716; 4 x 4 world matrix) or None: 20 m over the water above the cut-away, 7.5 m
+    aft of the transom and 10 m to starboard, looking forward and down – the carousel, the tensioners, the chute and the
+    cable down to the seabed in one picture."""
+    import numpy as np
+    got = _frame(scene)
+    root = _root(scene)
+    if got is None or root is None:
+        return None
+    _it, tdp, u, side, water = got
+    m = np.array(root.matrix_world)
+    car = carousel_top(scene)
+    if car is None:
+        return None
+    loc = m[:3, 3] + 7.5 * u + 10.0 * side                          # (from the transom, model x 0)
+    loc[2] = water + 20.0
+    target = 0.6 * car + 0.4 * tdp
+    target[2] = water - 2.0
+    return _look(loc, target)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -184,10 +322,31 @@ def _draw(scene):
     tensioner rollers, the two deck rollers, the chute, Enter – the clicks end in ``paths.draw_cable``; then the look
     and size under the list (power cable, Ø 120 mm)."""
     from .. import paths
-    start, wheels = paths.lay_clicks(scene, _root(scene))
+    start, wheels = clicks(scene, _root(scene))
     item, _notes = paths.draw_cable(scene, start, wheels, None, name=paths.LAY_CABLE, look="POWER", diameter=0.12,
                                     wind=True)
     _active(scene, paths.find(scene, paths.LAY_CABLE))
+
+
+def clicks(scene, root=None) -> tuple:
+    """The lesson's plain clicks of Draw cable route (``CLICKS``): ``(start, wheels)`` as the tool makes them – rays from
+    the 3D view onto the parts (``hover.cast``, ``drawn.spot``), as ``paths.lay_clicks`` does on the full lay line."""
+    import numpy as np
+    from mathutils import Matrix, Vector
+
+    from .. import build, drawn, hover, paths
+    m = root.matrix_world if root is not None else Matrix()
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    got = []
+    for (o, d), want in CLICKS:
+        origin = m @ (Vector(o) * 0.001)
+        ob, index, loc, normal = hover.cast(scene, dg, origin, (m.to_3x3() @ Vector(d)).normalized())
+        if ob is None or ob.get(build.PROP_NAME) != want:
+            raise paths.PathError(f"The lesson's click on '{want}' hit {ob.get(build.PROP_NAME) if ob else 'nothing'}.")
+        got.append((ob, index, loc, normal))
+    ob, index, loc, normal = got[0]
+    return drawn.spot(ob, index, loc, normal), [(ob, np.array(loc), False) for ob, _, loc, _ in got[1:]]
 
 
 def _draw_why(scene) -> str:
@@ -271,19 +430,12 @@ def _build(scene):
 
 
 def _built(scene) -> bool:
-    return bool(scene.fresing.anim_baked) and lay_step(scene) is not None
+    return scene.fresing.anim_baked == ANIM and lay_step(scene) is not None
 
 
-def _camera(scene):
-    """5 Scene & Render: tick Cut-away behind the stern, turn the view into the cut-away until it looks at the
-    touch-down, then Add camera > Where I look now. Without a 3D view (the test tour's build): Add camera, then the
-    camera put at that place."""
-    s = scene.fresing
-    if not s.sea_cutaway:
-        s.sea_cutaway = True
-    m = touchdown_view(scene)
-    if m is None:
-        raise RuntimeError("the cable does not touch the seabed: Into the sea first")
+def _add_camera(scene, name: str, m) -> None:
+    """Add camera > Where I look now with the view turned to ``m`` (4 x 4 world). Without a 3D view (the test tour's
+    build): Add camera, then the camera put at that place."""
     area = None
     try:
         area = next((a for a in bpy.context.screen.areas if a.type == "VIEW_3D"), None) if bpy.context.screen else None
@@ -301,9 +453,26 @@ def _camera(scene):
     if res != {"FINISHED"}:
         raise RuntimeError(f"Add camera returned {res}")
     cam = scene.camera
-    cam.name = CAMERA
+    cam.name = name
     cam.data.lens = LENS
     cam.matrix_world = m
+
+
+def _camera(scene):
+    """5 Scene & Render: tick Cut-away behind the stern, turn the view into the cut-away until it looks at the
+    touch-down, then Add camera > Where I look now (task 0716: before Build, so Build keeps it as the lay's camera).
+    The lesson first leaves a second camera, "Whole lay", over the cut-away (``whole_view``): the whole lay in one
+    picture, in the camera list."""
+    s = scene.fresing
+    if not s.sea_cutaway:
+        s.sea_cutaway = True
+    m = touchdown_view(scene)
+    if m is None:
+        raise RuntimeError("the cable does not touch the seabed: Into the sea first")
+    w = whole_view(scene)
+    if w is not None and bpy.data.objects.get(WHOLE) is None:
+        _add_camera(scene, WHOLE, w)
+    _add_camera(scene, CAMERA, m)
     from .. import cameras
     cameras._see_far_enough(scene)
 
@@ -336,12 +505,16 @@ NEXT = ("Next: the bend radius (MBR) along the whole cable and the tension at ea
 LAY = lesson(Lesson(
     "lay", "Lay vessel: a cable from the carousel into the sea",
     "One cable from a small carousel through two tensioners over the stern chute into the sea, the tensioners grip, "
-    "the lay built, a camera at the touch-down",
+    "a camera at the touch-down, the lay built",
     [
         Step("import.step", "Import the lay line",
-             "Import STEP… read the workboat's lay line: a small carousel with a loading arm, two tensioners, two deck "
-             "rollers and the stern chute. The cable is not in the file: you draw it.",
-             more="Every part stands in its CAD place. Draft quality is enough to learn on.",
+             "Import STEP… read the workboat's lay line: a small carousel with a loading arm, an inlet chute, two "
+             "tensioners, two deck rollers and the stern chute. The cable is not in the file: you draw it.",
+             more="The words: the carousel is the turning table the cable is coiled on; a tensioner is a pair of "
+                  "caterpillar tracks that squeeze the cable and hold its weight; the stern chute is the curved "
+                  "trough it leaves the ship over. The cable bends only round large wheels: up round the guide "
+                  "sheave and down over the inlet chute in front of the tensioners, so it enters them straight. "
+                  "Draft quality is enough to learn on.",
              do=import_model("lay"), done=lambda sc: sc.fresing.model_count > 0),
         Step("joints.rotate", "The loading arm slews: a rotate joint",
              "Select the loading arm, Add joint (4 Motion > Joints), Rotate, and click its round slew post: the arm "
@@ -351,18 +524,21 @@ LAY = lesson(Lesson(
              parts=(ARM,), select=(ARM,), do=_arm, done=lambda sc: arm_joint(sc) is not None, why=_arm_why),
         Step("paths.lay_line", "Draw the cable route",
              "Draw cable route (4 Motion > Cables and paths), then click the top of the carousel's coil, the arm's "
-             "guide sheave, the four rollers inside the tensioners, the two deck rollers and the chute, and press "
+             "guide sheave, the inlet chute, the four rollers inside the tensioners, the two deck rollers and the chute, and press "
              "Enter: ONE cable, wound on the carousel. Under the list: a power cable, Ø 120 mm.",
              more="The carousel turns as a whole while the cable pays out, its top layer gets shorter and the arm "
-                  "follows. Zoom in between a tensioner's tracks until the hover names a roller, then click it.",
-             parts=("CABLE COIL", "GUIDE SHEAVE", "CABLE ROLLER", "DECK ROLLER", "STERN CHUTE"),
+                  "follows. Zoom in between a tensioner's tracks until the hover names a roller, then click it. "
+                  "The sheave and the chutes are larger than the cable may bend (its MBR, the smallest bend "
+                  "radius: 10 × Ø = 1.2 m here), so no bend warning shows.",
+             parts=("CABLE COIL", "GUIDE SHEAVE", "INLET CHUTE", "CABLE ROLLER", "DECK ROLLER", "STERN CHUTE"),
              do=_draw, done=_drawn, why=_draw_why),
         Step("offshore.sea_cable", "Into the sea",
              f"In 5 Scene & Render pick Open sea: water level {DRAFT:g} m (the draft), water depth {DEPTH:g} m. Then "
-             f"in Cables and paths > Into the sea: layback {LAYBACK:g} m, press Into the sea.",
-             more="The cable hangs from the chute in a curve down to the seabed and lies on it behind the touch-down. "
-                  "The top tension shows in the cable's panel.",
-             parts=("STERN CHUTE",), do=_sea, done=_in_sea),
+             f"in Cables and paths > Into the sea: type layback {LAYBACK:g} m, press Into the sea.",
+             more="The cable hangs from the chute in a curve down to the seabed and lies on it behind the touch-down "
+                  "(where it first touches the seabed). The layback is how far behind the chute that is, measured "
+                  "flat. The top tension (the pull at the chute) shows in the cable's panel.",
+             parts=("STERN CHUTE",), do=_sea, done=_sea_set, why=_sea_why),
         Step("paths.grip", "The tensioners grip",
              "Add track (4 Motion > Tracks and belts) four times – each tensioner's bottom and top track – with the "
              "cable as their speed. Both tensioners grip: the pads close on the cable.",
@@ -375,19 +551,20 @@ LAY = lesson(Lesson(
              f"{SECONDS:g} s.",
              more=f"{SPEED:g} m/min for {SECONDS:g} s pays out {SPEED * SECONDS / 60.0:g} m: the carousel turns, the "
                   "tracks run, the arm swings.",
-             do=_motor, done=lambda sc: lay_step(sc) is not None,
+             do=_motor, done=lambda sc: lay_step(sc) is not None, why=_motor_why,
              point={"panel": "FRESING_PT_cables", "button": "fresing.cable_motor_step"}),
-        Step("animation.build", "Build and play",
-             "Build & play: the cable pays out from the turning carousel, through the gripping tensioners, over the "
-             "chute and down to the seabed.",
-             do=_build, done=_built, play=True),
         Step("scene.camera", "A camera at the touch-down",
              "Tick Cut-away behind the stern (5 Scene & Render). Turn the view into the cut-away until you see the "
-             "cable meet the seabed, then Add camera > Where I look now.",
+             "stern, the hanging cable and the seabed, then Add camera > Where I look now.",
              more="The cut-away takes the water away behind the stern, so the camera sees the cable hang down to the "
-                  "seabed. The touch-down stays in the picture while the cable pays out.",
+                  f"seabed. Make it before Build: Build keeps the camera it finds. Do it for me also leaves a camera "
+                  f"'{WHOLE}' above the cut-away – the whole lay in one picture (Camera, Use camera).",
              do=_camera, done=_sees_touchdown, why=_camera_why,
              point={"panel": "FRESING_PT_camera", "button": "fresing.camera_add", "text": "Where I look now"}),
+        Step("animation.build", "Build and play",
+             "Build & play: the cable pays out from the turning carousel, through the gripping tensioners, over the "
+             "chute and down to the seabed, seen from the touch-down camera.",
+             do=_build, done=_built, play=True),
         Step("queue.still", "A Draft picture",
              "Picture quality Draft (Make), the playhead at the end, then Add > Current view (7 Render queue): a Draft "
              "picture of the stern and the touch-down waits in the queue.",

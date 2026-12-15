@@ -202,12 +202,34 @@ def draw_quick_look(layout, context, a) -> None:
     hint(layout, context, quick_look.PANEL_NOTE)
 
 
+def time_line(scene, a) -> tuple[str, str]:
+    """(text, icon) of the line under Render animation. Task 0703 (the owner's 0559 line, 0663 S-a row 2): after the
+    click the window says that it started and how far it is – "Rendering now: 23 % · 6 min left – said: about 14 min"
+    – or where it waits; else the last time said, or what the button does first."""
+    from . import estimate, queue, ui
+    words = estimate.last_words("VIDEO:" + a.name)
+    place = ui.where("FRESING_PT_queue")
+    said = f" – said: {words}" if words else ""
+    jobs = [j for j in scene.fresing.queue if j.kind == "ANIMATION" and j.animation == a.name
+            and j.status in ("RUNNING", "WAITING")]
+    run = next((j for j in jobs if j.status == "RUNNING"), None)
+    if run is not None and queue.is_running(scene):
+        return f"Rendering now: {queue.state_words(scene, run)}" + (" left" if " · " in queue.state_words(
+            scene, run) else "") + said, "RENDER_ANIMATION"
+    wait = next((j for j in jobs if j.status == "WAITING"), None)
+    if wait is not None:
+        return f"Waiting in {place} ({queue.state_words(scene, wait)}){said}", "TIME"
+    if words:
+        return "Last estimate: " + words, "TIME"
+    if estimate.active():
+        return "Render animation says its time first, then renders in the background", "TIME"
+    return f"Render animation renders in the background ({place})", "TIME"
+
+
 def draw_time(layout, context, a) -> None:
     """Task 0513 (V3): the last time said for this video (one row that is always there: the panel stays still)."""
-    from . import estimate
-    words = estimate.last_words("VIDEO:" + a.name)
-    layout.label(text=("Last estimate: " + words) if words else "Render animation says its time first",
-                 icon="TIME")
+    text, icon = time_line(context.scene, a)
+    layout.label(text=text, icon=icon)
 
 
 CLASSES = (FRESING_PT_brand, FRESING_PT_watermark, FRESING_PT_finishing)
@@ -229,7 +251,9 @@ def draw_email_clip(layout, context) -> None:
     row = layout.row(align=True)
     row.scale_y = 1.2
     row.operator("fresing.email_clip", text="Short clip for e-mail", icon="URL")
-    hint(layout, context, f"{EC.SECONDS:.0f} s at 960 × 540 with your title card, end card and logo: "
+    from . import email_clip
+    hint(layout, context, f"{EC.SECONDS:.0f} s at {email_clip.size_words(context.scene)} with your title card, end "
+                          "card and logo: "
                           f"{EC.size_words(EC.total_seconds())}.")
 
 
@@ -258,6 +282,7 @@ def draw_time_test(box, context, a, expect=None) -> None:
     if a.get(animation.TEST_OLD) == test.job_id:
         wrap(box, context, "Time test: a step changed since – run it again", icon="INFO", inset=12)
         return
+    frames, piece = None, (0, 0)
     if expect is not None:
         quality, w, h, n = expect
     else:
@@ -266,14 +291,16 @@ def draw_time_test(box, context, a, expect=None) -> None:
         fps, frames = estimate._film(a)
         piece = queue.piece_of(a)
         n = (piece[1] - piece[0] + 1) if piece and piece[0] else frames
-    changed = E.test_changed(test.quality, test.message, quality, w, h, n)
+    # task 0698 (0663 #7): a test of the whole film holds for its From – to piece, said for the piece's frames
+    changed = E.test_changed(test.quality, test.message, quality, w, h, n, film_frames=frames,
+                             test_piece=(test.piece_first, test.piece_last), piece=piece)
     if changed:
         col = box.column()
         col.enabled = False                                      # greyed: it is about another setting
         wrap(col, context, test.message, icon="CHECKMARK", inset=12)
         box.label(text=E.CHANGED, icon="INFO")
     else:
-        wrap(box, context, test.message, icon="CHECKMARK", inset=12)
+        wrap(box, context, E.test_line(test.message, n), icon="CHECKMARK", inset=12)
     if expect is None and E.test_is_long(test.message) and (not changed or a.piece_on):
         row = box.row(align=True)
         row.label(text="Too long?")
