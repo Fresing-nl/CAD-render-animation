@@ -16,7 +16,7 @@ version and open it again instead.
 2. runs `~/venv/bin/python tools/make_compat_project.py tests/data/compat` – it writes `format_<FORMAT>/`;
 3. commits that folder (no bakes; ~12 MB in all, ~9 MB as git keeps it – task 0671a measured). Each project stays
    under ~1.2 MB (`tests/test_compat_projects.py` checks it) except two: **house** (~3 MB: the example house's 30
-   textures, packed as the house import packs them) and **maker** (~1.3 MB: the workshop with an overhead crane).
+   textures, packed as the house import packs them) and **maker** (~2 MB: the workshop with its runway crane and an overhead crane – task 0623d).
    Pictures a project packs as the app packs them stay packed – the light look's picture (~120 KB a project) too: a
    kept project must be what a user's file is, so its picture is the file's, not the code's of the day.
 

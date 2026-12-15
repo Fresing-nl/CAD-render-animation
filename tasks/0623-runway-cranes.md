@@ -289,6 +289,40 @@ then **"WAITING FOR YOU:"** with them. Version, CHANGELOG ("Cranes in the Worksh
 - [ ] the owner's OK on the pictures (his words quoted); tour 0 clashes; tests green on GitHub; merged with a version;
       report; TASKS.md: 0626 and 0639 "after 0623" lifted where they wait for it
 
+### Report (0623d, 15 Dec 2026 – branch `claude/modest-goodall-e16r1v`)
+
+**What changed.** Tour set "maker": stop **maker_crane** "A crane on a runway in the hall" (Motion, `since="next"`) – the
+test hall's room gets a 10 t double-girder crane by `maker_cranes.add` (as Add crane), *Lift and move* from the roller
+door to 0.5 m over the mill, the animation "Crane in the workshop" (one Lead motion step, 10 s); the other four maker
+stops show the hall without the crane (its collection hidden in their set-up). `maker_cranes`: `set_up_test`,
+`check_test`, `test_camera` (shared by the stop and the PC check). PC check **maker.crane** (Full, order 2578) and
+**heavy.maker_crane** (Heavy). Function entry **scene.maker_cranes** (panel the maker window, button Add crane, guide
+`maker-cranes`). Guide: the step 6 text in `080-workshop-machine.md` with the anchor, Lift and move, the view and the
+drag, two pictures (`maker_cranes.jpg` render, `maker_cranes_page.png` the page) – as part of the "place the machine"
+section, not a heading of its own: one more heading made chapter 5's contents 1,033 px, over the one-screen test.
+Guide search: a question "crane runway along my workshop"; "crane in the hall" now takes `overhead-crane` or
+`maker-cranes` (ours found the new one first, MiniSearch the old). No SEARCH-WORDS row (the table holds at most 100;
+the question is top 3 without it). Real-app test **`tools/ui_test_maker_cranes.py`** (META key `maker_cranes`, 11
+checks). `changes/0623d.md`; the frozen dumps (PC check, tour, functions) rewritten.
+
+**Measured (web machine, 4 cores).** Tour set "maker": 0 clashes (`test_tour_clash`, 37 s with the build). PC check
+maker.crane: crane added 0.68 s, the eaves +1 m remade it in 0.127 s (rail 4.61 → 5.61 m, joints kept), the
+hall 21.02 m span, rail on brackets on the walls. Heavy (scaled down, 368 objects): added 0.85 s, an eaves change that
+remakes it 0.26 s (slowest of 5), a door beside it 0.05 s. Real app: 11/11 (0.8 min) – Add crane 10 t / 2 girders
+span 21.02 m runway 39.60 m; Capacity 16 t remade in place; "5015" typed in the bridge's search → RAL 5015; Ctrl+Z
+twice back to RAL 1003, 10 t; one east corner dragged 2.99 m → held while moving, hidden at the release ("not a
+rectangle where its bridge would sweep"), the second → standing again with the runway 2.99 m longer, same model and
+joints; Ctrl+Z → hidden again as it stood. Pictures (Cycles on the processor, draft, 960 × 540, ~90 s each):
+`tasks/0623d/crane_inside_0/50/100.jpg` (Lift and move at 0, 50, 100 %), the page `page_step6.png` /
+`page_step6_colour.png`.
+
+**Owner's OK on the pictures:** (waiting)
+
+**Runs.** (to follow)
+
+**Left open.** In the maker's own view the hall is seen from above with its roof on, so the crane and the drawn rails
+are under the roof there (0623c's drawing; the page screenshot shows it). No subagents (a visible-bits piece).
+
 ---
 
 ## Open points for the lead (not in 0623)
