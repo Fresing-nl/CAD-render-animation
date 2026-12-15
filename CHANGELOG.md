@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.555 – 15 Dec 2026 – Lessons: Back and Next in sight, no number pad, hub progress, Light or dark in the set-up (task 0713)
+
+- **Lessons**: the Lesson panel now sits at the top of the left panel, above the Workspace switcher – a step that opens a panel no longer pushes **Back** and **Next** out of sight.
+- **Move the view**: "Look from the front" and "Frame what is selected" name the menu (View > Viewpoint, View > Frame Selected) first; the number-pad keys are the extra.
+- **Learning hub**: while it is still being made, the button says "Learning hub still being made – 28 of 71" instead of "Open the Learning hub".
+- **Set-up**: the first page asks **Light or dark?** (Dark, Fresing Light, Follow Windows).
+
 ## 0.2.554 – 15 Dec 2026 – Sea cable: top tension with the cable above the water, layback kept with grips, one Min. bend (task 0693)
 
 - **Top tension** of a cable into the sea now counts the piece between the waterline and the chute or horn at its
