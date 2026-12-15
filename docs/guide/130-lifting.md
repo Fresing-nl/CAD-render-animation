@@ -212,7 +212,7 @@ lift points and the gear stay. When you change the mass, the gear or the lift po
 it, at its size.
 Closing it leaves the side panel of the main window as it was. Sizes and loads in its words, tooltips and hover texts
 follow your units (Fresing Settings > Units); a set's name keeps the size it was given, in mm. A second hook or crane
-beside the first is drawn as a tandem lift; **multi-crane lifts: the window to set one up comes next.**
+beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…** ([Multi-crane lift](#multi-crane-lift)).
 
 1. **Start from a card** at the top: *1 leg*, *2 legs*, *4 legs*, *Spreader + 4*, *Hoist + 2 legs* or *Frame on 2
    legs*. A card replaces the set on the canvas (Ctrl+Z brings the old one back). Your own saved sets stand next to

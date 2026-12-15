@@ -52,6 +52,7 @@ STEP_BUDGET_S = 0.05                   # … or fewer when they take longer than
 TICK_S = 0.01                          # s between two job steps
 TIMING: dict = {}                      # the last table's times (tests, the report)
 _BARS: dict = {}                       # {lift uid: (xs, bars, key)} – the share bars, worked out with the table
+_PLAN: dict = {}                       # task 0611: {lift uid: {crane: the plan's share kg per sample}} (the dashed line)
 _S: dict = {"job": None, "queue": [], "timer": False, "errors": {}}
 
 CHANNELS = (("location", 0), ("location", 1), ("location", 2),
@@ -63,8 +64,10 @@ def forget(uid: str | None = None) -> None:
     """Drop the cached share bars (all, or one lift's)."""
     if uid is None:
         _BARS.clear()
+        _PLAN.clear()
     else:
         _BARS.pop(uid, None)
+        _PLAN.pop(uid, None)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -105,7 +108,11 @@ def sample(lift: MM.Lift, x: float):
     """One sample: (the bodies' poses 4 x 4, {crane: (share kg, use, rope °, status)})."""
     m = lift.moment(x)                       # live: planar ~4 ms, else the 3-D hang 25–160 ms
     poses = [np.asarray(P, float) for P in m.poses]
-    bars = {c.key: (float(m.share[c.key]), _use(m, c.key), float(m.angle[c.key]), _status(m, c.key))
+    plan = getattr(m, "plan_share", None) or {}
+    # task 0611: the plan's share as a 5th number (the window's dashed line); ``_write`` keeps it apart in ``_PLAN``, so
+    # ``_BARS`` keeps its four numbers for its readers (the drop-down, the 3D page)
+    bars = {c.key: (float(m.share[c.key]), _use(m, c.key), float(m.angle[c.key]), _status(m, c.key),
+                    float(plan.get(c.key, float("nan"))))
             for c in lift.cranes}
     return poses, bars
 
@@ -316,6 +323,28 @@ def readout(scene, it, pct: float) -> list:
     return out
 
 
+STATUS_CODE = {"ok": 0, "not_checked": 0, "amber": 1, "red": 2}
+
+
+def curves(it):
+    """Task 0611: the whole lift for the Multi-crane lift window's strip – (xs %, {crane: n x 5 [share kg, use, rope °,
+    status 0 ok / 1 amber / 2 red, the plan's share kg (NaN where none)]}) from the table's cache; None before the
+    table is there. Reads only: no hang is worked out."""
+    got = _BARS.get(it.uid)
+    if got is None or not got[1]:
+        return None
+    xs, bars = got[0], got[1]
+    plan = _PLAN.get(it.uid) or {}
+    out = {}
+    for k in bars[0]:
+        a = np.array([[b[k][0], b[k][1], b[k][2], STATUS_CODE.get(b[k][3], 0), np.nan] for b in bars], float)
+        p = plan.get(k)
+        if p is not None and len(p) == len(a):
+            a[:, 4] = p
+        out[k] = a
+    return np.asarray(xs, float), out
+
+
 def ready(it) -> bool:
     """The share bars are there (False after a reopen until the table was made again)."""
     return it.uid in _BARS
@@ -485,6 +514,9 @@ def _keys_in_place(ad, src, maps) -> bool:
 
 
 def _write(scene, it, xs, Ms, bars, k: str | None = None) -> None:
+    _PLAN[it.uid] = {c: np.array([b[c][4] if len(b[c]) > 4 else np.nan for b in bars], float)
+                     for c in (bars[0] if bars else {})}
+    bars = [{c: v[:4] for c, v in b.items()} for b in bars]
     _BARS[it.uid] = (np.asarray(xs, float), bars, k if k is not None else key(scene, it))
     write_drivers(scene, it, xs, Ms)
     attach(scene, it)

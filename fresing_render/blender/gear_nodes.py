@@ -801,7 +801,7 @@ def _reconcile_new(t, g, load, new, ids):
             nid = GL.add_root(g, kind)
             write(g, load, "tandem")
             build(g, t, select=nid)
-            say(f"A second {GL.word(kind)} beside the first: a tandem lift (shown). Multi-crane lifts: the window to set one up comes next.")
+            say(f"A second {GL.word(kind)} beside the first: a tandem lift (shown). For a lift with two or three cranes press Multi-crane lift… at the top.")
             return ("new", kind, None)
         build(g, t)
         say("Drop it on a node: it snaps in below that node.", True)
@@ -1939,6 +1939,10 @@ def _header(self, context):
     layout.separator_spacer()
     if can_fold():
         layout.operator("frgear.fold", text="Fold alike", icon="TRIA_UP")
+    from . import gear_window                          # task 0611: this load's multi-crane lift
+    ld = gear_window.the_load(context.scene)
+    op = layout.operator("fresing.multi_window", text="Multi-crane lift…", icon="CON_TRACKTO")
+    op.load = getattr(ld, "name", "") or ""
     if STATE["msg"]:
         right = layout.row()
         right.alert = alert
@@ -2135,7 +2139,7 @@ def add(kind: str, under: str | None = None, numbers: dict | None = None, push: 
             nid = GL.add_root(g, kind, numbers)
             write(g, load, "tandem")
             build(g, t, select=nid)
-            say(f"A second {GL.word(kind)} beside the first: a tandem lift (shown). Multi-crane lifts: the window to set one up comes next.")
+            say(f"A second {GL.word(kind)} beside the first: a tandem lift (shown). For a lift with two or three cranes press Multi-crane lift… at the top.")
             if push:
                 _push("Gear: tandem")
             return Added(True, nid, STATE["msg"])

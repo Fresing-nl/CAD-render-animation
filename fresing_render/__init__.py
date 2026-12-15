@@ -236,6 +236,8 @@ def register():
     maker_window.register()                  # task 0619: the Surroundings maker (its help line in the view)
     from .blender import own_gear_view
     own_gear_view.register()                 # task 0606: Make lifting gear (its fields, drawing, keys)
+    from .blender import multi_window
+    multi_window.register()                  # task 0611: the Multi-crane lift window (its fields, strip, drawing)
     from .blender import maker_workshop
     maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
     from .blender import maker_doors
@@ -368,6 +370,8 @@ def unregister():
     maker_window.unregister()
     from .blender import own_gear_view
     own_gear_view.unregister()
+    from .blender import multi_window
+    multi_window.unregister()
     from .blender import maker_cranes
     maker_cranes.unregister()
     from .blender import maker_doors_motion

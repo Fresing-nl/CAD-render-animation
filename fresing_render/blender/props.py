@@ -5382,6 +5382,10 @@ class FRMultiLift(bpy.types.PropertyGroup):
                                      "touched up by hand")
     events: CollectionProperty(type=FRMultiLiftEvent)
     found: StringProperty(description="The events and bands of the last Check (JSON) – worked out again, never edited")
+    # task 0611: the user's draft of the load's way in the Multi-crane lift window – the recipe, its numbers and the
+    # poses (JSON {"recipe", "args", "poses": core lifting_multi.plan_to_data}); Propose works the lift out from it
+    draft: StringProperty(description="The load's way as you set it in the Multi-crane lift window (JSON): the recipe, "
+                                      "its numbers and the poses – Propose works the cranes' motions out from it")
 
 
 def _lift_zones_changed(self, context):
