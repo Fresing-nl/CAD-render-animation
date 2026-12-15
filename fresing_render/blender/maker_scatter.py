@@ -57,6 +57,7 @@ TAG = "fr_scatter_layer"           # on a layer's object: the layer id
 SOURCES = "FR scatter sources"
 SHAPES_TAG = "fr_scatter_shapes"   # on the sources' collection: the shapes' version (made again when older)
 SHAPES_VERSION = 1
+SHAPE_KEY = "fr_scatter_shape"   # on an app-made shape mesh: "kind:LOD:variant" (emptied on save, made again)
 GROUP = "FR scatter"
 GRASS_GROUP = "FR grass"
 MOD = "FR scatter"
@@ -226,26 +227,66 @@ def _material(name: str):
     return m
 
 
-def mesh_from(name: str, buf: P.MeshBuf):
-    """A Blender mesh of a ``plant_shapes.MeshBuf`` (``foreach_set``: fast), one material slot per material name."""
+def _fill(me, buf: P.MeshBuf) -> None:
+    """Write a ``plant_shapes.MeshBuf`` into a mesh in place (``foreach_set``: fast); its material slots are kept and
+    a missing one appended (a mesh emptied on save keeps its slots)."""
     V = buf.verts().astype(np.float32)
     sizes = np.array([len(f) for f in buf.f], np.int32)
     loops = np.fromiter((i for f in buf.f for i in f), np.int32, int(sizes.sum()))
-    me = bpy.data.meshes.new(name)
+    me.clear_geometry()
     me.vertices.add(len(V))
     me.vertices.foreach_set("co", V.ravel())
     me.loops.add(len(loops))
     me.loops.foreach_set("vertex_index", loops)
     me.polygons.add(len(sizes))
     me.polygons.foreach_set("loop_start", np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32))
-    names = sorted(set(buf.m))
-    for n in names:
-        me.materials.append(_material(n))
-    idx = {n: i for i, n in enumerate(names)}
+    have = [m.name if m is not None else "" for m in me.materials]
+    for n in sorted(set(buf.m)):
+        if _material(n).name not in have:
+            me.materials.append(_material(n))
+            have.append(_material(n).name)
+    idx = {n: have.index(_material(n).name) for n in set(buf.m)}
     me.polygons.foreach_set("material_index", np.array([idx[m] for m in buf.m], np.int32))
     me.update(calc_edges=True)
     me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+
+
+def mesh_from(name: str, buf: P.MeshBuf):
+    """A Blender mesh of a ``plant_shapes.MeshBuf``, one material slot per material name."""
+    me = bpy.data.meshes.new(name)
+    _fill(me, buf)
     return me
+
+
+_BUFS: dict = {}                    # (kind, variant, lod) -> MeshBuf, made once a session
+
+
+def _buf(kind: str, variant: int, lod: str) -> P.MeshBuf:
+    key = (kind, int(variant), lod)
+    if key not in _BUFS:
+        _BUFS[key] = P.shape(kind, int(variant), lod)
+    return _BUFS[key]
+
+
+def _shape_meshes() -> list:
+    """The app-made shape meshes of this file (tag ``fr_scatter_shape`` = "kind:LOD:variant")."""
+    return [me for me in bpy.data.meshes if me.library is None and me.get(SHAPE_KEY)]
+
+
+def fill_shapes() -> int:
+    """Every app-made shape mesh emptied on save (or read empty from a file) made again in place; returns how many."""
+    done = 0
+    for me in _shape_meshes():
+        if len(me.vertices):
+            continue
+        try:
+            kind, lod, v = str(me[SHAPE_KEY]).split(":")
+            if kind in S.KINDS and lod in LODS:
+                _fill(me, _buf(kind, int(v), lod))
+                done += 1
+        except (ValueError, TypeError):
+            continue
+    return done
 
 
 def _exclude(scene, coll) -> None:
@@ -277,11 +318,14 @@ def kind_sources(scene, kind: str) -> tuple:
     for lod in LODS:
         name = _source_name(kind, lod)
         col = next((c for c in root.children if c.name.rsplit(".", 1)[0] == name), None)
+        if col is not None and any(ob.data is not None and not len(ob.data.vertices) for ob in col.objects):
+            fill_shapes()
         if col is None:
             col = bpy.data.collections.new(name)
             root.children.link(col)
             for v in range(k.variants):
-                me = mesh_from(f"{kind} {lod.lower()} {v}", P.shape(kind, v, lod))
+                me = mesh_from(f"{kind} {lod.lower()} {v}", _buf(kind, v, lod))
+                me[SHAPE_KEY] = f"{kind}:{lod}:{v}"
                 ob = bpy.data.objects.new(f"FR {kind} {lod.lower()} {v:02d}", me)
                 col.objects.link(ob)
         out.append(col)
@@ -957,7 +1001,7 @@ _EMPTIED: list = []
 def save_pre(*_args) -> None:
     """Every layer's points emptied (the file stays small; they are worked out again when it opens)."""
     found = _all_plants()
-    if not found or _blocked():
+    if (not found and not _shape_meshes()) or _blocked():
         return
     t0 = time.perf_counter()
     for sc, coll in found:
@@ -966,6 +1010,9 @@ def save_pre(*_args) -> None:
             if is_plants(ob) and ob.data is not None and len(ob.data.vertices):
                 ob.data.clear_geometry()
         _EMPTIED.append(sc.name)
+    for me in _shape_meshes():                      # the app's own tree / rock shapes: made again after the save
+        if len(me.vertices):
+            me.clear_geometry()
     try:
         if not bpy.app.timers.is_registered(refill_empty):
             bpy.app.timers.register(refill_empty, first_interval=REFILL_AFTER)
@@ -976,6 +1023,7 @@ def save_pre(*_args) -> None:
 
 def _refill() -> int:
     done = 0
+    fill_shapes()
     while _EMPTIED:
         sc = bpy.data.scenes.get(_EMPTIED.pop())
         s = live(sc) if sc is not None else None
@@ -1009,6 +1057,7 @@ def load_post(*_args) -> None:
     """Every scene's plants worked out and written (the terrain's own ``load_post`` ran first and called the hook –
     this catches a scene whose terrain was read before the plants' collection was there)."""
     t0 = time.perf_counter()
+    fill_shapes()
     for sc, _coll in _all_plants():
         s = live(sc)
         if s is not None:

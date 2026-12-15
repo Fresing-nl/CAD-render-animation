@@ -16233,6 +16233,12 @@
    ],
    "kind": "name"
   },
+  "fr_scatter_shape": {
+   "files": [
+    "blender/maker_scatter.py"
+   ],
+   "kind": "derived"
+  },
   "fr_scatter_shapes": {
    "files": [
     "blender/maker_scatter.py"

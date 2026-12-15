@@ -1542,7 +1542,8 @@ def heavy_terrain(ctx):
       what="Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) "
            "with a broadleaf and a conifer layer painted: first a patch of about 10,000 trees, then the whole ground "
            "(about 100,000; scaled down about 10,000). Each time: how long the trees take to be worked out, a small "
-           "picture from inside the forest (graphics card, draft), the Solid view's picture as the view draws it, the "
+           "picture from inside the forest (graphics card, draft), the Solid view's picture as the view draws it (with a "
+           "graphics card), the "
            "work of one camera move (the trees cut to what the camera sees) and the memory",
       shows="Whether a forest of this size stays usable on this PC: render time, how long the view takes to follow a "
             "camera move, how much memory the trees take",
@@ -1593,11 +1594,13 @@ def heavy_plants(ctx):
         dg.update()
         move = 1000.0 * float(np.median(moves))
         ctx.metric(f"{step}: camera move", move, "ms")
-        first, again = first_draw(scene, z["w"] // 2, z["h"] // 2, os.path.join(ctx.work, f"plants_{step}_solid.png"))
-        scene.camera = cam                           # first_draw adds its own camera
-        ctx.metric(f"{step}: Solid view picture", again, "s")
+        if ctx.has_gpu:     # without one, drawing in this program can crash Blender (GitHub's Windows; import_stages)
+            _first, again = first_draw(scene, z["w"] // 2, z["h"] // 2,
+                                      os.path.join(ctx.work, f"plants_{step}_solid.png"))
+            scene.camera = cam                       # first_draw adds its own camera
+            ctx.metric(f"{step}: Solid view picture", again, "s")
         info = _still(ctx, scene, f"plants_{step}", f"A forest of {n:,} trees (draft)", z["w"] // 2, z["h"] // 2,
-                      "draft", gpu=True)
+                      "draft", gpu=ctx.has_gpu)
         _memory(ctx)
         out.append(f"{n:,} trees: worked out {made:.1f} s, render {info['seconds']} s, a camera move {move:.0f} ms")
     return "; ".join(out)

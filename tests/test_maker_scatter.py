@@ -203,15 +203,22 @@ def test_same_plants_after_save_and_open_and_the_saved_points_are_empty(tmp_path
     ids = MS().set_up_test(sc)
     before = {lid: _points(sc, lid) for lid in ids.values()}
     assert sum(len(p["x"]) for p in before.values()) > 50
+    shapes = {me.name: len(me.vertices) for me in MS()._shape_meshes()}
+    assert len(shapes) >= 18 and all(shapes.values())          # task 0628b: the app's own shapes, tagged
     MS().save_pre()
     assert all(len(ob.data.vertices) == 0 for ob in MS().layer_objects(sc).values())   # what a file holds
+    assert all(len(me.vertices) == 0 for me in MS()._shape_meshes())                  # ... the shapes too
     MS().save_post()
     assert all(len(ob.data.vertices) == len(before[lid]["x"]) for lid, ob in MS().layer_objects(sc).items())
+    assert {me.name: len(me.vertices) for me in MS()._shape_meshes()} == shapes
     path = str(tmp_path / "plants.blend")
     bpy.ops.wm.save_as_mainfile(filepath=path)
     assert all(len(ob.data.vertices) == len(before[lid]["x"]) for lid, ob in MS().layer_objects(sc).items())
+    assert os.path.getsize(path) < 1.2e6                        # (the test project's bound, tests/test_compat_projects)
     bpy.ops.wm.open_mainfile(filepath=path)
     sc = bpy.context.scene
+    assert {me.name: len(me.vertices) for me in MS()._shape_meshes()} == shapes          # made again at open
+    assert all(me.materials and all(me.materials) for me in MS()._shape_meshes())
     obs = MS().layer_objects(sc)
     for lid, p in before.items():
         assert _same(p, _points(sc, lid)), lid
