@@ -69,3 +69,10 @@ if __name__ == "__main__":
             json.dump(dump(), fh, indent=0, ensure_ascii=False)
             fh.write("\n")
         print("written", DUMP)
+
+
+def test_screens_are_in_the_sales_workspace():
+    """Task 0714: Search "screen" greyed 'Go there' in Sales – the screens functions are in its list."""
+    from fresing_render.core import functions as F
+    for fid in ("scene.screens", "scene.screens_window", "scene.screens_shape", "scene.screens_ready"):
+        assert fid in F.TASK_WORKSPACES["sales"], fid

@@ -350,7 +350,7 @@ def mbr_words(item, wheel_name: str, radius: float, mm, limit: float | None = No
         from ..core.catenary import MBR_DIAMETERS
         return (f"bends tighter than its smallest bend at '{wheel_name}': {U.show('bend', radius)} – MBR "
                 f"{U.show('bend', limit)} ({MBR_DIAMETERS:.0f} × Ø, from the diameter: type the data sheet's in "
-                "Into the sea)")
+                "Min. bend)")
     text = f"bends tighter than its smallest bend (MBR {mm(item.mbr)}) at '{wheel_name}': {mm(radius)}"
     if kind_id(item) == "ROPE":
         text += f" ({K.sheave_words(float(item.diameter), radius)}; the rule asks at least {K.ROPE_SHEAVE_RATIO:.0f})"

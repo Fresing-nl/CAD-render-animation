@@ -50,13 +50,13 @@ fn(id="lifting.reeve", order=1810, short="Reeve the rope", title="The hoist rope
 fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
    "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
    button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
-   pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.531",
+   pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.557",
    workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"; task 0689: 3 / 4 legs as the plan's C3
 
 fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a part: a choke or basket round a pipe "
    "or beam, the spot clicked on the part, Put on the load, hung on the hook", family="lifting",
    panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap", tour=("lifting_wrap",),
-   pccheck=("lifting.wrap",), since="0.2.500", changed="0.2.531",
+   pccheck=("lifting.wrap",), since="0.2.500", changed="0.2.557",
    workspaces=_LIFT)   # tasks 0604a–f; task 0689: rounded corners, the basket's use
 
 fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "

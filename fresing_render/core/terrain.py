@@ -187,6 +187,12 @@ class Stamp:
         """(x0, y0, x1, y1): nothing outside changes."""
         raise NotImplementedError
 
+    def areas(self) -> list:
+        """Rectangles (x0, y0, x1, y1) that together hold everything this stamp changes – a long diagonal road gives
+        one per piece of its line, so a change refreshes its corridor's tiles, not its whole bounds box (prep 0629).
+        Default: ``[bounds()]``."""
+        return [self.bounds()]
+
     def shape(self, X, Y, H):
         """The heights as drawn, given the heights so far at the points X, Y (any shape; the grid's points, or the
         fine tiles' 5 cm points for the Vehicles lane – so a bump is exact on both)."""
@@ -580,6 +586,17 @@ class Terrain:
         if win is not None:
             self._refresh(win)
 
+    def refresh_areas(self, rects) -> None:
+        """``refresh_rect`` of several rectangles, each tile's points worked out once: the rectangles are cut into
+        the tiles they meet (prep 0629)."""
+        tiles = set()
+        for r in rects:
+            win = self.window(*r, pad=1)
+            if win is not None:
+                tiles |= self._tiles_of(win)
+        for tx, ty in sorted(tiles):
+            self._refresh(self.tile_window(tx, ty))
+
     def refresh_all(self) -> None:
         """Work h / shares out again everywhere (after ``take_tile`` filled the work in); every tile is dirty."""
         self._refresh(self._all())
@@ -603,7 +620,7 @@ class Terrain:
             raise TerrainError(f"There is already a '{st.id}' on this terrain")
         _checked(st)
         self.stamps.append(st)
-        self.refresh_rect(st.bounds())
+        self.refresh_areas(st.areas())
         return st
 
     def stamp(self, sid: str) -> Stamp | None:
@@ -621,7 +638,7 @@ class Terrain:
         for k in settings:
             if k not in known:
                 raise TerrainError(f"A {st.KIND} has no setting '{k}'" + (" (a stamp's id stays)" if k == "id" else ""))
-        old_bounds = st.bounds()
+        old_areas = st.areas()
         old = {k: getattr(st, k) for k in settings}
         for k, v in settings.items():
             setattr(st, k, v)
@@ -631,16 +648,16 @@ class Terrain:
             for k, v in old.items():
                 setattr(st, k, v)
             raise
-        self.refresh_rect(old_bounds)
-        self.refresh_rect(st.bounds())
+        self.refresh_areas(old_areas + st.areas())
 
     def remove_stamp(self, sid: str) -> None:
         """Take a stamp off (nothing happens when there is none with that id): the ground under it is the user's
         again."""
         st = self.stamp(sid)
         if st is not None:
+            areas = st.areas()
             self.stamps.remove(st)
-            self.refresh_rect(st.bounds())
+            self.refresh_areas(areas)
 
     # ---- brushes (one dab) -------------------------------------------------------------------------------------------
     def _falloff(self, X, Y, x, y, r, hardness=0.0):

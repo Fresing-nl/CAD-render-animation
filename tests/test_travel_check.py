@@ -286,6 +286,23 @@ def test_save_copy_leaves_the_item_out_of_the_copy_and_the_project_keeps_it(scen
     assert not any(d.name.startswith(tc.STAND_IN) for d in list(bpy.data.objects) + list(bpy.data.meshes))
 
 
+def test_the_grey_picture_stand_in_is_grey_in_a_saved_copy(scene, tmp_path):
+    """Task 0711 (0668 H 10): the stand-in picture was saved as a generated BLACK image."""
+    sc, part, chair, wood, tc = scene
+    a = tc.Applied()
+    img = tc._stand_in(a, "image", None)
+    img.use_fake_user = True
+    out = str(tmp_path / "grey image.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=out, copy=True)
+    a.restore()
+    with bpy.data.libraries.load(out) as (src, dst):
+        dst.images = [n for n in src.images if n.startswith(tc.STAND_IN)]
+    got = [i for i in dst.images if i is not None]
+    assert got and all(abs(c - 0.5) < 1e-3 for c in list(got[0].generated_color)[:3])
+    for i in got:
+        bpy.data.images.remove(i)
+
+
 def test_save_copy_never_over_the_open_project(scene, tmp_path):
     here = str(tmp_path / "project.blend")
     bpy.ops.wm.save_as_mainfile(filepath=here)

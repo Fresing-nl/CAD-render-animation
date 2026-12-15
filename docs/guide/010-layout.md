@@ -414,13 +414,16 @@ materials or a check.
 | **Group** | The paint / material group the part is in (3 Looks); copies in different groups list them all |
 | **Material** | The look of that group, as 3 Looks shows it |
 | **Mass each / Mass total** | In your units (Fresing > Units); empty when the app does not know it |
-| **Mass from** | Where the mass comes from: *estimate (volume x density)* – the part's solid volume times the density of its look (as the Lifting workspace estimates a load) – or *entered*, from a lifting load of just that part. A shape that is not a closed solid has no volume: *unknown (not a closed solid)*, never a guess |
+| **Mass from** | Where the mass comes from: *estimate (volume x density)* – the part's solid volume times the density of its look (as the Lifting workspace estimates a load); *estimate (look not in the density table: steel assumed)* when the look has no density of its own (the list then counts it as steel, so check such a mass); or *entered*, from a lifting load of just that part. A shape that is not a closed solid has no volume: *unknown (not a closed solid)*, never a guess |
 
 - The first line names the project and the date, the last one the totals: parts, different parts, and for how many
   rows the mass is known.
 - The file uses your PC's list separator and decimal sign (Windows' Region settings), so Excel splits the columns and
   reads 12,5 or 12.5 as a number; ø, ü and – come out right. Rows are sorted by name.
-- It only reads the model: it also works in the Client view, and nothing is stored in the project.
+- It only reads the model, and nothing is stored in the project. It is **not** available in the Client view: a customer at
+  the PC cannot save the full list with its masses.
+- A name that Excel would read as a formula, a date or a number (`-M12 nut`, `3-1`, `00123`) is written with a ' in front, so it
+  stays text.
 
 <a id="assembly-instructions"></a>
 #### Assembly instructions (PDF)

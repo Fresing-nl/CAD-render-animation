@@ -271,7 +271,7 @@ def _stand_in(a: Applied, kind: str, idb):
         return _grey_material(a)
     if kind == "image":
         img = bpy.data.images.new(STAND_IN, 4, 4)
-        img.pixels.foreach_set([0.5, 0.5, 0.5, 1.0] * 16)
+        img.generated_color = GREY          # a generated grey, which a Save Copy keeps (pixels set by hand are not saved)
         a._temp.append((bpy.data.images, img))
         return img
     if kind == "world":

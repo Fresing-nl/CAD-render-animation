@@ -88,6 +88,53 @@ the set has one. The refusals stay (0655b / c lift them) – nothing visible.
 ### Not in this task
 The refusals, the canvas, the window, Rigging (0655b / c); `core/lifting_shapes.py` (call it).
 
+### Report – 0655a (filled in by the worker)
+
+**Chat / date:** Claude Code on the web, 14–15 Dec 2026, branch `task/0655a-wrap-spreader-api`.
+
+**What changed:**
+- `core/lifting_wrap.py` (additions only): the prototype's core (`End.top_on`, `solve(bodies=)`, `_top_world`,
+  `_leg_top`, `balance(**hang)`, `spreader_rest`, `SpreaderHang`, `from_spreader`, `spreader_plan`, `SPREADER_PLUMB`)
+  plus: `End.top_extra` (new last field – a shackle between padeye and sling lengthens the leg by its inside length;
+  the sling's drawn top is that much below the padeye, in line with the leg); `spreader_hang` (the rest place, the
+  ends' `top_on`, the top legs and body – shared by `from_spreader` and the app's `balance`); `plumb_checks` → each
+  path's `rating.checks` (amber, owner Q2); the sling's top named `spreader` / `shackle`; `Result.spreader`;
+  `spreader_plan` also gives `wll`, `height`, `top_nodes`, `extra` (inside lengths: the node's, its item's, else the
+  0232 rule). DESIGN 5.4 done: a wrap's too-short leg says "Sling A is too short to reach the hook (… short): choose a
+  longer sling, or hang it from a spreader." (`_sling_words`; the only visible change, in `changes/0655a.md`).
+- `blender/lifting_wrap.py`: `_setup(with_plan=)` (keeps its 3-tuple for Rigging's call; `WRAP_UNDER_SPREADER` is no
+  problem there – the window's `GP.refusal` and Rigging's `wrap_refusal` still refuse, a test says so), `plan_of`
+  (0607's lookup; Rigging's `top_length` when the set names none), `spreader_args`, `hook_over_spreader`, `solve` →
+  `from_spreader` (`res.plan`, `res.spreader`), `draw_spreader` / `spreader_pieces` (G1's spreader stretched so its
+  holes sit at the plan's padeye heights, a top leg per top padeye, the master link on the hook; in the load's rest
+  frame, children of the first end's part, tagged `fr_wrap_spreader`), `drawn_spreader`, `take_off` removes them,
+  `put_on` returns them under `"spreader"` (`"objects"` stays the wraps), `balance` hangs the spreader too.
+- `tests/data/compat/fields.json`: `fr_wrap_spreader` = derived. Nothing saved changes, no FORMAT step.
+
+**Tested and measured** (web machine, 4 cores, venv Python / bpy module):
+- `tests/test_lifting_wrap_spreader.py`: the prototype's 7 checks + 4 new (LF-20 with 2 of its 4 padeyes – the diagonal
+  – hangs level, beam and frame < 0.5°, the frame turned 21° to its diagonal, legs within 2 %; a shackle between: legs
+  +0.1 m, tops "shackle" 0.1 m under the padeye; the plan's inside length and the built-in SB-10; two spreaders / ends
+  half under one refused in words) – 11 green.
+- `tests/test_lifting_wrap_app.py` + 4: the box beam under SB-10 (2 web slings 1 t × 2 m choked at ±2.0 m, pads) put on:
+  2 wraps + Spreader, Top leg 1 / 2, Link drawn, beam tilt 0.24°, each sling's top at its padeye < 2 mm, no plumb
+  amber, nothing of the spreader inside the beam's box; Take off removes all; a shackle between; Over the balance point
+  under the spreader (A at −2.0, B at +1.7 → level < 0.1°); the window and Rigging still refuse.
+- 0602's, 0603's, 0604a–f's and the gear tests unchanged: 1,288 passed (19 files, `-n 3`).
+- Times (median of 5, the prep's script cases): pipe Ø610 2 round slings – to the hook 48 ms, **from a spreader 70 ms**
+  (prep: 62 / 91); box beam 2 web slings – 34 / **61 ms** (prep: 41 / 75); 2 rounds each. In the bpy module: Put on
+  under SB-10 576 ms (solve + 2 wraps + 4 spreader pieces drawn), Over the balance point 1.15 s.
+- Looked at one small Cycles render of the put-on beam (not committed): the SB-10 level over the beam, the slings
+  straight down from its padeyes, the top legs to the link.
+
+**Runs:** 3 full / catch-up runs, merged as **0.2.560** (15 Dec). (1) `[full run]` red only in `test_stamps_breaker.py` – the date rolled past midnight; `main` already had 0695's fix, so `main` was merged in. (2) `[full run]` 49426559568 green after one "re-run failed jobs" of real-app `names` (Ctrl+S file-name dialog, not this change). (3) the catch-up 49492237202: `test_step_kinds_0585g` dump (lay set's Build; passed locally in 2 min) green on the first re-run, `test_drag_is_no_slower_with_the_plan` (0.451–0.453 vs ~0.446 s) on the second. Then a merge of main's task files only and the fast-forward.
+
+**Open points:**
+- The spreader is drawn with its plain own shape even for an own spreader with a model (0607): 0655c draws Rigging's
+  with `_draw_own_model`; the window's drawing could use it too (0655b).
+- A shackle between padeye and sling is counted in the leg length but not drawn here (0655b / c draw shackles).
+- Top legs are drawn as 16 mm wire unless the set names legs above the spreader.
+
 ---
 
 ## 0655b – W4 P1: the gear window allows it

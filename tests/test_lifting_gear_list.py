@@ -20,7 +20,7 @@ def test_four_leg_card_counts_repeats():
     gr = GL.gear(g, 30.0, 1100.0)
     assert gr.name == "4-leg chain set"
     assert _row(gr, "Chain leg").count == 4 and _row(gr, "Bow shackle").count == 4
-    assert gr.items[0].kind == "crane_hook"
+    assert all(i.kind != "crane_hook" for i in gr.items)      # task 0690: the crane's own hook is not gear
     legs = _row(gr, "Chain leg")
     assert legs.wll == 3150.0 and 0.0 < legs.use < 1.0 and legs.weakest
     assert sum(1 for i in gr.items if i.weakest) == 1
@@ -116,3 +116,32 @@ def test_a_long_set_continues_on_page_two_with_the_head_repeated():
     assert pages >= 2
     text = _words(data)
     assert text.count("Use") >= 2 and "(continued)" in text
+
+
+def test_a_set_name_with_a_colon_keeps_its_words():
+    """Task 0690 (0667 gear 0547 #1): only the library's own codes lose their prefix, never "Skid: 4 legs"."""
+    for given, shown in (("Skid: 4 legs", "Skid: 4 legs"), ("AT-40: tandem", "AT-40: tandem"), ("Job12:west", "Job12:west"),
+                         ("builtin:CH8-2L-10", "CH8-2L-10"), ("own:12", "12"), ("project:Two legs", "Two legs")):
+        assert GL.clean(given) == shown, given
+
+
+def test_one_item_is_not_items_and_the_crane_hook_is_not_counted():
+    """Task 0690 (0547 #2, #3): "1 item", and nine pieces of gear are nine items, not ten."""
+    g = LS.template("4 legs")
+    gr = GL.gear(g, 30.0, 1100.0)
+    n = sum(i.count for i in gr.items)
+    assert n == sum(1 for x in g.nodes if x.get("kind") not in GL.SKIP and x.get("kind") != "crane_hook")
+    assert f"– {n} items" in GL.words(gr)
+    one = GL.Gear(name="Hook only", items=[GL.Item("hoist_hook", "Hoist hook", None, 1, None, 0.0, False)])
+    assert GL.words(one) == "Hook only – 1 item"
+
+
+def test_a_chain_name_keeps_millimetres_in_imperial():
+    """Task 0690 (0547 #4): a product's name keeps its size in mm whatever the user's units."""
+    from fresing_render.core import units
+    old = units.current()
+    units.set_current(units.IMPERIAL_CHOICE)
+    try:
+        assert GL.label("chain", {"diameter": 10}) == "Chain leg 10 mm"
+    finally:
+        units.set_current(old)

@@ -908,7 +908,7 @@
   {
    "id": "joints.sits_on",
    "title": "Joints: a new trolley joint is offered to sit on the boom",
-   "since": "next",
+   "since": "0.2.543",
    "modes": [
     "full"
    ],
@@ -1192,6 +1192,22 @@
    "limit": 0.0,
    "fn": "cables_lay_line",
    "code": "cd1e5bef43b0e966"
+  },
+  {
+   "id": "cables.lay_route",
+   "title": "Draw cable route on the lay line: a tensioner in one click, a skipped one refused in words",
+   "since": "0.2.552",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model: one click on each tensioner's frame takes its two cable rollers in the cable's order, and carousel, guide sheave, both tensioners, deck rollers and chute can be drawn; the same route without the tensioners runs through a tensioner's track and is refused in a sentence that names the tensioner and says to go back with Backspace and click it (task 0715)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_lay_route",
+   "code": "90b181ac7f00491d"
   },
   {
    "id": "cables.grip",
@@ -1985,13 +2001,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture (processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away keeps the sea's rings round it",
+   "what": "Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture (processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away takes the sea's rings towards it, within half the waved area of the machine (task 0702)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_sea_horizon",
-   "code": "f1971fe9a32be4e7"
+   "code": "f1b08b1dce034ebc"
   },
   {
    "id": "scene.sea_ground",
@@ -2503,7 +2519,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_hall_floor",
-   "code": "c4f127aeac6ac396"
+   "code": "310b07430a2dff3b"
   },
   {
    "id": "scene.props",
@@ -3176,7 +3192,7 @@
   {
    "id": "queue.safe_end",
    "title": "When the queue is done: unsaved work in a Fresing Render window keeps the PC on",
-   "since": "next",
+   "since": "0.2.547",
    "modes": [
     "full"
    ],
@@ -3294,7 +3310,7 @@
   {
    "id": "backups.after_a_crash",
    "title": "After a crash: Blender's newer autosave is offered with \"closed by itself at …\", Recover Last Session opens it with a plain line, a recovered copy's Save asks where, never-saved backups stay on this PC",
-   "since": "next",
+   "since": "0.2.545",
    "modes": [
     "full"
    ],
@@ -4594,6 +4610,22 @@
    "code": "c82aa1471b148bb0"
   },
   {
+   "id": "scene.screens_pause",
+   "title": "Screens: Pause the screens holds the picture; a project saved paused opens playing",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Lead motions (top bar) > Pause the screens: the test mill's control panel screen plays the shipped test video; at frame 30 the button pauses every screen and the time line goes on to frame 60 – a small render (processor) there must read back the same video frame as at frame 30; Play the screens again and frame 60 reads its own frame. The project is saved while paused and opened again: it must play. Judge the picture (frame 60, paused): a bright display, its frame number blocks reading about 30, not black or pink",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "screens_pause_line",
+   "code": "15f47cfd243f30a0"
+  },
+  {
    "id": "scene.screens_shape",
    "title": "Screens: Shape – a corner of the screen dragged, it stays on its face, Ctrl+Z",
    "since": "0.2.521",
@@ -5848,6 +5880,7 @@
   "backups_makes_one",
   "cables_grip",
   "cables_lay_line",
+  "cables_lay_route",
   "camera_curve",
   "camera_path",
   "couplings_motor",
@@ -6034,6 +6067,7 @@
   "scene_views",
   "screen_step_line",
   "screens_line",
+  "screens_pause_line",
   "screens_ready_line",
   "screens_shape_line",
   "settings_colours",
@@ -6165,6 +6199,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.lay_route",
    "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
@@ -6371,6 +6406,7 @@
    "app.switch",
    "scene.screens",
    "scene.screen_step",
+   "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready"
   ],
@@ -6613,6 +6649,7 @@
     "motion.sea_cable_current",
     "motion.sea_bends",
     "cables.lay_line",
+    "cables.lay_route",
     "cables.grip",
     "motion.moving_cable",
     "motion.swivel",
@@ -6819,6 +6856,7 @@
     "app.switch",
     "scene.screens",
     "scene.screen_step",
+    "scene.screens_pause",
     "scene.screens_shape",
     "scene.screens_ready"
    ],
@@ -6934,6 +6972,7 @@
     "tour.sea_cable",
     "tour.lay_line",
     "tour.lay_touchdown",
+    "tour.lay_whole",
     "tour.vessel_work",
     "tour.moving_cable",
     "tour.sea_bends",
@@ -6978,6 +7017,7 @@
     "tour.maker_doors",
     "tour.operator",
     "tour.screen",
+    "tour.screen_pause",
     "tour.screen_step",
     "tour.screen_shape",
     "tour.screen_ready",
@@ -7138,6 +7178,7 @@
    "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.lay_route",
    "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
@@ -7344,6 +7385,7 @@
    "app.switch",
    "scene.screens",
    "scene.screen_step",
+   "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready"
   ]

@@ -64,10 +64,19 @@ def saved_size(scene, choice: dict, rv3d=None) -> tuple:
     return vr.saved_size(full_size(scene, choice, rv3d), choice["quality"])
 
 
+def folder_of(scene, choice: dict) -> str:
+    """Task 0717 (row 16): the folder this picture goes to – the typed one, else where a picture of ITS quality goes
+    (a finished one: the "for the customer" folder). The window's "Saved in" line and the file both ask here."""
+    from . import render
+    typed = bpy.path.abspath(choice.get("folder") or "")
+    return typed or render.dir_for(scene, "VIEW", choice.get("quality") or scene.fresing.quality)
+
+
 def output_path(scene, choice: dict) -> str:
     """``<project>_View_<date>_<time>`` (task 0308) in the chosen folder, else where the Picture's pictures go."""
     from . import render
-    path = render.view_output_path(scene, scene.fresing)        # its ending follows the borrowed file type
+    # its ending follows the borrowed file type; its folder follows the window's quality (task 0717)
+    path = render.view_output_path(scene, scene.fresing, quality=choice.get("quality"))
     folder = bpy.path.abspath(choice.get("folder") or "")
     if not folder:
         return path
@@ -155,7 +164,7 @@ def draw(op, layout, context) -> None:
         from . import ops_render_view, render
         _a, _r, rv3d = ops_render_view.the_view(context)
         w, h = saved_size(context.scene, choice, rv3d)
-        where = bpy.path.abspath(choice["folder"]) if choice["folder"] else render.default_output_dir(context.scene)
+        where = folder_of(context.scene, choice)
     except Exception:  # noqa: BLE001 - a line in a window must never break it
         return
     ui.gap(layout)
