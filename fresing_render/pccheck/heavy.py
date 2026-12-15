@@ -1236,7 +1236,10 @@ def heavy_web3d_turn(ctx):
     if m["software"] and not (m["merge"] or {}).get("batched"):
         # without a graphics card the page draws every part by itself (software pays for triangles, not calls):
         # the merged numbers are measured on purpose all the same
-        m = web3d_turn.turn(page, browser, "auto=0&merge=1", seconds=2.0 if small() else 8.0)
+        try:
+            m = web3d_turn.turn(page, browser, "auto=0&merge=1", seconds=2.0 if small() else 8.0)
+        except RuntimeError as exc:
+            raise RuntimeError(f"{name} without a window: {exc}") from None
         note = "; merged on purpose (without a graphics card the page itself does not merge)"
     merge = m["merge"] or {}
     _check(merge.get("batched", 0) > 0, f"the page did not merge the parts ({merge.get('why') or merge})")

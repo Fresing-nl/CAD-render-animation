@@ -147,9 +147,9 @@ def _port(profile: str, proc, seconds: float) -> int:
             raise RuntimeError(f"the browser stopped at its start (exit code {proc.returncode})")
         try:
             with open(path, encoding="utf-8") as fh:
-                first = fh.readline().strip()
-            if first:
-                return int(first)
+                text = fh.read()
+            if "\n" in text:                       # written whole: "port\n/devtools/browser/…"
+                return int(text.split("\n", 1)[0].strip())
         except (OSError, ValueError):
             pass
         time.sleep(0.1)
@@ -183,12 +183,14 @@ def turn(page_path: str, browser: str = "", query: str = "", seconds: float = 6.
     ws = None
     try:
         port = _port(profile, proc, 30.0)
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=10) as r:
+        # never through a proxy: urllib takes Windows' system proxy, and 127.0.0.1 is not bypassed there
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://127.0.0.1:{port}/json/list", timeout=10) as r:
             targets = json.loads(r.read().decode("utf-8"))
         target = next((t for t in targets if t.get("type") == "page" and t.get("webSocketDebuggerUrl")), None)
         if target is None:
             raise RuntimeError("the browser showed no page")
-        ws = _Socket(target["webSocketDebuggerUrl"], timeout)
+        ws = _Socket(target["webSocketDebuggerUrl"], 60.0)   # a busy page answers late
         pg = _Page(ws)
         pg.call("Emulation.setDeviceMetricsOverride", {"width": int(size[0]), "height": int(size[1]),
                                                         "deviceScaleFactor": 1, "mobile": False})
@@ -207,7 +209,9 @@ def turn(page_path: str, browser: str = "", query: str = "", seconds: float = 6.
         open_s = time.time() - t0
         if not state.startswith("ready"):
             raise RuntimeError(f"the page did not get ready in {timeout:.0f} s: {state[:120] or 'loading'}")
+        ws.s.settimeout(float(seconds) + 60.0)
         got = json.loads(pg.value(TURN_JS % float(seconds), wait=True))
+        ws.s.settimeout(60.0)
         heap = pg.call("Runtime.getHeapUsage").get("usedSize", 0)
         draw = got.get("draw") or {}
         gpu = str(got.get("gpu") or "")
@@ -216,15 +220,22 @@ def turn(page_path: str, browser: str = "", query: str = "", seconds: float = 6.
                 "level": got.get("level"), "gpu": gpu, "errors": got.get("errors") or [],
                 "software": bool(got.get("warned")) or "swiftshader" in gpu.lower(),
                 "heap_mb": heap / 1e6, "browser": os.path.basename(browser)}
+    except (OSError, ValueError, TypeError, AttributeError, struct.error) as exc:   # a lost connection, a bad answer
+        raise RuntimeError(f"the browser's debugging connection failed ({type(exc).__name__}: {exc})") from exc
     finally:
         if ws is not None:
             ws.close()
-        if sys.platform == "win32":
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, creationflags=flags)
-        proc.kill()
+        if sys.platform == "win32":                    # the browser's helper processes too
+            kill = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "taskkill.exe")
+            try:
+                subprocess.run([kill, "/F", "/T", "/PID", str(proc.pid)], capture_output=True, creationflags=flags,
+                               timeout=30)
+            except (OSError, subprocess.SubprocessError):
+                pass
         try:
+            proc.kill()
             proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
+        except (OSError, subprocess.SubprocessError):
             pass
         for _ in range(10):                            # helpers may hold the profile for a moment
             shutil.rmtree(profile, ignore_errors=True)
