@@ -37,6 +37,12 @@ data and writes it back; G3 puts hoists into assemblies. Nothing here is stored 
   copy** (``blender/lifting_wrap.filled``): the load's own set and a set saved to the library never carry them – the
   spot is the project's (``FRLiftWrap``). A set with both lift points and ends round a part, and an end round a part
   below a spreader, are refused for now (``wrap_refusals``).
+* **A sling's size from a table** (task 0657a, format 1.1 – only additions): a ``round_sling`` / ``web_sling`` node may
+  carry the row of a sling table it was picked from, stamped in (``core/sling_standard.stamp``): ``colour`` (an EN
+  1492 name or "#RRGGBB"), ``width`` and ``thickness`` (mm), a web sling's ``eye`` (mm) and ``stripes``, and ``std`` =
+  ``{"id", "name", "version"}`` of the table (none for the built-in EN code). Only the look reads them – ``numbers`` and
+  the ratings read WLL and length as before – so a project keeps its look without the company's folder, and a newer
+  table changes nothing by itself. An older app reads such a set and ignores the extra keys.
 * Several start nodes are allowed in the format (two hoists or two cranes on one load); ``problems`` with
   ``solving=True`` says "two starts: multi-crane lifts come next" (tandem is its own task).
 
