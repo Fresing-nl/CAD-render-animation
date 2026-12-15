@@ -151,7 +151,7 @@ Blender files, the Outdoor tab, `maker_terrain.py`. The looks (0633). Crossings 
 
 # 0629b – Roads in Blender
 
-**Who:** worker · **Status:** running (15 Dec) · **Branch:** `ccr-36f80ae9-z96aoh` (the session's branch) · **Model:** Opus · effort High
+**Who:** worker · **Status:** done (15 Dec) · **Branch:** `ccr-36f80ae9-z96aoh` (the session's branch) · **Model:** Opus · effort High
 **Area:** `blender/maker_roads.py` (new); additive: `blender/maker_terrain.py` (hook calls only), `pccheck/lines/scene.py`,
 `pccheck/heavy.py`, a tour set, `tests/data/compat/fields.json`
 
@@ -170,23 +170,82 @@ poking through, saved small and right after save, open and undo.
 
 ## Done when
 
-- [ ] Ribbons (one object per ribbon road, tags `fr_road` / `fr_roads`, unselectable), the markings from the UVs and
+- [x] Ribbons (one object per ribbon road, tags `fr_road` / `fr_roads`, unselectable), the markings from the UVs and
       `fr_road_mark` (no texture, no driver), the hidden ground faces under ribbons (none seen through, none missing
       at a mouth – a test reads the visible ground against the ribbon, as `measure_core.py ribbon` does).
-- [ ] Save / open / undo: ribbons emptied at save like the tiles and written again at the refill, at open and after an
+- [x] Save / open / undo: ribbons emptied at save like the tiles and written again at the refill, at open and after an
       undo; `AFTER_UPDATE` also called from `_sync_tiles` / the refill (**unless 0628b did it**).
-- [ ] The ribbons are left out of the clash check, Place the machine, the sorting and the travel check (they are
+- [x] The ribbons are left out of the clash check, Place the machine, the sorting and the travel check (they are
       ground).
-- [ ] `fields.json`: `fr_road`, `fr_roads`, `fr_road_style`, `fr_road_half` recorded as **derived**
+- [x] `fields.json`: `fr_road`, `fr_roads`, `fr_road_style`, `fr_road_half` recorded as **derived**
       (`python3 tools/compat_fields.py --record`). No new choice field (the road settings are in `fr_terrain_meta`).
-- [ ] PC check: Full line `scene.roads` (a street, a side street joined, a country road; picture; the ground under the
+- [x] PC check: Full line `scene.roads` (a street, a side street joined, a country road; picture; the ground under the
       ribbon checked) and Heavy line `heavy.roads` (a 1 km road on a 1 km site: add, drag, the view's frame rate with
       the holes on every tile). Tour stop "roads" in the outdoor set (`check` = the number of ribbons + hidden faces).
-- [ ] Report filled in, version + CHANGELOG at the claim as usual.
+- [x] Report filled in, version + CHANGELOG at the claim as usual.
 
 ## Not in this task
 
 The Roads step and its tools (0629c). The core (0629a). The looks (0633).
+
+## Report (15 Dec 2026)
+
+**What changed**
+- `blender/maker_roads.py` (new): one object per ribbon road in the collection "FR roads" (tags `fr_road` /
+  `fr_roads`, `hide_select`), its mesh rewritten in place (never a new datablock from a hook – CLAUDE.md §8, task
+  0682); three materials (asphalt, kerb, pavement) whose markings come from the UVs, `fr_road_style` / `fr_road_half`
+  on the object and `fr_road_mark` on the points (Attribute nodes: no picture, no driver); the ground faces under a
+  ribbon get `fr_hide` and the tiles one Geometry Nodes "FR terrain hole" (Delete Geometry). The tile hook
+  (`AFTER_UPDATE`) writes only the ribbons whose road meets the changed tiles. Save empties the ribbons like the tiles;
+  the refill, open and undo write them again. The page calls 0629c needs (`add`, `change`, `drag_point`,
+  `insert_point`, `delete_point`, `join`, `unjoin`, `pin`, `unpin`, `remove`, `fit_stale`) are one change each.
+- `blender/maker_terrain.py` (additive): `_sync_tiles` collects the tiles it filled and `current()`, `grow()`, the
+  refill and `refill_empty()` call `AFTER_UPDATE` with them (0628b had not merged when this was done – whoever merges
+  second keeps one call).
+- **0629a's core changed** (`core/roads.py`, found when the ribbons were drawn – details and numbers in
+  `tasks/0629/ROADS-API.md` "Changes after the first version"): a joined end keeps the main road's edge, band and
+  band height (`JOIN_LEN` 6 → 76 numbers, derived); the corridor ends on the main carriageway's edge; the side road's
+  ribbon is mitred onto it; the main road's kerb top and pavement make way exactly where the side road's ribbon
+  crosses them (`mouth_gaps`), a 3 mm kerb lip stays under the mitre; the side road's kerbs and pavements run into the
+  main pavement (no bank over it); a joined end's pin has a 6 m landing. **The golden file
+  `tests/data/roads_golden.json` was rewritten** for that (heights near joined ends moved; the rest of the line is the
+  same).
+- Left out of the clash check, Place the machine, sorting and the travel check (they live under the terrain's
+  collection tag; the tests walk each).
+- `fields.json`: `fr_road`, `fr_roads`, `fr_road_style`, `fr_road_half`, `fr_road_mark`, `fr_hide` recorded as derived.
+- PC check `scene.roads` (crane test model: street, side street joined, country road; drag, save / open, picture) and
+  Heavy `heavy.roads`; tour stop "roads" in the outdoor set (its own camera "Tour roads"); both named on the
+  `scene.terrain` function entry (0629c adds the roads' own entry and guide section).
+
+**Tested and measured** (web machine, 4 cores, bpy module)
+- New tests: `test_maker_roads.py` (15, including a real Blender child for Ctrl+Z / redo / save / open –
+  `roads_undo_child.py`, 14 checks), `test_roads_mouth.py` (8: the main carriageway within 1 mm round a skewed mouth,
+  the mitre, every hidden ground face under a ribbon for street / road / lane). Road, terrain, tour (outdoor) tests
+  pass: 146 road + 615 terrain locally.
+- Ground against ribbon (rays down at random points of every ribbon, against the tiles as drawn): at least 2.0 mm
+  under the ribbon at 20,000 points a road (was up to 54 mm above it at the mouth before the core changes); no hidden
+  ground face without a ribbon over it.
+- PC line `scene.roads`: 3 ribbons in 0.33 s, a drag 0.13 s, 2,418 ribbon faces, 7,843 ground faces hidden, render
+  0.8 s (CPU draft). Heavy `heavy.roads` full size: a 1,059 m road on a 1 km site added in 0.35 s, a point dragged in
+  0.36 s, 4,228 ribbon faces, 5,984 ground faces hidden, 256 tiles with the hole modifier, peak 861 MB; the view's
+  frame rate is measured only in the real app (GitHub's Heavy pieces, the owner's PC).
+
+**Runs on GitHub:** 2 full runs + 1 job re-run. The first full run was red in 4 pieces from 2 causes: the ribbons'
+`save_pre` asked `compat.blocked()` on every save, which took the PC check's newer stamp in memory for a look-only
+project, so the newer file was not kept aside (`project.newer` Linux + Windows, `test_compat_review`) – it now asks
+only when there is a terrain, as the terrain's own `save_pre`; and `heavy.roads` on GitHub's Windows (no OpenGL at
+all: the Blender with a window never answered) – on Windows without a graphics card the view's turning is not
+measured (a two-line Windows-only skip, no independent review: it only skips). The second full run: one timing test
+of the lifting lane (`test_lifting_path_app`, 0.446 s against 0.444 s) – re-run, green.
+
+**Subagents:** none.
+
+**Open points**
+- The ribbons are not in the weather look yet (wet / snow) – 0633.
+- Markings for more than two lanes and the drive side are 0629d / 0629e.
+- A side street that joins steeply: its kerb face in the mouth can be up to ~1.5 cm high (a lip, as a dropped kerb);
+  no ground through it.
+- The mouth's pavement ramp is 2 m (`BAND_RAMP`): a very short side road (< 2 x its width) ramps over most of it.
 
 ---
 
