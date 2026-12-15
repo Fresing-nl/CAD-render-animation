@@ -646,7 +646,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0705 | **Units round 2: every output in the user's units** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (0350d merged 14 Dec; brief 14 Dec) | tasks/0705-units-round-2.md |
 | 0707 | **View at the mouse + hover ray ties** (fix wave 14 Dec) | worker | Opus · Medium | done (0.2.539) | tasks/0707-view-mouse-hover-ties.md |
 | 0708 | **Copy / paste / bring + Add model from project: the last whole-model passes** (fix wave 14 Dec) | worker | Opus · Medium | done – 0.2.542 | tasks/0708-copy-paste-bring.md |
-| 0709 | **Light mode fixes** (fix wave 14 Dec) | worker | Sonnet · Medium | open – can start (brief 14 Dec) | tasks/0709-light-mode-fixes.md |
+| 0709 | **Light mode fixes** (fix wave 14 Dec) | worker | Sonnet · Medium | done – 0.2.564 (15 Dec) | tasks/0709-light-mode-fixes.md |
 | 0710 | **Search: the window's fixes + the guide search understands sentences** (fix wave 14 Dec) | worker | Opus · Medium | done (0.2.541, 14 Dec): sentences found (0677's 30 questions 30 in the top 3, was 19), Go there on a menu row opens the menu and runs nothing, hidden functions offer the switch to All functions | tasks/0710-search-window-sentences.md |
 | 0711 | **App-wide small fixes (parts list, travel check, sales, workspaces, pick, part show, 3D-page env)** (fix wave 14 Dec) | worker | Sonnet · Medium | done (0.2.559, 15 Dec: 12 rows of the 0668 reports) | tasks/0711-app-small-fixes.md |
 | 0712 | **Show everything = the whole model (right-click, View menu, the header's box fast)** (fix wave 14 Dec) | worker | Sonnet · Medium | done (0.2.538) | tasks/0712-show-whole-model.md |
