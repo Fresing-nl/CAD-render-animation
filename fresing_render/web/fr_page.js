@@ -33,7 +33,7 @@
   var plain = !!ST.plain;
   var probes = (Q.get('probe') || '').split(';').map(function (p) { return p.split(',').map(parseFloat); })
     .filter(function (p) { return p.length === 2 && isFinite(p[0]) && isFinite(p[1]); });
-  var page = window.frPage = { ready: false, settings: ST, level: null, fps: 0, frames: 0, errors: [], lowered: 0,
+  var page = window.frPage = { ready: false, settings: ST, level: null, fps: 0, frames: 0, renderMs: 0, errors: [], lowered: 0,
                                info: {}, light: { light: null, materials: 0, meshes: 0, plain: plain },
                                paused: false, time: 0,     // task 0111: a page around it may pause the motion
                                // task 0134: the player (fr_player.js reads and sets these)
@@ -113,7 +113,10 @@
                                      lead: page.leadState ? page.leadState() : null,
                                      welds: page.welds || null, tone: page.tone || null,
                                      sunLight: page.sunLight ? page.sunLight() : null,
-                                     format: page.format, formatState: page.formatState, newer: page.newerText });
+                                     format: page.format, formatState: page.formatState, newer: page.newerText,
+                                     merge: page.merge ? page.merge.state() : null,   // task 0734
+                                     calls: renderer ? renderer.info.render.calls : 0,
+                                     renderMs: Math.round(page.renderMs * 10) / 10 });
   }
   page.mark = mark;
   window.addEventListener('error', function (e) { page.errors.push(String(e.message || e)); mark(); });
@@ -1905,6 +1908,21 @@
     }
   }
 
+  // ---------------------------------------------------------------- task 0734: still parts drawn together
+  // fr_merge.js: big models draw their still parts in a few BatchedMeshes (the parts' own meshes stay for the tools)
+  var merged = null;
+  function batchParts(gltf) {
+    if (!window.FRMerge) return;
+    var t0 = performance.now(), parts = [];
+    top.traverse(function (o) { if (o.userData && o.userData.frPart) parts.push(o); });
+    var q = Q.get('merge');
+    merged = window.FRMerge.build({ root: top, parts: parts, animations: gltf.animations, lead: LEAD_CLIPS,
+                                    find: function (name) { return nodeOf({ name: name }).o; },
+                                    want: q === '1' ? 'on' : q === '0' ? 'off' : 'auto', software: page.warned === 'software' });
+    page.merge = merged;
+    if (page.loadTimes) page.loadTimes.merge = performance.now() - t0;
+  }
+
   // ---------------------------------------------------------------- controls and the first view
   var controls = new T.OrbitControls(camera, canvas);
   controls.enableDamping = true;
@@ -2039,7 +2057,8 @@
   };
   page.drawInfo = function () {           // tests: what one picture costs (draw calls, triangles, programs)
     var r = renderer.info;
-    return { calls: r.render.calls, triangles: r.render.triangles, programs: (r.programs || []).length };
+    return { calls: r.render.calls, triangles: r.render.triangles, programs: (r.programs || []).length,
+             renderMs: +page.renderMs.toFixed(2), merge: merged ? merged.state() : null };
   };
   page.setCamera = function (pos, target) {   // tests, the PC check: a camera place (three's coordinates), as a drag
     fly = null; onView = false; moved = true;
@@ -2921,6 +2940,7 @@
     }
     if (leadOn) leadPose();                // task 0310: the sliders rule (the animation's parts at the frame shown)
     else if (mixer) mixer.setTime(ST.animated ? t : 0);
+    if (merged && merged.active) merged.sync();   // task 0734: a part a slider moved is drawn by itself
     if (wantPlaces) placeProbe();
     if (tubes.length) {            // the moment the mixer shows: the animation repeats (t = its length is its start)
       var tt = leadOn ? LEAD.t : ST.animated ? t : 0;
@@ -2996,7 +3016,9 @@
     for (var bd = 0; bd < page.beforeDraw.length; bd++) {      // task 0135: the part tools (cut plane, lines, card)
       try { page.beforeDraw[bd](t); } catch (e) { page.errors.push('tools: ' + (e && e.message || e)); }
     }
+    var r0 = performance.now();
     renderer.render(scene, camera);
+    page.renderMs = 0.9 * page.renderMs + 0.1 * (performance.now() - r0);   // task 0734: the processor's time a picture
     for (var ad = 0; ad < page.afterDraw.length; ad++) {        // task 0252: the Film's labels over the picture
       try { page.afterDraw[ad](t); } catch (e) { page.errors.push('film: ' + (e && e.message || e)); }
     }
@@ -3184,7 +3206,7 @@
             judgeModel(gltf);
             prepare(gltf);
             setupTubes(gltf).then(function () { return setupStock(gltf); })   // tasks 0142, 0575
-              .then(function () { resize(); oneLess(); }, bad);
+              .then(function () { batchParts(gltf); resize(); oneLess(); }, bad);
           } catch (e) { bad(e); }
         }, bad);
       } catch (e) { bad(e); }

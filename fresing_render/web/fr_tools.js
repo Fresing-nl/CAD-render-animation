@@ -254,6 +254,7 @@
   function setup() {
     three = page.three;
     ray = new T.Raycaster();
+    ray.layers.enableAll();                       // task 0734: a batched part's own meshes (layer 1) are clicked
     HI = new T.MeshBasicMaterial({ color: 0xF2A900, transparent: true, opacity: 0.32, depthWrite: false,
                                    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide });
     HI_FACE = HI.clone(); HI_FACE.opacity = 0.45;
@@ -299,7 +300,7 @@
   }
   function targets() {
     var out = [];
-    three.top.traverseVisible(function (o) { if (o.isMesh && !o.userData.frOverlay) out.push(o); });
+    three.top.traverseVisible(function (o) { if (o.isMesh && !o.userData.frOverlay && !o.userData.frMerged) out.push(o); });
     return out;
   }
   function partOf(o) {
@@ -535,6 +536,7 @@
     unfade();
     st.fade = part;
     if (part) {
+      if (page.merge) page.merge.out(part, 'fade');   // task 0734: the kept part drawn by itself, solid
       var keepSet = new Set();
       part.traverse(function (o) { keepSet.add(o); });
       three.top.traverse(function (o) {
@@ -547,9 +549,15 @@
     page.wake();
     refresh();
   }
+  function fadedParts() {                 // the parts' own meshes faded (task 0734: not the batches they are drawn in)
+    var n = 0;
+    faded.forEach(function (_m, o) { if (!o.userData.frMerged) n++; });
+    return n;
+  }
   function unfade() {
     faded.forEach(function (mat, o) { o.material = mat; });
     faded.clear();
+    if (st.fade && page.merge) page.merge.back(st.fade, 'fade');
     st.fade = null;
   }
 
@@ -1337,7 +1345,7 @@
                handles: !!(gz && gz.visible), cutting: live.length, panelMoved: dodged,
                card: st.card ? { text: st.card.text, face: st.card.face, shown: card.style.display !== 'none',
                                  html: card.textContent } : null,
-               fade: st.fade ? String(st.fade.userData.fr_card || st.fade.name) : null, faded: faded.size,
+               fade: st.fade ? String(st.fade.userData.fr_card || st.fade.name) : null, faded: fadedParts(),
                faces: !!faces, hover: st.hover || '',
                units: page.unitsExported ? page.unitMode : null,      // task 0536i: the unit button
                result: r ? { type: r.type, dist: r.dist, angle: r.angle, lines: r.lines,

@@ -64,6 +64,41 @@ A customer opens a page with a big machine and can turn it. Today every part is 
   report below filled in (numbers with the machine they were measured on, runs needed, open points) and this row in TASKS.md
   set to done
 
+## Choice (step 2, written before building on – 15 Dec 2026)
+
+**Why two calls per part:** the ship has glass (Look 7, `KHR_materials_transmission`, 81 parts). With any see-through-by-
+transmission material three.js draws every solid object twice: once into the picture behind the glass (the transmission
+pass) and once for the picture. Shadows off changes nothing, because this pass is not the shadow pass. The crane has no
+glass: one call per part. Merging halves this too (the pass draws the merged meshes).
+
+**Trial on the 25k ship page** (`tasks/0678/ship_export.py`, Normal, live light; 4-core web machine, headless Chromium,
+software graphics – not the owner's PC; 1600 x 900, Phone level, the page turning):
+
+| | draw calls | processor ms a picture (main thread) | Chrome memory | JS heap | opens in | made at load |
+| --- | --- | --- | --- | --- | --- | --- |
+| today (each part by itself) | 47,680 | 312 | 1,238 MB | 125 MB | 7.5 – 8.3 s | – |
+| **BatchedMesh** per look (copies once, a matrix per part) | **278** | 110 – 138 | 1,172 – 1,212 MB | 119 – 134 MB | 9.0 – 9.6 s | 0.23 – 0.40 s |
+| one merged mesh per look (every point written out, a part id per point) | 278 | – | 1,552 MB | 136 MB | 8.9 s | 1.0 s |
+
+Pictures a second stay 0.6 here in all three: this machine draws the 10.6 million triangles in software, and a profile
+shows the main thread waits for that 85 % (today) – 98 % (merged) of the time; the page's own JavaScript fell from ~15 %
+to ~2 % of it. On a PC with a graphics card the triangles are cheap and the calls were the cost (0678: 5–20 µs of the
+processor each) – that is what the Heavy line measures on the owner's PC.
+
+**Chosen: BatchedMesh**, one per (group the part hangs in, material, the mesh's attributes, mirrored, shadows). Why:
+- the same calls as merged geometry, but **less memory** (a copied part is stored once, not written out 20 – 400 times:
+  the ship's 4.8 M points drawn are 0.37 M unique) and **4 x quicker to make**; merged geometry cost +310 MB;
+- every part keeps **its own matrix and can be hidden alone** (`setVisibleAt`), so a part can leave and come back
+  without rebuilding anything – a part id per point would need a shader of our own for hiding and moving;
+- InstancedMesh alone would leave the 691 shapes used once (and the mixed groups) as single calls; BatchedMesh covers
+  both. No page-file change at all: the parts are the file's nodes, so no part ids are written (`core/web3d.py` unchanged).
+
+**How it keeps every function:** the parts' own meshes stay in the scene on layer 1 (not drawn; clicks, Measure, highlights,
+the Film's labels and places still use them). A part that must be drawn by itself leaves its batch and comes back: the
+part Fade keeps solid, and a part a lead motion or exploded view moves (back when it stands at its place in the file again).
+Never in a batch: parts the animation moves, drawn hoses / cables, the milled block, decals, see-through looks and weld heat
+zones (own draw order). Pages below 600 meshes are left as they are (threshold measured below in the report).
+
 ## Report (filled in by the chat that did the task)
 
 _Not started._

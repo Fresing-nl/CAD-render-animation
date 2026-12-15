@@ -4532,7 +4532,7 @@
   {
    "id": "maker.kept",
    "title": "Surroundings maker: the workshop keeps your own work – a material, a part moved, a copy",
-   "since": "next",
+   "since": "0.2.568",
    "modes": [
     "full"
    ],
@@ -4580,7 +4580,7 @@
   {
    "id": "maker.terrain_photo",
    "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
-   "since": "next",
+   "since": "0.2.567",
    "modes": [
     "full"
    ],
@@ -5073,7 +5073,7 @@
    "not_shown": "How fast a browser shows it (try the page on a phone), the animation (not included)",
    "limit": 0.0,
    "fn": "heavy_web3d",
-   "code": "ac89b858eab6b2cb"
+   "code": "8b54ad203457dee9"
   },
   {
    "id": "heavy.web3d_bake",
@@ -5092,6 +5092,24 @@
    "limit": 0.0,
    "fn": "heavy_web3d_bake",
    "code": "0a0b2195474e8b98"
+  },
+  {
+   "id": "heavy.web3d_turn",
+   "title": "Big machine: the web 3D page turns",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.web3d"
+   ],
+   "what": "The big machine's web 3D page (written by the line before last) opened in Edge or Chrome without a window but with the graphics card, Quality fixed: the view turned round the model for 8 s, once as the page draws it (task 0734: the still parts of a big model merged into a few draw calls) and once with every part drawn by itself as before",
+   "expected": 90,
+   "shows": "Pictures a second while turning, draw calls and the processor's time for one picture, merged and not; how long the page takes to open – on this PC's graphics card",
+   "not_shown": "Your own model's page (open it and turn it), phones and tablets, the browser with a window",
+   "limit": 0.0,
+   "fn": "heavy_web3d_turn",
+   "code": "810531b41fa58852"
   },
   {
    "id": "own.heavy_4k",
@@ -6470,6 +6488,7 @@
    "heavy.weather",
    "heavy.web3d",
    "heavy.web3d_bake",
+   "heavy.web3d_turn",
    "heavy.demo",
    "heavy.mesh",
    "heavy.spool",
@@ -6595,6 +6614,9 @@
    ],
    "heavy.web3d_bake": [
     "heavy.import"
+   ],
+   "heavy.web3d_turn": [
+    "heavy.web3d"
    ],
    "own.heavy_4k": [
     "own.import"
@@ -6922,6 +6944,7 @@
     "heavy.weather",
     "heavy.web3d",
     "heavy.web3d_bake",
+    "heavy.web3d_turn",
     "heavy.demo",
     "heavy.mesh",
     "heavy.spool",
