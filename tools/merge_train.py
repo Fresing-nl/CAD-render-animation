@@ -393,8 +393,17 @@ def _settle_docs(cwd: str, task_side: str = "theirs") -> list[str]:
             left.append(f)
             continue
         stages = {n: git("show", f":{n}:{f}", cwd=cwd, check=False) for n in (1, 2, 3)}
-        if stages[2].returncode or stages[3].returncode:          # deleted on one side: not a plain text conflict
-            left.append(f)
+        if stages[2].returncode or stages[3].returncode:          # deleted on one side (task 0584e): the task's side
+            own = stages[3] if task_side == "theirs" else stages[2]
+            if own.returncode:                                    # the task deleted it: gone
+                git("rm", "-q", "--cached", "--ignore-unmatch", "--", f, cwd=cwd, check=False)
+                path = os.path.join(cwd, f)
+                if os.path.exists(path):
+                    os.remove(path)
+            else:                                                 # the task kept / edited it: its words
+                with open(os.path.join(cwd, f), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(own.stdout)
+                git("add", f, cwd=cwd)
             continue
         base = stages[1].stdout if not stages[1].returncode else ""
         text = merge_lines(base, stages[2].stdout, stages[3].stdout)      # neighbouring rows: both kept
@@ -700,6 +709,24 @@ class Env:
         runs = [r for r in runs if r["head_sha"] == sha and r.get("head_branch") == branch]
         return max(runs, key=lambda r: r["created_at"]) if runs else None
 
+    def run_among(self, shas: list[str], branch: str) -> tuple[str, dict | None]:
+        """(the first of ``shas`` – newest first – that has a run on ``branch``, its newest run) or ('', None): the
+        branch's last 100 runs in one ask (main has far fewer runs than that between two code commits)."""
+        try:
+            runs = self.cs.gh(f"repos/{self.cs.REPO}/actions/workflows/{self.cs.WORKFLOW}/runs?branch={branch}"
+                              f"&per_page=100")["workflow_runs"]
+        except (RuntimeError, KeyError) as exc:
+            raise Later(f"the runs of {branch} could not be read: {str(exc)[:200]}") from None
+        by = {}
+        for r in runs:
+            if r.get("head_branch") == branch and (r["head_sha"] not in by
+                                                   or r["created_at"] > by[r["head_sha"]]["created_at"]):
+                by[r["head_sha"]] = r
+        for sha in shas:
+            if sha in by:
+                return sha, by[sha]
+        return "", None
+
     def proven(self, run: dict) -> tuple[bool, str]:
         import ci_precheck
         return ci_precheck.run_is_proven(run, self.cs._jobs(self.cs.gh, run["id"], latest=True))
@@ -893,13 +920,37 @@ def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, 
         return 0
 
 
+MAIN_WALK = 300                                   # task-list commits on main looked through for main's newest run
+
+
+def _main_run(env, main_sha: str) -> tuple[str, dict | None]:
+    """main's newest run: the commits from ``main_sha`` back over task-list-only commits (queue lines, the claim, the
+    train's own writes, a lead's TASKS.md edit – none gets a run) to the first other commit, every one of them looked up
+    in ONE ask (``Env.run_among``). ('going' | 'green' | 'red' | 'none', run). The breaker of 0584e: a walk of 5 missed a
+    red main under 6 queue lines, and so cleared the red mark."""
+    shas, sha = [], main_sha
+    for _ in range(MAIN_WALK):
+        shas.append(sha)
+        parent = git("rev-parse", "-q", "--verify", f"{sha}^1", cwd=env.cwd, check=False).stdout.strip()
+        files = env.diff_files(parent, sha) if parent else []
+        if not parent or not files or not _doc_only(files):
+            break
+        sha = parent
+    sha, run = env.run_among(shas, "main")
+    if not run:
+        return "none", None
+    if run.get("status") != "completed":
+        return "going", run
+    return ("green" if run.get("conclusion") == "success" else "red"), run
+
+
 def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
     """Task 0584e (M2): before a new train, main's own Tests run – the newest commit of main that has a run (the
     task-list commits get none; as ``_proven_sha``). Red: its failed jobs are re-run once and the train waits for that;
     still red: NO new train – one line in "Left the train" per red run, and a mark ``--queued`` shows – until main's
     run is green (the fix comes by the claim path or a train the lead lets through by hand). A run going, or no run at
     all: the train goes on. None = go on; an int = the step ends here with it."""
-    st, run = _proven_sha(env, main_sha, "main")
+    st, run = _main_run(env, main_sha)
     attempt = int((run or {}).get("run_attempt") or 1)
     if st == "red" and attempt <= 1:
         if env.rerun_failed(run):
@@ -909,6 +960,9 @@ def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
         log(f"main's run {run['id']} is being re-run (attempt {attempt}) – the train waits for it.")
         return 0
     mark = state.get("main_red")
+    if mark and st == "none":           # a commit of main with no run yet (it comes within seconds): still waiting
+        log(f"No new train: main's run {mark['run']} was red and main's newest commit has no run yet.")
+        return 0
     if st == "red":
         if mark and mark["run"] == str(run["id"]):
             log(f"No new train: main's run {run['id']} is red (since {mark['when']}).")

@@ -307,6 +307,13 @@ class FakeEnv(mt.Env):
         r = self.runs.get(sha)
         return r if r and r["head_branch"] == branch else None
 
+    def run_among(self, shas, branch):
+        for sha in shas:
+            run = self.run_of(sha, branch)
+            if run:
+                return sha, run
+        return "", None
+
     def proven(self, run):
         if run.get("lane"):
             return False, f"run {run['id']} was a lane run (only some tests): it proves nothing"
@@ -656,3 +663,28 @@ def test_claude_md_says_the_merge_train_m3_m4():
     assert "push your\n> report to your branch, queue for the merge train and end your turn." in text
     assert "While a train rides, push only `TASKS.md` / `tasks/` to `main`" in text
     assert "## 7. Release procedure (the merge train" in text and "the train looks at `main`'s run" in text
+
+
+def test_env_run_among_asks_github_once_and_takes_the_newest_listed_commit(monkeypatch):
+    """The real Env: main's last runs in ONE ask (not one per task-list commit), the newest of the given commits that
+    has a run wins, and its newest attempt; GitHub not answering is ``Later`` (the step changes nothing)."""
+    env = mt.Env()
+    asks = []
+
+    def gh(path):
+        asks.append(path)
+        return {"workflow_runs": [
+            {"id": 3, "head_sha": "c" * 40, "head_branch": "main", "created_at": "2026-12-15T10:00:00Z"},
+            {"id": 2, "head_sha": "b" * 40, "head_branch": "main", "created_at": "2026-12-15T09:00:00Z"},
+            {"id": 4, "head_sha": "b" * 40, "head_branch": "main", "created_at": "2026-12-15T11:00:00Z"},
+            {"id": 9, "head_sha": "a" * 40, "head_branch": "train/x", "created_at": "2026-12-15T12:00:00Z"}]}
+    monkeypatch.setattr(env.cs, "gh", gh)
+    assert env.run_among(["a" * 40, "b" * 40, "c" * 40], "main") == ("b" * 40, gh("")["workflow_runs"][2])
+    assert env.run_among(["d" * 40], "main") == ("", None)
+    assert len([a for a in asks if "branch=main" in a]) == 2
+
+    def down(path):
+        raise RuntimeError("HTTP 502")
+    monkeypatch.setattr(env.cs, "gh", down)
+    with pytest.raises(mt.Later):
+        env.run_among(["a" * 40], "main")
