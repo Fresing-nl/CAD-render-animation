@@ -2286,3 +2286,7 @@ the release → Delete); the next run on `main` publishes it again.
   limit stays seconds on the web machine), and never compare processor work with a sleep's clock time. A real-app wait
   waits for the thing itself with a generous end, not a fixed time. Prove it twice: it still fails with the app made
   slow on purpose, and passes 30 times beside four busy processes.
+- **A workflow's timer (`schedule`) runs as the user who last changed its cron line** (task 0584e): the merge train's
+  15-minute timer never fired (0 of ~30 slots, 15 Dec) because the commit that wrote it is credited on GitHub to the
+  account "claude" – every web session's commits are – which has no access to this repository. Only a cron line
+  changed by someone with write access (the owner on github.com) makes it run. A session never edits a cron line.
