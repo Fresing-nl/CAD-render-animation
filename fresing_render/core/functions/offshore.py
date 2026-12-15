@@ -39,10 +39,10 @@ fn(id="offshore.served_cable", order=1090, title="Served cable look: yarn and ma
    pccheck=("looks.served_cable",), since="0.2.116")
 fn(id="offshore.sea_cable", order=1100, short="Cable to sea", title="Cable into the sea", family="offshore", panel="FRESING_PT_cables",
    fold="fr_cables_sea", button="fresing.cable_sea_add", guide="into-the-sea", tour=("sea_cable", "lay_touchdown"),
-   pccheck=("motion.sea_cable",), lesson="ws_offshore:2", since="0.2.91", changed="next")
+   pccheck=("motion.sea_cable",), lesson="ws_offshore:2", since="0.2.91", changed="0.2.554")
 fn(id="offshore.sea_bends", order=1110, title="Sea cable in offshore units: metres, the sea state's Hs and Tp, bend radii and the MBR",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_sea", prop="mbr", text="Min. bend",
-   guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.381", changed="next")
+   guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.381", changed="0.2.554")
 fn(id="offshore.sea_current", order=1115, short="Cable current", title="A sea cable leans in the ocean type's current", family="offshore",
    panel="FRESING_PT_cables", fold="fr_cables_sea", button="fresing.cable_sea_add", guide="sea-current",
    tour=("sea_cable",), pccheck=("motion.sea_cable_current",), since="0.2.479")
