@@ -643,7 +643,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0697 | **Big models: no `update=` on the properties a drag or slider sets (the floor)** (fix wave 14 Dec) | worker | Opus · Medium | done (0.2.534, 14 Dec): 14 fields get / set (lead rows, step start / duration / From / To %, trail width / colour) – 160–250 ms → < 1 ms a step at 25k objects; anim #17 fixed; anim #2 left (pre-baseline rule) | tasks/0697-update-floor-props.md |
 | 0700 | **The workshop page keeps your work and the Client view's lock; small maker fixes** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (0623c merged 15 Dec; owner 14 Dec: cranes first; brief 14 Dec) | tasks/0700-workshop-page-kept.md |
 | 0703 | **The render queue: safe end (no Shut down with unsaved work) and plain words** (fix wave 14 Dec) | worker | Opus · High | done (15 Dec, 0.2.547) | tasks/0703-queue-safety-words.md |
-| 0704 | **Asset downloads and the picker's grid: a page at a time** (fix wave 14 Dec) | worker | Opus · Medium | running (14 Dec, branch claude/ecstatic-rubin-v0e9k8) | tasks/0704-asset-downloads-grid.md |
 | 0705 | **Units round 2: every output in the user's units** (fix wave 14 Dec) | worker | Opus · Medium | open – can start (0350d merged 14 Dec; brief 14 Dec) | tasks/0705-units-round-2.md |
 | 0707 | **View at the mouse + hover ray ties** (fix wave 14 Dec) | worker | Opus · Medium | done (0.2.539) | tasks/0707-view-mouse-hover-ties.md |
 | 0708 | **Copy / paste / bring + Add model from project: the last whole-model passes** (fix wave 14 Dec) | worker | Opus · Medium | done – 0.2.542 | tasks/0708-copy-paste-bring.md |
@@ -684,6 +683,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0704 | Assets window: pictures a page at a time (one draw asked 800, now ≤ 60; ◀ ▶ and page numbers on every tab), a download that ends after another project was opened is kept on disk and not put in, Blendkit's licence read by a helper Blender (0 s on the app's thread, was 1.3 s per file at 25k), size / credit / page buttons in the Client view | 0.2.562 |
 | 0699 | Workshop doors right and fast: removing a door / the workshop is one update (25k: remove a door 6.4 → 1.7 s, Remove the workshop 13.3 → 3.0 s), a door made again keeps its joint name (steps, couplings, Open the doors), every scene its own doors, a missing door made for its opening, the sliding gate needs room to the next wall's face, a hinged leaf stops before its wall (~127°) | 0.2.561 |
 | 0690 | Gear window: words in the user's units, place names, Close keeps the side panel, gear list and picture edge cases, no false "later" – guide 130 updated | 0.2.557 |
 | 0713 | Lessons and the hub – Lesson panel above Workspace so Back / Next stay in sight, Basics steps say View menu not number pad, hub button shows "still being made – N of M", one Light or dark question on the set-up's first page; "Show me lands on wrong step" not reproducible | 0.2.555 |
