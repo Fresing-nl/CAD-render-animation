@@ -65,7 +65,12 @@ camera before Build. Locally green: test_lesson_lay, test_lessons, test_make_tes
 test_user_guide, test_tour_versions, test_tour (all; one build piece over its time box only with 4 runs in parallel,
 alone 83 s), test_tour_clash -k lay; real app `lessonlay` 33/33 (xvfb, 2560 x 1440).
 
-**Runs:** see below.
+**Runs:** 3 full-width runs. 1st `[full run]` red: four frozen dumps (tour, PC check, function list, step kinds)
+still held the lay set as on `main` – written again – plus the known flaky `test_drag_is_no_slower_with_the_plan`.
+2nd `[full run]` green after re-running that one flaky job. The land merge conflicted in two dumps (written again
+from the merged code), so its run went full instead of catch-up: green, then main's run (docs) published **0.2.550**.
+Dumps rewritten: `tests/data/tour_dump_0585d3.json`, `pccheck_dump_0585d1.json`, `functions_dump.json`,
+`steps_0585g/dump.json.gz` (only the lay set changes).
 
 **Open points**
 - "View > Frame All shrinks the ship to a dot" and "the solid view shows no sea" (0665 row 15) are general view
