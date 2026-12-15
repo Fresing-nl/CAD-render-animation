@@ -533,6 +533,74 @@ def lifting_multi_sheet(ctx):
             f"{got['seconds']:.1f} s")
 
 
+@line("lifting.multi_window", "Multi-crane lift window: the lift made, a recipe, Propose, Check, the strip", "next",
+      what="Task 0611, the window's steps without the window: two AT-100s and a 12 t beam, a lift made as New does "
+           "(each lift point on its nearest crane), the tandem recipe (lift 1.5 m, travel 3 m, set down 0.5 m) into the "
+           "lift's draft, Propose and Check; the strip's curves (played and planned) add up to the beam off the ground, "
+           "Now on the strip moves the beam, a phase dragged on the strip says 'touched by hand'; a fourth crane is "
+           "refused in words; the window's size for 1920 x 1080 at 100 % and 125 %; the strip drawn as a picture",
+      order=257)
+def lifting_multi_window(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lifting, lifting_multi as ML, lifting_multi_table as T, workspaces
+    from ...blender import multi_strip as MS, multi_window as MW, own_gear_view as OV
+    from ...blender.tour_sets import multi_window as TS
+    from ...core import lead_strip as S
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    t0 = time.time()
+    ld, it, _pr = TS.set_up(scene, "PC check")
+    t_set = time.time() - t0
+    if not T.ready(it):
+        T.schedule(scene, it, now=True)
+    xs, per = T.curves(it)
+    ev = MW.events_of(it)
+    _check(ev and ev[0][2] == "off", f"Check found no lift-off: {ev}")
+    off = xs > ev[0][0] + 2.0
+    total = sum(v[:, 0] for v in per.values())
+    W_kg = float(np.median(total[off]))
+    _check(np.all(np.abs(total[off] - W_kg) < 0.02 * W_kg), "the cranes' shares on the strip do not add up")
+    MW.set_now(scene, it, 60.0)
+    lifting._update()
+    moved = float(np.linalg.norm(ML.load_matrix(scene, it)[:3, 3]))
+    _check(moved > 1.0, "Now on the strip did not move the beam")
+    # the strip's layout and a hit, timed (what every mouse move costs)
+    m = MW.master(scene, it)
+    cranes = [r.crane for r in it.cranes]
+    t1 = time.perf_counter()
+    for _k in range(20):
+        lay = MS.layout(1600, MS.height_for(2), 1.0, cranes, MS.crane_bars(m, cranes), ev)
+        MS.hit(lay, lay.x_of(40.0), sum(lay.curve) / 2, ev)
+    t_lay = (time.perf_counter() - t1) / 20
+    # a phase's end dragged on the strip (0572c's drag): the lift says touched by hand
+    p = next(q for q in lay.placed if q.bar.end < 99.0)
+    from ...blender import ops_lead_strip
+    d = ops_lead_strip.Drag(scene, m, lay, lay.x_of(p.bar.end), S.END, p.bar.index)
+    d.move(lay.x_of(p.bar.end) + 15.0, False)
+    _check(ML.touched(scene, it), "a phase dragged on the strip: the lift does not say it was touched by hand")
+    d.cancel()
+    _check(not ML.touched(scene, it), "Esc while dragging did not put the phase back")
+    try:
+        ML.add(scene, ld, list(lifting.plan(scene).cranes) * 2)
+        _check(False, "a fourth crane was taken")
+    except ValueError as e:
+        _check("4 hooks" in str(e), f"a fourth crane refused with '{e}'")
+    for scale in (1.0, 1.25):
+        w, h = OV.fit_size(MW.SIZE, scale, (1920, 1040))
+        _check(w * scale <= 1920 and h * scale + 40 <= 1080, f"at {scale:.0%} the window is {w * scale:.0f} x "
+                                                            f"{h * scale:.0f} px: it does not fit 1920 x 1080")
+    px = MS.picture(scene, it, 900)
+    ctx.picture_pixels(px, "multi_window", "Multi-crane lift window: the strip (shares, lift-off, Now)",
+                       model_check=False)
+    ctx.metric("lift made + recipe + Propose + Check", round(t_set, 1), "s")
+    ctx.metric("strip layout + hit", round(t_lay * 1000.0, 2), "ms")
+    shares = ", ".join(f"{c} {per[c][off][0, 0] / 1000:.1f} t" for c in per)
+    return f"{len(ev)} events, lift-off at {ev[0][0]:.0f} %; off the ground {shares}; strip {t_lay * 1000:.1f} ms"
+
+
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
       what="The AT-100 placed: its hoist rope runs from the drum over 4 head and 4 block sheaves in 8 falls; the hook "
            "1 m up winds 8 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown", order=260)

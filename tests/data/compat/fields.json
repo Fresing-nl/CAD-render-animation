@@ -7415,6 +7415,12 @@
    "of": "FRMultiLiftCrane",
    "type": "COLLECTION"
   },
+  "FRMultiLift.draft": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRMultiLift.events": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -15610,9 +15616,24 @@
    ],
    "kind": "derived"
   },
+  "fr_multi": {
+   "files": [
+    "blender/multi_window.py",
+    "blender/ops_make.py",
+    "blender/ops_setup.py",
+    "blender/panels.py"
+   ],
+   "kind": "derived"
+  },
   "fr_multi_body": {
    "files": [
     "blender/lifting_multi_table.py"
+   ],
+   "kind": "name"
+  },
+  "fr_multi_events": {
+   "files": [
+    "blender/ops_multi_window.py"
    ],
    "kind": "name"
   },
@@ -15658,7 +15679,8 @@
   },
   "fr_no_clash": {
    "files": [
-    "blender/clash.py"
+    "blender/clash.py",
+    "blender/multi_window.py"
    ],
    "kind": "choice"
   },

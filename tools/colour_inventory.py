@@ -253,6 +253,15 @@ PLACES = {
         "on the Text editor's ground", "no", ASKS,
         "Task 0572c: ink() asks ui_colours (on_ground_text on the theme's text_editor back; Dark unchanged); the names "
         "are drawn on the bars' own grey."),
+    B + "multi_strip.py": row("Multi-crane lift window's strip (0611): the cranes' colours (orange / blue / green) for their "
+        "curves, bars and gutter numbers, the events orange, the hand-over band orange 0.18, Now red; texts and the ruler "
+        "from lead_strip.ink()", "on the Text editor's ground", "no", ASKS,
+        "Task 0611: the texts, ruler and outline ask ui_colours through lead_strip.ink() (as 0572c's strip); the crane, "
+        "event and Now colours are content (which crane), the same on both grounds."),
+    B + "ops_multi_window.py": row("Multi-crane lift window's page: a problem line `alert` (theme red)", "on the page",
+        "no", FINE, "Task 0611: Blender's theme colours only."),
+    B + "multi_window.py": row("Multi-crane lift window's ghost of the load at the pose handle: see-through blue (0.35, 0.75, "
+        "1.0, 0.35)", "on the 3D view", "no", FINE, "Task 0611: a see-through shape in the scene, read on any ground."),
     B + "asset_pictures.py": row("Icons of Fresing's own props made in memory (icon_pixels_float l.278)", "icon/picture", "no",
         OUT_, "Pictures of content with a dark rim (core/lifting_pictures.RIM): read on both panels."),
     B + "finish_view.py": row("Finishing overlay in the camera view: label / caption boxes, logo, title card from the brand kit",

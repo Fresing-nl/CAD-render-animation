@@ -197,5 +197,7 @@
  ["rain and fog", ["weather", "weather-mist", "how-weather-change"]],
  ["render is black", ["render-problems", "graphics-card"]],
  ["vessel at work step", ["vessel-work-step"]],
- ["kabel", ["cables", "hoses", "draw-chain"]]
+ ["kabel", ["cables", "hoses", "draw-chain"]],
+ ["lift a beam with two cranes", ["multi-crane-lift"]],
+ ["upend with a tailing crane", ["multi-crane-lift"]]
 ]

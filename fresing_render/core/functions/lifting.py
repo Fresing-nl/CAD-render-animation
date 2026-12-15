@@ -65,6 +65,11 @@ fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifti
    tour=("lifting_own_gear",), pccheck=("lifting.own_gear", "lifting.own_gear_use"), since="0.2.466", changed="0.2.471",
    workspaces=_LIFT)   # task 0606; task 0607: used in a plan – its own model on the hook, its own checks
 
+fn(id="lifting.multi", order=1827, short="Multi-crane lift", title="Multi-crane lift window: two or three cranes on one "
+   "load – hooks, the load's way (upend with a tailing crane, tandem, or poses by hand), Propose, each crane's share "
+   "along the whole lift", family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.multi_window",
+   guide="multi-crane-lift", tour=("lifting_multi_window",), pccheck=("lifting.multi_window",), since="next",
+   workspaces=_LIFT)
 fn(id="lifting.path", order=1830, short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),

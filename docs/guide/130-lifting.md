@@ -364,6 +364,48 @@ Your own gear is used like the built-in gear:
   one click takes the library's numbers and model into this project; **Ctrl+Z** puts the old one back. Nothing changes
   by itself – not when the project opens, not when the library changes. Hang the loads that use it again afterwards.
 
+<a id="multi-crane-lift"></a>
+### Multi-crane lift: two or three cranes on one load
+
+<img src="img/multi_window.png" alt="The Multi-crane lift window: the page on the left, the two cranes and the beam with its pose handle on the right, the strip with each crane's share at the bottom">
+
+**Multi-crane lift…** (8 Lifting plan > Rigging, or at the top of the Lifting gear window) opens a window of its own for
+the load: a **tandem lift** (two cranes lift it level, it travels and comes down) or an **upend** (a main crane lifts
+one end, a tailing crane holds the foot until the load hangs upright, then lets go). Two or three cranes; a fourth is
+refused in words – with four hooks statics cannot say who carries what. The window opens again where you left it, at its
+size, and fits a 1080p screen.
+
+1. **Lift.** *New multi-crane lift* takes the load and the cranes placed under Equipment. A crane can be in one lift at
+   a time: Propose says which other lift has it.
+2. **Hooks.** Which crane holds which lift point – one button per crane on each point's row. *Nearest crane* gives each
+   point to the crane that stands nearest to it.
+3. **The load's way.** Pick a recipe and its numbers – *Upend with a tailing crane* (main and tailing crane, lift off,
+   how far the top moves, set down) or *Tandem* (lift by, travel x / y, turn, set down) – and press **Use the recipe**:
+   its poses show below (Lift, Travel, Set down …). Or move the **pose handle** (the arrows on the load in the lift's
+   view; G and R work too; a see-through ghost of the load shows where it would be) and press **Add pose**. Each pose's
+   row has **Go** (the handle to it), **Set** (the pose becomes where the handle stands) and **Remove**. The recipe, its
+   numbers and the poses are kept in the project: close the window, open it again and they are back.
+4. **Limits.** The tandem limit of each crane, how far a rope may pull off plumb and how far the cranes must stay apart
+   – **entered by you**, each with your name. *Enter the offered limits* writes 75 % and 2° with the name you type;
+   change them to what your lift plan says. The app never decides a limit.
+5. **Propose** works out each crane's lead motions (in its own group in the Lead motions menu) and the lift's one
+   slider. **Check** runs along the whole slider and finds the **events** – lift-off, hand-overs, a rope going slack –
+   and the stretches where a few centimetres of hook move tonnes.
+6. **Events** (folded): each event's place; **Go** puts the slider there, the pencil renames it.
+
+**The strip** at the bottom of the window shows the whole lift at once:
+
+- **Each crane's share** of the load along the slider 0–100 %: **solid as it plays** (the hang worked out with the
+  cranes where their motions put them), **dashed as planned** (from the lift-off on). Where the two part, the cranes do
+  not move as the plan says.
+- **The hand-over band** shaded orange: there 10 cm of hook moves tonnes – lift slowly.
+- **The events as chips** on the ruler with their names. Click a chip to go there; **double-click** it to rename it.
+- **Now** (the red line): drag it, or click the ruler, and the cranes and the load move. Left of 0 % the share of each
+  crane at Now, its use of the chart and its rope angle; when the mouse rests the hint line gives the exact numbers of
+  the 3D hang. Before the shares are worked out it says *working out…*.
+- **One lane per crane** with its phases as bars. Drag a bar or its ends to touch the lift up by hand: Check runs again
+  and the lift says it was **touched by hand**. Esc while dragging puts it back; every change is one Ctrl+Z.
+
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
 

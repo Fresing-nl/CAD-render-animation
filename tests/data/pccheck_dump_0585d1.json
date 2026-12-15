@@ -455,6 +455,22 @@
    "code": "15e2f6a39ef037a8"
   },
   {
+   "id": "lifting.multi_window",
+   "title": "Multi-crane lift window: the lift made, a recipe, Propose, Check, the strip",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0611, the window's steps without the window: two AT-100s and a 12 t beam, a lift made as New does (each lift point on its nearest crane), the tandem recipe (lift 1.5 m, travel 3 m, set down 0.5 m) into the lift's draft, Propose and Check; the strip's curves (played and planned) add up to the beam off the ground, Now on the strip moves the beam, a phase dragged on the strip says 'touched by hand'; a fourth crane is refused in words; the window's size for 1920 x 1080 at 100 % and 125 %; the strip drawn as a picture",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_multi_window",
+   "code": "1a8152668ee84742"
+  },
+  {
    "id": "lifting.reeve",
    "title": "Lifting plan: the AT-100's rope reeved in 8 falls",
    "since": "0.2.192",
@@ -4532,7 +4548,7 @@
   {
    "id": "maker.kept",
    "title": "Surroundings maker: the workshop keeps your own work – a material, a part moved, a copy",
-   "since": "next",
+   "since": "0.2.568",
    "modes": [
     "full"
    ],
@@ -4580,7 +4596,7 @@
   {
    "id": "maker.terrain_photo",
    "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
-   "since": "next",
+   "since": "0.2.567",
    "modes": [
     "full"
    ],
@@ -5964,6 +5980,7 @@
   "lifting_make",
   "lifting_multi_sheet",
   "lifting_multi_slider",
+  "lifting_multi_window",
   "lifting_own_gear",
   "lifting_own_gear_use",
   "lifting_path",
@@ -6187,6 +6204,7 @@
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
+   "lifting.multi_window",
    "lifting.reeve",
    "lifting.path",
    "lifting.zones",
@@ -6639,6 +6657,7 @@
     "lifting.gear_fold",
     "lifting.multi_slider",
     "lifting.multi_sheet",
+    "lifting.multi_window",
     "lifting.reeve",
     "lifting.path",
     "lifting.zones",
@@ -7026,6 +7045,7 @@
     "tour.lifting_spreader",
     "tour.lifting_gear",
     "tour.lifting_wrap",
+    "tour.lifting_multi_window",
     "tour.lifting_own_gear",
     "tour.lifting_path",
     "tour.lifting_zones",
@@ -7171,6 +7191,7 @@
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
+   "lifting.multi_window",
    "lifting.reeve",
    "lifting.path",
    "lifting.zones",

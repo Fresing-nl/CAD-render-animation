@@ -111,14 +111,20 @@ def layout(width: float, height: float, scale: float, cranes, bars: dict, events
     return lay
 
 
+def name_x(lay: Layout, at: float, w: float) -> float:
+    """Where an event's name starts: right of its tick, or left of it when it would run past the strip's end."""
+    x = lay.x_of(at) + 3 * lay.scale
+    return x if x + w <= lay.right else lay.x_of(at) - 3 * lay.scale - w
+
+
 def name_rows(lay: Layout, events, width_of) -> list:
     """Where each event's name goes: [(row 0 / 1, or None = only its tick)] – a name that would sit on the one before it
     in its row goes one row down (finding 2). ``width_of(text)`` = the name's width in px."""
     ends = [-1e9, -1e9]
     out = []
     for at, name, *_ in events:
-        x = lay.x_of(at) + 3 * lay.scale
         w = width_of(name)
+        x = name_x(lay, at, w)
         row = next((r for r in (0, 1) if x >= ends[r] + 4 * lay.scale), None)
         if row is not None:
             ends[row] = x + w
@@ -144,8 +150,9 @@ def hit(lay: Layout, x: float, y: float, events=(), rows=(), width_of=None):
             if row is None:
                 continue
             ny = lay.names_y - (row + 1) * NAME_ROW * lay.scale
-            x0 = lay.x_of(at)
-            if ny <= y <= ny + NAME_ROW * lay.scale and x0 - 2 <= x <= x0 + 3 * lay.scale + width_of(name):
+            w = width_of(name)
+            x0 = min(lay.x_of(at), name_x(lay, at, w))
+            if ny <= y <= ny + NAME_ROW * lay.scale and x0 - 2 <= x <= x0 + 3 * lay.scale + w:
                 return ("chip", k)
         return ("curve",)
     if lay.curve[0] <= y <= lay.curve[1]:
@@ -191,6 +198,63 @@ def total_of(per: dict) -> float:
         return 1.0
     s = np.nansum(np.stack([v[:, 0] for v in per.values()]), axis=0)
     return max(1.0, float(np.nanmax(s)) if len(s) else 1.0)
+
+
+def picture(scene, it, width: int = 900, height: int = 0) -> np.ndarray:
+    """The strip as an RGBA picture (rows bottom up, 0–1) drawn with NumPy – no graphics card: the PC check's picture
+    and the tests. The same layout, curves (played solid, planned dashed), band, events and Now as the window's."""
+    m = MW.master(scene, it)
+    cranes = [r.crane for r in it.cranes]
+    height = int(height or height_for(len(cranes)))
+    bars = crane_bars(m, cranes) if m is not None else {}
+    ev = MW.events_of(it)
+    lay = layout(width, height, 1.0, cranes, bars, ev)
+    px = np.zeros((height, width, 4), np.float32)
+    px[...] = (0.16, 0.16, 0.16, 1.0)
+
+    def box(x0, y0, x1, y1, c):
+        a, b = max(0, int(round(y0))), min(height, int(round(y1)))
+        l, r = max(0, int(round(x0))), min(width, int(round(x1)))
+        if a < b and l < r:
+            al = c[3]
+            px[a:b, l:r, :3] = px[a:b, l:r, :3] * (1 - al) + np.asarray(c[:3]) * al
+
+    def seg(p, q, c, w=1.0):
+        n = int(max(abs(q[0] - p[0]), abs(q[1] - p[1]))) + 1
+        for t in np.linspace(0.0, 1.0, n + 1):
+            x, y = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
+            box(x - w / 2, y - w / 2, x + w / 2 + 0.5, y + w / 2 + 0.5, c)
+    box(lay.left, lay.curve[0], lay.right, lay.curve[1], (1.0, 1.0, 1.0, 0.05))
+    box(0, lay.ruler[0], width, lay.ruler[1], (0.0, 0.0, 0.0, 0.25))
+    for a, b, _w in MW.bands_of(it):
+        box(lay.x_of(a), lay.curve[0], max(lay.x_of(b), lay.x_of(a) + 2), lay.curve[1], BAND)
+    for p in lay.placed:
+        crane = next(c for c, (a, b) in lay.lanes.items() if abs(a - p.y0) < 0.5)
+        col = CRANE_COLOURS[cranes.index(crane) % len(CRANE_COLOURS)]
+        box(p.x0, p.y0, p.x1, p.y1, col[:3] + (0.55,))
+    got = T.curves(it)
+    if got is not None:
+        xs, per = got
+        total = total_of(per)
+        start = MW.lift_off_at(it)
+        for i, c in enumerate(cranes):
+            if c not in per:
+                continue
+            col = CRANE_COLOURS[i % len(CRANE_COLOURS)]
+            pts = curve_points(lay, xs, per[c][:, 0], total)
+            for a, b in zip(pts, pts[1:]):
+                seg(a, b, col, 2.0)
+            plan = curve_points(lay, xs, per[c][:, 4], total, start=start if start is not None else xs[0])
+            for a, b in dashed(plan):
+                seg(a, b, col[:3] + (0.85,), 1.0)
+    for at, _name, _id in ev:
+        x = lay.x_of(at)
+        box(x - 2, lay.ruler[0], x + 2, lay.ruler[0] + S.STOP_H, EVENT_COLOUR)
+        seg((x, lay.curve[0]), (x, lay.curve[1]), EVENT_COLOUR[:3] + (0.35,))
+    if m is not None:
+        x = lay.x_of(float(m.position))
+        seg((x, S.HINT_H), (x, lay.ruler[1]), NOW, 2.0)
+    return np.clip(px, 0.0, 1.0)
 
 
 def gutter_rows(scene, it, now: float) -> list:
@@ -383,7 +447,8 @@ def _layer_events(lay, it, m, cranes, ev, rows, scene, region, k) -> None:
     for (at, name, _id), row in zip(ev, rows):
         if row is None:
             continue
-        LS._text(lay.x_of(at) + 3 * sc, lay.names_y - (row + 1) * NAME_ROW * sc + 3 * sc, name, 10 * sc, EVENT_COLOUR)
+        LS._text(name_x(lay, at, _width(10 * sc)(name)), lay.names_y - (row + 1) * NAME_ROW * sc + 3 * sc, name,
+                 10 * sc, EVENT_COLOUR)
 
 
 def _layer_now(lay, it, m, cranes, ev, rows, scene, region, k) -> None:
@@ -490,6 +555,8 @@ class FRESING_OT_multi_strip_press(bpy.types.Operator):
         STATE.update(busy=self._drag.index if self._bar else -1, said="")
         STATE["drag_ms"] = [(time.perf_counter() - t0) * 1000.0]
         MW.W["exact"] = None
+        from . import hover
+        hover.watch(self)                          # an undo while dragging ends the drag (CLAUDE.md 8, task 0565)
         context.window_manager.modal_handler_add(self)
         redraw()
         return {"RUNNING_MODAL"}

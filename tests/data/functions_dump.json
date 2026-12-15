@@ -5342,7 +5342,7 @@
 ],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5370,7 +5370,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5398,7 +5398,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5487,7 +5487,7 @@
 "maker.terrain_photo"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.567",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -6489,6 +6489,32 @@
 "short": "My lifting gear"
 },
 {
+"id": "lifting.multi",
+"title": "Multi-crane lift window: two or three cranes on one load – hooks, the load's way (upend with a tailing crane, tandem, or poses by hand), Propose, each crane's share along the whole lift",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.multi_window",
+"text": "",
+"prop": "",
+"guide": "multi-crane-lift",
+"tour": [
+"lifting_multi_window"
+],
+"pccheck": [
+"lifting.multi_window"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Multi-crane lift"
+},
+{
 "id": "lifting.path",
 "title": "Lift path: a set-down point, the proposed steps and every check along the path with its worst moment",
 "family": "lifting",
@@ -7038,7 +7064,7 @@
 ],
 "lesson": "",
 "since": "0.2.89",
-"changed": "next",
+"changed": "0.2.566",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
