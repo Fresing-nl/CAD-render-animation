@@ -148,6 +148,24 @@ def joints_of(lm, lib=None) -> list:
     return _joints_of(lm, _lookup(lib), (_name(lm),))
 
 
+def joint_owners(lm, lib=None) -> dict:
+    """{joint name: the lead motion whose own row names it} over what ``lm`` plays – the first met in row order (task
+    0695: a Build's "left out" line names the lead motion the row is in)."""
+    out: dict = {}
+    look = _lookup(lib)
+
+    def walk(m, path):
+        for r in _rows(m):
+            if not is_child(r):
+                out.setdefault(r.joint, path[-1])
+            else:
+                c = _child(r, look, path)
+                if c is not None:
+                    walk(c, path + (r.child,))
+    walk(lm, (_name(lm),))
+    return out
+
+
 def _joints_of(lm, look, path) -> list:
     seen: list = []
     for r in _rows(lm):
@@ -488,13 +506,21 @@ def _as_dict(lib) -> dict | None:
 
 
 def _child(row, look, path):
-    """The lead motion a child row runs, or None when it is missing, would loop or would sit too deep (rule 3)."""
+    """The lead motion a child row runs, or None when it is missing, would loop or would sit too deep (rule 3).
+
+    A loop (task 0695, 0667 lead 3): the row is left out when its lead motion is on the way already, AND when that one
+    runs – at any depth – a lead motion on the way. So in A › B › A both rows are left out, whichever is played (before,
+    B played A's own rows and was cut only at the second visit, while its row said "left out"); a lead motion that
+    runs B plays B as B plays alone."""
     if row.child in path or len(path) >= MAX_DEPTH:
         return None
     try:
-        return look(row.child)
+        c = look(row.child)
     except Exception:                                  # a lookup that fails: skipped, as a missing child
         return None
+    if c is not None and set(_children(c, look, (), 4 * MAX_DEPTH)) & set(path):
+        return None
+    return c
 
 
 def _say(key) -> str:

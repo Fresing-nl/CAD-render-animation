@@ -219,6 +219,16 @@ def _invoke_browser(filepath: str) -> set:
         return {"CANCELLED"}
 
 
+def _saved() -> str:
+    """The project's own file – '' for a project never saved and for a recovered copy or Blender autosave (task 0706,
+    0663: its first Save asks where, like a new project's)."""
+    try:
+        from . import backups
+        return backups.project_file()
+    except Exception:  # noqa: BLE001
+        return bpy.data.filepath
+
+
 def _locked() -> bool:
     try:
         from . import lock
@@ -251,9 +261,9 @@ class FRESING_OT_save(bpy.types.Operator):
         if compat.refuse_save(self):         # task 0352: a project from a newer app is never saved over itself
             return {"CANCELLED"}
         from . import project_lock
-        if bpy.data.filepath and project_lock.refuse_save(self):   # task 0419: never over a colleague's open project
+        if _saved() and project_lock.refuse_save(self):   # task 0419: never over a colleague's open project
             return {"CANCELLED"}
-        if bpy.data.filepath:
+        if _saved():
             res = bpy.ops.wm.save_mainfile("EXEC_DEFAULT")
             if _locked() and "FINISHED" in res:            # task 0449 (owner's pick P2): says what the save keeps
                 from . import lock
@@ -309,7 +319,7 @@ class FRESING_OT_save_as(bpy.types.Operator):
     def invoke(self, context, event):
         if refuse_newer(self):           # task 0522 (F5): a newer project's copy would be look-only too
             return {"CANCELLED"}
-        if not bpy.data.filepath:
+        if not _saved():
             return _invoke_browser(proposed_path(context.scene))
         self.name = save_as_proposal()
         self.folder = os.path.dirname(bpy.data.filepath)
@@ -336,7 +346,7 @@ class FRESING_OT_save_as(bpy.types.Operator):
     def execute(self, context):
         if refuse_newer(self):
             return {"CANCELLED"}
-        if not bpy.data.filepath:
+        if not _saved():
             return _invoke_browser(proposed_path(context.scene))
         problem = core.typed_problem(self.name)
         if problem:

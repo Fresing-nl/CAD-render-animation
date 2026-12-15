@@ -415,6 +415,8 @@ class FRESING_OT_ambientcg_resolution(bpy.types.Operator):
     bl_idname = "fresing.ambientcg_resolution"
     bl_label = "Resolution"
     bl_options = {"REGISTER", "INTERNAL"}
+    fr_client_view = "the download size of a 360° photo, as Use 360° photo is allowed; changes nothing in the " \
+                     "project (task 0704)"
 
     res: bpy.props.StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 
@@ -433,6 +435,7 @@ class FRESING_OT_ambientcg_credit(bpy.types.Operator):
     bl_idname = "fresing.ambientcg_credit"
     bl_label = "Copy credit line"
     bl_options = {"REGISTER", "INTERNAL"}
+    fr_client_view = "copies a credit line to the clipboard; changes nothing in the project (task 0704)"
 
     name: bpy.props.StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 

@@ -297,7 +297,8 @@ def finished_dir(scene=None) -> str:
     scene = scene if scene is not None else bpy.context.scene
     s = getattr(scene, "fresing", None)
     own = getattr(s, "out_folder", "") if s is not None else ""
-    return outputs.finished_folder(locations.output_dir(scene), bpy.data.filepath, locations.place_of(scene).key, own)
+    return outputs.finished_folder(locations.output_dir(scene), locations._project_file(), locations.place_of(scene).key,
+                                   own)
 
 
 def dir_for(scene, kind: str, quality: str = "final") -> str:
@@ -312,7 +313,8 @@ def _safe(text: str) -> str:
 
 def _stem(scene) -> str:
     """The project's name for output files: the saved file's name, else the model's."""
-    stem = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
+    from . import locations
+    stem = os.path.splitext(os.path.basename(locations._project_file()))[0]     # task 0706: not "1281_autosave"
     if not stem:
         from . import build
         roots = build.model_roots(scene)

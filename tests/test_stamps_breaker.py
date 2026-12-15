@@ -22,6 +22,12 @@ BRANCH = "task/0900-breaker"
 TASK = "0900"
 TODAY = dt.date(2026, 12, 14)
 
+
+@pytest.fixture(autouse=True)
+def _fixed_day(monkeypatch):
+    # the CHANGELOG heading carries the landing day: pin it (the asserts name 14 Dec; task 0695 found them red after midnight)
+    monkeypatch.setattr(stamps, "amsterdam_today", lambda: TODAY)
+
 INIT = 'import x\n__version__ = "{v}"\n'
 MANIFEST = 'schema_version = "1.0.0"\nid = "fresing_render"\nversion = "{v}"\nblender_version_min = "5.2.0"\n'
 CHANGELOG = "# Changelog\n\nIntro line.\n\n## 0.2.10 – 1 Dec 2026 – Old (task 0001)\n\nold line\n"
@@ -143,6 +149,13 @@ class Repo:
         tree, conflicts = ci_precheck.merge_tree(green, main_sha)
         assert tree, f"merge-tree failed {conflicts}"
         return ci_precheck.beyond_merge(tree, self.head(), version)
+
+
+@pytest.fixture(autouse=True)
+def _fixed_day(monkeypatch):
+    """The tests expect "14 Dec 2026" in the CHANGELOG: the land step must not read the real clock (task 0711 – they
+    went red at midnight, Amsterdam time, 15 Dec)."""
+    monkeypatch.setattr(stamps, "amsterdam_today", lambda: TODAY)
 
 
 @pytest.fixture

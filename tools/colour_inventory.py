@@ -117,6 +117,9 @@ PLACES = {
         "on the 3D view", "yes", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: White 55 % line and white via dots vanish on a light 3D background; grey 0.6 dots too. Needs a ground-aware pair "
         "(dark on light view) or a dark under-line."),
+    B + "ops_drawn.py": row("Draw cable route's words in the view (task 0715): a dark box (0.05, 0.05, 0.05, 0.82) with white ink, "
+        "red (1, 0.45, 0.4) for a refusal (_draw_banner)", "on the 3D view", "no", FINE,
+        "Its own dark box carries the ink, so it reads on a light view too."),
     B + "ops_welds.py": row("Weld picking: COL_A blue, COL_B orange, COL_SEAM green, COL_OFF grey (l.23-26), 45 % fills + 2 px outline",
         "on the 3D view", "no", FINE, "Saturated colours with alpha on the parts; fine on a light view (COL_OFF grey 0.55 a little weak)."),
     B + "weld_symbols.py": row("Weld symbols: box in the brand kit's card colour (alpha 0.88) + WHITE ink and text (_colours, l.177-184)",
@@ -404,6 +407,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_spool.py": "REAL APP: theme wcol_list_item.inner_sel (l.143) vs the picked row's pixels.",
     "tools/ui_test_lead_strip.py": "REAL APP: a picked bar is drawn in the app colour's base (the strip's probe, read from colours.shades): theme neutral.",
     "tools/ui_test_screens_window.py": "REAL APP: finds a button of the Screens window's When by drawing it red (ops_screen_steps.MARK) and comparing the page with and without it (task 0579d): theme neutral.",
+    "tools/ui_test_lead_first.py": "REAL APP: finds each + button by greying it and comparing screenshots (task 0695): theme neutral.",
     "tools/ui_test_lead_motions.py": "REAL APP: finds the top bar's Lead motions button by drawing the bar with and without it and comparing pixels (l.121-147): theme neutral.",
     "tools/ui_test_measure.py": "REAL APP: same trick for the Measure drop-down (l.133-146): theme neutral.",
     "tools/ui_test_lesson.py": "REAL APP: screenshot difference (convert -compose difference, l.197) to find the Learn window; theme neutral.",

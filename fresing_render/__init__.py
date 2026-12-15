@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.542"
+__version__ = "0.2.562"
 
 _modules = []
 
@@ -22,7 +22,8 @@ def _all_classes():
     """Every class in the order it is registered (task 0062): the panels of the Fresing tab sorted the way the tab
     shows them – Make, tabs, then each section with its sub-panels in the order of ``core/places.py`` (a sub-panel
     shows in registration order) –, the panels of the left panel in their order (task 0260: Live preview and
-    Build & play, update notice, Workspace, Learning hub, its stops, Lesson, Favourites, What's next), and each of
+    Build & play, update notice, Lesson (task 0713: above Workspace, so a step that opens a panel never pushes Back / Next
+    out of sight), Workspace, Learning hub, its stops, Favourites, What's next), and each of
     them given the app's own title row and its ``poll`` (``panels.install``)."""
     import bpy
 
@@ -35,8 +36,8 @@ def _all_classes():
     classes = [c for c in classes if c not in head and c not in ui_top.POPOVERS]
     tab = [c for c in classes if isinstance(c, type) and issubclass(c, bpy.types.Panel)
            and getattr(c, "bl_region_type", "") == "UI" and getattr(c, "bl_category", "") == "Fresing"]
-    left_order = ["FRESING_PT_left_quick", "FRESING_PT_app_layout", "FRESING_PT_update", "FRESING_PT_workspace", "FRESING_PT_hub",
-                  "FRESING_PT_tour", "FRESING_PT_lesson", "FRESING_PT_favourites", "FRESING_PT_next"]
+    left_order = ["FRESING_PT_left_quick", "FRESING_PT_app_layout", "FRESING_PT_update", "FRESING_PT_lesson",
+                  "FRESING_PT_workspace", "FRESING_PT_hub", "FRESING_PT_tour", "FRESING_PT_favourites", "FRESING_PT_next"]
     left = sorted((c for c in classes if panels.is_left(c)),
                   key=lambda c: left_order.index(c.__name__) if c.__name__ in left_order else len(left_order))
     rest = [c for c in classes if c not in tab and c not in left]

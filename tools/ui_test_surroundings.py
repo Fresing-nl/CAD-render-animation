@@ -331,6 +331,7 @@ def s_queue():
     s = sc.fresing
     s.out_folder = os.path.join(OUT, "renders")
     s.background = "DECK"
+    s.sea.type = "CUSTOM"                       # task 0702: a new project starts on North Sea; Rough is Custom's
     s.sea_state = "ROUGH"
     s.use_gpu = False
     with override():

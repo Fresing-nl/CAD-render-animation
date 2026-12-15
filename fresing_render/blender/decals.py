@@ -771,6 +771,45 @@ def _rgb(nt, name, color, x, y):
     return n.outputs[0]
 
 
+def mean_ink(rgba, clear_white: bool = False, fallback=(0.8, 0.8, 0.8)) -> tuple:
+    """The colour a picture shows in the solid view (task 0714, no Blender): the average of its visible pixels, weighted
+    by their alpha; with ``clear_white`` the white background is not counted. ``rgba`` = an (n, 4) array of linear
+    values. A picture with nothing visible gives ``fallback`` (the old grey box)."""
+    import numpy as np
+    a = np.asarray(rgba, dtype=np.float64).reshape(-1, 4)
+    w = a[:, 3].copy()
+    if clear_white:
+        w[a[:, :3].min(axis=1) > 0.9] = 0.0
+    total = float(w.sum())
+    if total < 1e-6:
+        return tuple(fallback)
+    rgb = (a[:, :3] * w[:, None]).sum(axis=0) / total
+    return tuple(float(min(1.0, max(0.0, c))) for c in rgb)
+
+
+def picture_tint(item) -> tuple:
+    """The solid-view colour of a picture decal: its own average colour, not a grey box (task 0714)."""
+    img = item.picture
+    if img is None:
+        return (0.8, 0.8, 0.8)
+    try:
+        w, h = img.size
+        if not w or not h:
+            return (0.8, 0.8, 0.8)
+        import numpy as np
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(buf)
+        px = buf.reshape(-1, 4)
+        step = max(1, (w * h) // 65536)              # a sample is enough for an average
+        px = px[::step]
+        if not img.is_float:                         # 8-bit pictures give screen values: to linear
+            px = px.copy()
+            px[:, :3] = np.power(px[:, :3], 2.2)
+    except (RuntimeError, ValueError, AttributeError, ReferenceError):
+        return (0.8, 0.8, 0.8)
+    return mean_ink(px, bool(item.clear_white))
+
+
 def build_material(item) -> None:
     """Plain nodes (no scripts): picture -> colour and see-through, the settings in named nodes."""
     mat = item.material
@@ -863,7 +902,7 @@ def update_material(item) -> None:
             bsdf.inputs["Coat Weight"].default_value = coat
     # Solid view (no textures there): a see-through tint where the decal is
     shown = item.field_color if (item.kind != "PICTURE" and item.use_field) else (
-        item.ink_color if item.kind != "PICTURE" else (0.8, 0.8, 0.8))
+        item.ink_color if item.kind != "PICTURE" else picture_tint(item))   # task 0714: the logo's own colour
     mat.diffuse_color = (*shown, 0.55 * (1.0 - item.see_through))
     mat.roughness = FINISH.get(item.finish, FINISH["SATIN"])[1]
 

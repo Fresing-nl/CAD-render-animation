@@ -269,6 +269,62 @@ class Model:
     nodes: dict = field(default_factory=dict)       # the nodes' numbers: lift input's partner values
 
 
+SWING_STEP = 0.5        # degrees: the swing cap is found in these steps (task 0699)
+
+
+def _leaf_outline(spec: dict, d: Door) -> list:
+    """One leaf of a hinged door in its hinge's coordinates, closed (x along the leaf from its hinge, y across): points
+    every 5 mm round the leaf's edge and its handles' corners – what can meet the wall when it turns past 90°."""
+    t, wd = spec["thickness"], spec["width"]
+    lt = LEAF_T[d.kind]
+    n = 2 if d.kind in ("double", "gate") else 1
+    lw = (wd - 2 * FRAME) / n - 0.006
+    steps = max(2, int(lw / 0.005))
+    pts = [(lw * i / steps, sd * lt / 2) for i in range(steps + 1) for sd in (-1.0, 1.0)]
+    pts += [(0.0, lt * (i / 8.0 - 0.5)) for i in range(9)] + [(lw, lt * (i / 8.0 - 0.5)) for i in range(9)]
+    hxp = lw - 0.09                                               # the handles (as ``_hinged`` draws them)
+    for sd in (-1.0, 1.0):
+        q = sd * (lt / 2 + 0.03)
+        for dx in (-0.07, 0.07):
+            for dy in (-0.01, 0.01):
+                pts.append((hxp + dx, q + dy))
+    return pts
+
+
+def max_swing(spec: dict, d: Door) -> float:
+    """The largest angle (degrees, at most 180, in ``SWING_STEP`` steps) a hinged leaf of door ``d`` turns to before
+    it meets the wall beside its opening (task 0699, review 0666 B 0622a-3: at 180° the leaf went 90 mm into the
+    wall – its hinge sits inside the wall's thickness). The same for every leaf of a pair (they are mirror images)."""
+    if d.kind not in ("door", "double", "gate") or (d.kind == "gate" and d.style != "swing"):
+        return 180.0
+    t, wd = spec["thickness"], spec["width"]
+    lt = LEAF_T[d.kind]
+    off = t / 2 - lt / 2 - 0.005
+    hx = (wd - 2 * FRAME) / 2                                    # the hinge (on the +x jamb; the leaf runs to -x)
+    pts = _leaf_outline(spec, d)
+    lw = (wd - 2 * FRAME) / (2 if d.kind in ("double", "gate") else 1) - 0.006
+    corner = (wd / 2, t / 2)                                     # the wall's edge beside the opening, inner face
+
+    def clear(deg: float) -> bool:
+        a = math.radians(deg)
+        c, s = math.cos(a), math.sin(a)
+        # the leaf runs from the hinge to -x and turns about -z (``_hinged``: direction (0, 0, ex), ex = -1)
+        for (u, v) in pts:
+            x, y = -u, v
+            qx, qy = hx + x * c + y * s, off - x * s + y * c
+            if qx > wd / 2 + 1e-6 and abs(qy) < t / 2 - 1e-6:
+                return False
+        # the wall's edge inside the leaf (the leaf lying across it)
+        px, py = corner[0] - hx, corner[1] - off
+        u, v = -(px * c - py * s), px * s + py * c               # back into the leaf's own coordinates
+        return not (0.0 < u < lw and abs(v) < lt / 2)
+
+    deg = 180.0
+    while deg > 30.0 and not clear(deg):
+        deg -= SWING_STEP
+    return deg
+
+
 def _hinged(spec: dict, d: Door) -> Model:
     t, wd, ht = spec["thickness"], spec["width"], clear_height(spec)
     lt = LEAF_T[d.kind]
@@ -276,7 +332,7 @@ def _hinged(spec: dict, d: Door) -> Model:
     n = 2 if d.kind in ("double", "gate") else 1
     lw = clear / n - 0.006
     off = t / 2 - lt / 2 - 0.005
-    hi = math.radians(min(max(d.swing, 30.0), 180.0))
+    hi = math.radians(min(max(d.swing, 30.0), 180.0, max_swing(spec, d)))   # task 0699: never into its own wall
     empties, pieces, joints = [], [], []
     # which jamb each leaf hangs on: a single leaf by its hand; a pair on both
     sides = [1.0 if d.hand == "left" else -1.0] if n == 1 else [-1.0, 1.0]
@@ -314,6 +370,17 @@ def _sliding_gate(spec: dict, d: Door) -> Model:
                  [Piece("gate", "Gate", p, on="carrier"), Piece("rail", "Floor rail", rail)],
                  [Joint("gate", "SLIDE", "carrier", (0.0, y, 0.0), (sx, 0.0, 0.0), (0.0, wd + 0.1), moves="gate",
                         travel=wd + 0.1)])
+
+
+def slide_reach(spec: dict, d: Door) -> float:
+    """How far from the opening's middle a sliding gate reaches along its run: the open gate's far end or its floor
+    rail's, whichever is further (task 0699: the room the check asks for)."""
+    m = _sliding_gate(spec, d)
+    jd = m.joints[0]
+    gate = next(p for p in m.pieces if p.key == "gate")
+    rail = next(p for p in m.pieces if p.key == "rail")
+    far = max(abs(v[0] + jd.direction[0] * jd.limits[1]) for v in gate.part.V)
+    return max(far, max(abs(v[0]) for v in rail.part.V))
 
 
 def _roller(spec: dict, d: Door) -> Model:
@@ -411,6 +478,13 @@ def problems(ws: W.Workshop) -> list:
         except W.WorkshopError:
             continue                                               # core.workshop.check names it
         d = door_of(o)
+        if isinstance(sw, (int, float)) and not isinstance(sw, bool) and 30.0 <= sw <= 180.0:
+            cap = max_swing(spec, d)
+            if sw > cap + 1e-6:                                    # task 0699: it stops before its wall
+                out.append(W.Problem("swing", name + " opens to at most {cap} in this wall (its hinges sit in the "
+                                     "opening), not {swing}: it stops there.", ("opening", o.id),
+                                     {"cap": (math.radians(cap), "angle"), "swing": (math.radians(sw), "angle")},
+                                     False))
         if o.kind == "roller":
             c = coil(spec)
             need = c["axle_z"] + c["full"] + 0.05 - clear_height(spec)
@@ -435,11 +509,17 @@ def problems(ws: W.Workshop) -> list:
             # the wall's direction a -> b is +along; the door's x is +along or -along by the side the gear is on
             along_is_x = (spec["along"][0] * spec["inner"][1] - spec["along"][1] * spec["inner"][0]) > 0
             to_b = (sx > 0) == along_is_x
-            free = (L - o.at - o.width / 2) if to_b else (o.at - o.width / 2)
-            if free < o.width + 0.1 - 1e-6:
+            # task 0699: up to the face of a wall that meets this one at that end (not its centre line), and as far as
+            # the open gate and its floor rail really reach (``slide_reach``), not just its travel
+            w = ws.wall(o.wall)
+            end = w.b if to_b else w.a
+            face = max((x.thickness for x in ws.walls if x.id != w.id and end in (x.a, x.b)), default=0.0) / 2
+            free = ((L - o.at - o.width / 2) if to_b else (o.at - o.width / 2)) - face
+            need = slide_reach(spec, d) - o.width / 2
+            if free < need - 1e-6:
                 out.append(W.Problem("slide_room", name + " slides {need} along the wall; there is {free} of wall "
                                      "beside it. Let it run to the other side or make it narrower.",
                                      ("opening", o.id),
-                                     {"need": (o.width + 0.1, "distance"), "free": (max(free, 0.0), "distance")},
+                                     {"need": (need, "distance"), "free": (max(free, 0.0), "distance")},
                                      False))
     return out

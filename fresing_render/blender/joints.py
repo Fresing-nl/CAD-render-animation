@@ -2010,10 +2010,65 @@ def _take_out(scene, j) -> None:
         _settle(frame, world)
 
 
-def remove(scene, j) -> list[str]:
+def remove_many(scene, names, gone=(), keep=()) -> list[str]:
+    """Remove the joints ``names`` together (task 0699: a workshop door taken out – one pass, review 0666 A 11: a
+    ``remove`` per joint updated the whole scene up to three times and rewrote every coupling of the project, 2.9 s a
+    door beside 25,000 objects).
+
+    A joint whose moving parts are all in ``gone`` (objects the caller deletes right after) and whose riders are all in
+    ``names`` is simply taken out: nothing that stays was moved by it, so there is no CAD pose and no scene update.
+    Joints outside ``names`` that follow one of them move by themselves from where they stand (as ``remove``) – unless
+    their leader's name is in ``keep``: the caller makes a joint of that name again at once and then calls
+    ``refresh_couplings(names=keep)`` (a door made again keeps its joint's name and the couplings on it). Any other
+    joint goes the old way (``remove``), with one rewrite of the couplings at the end. A built animation is taken off
+    first, as by ``remove``. Returns the names of the joints set free."""
+    s = scene.fresing
+    names = [n for n in dict.fromkeys(names) if find(scene, n) is not None]
+    if not names:
+        return []
+    from . import animation
+    if animation.has_keys(scene):                  # first: the joints go back to where they were before
+        animation.clear_keys(scene)
+        _update(scene)
+    out, keep = set(names), set(keep)
+    gone = {ob for ob in gone if ob is not None}
+    freed: list = []
+    for n in names:                                # before a leader's motion goes: its followers keep their place
+        if n in keep:
+            continue
+        for f in followers(scene, find(scene, n)):
+            if f.name not in out and f.name not in freed:
+                _free(scene, f)
+                freed.append(f.name)
+    slow, empties = [], []
+    for n in names:
+        j = find(scene, n)
+        if (j.frame is None or j.motion is None or not all(ob in gone for ob in members(j))
+                or not all(r.name in out for r in riders(scene, j))):
+            slow.append(n)
+            continue
+        _drop_table(j)
+        j.members.clear()
+        empties += [j.motion, j.frame]
+        idx = next(i for i, x in enumerate(s.joints) if x == j)
+        s.joints.remove(idx)
+    if empties:
+        bpy.data.batch_remove(empties)             # one call (one by one: ~25 ms an object beside 25,000)
+    for n in slow:
+        j = find(scene, n)
+        if j is not None:
+            freed += [f for f in remove(scene, j, refresh=False) if f not in freed]
+    s.joints_index = min(s.joints_index, len(s.joints) - 1)
+    if slow:
+        refresh_couplings(scene)
+    return freed
+
+
+def remove(scene, j, refresh: bool = True) -> list[str]:
     """Remove a joint. What it moved goes back to the joint it rode on (or its CAD place);
     joints riding on it move down onto what it sat on; joints that followed it move by themselves
-    from now on (they stay where they are). Returns the names of those joints."""
+    from now on (they stay where they are). Returns the names of those joints. ``refresh`` False (task 0699,
+    ``remove_many``): the caller rewrites the couplings once at its end."""
     s = scene.fresing
     from . import animation
     if animation.has_keys(scene):                  # first: the joints go back to where they were before
@@ -2039,7 +2094,8 @@ def remove(scene, j) -> list[str]:
             if r.frame is not None:
                 sync_base(r)
     s.joints_index = min(s.joints_index, len(s.joints) - 1)
-    refresh_couplings(scene)                       # (nothing should read the removed joint any more)
+    if refresh:
+        refresh_couplings(scene)                   # (nothing should read the removed joint any more)
     return freed
 
 
@@ -2532,7 +2588,8 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
 
 REST_HINTS: dict = {}            # {scene name: [hint dict]} made after a new joint (``note_rests``); not saved
 REST_GAP = 0.002                 # m: boxes this close count as touching
-REST_MOST = 4000                 # parts at most read per joint (a bigger joint is judged by its biggest parts)
+REST_MOST = 4000                 # parts at most read per joint: a bigger joint is judged by the first 4000 mesh parts
+#                                  below its members in tree order (task 0694: never a pass over all of them)
 
 
 def _carried(a, b) -> bool:
@@ -2617,6 +2674,7 @@ def rest_hints(scene, j, gap: float = REST_GAP) -> list:
     if j is None or j.motion is None:
         return []
     mine = None
+    my_objs: set = set()
     out = []
     for k in scene.fresing.joints:
         if k == j or k.motion is None or k.frame is None or not k.members:
@@ -2624,10 +2682,12 @@ def rest_hints(scene, j, gap: float = REST_GAP) -> list:
         if _carried(j, k) or _carried(k, j):
             continue
         if mine is None:
-            mine = _boxes(moved_objects(scene, j))
+            objs = moved_objects(scene, j)                  # (task 0694: once, not again per part of the other joint)
+            my_objs = set(objs)
+            mine = _boxes(objs)
             if not mine:
                 return []
-        theirs = _boxes([o for o in moved_objects(scene, k) if o not in moved_objects(scene, j)])
+        theirs = _boxes([o for o in moved_objects(scene, k) if o not in my_objs])
         hit = _touching(mine, theirs, gap)
         if hit is None:
             continue

@@ -139,7 +139,7 @@ def test_two_starts_are_allowed_in_the_format_but_not_solved():
     leg = g.add("round_sling", wll=2, length=2)
     e = g.add("lift_point")
     g.link(h, leg), g.link(leg, e)
-    assert "solved in a later version" in words(g)
+    assert "window to set one up comes next" in words(g)
     assert LS.problems(g, solving=False) == []        # the library keeps such a set
 
 

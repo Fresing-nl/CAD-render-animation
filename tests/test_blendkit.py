@@ -266,8 +266,14 @@ def test_no_request_to_blendkit_in_the_code():
 
     from fresing_render.blender import lib_blendkit
     src = inspect.getsource(lib_blendkit) + inspect.getsource(BK)
-    for word in ("urllib", "requests", "http.client", "socket", "bk_client", "subprocess"):
+    for word in ("urllib", "requests", "http.client", "socket", "bk_client"):
         assert word not in src.replace("(" + word, ""), word
+    # task 0704: the one program started is our own helper Blender (or this Python with bpy), reading their files'
+    # licences with an empty project – never their program
+    assert src.count("subprocess.run(") == 1 and "Popen" not in src
+    cmd, _cwd = lib_blendkit.helper_command("/tmp/out.json", ["/x/a.blend"])
+    assert cmd[-3:] == ["--", "/tmp/out.json", "/x/a.blend"] and os.path.basename(cmd[-4]) == "blendkit_meta.py"
+    assert os.path.basename(cmd[0]).lower().startswith(("blender", "python"))
 
 
 def test_a_note_of_the_files_is_dropped_when_the_file_changes(bk, tmp_path, monkeypatch):

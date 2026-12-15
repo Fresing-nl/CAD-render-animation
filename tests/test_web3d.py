@@ -81,7 +81,7 @@ def test_export_writes_a_valid_glb_and_one_file_page(mill_export):
     st = env.page_settings(text)
     assert st["plain"] is True and st["sea"] is None and isinstance(st["views"], list)
     w = mill_export["scene"].fresing.web3d
-    assert w.last_path == str(path) and w.last_size == len(data)
+    assert w.last_path == str(path) and w.last_size == page.stat().st_size   # task 0718: the page file
     assert w.last_text.startswith(core.mb(len(data))) and "triangles" in w.last_text
     assert "Web 3D model saved" in mill_export["scene"].fresing.last_message
 
