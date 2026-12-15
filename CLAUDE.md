@@ -619,6 +619,14 @@ fresing_render/            the Blender extension (Python package)
                            `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623),
                            `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`); task 0624a: `add_/set_/remove_mezzanine`, `_stair`, `_marking` (no button
                            yet; a walkway change remakes the floor's wear map, `maker_looks_floors.walkways`)
+    maker_scatter.py       task 0628b: plants on the terrain (core/scatter.py's layers) – the collection "FR plants" (its
+    ops_maker_scatter.py   JSON in `fr_scatter`), one point object per layer (tag `fr_scatter_layer`, points written only
+                           for the layers whose tiles changed: `maker_terrain.AFTER_UPDATE` → `on_tiles`), the "FR
+                           scatter" Geometry Nodes (camera culling + reach, a ring for shadows, Far, LOD, view shapes,
+                           Cull in view / Full in view) and "FR grass" (per tile near the camera, 15–45 m thinning, a
+                           hash of the place: no shimmer); point meshes emptied in `save_pre`, refilled after; a picker
+                           prop as a layer's source; the travel check's grey box / leave out (`travel_check.GREY_HOOKS`);
+                           `set_up_test` = tour stop outdoor_plants, PC check scene.plants
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
                            door, its joint(s) made for every door of one change in ONE batch (`finish`, first in `AFTER`;
@@ -2230,3 +2238,13 @@ the release → Delete); the next run on `main` publishes it again.
 - Never write `[skip ci]` in a commit you fast-forward `main` to: GitHub then starts no run for that push, so no
   release follows (task 0403's merge of a queue-only `main`). Recover as for a task-list-only push: a documents change
   on top (a docs run, then the release jobs).
+- **A speed check is written steady (task 0745).** A test piece runs four pytest workers (and their helper programs) on
+  four cores of a runner that may be a slower processor, so the clock time of the same work swung 2 x: `main` went red
+  on the drum's wind speed (1.64 s against 1.5 s) while the code was as quick as on 4 Dec (0.84 s), and a plan's 0.46 ms
+  against 5 % of a step that was mostly a fixed 8 ms sleep. Write a speed check as: (1) count the work where you can
+  (passes, calls, points – `liftdrawing` counts passes step by step against the app's own rule); else (2) processor
+  time (`time.process_time`; `time.thread_time` in Blender, whose worker threads spin), (3) the best of several tries,
+  never one or the median, (4) scaled by the yardstick of `tests/steady.py` (`steady.best`, `steady.scaled`: the
+  limit stays seconds on the web machine), and never compare processor work with a sleep's clock time. A real-app wait
+  waits for the thing itself with a generous end, not a fixed time. Prove it twice: it still fails with the app made
+  slow on purpose, and passes 30 times beside four busy processes.

@@ -114,6 +114,9 @@ def draw_window(layout, context) -> None:
     row.prop(mk, "tab", expand=True)
     row = col.row()
     row.prop(mk, "mode", expand=True)
+    sub = row.row()                                # task 0700 (0665 row 12): the window's own Close (Esc too)
+    sub.scale_x = 0.9
+    sub.operator("fresing.maker_close", text="Close", icon="X")
     col.separator()
     if mk.tab == "OUTDOOR":
         from . import ui_maker_outdoor             # task 0627b: the terrain, its brushes, ground kinds and the Map

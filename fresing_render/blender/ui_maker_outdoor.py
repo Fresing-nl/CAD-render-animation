@@ -5,7 +5,7 @@ Steps top to bottom: **1 Ground area** (Size, Make terrain; More: typed size, De
 Remove), **2 Shape** (Hills…, the brushes as a row of icons, Size, Strength; More: Hardness, Spacing, Pen pressure,
 Flatten's typed height, the pad's margin and slope; always Fit the pad to the machine with its state), **3 Ground**
 (the 8 ground kinds as swatches – a click picks one and starts Paint –, Paint / Erase; More: the picked kind and the
-ragged edge), **4 View** (3D · Map · Camera), then greyed lines for what comes later. Steps 2–4 only
+ragged edge; task 0632: the swatch's Look – Pick… a photo ground in the Assets window, App look), **4 View** (3D · Map · Camera), then greyed lines for what comes later. Steps 2–4 only
 with a terrain. Lengths through ``core/units.py``. The panel stays still: a state that comes and goes sits on a row
 that is always drawn (CLAUDE.md 6).
 """
@@ -184,7 +184,38 @@ def draw_ground(col, context, t, more: bool) -> None:
     if more:
         c = col.column(align=True)
         c.prop(o, "slot_kind", text=f"{names[o.slot]} is")
+        draw_look(c, context, o.slot)
         c.prop(o, "edge_noise", slider=True)
+
+
+def draw_look(col, context, slot: int) -> None:
+    """Task 0632: the swatch's look – "Look: <name> · Pick… · App look" (App look only for a photo); under it, for a
+    photo, its size line, a missing copy, or the kind its name suggests. The row is always drawn (the panel stays
+    still)."""
+    scene = context.scene
+    info = _mt().look_info(scene, slot)
+    row = col.row(align=True)
+    row.label(text=f"Look: {info['name']}", icon="IMAGE_DATA" if info["photo"] else "MATERIAL")
+    op = row.operator("fresing.materials", text="Pick…", icon="VIEWZOOM")
+    op.tab = "MATERIALS"
+    op.target = f"terrain:{slot}"
+    if info["photo"]:
+        row.operator("fresing.terrain_app_look", text="App look", icon="LOOP_BACK").index = slot
+    if not info["photo"]:
+        return
+    if info["problem"]:
+        r = col.row()
+        r.alert = True
+        r.label(text=info["problem"], icon="ERROR")
+    elif info["note"]:
+        r = col.row()
+        r.active = False
+        r.label(text=info["note"], icon="INFO")
+    if info["offer"]:
+        word = T.KINDS[info["offer"]].words
+        op = col.operator("fresing.terrain_make_kind", text=f"Looks like {word.lower()} – make it {word}",
+                          icon="CHECKMARK")
+        op.index, op.kind = slot, info["offer"]
 
 
 def _slot_name(t, i: int) -> str:

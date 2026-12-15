@@ -149,4 +149,20 @@ Plain on purpose (owner 14 Dec: ship the simple shapes now, 0633 makes them real
 
 ## Changes after the first version
 
-(none yet)
+**Task 0628b – the Blender side, `blender/maker_scatter.py` (what 0628c's tab and brush call):**
+
+| Call | What it does |
+| --- | --- |
+| `add_layer(scene, kind, source_collection=None, **settings)` → `Layer` | a new layer (empty channel), its object "FR plants <name>" (tag `fr_scatter_layer` = the id) in the collection "FR plants" (its JSON in `fr_scatter`); refusals as `S.ScatterError` in words |
+| `add_prop_layer(scene, item, kind="boulder")` | a picker prop scattered (`asset_use.prop_collection(item)` – appended once, stamped `fr_lib`) |
+| `remove_layer(scene, lid)` → bool / `change_layer(scene, lid, **settings)` → bool | channel and object go / settings changed (a dense ↔ non-dense kind switch is refused: add a new layer) |
+| `paint(scene, lid, x, y, radius, value=1.0, erase=False)` → number of tiles written | one dab on the layer's channel (`Terrain.channel_dab`), then `maker_terrain.update` – the AFTER_UPDATE hook writes only that layer's points |
+| `layers(scene)`, `count(scene, lid)`, `layer_points(scene, lid)`, `layer_object(scene, lid)`, `problem(scene)` | what the tab shows |
+| `view_settings(scene)` / `set_view(scene, cull_in_view=, full_in_view=)` | the two view ticks on the "FR scatter" modifiers: Cull in view (default on), Full plants in the view (default off: far trees as simple view shapes) |
+| `grass_clumps(scene)` | the grass object's clump collection (`FR grass` group: tiles' channel, 15–45 m thinning) |
+| operators `fresing.plants_add(kind=)`, `fresing.plants_remove(layer=)` (`ops_maker_scatter.py`) | the two buttons for the step (no panel draws them yet) |
+
+Hooks: `maker_terrain.AFTER_UPDATE` gets `maker_scatter.on_tiles`; `maker_terrain.current()` (a read-back after open /
+undo) and `_refill` / `refill_empty` call `_after(scene, t.tile_ids())`. `travel_check.GREY_HOOKS` (new list) gets
+`maker_scatter.grey_hook`. The terrain's META is written again on add / remove (`maker_terrain._put_meta`), so an
+undo's read-back keeps the channel.

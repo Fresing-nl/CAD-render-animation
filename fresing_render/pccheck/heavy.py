@@ -1619,6 +1619,75 @@ def heavy_roads(ctx):
     return text
 
 
+@line("heavy.plants", "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed", "0.2.569", (H,),
+      expected=240,
+      what="Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) "
+           "with a broadleaf and a conifer layer painted: first a patch of about 10,000 trees, then the whole ground "
+           "(about 100,000; scaled down about 10,000). Each time: how long the trees take to be worked out, a small "
+           "picture from inside the forest (graphics card, draft), the Solid view's picture as the view draws it (with a "
+           "graphics card), the "
+           "work of one camera move (the trees cut to what the camera sees) and the memory",
+      shows="Whether a forest of this size stays usable on this PC: render time, how long the view takes to follow a "
+            "camera move, how much memory the trees take",
+      not_shown="The 3D view's real frame rate on your screen (the check runs without a window: the Solid picture "
+                "and a camera move's work stand in for it), grass (it is made near the camera only)")
+def heavy_plants(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ..blender import maker_scatter as MS, maker_terrain as M
+    z = sizes()
+    side = 900.0 if small() else 2450.0
+    scene = ctx.fresh(CRANE_A)
+    t = M.make(scene, side, side, 2.0)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    trees = [MS.add_layer(scene, "broadleaf").id, MS.add_layer(scene, "conifer").id]
+    gz = float(t.height(np.array([cx]), np.array([cy - 60.0]))[0])
+    cam = bpy.data.objects.new("Heavy plants", bpy.data.cameras.new("Heavy plants"))
+    scene.collection.objects.link(cam)
+    cam.location = (cx, cy - 60.0, gz + 12.0)
+    cam.rotation_euler = Euler((np.radians(82.0), 0.0, 0.0))
+    scene.camera = cam
+    s = scene.fresing
+    out = []
+    for step, r in (("10k", 0.29 * side), ("100k", side)):
+        t0 = time.time()
+        if r >= side:
+            for lid in trees:                       # the whole ground, one big touch a layer
+                MS.paint(scene, lid, cx, cy, side)
+        else:
+            for lid in trees:                       # a patch round the camera
+                MS.paint(scene, lid, cx, cy, r)
+        made = time.time() - t0
+        n = sum(MS.count(scene, lid) for lid in trees)
+        ctx.metric(f"{step}: trees", n, "")
+        ctx.metric(f"{step}: worked out", made, "s")
+        _check(n > 1000, f"only {n} trees were made")
+        dg = bpy.context.evaluated_depsgraph_get()
+        moves = []
+        for k in range(5):                          # the camera turns a little: the trees cut again
+            cam.rotation_euler.z = np.radians(4.0 * (k + 1))
+            t0 = time.perf_counter()
+            dg.update()
+            moves.append(time.perf_counter() - t0)
+        cam.rotation_euler.z = 0.0
+        dg.update()
+        move = 1000.0 * float(np.median(moves))
+        ctx.metric(f"{step}: camera move", move, "ms")
+        if ctx.has_gpu:     # without one, drawing in this program can crash Blender (GitHub's Windows; import_stages)
+            _first, again = first_draw(scene, z["w"] // 2, z["h"] // 2,
+                                      os.path.join(ctx.work, f"plants_{step}_solid.png"))
+            scene.camera = cam                       # first_draw adds its own camera
+            ctx.metric(f"{step}: Solid view picture", again, "s")
+        info = _still(ctx, scene, f"plants_{step}", f"A forest of {n:,} trees (draft)", z["w"] // 2, z["h"] // 2,
+                      "draft", gpu=ctx.has_gpu)
+        _memory(ctx)
+        out.append(f"{n:,} trees: worked out {made:.1f} s, render {info['seconds']} s, a camera move {move:.0f} ms")
+    return "; ".join(out)
+
+
 @line("heavy.welds", "Welded frame: how fast the welds are found", "0.2.279", (H,), expected=90,
       what="Writes an invented welded frame (100 cells = 300 welds as solid beads in the file, 301 parts) and imports it; "
            "then a second revision (every tenth cell's fin taller) is read in with Model update. The time of finding and "

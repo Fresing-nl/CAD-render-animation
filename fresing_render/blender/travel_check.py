@@ -34,6 +34,8 @@ GREY = (0.5, 0.5, 0.5, 1.0)
 STAND_IN = "Grey stand-in"
 SHOWN_ROWS = 8
 LAST: dict = {}                     # target -> the Result the question shows (and the walk's time, for the PC check)
+GREY_HOOKS: list = []               # task 0628b: fn(applied, scene, target, item, grey material or None, datablock)
+#                                     -> True when it took care of the item (the plants' scattered picker props)
 
 
 # ---------------------------------------------------------------------------------------------- the walk
@@ -281,9 +283,27 @@ def _stand_in(a: Applied, kind: str, idb):
         return w
     if kind == "node_group":
         ng = bpy.data.node_groups.new(STAND_IN, idb.bl_idname)
+        _grey_outputs(ng, idb)                   # task 0632: a terrain slot's group keeps its shader output
         a._temp.append((bpy.data.node_groups, ng))
         return ng
     return None
+
+
+def _grey_outputs(ng, idb) -> None:
+    """A shader group's stand-in gets the same shader outputs, each a grey diffuse: an empty group would draw black
+    wherever it was mixed in (a terrain slot's photo ground, task 0632)."""
+    if idb.bl_idname != "ShaderNodeTree":
+        return
+    outs = [s for s in idb.interface.items_tree if getattr(s, "in_out", "") == "OUTPUT"
+            and getattr(s, "socket_type", "") == "NodeSocketShader"]
+    if not outs:
+        return
+    go = ng.nodes.new("NodeGroupOutput")
+    bsdf = ng.nodes.new("ShaderNodeBsdfDiffuse")
+    bsdf.inputs["Color"].default_value = GREY
+    for s in outs:
+        ng.interface.new_socket(s.name, in_out="OUTPUT", socket_type="NodeSocketShader")
+        ng.links.new(bsdf.outputs[0], go.inputs[s.name])
 
 
 def _remap(a: Applied, kind: str, idb) -> None:
@@ -398,6 +418,9 @@ def _apply_one(a: Applied, scene, target: str, it: core.Item, mat) -> None:
     idb = _lookup(it.ref)
     if idb is None:
         return
+    for hook in GREY_HOOKS:
+        if hook(a, scene, target, it, mat, idb):
+            return
     if it.kind == "object":
         if mat is not None:
             _box(a, idb.name, [idb], (idb.users_collection or [scene.collection])[0], mat)

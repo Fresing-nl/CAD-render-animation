@@ -54,9 +54,11 @@ TILE_POINTS = (T.TILE + 1) ** 2
 REFILL_AFTER = 1.0               # s: the safety timer of a save that never finished
 PAD_TOL = 1e-3                   # m: a pad this close to the models' footprint has not moved
 
-AFTER_UPDATE: list = []          # hooks fn(scene, tiles): the tiles written (the Map view's refresh)
-_FILLED: list = []               # task 0629b: tiles ``_sync_tiles`` made or filled (a load, the refill after a save,
-#                                  Grow): told to the AFTER_UPDATE hooks once the core is kept (``_flush``)
+AFTER_UPDATE: list = []          # hooks fn(scene, tiles): the tiles written (the Map view's refresh; task 0628b: the
+#                                  plants; task 0629b: the roads' holes) – also after a read (open, undo) and the tiles
+#                                  made again after a save
+_FILLED: list = []               # task 0629b: tiles ``_sync_tiles`` made or filled (Grow): told to the AFTER_UPDATE
+#                                  hooks once the core is kept (``_flush``); a read / refill tells every tile (``_all``)
 TIMES: dict = {}                 # the last operations' times (s) – tests and the PC check read them
 
 _CACHE: dict = {}                # collection pointer -> T.Terrain: ONE core per terrain collection, whichever scene
@@ -433,7 +435,7 @@ def current(scene) -> T.Terrain | None:
         TIMES["read"] = time.perf_counter() - t0
         if t is not None:
             _CACHE[key] = t
-            _flush(scene)
+            _all(scene, t)                       # task 0628b: tiles read back (open, undo) – the hooks follow
     return t
 
 
@@ -452,6 +454,12 @@ def _after(scene, ids) -> None:
             fn(scene, ids)
         except Exception as e:  # noqa: BLE001 – a hook's fault never stops a stroke
             print(f"Fresing Render: a terrain hook failed ({e})")
+
+
+def _all(scene, t) -> None:
+    """Every tile of ``t`` told to the hooks (a read, a refill): the tiles filled meanwhile are among them."""
+    _FILLED.clear()
+    _after(scene, t.tile_ids())
 
 
 def _flush(scene) -> None:
@@ -770,10 +778,77 @@ def _slots_changed(scene, t: T.Terrain) -> None:
     _after(scene, t.tile_ids())
 
 
+def set_photo(scene, i: int, entry) -> bool:
+    """Task 0632: slot ``i`` takes a material of the Assets window (an entry of 0273's ``material_picker``): the project
+    keeps its copy (``remember``), the slot's look becomes the entry's key and its name the photo's (owner, Q4); its
+    kind stays (Q1). A part look is refused in words (Q3, ``ValueError``)."""
+    from . import material_picker as MP
+    from ..core import ground_photo as GP
+    t = current(scene)
+    if t is None:
+        return False
+    no = GP.takes(entry.key, entry.is_blend)
+    if no:
+        raise ValueError(no)
+    MP.remember(scene, entry)
+    t.set_slot(int(i), look=entry.key, name=GP.swatch_name(entry.name) or None)
+    _slots_changed(scene, t)
+    return True
+
+
+def app_look(scene, i: int) -> bool:
+    """Task 0632: slot ``i`` gets its kind's own look and name back (App look); the project's copy of the photo stays
+    (another slot, or Ctrl+Z, may want it)."""
+    t = current(scene)
+    if t is None:
+        return False
+    k = t.slots[int(i)].kind
+    t.set_slot(int(i), look=f"ground:{k}", name=T.KINDS[k].words)
+    _slots_changed(scene, t)
+    return True
+
+
+def look_info(scene, i: int) -> dict:
+    """What the page's Look row says for slot ``i`` (task 0632): ``name`` (the look's), ``photo`` (a picker material),
+    ``problem`` (its copy is gone), ``note`` (its size line), ``offer`` (a kind its name suggests, Q1)."""
+    from ..core import ground_photo as GP
+    t = current(scene)
+    s = (t.slots if t is not None else T.default_slots())[int(i)]
+    out = {"name": "the app's", "photo": False, "problem": "", "note": "", "offer": ""}
+    if not GP.is_photo(s.look):
+        return out
+    from . import ground_photo
+    pm = scene.fresing.project_materials.get(s.look)
+    title = (pm.title if pm is not None and pm.title else s.name) or "a photo"
+    out.update(name=title, photo=True, problem=ground_photo.problem(scene, s.look))
+    if not out["problem"]:
+        mat = ground_photo.material_of(scene, s.look)
+        has = mat is not None and dict(mat.get("fr_texture", {}) or {}).get("size_m")
+        out["note"] = GP.size_note(ground_photo.size_of(mat) if has else None)
+    out["offer"] = GP.offer_kind(title, s.kind)
+    return out
+
+
+def photo_keys(scene) -> set:
+    """The picker materials the terrain's slots use (their project copies must stay: ``material_picker``)."""
+    from ..core import ground_photo as GP
+    try:
+        t = current(scene)
+    except Exception:  # noqa: BLE001 – a broken terrain never stops the materials' list
+        return set()
+    return {s.look for s in (t.slots if t is not None else ()) if GP.is_photo(s.look)}
+
+
 def slot_colour(scene, i: int) -> tuple:
     """Slot ``i``'s swatch colour (linear RGB) – its look's."""
     t = current(scene)
     s = (t.slots if t is not None else T.default_slots())[int(i)]
+    from ..core import ground_photo as GP
+    if GP.is_photo(s.look):
+        from . import ground_photo
+        sw = ground_photo.swatch(scene, s.look)
+        if sw is not None:
+            return sw
     from .ground_looks import app_look
     return G.swatch(app_look(s.look, s.kind))
 
@@ -1025,7 +1100,7 @@ def _refill() -> int:
         t = current(sc)
         if t is not None:
             _sync_tiles(coll, t, new=False)
-            _flush(sc)
+            _all(sc, t)                          # task 0628b: the tiles made again after a save – the hooks follow
             done += 1
         if STORE in coll:
             del coll[STORE]
@@ -1048,7 +1123,7 @@ def refill_empty():
             t = current(sc)
             if t is not None:
                 _sync_tiles(coll, t, new=False)
-                _flush(sc)
+                _all(sc, t)                      # task 0628b
     return None
 
 

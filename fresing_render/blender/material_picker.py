@@ -452,7 +452,9 @@ def short_list(scene) -> list:
 def used_by_project(scene) -> set:
     """The keys the groups and the paint schemes use (their copies must stay in the project)."""
     s = scene.fresing
-    return {g.mat_key for g in s.groups} | {lk.key for sch in s.schemes for lk in sch.looks}
+    from . import maker_terrain                     # task 0632: a terrain slot's photo ground keeps its copy too
+    return {g.mat_key for g in s.groups} | {lk.key for sch in s.schemes for lk in sch.looks} | \
+        maker_terrain.photo_keys(scene)
 
 
 def is_listed(scene, key: str) -> bool:

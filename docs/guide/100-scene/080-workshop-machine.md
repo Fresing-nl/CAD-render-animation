@@ -16,7 +16,8 @@ why it cannot stand. Every change is one Ctrl+Z.
 
 **7 The machine** – **Place the machine**: move the mouse in the view and the machine follows; **R** (or Ctrl and the
 wheel) turns it 15°; a click puts it down, Esc puts it back. All the models in the project move together, keeping
-their places to each other. Only the model as a whole moves – its parts and joints stay as they are – so a Build
+their places to each other – or, when you have selected a part or a sub-assembly of the model in the main window
+(a skid, a frame), only that; the line under the button says which. Only the model as a whole moves – its parts and joints stay as they are – so a Build
 afterwards keeps the place. Ctrl+Z puts it back.
 
 The workshop is kept in the project as one small text of its settings; its walls, roofs and lamps are made from it

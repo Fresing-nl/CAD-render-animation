@@ -1128,6 +1128,14 @@ def _xview_hook(scene, on: bool) -> None:
         print("Fresing Render: exploded views under the lock:", exc)
 
 
+def _maker_hook(scene) -> None:
+    try:
+        from . import maker_window
+        maker_window.lock_on(scene)
+    except Exception as exc:  # noqa: BLE001 - never stop the lock over the maker
+        print("Fresing Render: the Surroundings maker under the lock:", exc)
+
+
 _CLEAN = [None]   # task 0647: the object count at which no object carried a lock mark or a Client-view hide (None:
 #                   not known). Leaving a lock that is off already then walks no object – the Blender switch calls
 #                   apply at every switch (10 ms of 11.6 on the 11,228-part Stress model). Forgotten when the lock goes
@@ -1155,6 +1163,7 @@ def apply(scene, on: bool) -> None:
             if not bpy.app.background:
                 _add_keys()                  # task 0227: the keys, also when the add-on keymap was not there at start
             _xview_hook(scene, True)         # task 0480g: the Exploded views window closes, its fields refuse
+            _maker_hook(scene)               # task 0700: the Surroundings maker closes, its fields refuse
         else:
             ON[0] = False
             for sc in list(bpy.data.scenes):   # task 0518: leaving the Client view puts the project's own look back

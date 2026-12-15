@@ -5,8 +5,9 @@
 The folder holds one sub-folder per texture (``forrest_ground_01``, ``gravel_floor_02``, ``aerial_rocks_02``) with
 Poly Haven's 1k JPEGs (diff, rough, disp, arm) – CC0, downloaded by hand for the prep, never committed. Makes a
 120 m terrain with hills, paints gravel and rock patches, then renders the same two views (high: a crane's view of
-the whole site; low: 1.7 m eye height) with (A) the app's own looks, (B) photo grounds without the repeat breaker,
-(C) photo grounds with it; prints the times and writes ``numbers.json`` and the pictures.
+the whole site; low: 1.7 m eye height) with (A) the app's own looks and (D) the photo grounds as task 0632 builds them
+(the prep's variants B / C with their switches are gone – their numbers are in ``data/``), interleaved in 3 rounds;
+prints the times and writes ``numbers.json`` (medians) and the pictures.
 """
 
 from __future__ import annotations
@@ -101,30 +102,24 @@ def render_all(tag):
 
 
 nums = {"machine": f"web machine, {os.cpu_count()} cores, Cycles CPU, 640 x 360, 24 samples"}
-nums["A_app_looks"] = render_all("A_app")
-nums["set_look_s"] = {
-    "forrest_ground_01 (slot 0)": round(photo(0, "forrest_ground_01", "Forest ground 01", 2.0), 3),
-    "gravel_floor_02 (slot 1)": round(photo(1, "gravel_floor_02", "Gravel floor 02", 2.0), 3),
-    "aerial_rocks_02 (slot 5)": round(photo(5, "aerial_rocks_02", "Aerial rocks 02", 4.0), 3),
-}
-GPB.NO_METAL["on"] = False
-MT._slots_changed(sc, t)
-nums["B0_photo_plain_metal_linked"] = render_all("B0_photo_metal")
-GPB.NO_METAL["on"] = True
-GPB.BREAKER["on"] = False
-MT._slots_changed(sc, t)
-nums["B_photo_plain"] = render_all("B_photo_plain")
-GPB.BREAKER["on"] = True
-t0 = time.perf_counter()
-MT._slots_changed(sc, t)
-nums["rebuild_3_groups_s"] = round(time.perf_counter() - t0, 3)
-nums["C_photo_breaker"] = render_all("C_photo_breaker")
-GPB.BREAK_COLOUR_ONLY["on"] = True
-MT._slots_changed(sc, t)
-nums["D_photo_breaker_colour_only"] = render_all("D_photo_breaker_colour")
-GPB.BREAK_COLOUR_ONLY["on"] = False
-for k in ("B0_photo_plain_metal_linked", "B_photo_plain", "C_photo_breaker", "D_photo_breaker_colour_only"):
-    nums[k + "_x_app"] = {v: round(nums[k][v] / nums["A_app_looks"][v], 2) for v in VIEWS}
+# task 0632: the app's looks and the photo grounds as task 0632 builds them (Q2: breaker on the colour only, Metallic
+# always unlinked), INTERLEAVED in 3 rounds – one machine's speed wanders ±10 % between runs; the medians count
+import statistics
+SL = ((0, "forrest_ground_01", "Forest ground 01", 2.0), (1, "gravel_floor_02", "Gravel floor 02", 2.0),
+      (5, "aerial_rocks_02", "Aerial rocks 02", 4.0))
+nums["set_look_s"] = {a[1]: round(photo(*a), 3) for a in SL}
+keys = {a[0]: "own:lib" + a[1] for a in SL}
+rounds = {"A": [], "D": []}
+for rnd in range(3):
+    for i in keys:
+        MT.set_look(sc, i, "ground:" + MT.current(sc).slots[i].kind)
+    rounds["A"].append(render_all(f"A_app_{rnd}"))
+    for i, k in keys.items():
+        MT.set_look(sc, i, k)
+    rounds["D"].append(render_all(f"D_photo_{rnd}"))
+nums["rounds"] = rounds
+nums["D_x_app_median"] = {v: round(statistics.median(x[v] for x in rounds["D"]) /
+                                   statistics.median(x[v] for x in rounds["A"]), 2) for v in VIEWS}
 with open(os.path.join(OUT, "numbers.json"), "w") as fh:
     json.dump(nums, fh, indent=1)
 print(json.dumps(nums, indent=1))

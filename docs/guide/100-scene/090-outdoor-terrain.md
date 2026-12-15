@@ -57,8 +57,31 @@ The same drag always gives the same ground – on any PC.
 **3 Ground** shows eight swatches: **Grass**, **Gravel**, **Sand**, **Asphalt**, **Concrete**, **Rock**, **Mud** and
 **Snow**. Click one and drag over the ground to paint it; **Erase** takes paint off again (back to the first kind,
 grass). The paint's edge is a little ragged so it does not look stamped (**Ragged edge** in More). In **More** you can
-change what a swatch is (its **Kind**). The looks are plain for now – more realistic ground looks and photo grounds
-follow in later updates. Rain and snow from [Weather](#weather) show on the terrain too.
+change what a swatch is (its **Kind**), or give it a [photo ground](#terrain-photo). More realistic edges where two
+grounds meet follow in a later update. Rain and snow from [Weather](#weather) show on the terrain too.
+
+<a id="terrain-photo"></a>
+#### Photo grounds
+
+A swatch can show a real photo texture instead of the app's own look: a ground from **Poly Haven** or **ambientCG**,
+or a texture folder of your own or your company's.
+
+1. In **3 Ground**, click the swatch (for example **Grass**) and switch the window to **More**.
+2. Under "Grass is …" the row **Look: the app's · Pick…** shows. Click **Pick…**: the Assets window opens on
+   **Materials** and says "For Grass (ground)".
+3. Click a texture's name to see it large, then **Use for Grass (ground)** (or click the name twice). A texture with
+   the download mark "⤓" is downloaded first and then used for the same swatch.
+
+The ground painted with that swatch now shows the photo at its real size (a Poly Haven ground is 2–4 m across), with
+no seam where the terrain's pieces meet and no grid of repeats when seen from far away. The swatch takes the photo's
+colour and name. Its **kind stays** – how vehicles grip it, what grows on it and its colour on the map are still
+"Grass". When the photo's name says it is something else, a button offers it: **Looks like gravel – make it Gravel**.
+It never changes by itself. **App look** gives the swatch its own look and name back. **Ctrl+Z** undoes either.
+
+Only textures can be a ground. The app's own part looks (painted steel, concrete …) are not offered here – the app's
+ground looks are the swatches' kinds. A photo ground costs about 1.3 × the render time of the app's own ground looks.
+The project keeps its own copy of the pictures, so it opens on another PC, and the check before a project copy or a
+web page leaves your PC names it like any other library item.
 
 <a id="terrain-map"></a>
 #### The map
@@ -69,3 +92,21 @@ shows in a picture. **View: 3D** puts the view back as it was.
 
 <img src="img/maker_terrain_map.png" alt="View: Map – the ground from straight above in green, a patch painted with gravel beside the crane, and the crane's pad">
 
+
+<a id="terrain-plants"></a>
+#### Trees, bushes, rocks and grass
+
+The ground can carry **plant layers**: broadleaf trees, conifers, bushes, boulders, stones and grass, up to eight
+layers. A new layer is empty – you paint where it grows, and the plants stand where you painted: each kind keeps its own
+spacing, grows only on the ground kinds it likes (trees on grass, not on concrete; stones on gravel) and not on steep
+slopes, and nothing grows on the machine's pad. Painting again moves only the plants under the brush; the others stay
+exactly where they were, also after saving and opening the project.
+
+The view stays quick with many trees: plants are worked out only where the camera looks (and a ring round it, for
+their shadows), far trees are drawn as simple shapes in the 3D view, and grass is made only near the camera – it thins
+out from about 15 m and is gone beyond about 45 m, so a far meadow is the ground's own grass colour. A picture always
+renders the full plants. A plant layer may also scatter one of your own props from the asset picker; the travel check
+lists it like any other picked item.
+
+The plants' buttons in the **Outdoor** tab come in a later update; the test tour's stop "Trees, bushes, rocks and grass"
+shows a painted example. The shapes are simple for now – more realistic trees follow.
