@@ -6,7 +6,7 @@ import os
 from datetime import date, datetime
 
 import bpy
-from bpy.props import EnumProperty, StringProperty
+from bpy.props import EnumProperty, FloatProperty, StringProperty
 
 from ..core import backups as core
 from . import backups
@@ -172,13 +172,22 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
                                         "now)")
     project_backup: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, subtype="FILE_PATH",
                                    description="Task 0448: that project's backup, newer than its saved file")
+    autosave: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, subtype="FILE_PATH",
+                             description="Task 0706: Blender's own autosave of the session that stopped, newer than "
+                                         "the app's backup")
+    closed_at: FloatProperty(options={"HIDDEN", "SKIP_SAVE"},
+                             description="Task 0706: when the app closed by itself (seconds since the epoch)")
     choice: EnumProperty(name="Open", options={"SKIP_SAVE"},
                          items=[("PROJECT", "The project with its backup",
                                  "Opens the project that was open when the app stopped, with its newer backup (the "
                                  "saved file is kept as a backup first)"),
                                 ("UNSAVED", "The work that was never saved",
                                  "Opens the backup of a project that was never saved as a new file: save it with "
-                                 "File > Save As")])
+                                 "File > Save As"),
+                                ("AUTOSAVE", "Blender's own copy (newest)",
+                                 "Opens Blender's autosave, made after the app's last backup: the project that was "
+                                 "open with it (the saved file is kept as a backup first), or work never saved as a "
+                                 "new file – its first Save asks where")])
 
     @staticmethod
     def _read(path):
@@ -196,12 +205,17 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
     def _project_backup(self):
         return self._read(self.project_backup) if self.project and self.project_backup else None
 
+    def _autosave(self):
+        return self._read(self.autosave) if self.autosave else None
+
     def invoke(self, context, event):
-        b, pb = self._backup(), self._project_backup()
-        if b is None and pb is None:
+        b, pb, auto = self._backup(), self._project_backup(), self._autosave()
+        if b is None and pb is None and auto is None:
             return {"CANCELLED"}
-        self.choice = "PROJECT" if pb is not None else "UNSAVED"
-        if pb is not None:
+        self.choice = "AUTOSAVE" if auto is not None else ("PROJECT" if pb is not None else "UNSAVED")
+        if auto is not None:
+            title = "Fresing Render closed by itself"
+        elif pb is not None:
             title = "Work that was not saved"
         else:
             title = "A newer backup" if bpy.data.filepath else "Work that was never saved"
@@ -209,10 +223,25 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
                                                           confirm_text="Open the backup")
 
     def draw(self, context):
-        b, pb = self._backup(), self._project_backup()
+        b, pb, auto = self._backup(), self._project_backup(), self._autosave()
         col = self.layout.column()
-        if b is None and pb is None:
+        if b is None and pb is None and auto is None:
             col.label(text="The backup is no longer there.")
+            return
+        if auto is not None:                     # task 0706 (0663): Blender's autosave is the newest copy
+            col.label(text=core.closed_text(self.closed_at or auto.mtime, auto.mtime), icon="ERROR")
+            if self.project:
+                col.label(text=f"It holds {os.path.basename(self.project)} as it was then (newer than its saved file).")
+            sources = [("AUTOSAVE", auto)] + [(k, x) for k, x in (("PROJECT", pb), ("UNSAVED", b)) if x is not None]
+            if len(sources) > 1:
+                col.separator()
+                for key, x in sources:
+                    row = col.row()
+                    row.prop_enum(self, "choice", key)
+                    row.label(text=core.hm(x.mtime))
+            col.label(text="Open the backup: " + ("the project opens with it (the saved one is kept as a backup)."
+                                                  if self.project else "it opens as a new file; Save asks where."))
+            col.label(text="Cancel: open nothing now. The app's backups stay in Fresing > Restore a backup….")
             return
         project = bpy.data.filepath
         if pb is not None:                       # task 0448: after a sudden stop, at the start – one question
@@ -245,6 +274,19 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
                 pass
 
     def execute(self, context):
+        auto = self._autosave()
+        if auto is not None and self.choice == "AUTOSAVE":
+            self._handled([self.path, self.project_backup if self.project else ""])
+            try:
+                backups.open_autosave(auto.path, self.project)
+            except Exception as exc:  # noqa: BLE001
+                self.report({"ERROR"}, f"Could not open Blender's copy: {exc}")
+                return {"CANCELLED"}
+            _tell(f"Opened your work from {core.hm(auto.mtime)} (Blender's own copy)"
+                  + ("" if self.project else ": Save asks where to keep it"))
+            return {"FINISHED"}
+        if auto is not None:
+            self._handled([core.autosave_key(auto.path, auto.mtime)])
         pb = self._project_backup()
         take_project = pb is not None and (self.choice == "PROJECT" or self._backup() is None)
         self._handled([self.path] if take_project else ([self.project_backup] if pb is not None else []))
@@ -260,10 +302,63 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
 
     def cancel(self, context):
         if not bpy.data.filepath:                # turned down: neither is asked again (both stay in Restore …)
-            self._handled([self.path, self.project_backup if self.project else ""])
+            auto = self._autosave()
+            self._handled([self.path, self.project_backup if self.project else "",
+                           core.autosave_key(auto.path, auto.mtime) if auto is not None else ""])
 
 
-CLASSES = (FRESING_OT_backups_window, FRESING_OT_backup_now, FRESING_OT_backup_restore, FRESING_OT_backup_show, FRESING_OT_backup_offer)
+def _tell(text: str) -> None:
+    """A plain line in the bottom line of the Fresing tab of the project that is open now."""
+    try:
+        bpy.context.scene.fresing.last_message = text
+    except Exception:  # noqa: BLE001
+        pass
+    print("Fresing Render (backups):", text)
+
+
+class FRESING_OT_recover_last(bpy.types.Operator):
+    """Opens your work of the last session: Blender's own copy when the app was closed the usual way, else the newest
+    autosave or backup the app finds (a backup of the project that was open, or work never saved), with a line saying
+    which. Work never saved opens as a new file: Save asks where to keep it"""
+
+    bl_idname = "fresing.recover_last"
+    bl_label = "Recover Last Session"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, context):
+        quit_file = os.path.join(backups.temp_base(), core.QUIT)
+        if os.path.isfile(quit_file):            # closed the usual way: Blender's own copy of the last session
+            try:
+                return bpy.ops.wm.recover_last_session()
+            except RuntimeError as exc:
+                print("Fresing Render (backups): Blender's Recover Last Session:", exc)
+        found = backups.last_work()
+        if found is None:
+            self.report({"INFO"}, "Nothing to recover: there is no copy of the last session, no autosave and no "
+                                  "backup of it")
+            return {"CANCELLED"}
+        kind, path, project, mtime = found
+        try:
+            if kind == "autosave":
+                backups.open_autosave(path, project)
+            elif kind == "project":
+                backups.restore_project(project, path)
+            else:
+                backups.restore(path)
+        except Exception as exc:  # noqa: BLE001
+            self.report({"ERROR"}, f"Could not open the last session's work: {exc}")
+            return {"CANCELLED"}
+        what = {"autosave": "Blender's autosave", "project": "the app's backup of " + os.path.basename(project),
+                "unsaved": "the app's backup"}[kind]
+        text = f"Recovered your work from {core.hm(mtime)} ({what})" + ("" if kind == "project" else
+                                                                        ": Save asks where to keep it")
+        _tell(text)
+        self.report({"INFO"}, text)
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_backups_window, FRESING_OT_backup_now, FRESING_OT_backup_restore, FRESING_OT_backup_show,
+           FRESING_OT_backup_offer, FRESING_OT_recover_last)
 
 
 def register() -> None:

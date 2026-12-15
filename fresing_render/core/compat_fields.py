@@ -25,6 +25,11 @@ KINDS = ("choice", "derived", "stamp", "name")
 LIST = os.path.join("tests", "data", "compat", "fields.json")
 RECORD = "python3 tools/compat_fields.py --record"
 
+# What a person wrote on a line and ``record`` keeps: ``why`` (a note), ``json`` (task 0671a: a choice stored as JSON
+# text – the guard sees only the string, so some kept test project must hold one that is not empty:
+# ``json_marked`` / ``tests/test_compat_projects.py``).
+KEEP = ("why", "json")
+
 _KEY = re.compile(r"^fr_[A-Za-z0-9_]+$")
 
 # Function names whose string argument is a UI id (a fold, a panel), never a stored key: ``fold(layout, "fr_x", …)``,
@@ -199,7 +204,7 @@ def record(listed: dict, fields: dict, keys: dict, not_choice=lambda g, p: False
             said.append(f"new field {name} ({row['kind']})")
         else:
             row["kind"] = old.get("kind", "guess:" + suggest_field(name, info, not_choice))
-            for k in ("why",):
+            for k in KEEP:
                 if k in old:
                     row[k] = old[k]
             if old.get("items") != info.get("items") or not _same(old.get("default"), info.get("default")):
@@ -216,8 +221,9 @@ def record(listed: dict, fields: dict, keys: dict, not_choice=lambda g, p: False
             said.append(f"new key {key} ({row['kind']})")
         else:
             row["kind"] = old.get("kind", "guess:" + suggest_key(key, info.get("seen", ())))
-            if "why" in old:
-                row["why"] = old["why"]
+            for k in KEEP:
+                if k in old:
+                    row[k] = old[k]
         nk[key] = row
     for key in lk:
         if key not in keys:
@@ -225,6 +231,22 @@ def record(listed: dict, fields: dict, keys: dict, not_choice=lambda g, p: False
     out = {k: v for k, v in listed.items() if k not in ("fields", "keys")}
     out["fields"], out["keys"] = nf, nk
     return out, said
+
+
+def json_marked(listed: dict) -> tuple[list, list]:
+    """(settings, ``fr_`` keys) marked ``"json": true``: choices stored as JSON text (task 0671a)."""
+    return (sorted(n for n, r in listed.get("fields", {}).items() if r.get("json")),
+            sorted(k for k, r in listed.get("keys", {}).items() if r.get("json")))
+
+
+def json_problems(listed: dict) -> list[str]:
+    """A ``json`` mark only on a choice (derived data is never upgraded, so its inside needs no kept example)."""
+    out = []
+    for part in ("fields", "keys"):
+        for name, row in listed.get(part, {}).items():
+            if row.get("json") and row.get("kind") != "choice":
+                out.append(f"{name} in {LIST} is marked json but is no choice: take the mark off")
+    return out
 
 
 def kind_problems(listed: dict, not_choices) -> list[str]:

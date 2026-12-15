@@ -1460,7 +1460,8 @@ def test_app_9_changed_after_the_check_is_one_step_the_pose_shown(app, checked):
     assert sorted(left) == sorted(os.path.basename(f) for f in r["files"]), left
     data = open(PL.write_pdf(sc)["path"], "rb").read()
     d = _check_pdf_structure(data)
-    assert len(d["pages"]) == 2
+    more = sum(1 for pg in d["pages"] if b"\\(continued\\)" in pg["content"])   # task 0691: page 1 may go on
+    assert len(d["pages"]) == 2 + more
     a.blocks[-1].duration = a.blocks[-1].duration - 1.0
 
 

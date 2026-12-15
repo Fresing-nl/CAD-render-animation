@@ -31,6 +31,7 @@ from ..core import compat as core
 
 STATE: dict = {
     "newer": None,          # {"format", "saved_by", "path", "note"} while a project from a newer app is open
+    "old": "",              # task 0671a: the line for a project made before the baseline ("" = none)
     "ran": [],              # names of the chain steps the last load ran
     "failed": [],           # ... and the one that failed (the chain stops there)
     "held": {},             # scene name -> the format its chain reached when a step failed (a save keeps it)
@@ -190,6 +191,7 @@ def check_open(path: str = "") -> None:
     STATE["newer"] = None
     STATE["ran"], STATE["failed"] = [], []
     STATE["held"] = {}
+    STATE["old"] = ""
     found, by = project_format()
     if core.is_newer(found):
         STATE["newer"] = {"format": found, "saved_by": by, "path": path or bpy.data.filepath,
@@ -197,7 +199,41 @@ def check_open(path: str = "") -> None:
         _say(STATE["newer"]["note"])
         _tell_later()
         return
+    note = old_note(found, by)
+    if note:                                   # task 0671a (0671 choice 2): the first save stamps it like any other
+        STATE["old"] = note
+        _say(note)
+        _tell_later(note, "A project from a test version")
     STATE["ran"], STATE["failed"] = run_chain()
+
+
+def old_note(found, saved_by: str = "", baseline=None) -> str:
+    """Task 0671a (0671 choice 2): the one plain line for a project made before the baseline – stamped below it, or
+    not stamped at all but holding the app's data (a plain Blender file says nothing). "" before the baseline is set,
+    and for a project at or above it. Its first save stamps it like any other project: this line is the only sign."""
+    base = core.BASELINE_FORMAT if baseline is None else baseline
+    if base is None or (found is not None and found >= base):
+        return ""
+    if found is None and not _has_app_data():
+        return ""
+    made = f"Made with test version {saved_by} of Fresing Render" if saved_by else \
+        "Made with a test version of Fresing Render"
+    return f"{made}: it opens, but re-import the model or Build again if something looks wrong."
+
+
+def old() -> str:
+    """The pre-baseline line of the open project ("" = none)."""
+    return STATE["old"]
+
+
+def _has_app_data() -> bool:
+    """The open file holds the app's work: an object with an ``fr_`` key (every imported part has one; the scene's own
+    ``fr_`` keys are no sign – the app writes some into any file it opens)."""
+    for sc in local_scenes():
+        for ob in sc.objects:
+            if ob.library is None and any(k.startswith("fr_") for k in ob.keys()):
+                return True
+    return False
 
 
 def data_readable() -> bool:
@@ -293,14 +329,15 @@ def _after_save(filepath=None, *_args):
             STATE["ours"].add(key)
 
 
-def _tell_later() -> None:
-    """A small window with the message once the project is open (not in a background Blender)."""
+def _tell_later(text: str = "", title: str = "A project from a newer Fresing Render") -> None:
+    """A small window with the message once the project is open (not in a background Blender): the newer project's
+    (``blocked()``), or ``text`` (task 0671a: the pre-baseline line, shown once)."""
     if bpy.app.background:
         return
 
     def show():
-        note = blocked()
-        if not note:
+        note = text if text else blocked()
+        if not note or (text and STATE["old"] != text):
             return None
         try:
             wm = bpy.context.window_manager
@@ -313,7 +350,7 @@ def _tell_later() -> None:
                 for part in note.split(". "):
                     col.label(text=part.rstrip(".") + ".")
             with bpy.context.temp_override(window=win, screen=win.screen):
-                wm.popup_menu(draw, title="A project from a newer Fresing Render", icon="INFO")
+                wm.popup_menu(draw, title=title, icon="INFO")
         except Exception as exc:  # noqa: BLE001
             print(f"Fresing Render: {exc}")
         return None
@@ -491,6 +528,85 @@ def summary(scenes=None) -> dict:
     return out
 
 
+def filled(fields=(), keys=()) -> tuple[set, set]:
+    """Task 0671a: which of ``fields`` ("<Group>.<setting>") hold a text that is not empty, and which of the ``fr_``
+    ``keys`` stand with a value that is not empty, anywhere in the open file (every local scene's, object's, mesh's
+    and material's app settings, walked down; every local datablock's custom properties). A kept test project must
+    hold an example of each choice stored as JSON text (``fields.json`` ``"json": true``)."""
+    want_f = {}
+    for name in fields:
+        g, _, p = name.partition(".")
+        want_f.setdefault(g, set()).add(p)
+    got_f, got_k, want_k = set(), set(), set(keys)
+
+    def walk(owner, depth=0):
+        if owner is None or depth > 12:
+            return
+        gid = owner.bl_rna.identifier
+        try:                                   # an item's own custom keys (a cable item's fr_route, fr_removed …)
+            for k in want_k.intersection(owner.keys()):
+                if _not_empty(owner[k]):
+                    got_k.add(k)
+        except (AttributeError, TypeError):
+            pass
+        for prop in owner.bl_rna.properties:
+            pid = prop.identifier
+            if pid == "rna_type":
+                continue
+            if prop.type == "STRING" and pid in want_f.get(gid, ()):
+                try:
+                    if _not_empty(str(getattr(owner, pid) or "")):
+                        got_f.add(f"{gid}.{pid}")
+                except Exception:  # noqa: BLE001
+                    pass
+            elif prop.type == "POINTER" and not isinstance(getattr(owner, pid, None), (bpy.types.ID, type(None))):
+                walk(getattr(owner, pid), depth + 1)
+            elif prop.type == "COLLECTION":
+                try:
+                    items = list(getattr(owner, pid))
+                except Exception:  # noqa: BLE001
+                    continue
+                for it in items:
+                    if not isinstance(it, bpy.types.ID):
+                        walk(it, depth + 1)
+
+    for coll, type_ in ((bpy.data.scenes, bpy.types.Scene), (bpy.data.objects, bpy.types.Object),
+                        (bpy.data.meshes, bpy.types.Mesh), (bpy.data.materials, bpy.types.Material)):
+        names = _group_props(type_)
+        for idb in coll:
+            if idb.library is not None:
+                continue
+            for p in names:
+                val = getattr(idb, p, None)
+                if val is None:
+                    continue
+                if type_.bl_rna.properties[p].type == "COLLECTION":
+                    for it in val:
+                        walk(it)
+                else:
+                    walk(val)
+    for attr in dir(bpy.data):
+        coll = getattr(bpy.data, attr, None)
+        if not isinstance(coll, bpy.types.bpy_prop_collection):
+            continue
+        for idb in coll:
+            if not isinstance(idb, bpy.types.ID) or idb.library is not None:
+                continue
+            for k in want_k.intersection(idb.keys()):
+                if _not_empty(idb[k]):
+                    got_k.add(k)
+    return got_f, got_k
+
+
+def _not_empty(v) -> bool:
+    if isinstance(v, str):
+        return v.strip() not in ("", "{}", "[]")
+    try:
+        return bool(v) if isinstance(v, (bool, int, float)) else len(v) > 0
+    except TypeError:
+        return v is not None
+
+
 ASSET_KEY = "fr_asset"                       # blender/assets.py: the record of a brought pack item
 TEXT_PREFIXES = ("FR program",)              # blender/gcode.py: the project's copy of a G-code program
 
@@ -600,6 +716,7 @@ def unregister():
         while fn in lst:
             lst.remove(fn)
     STATE["newer"] = None
+    STATE["old"] = ""
 
 
 # ---------------------------------------------------------------------------

@@ -270,13 +270,13 @@ def test_backups_names_its_folder_and_can_open_it(tmp_path, monkeypatch):
     from fresing_render.blender import backups, prefs
     folder = tmp_path / "Backups é"
     folder.mkdir()
-    monkeypatch.setattr(backups, "target_folder", lambda project_path: (str(folder), ""))
+    monkeypatch.setattr(backups, "shown_folder", lambda project_path: str(folder))      # task 0706: no probe
     rec = Rec()
     prefs.draw_backups(rec, prefs.get())
     assert "Backups go to:" in " ".join(rec.log["labels"])
     opened = [o for i, t, o in rec.log["ops"] if i == "fresing.open_file" and t == "Open folder"]
     assert opened and opened[0].path == str(folder)
-    monkeypatch.setattr(backups, "target_folder", lambda project_path: (str(folder / "later"), ""))
+    monkeypatch.setattr(backups, "shown_folder", lambda project_path: str(folder / "later"))
     rec = Rec()
     prefs.draw_backups(rec, prefs.get())
     assert not any(t == "Open folder" for _i, t, _o in rec.log["ops"])

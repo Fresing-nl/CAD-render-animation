@@ -1,6 +1,6 @@
 # 0710 – Search: the window's fixes + the guide search understands sentences
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0710-search-window-sentences`
+**Who:** worker · **Status:** done (0.2.541) · **Branch:** `claude/cad-render-animation-0710-6l6r0u`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/search_window.py`, `blender/usage.py` (Go there of a menu function; Go there offers to switch the workspace), `core/guide_search.py`, `tools/guide_search.js`, `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`
 **Waits for:** nothing
@@ -43,4 +43,38 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done 14 Dec 2026** (branch `claude/cad-render-animation-0710-6l6r0u`, run with `--task 0710`).
+
+Rows, each with a test that failed on `main` first:
+- **0677 search (owner pick 3 ★)** – `core/guide_search.py` and `tools/guide_search.js` alike: 25 more filler words in
+  `STOP` (put, our, we, make, get, did, go, want, should, there, this …); `-ing` / `-ed` come off (flying → fly, hitting →
+  hit, moved → mov; ≥ 3 letters with a vowel left, not after `ee`, a doubled letter single except l / s / z) and a typed
+  "move" also finds "mov" (`bare`); a word in more than 1/3 of the sections (machine, part, change) need not be found
+  (`COMMON`); a whole own-words phrase of 2+ words typed puts its section first (`PHRASE` 100). 21 lines in
+  `docs/SEARCH-WORDS.md` (fade, clash, rotate, camera fly, renders folder, new revision, white background, BOM, music,
+  customer colour, logo, labels, render is black, person for size, …). **The 30 questions of 0677: 30 in the top 3, 30 top
+  hit (was 19 / 16)**, all 32 new questions (30 + "vessel at work step", "kabel") in `tests/data/guide_questions.json`;
+  MiniSearch beaten or equal on every question. Python = JS on every question + ~200 made-up + the new stems.
+- **0668 BC 5** – Go there on a menu function ran its button (Save, F12, Update now, Save Copy). Now `usage.open_menu`
+  opens the menu (or the top-bar box) in the main window and the window says the line ("It is in the File menu › Save",
+  no alert); nothing runs. The favourites bar keeps running its menu functions (unchanged). Proof: `test_go_there_on_a_menu_row_runs_nothing`
+  (6 rows, the saved file's time) + real app.
+- **0668 BC 6** – a keystroke / ↑ ↓ redrew every area of every window: now only the search window's own areas
+  (`redraw_window`); a button's answer still redraws all (once a click). Not measured on a graphics card.
+- **0668 BC 7** – the index is made in `invoke` (the window opens) instead of at the first key.
+- **0668 BC 8** – fewer than 2 letters → no rows (both languages, `MIN_LETTERS`), the window says "Type at least 2
+  letters"; "kabel" and a few Dutch / German words in the list.
+- **0668 B 1** – "Vessel at work step" now finds its section first: **351 of 351 function titles in the top 3** (was 347 / 348).
+- **0663 Go there** – a function the workspace hides: Go there is no longer greyed (only in the Client view); it asks
+  "Switch to the workspace “All functions”?" and then switches and goes (All functions, so nothing the user had
+  disappears). "Screens in Sales' list" is task 0714's (its Area).
+
+Tests: `tests/test_search_window_0710.py` (5, bpy module), `tests/test_guide_search.py` (+6), real app `ui_test_search.py`
+23/23 locally (+3 checks: index at opening, no all-window redraw while typing, Go there on a menu row). Guide:
+`010-layout.md` (the guide's box reads sentences), `020-start-here.md` (Go there on a menu, the workspace question);
+`help.search` `changed="next"`; `changes/0710.md`. No PC-check line or tour stop (no new function).
+
+Open: the first section of 6 Animation is still one 58,000-character entry that comes 1st–2nd for many long questions
+(0677 pick 4 – a later split). The phrase rule only helps whole lines of the list; new everyday sentences need a line.
+
+**Landed:** 0.2.541. GitHub runs: 1 `[full run]` (green) + 1 catch-up (ran full: `main` brought shared files; 2 known flaky pieces – liftdrawing, `test_drag_is_no_slower_with_the_plan` – red, green on "re-run failed jobs"). `main` contains 031ace7.
