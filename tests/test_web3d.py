@@ -43,6 +43,7 @@ def mill_export(tmp_path_factory):
     sc = fresh()
     out = tmp_path_factory.mktemp("web") / "Mill ä web.glb"
     sc.fresing.web3d.texture_size = "512"
+    sc.fresing.web3d.light = "LIVE"    # task 0742: not about light – as before
     meshes = {me.name: (len(me.uv_layers), [m.name if m else "" for m in me.materials]) for me in bpy.data.meshes}
     counts = (len(bpy.data.scenes), len(bpy.data.materials), len(bpy.data.images), len(bpy.data.objects))
     assert bpy.ops.fresing.web3d_export(filepath=str(out)) == {"FINISHED"}
@@ -170,7 +171,7 @@ def test_hidden_parts_are_left_out_and_names_can_stay(tmp_path):
     sc = fresh()
     parts = list(build.iter_parts(sc))
     parts[0].hide_set(True)
-    out = web3d.export(sc, str(tmp_path / "m.glb"), size=512, hide_names=False, page=False)
+    out = web3d.export(sc, str(tmp_path / "m.glb"), size=512, hide_names=False, page=False, light="LIVE")
     s = core.summary(open(out["path"], "rb").read())
     assert s["parts"] == len(parts) - 1 == out["parts"]
     assert parts[1][build.PROP_NAME] in s["names"]
@@ -189,7 +190,7 @@ def test_the_active_paint_scheme_is_exported(tmp_path):
     logic.apply_scheme(sc, "Red")
 
     def colours():
-        out = web3d.export(sc, str(tmp_path / "s.glb"), size=512, page=False)
+        out = web3d.export(sc, str(tmp_path / "s.glb"), size=512, page=False, light="LIVE")
         doc, _ = core.read_glb(open(out["path"], "rb").read())
         return [tuple(round(c, 3) for c in m["pbrMetallicRoughness"]["baseColorFactor"][:3]) for m in doc["materials"]]
 
@@ -203,7 +204,7 @@ def test_decals_go_in_as_transparent_baked_pictures(tmp_path):
     sc = fresh(DECALS_A)
     panel = next(o for o in build.iter_parts(sc) if o[build.PROP_NAME] == "PANEL")
     decals.add(panel, TOP, (0.2, 0.15, 0.01), (0, 0, 1), "STICKER", sticker="WARN_HOT")
-    out = web3d.export(sc, str(tmp_path / "d.glb"), size=512, page=False)
+    out = web3d.export(sc, str(tmp_path / "d.glb"), size=512, page=False, light="LIVE")
     assert out["decals"] == 1
     data = open(out["path"], "rb").read()
     assert core.problems(data) == []
@@ -232,7 +233,7 @@ def test_animation_of_moving_parts(tmp_path):
     sc.frame_start, sc.frame_end = 1, 11
     sc.frame_set(1)
     sc.fresing.anim_baked = "Slide"                     # as Build animation leaves it
-    out = web3d.export(sc, str(tmp_path / "a.glb"), size=512, animation=True)
+    out = web3d.export(sc, str(tmp_path / "a.glb"), size=512, animation=True, light="LIVE")
     assert out["animated"]
     data = open(out["path"], "rb").read()
     assert core.problems(data) == []
@@ -251,7 +252,7 @@ def test_animation_of_moving_parts(tmp_path):
     assert "autoplay" in open(out["html"], encoding="utf-8").read()
     # without a built animation the tick does nothing
     sc.fresing.anim_baked = ""
-    out = web3d.export(sc, str(tmp_path / "b.glb"), size=512, animation=True, page=False)
+    out = web3d.export(sc, str(tmp_path / "b.glb"), size=512, animation=True, page=False, light="LIVE")
     assert not out["animated"] and core.summary(open(out["path"], "rb").read())["animations"] == 0
 
 
@@ -275,7 +276,7 @@ def test_animation_shows_and_hides_parts(tmp_path):
     sc.frame_set(1)
     assert not web3d._visible(later)
     sc.fresing.anim_baked = "Show and hide"
-    out = web3d.export(sc, str(tmp_path / "v.glb"), size=512, animation=True, page=False)
+    out = web3d.export(sc, str(tmp_path / "v.glb"), size=512, animation=True, page=False, light="LIVE")
     assert out["animated"] and out["parts"] == len(parts)
     doc, binary = core.read_glb(open(out["path"], "rb").read())
     anim = doc["animations"][0]
@@ -296,7 +297,7 @@ def test_animation_shows_and_hides_parts(tmp_path):
 
 def test_cancel_writes_nothing_and_cleans_up(tmp_path):
     sc = fresh()
-    job = web3d.Job(sc, str(tmp_path / "c.glb"), size=512)
+    job = web3d.Job(sc, str(tmp_path / "c.glb"), size=512, light="LIVE")
     gen = job.steps()
     for _ in range(3):                                   # into the baking
         next(gen)
@@ -345,7 +346,7 @@ def test_compressed_export_and_the_panels_default(mill_export, tmp_path):
     sc = fresh()
     assert sc.fresing.web3d.compress is True
     assert not core.summary(mill_export["data"])["compressed"]          # 2,693 triangles: below COMPRESS_FROM
-    out = web3d.export(sc, str(tmp_path / "packed.glb"), size=512, compress=True)
+    out = web3d.export(sc, str(tmp_path / "packed.glb"), size=512, compress=True, light="LIVE")
     data = open(out["path"], "rb").read()
     assert core.problems(data) == []
     s0, s1 = core.summary(mill_export["data"]), core.summary(data)
@@ -358,7 +359,7 @@ def test_compressed_export_and_the_panels_default(mill_export, tmp_path):
     assert web3d.meshopt_native() is not None                         # Blender as a module ships libmeshoptimizer
     page = open(out["html"], encoding="utf-8").read()
     assert "setMeshoptDecoder(T.MeshoptDecoder)" in page             # the player reads it (task 0134)
-    off = web3d.export(sc, str(tmp_path / "plain.glb"), size=512, compress=False)
+    off = web3d.export(sc, str(tmp_path / "plain.glb"), size=512, compress=False, light="LIVE")
     assert not off["compressed"] and off["size"] > out["size"]
 
 
@@ -388,13 +389,13 @@ def test_saved_cameras_go_on_the_page_as_views(tmp_path):
     n = len(names)
     # task 0179: View names = Camera names by default, also with Hide part names on (the default): the demo's pages
     # said "View 1 … View 21"; Numbered keeps them private. Part names stay hidden either way.
-    out = web3d.export(sc, str(tmp_path / "views.glb"), size=512)
+    out = web3d.export(sc, str(tmp_path / "views.glb"), size=512, light="LIVE")
     text = open(out["html"], encoding="utf-8").read()
     st = env.page_settings(text)
     assert [x["name"] for x in st["views"]] == [v["name"] for v in names] and out["views"] == n
     assert "Hero shot" in text
     assert web3d.view_names(sc) == [v["name"] for v in names]
-    out = web3d.export(sc, str(tmp_path / "numbered.glb"), size=512, view_names="NUMBERED")
+    out = web3d.export(sc, str(tmp_path / "numbered.glb"), size=512, view_names="NUMBERED", light="LIVE")
     text = open(out["html"], encoding="utf-8").read()
     st = env.page_settings(text)
     assert [x["name"] for x in st["views"]] == [f"View {k + 1}" for k in range(n)] and out["views"] == n

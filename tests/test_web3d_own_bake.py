@@ -73,7 +73,7 @@ def test_growth_band_reaches_the_page(tmp_path):
     sc[ML.WATERLINE] = 0.0
     bpy.context.view_layer.update()
     assert web3d.needs_own_bake(ob) and not web3d.needs_own_bake(plain) and web3d.has_marine_looks()
-    out = web3d.export(sc, str(tmp_path / "plate.glb"), size=256, compress=False, page=False)
+    out = web3d.export(sc, str(tmp_path / "plate.glb"), size=256, compress=False, page=False, light="LIVE")
     assert out["own"]["parts"] == 1 and "marine looks baked on 1 part" in out["text"]
     doc, binary = core.read_glb((tmp_path / "plate.glb").read_bytes())
     part = next(n for n in doc["nodes"] if n.get("name") == "Part 1")
@@ -135,9 +135,9 @@ def test_fine_marine_detail_on_a_tower(tmp_path):
     90 m tower, 4096 px pictures), the page still shows growth below the waterline and paint above it, and the
     estimate the panel shows says Fine costs more."""
     sc = _tower_scene()
-    a = web3d.export(sc, str(tmp_path / "n.glb"), size=256, compress=False, page=False)
-    b = web3d.export(sc, str(tmp_path / "f.glb"), size=256, compress=False, page=False, marine_detail="FINE")
-    c = web3d.export(sc, str(tmp_path / "n2.glb"), size=256, compress=False, page=False, marine_detail="NORMAL")
+    a = web3d.export(sc, str(tmp_path / "n.glb"), size=256, compress=False, page=False, light="LIVE")
+    b = web3d.export(sc, str(tmp_path / "f.glb"), size=256, compress=False, page=False, marine_detail="FINE", light="LIVE")
+    c = web3d.export(sc, str(tmp_path / "n2.glb"), size=256, compress=False, page=False, marine_detail="NORMAL", light="LIVE")
     assert (tmp_path / "n.glb").read_bytes() == (tmp_path / "n2.glb").read_bytes()      # Normal: the same file
     mm_n, mm_f = a["own"]["coarsest_mm"], b["own"]["coarsest_mm"]
     print(f"MEASURED tower: Normal {mm_n:.1f} mm {a['size'] / 1e6:.2f} MB {a['own']['seconds']:.1f} s; "
@@ -216,7 +216,7 @@ def test_copies_share_one_marine_bake(tmp_path):
         copies.append(c)
     sc[ML.WATERLINE] = 0.0
     bpy.context.view_layer.update()
-    out = web3d.export(sc, str(tmp_path / "copies.glb"), size=256, compress=False, page=False, hide_names=False)
+    out = web3d.export(sc, str(tmp_path / "copies.glb"), size=256, compress=False, page=False, hide_names=False, light="LIVE")
     assert out["own"]["parts"] == 4 and out["own"]["bakes"] == 2, out["own"]      # the raised copy bakes its own
     assert "marine looks baked on 4 parts" in out["text"] and "copies share: 2 bakes" in out["text"], out["text"]
     doc, binary = core.read_glb((tmp_path / "copies.glb").read_bytes())
@@ -230,7 +230,7 @@ def test_copies_share_one_marine_bake(tmp_path):
     for ob in [first] + copies:
         ob.hide_set(ob.name != "copy 1")
     bpy.context.view_layer.update()
-    alone = web3d.export(sc, str(tmp_path / "alone.glb"), size=256, compress=False, page=False, hide_names=False)
+    alone = web3d.export(sc, str(tmp_path / "alone.glb"), size=256, compress=False, page=False, hide_names=False, light="LIVE")
     assert alone["own"]["bakes"] == 1
     doc_a, bin_a = core.read_glb((tmp_path / "alone.glb").read_bytes())
     _m, za, ca = _base_picture(doc_a, bin_a, "copy 1", tmp_path)

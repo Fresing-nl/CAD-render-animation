@@ -393,6 +393,7 @@ def _export(tmp_path, name):
         g.material = mid
     logic.refresh_group_materials(sc)
     s.web3d.texture_size = "512"
+    s.web3d.light = "LIVE"    # task 0742: not about light – as before
     out = tmp_path / f"{name}.glb"
     assert bpy.ops.fresing.web3d_export(filepath=str(out)) == {"FINISHED"}
     from fresing_render.core import web3d as core

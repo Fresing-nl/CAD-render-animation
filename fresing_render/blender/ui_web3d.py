@@ -271,9 +271,10 @@ def draw_light(context, layout, w):
     col.prop(w, "light_texels", text="Points per metre")
     est = web3d.light_estimate(context.scene)
     where = "graphics card" if est["gpu"] else "processor"
+    long = web3d.long_bake(est["seconds"])            # task 0742: orange above ~2 min; Export asks once
     wrap(body, context, f"Bake {lightbake.duration(est['seconds'])} on this PC's {where} (estimate), file about "
                         f"+{core.mb(est['bytes'])}; {est['texels_per_m']:.0f} points per metre.", inset=12,
-         icon="TIME")
+         icon="TIME", alert=long)
     if web3d.needs_light_question(context.scene):
         wrap(body, context, "Everything baked: the shadows stay where they are while the parts or the vessel "
                             "move. Soft light baked keeps the sun's shadows moving.", inset=12, icon="ERROR")

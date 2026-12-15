@@ -729,6 +729,7 @@ class WrapPut:
 
     def __init__(self, got: dict, tilt: float, rating: float):
         self.result, self.objects, self.words = got["result"], got["objects"], got["words"]
+        self.spreader = list(got.get("spreader") or [])          # task 0655b: the spreader, top legs and link drawn
         self.blocked, self.ms = got["blocked"], got["ms"]
         self.tilt = tilt
         self.rating = type("Rated", (), {"rating": rating, "words": ""})()
@@ -759,6 +760,9 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
         words.insert(0, ("Not put on: a red check below – change the set or the spot and press again", "bad"))
     rating = min((float(p.rating.wll) for p in res.paths if p.rating and p.rating.wll), default=0.0)
     kg, _src = lifting.load_mass(context.scene, ld)
+    sp_words = spreader_words(g, getattr(res, "plan", None), kg)
+    if sp_words:
+        words.insert(0, sp_words)
     try:
         tilt = float(res.hang.tilts[0])
     except (AttributeError, IndexError, TypeError, ValueError):
@@ -769,6 +773,38 @@ def put_on_wraps(context, ld, g=None, t0=None) -> WrapPut:
     GN.rated(ld, res)                               # task 0690: each end's dot shows its sling's worst check (solves too)
     W["put_ms"] = (time.perf_counter() - t0) * 1000.0
     return WrapPut(got, tilt, rating)
+
+
+def spreader_carries(g, plan, kg: float) -> float:
+    """kg the spreader over slings round a part carries (task 0655b): the load and the gear below it (slings,
+    shackles)."""
+    from . import lifting_rig as RG
+    flat = LS.flatten(LS.as_graph(g))
+    look = RG.lookup()
+    below = 0.0
+    for n in flat.nodes:
+        if n["id"] == plan["node"] or n.get("kind") in LS.END_KINDS or plan["node"] not in LS.path_up(flat, n["id"]):
+            continue
+        try:
+            below += float(LS.numbers(n, look).mass or 0.0)
+        except Exception:  # noqa: BLE001 – an item the library cannot give: its own problem is said elsewhere
+            pass
+    return float(kg) + below
+
+
+def spreader_words(g, plan, kg: float):
+    """(words, state) of the spreader above slings round a part against its WLL (task 0655b): red ("bad") over it,
+    amber from 80 %; None below that or without a spreader."""
+    if not plan or not plan.get("wll"):
+        return None
+    carried = spreader_carries(g, plan, kg)
+    use = carried / float(plan["wll"])
+    if use >= 1.0 - 1e-9:
+        return (f"The spreader carries {UT.t(carried / 1000, 2)} – more than its WLL {UT.t(plan['wll'] / 1000, 2)}: "
+                "choose a stronger spreader", "bad")
+    if use >= 0.8 - 1e-9:
+        return f"The spreader is used {use * 100:.0f} % of its WLL (amber from 80 %)", "warn"
+    return None
 
 
 def leg_pairs(placed) -> list:

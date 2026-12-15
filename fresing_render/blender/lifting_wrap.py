@@ -243,7 +243,7 @@ def hook_over(ends_, cog) -> np.ndarray:
 def _setup(scene, ld, with_plan: bool = False):
     """(ends, mass kg, CoG at rest) – with ``with_plan`` also the spreader's plan (``core/lifting_wrap.spreader_plan``
     with 0607's lookup: project → library → built-ins; None without a spreader) – or ValueError in words. A spreader
-    above the ends is no problem here (task 0655a): the window and Rigging still refuse it until 0655b / c."""
+    above the ends is no problem here (task 0655a; the window allows it since 0655b)."""
     g = _graph(ld)
     probs = [p for p in LS.problems(filled(g, ld), solving=True) if p != LS.WRAP_UNDER_SPREADER]
     if probs:

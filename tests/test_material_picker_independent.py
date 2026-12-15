@@ -871,7 +871,7 @@ def test_web3d_export_with_own_materials(scene, loc, tmp_path):
     mat.node_tree.links.new(noise.outputs["Fac"], mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"])
     e1 = MP.save_from_blender(bpy.context, mat, "Shop red", "", _mine(loc), group=g1)
     assert g0.mat_key == e0.key and g1.mat_key == e1.key and g1.material == "blender_material"
-    out = web3d.export(scene, str(tmp_path / "own.glb"), size=256, page=False)
+    out = web3d.export(scene, str(tmp_path / "own.glb"), size=256, page=False, light="LIVE")
     path = out.get("path") if isinstance(out, dict) else None
     path = path or str(tmp_path / "own.glb")
     data = open(path, "rb").read()

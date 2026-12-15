@@ -33,7 +33,7 @@ SCRIPT = textwrap.dedent("""
     if {built!r}:
         animation.clear_keys(sc)
     n_before = len(bpy.app.handlers.depsgraph_update_post)
-    web3d.export(sc, os.path.join({out!r}, "m.glb"), size=256)
+    web3d.export(sc, os.path.join({out!r}, "m.glb"), size=256, light="LIVE")
     assert os.path.getsize(os.path.join({out!r}, "m.glb")) > 1000
     assert len(bpy.app.handlers.depsgraph_update_post) == n_before      # the handlers are back
     assert not [s for s in bpy.data.scenes if s.name.startswith("FR web3d bake")]

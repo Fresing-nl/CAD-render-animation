@@ -5121,7 +5121,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "6f6081a4f2642001",
+   "fp": "50b52f38eadac231",
    "added": "0.2.47",
    "changed": "0.2.513",
    "models": [
@@ -6661,7 +6661,7 @@
    }
   },
   "vessel": {
-   "fp": "6f28f3039a7fbe13",
+   "fp": "7103aa3783170c63",
    "added": "0.2.65",
    "changed": "0.2.479",
    "models": [

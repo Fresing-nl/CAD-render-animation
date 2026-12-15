@@ -320,7 +320,7 @@ def test_web_export_draws_no_power_stripes_on_hose_kinds(folder, tmp_path):
     for it in hoses[:3]:
         assert web3d_drawn.hose_pattern(it.part.material_slots[0].material, it.part)
         assert web3d_drawn.look_of(it.part) is None, it.hose_kind              # before 0376: a POWER look
-    out = web3d.export(sc, str(tmp_path / "hoses.glb"), size=256, hide_names=False, page=False)
+    out = web3d.export(sc, str(tmp_path / "hoses.glb"), size=256, hide_names=False, page=False, light="LIVE")
     doc, _bin = W.read_glb(open(out["path"], "rb").read())
     looks = [nd.get("extras", {}).get("fr_tube", {}).get("look") for nd in doc.get("nodes", [])]
     assert not [lk for lk in looks if lk], looks

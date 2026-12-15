@@ -123,6 +123,7 @@ def test_an_unsaved_project_keeps_todays_folder():
 def test_the_page_goes_to_the_customer_folder_as_one_file(tmp_path, monkeypatch):
     sc = fresh(MILL, tmp_path)
     sc.fresing.web3d.texture_size = "512"
+    sc.fresing.web3d.light = "LIVE"    # task 0742: not about light – as before
     page = web3d.default_page_path(sc)
     assert os.path.dirname(page) == str(tmp_path / "Mill ä – for the customer") and page.endswith(" web 3D.html")
     assert web3d.start_path(sc) == page
@@ -151,6 +152,7 @@ def test_the_page_goes_to_the_customer_folder_as_one_file(tmp_path, monkeypatch)
 def test_a_glb_path_keeps_both_side_by_side(tmp_path):
     sc = fresh(MILL)
     sc.fresing.web3d.texture_size = "512"
+    sc.fresing.web3d.light = "LIVE"    # task 0742: not about light – as before
     out = tmp_path / "m.glb"
     assert bpy.ops.fresing.web3d_export(filepath=str(out)) == {"FINISHED"}
     assert out.is_file() and (tmp_path / "m.html").is_file()
