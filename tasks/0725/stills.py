@@ -91,10 +91,10 @@ elif mode == "machine":
         m("blender.maker_looks_floors").machine_moved(sc)         # what Place the machine's click does (0725)
     except AttributeError:
         pass
-    for ob in MW.objects(sc).values():                              # the roofs off: the floor seen from above
-        if ob.get(MW.TAG, "").startswith(("roof", "flashings")):
-            ob.hide_render = True
-    render(cam("floor", (x - 9.0, y - 13.0, 16.0), (x + 1.0, y, 0.0), 20.0), "floor_machine")
+    fl = bpy.data.objects.get("FR Floor")     # the world's shadow-catcher ground lies over the workshop floor (open
+    if fl is not None:                        # point of 0725's report): out of this picture
+        fl.hide_render = True
+    render(cam("floor", (x - 11.5, y - 1.5, 3.2), (x + 2.0, y + 0.5, 0.0), 18.0), "floor_machine")
 elif mode == "big":
     MS = m("blender.maker_simple")
     MS.make(sc, 120.0, 40.0, 10.0)
