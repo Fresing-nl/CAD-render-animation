@@ -1249,7 +1249,7 @@ def settings_keys(ctx):
 @line("app.units", "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
       "0.2.480",
       what="The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, "
-           "writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of "
+           "writes 13.5 mm as 0.531 in and 1.61 m as 5′ 3 3/8″, a queued render's units read back, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of "
            "its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept; a made-up "
            "company set-up file in a temporary folder (task 0536c): its preset is the standard of a new user (0,531 in "
            "with its comma), read-only, Copy to mine works, a user's own choice wins, and removed it stays as "

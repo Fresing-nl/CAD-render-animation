@@ -62,7 +62,7 @@ def test_an_imperial_project_exports_an_imperial_page(tmp_path, monkeypatch):
 
     units_choice.set_output(U.Choice(U.IMPERIAL, decimal=","))
     assert ui_web3d.units_text(sc) == "Units for outputs: Imperial"
-    assert callouts.label_text(sc, sc.fresing.callouts[0]) == "Load 27 558 lb\nRadius 6,6 ft"
+    assert callouts.label_text(sc, sc.fresing.callouts[0]) == "Load 27 558 lb\nRadius 6′ 6 3/4″"
     imperial = str(tmp_path / "imperial.html")
     assert bpy.ops.fresing.web3d_export(filepath=imperial) == {"FINISHED"}
     glb_imperial = open(web3d.settings(sc).last_path, "rb").read()
@@ -79,7 +79,7 @@ def test_an_imperial_project_exports_an_imperial_page(tmp_path, monkeypatch):
     jb, bb = _glb(glb_imperial)
     cards = [nd["extras"].pop("fr_card") for nd in jb["nodes"] if "fr_card" in nd.get("extras", {})]
     [nd["extras"].pop("fr_card") for nd in ja["nodes"] if "fr_card" in nd.get("extras", {})]
-    assert "Load 27\u00a0558 lb\nRadius 6,6 ft" in cards
+    assert "Load 27\u00a0558 lb\nRadius 6′ 6 3/4″" in cards
     assert ja == jb and ba == bb
     assert "FRUnits" in open(imperial, encoding="utf-8").read()
     units_choice.set_output(None)

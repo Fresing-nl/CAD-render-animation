@@ -17042,6 +17042,12 @@
    ],
    "kind": "derived"
   },
+  "fr_units_job": {
+   "files": [
+    "blender/units_choice.py"
+   ],
+   "kind": "derived"
+  },
   "fr_units_kinds": {
    "files": [
     "blender/ui_units.py"

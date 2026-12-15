@@ -3807,8 +3807,8 @@ class FRCable(bpy.types.PropertyGroup):
                                              "the app works out where it touches down")])
     sea_layback: FloatProperty(
         name="Layback", unit="LENGTH", default=30.0, min=0.5, soft_max=500.0, precision=2, update=_sea_end_changed,
-        description="How far behind the last contact the cable touches the seabed, measured flat (m). 26 to 39 m "
-                    "is usual in 20 to 50 m of water")
+        description="How far behind the last contact the cable touches the seabed, measured flat. 26 to 39 m "
+                    "(85 to 130 ft) is usual in 20 to 50 m (65 to 165 ft) of water")
     sea_tension: FloatProperty(
         name="Bottom tension", default=10.0, min=0.01, soft_max=500.0, precision=2, update=_sea_end_changed,
         description="The cable's pull where it lies on the seabed, in kN. More tension: a flatter curve and the "
@@ -7143,8 +7143,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                     "into the sea (4 Motion > Cables and paths) lies on it")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
-        description="How far you can see through the water (m): 5 to 10 m is a usual North Sea, 30 to 40 m very "
-                    "clear water. Things further away behind the water fade into the water's colour")
+        description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "
+                    "40 m (100 to 130 ft) very clear water. Things further away behind the water fade into the water's colour")
     sea_cutaway: BoolProperty(
         name="Cut-away behind the stern", default=False, update=_sea_cutaway_changed,
         description="Takes a box of water away behind the stern so you see the cable hang down to the seabed. "

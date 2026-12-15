@@ -5342,7 +5342,7 @@
 ],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5370,7 +5370,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5398,7 +5398,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5487,7 +5487,7 @@
 "maker.terrain_photo"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.567",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -7038,7 +7038,7 @@
 ],
 "lesson": "",
 "since": "0.2.89",
-"changed": "next",
+"changed": "0.2.566",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9365,7 +9365,7 @@
 ],
 "lesson": "",
 "since": "0.2.480",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
@@ -9382,7 +9382,9 @@
 "prop": "",
 "guide": "units-organisation",
 "tour": [],
-"pccheck": [],
+"pccheck": [
+"app.units"
+],
 "lesson": "",
 "since": "0.2.506",
 "changed": "",

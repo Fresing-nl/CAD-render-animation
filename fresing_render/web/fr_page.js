@@ -64,7 +64,7 @@
   };
   page.setUnitMode = function (mode) {
     if (!page.unitsExported) return;
-    page.unitMode = mode === 'metric' || mode === 'imperial' ? mode : 'exported';
+    page.unitMode = mode === 'metric' || mode === 'imperial' || mode === 'feet' ? mode : 'exported';
     if (window.FRMeasure && window.FRMeasure.setUnits) window.FRMeasure.setUnits(page.unitChoice());
   };
   page.setUnitMode('exported');
