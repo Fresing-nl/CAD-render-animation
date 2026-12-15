@@ -199,7 +199,10 @@ second on the owner's graphics card: only his PC can show it (the line gives the
 Windows (no graphics card: the Solid-view picture crashes there, as `heavy.import_stages` knew – now only with a
 graphics card, and the render on the processor there). Full run 2 (49631386329) green after re-running one job twice:
 `test_drum_side_0409_independent`'s wind-speed time box (1.52 / 1.59 s against 1.5 s on slow runners; 1.03 s here;
-nothing of it changed).
+nothing of it changed). Landing (0.2.569, run 49648776250, full: the Outdoor set's tour file and
+`pccheck/lines/scene.py` merged by hand with 0632's photo-ground stop / line – the plants stop now order 296.7, the
+line 2587; 0632's stop text names the rocks on its gravel and gets `changed`) green after re-running one job twice:
+`test_lead_dropdown`'s 5 ms draw box (5.9 / 5.6 ms; passes locally on the branch and on main). 5 runs in all.
 
 **Open.** The terrain material's Cycles warning "Maximum number of closures exceeded: 96 > 64" (0627b's ground
 material; 0633 / the lead). The Outdoor tab's buttons, the Plants brush and the Map's dots are
