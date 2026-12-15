@@ -1,6 +1,6 @@
 # 0745 – Timing checks that fail on a slow runner: make them steady, not looser
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0745-steady-timing-checks`
+**Who:** worker · **Status:** running · **Branch:** `claude/wind-speed-test-failure-xdfqeh`
 **Started by:** lead, 15 Dec 2026 (found at the review of 0584d) · **Model:** Opus · effort Medium · **Place:** Claude
 Code on the web, environment CAD-render-animation
 **Area (files you own):** `tests/test_lifting_path_app.py` (`test_drag_is_no_slower_with_the_plan`),
