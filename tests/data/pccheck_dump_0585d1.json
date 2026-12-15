@@ -4562,6 +4562,22 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "scene.roads",
+   "title": "Roads on the ground: a street, a side street joined to it, a country road",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn as a ribbon of its own; the ground faces under them hidden, none missing and none showing through (rays straight down, the T-junction included), a point of the side street dragged (the time), saved and opened again; rendered small (processor, draft): judge the grey roads with white lines on the green ground, the side street's kerbs turning onto the street, no green showing through",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "roads_line",
+   "code": "52984d4a64c668a3"
+  },
+  {
    "id": "app.switch",
    "title": "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth",
    "since": "0.2.472",
@@ -4612,7 +4628,7 @@
   {
    "id": "scene.screens_pause",
    "title": "Screens: Pause the screens holds the picture; a project saved paused opens playing",
-   "since": "next",
+   "since": "0.2.553",
    "modes": [
     "full"
    ],
@@ -5160,6 +5176,22 @@
    "limit": 0.0,
    "fn": "heavy_terrain",
    "code": "25f6a0deb04dc04a"
+  },
+  {
+   "id": "heavy.roads",
+   "title": "Big ground with a long road: add, drag, the view turning",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test crane, a country road of about 1 km across it added and one of its points dragged, the project saved; then a second Fresing Render with a window opens it and turns the 3D view round the whole ground (the ground's hole modifier on every tile)",
+   "expected": 90,
+   "shows": "Whether adding and dragging a long road stays quick on this PC (s), the ribbon's size and the ground faces hidden under it, and how smoothly the 3D view turns with the roads' holes in the ground (pictures a second; judged only with a graphics card)",
+   "not_shown": "The road tools of the Surroundings maker (clicking the road's points), a render of the road",
+   "limit": 0.0,
+   "fn": "heavy_roads",
+   "code": "748e347c5f7e1a21"
   },
   {
    "id": "heavy.welds",
@@ -6044,6 +6076,7 @@
   "render_gpu",
   "render_pace",
   "render_stop",
+  "roads_line",
   "rules_switch",
   "scene_blur",
   "scene_format_fit",
@@ -6403,6 +6436,7 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
+   "scene.roads",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -6438,6 +6472,7 @@
    "heavy.mesh",
    "heavy.spool",
    "heavy.terrain",
+   "heavy.roads",
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.crane_drag"
@@ -6853,6 +6888,7 @@
     "maker.doors",
     "lifting.own_gear_use",
     "maker.terrain",
+    "scene.roads",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -6888,6 +6924,7 @@
     "heavy.mesh",
     "heavy.spool",
     "heavy.terrain",
+    "heavy.roads",
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.crane_drag"
@@ -6927,6 +6964,7 @@
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
+    "tour.roads",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7382,6 +7420,7 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
+   "scene.roads",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
