@@ -1,0 +1,43 @@
+{
+ "machine": "web machine, 4 cores, x86_64, Cycles on the processor (no graphics card)",
+ "picture": "960 x 540, 16 samples, no denoising; best of 2 after a warm-up",
+ "site_s": 1.003,
+ "water_refresh_s": 0.63,
+ "material_s": 0.206,
+ "bodies": {
+  "lake 1": 1033,
+  "pond 1": 919,
+  "river 1": 2856
+ },
+ "second_refresh_bodies": 0,
+ "second_refresh_ms": 0.89,
+ "dab_far_ms": {
+  "without_hook": 2.29,
+  "with_hook": 2.33
+ },
+ "stroke_end_far_ms": 1.2,
+ "stroke_end_far_written": {
+  "bodies": 0,
+  "tiles": 0,
+  "materials": 0
+ },
+ "stroke_end_lake_ms": 3.2,
+ "stroke_end_lake_written": {
+  "bodies": 1,
+  "tiles": 1,
+  "materials": 0
+ },
+ "ground_closures": 15,
+ "groups_with_band": 8,
+ "render_s": {
+  "without": 3.6,
+  "with": 3.78
+ },
+ "ratio": 1.05,
+ "cycles_closures_warning": {
+  "ground_without_band": 96,
+  "ground_with_band": 96,
+  "with_band_and_water": 96,
+  "note": "Cycles' own 'Maximum number of closures exceeded: 96 > 64' \u2013 0627b's 8 look groups, not raised by 0631b"
+ }
+}
