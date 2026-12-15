@@ -127,7 +127,7 @@ The refusals, the canvas, the window, Rigging (0655b / c); `core/lifting_shapes.
 - Looked at one small Cycles render of the put-on beam (not committed): the SB-10 level over the beam, the slings
   straight down from its padeyes, the top legs to the link.
 
-**Runs:** see below (filled in at the merge).
+**Runs:** 3 full / catch-up runs, merged as **0.2.560** (15 Dec). (1) `[full run]` red only in `test_stamps_breaker.py` – the date rolled past midnight; `main` already had 0695's fix, so `main` was merged in. (2) `[full run]` 49426559568 green after one "re-run failed jobs" of real-app `names` (Ctrl+S file-name dialog, not this change). (3) the catch-up 49492237202: `test_step_kinds_0585g` dump (lay set's Build; passed locally in 2 min) green on the first re-run, `test_drag_is_no_slower_with_the_plan` (0.451–0.453 vs ~0.446 s) on the second. Then a merge of main's task files only and the fast-forward.
 
 **Open points:**
 - The spreader is drawn with its plain own shape even for an own spreader with a model (0607): 0655c draws Rigging's
