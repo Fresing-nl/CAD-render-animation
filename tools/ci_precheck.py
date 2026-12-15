@@ -700,9 +700,9 @@ def catchup_decision(event: str, ref: str, sha: str, message: str | None = None,
         # what main brought, less its own version raises (version lines, other tasks' stamps): those are no code
         main_files, own = beyond_merge(base, main, version_at(main), keep_docs=True), changed_files(base, c)
         plan = ci_groups.catchup_plan(main_files, own, ROOT)
-        if plan["full"]:
+        if plan["full"]:                    # G is given back: a catch-up that must be full (decide_plan, M6)
             return None, (f"{c[:7]} ran green, but main brought " + "; ".join(plan["why"][:3])
-                          + (" …" if len(plan["why"]) > 3 else "")), ""
+                          + (" …" if len(plan["why"]) > 3 else "")), c
         return plan, (f"{c[:7]} ran green ({why}); since then only a merge of main ({len(main_files)} files main "
                       f"brought since {base[:7]}) and version lines / stamps / documents: the tests of what main "
                       f"brought, the tests this branch changed, the build"), c
@@ -749,19 +749,35 @@ def decide(event: str, ref: str, sha: str, before: str, run_id: str, api=gh_api,
     return decide_plan(event, ref, sha, before, run_id, api, sleep)[:3]
 
 
+def _claim_branch() -> str:
+    """The branch of the version claim on main ('' = free or unreadable); the tests replace it."""
+    try:
+        claim = current_claim()
+    except Exception:
+        return ""
+    return (claim or {}).get("branch", "") or ""
+
+
 def decide_plan(event: str, ref: str, sha: str, before: str, run_id: str, api=gh_api, sleep=time.sleep,
-                message: str | None = None) -> tuple[str, str, str, dict | None]:
+                message: str | None = None, claim_branch=None) -> tuple[str, str, str, dict | None]:
     """(mode, artifacts run id, why, lane / catch-up plan or None). After reuse and docs, a catch-up (task 0383) is
-    tried before a lane run: a catch-up proves the tree, a lane run does not."""
+    tried before a lane run: a catch-up proves the tree, a lane run does not. Task 0584e (M6): the merge of the task
+    holding the version claim (a session's land step, or a train) whose catch-up would have to be full because of what
+    main brought runs FULL, never lane – main cannot reuse a lane run, so it would run everything again after the
+    fast-forward (0584d and 0720 both paid for that)."""
     stale = stale_decision(event, ref, sha, api)
     if stale:
         return "stale", run_id, stale, None
     mode, art, why = _decide(event, ref, sha, before, run_id, api, sleep)
     if mode != "full":
         return mode, art, why, None
-    plan, up_why, _g = catchup_decision(event, ref, sha, message, api)
+    plan, up_why, g = catchup_decision(event, ref, sha, message, api)
     if plan:
         return "catchup", run_id, up_why, plan
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ""
+    if g and branch and branch == (_claim_branch() if claim_branch is None else claim_branch):
+        return mode, art, (f"{why} – the merge of the task holding the version claim, and its catch-up would have to "
+                           f"be full ({up_why}): a full run, which main can reuse (never a lane run)"), None
     plan, lane_why = lane_decision(event, ref, sha, message)
     if plan:
         return "lane", run_id, lane_why, plan

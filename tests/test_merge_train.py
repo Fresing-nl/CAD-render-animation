@@ -162,7 +162,8 @@ def test_a_batch_merges_counts_tasks_rows_and_writes_one_version(repo):
     got = mt.build(main, [entry("0601", a), entry("0602", b), entry("0604", d), entry("0603", c)],
                    lambda: "0.2.545", DAY, repo)
     assert got["merged"] == ["0601", "0602", "0603"] and got["version"] == "0.2.545"
-    assert "0604" in got["back"] and "fresing_render/b.py" in got["back"]["0604"]
+    # 0604 meets 0602 (not on main yet), not main: it waits for the next train, it is not sent back (task 0584e)
+    assert "0604" in got["wait"] and "fresing_render/b.py" in got["wait"]["0604"] and "0604" not in got["back"]
     h = got["head"]
     assert show(repo, h, "tools/ci_real_app.py") == "GROUPS = 10"               # two raises add up (driver)
     assert '__version__ = "0.2.545"' in show(repo, h, S.INIT)
@@ -457,16 +458,31 @@ def test_a_red_train_that_names_nobody_halves_the_next(repo, monkeypatch):
     assert mt.read_train(main_file(env, mt.TRAIN))["train"]["tasks"] == ["0601"]
 
 
-def test_a_conflicting_task_is_sent_back_at_the_start(repo):
+def test_a_task_that_conflicts_with_a_passenger_waits_then_meets_only_main(repo):
+    """Task 0584e: 0602 conflicts with 0601, which is not on main yet – merging main would help nothing, so it is not
+    sent back: it waits at the front. When 0601 has landed, the next train is 0602 alone against main: then it goes
+    back, with the right words (merge main). It cannot loop: the first task of a train only meets main."""
     env = FakeEnv(repo)
     task_branch(repo, "0601", {"fresing_render/b.py": "B = 1\n", "changes/0601.md": "# A\n\n- a\n"})
     task_branch(repo, "0602", {"fresing_render/b.py": "B = 2\n", "changes/0602.md": "# B\n\n- b\n"})
+    task_branch(repo, "0603", {"fresing_render/c.py": "C = 1\n"})
     queued(env, "0601", "0602")
+    queued(env, "0603")
     out = []
     mt.step(env, log=out.append)
     st = mt.read_train(main_file(env, mt.TRAIN))
-    assert st["train"]["tasks"] == ["0601"] and st["waiting"] == []
-    assert any("task 0602 sent back: a conflict with task(s) 0601 in fresing_render/b.py" in x for x in st["log"])
+    assert st["train"]["tasks"] == ["0601", "0603"] and [e["task"] for e in st["waiting"]] == ["0602"]
+    assert not any("0602 sent back" in x for x in st["log"])
+    assert any("task 0602 waits for the next train: a conflict with task(s) 0601 in fresing_render/b.py" in x
+               and "not on main yet" in x for x in st["log"]), st["log"]
+    assert "waiting for the next train: 0602" in out[-1]
+    env.give_run(st["train"]["sha"], st["train"]["branch"])
+    assert mt.step(env, log=out.append) == 0 and "landed on main" in out[-1], out
+    mt.step(env, log=out.append)                                     # the next train: 0602 meets main alone
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert st["train"] is None and st["waiting"] == []
+    assert any("task 0602 sent back: a conflict with main in fresing_render/b.py" in x and "merge main into your "
+               "branch" in x for x in st["log"]), st["log"]
 
 
 def test_the_dry_step_pushes_a_dry_branch_and_never_touches_main(repo):
@@ -510,3 +526,117 @@ def test_a_dry_branch_gets_its_task_number_from_the_queue(repo):
     assert mt.task_for_branch(env, "task/0585d3-x") == "0585d3"
     assert mt.task_for_branch(env, "claude/cad-render-task-0715-on7vj9") == "0715"
     assert mt.task_for_branch(env, "claude/no-number") == "claude/no-number"
+
+
+# ------------------------------------------------------------------- task 0584e: the lead review's fixes M1, M2
+
+def test_m1_report_push_then_queue_the_landed_tree_holds_the_report(repo):
+    """M1: the report goes to the task's own branch FIRST, then --queue; the train takes the branch's head at its start,
+    so main gets the report and the "Done" row with the code. A report pushed after the train left stays behind –
+    --queue's last line says so."""
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    green = git(repo, "rev-parse", "origin/task/0601-x")
+    env.give_run(green, "task/0601-x")
+    git(repo, "checkout", "-q", "task/0601-x")
+    rep = commit(repo, {"tasks/0601-a.md": "## Report\n\nall done\n",
+                        "TASKS.md": TASKS.replace("| 0601 | A | open |", "| 0601 | A | done – train |")}, "report")
+    git(repo, "push", "-q", "origin", "task/0601-x")
+    out = []
+    assert mt.queue("0601", "task/0601-x", False, env=env, log=out.append) == 0, out
+    assert "nothing pushed after this rides along" in out[-1] and "No report push" not in out[-1]
+    e = mt.read_train(main_file(env, mt.TRAIN))["waiting"][0]
+    assert e["sha"] == green                                    # the queued commit is the green one, its run counts
+    assert mt.step(env, log=out.append) == 0
+    t = mt.read_train(main_file(env, mt.TRAIN))["train"]
+    assert env.is_ancestor(rep, t["sha"])
+    commit(repo, {"tasks/0601-a.md": "## Report\n\nall done\n\nlate words\n"}, "late report")  # after the train left
+    git(repo, "push", "-q", "origin", "task/0601-x")
+    env.give_run(t["sha"], t["branch"])
+    assert mt.step(env, log=out.append) == 0 and "landed on main" in out[-1], out
+    assert main_file(env, "tasks/0601-a.md") == "## Report\n\nall done"
+    assert "| 0601 | A | done – train |" in main_file(env, "TASKS.md")
+
+
+def test_m1_queue_says_when_no_report_push_came_after_the_green_run(repo):
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    env.give_run(git(repo, "rev-parse", "origin/task/0601-x"), "task/0601-x")
+    out = []
+    assert mt.queue("0601", "task/0601-x", False, env=env, log=out.append) == 0
+    assert "No report push after the green run" in out[-1] and "BEFORE --queue" in out[-1]
+
+
+def _main_run(env, conclusion="failure", status="completed", attempt=1):
+    env.fetch_main()
+    sha = git(env.cwd, "rev-parse", "origin/main")
+    run = env.give_run(sha, "main", conclusion=conclusion, status=status)
+    run["run_attempt"] = attempt
+    return run
+
+
+def test_m2_a_red_main_is_re_run_once_then_no_new_train_until_it_is_green(repo):
+    """M2: 15 Dec, main's run 49572291195 went red after a merge and nobody looked. Before a new train the step looks at
+    main's newest run (walking back over task-list commits, which get none): red -> its failed jobs re-run once, the
+    train waits; still red -> no new train, ONE line in the log (not one per step), --queued shows it; main green again
+    -> the mark goes and the train starts."""
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    run = _main_run(env)                                       # main red, before the queue lines (task-list commits)
+    queued(env, "0601", "0603")
+    out = []
+    assert mt.step(env, log=out.append) == 0 and "re-run once" in out[-1], out
+    assert env.reruns == [run["id"]] and mt.read_train(main_file(env, mt.TRAIN))["train"] is None
+    run["status"], run["conclusion"] = "in_progress", None      # the re-run goes: still waiting
+    assert mt.step(env, log=out.append) == 0 and "being re-run" in out[-1]
+    run["status"], run["conclusion"] = "completed", "failure"   # the re-run is red too
+    env.logs = "FAILED tests/test_lead_bars.py::test_x - AssertionError\n"
+    assert mt.step(env, log=out.append) == 0
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert st["train"] is None and st["main_red"]["run"] == str(run["id"])
+    reds = [x for x in st["log"] if "main red in run" in x]
+    assert len(reds) == 1 and "tests/test_lead_bars.py" in reds[0]
+    assert env.reruns == [run["id"]]                            # re-run once only
+    for _ in range(2):                                         # the 15-minute timer: no second line, no train
+        assert mt.step(env, log=out.append) == 0 and "No new train" in out[-1]
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert len([x for x in st["log"] if "main red in run" in x]) == 1 and st["train"] is None
+    shown = "\n".join(mt.describe_train(main_file(env, mt.TRAIN)))
+    assert "NO NEW TRAIN" in shown and str(run["id"]) in shown
+    # the fix comes to main (the claim path) and its run is green: the mark goes, the train starts
+    env.push_main({"fresing_render/fix.py": "F = 1\n"}, "the fix, by the claim path")
+    _main_run(env, conclusion="success")
+    assert mt.step(env, log=out.append) == 0, out
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert st["main_red"] is None and st["train"] and st["train"]["tasks"] == ["0601", "0603"]
+    assert any("main green again" in x for x in st["log"])
+
+
+def test_m2_a_going_or_missing_main_run_lets_the_train_start(repo):
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    _main_run(env, conclusion=None, status="in_progress")      # e.g. the reuse run after the last train landed
+    queued(env, "0601")
+    out = []
+    assert mt.step(env, log=out.append) == 0 and mt.read_train(main_file(env, mt.TRAIN))["train"], out
+    assert env.reruns == []
+
+
+def test_m2_a_red_run_under_task_list_commits_still_counts(repo):
+    """Queue lines and the lead's TASKS.md edits get no run: the step walks back to the commit that has one."""
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    run = _main_run(env, attempt=2)                            # red after its re-run
+    env.push_main({"TASKS.md": main_file(env, "TASKS.md") + "| 0700 | lead | open |\n"}, "lead edit")
+    queued(env, "0601")
+    out = []
+    assert mt.step(env, log=out.append) == 0 and "main red in run" in out[-1], out
+    assert env.reruns == [] and mt.read_train(main_file(env, mt.TRAIN))["main_red"]["run"] == str(run["id"])
+
+
+def test_a_dry_step_with_nothing_given_ends_green():
+    """A hand-started dry run with no branches and nobody waiting proves the App's key: it must not end red."""
+    class E:
+        pass
+    out = []
+    assert mt._dry_step(E(), "0" * 40, [], 6, "", out.append) == 0 and "key" in out[-1]

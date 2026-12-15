@@ -18,8 +18,8 @@ on:
     paths: ["tasks/TRAIN.md"]          # a session queued, or the train wrote its state: next step
   workflow_run:
     workflows: [Tests]
-    types: [completed]                 # a train's run (or its re-run) ended: next step
-    branches: ["train/**"]
+    types: [completed]                 # a train's run (or its re-run) ended: next step; main's own run ended: a red
+    branches: ["train/**", "main"]     # one stops new trains, a green one lets them go (task 0584e, M2)
   schedule:
     - cron: "4,19,34,49 * * * *"       # the safety net: a missed event costs at most 15 minutes
   workflow_dispatch:

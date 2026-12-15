@@ -18,7 +18,8 @@ K waiting tasks, merges them onto main with the counts driver, writes ONE versio
 release). A red train: failed jobs re-run once; still red -> ``after_red`` sends back the tasks the failing tests name,
 else the next train takes half. The train holds the version claim (tasks/MERGING.md) like a session, so the claim path
 (``ci_status.py --claim``) stays the fallback and both never merge at once.
-    python3 tools/merge_train.py --queue [--no-version]   # a session, after its green [full run] (then end the turn)
+    python3 tools/merge_train.py --queue [--no-version]   # a session, after its green [full run] AND its report push
+                                                          # (then end the turn: nothing pushed after it rides along)
     python3 tools/merge_train.py --queued                 # the train's waiting list, the train on its way, the log
     python3 tools/merge_train.py --step                   # one step of the train (the workflow runs it)
     python3 tools/merge_train.py --step --dry [--branches a,b]   # build + push train/dry-<time>; never main, no claim
@@ -255,6 +256,8 @@ RIDE_LINE = re.compile(rf"^train (?P<version>\d+\.\d+\.\d+|no version) · (?P<br
                        rf" · tasks (?P<tasks>{TASK_NO}(?:, {TASK_NO})*) · started (?P<when>{WHEN})"
                        rf"(?: · re-runs (?P<reruns>\d+))?\s*$")
 HOLD_LINE = re.compile(r"^next train: at most (?P<n>\d+) tasks?\b")
+#: task 0584e (M2): main's own run is red (after one re-run of its failed jobs) – no new train until it is green
+MAIN_RED_LINE = re.compile(rf"^main red: run (?P<run>\d+) · since (?P<when>{WHEN})\b")
 WAIT_HEAD, RIDE_HEAD, LOG_HEAD = "## Waiting", "## On the train", "## Left the train"
 LOG_KEEP = 30
 TRAIN_HEAD = (
@@ -285,7 +288,7 @@ def read_train(text: str) -> dict:
     """tasks/TRAIN.md -> {waiting: [entries], train: entry | None, riding: [entries of the tasks on it], hold: int |
     None, log: [lines]}. A task's line moves from Waiting to On the train while it rides, so a red train can put it
     back with its green commit and run."""
-    out = {"waiting": [], "train": None, "riding": [], "hold": None, "log": []}
+    out = {"waiting": [], "train": None, "riding": [], "hold": None, "main_red": None, "log": []}
     part = ""
     for ln in (text or "").splitlines():
         s_ = ln.strip()
@@ -309,6 +312,10 @@ def read_train(text: str) -> dict:
         if m and part != LOG_HEAD:
             out["hold"] = int(m.group("n"))
             continue
+        m = MAIN_RED_LINE.match(s_)
+        if m and part != LOG_HEAD:
+            out["main_red"] = m.groupdict()
+            continue
         if part == LOG_HEAD and s_.startswith("- "):
             out["log"].append(s_)
     return out
@@ -330,7 +337,9 @@ def write_train(state: dict, log_add=()) -> str:
     ride = ([format_ride(state["train"])] + [format_wait(e) for e in state.get("riding", [])]
             if state.get("train") else []) + (
         [f"next train: at most {state['hold']} task{'s' if state['hold'] != 1 else ''} (a red train named no task)"]
-        if state.get("hold") else [])
+        if state.get("hold") else []) + (
+        [f"main red: run {state['main_red']['run']} · since {state['main_red']['when']} (no new train until main's "
+         "run is green)"] if state.get("main_red") else [])
     if ride:
         out += "\n" + RIDE_HEAD + "\n\n" + "".join(x + "\n" for x in ride)
     if log:
@@ -477,11 +486,13 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
     numbers – a catch-up for the precheck); every next task is merged into it. A task that conflicts outside the task
     list is handed back. Then ONE version for all (``version_of()`` is asked only when the batch needs one) written by
     ``stamps.stamp`` – version lines, "next" stamps, tour sets, CHANGELOG from every fragment. One commit.
-    -> {merged, back: {task: why}, head, version ('' = none), message}."""
+    A task that conflicts only with a fellow passenger (not with main) is not sent back: that task is not on main yet,
+    so merging main helps nothing – it waits again at the front (``wait``) and meets only main on a later train (task
+    0584e). -> {merged, back: {task: why}, wait: {task: why}, head, version ('' = none), message}."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import stamps
     install_driver(cwd)
-    merged, back = [], {}
+    merged, back, wait = [], {}, {}
     started = False
     for e in entries:
         sha = e.get("head") or e["sha"]          # the branch's head: the green commit plus its report push, if any
@@ -495,11 +506,20 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
         else:
             left = _merge(cwd, sha, f"Train: task {e['task']} ({e['branch']})")
             if left:
-                back[e["task"]] = "a conflict with task(s) " + ", ".join(merged) + " in " + ", ".join(left[:3])
+                # with main alone it merges? Then the conflict is with a passenger: it waits, it is not sent back
+                alone = git("merge-tree", "--write-tree", "--name-only", "--no-messages", main, sha, cwd=cwd,
+                            check=False)
+                conflicts = [f for f in alone.stdout.splitlines()[1:] if f.strip()] if alone.returncode == 1 else []
+                if alone.returncode == 0 or (alone.returncode == 1 and all(
+                        f == DOC_PATHS[0] or f.startswith(DOC_PATHS[1]) for f in conflicts)):
+                    wait[e["task"]] = ("a conflict with task(s) " + ", ".join(merged) + " in " + ", ".join(left[:3])
+                                       + ", which are not on main yet")
+                else:
+                    back[e["task"]] = "a conflict with main in " + ", ".join(conflicts[:3] or left[:3])
                 continue
         merged.append(e["task"])
     if not merged:
-        return {"merged": [], "back": back, "head": "", "version": "", "message": ""}
+        return {"merged": [], "back": back, "wait": wait, "head": "", "version": "", "message": ""}
     # where the tasks first left main: a number a branch guessed (or a claim it lost) above that is moved to the new
     # version, as stamps.py --land does with its own fork point – the oldest fork of the batch covers every task's
     forks = [stamps.fork_version(e.get("head") or e["sha"], main, cwd) for e in entries if e["task"] in merged]
@@ -532,7 +552,7 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
         msg += "\n\n" + trailer
     git("commit", "-q", "--allow-empty", "-m", msg, cwd=cwd)
     head = git("rev-parse", "HEAD", cwd=cwd).stdout.strip()
-    return {"merged": merged, "back": back, "head": head, "version": version, "message": msg}
+    return {"merged": merged, "back": back, "wait": wait, "head": head, "version": version, "message": msg}
 
 
 # ------------------------------------------------------------------------------------------- after a red train
@@ -851,6 +871,15 @@ def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, 
         t = state["train"]
         if t:
             return _ride(env, state, t, main_sha, now, log)
+        if not state["waiting"] and not state.get("main_red"):
+            log("Nothing waits for the train.")
+            return 0
+        stop = _main_check(env, state, main_sha, now, log)
+        if stop is not None:
+            return stop
+        if state.get("main_red"):                        # main is green again: the mark was taken off
+            main_sha = env.fetch_main()
+            state = read_train(env.main_text(TRAIN))
         if not state["waiting"]:
             log("Nothing waits for the train.")
             return 0
@@ -862,6 +891,48 @@ def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, 
     except Later as exc:
         log(f"GitHub could not be asked just now ({exc}) – nothing changed; the next step tries again.")
         return 0
+
+
+def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
+    """Task 0584e (M2): before a new train, main's own Tests run – the newest commit of main that has a run (the
+    task-list commits get none; as ``_proven_sha``). Red: its failed jobs are re-run once and the train waits for that;
+    still red: NO new train – one line in "Left the train" per red run, and a mark ``--queued`` shows – until main's
+    run is green (the fix comes by the claim path or a train the lead lets through by hand). A run going, or no run at
+    all: the train goes on. None = go on; an int = the step ends here with it."""
+    st, run = _proven_sha(env, main_sha, "main")
+    attempt = int((run or {}).get("run_attempt") or 1)
+    if st == "red" and attempt <= 1:
+        if env.rerun_failed(run):
+            log(f"main's run {run['id']} is red – its failed jobs are re-run once; the train waits for it.")
+            return 0
+    if st == "going" and attempt > 1:
+        log(f"main's run {run['id']} is being re-run (attempt {attempt}) – the train waits for it.")
+        return 0
+    mark = state.get("main_red")
+    if st == "red":
+        if mark and mark["run"] == str(run["id"]):
+            log(f"No new train: main's run {run['id']} is red (since {mark['when']}).")
+            return 0
+        failing = sorted(failing_names(env.failed_logs(run)))
+        names = ", ".join(failing[:5]) or "no test named in the logs"
+        line = (f"{now} main red in run {run['id']} after a re-run ({names}): no new train until main is green – "
+                "the fix goes in by the claim path")
+
+        def change(st_):
+            return dict(st_, main_red={"run": str(run["id"]), "when": now}), [line]
+        ok, err = _write_state(env, change, f"Merge train: main's run {run['id']} is red – no new train")
+        log(line + ("" if ok else f" (could not write: {err})"))
+        return 0 if ok else 1
+    if mark:
+        line = f"{now} main green again ({st}, run {(run or {}).get('id', '–')}): the train goes on"
+
+        def clear(st_):
+            return dict(st_, main_red=None), [line]
+        ok, err = _write_state(env, clear, "Merge train: main green again")
+        log(line + ("" if ok else f" (could not write: {err})"))
+        if not ok:
+            return 1
+    return None
 
 
 def _take(env, state: dict, main_sha: str, k: int) -> tuple[list[dict], dict]:
@@ -922,7 +993,9 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
             if got:
                 for t_, why in got["back"].items():
                     back[t_] = f"{why} – merge main into your branch, push, queue again"
-        lines = _send_back_lines(now, back)
+        waits = (got or {}).get("wait") or {}
+        lines = _send_back_lines(now, back) + [f"{now} task {t_} waits for the next train: {why}"
+                                               for t_, why in waits.items()]
         if not got or not got["merged"]:
             def change(st):
                 new, _ = _without(back)(st)
@@ -959,7 +1032,8 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
             log(f"The train branch {branch} could not be pushed: {err}")
             return 1
     log(f"Train {version or '(no version)'} on {branch}: tasks {', '.join(got['merged'])}"
-        + (f"; sent back: {', '.join(back)}" if back else "") + ".")
+        + (f"; sent back: {', '.join(back)}" if back else "")
+        + (f"; waiting for the next train: {', '.join(waits)}" if waits else "") + ".")
     return 0
 
 
@@ -1141,8 +1215,9 @@ def _dry_step(env, main_sha, entries, k, trailer, log) -> int:
     for t_, why in back.items():
         log(f"dry: task {t_} left out: {why}")
     if not take:
-        log("dry: no task ready – nothing built.")
-        return 1
+        log("dry: no task ready – nothing built." if entries else "dry: no task given and none waiting – nothing "
+            "built (the App's key and the checkout worked).")
+        return 1 if entries else 0
     import time
     t0 = time.monotonic()
     note = "Dry run of the merge train (task 0584d): built and tested, never merged into main"
@@ -1157,6 +1232,8 @@ def _dry_step(env, main_sha, entries, k, trailer, log) -> int:
         secs = time.monotonic() - t0
         for t_, why in got["back"].items():
             log(f"dry: task {t_} would go back: {why}")
+        for t_, why in got.get("wait", {}).items():
+            log(f"dry: task {t_} would wait for the next train: {why}")
         if not got["merged"]:
             log("dry: nothing merged.")
             return 1
@@ -1250,8 +1327,11 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print) -> int:
     st = read_train(env.main_text(TRAIN))
     pos = [e["task"] for e in st["waiting"]].index(task) + 1
     extra = (" It rides now with an older commit; this one waits for the next train." if said == ["newer"] else "")
-    log(f"QUEUED for the merge train: task {task} ({sha[:7]}, run {run['id']}), place {pos}.{extra} End the turn: "
-        "the train merges it, or sends it back with a line in tasks/TRAIN.md.")
+    report = "" if head != sha else (" (No report push after the green run: the train takes the branch as it is "
+                                     "– the report push comes BEFORE --queue.)")
+    log(f"QUEUED for the merge train: task {task} ({sha[:7]}, run {run['id']}), place {pos}.{extra}{report} End the "
+        "turn: nothing pushed after this rides along – the train merges the branch as it is now, or sends it back "
+        "with a line in tasks/TRAIN.md.")
     return 0
 
 
@@ -1271,6 +1351,9 @@ def describe_train(text: str) -> list[str]:
         t = st["train"]
         out.append(f"On the train: {t['version']} · {t['branch']} · tasks {', '.join(t['tasks'])} · started {t['when']}"
                    + (f" · re-runs {t['reruns']}" if t["reruns"] else ""))
+    if st["main_red"]:
+        out.append(f"NO NEW TRAIN: main's run {st['main_red']['run']} is red (since {st['main_red']['when']}) – the "
+                   "fix goes in by the claim path; the train starts again when main's run is green.")
     if st["hold"]:
         out.append(f"The next train takes at most {st['hold']} (a red train named no task).")
     out.append(f"Waiting ({len(st['waiting'])}):" if st["waiting"] else "Nothing waits for the train.")
