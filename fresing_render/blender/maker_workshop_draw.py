@@ -11,7 +11,10 @@ runs while no tool is on. It draws over everything (no depth test), a little abo
 * the **picked** item (``maker.pick``): a corner, a wall, an opening, a column, a crane's runway area or a room's
   outline;
 * the **cranes' runways** (task 0623c) while the step 6 Cranes is open, a crane is picked, or the page holds
-  ``cranes_step``: each runway's two rails and the floor area its bridge sweeps (``maker_cranes.placed``).
+  ``cranes_step``: each runway's two rails and the floor area its bridge sweeps (``maker_cranes.placed``);
+* while a tool of ``ops_maker_mezz`` runs (task 0624c): the **decks and stairs** already there (``decks``, thin), the
+  **deck** being drawn or dragged (``mezz``), the **stair** under the mouse (``stair``: red when it cannot stand there)
+  and the **marking** being drawn (``paths``: its middle line, a walkway's edges).
 
 The help line at the bottom stays 0619's (``maker_window.say``).
 """
@@ -27,13 +30,15 @@ RED = (1.0, 0.25, 0.2, 1.0)
 WHITE = (1.0, 1.0, 1.0, 0.9)
 
 DRAW: dict = {"chain": [], "clicks": [], "thickness": 0.3, "outline": [], "opening": None, "plan": [],
-              "point": None, "show_pick": True}
+              "point": None, "show_pick": True,
+              "decks": [], "mezz": [], "stair": None, "paths": []}       # task 0624c: ops_maker_mezz's tools
 _HOLD: set = set()
 _HANDLE: list = []
 _PICK_CACHE: dict = {"key": None, "shapes": ()}
 DRAWN = [0]                                # how often the handler drew (tests)
 STEP_FOLD = "maker_ws_step_cranes"         # 0623b's step 6 Cranes (``ui_maker_workshop.FOLD`` + its key)
 RAIL = (1.0, 0.8, 0.15, 1.0)               # the runway's rails (amber)
+MEZZ_TOOLS = ("mezz", "stair", "marking")  # task 0624c: the WHO of ops_maker_mezz's tools
 AREA = (1.0, 0.8, 0.15, 0.08)              # the floor area a bridge sweeps
 
 
@@ -54,6 +59,8 @@ def release(who: str = "", everything: bool = False) -> None:
         DRAW.update(chain=[], clicks=[], outline=[], opening=None, point=None)
     if who == "plan" or everything:
         DRAW["plan"] = []
+    if who in MEZZ_TOOLS or everything:                   # task 0624c
+        DRAW.update(decks=[], mezz=[], stair=None, paths=[], point=None)
     if not _HOLD:
         while _HANDLE:
             try:
@@ -264,6 +271,27 @@ def draw_view() -> None:
                     batch_for_shader(line, "LINES", {"pos": pos}).draw(line)
                 line.uniform_float("lineWidth", 3.0 * scale)
                 line.uniform_float("color", RAIL)
+                batch_for_shader(line, "LINES", {"pos": pos}).draw(line)
+        if DRAW["decks"]:                                 # task 0624c: the mezzanines' tools
+            loops(DRAW["decks"], WHITE, 1.5)
+        if DRAW["mezz"]:
+            tint(DRAW["mezz"], (1.0, 0.55, 0.1, 0.25))
+            loops(DRAW["mezz"], ORANGE, 2.0)
+        if DRAW["stair"] is not None:
+            shapes, bad = DRAW["stair"]
+            col = RED if bad else CYAN
+            tint(shapes, (col[0], col[1], col[2], 0.3))
+            loops(shapes, col, 2.5)
+        if DRAW["paths"]:
+            pos = [(q[0], q[1], Z) for path in DRAW["paths"] for seg in zip(path, path[1:]) for q in seg]
+            if pos:
+                line.uniform_float("viewportSize", (region.width, region.height))
+                if under is not None:
+                    line.uniform_float("lineWidth", 6.0 * scale)
+                    line.uniform_float("color", under)
+                    batch_for_shader(line, "LINES", {"pos": pos}).draw(line)
+                line.uniform_float("lineWidth", 2.0 * scale)
+                line.uniform_float("color", ORANGE)
                 batch_for_shader(line, "LINES", {"pos": pos}).draw(line)
         if DRAW["outline"]:
             loops(DRAW["outline"], ORANGE, 2.0)
