@@ -231,7 +231,7 @@ while no tool runs (today the handler is on only while a tool runs); `ui_maker_w
 outside `MW.PICK_KINDS` – a crane row on the page that picks needs "crane" allowed there (`maker_cranes.picked` reads
 it). `fresing.ws_crane_lead` takes `crane=` (empty = picked / only one).
 
-**Runs.** See TASKS.md row (filled at the merge).
+**Runs.** 2: the `[full run]` 49400851894 green (11.1 min); the landing run 49457567033 (lane, `--no-version`) green (6.3 min); no red run. Main fast-forwarded to `86f72102c` after one merge of queue-only commits.
 
 ---
 
