@@ -30,6 +30,11 @@ fn(id="paths.grip", order=1075, short="Tensioner grip", title="A tensioner that 
    tour=("lay_line",), pccheck=("cables.grip",), lesson="lay:5", since="0.2.477",
    manual_estimate=("use", 1800, "close each tensioner's pads on the cable, keep the cable straight between them "
                                  "through the lay and work out the tension each tensioner holds"))
+fn(id="paths.along", order=1077, short="Bend and pull", title="The bend and the pull along the whole cable: every station, the tightest first",
+   family="offshore", panel="FRESING_PT_cables", fold="fr_cables_along", button="fresing.cable_tightest_frame",
+   guide="along", tour=("along",), pccheck=("cables.along",), lesson="lay:10", since="next",
+   manual_estimate=("use", 2400, "work out the bend radius at every sheave, roller, tensioner and the touch-down and the "
+                                 "pull at each station along the lay, frame by frame, and find the tightest"))
 
 fn(id="paths.cable_kinds", order=1080, title="Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
    family="offshore", panel="FRESING_PT_cables", prop="cable_kind", text="Kind", guide="cable-kinds",
