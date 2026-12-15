@@ -2191,7 +2191,7 @@ def maker_terrain_photo(ctx):
             f"{secs['photo']:.1f} s with the photo, {secs['app']:.1f} s with the app's look ({ratio:.2f} ×)")
 
 
-@line("scene.plants", "Surroundings maker: trees, bushes, rocks and grass painted on the ground", "next",
+@line("scene.plants", "Surroundings maker: trees, bushes, rocks and grass painted on the ground", "0.2.569",
       what="Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted "
            "where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and "
            "stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked "

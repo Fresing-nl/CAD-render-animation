@@ -11,7 +11,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.567", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.569", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
     patches of gravel, grass and sand, one raised mound – seen from a camera high on one side. Task 0628b: the plants
@@ -56,7 +56,7 @@ stop("outdoor_terrain", LOOK, "outdoor", "The ground round the crane",
      "Open Fresing > Surroundings maker…, Outdoor: Ground area says 128 × 128 m · 0.5 m; Raise, Lower, Smooth and "
      "Flatten shape it where you drag in the window's view; Paint with Gravel paints it; View: Map shows the ground "
      "kinds in colour with height lines.", where="Fresing > Surroundings maker… (Outdoor)",
-     since="0.2.474", changed="next", check=_check_outdoor, order=296)
+     since="0.2.474", changed="0.2.569", check=_check_outdoor, order=296)
 
 
 def _check_photo(scene):
@@ -81,7 +81,7 @@ stop("outdoor_photo", LOOK, "outdoor", "A photo ground on a swatch",
      "Surroundings maker…, Outdoor, 3 Ground, the swatch is called \"Gravel path 2 m\"; with More, under \"… is Gravel\" "
      "the row Look: Gravel path 2 m · Pick… · App look. Pick… opens the Assets window on Materials with \"Use for … "
      "(ground)\"; App look gives the swatch its gravel look and name back.",
-     where="Fresing > Surroundings maker… (Outdoor > 3 Ground, More)", since="0.2.567", changed="next", check=_check_photo,
+     where="Fresing > Surroundings maker… (Outdoor > 3 Ground, More)", since="0.2.567", changed="0.2.569", check=_check_photo,
      order=296.5)
 
 
@@ -96,4 +96,4 @@ stop("outdoor_plants", LOOK, "outdoor", "Trees, bushes, rocks and grass",
      "thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees "
      "grow into each other. The tour painted these six plant layers itself: the Outdoor tab's buttons to add and "
      "paint them come in a later update.", where="Fresing > Surroundings maker… (Outdoor)",
-     since="next", check=_check_plants, order=296.7)
+     since="0.2.569", check=_check_plants, order=296.7)

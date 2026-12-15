@@ -1537,7 +1537,7 @@ def heavy_terrain(ctx):
             f"project {size:.1f} MB")
 
 
-@line("heavy.plants", "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed", "next", (H,),
+@line("heavy.plants", "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed", "0.2.569", (H,),
       expected=240,
       what="Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) "
            "with a broadleaf and a conifer layer painted: first a patch of about 10,000 trees, then the whole ground "
