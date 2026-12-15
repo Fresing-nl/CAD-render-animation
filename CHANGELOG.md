@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.553 – 15 Dec 2026 – Pause the screens; screens' fixes (task 0579f)
+
+- **Lead motions (top bar) > Pause the screens**: one button holds every screen's picture while the animation goes on;
+  pressed again (Play the screens) they play on. Works in the Client view too. Never saved: a project always opens
+  playing; Build & play and Stop let the screens play again.
+- **Screens**: a video kept beside the project that is missing where the project opens (the folder was not sent along)
+  now shows the standby picture instead of a bright pink screen, and its row says "missing".
+- **Screens**: a second scene with another frame rate plays the screens at the right speed when it renders.
+- **Screens**: a project saved while "Add screen…" waited for a click no longer opens with it switched on.
+- **Screens**: Shape in the view stays quick on a big model (the screen is no longer looked up in the whole file at
+  every mouse move), and its handles go away when another project is opened while it runs.
+
 ## 0.2.552 – 15 Dec 2026 – A lay route you can click (task 0715)
 
 - **Draw cable route** (4 Motion > Cables and paths): **one click on a tensioner** (its frame or a track) takes the

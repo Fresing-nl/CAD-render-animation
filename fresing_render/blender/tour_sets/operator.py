@@ -10,7 +10,7 @@ from ..tour import Build, MACH, _look, _mill_with_cnc, _shot, stop, tour_set
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.526",
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.553",
           order=500)
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
@@ -137,7 +137,7 @@ stop("screen_pause", MACH, "operator", "Pause all screens (Client view)",
      "through the time line: the picture stays. Open Lead motions on the top bar: 'Play the screens' (▶) "
      "lets them play on with the animation, 'Pause the screens' (⏸) holds them again. It works in the Client view "
      "too, and a project saved while paused opens playing.",
-     where="Lead motions (top bar) > Pause the screens", since="next", shot="Tour screen",
+     where="Lead motions (top bar) > Pause the screens", since="0.2.553", shot="Tour screen",
      setup=_pause_screens, check=_check_screen_pause, order=1051.2)
 
 

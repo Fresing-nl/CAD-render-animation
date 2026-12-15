@@ -2196,7 +2196,7 @@ def screen_step_line(ctx):
 
 
 @line("scene.screens_pause", "Screens: Pause the screens holds the picture; a project saved paused opens playing",
-      "next",
+      "0.2.553",
       what="Lead motions (top bar) > Pause the screens: the test mill's control panel screen plays the shipped test "
            "video; at frame 30 the button pauses every screen and the time line goes on to frame 60 – a small render "
            "(processor) there must read back the same video frame as at frame 30; Play the screens again and frame 60 "

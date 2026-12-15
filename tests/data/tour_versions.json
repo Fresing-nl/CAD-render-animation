@@ -223,8 +223,8 @@
   },
   "operator": {
    "added": "0.2.132",
-   "changed": "0.2.526",
-   "fp": "2fa8da0807beb3b8"
+   "changed": "0.2.553",
+   "fp": "7c4d53e9a6a512c2"
   },
   "outdoor": {
    "added": "0.2.474",
