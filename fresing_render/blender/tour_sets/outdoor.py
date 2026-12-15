@@ -11,7 +11,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.474", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.567", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
     patches of gravel, grass and sand, one raised mound – seen from a camera high on one side."""
@@ -71,4 +71,4 @@ stop("outdoor_photo", LOOK, "outdoor", "A photo ground on a swatch",
      "Surroundings maker…, Outdoor, 3 Ground, the swatch is called \"Gravel path 2 m\"; with More, under \"… is Gravel\" "
      "the row Look: Gravel path 2 m · Pick… · App look. Pick… opens the Assets window on Materials with \"Use for … "
      "(ground)\"; App look gives the swatch its gravel look and name back.",
-     where="Fresing > Surroundings maker… (Outdoor > 3 Ground, More)", since="next", check=_check_photo, order=296.5)
+     where="Fresing > Surroundings maker… (Outdoor > 3 Ground, More)", since="0.2.567", check=_check_photo, order=296.5)

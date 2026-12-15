@@ -2069,7 +2069,7 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
-@line("maker.terrain_photo", "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)", "next",
+@line("maker.terrain_photo", "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)", "0.2.567",
       what="Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, "
            "roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is "
            "given to the gravel swatch of the test terrain round the crane: its kind stays Gravel, it takes the "

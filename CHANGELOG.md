@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.567 – 15 Dec 2026 – Photo grounds on the terrain (task 0632)
+
+- **Surroundings maker > Outdoor > 3 Ground**: every swatch can take a real ground photo – a texture from Poly Haven,
+  ambientCG, your own or your company's. Under More: **Look: … · Pick…** opens the Assets window on Materials for
+  that swatch; **Use for <swatch> (ground)** puts the photo on it. The photo is drawn at its real size, with no seams
+  where the terrain's tiles meet and no grid of repeats from far away.
+- The swatch keeps its kind (gravel stays gravel for the travel and the paint brush) and takes the photo's name.
+  When the photo looks like another kind, one button offers it ("Looks like grass – make it Grass"); nothing changes
+  by itself. **App look** gives the swatch the app's own look and name back.
+- Only texture materials can be a ground; a part's look is refused in words. The photo travels inside the project
+  (its pictures are packed in) and comes back after Ctrl+Z, saving and opening again.
+
 ## 0.2.566 – 15 Dec 2026 – 3D page: soft light baked is the standard light (task 0742)
 
 - **3D page > Light**: **Soft light baked, sun live** is now the standard – in a new project's export window and in
