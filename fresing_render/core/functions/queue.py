@@ -42,7 +42,7 @@ fn(id="queue.one_queue", order=2610, short="One queue", title="One render queue 
 fn(id="render.pace", order=2620, short="Graphics card", title="A quieter graphics card: load, max temperature, quiet hours, when the queue is done",
    family="queue", panel="FRESING_PT_queue", button="fresing.queue_pace", guide="render-pace", tour=("render_pace",),
    pccheck=("render.pace", "queue.safe_end"), since="0.2.435",
-   changed="next")                                     # task 0703: Shut down never with unsaved work; plain words
+   changed="0.2.547")                                     # task 0703: Shut down never with unsaved work; plain words
 fn(id="queue.schemes", order=2630, task_ws=('sales', 'animator', 'video'), short="Every scheme", title="Every paint scheme", family="queue", panel="FRESING_PT_queue", fold="fr_queue_schemes",
    button="fresing.queue_schemes", guide="queue", tour=("schemes",), pccheck=("queue.schemes",), since="0.2.60",
    manual_estimate=("use", 600, "switch to each paint scheme and queue its render"))

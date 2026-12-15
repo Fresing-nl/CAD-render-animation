@@ -1127,7 +1127,7 @@ def render_pace(ctx):
     return f"card {card['temp']:.0f} °C read; 3 frames of 20 s at 50 %: 40 s rest; 84 °C waited 30 s"
 
 
-@line("queue.safe_end", "When the queue is done: unsaved work in a Fresing Render window keeps the PC on", "next",
+@line("queue.safe_end", "When the queue is done: unsaved work in a Fresing Render window keeps the PC on", "0.2.547",
       what="Task 0703 (0668 H 1): each open Fresing Render window keeps a small note beside the PC queue; a window "
            "with unsaved work keeps the PC on (the shut-down is never asked for, the reason is said), one that only "
            "renders keeps it on before sleep too, and a window that is gone no longer counts. Nothing is shut down "

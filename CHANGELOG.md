@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.547 – 15 Dec 2026 – The render queue: a safe Shut down and plain words (task 0703)
+
+- **7 Render queue > When done > Shut down** never closes your work: every open Fresing Render window tells the queue
+  whether it has unsaved work, and such a window keeps the PC on (a window that is still rendering or baking keeps it
+  awake too). The panel then says why: "The PC stayed on: …". Shut down and Sleep come only after Start queue's whole
+  queue – never after Stop, a failed job, Render animation or a Time test on its own, or while other jobs still wait.
+- After the PC or the app was restarted, a job that was rendering no longer shows "5 % done" for ever: it says in one
+  plain sentence that the renderer stopped and that Start queue renders it again (never Blender's start-up lines).
+- The job's box says **Processor** instead of "Graphics card" on a PC that renders without one.
+- A job that has rendered keeps the size it was rendered at when you change Size; a stopped job says what it renders
+  when started again.
+- The queue's rows shorten their words rather than cut the job's name, and "When done" and the graphics card's choice
+  are no longer cut off.
+- **Render animation** says that it started and how far it is ("Rendering now: 23 % · 6 min left") or where it waits.
+
 ## 0.2.546 – 15 Dec 2026 – Clips on a slow PC, the product video's camera, framing the machine (task 0698)
 
 - **Short clip for e-mail** on a slow PC: when its time is long, the question now offers **Half size (270p)** – the clip
