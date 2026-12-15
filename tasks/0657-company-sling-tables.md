@@ -1,0 +1,182 @@
+# 0657 – A company's own sling colours and sizes (0657a – 0657d)
+
+## Lead's review (14 Dec 2026 23:4x) – this file is the brief of 0657a, 0657b, 0657c, 0657d, 0657e
+
+- **The owner's answers to DESIGN §6:** asked one by one 14 Dec 23:3x – 23:5x – Q1 a Size and Length row, yes · Q2 one Round / Web sling piece
+  sized afterwards · Q3 the list plus a typed length ("not in your list") · **Q4 a "default" row the company marks** (a Default tick per kind in 0657a's format and 0657c's
+  window; without one: 2 t or the nearest row) · **Q5 one shade
+  per EN colour everywhere** (a small look change on EN slings – CHANGELOG line) · Q6 no colour dot on the end node ·
+  **Q7 chains and wire ropes too, now – piece 0657e** (grade, WLL per size and legs, tag colour,
+  drawn size; 0657a's file format leaves room: a `kind` per table – round, web, chain, wire_rope) · Q8 anyone who can write the Company folder.
+- **Order:** **0657a waits for 0690 merged** (0690 changes `core/lifting_pictures.py` and `core/lifting_set.py`); in
+  `core/lifting_wrap.py` only `sling_of` (0655a works beside you in other functions). → 0657b after 0657a and **0655b**
+  (`ui_gear.py`, `ops_gear.py`, `gear_nodes.py`) ∥ 0657c after 0657a (its Settings row through 0585f's sections
+  registry – merged 0.2.525; a Lifting section if there is none yet) → 0657d after both → **0657e** chains and wire ropes (after 0657d; findings first: EN 818 / EN 13414 tables, what
+  the gear window and the drawn legs need). 0657a with a version (F1 shows).
+- L3: a sling table never lists under "Your own equipment" (`by_kind`) – in 0657b.
+- **0584c's rules apply** (they may post-date the draft): never a version number on the branch – `since="next"`,
+  `changes/<task>.md`, the claim by `python3 tools/ci_status.py --claim --when-free` in the background, then
+  `tools/stamps.py --land`. Where a piece below says "merged with a version" / "no version", that is the land step's
+  job (`--claim --no-version` for an API piece that ships nothing visible).
+- **Take files from the prep branch with `git show origin/<prep branch>:<file>`; never merge the prep branch.**
+- **Running beside it (14 Dec 23:xx – re-check `git for-each-ref` at your start):** 0623b (`ui_maker_workshop.py`,
+  `maker_simple.py`, `props.py` FRMaker, `ops_maker_cranes.py`) · 0623c (`maker_cranes.py`, `maker_workshop_draw.py`,
+  `ops_maker_workshop.py`) · 0699 (`maker_doors.py`, `core/workshop_doors.py`, `joints.py`) · 0690 (gear window:
+  `gear_nodes.py`, `gear_window.py`, `ops_gear.py`, `ui_gear.py`, `core/gear_layout.py`, `core/lifting_set.py`,
+  `core/lifting_pictures.py`) · 0691 (`lifting_plan.py`, `lifting_path.py`, `core/lifting_sheet.py`) · 0693 / 0715
+  (`paths*.py`) · 0695 (`core/web3d_lead.py`, `web/fr_page.js`) · 0702 (sea) · 0703 (`queue.py`) · 0704 (asset picker
+  files) · 0706 (backups) · 0708 (`models_listing.py`, `copy.py`) · 0711 (`travel_check.py`, `pick.py`) · 0713
+  (lessons) · 0714 (decals) · 0718 (`web3d.py`, `ui_web3d.py` – merging) · waiting: 0700 (`maker_workshop.py`,
+  `ops_maker_workshop.py`, `maker_simple.py`, `props.py` `_ws_*`), 0705 (units), 0623d. In a shared file: your
+  functions only; whoever merges second merges `main`.
+
+
+**Was the draft of prep P0657 (`tasks/0657_prep/`, prototype on `prep/0657-company-slings`); now the brief.**
+
+**Draft – lead review.** Made by the prep session of 14 Dec 2026 (`tasks/0657_prep/DESIGN.md`). The owner's answers to
+DESIGN §6 (Q1–Q8) may change pieces b and c; the proposed answers are written in below.
+
+Split: **0657a** (API, core only) → **0657b** (in the gear window) ∥ **0657c** (the table window) → **0657d** (visible
+bits). Lane: Lifting. Prototype: branch `prep/0657-company-slings` (take `core/sling_standard.py`,
+`tests/test_sling_standard.py` and the reader lines named below; never merge the branch).
+
+---
+
+# 0657a – Company sling tables: the core
+
+**Who:** worker · **Status:** open · **Branch:** `task/0657a-sling-tables-core`
+**Model:** Opus · effort Medium · **Area:** NEW `core/sling_standard.py`; `core/lifting_library.py`,
+`core/lifting_wrap.py`, `core/lifting_shapes.py`, `core/lifting_pictures.py`, `core/gear_points.py`,
+`core/lifting_gear.py`, `core/lifting_set.py` (format note)
+
+## Goal
+
+The app can read a company's sling table (colour, width, thickness, eye, stripes per WLL; lengths kept) from the
+lifting equipment library, and every place that draws or rates a sling takes the values stamped into its node. Nothing
+visible changes yet, except F1 (a sling between EN steps shows EN's step colour everywhere).
+
+## Background
+
+`tasks/0657_prep/DESIGN.md` §1–2.4. The prototype's `core/sling_standard.py` is the starting point: `builtin()`,
+`problems`, `read`, `warnings_of`, `choose`, `look`, `stamp`, `newer`, `size_choices`, colours (`screen_hex`, `linear`,
+`screen`, `en_colour`). Owner's rule: a project never changes its look by itself → values are stamped into the node.
+
+## Done when
+
+- [ ] `core/sling_standard.py` with the file format of DESIGN §2.1 and its module text; the library's kind
+      `sling_standard` (not in `KINDS_1_1` – it is no catalogue piece), fields `slings` / `id` / `version`, written as
+      1.1, refused in the module's words.
+- [ ] `lifting_wrap.sling_of` takes `colour`, `eye`, **`stripes`** from the node; `WrapPath` carries `stripes`
+      (additive, `to_data` / `from_data`), `lifting_shapes.sling_stripes` takes the path's when there (F4).
+- [ ] `lifting_shapes.sling_colour` reads "#RRGGBB"; `lifting_pictures` keys by the node's colour (EN keys unchanged:
+      `test_lifting_picture_cache.py` stays green), `_rgb` for a hex; `gear_points.as_gear` the node's colour, else
+      `en_colour`; `lifting_gear._round_colour` callers use `en_colour` (F1).
+- [ ] The prototype's 24 tests + broken-copy tests for every refusal (the library refuses with the same words), the
+      stamp surviving JSON and `numbers` (rating unchanged), `newer` only when the row changed, a stamped web sling's
+      stripes in the drawn mesh.
+- [ ] F1 is visible, so the task **raises the version** (CHANGELOG: "A sling between two colour steps is drawn in its
+      step's colour – before, light grey in the 3D view").
+- [ ] Report below.
+
+## Not in this task
+
+Any Blender file; the gear window (0657b); the table window (0657c). Chains / wire ropes (Q7).
+
+---
+
+# 0657b – Company sling tables: in the gear window
+
+**Who:** worker · **Status:** waits for 0657a and 0655's window piece · **Branch:** `task/0657b-sling-tables-window`
+**Model:** Opus · effort Medium · **Area:** NEW `blender/sling_tables.py`; `ops_gear.py`, `ui_gear.py`, `gear_nodes.py`
+(stamp on drop), `lifting.py` (`by_kind`), `lifting_rig.py` (`_mat`), the plan's gear list line
+
+## Goal
+
+In the Lifting gear window a selected round or web sling has a **Size** and a **Length** row picked from the table in
+use (the company's, else EN 1492), the sling is drawn in that colour and size in the canvas, the load's view and the
+plan, and a newer version of the table is offered with one button.
+
+## Done when
+
+- [ ] `blender/sling_tables.py`: the tables from `lifting.library()` (badges, reach as the library), `in_use()` by the
+      settings key `sling_table` (Automatic / a table id / built-in – in `fresing_settings.json`, a set-up file's
+      `settings` may set it), `stamp_node(ld, nid, wll, length)` (one undo step), `newer_line(ld, nid)`.
+- [ ] Words page: `Size [3.2 t · blue · 62 mm ▾]  Length [3 m ▾]` + "From: <table> v<n>" on a row that is always there;
+      a typed length off the list allowed with "not in your list" (Q3); Client view look-only.
+- [ ] A dropped strip piece and a card's slings are stamped from the table in use (2 t row, or the nearest – Q4).
+- [ ] "<table> v4 is newer – 2 t is now … · Use the new one" restamps every node of that table in the set (one undo).
+- [ ] A straight round / web leg (`lifting_rig._mat`) and the wrap (`lifting_wrap._materials`) in the stamped colour;
+      the plan's gear list names the table for a stamped sling.
+- [ ] `by_kind` lists tables under "Sling colours and sizes", never under "Your own equipment".
+- [ ] Tests: the bpy-module tests of the stamp, undo, reopen without the company folder (same look), a newer table not
+      changing the project by itself; the real-app part goes to 0657d.
+
+## Not in this task
+
+The table window (0657c); the end node's own colour dot (Q6, only if the owner says yes).
+
+---
+
+# 0657c – Company sling tables: the table window
+
+**Who:** worker · **Status:** waits for 0657a · **Branch:** `task/0657c-sling-table-window`
+**Model:** Sonnet · effort Medium · **Area:** NEW `blender/ops_sling_tables.py`, `blender/ui_sling_tables.py`; one row
+in Fresing Settings (`ui_settings.py` – after 0585f: its section API)
+
+## Goal
+
+"Sling colours and sizes…" – a function window where a company (or a user) makes its table: rows per kind (WLL,
+colour swatch / name / hex, width, thickness, eye, stripes), lengths, Add / Remove, Start from EN 1492, the warnings,
+Save to Company / Department / Mine; and the Settings choice of which table is in use.
+
+## Done when
+
+- [ ] A form window (`fr_form = "window"`, `form_window.open`), fits 1080p; Save writes the library item
+      (`lifting_library.write_item`), raises `version`, keeps `id`; refused rows say why next to the row.
+- [ ] Settings row "Sling colours and sizes: [Automatic ▾] Edit…"; the gear window's header ▾ opens the same window.
+- [ ] Tests (bpy module): save → reread → the same table; a broken row refused; Save to a read-only Company folder says
+      so (0272's `writable`).
+
+---
+
+# 0657d – Company sling tables: visible
+
+**Who:** worker · **Status:** waits for 0657b and 0657c · **Branch:** `task/0657d-sling-tables-visible`
+**Model:** Sonnet · effort Medium
+
+## Done when
+
+- [ ] Tour stop "A company's own sling colours" in set `lifting_wrap` (a 3.2 t blue round sling stamped from an
+      invented table "Example Lifting Ltd"; `check` = its colour and width), `since=` / `changed=` + `tour_versions.py
+      --record`.
+- [ ] PC-check line `lifting.sling_table` (lines/lifting.py: make the example table in a temp Mine folder, stamp, draw,
+      reopen without it – the same colour), function entry (family lifting, `lesson` none), guide section + picture
+      (`tools/guide_screens.py`), `docs/SEARCH-WORDS.md` ("colour code", "sling colours"), a question in
+      `tests/data/guide_questions.json`.
+- [ ] Real-app test `tools/ui_test_sling_table.py` (META): pick a size in the words page, the node picture's colour,
+      Ctrl+Z, the newer-table button.
+- [ ] Pictures of the window and the 3D view for the owner.
+
+---
+
+**Start sentences** (the lead's, when startable):
+
+> **Claude Code on the web · Opus · effort Medium**
+> Read CLAUDE.md and TASKS.md in github.com/Fresing-nl/CAD-render-animation and do task 0657a. You have my permission
+> to push to main: merge after a green GitHub run without asking me, then check that main really contains your commit.
+
+
+---
+
+# 0657e – Company tables P4: chains and wire ropes (lead's brief, 14 Dec)
+
+**Who:** worker · **Status:** open – waits: 0657d merged · **Branch:** `task/0657e-chain-rope-tables`
+**Model:** Opus · effort High · **Area:** `core/sling_standard.py` (table kinds chain / wire_rope), the gear window's
+Size rows for chain and wire-rope legs, `lifting_shapes.py` (drawn sizes), the table window's columns, tests, visible
+bits.
+**Findings first (≤ 1 h):** what EN 818 (chain slings: grade 8 / 10, WLL per size and leg count, the tag colour by
+grade) and EN 13414 (wire-rope slings) give – from free summaries, a named source per number; what the app draws for
+a chain / rope leg today and what a size changes (link size, rope Ø).
+**Goal:** a company's stocked chain and wire-rope sizes (grade, WLL per size and legs, tag colour, lengths, a Default
+row) picked in the gear window like the textile slings. **Done when:** a chain and a rope table round-trip; a stamped
+chain leg draws its link size; ratings unchanged for unstamped legs; tour stop / PC-check line / guide; report.

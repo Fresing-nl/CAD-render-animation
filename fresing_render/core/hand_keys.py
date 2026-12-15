@@ -135,6 +135,9 @@ def carry(frames, old: list, new: dict):
     if xs[0] > 1.0 and ys[0] > 1.0:
         xs.insert(0, 1.0)
         ys.insert(0, 1.0)
+    elif xs[0] > 1.0 and any(float(f) < xs[0] - 1e-6 for f in frames):
+        return None                               # (task 0694) the step moved to the very start: no room before it
+
     out = []
     for f in frames:
         f = float(f)

@@ -56,6 +56,36 @@ def set_values(scene, vals: dict) -> None:
                 setattr(s.sea, k, v)
 
 
+NEW_TYPE = "NORTH_SEA"          # task 0702 (0663): the ocean type a new project's sea starts on
+
+
+def _in_background() -> bool:      # (a test sets the app's window case with monkeypatch)
+    return bool(bpy.app.background)
+
+
+@bpy.app.handlers.persistent
+def new_project(_filepath=None, *_args) -> int:
+    """Task 0702 (study 0663): a new project's sea is an ocean type (North Sea), not Custom – "the sea of older
+    projects". Only an unsaved file in the app's window whose scenes were never saved by the app (no ``fr_format``) and
+    still have the plain Custom sea; the app's own projects made in the background (test tour, PC check, demo) and
+    every opened project keep theirs. Nothing is built: the sea is drawn once Background is set to a sea. Returns how
+    many scenes it set (load_post, and once after the app's start)."""
+    if bpy.data.filepath or _in_background():
+        return 0
+    n = 0
+    for sc in bpy.data.scenes:
+        s = getattr(sc, "fresing", None)
+        if s is None or sc.library is not None or sc.get("fr_format") is not None:
+            continue
+        if s.sea.type != T.CUSTOM or s.background in ("SEA", "DECK", "QUAY"):
+            continue
+        with quiet():
+            s.sea.type = NEW_TYPE
+        set_values(sc, T.type_values(NEW_TYPE))
+        n += 1
+    return n
+
+
 def spec(scene_or_settings):
     """The ``core.sea.Spec`` the scene's sea is drawn from, or None for type Custom (today's sea)."""
     s = getattr(scene_or_settings, "fresing", scene_or_settings)

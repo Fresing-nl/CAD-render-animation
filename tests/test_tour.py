@@ -181,7 +181,7 @@ SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine"
                "fine_sea": 13.0, "props": 3.3, "operator": 4.0, "people": 4.0, "weather": 8.4, "house": 2.0,
                "mesh": 2.4, "import": 2.1, "painted": 2.7, "leave_out": 3.0, "lifting": 8.8, "crane_setup": 5.3,
                "lifting_make": 9.1, "place": 2.0, "copy": 2.0, "from_project": 3.7, "paste_across": 3.5,
-               "basics": 0.7, "crane": 2.8}
+               "basics": 0.7, "crane": 2.8, "sits_on": 1.0}
 
 
 def _piece(i):

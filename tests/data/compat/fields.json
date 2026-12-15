@@ -1021,6 +1021,7 @@
    "items": {
     "4k": 3,
     "hd": 1,
+    "mail": 4,
     "preview": 0,
     "qhd": 2
    },
@@ -5088,6 +5089,7 @@
   "FRImportSettings.skip": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -6536,6 +6538,7 @@
   "FRMaker.workshop": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -7048,6 +7051,7 @@
   "FRMillBit.auto": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -7382,6 +7386,7 @@
   "FRMultiLift.poses": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -7478,6 +7483,7 @@
   "FROwnGear.data": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -8161,6 +8167,7 @@
   "FRProjectMaterial.data": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -8972,6 +8979,7 @@
   "FRSceneSettings.lead_last": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -9008,6 +9016,7 @@
   "FRSceneSettings.lead_rec": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -9462,6 +9471,7 @@
   "FRSceneSettings.rule_set_data": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -9923,6 +9933,7 @@
   "FRSceneSettings.ws_data": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -10587,6 +10598,7 @@
   "FRShot.world": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -11075,6 +11087,7 @@
   "FRTrack.data": {
    "default": "",
    "file": "blender/props.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -12440,6 +12453,7 @@
   "FRWeld.faces_b": {
    "default": "[]",
    "file": "blender/welds.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -12580,12 +12594,14 @@
   "FRWeld.prints_a": {
    "default": "{}",
    "file": "blender/welds.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
   "FRWeld.prints_b": {
    "default": "{}",
    "file": "blender/welds.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -12634,6 +12650,7 @@
   "FRWeld.seam_data": {
    "default": "",
    "file": "blender/welds.py",
+   "json": true,
    "kind": "choice",
    "type": "STRING"
   },
@@ -12871,6 +12888,7 @@
     "blender/animation.py",
     "blender/compat.py"
    ],
+   "json": true,
    "kind": "choice",
    "why": "the user's own changes to built keys (task 0380); compared whole"
   },
@@ -13862,6 +13880,12 @@
    ],
    "kind": "derived"
   },
+  "fr_email_res": {
+   "files": [
+    "blender/email_clip.py"
+   ],
+   "kind": "choice"
+  },
   "fr_env": {
    "files": [
     "blender/assets_scene.py",
@@ -13918,6 +13942,7 @@
     "blender/compat.py",
     "blender/faces.py"
    ],
+   "json": true,
    "kind": "choice"
   },
   "fr_face_groups": {
@@ -13932,6 +13957,7 @@
     "blender/compat.py",
     "blender/faces.py"
    ],
+   "json": true,
    "kind": "choice",
    "why": "painted faces (blender/faces.py); the summary compares the text whole"
   },
@@ -14413,6 +14439,7 @@
    "files": [
     "blender/paths.py"
    ],
+   "json": true,
    "kind": "choice"
   },
   "fr_ground_key": {
@@ -14524,6 +14551,7 @@
   },
   "fr_house": {
    "files": [
+    "blender/cameras.py",
     "blender/house_import.py",
     "blender/toolbox_inbox.py"
    ],
@@ -15741,6 +15769,12 @@
    ],
    "kind": "derived"
   },
+  "fr_plan_lines_id": {
+   "files": [
+    "blender/maker_plan.py"
+   ],
+   "kind": "derived"
+  },
   "fr_plan_twin": {
    "files": [
     "blender/maker_plan.py"
@@ -15862,6 +15896,7 @@
     "blender/reimport.py",
     "blender/remove.py"
    ],
+   "json": true,
    "kind": "choice"
   },
   "fr_render_note": {
@@ -15963,6 +15998,7 @@
    "files": [
     "blender/paths_rollers.py"
    ],
+   "json": true,
    "kind": "choice"
   },
   "fr_roof": {
@@ -15988,6 +16024,7 @@
    "files": [
     "blender/paths.py"
    ],
+   "json": true,
    "kind": "choice"
   },
   "fr_rpm": {
@@ -16510,6 +16547,7 @@
    "files": [
     "blender/paths_swivel.py"
    ],
+   "json": true,
    "kind": "choice"
   },
   "fr_t": {
@@ -16570,12 +16608,20 @@
    "files": [
     "blender/maker_terrain.py"
    ],
+   "json": true,
    "kind": "choice"
+  },
+  "fr_terrain_show": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
   },
   "fr_terrain_store": {
    "files": [
     "blender/maker_terrain.py"
    ],
+   "json": true,
    "kind": "choice"
   },
   "fr_terrain_tile": {
@@ -16584,6 +16630,12 @@
     "blender/weather_look.py"
    ],
    "kind": "derived"
+  },
+  "fr_terrain_took": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "choice"
   },
   "fr_test_": {
    "files": [
@@ -17048,12 +17100,15 @@
   "fr_wcrane": {
    "files": [
     "blender/maker_workshop.py",
+    "blender/video.py",
     "blender/workshop_crane.py"
    ],
+   "json": true,
    "kind": "choice"
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/workshop_crane.py"
    ],
@@ -17377,7 +17432,8 @@
   },
   "fr_ws_age": {
    "files": [
-    "blender/maker_looks.py"
+    "blender/maker_looks.py",
+    "blender/ui_maker_looks.py"
    ],
    "kind": "derived"
   },
@@ -17407,6 +17463,7 @@
   },
   "fr_ws_door_key": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/maker_doors.py"
    ],
@@ -17421,7 +17478,8 @@
   "fr_ws_doors": {
    "files": [
     "blender/maker_doors.py",
-    "blender/maker_workshop.py"
+    "blender/maker_workshop.py",
+    "blender/video.py"
    ],
    "kind": "derived"
   },
@@ -17433,7 +17491,9 @@
   },
   "fr_ws_key": {
    "files": [
-    "blender/maker_looks.py"
+    "blender/maker_looks.py",
+    "blender/ui_maker_looks.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -17451,6 +17511,7 @@
   },
   "fr_ws_part": {
    "files": [
+    "blender/cameras.py",
     "blender/maker_workshop.py"
    ],
    "kind": "derived"
@@ -17531,5 +17592,5 @@
    "kind": "derived"
   }
  },
- "note": "The checked format list (task 0416a, core/compat_fields.py). kind: choice = the user's work (a change needs a chain step from the baseline on) · derived = worked out again, never upgraded · stamp = a version mark · name = a literal that is no stored key (a fold, a node, a datablock name). items = enum name -> the number Blender stores; default = what a project that never changed it reads. Write with python3 tools/compat_fields.py --record (the venv's Python), then mark new lines. Settings are marked choice unless the summary leaves them out or they are measured, counted or notes; fr_ keys are derived unless they hold the user's work."
+ "note": "The checked format list (task 0416a, core/compat_fields.py). kind: choice = the user's work (a change needs a chain step from the baseline on) · derived = worked out again, never upgraded · stamp = a version mark · name = a literal that is no stored key (a fold, a node, a datablock name). items = enum name -> the number Blender stores; default = what a project that never changed it reads. Write with python3 tools/compat_fields.py --record (the venv's Python), then mark new lines. Settings are marked choice unless the summary leaves them out or they are measured, counted or notes; fr_ keys are derived unless they hold the user's work. json: true (task 0671a) = a choice stored as JSON text – a kept test project must hold one that is not empty (tests/test_compat_projects.py); record keeps the mark."
 }

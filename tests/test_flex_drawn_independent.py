@@ -722,7 +722,9 @@ def test_the_cable_picker_takes_a_click_on_a_flat_rail_top_as_the_end(winch):
     fake = types.SimpleNamespace(_clicks=[(d_ob.name, d_i, tuple(d_loc), tuple(d_n)),
                                           (s_ob.name, s_i, tuple(s_loc), tuple(s_n))], _ended=False,
                                  _status=lambda *_a: None, _next_prompt=lambda *_a: "",
-                                 _finish=lambda *_a: {"FINISHED"})
+                                 _finish=lambda *_a: {"FINISHED"}, _try_finish=lambda *_a: {"FINISHED"},
+                                 _groups=[])
+    fake._add = fake._clicks.extend                                               # (task 0715: a click adds a group)
     try:
         ops_drawn.FRESING_OT_cable_draw._click(fake, bpy.context, r_ob, r_i, tuple(r_loc), tuple(r_n))
     except TypeError:                                                             # (went on to the wheel branch)

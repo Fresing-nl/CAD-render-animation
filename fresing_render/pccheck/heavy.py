@@ -1677,14 +1677,16 @@ def heavy_maker_workshop(ctx):
             f"a door's Open step in {max(steps):.3f} s (slowest of 5); a door added in {added:.2f} s")
 
 
-@line("heavy.crane_drag", "Big machine: a crane's slew dragged beside it, ground drawing on and off", "0.2.508", (H,),
-      requires=("heavy.import",), expected=90,
+@line("heavy.crane_drag", "Big machine: a crane dragged and standing still beside it, ground drawing on and off", "0.2.508", (H,),
+      requires=("heavy.import",), expected=95,
       what="An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse "
            "drag does, with the lifting plan's drawing on the ground (exclusion zone, outlines, reach rings, footprint) "
-           "off and then on; the crane taken away again",
+           "off and then on; then the crane standing still and the view redrawn 6 times 0.25 s apart (an orbit, a "
+           "hover over the panel), the drawing off and on; the crane taken away again",
       shows="The time of one drag step with the drawing on the ground off and on (the aim: on costs a few ms more, "
             "task 0660 – before it a step took ~0.4–0.7 s), the slowest step, and that the rest of the project is not "
-            "looked at while the crane moves",
+            "looked at while the crane moves; the time of one redraw of a still crane, off and on (task 0692: before "
+            "it every redraw passed over the whole project again – ~0.3 s at 25k objects, ~1 s with the drawing on)",
       not_shown="Drawing the lines on your screen (the check runs without a window); a drag with the mouse in the "
                 "side panel (the panel's own redraws)")
 def heavy_crane_drag(ctx):
@@ -1710,6 +1712,8 @@ def heavy_crane_drag(ctx):
     try:
         off = lift_drag.drag(scene, crane, ground=False, steps=60)
         on = lift_drag.drag(scene, crane, ground=True, steps=60)
+        still_off = _still_crane(scene, ground=False)
+        still_on = _still_crane(scene, ground=True)
     finally:
         LZ.DEFER[0] = was
         lifting.plan(scene).show_ground = False
@@ -1725,6 +1729,41 @@ def heavy_crane_drag(ctx):
     _check(off["views"] == 0 and off["outlines"] == 0, "the drawing was worked out while it was off")
     _check(on["ms"] < 3.0 * off["ms"] + 15.0,
            f"a drag step takes {on['ms']:.1f} ms with the drawing, {off['ms']:.1f} ms without: too slow")
+    ctx.metric("redraw of a still crane, drawing off", still_off["ms"], "ms")
+    ctx.metric("redraw of a still crane, drawing on", still_on["ms"], "ms")
+    ctx.metric("passes over the project while it stands", still_off["walks"] + still_on["walks"], "")
+    _check(still_off["walks"] == 0 and still_on["walks"] == 0,
+           f"a still crane looked at the whole project {still_off['walks']} / {still_on['walks']} times in "
+           f"{still_off['redraws']} redraws (drawing off / on)")
     _memory(ctx)
     return (f"drag step {off['ms']:.1f} ms with the ground drawing off, {on['ms']:.1f} ms on (slowest "
-            f"{on['worst']:.0f} ms); the project not looked at while moving")
+            f"{on['worst']:.0f} ms); the project not looked at while moving; a redraw of the still crane "
+            f"{still_off['ms']:.1f} / {still_on['ms']:.1f} ms (off / on)")
+
+
+def _still_crane(scene, ground: bool, redraws: int = 6, gap: float = 0.25) -> dict:
+    """Task 0692: the crane standing still, ``redraws`` redraws of the 3D view ``gap`` s apart (an orbit, a hover over
+    the panel) – what each asks of the hook bar and the drawing on the ground. {"ms": a redraw's mean, "walks": passes
+    over the project, "redraws"}."""
+    import bpy
+
+    from ..blender import lifting
+    from ..blender import lifting_path as LP
+    from ..blender import lifting_zones as LZ
+    lifting.plan(scene).show_ground = ground
+    bpy.context.view_layer.update()
+    for _ in range(2):                          # the look once the pose has stood (after the drag): one pass
+        time.sleep(LZ.LIVE_STILL + 0.05)
+        LP.forget_live()
+        LP.bar_numbers(scene)
+        LZ.drawing(scene)
+    w0 = LZ.COUNT["walk"]
+    spent = 0.0
+    for _ in range(redraws):
+        time.sleep(gap)
+        LP.forget_live()                        # each redraw asks again, as after the live rows' time
+        t0 = time.perf_counter()
+        LP.bar_numbers(scene)
+        LZ.drawing(scene)
+        spent += time.perf_counter() - t0
+    return {"ms": round(1000.0 * spent / redraws, 2), "walks": LZ.COUNT["walk"] - w0, "redraws": redraws}

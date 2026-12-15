@@ -28,9 +28,12 @@ you see it move. (A hose that hangs and bends is the other panel: **Hoses and dr
 2. Click where the cable **starts**: a winch drum or a carousel (the cable starts wrapped on it, from where you click),
    or a point on a part.
 3. Click each **sheave, roller or chute** it runs over, in order, on the side the cable passes (click the groove or
-   the barrel). Click the same part again and the cable passes on its other side.
+   the barrel; the flat end of a roller or sheave counts as that roller, on the side you click). Click the same part
+   again and the cable passes on its other side. A **tensioner** (a part named like one, its tracks not added yet):
+   **one click** on it – its frame, a track – takes the cable rollers between its tracks, in the cable's order.
 4. Click a **flat face** where the cable ends – it is drawn at once – or press **Enter** for a free end that hangs
-   down from the last wheel.
+   down from the last wheel. While you move the mouse, the text beside it says what a click there does ("Flat face – a
+   click here ENDS the cable", "a click takes the cable rollers between the tracks of 'TENSIONER'").
 
 <img class="wide" src="img/view_drawn_cable.jpg" alt="A wire rope drawn by clicking the drum, two sheaves and the chute">
 
@@ -38,8 +41,18 @@ The app lays the cable tight over what you clicked and then reads it as it reads
 **What it touches** (rollers it lies on are found by themselves), every sheave, roller and drum turns with it, and
 Build, the re-bake and the web 3D model work as for any cable. It starts as a **wire rope** of the standard size
 nearest 20 mm: change its kind, colour and size under the list (see **Cable kinds** below), with **Speed from** as for
-**Add cable**. Backspace, Ctrl+Z and Esc work as in **Draw hose**. A drawn cable
-can replace the CAD part of a simplified cable: see **Replace a simplified CAD hose, chain or cable** above.
+**Add cable**. Backspace, Ctrl+Z and Esc work as in **Draw hose** (Backspace after a tensioner takes back all its
+rollers). A drawn cable can replace the CAD part of a simplified cable: see **Replace a simplified CAD hose, chain or
+cable** above.
+
+What to click next stays written at the top left of the 3D view while you pick. The navigation gizmo, the left panel,
+the side panel and the menus keep working during the pick: turn or zoom the view between clicks. **A route that would
+run through a part you did not click** – a tensioner skipped, so the cable would go through its track – **is not
+drawn**: the text says which part, between which two clicks, and what to do ("… 11 mm into 'TRACK PAD' (in
+'TENSIONER'), 4.6 m after 'GUIDE SHEAVE' … Go back to 'GUIDE SHEAVE' with Backspace, click the cable rollers between
+the tracks of 'TENSIONER' …"). Your clicks stay: press Backspace and go on. The whole sentence also stays at the
+bottom of **Cables and paths** until the next message. The frame that holds a sheave you clicked may come close to the
+cable near that sheave, and the free end's drop is not looked at.
 
 Above **Add cable** is **Speed from**. Leave it empty and the app makes a new joint "Cable <name>" for the cable.
 Pick a slide joint you already have there (for example the speed of a winch) and that joint becomes the speed of

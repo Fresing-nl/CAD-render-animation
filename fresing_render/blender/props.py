@@ -102,7 +102,7 @@ OP_HELP = {
 FIELD_ITEMS = [(k, v, FIELD_HELP.get(k, "")) for k, v in R.FIELDS.items()]
 OP_ITEMS = [(k, v, OP_HELP.get(k, "")) for k, v in R.OPS.items()]
 FORMAT_ITEMS = [(k, v["label"], "", presets.FORMAT_NUMBERS.index(k)) for k, v in presets.FORMATS.items()]
-RES_ITEMS = [(k, v["label"], "") for k, v in presets.RESOLUTIONS.items()]
+RES_ITEMS = [(k, v["label"], "") for k, v in presets.RESOLUTIONS.items() if not v.get("video_only")]
 
 
 # ---------------------------------------------------------------------------
@@ -2198,7 +2198,9 @@ class FRAnimation(bpy.types.PropertyGroup):
         items=[("preview", "Small (960 × 540)", "Quick checks; renders fastest"),
                ("hd", "HD (1920 × 1080)", "Screens and presentations"),
                ("qhd", "QHD (2560 × 1440)", "Sharper on big monitors"),
-               ("4k", "4K (3840 × 2160)", "Big screens and trade fairs; four times the work of HD")])
+               ("4k", "4K (3840 × 2160)", "Big screens and trade fairs; four times the work of HD"),
+               ("mail", "Very small (480 × 270)", "E-mail clips and a first look on a slow PC; a quarter of the "
+                                                 "work of Small")])
     out_format: EnumProperty(
         name="Shape", default="presentation",
         description="Shape of the video: 16:9 for screens, 1:1 for posts, 4:5 upright for LinkedIn and Instagram, "
@@ -5934,6 +5936,19 @@ def _plan_call(name):
     return update
 
 
+def _plan_get(key, default):
+    def get(self):
+        return float(self.get(key, default))
+    return get
+
+
+def _plan_put(key):
+    def put(self, value):
+        from . import maker_plan
+        maker_plan.set_field(self.id_data, self, key, value)
+    return put
+
+
 # ---- task 0620a: the workshop's settings (blender/maker_workshop.py; DESIGN tasks/0620_prep §3) ----
 # The workshop is ONE JSON text (``FRMaker.workshop``). The fields of the picked room / wall / opening / column /
 # corner are get / set: nothing stored twice, and no ``update=`` (0498: an update re-evaluates the whole scene at every
@@ -6251,22 +6266,32 @@ class FRPlan(bpy.types.PropertyGroup):
         name="Page", default=1, min=1, update=_plan_call("page_changed"),
         description="Which page of the PDF lies on the floor. The PDF must still be where it was loaded from")
     pages: IntProperty(default=0, description="How many pages the PDF has")
-    unit_m: FloatProperty(name="Scale", default=1.0, min=1e-9, precision=6, update=_plan_call("apply_place"),
+    # task 0701: the placement and Fade are get / set (0498: an ``update=`` re-evaluated the whole scene at every set,
+    # 142 ms a Fade step at 25k objects); stored as the group's own ID properties under the same names, so a project
+    # saved before reads the same. A typed X / Y / Turn / Scale moves what was drawn over the plan with it.
+    unit_m: FloatProperty(name="Scale", default=1.0, min=1e-9, precision=6, get=_plan_get("unit_m", 1.0),
+                          set=_plan_put("unit_m"),
                           description="Metres on the floor per pixel of the picture (per metre of a DXF). Set the "
-                                      "scale with two clicks sets it for you")
-    turn: FloatProperty(name="Turn", default=0.0, subtype="ANGLE", update=_plan_call("apply_place"),
-                        description="How far the plan is turned on the floor, anticlockwise seen from above")
-    x: FloatProperty(name="X", default=0.0, subtype="DISTANCE", unit="LENGTH", update=_plan_call("apply_place"),
-                     description="Where the plan's own lower left corner lies on the floor, along X")
-    y: FloatProperty(name="Y", default=0.0, subtype="DISTANCE", unit="LENGTH", update=_plan_call("apply_place"),
-                     description="Where the plan's own lower left corner lies on the floor, along Y")
+                                      "scale with two clicks sets it for you. The walls drawn over the plan follow")
+    turn: FloatProperty(name="Turn", default=0.0, subtype="ANGLE", get=_plan_get("turn", 0.0), set=_plan_put("turn"),
+                        description="How far the plan is turned on the floor, anticlockwise seen from above. The "
+                                    "walls drawn over the plan turn with it")
+    x: FloatProperty(name="X", default=0.0, subtype="DISTANCE", unit="LENGTH", get=_plan_get("x", 0.0),
+                     set=_plan_put("x"),
+                     description="Where the plan's own lower left corner lies on the floor, along X. The walls drawn "
+                                 "over the plan move with it")
+    y: FloatProperty(name="Y", default=0.0, subtype="DISTANCE", unit="LENGTH", get=_plan_get("y", 0.0),
+                     set=_plan_put("y"),
+                     description="Where the plan's own lower left corner lies on the floor, along Y. The walls drawn "
+                                 "over the plan move with it")
     u0: FloatProperty(default=0.0, description="The picture's lower left corner in the plan's own units")
     v0: FloatProperty(default=0.0, description="The picture's lower left corner in the plan's own units")
     w: FloatProperty(default=1.0, description="The picture's width in the plan's own units")
     h: FloatProperty(default=1.0, description="The picture's height in the plan's own units")
     scaled: BoolProperty(default=False, description="The plan's scale was set (by two clicks, or a DXF's own)")
     fade: FloatProperty(
-        name="Fade", default=0.85, min=0.1, max=1.0, subtype="FACTOR", update=_plan_call("fade_changed"),
+        name="Fade", default=0.85, min=0.1, max=1.0, subtype="FACTOR", get=_plan_get("fade", 0.85),
+        set=_plan_put("fade"),
         description="How strongly the plan shows on the floor: 100 % is the drawing as it is, less lets the floor "
                     "and the machine show through")
     in_picture: BoolProperty(

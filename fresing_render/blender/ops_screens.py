@@ -255,5 +255,47 @@ class FRESING_OT_screen_remove(_OnScreen, bpy.types.Operator):
         return {"FINISHED"}
 
 
+# =============================================================================
+# Pause / Play of all screens (task 0579f, 0579 pick 13: the Client view)
+# =============================================================================
+
+
+def pause_text() -> str:
+    return "Play the screens" if screens.paused() else "Pause the screens"
+
+
+class FRESING_OT_screen_pause_all(bpy.types.Operator):
+    """Holds every screen's video on the picture it shows now, while the model and the animation go on. Pressed
+    again: the screens play on as the animation says. Never saved: the project always opens playing"""
+
+    bl_idname = "fresing.screen_pause_all"
+    fr_client_view = "it only holds or frees the screens' pictures, and that is never saved (task 0579f)"
+    bl_label = "Pause the screens"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and screens._has_screens()
+
+    def execute(self, context):
+        if screens.paused():
+            screens.go_on_all()
+            self.report({"INFO"}, "The screens play on")
+        else:
+            n = screens.pause_all(context.scene)
+            self.report({"INFO"}, f"{n} screen{'' if n == 1 else 's'} paused")
+        _redraw(context)
+        return {"FINISHED"}
+
+
+def draw_pause(layout, context) -> None:
+    """The Lead motions drop-down's row (every workspace, the Client view): one Pause / Play of all screens. Nothing
+    without screens."""
+    if context.scene is None or not screens._has_screens():
+        return
+    held = screens.paused()
+    layout.operator("fresing.screen_pause_all", text=pause_text(), icon="PLAY" if held else "PAUSE")
+
+
 CLASSES = (FRESING_OT_screen_add, FRESING_OT_screen_add_cancel, FRESING_OT_screen_row, FRESING_OT_screen_turn,
-           FRESING_OT_screen_remove)
+           FRESING_OT_screen_remove, FRESING_OT_screen_pause_all)

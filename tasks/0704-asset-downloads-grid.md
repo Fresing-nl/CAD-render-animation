@@ -1,6 +1,6 @@
 # 0704 – Asset downloads and the picker's grid: a page at a time
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0704-asset-downloads-grid`
+**Who:** worker · **Status:** running · **Branch:** `claude/ecstatic-rubin-v0e9k8`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/libraries.py`, `blender/ui_asset_picker.py`, `blender/lib_polyhaven.py`, `blender/lib_ambientcg.py`, `blender/lib_blendkit.py`, `docs/COMPANY-USE.md` + its copy in `fresing_render/licenses/`, `tests/test_client_view_frozen.py`
 **Waits for:** nothing

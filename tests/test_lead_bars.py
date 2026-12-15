@@ -167,10 +167,12 @@ def test_add_and_its_refusals_word_for_word(scene):
     assert bpy.ops.fresing.lead_add_child(child="L0") == {"CANCELLED"}
     assert lead_strip.STATE["refused"].startswith("Too deep: “L0” would make ")
     assert lead_strip.STATE["refused"].endswith(" lead motions inside each other – at most 4.")
+    boom = next(m for m in sc.fresing.lead_motions if m.name == "Boom up")      # (looked up again: the collection grew)
     assert len(boom.rows) == 1                                          # nothing was added
     # a change of the rows clears what was said
     sc.fresing.lead_index = [m.name for m in sc.fresing.lead_motions].index("Set up")
     bpy.ops.fresing.lead_add_child(child="Set up")
+    comp = next(m for m in sc.fresing.lead_motions if m.name == "Set up")      # (looked up again: the collection grew)
     comp.rows[0].end = 70.0
     assert ui_lead_motions.warning_line(sc, comp)[0] != "“Set up” cannot run itself."
 
@@ -220,7 +222,7 @@ def test_record_bars_with_a_jump_and_a_pause(scene, monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(lead_strip.time, "monotonic", lambda: clock[0])
     sc.fresing.lead_index = [m.name for m in sc.fresing.lead_motions].index("Set up")
-    assert bpy.ops.fresing.lead_record_bars() == {"FINISHED"}          # (no question in a background run)
+    assert bpy.ops.fresing.lead_record_bars() == {"CANCELLED"}   # (no question here; task 0695: no undo step)
     assert lead_strip.recording() == "Set up"
     trol = sc.fresing.lead_motions["Trolley out"]
     for k in range(1, 11):                                              # 0–2 s: Trolley out dragged 0 → 100 %

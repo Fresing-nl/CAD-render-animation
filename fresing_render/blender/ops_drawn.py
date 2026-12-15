@@ -12,7 +12,9 @@ with its axis, the status line says what a click takes):
   then a flat face where it ends, or Enter for a free end.
 
 In every picker: Backspace or Ctrl+Z takes the last click back, Esc or a right-click stops without drawing anything,
-the middle mouse and the wheel move the view. The work is in ``flex.draw_hose``, ``flex.draw_chain`` and
+the middle mouse and the wheel move the view. Task 0715: what to click next shows at the top of the view as well as in
+the status bar (``BANNER``); a click outside the view's picture – the navigation gizmo, the left or right panel, a menu,
+another area – does its own work and the pick goes on. The work is in ``flex.draw_hose``, ``flex.draw_chain`` and
 ``paths.draw_cable``; a whole drawing is one undo step.
 
 Also here: **Replaces CAD part** / **Show it again** for a drawn item (``drawn.replace`` / ``drawn.unreplace``) and
@@ -37,9 +39,20 @@ HELP = "Backspace: undo the last click.  Esc / right-click: stop.  Middle mouse 
 DEFAULT_KIND = {"HOSE": "HYDRAULIC", "CABLE": "MACHINE", "CHAIN": "OPEN", "ROUTE": "ROPE"}
 
 
+#: task 0715 (0665 F1 row 4): the last refusal of Draw cable route, shown whole in 4 Motion > Cables and paths while it
+#: is still the newest message (runtime only, nothing saved)
+NOTICE = {"text": ""}
+
+
 def _say(context, op, text: str, level: str = "INFO") -> None:
     context.scene.fresing.last_message = text
     op.report({level}, text)
+
+
+def notice(scene) -> str:
+    """The last refusal of Draw cable route, while no newer message has come (task 0715)."""
+    text = NOTICE.get("text") or ""
+    return text if text and scene.fresing.last_message == text else ""
 
 
 def _name(ob) -> str:
@@ -55,6 +68,111 @@ def _refuse(scene):
             return "a hose, cable or chain itself – click the part it is fixed to"
         return ""
     return refuse
+
+
+# ---------------------------------------------------------------------------
+# task 0715: where a click counts, and the next click's words at the top of the view
+# ---------------------------------------------------------------------------
+
+BANNER = {"text": "", "alert": False, "handle": None}     # what the running pick shows at the top of its view
+GIZMO_ROOM = 1.6                        # the navigation gizmo's corner: so many times its size, from the top right
+
+
+def _gizmo_corner(context, region, event) -> bool:
+    """The mouse is over the navigation gizmo (the axes and the zoom / move / camera / view buttons under it) at the
+    top right of the view."""
+    space = context.space_data
+    if space is None or getattr(space, "type", "") != "VIEW_3D":
+        return False
+    if not (space.show_gizmo and space.show_gizmo_navigate):
+        return False
+    prefs = context.preferences
+    scale = prefs.system.ui_scale or 1.0
+    size = float(getattr(prefs.view, "gizmo_size_navigate_v3d", 80)) * scale
+    right = region.x + region.width
+    for r in context.area.regions:                  # a side panel over the view (region overlap) pushes it left
+        if r.type == "UI" and r.width > 1 and r.x > region.x and r.x < right:
+            right = r.x
+    top = region.y + region.height
+    return right - GIZMO_ROOM * size <= event.mouse_x < right and \
+        top - (GIZMO_ROOM * size + 4 * 30.0 * scale) <= event.mouse_y < top
+
+
+def in_view(context, event) -> bool:
+    """A click lands on the model's picture: inside this 3D view's main region, not on a panel, header or toolbar laid
+    over it, and not on the navigation gizmo. Everything else (another area, a menu, the top bar, the left or right
+    panel, the gizmo) passes on to Blender."""
+    from .ops_motion import _inside
+    area = context.area
+    if area is None or area.type != "VIEW_3D" or over_panel(context, event):
+        return False
+    region = next((r for r in area.regions if r.type == "WINDOW" and _inside(r, event)), None)
+    return region is not None and not _gizmo_corner(context, region, event)
+
+
+def _draw_banner() -> None:
+    """The running pick's words at the top left of its view, wrapped to the view's width (red: a refusal)."""
+    text = BANNER.get("text") or ""
+    if not text or not hover.active():
+        return
+    try:
+        import blf
+        import gpu
+        from gpu_extras.batch import batch_for_shader
+        import textwrap
+        region = bpy.context.region
+        if region is None or bpy.context.area is None or bpy.context.area.as_pointer() != BANNER.get("area"):
+            return
+        scale = bpy.context.preferences.system.ui_scale or 1.0
+        font = 0
+        blf.size(font, 14 * scale)
+        cw = max(1.0, blf.dimensions(font, "abcdefghijklmnopqrstuvwxyz")[0] / 26.0)
+        room = max(200.0, region.width - 300.0 * scale)
+        lines = textwrap.wrap(text, max(20, int(room / cw)))[:8]
+        lh = 20 * scale
+        pad = 8 * scale
+        x = 16 * scale
+        top = region.height - 16 * scale
+        w = max(blf.dimensions(font, ln)[0] for ln in lines) if lines else 0.0
+        box = [(x - pad, top - lh * len(lines) - pad), (x + w + pad, top - lh * len(lines) - pad),
+               (x + w + pad, top + pad * 0.5), (x - pad, top + pad * 0.5)]
+        flat = gpu.shader.from_builtin("UNIFORM_COLOR")
+        gpu.state.blend_set("ALPHA")
+        flat.uniform_float("color", (0.05, 0.05, 0.05, 0.82))
+        batch_for_shader(flat, "TRI_FAN", {"pos": box}).draw(flat)
+        col = (1.0, 0.45, 0.4) if BANNER.get("alert") else (1.0, 1.0, 1.0)
+        blf.color(font, *col, 1.0)
+        for k, ln in enumerate(lines):
+            blf.position(font, x, top - lh * (k + 1) + 4 * scale, 0)
+            blf.draw(font, ln)
+        gpu.state.blend_set("NONE")
+    except Exception:  # noqa: BLE001 - drawing must never break the view
+        pass
+
+
+def _banner_on(context) -> None:
+    _banner_off(context)
+    BANNER.update(text="", alert=False, area=context.area.as_pointer() if context.area is not None else 0)
+    BANNER["handle"] = bpy.types.SpaceView3D.draw_handler_add(_draw_banner, (), "WINDOW", "POST_PIXEL")
+
+
+def _banner_off(context=None) -> None:
+    h = BANNER.get("handle")
+    BANNER.update(text="", alert=False, handle=None)
+    if h is not None:
+        try:
+            bpy.types.SpaceView3D.draw_handler_remove(h, "WINDOW")
+        except (ValueError, RuntimeError):
+            pass
+        _banner_redraw(context)
+
+
+def _banner_redraw(context) -> None:
+    try:
+        if context is not None and context.area is not None:
+            context.area.tag_redraw()
+    except (AttributeError, ReferenceError):
+        pass
 
 
 class _Picker:
@@ -80,15 +198,19 @@ class _Picker:
                 self._hidden.append(p.name)
         context.window.cursor_modal_set("EYEDROPPER")
         hover.start(context, self, "", refuse=_refuse(context.scene))
+        _banner_on(context)
         self._status(context, prompt)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
-    def _status(self, context, text: str) -> None:
-        hover.prompt(context, f"{text}.  {HELP}")
+    def _status(self, context, text: str, alert: bool = False) -> None:
+        hover.prompt(context, f"{text}.  {HELP}" if not text.endswith(".") else f"{text}  {HELP}")
+        BANNER.update(text=text, alert=alert)
+        _banner_redraw(context)
 
     def _end(self, context) -> None:
         hover.end(self, context)
+        _banner_off(context)
         for name in getattr(self, "_hidden", []):
             ob = context.scene.objects.get(name)
             if ob is not None and not ob.get(build.PROP_EXCLUDED):
@@ -111,23 +233,25 @@ class _Picker:
         return out
 
     def modal(self, context, event):
-        if not hover.active():                  # undo, a file opened: the pick has ended under us
+        if not hover.active():                  # undo, a file opened, another pick: the pick has ended under us
             self._end(context)
+            _say(context, self, f"{self.bl_label} stopped (Undo, another pick or another file ended it): nothing was "
+                 f"drawn. Press '{self.bl_label}' to start again")
             return {"CANCELLED"}
         hover.on_event(self, context, event)
+        self._after_move(context)
         if event.value == "PRESS" and (event.type in {"ESC", "RIGHTMOUSE"}):
             self._end(context)
             _say(context, self, "Stopped: nothing was drawn")
             return {"CANCELLED"}
         if event.value == "PRESS" and (event.type == "BACK_SPACE" or (event.type == "Z" and event.ctrl)):
-            if self._clicks:
-                self._clicks.pop()
+            self._take_back()
             self._status(context, self._next_prompt(context))
             return {"RUNNING_MODAL"}
         if event.value == "PRESS" and event.type in {"RET", "NUMPAD_ENTER", "SPACE"}:
             return self._enter(context)
-        if event.type != "LEFTMOUSE" or event.value != "PRESS" or over_panel(context, event):
-            return {"PASS_THROUGH"}
+        if event.type != "LEFTMOUSE" or event.value != "PRESS" or not in_view(context, event):
+            return {"PASS_THROUGH"}            # task 0715: the gizmo, a panel, a menu, another area do their own work
         res = hover.pick(context, event)
         if res is None:
             self._status(context, "Missed the model: " + self._next_prompt(context)[0].lower()
@@ -141,6 +265,13 @@ class _Picker:
         return self._click(context, ob, index, tuple(loc), tuple(normal))
 
     # each picker: _next_prompt(context), _click(...), _enter(context), _make(context)
+
+    def _take_back(self) -> None:
+        if self._clicks:
+            self._clicks.pop()
+
+    def _after_move(self, context) -> None:
+        pass
 
     def _click(self, context, ob, index, loc, normal):
         try:
@@ -163,6 +294,8 @@ class _Picker:
         try:
             return self._make(context)
         except (flex.FlexError, paths.PathError, drawn.DrawError) as exc:
+            if isinstance(self, FRESING_OT_cable_draw):
+                NOTICE["text"] = str(exc)
             _say(context, self, str(exc), "WARNING")
             return {"CANCELLED"}
 
@@ -254,11 +387,40 @@ class FRESING_OT_flex_draw(_Picker, bpy.types.Operator):
         return {"FINISHED"}
 
 
+def click_does(scene, clicks: list, ob, index, loc, normal) -> tuple:
+    """What a click on ``ob`` does in a Draw cable route pick with ``clicks`` so far (task 0715, 0665 F1 rows 2, 3):
+    ("start" | "side" | "grip" | "tensioner" | "wheel" | "end" | "refused", the words for the hover, extra: the
+    tensioner / the point on the rim)."""
+    from . import grips
+    if not clicks:
+        return "start", "", None
+    name = _name(ob)
+    if clicks[-1][0] == ob.name and len(clicks) > 1:
+        return "side", "a click: the cable passes on its other side", None
+    if grips.is_track_part(scene, ob):
+        return "grip", "a click: the cable runs through this tensioner's grip", None
+    tens = paths._tensioner_of(ob)
+    try:
+        sp = drawn.spot(ob, index, loc, normal)
+    except drawn.DrawError as exc:
+        return "refused", str(exc), None
+    round_ = sp["round"] and paths._axis_of(ob, loc) is not None
+    if tens is not None and (not round_ or drawn._named_like_track(ob, tens)):
+        return "tensioner", f"a click takes the cable rollers between the tracks of '{paths._bare(_name(tens))}'", tens
+    if round_:
+        return "wheel", "a click: the cable runs over it on this side", None
+    rim = drawn.end_cap_hit(ob, loc)
+    if rim is not None:
+        return "wheel", f"a click: the cable runs over '{name}' on this side (its end is flat)", rim
+    return "end", "Flat face – a click here ENDS the cable", None
+
+
 class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
     """Draws a cable route by clicking: where it starts (a drum, the top of a carousel's coil, or a point on a part),
     then each sheave, roller or chute it runs over, in order (on the side the cable passes; click a part again for the
-    other side), then a flat face where it ends, or press Enter for a free end. It runs, turns its wheels and pays out
-    like a cable read from the CAD file; a carousel also gets its layers, and its loading arm follows"""
+    other side) – a tensioner with one click on it (its cable rollers join) –, then a flat face where it ends, or press
+    Enter for a free end. It runs, turns its wheels and pays out like a cable read from the CAD file; a carousel also
+    gets its layers, and its loading arm follows"""
 
     bl_idname = "fresing.cable_draw"
     bl_label = "Draw cable route"
@@ -271,42 +433,134 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
 
     def invoke(self, context, event):
         self._ended = False
+        self._groups = []                       # task 0715: how many stops each click added (a tensioner: its rollers)
+        self._words = {}                        # (part, face kind) -> what a click there does (the hover's words)
         return self._begin(context, self._next_prompt(context))
 
     def _next_prompt(self, context) -> str:
         n = len(getattr(self, "_clicks", []))
         if n == 0:
             return "Click where the cable starts: a drum, the top of a carousel's coil, or a point on a part"
-        return (f"{plural(n - 1, 'wheel')} so far: click the next sheave, roller or chute (the same one again: the other "
-                "side), a flat face where the cable ends, or press Enter for a free end")
+        return (f"{plural(n - 1, 'stop')} so far: click the next sheave, roller or chute (the same one again: its "
+                "other side; a tensioner: one click on it takes the cable rollers between its tracks), a flat face where "
+                "the cable ends, or press Enter for a free end")
+
+    def _take_back(self) -> None:
+        k = self._groups.pop() if getattr(self, "_groups", None) else 1
+        del self._clicks[max(0, len(self._clicks) - k):]
+        self._ended = False
+
+    def _add(self, entries: list) -> None:
+        self._clicks.extend(entries)
+        self._groups.append(len(entries))
+
+    def _before(self) -> np.ndarray:
+        """Where the cable comes from before the next click: the last click."""
+        return np.asarray(self._clicks[-1][2], dtype=float)
+
+    def _what(self, context, ob, index, loc, normal) -> tuple:
+        return click_does(context.scene, self._clicks, ob, index, loc, normal)
+
+    def _after_move(self, context) -> None:
+        """The hover's words say what a click does in this route (task 0715): a flat face ends the cable."""
+        h = hover.current()
+        if h is None or not h.part or h.refused or not getattr(self, "_clicks", None):
+            return
+        key = (h.part, h.face, len(self._clicks))
+        words = self._words.get(key)
+        if words is None:
+            ob = context.scene.objects.get(h.part)
+            if ob is None:
+                return
+            _what, words, _x = self._hover_what(context, ob, h)
+            self._words = {key: words}
+        name = h.text.split(":", 1)[0]
+        text = f"{name}: {words}"
+        if words and h.text != text:
+            h.text = text                       # (the hover draws it beside the mouse; the view's words stay)
+            _banner_redraw(context)
+
+    def _hover_what(self, context, ob, h) -> tuple:
+        """``_what`` for the face under the mouse: the face's middle stands for the click."""
+        n, starts, tris, co = hover._mesh(ob.data)
+        if h.face < 0 or h.face + 1 >= len(starts):
+            return "", "", None
+        pts = co[tris[int(starts[h.face]):int(starts[h.face + 1])].reshape(-1)].astype(float)
+        w = np.array(ob.matrix_world, dtype=float)
+        loc = pts.mean(axis=0) @ w[:3, :3].T + w[:3, 3] if len(pts) else w[:3, 3]
+        a, b, c = (pts[:3] @ w[:3, :3].T) if len(pts) >= 3 else (np.zeros(3),) * 3
+        nrm = np.cross(b - a, c - a)
+        nrm = nrm / (np.linalg.norm(nrm) or 1.0)
+        return self._what(context, ob, int(starts[h.face]), tuple(loc), tuple(nrm))
 
     def _click(self, context, ob, index, loc, normal):
-        if self._clicks and self._clicks[-1][0] == ob.name and len(self._clicks) > 1:
-            self._clicks.append((ob.name, index, loc, normal))          # the same part again: the other side
-            self._status(context, f"'{_name(ob)}': the cable passes on its other side. " + self._next_prompt(context))
+        if not self._clicks:
+            return super()._click(context, ob, index, loc, normal)
+        what, words, extra = click_does(context.scene, self._clicks, ob, index, loc, normal)
+        name = _name(ob)
+        if what == "refused":
+            self._status(context, words, alert=True)
             return {"RUNNING_MODAL"}
-        if self._clicks:                        # a flat face (as the hover shows it) is the end; a round one a wheel
-            try:
-                sp = drawn.spot(ob, index, loc, normal)
-            except drawn.DrawError as exc:
-                self._status(context, str(exc))
+        if what == "side":
+            self._add([(ob.name, index, loc, normal)])          # the same part again: the other side
+            self._status(context, f"'{name}': the cable passes on its other side. " + self._next_prompt(context))
+            return {"RUNNING_MODAL"}
+        if what == "tensioner":
+            got = drawn.tensioner_rollers(context.scene, ob, self._before(), 0.5 * paths.DRAWN_DIAMETER)
+            taken = {c[0] for c in self._clicks[1:]}
+            got = [(r, hit) for r, hit in got if r.name not in taken]
+            if not got:
+                self._status(context, f"'{paths._bare(_name(extra))}' has no cable rollers between its tracks that "
+                             "the app can find: click each roller the cable runs over, in order", alert=True)
                 return {"RUNNING_MODAL"}
-            if sp["round"] and paths._axis_of(ob, loc) is not None:
-                return super()._click(context, ob, index, loc, normal)
-            self._clicks.append((ob.name, index, loc, normal))
-            self._ended = True
-            return self._finish(context)
-        return super()._click(context, ob, index, loc, normal)
+            self._add([(r.name, -1, tuple(hit), (0.0, 0.0, 1.0)) for r, hit in got])
+            names = ", ".join(f"'{_name(r)}'" for r, _h in got)
+            self._status(context, f"'{paths._bare(_name(extra))}': {plural(len(got), 'cable roller')} taken "
+                         f"({names}). " + self._next_prompt(context))
+            return {"RUNNING_MODAL"}
+        if what in ("grip", "wheel"):
+            hit = tuple(extra) if extra is not None else loc
+            self._add([(ob.name, index, hit, normal)])
+            self._status(context, f"Taken: '{name}'. " + self._next_prompt(context))
+            return {"RUNNING_MODAL"}
+        # a flat face: the end
+        if len(self._clicks) < 2:
+            first = np.asarray(self._clicks[0][2], dtype=float)
+            if float(np.linalg.norm(np.asarray(loc, dtype=float) - first)) < 0.1:
+                self._status(context, "That is where the cable starts: click a sheave, roller or chute first, or a "
+                             "flat face further on where it ends", alert=True)
+                return {"RUNNING_MODAL"}
+        self._add([(ob.name, index, loc, normal)])
+        self._ended = True
+        return self._try_finish(context)
 
     def _enter(self, context):
         if len(self._clicks) < 2:
             self._status(context, "Not yet: click the start and at least one sheave, roller or chute (or a flat "
-                         "face where the cable ends)")
+                         "face where the cable ends)", alert=True)
+            return {"RUNNING_MODAL"}
+        self._ended = False
+        return self._try_finish(context)
+
+    def _try_finish(self, context):
+        """Task 0715: the route is checked before the pick ends; a refusal keeps the clicks (Backspace, go on)."""
+        try:
+            start, wheels, end = self._route(context.scene)
+            why = paths.check_route(context.scene, start, wheels, end, paths.DRAWN_DIAMETER,
+                                    replace=_replace_target(context, self.replace))
+        except (paths.PathError, drawn.DrawError) as exc:
+            why = str(exc)
+        if why:
+            if self._ended:                     # the end click goes: the route may go on from the last stop
+                self._take_back()
+            self._status(context, "Not drawn yet: " + why, alert=True)
+            NOTICE["text"] = "Not drawn yet: " + why
+            _say(context, self, NOTICE["text"], "WARNING")
             return {"RUNNING_MODAL"}
         return self._finish(context)
 
-    def _make(self, context):
-        scene = context.scene
+    def _route(self, scene) -> tuple:
+        """(start spot, wheels, end spot or None) as ``paths.draw_cable`` takes them, from the clicks."""
         clicks = list(self._clicks)
         name, poly, loc, nrm = clicks[0]
         ob = scene.objects.get(name)
@@ -316,18 +570,25 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         end = None
         if self._ended:
             n2, p2, l2, m2 = clicks.pop()
+            if scene.objects.get(n2) is None:
+                raise drawn.DrawError("A part you clicked is gone: draw it again.")
             end = drawn.spot(scene.objects[n2], p2, l2, m2)
         wheels = []
-        flips = 0
         for k, (n2, _p2, l2, _m2) in enumerate(clicks[1:]):
             if wheels and wheels[-1][0].name == n2:
                 wheels[-1] = (wheels[-1][0], wheels[-1][1], not wheels[-1][2])
-                flips += 1
                 continue
             if k == 0 and n2 == name:           # the drum clicked again: it wraps the other way
                 start["flip"] = not start.get("flip", False)
                 continue
+            if scene.objects.get(n2) is None:
+                raise drawn.DrawError("A part you clicked is gone: draw it again.")
             wheels.append((scene.objects[n2], np.asarray(l2, dtype=float), False))
+        return start, wheels, end
+
+    def _make(self, context):
+        scene = context.scene
+        start, wheels, end = self._route(scene)
         target = _replace_target(context, self.replace)
         item, notes = paths.draw_cable(scene, start, wheels, end, joint=scene.fresing.cable_speed, replace=target,
                                        wind=self.wind)
