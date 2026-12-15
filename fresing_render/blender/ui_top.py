@@ -125,6 +125,9 @@ class FRESING_PT_workspace(LeftPanel, bpy.types.Panel):   # task 0260: on the le
 def next_step(scene) -> tuple:
     """(text, section panel to open or '', button text) for the card: the next thing to do in this project."""
     s = scene.fresing
+    from . import surroundings_first as SF
+    if SF.machine_count(scene) == 0 and SF.has(scene, SF.ANYTHING):     # task 0746: only the place so far
+        return (SF.NEXT_PLACE, "FRESING_PT_import", "Open 1 Import")
     if s.model_count == 0:
         return ("Start here: open 1 Import and press Import STEP… – or try the app on a test model first "
                 "(Fresing > Open the Learning hub).", "FRESING_PT_import", "Open 1 Import")
@@ -252,7 +255,8 @@ class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the le
             wrap(box, context, text, inset=14)
             if panel and not panels.is_open(panel):
                 box.operator("fresing.next_go", text=button, icon="TRIA_DOWN").panel = panel
-            if context.scene.fresing.model_count > 0:
+            from . import surroundings_first as SF
+            if SF.machine_count(context.scene) > 0:        # task 0746: the ready jobs are made of the machine
                 draw_jobs(box, context)
         _draw_units_tip(box, context)
         _draw_learn(box, context)
@@ -275,7 +279,11 @@ def shows_section(context, sec: str) -> bool:
 
 
 def _own_poll(cls, context) -> bool:
-    return context.scene.fresing.model_count > 0 or cls.__name__ == "FRESING_PT_import"
+    """Task 0746: what the section needs (``surroundings_first.SECTION_NEEDS``): a machine, any model, or anything."""
+    from . import surroundings_first as SF
+    if cls.__name__ == "FRESING_PT_import":
+        return True
+    return SF.has(context.scene, SF.SECTION_NEEDS.get(cls.__name__, SF.MODEL))
 
 
 class FRESING_PT_tabs(_Panel, bpy.types.Panel):
@@ -293,13 +301,15 @@ class FRESING_PT_tabs(_Panel, bpy.types.Panel):
             sub = row.row(align=True)
             sub.enabled = shows_section(context, sec)          # greyed out: this project or workspace has no such
             sub.operator("fresing.panel_tab", text=str(i), depress=now == str(i)).tab = str(i)   # section now
-        if context.scene.fresing.model_count == 0:     # task 0560 (0550 D): why 2 … 8 are grey
-            hint(layout, context, "Import a model first – 1 Import. Then tabs 2–8 light up.")
+        from . import surroundings_first as SF
+        why = SF.tabs_hint(context.scene)              # task 0560 (0550 D): why 2 … 8 are grey (0746: or some)
+        if why:
+            hint(layout, context, why)
         from . import prefs
         p = prefs.get()
         if p is not None and not p.knows_ctrl_click:
             hint(layout, context, "Ctrl+click a title: only that one stays open.")
-        if hasattr(bpy.types, "FRESING_OT_setup_window") and context.scene.fresing.model_count > 0 and (
+        if hasattr(bpy.types, "FRESING_OT_setup_window") and SF.machine_count(context.scene) > 0 and (
                 workspaces.shows(context.scene, "cnc.machine")
                 or workspaces.shows(context.scene, "machines.mechanism")):
             layout.operator("fresing.setup_window", text="Set-up window…", icon="WINDOW").kind = ""
@@ -380,7 +390,8 @@ class FRESING_PT_make(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return context.scene.fresing.model_count > 0
+        from . import surroundings_first as SF
+        return SF.has(context.scene, SF.ANYTHING)          # task 0746: Picture and Animation of the place alone
 
     def draw(self, context):
         layout = self.layout
@@ -535,12 +546,14 @@ class FRESING_PT_make_header(bpy.types.Panel):
 
     def draw(self, context):
         layout = self.layout
-        if context.scene.fresing.model_count == 0:
+        from . import surroundings_first as SF
+        if not SF.has(context.scene, SF.ANYTHING):
             layout.label(text="Import a model first (1 Import)", icon="INFO")
             return
         for _key, text, icon, panel, _fid, op, _optext in _outputs(context.scene):
             row = layout.row(align=True)
             row.scale_y = 1.25
+            row.enabled = SF.output_ok(context.scene, _key)    # task 0746: the rest is made of the machine
             if op:
                 row.operator(op, text=text, icon=icon)
             else:

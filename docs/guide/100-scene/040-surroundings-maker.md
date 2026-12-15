@@ -42,3 +42,25 @@ machine; the **Travel check** lists it as "floor plan" and leaves it out of a co
 A PDF needs the app's PDF reader (it comes with the installer); if it is missing, the step says so in one line – a
 picture or a DXF still works.
 
+
+<a id="surroundings-first"></a>
+#### Start with the place: a workshop or ground without a model
+
+The Surroundings maker works in an empty project: make a workshop or a piece of land first, render it, and import the
+machine when it is ready.
+
+- **A workshop without a machine** is made round the middle of the world (its middle at 0, 0), so a model imported
+  "on the floor, centred" stands inside it. A workshop you have is never moved by an import. After the first import
+  the message says which room the machine stands in – or, when it is not inside a room, to use **Place the machine**
+  ([Place the machine](#workshop-machine)).
+- **A terrain without a machine** has no pad yet; the first machine you import gets its level pad by itself
+  ([the pad](#outdoor-terrain)).
+- **The side panel agrees with it.** **1 Import** counts machines only ("no model yet" while there is none – what the
+  workshop makes itself is never counted). Its cranes and moving parts have joints, so **4 Motion**
+  and **6 Animation** light up; **5 Scene & Render** and **7 Render queue** light up for any place (a workshop, a
+  terrain, a house, or a background with something in it: 360° photo, sea, deck, quay or a hall). **2 Structure**,
+  **3 Looks** and **8 Lifting plan** stay grey until there is a machine, and the line under the tabs says so.
+- **Make > Picture**, **Animation** and **Queue** work on the place alone; the camera frames the workshop (else the
+  ground). The outputs made of the machine – **Product video**, **Turntable**, **3D page**, the assembly instructions
+  and exploded views – still say "Import a model first".
+- The **What's next** card says: "Next: 1 Import – bring in the machine, or render the place as it is."

@@ -5291,6 +5291,34 @@
 "short": "Floor plan"
 },
 {
+"id": "scene.surroundings_first",
+"title": "Start with the place: a workshop or terrain without a model, the machine later",
+"family": "scene",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "surroundings-first",
+"tour": [],
+"pccheck": [
+"maker.without_model"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Place first"
+},
+{
 "id": "scene.maker_walls",
 "title": "Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
 "family": "scene",
@@ -5308,7 +5336,7 @@
 ],
 "lesson": "",
 "since": "0.2.486",
-"changed": "",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5398,7 +5426,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "0.2.568",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5430,7 +5458,7 @@
 ],
 "lesson": "",
 "since": "0.2.474",
-"changed": "0.2.537",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",

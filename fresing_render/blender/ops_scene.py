@@ -158,7 +158,8 @@ class FRESING_OT_turntable(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return context.scene.fresing.model_count > 0
+        from . import surroundings_first as SF        # task 0746: made of the machine (not the doors / cranes)
+        return SF.machine_count(context.scene) > 0
 
     def invoke(self, context, event):
         from . import estimate                       # task 0513 (V3): about N min on this PC; over ~1 h it asks
@@ -232,7 +233,8 @@ class FRESING_OT_output_time_test(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return context.scene.fresing.model_count > 0
+        from . import surroundings_first as SF        # task 0746: made of the machine (not the doors / cranes)
+        return SF.machine_count(context.scene) > 0
 
     def execute(self, context):
         from . import product_video, queue

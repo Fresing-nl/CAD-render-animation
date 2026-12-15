@@ -4578,6 +4578,22 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "maker.without_model",
+   "title": "Surroundings maker without a model: the place first, the machine later",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone (processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands inside the hall on a level pad made by the import; judge the empty hall in the picture",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_without_model",
+   "code": "d30807427b2c1fca"
+  },
+  {
    "id": "maker.terrain_photo",
    "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
    "since": "0.2.567",
@@ -4612,7 +4628,7 @@
   {
    "id": "scene.roads",
    "title": "Roads on the ground: a street, a side street joined to it, a country road",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "full"
    ],
@@ -5228,7 +5244,7 @@
   {
    "id": "heavy.roads",
    "title": "Big ground with a long road: add, drag, the view turning",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "heavy"
    ],
@@ -6065,6 +6081,7 @@
   "maker_plants",
   "maker_terrain",
   "maker_terrain_photo",
+  "maker_without_model",
   "maker_workshop",
   "milling_air",
   "milling_chips",
@@ -6504,6 +6521,7 @@
    "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",
@@ -6960,6 +6978,7 @@
     "maker.kept",
     "lifting.own_gear_use",
     "maker.terrain",
+    "maker.without_model",
     "maker.terrain_photo",
     "scene.plants",
     "scene.roads",
@@ -7498,6 +7517,7 @@
    "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",

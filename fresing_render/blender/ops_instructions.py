@@ -109,7 +109,8 @@ class FRESING_OT_instructions(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         scene = context.scene
-        if scene is None or not hasattr(scene, "fresing") or scene.fresing.model_count <= 0:
+        from . import surroundings_first as SF       # task 0746: made of the machine (not the doors / cranes)
+        if scene is None or not hasattr(scene, "fresing") or SF.machine_count(scene) <= 0:
             cls.poll_message_set("Import a model first")
             return False
         return True

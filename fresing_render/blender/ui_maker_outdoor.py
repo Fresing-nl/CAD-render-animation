@@ -154,11 +154,11 @@ def draw_shape(col, context, t, more: bool) -> None:
         _hint(col, context, "While you drag: Ctrl does the opposite (Lower while Raise), Shift smooths, [ and ] change "
                             "the size, the wheel zooms, Esc or a right click ends the brush.")
     col.separator()
-    off = bool(_mt().pad_off(scene))
+    from . import surroundings_first
+    text, off = surroundings_first.pad_line(scene)          # task 0746: what is true – no pad yet / on it / off it
     row = col.row(align=True)                     # always drawn: the pad's state
     row.alert = off
-    row.label(text="The machine has moved off its pad" if off else "The machine stands on its level pad",
-              icon="ERROR" if off else "CHECKMARK")
+    row.label(text=text, icon="ERROR" if off else ("CHECKMARK" if text.startswith("The machine stands") else "INFO"))
     if more:
         c = col.column(align=True)
         c.prop(o, "pad_margin")
