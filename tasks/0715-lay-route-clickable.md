@@ -1,6 +1,6 @@
 # 0715 – Cable-lay L1b: a lay route an engineer can click
 
-**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-task-0715-on7vj9`
+**Who:** worker · **Status:** done (0.2.552) · **Branch:** `claude/cad-render-task-0715-on7vj9`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort High
 **Area (files you own):** `blender/ops_drawn.py`, `blender/paths.py` (the route read-back only), `blender/drawn.py`, `blender/ui_paths.py` (the notice row), `tests/test_paths_lay.py`
 **Not:** `lessons/lay.py` (0716), `grips.py` / `paths_sea.py` (0693)
@@ -92,3 +92,8 @@ paths_shared, spool_independent, lessons (389 tests), real app layroute + laylin
 
 Open: `ui_left`'s message row still cuts long messages (another lane); the read-back's "'a bend' … overlap" refusals of
 0665 were not reproduced on test_lay – their wording is tested, not their cause.
+
+Runs: 1 lane (green), 2 `[full run]` (the first red on two own omissions – the colour inventory row for the view's
+banner and the PC-check dump; the second green after re-running one piece twice: `test_lead_bars` and a drag timing
+0.48 vs 0.47 ms, both outside this change), 1 run after `--land` (full: one piece red on a drum timing 1.54 vs 1.5 s
+outside this change, green after re-running that piece). Released as 0.2.552.
