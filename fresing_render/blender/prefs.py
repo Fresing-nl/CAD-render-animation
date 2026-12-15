@@ -93,8 +93,8 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
     backup_folder: StringProperty(
         name="Backup folder", default="", subtype="DIR_PATH",
         description="Task 0525: where the backups go instead of the Backups folder next to the project, for example a "
-                    "folder on a company share. Each project gets a folder of its own inside it. Empty: the usual "
-                    "place. A folder that cannot be reached: the backups go to the usual place, with one line saying so")
+                    "folder on a company share. Each project gets a folder of its own inside it; a project never saved "
+                    "keeps its backups on this PC (Documents). Empty: the usual place. A folder that cannot be reached: the backups go to the usual place, with one line saying so")
 
     # ---- the Fresing assets pack (task 0357) ----
     assets_use: BoolProperty(
@@ -218,15 +218,19 @@ def draw_backups(layout, p) -> None:
         from ..core import backups as core
         from . import backups, ui
         found = backups.project_backups()
-        if bpy.data.filepath:
+        project = backups.project_file()
+        base = backups.custom_base()
+        if project and base:                          # task 0706 (0668 E 6): the picked folder, not "next to"
+            where = "the backup folder you picked"
+        elif project:
             where = "the Backups folder next to this project"
         else:
-            where = "Unsaved projects"
+            where = "Unsaved projects in Documents (on this PC)"
         box.label(text=f"{len(found)} backups of this project: {core.size_text(core.total_size(found))}")
         sub = box.row()
         sub.active = False
         sub.label(text=f"In {where}. Fresing > Restore a backup… puts one back")
-        folder = backups.target_folder(bpy.data.filepath)[0]
+        folder = backups.shown_folder(project)        # task 0706 (E 4): no probe, no folder made on drawing
         if folder:
             ui.wrap(box, bpy.context, f"Backups go to: {folder}", icon="FILE_FOLDER")
             if os.path.isdir(folder):

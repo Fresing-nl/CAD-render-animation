@@ -5,6 +5,198 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.557 – 15 Dec 2026 – Lifting gear window: your units, true place names, the side panel stays (task 0690)
+
+- **Lifting gear window**: the sizes and loads in its words, hover texts, node names and tooltips follow your units (lb and in with Imperial), also the sentence after Put on the load and the own-gear window.
+- **Lifting gear window**: closing it leaves the side panel of the main window as it was (it could stay squeezed to a thin strip).
+- **Lifting gear window**: slings round a part show their worst check on the end's dot after Put on the load.
+- **Lifting gear window**: texts that said a feature comes in "a later version" now say plainly what is next: multi-crane lifts, the window to set one up comes next.
+- **Plan sheet**: a set named "Skid: 4 legs" keeps its whole name; "1 item" instead of "1 items"; the crane's own hook is not counted as lifting gear; a chain's name keeps its size in mm.
+- **Gear pictures**: an own item's model edited to the same size with its time kept gets a new picture.
+
+## 0.2.556 – 14 Dec 2026 – 3D page: a workshop with a door exports, the sea comes along (task 0718)
+
+- **5 Scene & Render > Web 3D model**: a workshop with a door (or any part whose material has no standard shader) now exports; before, the export stopped with an error.
+- **Surroundings on the page**: a project with a sea or a moving vessel opens this fold and starts it as "As in the project", so the page shows the sea. Pick None to leave it out.
+- The size shown for the last export is the size of the page file you send, not of the model inside it; the result line names it too.
+- Clicking, hiding and moving parts cost a little less time on big models while the Web 3D model panel is open.
+
+## 0.2.555 – 15 Dec 2026 – Lessons: Back and Next in sight, no number pad, hub progress, Light or dark in the set-up (task 0713)
+
+- **Lessons**: the Lesson panel now sits at the top of the left panel, above the Workspace switcher – a step that opens a panel no longer pushes **Back** and **Next** out of sight.
+- **Move the view**: "Look from the front" and "Frame what is selected" name the menu (View > Viewpoint, View > Frame Selected) first; the number-pad keys are the extra.
+- **Learning hub**: while it is still being made, the button says "Learning hub still being made – 28 of 71" instead of "Open the Learning hub".
+- **Set-up**: the first page asks **Light or dark?** (Dark, Fresing Light, Follow Windows).
+
+## 0.2.554 – 15 Dec 2026 – Sea cable: top tension with the cable above the water, layback kept with grips, one Min. bend (task 0693)
+
+- **Top tension** of a cable into the sea now counts the piece between the waterline and the chute or horn at its
+  weight in air – what the tensioner really holds. On the lay line (chute 3 m above the water) it reads 6.46 kN, was
+  6.12 kN (5 % low); on an 8 m chute it was about 1 kN low. The tensioners' steps follow it.
+- **Layback with the tensioners gripping**: after a change of the water depth the touch-down now lands exactly on the
+  typed layback (was up to 0.4 m short, for good – 29.63 m for a typed 30 m at 40 m of water). A typed bottom tension
+  is met the same way.
+- **Min. bend 0** means 10 × the cable's diameter everywhere – on deck too, not only in the sea. The field shows a quiet
+  "(default)" beside it, and a bend tighter than that warns ("10 × Ø, from the diameter: type the data sheet's in
+  Min. bend").
+
+## 0.2.553 – 15 Dec 2026 – Pause the screens; screens' fixes (task 0579f)
+
+- **Lead motions (top bar) > Pause the screens**: one button holds every screen's picture while the animation goes on;
+  pressed again (Play the screens) they play on. Works in the Client view too. Never saved: a project always opens
+  playing; Build & play and Stop let the screens play again.
+- **Screens**: a video kept beside the project that is missing where the project opens (the folder was not sent along)
+  now shows the standby picture instead of a bright pink screen, and its row says "missing".
+- **Screens**: a second scene with another frame rate plays the screens at the right speed when it renders.
+- **Screens**: a project saved while "Add screen…" waited for a click no longer opens with it switched on.
+- **Screens**: Shape in the view stays quick on a big model (the screen is no longer looked up in the whole file at
+  every mouse move), and its handles go away when another project is opened while it runs.
+
+## 0.2.552 – 15 Dec 2026 – A lay route you can click (task 0715)
+
+- **Draw cable route** (4 Motion > Cables and paths): **one click on a tensioner** (its frame or a track) takes the
+  cable rollers between its tracks, in the cable's order; Backspace takes them all back.
+- A click on the **flat end of a roller or sheave** is that roller (on the side clicked); a flat face elsewhere still
+  ends the cable – and the text beside the mouse now says so before you click ("a click here ENDS the cable").
+- A route that would run **through a part you did not click** (a tensioner skipped: through its track) is no longer
+  drawn or refused with an unclear reason: the sentence names the part, the two clicks it lies between and what to click
+  next, and your clicks stay – press Backspace and go on. The whole sentence stays at the bottom of Cables and paths
+  (the left panel cut it off after a few words).
+- During the pick, what to click next is written at the top left of the 3D view, and the navigation gizmo, the left
+  panel, the side panel and the menus keep working (they were taken as "Missed the model"); a pick that ends because
+  of Undo or another file now says so.
+
+## 0.2.551 – 15 Dec 2026 – Sea fixes: faster ocean types, foam that follows, waves for a far camera (task 0702)
+
+- **5 Scene & Render > Background & surroundings**: picking another ocean type is fast again on a big project (on 25,000
+  parts: 1.9 s, was 14 s) – the water's look is set in place, with or without a current.
+- A new project's sea starts on **North Sea** instead of "The sea of older projects" (Custom); projects made before keep
+  their sea.
+- The foam round the hull follows a part moved or hidden inside a model (before, it stayed where the hull had been).
+- A long-lens shot from far away (700 m, 1.5 km) shows the waves at the vessel – before, the vessel lay on flat water.
+- From a camera high up (a helicopter view, 150–250 m) the sea reaches the sky: no grey band under the horizon.
+- **Floor: Used / Clean** of a hall swaps the floor's look in place – the hall is not built again (25,000 parts: 1.8 s,
+  was 4.1–4.7 s).
+- **The fine sea**: opening another project while it is being made stops it cleanly – the button works again (before,
+  it stayed greyed until the app was started again). **Delete the fine sea** keeps it for a copy of the project saved
+  under another name that uses it too.
+
+## 0.2.550 – 15 Dec 2026 – The lay lesson ends clean (task 0716)
+
+- **Lesson "Lay vessel"**: the lesson's cable now passes its own bend check – the loading arm's guide sheave and a new
+  inlet chute in front of the tensioners are larger than the cable's smallest bend (1.2 m), so nothing turns red at the
+  end. The lesson's model changed a little for it: the carousel stands a bit higher, the guide sheave is larger and an
+  inlet chute brings the cable down straight into the tensioners. Draw cable route has one more click (the inlet
+  chute).
+- **Lesson "Lay vessel"**: step 4 waits for the layback typed (35 m, not the 30 m default) and the sea's level and depth;
+  step 6 waits for 12 m/min for 10 s in the animation named Lay. Each says what is still off.
+- **Lesson "Lay vessel"**: the touch-down camera now comes before Build & play, so Build keeps it – after Save and Open
+  it is still the camera. It shows the stern, the hanging cable and the seabed. A second camera, **Whole lay**, shows
+  the whole spread from above the cut-away.
+- **Lesson "Lay vessel"**: the cable-lay words (carousel, tensioner, stern chute, touch-down, layback, MBR) are
+  explained once, in the step where they first come up.
+
+## 0.2.549 – 15 Dec 2026 – A still crane stays smooth beside a big model (task 0692)
+
+- **Lifting plan**: with a crane standing still beside a big model, turning the view or moving the mouse over the side
+  panel no longer stutters. Before, every redraw looked at the whole model again – about 0.3 s at 25,000 parts, about
+  1 s with the drawing on the ground on; now 1 ms or less. A part moved, shown or hidden next to the crane is still seen
+  at the next redraw.
+- **PC check (Heavy)**: "Big machine: a crane dragged and standing still beside it" also times redraws of the still crane.
+
+## 0.2.548 – 15 Dec 2026 – Lifting plan sheet: leg forces and angles, clearer words (task 0691)
+
+- The plan sheet has a new table, **Sling legs as hung**: each leg's force (in t and kN), its angle from vertical, its
+  length and the force its check is planned for – so you can check the legs by hand.
+- A sling leg that is red because it hangs more than 60° from vertical now says so ("red: the leg is 66° from vertical,
+  above 60° it is not rated") instead of only its % of the WLL.
+- The sheet's gear table says "over" next to a use above 100 %, and – until the load hangs on the hook – that its use
+  figures are the gear window's own and the sling checks come with Hang on the hook.
+- The Chart line and the Crane use row now name the same worst-moment frame.
+- Load: when the selected assembly also holds parts the load only rests on (saddles under a pipe), the panel says so
+  and **Leave them out** takes them out of the load.
+
+## 0.2.547 – 15 Dec 2026 – The render queue: a safe Shut down and plain words (task 0703)
+
+- **7 Render queue > When done > Shut down** never closes your work: every open Fresing Render window tells the queue
+  whether it has unsaved work, and such a window keeps the PC on (a window that is still rendering or baking keeps it
+  awake too). The panel then says why: "The PC stayed on: …". Shut down and Sleep come only after Start queue's whole
+  queue – never after Stop, a failed job, Render animation or a Time test on its own, or while other jobs still wait.
+- After the PC or the app was restarted, a job that was rendering no longer shows "5 % done" for ever: it says in one
+  plain sentence that the renderer stopped and that Start queue renders it again (never Blender's start-up lines).
+- The job's box says **Processor** instead of "Graphics card" on a PC that renders without one.
+- A job that has rendered keeps the size it was rendered at when you change Size; a stopped job says what it renders
+  when started again.
+- The queue's rows shorten their words rather than cut the job's name, and "When done" and the graphics card's choice
+  are no longer cut off.
+- **Render animation** says that it started and how far it is ("Rendering now: 23 % · 6 min left") or where it waits.
+
+## 0.2.546 – 15 Dec 2026 – Clips on a slow PC, the product video's camera, framing the machine (task 0698)
+
+- **Short clip for e-mail** on a slow PC: when its time is long, the question now offers **Half size (270p)** – the clip
+  at 480 × 270, about a quarter of the work. The project keeps the choice.
+- **Only a piece of the film (From – to)** keeps the **Time test** of the whole film: the line gives the piece's own
+  time, and Render animation uses it. "Changed – test again" only for another piece, quality or size.
+- **Product video**: the camera keeps the **whole machine** in the picture all the way round the turn and while its
+  joints move (it no longer turns to watch the moving part, which put half the machine out of the picture). A model
+  without joints says where motions come from: "Machine builder – ask who set up the model".
+- **Product video and films**: an empty title card shows the project's name (before the first save, the machine's name
+  made readable – "Test mill enclosed", not "TEST.MILL.ENCLOSED"); a new Product video takes the brand kit's logo.
+- **Product video's Time test** keeps every step you changed (its Motion, an Assembly sequence's direction …), and in
+  the **Client view** it tests the video as it is – it never makes one there.
+- **Cameras in a workshop**: **Whole model**, the hero shots and **Fit** frame the machine, not the workshop's walls and
+  doors or a House Planner house (a workshop crane stays in the picture). **Fit camera to the whole motion**, the turntable and the product video say so when
+  the camera ends above the workshop's roof or inside or behind a wall.
+
+## 0.2.545 – 15 Dec 2026 – After a crash: your work back, and team backups kept apart (task 0706)
+
+- **Recover Last Session** on the start screen no longer shows "Cannot read file …quit.blend" after a crash: it opens
+  the newest autosave or backup of the last session and says which in one line.
+- **After the app closed by itself**, the start says "Fresing Render closed by itself at 08:08 – your work from 08:08
+  is here" when Blender's own autosave is newer than the app's backup, and opens it.
+- **A recovered project** (Restore of work never saved, an autosave from File > Recover) now asks where to save at its
+  first Ctrl+S, and its pictures, videos and "– for the customer" folder are no longer put in a temporary folder.
+- **Backups with a team folder**: a project you never saved keeps its backups on your own PC, so a colleague is never
+  offered your unsaved work and their clean-up never deletes it. Settings > Backups says where the backups really go
+  and no longer writes on the share each time the page is drawn.
+- An old "Every (minutes)" above 30 is now read as 30, not reset to 5.
+
+## 0.2.544 – 15 Dec 2026 – Lead motions from a joint in three clicks; loops and words (task 0695)
+
+- **Edit lead motions…**: a **+** next to the Rows list opens the list of joints – click one (or type a few letters).
+  A new lead motion from one joint is now three clicks: **+**, **+** by the rows, the joint. The fold "More ways to give
+  it joints" keeps From two poses and Record.
+- The first lead motion is called "Lead motion" (it was "Lead motion 2"). The empty strip says where to add a row.
+- A loop (A runs B and B runs A, picked in a bar's field) is now really left out where it says "This row is left out" –
+  before, B still moved A's joints. The web 3D page does the same.
+- Build & play names the lead motion a left-out row is in ("the row 'Bolt 1' of 'Bolts'", not of the one that runs it).
+- Record bars: starting it no longer leaves an empty Undo step; the button says "Stop recording (1 slider)".
+
+## 0.2.543 – 14 Dec 2026 – Motion: your keys ride with their step, Sits on, which way is + (task 0694)
+
+- **4 Motion > Joints**: beside each joint's Angle / Distance a grey **"+ = up"** (or down, left / right seen from
+  above, to +X …) says which way a positive value moves it; a boom that says "+ = down" was picked the other way round
+  – ⇆ beside Axis turns it.
+- **Sits on** ("'Trolley' sits on BOOM"): checked to take in one click – after Add joint, after picking an axis in the
+  view, with real mouse clicks – and it now has a test-tour stop and a PC-check line. Working out the line reads each
+  joint's parts once instead of again for every other joint.
+- **Your own keys** on a piece that an Explode to view step or a take-apart moves now move with that step when you
+  make the step longer or later (they stayed on their old frames). A key before a step that was moved to the very
+  start of the film stays where it is instead of landing inside the step.
+- **Take apart · hold · back**: Put together starts at a set time, 2 s after the take-apart. Make the take-apart slower
+  and Put together's box now says in red that it starts before the take-apart ends, with the start that gives the hold
+  back; the button's message says how the hold is made.
+- A lead motion of several motions keeps working after a model update that removed one of its joints (checked on a
+  real model update).
+
+## 0.2.542 – 14 Dec 2026 – Copy, paste and Add model from project on big models (task 0708)
+
+- **Copy** is instant on a big model: the copy is written to the clipboard file only when another Fresing Render asks for it, or when this project is closed (it took over a second at 25,000 parts).
+- **Paste** into the project it came from no longer writes or reads a file. Pasting into another app that is busy says so and asks you to try again in a moment.
+- **Paste** and **Add model from project** use this project's own colours and looks when they are the same, so no more "FR Colour …001" copies, and the same part shapes are shared.
+- **Add model from project** no longer rebuilds 2 Structure's whole list or reads every part's box one by one: the new model's rows are added at the end.
+- **Save** writes the list of models (what Add model from project shows) only when the models changed.
+
 ## 0.2.541 – 14 Dec 2026 – Search: sentences, and Go there that never runs a menu line (task 0710)
 
 - The search (Fresing > Search… and the user guide's own search box) now understands sentences: "put our logo on the

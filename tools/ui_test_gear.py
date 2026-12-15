@@ -18,7 +18,7 @@ back, Ctrl+Shift+Z, Put on the load, Take off), the Client view (look only), Clo
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "gear",
-    "checks": 50,
+    "checks": 51,
     "run": "app",
     "about": ('Real app: the Lifting gear window (task 0546) – opened and laid out (timed), a hole lit by hovering, a '
               'refused click with its words, four holes picked by clicks, one Ctrl+Z per point, a marker selects its '
@@ -112,6 +112,18 @@ def gwin():
 
 def part(which):
     return GW().parts(gwin())[which]
+
+
+def main_panels():
+    """Task 0690 (0664 row 16): the main window's 3D views' side panels – shown or not, and their widths."""
+    out = []
+    for a in win0().screen.areas:
+        if a.type == "VIEW_3D":
+            sp = a.spaces.active
+            out.append({"toolbar": bool(sp.show_region_toolbar), "ui": bool(sp.show_region_ui),
+                        "tools_w": next((r.width for r in a.regions if r.type == "TOOLS"), 0),
+                        "ui_w": next((r.width for r in a.regions if r.type == "UI"), 0), "w": a.width})
+    return out
 
 
 def region(a, kind="WINDOW"):
@@ -325,6 +337,7 @@ def s_model():
 @step
 def s_open():
     S["t_open"] = time.perf_counter()
+    S["main_before"] = main_panels()
     with ov():
         r = bpy.ops.fresing.gear_window("EXEC_DEFAULT", True)
     check("Lifting gear… opens the window", r == {"FINISHED"}, str(r))
@@ -911,6 +924,21 @@ def s_resize():
 @step
 def s_reopen():
     check("Close closes the window", gwin() is None)
+    return 0.6
+
+
+@step
+def s_reopen0():
+    before, after = S["main_before"], main_panels()
+    S["side_looks"] = S.get("side_looks", 0) + 1
+    if S["side_looks"] < 12 and any(abs(b["ui_w"] - a["ui_w"]) > 4 for b, a in zip(before, after)):
+        redraw()
+        return "again"                    # the watch puts the width back within a few seconds
+    log("main panels before / after Close:", before, after)
+    check("Close leaves the main window's side panel as it was (0664 row 16)",
+          len(before) == len(after) and all(
+              b["toolbar"] == a["toolbar"] and b["ui"] == a["ui"] and abs(b["tools_w"] - a["tools_w"]) <= 4
+              and abs(b["ui_w"] - a["ui_w"]) <= 4 for b, a in zip(before, after)), (before, after))
     GW().W["laid"] = False
     with ov():
         bpy.ops.fresing.gear_window("EXEC_DEFAULT", True)

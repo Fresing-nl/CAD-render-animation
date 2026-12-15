@@ -309,6 +309,16 @@ def find(key: str):
     return None, None
 
 
+def find_on(part_name: str, key: str):
+    """The screen with this key among those on the part copy of that name, or None – no pass over the file (0668
+    FG 5: ``find`` walks every object for a screen on every copy, 22.7 ms at 25,000 objects, at every mouse move and
+    redraw of the Shape)."""
+    part = bpy.data.objects.get(part_name) if part_name else None
+    if part is None or not key:
+        return None
+    return next((it for it in items_of(part) if it.key == key), None)
+
+
 def objects_of(item) -> list:
     """The screen's objects (one per copy it is on)."""
     return [ob for ob in bpy.data.objects if ob.get(PROP_KEY) == item.key and is_screen(ob)]
@@ -421,6 +431,34 @@ def video_path(item) -> str:
         p = bpy.path.abspath(item.video_beside)
         return p if os.path.isfile(p) else ""
     return ""
+
+
+def video_missing(item) -> bool:
+    """The screen's video is kept beside the project and is not there (a client's PC, the folder not sent along).
+    Its screen shows the standby picture instead of Blender's pink (task 0579f, 0668 FG 2); the row says "missing"."""
+    if item.video is not None or not item.video_beside:
+        return False
+    return not os.path.isfile(bpy.path.abspath(item.video_beside))
+
+
+def check_videos() -> int:
+    """Every screen whose beside-video is missing (or back again) gets the right picture on its Video node – at load
+    (after the paths were pointed again) and before a render. Returns how many are missing."""
+    n = 0
+    for it in [it for me in bpy.data.meshes for it in me.fresing_screens] + \
+            [it for ob in bpy.data.objects for it in ob.fresing_screens]:
+        if not it.video_beside or it.video is not None:
+            continue
+        miss = video_missing(it)
+        n += miss
+        mat = it.material
+        if mat is None or "Video" not in mat.node_tree.nodes:
+            continue
+        want = (it.standby or standby_image()) if miss else it.movie
+        vid = mat.node_tree.nodes["Video"]
+        if vid.image is not want:
+            vid.image = want
+    return n
 
 
 def video_info(path: str) -> tuple[float, int, int, int]:
@@ -690,7 +728,7 @@ def update_material(item) -> None:
     nodes["Standby"].image = sb
     nodes["Picture"].image = item.picture or sb
     vid = nodes["Video"]
-    vid.image = item.movie
+    vid.image = sb if video_missing(item) else item.movie        # 0668 FG 2: never Blender's pink
     info = movie_info(item)
     vid.image_user.frame_duration = max(1, info[1] if info else 1)
     vid.image_user.use_cyclic = False                # task 0579d: the keys wrap a loop
@@ -1133,6 +1171,8 @@ def write_keys(item, scene=None, anim=_BUILT, built: bool = True) -> None:
     if sc is None:
         return
     write_plan_keys(item, plan_of(sc, item, anim if built else None))
+    if item.material is not None:                    # 0668 FG 3: the keys are the material's, written for this scene
+        item.material[KEYS_STAMP] = _stamp(sc)
     if sc.get(KEYS_STAMP) is None:                   # the first keys: written for the scene as it is now
         sc[KEYS_STAMP] = _stamp(sc)
 
@@ -1150,6 +1190,104 @@ def rewrite_all_keys(scene) -> int:
         n += 1
     scene[KEYS_STAMP] = _stamp(scene)
     return n
+
+
+# =============================================================================
+# Pause / Play of all screens (task 0579f; the Client view's button – never saved)
+# =============================================================================
+# A pause is a simple-expression driver on each screen's ``image_user.frame_offset`` ("<frame + offset> - frame"):
+# it holds the picture shown over Build's keys; taking it away gives the keys back (nothing of them changes). The
+# drivers are the only record (an undo or redo takes them with it): taken away for a save and put back after it,
+# taken away at load (an autosave or a crash file may hold them), and by Build / Stop before they write keys.
+
+_SAVING: list = []           # (material name, expression) taken away by save_pre, put back by save_post
+
+
+def _screen_trees() -> list:
+    return [m.node_tree for m in bpy.data.materials
+            if m.get(MATERIAL_TAG) and m.node_tree is not None and "Video" in m.node_tree.nodes]
+
+
+def _hold_of(nt):
+    ad = nt.animation_data
+    if ad is None:
+        return None
+    return next((d for d in ad.drivers if d.data_path == OFFSET_PATH), None)
+
+
+def paused() -> bool:
+    """Some screen of the file is held by Pause."""
+    return any(_hold_of(nt) is not None for nt in _screen_trees())
+
+
+def _hold(nt, expression: str) -> None:
+    fc = nt.driver_add(OFFSET_PATH)
+    for mod in list(fc.modifiers):               # the driver's own value, nothing on top
+        fc.modifiers.remove(mod)
+    d = fc.driver
+    d.type = "SCRIPTED"
+    d.expression = expression
+
+
+def pause_all(scene) -> int:
+    """Every screen of the file holds the picture it shows at the scene's frame. Returns how many were held."""
+    f = int(scene.frame_current)
+    n = 0
+    for nt in _screen_trees():
+        if _hold_of(nt) is not None:
+            continue
+        fc = next((c for c in _fcurves(nt) if c.data_path == OFFSET_PATH), None)
+        off = fc.evaluate(f) if fc is not None else nt.nodes["Video"].image_user.frame_offset
+        _hold(nt, f"{int(round(off)) + f} - frame")
+        n += 1
+    return n
+
+
+def held_frame(item) -> int | None:
+    """The video frame a paused screen holds (None when it plays): what its picture shows at any film frame."""
+    mat = item.material
+    nt = mat.node_tree if mat is not None else None
+    d = _hold_of(nt) if nt is not None and "Video" in nt.nodes else None
+    if d is None:
+        return None
+    try:
+        const = int(d.driver.expression.split("-")[0])
+    except ValueError:
+        return None
+    return const - int(nt.nodes["Video"].image_user.frame_start)
+
+
+def go_on_all() -> int:
+    """Every held screen plays its keys again. Returns how many were held."""
+    n = 0
+    for nt in _screen_trees():
+        if _hold_of(nt) is not None:
+            nt.driver_remove(OFFSET_PATH)
+            n += 1
+    return n
+
+
+@persistent
+def on_save_pre(*_args):
+    if _SAVING:                                  # (a test stands in for a save the pause did not see)
+        return
+    for nt in _screen_trees():
+        d = _hold_of(nt)
+        if d is not None:
+            mat = next((m for m in bpy.data.materials if m.node_tree == nt), None)
+            if mat is not None:
+                _SAVING.append((mat.name, d.driver.expression))
+    if _SAVING:
+        go_on_all()
+
+
+@persistent
+def on_save_post(*_args):
+    held, _SAVING[:] = list(_SAVING), []
+    for name, expression in held:
+        mat = bpy.data.materials.get(name)
+        if mat is not None and mat.node_tree is not None and "Video" in mat.node_tree.nodes:
+            _hold(mat.node_tree, expression)
 
 
 # =============================================================================
@@ -1211,25 +1349,45 @@ def _has_screens() -> bool:
     return any(m.get(MATERIAL_TAG) for m in bpy.data.materials)
 
 
+def _keys_for(scene) -> bool:
+    """Every screen's keys were written for this scene's frame rate and first frame. The keys live on the screen's
+    material and objects – shared by every scene that shows the part –, so the stamp is the material's (0668 FG 3: a
+    second scene at another frame rate took the scene's stamp without its keys and played twice too fast)."""
+    now = _stamp(scene)
+    for m in bpy.data.materials:
+        if m.get(MATERIAL_TAG):
+            was = m.get(KEYS_STAMP)
+            if was is None or [round(float(was[0]), 6), int(was[1])] != now:
+                return False
+    return True
+
+
 def _keep_up(scene) -> None:
-    """The scene's light and the keys' stamp kept in step (each set only on change)."""
+    """The scene's light and the keys kept in step with this scene (each set only on change)."""
     update_light(scene)
     now = _stamp(scene)
-    was = scene.get(KEYS_STAMP)
-    if was is None:                              # the first screen's keys were written for the scene as it is
+    if scene.get(KEYS_STAMP) is None:
         scene[KEYS_STAMP] = now
-    elif [round(float(was[0]), 6), int(was[1])] != now:
+    if not _keys_for(scene):
         rewrite_all_keys(scene)
 
 
 @persistent
 def on_load(_dummy=None):
     try:
+        for sc in bpy.data.scenes:               # 0668 FG 4: "Add screen…" saved while it waited never opens on
+            st = getattr(sc, "fresing_screen", None)
+            if st is not None and st.placing:
+                st.placing = False
+        _SAVING.clear()
         _set_active(_has_screens())
         if not _ACTIVE[0]:
             return
+        go_on_all()                              # task 0579f: a pause is never kept in a file (an autosave held it)
         relink()
-        for sc in bpy.data.scenes:
+        check_videos()
+        sc = bpy.context.scene                   # the keys follow the scene shown (and the one rendered)
+        if sc is not None:
             _keep_up(sc)
     except Exception as exc:  # noqa: BLE001
         print(f"Fresing Render: screens' videos not written out: {exc}")
@@ -1257,7 +1415,8 @@ def on_render(scene, _dummy=None):
     _set_active(True)
     try:
         relink()
-        _keep_up(scene)
+        check_videos()
+        _keep_up(scene)                          # 0668 FG 3: the keys for the scene rendered
     except Exception as exc:  # noqa: BLE001
         print(f"Fresing Render: screens not ready for the render: {exc}")
 
@@ -1269,7 +1428,7 @@ def _forget(*_a):
 
 _forget = persistent(_forget)
 _HANDLERS = (("load_post", on_load), ("render_init", on_render), ("undo_post", _forget), ("redo_post", _forget),
-             ("load_post", _forget))      # depsgraph_update_post: _set_active
+             ("load_post", _forget), ("save_pre", on_save_pre), ("save_post", on_save_post))      # depsgraph_update_post: _set_active
 
 
 def install():

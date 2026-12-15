@@ -130,7 +130,22 @@ def _kid(motions, r, path):
     k = r["m"]
     if k in path or len(path) >= lm_core.MAX_DEPTH or not 0 <= k < len(motions):
         return None
+    if _reach(motions, k) & set(path):                 # task 0695: it runs one on the way – the whole loop left out
+        return None
     return k
+
+
+def _reach(motions, k) -> set:
+    """Every lead motion ``k`` runs at any depth (itself too when it is on a loop) – fr_page.js ``reachOf``."""
+    out, todo = set(), [k]
+    while todo:
+        m = todo.pop()
+        for r in motions[m]["rows"]:
+            c = r.get("m")
+            if c is not None and 0 <= c < len(motions) and c not in out:
+                out.add(c)
+                todo.append(c)
+    return out
 
 
 def motion_values(motions: list, k: int, pct: float, path=None) -> dict:
