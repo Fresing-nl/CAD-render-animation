@@ -77,15 +77,15 @@ fn(id="scene.maker_walls", order=1501, title="Workshop: walls drawn over your pl
    manual_estimate=("use", 1800, "model the machine hall's walls, roof and floor round the machine"))   # task 0620
 fn(id="scene.maker_rooms", order=1502, title="Workshop: rooms, roofs, lamps and columns; Shell or Full",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-rooms",
-   tour=("maker_workshop_inside",), pccheck=("maker.kept",), since="0.2.486", changed="next", short="Workshop rooms",
+   tour=("maker_workshop_inside",), pccheck=("maker.kept",), since="0.2.486", changed="0.2.568", short="Workshop rooms",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.maker_openings", order=1503, title="Workshop: doors and windows, also from the plan's door layer",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-doors",
-   tour=("maker_workshop",), since="0.2.486", changed="next", short="Workshop doors",
+   tour=("maker_workshop",), since="0.2.486", changed="0.2.568", short="Workshop doors",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in the hall",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-machine",
-   tour=("maker_workshop",), since="0.2.486", changed="next", short="Place machine",
+   tour=("maker_workshop",), since="0.2.486", changed="0.2.568", short="Place machine",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",

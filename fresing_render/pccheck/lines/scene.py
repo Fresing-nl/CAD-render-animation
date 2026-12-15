@@ -2005,7 +2005,7 @@ def find_in(ctx):
     return f"{len(got)} places for {boom.name} in {first_ms:.1f} ms; the joint line picked '{j.name}'"
 
 
-@line("maker.kept", "Surroundings maker: the workshop keeps your own work – a material, a part moved, a copy", "next",
+@line("maker.kept", "Surroundings maker: the workshop keeps your own work – a material, a part moved, a copy", "0.2.568",
       what="The example workshop round the test mill: a material of your own put on its front wall, then a corner moved "
            "and Rebuild all – the wall keeps your material; a wall moved by hand goes back with Rebuild all; a copy "
            "of a wall (Shift+D) becomes your own object and stays when the workshop changes (task 0700)",
