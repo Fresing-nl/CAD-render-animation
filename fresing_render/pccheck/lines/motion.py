@@ -862,7 +862,7 @@ def cables_lay_line(ctx):
 
 
 @line("cables.lay_route", "Draw cable route on the lay line: a tensioner in one click, a skipped one refused in words",
-      "next",
+      "0.2.551",
       what="The lay-line test model: one click on each tensioner's frame takes its two cable rollers in the cable's "
            "order, and carousel, guide sheave, both tensioners, deck rollers and chute can be drawn; the same route "
            "without the tensioners runs through a tensioner's track and is refused in a sentence that names the "

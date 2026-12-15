@@ -5,6 +5,37 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.551 – 15 Dec 2026 – Sea fixes: faster ocean types, foam that follows, waves for a far camera (0702) · A lay route you can click (0715)
+
+### Sea fixes: faster ocean types, foam that follows, waves for a far camera (task 0702)
+
+- **5 Scene & Render > Background & surroundings**: picking another ocean type is fast again on a big project (on 25,000
+  parts: 1.9 s, was 14 s) – the water's look is set in place, with or without a current.
+- A new project's sea starts on **North Sea** instead of "The sea of older projects" (Custom); projects made before keep
+  their sea.
+- The foam round the hull follows a part moved or hidden inside a model (before, it stayed where the hull had been).
+- A long-lens shot from far away (700 m, 1.5 km) shows the waves at the vessel – before, the vessel lay on flat water.
+- From a camera high up (a helicopter view, 150–250 m) the sea reaches the sky: no grey band under the horizon.
+- **Floor: Used / Clean** of a hall swaps the floor's look in place – the hall is not built again (25,000 parts: 1.8 s,
+  was 4.1–4.7 s).
+- **The fine sea**: opening another project while it is being made stops it cleanly – the button works again (before,
+  it stayed greyed until the app was started again). **Delete the fine sea** keeps it for a copy of the project saved
+  under another name that uses it too.
+
+### A lay route you can click (task 0715)
+
+- **Draw cable route** (4 Motion > Cables and paths): **one click on a tensioner** (its frame or a track) takes the
+  cable rollers between its tracks, in the cable's order; Backspace takes them all back.
+- A click on the **flat end of a roller or sheave** is that roller (on the side clicked); a flat face elsewhere still
+  ends the cable – and the text beside the mouse now says so before you click ("a click here ENDS the cable").
+- A route that would run **through a part you did not click** (a tensioner skipped: through its track) is no longer
+  drawn or refused with an unclear reason: the sentence names the part, the two clicks it lies between and what to click
+  next, and your clicks stay – press Backspace and go on. The whole sentence stays at the bottom of Cables and paths
+  (the left panel cut it off after a few words).
+- During the pick, what to click next is written at the top left of the 3D view, and the navigation gizmo, the left
+  panel, the side panel and the menus keep working (they were taken as "Missed the model"); a pick that ends because
+  of Undo or another file now says so.
+
 ## 0.2.549 – 15 Dec 2026 – A still crane stays smooth beside a big model (task 0692)
 
 - **Lifting plan**: with a crane standing still beside a big model, turning the view or moving the mouse over the side
