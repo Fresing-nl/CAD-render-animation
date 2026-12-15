@@ -11,6 +11,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import flex as F
 
 N = 33
@@ -932,12 +934,8 @@ def test_a_followed_hose_is_in_a_shape_it_would_stay_in():
 # ---------------------------------------------------------------------------
 
 def _best(fn, repeats):
-    best = math.inf
-    for _ in range(repeats):
-        t = time.perf_counter()
-        fn()
-        best = min(best, time.perf_counter() - t)
-    return best
+    took, y = steady.best(fn, repeats)          # task 0745b: processor time, best of the repeats, on the yardstick
+    return steady.scaled(took, y)
 
 
 def test_speed():
@@ -955,15 +953,15 @@ def test_speed():
     typ = ((0, 0, 0), (0, 0, -1), np.stack([0.3 + 0.4 * u, 0.1 * u, 0.2 * u - 0.1], axis=1), (0.2, 0, 1), 1.3, 0.4)
     ttyp = _best(lambda: F.solve_hoses(*typ), 15)
     big = generic(5000, seed=102)
-    t = time.perf_counter()
+    t = steady.start()
     h = F.solve_hoses(*big)
-    t5000 = time.perf_counter() - t
+    t5000 = steady.since(t)
     assert not h.short.any()
     frames = (0, 0, 0), (0, 0, -1), np.stack([0.3 + 0.5 * np.linspace(0, 1, 5000)] + [np.zeros(5000)] * 2, axis=1), \
         (0, 0, 1), 1.4, 0.45
-    t = time.perf_counter()
+    t = steady.start()
     F.solve_hoses(*frames)
-    tframes = time.perf_counter() - t
+    tframes = steady.since(t)
     held = _best(lambda: F.solve_hoses(*a, min_radius=0.06 * a[4]), 5)     # a limit about half of them must be held to
     print("one hose %.2f ms; 20 generic hoses %.2f ms (%.2f ms each), with a minimum radius %.2f ms; 20 poses of a "
           "U-loop %.2f ms;" % (1e3 * t1, 1e3 * t20, 50.0 * t20, 1e3 * held, 1e3 * ttyp))

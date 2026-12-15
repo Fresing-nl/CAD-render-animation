@@ -12,6 +12,8 @@ import time
 
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
@@ -54,8 +56,12 @@ def test_tour_set_has_no_clash(sid, tmp_path):
             found[f"{sid} / {a.name}"] = [core.row_text(r) for r in rows[:5]]
     CHECKED[sid] = n
     assert not found, found
-    took = time.perf_counter() - t0
-    assert took < SET_SECONDS, f"{sid}: {took:.0f} s"
+    clock = time.perf_counter() - t0
+    # task 0745b: the clock on the yardstick – a slower processor no longer counts against the box (the set's work
+    # waits for its import's reader and runs on Blender's threads, so processor time would leave out or add too much;
+    # measured: the crane set 92 – 98 s alone, 101 s beside three other test workers)
+    took = steady.scaled(clock, steady.yard())
+    assert took < SET_SECONDS, f"{sid}: {took:.0f} s on the yardstick ({clock:.0f} s clock)"
 
 
 def test_every_set_was_checked(request):

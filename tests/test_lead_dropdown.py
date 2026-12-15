@@ -8,6 +8,8 @@ import time
 
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
@@ -146,10 +148,16 @@ def test_the_menu_draws_fast_with_many_lead_motions_and_reads_only(scene):
         lead_motions.set_stops(lm, [core.Stop(f"Stop {j}", 10.0 * j) for j in range(6)])
     before = [(lm.name, lm.position, len(lm.stops), lm.in_menu) for lm in scene.fresing.lead_motions]
     drawn()
-    t0 = time.perf_counter()
-    for _ in range(20):
-        log = drawn()
-    ms = (time.perf_counter() - t0) / 20 * 1000.0
+    got = {}
+
+    def twenty():
+        for _ in range(20):
+            got["log"] = drawn()
+    # task 0745b: this thread's processor time, best of 5 rounds of 20 draws, on the yardstick (0700's catch-up went
+    # red 3 x at 5.6 – 6.0 ms clock on a busy runner; 1.0 ms here on 0.2.512 and on 15 Dec's main alike)
+    took, y = steady.best(twenty, tries=5, clock=time.thread_time)
+    ms = steady.scaled(took, y) / 20 * 1000.0
+    log = got["log"]
     print(f"\nthe drop-down draws in {ms:.2f} ms (50 lead motions, 10 shown, 5 with 6 stops)")
     assert len(chips(log)) == 30
     assert ms < 5.0                                       # the brief's 1 ms is measured on the report's machine
