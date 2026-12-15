@@ -200,10 +200,17 @@ def main() -> int:
             st.update(status="FAILED", message=str(exc) or exc.__class__.__name__)
         write()
         to_store(job["id"], st)
+        _note_device(q, qs, package)
     status["running"] = False
     status["finished"] = time.time()
     what = _when_done(q, qs, status, should_stop)
-    if what in ("sleep", "shutdown"):
+    why = _keep_on(q, what) if what in ("sleep", "shutdown") else ""
+    if why:                                  # task 0703: an open Fresing window with unsaved work or a long job
+        print(f"When the queue is done: the PC stays on – {why}", flush=True)
+        status["ending"] = {"what": what, "at": time.time(), "over": True, "result": "kept on", "why": why}
+        _used_up(q, qs)
+        what = "nothing"
+    elif what in ("sleep", "shutdown"):
         status["ending"] = {"what": what, "at": time.time() + 120}
     write(tries=300)
     try:                                     # the copy of the project is not needed any more
@@ -217,10 +224,38 @@ def main() -> int:
     return 0
 
 
+def _note_device(q, qs, package) -> None:
+    """Task 0703 (0663 row 13): the PC queue keeps what this PC renders on – "GPU" or "CPU" – so the job's box says
+    "Graphics card" only on a PC that has one."""
+    if not q.get("store"):
+        return
+    try:
+        plan = importlib.import_module(package + ".blender.render").LAST.get("plan")
+    except Exception:  # noqa: BLE001
+        return
+    if plan is None:
+        return
+    on = "GPU" if plan.gpu else "CPU"
+    try:
+        data = qs.read(q["store"])
+        if data.get("renders_on") != on:
+            qs.edit(q["store"], lambda d: d.__setitem__("renders_on", on))
+    except Exception:  # noqa: BLE001 - only words depend on it
+        pass
+
+
 def _when_done(q, qs, status, should_stop) -> str:
     """Task 0567: sleep / shut down only after the WHOLE queue: not after Stop, not while another renderer runs or
-    waits, not while the PC queue still has jobs that a renderer was started for. The PC queue's own choice wins (it
-    can be changed while this one renders), else the one the queue started with."""
+    waits. The PC queue's own choice wins (it can be changed while this one renders), else the one the queue started
+    with. Task 0703 (review 0668 H2 – H4): never after a failed job, never after a start of one job alone (Render
+    animation, Time test, Current view: ``alone``) or a run of Time tests only, never while other jobs still wait in
+    the PC queue (the night's jobs waiting for a later start)."""
+    if q.get("alone"):
+        print("When the queue is done: only this job was started – the PC stays on", flush=True)
+        return "nothing"
+    if q.get("jobs") and all(j.get("kind") == "TEST" for j in q["jobs"]):
+        print("When the queue is done: only a time test – the PC stays on", flush=True)
+        return "nothing"
     what = q.get("when_done") or "nothing"
     store = q.get("store")
     data = None
@@ -233,6 +268,9 @@ def _when_done(q, qs, status, should_stop) -> str:
             data = None
     if what not in ("sleep", "shutdown"):
         return "nothing"
+    if store and data is None:               # independent review of 0703: other jobs could not be looked at
+        print("When the queue is done: the render queue's file could not be read – the PC stays on", flush=True)
+        return "nothing"
     if should_stop():
         print("When the queue is done: it was stopped – the PC stays on", flush=True)
         return "nothing"
@@ -240,10 +278,63 @@ def _when_done(q, qs, status, should_stop) -> str:
            for st in status["jobs"].values()):
         print("When the queue is done: a job was stopped – the PC stays on", flush=True)
         return "nothing"
+    if any(st.get("status") == "FAILED" for st in status["jobs"].values()):
+        print("When the queue is done: a job failed – the PC stays on", flush=True)
+        return "nothing"
     if data is not None and _another_run(qs, data):
         print("When the queue is done: another render runs or starts – the PC stays on", flush=True)
         return "nothing"
+    if data is not None:
+        mine = {j.get("id") for j in q.get("jobs", [])} | set(status["jobs"])
+        if any(j.get("status") == "WAITING" and j.get("id") not in mine for j in data.get("jobs", [])):
+            print("When the queue is done: other jobs still wait in the render queue – the PC stays on", flush=True)
+            return "nothing"
     return what
+
+
+def _package() -> str:
+    return __package__ or _args()[1]
+
+
+def _alive(pid: int) -> bool:
+    from importlib import import_module
+    return import_module(_package() + ".blender.queue")._pid_alive_os(int(pid))
+
+
+def _apps_dir(q) -> str:
+    """Task 0703: the folder where the open Fresing windows keep their notes (beside the PC queue's file)."""
+    if q.get("apps_dir"):
+        return q["apps_dir"]
+    if q.get("store"):
+        from importlib import import_module
+        RP = import_module(_package() + ".core.render_pace")
+        return os.path.join(os.path.dirname(q["store"]), RP.OPEN_APPS)
+    return ""
+
+
+def _keep_on(q, what, alive=None) -> str:
+    """Why the PC stays on (an open Fresing window with unsaved work or a long job), '' = it may sleep / shut down.
+    Without the windows' folder a shut-down is never risked: nothing could be checked."""
+    from importlib import import_module
+    RP = import_module(_package() + ".core.render_pace")
+    folder = _apps_dir(q)
+    if not folder:
+        return "it could not be checked whether a Fresing Render window has unsaved work" if what == "shutdown" \
+            else ""
+    try:
+        return RP.open_apps_keep_on(folder, what, alive or _alive, expect=(q.get("app_pid") or 0,))
+    except Exception as exc:  # noqa: BLE001 - never risk a shut-down on a check that broke
+        print("When the queue is done: the open windows could not be checked:", exc, flush=True)
+        return "the open Fresing Render windows could not be checked" if what == "shutdown" else ""
+
+
+def _used_up(q, qs) -> None:
+    """This queue's choice is used up: the next one starts from the standard."""
+    if q.get("store"):
+        try:
+            qs.edit(q["store"], lambda d: d.pop("when_done", None))
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def _another_run(qs, data) -> bool:
@@ -276,14 +367,18 @@ def _end_the_queue(qdir, q, qs, status, write, what) -> None:
             except Exception:  # noqa: BLE001
                 pass
         return False
-    done = RP.end_queue(what, cancelled, log=said)
+    why = {"words": ""}
+
+    def keep_on():                           # task 0703: asked during the warning and right before Windows is asked
+        why["words"] = _keep_on(q, what)
+        return why["words"]
+    done = RP.end_queue(what, cancelled, log=said, keep_on=keep_on)
     status["ending"] = dict(status.get("ending") or {}, over=True, result=done)
+    if done == "kept on":
+        status["ending"]["why"] = why["words"]
     write(tries=25)
-    if q.get("store") and done in ("cancelled", "sleep", "shutdown", "would sleep", "would shutdown"):
-        try:                                 # this queue's choice is used up: the next one starts from the standard
-            qs.edit(q["store"], lambda d: d.pop("when_done", None))
-        except Exception:  # noqa: BLE001
-            pass
+    if done in ("cancelled", "kept on", "sleep", "shutdown", "would sleep", "would shutdown"):
+        _used_up(q, qs)
 
 
 if __name__ == "__main__":

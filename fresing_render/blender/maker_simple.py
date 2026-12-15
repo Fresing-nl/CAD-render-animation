@@ -45,7 +45,9 @@ class FRMakerSimple(bpy.types.PropertyGroup):
                        description="How many doors in the long front wall, spread evenly. A hall gets roller doors "
                                    "and one personnel door beside the first; a shed gets personnel doors")
     crane: BoolProperty(name="Overhead crane", default=False,
-                        description="A runway crane in the hall – it comes with a later update")
+                        description="An overhead crane on a runway along the hall, made with the workshop. Its size "
+                                    "follows the hall: 5 t with one girder up to 12 m span, else 10 t with two – "
+                                    "change it in More, step 6 Cranes")
 
 
 def register_props() -> None:
@@ -122,8 +124,9 @@ def hall_background_off(scene) -> bool:
 
 
 def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched", pitch: float = 10.0,
-         doors: int = 2) -> str:
-    """The workshop of the Simple page, built whole. Returns the line the page shows."""
+         doors: int = 2, crane: bool = False) -> str:
+    """The workshop of the Simple page, built whole – with ``crane`` an overhead crane in it by the hall's size (task
+    0623b, the owner's Q7). Returns the line the page shows."""
     ws = W.rectangle(width, depth, eaves=eaves, roof=roof, pitch=pitch, name="Workshop", doors=False)
     lost = door_row(ws, doors)
     _round_the_model(scene, ws, width, depth)
@@ -135,11 +138,31 @@ def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched",
     from ..core import units
     line = (f"Made a workshop of {units.show(width, 'distance')} by {units.show(depth, 'distance')}, "
             f"eaves {units.show(eaves, 'distance')}.")
+    if crane:
+        line += " " + _crane(scene)
     if off:
         line += " The one-click hall background is off now – the workshop is the surroundings."
     if lost:
         line += " " + lost
     return line
+
+
+def _crane(scene) -> str:
+    """Task 0623b: one overhead crane in the new hall, by its size; the words for the page's line."""
+    from . import ops_maker_cranes as K
+    ws = MW.get(scene)
+    try:
+        cid = K.add_by_size(scene, ws.rooms[0].id)
+    except (W.WorkshopError, IndexError, AttributeError) as exc:
+        return f"No crane: {' '.join(str(exc).split())}"
+    p = K.placed_of(scene, cid)
+    if p is None or not p.made:
+        why = p.problems[0].sentence(MW._show) if p is not None and p.problems else ""
+        return ("The crane cannot stand in this hall: " + why) if why else "The crane cannot stand in this hall."
+    c = p.crane
+    from ..core import units
+    return (f"With a {c.capacity_t:g} t {'single' if c.girders == 1 else 'double'}-girder crane, span "
+            f"{units.show(c.span, 'distance')}.")
 
 
 def _round_the_model(scene, ws, width: float, depth: float) -> None:
@@ -168,7 +191,7 @@ class FRESING_OT_ws_make(bpy.types.Operator):
     def execute(self, context):
         f = form(context)
         try:
-            line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors)
+            line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors, f.crane)
         except W.WorkshopError as exc:
             SAID["line"] = " ".join(str(exc).split())
             self.report({"ERROR"}, SAID["line"])
@@ -210,9 +233,7 @@ def draw(layout, context) -> None:
         if f.roof != "flat":
             UF.prop(col, f, "pitch")
         col.prop(f, "doors")
-        sub = col.row()
-        sub.enabled = False
-        sub.prop(f, "crane")
+        col.prop(f, "crane")
         row = col.row()
         row.scale_y = 1.4
         row.operator("fresing.ws_make", icon="HOME", depress=True)

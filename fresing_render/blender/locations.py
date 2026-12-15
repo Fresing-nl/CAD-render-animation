@@ -637,8 +637,17 @@ def default_place() -> str:
     return key if L.find_place(places(), key) else L.DEFAULT_PLACE
 
 
+def _project_file() -> str:
+    """The saved project's file ('' for a project never saved and for a recovered copy / autosave – task 0706)."""
+    try:
+        from . import backups
+        return backups.project_file()
+    except Exception:  # noqa: BLE001
+        return bpy.data.filepath
+
+
 def project_name(scene=None) -> str:
-    stem = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
+    stem = os.path.splitext(os.path.basename(_project_file()))[0]
     if stem:
         return stem
     try:
@@ -660,8 +669,8 @@ def place_of(scene):
 
 def place_dir(place, scene=None) -> str:
     from . import render
-    proj = bpy.path.abspath("//") if bpy.data.filepath else ""
-    pfile = bpy.data.filepath or ""
+    pfile = _project_file()
+    proj = bpy.path.abspath("//") if pfile else ""
     return L.place_folder(place, pfile if proj else "", project_name(scene) if scene is not None or pfile else "",
                           render.pictures_dir())
 

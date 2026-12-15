@@ -81,7 +81,8 @@ def _video_text(item) -> str:
     if item.video is not None:
         return item.video.get(screens.CARRIER_NAME, item.video.name)
     if item.video_beside:
-        return os.path.basename(bpy.path.abspath(item.video_beside)) + " (beside the project)"
+        where = "missing – put it back beside the project" if screens.video_missing(item) else "beside the project"
+        return os.path.basename(bpy.path.abspath(item.video_beside)) + f" ({where})"
     return ""
 
 

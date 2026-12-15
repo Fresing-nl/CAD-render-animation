@@ -7,6 +7,8 @@ import bpy
 
 from ..core import gear_points as GP
 from ..core import lifting_set as LS
+from ..core import places
+from ..core import units_text as UT
 from ..core.words import plural
 from . import gear_nodes as GN
 from . import gear_window as GW
@@ -47,10 +49,10 @@ class FRESING_PT_gear_cards(bpy.types.Panel):
         locked = GN.lock_on()
         head = layout.row()
         if ld is None:
-            head.label(text="No load: make one in 3 Lifting > Load", icon="ERROR")
+            head.label(text=f"No load: make one in {places.where('lifting_load')}", icon="ERROR")
             return
         kg, _src = lifting.load_mass(context.scene, ld)
-        head.label(text=f"{ld.name} · {kg / 1000:.2f} t" if kg else ld.name, icon="OBJECT_DATA")
+        head.label(text=f"{ld.name} · {UT.t(kg / 1000, 2)}" if kg else ld.name, icon="OBJECT_DATA")
         head.label(text=GN.CLIENT if locked else
                    "Start from a card – then click a node and a piece in the gear strip; click the holes on the load")
         row = layout.row(align=False)
@@ -134,7 +136,7 @@ class FRESING_PT_gear_words(bpy.types.Panel):
             r = layout.row()
             k = GW.number_of(ld, nid)
             part = p.obj.get("fr_name", p.obj.name)
-            r.label(text=f"Point {k}: {part} · hole Ø{p.hole * 1000:.0f} mm · plate {p.plate * 1000:.0f} mm")
+            r.label(text=f"Point {k}: {part} · hole Ø{UT.mm(p.hole)} · plate {UT.mm(p.plate)}")
             r.enabled = not GN.lock_on()
             r.operator("fresing.gear_point_remove", text="Remove", icon="X").node = nid
             if GP.is_eye_bolt(part):

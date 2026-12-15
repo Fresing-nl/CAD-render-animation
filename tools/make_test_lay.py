@@ -21,7 +21,7 @@ TEST.LAY                                                                        
 ======================================================================================================================
   HULL              tools/make_test_sea.py ``deck_shape`` (task 0234's workboat hull): working deck x 0..22000 at
                     z 2500, y ±5000, a bulwark 1000 high with an opening |y| < 900 in the transom
-  CAROUSEL BASE     a fixed plinth r 2100, z 2500..2560 under the carousel
+  CAROUSEL BASE     a fixed plinth r 2100, z 2500..2560 under the carousel (the lesson's line: see LESSON_ below)
   CAROUSEL.ASM      origin (18500, -1540, 2500); turns about +Z through it (paying out: anticlockwise seen from above)
     TURNTABLE       disc r 2000, z 2560..2640
     INNER CORE      tube r 960..1000, z 2640..3300
@@ -55,6 +55,12 @@ TEST.LAY                                                                        
   QUADRANT PEDESTAL a block from the deck up to the pin (x 950..1450, y 1780..1820 and 2180..2220 cheeks, a foot plate)
 
 The same numbers are in ``NUMBERS`` for tests and the app's set-up.
+
+The lesson's line (``--lesson``, task 0716) passes its own bend check (MBR 10 x Ø = 1.2 m): the carousel stands ~0.59 m
+higher (its top layer's middle at z ~3648, its rim fence 60 mm lower), the loading arm ~1.09 m higher with a guide sheave of rope radius 1300, and
+an INLET CHUTE (radius 1300, its top on the line at x 15400, on an INLET CHUTE STAND) in front of the first tensioner:
+the cable bends up 20° round the sheave, runs straight and bends down 20° over the inlet chute onto the line – it
+enters the tensioners straight. Its numbers: ``LESSON_NUMBERS``.
 """
 
 from __future__ import annotations
@@ -105,6 +111,25 @@ ROLLER_X, ROLLER_R, ROLLER_HALF = (6000.0, 4300.0), 150.0, 300.0
 CHUTE_C, CHUTE_R = np.array([2000.0, 0.0, 1500.0]), 3000.0
 CHUTE_FROM, CHUTE_TO = -5.0, 100.0      # degrees from straight up, towards aft (-x)
 QUAD_C, QUAD_R, QUAD_GUTTER = np.array([1200.0, 2000.0, 3700.0]), 2300.0, 2400.0
+# task 0716: the lesson's line (``model(lesson=True)``) passes its own bend check (MBR 1.2 m = 10 x the Ø 120 cable):
+# every wheel the cable bends round is larger than that. The cable comes off the coil under the loading arm's guide
+# sheave (rope-middle radius LESSON_R), bends up round its aft side by LESSON_BEND, runs straight up to an INLET
+# CHUTE (the same radius, its top at the line) in front of the first tensioner and bends down over it onto the line:
+# it enters the tensioners straight (no bend over their small rollers). For that the carousel stands LESSON_LIFT
+# higher on its plinth and the arm LESSON_ARM_UP higher on its post; the cable clears the rim fence by ~5 cm.
+LESSON_R = 1300.0
+LESSON_BEND = math.radians(20.0)
+INLET_X = 15400.0                                           # the inlet chute's top (tensioner 1 ends at x 14580)
+INLET_C = np.array([INLET_X, 0.0, LINE_Z - LESSON_R])       # (15400, 0, 3200)
+INLET_FROM, INLET_TO = -25.0, 5.0                           # degrees from straight up, towards aft (as the stern chute)
+_ARC_X, _ARC_Z = LESSON_R * math.sin(LESSON_BEND), LESSON_R * (1.0 - math.cos(LESSON_BEND))
+_SPAN = (GUIDE_C[0] - _ARC_X) - (INLET_X + _ARC_X)          # flat length of the straight between the two bends
+LESSON_LEAVE_Z = LINE_Z - 2.0 * _ARC_Z - _SPAN * math.tan(LESSON_BEND)     # ~3648: the coil's top layer's middle
+LESSON_LIFT = LESSON_LEAVE_Z - LEAVE_Z                      # ~588
+LESSON_GUIDE_C = np.array([GUIDE_C[0], 0.0, LESSON_LEAVE_Z + LESSON_R])
+LESSON_GUIDE_R = LESSON_R
+LESSON_ARM_UP = LESSON_GUIDE_C[2] - GUIDE_C[2]              # ~1088: the post, the arm's beam and boss that much higher
+LESSON_RIM_DOWN = 60.0                  # the rim fence 20 mm over the coil, not 80: the larger sheave's flange clears it
 
 NUMBERS = {
     "cable_diameter": CABLE_D, "line_z": LINE_Z, "deck_z": DECK, "transom_x": 0.0, "waterline_z": 0.0,
@@ -117,6 +142,12 @@ NUMBERS = {
     "chute_centre": CHUTE_C.tolist(), "chute_r": CHUTE_R, "chute_sector_deg": [CHUTE_FROM, CHUTE_TO],
     "quadrant_pivot": QUAD_C.tolist(), "quadrant_gutter_r": QUAD_GUTTER,
 }
+LESSON_NUMBERS = dict(NUMBERS, carousel_centre=(CAR_C + [0.0, 0.0, LESSON_LIFT]).tolist(),
+                      coil_z=[TABLE_TOP + LESSON_LIFT, COIL_TOP + LESSON_LIFT], leave_z=LEAVE_Z + LESSON_LIFT,
+                      leave_point=[float(CAR_C[0]), 0.0, LEAVE_Z + LESSON_LIFT], guide_centre=LESSON_GUIDE_C.tolist(),
+                      guide_r=LESSON_GUIDE_R, carousel_lift=LESSON_LIFT, inlet_centre=INLET_C.tolist(),
+                      inlet_r=LESSON_R, inlet_sector_deg=[INLET_FROM, INLET_TO],
+                      bend_deg=math.degrees(LESSON_BEND))
 
 GREY, STEEL, YELLOW, BLACK = (0.3, 0.3, 0.3), (0.55, 0.57, 0.6), (0.976, 0.659, 0.0), (0.05, 0.05, 0.05)
 BLUE = (0.05, 0.25, 0.55)
@@ -130,32 +161,37 @@ def ring(r_in, r_out, z0, z1):
 # the carousel and its loading arm
 # ---------------------------------------------------------------------------------------------------------------------
 
-def carousel_base():
-    return G.cyl(BASE_R, BASE_TOP - DECK, tuple(CAR_C))
+def carousel_base(lift=0.0):
+    return G.cyl(BASE_R, BASE_TOP - DECK + lift, tuple(CAR_C))
 
 
-def cable_coil():
-    """In CAROUSEL.ASM's coordinates: 4 full layers, less a notch under the guide sheave (its rim dips below the top)."""
+def cable_coil(lift=0.0, guide_c=GUIDE_C, guide_r=GUIDE_R):
+    """In CAROUSEL.ASM's coordinates: 4 full layers, less a notch under the guide sheave (its rim dips below the top).
+    ``lift``: the carousel stands that much higher (the lesson's line, task 0716)."""
     coil = ring(CORE_OUT, RIM_IN, TABLE_TOP - DECK, COIL_TOP - DECK)
-    gx, gy = GUIDE_C[0] - CAR_C[0], GUIDE_C[1] - CAR_C[1]
-    low = GUIDE_C[2] - (GUIDE_R + 1.25 * GUIDE_GROOVE) - 20.0 - DECK
+    gx, gy = guide_c[0] - CAR_C[0], guide_c[1] - CAR_C[1]
+    low = guide_c[2] - lift - (guide_r + 1.25 * GUIDE_GROOVE) - 20.0 - DECK
+    # (1200 long: the lesson's larger sheave's flange meets the coil's top just at its ends; a longer notch takes the
+    # coil from under the cable's first turn and Draw cable route reads that turn as a free bend – task 0716)
     notch = G.box(gx - 600.0, gy - 120.0, low, 1200.0, 240.0, COIL_TOP - DECK - low + 10.0)
     return G.cut(coil, notch)
 
 
-def slew_post():
-    return G.fuse(G.cyl(POST_R, POST_TOP - DECK, tuple(PIVOT)), G.cyl(300.0, 40.0, tuple(PIVOT)))
+def slew_post(up=0.0):
+    return G.fuse(G.cyl(POST_R, POST_TOP - DECK + up, tuple(PIVOT)), G.cyl(300.0, 40.0, tuple(PIVOT)))
 
 
-def loading_arm():
-    """In ARM.ASM's coordinates (origin on the pivot at deck height): boss, beam, hanger cheeks with the pin's bore."""
-    gx, gz = GUIDE_C[0] - PIVOT[0], GUIDE_C[2] - DECK
-    top = POST_TOP - DECK
+def loading_arm(guide_c=GUIDE_C, up=0.0):
+    """In ARM.ASM's coordinates (origin on the pivot at deck height): boss, beam, hanger cheeks with the pin's bore.
+    ``up``: the post, beam and boss that much higher (the lesson's line, task 0716)."""
+    gx, gz = guide_c[0] - PIVOT[0], guide_c[2] - DECK
+    top = POST_TOP - DECK + up
+    beam = 4800.0 - DECK + up
     parts = [G.cyl(POST_R, 5100.0 - POST_TOP - 0.5, (0.0, 0.0, top + 0.5)),
-             G.box(gx - 150.0, -150.0, 4800.0 - DECK, -(gx - 150.0), 300.0, 160.0)]
+             G.box(gx - 150.0, -150.0, beam, -(gx - 150.0), 300.0, 160.0)]
     for s in (1.0, -1.0):
         y0 = 95.0 if s > 0 else -125.0
-        parts.append(G.box(gx - 150.0, y0, gz - 150.0, 300.0, 30.0, 4800.0 - DECK - (gz - 150.0) + 1.0))
+        parts.append(G.box(gx - 150.0, y0, gz - 150.0, 300.0, 30.0, beam - (gz - 150.0) + 1.0))
     pin = G.rod((gx, -200.0, gz), (gx, 200.0, gz), 31.0)
     return G.cut(G.fuse(*parts), pin)
 
@@ -177,21 +213,30 @@ def roller_stand(zc):
     return G.fuse(*parts)
 
 
-def chute():
+def chute(c=CHUTE_C, r=CHUTE_R, frm=CHUTE_FROM, to=CHUTE_TO):
     """The trough: its floor (the cable's underside + CLEAR) and two walls, revolved about the chute's axis."""
-    floor = CHUTE_R - CABLE_R - CLEAR
+    floor = r - CABLE_R - CLEAR
     prof = [(floor - 60.0, -300.0), (floor + 260.0, -300.0), (floor + 260.0, -260.0), (floor, -260.0),
             (floor, 260.0), (floor + 260.0, 260.0), (floor + 260.0, 300.0), (floor - 60.0, 300.0)]
-    s = G.revolve(prof, CHUTE_C, (0.0, -1.0, 0.0), angle=CHUTE_TO - CHUTE_FROM)       # from +x towards +z (about -y)
-    return G.xform(s, G.Rot((0.0, -1.0, 0.0), 90.0 + CHUTE_FROM, about=CHUTE_C))
+    s = G.revolve(prof, c, (0.0, -1.0, 0.0), angle=to - frm)       # from +x towards +z (about -y)
+    return G.xform(s, G.Rot((0.0, -1.0, 0.0), 90.0 + frm, about=c))
 
 
-def chute_stand():
-    floor = CHUTE_R - CABLE_R - CLEAR - 60.0
-    x0, x1 = 1200.0, 2200.0
-    top = CHUTE_C[2] + math.sqrt(floor ** 2 - max(abs(x0 - CHUTE_C[0]), abs(x1 - CHUTE_C[0])) ** 2) - 2.0
+def chute_stand(c=CHUTE_C, r=CHUTE_R, x0=1200.0, x1=2200.0):
+    floor = r - CABLE_R - CLEAR - 60.0
+    top = c[2] + math.sqrt(floor ** 2 - max(abs(x0 - c[0]), abs(x1 - c[0])) ** 2) - 2.0
     return G.fuse(G.box(x0 - 200.0, -450.0, DECK, x1 - x0 + 400.0, 900.0, 60.0),
                   G.box(x0, -220.0, DECK + 60.0, x1 - x0, 440.0, top - DECK - 60.0))
+
+
+def inlet_chute():
+    """Task 0716 (the lesson's line): a short trough of radius LESSON_R in front of the first tensioner, its top on the
+    line – the cable comes down over it onto the line."""
+    return chute(INLET_C, LESSON_R, INLET_FROM, INLET_TO)
+
+
+def inlet_stand():
+    return chute_stand(INLET_C, LESSON_R, INLET_X - 300.0, INLET_X + 300.0)
 
 
 def quadrant():
@@ -264,19 +309,23 @@ def model(lesson: bool = False):
     root = G.Asm(ROOT)
     root.add(G.Part("HULL", TS.deck_shape(22000.0, (4000.0, 9000.0, 14000.0, 19000.0), half=5000.0), GREY))
     # the carousel and its loading arm
-    root.add(G.Part("CAROUSEL BASE", carousel_base(), GREY))
+    lift = LESSON_LIFT if lesson else 0.0
+    guide_c, guide_r = (LESSON_GUIDE_C, LESSON_GUIDE_R) if lesson else (GUIDE_C, GUIDE_R)
+    up = LESSON_ARM_UP if lesson else 0.0
+    root.add(G.Part("CAROUSEL BASE", carousel_base(lift), GREY))
     car = G.Asm("CAROUSEL.ASM")
     car.add(G.Part("TURNTABLE", G.cyl(TABLE_R, TABLE_TOP - BASE_TOP, (0.0, 0.0, BASE_TOP - DECK)), YELLOW))
     car.add(G.Part("INNER CORE", ring(CORE_IN, CORE_OUT, TABLE_TOP - DECK, CORE_TOP - DECK), YELLOW))
-    car.add(G.Part("RIM FENCE", ring(RIM_IN, RIM_OUT, TABLE_TOP - DECK, RIM_TOP - DECK), YELLOW))
-    car.add(G.Part("CABLE COIL", cable_coil(), BLACK))
-    root.add(car, G.T(*CAR_C))
-    root.add(G.Part("SLEW POST", slew_post(), GREY))
+    rim_top = RIM_TOP - (LESSON_RIM_DOWN if lesson else 0.0)
+    car.add(G.Part("RIM FENCE", ring(RIM_IN, RIM_OUT, TABLE_TOP - DECK, rim_top - DECK), YELLOW))
+    car.add(G.Part("CABLE COIL", cable_coil(lift, guide_c, guide_r), BLACK))
+    root.add(car, G.T(CAR_C[0], CAR_C[1], CAR_C[2] + lift))
+    root.add(G.Part("SLEW POST", slew_post(up), GREY))
     arm = G.Asm("ARM.ASM")
-    arm.add(G.Part("LOADING ARM", loading_arm(), YELLOW))
-    on_pin = G.Frame((GUIDE_C[0] - PIVOT[0], 0.0, GUIDE_C[2] - DECK), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))  # local z = +Y
+    arm.add(G.Part("LOADING ARM", loading_arm(guide_c, up), YELLOW))
+    on_pin = G.Frame((guide_c[0] - PIVOT[0], 0.0, guide_c[2] - DECK), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))  # local z = +Y
     arm.add(G.Part("GUIDE PIN", G.cyl(30.0, 270.0, (0.0, 0.0, -135.0)), STEEL), on_pin)
-    arm.add(G.Part("GUIDE SHEAVE", G.sheave(GUIDE_R, GUIDE_GROOVE, hub_r=120.0, bore_r=31.0), STEEL), on_pin)
+    arm.add(G.Part("GUIDE SHEAVE", G.sheave(guide_r, GUIDE_GROOVE, hub_r=120.0, bore_r=31.0), STEEL), on_pin)
     root.add(arm, G.T(*PIVOT))
     # two tensioners in a row
     tens = tensioner()
@@ -292,6 +341,8 @@ def model(lesson: bool = False):
     root.add(G.Part("STERN CHUTE", chute(), STEEL))
     root.add(G.Part("CHUTE STAND", chute_stand(), GREY))
     if lesson:
+        root.add(G.Part("INLET CHUTE", inlet_chute(), STEEL))
+        root.add(G.Part("INLET CHUTE STAND", inlet_stand(), GREY))
         return root
     q = G.Asm("QUADRANT.ASM")
     q.add(G.Part("QUADRANT", quadrant(), BLUE))
