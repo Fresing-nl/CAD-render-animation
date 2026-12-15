@@ -1,6 +1,6 @@
 # 0746 – Surroundings first, the machine later
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0746-surroundings-first` or the session's
+**Who:** worker · **Status:** running (branch `claude/charming-clarke-nmw4k1`) · **Branch:** `task/0746-surroundings-first` or the session's
 **Started by:** lead, 15 Dec 2026 (the owner, 15 Dec 22:42: "Can I make a background map or workshop without a model imported?" – and he did, 23:07) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/maker_simple.py` (`_round_the_model`), `blender/maker_terrain.py` (`pad_off`, `fit_pad`, `make`'s pad), `blender/ui_maker_outdoor.py` (the pad's
 line only), `blender/ui_top.py` (what is grey without a model, the header's count), `blender/tree.py` (`model_count`), `blender/ops_make.py` (the "Import a model first" gate), the
