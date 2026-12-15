@@ -1110,7 +1110,8 @@
 "help.demo",
 "help.start_here",
 "help.windows",
-"make.parts_list"
+"make.parts_list",
+"panel.client_pin"
 ],
 "always": [
 "import",
