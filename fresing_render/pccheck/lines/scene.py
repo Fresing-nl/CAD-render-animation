@@ -2005,6 +2005,48 @@ def find_in(ctx):
     return f"{len(got)} places for {boom.name} in {first_ms:.1f} ms; the joint line picked '{j.name}'"
 
 
+@line("maker.kept", "Surroundings maker: the workshop keeps your own work – a material, a part moved, a copy", "next",
+      what="The example workshop round the test mill: a material of your own put on its front wall, then a corner moved "
+           "and Rebuild all – the wall keeps your material; a wall moved by hand goes back with Rebuild all; a copy "
+           "of a wall (Shift+D) becomes your own object and stays when the workshop changes (task 0700)",
+      order=2578)
+def maker_kept(ctx):
+    import bpy
+
+    from ...blender import maker_workshop as M
+    from ...core import workshop as W
+    scene = ctx.fresh(MILL)
+    M.new_from(scene, W.example())
+    wall = M.objects(scene)["wall wAB"]
+    mine = bpy.data.materials.new("PC check own paint")
+    for i in range(len(wall.data.materials)):
+        wall.data.materials[i] = mine
+    x, y = M.get(scene).nodes["A"]
+    t0 = time.perf_counter()
+    M.move_corner(scene, "A", x - 0.5, y)
+    bpy.ops.fresing.ws_rebuild()
+    secs = time.perf_counter() - t0
+    wall = M.objects(scene)["wall wAB"]
+    kept = sum(1 for p in wall.data.polygons if wall.data.materials[p.material_index] == mine)
+    _check(kept == len(wall.data.polygons) > 0,
+           f"your material is on {kept} of the wall's {len(wall.data.polygons)} faces after a change and Rebuild all")
+    other = M.objects(scene)["wall wBC"]
+    other.location.x += 2.0
+    bpy.ops.fresing.ws_rebuild()
+    other = M.objects(scene)["wall wBC"]
+    _check(other.location.length < 1e-6, f"Rebuild all left a wall moved by hand {other.location.length:.2f} m off")
+    src = M.objects(scene)["wall wCD"]
+    dup = src.copy()
+    dup.data = src.data.copy()
+    M.collection(scene).objects.link(dup)
+    M.move_corner(scene, "C", *M.get(scene).nodes["C"])
+    M.move_corner(scene, "A", x, y)
+    _check(M.TAG not in dup and M.objects(scene)["wall wCD"] == src,
+           "a copy of a wall (Shift+D) was taken for the workshop's own wall")
+    ctx.metric("maker_kept.change_and_rebuild", secs, "s")
+    return f"your material on all {kept} faces, a moved wall back, the copy your own; change + Rebuild all {secs:.2f} s"
+
+
 @line("maker.terrain", "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
       "0.2.474",
       what="Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "

@@ -16,6 +16,7 @@ from __future__ import annotations
 import time
 
 import bpy
+from bpy.app.handlers import persistent
 
 from . import maker_plan
 
@@ -84,9 +85,69 @@ def open_window(context) -> str:
     if win.screen.show_fullscreen:
         return "The 3D view fills the whole window: go back to the normal layout first (Ctrl+Space)"
     W.update(laid=False, framed=False, layout_s=None, t_open=time.perf_counter(), tries=0, view=0)
+    _remember_side(win)
     size = ops_make.kept_size(PLACE) or SIZE
     ops_setup.open_window(win, area, mark=MARK, value=PLACE, done=_opened, size=size)
     return ""
+
+
+def _main_views(win) -> list:
+    return [a for a in win.screen.areas if a.type == "VIEW_3D"]
+
+
+def _remember_side(win) -> None:
+    """Task 0700 (0664 row 12, as 0690 did for the Lifting gear window): the main window's side panels as they are
+    before the split – the window is split off the main 3D view, and Blender squeezed its side panel to ~110 px
+    beside it. ``_watch_side`` puts the width back while the window is open and after it closed."""
+    from . import ui_left
+    side = []
+    for a in _main_views(win):
+        r = next((x for x in a.regions if x.type == "UI"), None)
+        shown = r is not None and a.spaces.active.show_region_ui and r.width > 60
+        ratio = ui_left.note_side(a) if shown else None
+        side.append((int(r.width), ratio or 0.0) if shown else None)
+    W["side"] = side
+    W["side_tries"] = 0
+
+
+def side_fix(win=None) -> int:
+    """Each main view's side panel squeezed below the width it had before the window opened gets it back. Returns
+    how many were put back."""
+    from . import ui_left
+    side = W.get("side") or []
+    if win is None:
+        wm = bpy.context.window_manager
+        win = next((w for w in wm.windows if not w.screen.get(MARK)), None) if wm is not None else None
+    if win is None or not any(side):
+        return 0
+    n = 0
+    for a, kept in zip(_main_views(win), side):
+        r = next((x for x in a.regions if x.type == "UI"), None)
+        if kept and r is not None and a.spaces.active.show_region_ui and 1 < r.width < kept[0] - 8:
+            if not (ui_left.fit_side(a, kept[0]) or ui_left.squeezed_side(a, kept[0], kept[1])):
+                ui_left.note_side(a)
+            n += 1
+    return n
+
+
+def _watch_side():
+    """A timer: while the window is open (its split pieces are closed a moment after it opened) and for ~6 s after
+    it closed, a squeezed side panel of the main window gets its width back."""
+    try:
+        fixed = side_fix()
+    except (ReferenceError, RuntimeError, AttributeError):
+        fixed = 0
+    if window() is not None:
+        W["side_tries"] = 0
+        return 0.5
+    W["side_tries"] = W.get("side_tries", 0) + 1
+    if fixed:
+        W["side_tries"] = max(W["side_tries"], 8)
+    if W["side_tries"] > 20:
+        W["side"] = []
+        W["watching"] = False
+        return None
+    return 0.3
 
 
 def _opened(win) -> None:
@@ -95,6 +156,9 @@ def _opened(win) -> None:
         ops_make._placed(win)
     finally:
         bpy.app.timers.register(_layout_timer, first_interval=0.15)
+        if not W.get("watching"):
+            W["watching"] = True
+            bpy.app.timers.register(_watch_side, first_interval=0.5)
 
 
 def _layout_timer():
@@ -184,8 +248,32 @@ def frame(win=None) -> None:
     reg = view_region(area)
     size = (reg.width, reg.height) if reg is not None else (1.0, 1.0)
     maker_plan.frame_view(rv, bpy.context.scene, size)
+    _frame_workshop(rv, bpy.context.scene, size)
     W["framed"] = True
     area.tag_redraw()
+
+
+def _frame_workshop(rv, scene, size) -> None:
+    """Task 0700 (0664 row 13): with no plan, a workshop is framed whole (the model alone gave a view of its 2 m, and
+    a new workshop's roof filled it – no wall to click)."""
+    from . import maker_workshop
+    from mathutils import Vector
+    if maker_plan.has_plan(scene):
+        return
+    ws = maker_workshop.get(scene)
+    if ws is None or not ws.nodes:
+        return
+    xs = [p[0] for p in ws.nodes.values()]
+    ys = [p[1] for p in ws.nodes.values()]
+    s = scene.fresing
+    if getattr(s, "bounds_valid", False):
+        xs += [s.bounds_min[0], s.bounds_max[0]]
+        ys += [s.bounds_min[1], s.bounds_max[1]]
+    w, h = max(xs) - min(xs) + 4.0, max(ys) - min(ys) + 4.0   # 2 m round it: the walls' outsides, the eaves
+    rw, rh = max(1.0, size[0]), max(1.0, size[1])
+    need = max(w * max(1.0, rh / rw), h * max(1.0, rw / rh))
+    rv.view_location = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0.0))
+    rv.view_distance = max(2.0, need * 1.1 / 1.44)
 
 
 def close() -> None:
@@ -200,6 +288,100 @@ def close() -> None:
     with bpy.context.temp_override(window=win, screen=win.screen, area=win.screen.areas[0]):
         bpy.ops.wm.window_close()
     W.update(view=0, laid=False, framed=False)
+
+
+def close_soon() -> None:
+    """Close the window from a timer (a button or key pressed in the window itself: Blender still needs it)."""
+    bpy.app.timers.register(_close_timer, first_interval=0.01)
+
+
+def _close_timer():
+    try:
+        close()
+    except (RuntimeError, ReferenceError, IndexError) as exc:
+        print("Fresing Render: the Surroundings maker window did not close:", exc)
+    return None
+
+
+def lock_on(_scene=None) -> None:
+    """Task 0700 (owner's pick 0666-1 ★): the Client view's lock went on – the window closes (its fields are locked
+    too: ``maker_workshop.locked``). From a timer of its own: closing a window in the step that switches the workspace
+    crashed Blender 5.2.3 (CLAUDE.md 8)."""
+    if window() is not None and not bpy.app.background:
+        bpy.app.timers.register(_close_locked, first_interval=0.25)
+
+
+def _close_locked():
+    from . import lock
+    try:
+        if lock.ON[0] and window() is not None:
+            close()
+    except Exception as exc:  # noqa: BLE001 - a timer never fails loudly
+        print("Fresing Render: the Surroundings maker did not close under the lock:", exc)
+    return None
+
+
+class FRESING_OT_maker_close(bpy.types.Operator):
+    """Closes the Surroundings maker window. Your workshop, plan and terrain stay as they are: open it again from the
+    Fresing menu (Esc closes it too)"""
+
+    bl_idname = "fresing.maker_close"
+    bl_label = "Close"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return window() is not None
+
+    def execute(self, context):
+        if window_of(context) is not None:
+            close_soon()
+        else:
+            close()
+        return {"FINISHED"}
+
+
+class FRESING_OT_maker_esc(bpy.types.Operator):
+    """Esc in the Surroundings maker window closes it (a click tool that runs takes its own Esc first)"""
+
+    bl_idname = "fresing.maker_esc"
+    bl_label = "Close the Surroundings maker"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return window_of(context) is not None          # elsewhere the key is Blender's own
+
+    def execute(self, context):
+        close_soon()
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_maker_close, FRESING_OT_maker_esc)
+
+# Esc: in the window's page (the 3D view's toolbar region) Blender's "Frames" keymap takes Esc first (CLAUDE.md 8), so
+# the add-on's Esc sits there with head=True, as the function windows' (form_window.KEYS); in the view itself it sits
+# in "3D View" too. A click tool that runs is a modal handler: it takes its own Esc before either.
+_KEYMAPS: list = []
+
+
+def _add_keys() -> None:
+    wm = bpy.context.window_manager
+    kc = wm.keyconfigs.addon if wm is not None else None
+    if kc is None:
+        return
+    for name, space in (("Frames", "EMPTY"), ("3D View", "VIEW_3D")):   # the page; the view (measured: its region
+        km = kc.keymaps.new(name=name, space_type=space)                # took Esc before "Frames", task 0700)
+        _KEYMAPS.append((km, km.keymap_items.new(FRESING_OT_maker_esc.bl_idname, "ESC", "PRESS", head=True)))
+
+
+def _remove_keys() -> None:
+    for km, kmi in _KEYMAPS:
+        try:
+            km.keymap_items.remove(kmi)
+        except (RuntimeError, ReferenceError):
+            pass
+    _KEYMAPS.clear()
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -304,9 +486,34 @@ def draw_pixel() -> None:
     gpu.state.blend_set("NONE")
 
 
+@persistent
 def _on_load(_d=None):
     W.update(view=0, laid=False, framed=False)
     HELP.update(text="", a=None, b=None, snap="", label="", bad=False)
+    if not bpy.app.background:
+        bpy.app.timers.register(_close_brought, first_interval=0.5)
+
+
+def _close_brought():
+    """Task 0700 (0664 row 11): a project saved with the Surroundings maker open brings the window back when it is
+    opened – not laid out, on top of the main window's left panel and its workspace switcher. It closes, as the
+    function windows do (form_window._on_load); Fresing > Surroundings maker… opens it again. One step of its own,
+    once the main window is settled (CLAUDE.md 8: no screen change inside a load)."""
+    from . import editors, ops_setup
+    W["brought_tries"] = W.get("brought_tries", 0) + 1
+    if W["brought_tries"] > 200:
+        W["brought_tries"] = 0
+        return None
+    try:
+        if editors.busy() or ops_setup.busy():
+            return 0.1
+        W["brought_tries"] = 0
+        if window() is not None:
+            close()
+    except Exception as exc:  # noqa: BLE001 - a timer never fails loudly
+        W["brought_tries"] = 0
+        print("Fresing Render: the Surroundings maker of the project before did not close:", exc)
+    return None
 
 
 def register():
@@ -314,9 +521,12 @@ def register():
         _HANDLES.append(bpy.types.SpaceView3D.draw_handler_add(draw_pixel, (), "WINDOW", "POST_PIXEL"))
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)
+    if not _KEYMAPS:
+        _add_keys()
 
 
 def unregister():
+    _remove_keys()
     while _HANDLES:
         try:
             bpy.types.SpaceView3D.draw_handler_remove(_HANDLES.pop(), "WINDOW")

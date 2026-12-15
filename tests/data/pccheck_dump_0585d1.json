@@ -4530,6 +4530,22 @@
    "code": "b39318cccf98d92e"
   },
   {
+   "id": "maker.kept",
+   "title": "Surroundings maker: the workshop keeps your own work – a material, a part moved, a copy",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The example workshop round the test mill: a material of your own put on its front wall, then a corner moved and Rebuild all – the wall keeps your material; a wall moved by hand goes back with Rebuild all; a copy of a wall (Shift+D) becomes your own object and stays when the workshop changes (task 0700)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_kept",
+   "code": "3b7363fe024c75db"
+  },
+  {
    "id": "lifting.own_gear_use",
    "title": "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own model and checked with its own WLL",
    "since": "0.2.471",
@@ -4612,7 +4628,7 @@
   {
    "id": "scene.screens_pause",
    "title": "Screens: Pause the screens holds the picture; a project saved paused opens playing",
-   "since": "next",
+   "since": "0.2.553",
    "modes": [
     "full"
    ],
@@ -5963,6 +5979,7 @@
   "make_instructions",
   "make_parts_list",
   "maker_doors",
+  "maker_kept",
   "maker_looks",
   "maker_plan",
   "maker_terrain",
@@ -6401,6 +6418,7 @@
    "maker.workshop",
    "maker.looks",
    "maker.doors",
+   "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch",
@@ -6851,6 +6869,7 @@
     "maker.workshop",
     "maker.looks",
     "maker.doors",
+    "maker.kept",
     "lifting.own_gear_use",
     "maker.terrain",
     "app.switch",
@@ -7380,6 +7399,7 @@
    "maker.workshop",
    "maker.looks",
    "maker.doors",
+   "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch",

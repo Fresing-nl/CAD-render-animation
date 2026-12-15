@@ -17622,11 +17622,30 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_hand": {
+   "files": [
+    "blender/maker_workshop.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_ws_k": {
+   "files": [
+    "blender/maker_workshop.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_key": {
    "files": [
     "blender/maker_looks.py",
+    "blender/maker_workshop.py",
     "blender/ui_maker_looks.py",
     "pccheck/lines/scene.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_keys": {
+   "files": [
+    "blender/maker_workshop.py"
    ],
    "kind": "derived"
   },
