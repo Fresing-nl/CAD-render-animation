@@ -60,6 +60,8 @@ RING = {"raise": (1.0, 0.6, 0.15), "lower": (0.25, 0.6, 1.0), "smooth": (0.6, 1.
         "flatten": (1.0, 1.0, 0.45), "roughen": (0.85, 0.55, 1.0), "reset": (0.85, 0.85, 0.85)}
 
 _TOOL = {"op": None, "ring": None, "colour": (1.0, 1.0, 1.0), "handle": None, "stroking": False}
+STROKE_END: list = []            # task 0631b: hooks fn(scene) at a stroke's end, before its undo step (the water;
+#                                 0629c's roads refit)
 
 
 def _mt():
@@ -655,6 +657,11 @@ class FRESING_OT_terrain_brush(bpy.types.Operator):
         if pa is None:
             return
         if pa.dabs:
+            for fn in list(STROKE_END):                 # task 0631b (0629c's roads too): inside the stroke's undo step
+                try:
+                    fn(context.scene)
+                except Exception as e:  # noqa: BLE001 – a hook's fault never stops the brush
+                    print(f"Fresing Render: a stroke-end hook failed ({e})")
             from . import ops_panels
             ops_panels.undo_step("Terrain stroke")
 

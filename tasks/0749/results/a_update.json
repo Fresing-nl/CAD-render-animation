@@ -1,0 +1,41 @@
+{
+ "where": "4-core web machine, bpy module; tour crane, test_crane_a.step -> test_crane_b.step",
+ "update_seconds": 0.14,
+ "app_said": "Model updated: 19 parts kept, 1 new, 1 missing",
+ "ids_lost_by_the_update": [
+  "joint",
+  "cylinder"
+ ],
+ "records_after_the_update": {
+  "a joint's limit": {
+   "whose": "stands",
+   "shown": "30°"
+  },
+  "a slide limit": {
+   "whose": "stands",
+   "shown": "1234.6 mm"
+  },
+  "a joint's axis": {
+   "whose": "stands",
+   "shown": "through (3000, -375, 250) mm, pointing (1, 0, 0)"
+  },
+  "a cylinder's full stroke": {
+   "whose": "stands",
+   "shown": "700 mm"
+  },
+  "a step's seconds": {
+   "whose": "stands",
+   "shown": "6 s"
+  },
+  "the joint a step names": {
+   "whose": "stands",
+   "shown": "\"Trolley\""
+  }
+ },
+ "after_update_then_rename": {
+  "whose": "gone",
+  "shown": "The joint \"Trolley\" is no longer in the project",
+  "right": false,
+  "why": "the update dropped fr_joint_id, the rename changed the name: the joint IS in the project. The id must survive the update (app change), or every link must be resolved right after an update"
+ }
+}

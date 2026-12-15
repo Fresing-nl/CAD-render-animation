@@ -1,0 +1,14 @@
+{
+ "where": "4-core web machine, bpy module; fresh crane + 0593's request 2 + one more run",
+ "blend_bytes": 35299248,
+ "review_folder_bytes": 22606,
+ "words_searched": 15,
+ "words_found_in_the_blend": [],
+ "in_the_blend": {
+  "fr_joint_id of the Boom": true,
+  "fr_review (the folder's project id)": true
+ },
+ "ids_given_by_this_work": [
+  "fr_joint_id"
+ ]
+}
