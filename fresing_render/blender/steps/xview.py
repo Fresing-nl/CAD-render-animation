@@ -67,11 +67,12 @@ def bake(k, b, f0, f1) -> None:
         if sp is not None:                              # task 0480j: it turns out – keyed along its turn
             from ...core import unscrew
             sa, sz = XV.share_at(w, a), XV.share_at(w, z)
-            n = min(animation.XVIEW_TURN_KEYS, max(fb - fa, int(math.ceil(sp[2].turns * unscrew.STEPS_PER_TURN))))
-            for i in range(n):
-                e = ease(b.easing if b.easing in EASING else "SMOOTH", i / n)
+            # task 0697 (0667 anim #17): its own count of keys – ``n`` counts the pieces (XVIEW_STATS, the PC check)
+            nk = min(animation.XVIEW_TURN_KEYS, max(fb - fa, int(math.ceil(sp[2].turns * unscrew.STEPS_PER_TURN))))
+            for i in range(nk):
+                e = ease(b.easing if b.easing in EASING else "SMOOTH", i / nk)
                 d = rinv @ xviews.placed(ob, off, sa + (sz - sa) * e, sp)
-                _merge(keys, fa + (fb - fa) * i / n if i else fa, d, "LINEAR", "AUTO")
+                _merge(keys, fa + (fb - fa) * i / nk if i else fa, d, "LINEAR", "AUTO")
         else:
             _merge(keys, fa, d0, interp, ez)
         _merge(keys, fb, d1, "CONSTANT")

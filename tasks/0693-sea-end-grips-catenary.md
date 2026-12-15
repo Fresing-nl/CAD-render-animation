@@ -1,6 +1,6 @@
 # 0693 – Sea end with grips, the cable above the water, one meaning of Min. bend 0
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0693-sea-end-grips-catenary`
+**Who:** worker · **Status:** running (14 Dec) · **Branch:** `task/0693-sea-end-grips-catenary`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/grips.py`, `blender/paths_sea.py`, `core/catenary.py`, tests; the MBR "(default)" line where the cable's MBR is shown (`ui_paths.py` – that row only; 0715 owns the notice row)
 **Not:** `paths.py` (0682 / 0687 / 0715 / 0350e)

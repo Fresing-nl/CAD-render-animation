@@ -24,6 +24,7 @@ only as a hint: the user may rename the master in the lead-motion editor.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
@@ -219,6 +220,10 @@ def core_crane(scene, row, load) -> MM.Crane:
     data = lifting.item_at(lifting.path_of(c)).data
     plan = lifting_path.numbers(scene, c, load, clearance=False)
     plan.hung = False                                # the lift's own legs, not a single-crane hang
+    # task 0688: the core's Load already carries the contingency and every moment hands the crane its share of it –
+    # the plan's own contingency would count it twice. Its rigging is set by ``core_lift`` (its legs' share only).
+    plan.contingency = 1.0
+    plan.rigging_kg = 0.0
     return MM.Crane(c.name, data, lifting.charts_of(c), world=np.array(lifting._rest_matrix(c.root)), plan=plan,
                     start=lifting.values(scene, c), limit=(row.limit / 100.0) if row.limit > 0 else None,
                     limit_by=row.limit_by)
@@ -226,11 +231,12 @@ def core_crane(scene, row, load) -> MM.Crane:
 
 def _rest_box(load):
     """The load's box at rest: 8 corners (world, m) – of its box object, or of its parts' meshes."""
-    from . import lifting_rig as RG
+    from . import lifting_rig as RG, tree_maps
     objs = RG.top_objects(load)
+    maps = tree_maps.active() or tree_maps.Maps()      # task 0688: one map, never ``children_recursive`` per object
     P = []
     for ob in objs:
-        for o in [ob] + [x for x in ob.children_recursive if x.type == "MESH"]:
+        for o in [ob] + [x for x in maps.children_recursive(ob) if x.type == "MESH"]:
             if o.type != "MESH":
                 continue
             M = _rest_world(o)
@@ -304,6 +310,23 @@ def core_holds(scene, it, load) -> list:
     return out
 
 
+def _share_rigging(load, cranes, holds) -> None:
+    """Task 0688: each crane's plan carries its own part of the rigging – the whole rigging (slings, shackles, a
+    spreader) split by the count of the legs each crane holds (equal parts when the lift has no holds yet), never the
+    whole rigging on every crane."""
+    from . import lifting_rig as RG
+    total = float(RG.rigging_mass(load)) if load is not None else 0.0
+    if not cranes:
+        return
+    count = {c.key: 0 for c in cranes}
+    for h in holds or ():
+        if h.crane in count:
+            count[h.crane] += 1
+    n = sum(count.values())
+    for c in cranes:
+        c.plan.rigging_kg = total * (count[c.key] / n if n else 1.0 / len(cranes))
+
+
 def core_lift(scene, it, with_motions: bool = True) -> MM.Lift:
     """The core ``MM.Lift`` from the project; with ``with_motions`` and a Propose done, its lead motions and plan too
     (``lift.plan`` stays None when the lift's motions are gone)."""
@@ -316,6 +339,7 @@ def core_lift(scene, it, with_motions: bool = True) -> MM.Lift:
         holds, spreaders, links = got
     else:
         holds, spreaders, links = core_holds(scene, it, load), (), ()
+    _share_rigging(load, cranes, holds)
     lift = MM.Lift(it.name, ld, cranes, holds, spreaders=spreaders, links=links,
                    plumb_limit=it.plumb_limit if it.plumb_limit > 0 else None, plumb_by=it.plumb_by,
                    apart_m=it.apart_m if it.apart_m > 0 else None, apart_by=it.apart_by)
@@ -419,17 +443,11 @@ def propose(scene, it, poses) -> MM.Proposal:
     ``MM.LiftError`` in words (nothing changed then)."""
     import time
     t0 = time.perf_counter()
-    T.detach(scene, it)                         # measured at rest
-    lifting._update()                           # the parts' places off the hang (else the hung place is read)
-    try:
-        lift = core_lift(scene, it, with_motions=False)
-        pr = MM.propose(lift, poses)
-    except Exception:
-        if it.made and master_of(scene, it) is not None and all(
-                _crane(scene, r.crane) is not None for r in it.cranes):
-            T.attach(scene, it)
-            lifting._update()
-        raise
+    # task 0688: read while the load still hangs – ``core_lift`` takes every place back to rest itself (``_rest_world``,
+    # ``_rest_cog``, the holds through the hang empty), as Check does. Taking it off first cost a scene update (~3 s on
+    # 100,000 objects) and putting it back on a refusal another.
+    lift = core_lift(scene, it, with_motions=False)
+    pr = MM.propose(lift, poses)
     t1 = time.perf_counter()
     write(scene, it, lift, pr, poses)
     TIMING.update(propose_s=t1 - t0, write_s=time.perf_counter() - t1)
@@ -453,7 +471,9 @@ def _look(scene, it) -> None:
     ui_lifting_multi.look(scene, it)
 
 
-def _remove_generated(scene, it) -> None:
+def _remove_generated(scene, it, keep_slider: bool = False) -> bool:
+    """The lift's lead motions go, and its slider joint unless ``keep_slider`` (a Propose again keeps it: removing and
+    making a joint cost two scene updates). True when a joint was removed (``joints.remove`` updated the scene)."""
     _forget(it)
     s = scene.fresing
     gone = {m.name for m in generated(scene, it)}
@@ -461,10 +481,31 @@ def _remove_generated(scene, it) -> None:
         if s.lead_motions[i].name in gone:
             lead_motions.remove(scene, i)
     s.lead_index = min(max(s.lead_index, 0), max(len(s.lead_motions) - 1, 0))
-    j = slider_of(scene, it)
-    if j is not None:
+    j = None if keep_slider else slider_of(scene, it)
+    updated = _drop_slider(scene, j) if j is not None else False
+    it.master = it.made = ""
+    if not keep_slider:
+        it.slider_joint = ""
+    return updated
+
+
+def _drop_slider(scene, j) -> bool:
+    """Remove the lift's slider joint. It moves nothing and nothing rides on it: its two empties and its row go
+    without ``joints.remove``'s CAD pose and coupling rewrite (task 0688: at a slider of 50 % that took the whole-model
+    way, 3 scene updates on a Delete). A joint someone made carry or follow something goes through ``joints.remove``
+    (True: it updated the scene)."""
+    from . import animation
+    if (j.frame is None or j.motion is None or joints.members(j) or joints.riders(scene, j)
+            or joints.followers(scene, j) or animation.has_keys(scene)):
         joints.remove(scene, j)
-    it.master = it.slider_joint = it.made = ""
+        return True
+    s = scene.fresing
+    for ob in (j.motion, j.frame):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    idx = next(i for i, x in enumerate(s.joints) if x == j)
+    s.joints.remove(idx)
+    s.joints_index = min(s.joints_index, len(s.joints) - 1)
+    return False
 
 
 def _held_rows(scene, crane: str, lms: dict, name: str, pr: MM.Proposal) -> list:
@@ -484,12 +525,18 @@ def _held_rows(scene, crane: str, lms: dict, name: str, pr: MM.Proposal) -> list
 
 
 def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
-    T.detach(scene, it)
-    _remove_generated(scene, it)
+    """Write a proposal into the project – ONE scene update at its end (task 0688; a first Propose's new slider joint
+    adds its own). The parts stay on their hang empties: ``drive`` writes the new table into the same drivers and
+    ``attach`` touches only a part not on its empty yet."""
+    _remove_generated(scene, it, keep_slider=True)
     for k, vals in pr.start_values.items():                      # the joints where the lift starts (slew stops)
         lifting.set_values(scene, _crane(scene, k), vals)
     names = {}
-    with lead_motions.quiet():
+    sj = slider_of(scene, it)
+    # task 0688: a first Propose makes its slider joint in a joint batch whose one scene update on the way out also
+    # takes the drivers and the parts on their hang empties (one relations rebuild, not two)
+    batch = joints._batch(scene, objs=[_anchor(scene, it)]) if sj is None else contextlib.nullcontext()
+    with batch, lead_motions.quiet():
         for crane, lms in pr.machines.items():
             for name, lm in lms.items():
                 rows = []
@@ -502,7 +549,7 @@ def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
                 m.in_menu = False
                 m.made_by = it.uid
                 names[(crane, name)] = m.name
-        sj = _slider_joint(scene, it)
+        sj = sj or _slider_joint(scene, it, batched=True)
         rows = [LMC.ChildRow(names[r.child], r.start, r.end, r.child_from, r.child_to, r.easing, r.stage)
                 for r in pr.seq.rows]
         rows.append(LMC.Row(sj.name, 0.0, 1.0, 0.0, 100.0, "LINEAR", 1))
@@ -510,15 +557,16 @@ def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
                                   description=f"The multi-crane lift {it.name}: every crane and the load together")
         master.made_by = it.uid
         lead_motions.set_stops(master, LMC.stops_at_events(pr.seq, ends=True))
-    it.master = master.name
-    it.poses = json.dumps(MM.plan_to_data(poses))
-    it.lowered = json.dumps({k: float(v) for k, v in pr.lowered.items()})
-    it.made = f"{_fingerprint(scene, it)}:{len(names)}"
-    from . import lifting_multi_sets as S
-    S.draw_spreaders(scene, it)                 # a gear-window set's spreaders, drawn at rest (bodies 1, 2 …)
-    T.drive(scene, it, lift, pr)
+        it.master = master.name
+        it.poses = json.dumps(MM.plan_to_data(poses))
+        it.lowered = json.dumps({k: float(v) for k, v in pr.lowered.items()})
+        it.made = f"{_fingerprint(scene, it)}:{len(names)}"
+        from . import lifting_multi_sets as S
+        S.draw_spreaders(scene, it)             # a gear-window set's spreaders, drawn at rest (bodies 1, 2 …)
+        T.drive(scene, it, lift, pr, update=False)
     master.position = 0.0
     lead_motions.apply(scene, master, 0.0)
+    lifting._update()
     _look(scene, it)
 
 
@@ -537,9 +585,10 @@ def _anchor(scene, it):
     return ob
 
 
-def _slider_joint(scene, it):
+def _slider_joint(scene, it, batched: bool = False):
+    """The slider's joint (``batched``: the caller holds a ``joints._batch`` open round it)."""
     base = _anchor(scene, it)
-    with joints._batch(scene, objs=[base]):
+    with contextlib.nullcontext() if batched else joints._batch(scene, objs=[base]):
         j = joints.create(scene, "SLIDE", [], None, None, name=it.name + SLIDER, base=base, stack=False,
                           allow_empty=True, frame_world=Matrix.Identity(4))
     j.motion[TAG] = it.uid
@@ -597,12 +646,16 @@ def remove(scene, it) -> None:
     where it stood (pick 1)."""
     _forget(it)
     T.detach(scene, it)
-    _remove_generated(scene, it)
-    T.remove_objects(scene, it)
+    # task 0688: the lift's own objects go first (all but the slider joint's own empties), so the one scene update the
+    # joint's removal makes covers them too – no second update (~3 s each on 100,000 objects)
+    j = slider_of(scene, it)
+    T.remove_objects(scene, it, keep=(j.motion, j.frame) if j is not None else ())
+    updated = _remove_generated(scene, it)      # (the slider goes with them: one update below)
     L = lifts(scene)
     L.remove(next(i for i, x in enumerate(L) if x.uid == it.uid))
     lifting.plan(scene).multi_index = max(0, min(lifting.plan(scene).multi_index, len(L) - 1))
-    lifting._update()
+    if not updated:
+        lifting._update()
 
 
 def load_matrix(scene, it, body: int = 0) -> np.ndarray:

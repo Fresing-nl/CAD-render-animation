@@ -45,11 +45,13 @@ KEY = "fr_wrap"                         # on a drawn wrap: its end, hitch, angle
 NOT_LOAD = "Not the load – click a part of the load (the parts of 8 Lifting plan > Load)"
 NOTHING = "Nothing under the mouse – click a part of the load"
 _MESH: dict = {}                        # {(mesh name, verts, polys): (V local, T)} – the part meshes read
+_SPOT: dict = {}                        # {(mesh name, verts, polys, spot): the spot is off the part} (task 0689)
 
 
 def forget() -> None:
     """Drop the meshes read (``lifting.forget`` at every load: a new file's mesh may have an old one's name)."""
     _MESH.clear()
+    _SPOT.clear()
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -464,8 +466,13 @@ def check_spots(ld) -> list:
         if p.obj is None or p.obj.name not in bpy.data.objects or p.obj.type != "MESH":
             out.append(LW.spot_words(name, gone=True))
             continue
-        V, T = mesh_local(p.obj)
-        if LW.spot_distance(V, T, np.asarray(p.co, float)) > LW.CHANGED:
+        me = p.obj.data
+        key = (me.name, len(me.vertices), len(me.polygons), tuple(round(float(x), 7) for x in p.co))
+        far = _SPOT.get(key)
+        if far is None:                     # task 0689 (review 0667 slings #4): once per mesh and spot, not per redraw
+            V, T = mesh_local(p.obj)
+            far = _SPOT[key] = bool(LW.spot_distance(V, T, np.asarray(p.co, float)) > LW.CHANGED)
+        if far:
             out.append(LW.spot_words(name))
     return out
 

@@ -64,9 +64,28 @@ def fr_cameras(scene) -> list[bpy.types.Object]:
     return [ob for ob in col.objects if ob.type == "CAMERA" and ob.get("fr_camera")]
 
 
-def _bounds(scene):
+# task 0698 (0665 #10): the building round the machine – the workshop's doors (``logic.APP_MADE_TAGS``) and a House
+# Planner house – is no machine: "Whole model", the hero shots and Fit frame the machine without it. A workshop crane
+# stays in: it moves, and the user shows it (tour set "workshop_crane")
+SURROUNDINGS_TAGS = ("fr_ws_door_key",)
+HOUSE_TAG = "fr_house"                 # house_import.TAG: "part" on every part of a house
+WORKSHOP_TAG = "fr_ws_part"            # maker_workshop.TAG: on each workshop object (walls, roofs, floors …)
+
+
+def is_surroundings(ob) -> bool:
+    return ob.get(HOUSE_TAG) == "part" or any(t in ob for t in SURROUNDINGS_TAGS)
+
+
+def machine_parts(scene) -> list:
+    """The visible parts of the machine (every part when none is visible): the surroundings' parts left out, unless
+    the project has nothing else."""
     parts = [ob for ob in build.iter_parts(scene) if ob.visible_get()] or list(build.iter_parts(scene))
-    return build.world_bounds(parts)
+    own = [ob for ob in parts if not is_surroundings(ob)]
+    return own or parts
+
+
+def _bounds(scene):
+    return build.world_bounds(machine_parts(scene))
 
 
 def look_at(ob: bpy.types.Object, target: Vector) -> None:
@@ -76,8 +95,8 @@ def look_at(ob: bpy.types.Object, target: Vector) -> None:
 
 
 def _points(scene) -> np.ndarray:
-    """World-space bounding-box corners of every visible part (tighter than one big box)."""
-    parts = [ob for ob in build.iter_parts(scene) if ob.visible_get()] or list(build.iter_parts(scene))
+    """World-space bounding-box corners of every visible part of the machine (tighter than one big box)."""
+    parts = machine_parts(scene)
     pts = []
     for ob in parts:
         if ob.type != "MESH" or ob.data is None:
@@ -631,6 +650,97 @@ def fit_whole_model(ob, scene, frames=None, turn=None, margin: float = 1.06, dir
         cxy = ((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2)
         pts = np.concatenate([_turned(pts, cxy, math.radians(a)) for a in range(0, 360, 15)])
     return reach(ob, aspect_of(scene), pts)
+
+
+# ---------------------------------------------------------------------------
+# task 0698 (0665 #9): a camera above the workshop's roof or inside a wall says so
+# ---------------------------------------------------------------------------
+
+def _surroundings_shell(ob) -> bool:
+    """A workshop or house object a camera may sit behind: walls, roofs, floors, doors, a house's parts."""
+    return bool(ob.get(WORKSHOP_TAG)) or is_surroundings(ob)
+
+
+def has_shell(scene) -> bool:
+    return any(_surroundings_shell(ob) for ob in scene.objects)
+
+
+def camera_positions(scene, cam, frames) -> list:
+    """Where ``cam`` is at each of ``frames`` (a built animation moves it); the frame shown is put back."""
+    current = scene.frame_current
+    out = []
+    try:
+        for f in frames:
+            scene.frame_set(int(f))
+            out.append(tuple(cam.matrix_world.translation))
+    finally:
+        scene.frame_set(current)
+    return out
+
+
+def orbit_positions(scene, cam, angle: float = 2 * math.pi, steps: int = 12) -> list:
+    """Where ``cam`` goes on an Orbit step of ``angle`` round the upright axis through the model's middle."""
+    from . import logic
+    mn, mx = logic.cached_bounds(scene)
+    c = np.array([(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2])
+    p = np.array(cam.matrix_world.translation)
+    out = []
+    for k in range(steps + 1):
+        a = angle * k / steps
+        q = _turned(p[None, :], c, a)[0]
+        out.append(tuple(q))
+    return out
+
+
+def blocked(scene, positions, target=None) -> dict:
+    """How many of ``positions`` see the machine's middle (``target``) through the workshop / house: {"roof": n,
+    "wall": n, "of": len(positions)}. A ray from the camera to the middle that meets a roof (a face that lies flat,
+    the camera above it) counts as "roof", any other face of the workshop as "wall" (inside or behind one)."""
+    out = {"roof": 0, "wall": 0, "of": len(positions)}
+    if not positions or not has_shell(scene):
+        return out
+    if target is None:
+        pts = _points(scene)
+        target = (pts.min(axis=0) + pts.max(axis=0)) / 2
+    t = Vector(tuple(float(x) for x in target))
+    deps = bpy.context.evaluated_depsgraph_get()
+    for p in positions:
+        o = Vector(tuple(float(x) for x in p))
+        d = t - o
+        dist = d.length
+        if dist < 1e-6:
+            continue
+        hit, loc, normal, _i, ob, _m = scene.ray_cast(deps, o, d.normalized(), distance=dist)
+        while hit and ob is not None and not _surroundings_shell(ob):
+            if ob.get(build.PROP_KIND) in build.MODEL_KINDS:       # the machine itself comes first: it is seen
+                hit = False
+                break
+            o2 = loc + d.normalized() * 1e-4                       # a prop or the floor: look on past it
+            rest = (t - o2).length
+            if rest < 1e-6:
+                hit = False
+                break
+            hit, loc, normal, _i, ob, _m = scene.ray_cast(deps, o2, d.normalized(), distance=rest)
+        if not hit or ob is None:
+            continue
+        if abs(normal.z) > 0.6 and o.z > loc.z:
+            out["roof"] += 1
+        else:
+            out["wall"] += 1
+    return out
+
+
+def blocked_words(scene, positions, target=None) -> str:
+    """'' when the camera sees the machine from every place; else one plain line of where it is."""
+    b = blocked(scene, positions, target)
+    n = b["roof"] + b["wall"]
+    if not n:
+        return ""
+    where = "above the roof" if b["roof"] >= b["wall"] else "inside or behind a wall"
+    part = "" if n == b["of"] else f" for {n} of {b['of']} moments"
+    return (f"The camera is {where} of the workshop{part}: the picture shows the "
+            f"{'roof' if where.startswith('above') else 'wall'}, not the machine – lower the camera or bring it "
+            "closer, inside the workshop")
 
 
 def frame_matrix_for_view(direction) -> Matrix:

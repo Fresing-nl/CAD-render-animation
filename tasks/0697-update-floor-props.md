@@ -1,6 +1,6 @@
 # 0697 – Big models: no `update=` on the properties a drag or slider sets (the floor)
 
-**Who:** worker · **Status:** running (14 Dec) · **Branch:** `task/0697-update-floor-props`
+**Who:** worker · **Status:** done (14 Dec, 0.2.534) · **Branch:** `task/0697-update-floor-props`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/props.py` (FRLeadRow, FRAnimBlock start / duration / xview_from / xview_to, trail width / colour, the `_renamer` fallback – those classes' properties only), `blender/ops_anim_bars.py`, `blender/animation.py` (the `xview_step` counter only)
 **Not:** other `props.py` classes (0700 `_ws_*`, 0701 plan fields, 0705 tooltips, 0718 `env_mode`, 0719 `_looks_to_parts`)
@@ -39,4 +39,43 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Chat / date:** worker, Claude Code on the web, 14 Dec 2026, branch `task/0697-update-floor-props`. No subagents.
+
+**What changed.** `blender/props.py`: 14 fields went from `update=` to `get=` / `set=` – `FRLeadRow` joint, start, end,
+easing, kind, child, child_from, child_to; `FRAnimBlock` start, duration, xview_from, xview_to; `FRExplodedView`
+trail_width, trail_colour. One helper `_raw_value` keeps each value under the field's own name (what Blender stored
+before: saved projects read the same, `fields.json` unchanged – defaults and enum numbers the same, test green), clamps
+to the old hard limits and runs the old callback (`row_changed`, `timing_changed`, the trail redraw) from the setter.
+`ops_anim_bars.py` needed no change: its `Drag.to` writes the same fields, now without the floor.
+`blender/steps/xview.py` (0585g moved `xview_step` there from `animation.py`): the turning screw's key count has its own
+counter, so `XVIEW_STATS["pieces"]` counts pieces again. `changes/0697.md` (a version: the owner feels it on big models).
+
+**Rows.**
+| Row | Before (main) | After | Test |
+| --- | --- | --- | --- |
+| lead 4 – row fields | 174 ms a set at 25k objects; `set_rows` of 10 rows 184 ms | 0.2–0.3 ms; `set_rows` 0 ms | `test_a_set_tags_no_scene_update`, `test_one_drag_step…_25k` |
+| anim 3 – step From / To % | 162–169 ms a step at 25k | 0.1 ms | same |
+| anim 4 – bar drag (move / stretch) | 170–195 ms a step at 25k | 0.1 ms | same |
+| anim 13 – trail Width / Colour | 166–185 ms a step at 25k | 0.0 ms | same |
+| anim 17 – piece count | `XVIEW_STATS["pieces"]` 65, 11 objects keyed | 11 = 11 | `test_xview_pieces_counts_pieces_not_keys` |
+| anim 2 – `_renamer` fallback | reproduced (a view without `_old_name` loses its users at its first rename) | **not changed, on purpose** | – |
+
+Measured on the 4-core web machine, Blender 5.2.3 as a Python module, a synthetic file of 25,000 mesh objects sharing
+one mesh (the 0667 proofs' file, `tasks/0667/*/proofs/*_cost.py`), median of 11–15 steps, each set followed by
+`view_layer.update()`. Not ship-25k: the floor is per object, so the same; the ship model was not made here.
+All three tests of `tests/test_update_floor_0697.py` that test the rows failed on `main` (stash run) and pass now.
+
+**anim 2 not fixed:** every view made since 0.2.392 is stamped when it gets its name (all four paths that make one set
+`name`; checked: a rename in a new project keeps the step's link). Only a view from 0.2.391 or older lacks the stamp.
+CLAUDE.md §6 (baseline rule): no new upgrade code or old-path fallback for projects older than the baseline – the
+finding itself says "allowed before the baseline". For the lead: if wanted anyway, it is a one-line load stamp.
+
+**Tests.** Locally 215 tests of the touched areas (bars, edits, presets, xview, compat fields, lead motions ×3, step
+times, xview client / trails / fixes, this task's file) green. **Runs: 2** – the `[full run]` 49316957242 green (110 min
+from start to end: GitHub was short of runners), then the land step's run 49349777612 green (it ran full, 17 min);
+no lane runs, no red run. Released as **0.2.534**; `main` was fast-forwarded to the land commit plus a merge of
+`main`'s task files.
+
+**Open points.** `FRShot.xview_shown` and the scene's `turntable_xview_shown` (named in anim 3) still have `update=` –
+other classes than this brief's Area; `FRAnimBlock.enabled`, `easing`, `start_rule`, `length_rule`, `xview` and
+`FRLeadRow`-like fields of other classes are set by a click, not a drag (one floor each, not per mouse move).

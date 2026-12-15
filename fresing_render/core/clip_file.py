@@ -2,7 +2,8 @@
 
 Copy writes what it copied to a small project file in a folder every app on this PC shares
 (``<temp>/fresing_clipboard``) and a note beside it (``clipboard.json``) that names that file, the scene, the copied
-objects' part IDs and the project they came from. Paste in another project (or in another app window) reads the note
+objects' part IDs and the project they came from. Task 0708: a note ``"pending": true`` names a file not written yet –
+the app that copied writes it when another project is opened there, or when another app asks (``<file>.want``). Paste in another project (or in another app window) reads the note
 and brings the objects from that file with task 0523's core. The note always names the newest Copy on the PC: it
 lasts until the next Copy, or until the app that wrote it closes (that app takes it away).
 """
@@ -78,8 +79,8 @@ def read_note(where: str | None = None) -> dict | None:
         if not _valid(note):
             note = None
         _CACHE["key"], _CACHE["note"] = key, note
-    if note is None or not os.path.isfile(os.path.join(where, note["blend"])):
-        return None
+    if note is None or not (note.get("pending") is True or os.path.isfile(os.path.join(where, note["blend"]))):
+        return None                            # (task 0708: a "pending" Copy's file is written when it is asked for)
     return note
 
 

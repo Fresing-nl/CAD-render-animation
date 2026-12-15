@@ -325,7 +325,7 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
             try:
                 item = lifting.item_at(self._itempath)
                 up = str((item.data.get("rig") or {}).get("up_axis", "Z"))
-                root = lifting.finish_cache(context, self._job.cache_dir, self._first, up)
+                root = lifting.finish_cache(context, self._job.cache_dir, self._first, up, bounds=False)    # 0687
                 c = lifting.rig_model(context, root, item, self.name)
             except Exception as exc:  # noqa: BLE001
                 self._end(context)
@@ -354,12 +354,8 @@ class FRESING_OT_lifting_place(_Placer, bpy.types.Operator):
         self._end(context)
         crane = self._crane_item(context)
         if crane is not None and getattr(self, "_phase", "") == "place":    # task 0490: a new crane is reeved
-            try:
-                from . import lifting_rope
-                if not lifting_rope.is_reeved(crane):
-                    lifting_rope.reeve(context.scene, crane)
-            except Exception as exc:  # noqa: BLE001 - the one-piece rope stays; Reeve the rope says why
-                print("Fresing Render (lifting): the rope stays in one piece:", exc)
+            lifting.finish_placing(context.scene, crane)     # task 0687: aside, then its box – one update
+            crane = self._crane_item(context)
         lifting.say(context.scene, f"Placed {crane.name}." if crane else "", "equip")
 
     def _stop_timer(self, context):
