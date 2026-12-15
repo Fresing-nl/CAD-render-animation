@@ -313,3 +313,35 @@ def test_a_project_never_holds_the_look(addon, tmp_path):
     bpy.ops.wm.open_mainfile(filepath=f)
     assert modes.shown() == M.DARK_KEY and modes.choice() == M.DARK_KEY
     assert not any("look" in k for sc in bpy.data.scenes for k in sc.keys())
+
+
+# ---- task 0709: Light mode contrast (0668 BC 1-4) ----------------------------------------------------------------
+
+def _ratio(a, b):
+    from fresing_render.core import colours as C
+    return C.contrast(a, b)
+
+
+def test_a_header_text_reads_on_its_own_header_in_fresing_light():
+    """BC 2: the node editor's header text (#EEEEEE) and every 'highlight' text were light on a light header (1.8–2.9:1)."""
+    t = M.FRESING_LIGHT
+    heads = [p for p in t if p.endswith(".space.header")]
+    assert len(heads) > 15
+    for p in heads:
+        pre = p[:-len("header")]
+        g = M.hex_of(t[p])
+        if M._lightness(g) < 0.5:
+            continue
+        for fld in ("header_text", "header_text_hi"):
+            if pre + fld in t:
+                assert _ratio(M.hex_of(t[pre + fld]), g) >= 4.5, (pre + fld)
+    assert "node_editor.space.header_text" in t and "topbar.space.header_text_hi" in t
+
+
+def test_a_text_on_a_dark_editor_back_is_not_darkened_in_fresing_light():
+    """BC 3: the Video editor's text went from #747474 to #5A5A5A on its dark back (2.62 -> 1.78:1)."""
+    p = "sequence_editor.space.text"
+    assert M.hex_of(M.FRESING_LIGHT[p]) == M.hex_of(M.BLENDER_LIGHT[p])
+    assert _ratio(M.hex_of(M.FRESING_LIGHT[p]), M.hex_of(M.FRESING_LIGHT["sequence_editor.space.back"])) >= 2.6
+    # a text on a light back still goes black
+    assert M.hex_of(M.FRESING_LIGHT["properties.space.text"]) == "#000000"

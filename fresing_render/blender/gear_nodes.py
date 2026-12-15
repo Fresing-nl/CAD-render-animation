@@ -1029,6 +1029,17 @@ def _theme():
     return body, text, line
 
 
+def strip_text():
+    """Text colour of the gear strip (task 0709): the strip is drawn on the toolbar region's ground (the side panel's
+    ``ui_colours`` ground), not on the node canvas – so light text only on a dark ground, black on a light one."""
+    try:
+        from . import ui_colours
+        light = ui_colours.ground().light
+    except Exception:  # noqa: BLE001 - no theme: today's
+        return _theme()[1]
+    return (0.05, 0.05, 0.05, 1.0) if light else (0.92, 0.92, 0.92, 1.0)
+
+
 DOT = {"ok": (0.30, 0.72, 0.35, 1.0), "warn": (0.96, 0.66, 0.15, 1.0), "bad": (0.92, 0.25, 0.22, 1.0),
        "idle": (0.55, 0.55, 0.55, 1.0)}
 AMBER, RED = (0.98, 0.70, 0.20, 1.0), (1.0, 0.38, 0.33, 1.0)
@@ -1759,7 +1770,7 @@ def draw_strip():
         return
     f = fac()
     _strip_dragged(reg, f)
-    _body, text_col, _line = _theme()
+    text_col = strip_text()
     ox, oy = reg.view2d.view_to_region(0.0, 0.0, clip=False)
     cells, _h = strip_cells(reg.width, f)
     gpu.state.blend_set("ALPHA")

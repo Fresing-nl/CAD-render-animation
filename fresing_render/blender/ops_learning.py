@@ -448,6 +448,15 @@ def draw_lessons(layout) -> None:
             cell.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = set_id
 
 
+def _light_ground() -> bool:
+    """The theme's side panel is light (then a dimmed text on a box is too faint: it is drawn in full colour)."""
+    try:
+        from . import ui_colours
+        return bool(ui_colours.ground().light)
+    except Exception:  # noqa: BLE001 - no theme
+        return False
+
+
 def _lesson_row(box, les, view_set: str, chosen: str, title: str = "") -> None:
     """One lesson of the Learn window: its title, View (when it has a finished project: ``view_set``), Show me, Build
     it yourself, and under it what it teaches."""
@@ -464,7 +473,7 @@ def _lesson_row(box, les, view_set: str, chosen: str, title: str = "") -> None:
                         depress=chosen == "BUILD")
     op.lesson, op.mode = les.id, "BUILD"
     sub = box.row()
-    sub.active = False
+    sub.active = _light_ground()               # task 0709: grey on the box's grey was 3.9:1 in Fresing Light
     sub.label(text="      " + _clip(les.teaches, 96))
 
 

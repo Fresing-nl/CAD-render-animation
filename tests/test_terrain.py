@@ -551,7 +551,7 @@ def test_the_store_round_trip_and_its_refusals():
         with pytest.raises(T.TerrainError, match="damaged"):
             T.from_store(bad)
     with pytest.raises(T.TerrainError, match="newer"):
-        T.from_store("FRT2:" + txt[len(T.STORE_MARK):])
+        T.from_store("FRT3:" + txt[len(T.STORE_MARK):])
 
 
 def test_damaged_settings_are_refused_in_words():

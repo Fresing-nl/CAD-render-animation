@@ -429,7 +429,7 @@ def test_a_damaged_or_newer_store_is_refused_in_words_and_kept(tmp_path, capfd, 
     t = T.Terrain.new(40.0, 40.0, 0.5)
     good = T.store_text(t)
     text = {"truncated": good[:len(good) // 2], "garbage": T.STORE_MARK + "not a terrain at all",
-            "short_body": _damaged(t), "newer": "FRT2:" + good[len(T.STORE_MARK):]}[kind]
+            "short_body": _damaged(t), "newer": "FRT3:" + good[len(T.STORE_MARK):]}[kind]
     p = _file_with_store(tmp_path, text, f"{kind}.blend")
     capfd.readouterr()
     bpy.ops.wm.open_mainfile(filepath=p)
