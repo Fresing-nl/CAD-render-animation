@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.572 – 15 Dec 2026 – Saved workshops: the groundwork (task 0625a)
+
+- **Surroundings maker > Workshop**: two corners lying at one place (two rooms drawn on top of each other, or a corner
+  dropped next to another without snapping) are now named in the workshop's problems, with how to fix it.
+- Behind the scenes for the next updates: a workshop can be saved as one file (with its floor plan, a PDF page's lines
+  for snapping included) and used again in another project, the four ready-made halls are ready as workshops sized
+  round your machine, and a project's workshop travels in the list Add model from project… reads.
+
 ## 0.2.571 – 15 Dec 2026 – Hang on the hook with a spreader over slings round a part (task 0655c)
 
 - **8 Lifting plan > Rigging – Hang on the hook**: a load on slings round a part that hang from a spreader's padeyes now
