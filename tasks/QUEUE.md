@@ -7,7 +7,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 
 task 0702 · claude/modest-brown-m0gprq · queued 14 Dec 20:47 · seen 15 Dec 02:55
 task 0715 · claude/cad-render-task-0715-on7vj9 · queued 14 Dec 21:17 · seen 15 Dec 02:58
-task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 15 Dec 02:50
+task 0579f · claude/task-0579f-cad-render-4at4xr · queued 14 Dec 21:55 · seen 15 Dec 03:02
 task 0693 · task/0693-sea-end-grips-catenary · queued 14 Dec 22:18 · seen 15 Dec 02:59
 task 0623c · task/0623c-runway-view · queued 14 Dec 22:59 · seen 15 Dec 02:52
 task 0713 · task/0713-lessons-hub-setup · queued 14 Dec 23:11 · seen 15 Dec 03:01
