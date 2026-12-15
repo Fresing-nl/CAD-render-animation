@@ -1,6 +1,6 @@
 # 0743 – Study: a project log – hours and notes per project: in Fresing Render, in ToolBox, or both (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's branch
+**Who:** worker · **Status:** running (15 Dec) · **Branch:** the session's branch
 **Started by:** lead, 15 Dec 2026 (owner 13:1x: a place to log his hours per project and per kind of task, see where the
 time goes and where the app can be improved, keep notes, "a nice UI" to fill it in, and get notes + hours easily into an
 AI chat; 13:16: "I think we should do a study task to cover both options") · **Model:** Opus · effort High ·
