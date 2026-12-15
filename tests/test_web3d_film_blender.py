@@ -50,8 +50,8 @@ def made(tmp_path_factory):
     sc = crane(tmp)
     web3d_film.set_up_test(sc)
     on = web3d.export(sc, str(tmp / "on.glb"), size=512, animation=True, film_captions=True, film_labels=True,
-                      film_cards=True)
-    off = web3d.export(sc, str(tmp / "off.glb"), size=512, animation=True)
+                      film_cards=True, light="LIVE")
+    off = web3d.export(sc, str(tmp / "off.glb"), size=512, animation=True, light="LIVE")
     cam = web3d_film.camera(sc)
     dg = bpy.context.evaluated_depsgraph_get()
     w, h = sc.render.resolution_x, sc.render.resolution_y
@@ -153,11 +153,11 @@ def test_the_labels_point_rides_on_its_part(made):
 def test_no_film_without_animation_camera_or_motion(tmp_path):
     sc = crane(tmp_path)
     assert web3d_film.camera(sc) is None
-    out = web3d.export(sc, str(tmp_path / "still.glb"), size=512, animation=True)
+    out = web3d.export(sc, str(tmp_path / "still.glb"), size=512, animation=True, light="LIVE")
     assert "films" not in env.page_settings(open(out["html"], encoding="utf-8").read())
     web3d_film.set_up_test(sc, extras=False)
     assert web3d_film.camera(sc) is not None
-    out = web3d.export(sc, str(tmp_path / "no_motion.glb"), size=512, animation=False)
+    out = web3d.export(sc, str(tmp_path / "no_motion.glb"), size=512, animation=False, light="LIVE")
     assert "films" not in env.page_settings(open(out["html"], encoding="utf-8").read())
     animation.clear_keys(sc)
     assert web3d_film.camera(sc) is None, "Clear keys: the Animation camera is no longer built"

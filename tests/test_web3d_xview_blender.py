@@ -59,7 +59,7 @@ def _active(sc, i):
 
 
 def _export(sc, tmp, name):
-    job = web3d.Job(sc, str(tmp / f"{name}.glb"), size=256, animation=False)
+    job = web3d.Job(sc, str(tmp / f"{name}.glb"), size=256, animation=False, light="LIVE")
     out = job.run()
     data = open(out["path"], "rb").read()
     doc, binary = core.read_glb(data)
@@ -100,7 +100,7 @@ def crane(tmp_path_factory):
     m["first"] = sc.fresing.exploded_views[0].name
     m["unchanged"] = (_fields(sc) == before, [o.name for o in sc.objects
                                                if np.abs(np.array(o.matrix_basis) - places[o.name]).max() >= 1e-7])
-    m["plain"] = web3d.export(sc, str(tmp / "plain.glb"), size=256, animation=False, lead_motions=False)
+    m["plain"] = web3d.export(sc, str(tmp / "plain.glb"), size=256, animation=False, lead_motions=False, light="LIVE")
     return m
 
 

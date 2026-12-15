@@ -539,7 +539,7 @@
    ],
    "build": "build_operator",
    "added": "0.2.132",
-   "changed": "0.2.526"
+   "changed": "0.2.553"
   },
   {
    "id": "people",
@@ -3341,7 +3341,7 @@
    "title": "Pause all screens (Client view)",
    "see": "The panel's screen paused at frame 30, then the time line put back to its first frame: the frame-number blocks along its bottom edge still read about 30, as they did at frame 30 (playing, they would read about 0). Step through the time line: the picture stays. Open Lead motions on the top bar: 'Play the screens' (▶) lets them play on with the animation, 'Pause the screens' (⏸) holds them again. It works in the Client view too, and a project saved while paused opens playing.",
    "where": "Lead motions (top bar) > Pause the screens",
-   "since": "next",
+   "since": "0.2.553",
    "changed": "",
    "shot": "Tour screen",
    "animation": "",
@@ -5100,7 +5100,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "6f6081a4f2642001",
+   "fp": "50b52f38eadac231",
    "added": "0.2.47",
    "changed": "0.2.513",
    "models": [
@@ -6640,7 +6640,7 @@
    }
   },
   "vessel": {
-   "fp": "6f28f3039a7fbe13",
+   "fp": "7103aa3783170c63",
    "added": "0.2.65",
    "changed": "0.2.479",
    "models": [
@@ -6785,7 +6785,7 @@
   "operator": {
    "fp": "7c4d53e9a6a512c2",
    "added": "0.2.132",
-   "changed": "0.2.526",
+   "changed": "0.2.553",
    "models": [
     "test_mill_cabinet.step"
    ],
@@ -6816,7 +6816,7 @@
     },
     "screen_pause": {
      "fp": "a9028171a97f8a0f",
-     "since": "next",
+     "since": "0.2.553",
      "changed": ""
     },
     "screen_step": {

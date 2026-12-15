@@ -12386,7 +12386,7 @@
    "type": "BOOLEAN"
   },
   "FRWeb3D.light": {
-   "default": "LIVE",
+   "default": "SOFT",
    "file": "blender/props.py",
    "items": {
     "ALL": 2,

@@ -175,7 +175,7 @@ def test_the_web_pages_clip_turns_them(sc, tmp_path):
     from fresing_render.core import web3d_lead as lead
     sc.fresing.out_folder = str(tmp_path)
     xviews.show(sc, 0.0)
-    job = web3d.Job(sc, str(tmp_path / "unscrew.glb"), size=256, animation=False)
+    job = web3d.Job(sc, str(tmp_path / "unscrew.glb"), size=256, animation=False, light="LIVE")
     out = job.run()
     doc, binary = core.read_glb(open(out["path"], "rb").read())
     st = env.page_settings(open(out["html"], encoding="utf-8").read())

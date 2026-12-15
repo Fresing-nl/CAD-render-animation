@@ -1315,7 +1315,7 @@ def _check_web3d(scene):
     _check(web3d.include_animation(scene) == film,       # task 0516 (S3): Animation ticks itself when the camera moves
            "Animation did not tick itself (the built animation's camera moves)")
     out = web3d.export(scene, os.path.join(out_dir, "Crane web 3D.glb"), size=512,
-                       animation=web3d.include_animation(scene))
+                       animation=web3d.include_animation(scene), light="LIVE")
     with open(out["path"], "rb") as fh:
         data = fh.read()
     bad = core.problems(data)

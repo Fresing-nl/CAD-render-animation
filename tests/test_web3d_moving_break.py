@@ -354,7 +354,7 @@ def build_anim(sc):
 def export(sc, tmp_path, name="m.glb", **kw):
     from fresing_render.blender import web3d
     kw.setdefault("hide_names", False)
-    job = web3d.Job(sc, str(tmp_path / name), size=256, **kw)
+    job = web3d.Job(sc, str(tmp_path / name), size=256, light=kw.pop("light", "LIVE"), **kw)
     out = job.run()
     data = open(out["path"], "rb").read()
     assert core.problems(data) == []

@@ -140,6 +140,7 @@ def s_project():
     mod("blender.web3d_film").set_up_test(sc, extras=False)
     check("Animation ticked itself (the built animation's camera moves)", w.animation_shown and not w.animation)
     w.texture_size = "512"
+    w.light = "LIVE"    # task 0742: not about light – as before
     S["page"] = web3d.start_path(sc)
     check("the file window starts in the customer folder", os.path.dirname(S["page"]) == FIN, S["page"])
     with override():                                  # as the file window's Export: the operator's modal path

@@ -144,7 +144,7 @@ def _check_web3d_env(scene):
     ch = web3d_env.choice(scene)
     _check(ch is not None and ch["sea"] and ch["vessel"], "Surroundings on the page is not 'As in the project' "
                                                           "with the sea and vessel motion")
-    out = web3d.export(scene, os.path.join(out_dir, "Crane at sea web 3D.glb"), size=512, surroundings=ch)
+    out = web3d.export(scene, os.path.join(out_dir, "Crane at sea web 3D.glb"), size=512, surroundings=ch, light="LIVE")
     with open(out["path"], "rb") as fh:
         bad = core.problems(fh.read())
     _check(not bad, f"the file is not valid glTF: {bad[:1]}")

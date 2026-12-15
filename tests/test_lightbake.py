@@ -292,7 +292,7 @@ def test_blender_reads_the_lit_file_back(mill_lit, tmp_path):
 
 def test_live_only_export_is_unchanged(tmp_path):
     sc = fresh_mill()
-    a = web3d.Job(sc, str(tmp_path / "a.glb"), size=512).run()
+    a = web3d.Job(sc, str(tmp_path / "a.glb"), size=512, light="LIVE").run()
     b = web3d.Job(sc, str(tmp_path / "b.glb"), size=512, light="LIVE").run()
     assert (tmp_path / "a.glb").read_bytes() == (tmp_path / "b.glb").read_bytes()
     from fresing_render.core import web3d_env as env
