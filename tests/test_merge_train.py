@@ -265,6 +265,12 @@ class FakeEnv(mt.Env):
     def today(self):
         return DAY
 
+    def minutes_since(self, when):
+        """By this fake's own clock (never the machine's: the tests must pass at any hour)."""
+        import datetime as dt
+        a, b = (dt.datetime.strptime(f"{x} 2026", "%d %b %H:%M %Y") for x in (when, self.clock))
+        return (b - a).total_seconds() / 60
+
     def push_main(self, files, message):
         """As ci_status.push_claim: on the LOCAL origin/main, no fetch before (a stale read is refused by the push)."""
         wt = self.cwd + "-wt"

@@ -622,6 +622,13 @@ class Env:
         import datetime as dt
         return self.cs.amsterdam(dt.datetime.now(dt.timezone.utc)).date()
 
+    def minutes_since(self, when: str) -> float | None:
+        """Minutes from ``when`` (a time this Env's ``now`` wrote, Amsterdam '15 Dec 01:00') to now; None unreadable."""
+        import datetime as dt
+        now_dt = dt.datetime.now(dt.timezone.utc)
+        t = self.cs.claim_time(when, now_dt)
+        return None if t is None else (now_dt - t).total_seconds() / 60
+
     def fetch_main(self) -> str:
         git("fetch", "-q", "origin", "main:refs/remotes/origin/main", cwd=self.cwd, check=False)
         return git("rev-parse", "origin/main", cwd=self.cwd).stdout.strip()
@@ -982,10 +989,8 @@ def _ride(env, state, t, main_sha, now, log) -> int:
         log(f"Train {t['version']} ({', '.join(t['tasks'])}): run {run['id']} is going.")
         return 0
     if st == "none":
-        import datetime as dt
-        now_dt = dt.datetime.now(dt.timezone.utc)
-        started = env.cs.claim_time(t["when"], now_dt)
-        if started is not None and (now_dt - started).total_seconds() / 60 > NO_RUN_MIN:
+        age = env.minutes_since(t["when"])
+        if age is not None and age > NO_RUN_MIN:
             return _send_all_back(env, t, now, f"no test run started for {t['sha'][:7]} on {t['branch']} in "
                                   f"{NO_RUN_MIN} min", log)
         log(f"Train {t['version']}: no run yet for {t['sha'][:7]} on {t['branch']}.")
