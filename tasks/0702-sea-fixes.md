@@ -70,7 +70,12 @@ PC-check line `scene.hall_floor` checks the hall is not built again, `changes/07
 **Tested locally:** the sea / vessel / hall / functions / guide test files (423 passed); `test_sea_view_cut.py`'s cost
 test fails only under 4-way load (passes alone, 8.5 vs 7.7 ms); real app `sea` 38/38.
 
-**Runs:** RUNS_PLACEHOLDER
+**Runs:** 2 full runs + 1 catch-up. Full 49325475630 red (real faults: the PC check's `scene.sea_horizon` line still
+expected the old ring centre, `ui_test_vessel`'s Heading / Calm checks only hold for the Custom sea, the PC check dump's
+code hashes) → fixed; full 49350591819 green after re-running the known flaky pieces (`liftdrawing`,
+`test_drag_is_no_slower_with_the_plan` twice). Landed 0.2.551: run 49446379572 ran full (main brought shared files),
+red only on `test_drag_is_no_slower_with_the_plan` (0.456 vs 0.447 limit; lifting code not touched) → that job re-run,
+green. Main fast-forwarded to `fad48d4f` (the land commit `37448033` + a merge of queue-only lines).
 
 **Open points**
 1. **Owner's pick 0666 choice 3 ("a second patch of rings round the vessel") is done differently:** a second patch on
@@ -83,3 +88,8 @@ test fails only under 4-way load (passes alone, 8.5 vs 7.7 ms); real app `sea` 3
 3. 0403's 180° turn of old projects' wake (lead question from 0666) and the `scene.sea_more` Hs label belong to other
    tasks; not touched.
 4. The real Blender relation update after a material swap (~1.4 s at 25k) is Blender's floor.
+5. **For task 0716 / the Lay lesson:** a new project in the app now starts on North Sea, so the lay lesson in the app
+   does too; background builds (test tour, PC check) never run `new_project` and keep Custom. If the lesson must show
+   one sea type everywhere, its build should set it itself.
+6. `test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan` failed on 3 of this task's runs by ~2 % over its
+   limit (lifting lane, not this task's code): a candidate for a wider margin.
