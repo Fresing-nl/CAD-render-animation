@@ -106,7 +106,7 @@ def _check_multi_lift_page(scene):
     it, m = _master(scene)
     m.position = PAGE_PCT
     _update()
-    folder = tempfile.mkdtemp(prefix="fr_tour_multi_lift_")
+    folder = tempfile.mkdtemp(prefix="Fresing tour multi-lift ")
     job = web3d.Job(scene, os.path.join(folder, "Beam in tandem.glb"), size=256, animation=False, light="LIVE")
     out = job.run()
     doc, binary = core.read_glb(open(out["path"], "rb").read())

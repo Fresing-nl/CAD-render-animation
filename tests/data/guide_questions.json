@@ -198,5 +198,5 @@
  ["render is black", ["render-problems", "graphics-card"]],
  ["vessel at work step", ["vessel-work-step"]],
  ["kabel", ["cables", "hoses", "draw-chain"]],
- ["tandem lift on the 3d page", ["web3d-multi-lift"]]
+ ["multi-crane lift on the 3d page", ["web3d-multi-lift"]]
 ]
