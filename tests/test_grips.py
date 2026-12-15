@@ -245,7 +245,7 @@ def test_study_numbers_at_120_and_the_tension_steps(lay):
     assert item.diameter == pytest.approx(0.12, abs=1e-6)
     n = paths_sea.numbers(sc, item)
     assert n["layback"] == pytest.approx(30.0, abs=0.05), n
-    assert n["top"] == pytest.approx(6.12, abs=0.005), n
+    assert n["top"] == pytest.approx(6.46, abs=0.005), n               # task 0693: the 2.99 m above the water dry
     assert n["bottom"] == pytest.approx(3.04, abs=0.005), n
     assert item.back_tension == pytest.approx(2.0)                   # the default (owner's answer 2)
     got = grips.tensions(sc, item)
@@ -321,7 +321,7 @@ def test_back_to_120_the_pads_open_again(lay):
     item = set_diameter(sc, made["cable"], 0.12)
     check_lay_grips(sc, item, 0.12, "live Ø 120 again")
     n = paths_sea.numbers(sc, item)
-    assert n["layback"] == pytest.approx(30.0, abs=0.05) and n["top"] == pytest.approx(6.12, abs=0.005), n
+    assert n["layback"] == pytest.approx(30.0, abs=0.05) and n["top"] == pytest.approx(6.46, abs=0.005), n
 
 
 def test_grips_the_cable_off_frees_the_cable_and_on_holds_it_again(lay):

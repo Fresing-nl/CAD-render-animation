@@ -2219,8 +2219,8 @@ class FRAnimation(bpy.types.PropertyGroup):
                           description="Fast preview (EEVEE) checks the motion in minutes. Draft to Best: real light, "
                                       "cleaner but slower. Try Time test first",
                           items=[("eevee", "Fast preview (EEVEE)", "Real-time engine: quick check of the motion"),
-                                 ("draft", "Draft", "Cycles, low samples"), ("preview", "Preview", "Cycles"),
-                                 ("final", "Final", "Cycles, clean"), ("best", "Best", "Cycles, very clean (slow)")])
+                                 ("draft", "Draft", "Real light, few passes: quick"), ("preview", "Preview", "Real light, a good first look"),
+                                 ("final", "Final", "Real light, clean"), ("best", "Best", "Real light, very clean (slow)")])
     # ---- a piece of the film (task 0513, user tests V2): Draft, Final, the Time test and Quick look render only it ----
     piece_on: BoolProperty(name="Only a piece", default=False, update=_piece_switched,
                            description="Renders only a piece of the film: From – to in seconds. Switched on, it takes "
@@ -3739,8 +3739,8 @@ class FRCable(bpy.types.PropertyGroup):
         name="Smallest bend", unit="LENGTH", default=0.0, min=0.0, soft_max=10.0, precision=4, update=_cable_edited,
         description="The tightest bend the cable may make (its minimum bend radius, MBR), measured to the middle of "
                     "the cable; stored in metres – type it in the field 'Smallest bend', in the unit shown there. You "
-                    "get a warning naming the sheave or bend that is tighter. 0 = no check – except for a cable into "
-                    "the sea, where 0 means 10 times the cable's diameter (a usual figure; type the data sheet's)")
+                    "get a warning naming the sheave or bend that is tighter. 0 = the default, 10 times the cable's "
+                    "diameter (a usual figure; type the data sheet's), on deck and in the sea alike")
     still: BoolProperty(
         name="Stays as drawn", default=False, update=_cable_changed,
         description="Off: the cable follows the sheaves and chutes it lies on when they move against each other "
@@ -6112,6 +6112,166 @@ def _ws(name, *args, **kw):
     return _WS[name]
 
 
+# ---- task 0623b: the picked crane on the Workshop tab's step 6 Cranes (blender/ops_maker_cranes.py) ----
+# Its own choices go into its entry of the workshop's text (``maker_cranes.set_crane``), the runway's into the runway
+# (``set_runway``): one workshop change each, get / set like the fields above – nothing stored twice, no ``update=``.
+
+def _kc():
+    from . import ops_maker_cranes
+    return ops_maker_cranes
+
+
+def _kc_own(key, default, conv=float):
+    def get(self):
+        try:
+            v = _kc().own_value(self.id_data, key, default)
+            return conv(v)
+        except Exception:  # noqa: BLE001 – a redraw never stops
+            return conv(default)
+
+    def put(self, value):
+        v = conv(value)
+        if isinstance(v, float):
+            v = round(v, 6)
+        _kc().set_own(self.id_data, **{key: v})
+    return get, put
+
+
+def _kc_enum(key, values, default, owner="own"):
+    """An enum of the picked crane (``owner`` "own") or of its runway ("runway"); ``values`` = the stored values in
+    the order of the enum's numbers."""
+    def get(self):
+        try:
+            K = _kc()
+            v = (K.own_value if owner == "own" else K.runway_value)(self.id_data, key, default)
+        except Exception:  # noqa: BLE001
+            v = default
+        return values.index(v) if v in values else values.index(default)
+
+    def put(self, value):
+        if 0 <= value < len(values):
+            K = _kc()
+            (K.set_own if owner == "own" else K.set_runway)(self.id_data, **{key: values[value]})
+    return get, put
+
+
+def _kc_bay_get(self):
+    try:
+        v = _kc().runway_value(self.id_data, "bay", 0)
+        return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _kc_bay_put(self, value):
+    _kc().set_runway(self.id_data, bay=int(value))
+
+
+def _kc_rail_auto_get(self):
+    try:
+        return _kc().runway_value(self.id_data, "rail_z", None) is None
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _kc_rail_auto_put(self, value):
+    K = _kc()
+    if value:
+        K.set_runway(self.id_data, rail_z=None)
+    elif K.runway_value(self.id_data, "rail_z", None) is None:
+        shown = K.rail_shown(self.id_data)
+        K.set_runway(self.id_data, rail_z=round(shown, 2) if shown > 0 else 6.0)
+
+
+def _kc_rail_get(self):
+    try:
+        return _kc().rail_shown(self.id_data)
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def _kc_rail_put(self, value):
+    _kc().set_runway(self.id_data, rail_z=round(float(value), 6))
+
+
+def _kc_name_get(self):
+    try:
+        K = _kc()
+        got = K.picked(self.id_data)
+        return K.name_of(got[2]) if got else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _kc_name_put(self, value):
+    if value.strip():
+        _kc().set_own(self.id_data, name=value.strip())
+
+
+_KC_ROOMS: list = []                     # the room choices (kept alive while Blender shows them)
+
+
+def _kc_room_items(self, context):
+    try:
+        rooms = _kc().rooms(self.id_data)
+    except Exception:  # noqa: BLE001
+        rooms = []
+    _KC_ROOMS[:] = [(r.id, r.name or f"Room {r.id}", f"The room {r.name or r.id}", i) for i, r in enumerate(rooms)] \
+        or [("NONE", "No room yet", "Draw the walls first: a room appears when walls close round it", 0)]
+    return _KC_ROOMS
+
+
+def _kc_room_index(self, rid):
+    _kc_room_items(self, None)
+    return next((i for i, it in enumerate(_KC_ROOMS) if it[0] == rid), 0)
+
+
+def _kc_room_get(self):
+    try:
+        got = _kc().picked(self.id_data)
+        return _kc_room_index(self, got[1].get("room") if got else "")
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _kc_room_put(self, value):
+    _kc_room_items(self, None)
+    if 0 <= value < len(_KC_ROOMS) and _KC_ROOMS[value][0] != "NONE":
+        _kc().set_runway(self.id_data, room=_KC_ROOMS[value][0])
+
+
+def _kc_add_room_get(self):
+    try:
+        return _kc_room_index(self, _kc().add_room(self.id_data))
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _kc_add_room_put(self, value):
+    _kc_room_items(self, None)
+    if 0 <= value < len(_KC_ROOMS) and _KC_ROOMS[value][0] != "NONE":
+        _kc().set_add_room(_KC_ROOMS[value][0])
+
+
+def _kc_paint(key):
+    def get(self):
+        try:
+            return _kc().colour_rgb(self.id_data, key)
+        except Exception:  # noqa: BLE001
+            return (0.5, 0.5, 0.5)
+    return get
+
+
+_KC_GIRDERS = (1, 2)
+_KC_CONTROL = ("PENDANT", "RADIO")
+_KC_WALKWAY = ("AUTO", "YES", "NO")
+_KC_ON = ("auto", "columns", "walls")
+_KC = {"cap": _kc_own("capacity_t", 10.0), "hook": _kc_own("hook_low", 0.8),
+       "remote": _kc_own("remote", True, bool), "gird": _kc_enum("girders", _KC_GIRDERS, 2),
+       "ctl": _kc_enum("control", _KC_CONTROL, "PENDANT"), "walk": _kc_enum("walkway", _KC_WALKWAY, "AUTO"),
+       "on": _kc_enum("on", _KC_ON, "auto", owner="runway")}
+
+
 # ---- task 0622b: a door that opens (blender/maker_doors.py, DESIGN tasks/0622_prep §6) ----
 # The picked door's hand / gate style / swing / roll are keys of its opening's ``more`` (one workshop change each, the
 # door follows). Its Open slider moves the door's joint only – no workshop rebuild (0.36 s a step at 25k objects): the
@@ -6672,6 +6832,77 @@ class FRMaker(bpy.types.PropertyGroup):
     corner_y: FloatProperty(
         name="Y", subtype="DISTANCE", unit="LENGTH", get=_ws("ny", _ws_num, "corner", "y")[0], set=_WS["ny"][1],
         description="Where the picked corner is along the floor's y axis: typing a number moves it with its walls")
+    # the picked crane (task 0623b: step 6 Cranes; get / set into its entry of the workshop's text)
+    crane_add_room: EnumProperty(
+        name="In", items=_kc_room_items, get=_kc_add_room_get, set=_kc_add_room_put,
+        description="The room Add crane puts the next crane in (the largest room until you pick another)")
+    crane_name: StringProperty(
+        name="Name", get=_kc_name_get, set=_kc_name_put,
+        description="The picked crane's name, as the page and its problems call it")
+    crane_room: EnumProperty(
+        name="Room", items=_kc_room_items, get=_kc_room_get, set=_kc_room_put,
+        description="The room the picked crane's runway runs in. Another room: the runway moves there and takes the "
+                    "room's width and height")
+    crane_capacity: FloatProperty(
+        name="Capacity (t)", min=1.0, max=50.0, precision=1, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
+        description="How much the picked crane lifts, in tonnes (1–50 t). It sets the size of its girders, trolley "
+                    "and hook block; the crane is made again in its place")
+    crane_girders: EnumProperty(
+        name="Girders", get=_KC["gird"][0], set=_KC["gird"][1],
+        description="One girder with a hoist hanging under it (light cranes), or two girders with a crab running on "
+                    "top (heavier ones)",
+        items=[("ONE", "One", "A single girder with a hoist running under it", 0),
+               ("TWO", "Two", "A double girder with a crab running on top", 1)])
+    crane_hook_low: FloatProperty(
+        name="Hook lowest", subtype="DISTANCE", unit="LENGTH", min=0.0, max=30.0,
+        get=_KC["hook"][0], set=_KC["hook"][1],
+        description="How low the hook goes: its seat's lowest height above the floor")
+    crane_rail_auto: BoolProperty(
+        name="As high as fits", get=_kc_rail_auto_get, set=_kc_rail_auto_put,
+        description="The runway's rail as high as the roof and the lamps let it be: it follows the room's height. "
+                    "Switch it off to type the rail's height yourself")
+    crane_rail_z: FloatProperty(
+        name="Rail height", subtype="DISTANCE", unit="LENGTH", min=2.5, max=30.0,
+        get=_kc_rail_get, set=_kc_rail_put,
+        description="How high the top of the runway's rail is above the floor (greyed while it is as high as fits). "
+                    "Typing a number switches As high as fits off")
+    crane_on: EnumProperty(
+        name="Carried by", get=_KC["on"][0], set=_KC["on"][1],
+        description="What carries the runway's beams",
+        items=[("AUTO", "Auto", "The room's columns when it has them, else brackets on its walls", 0),
+               ("COLUMNS", "Columns", "The runway lies on the room's columns", 1),
+               ("WALLS", "Walls", "Brackets on the room's walls carry the runway", 2)])
+    crane_bay: IntProperty(
+        name="Bay", min=0, max=50, get=_kc_bay_get, set=_kc_bay_put,
+        description="Which bay of the room's column grid the runway runs in, counted from the first row "
+                    "(0: it picks one by itself). Only a room with a grid of columns has bays")
+    crane_control: EnumProperty(
+        name="Control", get=_KC["ctl"][0], set=_KC["ctl"][1],
+        description="How the crane is worked: a pendant hanging from the bridge, or a radio remote",
+        items=[("PENDANT", "Pendant", "A push-button pendant hangs from the bridge on its cable", 0),
+               ("RADIO", "Radio", "A receiver on the bridge and a hand-held remote", 1)])
+    crane_remote: BoolProperty(
+        name="Remote in the scene", get=_KC["remote"][0], set=_KC["remote"][1],
+        description="With radio control: the hand-held remote stands in the scene on its stand (you may move it). "
+                    "Untick it to leave it out")
+    crane_walkway: EnumProperty(
+        name="Walkway", get=_KC["walk"][0], set=_KC["walk"][1],
+        description="A walkway with a handrail along one girder (double-girder cranes only)",
+        items=[("AUTO", "Auto", "By itself on the bigger double-girder cranes", 0),
+               ("YES", "Yes", "Always a walkway (double girder)", 1),
+               ("NO", "No", "No walkway", 2)])
+    crane_paint_bridge: FloatVectorProperty(
+        name="Bridge", subtype="COLOR", size=3, get=_kc_paint("colour"),
+        description="The bridge's colour: girders, end carriages, handrail. The search button beside it changes it")
+    crane_paint_trolley: FloatVectorProperty(
+        name="Trolley", subtype="COLOR", size=3, get=_kc_paint("colour_trolley"),
+        description="The trolley's (or hoist's) colour. The search button beside it changes it")
+    crane_paint_hook: FloatVectorProperty(
+        name="Hook block", subtype="COLOR", size=3, get=_kc_paint("colour_hook"),
+        description="The hook block's colour. The search button beside it changes it")
+    crane_paint_runway: FloatVectorProperty(
+        name="Runway", subtype="COLOR", size=3, get=_kc_paint("colour_runway"),
+        description="The runway beams' and brackets' colour. The search button beside it changes it")
 
 
 class FRSceneSettings(bpy.types.PropertyGroup):

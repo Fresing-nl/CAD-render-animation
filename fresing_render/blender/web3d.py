@@ -67,21 +67,14 @@ _SELECTS = [0]
 
 def _only_selection(depsgraph) -> bool:
     """True for an update that can only have changed what is selected, active or hidden in the view layer: the scene
-    and objects only (a selection re-evaluates the objects with drivers – decals, the spool's rope), none with a
-    transform, geometry or shading flag. An update without any entry (a Python change of a material or a mesh in
-    Blender as a module) is a change."""
+    alone, ONE entry without a transform, geometry or shading flag (``handlers._only_selection``'s rule, task 0556 –
+    task 0718, 0669 G9: it no longer reads ``u.id`` of every entry, 4 / ~18 ms an update at 25k / 100k objects). An
+    update without any entry (a Python change of a material or a mesh in Blender as a module) is a change."""
     ups = depsgraph.updates
-    if not len(ups):
+    if len(ups) != 1:
         return False
-    scene = False
-    for u in ups:
-        if u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading:
-            return False
-        if isinstance(u.id, bpy.types.Scene):
-            scene = True
-        elif not isinstance(u.id, bpy.types.Object):
-            return False
-    return scene
+    u = ups[0]
+    return not (u.is_updated_transform or u.is_updated_geometry or u.is_updated_shading)
 
 
 @bpy.app.handlers.persistent
@@ -408,6 +401,8 @@ class Look:
         self.const: dict = {}
         self.src: dict = {}                    # channel -> tile key
         self.extra: dict = {}
+        self.file_image = None                 # task 0117: a mesh model's own picture, exported as it is
+        self.finish = ""                       # task 0274: a finish too fine for a 0.2 m tile goes as its average
         b = self.bsdf
         if b is None:
             c = tuple(mat.diffuse_color) if mat is not None else (0.8, 0.8, 0.8, 1.0)
@@ -434,7 +429,6 @@ class Look:
             s = b.inputs.get(name)
             return float(s.default_value) if s is not None and not s.is_linked else default
 
-        self.file_image = None                 # task 0117: a mesh model's own picture, exported as it is
         if mat is not None and mat.get("fr_file_material") and "color" in self.src:
             found = _file_picture(b)
             if found is not None:
@@ -446,7 +440,6 @@ class Look:
                         sock = b.inputs.get(SOCKETS[ch])
                         self.const[ch] = float(sock.default_value) if sock is not None else 0.5
 
-        self.finish = ""                       # task 0274: a finish too fine for a 0.2 m tile goes as its average
         from . import finishes
         fin = finishes.web_numbers(mat) if not decal else None
         if fin and fin.get("mode") == "average":
@@ -2374,6 +2367,8 @@ class Job:
                                                  compressed=self.gltf.compress))
         if self.surroundings is not None and self.page:
             self.result["text"] += " · " + core.surroundings_line(extra)
+        if self.page and self.result.get("page_bytes"):   # task 0718 (0665 row 20): the file the user sends
+            self.result["text"] += f" · page {core.mb(self.result['page_bytes'])}"
         if self.result.get("lead_motions"):             # task 0310
             from ..core.words import plural
             self.result["text"] += f" · {plural(self.result['lead_motions'], 'lead motion')} as sliders"
@@ -2633,7 +2628,7 @@ def remember(scene, out: dict) -> None:
     w.last_path = out.get("path", "")
     w.last_html = out.get("html", "")
     w.last_text = out.get("text", "")
-    w.last_size = int(out.get("size", 0))
+    w.last_size = int(out.get("page_bytes") or out.get("size", 0))   # the page file when there is one (0718)
 
 
 def export(scene, path: str, **kw) -> dict:

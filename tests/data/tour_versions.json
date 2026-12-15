@@ -128,8 +128,8 @@
   },
   "lay": {
    "added": "0.2.523",
-   "changed": "0.2.523",
-   "fp": "218945623ee62a03"
+   "changed": "0.2.550",
+   "fp": "e48dd17c88c5b3df"
   },
   "leave_out": {
    "added": "0.2.316",
@@ -138,8 +138,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.508",
-   "fp": "d0a40907cc89e601"
+   "changed": "0.2.548",
+   "fp": "2944d36565ec3362"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -223,8 +223,8 @@
   },
   "operator": {
    "added": "0.2.132",
-   "changed": "0.2.526",
-   "fp": "2fa8da0807beb3b8"
+   "changed": "0.2.553",
+   "fp": "7c4d53e9a6a512c2"
   },
   "outdoor": {
    "added": "0.2.474",

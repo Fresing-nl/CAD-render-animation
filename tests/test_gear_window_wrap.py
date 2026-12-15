@@ -228,6 +228,8 @@ def test_put_on_needs_every_spot_then_draws_the_sling_and_take_off_removes_it(tm
     assert GW.state_of(ld) in ("ok", "warn") and GW.put_words(ld)
     p = GW._put(ld)
     assert p["wraps"] is True and p["objects"] == 2
+    # task 0690 (0667 slings #6): Put on gives each end's dot its sling's checks (``gear_nodes.rated`` had no caller)
+    assert [k for k in _GN.RATED if k[0] == _GN._ref(ld)], "no end was rated by Put on"
     TIMES["put on ms"] = GW.W["put_ms"]
     GW.take_off(sc, ld)
     assert LWB.drawn(ld) == [] and len(ld.rig_objects) == 0 and GW.PUT not in ld.keys() and len(ld.wraps) == 2
@@ -313,3 +315,20 @@ def test_the_direction_from_the_faces_near_the_spot_is_the_cores_own(tmp_path, m
 
 def test_zz_times():
     print("\n0604c times:", {k: round(v, 2) for k, v in TIMES.items()})
+
+
+def test_the_put_on_sentence_follows_the_units(tmp_path, model):
+    """Task 0690 (0667 slings #5): "rating … t" was hard in Imperial."""
+    from fresing_render.core import units
+    sc, ld, pipe, g = _pipe(tmp_path, model, slings=2)
+    _b, _GN, GW, _BL, LWB, _l = _m()
+    GW.pick_ray(bpy.context, *_top_ray(pipe, -1.2))
+    GW.pick_ray(bpy.context, *_top_ray(pipe, 1.2))
+    old = units.current()
+    units.set_current(units.IMPERIAL_CHOICE)
+    try:
+        assert bpy.ops.fresing.gear_put_on() == {"FINISHED"}
+        import re
+        assert re.search(r"rating [\d\u00a0,.]+ lb", GW.W["msg"]) and not re.search(r"\d t\b", GW.W["msg"]), GW.W["msg"]
+    finally:
+        units.set_current(old)

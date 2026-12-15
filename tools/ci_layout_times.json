@@ -1,110 +1,138 @@
 {
  "_about": "Recorded times of the automatic tests for the planner (tools/ci_layout.py, task 0583a): real_app = seconds per real-app test, pcc_linux / pcc_windows = seconds per PC-check line id (Full, Heavy, tour.<stop>), pytest_big = single pytest tests (call or setup) of 20 s and more; each the slowest of the last 3 recorded runs (history). First measured by study 0583 in runs 48324868298, 48334295083, 48350710028 (9 Dec 2026). Update from a green full run: python3 tools/ci_status.py --run <id> --record",
- "recorded_from": "run 48618383669 (claude/tender-newton-i1m65m @ 88cb42f, 2026-12-10)",
+ "recorded_from": "run 49430054453 (claude/gracious-ptolemy-2bhu68 @ 1d910c2, 2026-12-15)",
  "real_app": {
   "anim_bars": 36.7,
   "applayout": 14.3,
   "assetpicker": 31.0,
   "backups": 104.3,
-  "blendkit": 17.6,
-  "cables": 50.1,
-  "callouts": 157.7,
+  "blendkit": 16.2,
+  "cables": 48.0,
+  "callouts": 161.0,
   "cameracurve": 23.1,
-  "clash": 20.0,
+  "clash": 19.3,
   "clickpick": 118.4,
   "clientkeys": 39.6,
   "colours": 30.0,
   "copy": 38.3,
   "customer": 117.1,
-  "cylinder": 27.0,
+  "cylinder": 31.0,
   "decals": 20.7,
-  "demokits": 42.6,
-  "doublearm": 29.2,
+  "demokits": 44.4,
+  "doublearm": 33.4,
   "drawn": 37.1,
   "faces": 23.5,
-  "firstsetup": 53.9,
+  "findin": 26.9,
+  "firstsetup": 64.6,
   "flex": 40.4,
-  "forms": 39.2,
+  "forms": 44.8,
+  "freewaysundo": 34.9,
   "fromproject": 31.4,
   "gcode": 34.8,
-  "gear": 67.1,
-  "gearnodes": 53.0,
-  "handkeys": 23.0,
+  "gear": 82.9,
+  "gear_end": 27.6,
+  "gearnodes": 60.0,
+  "handkeys": 24.3,
   "highlight": 102.1,
   "importagain": 24.4,
-  "importsettings": 34.8,
-  "jointarrows": 43.6,
+  "importsettings": 36.6,
+  "jointarrows": 35.5,
   "jointfold": 22.9,
   "keys": 41.9,
   "layline": 56.0,
-  "layout": 42.5,
+  "layout": 39.4,
   "leadcomposite": 17.0,
-  "leadmotions": 68.6,
+  "leaddropdown": 42.3,
+  "leadfirst": 26.2,
+  "leadmotions": 66.3,
+  "leadstrip": 33.1,
   "left": 67.6,
-  "lesson": 79.1,
+  "lesson": 83.4,
   "lessonb": 55.2,
-  "lessoni": 194.2,
-  "libraries": 26.7,
-  "lifting": 171.5,
-  "liftingmake": 34.6,
-  "linkage": 27.6,
-  "locations": 31.4,
-  "lock": 29.4,
-  "materials": 67.5,
+  "lessoni": 191.9,
+  "lessonlay": 43.5,
+  "libraries": 28.7,
+  "liftdrawing": 50.1,
+  "lifting": 170.6,
+  "liftingmake": 31.2,
+  "liftingmulti": 33.3,
+  "linkage": 33.7,
+  "liveundo": 85.3,
+  "locations": 31.5,
+  "lock": 32.8,
+  "look": 33.6,
+  "maker": 34.7,
+  "maker_doors": 40.2,
+  "maker_terrain": 39.5,
+  "maker_workshop": 56.4,
+  "maker_workshop_tab": 37.1,
+  "materials": 68.3,
   "measure": 43.7,
-  "menus": 24.2,
-  "milling": 42.3,
+  "menus": 23.5,
+  "milling": 35.9,
   "modalundo": 300.0,
-  "move": 50.9,
-  "names": 28.4,
+  "move": 51.4,
+  "multisheet": 23.7,
+  "names": 32.5,
+  "owngear": 34.7,
   "paintundo": 35.1,
   "panel": 39.8,
   "partshow": 105.7,
   "partslist": 22.9,
   "paths": 191.8,
   "pickundo": 150.0,
-  "place": 25.6,
-  "projectlock": 78.6,
-  "queuepc": 23.1,
+  "place": 30.7,
+  "projectlock": 81.2,
+  "queuepc": 23.8,
   "quicklook": 38.5,
   "quiet": 137.4,
-  "renderstop": 135.2,
+  "renderstop": 142.7,
   "renderview": 24.7,
   "route": 20.7,
-  "rulesets": 36.4,
-  "sales": 22.6,
+  "rulesets": 34.9,
+  "sales": 26.0,
+  "screens_window": 38.9,
+  "screenshape": 28.6,
   "sea": 87.2,
-  "search": 28.1,
+  "search": 35.8,
   "settings": 119.2,
-  "setup": 48.5,
-  "setupcrane": 159.3,
-  "sidelook": 59.0,
-  "spool": 45.5,
-  "start": 28.6,
-  "startupdate": 318.3,
-  "steps": 12.4,
+  "setup": 46.3,
+  "setupcrane": 201.6,
+  "sidelook": 61.7,
+  "sitson": 21.6,
+  "spool": 48.9,
+  "start": 32.2,
+  "startupdate": 380.6,
+  "steps": 13.3,
+  "stressship": 27.2,
   "studio": 120.2,
-  "surroundings": 197.8,
+  "surroundings": 205.3,
   "surroundingshall": 99.8,
+  "switch": 21.9,
   "toolbox": 90.9,
   "tourui": 288.5,
   "trackdrive": 28.4,
   "ui1": 225.8,
   "ui2": 52.9,
+  "undo0683": 217.5,
   "undorebake": 17.6,
+  "units": 34.4,
+  "units_fields": 18.6,
   "update": 94.3,
-  "usage": 37.8,
+  "usage": 35.5,
   "uselooks": 30.0,
   "vessel": 23.9,
-  "video": 56.3,
+  "video": 58.1,
   "viewnav": 66.9,
   "waycover": 30.6,
-  "welds": 34.7,
-  "workspaces2": 29.9,
-  "xviews": 50.2
+  "welds": 34.5,
+  "workshopcrane": 17.8,
+  "workspaces2": 32.7,
+  "wrap": 34.2,
+  "xviews": 65.5
  },
  "pcc_linux": {
-  "anim.bars": 0.8,
+  "anim.bars": 0.7,
   "anim.presets": 0.7,
   "anim.xview": 7.7,
   "animation.back_to_cad": 1.7,
@@ -116,7 +144,7 @@
   "animation.product_video": 1.9,
   "animation.sequence": 3.5,
   "animation.sequence_frame": 3.1,
-  "animation.together": 0.7,
+  "animation.together": 1.6,
   "animation.user_keys": 0.8,
   "app.click_pick": 0.7,
   "app.editors": 0.0,
@@ -126,19 +154,24 @@
   "app.keys": 0.0,
   "app.layout": 0.0,
   "app.learning": 0.7,
-  "app.lessons": 4.3,
+  "app.lesson_lay": 6.6,
+  "app.lessons": 4.1,
   "app.licences": 0.0,
   "app.menus": 0.0,
+  "app.pick_row": 0.5,
   "app.quiet": 0.0,
   "app.search": 0.6,
-  "app.settings": 0.0,
+  "app.settings": 0.1,
   "app.start": 0.0,
   "app.start_here": 0.0,
+  "app.switch": 0.4,
   "app.tools": 0.0,
+  "app.units": 0.0,
   "app.usage": 0.7,
   "app.view_nav": 1.2,
   "app.window_place": 0.0,
-  "app.windows": 0.2,
+  "app.windows": 0.1,
+  "assets.ambientcg": 0.5,
   "assets.looks": 4.8,
   "assets.pack": 3.0,
   "assets.picker": 1.1,
@@ -146,48 +179,54 @@
   "assets.small": 4.7,
   "assets.update": 7.3,
   "assets.use_new": 11.3,
+  "backups.after_a_crash": 0.0,
   "backups.makes_one": 0.0,
-  "cables.lay_line": 4.3,
+  "cables.grip": 4.8,
+  "cables.lay_line": 4.2,
   "camera.curve": 0.8,
-  "camera.path": 14.7,
+  "camera.path": 10.2,
   "couplings.motor": 0.7,
-  "decals.add": 4.6,
+  "decals.add": 4.5,
   "demo.cancel": 2.1,
-  "demo.kit": 3.3,
-  "faces.painted": 1.5,
+  "demo.kit": 3.2,
+  "faces.painted": 1.4,
   "faces.undo": 1.8,
   "files.model_name": 0.7,
   "files.name": 0.7,
   "gcode.acceleration": 2.4,
   "gcode.round": 2.5,
   "gpu.device": 0,
-  "heavy.clash": 1.5,
+  "heavy.clash": 2.2,
+  "heavy.crane_drag": 5.6,
   "heavy.demo": 91.0,
   "heavy.explode": 0.1,
-  "heavy.freeways": 1.0,
+  "heavy.freeways": 2.2,
   "heavy.halls": 0,
   "heavy.import": 4.6,
+  "heavy.import_into_project": 9.6,
   "heavy.import_stages": 3.7,
-  "heavy.liquid": 23.7,
-  "heavy.liquid4": 92.6,
-  "heavy.mesh": 1.3,
+  "heavy.liquid": 31.1,
+  "heavy.liquid4": 124.4,
+  "heavy.maker_workshop": 3.2,
+  "heavy.mesh": 1.4,
   "heavy.milling": 3.6,
-  "heavy.milling_finish": 6.0,
-  "heavy.part_show": 0.7,
+  "heavy.milling_finish": 6.7,
+  "heavy.part_show": 1.0,
   "heavy.playback": 1.2,
   "heavy.scene": 3.1,
   "heavy.spool": 9.9,
   "heavy.stills_cycles": 0,
-  "heavy.stills_eevee": 95.2,
-  "heavy.vessel": 2.8,
+  "heavy.stills_eevee": 196.7,
+  "heavy.terrain": 2.4,
+  "heavy.vessel": 6.0,
   "heavy.video_cycles": 0,
   "heavy.video_eevee": 228.5,
   "heavy.weather": 0,
   "heavy.web3d": 4.5,
-  "heavy.web3d_bake": 28.8,
-  "heavy.welds": 6.2,
-  "heavy.work": 0.3,
-  "house.bake": 44.2,
+  "heavy.web3d_bake": 38.7,
+  "heavy.welds": 7.4,
+  "heavy.work": 0.4,
+  "house.bake": 43.9,
   "house.toolbox": 44.1,
   "import.again": 1.9,
   "import.crane": 1.9,
@@ -200,53 +239,67 @@
   "import.settings": 9.1,
   "import.shapes": 2.2,
   "import.speed": 9.1,
-  "import.up_axis": 1.9,
+  "import.up_axis": 1.5,
   "joints.cylinder": 2.1,
   "joints.mechanism": 1.6,
-  "joints.rotate": 0.7,
+  "joints.rotate": 0.5,
   "joints.show": 0.7,
+  "joints.sits_on": 1.9,
   "joints.stack": 1.9,
   "libraries.blendkit": 0.0,
   "libraries.keep": 0.0,
   "libraries.start": 0.0,
   "libraries.travel_check": 0.7,
+  "lifting.gear_fold": 2.2,
   "lifting.gear_window": 2.2,
-  "lifting.ground": 3.4,
-  "lifting.hang": 4.4,
+  "lifting.ground": 3.3,
+  "lifting.hang": 4.3,
   "lifting.hook": 3.9,
   "lifting.make": 6.6,
+  "lifting.multi_sheet": 8.2,
+  "lifting.multi_slider": 4.2,
+  "lifting.own_gear": 3.7,
+  "lifting.own_gear_use": 1.2,
   "lifting.path": 11.0,
   "lifting.place": 4.8,
   "lifting.plan": 14.7,
   "lifting.reeve": 4.6,
-  "lifting.setup": 5.8,
+  "lifting.setup": 5.9,
   "lifting.user_tests": 5.7,
-  "lifting.zones": 4.1,
-  "looks.adjust": 6.6,
+  "lifting.wrap": 4.6,
+  "lifting.zones": 5.4,
+  "look.modes": 0.1,
+  "looks.adjust": 6.8,
   "looks.cutaway": 8.5,
-  "looks.finishes": 13.0,
+  "looks.finishes": 12.8,
   "looks.marine": 4.4,
   "looks.materials": 29.6,
   "looks.own_material": 1.5,
-  "looks.picker": 7.4,
+  "looks.picker": 7.5,
   "looks.plain_steel": 5.2,
-  "looks.rust": 13.7,
+  "looks.rust": 13.6,
   "looks.served_cable": 9.2,
   "looks.weld_cad": 4.6,
   "looks.weld_gap": 1.5,
   "looks.weld_symbols": 5.2,
-  "looks.welds": 7.2,
-  "machining.waycover": 3.6,
-  "machining.waycover_two": 2.1,
+  "looks.welds": 6.9,
+  "machining.waycover": 3.5,
+  "machining.waycover_two": 1.7,
+  "make.instructions": 18.7,
   "make.parts_list": 0.7,
+  "maker.doors": 2.2,
+  "maker.looks": 5.6,
+  "maker.plan": 3.0,
+  "maker.terrain": 2.1,
+  "maker.workshop": 8.1,
   "milling.air": 5.6,
   "milling.chips": 2.4,
-  "milling.coolant": 21.4,
+  "milling.coolant": 21.8,
   "milling.cut": 2.6,
   "milling.cut_look": 2.6,
   "milling.fast_map": 10.0,
-  "milling.liquid": 43.2,
-  "milling.marks": 22.9,
+  "milling.liquid": 42.2,
+  "milling.marks": 22.8,
   "milling.rotary": 17.8,
   "milling.shows_program": 6.0,
   "milling.toolpath": 25.3,
@@ -254,31 +307,33 @@
   "model.two_copies": 0.8,
   "model.update": 2.2,
   "model.update_keeps": 2.0,
-  "model.update_safe": 2.1,
-  "motion.doublearm": 9.6,
+  "model.update_safe": 2.8,
+  "motion.doublearm": 9.1,
   "motion.drawn": 6.7,
-  "motion.exploded_views": 7.8,
-  "motion.fade": 39.7,
+  "motion.exploded_views": 7.2,
+  "motion.fade": 38.1,
   "motion.flex": 6.8,
-  "motion.flex_avoid": 21.8,
-  "motion.flex_kinds": 7.3,
+  "motion.flex_avoid": 20.3,
+  "motion.flex_kinds": 7.0,
   "motion.gcode": 4.7,
   "motion.hose_clash": 20.6,
   "motion.hover": 0.7,
   "motion.joint_arrows": 0.7,
+  "motion.lead_bars": 0.7,
   "motion.lead_motion": 2.0,
-  "motion.moving_cable": 10.1,
-  "motion.paths": 4.3,
+  "motion.moving_cable": 10.7,
+  "motion.paths": 4.5,
   "motion.realistic": 12.3,
-  "motion.sea_bends": 4.9,
-  "motion.sea_cable": 6.3,
+  "motion.sea_bends": 4.6,
+  "motion.sea_cable": 6.1,
+  "motion.sea_cable_current": 6.3,
   "motion.spool": 8.6,
   "motion.swivel": 4.6,
   "motion.toolchange": 8.3,
   "motion.track_drive": 3.0,
   "motion.tracks": 5.7,
   "online.allow": 0.0,
-  "outputs.customer": 2.9,
+  "outputs.customer": 3.0,
   "panel.app_layout": 0.0,
   "panel.client_unlock": 1.5,
   "panel.folds": 0.0,
@@ -286,39 +341,45 @@
   "panel.two": 0.7,
   "panel.workspaces": 2.1,
   "pc.gpu": 0,
-  "people.walk": 5.5,
-  "place.copy": 1.6,
+  "people.walk": 4.2,
+  "place.copy": 1.3,
   "place.copy_cable": 2.6,
   "place.from_project": 5.6,
   "place.move": 1.5,
-  "place.paste_across": 3.5,
+  "place.paste_across": 3.6,
   "place.remove": 1.5,
   "project.in_use_save": 0.7,
-  "project.newer": 0.8,
-  "project.read_only": 0.7,
+  "project.newer": 0.6,
+  "project.read_only": 1.9,
   "project.reopen": 0.8,
   "queue.eevee": 172.0,
   "queue.frame_shown": 5.6,
   "queue.one_queue": 6.6,
   "queue.schemes": 5.6,
-  "queue.time_test": 67.8,
+  "queue.time_test": 63.8,
   "queue.video": 95.9,
   "queue.words": 0.8,
   "render.cpu": 15.5,
-  "render.eevee": 120.7,
+  "render.eevee": 118.6,
   "render.gpu": 0,
   "render.pace": 0.0,
   "render.stop": 1.7,
-  "rules.switch": 1.5,
+  "rules.switch": 1.1,
   "scene.blur": 0.7,
   "scene.format_fit": 0.7,
-  "scene.hall": 3.2,
+  "scene.hall": 4.2,
+  "scene.hall_floor": 4.6,
   "scene.looks": 4.6,
   "scene.ocean_types": 26.3,
-  "scene.props": 3.1,
+  "scene.overhead_crane": 10.0,
+  "scene.props": 3.5,
   "scene.render_view": 3.3,
-  "scene.render_view_window": 2.0,
+  "scene.render_view_window": 1.9,
   "scene.sales": 7.5,
+  "scene.screen_step": 3.9,
+  "scene.screens": 9.9,
+  "scene.screens_ready": 4.4,
+  "scene.screens_shape": 2.4,
   "scene.sea": 3.6,
   "scene.sea_detail": 33.9,
   "scene.sea_ground": 3.9,
@@ -326,80 +387,86 @@
   "scene.sea_spec": 14.4,
   "scene.turntable": 57.8,
   "scene.vessel_motion": 3.7,
-  "scene.vessel_work": 11.4,
+  "scene.vessel_on_type": 11.0,
+  "scene.vessel_work": 11.3,
   "scene.views": 0.7,
   "settings.colours": 0.0,
   "settings.kept": 0.0,
   "settings.keys": 0.0,
   "settings.locations": 0.1,
   "states.poses": 0.7,
-  "structure.move": 0.7,
+  "structure.move": 0.5,
   "structure.unlock_popup": 0.7,
-  "toolchange.person": 8.7,
-  "tour.accel": 14.1,
+  "toolchange.person": 8.6,
+  "tour.accel": 8.0,
   "tour.add_own": 0.0,
   "tour.air": 16.4,
+  "tour.assembly_instructions": 4.1,
   "tour.asset_picker": 0.0,
   "tour.assets_tab": 0.0,
   "tour.assets_update": 0.0,
   "tour.assets_use_new": 0.0,
-  "tour.atc": 11.2,
-  "tour.backtocad": 12.5,
+  "tour.atc": 13.2,
+  "tour.backtocad": 12.6,
   "tour.backups": 4.2,
   "tour.basics_flight": 11.9,
   "tour.basics_place": 4.5,
-  "tour.blur": 2.5,
+  "tour.blender_switch": 0.0,
+  "tour.blur": 4.3,
+  "tour.bolts_unscrew": 4.2,
   "tour.brochure": 4.6,
   "tour.build": 40.4,
   "tour.cables": 14.4,
   "tour.camera": 12.9,
-  "tour.camera_curve": 12.8,
-  "tour.chain_types": 19.0,
-  "tour.chains": 13.4,
-  "tour.chips": 15.8,
+  "tour.camera_curve": 13.0,
+  "tour.chain_types": 17.2,
+  "tour.chains": 10.2,
+  "tour.chips": 15.3,
   "tour.clash": 4.9,
   "tour.click_pick": 0.0,
-  "tour.cnc_round": 2.6,
+  "tour.cnc_round": 3.9,
   "tour.colours": 0.0,
-  "tour.coolant": 15.2,
+  "tour.coolant": 15.3,
   "tour.copies": 3.3,
-  "tour.copy": 2.6,
-  "tour.crane_setup": 2.7,
-  "tour.cut_look": 6.3,
+  "tour.copy": 3.5,
+  "tour.crane_setup": 3.6,
+  "tour.cut_look": 6.1,
   "tour.cutaway": 11.0,
   "tour.cylinder": 12.1,
   "tour.decals": 3.9,
   "tour.demo": 0.0,
-  "tour.doublearm": 16.8,
-  "tour.drawn_cable": 15.6,
-  "tour.drawn_chain": 14.2,
-  "tour.drawn_hose": 15.2,
-  "tour.drawn_replace": 4.9,
+  "tour.doublearm": 15.6,
+  "tour.drawn_cable": 14.0,
+  "tour.drawn_chain": 12.5,
+  "tour.drawn_hose": 13.6,
+  "tour.drawn_replace": 4.3,
   "tour.eachweather": 3.2,
   "tour.emailclip": 4.3,
   "tour.explode": 4.1,
-  "tour.exploded_realistic": 4.2,
-  "tour.exploded_stack": 4.1,
+  "tour.exploded_realistic": 4.3,
+  "tour.exploded_stack": 4.2,
   "tour.exploded_views": 4.4,
   "tour.faces": 4.2,
-  "tour.fade": 13.2,
-  "tour.fine_sea": 7.3,
-  "tour.finishes": 3.9,
+  "tour.fade": 13.3,
+  "tour.find_in": 0.0,
+  "tour.fine_sea": 4.5,
+  "tour.finishes": 5.2,
   "tour.finishing": 75.9,
   "tour.finishview": 4.4,
-  "tour.flex_avoid": 18.9,
-  "tour.flex_kinds": 5.0,
-  "tour.flex_route": 18.9,
+  "tour.flex_avoid": 21.3,
+  "tour.flex_kinds": 4.4,
+  "tour.flex_route": 21.4,
   "tour.fr_mark": 0.0,
-  "tour.from_project": 4.1,
-  "tour.gcode": 15.8,
+  "tour.from_project": 4.5,
+  "tour.gcode": 9.4,
   "tour.go_shows": 4.6,
   "tour.group_parts": 3.8,
-  "tour.hand": 2.7,
-  "tour.hand_key": 13.1,
-  "tour.hose_clash": 3.9,
-  "tour.hoses": 13.5,
-  "tour.house": 3.8,
+  "tour.hall_floor": 3.1,
+  "tour.hand": 4.0,
+  "tour.hand_key": 13.2,
+  "tour.hose_clash": 4.8,
+  "tour.hoses": 12.9,
+  "tour.house": 3.5,
   "tour.house_toolbox": 0.1,
   "tour.import_again": 4.2,
   "tour.jobcards": 4.2,
@@ -407,31 +474,37 @@
   "tour.keys": 0.0,
   "tour.keys_tab": 0.0,
   "tour.labels": 4.3,
+  "tour.lay_line": 7.9,
+  "tour.lay_touchdown": 2.8,
+  "tour.lead_bars": 2.3,
   "tour.lead_motions": 13.4,
   "tour.learn": 0.0,
   "tour.leave_out": 4.3,
   "tour.lessons": 0.0,
   "tour.libraries_tab": 0.0,
-  "tour.lifting_cog": 2.4,
-  "tour.lifting_gear": 2.6,
-  "tour.lifting_hook": 3.1,
+  "tour.lifting_cog": 2.6,
+  "tour.lifting_gear": 2.9,
+  "tour.lifting_hook": 3.6,
   "tour.lifting_make": 4.5,
-  "tour.lifting_path": 4.7,
-  "tour.lifting_place": 2.7,
+  "tour.lifting_own_gear": 3.2,
+  "tour.lifting_path": 5.4,
+  "tour.lifting_place": 3.0,
   "tour.lifting_plan": 16.2,
-  "tour.lifting_rig": 3.3,
-  "tour.lifting_spreader": 3.4,
-  "tour.lifting_zones": 4.1,
+  "tour.lifting_rig": 3.7,
+  "tour.lifting_spreader": 3.9,
+  "tour.lifting_wrap": 3.2,
+  "tour.lifting_zones": 4.6,
   "tour.liquid": 34.6,
-  "tour.liquid4": 65.3,
+  "tour.liquid4": 63.4,
   "tour.liquid5": 28.9,
-  "tour.liquid_pocket": 2.5,
+  "tour.liquid_pocket": 2.6,
   "tour.liquid_slosh": 2.8,
-  "tour.liquid_slot": 2.5,
-  "tour.liquid_tilt": 2.6,
-  "tour.liquid_tray": 2.7,
-  "tour.liquid_wall": 2.5,
+  "tour.liquid_slot": 2.6,
+  "tour.liquid_tilt": 2.7,
+  "tour.liquid_tray": 2.8,
+  "tour.liquid_wall": 2.6,
   "tour.locations": 0.0,
+  "tour.look": 0.1,
   "tour.look_adjust": 3.8,
   "tour.looks": 4.8,
   "tour.make": 0.0,
@@ -441,437 +514,491 @@
   "tour.make_4": 93.5,
   "tour.make_5": 137.6,
   "tour.make_6": 7.4,
+  "tour.maker_doors": 9.0,
+  "tour.maker_plan": 3.2,
+  "tour.maker_workshop": 2.9,
+  "tour.maker_workshop_inside": 4.2,
+  "tour.maker_workshop_looks": 2.8,
   "tour.marine": 5.1,
   "tour.marks": 6.5,
   "tour.material_picker": 3.8,
   "tour.materials": 4.0,
   "tour.measure": 5.2,
-  "tour.mechanism": 13.4,
-  "tour.mesh_import": 12.6,
+  "tour.mechanism": 15.5,
+  "tour.mesh_import": 12.3,
   "tour.model_name": 4.2,
   "tour.moving_cable": 21.3,
   "tour.night": 5.4,
-  "tour.operator": 13.1,
+  "tour.operator": 19.3,
+  "tour.outdoor_terrain": 2.8,
+  "tour.overhead_crane": 17.4,
   "tour.own_material": 4.6,
-  "tour.painted": 4.2,
+  "tour.painted": 3.2,
   "tour.panel_back": 0.0,
   "tour.parts_list": 0.0,
-  "tour.paste_across": 4.7,
-  "tour.people": 8.5,
-  "tour.place": 3.6,
+  "tour.paste_across": 3.5,
+  "tour.people": 11.6,
+  "tour.pick_row": 0.0,
+  "tour.place": 3.7,
   "tour.play_view": 12.4,
   "tour.poly_haven": 0.0,
   "tour.productvideo": 12.7,
-  "tour.props": 4.4,
+  "tour.props": 4.6,
   "tour.queue": 94.5,
   "tour.quicklook": 5.2,
   "tour.ralscheme": 2.6,
   "tour.ready_made": 12.5,
-  "tour.realistic_mill": 5.5,
+  "tour.realistic_mill": 5.3,
   "tour.remove": 3.6,
   "tour.render_pace": 4.1,
   "tour.render_view": 0.0,
   "tour.ride_whole": 12.5,
   "tour.rotary4": 18.5,
-  "tour.rotary5": 13.5,
+  "tour.rotary5": 14.9,
   "tour.schemes": 3.5,
+  "tour.screen": 4.8,
+  "tour.screen_ready": 4.4,
+  "tour.screen_shape": 4.5,
+  "tour.screen_step": 4.3,
   "tour.sea_bends": 6.9,
-  "tour.sea_cable": 16.7,
+  "tour.sea_cable": 16.4,
   "tour.search": 0.3,
-  "tour.sequence": 10.5,
-  "tour.sequenceframe": 12.5,
-  "tour.served": 21.4,
+  "tour.sequence": 10.8,
+  "tour.sequenceframe": 12.8,
+  "tour.served": 21.3,
   "tour.settings": 0.0,
-  "tour.setup": 1.7,
+  "tour.setup": 1.0,
   "tour.shapes": 6.7,
   "tour.side_look": 0.0,
+  "tour.sits_on": 4.4,
   "tour.size_export": 5.0,
-  "tour.spool": 15.4,
+  "tour.spool": 12.9,
   "tour.stack": 12.9,
   "tour.start_here": 0.0,
   "tour.start_scene": 5.7,
   "tour.startlater": 4.4,
   "tour.step_bars": 10.9,
-  "tour.still": 3.7,
+  "tour.still": 4.3,
   "tour.swivel": 12.1,
-  "tour.toolpath": 30.1,
-  "tour.tools": 8.4,
+  "tour.toolpath": 28.7,
+  "tour.tools": 12.3,
   "tour.track_drive": 10.2,
   "tour.tracks": 10.4,
-  "tour.turntable": 12.4,
-  "tour.update": 3.7,
+  "tour.turntable": 12.8,
+  "tour.units_tab": 0.1,
+  "tour.update": 5.6,
   "tour.update_window": 0.0,
   "tour.usage": 0.0,
   "tour.usebox": 4.3,
-  "tour.vessel": 12.5,
+  "tour.vessel": 11.3,
+  "tour.vessel_type": 15.3,
   "tour.vessel_work": 22.6,
-  "tour.waycover": 9.5,
-  "tour.waycover2": 13.2,
+  "tour.waycover": 16.0,
+  "tour.waycover2": 14.3,
   "tour.weather": 5.8,
-  "tour.weather_step": 16.0,
-  "tour.web3d": 5.0,
-  "tour.web3d_env": 10.7,
+  "tour.weather_step": 15.9,
+  "tour.web3d": 6.7,
+  "tour.web3d_env": 10.4,
   "tour.web3d_light": 23.0,
   "tour.welds": 2.7,
   "tour.welds_cad": 2.6,
   "tour.whole_model": 0.0,
   "tour.workspace": 0.0,
   "tour.workspace_welding": 0.0,
-  "tour.wx_hail": 8.3,
+  "tour.wx_hail": 8.1,
   "tour.wx_heat": 3.8,
   "tour.wx_mist": 4.9,
-  "tour.wx_sunrise": 5.0,
+  "tour.wx_sunrise": 4.9,
   "tour.wx_sunset": 4.2,
-  "tour.wx_thunder": 14.8,
-  "updates.check": 0.4,
+  "tour.wx_thunder": 14.5,
+  "updates.check": 0.3,
   "updates.safe": 0.0,
   "updates.window": 0.1,
-  "video.email_clip": 114.2,
+  "video.email_clip": 111.1,
   "video.finishing": 10.5,
-  "video.labels": 156.7,
-  "video.quick_look": 99.5,
+  "video.labels": 168.7,
+  "video.quick_look": 95.5,
+  "view.find_in": 0.5,
   "view.measure": 1.9,
   "view.part_rows": 3.7,
   "view.part_show": 1.5,
-  "view.size_export": 0.7,
-  "weather.fog": 7.4,
+  "view.size_export": 1.0,
+  "weather.fog": 7.2,
   "weather.hail": 6.5,
-  "weather.heat": 4.1,
+  "weather.heat": 4.0,
   "weather.mist": 4.5,
-  "weather.rain": 7.0,
+  "weather.rain": 5.2,
   "weather.sea": 3.4,
-  "weather.snow": 5.5,
-  "weather.step": 1.9,
-  "weather.sunrise": 4.1,
+  "weather.snow": 5.3,
+  "weather.step": 1.7,
+  "weather.sunrise": 3.2,
   "weather.sunset": 3.9,
   "weather.thunderstorm": 6.0,
-  "weather.time": 5.7,
+  "weather.time": 4.4,
   "web3d.bake": 38.7,
-  "web3d.explode": 18.2,
+  "web3d.explode": 15.4,
   "web3d.export": 45.8,
   "web3d.film": 26.2,
-  "web3d.lead_motions": 13.7,
-  "web3d.milling": 12.7,
-  "web3d.moving": 27.8,
+  "web3d.lead_motions": 17.9,
+  "web3d.milling": 7.8,
+  "web3d.moving": 21.4,
   "web3d.small": 27.6,
   "web3d.surroundings": 12.5,
   "web3d.under": 29.0,
+  "web3d.units": 6.6,
   "web3d.welds": 22.1,
   "workspace.essentials": 1.6,
   "workspace.round3": 1.9
  },
  "pcc_windows": {
   "anim.bars": 0.9,
-  "anim.presets": 0.9,
-  "anim.xview": 8.5,
-  "animation.back_to_cad": 2.0,
-  "animation.clash": 2.4,
-  "animation.clash_helpers": 4.5,
+  "anim.presets": 0.6,
+  "anim.xview": 7.6,
+  "animation.back_to_cad": 2.1,
+  "animation.clash": 2.6,
+  "animation.clash_helpers": 3.8,
   "animation.clash_model": 3.2,
   "animation.edits_kept": 0.8,
-  "animation.hand_keys": 0.8,
+  "animation.hand_keys": 1.5,
   "animation.product_video": 2.8,
   "animation.sequence": 5.2,
-  "animation.sequence_frame": 4.7,
-  "animation.together": 0.9,
-  "animation.user_keys": 0.9,
+  "animation.sequence_frame": 2.8,
+  "animation.together": 0.8,
+  "animation.user_keys": 2.3,
   "app.click_pick": 0.8,
   "app.editors": 0.0,
   "app.first_setup": 0.0,
-  "app.first_start_view": 0.6,
+  "app.first_start_view": 0.7,
   "app.fr_mark": 0.0,
   "app.keys": 0.0,
   "app.layout": 0.0,
-  "app.learning": 0.8,
+  "app.learning": 0.7,
+  "app.lesson_lay": 5.1,
   "app.lessons": 5.0,
   "app.licences": 0.0,
   "app.menus": 0.0,
+  "app.pick_row": 1.0,
   "app.quiet": 0.0,
-  "app.search": 0.8,
-  "app.settings": 0.0,
+  "app.search": 0.7,
+  "app.settings": 0.1,
   "app.start": 0.0,
   "app.start_here": 0.0,
+  "app.switch": 0.6,
   "app.tools": 0.0,
+  "app.units": 0.1,
   "app.usage": 0.9,
-  "app.view_nav": 1.3,
+  "app.view_nav": 1.2,
   "app.window_place": 0.0,
-  "app.windows": 0.2,
-  "assets.looks": 4.7,
+  "app.windows": 0.3,
+  "assets.ambientcg": 0.5,
+  "assets.looks": 4.3,
   "assets.pack": 3.3,
   "assets.picker": 1.5,
-  "assets.poly_haven": 0.3,
+  "assets.poly_haven": 0.4,
   "assets.small": 4.4,
   "assets.update": 7.7,
-  "assets.use_new": 11.9,
+  "assets.use_new": 11.6,
+  "backups.after_a_crash": 0.0,
   "backups.makes_one": 0.1,
+  "cables.grip": 6.7,
   "cables.lay_line": 5.9,
   "camera.curve": 0.7,
-  "camera.path": 11.7,
+  "camera.path": 15.7,
   "couplings.motor": 0.8,
   "decals.add": 5.0,
   "demo.cancel": 2.5,
-  "demo.kit": 4.4,
-  "faces.painted": 1.9,
+  "demo.kit": 3.9,
+  "faces.painted": 2.8,
   "faces.undo": 2.1,
-  "files.model_name": 0.6,
-  "files.name": 0.8,
+  "files.model_name": 0.9,
+  "files.name": 1.1,
   "gcode.acceleration": 2.2,
-  "gcode.round": 3.5,
+  "gcode.round": 3.2,
   "gpu.device": 0,
-  "heavy.clash": 2.5,
-  "heavy.demo": 86.9,
+  "heavy.clash": 2.8,
+  "heavy.crane_drag": 9.7,
+  "heavy.demo": 111.9,
   "heavy.explode": 0.1,
   "heavy.freeways": 1.9,
   "heavy.import": 5.5,
+  "heavy.import_into_project": 9.4,
   "heavy.import_stages": 4.4,
-  "heavy.liquid": 27.9,
+  "heavy.liquid": 31.7,
   "heavy.liquid4": 149.1,
+  "heavy.maker_workshop": 1.4,
   "heavy.mesh": 1.7,
-  "heavy.milling": 3.1,
+  "heavy.milling": 4.4,
   "heavy.milling_finish": 8.6,
-  "heavy.part_show": 1.2,
+  "heavy.part_show": 1.3,
   "heavy.playback": 1.5,
   "heavy.scene": 3.6,
-  "heavy.spool": 11.6,
-  "heavy.vessel": 2.8,
+  "heavy.spool": 11.4,
+  "heavy.terrain": 3.5,
+  "heavy.vessel": 5.9,
   "heavy.web3d": 5.3,
   "heavy.web3d_bake": 44.3,
-  "heavy.welds": 9.4,
-  "heavy.work": 0.4,
+  "heavy.welds": 9.3,
+  "heavy.work": 0.5,
   "house.bake": 43.4,
-  "house.toolbox": 47.9,
+  "house.toolbox": 48.3,
   "import.again": 2.5,
-  "import.crane": 2.9,
+  "import.crane": 3.3,
   "import.drop": 2.4,
-  "import.leave_out": 6.4,
-  "import.machine": 2.0,
-  "import.materials": 2.0,
-  "import.mesh": 1.3,
-  "import.mesh_fbx": 2.7,
-  "import.settings": 10.4,
+  "import.leave_out": 6.3,
+  "import.machine": 1.9,
+  "import.materials": 2.7,
+  "import.mesh": 1.4,
+  "import.mesh_fbx": 2.5,
+  "import.settings": 10.1,
   "import.shapes": 2.6,
-  "import.speed": 11.9,
+  "import.speed": 12.1,
   "import.up_axis": 2.2,
   "joints.cylinder": 2.6,
-  "joints.mechanism": 2.6,
-  "joints.rotate": 0.8,
-  "joints.show": 0.6,
+  "joints.mechanism": 1.9,
+  "joints.rotate": 0.6,
+  "joints.show": 1.5,
+  "joints.sits_on": 0.4,
   "joints.stack": 1.7,
   "libraries.blendkit": 0.0,
   "libraries.keep": 0.0,
   "libraries.start": 0.0,
   "libraries.travel_check": 0.9,
-  "lifting.gear_window": 2.8,
-  "lifting.ground": 6.2,
+  "lifting.gear_fold": 1.8,
+  "lifting.gear_window": 2.7,
+  "lifting.ground": 6.0,
   "lifting.hang": 5.2,
-  "lifting.hook": 3.7,
+  "lifting.hook": 4.5,
   "lifting.make": 8.5,
+  "lifting.multi_sheet": 11.9,
+  "lifting.multi_slider": 5.5,
+  "lifting.own_gear": 3.8,
+  "lifting.own_gear_use": 4.4,
   "lifting.path": 9.2,
   "lifting.place": 4.4,
-  "lifting.plan": 14.8,
+  "lifting.plan": 13.4,
   "lifting.reeve": 3.9,
   "lifting.setup": 7.8,
   "lifting.user_tests": 3.6,
+  "lifting.wrap": 6.1,
   "lifting.zones": 7.3,
-  "looks.adjust": 8.7,
+  "look.modes": 0.1,
+  "looks.adjust": 7.8,
   "looks.cutaway": 8.6,
   "looks.finishes": 14.5,
   "looks.marine": 3.1,
   "looks.own_material": 2.1,
-  "looks.picker": 8.6,
+  "looks.picker": 9.1,
   "looks.plain_steel": 6.6,
-  "looks.rust": 15.0,
+  "looks.rust": 14.3,
   "looks.served_cable": 10.6,
   "looks.weld_cad": 5.1,
-  "looks.weld_gap": 1.9,
-  "looks.weld_symbols": 6.2,
-  "looks.welds": 7.7,
-  "machining.waycover": 4.9,
+  "looks.weld_gap": 2.1,
+  "looks.weld_symbols": 5.6,
+  "looks.welds": 7.8,
+  "machining.waycover": 4.5,
   "machining.waycover_two": 2.8,
+  "make.instructions": 31.0,
   "make.parts_list": 0.8,
+  "maker.doors": 2.2,
+  "maker.looks": 4.0,
+  "maker.plan": 2.0,
+  "maker.terrain": 2.7,
+  "maker.workshop": 8.3,
   "milling.air": 9.3,
-  "milling.chips": 1.5,
+  "milling.chips": 3.4,
   "milling.cut": 2.3,
   "milling.cut_look": 3.4,
   "milling.fast_map": 10.0,
   "milling.liquid": 62.0,
-  "milling.marks": 24.2,
-  "milling.rotary": 21.5,
+  "milling.marks": 23.2,
+  "milling.rotary": 20.2,
   "milling.shows_program": 7.2,
   "milling.tools": 1.3,
   "model.two_copies": 2.4,
-  "model.update": 2.3,
+  "model.update": 2.4,
   "model.update_keeps": 1.9,
-  "model.update_safe": 2.4,
-  "motion.doublearm": 10.6,
-  "motion.drawn": 8.6,
+  "model.update_safe": 3.6,
+  "motion.doublearm": 10.3,
+  "motion.drawn": 8.2,
   "motion.exploded_views": 8.7,
-  "motion.flex": 8.0,
+  "motion.flex": 6.2,
   "motion.flex_avoid": 15.5,
-  "motion.flex_kinds": 6.2,
-  "motion.gcode": 4.0,
+  "motion.flex_kinds": 5.1,
+  "motion.gcode": 3.0,
   "motion.hose_clash": 13.5,
-  "motion.hover": 0.8,
+  "motion.hover": 0.6,
   "motion.joint_arrows": 0.8,
+  "motion.lead_bars": 0.6,
   "motion.lead_motion": 2.4,
-  "motion.moving_cable": 11.6,
+  "motion.moving_cable": 11.3,
   "motion.paths": 6.2,
   "motion.realistic": 14.4,
   "motion.sea_bends": 5.3,
   "motion.sea_cable": 7.0,
+  "motion.sea_cable_current": 10.8,
   "motion.spool": 10.0,
   "motion.swivel": 5.4,
-  "motion.toolchange": 9.0,
-  "motion.track_drive": 3.7,
-  "motion.tracks": 6.4,
+  "motion.toolchange": 8.8,
+  "motion.track_drive": 4.0,
+  "motion.tracks": 6.3,
   "online.allow": 0.0,
-  "outputs.customer": 3.2,
+  "outputs.customer": 3.3,
   "panel.app_layout": 0.0,
-  "panel.client_unlock": 0.8,
+  "panel.client_unlock": 2.0,
   "panel.folds": 0.0,
-  "panel.side_look": 0.8,
-  "panel.two": 0.7,
+  "panel.side_look": 0.9,
+  "panel.two": 0.8,
   "panel.workspaces": 2.8,
   "pc.gpu": 0,
   "people.walk": 7.2,
   "place.copy": 2.0,
   "place.copy_cable": 3.2,
   "place.from_project": 5.1,
-  "place.move": 1.8,
+  "place.move": 1.7,
   "place.paste_across": 5.3,
   "place.remove": 1.8,
-  "project.in_use_save": 1.2,
+  "project.in_use_save": 0.8,
   "project.newer": 0.9,
-  "project.read_only": 0.6,
+  "project.read_only": 0.9,
   "project.reopen": 0.9,
   "queue.eevee": 4.7,
-  "queue.frame_shown": 5.9,
-  "queue.one_queue": 8.5,
+  "queue.frame_shown": 5.4,
+  "queue.one_queue": 8.0,
   "queue.schemes": 5.8,
   "queue.words": 0.9,
   "render.cpu": 16.2,
   "render.eevee": 5.2,
   "render.gpu": 0,
   "render.pace": 0.1,
-  "render.stop": 1.8,
-  "rules.switch": 2.0,
+  "render.stop": 2.2,
+  "rules.switch": 1.6,
   "scene.blur": 0.8,
   "scene.format_fit": 0.8,
   "scene.hall": 4.4,
-  "scene.looks": 3.8,
-  "scene.ocean_types": 25.5,
-  "scene.props": 5.0,
+  "scene.hall_floor": 7.2,
+  "scene.looks": 4.0,
+  "scene.ocean_types": 43.1,
+  "scene.overhead_crane": 9.8,
+  "scene.props": 4.5,
   "scene.render_view": 3.3,
   "scene.render_view_window": 2.1,
   "scene.sales": 8.6,
+  "scene.screen_step": 4.6,
+  "scene.screens": 7.0,
+  "scene.screens_ready": 4.0,
+  "scene.screens_shape": 4.3,
   "scene.sea": 3.9,
-  "scene.sea_detail": 38.9,
-  "scene.sea_ground": 4.1,
+  "scene.sea_detail": 37.8,
+  "scene.sea_ground": 4.2,
   "scene.sea_horizon": 6.0,
-  "scene.sea_spec": 14.0,
-  "scene.vessel_motion": 4.0,
+  "scene.sea_spec": 17.4,
+  "scene.vessel_motion": 2.5,
+  "scene.vessel_on_type": 27.3,
   "scene.vessel_work": 13.4,
   "scene.views": 0.8,
   "settings.colours": 0.0,
   "settings.kept": 0.1,
   "settings.keys": 0.0,
   "settings.locations": 0.1,
-  "states.poses": 0.6,
-  "structure.move": 0.8,
+  "states.poses": 0.9,
+  "structure.move": 0.9,
   "structure.unlock_popup": 0.8,
-  "toolchange.person": 10.2,
-  "tour.go_shows": 5.3,
+  "toolchange.person": 7.3,
+  "tour.go_shows": 3.9,
   "updates.check": 1.1,
   "updates.safe": 0.1,
   "updates.window": 10.3,
-  "video.email_clip": 137.8,
+  "video.email_clip": 118.7,
   "video.finishing": 13.3,
-  "video.quick_look": 103.8,
+  "video.quick_look": 101.5,
+  "view.find_in": 0.6,
   "view.measure": 1.9,
   "view.part_rows": 4.8,
   "view.part_show": 0.8,
-  "view.size_export": 1.0,
-  "weather.fog": 9.2,
+  "view.size_export": 1.2,
+  "weather.fog": 7.8,
   "weather.hail": 6.6,
-  "weather.heat": 4.7,
-  "weather.mist": 4.8,
-  "weather.rain": 7.7,
+  "weather.heat": 4.4,
+  "weather.mist": 4.7,
+  "weather.rain": 5.4,
   "weather.sea": 3.6,
   "weather.snow": 5.9,
   "weather.step": 2.1,
   "weather.sunrise": 5.3,
-  "weather.sunset": 4.4,
-  "weather.thunderstorm": 6.6,
-  "weather.time": 6.2,
-  "web3d.bake": 30.5,
-  "web3d.explode": 9.9,
+  "weather.sunset": 4.0,
+  "weather.thunderstorm": 7.5,
+  "weather.time": 5.9,
+  "web3d.bake": 30.2,
+  "web3d.explode": 16.3,
   "web3d.export": 25.7,
-  "web3d.film": 14.6,
-  "web3d.lead_motions": 7.5,
-  "web3d.milling": 10.2,
+  "web3d.film": 14.2,
+  "web3d.lead_motions": 10.4,
+  "web3d.milling": 13.0,
   "web3d.moving": 30.8,
-  "web3d.small": 83.1,
+  "web3d.small": 13.4,
   "web3d.surroundings": 25.0,
   "web3d.under": 27.4,
+  "web3d.units": 7.5,
   "web3d.welds": 31.2,
   "workspace.essentials": 1.3,
   "workspace.round3": 2.5
  },
  "pytest_big": {
   "tests/test_air.py::test_queue_render_blows_the_part_clean": 48.1,
-  "tests/test_builtin_models_clean.py::test_the_app_finds_nothing_in_the_model_itself_in_the_at40": 35.5,
-  "tests/test_cable_sea_side_0408_independent.py::test_a_spline_with_0_1_mm_noise_reads[0]": 21.6,
   "tests/test_chips.py::test_queue_render_shows_chips": 147.0,
-  "tests/test_clash.py::test_double_arm_held_tools_are_skipped_and_reported_when_left_behind": 158.6,
-  "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.25]": 33.1,
+  "tests/test_clash.py::test_double_arm_held_tools_are_skipped_and_reported_when_left_behind": 122.3,
+  "tests/test_clash_pool.py::test_same_rows_with_or_without_helpers": 25.9,
   "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.6]": 48.0,
-  "tests/test_compat_projects.py::test_the_project_made_now_opens_the_same": 41.5,
-  "tests/test_coolant_liquid.py::test_a_part_hidden_after_the_bake_gives_a_new_bake_that_is_shown": 33.4,
+  "tests/test_compat_projects.py::test_the_project_made_now_opens_the_same": 67.0,
+  "tests/test_coolant_liquid.py::test_a_part_hidden_after_the_bake_gives_a_new_bake_that_is_shown": 42.5,
   "tests/test_coolant_liquid.py::test_the_charts_come_from_the_machine": 23.3,
   "tests/test_coolant_liquid_independent.py::test_bookkeeping_at_every_sampled_frame": 30.4,
   "tests/test_coolant_liquid_independent.py::test_helpers_give_the_same_depths_bit_for_bit": 36.6,
   "tests/test_coolant_liquid_independent.py::test_render_queue_path_bakes_when_needed": 21.2,
-  "tests/test_coolant_liquid_independent.py::test_the_bake_does_not_depend_on_the_frame_shown": 20.4,
   "tests/test_coolant_liquid_independent.py::test_unsaved_bake_moves_next_to_the_project_and_reopens": 25.4,
-  "tests/test_coolant_liquid_rotary.py::test_4th_axis_charts_round_the_bar": 74.7,
+  "tests/test_coolant_liquid_rotary.py::test_4th_axis_charts_round_the_bar": 77.4,
   "tests/test_coolant_liquid_rotary.py::test_trunnion_charts_ride_on_c_a_and_x": 29.7,
-  "tests/test_coolant_liquid_rotary_independent.py::test_4_bookkeeping_exact": 69.1,
-  "tests/test_coolant_liquid_rotary_independent.py::test_4_helpers_and_frame_shown_do_not_change_the_bake": 57.6,
-  "tests/test_coolant_liquid_rotary_independent.py::test_5_bookkeeping_exact": 30.5,
-  "tests/test_coolant_liquid_rotary_independent.py::test_cancel_half_way_leaves_nothing_whole": 23.3,
-  "tests/test_coolant_liquid_rotary_independent.py::test_old_project_without_chain_asks_for_build": 29.0,
+  "tests/test_coolant_liquid_rotary_independent.py::test_4_bookkeeping_exact": 73.7,
+  "tests/test_coolant_liquid_rotary_independent.py::test_4_helpers_and_frame_shown_do_not_change_the_bake": 51.1,
+  "tests/test_coolant_liquid_rotary_independent.py::test_5_bookkeeping_exact": 35.0,
+  "tests/test_coolant_liquid_rotary_independent.py::test_cancel_half_way_leaves_nothing_whole": 25.6,
+  "tests/test_coolant_liquid_rotary_independent.py::test_old_project_without_chain_asks_for_build": 32.5,
+  "tests/test_copy.py::test_clash_check_sees_both_cranes": 29.2,
   "tests/test_demo_project.py::test_cancel_at_the_import_then_make_it_again": 25.1,
   "tests/test_demo_project.py::test_no_clash_and_the_park_left_out_by_its_tag": 108.3,
-  "tests/test_demo_vessel.py::test_every_turning_part_turns_free": 46.0,
+  "tests/test_demo_vessel.py::test_every_turning_part_turns_free": 55.9,
+  "tests/test_email_clip.py::test_the_clip_has_its_cards_and_the_size_it_says": 21.6,
   "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[0]": 88.2,
   "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[1]": 80.8,
   "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[2]": 76.1,
   "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[3]": 85.3,
-  "tests/test_flex_avoid.py::test_a_via_point_in_the_block_is_a_clash_row": 23.1,
-  "tests/test_house_blender.py::test_checker_passes_with_no_error": 187.0,
-  "tests/test_house_independent.py::test_blender_one_moment_after_importing_twice": 20.6,
-  "tests/test_idprops.py::test_queue_makes_the_mp4_after_the_count_changed": 20.2,
+  "tests/test_find_in.py::test_every_row_is_found_from_its_part_and_its_jump_picks_it[welds]": 45.1,
+  "tests/test_flex_avoid.py::test_a_via_point_in_the_block_is_a_clash_row": 31.6,
+  "tests/test_house_blender.py::test_checker_passes_with_no_error": 179.8,
+  "tests/test_house_independent.py::test_blender_one_moment_after_importing_twice": 28.8,
   "tests/test_lessons_basics.py::test_view_show_me_and_build_it_yourself_make_the_same_project[basics_render]": 25.9,
-  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-1600]": 25.1,
-  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-750]": 24.8,
-  "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[AT-100]": 32.7,
-  "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[KB-20]": 29.3,
-  "tests/test_lifting_drawing_independent.py::test_app_6_drawings_of_each_step": 60.6,
-  "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[0]": 54.4,
-  "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[4]": 31.7,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-100]": 25.3,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-1600]": 35.2,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-300]": 27.2,
+  "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-750]": 34.7,
+  "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[AT-100]": 49.9,
+  "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[KB-20]": 41.6,
+  "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[0]": 54.0,
+  "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[4]": 37.8,
   "tests/test_lifting_make_app_at_b.py::test_made_at_crane_in_the_app[3]": 43.1,
-  "tests/test_lifting_make_app_at_c.py::test_made_at_crane_in_the_app[2]": 69.9,
+  "tests/test_lifting_make_app_at_c.py::test_made_at_crane_in_the_app[2]": 61.0,
   "tests/test_lifting_make_app_at_d.py::test_made_at_crane_in_the_app[1]": 80.8,
   "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[0]": 74.4,
-  "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[4]": 94.1,
-  "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[3]": 175.8,
+  "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[4]": 79.1,
+  "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[3]": 121.8,
   "tests/test_lifting_make_app_cc_c.py::test_made_cc_crane_in_the_app[2]": 75.1,
-  "tests/test_lifting_make_app_cc_d.py::test_made_cc_crane_in_the_app[1]": 61.8,
+  "tests/test_lifting_make_app_cc_d.py::test_made_cc_crane_in_the_app[1]": 71.2,
   "tests/test_lifting_make_app_kb_a.py::test_made_kb_crane_in_the_app[0]": 32.2,
   "tests/test_lifting_make_app_kb_a.py::test_made_kb_crane_in_the_app[4]": 39.0,
-  "tests/test_lifting_make_app_kb_b.py::test_made_kb_crane_in_the_app[3]": 54.9,
-  "tests/test_lifting_make_app_kb_c.py::test_made_kb_crane_in_the_app[2]": 56.5,
-  "tests/test_lifting_make_app_kb_d.py::test_made_kb_crane_in_the_app[1]": 60.6,
+  "tests/test_lifting_make_app_kb_b.py::test_made_kb_crane_in_the_app[3]": 96.3,
+  "tests/test_lifting_make_app_kb_c.py::test_made_kb_crane_in_the_app[2]": 76.8,
+  "tests/test_lifting_make_app_kb_d.py::test_made_kb_crane_in_the_app[1]": 89.7,
+  "tests/test_lifting_multi_0688.py::test_a_real_model_update_with_the_slider_at_50": 51.0,
   "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-100]": 53.5,
   "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-250]": 58.2,
   "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-40]": 37.0,
@@ -880,640 +1007,744 @@
   "tests/test_lifting_pose_clash_cc_a.py::test_every_own_pose_is_clean[CC-300]": 65.1,
   "tests/test_lifting_pose_clash_cc_b.py::test_every_own_pose_is_clean[CC-750]": 161.4,
   "tests/test_lifting_pose_clash_cc_c.py::test_every_own_pose_is_clean[CC-1600]": 154.3,
-  "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-100]": 81.0,
-  "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-200]": 86.8,
+  "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-100]": 69.0,
+  "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-200]": 81.7,
   "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-20]": 41.4,
   "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-50]": 58.3,
-  "tests/test_lifting_reach_independent.py::test_further_out_and_closer_amounts_match_the_reach[KB-50]": 23.9,
-  "tests/test_lifting_rigging.py::test_the_rope_runs_in_its_falls_and_a_hook_move_is_quick[CC-1600-28-14-14]": 52.4,
+  "tests/test_lifting_rigging.py::test_the_rope_runs_in_its_falls_and_a_hook_move_is_quick[CC-1600-28-14-14]": 54.5,
   "tests/test_lightbake_break.py::test_a_grating_with_many_charts_does_not_stop_the_bake": 50.0,
   "tests/test_lightbake_break.py::test_cancel_at_every_step_leaves_nothing_behind": 21.7,
-  "tests/test_liquid.py::test_bookkeeping_is_exact_over_a_long_run": 31.2,
+  "tests/test_liquid.py::test_bookkeeping_is_exact_over_a_long_run": 32.5,
   "tests/test_liquid_pool.py::test_the_same_liquid_with_0_1_2_and_4_helpers": 46.7,
+  "tests/test_liquid_speed.py::test_the_speed_scene_stays_within_its_time_box": 24.2,
   "tests/test_machining.py::test_queue_render_shows_the_cut": 138.4,
   "tests/test_machining.py::test_queued_still_shows_the_cut_look": 56.3,
-  "tests/test_moving_lowering.py::test_the_block_lowered_through_the_slot_clears_it": 38.9,
+  "tests/test_make_test_sea.py::test_the_maker_checks_itself": 23.0,
+  "tests/test_moving_lowering.py::test_the_block_lowered_through_the_slot_clears_it": 39.3,
   "tests/test_moving_lowering.py::test_the_slot_moved_5_cm_into_the_way_is_found": 35.2,
   "tests/test_part_rows.py::test_one_row_of_every_list_shows_its_parts[welds]": 45.2,
-  "tests/test_phase2.py::test_render_queue_still_and_video": 29.1,
+  "tests/test_phase2.py::test_render_queue_still_and_video": 28.0,
   "tests/test_queue_pc.py::test_two_projects_one_queue_the_start_kept_a_missing_project_fails_alone": 60.1,
-  "tests/test_render_kit.py::test_kit_end_to_end_small_press": 125.6,
-  "tests/test_render_kit.py::test_kit_end_to_end_small_thor": 154.5,
-  "tests/test_render_view.py::test_the_windows_choice_renders_and_is_kept": 25.8,
-  "tests/test_sea_detail_blender.py::test_a_bake_of_another_sea_is_not_used": 20.1,
+  "tests/test_render_kit.py::test_kit_end_to_end_small_press": 161.8,
+  "tests/test_render_kit.py::test_kit_end_to_end_small_thor": 187.0,
+  "tests/test_sea_detail_blender.py::test_a_bake_of_another_sea_is_not_used": 26.2,
+  "tests/test_sea_s3_independent.py::test_the_wake_current_in_the_vessel_frame_and_trail_from": 40.8,
   "tests/test_setup_crane.py::test_check_finds_a_clash_and_its_step": 144.3,
-  "tests/test_setup_crane.py::test_round_trip_places_and_hooks_as_the_class[CC-750]": 21.4,
-  "tests/test_site_projects.py::test_project_builds_with_no_clash[ceb_press]": 32.2,
-  "tests/test_site_projects.py::test_project_builds_with_no_clash[thor]": 51.1,
+  "tests/test_site_projects.py::test_project_builds_with_no_clash[ceb_press]": 41.1,
+  "tests/test_site_projects.py::test_project_builds_with_no_clash[thor]": 50.5,
   "tests/test_site_projects.py::test_thor_loop_has_no_clash[0]": 209.6,
   "tests/test_site_projects.py::test_thor_loop_has_no_clash[1]": 236.5,
   "tests/test_site_projects.py::test_thor_loop_has_no_clash[2]": 198.6,
-  "tests/test_site_projects.py::test_thor_loop_has_no_clash[3]": 194.1,
-  "tests/test_site_projects.py::test_thor_loop_has_no_clash[4]": 167.9,
-  "tests/test_site_projects.py::test_thor_loop_has_no_clash[5]": 140.7,
+  "tests/test_site_projects.py::test_thor_loop_has_no_clash[3]": 228.2,
+  "tests/test_site_projects.py::test_thor_loop_has_no_clash[4]": 169.8,
+  "tests/test_site_projects.py::test_thor_loop_has_no_clash[5]": 198.3,
   "tests/test_site_projects.py::test_thor_loop_has_no_clash[6]": 220.2,
-  "tests/test_site_projects.py::test_thor_loop_has_no_clash[7]": 94.0,
-  "tests/test_site_projects.py::test_thor_loop_has_no_clash[8]": 133.5,
-  "tests/test_site_projects.py::test_thor_loop_has_no_clash[9]": 212.5,
-  "tests/test_site_turbine_standin.py::test_sheet_joints_are_on_the_standins_axes[offshore]": 22.5,
-  "tests/test_site_turbine_standin.py::test_standin_check_animation_has_no_clash[offshore]": 172.9,
-  "tests/test_site_turbine_standin.py::test_standin_project_builds_with_no_clash[offshore]": 97.0,
+  "tests/test_site_projects.py::test_thor_loop_has_no_clash[7]": 93.6,
+  "tests/test_site_projects.py::test_thor_loop_has_no_clash[8]": 176.7,
+  "tests/test_site_projects.py::test_thor_loop_has_no_clash[9]": 214.2,
+  "tests/test_site_turbine_standin.py::test_sheet_joints_are_on_the_standins_axes[offshore]": 22.6,
+  "tests/test_site_turbine_standin.py::test_standin_check_animation_has_no_clash[offshore]": 176.5,
+  "tests/test_site_turbine_standin.py::test_standin_project_builds_with_no_clash[offshore]": 115.5,
+  "tests/test_step_kinds_0585g.py::test_the_dump_equals_the_one_made_on_main_before_the_move": 76.5,
+  "tests/test_stress.py::test_the_small_model_is_like_a_real_assembly": 22.4,
   "tests/test_studio_cameras.py::test_turntable_video_in_the_queue": 48.4,
   "tests/test_surroundings.py::test_queue_renders_the_surroundings": 69.2,
   "tests/test_tc_person_blender_independent.py::test_other_settings_build_without_warnings": 67.8,
-  "tests/test_toolbox_blender.py::test_the_house_waits_for_bake_now": 54.6,
-  "tests/test_toolmarks_done.py::test_app_made_toolpath_shows_marks_on_what_it_cut": 20.5,
+  "tests/test_tc_person_independent.py::test_a_door_that_slides_out_of_reach": 25.3,
+  "tests/test_toolbox_blender.py::test_the_house_waits_for_bake_now": 59.3,
+  "tests/test_toolmarks_done.py::test_app_made_toolpath_shows_marks_on_what_it_cut": 23.4,
   "tests/test_toolpath.py::test_cut_never_into_the_part": 85.2,
   "tests/test_tour.py::test_automatic_run_renders_a_picture_per_stop": 122.4,
   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid4]": 60.7,
-  "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid]": 22.6,
-  "tests/test_tour.py::test_the_tour_builds_every_project[0]": 41.6,
+  "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid5]": 22.1,
+  "tests/test_tour.py::test_the_tour_builds_every_project[0]": 48.5,
   "tests/test_tour.py::test_the_tour_builds_every_project[1]": 75.4,
   "tests/test_tour.py::test_the_tour_builds_every_project[2]": 53.1,
   "tests/test_tour.py::test_the_tour_builds_every_project[3]": 68.0,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[atc]": 39.6,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[crane]": 75.5,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[atc]": 37.7,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[crane]": 96.2,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[doublearm]": 42.3,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[linkage]": 46.0,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid4]": 24.3,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[linkage]": 41.5,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid5]": 26.8,
   "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid_lab]": 22.5,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": 42.5,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[operator]": 24.1,
-  "tests/test_tour_clash.py::test_tour_set_has_no_clash[toolpath]": 88.1,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": 39.1,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[toolpath]": 81.4,
+  "tests/test_tour_clash.py::test_tour_set_has_no_clash[workshop_crane]": 37.4,
   "tests/test_tour_lifting.py::test_lifting_stops_pass_in_any_order": 111.1,
-  "tests/test_tour_lifting.py::test_the_sets_build_on_the_yard": 22.6,
+  "tests/test_tour_lifting.py::test_the_sets_build_on_the_yard": 24.7,
   "tests/test_video.py::test_a_queued_animation_with_every_option_makes_the_whole_video": 159.0,
-  "tests/test_video_labels.py::test_a_queued_animation_gets_labels_a_picture_and_music": 199.9,
-  "tests/test_web3d_bake_safe.py::test_light_bake_keeps_the_live_handlers_away_from_the_copy": 24.9,
+  "tests/test_video_labels.py::test_a_queued_animation_gets_labels_a_picture_and_music": 217.2,
+  "tests/test_web3d_bake_safe.py::test_light_bake_keeps_the_live_handlers_away_from_the_copy": 44.7,
   "tests/test_web3d_keys_blender.py::test_the_page_is_read_every_time": 43.5,
   "tests/test_web3d_light_calib_blender.py::test_the_page_uses_the_new_light": 29.2,
-  "tests/test_web3d_moving.py::test_page_draws_the_moving_cables": 30.8,
-  "tests/test_web3d_moving_break.py::test_spool_rope_keeps_its_first_ring_every_frame": 45.1,
-  "tests/test_web3d_moving_break.py::test_spool_world_names_hidden_compressed": 29.4,
+  "tests/test_web3d_moving.py::test_page_draws_the_moving_cables": 40.6,
+  "tests/test_web3d_moving_break.py::test_spool_rope_keeps_its_first_ring_every_frame": 33.4,
+  "tests/test_web3d_moving_break.py::test_spool_world_names_hidden_compressed": 28.9,
   "tests/test_web3d_own_bake.py::test_copies_share_one_marine_bake": 29.5,
-  "tests/test_web3d_own_bake.py::test_fine_marine_detail_on_a_tower": 164.0,
-  "tests/test_web3d_read_page.py::test_a_real_browser_reads_a_good_page_at_once_and_a_stuck_page_as_loading": 29.5
+  "tests/test_web3d_own_bake.py::test_fine_marine_detail_on_a_tower": 155.3,
+  "tests/test_web3d_read_page.py::test_a_real_browser_reads_a_good_page_at_once_and_a_stuck_page_as_loading": 27.1,
+  "tests/test_workshop_crane_blender.py::test_a_radio_crane_with_its_remote_does_not_clash": 40.0,
+  "tests/test_workshop_crane_blender.py::test_the_animation_plays_it_and_the_crane_does_not_clash_with_itself": 74.7,
+  "tests/test_workshop_runway.py::test_the_envelope_holds_to_the_shapes": 31.5
  },
  "_history": {
   "real_app": {
    "anim_bars": [
-    30.9,
     26.2,
-    36.7
+    36.7,
+    24.8
    ],
    "applayout": [
-    11.4,
     14.3,
-    10.4
+    10.4,
+    10.6
    ],
    "assetpicker": [
-    25.6,
     26.9,
-    31.0
+    31.0,
+    30.8
    ],
    "backups": [
     98.8,
-    98.8,
-    104.3
+    104.3,
+    103.8
    ],
    "blendkit": [
-    17.6,
     16.2,
-    15.6
+    15.6,
+    14.8
    ],
    "cables": [
-    50.1,
     46.4,
-    48.0
+    48.0,
+    44.8
    ],
    "callouts": [
     125.6,
-    157.7
+    157.7,
+    161.0
    ],
    "cameracurve": [
-    18.5,
     17.6,
-    23.1
+    23.1,
+    20.3
    ],
    "clash": [
-    20.0,
     18.2,
-    15.6
+    15.6,
+    19.3
    ],
    "clickpick": [
-    77.4,
     80.7,
-    118.4
+    118.4,
+    93.4
    ],
    "clientkeys": [
     36.3,
-    36.3,
-    39.6
-   ],
-   "colours": [
-    29.9,
-    30.0,
-    28.6
-   ],
-   "copy": [
-    34.2,
-    38.3,
-    35.5
-   ],
-   "customer": [
-    78.2,
-    117.1,
-    80.2
-   ],
-   "cylinder": [
-    24.3,
-    27.0,
-    25.0
-   ],
-   "decals": [
-    19.3,
-    16.0,
-    20.7
-   ],
-   "demokits": [
-    34.0,
-    42.1,
-    42.6
-   ],
-   "doublearm": [
-    26.6,
-    29.2,
-    28.1
-   ],
-   "drawn": [
-    30.2,
-    30.1,
+    39.6,
     37.1
    ],
+   "colours": [
+    30.0,
+    28.6,
+    29.5
+   ],
+   "copy": [
+    38.3,
+    35.5,
+    33.7
+   ],
+   "customer": [
+    117.1,
+    80.2,
+    116.6
+   ],
+   "cylinder": [
+    27.0,
+    25.0,
+    31.0
+   ],
+   "decals": [
+    16.0,
+    20.7,
+    17.5
+   ],
+   "demokits": [
+    42.1,
+    42.6,
+    44.4
+   ],
+   "doublearm": [
+    29.2,
+    28.1,
+    33.4
+   ],
+   "drawn": [
+    30.1,
+    37.1,
+    28.5
+   ],
    "faces": [
-    17.0,
     23.5,
-    13.9
+    13.9,
+    14.0
+   ],
+   "findin": [
+    26.9
    ],
    "firstsetup": [
-    53.9,
     50.9,
-    50.4
+    50.4,
+    64.6
    ],
    "flex": [
-    36.3,
     40.4,
-    38.7
+    38.7,
+    37.1
    ],
    "forms": [
-    39.2,
     39.1,
-    34.8
+    34.8,
+    44.8
+   ],
+   "freewaysundo": [
+    34.9
    ],
    "fromproject": [
-    21.8,
     21.2,
-    31.4
+    31.4,
+    20.2
    ],
    "gcode": [
-    34.4,
     34.8,
-    34.5
+    34.5,
+    33.9
    ],
    "gear": [
-    67.1,
     66.6,
-    66.2
+    66.2,
+    82.9
+   ],
+   "gear_end": [
+    27.6
    ],
    "gearnodes": [
-    49.8,
     52.0,
-    53.0
+    53.0,
+    60.0
    ],
    "handkeys": [
-    22.2,
     23.0,
-    22.7
+    22.7,
+    24.3
    ],
    "highlight": [
-    95.2,
     94.9,
-    102.1
+    102.1,
+    94.8
    ],
    "importagain": [
-    19.5,
     21.1,
-    24.4
+    24.4,
+    24.2
    ],
    "importsettings": [
-    30.4,
     34.8,
-    31.6
+    31.6,
+    36.6
    ],
    "jointarrows": [
-    43.6,
     30.6,
-    31.5
+    31.5,
+    35.5
    ],
    "jointfold": [
-    19.5,
     18.0,
-    22.9
+    22.9,
+    17.9
    ],
    "keys": [
-    40.4,
     37.5,
-    41.9
+    41.9,
+    38.6
    ],
    "layline": [
-    51.9,
     47.5,
-    56.0
+    56.0,
+    52.2
    ],
    "layout": [
-    42.5,
     38.4,
-    39.4
+    39.4,
+    35.2
    ],
    "leadcomposite": [
-    14.3,
     17.0,
-    14.6
+    14.6,
+    14.0
+   ],
+   "leaddropdown": [
+    42.3
+   ],
+   "leadfirst": [
+    26.2
    ],
    "leadmotions": [
-    68.6,
     66.3,
-    62.3
+    62.3,
+    59.5
+   ],
+   "leadstrip": [
+    33.1
    ],
    "left": [
-    58.1,
     58.4,
-    67.6
+    67.6,
+    57.4
    ],
    "lesson": [
-    70.6,
     79.1,
-    76.8
+    76.8,
+    83.4
    ],
    "lessonb": [
-    53.6,
     55.2,
-    47.2
+    47.2,
+    42.7
    ],
    "lessoni": [
-    194.2,
     181.1,
-    191.9
+    191.9,
+    181.0
+   ],
+   "lessonlay": [
+    43.5
    ],
    "libraries": [
-    25.2,
     25.3,
-    26.7
+    26.7,
+    28.7
+   ],
+   "liftdrawing": [
+    50.1
    ],
    "lifting": [
-    171.5,
     164.8,
-    170.6
+    170.6,
+    82.4
    ],
    "liftingmake": [
-    34.6,
     28.2,
-    31.2
+    31.2,
+    31.1
+   ],
+   "liftingmulti": [
+    33.3
    ],
    "linkage": [
-    27.6,
     27.5,
-    27.0
+    27.0,
+    33.7
+   ],
+   "liveundo": [
+    85.3
    ],
    "locations": [
-    29.4,
     31.4,
-    29.7
+    29.7,
+    31.5
    ],
    "lock": [
-    29.4,
     24.5,
-    27.0
+    27.0,
+    32.8
+   ],
+   "look": [
+    33.6
+   ],
+   "maker": [
+    34.7
+   ],
+   "maker_doors": [
+    40.2
+   ],
+   "maker_terrain": [
+    39.5
+   ],
+   "maker_workshop": [
+    56.4
+   ],
+   "maker_workshop_tab": [
+    37.1
    ],
    "materials": [
-    66.6,
     52.5,
-    67.5
+    67.5,
+    68.3
    ],
    "measure": [
-    32.9,
     33.6,
-    43.7
+    43.7,
+    35.8
    ],
    "menus": [
-    24.2,
     23.3,
-    23.5
+    23.5,
+    22.1
    ],
    "milling": [
-    42.3,
     35.9,
-    33.0
+    33.0,
+    31.8
+   ],
+   "modalundo": [
+    300.0,
+    247.2
    ],
    "move": [
-    49.6,
     50.9,
-    49.5
+    49.5,
+    51.4
+   ],
+   "multisheet": [
+    23.7
    ],
    "names": [
-    26.0,
     25.0,
-    28.4
+    28.4,
+    32.5
+   ],
+   "owngear": [
+    34.7
    ],
    "paintundo": [
-    30.6,
     30.9,
-    35.1
+    35.1,
+    31.3
    ],
    "panel": [
-    31.5,
     39.8,
-    34.6
+    34.6,
+    32.9
    ],
    "partshow": [
-    85.7,
     105.7,
-    98.1
+    98.1,
+    85.9
    ],
    "partslist": [
-    19.3,
     16.5,
-    22.9
+    22.9,
+    18.4
    ],
    "paths": [
-    189.7,
     106.0,
-    191.8
+    191.8,
+    98.3
+   ],
+   "pickundo": [
+    150.0,
+    118.4
    ],
    "place": [
     25.4,
-    25.4,
-    25.6
+    25.6,
+    30.7
    ],
    "projectlock": [
-    69.2,
     73.7,
-    78.6
+    78.6,
+    81.2
    ],
    "queuepc": [
-    23.1,
     21.8,
-    22.8
+    22.8,
+    23.8
    ],
    "quicklook": [
-    37.5,
     26.3,
-    38.5
+    38.5,
+    31.5
    ],
    "quiet": [
-    103.9,
     115.9,
-    137.4
+    137.4,
+    117.0
    ],
    "renderstop": [
-    107.6,
     135.2,
-    123.9
+    123.9,
+    142.7
    ],
    "renderview": [
-    20.1,
     20.3,
-    24.7
+    24.7,
+    21.0
    ],
    "route": [
-    16.8,
     20.7,
-    18.6
+    18.6,
+    17.5
    ],
    "rulesets": [
-    36.4,
     34.9,
-    30.4
+    30.4,
+    30.1
    ],
    "sales": [
-    22.1,
     21.9,
-    22.6
+    22.6,
+    26.0
    ],
-   "sea": [
-    82.0,
-    87.2,
-    84.5
+   "screens_window": [
+    38.9
    ],
-   "search": [
-    24.2,
-    25.8,
-    28.1
-   ],
-   "settings": [
-    108.0,
-    112.4,
-    119.2
-   ],
-   "setup": [
-    48.5,
-    45.4,
-    46.3
-   ],
-   "setupcrane": [
-    154.0,
-    159.3,
-    153.4
-   ],
-   "sidelook": [
-    59.0,
-    52.0,
-    54.9
-   ],
-   "spool": [
-    45.4,
-    45.1,
-    45.5
-   ],
-   "start": [
+   "screenshape": [
     28.6
    ],
+   "sea": [
+    87.2,
+    84.5,
+    82.2
+   ],
+   "search": [
+    25.8,
+    28.1,
+    35.8
+   ],
+   "settings": [
+    112.4,
+    119.2,
+    113.8
+   ],
+   "setup": [
+    45.4,
+    46.3,
+    42.6
+   ],
+   "setupcrane": [
+    159.3,
+    153.4,
+    201.6
+   ],
+   "sidelook": [
+    52.0,
+    54.9,
+    61.7
+   ],
+   "sitson": [
+    21.6
+   ],
+   "spool": [
+    45.1,
+    45.5,
+    48.9
+   ],
+   "start": [
+    28.6,
+    32.2
+   ],
    "startupdate": [
-    318.3
+    318.3,
+    380.6
    ],
    "steps": [
-    11.1,
     12.0,
-    12.4
+    12.4,
+    13.3
+   ],
+   "stressship": [
+    27.2
    ],
    "studio": [
-    119.2,
     120.2,
-    84.3
+    84.3,
+    87.5
    ],
    "surroundings": [
     145.1,
-    197.8
+    197.8,
+    205.3
    ],
    "surroundingshall": [
     99.8,
-    96.0
+    96.0,
+    97.8
+   ],
+   "switch": [
+    21.9
    ],
    "toolbox": [
-    66.6,
     81.9,
-    90.9
+    90.9,
+    86.2
    ],
    "tourui": [
-    231.9,
     234.4,
-    288.5
+    288.5,
+    227.9
    ],
    "trackdrive": [
-    22.8,
     28.4,
-    21.5
+    21.5,
+    23.2
    ],
    "ui1": [
     173.4,
-    225.8
+    225.8,
+    196.4
    ],
    "ui2": [
-    49.3,
     51.6,
-    52.9
+    52.9,
+    49.8
+   ],
+   "undo0683": [
+    217.5
    ],
    "undorebake": [
-    16.9,
     16.5,
-    17.6
+    17.6,
+    17.4
+   ],
+   "units": [
+    34.4
+   ],
+   "units_fields": [
+    18.6
    ],
    "update": [
-    86.4,
     82.4,
-    94.3
+    94.3,
+    89.8
    ],
    "usage": [
-    37.8,
     34.4,
-    35.5
+    35.5,
+    32.3
    ],
    "uselooks": [
-    22.3,
     30.0,
-    26.6
+    26.6,
+    21.8
    ],
    "vessel": [
-    19.7,
     19.2,
-    23.9
+    23.9,
+    23.3
    ],
    "video": [
     54.4,
-    56.3
+    56.3,
+    58.1
    ],
    "viewnav": [
-    54.8,
     64.6,
-    66.9
+    66.9,
+    50.2
    ],
    "waycover": [
-    17.8,
     17.7,
-    30.6
+    30.6,
+    18.3
    ],
    "welds": [
-    34.7,
     34.5,
-    30.4
+    30.4,
+    31.5
+   ],
+   "workshopcrane": [
+    17.8
    ],
    "workspaces2": [
-    29.9,
     27.7,
-    29.4
+    29.4,
+    32.7
+   ],
+   "wrap": [
+    34.2
    ],
    "xviews": [
-    49.9,
     50.2,
-    49.4
+    49.4,
+    65.5
    ]
   },
   "pcc_linux": {
    "anim.bars": [
-    0.8,
     0.5,
-    0.7
+    0.7,
+    0.5
    ],
    "anim.presets": [
-    0.7,
     0.4,
+    0.7,
     0.7
    ],
    "anim.xview": [
-    4.1,
     5.9,
-    7.7
+    7.7,
+    5.7
    ],
    "animation.back_to_cad": [
     1.7,
     1.7,
-    1.7
+    1.6
    ],
    "animation.clash": [
-    2.5,
     1.6,
-    2.5
+    2.5,
+    1.9
    ],
    "animation.clash_helpers": [
-    2.4,
     3.1,
-    3.1
+    3.1,
+    1.9
    ],
    "animation.clash_model": [
-    2.5,
     2.6,
-    2.1
+    2.1,
+    1.5
    ],
    "animation.edits_kept": [
-    0.7,
     1.9,
+    0.5,
     0.5
    ],
    "animation.hand_keys": [
-    0.7,
     0.8,
-    1.9
+    1.9,
+    0.7
    ],
    "animation.product_video": [
-    1.1,
     1.9,
+    1.8,
     1.8
    ],
    "animation.sequence": [
-    2.5,
     3.5,
+    2.5,
     2.5
    ],
    "animation.sequence_frame": [
     3.1,
-    3.1,
-    3.0
+    3.0,
+    2.3
    ],
    "animation.together": [
     0.7,
-    0.7,
-    0.5
+    0.5,
+    1.6
    ],
    "animation.user_keys": [
     0.7,
-    0.7,
-    0.8
+    0.8,
+    0.5
    ],
    "app.click_pick": [
-    0.4,
     0.7,
-    0.7
+    0.7,
+    0.4
    ],
    "app.editors": [
     0.0,
@@ -1526,9 +1757,9 @@
     0.0
    ],
    "app.first_start_view": [
-    0.7,
     0.5,
-    0.7
+    0.7,
+    0.4
    ],
    "app.fr_mark": [
     0.0,
@@ -1548,12 +1779,15 @@
    "app.learning": [
     0.7,
     0.7,
-    0.7
+    0.5
+   ],
+   "app.lesson_lay": [
+    6.6
    ],
    "app.lessons": [
-    4.3,
     2.4,
-    2.8
+    2.8,
+    4.1
    ],
    "app.licences": [
     0.0,
@@ -1565,20 +1799,23 @@
     0.0,
     0.0
    ],
+   "app.pick_row": [
+    0.5
+   ],
    "app.quiet": [
     0.0,
     0.0,
     0.0
    ],
    "app.search": [
-    0.3,
     0.4,
-    0.6
+    0.6,
+    0.5
    ],
    "app.settings": [
     0.0,
     0.0,
-    0.0
+    0.1
    ],
    "app.start": [
     0.0,
@@ -1590,20 +1827,26 @@
     0.0,
     0.0
    ],
+   "app.switch": [
+    0.4
+   ],
    "app.tools": [
     0.0,
     0.0,
     0.0
    ],
+   "app.units": [
+    0.0
+   ],
    "app.usage": [
     0.7,
     0.7,
-    0.7
+    0.6
    ],
    "app.view_nav": [
     1.2,
-    1.2,
-    0.9
+    0.9,
+    1.1
    ],
    "app.window_place": [
     0.0,
@@ -1611,319 +1854,343 @@
     0.0
    ],
    "app.windows": [
-    0.2,
+    0.1,
     0.1,
     0.1
    ],
+   "assets.ambientcg": [
+    0.5
+   ],
    "assets.looks": [
     4.8,
-    4.8,
+    4.5,
     4.5
    ],
    "assets.pack": [
     3.0,
-    3.0,
-    2.4
+    2.4,
+    2.9
    ],
    "assets.picker": [
     1.1,
-    1.1,
-    0.8
+    0.8,
+    0.7
    ],
    "assets.poly_haven": [
-    0.1,
     0.2,
-    0.4
+    0.4,
+    0.1
    ],
    "assets.small": [
-    3.1,
     3.7,
-    4.7
+    4.7,
+    3.7
    ],
    "assets.update": [
-    7.0,
     5.2,
-    7.3
+    7.3,
+    6.0
    ],
    "assets.use_new": [
-    10.9,
     11.3,
-    7.4
+    7.4,
+    6.7
+   ],
+   "backups.after_a_crash": [
+    0.0
    ],
    "backups.makes_one": [
     0.0,
     0.0,
     0.0
    ],
+   "cables.grip": [
+    4.8
+   ],
    "cables.lay_line": [
-    4.3,
+    4.2,
     4.2,
     4.2
    ],
    "camera.curve": [
-    0.8,
     0.5,
+    0.8,
     0.8
    ],
    "camera.path": [
-    14.7,
     8.6,
-    10.2
+    10.2,
+    8.0
    ],
    "couplings.motor": [
-    0.4,
     0.7,
-    0.5
+    0.5,
+    0.6
    ],
    "decals.add": [
-    4.6,
     3.0,
-    4.5
+    4.5,
+    4.4
    ],
    "demo.cancel": [
-    1.4,
     2.1,
-    1.6
+    1.6,
+    2.0
    ],
    "demo.kit": [
-    3.3,
     2.7,
-    3.2
+    3.2,
+    3.1
    ],
    "faces.painted": [
-    1.5,
     1.0,
-    1.4
+    1.4,
+    1.0
    ],
    "faces.undo": [
-    0.7,
     0.4,
-    1.8
+    1.8,
+    1.0
    ],
    "files.model_name": [
-    0.7,
     0.5,
-    0.7
+    0.7,
+    0.6
    ],
    "files.name": [
-    0.7,
     0.5,
-    0.7
+    0.7,
+    0.4
    ],
    "gcode.acceleration": [
-    2.4,
     1.9,
-    2.3
+    2.3,
+    2.4
    ],
    "gcode.round": [
     1.7,
-    1.7,
-    2.5
+    2.5,
+    2.4
    ],
    "heavy.clash": [
-    0.8,
     1.5,
-    1.5
+    1.5,
+    2.2
+   ],
+   "heavy.crane_drag": [
+    5.6
    ],
    "heavy.demo": [
-    69.5,
     72.6,
-    91.0
+    91.0,
+    84.1
    ],
    "heavy.explode": [
     0.0,
-    0.0,
+    0.1,
     0.1
    ],
    "heavy.freeways": [
     1.0,
-    1.0,
-    0.9
+    0.9,
+    2.2
    ],
    "heavy.import": [
-    3.2,
     3.4,
-    4.6
+    4.6,
+    4.2
+   ],
+   "heavy.import_into_project": [
+    9.6
    ],
    "heavy.import_stages": [
-    2.6,
     2.8,
-    3.7
+    3.7,
+    3.5
    ],
    "heavy.liquid": [
-    22.4,
     23.7,
-    20.4
+    20.4,
+    31.1
    ],
    "heavy.liquid4": [
-    92.6,
     91.9,
-    76.1
+    76.1,
+    124.4
+   ],
+   "heavy.maker_workshop": [
+    3.2
    ],
    "heavy.mesh": [
-    1.0,
     0.9,
-    1.3
+    1.3,
+    1.4
    ],
    "heavy.milling": [
     2.4,
-    2.4,
-    3.6
+    3.6,
+    3.3
    ],
    "heavy.milling_finish": [
-    3.8,
     5.4,
-    6.0
+    6.0,
+    6.7
    ],
    "heavy.part_show": [
     0.7,
-    0.7,
-    0.6
+    0.6,
+    1.0
    ],
    "heavy.playback": [
-    0.9,
     0.8,
-    1.2
+    1.2,
+    1.1
    ],
    "heavy.scene": [
-    2.1,
     2.3,
-    3.1
+    3.1,
+    2.8
    ],
    "heavy.spool": [
-    6.7,
     7.3,
-    9.9
+    9.9,
+    8.8
    ],
    "heavy.stills_eevee": [
-    59.7,
     69.3,
-    95.2
+    95.2,
+    196.7
+   ],
+   "heavy.terrain": [
+    2.4
    ],
    "heavy.vessel": [
     2.8,
-    2.8,
-    2.0
+    2.0,
+    6.0
    ],
    "heavy.video_eevee": [
-    142.4,
     154.1,
-    228.5
+    228.5,
+    183.2
    ],
    "heavy.web3d": [
     3.4,
-    3.4,
+    4.5,
     4.5
    ],
    "heavy.web3d_bake": [
-    28.8,
     27.4,
-    24.9
+    24.9,
+    38.7
    ],
    "heavy.welds": [
-    5.6,
     6.2,
-    5.7
+    5.7,
+    7.4
    ],
    "heavy.work": [
     0.3,
     0.3,
-    0.3
+    0.4
    ],
    "house.bake": [
-    44.2,
     43.7,
-    43.6
+    43.6,
+    43.9
    ],
    "house.toolbox": [
-    26.1,
     26.7,
-    44.1
+    44.1,
+    29.2
    ],
    "import.again": [
-    1.2,
     1.3,
-    1.9
+    1.9,
+    1.2
    ],
    "import.crane": [
     1.9,
     1.9,
-    1.9
+    1.6
    ],
    "import.drop": [
     1.9,
     1.9,
-    1.9
+    1.8
    ],
    "import.leave_out": [
     5.1,
-    5.1,
-    4.0
+    4.0,
+    3.2
    ],
    "import.machine": [
-    1.5,
     1.0,
-    1.7
-   ],
-   "import.materials": [
-    1.5,
     1.7,
     1.4
    ],
+   "import.materials": [
+    1.7,
+    1.4,
+    1.5
+   ],
    "import.mesh": [
     0.9,
-    0.9,
-    1.2
+    1.2,
+    0.8
    ],
    "import.mesh_fbx": [
     1.9,
-    1.9,
-    2.2
+    2.2,
+    1.6
    ],
    "import.settings": [
     5.3,
-    5.3,
-    9.1
+    9.1,
+    5.1
    ],
    "import.shapes": [
     1.6,
-    1.6,
+    2.2,
     2.2
    ],
    "import.speed": [
-    9.1,
     6.6,
-    9.1
+    9.1,
+    4.5
    ],
    "import.up_axis": [
-    1.9,
     1.5,
-    0.7
+    0.7,
+    0.4
    ],
    "joints.cylinder": [
-    1.2,
     2.1,
-    1.5
+    1.5,
+    1.8
    ],
    "joints.mechanism": [
-    1.2,
     1.3,
-    1.6
+    1.6,
+    1.2
    ],
    "joints.rotate": [
-    0.7,
+    0.5,
     0.5,
     0.5
    ],
    "joints.show": [
-    0.4,
     0.7,
+    0.5,
     0.5
    ],
+   "joints.sits_on": [
+    1.9
+   ],
    "joints.stack": [
-    0.7,
     1.9,
-    0.5
+    0.5,
+    1.5
    ],
    "libraries.blendkit": [
     0.0,
@@ -1941,344 +2208,389 @@
     0.0
    ],
    "libraries.travel_check": [
-    0.7,
     0.4,
+    0.7,
     0.7
    ],
-   "lifting.gear_window": [
-    0.8,
-    1.6,
+   "lifting.gear_fold": [
     2.2
    ],
+   "lifting.gear_window": [
+    1.6,
+    2.2,
+    1.3
+   ],
    "lifting.ground": [
-    3.4,
     3.3,
-    2.7
+    2.7,
+    3.1
    ],
    "lifting.hang": [
-    4.4,
     4.3,
-    4.2
+    4.2,
+    2.5
    ],
    "lifting.hook": [
-    2.4,
     3.9,
-    3.2
+    3.2,
+    2.7
    ],
    "lifting.make": [
-    3.5,
-    6.6,
-    5.1
-   ],
-   "lifting.path": [
-    7.3,
-    5.8,
-    11.0
-   ],
-   "lifting.place": [
-    3.5,
-    4.8,
-    4.7
-   ],
-   "lifting.plan": [
-    9.4,
-    14.7,
-    12.9
-   ],
-   "lifting.reeve": [
-    3.1,
-    2.2,
-    4.6
-   ],
-   "lifting.setup": [
-    5.8,
-    4.6,
-    4.1
-   ],
-   "lifting.user_tests": [
-    2.9,
-    4.3,
-    5.7
-   ],
-   "lifting.zones": [
-    2.8,
-    4.1,
-    3.2
-   ],
-   "looks.adjust": [
     6.6,
     5.1,
+    3.9
+   ],
+   "lifting.multi_sheet": [
+    8.2
+   ],
+   "lifting.multi_slider": [
+    4.2
+   ],
+   "lifting.own_gear": [
+    3.7
+   ],
+   "lifting.own_gear_use": [
+    1.2
+   ],
+   "lifting.path": [
+    5.8,
+    11.0,
+    5.5
+   ],
+   "lifting.place": [
+    4.8,
+    4.7,
+    3.5
+   ],
+   "lifting.plan": [
+    14.7,
+    12.9,
+    7.0
+   ],
+   "lifting.reeve": [
+    2.2,
+    4.6,
+    2.5
+   ],
+   "lifting.setup": [
+    4.6,
+    4.1,
+    5.9
+   ],
+   "lifting.user_tests": [
+    4.3,
+    5.7,
+    1.7
+   ],
+   "lifting.wrap": [
+    4.6
+   ],
+   "lifting.zones": [
+    4.1,
+    3.2,
     5.4
    ],
+   "look.modes": [
+    0.1
+   ],
+   "looks.adjust": [
+    5.1,
+    5.4,
+    6.8
+   ],
    "looks.cutaway": [
-    8.1,
     8.3,
-    8.5
+    8.5,
+    6.0
    ],
    "looks.finishes": [
-    13.0,
     8.6,
-    12.8
+    12.8,
+    10.9
    ],
    "looks.marine": [
     2.9,
-    2.9,
-    4.4
+    4.4,
+    2.1
    ],
    "looks.materials": [
-    29.6,
     13.4,
-    29.6
+    29.6,
+    23.5
    ],
    "looks.own_material": [
-    1.5,
     1.4,
-    1.5
+    1.5,
+    1.0
    ],
    "looks.picker": [
     7.4,
-    7.4,
-    6.1
+    6.1,
+    7.5
    ],
    "looks.plain_steel": [
-    4.2,
     3.5,
-    5.2
+    5.2,
+    4.0
    ],
    "looks.rust": [
-    13.7,
     8.9,
-    13.0
+    13.0,
+    13.6
    ],
    "looks.served_cable": [
-    5.2,
     9.2,
-    8.7
+    8.7,
+    8.5
    ],
    "looks.weld_cad": [
-    2.8,
     3.0,
-    4.6
+    4.6,
+    3.1
    ],
    "looks.weld_gap": [
     1.5,
-    1.5,
-    1.3
+    1.3,
+    1.0
    ],
    "looks.weld_symbols": [
-    4.7,
     2.3,
-    5.2
+    5.2,
+    4.0
    ],
    "looks.welds": [
-    7.2,
     4.2,
-    6.6
+    6.6,
+    6.9
    ],
    "machining.waycover": [
-    3.6,
     2.4,
+    3.5,
     3.5
    ],
    "machining.waycover_two": [
-    2.1,
     1.5,
+    1.7,
     1.7
    ],
+   "make.instructions": [
+    18.7
+   ],
    "make.parts_list": [
-    0.4,
     0.5,
+    0.7,
     0.7
    ],
-   "milling.air": [
-    3.1,
-    3.7,
+   "maker.doors": [
+    2.2
+   ],
+   "maker.looks": [
     5.6
    ],
+   "maker.plan": [
+    3.0
+   ],
+   "maker.terrain": [
+    2.1
+   ],
+   "maker.workshop": [
+    8.1
+   ],
+   "milling.air": [
+    3.7,
+    5.6,
+    4.2
+   ],
    "milling.chips": [
-    1.7,
     1.1,
-    2.4
+    2.4,
+    1.6
    ],
    "milling.coolant": [
-    20.4,
     15.5,
-    21.4
+    21.4,
+    21.8
    ],
    "milling.cut": [
-    1.1,
     2.0,
-    2.6
+    2.6,
+    2.2
    ],
    "milling.cut_look": [
-    1.0,
     2.0,
-    2.6
+    2.6,
+    1.6
    ],
    "milling.fast_map": [
-    8.3,
     7.4,
-    10.0
+    10.0,
+    6.8
    ],
    "milling.liquid": [
-    43.2,
     27.7,
-    42.2
+    42.2,
+    24.5
    ],
    "milling.marks": [
-    22.9,
     22.8,
-    16.9
+    16.9,
+    17.4
    ],
    "milling.rotary": [
-    10.5,
     17.8,
-    14.0
+    14.0,
+    16.8
    ],
    "milling.shows_program": [
     6.0,
-    6.0,
-    4.6
+    4.6,
+    4.4
    ],
    "milling.toolpath": [
-    14.0,
     25.3,
-    24.5
+    24.5,
+    18.6
    ],
    "milling.tools": [
-    1.1,
     2.8,
-    1.3
+    1.3,
+    1.1
    ],
    "model.two_copies": [
-    0.8,
     0.5,
-    0.8
+    0.8,
+    0.6
    ],
    "model.update": [
-    1.9,
     2.2,
-    0.8
+    0.8,
+    1.6
    ],
    "model.update_keeps": [
-    2.0,
     0.5,
-    2.0
+    2.0,
+    1.6
    ],
    "model.update_safe": [
-    1.3,
     2.1,
-    2.0
+    2.0,
+    2.8
    ],
    "motion.doublearm": [
-    9.6,
     9.1,
-    7.5
-   ],
-   "motion.drawn": [
-    6.7,
-    5.3,
-    6.7
-   ],
-   "motion.exploded_views": [
-    7.8,
-    6.1,
-    5.2
-   ],
-   "motion.fade": [
-    39.7,
-    22.6,
-    38.1
-   ],
-   "motion.flex": [
-    4.1,
-    6.8,
-    6.7
-   ],
-   "motion.flex_avoid": [
-    21.8,
-    13.1,
-    20.3
-   ],
-   "motion.flex_kinds": [
-    7.3,
-    7.0,
+    7.5,
     5.7
    ],
+   "motion.drawn": [
+    5.3,
+    6.7,
+    5.0
+   ],
+   "motion.exploded_views": [
+    6.1,
+    5.2,
+    7.2
+   ],
+   "motion.fade": [
+    22.6,
+    38.1,
+    35.6
+   ],
+   "motion.flex": [
+    6.8,
+    6.7,
+    4.8
+   ],
+   "motion.flex_avoid": [
+    13.1,
+    20.3,
+    10.2
+   ],
+   "motion.flex_kinds": [
+    7.0,
+    5.7,
+    5.9
+   ],
    "motion.gcode": [
-    2.6,
     3.1,
-    4.7
+    4.7,
+    4.1
    ],
    "motion.hose_clash": [
-    9.8,
     11.9,
-    20.6
+    20.6,
+    12.1
    ],
    "motion.hover": [
     0.7,
-    0.7,
+    0.5,
     0.5
    ],
    "motion.joint_arrows": [
-    0.7,
     0.5,
+    0.7,
+    0.5
+   ],
+   "motion.lead_bars": [
     0.7
    ],
    "motion.lead_motion": [
-    0.7,
     0.5,
-    2.0
+    2.0,
+    0.7
    ],
    "motion.moving_cable": [
-    9.4,
     5.0,
-    10.1
+    10.1,
+    10.7
    ],
    "motion.paths": [
-    4.3,
     3.4,
-    4.3
+    4.3,
+    4.5
    ],
    "motion.realistic": [
-    5.4,
     11.4,
-    12.3
+    12.3,
+    9.9
    ],
    "motion.sea_bends": [
-    4.9,
     2.6,
-    4.6
+    4.6,
+    4.1
    ],
    "motion.sea_cable": [
-    6.3,
     4.3,
-    6.1
+    6.1,
+    4.9
+   ],
+   "motion.sea_cable_current": [
+    6.3
    ],
    "motion.spool": [
-    8.4,
     8.6,
-    6.5
+    6.5,
+    6.8
    ],
    "motion.swivel": [
-    4.6,
     4.5,
-    3.4
+    3.4,
+    4.6
    ],
    "motion.toolchange": [
-    3.8,
     8.3,
-    8.3
+    8.3,
+    8.1
    ],
    "motion.track_drive": [
-    2.9,
     2.3,
-    3.0
+    3.0,
+    1.9
    ],
    "motion.tracks": [
-    5.7,
     5.3,
-    5.7
+    5.7,
+    4.8
    ],
    "online.allow": [
     0.0,
@@ -2286,9 +2598,9 @@
     0.0
    ],
    "outputs.customer": [
-    2.9,
     2.2,
-    2.9
+    2.9,
+    3.0
    ],
    "panel.app_layout": [
     0.0,
@@ -2296,9 +2608,9 @@
     0.0
    ],
    "panel.client_unlock": [
-    0.7,
     1.4,
-    1.5
+    1.5,
+    1.3
    ],
    "panel.folds": [
     0.0,
@@ -2307,118 +2619,118 @@
    ],
    "panel.side_look": [
     0.4,
-    0.4,
-    0.7
+    0.7,
+    0.4
    ],
    "panel.two": [
     0.7,
     0.7,
-    0.7
+    0.5
    ],
    "panel.workspaces": [
-    1.4,
     1.5,
-    2.1
+    2.1,
+    1.9
    ],
    "people.walk": [
-    5.5,
     3.2,
-    4.2
+    4.2,
+    4.1
    ],
    "place.copy": [
-    1.6,
     1.1,
-    1.1
+    1.1,
+    1.3
    ],
    "place.copy_cable": [
-    2.1,
     2.2,
-    2.6
+    2.6,
+    1.8
    ],
    "place.from_project": [
-    5.5,
     5.6,
-    5.4
+    5.4,
+    4.2
    ],
    "place.move": [
-    0.8,
     1.5,
-    1.4
+    1.4,
+    1.3
    ],
    "place.paste_across": [
-    3.4,
     3.5,
-    3.4
+    3.4,
+    3.6
    ],
    "place.remove": [
-    1.5,
     1.1,
-    1.0
+    1.0,
+    1.5
    ],
    "project.in_use_save": [
-    0.5,
     0.7,
-    0.7
-   ],
-   "project.newer": [
-    0.8,
-    0.6,
+    0.7,
     0.6
    ],
+   "project.newer": [
+    0.6,
+    0.6,
+    0.5
+   ],
    "project.read_only": [
-    0.7,
     0.5,
-    0.7
+    0.7,
+    1.9
    ],
    "project.reopen": [
-    0.7,
     0.8,
-    0.8
+    0.8,
+    0.7
    ],
    "queue.eevee": [
-    170.4,
     172.0,
-    171.4
+    171.4,
+    158.4
    ],
    "queue.frame_shown": [
-    5.6,
     3.3,
-    5.6
+    5.6,
+    5.2
    ],
    "queue.one_queue": [
-    6.5,
     6.6,
-    6.5
+    6.5,
+    3.8
    ],
    "queue.schemes": [
     5.6,
-    5.6,
-    3.8
+    3.8,
+    5.5
    ],
    "queue.time_test": [
-    67.8,
     51.6,
-    63.8
+    63.8,
+    35.5
    ],
    "queue.video": [
-    48.5,
     94.9,
-    95.9
+    95.9,
+    48.5
    ],
    "queue.words": [
     0.7,
-    0.7,
-    0.8
+    0.8,
+    0.5
    ],
    "render.cpu": [
     15.5,
-    15.5,
-    15.4
+    15.4,
+    7.9
    ],
    "render.eevee": [
-    120.7,
     71.2,
-    118.6
+    118.6,
+    89.9
    ],
    "render.pace": [
     0.0,
@@ -2426,104 +2738,125 @@
     0.0
    ],
    "render.stop": [
-    1.6,
     1.7,
-    1.7
+    1.7,
+    1.3
    ],
    "rules.switch": [
-    1.5,
     1.1,
-    0.7
+    0.7,
+    0.6
    ],
    "scene.blur": [
-    0.7,
     0.5,
-    0.5
-   ],
-   "scene.format_fit": [
-    0.4,
     0.5,
     0.7
    ],
+   "scene.format_fit": [
+    0.5,
+    0.7,
+    0.6
+   ],
    "scene.hall": [
-    1.8,
     2.1,
-    3.2
+    3.2,
+    4.2
+   ],
+   "scene.hall_floor": [
+    4.6
    ],
    "scene.looks": [
     4.6,
-    4.6,
-    3.5
+    3.5,
+    3.3
    ],
    "scene.ocean_types": [
-    23.3,
     26.3,
-    23.3
+    23.3,
+    16.7
+   ],
+   "scene.overhead_crane": [
+    10.0
    ],
    "scene.props": [
-    2.4,
     2.5,
-    3.1
+    3.1,
+    3.5
    ],
    "scene.render_view": [
-    3.1,
     3.3,
-    2.5
+    2.5,
+    3.3
    ],
    "scene.render_view_window": [
-    2.0,
     1.9,
-    1.5
+    1.5,
+    1.1
    ],
    "scene.sales": [
-    4.5,
     7.0,
-    7.5
+    7.5,
+    6.9
+   ],
+   "scene.screen_step": [
+    3.9
+   ],
+   "scene.screens": [
+    9.9
+   ],
+   "scene.screens_ready": [
+    4.4
+   ],
+   "scene.screens_shape": [
+    2.4
    ],
    "scene.sea": [
-    3.6,
     2.5,
-    3.6
+    3.6,
+    3.5
    ],
    "scene.sea_detail": [
-    19.6,
     33.9,
-    26.1
+    26.1,
+    19.4
    ],
    "scene.sea_ground": [
-    2.2,
     3.9,
-    3.8
+    3.8,
+    3.7
    ],
    "scene.sea_horizon": [
-    5.1,
     4.4,
-    5.1
+    5.1,
+    3.8
    ],
    "scene.sea_spec": [
-    13.2,
     14.4,
-    12.5
+    12.5,
+    10.5
    ],
    "scene.turntable": [
-    57.8,
     45.6,
-    57.3
+    57.3,
+    57.8
    ],
    "scene.vessel_motion": [
     3.7,
-    3.7,
-    2.8
+    2.8,
+    2.0
+   ],
+   "scene.vessel_on_type": [
+    11.0
    ],
    "scene.vessel_work": [
-    11.4,
     11.3,
-    11.3
+    11.3,
+    6.3
    ],
    "scene.views": [
-    0.7,
     0.5,
-    0.7
+    0.7,
+    0.4
    ],
    "settings.colours": [
     0.0,
@@ -2547,28 +2880,28 @@
    ],
    "states.poses": [
     0.7,
-    0.7,
+    0.5,
     0.5
    ],
    "structure.move": [
-    0.7,
     0.4,
+    0.5,
     0.5
    ],
    "structure.unlock_popup": [
-    0.4,
+    0.7,
     0.7,
     0.7
    ],
    "toolchange.person": [
-    8.7,
     8.6,
-    8.4
+    8.4,
+    6.7
    ],
    "tour.accel": [
-    14.1,
     7.7,
-    8.0
+    8.0,
+    7.7
    ],
    "tour.add_own": [
     0.0,
@@ -2576,9 +2909,12 @@
     0.0
    ],
    "tour.air": [
-    10.0,
     9.9,
-    16.4
+    16.4,
+    10.4
+   ],
+   "tour.assembly_instructions": [
+    4.1
    ],
    "tour.asset_picker": [
     0.0,
@@ -2601,79 +2937,85 @@
     0.0
    ],
    "tour.atc": [
-    7.5,
     11.2,
-    10.0
+    10.0,
+    13.2
    ],
    "tour.backtocad": [
-    6.8,
     12.5,
-    7.0
+    7.0,
+    12.6
    ],
    "tour.backups": [
     2.4,
-    2.4,
-    4.2
+    4.2,
+    2.3
    ],
    "tour.basics_flight": [
-    6.4,
     6.6,
-    11.9
+    11.9,
+    11.7
    ],
    "tour.basics_place": [
     2.4,
-    2.4,
-    4.5
+    4.5,
+    4.3
+   ],
+   "tour.blender_switch": [
+    0.0
    ],
    "tour.blur": [
     2.4,
-    2.4,
-    2.5
+    2.5,
+    4.3
+   ],
+   "tour.bolts_unscrew": [
+    4.2
    ],
    "tour.brochure": [
-    2.5,
     4.5,
-    4.6
+    4.6,
+    2.4
    ],
    "tour.build": [
-    40.2,
     40.4,
-    33.8
+    33.8,
+    38.5
    ],
    "tour.cables": [
-    8.6,
     14.4,
-    13.2
+    13.2,
+    9.0
    ],
    "tour.camera": [
-    7.1,
     12.9,
-    9.8
+    9.8,
+    6.8
    ],
    "tour.camera_curve": [
-    7.2,
     12.8,
-    12.4
+    12.4,
+    13.0
    ],
    "tour.chain_types": [
-    19.0,
     11.9,
-    17.2
+    17.2,
+    13.7
    ],
    "tour.chains": [
-    13.4,
     7.7,
-    7.8
+    7.8,
+    10.2
    ],
    "tour.chips": [
-    15.8,
     15.3,
-    11.7
+    11.7,
+    15.2
    ],
    "tour.clash": [
     2.8,
-    2.8,
-    4.9
+    4.9,
+    3.1
    ],
    "tour.click_pick": [
     0.0,
@@ -2683,7 +3025,7 @@
    "tour.cnc_round": [
     2.6,
     2.6,
-    2.6
+    3.9
    ],
    "tour.colours": [
     0.0,
@@ -2691,44 +3033,44 @@
     0.0
    ],
    "tour.coolant": [
-    9.0,
     15.2,
-    11.6
+    11.6,
+    15.3
    ],
    "tour.copies": [
     2.6,
-    2.6,
-    3.3
+    3.3,
+    2.7
    ],
    "tour.copy": [
-    2.4,
     2.5,
-    2.6
+    2.6,
+    3.5
    ],
    "tour.crane_setup": [
     2.0,
-    2.0,
-    2.7
+    2.7,
+    3.6
    ],
    "tour.cut_look": [
-    6.3,
     6.1,
-    4.6
+    4.6,
+    6.0
    ],
    "tour.cutaway": [
-    7.1,
     11.0,
-    7.5
+    7.5,
+    10.3
    ],
    "tour.cylinder": [
-    8.0,
     7.9,
-    12.1
+    12.1,
+    8.5
    ],
    "tour.decals": [
-    2.7,
     3.9,
-    3.4
+    3.4,
+    3.1
    ],
    "tour.demo": [
     0.0,
@@ -2736,104 +3078,107 @@
     0.0
    ],
    "tour.doublearm": [
-    16.8,
     14.5,
-    15.6
+    15.6,
+    12.7
    ],
    "tour.drawn_cable": [
-    15.6,
     9.1,
-    14.0
+    14.0,
+    11.2
    ],
    "tour.drawn_chain": [
-    14.2,
     8.3,
-    12.5
+    12.5,
+    10.5
    ],
    "tour.drawn_hose": [
-    15.2,
     9.2,
-    13.6
+    13.6,
+    10.7
    ],
    "tour.drawn_replace": [
-    4.9,
     2.9,
-    4.3
+    4.3,
+    3.6
    ],
    "tour.eachweather": [
     2.3,
-    2.3,
-    3.2
+    3.2,
+    2.3
    ],
    "tour.emailclip": [
-    2.3,
     3.6,
-    4.3
+    4.3,
+    2.3
    ],
    "tour.explode": [
-    2.4,
     3.6,
-    4.1
+    4.1,
+    2.3
    ],
    "tour.exploded_realistic": [
-    2.4,
     3.7,
-    4.2
+    4.2,
+    4.3
    ],
    "tour.exploded_stack": [
-    2.4,
     3.6,
-    4.1
+    4.1,
+    4.2
    ],
    "tour.exploded_views": [
-    2.4,
     4.3,
-    4.4
+    4.4,
+    2.3
    ],
    "tour.faces": [
     2.4,
-    2.4,
-    4.2
+    4.2,
+    2.3
    ],
    "tour.fade": [
-    7.3,
     13.2,
-    12.7
+    12.7,
+    13.3
+   ],
+   "tour.find_in": [
+    0.0
    ],
    "tour.fine_sea": [
-    7.3,
     4.5,
-    4.3
+    4.3,
+    4.2
    ],
    "tour.finishes": [
-    2.9,
     3.0,
-    3.9
+    3.9,
+    5.2
    ],
    "tour.finishing": [
-    47.2,
     75.9,
-    52.8
+    52.8,
+    49.4
    ],
    "tour.finishview": [
     2.4,
-    2.4,
-    4.4
+    4.4,
+    2.2
    ],
    "tour.flex_avoid": [
-    13.2,
     18.9,
-    11.9
+    11.9,
+    21.3
    ],
    "tour.flex_kinds": [
-    5.0,
     2.9,
-    4.4
+    4.4,
+    3.6
    ],
    "tour.flex_route": [
-    13.3,
     18.9,
-    11.9
+    11.9,
+    21.4
    ],
    "tour.fr_mark": [
     0.0,
@@ -2842,48 +3187,51 @@
    ],
    "tour.from_project": [
     2.6,
-    2.6,
-    4.1
+    4.1,
+    4.5
    ],
    "tour.gcode": [
-    15.8,
     8.8,
-    9.4
+    9.4,
+    8.7
    ],
    "tour.go_shows": [
-    4.5,
     4.6,
-    4.6
+    4.6,
+    3.9
    ],
    "tour.group_parts": [
-    2.8,
     2.9,
-    3.8
+    3.8,
+    2.7
+   ],
+   "tour.hall_floor": [
+    3.1
    ],
    "tour.hand": [
     2.7,
-    2.7,
-    2.6
+    2.6,
+    4.0
    ],
    "tour.hand_key": [
-    7.1,
     13.1,
-    12.6
+    12.6,
+    13.2
    ],
    "tour.hose_clash": [
-    2.8,
     3.9,
-    2.5
+    2.5,
+    4.8
    ],
    "tour.hoses": [
-    13.5,
     11.4,
-    12.5
+    12.5,
+    12.9
    ],
    "tour.house": [
-    3.8,
     2.1,
-    3.5
+    3.5,
+    1.9
    ],
    "tour.house_toolbox": [
     0.1,
@@ -2891,19 +3239,19 @@
     0.1
    ],
    "tour.import_again": [
-    2.9,
     2.8,
-    4.2
+    4.2,
+    3.2
    ],
    "tour.jobcards": [
-    2.4,
     3.7,
-    4.2
+    4.2,
+    2.3
    ],
    "tour.joint": [
-    7.1,
     12.9,
-    12.5
+    12.5,
+    6.8
    ],
    "tour.keys": [
     0.0,
@@ -2916,14 +3264,23 @@
     0.0
    ],
    "tour.labels": [
-    2.3,
     4.3,
-    3.4
+    3.4,
+    2.3
+   ],
+   "tour.lay_line": [
+    7.9
+   ],
+   "tour.lay_touchdown": [
+    2.8
+   ],
+   "tour.lead_bars": [
+    2.3
    ],
    "tour.lead_motions": [
-    7.2,
     10.8,
-    13.4
+    13.4,
+    6.9
    ],
    "tour.learn": [
     0.0,
@@ -2931,9 +3288,9 @@
     0.0
    ],
    "tour.leave_out": [
-    2.5,
     4.3,
-    2.5
+    2.5,
+    3.1
    ],
    "tour.lessons": [
     0.0,
@@ -2947,206 +3304,243 @@
    ],
    "tour.lifting_cog": [
     1.7,
-    1.7,
-    2.4
+    2.4,
+    2.6
    ],
    "tour.lifting_gear": [
     1.9,
-    1.9,
-    2.6
+    2.6,
+    2.9
    ],
    "tour.lifting_hook": [
     2.4,
-    2.4,
-    3.1
+    3.1,
+    3.6
    ],
    "tour.lifting_make": [
-    2.5,
     2.6,
-    4.5
+    4.5,
+    3.7
+   ],
+   "tour.lifting_own_gear": [
+    3.2
    ],
    "tour.lifting_path": [
     3.7,
-    3.7,
-    4.7
+    4.7,
+    5.4
    ],
    "tour.lifting_place": [
     2.0,
-    2.0,
-    2.7
+    2.7,
+    3.0
    ],
    "tour.lifting_plan": [
-    15.8,
     16.2,
-    10.6
+    10.6,
+    8.8
    ],
    "tour.lifting_rig": [
     2.5,
-    2.5,
-    3.3
+    3.3,
+    3.7
    ],
    "tour.lifting_spreader": [
     2.7,
-    2.7,
-    3.4
+    3.4,
+    3.9
+   ],
+   "tour.lifting_wrap": [
+    3.2
    ],
    "tour.lifting_zones": [
     3.2,
-    3.2,
-    4.1
+    4.1,
+    4.6
    ],
    "tour.liquid": [
-    34.2,
     21.0,
-    34.6
+    34.6,
+    21.3
    ],
    "tour.liquid4": [
-    65.3,
     45.6,
-    40.2
+    40.2,
+    63.4
    ],
    "tour.liquid5": [
-    23.6,
     24.1,
-    28.9
+    28.9,
+    20.9
    ],
    "tour.liquid_pocket": [
     2.5,
-    2.5,
-    2.4
+    2.4,
+    2.6
    ],
    "tour.liquid_slosh": [
-    2.5,
     2.8,
-    2.5
+    2.5,
+    2.6
    ],
    "tour.liquid_slot": [
-    2.5,
     2.4,
-    2.5
+    2.5,
+    2.6
    ],
    "tour.liquid_tilt": [
-    2.6,
     2.5,
-    2.5
+    2.5,
+    2.7
    ],
    "tour.liquid_tray": [
-    2.7,
     2.6,
-    2.6
+    2.6,
+    2.8
    ],
    "tour.liquid_wall": [
     2.5,
-    2.5,
-    2.4
+    2.4,
+    2.6
    ],
    "tour.locations": [
     0.0,
     0.0,
     0.0
    ],
+   "tour.look": [
+    0.1
+   ],
    "tour.look_adjust": [
-    2.8,
     2.9,
-    3.8
+    3.8,
+    2.7
    ],
    "tour.looks": [
-    2.8,
     4.3,
-    4.8
+    4.8,
+    2.7
    ],
    "tour.make": [
+    0.0,
     0.0,
     0.0
    ],
    "tour.make_1": [
     43.0,
-    61.5
+    61.5,
+    58.9
    ],
    "tour.make_2": [
     54.6,
-    54.0
+    54.0,
+    51.2
    ],
    "tour.make_3": [
     73.6,
-    95.1
+    95.1,
+    89.3
    ],
    "tour.make_4": [
     93.5,
-    67.5
+    67.5,
+    89.8
    ],
    "tour.make_5": [
     125.4,
-    137.6
+    137.6,
+    111.9
    ],
    "tour.make_6": [
     7.4,
-    7.1
+    7.1,
+    6.7
+   ],
+   "tour.maker_doors": [
+    9.0
+   ],
+   "tour.maker_plan": [
+    3.2
+   ],
+   "tour.maker_workshop": [
+    2.9
+   ],
+   "tour.maker_workshop_inside": [
+    4.2
+   ],
+   "tour.maker_workshop_looks": [
+    2.8
    ],
    "tour.marine": [
     5.1,
-    5.1,
+    3.8,
     3.8
    ],
    "tour.marks": [
-    3.7,
     6.2,
-    6.5
+    6.5,
+    4.8
    ],
    "tour.material_picker": [
     2.9,
-    2.9,
-    3.8
+    3.8,
+    2.7
    ],
    "tour.materials": [
-    2.9,
     3.1,
-    4.0
+    4.0,
+    2.8
    ],
    "tour.measure": [
-    2.8,
     5.2,
-    2.9
+    2.9,
+    5.2
    ],
    "tour.mechanism": [
-    13.1,
     7.7,
-    13.4
+    13.4,
+    15.5
    ],
    "tour.mesh_import": [
-    12.6,
     12.3,
-    9.3
+    9.3,
+    8.7
    ],
    "tour.model_name": [
-    2.8,
     2.7,
-    4.2
+    4.2,
+    3.1
    ],
    "tour.moving_cable": [
     12.5,
-    12.5,
-    21.3
+    21.3,
+    18.1
    ],
    "tour.night": [
-    5.4,
     2.9,
-    3.9
+    3.9,
+    5.4
    ],
    "tour.operator": [
     10.0,
-    10.0,
-    13.1
+    13.1,
+    19.3
+   ],
+   "tour.outdoor_terrain": [
+    2.8
+   ],
+   "tour.overhead_crane": [
+    17.4
    ],
    "tour.own_material": [
-    2.4,
     4.3,
-    4.6
+    4.6,
+    4.4
    ],
    "tour.painted": [
-    4.2,
     2.4,
-    2.4
+    2.4,
+    3.2
    ],
    "tour.panel_back": [
     0.0,
@@ -3159,24 +3553,27 @@
     0.0
    ],
    "tour.paste_across": [
-    4.7,
     2.6,
-    3.5
-   ],
-   "tour.people": [
-    6.4,
-    6.0,
-    8.5
-   ],
-   "tour.place": [
-    2.4,
-    3.6,
+    3.5,
     2.4
    ],
+   "tour.people": [
+    6.0,
+    8.5,
+    11.6
+   ],
+   "tour.pick_row": [
+    0.0
+   ],
+   "tour.place": [
+    3.6,
+    2.4,
+    3.7
+   ],
    "tour.play_view": [
-    6.9,
     12.4,
-    11.1
+    11.1,
+    12.4
    ],
    "tour.poly_haven": [
     0.0,
@@ -3184,49 +3581,49 @@
     0.0
    ],
    "tour.productvideo": [
-    7.0,
     12.7,
-    11.3
+    11.3,
+    12.6
    ],
    "tour.props": [
-    2.8,
     2.7,
-    4.4
+    4.4,
+    4.6
    ],
    "tour.queue": [
-    49.6,
     49.1,
-    94.5
+    94.5,
+    73.0
    ],
    "tour.quicklook": [
-    3.7,
     4.3,
-    5.2
+    5.2,
+    2.3
    ],
    "tour.ralscheme": [
     2.4,
-    2.4,
-    2.6
+    2.6,
+    2.2
    ],
    "tour.ready_made": [
-    6.9,
     12.5,
-    11.2
+    11.2,
+    12.4
    ],
    "tour.realistic_mill": [
-    5.5,
     5.3,
-    4.1
+    4.1,
+    5.3
    ],
    "tour.remove": [
-    2.4,
     3.6,
-    2.4
+    2.4,
+    3.6
    ],
    "tour.render_pace": [
-    2.3,
     2.4,
-    4.1
+    4.1,
+    2.2
    ],
    "tour.render_view": [
     0.0,
@@ -3234,54 +3631,66 @@
     0.0
    ],
    "tour.ride_whole": [
-    7.2,
     7.0,
-    12.5
+    12.5,
+    6.8
    ],
    "tour.rotary4": [
-    12.9,
     11.7,
-    18.5
+    18.5,
+    17.9
    ],
    "tour.rotary5": [
-    8.8,
     8.4,
-    13.5
+    13.5,
+    14.9
    ],
    "tour.schemes": [
-    2.3,
     3.5,
-    3.3
+    3.3,
+    2.2
+   ],
+   "tour.screen": [
+    4.8
+   ],
+   "tour.screen_ready": [
+    4.4
+   ],
+   "tour.screen_shape": [
+    4.5
+   ],
+   "tour.screen_step": [
+    4.3
    ],
    "tour.sea_bends": [
     4.1,
-    4.1,
-    6.9
+    6.9,
+    5.9
    ],
    "tour.sea_cable": [
-    16.7,
     9.4,
-    9.3
+    9.3,
+    16.4
    ],
    "tour.search": [
     0.2,
-    0.2,
-    0.3
+    0.3,
+    0.2
    ],
    "tour.sequence": [
-    5.9,
     9.2,
-    10.5
+    10.5,
+    10.8
    ],
    "tour.sequenceframe": [
-    6.9,
     12.5,
-    7.2
+    7.2,
+    12.8
    ],
    "tour.served": [
-    21.4,
     13.6,
-    15.6
+    15.6,
+    21.3
    ],
    "tour.settings": [
     0.0,
@@ -3289,34 +3698,37 @@
     0.0
    ],
    "tour.setup": [
-    1.7,
     1.0,
-    0.9
+    0.9,
+    1.0
    ],
    "tour.shapes": [
-    4.3,
     6.7,
-    6.4
+    6.4,
+    4.2
    ],
    "tour.side_look": [
     0.0,
     0.0,
     0.0
    ],
+   "tour.sits_on": [
+    4.4
+   ],
    "tour.size_export": [
-    2.8,
     5.0,
-    2.9
+    2.9,
+    5.0
    ],
    "tour.spool": [
-    15.4,
     12.9,
-    8.9
+    8.9,
+    8.0
    ],
    "tour.stack": [
-    7.1,
     12.9,
-    9.9
+    9.9,
+    7.0
    ],
    "tour.start_here": [
     0.0,
@@ -3324,59 +3736,62 @@
     0.0
    ],
    "tour.start_scene": [
-    5.7,
     3.0,
-    4.1
+    4.1,
+    5.7
    ],
    "tour.startlater": [
-    2.3,
     4.2,
-    4.4
+    4.4,
+    4.3
    ],
    "tour.step_bars": [
-    7.1,
     10.9,
-    9.9
+    9.9,
+    6.9
    ],
    "tour.still": [
-    2.4,
     3.7,
-    2.5
+    2.5,
+    4.3
    ],
    "tour.swivel": [
     7.5,
-    7.5,
-    12.1
+    12.1,
+    8.4
    ],
    "tour.toolpath": [
-    30.1,
     19.3,
-    28.7
+    28.7,
+    16.4
    ],
    "tour.tools": [
-    8.3,
     8.4,
-    8.0
+    8.0,
+    12.3
    ],
    "tour.track_drive": [
-    7.6,
     7.5,
-    10.2
+    10.2,
+    7.2
    ],
    "tour.tracks": [
-    7.8,
     7.5,
-    10.4
+    10.4,
+    7.3
    ],
    "tour.turntable": [
-    7.2,
     7.0,
-    12.4
+    12.4,
+    12.8
+   ],
+   "tour.units_tab": [
+    0.1
    ],
    "tour.update": [
-    2.6,
     3.7,
-    2.6
+    2.6,
+    5.6
    ],
    "tour.update_window": [
     0.0,
@@ -3389,64 +3804,67 @@
     0.0
    ],
    "tour.usebox": [
-    2.3,
     4.3,
-    4.1
+    4.1,
+    4.3
    ],
    "tour.vessel": [
-    12.5,
     6.5,
-    11.3
+    11.3,
+    9.2
+   ],
+   "tour.vessel_type": [
+    15.3
    ],
    "tour.vessel_work": [
     14.1,
-    14.1,
-    22.6
+    22.6,
+    13.4
    ],
    "tour.waycover": [
-    7.2,
     7.3,
-    9.5
+    9.5,
+    16.0
    ],
    "tour.waycover2": [
-    7.4,
     7.6,
-    13.2
+    13.2,
+    14.3
    ],
    "tour.weather": [
-    5.8,
     3.0,
-    4.2
+    4.2,
+    5.8
    ],
    "tour.weather_step": [
-    16.0,
     8.3,
-    11.8
+    11.8,
+    15.9
    ],
    "tour.web3d": [
     4.1,
-    4.1,
-    5.0
+    5.0,
+    6.7
    ],
    "tour.web3d_env": [
-    10.7,
     6.3,
-    10.4
+    10.4,
+    8.3
    ],
    "tour.web3d_light": [
-    15.8,
     23.0,
-    17.8
+    17.8,
+    13.0
    ],
    "tour.welds": [
     2.5,
-    2.5,
-    2.7
+    2.7,
+    2.5
    ],
    "tour.welds_cad": [
-    2.4,
     2.5,
-    2.6
+    2.6,
+    2.5
    ],
    "tour.whole_model": [
     0.0,
@@ -3464,38 +3882,38 @@
     0.0
    ],
    "tour.wx_hail": [
-    8.3,
     4.5,
-    6.1
+    6.1,
+    8.1
    ],
    "tour.wx_heat": [
-    3.8,
     1.9,
-    2.8
+    2.8,
+    3.8
    ],
    "tour.wx_mist": [
-    4.9,
     2.5,
-    3.6
+    3.6,
+    4.9
    ],
    "tour.wx_sunrise": [
-    5.0,
     2.6,
-    3.6
+    3.6,
+    4.9
    ],
    "tour.wx_sunset": [
-    4.2,
     2.1,
-    3.0
+    3.0,
+    4.2
    ],
    "tour.wx_thunder": [
-    14.8,
     8.0,
-    10.9
+    10.9,
+    14.5
    ],
    "updates.check": [
-    0.4,
     0.2,
+    0.3,
     0.3
    ],
    "updates.safe": [
@@ -3509,246 +3927,252 @@
     0.1
    ],
    "video.email_clip": [
-    114.2,
     111.1,
-    85.4
+    85.4,
+    85.8
    ],
    "video.finishing": [
     10.5,
-    10.5,
-    8.6
+    8.6,
+    8.1
    ],
    "video.labels": [
-    98.1,
     101.4,
-    156.7
+    156.7,
+    168.7
    ],
    "video.quick_look": [
-    99.5,
     52.1,
-    95.5
+    95.5,
+    78.2
+   ],
+   "view.find_in": [
+    0.5
    ],
    "view.measure": [
-    0.4,
     1.4,
-    1.9
+    1.9,
+    0.6
    ],
    "view.part_rows": [
     2.5,
-    2.5,
-    3.7
+    3.7,
+    2.0
    ],
    "view.part_show": [
-    0.7,
     0.5,
-    1.5
+    1.5,
+    1.2
    ],
    "view.size_export": [
-    0.6,
     0.7,
-    0.7
+    0.7,
+    1.0
    ],
    "weather.fog": [
-    7.4,
     4.9,
-    7.0
+    7.0,
+    7.2
    ],
    "weather.hail": [
-    6.4,
     6.2,
-    6.5
+    6.5,
+    6.3
    ],
    "weather.heat": [
-    4.1,
     2.9,
+    4.0,
     4.0
    ],
    "weather.mist": [
-    2.4,
     4.5,
-    3.3
+    3.3,
+    2.4
    ],
    "weather.rain": [
-    7.0,
     4.9,
-    5.2
+    5.2,
+    3.8
    ],
    "weather.sea": [
     3.4,
-    3.4,
-    3.3
+    3.3,
+    2.6
    ],
    "weather.snow": [
-    5.5,
     5.3,
-    5.2
+    5.2,
+    5.3
    ],
    "weather.step": [
-    1.9,
     1.7,
-    1.6
+    1.6,
+    1.4
    ],
    "weather.sunrise": [
-    4.1,
     2.9,
-    3.2
+    3.2,
+    2.2
    ],
    "weather.sunset": [
-    2.0,
     3.7,
-    3.9
+    3.9,
+    1.9
    ],
    "weather.thunderstorm": [
-    3.4,
     4.3,
-    6.0
+    6.0,
+    3.3
    ],
    "weather.time": [
-    5.7,
     3.8,
-    4.4
+    4.4,
+    4.0
    ],
    "web3d.bake": [
-    38.2,
     38.7,
-    34.8
+    34.8,
+    35.7
    ],
    "web3d.explode": [
-    18.2,
     3.9,
-    15.4
+    15.4,
+    5.6
    ],
    "web3d.export": [
-    20.4,
     45.8,
-    23.5
+    23.5,
+    22.8
    ],
    "web3d.film": [
-    5.4,
     26.2,
-    25.4
+    25.4,
+    18.1
    ],
    "web3d.lead_motions": [
-    3.6,
     8.5,
-    13.7
+    13.7,
+    17.9
    ],
    "web3d.milling": [
-    12.7,
     7.6,
-    7.8
+    7.8,
+    6.4
    ],
    "web3d.moving": [
-    27.8,
     11.1,
-    21.4
+    21.4,
+    19.3
    ],
    "web3d.small": [
-    16.5,
     27.6,
-    17.1
+    17.1,
+    17.5
    ],
    "web3d.surroundings": [
-    12.1,
     12.2,
-    12.5
+    12.5,
+    12.4
    ],
    "web3d.under": [
-    10.7,
     29.0,
-    10.2
+    10.2,
+    9.3
+   ],
+   "web3d.units": [
+    6.6
    ],
    "web3d.welds": [
-    9.9,
     22.1,
-    20.1
+    20.1,
+    9.3
    ],
    "workspace.essentials": [
-    0.6,
     1.1,
-    1.6
+    1.6,
+    1.4
    ],
    "workspace.round3": [
     0.7,
-    0.7,
+    1.9,
     1.9
    ]
   },
   "pcc_windows": {
    "anim.bars": [
-    0.7,
     0.8,
-    0.9
+    0.9,
+    0.7
    ],
    "anim.presets": [
-    0.9,
     0.6,
-    0.6
+    0.6,
+    0.5
    ],
    "anim.xview": [
-    8.5,
     7.6,
-    5.9
+    5.9,
+    6.0
    ],
    "animation.back_to_cad": [
-    1.6,
     2.0,
-    1.6
+    1.6,
+    2.1
    ],
    "animation.clash": [
-    2.3,
     2.4,
-    2.3
+    2.3,
+    2.6
    ],
    "animation.clash_helpers": [
-    4.5,
     2.4,
-    3.0
+    3.0,
+    3.8
    ],
    "animation.clash_model": [
-    3.2,
     1.7,
-    2.2
+    2.2,
+    3.2
    ],
    "animation.edits_kept": [
     0.8,
-    0.8,
-    0.6
+    0.6,
+    0.5
    ],
    "animation.hand_keys": [
-    0.8,
     0.6,
-    0.8
+    0.8,
+    1.5
    ],
    "animation.product_video": [
-    1.0,
     2.4,
-    2.8
+    2.8,
+    1.8
    ],
    "animation.sequence": [
-    4.2,
     2.3,
-    5.2
+    5.2,
+    4.1
    ],
    "animation.sequence_frame": [
-    4.7,
     2.8,
-    2.0
+    2.0,
+    2.1
    ],
    "animation.together": [
-    0.9,
     0.6,
-    0.8
-   ],
-   "animation.user_keys": [
-    0.9,
-    0.5,
+    0.8,
     0.6
    ],
-   "app.click_pick": [
+   "animation.user_keys": [
+    0.5,
     0.6,
+    2.3
+   ],
+   "app.click_pick": [
     0.7,
-    0.8
+    0.8,
+    0.6
    ],
    "app.editors": [
     0.0,
@@ -3761,9 +4185,9 @@
     0.0
    ],
    "app.first_start_view": [
-    0.6,
     0.4,
-    0.6
+    0.6,
+    0.7
    ],
    "app.fr_mark": [
     0.0,
@@ -3781,14 +4205,17 @@
     0.0
    ],
    "app.learning": [
-    0.8,
     0.5,
-    0.6
+    0.6,
+    0.7
+   ],
+   "app.lesson_lay": [
+    5.1
    ],
    "app.lessons": [
-    4.8,
     5.0,
-    3.0
+    3.0,
+    5.0
    ],
    "app.licences": [
     0.0,
@@ -3800,20 +4227,23 @@
     0.0,
     0.0
    ],
+   "app.pick_row": [
+    1.0
+   ],
    "app.quiet": [
     0.0,
     0.0,
     0.0
    ],
    "app.search": [
-    0.8,
+    0.7,
     0.7,
     0.7
    ],
    "app.settings": [
     0.0,
     0.0,
-    0.0
+    0.1
    ],
    "app.start": [
     0.0,
@@ -3825,20 +4255,26 @@
     0.0,
     0.0
    ],
+   "app.switch": [
+    0.6
+   ],
    "app.tools": [
     0.0,
     0.0,
     0.0
    ],
+   "app.units": [
+    0.1
+   ],
    "app.usage": [
-    0.8,
     0.9,
+    0.8,
     0.8
    ],
    "app.view_nav": [
-    1.3,
     0.9,
-    1.0
+    1.0,
+    1.2
    ],
    "app.window_place": [
     0.0,
@@ -3848,307 +4284,331 @@
    "app.windows": [
     0.2,
     0.2,
-    0.2
-   ],
-   "assets.looks": [
-    4.7,
-    2.8,
-    4.3
-   ],
-   "assets.pack": [
-    2.8,
-    3.3,
-    2.9
-   ],
-   "assets.picker": [
-    1.5,
-    1.3,
-    1.5
-   ],
-   "assets.poly_haven": [
-    0.2,
-    0.3,
     0.3
    ],
+   "assets.ambientcg": [
+    0.5
+   ],
+   "assets.looks": [
+    2.8,
+    4.3,
+    3.0
+   ],
+   "assets.pack": [
+    3.3,
+    2.9,
+    1.8
+   ],
+   "assets.picker": [
+    1.3,
+    1.5,
+    0.8
+   ],
+   "assets.poly_haven": [
+    0.3,
+    0.3,
+    0.4
+   ],
    "assets.small": [
-    3.5,
     4.4,
-    4.4
+    4.4,
+    3.6
    ],
    "assets.update": [
-    5.3,
     7.7,
-    6.6
+    6.6,
+    6.3
    ],
    "assets.use_new": [
-    11.9,
     6.7,
-    11.6
+    11.6,
+    7.1
+   ],
+   "backups.after_a_crash": [
+    0.0
    ],
    "backups.makes_one": [
     0.0,
-    0.0,
+    0.1,
     0.1
    ],
+   "cables.grip": [
+    6.7
+   ],
    "cables.lay_line": [
-    5.2,
     5.1,
-    5.9
+    5.9,
+    5.1
    ],
    "camera.curve": [
     0.7,
     0.7,
-    0.7
+    0.5
    ],
    "camera.path": [
-    11.7,
     8.8,
-    11.4
+    11.4,
+    15.7
    ],
    "couplings.motor": [
     0.6,
-    0.6,
+    0.8,
     0.8
    ],
    "decals.add": [
-    3.9,
     3.2,
-    5.0
+    5.0,
+    3.1
    ],
    "demo.cancel": [
-    2.2,
     1.8,
+    2.5,
     2.5
    ],
    "demo.kit": [
-    4.4,
     2.9,
-    3.0
+    3.0,
+    3.9
    ],
    "faces.painted": [
     1.6,
-    1.6,
-    1.9
+    1.9,
+    2.8
    ],
    "faces.undo": [
-    0.6,
     2.1,
-    2.1
+    2.1,
+    2.0
    ],
    "files.model_name": [
     0.6,
-    0.6,
-    0.5
+    0.5,
+    0.9
    ],
    "files.name": [
     0.8,
     0.8,
-    0.8
+    1.1
    ],
    "gcode.acceleration": [
-    0.8,
     2.2,
-    0.6
+    0.6,
+    1.8
    ],
    "gcode.round": [
-    3.5,
     2.4,
-    3.2
+    3.2,
+    2.4
    ],
    "heavy.clash": [
-    2.0,
     2.5,
-    0.9
+    0.9,
+    2.8
+   ],
+   "heavy.crane_drag": [
+    9.7
    ],
    "heavy.demo": [
-    79.9,
     80.2,
-    86.9
+    86.9,
+    111.9
    ],
    "heavy.explode": [
     0.1,
     0.1,
-    0.1
+    0.0
    ],
    "heavy.freeways": [
     1.9,
     1.9,
-    1.9
+    1.0
    ],
    "heavy.import": [
-    5.4,
     5.5,
-    4.0
+    4.0,
+    4.5
+   ],
+   "heavy.import_into_project": [
+    9.4
    ],
    "heavy.import_stages": [
     4.4,
-    4.4,
-    3.2
+    3.2,
+    3.6
    ],
    "heavy.liquid": [
-    27.4,
     27.3,
-    27.9
+    27.9,
+    31.7
    ],
    "heavy.liquid4": [
-    110.9,
     149.1,
-    109.7
+    109.7,
+    148.7
+   ],
+   "heavy.maker_workshop": [
+    1.4
    ],
    "heavy.mesh": [
-    1.7,
     1.3,
-    1.7
+    1.7,
+    1.4
    ],
    "heavy.milling": [
-    3.0,
     3.1,
-    3.1
+    3.1,
+    4.4
    ],
    "heavy.milling_finish": [
-    8.5,
     8.6,
-    6.4
+    6.4,
+    6.3
    ],
    "heavy.part_show": [
-    1.1,
     1.2,
-    1.0
+    1.0,
+    1.3
    ],
    "heavy.playback": [
     1.5,
-    1.5,
-    1.1
+    1.1,
+    0.1
    ],
    "heavy.scene": [
-    3.5,
     3.6,
+    2.7,
     2.7
    ],
    "heavy.spool": [
-    11.6,
     11.4,
-    8.6
+    8.6,
+    8.9
+   ],
+   "heavy.terrain": [
+    3.5
    ],
    "heavy.vessel": [
     2.8,
     2.8,
-    2.8
+    5.9
    ],
    "heavy.web3d": [
     5.3,
-    5.3,
-    3.7
+    3.7,
+    2.7
    ],
    "heavy.web3d_bake": [
-    32.7,
     44.3,
-    32.3
+    32.3,
+    34.3
    ],
    "heavy.welds": [
-    9.4,
     9.3,
+    7.4,
     7.4
    ],
    "heavy.work": [
     0.4,
     0.4,
-    0.4
+    0.5
    ],
    "house.bake": [
-    31.9,
     43.4,
-    42.8
+    42.8,
+    40.6
    ],
    "house.toolbox": [
-    47.9,
     46.3,
-    32.0
+    32.0,
+    48.3
    ],
    "import.again": [
     2.4,
-    2.4,
-    2.5
-   ],
-   "import.crane": [
-    2.7,
-    2.9,
-    2.7
-   ],
-   "import.drop": [
-    2.4,
-    1.8,
+    2.5,
     2.4
    ],
+   "import.crane": [
+    2.9,
+    2.7,
+    3.3
+   ],
+   "import.drop": [
+    1.8,
+    2.4,
+    1.7
+   ],
    "import.leave_out": [
-    6.4,
     4.9,
-    5.8
+    5.8,
+    6.3
    ],
    "import.machine": [
-    2.0,
     1.9,
-    1.6
+    1.6,
+    1.9
    ],
    "import.materials": [
     1.6,
-    1.6,
-    2.0
+    2.0,
+    2.7
    ],
    "import.mesh": [
-    1.3,
     1.0,
-    0.9
+    0.9,
+    1.4
    ],
    "import.mesh_fbx": [
-    2.7,
     1.9,
-    1.9
+    1.9,
+    2.5
    ],
    "import.settings": [
-    10.4,
     5.9,
-    10.1
+    10.1,
+    8.0
    ],
    "import.shapes": [
-    2.2,
     2.6,
-    1.9
+    1.9,
+    2.3
    ],
    "import.speed": [
-    11.9,
     7.9,
-    8.4
+    8.4,
+    12.1
    ],
    "import.up_axis": [
-    0.8,
     2.2,
-    2.2
+    2.2,
+    1.8
    ],
    "joints.cylinder": [
-    2.6,
     1.7,
-    2.0
+    2.0,
+    2.6
    ],
    "joints.mechanism": [
-    2.6,
     1.7,
-    1.9
+    1.9,
+    1.5
    ],
    "joints.rotate": [
-    0.8,
     0.6,
-    0.5
+    0.5,
+    0.6
    ],
    "joints.show": [
-    0.6,
     0.4,
-    0.6
+    0.6,
+    1.5
+   ],
+   "joints.sits_on": [
+    0.4
    ],
    "joints.stack": [
-    0.8,
     1.7,
-    0.6
+    0.6,
+    0.8
    ],
    "libraries.blendkit": [
     0.0,
@@ -4166,324 +4626,369 @@
     0.0
    ],
    "libraries.travel_check": [
-    0.8,
     0.9,
-    0.8
+    0.8,
+    0.9
+   ],
+   "lifting.gear_fold": [
+    1.8
    ],
    "lifting.gear_window": [
-    2.8,
     2.7,
-    2.6
+    2.6,
+    1.8
    ],
    "lifting.ground": [
-    6.2,
     3.7,
-    6.0
+    6.0,
+    3.9
    ],
    "lifting.hang": [
-    2.8,
     3.4,
-    5.2
+    5.2,
+    4.9
    ],
    "lifting.hook": [
-    3.7,
     1.2,
-    3.7
+    3.7,
+    4.5
    ],
    "lifting.make": [
-    6.9,
     6.5,
-    8.5
+    8.5,
+    5.9
+   ],
+   "lifting.multi_sheet": [
+    11.9
+   ],
+   "lifting.multi_slider": [
+    5.5
+   ],
+   "lifting.own_gear": [
+    3.8
+   ],
+   "lifting.own_gear_use": [
+    4.4
    ],
    "lifting.path": [
-    6.3,
     9.2,
-    7.7
+    7.7,
+    5.3
    ],
    "lifting.place": [
-    4.3,
     3.1,
+    4.4,
     4.4
    ],
    "lifting.plan": [
-    14.8,
     11.1,
-    13.4
+    13.4,
+    5.8
    ],
    "lifting.reeve": [
-    3.8,
     2.4,
-    3.9
+    3.9,
+    3.2
    ],
    "lifting.setup": [
-    6.8,
     7.8,
-    6.3
+    6.3,
+    6.0
    ],
    "lifting.user_tests": [
-    3.0,
     1.7,
-    3.6
+    3.6,
+    3.5
+   ],
+   "lifting.wrap": [
+    6.1
    ],
    "lifting.zones": [
-    4.7,
     5.6,
-    7.3
+    7.3,
+    2.5
+   ],
+   "look.modes": [
+    0.1
    ],
    "looks.adjust": [
-    8.7,
     5.5,
-    7.8
+    7.8,
+    6.5
    ],
    "looks.cutaway": [
-    8.6,
     8.3,
-    8.2
-   ],
-   "looks.finishes": [
-    10.4,
-    10.7,
-    14.5
-   ],
-   "looks.marine": [
-    2.9,
-    3.1,
-    2.2
-   ],
-   "looks.own_material": [
-    0.8,
-    2.1,
-    0.5
-   ],
-   "looks.picker": [
-    6.8,
-    7.0,
+    8.2,
     8.6
    ],
+   "looks.finishes": [
+    10.7,
+    14.5,
+    13.2
+   ],
+   "looks.marine": [
+    3.1,
+    2.2,
+    2.8
+   ],
+   "looks.own_material": [
+    2.1,
+    0.5,
+    2.0
+   ],
+   "looks.picker": [
+    7.0,
+    8.6,
+    9.1
+   ],
    "looks.plain_steel": [
-    4.0,
     6.6,
-    4.7
+    4.7,
+    6.5
    ],
    "looks.rust": [
-    15.0,
     14.3,
-    9.2
+    9.2,
+    10.8
    ],
    "looks.served_cable": [
-    7.7,
     10.4,
-    10.6
+    10.6,
+    9.8
    ],
    "looks.weld_cad": [
-    3.8,
     5.1,
-    4.0
+    4.0,
+    3.8
    ],
    "looks.weld_gap": [
     1.6,
-    1.6,
-    1.9
+    1.9,
+    2.1
    ],
    "looks.weld_symbols": [
-    6.2,
     2.2,
-    5.6
+    5.6,
+    3.1
    ],
    "looks.welds": [
-    5.8,
     4.1,
-    7.7
+    7.7,
+    7.8
    ],
    "machining.waycover": [
-    4.9,
     4.5,
-    3.4
+    3.4,
+    4.5
    ],
    "machining.waycover_two": [
-    2.8,
     2.0,
-    2.8
-   ],
-   "make.parts_list": [
-    0.6,
-    0.8,
-    0.6
-   ],
-   "milling.air": [
-    7.3,
-    9.1,
-    9.3
-   ],
-   "milling.chips": [
-    1.5,
-    1.0,
-    1.4
-   ],
-   "milling.cut": [
-    1.2,
-    2.3,
-    1.2
-   ],
-   "milling.cut_look": [
-    1.1,
-    3.4,
-    2.4
-   ],
-   "milling.fast_map": [
-    9.8,
-    10.0,
-    9.5
-   ],
-   "milling.liquid": [
-    49.0,
-    62.0,
-    47.2
-   ],
-   "milling.marks": [
-    24.2,
-    23.2,
-    18.6
-   ],
-   "milling.rotary": [
-    21.5,
-    19.9,
-    15.5
-   ],
-   "milling.shows_program": [
-    5.3,
-    7.2,
-    3.9
-   ],
-   "milling.tools": [
-    1.0,
-    0.7,
-    1.3
-   ],
-   "model.two_copies": [
-    0.9,
-    2.4,
-    0.6
-   ],
-   "model.update": [
-    1.7,
-    2.3,
+    2.8,
     1.9
    ],
-   "model.update_keeps": [
+   "make.instructions": [
+    31.0
+   ],
+   "make.parts_list": [
+    0.8,
     0.6,
+    0.5
+   ],
+   "maker.doors": [
+    2.2
+   ],
+   "maker.looks": [
+    4.0
+   ],
+   "maker.plan": [
+    2.0
+   ],
+   "maker.terrain": [
+    2.7
+   ],
+   "maker.workshop": [
+    8.3
+   ],
+   "milling.air": [
+    9.1,
+    9.3,
+    8.4
+   ],
+   "milling.chips": [
+    1.0,
+    1.4,
+    3.4
+   ],
+   "milling.cut": [
+    2.3,
+    1.2,
+    1.1
+   ],
+   "milling.cut_look": [
+    3.4,
+    2.4,
+    2.0
+   ],
+   "milling.fast_map": [
+    10.0,
+    9.5,
+    9.7
+   ],
+   "milling.liquid": [
+    62.0,
+    47.2,
+    28.9
+   ],
+   "milling.marks": [
+    23.2,
+    18.6,
+    21.3
+   ],
+   "milling.rotary": [
+    19.9,
+    15.5,
+    20.2
+   ],
+   "milling.shows_program": [
+    7.2,
+    3.9,
+    3.4
+   ],
+   "milling.tools": [
+    0.7,
+    1.3,
+    1.1
+   ],
+   "model.two_copies": [
+    2.4,
+    0.6,
+    1.6
+   ],
+   "model.update": [
+    2.3,
+    1.9,
+    2.4
+   ],
+   "model.update_keeps": [
+    1.9,
     1.9,
     1.9
    ],
    "model.update_safe": [
-    2.4,
     1.7,
-    2.0
+    2.0,
+    3.6
    ],
    "motion.doublearm": [
-    10.6,
     10.3,
-    8.4
-   ],
-   "motion.drawn": [
-    8.6,
-    8.2,
+    8.4,
     6.1
    ],
+   "motion.drawn": [
+    8.2,
+    6.1,
+    5.1
+   ],
    "motion.exploded_views": [
-    8.4,
     4.7,
-    8.7
+    8.7,
+    7.0
    ],
    "motion.flex": [
-    8.0,
     5.8,
-    4.7
+    4.7,
+    6.2
    ],
    "motion.flex_avoid": [
-    15.4,
     15.3,
-    15.5
-   ],
-   "motion.flex_kinds": [
-    6.2,
-    4.8,
-    3.2
-   ],
-   "motion.gcode": [
-    4.0,
-    3.0,
-    2.9
-   ],
-   "motion.hose_clash": [
-    13.1,
-    6.6,
+    15.5,
     13.5
    ],
+   "motion.flex_kinds": [
+    4.8,
+    3.2,
+    5.1
+   ],
+   "motion.gcode": [
+    3.0,
+    2.9,
+    3.0
+   ],
+   "motion.hose_clash": [
+    6.6,
+    13.5,
+    6.2
+   ],
    "motion.hover": [
-    0.8,
     0.6,
+    0.5,
     0.5
    ],
    "motion.joint_arrows": [
     0.6,
-    0.6,
-    0.8
+    0.8,
+    0.6
+   ],
+   "motion.lead_bars": [
+    0.6
    ],
    "motion.lead_motion": [
     0.8,
-    0.8,
-    2.4
+    2.4,
+    0.6
    ],
    "motion.moving_cable": [
-    11.6,
     11.2,
-    8.4
+    8.4,
+    11.3
    ],
    "motion.paths": [
-    4.8,
     5.1,
-    6.2
+    6.2,
+    5.7
    ],
    "motion.realistic": [
-    13.3,
     14.4,
-    14.1
+    14.1,
+    13.2
    ],
    "motion.sea_bends": [
-    3.9,
     4.0,
-    5.3
+    5.3,
+    2.9
    ],
    "motion.sea_cable": [
-    5.3,
     7.0,
-    5.2
+    5.2,
+    5.3
+   ],
+   "motion.sea_cable_current": [
+    10.8
    ],
    "motion.spool": [
-    5.2,
     10.0,
-    6.4
+    6.4,
+    9.6
    ],
    "motion.swivel": [
-    4.9,
     3.1,
-    5.4
+    5.4,
+    3.0
    ],
    "motion.toolchange": [
-    9.0,
     8.8,
+    3.9,
     3.9
    ],
    "motion.track_drive": [
-    3.7,
     2.0,
-    2.6
+    2.6,
+    4.0
    ],
    "motion.tracks": [
-    6.4,
     6.3,
-    4.7
+    4.7,
+    3.8
    ],
    "online.allow": [
     0.0,
@@ -4492,8 +4997,8 @@
    ],
    "outputs.customer": [
     3.2,
-    3.2,
-    2.4
+    2.4,
+    3.3
    ],
    "panel.app_layout": [
     0.0,
@@ -4501,9 +5006,9 @@
     0.0
    ],
    "panel.client_unlock": [
-    0.8,
     0.7,
-    0.6
+    0.6,
+    2.0
    ],
    "panel.folds": [
     0.0,
@@ -4511,198 +5016,219 @@
     0.0
    ],
    "panel.side_look": [
-    0.8,
     0.6,
-    0.6
+    0.6,
+    0.9
    ],
    "panel.two": [
-    0.7,
     0.4,
-    0.6
+    0.6,
+    0.8
    ],
    "panel.workspaces": [
-    1.6,
     2.8,
-    2.8
-   ],
-   "people.walk": [
-    4.4,
-    7.2,
-    4.2
-   ],
-   "place.copy": [
-    1.8,
-    2.0,
-    1.8
-   ],
-   "place.copy_cable": [
-    3.2,
-    3.0,
-    2.0
-   ],
-   "place.from_project": [
-    3.6,
-    3.5,
-    5.1
-   ],
-   "place.move": [
-    1.8,
-    1.3,
+    2.8,
     1.7
    ],
+   "people.walk": [
+    7.2,
+    4.2,
+    3.3
+   ],
+   "place.copy": [
+    2.0,
+    1.8,
+    1.0
+   ],
+   "place.copy_cable": [
+    3.0,
+    2.0,
+    3.2
+   ],
+   "place.from_project": [
+    3.5,
+    5.1,
+    3.7
+   ],
+   "place.move": [
+    1.3,
+    1.7,
+    1.0
+   ],
    "place.paste_across": [
-    2.8,
     3.2,
-    5.3
+    5.3,
+    3.7
    ],
    "place.remove": [
-    1.8,
     1.0,
-    1.3
+    1.3,
+    1.8
    ],
    "project.in_use_save": [
-    1.2,
     0.8,
-    0.6
+    0.6,
+    0.5
    ],
    "project.newer": [
     0.9,
     0.9,
-    0.9
+    0.7
    ],
    "project.read_only": [
-    0.6,
     0.5,
-    0.6
+    0.6,
+    0.9
    ],
    "project.reopen": [
-    0.9,
     0.8,
-    0.6
+    0.6,
+    0.9
    ],
    "queue.frame_shown": [
-    5.9,
     4.5,
-    4.4
+    4.4,
+    5.4
    ],
    "queue.one_queue": [
-    8.5,
     6.9,
-    8.0
+    8.0,
+    5.2
    ],
    "queue.schemes": [
-    4.6,
     3.3,
-    5.8
+    5.8,
+    3.1
    ],
    "queue.words": [
-    0.8,
     0.9,
+    0.5,
     0.5
    ],
    "render.cpu": [
-    12.4,
     12.6,
-    16.2
+    16.2,
+    8.5
    ],
    "render.pace": [
     0.0,
-    0.0,
-    0.1
+    0.1,
+    0.0
    ],
    "render.stop": [
-    1.8,
     1.7,
-    1.7
+    1.7,
+    2.2
    ],
    "rules.switch": [
-    2.0,
     1.6,
-    1.5
+    1.5,
+    1.6
    ],
    "scene.blur": [
-    0.6,
     0.8,
-    0.8
+    0.8,
+    0.4
    ],
    "scene.format_fit": [
-    0.8,
     0.7,
+    0.8,
     0.8
    ],
    "scene.hall": [
-    3.5,
     4.4,
-    3.4
+    3.4,
+    2.4
+   ],
+   "scene.hall_floor": [
+    7.2
    ],
    "scene.looks": [
     3.8,
     3.8,
-    3.8
+    4.0
    ],
    "scene.ocean_types": [
-    25.5,
     19.0,
-    25.1
+    25.1,
+    43.1
+   ],
+   "scene.overhead_crane": [
+    9.8
    ],
    "scene.props": [
-    5.0,
     3.7,
-    3.6
+    3.6,
+    4.5
    ],
    "scene.render_view": [
-    2.5,
     3.3,
-    1.9
+    1.9,
+    3.1
    ],
    "scene.render_view_window": [
-    2.1,
     1.2,
-    2.1
+    2.1,
+    1.2
    ],
    "scene.sales": [
     8.6,
-    8.6,
-    6.2
+    6.2,
+    8.1
+   ],
+   "scene.screen_step": [
+    4.6
+   ],
+   "scene.screens": [
+    7.0
+   ],
+   "scene.screens_ready": [
+    4.0
+   ],
+   "scene.screens_shape": [
+    4.3
    ],
    "scene.sea": [
-    2.8,
     3.1,
-    3.9
+    3.9,
+    3.7
    ],
    "scene.sea_detail": [
-    38.9,
     33.6,
-    37.8
+    37.8,
+    33.5
    ],
    "scene.sea_ground": [
-    3.1,
     3.5,
-    4.1
+    4.1,
+    4.2
    ],
    "scene.sea_horizon": [
-    4.0,
     6.0,
-    3.6
+    3.6,
+    5.3
    ],
    "scene.sea_spec": [
-    14.0,
     8.0,
-    10.6
+    10.6,
+    17.4
    ],
    "scene.vessel_motion": [
-    4.0,
     2.0,
-    2.5
+    2.5,
+    2.1
+   ],
+   "scene.vessel_on_type": [
+    27.3
    ],
    "scene.vessel_work": [
-    12.6,
     13.4,
-    9.0
+    9.0,
+    9.4
    ],
    "scene.views": [
     0.6,
-    0.6,
+    0.8,
     0.8
    ],
    "settings.colours": [
@@ -4711,8 +5237,8 @@
     0.0
    ],
    "settings.kept": [
-    0.0,
     0.1,
+    0.0,
     0.0
    ],
    "settings.keys": [
@@ -4727,837 +5253,871 @@
    ],
    "states.poses": [
     0.6,
-    0.6,
-    0.5
+    0.5,
+    0.9
    ],
    "structure.move": [
-    0.8,
     0.6,
-    0.6
+    0.6,
+    0.9
    ],
    "structure.unlock_popup": [
     0.8,
-    0.8,
-    0.4
+    0.4,
+    0.6
    ],
    "toolchange.person": [
-    10.2,
     7.3,
-    5.8
+    5.8,
+    6.2
    ],
    "tour.go_shows": [
-    5.3,
     3.9,
-    3.8
+    3.8,
+    3.9
    ],
    "updates.check": [
-    0.6,
     0.4,
-    1.1
+    1.1,
+    0.4
    ],
    "updates.safe": [
     0.0,
-    0.0,
+    0.1,
     0.1
    ],
    "updates.window": [
     10.2,
-    10.2,
-    10.3
+    10.3,
+    10.2
    ],
    "video.email_clip": [
-    137.8,
     89.8,
-    118.7
+    118.7,
+    101.6
    ],
    "video.finishing": [
-    11.9,
     13.3,
-    7.3
+    7.3,
+    5.9
    ],
    "video.quick_look": [
-    103.8,
     101.5,
-    59.2
+    59.2,
+    81.7
+   ],
+   "view.find_in": [
+    0.6
    ],
    "view.measure": [
-    0.7,
     1.9,
+    0.5,
     0.5
    ],
    "view.part_rows": [
-    3.1,
     4.8,
-    2.3
-   ],
-   "view.part_show": [
-    0.8,
-    0.5,
-    0.8
-   ],
-   "view.size_export": [
-    1.0,
-    0.7,
-    0.5
-   ],
-   "weather.fog": [
-    9.2,
-    7.8,
-    5.6
-   ],
-   "weather.hail": [
-    5.1,
-    6.2,
-    6.6
-   ],
-   "weather.heat": [
-    4.7,
-    4.3,
-    4.2
-   ],
-   "weather.mist": [
-    4.8,
-    4.7,
-    4.6
-   ],
-   "weather.rain": [
-    7.7,
-    4.1,
-    5.4
-   ],
-   "weather.sea": [
-    2.6,
-    3.6,
+    2.3,
     3.6
    ],
-   "weather.snow": [
+   "view.part_show": [
+    0.5,
+    0.8,
+    0.4
+   ],
+   "view.size_export": [
+    0.7,
+    0.5,
+    1.2
+   ],
+   "weather.fog": [
+    7.8,
     5.6,
-    5.9,
-    5.7
+    4.1
    ],
-   "weather.step": [
-    2.0,
-    2.1,
-    1.5
-   ],
-   "weather.sunrise": [
-    4.4,
-    5.3,
-    2.8
-   ],
-   "weather.sunset": [
-    4.4,
-    4.0,
-    2.1
-   ],
-   "weather.thunderstorm": [
-    6.6,
-    6.4,
-    4.7
-   ],
-   "weather.time": [
+   "weather.hail": [
     6.2,
-    5.9,
-    4.4
-   ],
-   "web3d.bake": [
-    30.5,
-    29.6,
-    30.2
-   ],
-   "web3d.explode": [
-    8.1,
-    9.9,
-    6.3
-   ],
-   "web3d.export": [
-    23.6,
-    15.0,
-    25.7
-   ],
-   "web3d.film": [
-    14.6,
-    14.2,
-    12.8
-   ],
-   "web3d.lead_motions": [
-    7.5,
-    5.2,
+    6.6,
     6.5
    ],
+   "weather.heat": [
+    4.3,
+    4.2,
+    4.4
+   ],
+   "weather.mist": [
+    4.7,
+    4.6,
+    4.7
+   ],
+   "weather.rain": [
+    4.1,
+    5.4,
+    3.9
+   ],
+   "weather.sea": [
+    3.6,
+    3.6,
+    1.7
+   ],
+   "weather.snow": [
+    5.9,
+    5.7,
+    4.2
+   ],
+   "weather.step": [
+    2.1,
+    1.5,
+    1.1
+   ],
+   "weather.sunrise": [
+    5.3,
+    2.8,
+    4.4
+   ],
+   "weather.sunset": [
+    4.0,
+    2.1,
+    2.9
+   ],
+   "weather.thunderstorm": [
+    6.4,
+    4.7,
+    7.5
+   ],
+   "weather.time": [
+    5.9,
+    4.4,
+    4.6
+   ],
+   "web3d.bake": [
+    29.6,
+    30.2,
+    29.6
+   ],
+   "web3d.explode": [
+    9.9,
+    6.3,
+    16.3
+   ],
+   "web3d.export": [
+    15.0,
+    25.7,
+    14.6
+   ],
+   "web3d.film": [
+    14.2,
+    12.8,
+    10.6
+   ],
+   "web3d.lead_motions": [
+    5.2,
+    6.5,
+    10.4
+   ],
    "web3d.milling": [
-    9.8,
     6.0,
-    10.2
+    10.2,
+    13.0
    ],
    "web3d.moving": [
-    11.0,
     12.7,
-    30.8
+    30.8,
+    24.7
    ],
    "web3d.small": [
-    83.1,
     10.3,
-    13.4
+    13.4,
+    9.5
    ],
    "web3d.surroundings": [
-    11.4,
     13.2,
-    25.0
+    25.0,
+    8.9
    ],
    "web3d.under": [
-    9.1,
     27.4,
-    11.4
+    11.4,
+    16.3
+   ],
+   "web3d.units": [
+    7.5
    ],
    "web3d.welds": [
-    25.5,
     31.2,
-    10.1
+    10.1,
+    12.7
    ],
    "workspace.essentials": [
-    0.8,
     1.3,
-    0.5
+    0.5,
+    0.4
    ],
    "workspace.round3": [
-    0.6,
     2.5,
-    1.4
+    1.4,
+    0.9
    ]
   },
   "pytest_big": {
    "tests/test_air.py::test_queue_render_blows_the_part_clean": [
-    42.9,
     48.1,
-    38.6
-   ],
-   "tests/test_builtin_models_clean.py::test_the_app_finds_nothing_in_the_model_itself_in_the_at40": [
-    35.5,
-    24.6,
-    22.1
-   ],
-   "tests/test_cable_sea_side_0408_independent.py::test_a_spline_with_0_1_mm_noise_reads[0]": [
-    21.6
+    38.6,
+    27.1
    ],
    "tests/test_chips.py::test_queue_render_shows_chips": [
-    116.8,
     115.8,
-    147.0
+    147.0,
+    118.8
    ],
    "tests/test_clash.py::test_double_arm_held_tools_are_skipped_and_reported_when_left_behind": [
-    158.6,
     74.8,
-    90.4
+    90.4,
+    122.3
    ],
-   "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.25]": [
-    20.3,
-    33.1
+   "tests/test_clash_pool.py::test_same_rows_with_or_without_helpers": [
+    25.9
    ],
    "tests/test_clash_small_points.py::test_made_crane_coarse_and_fine_frames_give_no_rows[0.6]": [
-    37.9,
     33.8,
-    48.0
+    48.0,
+    33.0
    ],
    "tests/test_compat_projects.py::test_the_project_made_now_opens_the_same": [
-    41.5,
     22.9,
-    30.4
+    30.4,
+    67.0
    ],
    "tests/test_coolant_liquid.py::test_a_part_hidden_after_the_bake_gives_a_new_bake_that_is_shown": [
-    25.8,
     33.4,
-    32.0
+    32.0,
+    42.5
    ],
    "tests/test_coolant_liquid.py::test_the_charts_come_from_the_machine": [
-    20.5,
     23.3,
-    20.3
+    20.3,
+    22.3
    ],
    "tests/test_coolant_liquid_independent.py::test_bookkeeping_at_every_sampled_frame": [
-    30.4
+    30.4,
+    28.8
    ],
    "tests/test_coolant_liquid_independent.py::test_helpers_give_the_same_depths_bit_for_bit": [
-    36.6
+    36.6,
+    32.7
    ],
    "tests/test_coolant_liquid_independent.py::test_render_queue_path_bakes_when_needed": [
-    21.2
-   ],
-   "tests/test_coolant_liquid_independent.py::test_the_bake_does_not_depend_on_the_frame_shown": [
-    20.4
+    21.2,
+    20.3
    ],
    "tests/test_coolant_liquid_independent.py::test_unsaved_bake_moves_next_to_the_project_and_reopens": [
-    25.4
+    25.4,
+    22.4
    ],
    "tests/test_coolant_liquid_rotary.py::test_4th_axis_charts_round_the_bar": [
-    74.7,
     42.0,
-    50.4
+    50.4,
+    77.4
    ],
    "tests/test_coolant_liquid_rotary.py::test_trunnion_charts_ride_on_c_a_and_x": [
-    29.7
+    29.7,
+    27.1
    ],
    "tests/test_coolant_liquid_rotary_independent.py::test_4_bookkeeping_exact": [
-    59.3,
     62.6,
-    69.1
+    69.1,
+    73.7
    ],
    "tests/test_coolant_liquid_rotary_independent.py::test_4_helpers_and_frame_shown_do_not_change_the_bake": [
-    57.6,
     41.7,
-    46.8
+    46.8,
+    51.1
    ],
    "tests/test_coolant_liquid_rotary_independent.py::test_5_bookkeeping_exact": [
-    26.3,
     28.2,
-    30.5
+    30.5,
+    35.0
    ],
    "tests/test_coolant_liquid_rotary_independent.py::test_cancel_half_way_leaves_nothing_whole": [
-    20.6,
     21.7,
-    23.3
+    23.3,
+    25.6
    ],
    "tests/test_coolant_liquid_rotary_independent.py::test_old_project_without_chain_asks_for_build": [
     26.6,
-    29.0
+    29.0,
+    32.5
+   ],
+   "tests/test_copy.py::test_clash_check_sees_both_cranes": [
+    29.2
    ],
    "tests/test_demo_project.py::test_cancel_at_the_import_then_make_it_again": [
-    25.1
+    25.1,
+    20.9
    ],
    "tests/test_demo_project.py::test_no_clash_and_the_park_left_out_by_its_tag": [
-    69.2,
     72.4,
-    108.3
+    108.3,
+    74.8
    ],
    "tests/test_demo_vessel.py::test_every_turning_part_turns_free": [
-    36.7,
     45.6,
-    46.0
+    46.0,
+    55.9
+   ],
+   "tests/test_email_clip.py::test_the_clip_has_its_cards_and_the_size_it_says": [
+    21.6
    ],
    "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[0]": [
-    43.2,
     65.6,
-    88.2
+    88.2,
+    60.6
    ],
    "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[1]": [
-    54.6,
     80.8,
-    61.4
+    61.4,
+    61.2
    ],
    "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[2]": [
-    48.3,
     69.4,
-    76.1
+    76.1,
+    70.2
    ],
    "tests/test_fast3axis_hole.py::test_no_column_of_the_block_is_dropped[3]": [
-    59.3,
     85.3,
-    69.0
+    69.0,
+    68.1
+   ],
+   "tests/test_find_in.py::test_every_row_is_found_from_its_part_and_its_jump_picks_it[welds]": [
+    45.1
    ],
    "tests/test_flex_avoid.py::test_a_via_point_in_the_block_is_a_clash_row": [
-    21.5,
     22.0,
-    23.1
+    23.1,
+    31.6
    ],
    "tests/test_house_blender.py::test_checker_passes_with_no_error": [
-    187.0,
     137.1,
-    135.9
+    135.9,
+    179.8
    ],
    "tests/test_house_independent.py::test_blender_one_moment_after_importing_twice": [
-    20.6
-   ],
-   "tests/test_idprops.py::test_queue_makes_the_mp4_after_the_count_changed": [
-    20.2
+    20.6,
+    28.8
    ],
    "tests/test_lessons_basics.py::test_view_show_me_and_build_it_yourself_make_the_same_project[basics_render]": [
-    20.2,
     25.9,
-    23.1
+    23.1,
+    22.5
+   ],
+   "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-100]": [
+    25.3
    ],
    "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-1600]": [
     20.3,
-    25.1
+    25.1,
+    35.2
+   ],
+   "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-300]": [
+    27.2
    ],
    "tests/test_lifting_cranes_own_poses.py::test_own_poses_go_no_deeper[CC-750]": [
     20.1,
-    24.8
+    24.8,
+    34.7
    ],
    "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[AT-100]": [
-    25.0,
     26.2,
-    32.7
-   ],
-   "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[KB-20]": [
-    24.8,
-    24.5,
-    29.3
-   ],
-   "tests/test_lifting_drawing_independent.py::test_app_6_drawings_of_each_step": [
-    60.6,
-    29.0,
-    38.5
-   ],
-   "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[0]": [
-    54.4,
-    30.2,
-    42.4
-   ],
-   "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[4]": [
-    31.7
-   ],
-   "tests/test_lifting_make_app_at_b.py::test_made_at_crane_in_the_app[3]": [
-    37.7,
-    31.2,
-    43.1
-   ],
-   "tests/test_lifting_make_app_at_c.py::test_made_at_crane_in_the_app[2]": [
-    69.9,
-    43.1,
-    61.0
-   ],
-   "tests/test_lifting_make_app_at_d.py::test_made_at_crane_in_the_app[1]": [
-    33.3,
-    80.8,
+    32.7,
     49.9
    ],
-   "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[0]": [
-    72.6,
+   "tests/test_lifting_cranes_own_poses.py::test_pose_animation_from_set_up_is_clean[KB-20]": [
+    24.5,
+    29.3,
+    41.6
+   ],
+   "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[0]": [
+    30.2,
+    42.4,
+    54.0
+   ],
+   "tests/test_lifting_make_app_at_a.py::test_made_at_crane_in_the_app[4]": [
+    31.7,
+    37.8
+   ],
+   "tests/test_lifting_make_app_at_b.py::test_made_at_crane_in_the_app[3]": [
+    31.2,
+    43.1,
+    24.7
+   ],
+   "tests/test_lifting_make_app_at_c.py::test_made_at_crane_in_the_app[2]": [
+    43.1,
+    61.0,
+    49.6
+   ],
+   "tests/test_lifting_make_app_at_d.py::test_made_at_crane_in_the_app[1]": [
+    80.8,
     49.9,
-    74.4
+    26.9
+   ],
+   "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[0]": [
+    49.9,
+    74.4,
+    50.5
    ],
    "tests/test_lifting_make_app_cc_a.py::test_made_cc_crane_in_the_app[4]": [
-    94.1,
     53.3,
-    79.1
+    79.1,
+    53.0
    ],
    "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[3]": [
-    175.8,
     121.8,
-    103.2
+    103.2,
+    105.2
    ],
    "tests/test_lifting_make_app_cc_c.py::test_made_cc_crane_in_the_app[2]": [
-    43.7,
     47.6,
-    75.1
+    75.1,
+    61.7
    ],
    "tests/test_lifting_make_app_cc_d.py::test_made_cc_crane_in_the_app[1]": [
-    42.0,
     43.9,
-    61.8
+    61.8,
+    71.2
    ],
    "tests/test_lifting_make_app_kb_a.py::test_made_kb_crane_in_the_app[0]": [
-    28.7,
     31.9,
-    32.2
+    32.2,
+    25.0
    ],
    "tests/test_lifting_make_app_kb_a.py::test_made_kb_crane_in_the_app[4]": [
-    31.5,
     34.9,
-    39.0
+    39.0,
+    26.9
    ],
    "tests/test_lifting_make_app_kb_b.py::test_made_kb_crane_in_the_app[3]": [
-    49.8,
     53.8,
-    54.9
+    54.9,
+    96.3
    ],
    "tests/test_lifting_make_app_kb_c.py::test_made_kb_crane_in_the_app[2]": [
-    55.8,
     52.6,
-    56.5
+    56.5,
+    76.8
    ],
    "tests/test_lifting_make_app_kb_d.py::test_made_kb_crane_in_the_app[1]": [
-    59.7,
     56.5,
-    60.6
+    60.6,
+    89.7
+   ],
+   "tests/test_lifting_multi_0688.py::test_a_real_model_update_with_the_slider_at_50": [
+    51.0
    ],
    "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-100]": [
-    46.2,
     53.5,
-    51.5
+    51.5,
+    33.5
    ],
    "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-250]": [
-    54.3,
     58.2,
-    56.1
+    56.1,
+    36.5
    ],
    "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-40]": [
-    24.6,
     37.0,
-    35.9
+    35.9,
+    24.4
    ],
    "tests/test_lifting_pose_clash_at.py::test_every_own_pose_is_clean[AT-500]": [
-    44.9,
     62.7,
-    60.7
+    60.7,
+    39.2
    ],
    "tests/test_lifting_pose_clash_cc_a.py::test_every_own_pose_is_clean[CC-100]": [
-    31.9,
     67.0,
-    32.1
+    32.1,
+    65.2
    ],
    "tests/test_lifting_pose_clash_cc_a.py::test_every_own_pose_is_clean[CC-300]": [
-    33.5,
     65.1,
-    30.8
+    30.8,
+    63.3
    ],
    "tests/test_lifting_pose_clash_cc_b.py::test_every_own_pose_is_clean[CC-750]": [
-    104.0,
     161.4,
-    116.6
+    116.6,
+    71.0
    ],
    "tests/test_lifting_pose_clash_cc_c.py::test_every_own_pose_is_clean[CC-1600]": [
-    105.8,
     154.3,
-    111.6
+    111.6,
+    77.3
    ],
    "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-100]": [
-    81.0,
     69.0,
-    34.6
+    34.6,
+    32.4
    ],
    "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-200]": [
-    86.8,
     81.7,
-    39.3
+    39.3,
+    38.1
    ],
    "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-20]": [
-    38.5,
     41.4,
-    22.4
+    22.4,
+    20.9
    ],
    "tests/test_lifting_pose_clash_kb.py::test_every_own_pose_is_clean[KB-50]": [
-    57.1,
     58.3,
-    30.1
-   ],
-   "tests/test_lifting_reach_independent.py::test_further_out_and_closer_amounts_match_the_reach[KB-50]": [
-    22.9,
-    23.9
+    30.1,
+    27.8
    ],
    "tests/test_lifting_rigging.py::test_the_rope_runs_in_its_falls_and_a_hook_move_is_quick[CC-1600-28-14-14]": [
-    27.2,
     24.9,
-    52.4
+    52.4,
+    54.5
    ],
    "tests/test_lightbake_break.py::test_a_grating_with_many_charts_does_not_stop_the_bake": [
-    30.7,
     38.3,
-    50.0
+    50.0,
+    46.6
    ],
    "tests/test_lightbake_break.py::test_cancel_at_every_step_leaves_nothing_behind": [
-    21.7
+    21.7,
+    20.1
    ],
    "tests/test_liquid.py::test_bookkeeping_is_exact_over_a_long_run": [
     29.8,
-    31.2
+    31.2,
+    32.5
    ],
    "tests/test_liquid_pool.py::test_the_same_liquid_with_0_1_2_and_4_helpers": [
-    32.0,
     46.7,
-    30.4
+    30.4,
+    29.8
+   ],
+   "tests/test_liquid_speed.py::test_the_speed_scene_stays_within_its_time_box": [
+    24.2
    ],
    "tests/test_machining.py::test_queue_render_shows_the_cut": [
-    75.4,
     138.4,
-    89.3
+    89.3,
+    108.3
    ],
    "tests/test_machining.py::test_queued_still_shows_the_cut_look": [
-    29.3,
     56.3,
-    35.3
+    35.3,
+    42.2
+   ],
+   "tests/test_make_test_sea.py::test_the_maker_checks_itself": [
+    23.0
    ],
    "tests/test_moving_lowering.py::test_the_block_lowered_through_the_slot_clears_it": [
-    28.5,
     32.5,
-    38.9
+    38.9,
+    39.3
    ],
    "tests/test_moving_lowering.py::test_the_slot_moved_5_cm_into_the_way_is_found": [
-    25.5,
     29.0,
+    35.2,
     35.2
    ],
    "tests/test_part_rows.py::test_one_row_of_every_list_shows_its_parts[welds]": [
-    39.1,
     45.2,
-    42.6
+    42.6,
+    29.5
    ],
    "tests/test_phase2.py::test_render_queue_still_and_video": [
-    29.1,
     20.0,
-    21.0
+    21.0,
+    28.0
    ],
    "tests/test_queue_pc.py::test_two_projects_one_queue_the_start_kept_a_missing_project_fails_alone": [
-    46.9,
     48.1,
-    60.1
+    60.1,
+    31.8
    ],
    "tests/test_render_kit.py::test_kit_end_to_end_small_press": [
-    79.8,
     64.9,
-    125.6
+    125.6,
+    161.8
    ],
    "tests/test_render_kit.py::test_kit_end_to_end_small_thor": [
-    154.5,
     90.2,
-    153.1
-   ],
-   "tests/test_render_view.py::test_the_windows_choice_renders_and_is_kept": [
-    25.8,
-    23.1
+    153.1,
+    187.0
    ],
    "tests/test_sea_detail_blender.py::test_a_bake_of_another_sea_is_not_used": [
-    20.1
+    20.1,
+    26.2
+   ],
+   "tests/test_sea_s3_independent.py::test_the_wake_current_in_the_vessel_frame_and_trail_from": [
+    40.8
    ],
    "tests/test_setup_crane.py::test_check_finds_a_clash_and_its_step": [
-    90.8,
     142.7,
-    144.3
-   ],
-   "tests/test_setup_crane.py::test_round_trip_places_and_hooks_as_the_class[CC-750]": [
-    21.1,
-    21.4
+    144.3,
+    142.7
    ],
    "tests/test_site_projects.py::test_project_builds_with_no_clash[ceb_press]": [
-    32.2,
     31.8,
-    31.4
+    31.4,
+    41.1
    ],
    "tests/test_site_projects.py::test_project_builds_with_no_clash[thor]": [
-    51.1,
     47.4,
-    50.5
+    50.5,
+    50.2
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[0]": [
-    138.4,
     209.6,
-    200.8
+    200.8,
+    163.2
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[1]": [
-    180.9,
     236.5,
-    147.5
+    147.5,
+    188.8
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[2]": [
-    85.9,
     198.6,
-    155.4
+    155.4,
+    162.5
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[3]": [
-    145.4,
     194.1,
-    153.1
+    153.1,
+    228.2
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[4]": [
-    99.9,
     100.3,
-    167.9
+    167.9,
+    169.8
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[5]": [
-    108.0,
     140.7,
-    106.8
+    106.8,
+    198.3
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[6]": [
-    105.4,
     163.4,
-    220.2
+    220.2,
+    181.7
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[7]": [
-    94.0,
     93.6,
-    93.2
+    93.2,
+    93.4
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[8]": [
-    114.1,
     113.7,
-    133.5
+    133.5,
+    176.7
    ],
    "tests/test_site_projects.py::test_thor_loop_has_no_clash[9]": [
-    112.1,
     150.3,
-    212.5
+    212.5,
+    214.2
    ],
    "tests/test_site_turbine_standin.py::test_sheet_joints_are_on_the_standins_axes[offshore]": [
-    22.5
-   ],
-   "tests/test_site_turbine_standin.py::test_standin_check_animation_has_no_clash[offshore]": [
-    110.6,
-    111.1,
-    172.9
-   ],
-   "tests/test_site_turbine_standin.py::test_standin_project_builds_with_no_clash[offshore]": [
-    71.8,
-    67.2,
-    97.0
-   ],
-   "tests/test_studio_cameras.py::test_turntable_video_in_the_queue": [
-    26.2,
-    25.2,
-    48.4
-   ],
-   "tests/test_surroundings.py::test_queue_renders_the_surroundings": [
-    51.9,
-    35.6,
-    69.2
-   ],
-   "tests/test_tc_person_blender_independent.py::test_other_settings_build_without_warnings": [
-    45.2,
-    39.9,
-    67.8
-   ],
-   "tests/test_toolbox_blender.py::test_the_house_waits_for_bake_now": [
-    31.3,
-    54.6,
-    35.2
-   ],
-   "tests/test_toolmarks_done.py::test_app_made_toolpath_shows_marks_on_what_it_cut": [
-    20.5
-   ],
-   "tests/test_toolpath.py::test_cut_never_into_the_part": [
-    70.1,
-    85.2,
-    70.5
-   ],
-   "tests/test_tour.py::test_automatic_run_renders_a_picture_per_stop": [
-    96.6,
-    67.9,
-    122.4
-   ],
-   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid4]": [
-    47.5,
-    38.1,
-    60.7
-   ],
-   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid]": [
+    22.5,
     22.6
    ],
+   "tests/test_site_turbine_standin.py::test_standin_check_animation_has_no_clash[offshore]": [
+    111.1,
+    172.9,
+    176.5
+   ],
+   "tests/test_site_turbine_standin.py::test_standin_project_builds_with_no_clash[offshore]": [
+    67.2,
+    97.0,
+    115.5
+   ],
+   "tests/test_step_kinds_0585g.py::test_the_dump_equals_the_one_made_on_main_before_the_move": [
+    76.5
+   ],
+   "tests/test_stress.py::test_the_small_model_is_like_a_real_assembly": [
+    22.4
+   ],
+   "tests/test_studio_cameras.py::test_turntable_video_in_the_queue": [
+    25.2,
+    48.4,
+    26.1
+   ],
+   "tests/test_surroundings.py::test_queue_renders_the_surroundings": [
+    35.6,
+    69.2,
+    51.9
+   ],
+   "tests/test_tc_person_blender_independent.py::test_other_settings_build_without_warnings": [
+    39.9,
+    67.8,
+    52.8
+   ],
+   "tests/test_tc_person_independent.py::test_a_door_that_slides_out_of_reach": [
+    25.3
+   ],
+   "tests/test_toolbox_blender.py::test_the_house_waits_for_bake_now": [
+    54.6,
+    35.2,
+    59.3
+   ],
+   "tests/test_toolmarks_done.py::test_app_made_toolpath_shows_marks_on_what_it_cut": [
+    20.5,
+    23.4
+   ],
+   "tests/test_toolpath.py::test_cut_never_into_the_part": [
+    85.2,
+    70.5,
+    66.7
+   ],
+   "tests/test_tour.py::test_automatic_run_renders_a_picture_per_stop": [
+    67.9,
+    122.4,
+    95.2
+   ],
+   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid4]": [
+    38.1,
+    60.7,
+    38.9
+   ],
+   "tests/test_tour.py::test_go_sets_the_stop_up_and_its_check_passes[liquid5]": [
+    22.1
+   ],
    "tests/test_tour.py::test_the_tour_builds_every_project[0]": [
-    38.5,
     41.6,
-    36.4
+    36.4,
+    48.5
    ],
    "tests/test_tour.py::test_the_tour_builds_every_project[1]": [
-    58.5,
     46.6,
-    75.4
+    75.4,
+    48.9
    ],
    "tests/test_tour.py::test_the_tour_builds_every_project[2]": [
-    46.0,
     53.1,
-    42.1
+    42.1,
+    48.3
    ],
    "tests/test_tour.py::test_the_tour_builds_every_project[3]": [
-    51.5,
     41.5,
-    68.0
+    68.0,
+    54.8
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[atc]": [
-    39.6,
     22.1,
-    37.7
+    37.7,
+    33.0
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[crane]": [
-    65.5,
     64.8,
-    75.5
+    75.5,
+    96.2
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[doublearm]": [
-    37.0,
     37.3,
-    42.3
+    42.3,
+    29.4
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[linkage]": [
-    46.0,
     27.5,
-    41.5
-   ],
-   "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid4]": [
-    22.0,
-    21.7,
-    24.3
+    41.5,
+    23.0
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid5]": [
-    26.8
+    26.8,
+    23.6
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[liquid_lab]": [
-    22.5
+    22.5,
+    21.6
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[moving_cable]": [
-    42.5,
     25.9,
-    39.1
-   ],
-   "tests/test_tour_clash.py::test_tour_set_has_no_clash[operator]": [
-    24.1
+    39.1,
+    36.4
    ],
    "tests/test_tour_clash.py::test_tour_set_has_no_clash[toolpath]": [
-    88.1,
     56.2,
-    81.4
+    81.4,
+    73.6
+   ],
+   "tests/test_tour_clash.py::test_tour_set_has_no_clash[workshop_crane]": [
+    37.4
    ],
    "tests/test_tour_lifting.py::test_lifting_stops_pass_in_any_order": [
-    90.7,
     97.3,
-    111.1
+    111.1,
+    92.4
    ],
    "tests/test_tour_lifting.py::test_the_sets_build_on_the_yard": [
     21.1,
-    22.6
+    22.6,
+    24.7
    ],
    "tests/test_video.py::test_a_queued_animation_with_every_option_makes_the_whole_video": [
-    98.8,
     87.5,
-    159.0
+    159.0,
+    96.6
    ],
    "tests/test_video_labels.py::test_a_queued_animation_gets_labels_a_picture_and_music": [
-    166.6,
     117.8,
-    199.9
+    199.9,
+    217.2
    ],
    "tests/test_web3d_bake_safe.py::test_light_bake_keeps_the_live_handlers_away_from_the_copy": [
-    21.7,
     20.5,
-    24.9
+    24.9,
+    44.7
    ],
    "tests/test_web3d_keys_blender.py::test_the_page_is_read_every_time": [
     43.5,
-    29.5
+    29.5,
+    27.9
    ],
    "tests/test_web3d_light_calib_blender.py::test_the_page_uses_the_new_light": [
-    26.1,
     27.9,
-    29.2
+    29.2,
+    22.3
    ],
    "tests/test_web3d_moving.py::test_page_draws_the_moving_cables": [
-    24.2,
     30.8,
-    27.0
+    27.0,
+    40.6
    ],
    "tests/test_web3d_moving_break.py::test_spool_rope_keeps_its_first_ring_every_frame": [
-    45.1,
     25.6,
-    29.1
+    29.1,
+    33.4
    ],
    "tests/test_web3d_moving_break.py::test_spool_world_names_hidden_compressed": [
-    29.4,
     24.6,
-    28.9
+    28.9,
+    21.1
    ],
    "tests/test_web3d_own_bake.py::test_copies_share_one_marine_bake": [
-    27.6,
     29.5,
-    26.2
+    26.2,
+    22.9
    ],
    "tests/test_web3d_own_bake.py::test_fine_marine_detail_on_a_tower": [
-    164.0,
     155.3,
-    138.5
+    138.5,
+    122.9
    ],
    "tests/test_web3d_read_page.py::test_a_real_browser_reads_a_good_page_at_once_and_a_stuck_page_as_loading": [
-    29.5,
     27.1,
-    25.3
+    25.3,
+    24.5
+   ],
+   "tests/test_workshop_crane_blender.py::test_a_radio_crane_with_its_remote_does_not_clash": [
+    40.0
+   ],
+   "tests/test_workshop_crane_blender.py::test_the_animation_plays_it_and_the_crane_does_not_clash_with_itself": [
+    74.7
+   ],
+   "tests/test_workshop_runway.py::test_the_envelope_holds_to_the_shapes": [
+    31.5
    ]
   }
  }

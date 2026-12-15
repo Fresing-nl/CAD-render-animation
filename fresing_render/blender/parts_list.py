@@ -153,7 +153,8 @@ def read(scene, scope: str = WHOLE, hidden: bool = False, nodes=None) -> tuple[l
                 mass, src = None, core.NOT_CLOSED
             else:
                 det = abs(ob.matrix_world.to_3x3().determinant())
-                mass, src = v * det * LD.density_of(mat_id), core.ESTIMATE
+                mass = v * det * LD.density_of(mat_id)
+                src = core.ESTIMATE if (mat_id or "") in LD.DENSITY else core.ASSUMED_STEEL
         out.append(core.Part(name, file_of(ob), g, mat_title, mass, src))
     return out, {"seconds": time.perf_counter() - t0, "meshes": len(vols.by), "left_out": left}
 
@@ -209,7 +210,6 @@ class FRESING_OT_parts_list(bpy.types.Operator):
     where the mass comes from). Pick where it goes; the whole model or the selected sub-assembly"""
 
     bl_idname = "fresing.parts_list"
-    fr_client_view = "the parts list only reads the model (task 0568)"
     bl_label = "Save the parts list"
     bl_options = {"REGISTER"}
 
