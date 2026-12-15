@@ -232,7 +232,12 @@ undo after the open – 19 checks, all ok. Run locally also: `test_maker_terrain
 **No version** (as 0631a): nothing the owner can reach yet – the Water step's page is 0631c, the release 0631d. No
 independent tester (the brief asked for none); the riskiest part, undo, is tested in a real Blender.
 
-**Runs:** RUNS
+**Runs:** 3. The first `[full run]` (49646046918) was red in 3 pieces, all from this task: `maker_water.save_pre`
+asked `compat.blocked()` at every save, which takes a newer stamp in memory as look-only, so the compat tests' "newer
+app's own save" counted as ours and no copy was kept aside (`test_compat_review`, `test_compat_blender`, PC check
+`project.newer` on Linux and Windows) – it now asks only with a terrain there, as `maker_terrain.save_pre` does. The
+second `[full run]` (49649689375) green – 104 min, GitHub short of runners that evening. The landing run after the
+claim (no version, 49670669157, lane) green in 6.5 min; fast-forwarded to `main` at 443862a.
 
 **Open / for the next tasks:**
 - A change of the weather's wind or of the sea (background, water level) does not redraw the water or the beach's band
