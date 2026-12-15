@@ -66,7 +66,7 @@ saved field anywhere** – the Blender side stores nothing of its own about road
 | `reach` | how far the banks may go past the corridor (3–40 m, set by the fit) |
 | `pins` | ((point index, z), …) heights pinned on points (the user's; a joined end's) |
 | `follow` | "Follow the ground": refit at a brush stroke's end (owner 14 Dec: on for a new road, off once a height is pinned) |
-| `joins`, `ends`, `tier` | per end the road it joins ("" = none), that road's surface there as a plane and how far the mouth reaches past the end (x0, y0, z0, gx, gy, reach: a skewed end's wedge of the main road's kerb comes down to the plane – a dropped kerb), and the tier (1 + the joined roads' highest) |
+| `joins`, `ends`, `tier` | per end the road it joins ("" = none), that road's surface there as a plane and how far the mouth reaches past the end (x0, y0, z0, gx, gy, reach: a skewed end's wedge of the main road's kerb comes down to the plane – a dropped kerb) and, since 0629b, that road's edge and band (see "Changes after the first version"), and the tier (1 + the joined roads' highest) |
 | `slot`, `shoulder_slot`, `walk_slot`, `middle_slot`, `middle` | paint slots of the carriageway, shoulder, pavement and a middle strip of `middle` m (a farm track's grass); −1 = no paint |
 
 **Worked out, never saved:** `line()` (a `C.Line`, cached by the points), `order` (30 + 0.1 × tier: after the
@@ -202,4 +202,36 @@ the moved point (Risks R7 of DESIGN.md) – measure first.
 
 ## Changes after the first version
 
-(none yet)
+- **Task 0629b – a skewed T-junction and the mouth.** Found when the ribbons were drawn: a side road joined at a slant
+  left its kerb and pavement wedge ~0.5 m into the main carriageway (up to 10 cm high), a strip of ground between the
+  two roads' pavements, and the side road's banks lifted the main road's pavement over its ribbon. Now:
+  - `ends[k]` holds **`R.JOIN_LEN` (76)** numbers: the plane and reach as before (`[0:6]`), then the way into the main
+    road's middle (`[6:8]`), a half-width `span` (`[8]`), the main road's `band` (`[9]`: its kerb, pavement and verge,
+    `outer − half`), the main carriageway's edge as a table (`[10:43]`: `EDGE_FIT` = 33 offsets at even steps over
+    ±span, read from the main road at the join – a circle or a fitted curve was 2–5 cm off at ±6 m where the spline's
+    bend changes) and the height of the main corridor's outer edge at the same steps (`[43:76]`; a plane carried 5 m
+    along it was 7 cm off). `R.edge_in(ends[k], X, Y)` = how far points lie past that edge into the main road (within
+    2.5 mm on the test roads), `R.band_height(ends[k], X, Y)` the outer edge's height there. Derived, like the plane:
+    worked out again at every join / follow.
+  - `Road.shape`: the corridor ends ON the main road's carriageway edge – past it the main road's own surface stays
+    (`_end_regions` "in_main"), and a skewed end's obtuse corner carries on to the edge ("more"). `_mouth` leaves the
+    main carriageway alone. **In the main road's band** (`_main_band`) everything but the side road's carriageway is
+    the main road's – its banks no longer lift the main pavement, and its own kerbs and pavements run into the main
+    pavement (its kerb face takes the step); over `BAND_RAMP` (2 m) before the band they ramp to the band's outer edge
+    height (`band_height` – never to the main road's banks beyond it).
+  - `Road.section`: near a joined end the kerb / pavement base follows the plane at its own point (the main road's grade
+    across the side road), and `profile` gives a joined end's pin a `LANDING` of 6 m (the end's last metres level with
+    the main road, so a drag along it moves no step into the mouth).
+  - `R.mesh`: the side road's ribbon is **mitred** onto the main road's edge (`Road.end_mitre`, `Road.place`: its
+    carriageway `JOIN_IN` inside the edge, its kerbs and pavements `MITRE_OUT` (1 mm) before it). The main road's kerb
+    top and pavement **make way exactly where the side road's ribbon crosses each column** (`R.mouth_gaps`: rows put
+    at the crossing, the rows inside fold onto it); its kerb face stays, its top on the side road's surface, and a
+    `KERB_LIP` (3 mm) of the kerb top stays under the side road's mitre (13 columns on a street). Rows every 0.2 m
+    where the ramp is (`_band_rows`).
+  - `R.hidden_faces` asks `Road.cover(X, Y, margin)` (what a ribbon covers, mitre included); at a mouth the main road
+    counts its carriageway up to its edge, not the side road's ribbon (`Road.ribbon_at_end`).
+  - Measured on the tour's test roads (a 6.5 m street, its side street at ~74°, the crane's pad): the main carriageway
+    within 1 mm of its own section round the mouth (was up to +102 mm); the ground drawn at least 2.0 mm under every
+    ribbon at 20,000 random points a road (was up to 54 mm above it at the mouth); no ground face hidden without a
+    ribbon over it. **The golden file moved** (`tests/data/roads_golden.json`, rewritten): the landing, the pavement on
+    the plane and the main band change the heights near joined ends.
