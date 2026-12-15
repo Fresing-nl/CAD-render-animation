@@ -253,6 +253,7 @@ def built_anim(scene):
 def bake_all(scene, anim, blocks, warnings: list) -> None:
     """Once per Build, after the steps' loop and the markers: every screen's keys from its whole plan."""
     from .. import screens
+    screens.go_on_all()                        # task 0579f: a pause never outlives a Build
     for b in blocks:
         note, bad = problem(b)
         if note:
@@ -268,6 +269,7 @@ def bake_all(scene, anim, blocks, warnings: list) -> None:
 def after_clear(scene) -> None:
     """Stop: every screen back to its start alone (its row)."""
     from .. import screens
+    screens.go_on_all()                        # task 0579f: a pause never outlives a Stop
     if not any(True for _ in _screens()):
         return
     for _part, it in _screens():

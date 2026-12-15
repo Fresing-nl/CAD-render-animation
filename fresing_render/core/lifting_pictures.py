@@ -518,10 +518,24 @@ def png_read(data: bytes) -> np.ndarray:
 _HASHES: dict = {}
 
 
+def _sample(path: str, size: int) -> bytes:
+    """Task 0690 (0667 gear 0551f #2): a few bytes from the start, the middle and the end – an edit of the same size
+    whose time was put back (copy tools that keep times) still gets another key. Cheap: 3 reads of 4 kB."""
+    out = b""
+    try:
+        with open(path, "rb") as f:
+            for at in (0, max(0, size // 2 - 2048), max(0, size - 4096)):
+                f.seek(at)
+                out += f.read(4096)
+    except OSError:
+        pass
+    return out
+
+
 def own_hash(path: str) -> str:
     """16 hex of a model file's content (SHA-256); read again only when its size or time changed."""
     st = os.stat(path)
-    sig = (os.path.abspath(path), st.st_size, st.st_mtime_ns)
+    sig = (os.path.abspath(path), st.st_size, st.st_mtime_ns, _sample(path, st.st_size))
     if sig in _HASHES:
         return _HASHES[sig]
     h = hashlib.sha256()

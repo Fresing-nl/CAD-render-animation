@@ -29,6 +29,7 @@ import numpy as np
 from ..core import gear_points as GP
 from ..core import lifting_own as LO
 from ..core import lifting_own_model as LM
+from ..core import units_text as UT
 
 STEPS = ("model", "kind", "points", "wll", "name")     # "6 Keep it" is the page's footer: always in view
 NEAR_M = 0.06                   # a click this near a point (m, at least its hole's Ø) ticks / unticks it
@@ -515,7 +516,7 @@ def click_ray(origin, direction, click_as: str = "AUTO") -> str:
     (it.top if where == "top" else it.bottom).append(q)
     _renamed()
     of = f" of {part}" if part and not LO.is_default_name(part) and S["door"] != "EDIT" else ""
-    return f"Added: {q.label}, a {where} point in the Ø{bore * 1000:.0f} mm hole{of}"
+    return f"Added: {q.label}, a {where} point in the Ø{UT.mm(bore)} hole{of}"
 
 
 def _renamed() -> None:

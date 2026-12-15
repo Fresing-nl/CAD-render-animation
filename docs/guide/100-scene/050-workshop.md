@@ -6,12 +6,14 @@
 On the **Workshop** tab the maker builds the hall round your machine: walls, roofs, floor, doors and windows, columns
 and lamps. It is scenery – it never moves and is never part of the clash check. One workshop per project. The line
 under step 1 always says how the building stands: **No workshop yet**, **No problems.** or the first problem in words
-(a wall too short for its door, a room too small) with "(and 2 more)"; step 7 lists them all.
+(a wall too short for its door, a room too small) with "(and 2 more)"; step 8 lists them all.
 
 **Simple** – the quickest way: **Start from** A rectangle, type **Width**, **Depth** and **Eaves** (the height of the
-walls), pick the **Roof** (flat, pitched, mono-pitch) and how many **Doors**, and press **Make the workshop**. You get
+walls), pick the **Roof** (flat, pitched, mono-pitch) and how many **Doors**, tick **Overhead crane** if the hall should have
+one, and press **Make the workshop**. You get
 one hall with roller doors spread along its long wall and one personnel door beside them, a small shed gets personnel
-doors; it stands round the machine. It replaces the workshop you had; Ctrl+Z takes it away again. Making a workshop
+doors; it stands round the machine. The crane goes along the hall, as wide and high as fits: 5 t with one girder
+up to 12 m span, else 10 t with two (change it in More, **6 Cranes**). It replaces the workshop you had; Ctrl+Z takes it away again. Making a workshop
 switches the one-click hall background (Factory, CNC, Assembly, Warehouse under [Background &
 surroundings](#surroundings)) to a plain colour and says so – the workshop is the surroundings now.
 

@@ -14,6 +14,7 @@ from ..core import studio
 
 CAMERA = "Brochure camera"
 TAG = "fr_brochure"
+TOOK_OFF = " The built animation was taken off (Ctrl+Z brings it back) – Build animation again for a film."
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -35,7 +36,8 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
     if s.model_count <= 0:
         raise RuntimeError("Import a model first")
     b = core.BROCHURES[bid]
-    if animation.has_keys(scene):                # a built animation would put its own camera and weather back
+    cleared = animation.has_keys(scene)
+    if cleared:                                  # a built animation would put its own camera and weather back
         animation.clear_keys(scene)
     live = s.live_update
     s.live_update = False                        # one rebuild of the world, not one per setting
@@ -62,13 +64,13 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
         s.live_update = live
     world.apply(scene, s)
     if not camera:
-        s.last_message = f"Light: {b.label}"
+        s.last_message = f"Light: {b.label}" + (TOOK_OFF if cleared else "")
         return {"camera": None, "fitted": None}
     cam = cameras.turntable_camera(scene, 0.0, 20.0, lens=b.lens, tag=TAG, name=CAMERA)
     cam.data.lens = b.lens
     fitted = cameras.fit_whole_model(cam, scene, direction=b.direction)
     scene.camera = cam
-    s.last_message = core.brochure_words(bid, fitted)
+    s.last_message = core.brochure_words(bid, fitted) + (TOOK_OFF if cleared else "")
     return {"camera": cam, "fitted": fitted}
 
 

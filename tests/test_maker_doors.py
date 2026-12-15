@@ -268,8 +268,9 @@ def test_a_kind_change_makes_the_door_again_and_removing_takes_it_away():
     MW, MD, joints = _mods()
     sc = _example()
     MW.set_opening(sc, "o2", kind="double", width=2.0)
-    assert "Double door o2" in [j.name for j in sc.fresing.joints]
-    assert "Personnel door o2" not in [j.name for j in sc.fresing.joints]
+    assert MD.objects(sc, "o2")["door"].name == "Double door o2"
+    assert MD.joint(sc, "o2").name == "Personnel door o2"               # task 0699: its joint keeps its name
+    assert "Double door o2 leaf 2" in [j.name for j in sc.fresing.joints]
     MW.remove_opening(sc, "o2")
     assert not any(j.name.endswith(" o2") or " o2 " in j.name for j in sc.fresing.joints)
     assert MD.objects(sc, "o2") == {}

@@ -144,9 +144,9 @@ class FRESING_PT_decals(_Panel, bpy.types.Panel):
             items = decals.items_of(part)
             name = part.get(build.PROP_NAME, part.name)
             if not items:
-                layout.label(text=f"{name}: no decals", icon="OBJECT_DATA")
+                layout.label(text=f"{name}: no logos or text", icon="OBJECT_DATA")
             else:
-                layout.label(text=f"Decals on {name}:", icon="OBJECT_DATA")
+                layout.label(text=f"Logos and text on {name}:", icon="OBJECT_DATA")
                 active = next((it for it in items if it.key == d.active), items[0])
                 col = layout.column(align=True)
                 for it in items:

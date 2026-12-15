@@ -377,10 +377,11 @@ def s_sectional():
     o = ws().opening(oid2)
     have = MD().objects(sc, oid2)
     j = MD().joint(sc, oid2)
-    old = mod("blender.joints").find(sc, S["name2"])
-    check("Kind Sectional door: made again on its tracks with a joint of its own (the roller's is gone)",
+    moves = mod("blender.joints").members(j) if j is not None else None
+    check("Kind Sectional door: made again on its tracks with a joint of its own under the roller's name (task 0699)",
           o.kind == "sectional" and "panels" in have and "curtain" not in have and j is not None
-          and j.name != S["name2"] and old is None, f"{o.kind} {sorted(have)} {j.name if j else None} was {S['name2']}")
+          and j.name == S["name2"] and not moves,      # the sectional's joint moves nothing (the roller's moved its bar)
+          f"{o.kind} {sorted(have)} {j.name if j else None} was {S['name2']}, moves {moves}")
     # Open the doors: called as its button on the page calls it
     with ov():
         r = bpy.ops.fresing.maker_open_doors("INVOKE_DEFAULT", True)

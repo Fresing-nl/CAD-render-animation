@@ -44,4 +44,25 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done – merged as 0.2.557 (task 0690).**
+
+What changed:
+- Gear window, its strip, canvas, own-gear page and Put-on sentences now use the user's units (`core/units_text`): hole size, masses, WLL, chain / wire sizes (a chain's label keeps its mm size).
+- Place names come from `places.where(...)` ("8 Lifting plan > Rigging" / "> Load"); no stale "3 Lifting" left in code or guide 130.
+- "Later" words: the tandem sentences now say "Multi-crane lifts: the window to set one up comes next."; the guide's "slings come in a later version" is gone (rigging mass is counted).
+- Slings #6: Put on now rates the set with `GN.rated` (the rating is filled after Put on).
+- Row 16 (close keeps the side panel): closing the window left the main window's side panel squeezed (292 px to 27 px). The window now remembers each main view's panel width and puts it back (`ui_left.note_side` / `squeezed_side`, a short watch timer). Real-app test step `s_reopen0`; failed before (50/51), 51/51 after.
+- Gear list: a name with a colon ("Skid: 4 legs") stays whole; the crane hook is not counted as an item; "1 item / 2 items".
+- Pictures: `own_hash` now also reads a 3 x 4 kB sample, so a file edited to the same size and time gives a new picture.
+- Tests: new `tests/test_gear_words_0690.py` plus additions in the gear list, pictures, wrap, set, layout tests; ui_test_gear 51 checks. Tooltip check: no new rows. Function entry `lifting.gear` `changed="next"`; `changes/0690.md`; guide 130 updated.
+
+Not done / not reproducible:
+- 0546 #1 and #2 (4-leg rating vs C3, slack leg named weakest): rating code, belongs to 0689 (brief: "Not: the rating code").
+- 0551f #1 (old install's cleanup deletes other version folders): nothing to change in new code.
+- 0551f #3 (a `project:<name>` item gets its kind's picture): needs meshes stored in the project, not a file; left open.
+- 0536k #2 (units_choice load-time step): outside this task's area, lead decides.
+- 0547 #6 (PC-check line for the gear list): row L, not this task.
+- `own_hash` samples only 12 kB (start, middle, end); an edit elsewhere with the same size and time is still missed.
+
+Runs: 1 `[full run]` (green), then the catch-up after the claim: red once on `test_step_kinds_0585g` (passes locally on the same tree, 8/8; not in files this task touched), "Re-run failed jobs" went green. A merge conflict in guide 130 with main (the "rests on" paragraph) was settled by hand, keeping both. No subagents were used.
+

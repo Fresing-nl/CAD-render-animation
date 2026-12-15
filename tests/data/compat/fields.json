@@ -1021,6 +1021,7 @@
    "items": {
     "4k": 3,
     "hd": 1,
+    "mail": 4,
     "preview": 0,
     "qhd": 2
    },
@@ -6158,6 +6159,104 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "FLOAT"
+  },
+  "FRMaker.crane_add_room": {
+   "default": null,
+   "file": "blender/props.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_bay": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.crane_capacity": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_control": {
+   "default": "PENDANT",
+   "file": "blender/props.py",
+   "items": {
+    "PENDANT": 0,
+    "RADIO": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_girders": {
+   "default": "ONE",
+   "file": "blender/props.py",
+   "items": {
+    "ONE": 0,
+    "TWO": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_hook_low": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.crane_on": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "COLUMNS": 1,
+    "WALLS": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_rail_auto": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.crane_rail_z": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.crane_remote": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.crane_room": {
+   "default": null,
+   "file": "blender/props.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.crane_walkway": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "NO": 2,
+    "YES": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
   },
   "FRMaker.detail": {
    "default": "FULL",
@@ -13092,6 +13191,7 @@
     "blender/own_gear.py",
     "blender/tools.py",
     "blender/web3d.py",
+    "blender/xviews.py",
     "core/axis_radii.py"
    ],
    "kind": "derived"
@@ -13843,6 +13943,12 @@
    ],
    "kind": "derived"
   },
+  "fr_depth": {
+   "files": [
+    "core/water.py"
+   ],
+   "kind": "derived"
+  },
   "fr_draw_key": {
    "files": [
     "blender/spool.py"
@@ -13878,6 +13984,12 @@
     "core/email_clip.py"
    ],
    "kind": "derived"
+  },
+  "fr_email_res": {
+   "files": [
+    "blender/email_clip.py"
+   ],
+   "kind": "choice"
   },
   "fr_env": {
    "files": [
@@ -14197,6 +14309,12 @@
    ],
    "kind": "derived"
   },
+  "fr_flow": {
+   "files": [
+    "core/water.py"
+   ],
+   "kind": "derived"
+  },
   "fr_foam": {
    "files": [
     "blender/surroundings.py"
@@ -14262,6 +14380,7 @@
   "fr_format": {
    "files": [
     "blender/models_listing.py",
+    "blender/sea_settings.py",
     "core/compat.py",
     "core/compat_fields.py"
    ],
@@ -14544,6 +14663,7 @@
   },
   "fr_house": {
    "files": [
+    "blender/cameras.py",
     "blender/house_import.py",
     "blender/toolbox_inbox.py"
    ],
@@ -15258,6 +15378,7 @@
   },
   "fr_material": {
    "files": [
+    "blender/copy.py",
     "blender/fade.py",
     "blender/finishes.py",
     "blender/look_adjust.py",
@@ -15300,7 +15421,8 @@
     "blender/vessel_motion.py",
     "blender/vessel_work.py",
     "blender/weather_sky.py",
-    "blender/web3d_env.py"
+    "blender/web3d_env.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -15393,7 +15515,8 @@
     "blender/vessel_motion.py",
     "blender/vessel_work.py",
     "blender/weather_sky.py",
-    "blender/web3d_env.py"
+    "blender/web3d_env.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -17092,6 +17215,7 @@
   "fr_wcrane": {
    "files": [
     "blender/maker_workshop.py",
+    "blender/video.py",
     "blender/workshop_crane.py"
    ],
    "json": true,
@@ -17420,9 +17544,16 @@
    ],
    "kind": "derived"
   },
+  "fr_wrap_spreader": {
+   "files": [
+    "blender/lifting_wrap.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_age": {
    "files": [
-    "blender/maker_looks.py"
+    "blender/maker_looks.py",
+    "blender/ui_maker_looks.py"
    ],
    "kind": "derived"
   },
@@ -17444,6 +17575,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_door_joint": {
+   "files": [
+    "blender/maker_doors.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_door_joints": {
    "files": [
     "blender/maker_doors_motion.py"
@@ -17452,6 +17589,7 @@
   },
   "fr_ws_door_key": {
    "files": [
+    "blender/cameras.py",
     "blender/logic.py",
     "blender/maker_doors.py"
    ],
@@ -17466,7 +17604,14 @@
   "fr_ws_doors": {
    "files": [
     "blender/maker_doors.py",
-    "blender/maker_workshop.py"
+    "blender/maker_workshop.py",
+    "blender/video.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_doors_col": {
+   "files": [
+    "blender/maker_doors.py"
    ],
    "kind": "derived"
   },
@@ -17478,7 +17623,9 @@
   },
   "fr_ws_key": {
    "files": [
-    "blender/maker_looks.py"
+    "blender/maker_looks.py",
+    "blender/ui_maker_looks.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -17496,6 +17643,7 @@
   },
   "fr_ws_part": {
    "files": [
+    "blender/cameras.py",
     "blender/maker_workshop.py"
    ],
    "kind": "derived"

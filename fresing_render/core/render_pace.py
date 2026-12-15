@@ -484,8 +484,10 @@ class Pacer:
 # ---------------------------------------------------------------------------
 
 def shutdown_text(seconds: int = END_WAIT) -> str:
-    return ("Fresing Render: the render queue is done, so this PC shuts down. A program with unsaved work asks "
-            "first and keeps the PC on.")
+    """Windows' own shut-down message (``shutdown /c``, at most 512 characters). Task 0703: Blender never answers
+    Windows' "may I close?" (no WM_QUERYENDSESSION in Blender 5.2.3), so the app's own windows were checked before."""
+    return ("Fresing Render: the render queue is done, so this PC shuts down. No Fresing Render window had unsaved "
+            "work.")
 
 
 def _system32(exe: str) -> str:
@@ -502,7 +504,8 @@ def _system32(exe: str) -> str:
 def shutdown_command(seconds: int = END_WAIT) -> list[str]:
     """Windows' own shut-down, run at the END of the 2-minute warning (the wait is this program's, so Cancel needs
     no ``shutdown /a``). ``/t 0`` on purpose: Windows takes any delay above 0 as ``/f`` (forced – programs with
-    unsaved work closed without asking). With ``/t 0`` and no ``/f`` Windows asks about unsaved work and stays on."""
+    unsaved work closed without asking). Without ``/f`` a program that answers Windows' "may I close?" can keep it on –
+    Blender does not answer (review 0668 H1), so the renderer asks the open Fresing windows first (``open_apps_keep_on``)."""
     return [_system32("shutdown"), "/s", "/t", "0", "/c", shutdown_text(seconds)]
 
 
@@ -534,17 +537,28 @@ def _sleep_pc() -> bool:
 
 
 def end_queue(what: str, cancelled, log=print, clock=time.time, sleep=time.sleep, windows: bool | None = None,
-              run=None, suspend=None, wait: float = END_WAIT, say=None) -> str:
+              run=None, suspend=None, wait: float = END_WAIT, say=None, keep_on=None) -> str:
     """The whole queue is done: ``what`` = nothing / sleep / shutdown. A 2-minute warning (``cancelled()`` = the app's
-    Cancel, or a new render started, ends it), then the PC sleeps or Windows' shut-down runs (never forced). Not on
-    Windows (Linux, tests): nothing happens, a log line says what would. Returns what happened: "nothing" /
-    "cancelled" / "shutdown" / "sleep" / "would shutdown" / "would sleep" / "failed"."""
+    Cancel, or a new render started, ends it), then the PC sleeps or Windows' shut-down runs (never forced). Task
+    0703: ``keep_on()`` = why the PC must stay on ('' = nothing; an open Fresing window with unsaved work or a long job
+    – ``open_apps_keep_on``), asked during the warning and once more right before Windows is asked. Not on Windows
+    (Linux, tests): nothing happens, a log line says what would. Returns what happened: "nothing" / "cancelled" /
+    "kept on" / "shutdown" / "sleep" / "would shutdown" / "would sleep" / "failed"."""
     if what not in ("sleep", "shutdown"):
         return "nothing"
     windows = sys.platform == "win32" if windows is None else windows
     run = run or _run_windows
     suspend = suspend or _sleep_pc
     say = say or (lambda words: None)
+    keep_on = keep_on or (lambda: "")
+
+    def kept() -> bool:
+        why = keep_on()
+        if why:
+            log(f"When the queue is done: the PC stays on – {why}")
+        return bool(why)
+    if kept():
+        return "kept on"
     if not windows:
         log(f"When the queue is done: {when_done_words(what)} – only on Windows; nothing happens here")
         return "would " + what
@@ -556,10 +570,14 @@ def end_queue(what: str, cancelled, log=print, clock=time.time, sleep=time.sleep
         if cancelled():
             log("When the queue is done: cancelled")
             return "cancelled"
+        if kept():
+            return "kept on"
         sleep(min(1.0, max(0.0, at - clock())))
     if cancelled():
         log("When the queue is done: cancelled")
         return "cancelled"
+    if kept():
+        return "kept on"
     if what == "shutdown":
         if not run(shutdown_command(int(wait))):
             log("When the queue is done: Windows refused to shut down (shutdown /s)")
@@ -568,3 +586,115 @@ def end_queue(what: str, cancelled, log=print, clock=time.time, sleep=time.sleep
         log("When the queue is done: Windows refused to sleep")
         return "failed"
     return what
+
+
+# ---------------------------------------------------------------------------
+# task 0703: the open Fresing windows tell the renderer whether they have unsaved work or a long job running
+# ---------------------------------------------------------------------------
+
+OPEN_APPS = "open_apps"           # a folder beside the PC queue's file: one note per open Fresing window
+APP_EVERY = 10.0                  # s: a window writes its note at least this often (and at once when it changes)
+APP_STALE = 45.0                  # s: a note older than this from a window that still runs = it does not answer
+#                                   (a window blocked by a long Build or model update writes nothing: it keeps the PC on)
+
+
+def app_note_path(folder: str, pid: int) -> str:
+    return os.path.join(folder, f"app_{int(pid)}.json")
+
+
+def write_app_note(folder: str, pid: int, dirty: bool, busy: str = "", project: str = "", now=None) -> bool:
+    """An open window's note: {"pid", "time", "dirty", "busy", "project"} (written whole: a temporary file, then
+    replaced). False when it could not be written now (Windows: the renderer reads it at that moment) – the window
+    writes it again at its next look."""
+    import json
+    note = {"pid": int(pid), "time": float(time.time() if now is None else now), "dirty": bool(dirty),
+            "busy": str(busy or ""), "project": str(project or "")}
+    path = app_note_path(folder, pid)
+    tmp = path + ".tmp"
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(note, fh)
+        os.replace(tmp, path)
+        return True
+    except OSError:
+        return False
+
+
+def drop_app_note(folder: str, pid: int) -> None:
+    """The window closes: its note goes (a crashed window's note is ignored: its program no longer runs)."""
+    for path in (app_note_path(folder, pid), app_note_path(folder, pid) + ".tmp"):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def _read_note(path: str, tries: int = 5, pause=time.sleep):
+    """The note's dict, or None when it cannot be read even after ``tries`` (0.1 s apart: it is being replaced)."""
+    import json
+    for n in range(tries):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+            return data if isinstance(data, dict) else None
+        except FileNotFoundError:
+            return {}
+        except (OSError, ValueError):
+            if n + 1 < tries:
+                pause(0.1)
+    return None
+
+
+def _project_words(project: str) -> str:
+    name = os.path.basename(project or "")
+    return f" ('{name}')" if name else " (a project not saved yet)"
+
+
+def open_apps_keep_on(folder: str, what: str, alive, now=None, pause=time.sleep, expect=()) -> str:
+    """Why the PC must stay on now, in one plain sentence part, or '' (task 0703, review 0668 H1 / H5). Blender does
+    not answer Windows' "may I close?": a shut-down would close an open Fresing window with unsaved work without a
+    question. So each open window keeps a note here and the renderer asks it before it sleeps or shuts down:
+    - a window with unsaved work keeps the PC on before a shut-down (sleep keeps the work in memory);
+    - a window running a long job (a render, a Web 3D export, a clash check …) keeps it on before either;
+    - a window whose program still runs but whose note is old or cannot be read keeps it on (it may be busy);
+    - a note whose program no longer runs (``alive(pid)`` False: closed or crashed) is left out and removed.
+    A folder that cannot be listed keeps the PC on before a shut-down (nothing could be checked). ``expect``: the pids
+    of windows that must have a note (the one that started the queue): one that still runs without a note keeps the PC
+    on before a shut-down (its notes could not be written – independent review of task 0703)."""
+    now = time.time() if now is None else now
+    try:
+        names = sorted(n for n in os.listdir(folder) if n.startswith("app_") and n.endswith(".json"))
+    except FileNotFoundError:
+        names = []
+    except OSError:
+        return "the open Fresing Render windows could not be asked" if what == "shutdown" else ""
+    for name in names:
+        try:
+            pid = int(name[4:-5])
+        except ValueError:
+            continue
+        if not alive(pid):
+            drop_app_note(folder, pid)
+            continue
+        note = _read_note(os.path.join(folder, name), pause=pause)
+        if note == {}:                       # gone while it was read: that window has just closed
+            continue
+        if note is None:
+            return "an open Fresing Render window could not be asked whether it has unsaved work"
+        try:
+            age = now - float(note.get("time", 0) or 0)
+        except (TypeError, ValueError):
+            return "an open Fresing Render window could not be asked whether it has unsaved work"
+        if age > APP_STALE:
+            return "an open Fresing Render window does not answer (it may be busy)"
+        if note.get("busy"):
+            return f"an open Fresing Render window is busy: {note['busy']}"
+        if what == "shutdown" and note.get("dirty"):
+            return "an open Fresing Render window has unsaved work" + _project_words(note.get("project", ""))
+    if what == "shutdown":
+        have = set(names)
+        for pid in expect:
+            if pid and f"app_{int(pid)}.json" not in have and alive(int(pid)):
+                return "the Fresing Render window that started the queue could not be asked whether it has unsaved work"
+    return ""

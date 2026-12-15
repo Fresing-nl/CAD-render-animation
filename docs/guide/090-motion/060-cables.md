@@ -28,9 +28,12 @@ you see it move. (A hose that hangs and bends is the other panel: **Hoses and dr
 2. Click where the cable **starts**: a winch drum or a carousel (the cable starts wrapped on it, from where you click),
    or a point on a part.
 3. Click each **sheave, roller or chute** it runs over, in order, on the side the cable passes (click the groove or
-   the barrel). Click the same part again and the cable passes on its other side.
+   the barrel; the flat end of a roller or sheave counts as that roller, on the side you click). Click the same part
+   again and the cable passes on its other side. A **tensioner** (a part named like one, its tracks not added yet):
+   **one click** on it – its frame, a track – takes the cable rollers between its tracks, in the cable's order.
 4. Click a **flat face** where the cable ends – it is drawn at once – or press **Enter** for a free end that hangs
-   down from the last wheel.
+   down from the last wheel. While you move the mouse, the text beside it says what a click there does ("Flat face – a
+   click here ENDS the cable", "a click takes the cable rollers between the tracks of 'TENSIONER'").
 
 <img class="wide" src="img/view_drawn_cable.jpg" alt="A wire rope drawn by clicking the drum, two sheaves and the chute">
 
@@ -38,8 +41,18 @@ The app lays the cable tight over what you clicked and then reads it as it reads
 **What it touches** (rollers it lies on are found by themselves), every sheave, roller and drum turns with it, and
 Build, the re-bake and the web 3D model work as for any cable. It starts as a **wire rope** of the standard size
 nearest 20 mm: change its kind, colour and size under the list (see **Cable kinds** below), with **Speed from** as for
-**Add cable**. Backspace, Ctrl+Z and Esc work as in **Draw hose**. A drawn cable
-can replace the CAD part of a simplified cable: see **Replace a simplified CAD hose, chain or cable** above.
+**Add cable**. Backspace, Ctrl+Z and Esc work as in **Draw hose** (Backspace after a tensioner takes back all its
+rollers). A drawn cable can replace the CAD part of a simplified cable: see **Replace a simplified CAD hose, chain or
+cable** above.
+
+What to click next stays written at the top left of the 3D view while you pick. The navigation gizmo, the left panel,
+the side panel and the menus keep working during the pick: turn or zoom the view between clicks. **A route that would
+run through a part you did not click** – a tensioner skipped, so the cable would go through its track – **is not
+drawn**: the text says which part, between which two clicks, and what to do ("… 11 mm into 'TRACK PAD' (in
+'TENSIONER'), 4.6 m after 'GUIDE SHEAVE' … Go back to 'GUIDE SHEAVE' with Backspace, click the cable rollers between
+the tracks of 'TENSIONER' …"). Your clicks stay: press Backspace and go on. The whole sentence also stays at the
+bottom of **Cables and paths** until the next message. The frame that holds a sheave you clicked may come close to the
+cable near that sheave, and the free end's drop is not looked at.
 
 Above **Add cable** is **Speed from**. Leave it empty and the app makes a new joint "Cable <name>" for the cable.
 Pick a slide joint you already have there (for example the speed of a winch) and that joint becomes the speed of
@@ -227,8 +240,8 @@ in red.
 
 - **"bends tighter than its smallest bend (MBR … mm)"**: the cable is bent round a sheave tighter than the maker
   allows; the warning names the sheave. Change **Min. bend (MBR)** (in **More**; the unit shown beside it) to the
-  value of the data sheet (0 = no check; a cable into the sea takes 10 × its diameter and says so), then use a bigger sheave or a
-  smaller motion.
+  value of the data sheet (0 = the default, 10 × its diameter, on deck and in the sea alike: the field shows
+  "(default)" beside it and the warning says "10 × Ø, from the diameter"), then use a bigger sheave or a smaller motion.
 - **"no longer touches 'SHEAVE 2'"**: at that frame the cable lifts off a sheave and is drawn straight past it.
   Check the motion, or take the sheave off the list with **Remove**.
 - **"goes 250° round 'SHEAVE 1' … check its side and the order of the contacts"**: the cable goes much further
@@ -269,7 +282,9 @@ direction is the horn's, without a kink. Under **4 Motion > Cables and paths**, 
    to 50 m of water) or **Bottom tension** (the pull along the seabed in kN) with the **Weight in water** (kg/m; 0
    = worked out from the diameter, about 38 kg/m for a 200 mm power cable). The box below shows the other numbers:
    layback, the angle at which it leaves the horn, the tension at the seabed and at the top, how much hangs and how
-   much lies on the seabed.
+   much lies on the seabed. The top tension is what the tensioner holds: the cable under water counts at its weight
+   in water, the piece between the waterline and the horn or chute at its weight in air (heavier – the water it
+   pushes aside is not there to carry it).
 4. **On the seabed**: how much cable already lies there behind the touch-down. **Water depth** 0 takes the sea's.
    Water depth, layback and the cable on the seabed are typed and shown **in your unit of Distances** (the label names it: "(m)" in Metric, "(ft)" in Imperial).
 5. **Vessel speed**: **With the lay** – the vessel moves as fast as the cable pays out, so the touch-down stays the
@@ -310,7 +325,8 @@ against:
 - **Bend at '…'**: the tightest chute, horn or sheave the cable goes round (rollers it only runs over are left out);
 - **Bend at the touch-down**: the radius of the curve where it reaches the seabed;
 - **Smallest bend (MBR)**: the cable's minimum bend radius. Type it from the cable's data sheet in **Min. bend
-  (m)**; at 0 the app takes 10 × the cable's diameter and says so ("= 10 × Ø, from the diameter").
+  (m)**; at 0 the app takes 10 × the cable's diameter and says so ("= 10 × Ø, from the diameter", and "(default)"
+  beside the field) – the same on deck.
 
 A bend below the MBR turns its line red ("– under the MBR") and the cable warns at once, in the list and above the
 fold: **"bends tighter than its smallest bend at 'SHEAVE': 0.5 m – MBR 1.2 m"**. Use a bigger sheave or chute, or

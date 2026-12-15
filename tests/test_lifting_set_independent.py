@@ -307,7 +307,7 @@ def test_set_ind_two_starts_later_version():
     g.link(h, l2)
     g.link(l2, e2)
     probs = LS.problems(g, points=2)
-    assert any("later version" in p for p in probs)
+    assert any("comes next" in p for p in probs)
     assert LS.problems(g, points=2, solving=False) == []
 
 

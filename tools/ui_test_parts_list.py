@@ -162,7 +162,7 @@ def s_drawn():
     ui_top.draw_parts_list = STATE["orig"]
     check("the Make panel draws Parts list (CSV)…", STATE["drawn"] > 0, STATE["drawn"])
     check("the entry's text", ui_top.PARTS_TEXT == "Parts list (CSV)…", ui_top.PARTS_TEXT)
-    check("allowed in the Client view", "fresing.parts_list" in mod("blender.lock").ALLOWED)
+    check("refused in the Client view (task 0711)", "fresing.parts_list" not in mod("blender.lock").ALLOWED)
     with override():
         bpy.ops.fresing.parts_list("INVOKE_DEFAULT")
     return 1.5
