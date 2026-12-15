@@ -15,7 +15,8 @@ weather (``FR_ws <key> <weather>``) from its **recipe** and puts the materials o
   material differs are re-pointed; a material the mesh has no slot for yet is appended once (a relations rebuild –
   counted in ``SLOTS_CHANGED``), so a rebuild of geometry later re-points faces only.
 
-**Recipes** live in four family modules, one owner each (0621b walls, 0621c roofs, 0621d openings, 0621e floors):
+**Recipes** live in five family modules, one owner each (0621b walls, 0621c roofs, 0621d openings, 0621e floors,
+0624a steel):
 each has ``RECIPES = {recipe id: f(t, look, colour, numbers, age) -> shader socket}``; ``recipes()`` gathers them. The
 shared pieces are here: the node writer ``T``, ``profile``, ``weather``, ``oil_canning``, ``far_fade``, ``powder``.
 Every pattern is drawn on the faces' UVs, which ``core/workshop.py`` gives in metres (u along a wall / along the ridge,
@@ -44,7 +45,8 @@ from ..core import workshop_looks as WL
 PREFIX = "FR_ws "
 VERSION = 1                         # the recipes' version, stored on each material as a record (never a trigger)
 AGE = WL.AGE
-FAMILIES = ("maker_looks_walls", "maker_looks_roofs", "maker_looks_openings", "maker_looks_floors")
+FAMILIES = ("maker_looks_walls", "maker_looks_roofs", "maker_looks_openings", "maker_looks_floors",
+            "maker_looks_steel")      # task 0624a: the chequer plate of mezzanines and stairs
 GATE = True                         # the camera-ray gate (DESIGN §5)
 UNGATED = ("glass", "glass_opal", "rooflight", "glow", "marking")
 NO_SAMPLING = ("glow",)             # looks bright, lights nothing (0620's lamps light the room)
@@ -258,14 +260,14 @@ def oil_canning(t: T, scale=0.6, amount=0.0015):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# the recipes (four family modules) and the materials
+# the recipes (five family modules) and the materials
 # ----------------------------------------------------------------------------------------------------------------------
 
 _RECIPES: dict = {}
 
 
 def recipes() -> dict:
-    """Every recipe of the four family modules: {recipe id: f(t, look, colour, numbers, age) -> shader socket}. A
+    """Every recipe of the family modules: {recipe id: f(t, look, colour, numbers, age) -> shader socket}. A
     recipe id two families give is a fault (one owner per recipe)."""
     if not _RECIPES:
         import importlib

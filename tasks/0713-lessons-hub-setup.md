@@ -42,4 +42,14 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Version 0.2.555.**
+
+- (a) Lesson panel now sits above the Workspace panel in the left panel (`left_order`), so a step that opens a panel never pushes Back / Next out of sight. Frozen order file and `ui_test_left` updated.
+- (b) Basics lessons "Look from the front" and "Frame what is selected" now say the View menu / the small axis ball first; number-pad keys only under "more".
+- (c) **Not reproducible:** every function's lesson link lands at its own step (checked over all lessons except lay; `scene.turntable` is step 7 of 7 by design). A test now guards every `basics_animate:` function. "Select parts counts any part of TROLLEY.ASM" is by design and not in this brief; unchanged.
+- (d) The hub button while the hub is made reads "Learning hub still being made – N of M" (`hub_progress.button_text`); the card and countdown already existed (0275).
+- (e) One "Light or dark?" row (Dark / Fresing Light / Follow Windows) on the set-up's first page.
+- Tests: `tests/test_lessons_0713.py` (5 tests); `ui_test_left` and the real-app `firstsetup` test pass (59/59). Each fix has a check that fails without it except (c).
+- **Light picture not made:** only the Dark screenshot of the set-up page was looked at (the row is there, page fits).
+- Runs: 2 full runs on the branch (first red from `ui_test_left`'s order check, fixed; second red from flakes `test_learning_blender` / drag timing, re-ran only failed jobs, green), then the catch-up, green. Flakes seen: PC-check `web3d.surroundings` chromium timeout, `test_drag_is_no_slower_with_the_plan`, LEBUS wind-speed timing.
+- Open: Light picture of the set-up page for the owner to check on his PC.

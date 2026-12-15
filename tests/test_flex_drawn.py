@@ -65,7 +65,7 @@ from mathutils import Vector  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools"))
 import fresing_render  # noqa: E402
 from fresing_render.blender import (animation, build, clash, drawn, flex, hover, joints, logic, paths,  # noqa: E402
-                                    web3d)
+                                    paths_sea, web3d)
 
 HOSES_A = os.path.join(HERE, "data", "test_flex_hoses_a.step")
 HOSES_B = os.path.join(HERE, "data", "test_flex_hoses_b.step")
@@ -409,7 +409,8 @@ def test_a_cable_route_drawn_over_three_sheaves_from_the_drum_runs_like_the_cad_
     joints.set_value(joints.find(sc, luff.name), math.radians(10))
     update()
     paths.refresh(sc)
-    assert paths.status(sc, paths.find(sc, "Drawn rope"))[1] == "OK"
+    rope_item = paths.find(sc, "Drawn rope")      # OK, or only the 10 x Ø default MBR's note (task 0693)
+    assert paths.status(sc, rope_item)[1] == "OK" or paths_sea.default_mbr_note(rope_item.problem), rope_item.problem
     # removed: the CAD rope shows again
     paths.remove(sc, paths.index_of(sc, paths.find(sc, "Drawn rope")))
     assert not rope.get(build.PROP_EXCLUDED) and not any(drawn.is_drawn(o) for o in sc.objects)

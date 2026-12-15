@@ -18,6 +18,7 @@ import csv
 import io
 import numbers
 import os
+import re
 import sys
 
 ENV = "FRESING_CSV_SEPARATOR"
@@ -114,6 +115,24 @@ def number(x, digits: int | None = None, sep: str | None = None) -> str:
         x = float(x) if not isinstance(x, numbers.Integral) else int(x)
     t = (f"{x:.{digits}f}" if digits is not None else repr(x) if isinstance(x, float) else str(x))
     return t.replace(".", decimal(sep)) if isinstance(x, float) or digits else t
+
+
+_NUMBER_LIKE = re.compile(r"^[+-]?\d[\d.,/:\- ]*$")
+
+
+def safe_cell(t) -> str:
+    """A TEXT cell (a part's name, a file, a group) that a spreadsheet cannot misread (task 0711): one starting with
+    = + - @ (or a tab / line end) would run as a formula (``=HYPERLINK(...)``, "#NAME?" for "-M12 nut"), "3-1" would
+    become a date and "00123" the number 123. Such a cell gets a ' in front (OWASP's rule). Numbers are never passed
+    through here."""
+    t = "" if t is None else str(t)
+    if not t:
+        return t
+    if t[0] in "=+-@\t\r\n":
+        return "'" + t
+    if _NUMBER_LIKE.match(t) and (t[0] == "0" and len(t) > 1 or not t.isdigit()):
+        return "'" + t
+    return t
 
 
 def text(rows, sep: str | None = None) -> str:

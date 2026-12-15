@@ -2347,6 +2347,9 @@ def summary(scene, sp) -> str:
 TEST_ANIMATION = "Spooling"
 
 
+TEST_MBR = 0.08                         # m: the test cables' smallest bend, as typed from a data sheet (task 0693)
+
+
 def set_up_test_model(scene) -> dict:
     """The set-up of the spooling test model (test_spool.step, tools/make_test_spool.py), already imported: the
     joints "Drum turn" (about the drum's axis), "Level wind" (along it), "Carousel turn" and "Arm slew"; the cables
@@ -2384,6 +2387,7 @@ def set_up_test_model(scene) -> dict:
         item = paths.add_cable(scene, cname)
         with paths._quiet(item):
             item.look = look
+            item.mbr = TEST_MBR                 # task 0693: its sheaves are drawn tighter than 10 x Ø (the default)
         item["look_was"] = look
         out["notes"] += paths.read_cad(scene, item, named(part))
         out["joints"].append(paths.find(scene, cname).joint)

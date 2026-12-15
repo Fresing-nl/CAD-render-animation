@@ -47,4 +47,42 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+Branch `claude/task-0579f-cad-render-4at4xr` (the session's branch; claim with `--task 0579f`). Opus · Medium, no subagents.
+
+**Pause / Play of all screens (pick 13).** `screens.pause_all(scene)` / `go_on_all()` / `paused()` / `held_frame(item)`:
+for every screen a simple-expression driver `"<frame + offset> - frame"` on `nodes["Video"].image_user.frame_offset`
+(the driver's default modifier taken off); the driver is the only record, so undo / redo take it along. Never saved:
+`save_pre` takes the drivers away and `save_post` puts them back (also for copies – the queue's and backups' copies
+play); `load_post` takes away any a file still holds (an autosave); Build (`steps/screen.bake_all`) and Stop
+(`after_clear`) take them away first. Button `fresing.screen_pause_all` (UNDO, `fr_client_view`) toggles; its row
+"Pause the screens ⏸ / Play the screens ▶" is drawn by `ops_screens.draw_pause` in the Lead motions drop-down
+(`ui_lead_motions.draw_menu`, above Back to start, and in the no-lead-motions branch) – only when the file has screens.
+`tests/test_client_view_frozen.py`: + `fresing.screen_pause_all` (122 allowed).
+
+**0668 FG rows** (each test failed on main before the fix, `tests/test_screens_0579f.py`):
+- FG 2 missing beside-video → pink: `screens.video_missing` / `check_videos()` at load (after `repoint`) and at
+  `render_init`; `update_material` puts the standby picture on the Video node; the row says "missing – put it back
+  beside the project". Test renders the screen after the folder is deleted: not pink.
+- FG 3 two scenes / two frame rates: the keys' stamp now lives on the screen's material (`fr_screen_keys`, kind
+  derived – already in fields.json); `_keep_up` rewrites when any screen material's stamp differs from the scene's;
+  `on_render` keeps up for the scene rendered; `on_load` for the window's scene only. The 50 fps scene now plays
+  [0, 25, 49] at film 1 / 51 / 99 (before: twice too fast, as 0668 measured). Two scenes shown in two windows at once still share one set of
+  keys (the scene last updated or rendered wins) – inherent to keys on a shared material.
+- FG 4 "Add screen…" saved on: `placing` cleared in `load_post`.
+- FG 5 Shape's lookups: `screens.find_on(part_name, key)` (the part's own screens, no pass over the file) in the
+  modal and the POST_PIXEL draw; 100 lookups with 3,000 extra objects < 2 ms each (the test); `find` was 22.7 ms at
+  25,008 objects (0668). `bpy.data.objects.get` is still linear in Blender (~10 ms at 100k objects – 0579d's note).
+- FG 6 Shape without `cancel()`: added; it ends the drawing. Proven by calling `cancel` (the bpy module runs no
+  modal); a real-app repro of "another project opened while Shape runs" was not made.
+
+**Visible:** function `scene.screens_pause` (Lead motions top bar), tour stop `screen_pause` (operator set, order
+1051.2 – before `screen_step`, whose Build lets the screens play again), PC-check line `scene.screens_pause`
+(order 2592: pause at 30, frame 60 reads the same frame back from a Cycles render, Play gives its own frame, a copy
+saved paused opens playing – OK locally in 3.3 s), guide `screens-pause` + the missing-video sentence in
+`docs/guide/100-scene/140-props.md`, `changes/0579f.md`. Also touched outside the Area: `steps/screen.py` (two lines),
+`ui_lead_motions.py` (the row), `ui_screens.py` (`_video_text` only, not the size row).
+
+**Tests:** `tests/test_screens_0579f.py` 10 tests; the existing screens / screen-step / shape / video / window /
+models tests 123 passed; tour `-k screen` 5 passed.
+
+Runs: 4 full runs + 1 landing run. Run 1 (`[full run]` a74b5eb): red – the Client-view allow-list cap in `test_workspaces_independent.py` (188 < 188, raised to 189) + the known drag-timing flake. Run 2 (4c0e265): red – the frozen dumps `functions_dump.json`, `tour_dump_0585d3.json`, `pccheck_dump_0585d1.json` needed the new entry (`--write`) + `test_lead_bars` (known flake). Run 3 (67df47d, 49364947703): drag timing, `lessoni`, `liftdrawing` (known flakes) – two "re-run failed jobs" green. Landing run 49452488298 (0.2.553, a full run because the merge with main conflicted in two dumps, rewritten from the merged code): `test_step_kinds_0585g` dump red once on GitHub, passed locally on the branch and on main – one re-run green. Released as 0.2.553.

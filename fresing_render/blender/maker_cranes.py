@@ -13,6 +13,11 @@ nothing of a crane changed.
 
 ``HOLD`` is raised round live steps (0623c: a corner dragged): ``sync`` then only notes that it owes a pass, and
 ``release(scene)`` does it once.
+
+Task 0623c adds what the view and the page's *Lift and move* ask: ``placed`` (the plan, kept per settings text),
+``at_point`` (the crane a click on the floor lands on: inside its runway's area, the nearer hook of two),
+``picked`` (``maker.pick`` = "crane k1"), ``lift_points`` / ``lift_and_move`` (0617's lead motion from the room's
+largest door, on the floor, to over the machine's middle at its top + 0.5 m, the hook travelling at its highest).
 """
 
 from __future__ import annotations
@@ -280,3 +285,167 @@ def remove(scene, runway: str, index: int | None = None) -> None:
     from . import panel_cache
     panel_cache.drop()
     _store(scene, ws)
+
+
+# ------------------------------------------------------------------------------------- task 0623c: view, pick, lead
+
+PICK = "crane"                      # ``maker.pick`` = "crane k1" for a picked crane
+PLACE_ABOVE = 0.5                   # m: the hook's seat over the machine's top at the end of Lift and move
+DOOR_IN = 1.0                       # m: the pick point inside the door (past the wall's inner face)
+DOORS = ("door", "double", "roller", "sectional", "gate")
+_PLACED: dict = {"text": None, "placed": ()}
+
+
+def placed(scene) -> tuple:
+    """``workshop_runway.plan`` of the stored settings, kept per settings text (the view asks it at every draw)."""
+    st = MW.state(scene)
+    text = st.workshop
+    if _PLACED["text"] != text:
+        ws = MW.get(scene)
+        try:
+            out = tuple(R.plan(ws)) if ws is not None else ()
+        except (TypeError, ValueError, KeyError, IndexError, AttributeError, ArithmeticError, RecursionError):
+            out = ()
+        _PLACED.update(text=text, placed=out)
+    return _PLACED["placed"]
+
+
+def _inside(pt, poly) -> bool:
+    x, y = pt
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+def _hook_xy(scene, root):
+    try:
+        h = WC.hook_point(scene, root)
+        return (h.x, h.y)
+    except (ReferenceError, AttributeError, TypeError, ValueError):
+        return None
+
+
+def at_point(scene, p) -> str:
+    """The id of the crane whose runway area holds the floor point ``p`` (x, y): of two on one runway, the one whose
+    hook is nearer. "" = none."""
+    hits = [q for q in placed(scene) if q.id and q.area and _inside(p, q.area)]
+    if len(hits) < 2:
+        return hits[0].id if hits else ""
+    have = roots(scene)
+
+    def far(q):
+        r = have.get(q.id)
+        h = _hook_xy(scene, r) if r is not None else None
+        return (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 if h is not None else 1e18
+    return min(hits, key=far).id
+
+
+def picked(scene) -> tuple:
+    """(crane id, its ``Placed`` or None) of ``maker.pick`` when a crane is picked; ("", None) otherwise."""
+    kind, _, ident = MW.state(scene).pick.partition(" ")
+    if kind != PICK or not ident:
+        return "", None
+    return ident, next((q for q in placed(scene) if q.id == ident), None)
+
+
+def _machine_box(scene):
+    """(low, high) world corners of the machine's parts (``maker_workshop.machine_roots`` and what hangs below them),
+    or None when the project holds no machine."""
+    import numpy as np
+    from . import logic, tree_maps
+    rs = MW.machine_roots(scene)
+    if not rs:
+        return None
+    lo = hi = None
+    maps = tree_maps.Maps()
+    for r in rs:
+        for ob in [r] + maps.children_recursive(r):
+            if ob.type != "MESH" or ob.data is None or not len(ob.data.vertices):
+                continue
+            m = np.array(logic.world(ob))
+            v = np.array(ob.bound_box) @ m[:3, :3].T + m[:3, 3]
+            lo = v.min(axis=0) if lo is None else np.minimum(lo, v.min(axis=0))
+            hi = v.max(axis=0) if hi is None else np.maximum(hi, v.max(axis=0))
+    return None if lo is None else (lo, hi)
+
+
+def _largest_door(ws, rid: str):
+    """(width, the floor point DOOR_IN inside the room's largest door) or None when the room has no door."""
+    info = next((i for i in W.layout(ws) if i.room.id == rid), None)
+    if info is None:
+        return None
+    walls = set(info.walls)
+    best = None
+    for o in ws.openings:
+        if getattr(o, "kind", "") not in DOORS or getattr(o, "wall", None) not in walls:
+            continue
+        try:
+            spec = W.opening_spec(ws, o.id)
+        except W.WorkshopError:
+            continue
+        (cx, cy), (dx, dy) = spec["centre"], spec["along"]
+        nx, ny = -dy, dx
+        d = spec["thickness"] / 2.0 + DOOR_IN
+        p = next(((cx + s * nx * d, cy + s * ny * d) for s in (1.0, -1.0)
+                  if _inside((cx + s * nx * d, cy + s * ny * d), info.outline)), None)
+        if p is None:
+            continue
+        key = (float(spec["width"]) * float(spec["height"]), float(spec["width"]))
+        if best is None or key > best[0]:
+            best = (key, p)
+    return None if best is None else (best[0][1], best[1])
+
+
+def lift_points(scene, cid: str) -> tuple:
+    """(pick, place, words) of *Lift and move* for the crane ``cid``: the pick on the floor just inside its room's
+    largest door (no door: the runway's near end, under the crane), the place PLACE_ABOVE over the machine's middle at
+    its top (no machine: the middle of the bridge's area, on the floor). ``words`` says what was taken."""
+    from mathutils import Vector
+    p = next((q for q in placed(scene) if q.id == cid), None)
+    if p is None or not p.made:
+        raise MW.WorkshopError(f"There is no crane \"{cid}\" standing in this workshop.")
+    ws = MW.get(scene)
+    door = _largest_door(ws, p.room) if ws is not None else None
+    if door is not None:
+        pick = Vector((door[1][0], door[1][1], 0.0))
+        said = ["from the largest door"]
+    else:
+        a = p.area
+        pick = Vector(((a[0][0] + a[3][0]) / 2.0, (a[0][1] + a[3][1]) / 2.0, 0.0))
+        said = ["from the runway's near end (the room has no door)"]
+    box = _machine_box(scene)
+    if box is not None:
+        lo, hi = box
+        place = Vector(((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, float(hi[2]) + PLACE_ABOVE))
+        said.append("to over the machine")
+    else:
+        a = p.area
+        place = Vector((sum(x for x, _ in a) / 4.0, sum(y for _, y in a) / 4.0, 0.0))
+        said.append("to the middle of the hall (no machine in the project)")
+    return pick, place, " ".join(said)
+
+
+def lift_and_move(scene, cid: str = ""):
+    """0617's *Lift and move* on the workshop crane ``cid`` (or the picked one, or the only one): the hook goes up from
+    just inside the room's largest door, travels at its highest and comes down over the machine. Returns (the lead
+    motion, words)."""
+    if not cid:
+        cid = picked(scene)[0]
+    if not cid:
+        ids = [q.id for q in placed(scene) if q.id and q.made]
+        if len(ids) != 1:
+            raise MW.WorkshopError("Pick a crane first (click it in the view)." if ids
+                                   else "This workshop has no crane yet – Add crane first.")
+        cid = ids[0]
+    root = roots(scene).get(cid)
+    if root is None:
+        raise MW.WorkshopError(f"The crane \"{cid}\" is not made yet – see the problems under the crane.")
+    pick, place, words = lift_points(scene, cid)
+    bpy.context.view_layer.update()
+    lm = WC.lift_and_move(scene, root, pick, place, clear=0.0)
+    lm.position = 0.0
+    return lm, words

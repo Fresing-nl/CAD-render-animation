@@ -174,3 +174,30 @@ def test_animation_ticks_itself_when_the_camera_moves_and_an_untick_is_kept(tmp_
     assert not web3d.include_animation(sc)
     w.animation_shown = True
     assert w.animation and not w.animation_unticked and web3d.include_animation(sc)
+
+
+def test_render_this_view_window_names_the_folder_really_used(tmp_path):
+    """Task 0717 (0665 row 16): the window said "Saved in …/Renders" while a Final picture went to the customer folder."""
+    from fresing_render.blender import render_view_settings as rvs
+    sc = fresh(MILL, tmp_path)
+    fin, work = str(tmp_path / "Mill ä – for the customer"), str(tmp_path / "Renders")
+    for quality, folder in (("final", fin), ("best", fin), ("draft", work)):
+        choice = {"quality": quality, "folder": ""}
+        assert rvs.folder_of(sc, choice) == folder
+        assert os.path.dirname(rvs.output_path(sc, choice)) == folder          # the line and the file agree
+    sc.fresing.quality = "draft"                                                # the window's choice, not the project's
+    assert os.path.dirname(rvs.output_path(sc, {"quality": "final", "folder": ""})) == fin
+    own = str(tmp_path / "typed")
+    assert rvs.folder_of(sc, {"quality": "final", "folder": own}) == own
+    assert os.path.dirname(rvs.output_path(sc, {"quality": "final", "folder": own})) == own
+
+
+def test_a_picture_size_below_540p():
+    """Task 0717 (0665 row 14): the smallest size was 540p; Tiny (270p) is 480 × 270 and the enum keeps its numbers."""
+    from fresing_render.core import presets
+    assert (presets.compute("presentation", "tiny").width, presets.compute("presentation", "tiny").height) == (480, 270)
+    assert list(presets.RESOLUTIONS)[:5] == ["preview", "hd", "qhd", "4k", "8k"] and list(presets.RESOLUTIONS)[-1] == "tiny"
+    sc = fresh(MILL)
+    sc.fresing.out_resolution = "tiny"
+    assert render.picture_size(sc.fresing).height == 270
+    assert render.saved_size(sc.fresing, "draft") == (240, 135)

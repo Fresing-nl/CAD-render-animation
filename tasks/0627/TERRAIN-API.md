@@ -216,3 +216,7 @@ before it uses them**. `bump_h` / `bump_l` = height and length of the ground's o
   Also (the independent tester of 0628a): heights stay within `T.HEIGHT_MAX` (10,000 km – a dab's strength above it
   is refused, the base is clipped to it), and a store with a non-finite height or paint outside 0 … 1 is refused as
   damaged.
+- 14 Dec 2026 (task 0629a): `Stamp.areas()` (default `[self.bounds()]`) and `Terrain.refresh_areas(rects)`:
+  `add_stamp`, `move_stamp` and `remove_stamp` work out again only the tiles the stamp's areas meet (each tile once).
+  A road gives one rectangle per 24 m of line – a 1 km road dragged: 2.4 s → 0.54 s on a 1 km site (web machine).
+  A stamp of your own with a long thin footprint returns several rectangles; one box stays right for any other.

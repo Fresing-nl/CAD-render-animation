@@ -52,13 +52,14 @@ def draw_menu(layout, context, in_window: bool = False) -> None:
     from . import workspaces
     locked = workspaces.locked(scene)
     col = layout.column()
-    from . import xview_client
+    from . import ops_screens, xview_client
     if not len(s.lead_motions):
         if not (locked and len(s.exploded_views)):
             col.label(text="No lead motions yet: one slider per function of the machine.", icon="INFO")
         if not locked:
             col.operator("fresing.lead_make_one", text="Make one…", icon="ADD")
         xview_client.draw(col, context)        # task 0480g: the exploded views, beside the lead motions
+        ops_screens.draw_pause(col, context)   # task 0579f: one Pause / Play of all screens
         return
     hidden = 0
     for i, lm in enumerate(s.lead_motions):
@@ -102,6 +103,7 @@ def draw_menu(layout, context, in_window: bool = False) -> None:
         col.separator()
         xview_client.draw(col, context)
     col.separator()
+    ops_screens.draw_pause(col, context)       # task 0579f: one Pause / Play of all screens
     row = col.row(align=True)
     row.operator("fresing.lead_back_to_start", text="Back to start", icon="LOOP_BACK")
     if not in_window:

@@ -1,6 +1,6 @@
 # 0718 – 3D page: a workshop with a door exports; the project's sea on the page; lighter updates
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0718-web3d-door-sea-update`
+**Who:** worker · **Status:** done (15 Dec 2026, 0.2.556) · **Branch:** `task/0718-web3d-door-sea-update`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Sonnet · effort Medium
 **Area (files you own):** `blender/web3d.py` (`Look.__init__`'s early return – only used slots read; `_changed`, `_only_selection` = G9), `blender/ui_web3d.py`, `blender/ops_web3d.py`, `blender/props.py` (`env_mode`'s default only), `tests/test_web3d*.py`
 **Not:** `web3d_env.py` (0711)
@@ -44,4 +44,9 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done – 0.2.556, merged to main, release published and the Windows update check green.**
+- **F1 (door export):** `Look.__init__` returned early for a material with no Principled node before setting `file_image` / `finish`; both are set first now. Test `test_a_workshop_with_doors_exports` (the example workshop) fails on the old code with the AttributeError, passes now; plus a unit test of a node-less material.
+- **G9:** `web3d._only_selection` uses the one-entry rule of `handlers._only_selection` (no `u.id` read). Test with fake updates (1 entry / flagged / 2 entries / none). Not measured in ms here (the 25k / 100k numbers are 0669's).
+- **F7 (sea):** a project with a sea or vessel motion opens "Surroundings on the page" and starts it as As in the project, once per session from a timer (a visitor's None stays); `props.py` untouched (no stored field). Size line: the panel header and result line show the page file (2.47 MB case), the model's size stays in `result["size"]`; `test_web3d.py` updated to the page size.
+- Words: `changes/0718.md`, `web.surroundings` `changed="next"`, guide section web3d-surroundings. No new PC-check line or tour stop (changes to existing ones' behaviour).
+- **Runs:** 1 lane run, 1 full run (one lifting timing test `test_lifting_path_app::test_drag_is_no_slower_with_the_plan` red, not in my area – re-run that job, green), 2 claims (first lost to 0708 while a slow GitHub queue held my run), catch-up green, then merged. Open: the sea default is per session, not saved in the project; the roller door's curtain at the frame shown (0678 B2) is not part of this task.

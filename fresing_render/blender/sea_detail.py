@@ -39,6 +39,11 @@ def running() -> bool:
     return bool(_STATE["running"])
 
 
+def reset() -> None:
+    """No fine sea is being made (the job ended, was cancelled, or another project was opened: task 0702)."""
+    _STATE.update(running=False, cancel=False, progress=0.0, scene="", key="")
+
+
 def progress() -> float:
     return float(_STATE["progress"])
 
@@ -225,6 +230,8 @@ def steps(scene, p=None, path: str | None = None, notes: list | None = None):
         shutil.rmtree(final, ignore_errors=True)
         os.replace(part, final)
         done = True
+        if path is None and bpy.data.filepath:           # task 0702: this saved file uses the folder
+            on_save(bpy.data.filepath)
         if notes is not None:
             notes.append(info)
     finally:
@@ -243,9 +250,16 @@ def bake_now(scene, p=None, path: str | None = None) -> dict:
 
 
 def remove(scene) -> int:
-    """Deletes every fine sea of this project from the cache folder; the bytes freed."""
+    """Deletes every fine sea of this project from the cache folder; the bytes freed. Task 0702: while another saved
+    project (a "Save as" copy) uses the same folder, this project only lets go of it (it draws as Low, the other keeps
+    its fine sea): 0 bytes freed."""
     pid = scene.fresing.sea.bake_project
     if not pid:
+        return 0
+    others = other_users(scene)
+    if others:
+        _write_users(pid, others)
+        scene.fresing.sea.bake_project = ""
         return 0
     path = os.path.join(cache_dir(), pid)
     n = size_of(path)
@@ -296,12 +310,98 @@ def _on_load(_dummy=None):
             print("Fresing Render: the fine sea could not be checked:", exc)
 
 
+@bpy.app.handlers.persistent
+def _before_load(_dummy=None, *_args):
+    """Task 0702: the job of the project being closed ends with it (its operator's ``cancel`` throws the half-made
+    bake away; this makes sure Make and Cancel are free in the next project, whatever order Blender runs them in)."""
+    reset()
+
+
+# task 0702 (review 0666 C 10): a project's fine-sea folder is shared by its copies ("Save as", a backup, the render
+# queue's copy: the same sea, the same bake, read by all). Its file ``USERS`` lists the saved files that use it, so
+# Delete in one project takes only that project off it – the folder goes once no other project uses it.
+USERS = "projects.txt"                      # in a project's folder: the saved files that use it, one a line
+
+
+def _norm(path: str) -> str:
+    return os.path.normcase(os.path.abspath(path)) if path else ""
+
+
+def users(pid: str) -> list[str]:
+    try:
+        with open(os.path.join(cache_dir(), pid, USERS), encoding="utf-8") as f:
+            return [ln.strip() for ln in f if ln.strip()]
+    except OSError:
+        return []
+
+
+def _write_users(pid: str, paths: list) -> None:
+    folder = os.path.join(cache_dir(), pid)
+    if os.path.isdir(folder):
+        with open(os.path.join(folder, USERS), "w", encoding="utf-8") as f:
+            f.write("".join(p + "\n" for p in dict.fromkeys(paths)))
+
+
+def other_users(scene) -> list[str]:
+    """The other saved projects that still use this project's fine-sea folder – not its backups, not the render
+    queue's copies (``<output>/_queue/copies``): those are the project's own, not a project of their own."""
+    from ..core import backups as backups_core
+    pid = scene.fresing.sea.bake_project
+    me = _norm(bpy.data.filepath)
+    queue = os.path.normcase(os.sep + "_queue" + os.sep)
+    return [p for p in users(pid) if pid and p != me and os.path.isfile(p) and queue not in p
+            and backups_core.parse_any(os.path.basename(p)) is None]
+
+
+def on_save(filepath: str) -> None:
+    """Before a save to ``filepath``: the file joins the users of each scene's fine-sea folder."""
+    target = _norm(filepath)
+    if not target:
+        return
+    for scene in bpy.data.scenes:
+        sea = getattr(getattr(scene, "fresing", None), "sea", None)
+        pid = getattr(sea, "bake_project", "")
+        if pid and os.path.isdir(os.path.join(cache_dir(), pid)):
+            have = users(pid)
+            if target not in have:
+                _write_users(pid, have + [target])
+
+
+@bpy.app.handlers.persistent
+def _before_save(filepath=None, *_args):
+    try:
+        on_save(filepath if isinstance(filepath, str) else "")
+    except Exception as exc:                     # noqa: BLE001 - never stop a save
+        print("Fresing Render: the fine sea's projects were not written down:", exc)
+
+
+def _handlers() -> tuple:
+    from . import sea_settings
+    return (("load_post", _on_load), ("load_pre", _before_load), ("save_pre", _before_save),
+            ("load_post", sea_settings.new_project))      # task 0702: a new project's sea is an ocean type
+
+
+def _after_start():
+    from . import sea_settings
+    try:
+        sea_settings.new_project()
+    except Exception as exc:  # noqa: BLE001 - never stop the app's start
+        print("Fresing Render (sea):", exc)
+    return None
+
+
 def register():
-    if _on_load not in bpy.app.handlers.load_post:
-        bpy.app.handlers.load_post.append(_on_load)
+    for name, fn in _handlers():
+        lst = getattr(bpy.app.handlers, name)
+        if fn not in lst:
+            lst.append(fn)
+    if not bpy.app.background:              # the app's first start enables the extension inside load_post
+        bpy.app.timers.register(_after_start, first_interval=0.2)
 
 
 def unregister():
-    if _on_load in bpy.app.handlers.load_post:
-        bpy.app.handlers.load_post.remove(_on_load)
+    for name, fn in _handlers():
+        lst = getattr(bpy.app.handlers, name)
+        while fn in lst:
+            lst.remove(fn)
     _STATE.update(running=False, cancel=True)

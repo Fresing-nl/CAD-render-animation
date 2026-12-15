@@ -48,8 +48,8 @@ DESIGN.md's questions go in before it starts.*
 
 # 0629a – Road core (pure Python)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0629a-road-core` · **Model:** Opus · effort High
-**Started by:** (chat / date) · **Area:** `core/path_c2.py` (new), `core/roads.py` (new), `core/terrain.py` (small,
+**Who:** worker · **Status:** done · **Branch:** `claude/pensive-fermi-dohyg5` (the session's branch) · **Model:** Opus · effort High
+**Started by:** Claude Code on the web, 14 Dec 2026 · **Area:** `core/path_c2.py` (new), `core/roads.py` (new), `core/terrain.py` (small,
 additive), `tests/test_roads.py`; no version (like 0627a)
 
 ## Goal
@@ -72,23 +72,76 @@ a hand-over note the Blender piece and the Roads step build on.
 
 ## Done when
 
-- [ ] `core/path_c2.py` (`helpers`, `tangents`, `Line`) – **one module with 0598 V0's drive curve**: if V0 is merged,
+- [x] `core/path_c2.py` (`helpers`, `tangents`, `Line`) – **one module with 0598 V0's drive curve**: if V0 is merged,
       use its curve and keep `Line`'s calls; if not, V0 will import this (ask the lead).
-- [ ] `core/roads.py` as in DESIGN.md: `RoadKind`, `KINDS` (the owner's answer to question 1), the stamp `Road`
+- [x] `core/roads.py` as in DESIGN.md: `RoadKind`, `KINDS` (the owner's answer to question 1), the stamp `Road`
       (settings, `areas`, `locate`, `section`, `shape`, `paint`, `keep(reach)`, `base_changed`), `new`, `add`, `fit`,
       `move`, `join`, `fit_stale`, `roads`, `surface_z`, `mesh`, `hidden_faces`, `lane_line`, `problems` (the pad
       warning of R2 added). Only + − * / sqrt floor in what decides a height.
-- [ ] `core/terrain.py`: `Stamp.areas()` and `Terrain.refresh_areas()` used by add / move / remove – **after 0628a's
+- [x] `core/terrain.py`: `Stamp.areas()` and `Terrain.refresh_areas()` used by add / move / remove – **after 0628a's
       change is merged** (merge `main` first); the terrain tests unchanged and green.
-- [ ] Tests: the prototype's 15 + a **golden file** of heights along a fixed road on a fixed site (a change that moves
+- [x] Tests: the prototype's 15 + a **golden file** of heights along a fixed road on a fixed site (a change that moves
       the ground fails), a 1 km road's add / drag times written in the report, two roads crossing without a join
       refused in words (R3), the store round trip with three roads and a join.
-- [ ] An **independent tester** (an agent that did not write the code) tries to break it from DESIGN.md: a road along
+- [x] An **independent tester** (an agent that did not write the code) tries to break it from DESIGN.md: a road along
       a tile seam, a hairpin tighter than the width, two points on one spot, a road off the area, a join to its own
       end, a join to a gravel track, a side road of a side road, NaN-free on a cliff; findings sent back and fixed.
-- [ ] `tasks/0629/ROADS-API.md`: the functions, data and units 0629b / 0629c and 0598 call; the contract (DESIGN.md
+- [x] `tasks/0629/ROADS-API.md`: the functions, data and units 0629b / 0629c and 0598 call; the contract (DESIGN.md
       "Contract for later tasks", "For the wheels") word for word.
-- [ ] Report filled in; merged without a version (a pure-core piece).
+- [x] Report filled in; merged without a version (a pure-core piece).
+
+## Report (14–15 Dec 2026)
+
+**What changed**
+- `core/path_c2.py` (new): the C2 line with chord-length knots, hidden helpers, loops and end directions; `knot_s` one
+  station per clicked point (a doubled click included); a line that turns straight back on a point is refused in words,
+  `turns_back()` finds any cusp. 0598 V0 is not merged: it imports this module (ROADS-API §1).
+- `core/roads.py` (new): the six kinds of the owner's Q1 (yard, lane, country road, street with kerbs and pavements,
+  gravel track, farm track with grass in the middle), `drive` per road ("right" now), the stamp `Road` and every call of
+  the brief, plus `pin` / `unpin`, `insert_point`, `delete_point`, `drag_point`, `unjoin`, `remove`, `crossing`,
+  `lane_offset`. Crossings without a join and a road crossing itself are refused in words (R3); the pad stays flat and
+  a road across it gets a warning line (R2). Every change is all or nothing (side roads included).
+- `core/terrain.py`: `Stamp.areas()` + `Terrain.refresh_areas()`. **Made before 0628a** (the brief said after it is
+  merged): 0628a has not started, and a three-way merge of this change with 0628a's prototype `terrain.py` gave no
+  conflict, so waiting would only have kept the slow drag. The terrain's 530 tests are unchanged and green.
+- `tasks/0629/ROADS-API.md`: the hand-over note (contract and "For the wheels" word for word, room for 0629d / 0629e,
+  measurements); `tasks/0627/TERRAIN-API.md`: one change-log line.
+
+**Tests:** `tests/test_roads.py` 37 (the prototype's 15 + loops, kinds, lanes / drive, crossings, joins, side of side,
+pins, points, pad, store round trip with three roads and a join, golden heights `tests/data/roads_golden.json`, exact
+`refresh_areas`); `tests/test_roads_breakers.py` 87 (the independent tester's). With the terrain suites: 718 passed.
+
+**Independent tester** (one subagent, did not write the code; worked from DESIGN.md and the brief): 87 cases, 30 failed
+at first – all fixed, none of its tests changed:
+- the line: NaN tangents on a road drawn out and back on one line and on a loop through points on one line (now refused
+  in words); a pin on a doubled click went to the wrong point (`knot_s` was one per different point);
+- values of the wrong kind (None, a word, a list, a tick box for a width; "2" for a bank slope; bad xy in point edits)
+  came out as TypeError / ValueError or were kept – now `TerrainError` in words, nothing changed;
+- a refused change deep in a chain of 32 side roads left the chain half moved – now every road is put back (the ground
+  bit for bit);
+- a main road moved 10 or 20 m sideways silently dropped its side road – now the side road's end follows however far
+  (a side road that cannot stay on it refuses the whole change in words);
+- a lane meeting a street 12° off square met a 12 cm kerb wedge in its mouth – now that wedge comes down to the main
+  carriageway (a dropped kerb; a sixth number on a joined end says how far: before the baseline, nothing stored yet);
+- a pin the road could reach broke its steepest grade (8 % on a 6 % road) – pins now pull in at half the grade and
+  their bump is wide enough; pins drifted by ~1 cm when points were dragged with "Follow the ground" off – now exact;
+  deleting a pinned point left its 4 m hump – now the road is fitted again;
+- the same road drawn from the other end got heights metres apart – the grade clip now runs both ways and averages.
+  This moved the golden heights (up to 0.80 m on 231 of 1,457 points, on purpose); the file was written again.
+
+**Measured** (web machine, 4 cores; `tasks/0629/measure_1km.py`, a 1,116 m road on a 1 km × 1 km site at 0.5 m):
+add 0.46 s, drag a point 0.50 s, width without refit 0.48 s, stroke-end refit 0.49 s, side street add / join 0.14 /
+0.16 s, main road dragged with a side road 0.72 s. Without `Stamp.areas`: add 1.18 s, drag 2.42 s, main + side 3.61 s.
+
+**Runs:** 1 lane run (green); 3 `[full run]`s – the 1st red only in `test_stamps_breaker.py` (its date was pinned to 14 Dec, the run passed midnight; fixed on main by task 0695), the 2nd red only in `test_ci_tools.py` (146 jobs over the 145-job cap, raised on main by task 0698), the 3rd green after re-running the known flaky `test_drag_is_no_slower_with_the_plan`; after the claim: a lane run on the merge with main (green) and one full run started by hand on that merge (green, 149 jobs, 11.3 min), because main had brought shared files (`props.py`, the package's `__init__.py`) and the push of a no-version task runs as a lane run, not a catch-up. GitHub was short of runners: each of the first three full runs took about 1.5 h.
+
+**Open points**
+- A drag of a long road refits and refreshes the whole road (~0.5 s for 1 km): if 0629c finds it slow, refit only the
+  stretch near the dragged point (ROADS-API §8).
+- A side road joined so far off square that its kerb wedge reaches past the main road's middle (the mouth's reach is
+  capped at the main road's half width) can still show a sliver of kerb; the mouth's pavement keeps the pavement paint (cosmetic, 0633).
+- The ribbon of a skewed mouth: the main road's kerb faces are left out over the side road's corridor widened by the
+  angle (`_gaps`); the Blender picture is 0629b's to check.
 
 ## Not in this task
 

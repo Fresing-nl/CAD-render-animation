@@ -370,3 +370,14 @@ def test_the_page_windows_are_side_windows():
     assert ops_setup.is_page_window(win) and ops_setup.tab_of(win) == ops_setup.FORM_TAB
     assert panels.side_window(win)
     assert not ops_setup.is_page_window(_Win({"fr_output": "still"}, 400, 200))
+
+
+def test_a_window_never_opens_narrower_than_its_minimum():
+    """Task 0714: the Import settings window had been kept at 250 px wide ("Continue" out of sight)."""
+    from fresing_render.blender import form_window, import_settings
+    assert form_window.window_size((250, 900), 620, 1040, 560) == (560, 900)
+    assert form_window.window_size((700, 900), 620, 1040, 560) == (700, 900)      # a wider kept size wins
+    assert form_window.window_size(None, 620, 1040, 560) == (620, 1040)
+    assert form_window.window_size((250, 900), 620, 1040) == (250, 900)           # no minimum: as before
+    src = open(import_settings.__file__, encoding="utf-8").read()
+    assert "min_width=560" in src                                                 # the window asks for it

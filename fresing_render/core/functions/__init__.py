@@ -92,7 +92,8 @@ _COMMON: tuple = ()
 # task 0333: functions that the Client view never shows although their family does (the model's structure stays)
 # task 0449 (B2 row 3): no Learning hub, test tour or demo either – each opens another project; the customer stays in
 # the customer's project
-NO_CLIENT = ("import.", "learn.", "help.tour", "help.demo", "help.start_here", "help.windows")
+NO_CLIENT = ("import.", "learn.", "help.tour", "help.demo", "help.start_here", "help.windows",
+             "make.parts_list")      # task 0711: the full list with masses is not for a customer at the PC
 # Families the side panel always shows (no tick): without them there is nothing to work on.
 ALWAYS = ("import", "looks", "scene", "help", "panel")
 

@@ -435,9 +435,13 @@ def s_added():
     P = paths()
     check("a mouse click on Add cable: the rope is in the list, read from its CAD part: 6 contacts",
           it is not None and len(sc.fresing.cables) == 1 and it.part == named("WIRE ROPE") and contacts() == ORDER
-          and P.status(sc, it)[1] == "OK", f"{contacts()} | {said()}")
+          and (P.status(sc, it)[1] == "OK" or mod("blender.paths_sea").default_mbr_note(it.problem)),
+          f"{contacts()} | {said()}")
     if it is None:
         return 0.5
+    # the test sheaves are smaller than 10 x Ø (the default MBR, task 0693): type the rope's own, as from its sheet
+    it.mbr = P.TEST_ROPE_MBR
+    P.refresh(sc)
     check("the message says what was found", said().startswith("Cable 'WIRE ROPE': 3 sheaves, 2 rollers, 1 chute; "
                                                               "Ø 24 mm, 14.84 m"), said())
     J = joints()
@@ -502,7 +506,7 @@ def s_warning():
           P.status(sc, it)[1] == "WARN" and "'SHEAVE 2'" in P.status(sc, it)[0]
           and ui_paths.short_status(sc, it) == ("tight bend", True) and ui_paths.counts(sc) == ("1 warning", True),
           P.status(sc, it)[0])
-    it.mbr = 0.0
+    it.mbr = P.TEST_ROPE_MBR
     check("… and is gone with the limit", P.status(sc, it)[1] == "OK" and ui_paths.counts(sc) == ("1 cable", False))
     it.contacts_index = 1                                   # SHEAVE 1: where the rope lies on it, for the click later
     c = it.contacts[1]

@@ -24,6 +24,11 @@ the shapes 0603's ``core/lifting_shapes.sling_round_part``.
 * **After a model update** – ``after_model_update``: each wrap to its part's new object by uid (task 0345); a spot the
   part changed under (amber) or a part that is gone (red) said in words; a set that was put on is put on again.
 * **Over the balance point** – ``balance``: the end moved along its part (``core/lifting_wrap.balance``).
+* **From a spreader** (task 0655a, W4) – a set whose round-part ends hang from a spreader's bottom padeyes: ``solve``
+  hangs spreader and load together as two bodies (``core/lifting_wrap.from_spreader``; the plan from
+  ``spreader_plan`` with 0607's lookup), ``draw_spreader`` draws the spreader, its top legs and the master link in the
+  load's rest frame (G1 / 0603 shapes, tagged ``SPREADER_KEY``, taken off with the wraps), ``put_on`` draws it,
+  ``balance`` passes it on. The refusals stay where the user meets them (the gear window, Rigging: 0655b / c).
 """
 
 from __future__ import annotations
@@ -42,6 +47,7 @@ from . import build, lifting
 
 WRAP = "FR wrap "                       # the drawn sling round a part: "FR wrap <load> <end>"
 KEY = "fr_wrap"                         # on a drawn wrap: its end, hitch, angle and the hook it hung from (derived)
+SPREADER_KEY = "fr_wrap_spreader"       # task 0655a: on the spreader, top legs and link drawn above the wraps (derived)
 NOT_LOAD = "Not the load – click a part of the load (the parts of 8 Lifting plan > Load)"
 NOTHING = "Nothing under the mouse – click a part of the load"
 _MESH: dict = {}                        # {(mesh name, verts, polys): (V local, T)} – the part meshes read
@@ -234,10 +240,12 @@ def hook_over(ends_, cog) -> np.ndarray:
     return np.array([float(cog[0]), float(cog[1]), top + reach])
 
 
-def _setup(scene, ld):
-    """(ends, mass kg, CoG at rest) or ValueError in words."""
+def _setup(scene, ld, with_plan: bool = False):
+    """(ends, mass kg, CoG at rest) – with ``with_plan`` also the spreader's plan (``core/lifting_wrap.spreader_plan``
+    with 0607's lookup: project → library → built-ins; None without a spreader) – or ValueError in words. A spreader
+    above the ends is no problem here (task 0655a): the window and Rigging still refuse it until 0655b / c."""
     g = _graph(ld)
-    probs = LS.problems(filled(g, ld), solving=True)
+    probs = [p for p in LS.problems(filled(g, ld), solving=True) if p != LS.WRAP_UNDER_SPREADER]
     if probs:
         raise ValueError(probs[0])
     es, probs = ends(ld, g)
@@ -248,15 +256,67 @@ def _setup(scene, ld):
     kg, _src = lifting.load_mass(scene, ld)
     if kg <= 0:
         raise ValueError("The load has no mass yet: enter it in 8 Lifting plan > Load.")
-    return es, float(kg), rest_cog(ld)
+    if not with_plan:
+        return es, float(kg), rest_cog(ld)
+    return es, float(kg), rest_cog(ld), plan_of(scene, ld, g)
+
+
+def plan_of(scene, ld, g=None):
+    """The spreader the set's round-part ends hang from (``core/lifting_wrap.spreader_plan``, 0607's lookup), its top
+    legs as Rigging measures them (``lifting_rig.top_length``) when the set names none; None without one. ValueError in
+    words for what W4 does not hang (two spreaders, some ends under it and some not)."""
+    from . import lifting_rig as RG
+    g = _graph(ld) if g is None else LS.as_graph(g)
+    try:
+        plan = LW.spreader_plan(g, lookup=RG.lookup(scene))
+    except LW.WrapError as exc:
+        raise ValueError(str(exc)) from exc
+    if plan is None:
+        return None
+    sp = LS.flatten(g).node(plan["node"]) or {}
+    if len(plan["top_nodes"]) < 2 and not isinstance(sp.get("top_length"), (int, float)):
+        plan["top_lengths"] = [float(RG.top_length(ld))] * len(plan["top"])
+    if not plan["bottom"]:
+        raise ValueError("The spreader has no bottom padeyes: pick a spreader beam or frame from the library.")
+    return plan
+
+
+def spreader_args(es, plan) -> tuple:
+    """(``ports``, the keyword arguments of ``core/lifting_wrap.from_spreader`` / ``spreader_hang``) of a plan."""
+    ids = [e.node for e in es]
+    kw = {"sp_mass": plan["mass"], "sp_cog": plan["cog"], "sp_top": plan["top"], "sp_bottom": plan["bottom"],
+          "top_lengths": plan["top_lengths"], "extras": [plan["extra"].get(i, 0.0) for i in ids],
+          "between": [plan["between"].get(i, []) for i in ids]}
+    return [plan["ports"][i] for i in ids], kw
+
+
+def hook_over_spreader(es, cog, plan) -> np.ndarray:
+    """A hook straight over the CoG for a set under a spreader: above the slings (``hook_over``), the spreader's height,
+    its top padeyes and the longest top leg."""
+    h = hook_over(es, cog)
+    top_z = max((float(t[2]) for t in plan["top"]), default=0.0) - min(float(b[2]) for b in plan["bottom"])
+    extra = max((float(x) for x in plan["extra"].values()), default=0.0)
+    h[2] += max(top_z, 0.0) + max(plan["top_lengths"]) + extra
+    return h
 
 
 def solve(scene, ld, hook=None) -> LW.Result:
-    """The set's wraps on the load at rest: ``core/lifting_wrap.solve``. ``hook`` (world at rest, m): None = straight
-    over the CoG (``hook_over``). Raises ValueError in words. The result's paths are in the load's rest frame."""
-    es, kg, cog = _setup(scene, ld)
-    hook = hook_over(es, cog) if hook is None else np.asarray(hook, float)
-    res = LW.solve(es, kg, cog, hook)
+    """The set's wraps on the load at rest: ``core/lifting_wrap.solve`` – or, with a spreader above the ends,
+    ``from_spreader`` (task 0655a: spreader and load hung as two bodies; ``res.spreader``). ``hook`` (world at rest, m):
+    None = straight over the CoG (``hook_over`` / ``hook_over_spreader``). Raises ValueError in words. The result's
+    paths are in the load's rest frame."""
+    es, kg, cog, plan = _setup(scene, ld, with_plan=True)
+    if plan is None:
+        hook = hook_over(es, cog) if hook is None else np.asarray(hook, float)
+        res = LW.solve(es, kg, cog, hook)
+    else:
+        hook = hook_over_spreader(es, cog, plan) if hook is None else np.asarray(hook, float)
+        ports, kw = spreader_args(es, plan)
+        try:
+            res, _sh = LW.from_spreader(es, ports, kg, cog, hook, **kw)
+        except LW.WrapError as exc:
+            raise ValueError(str(exc)) from exc
+        res.plan = plan
     if res.problems:
         raise ValueError(res.problems[0])
     res.hook = hook
@@ -408,16 +468,142 @@ def draw(scene, ld, res, parent=None) -> list:
     return out
 
 
+def _plain(name: str, m, M, mat, part, scene, ld, info: dict):
+    """One drawn piece of the spreader (an ``SH.Mesh`` in the load's rest frame), moved by ``M`` (rest → the part's own
+    coordinates), parented to the part as the wraps are – it rides with the load."""
+    from . import lifting_rig as RG
+    v = np.asarray(m.verts, float) @ M[:3, :3].T + M[:3, 3]
+    t = np.asarray(m.tris, np.int32)
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(v))
+    me.vertices.foreach_set("co", np.ascontiguousarray(v, np.float32).ravel())
+    me.loops.add(len(t) * 3)
+    me.loops.foreach_set("vertex_index", t.ravel())
+    me.polygons.add(len(t))
+    me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32))
+    me.polygons.foreach_set("use_smooth", np.ones(len(t), bool))
+    me.update(calc_edges=True)
+    if mat is not None:
+        me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    (part.users_collection[0] if part.users_collection else scene.collection).objects.link(ob)
+    ob.parent = part
+    ob.matrix_parent_inverse = Matrix.Identity(4)
+    ob.matrix_basis = Matrix.Identity(4)
+    ob[RG.TAG] = ld.name
+    ob[SPREADER_KEY] = json.dumps(info)
+    ob.hide_select = True
+    r = ld.rig_objects.add()
+    r.obj = ob
+    return ob
+
+
+def spreader_pieces(scene, ld, res) -> list:
+    """[(name, ``SH.Mesh`` in the load's rest frame, material kind)] of the spreader above the wraps: the spreader
+    (G1's ``lifting_shapes.spreader``, its bottom padeyes where the hang put them), a top leg per top padeye up to the
+    hook and the master link on the hook (as the gear window draws them for lift points)."""
+    sh, plan = getattr(res, "spreader", None), getattr(res, "plan", None)
+    if sh is None or plan is None or res.hang is None:
+        return []
+    from . import lifting_rig as RG
+    R0 = np.linalg.inv(np.asarray(res.hang.poses[0], float))
+    Ms = R0 @ np.asarray(sh.pose, float) @ np.asarray(sh.rest, float)          # the spreader's own frame → load's rest
+    look = RG.lookup(scene)
+    g = LS.flatten(_graph(ld))
+    wll_t = float(plan.get("wll") or 0.0) / 1000.0 or 5.0
+    m = SH.spreader(plan["bottom"], wll_t, plan["top"])
+    out = [("Spreader", m.moved(Ms @ _fit_height(m, plan, wll_t)), "spreader")]
+    tops = [lg for lg in res.hang.legs if lg.name in sh.top_legs]
+    nodes = list(plan.get("top_nodes") or [])
+    d0 = 0.016
+    for i, lg in enumerate(tops):
+        node = g.node(nodes[i]) if i < len(nodes) else None
+        kind = g.kind(nodes[i]) if node else "wire"
+        d = float(LS.numbers(node, look).diameter or d0) if node else d0
+        a = (R0 @ np.r_[np.asarray(lg.bottom, float), 1.0])[:3]
+        b = (R0 @ np.r_[np.asarray(lg.top, float), 1.0])[:3]
+        if kind == "chain":
+            piece = SH.chain_tube(float(np.linalg.norm(b - a)), d).moved(_z_frame(a, b))
+        else:
+            piece = SH.cyl(a, b, d / 2 if kind == "wire" else 0.45 * d, n=12)
+        out.append((f"Top leg {i + 1}", piece, "chain" if kind == "chain" else "wire" if kind == "wire" else "round"))
+    if tops:
+        hk = (R0 @ np.r_[np.asarray(tops[0].top, float), 1.0])[:3]
+        bar = max(0.012, 1.6 * d0)
+        link = SH.master_link(bar, 8 * bar, 4.5 * bar)
+        T = np.eye(4)
+        T[:3, 3] = hk - np.asarray(link.points["bottom"], float)
+        out.append(("Link", link.moved(T), "chain"))
+    return out
+
+
+def _fit_height(m, plan, wll_t: float) -> np.ndarray:
+    """4 x 4 along z: G1's spreader shape (its padeyes' holes ``eye`` above / below the beam) moved and stretched so its
+    bottom holes lie at the plan's bottom padeyes' height and its top holes at the top ones' – where the hang put the
+    slings' and the top legs' ends."""
+    eye = float(SH.padeye(wll_t * 0.6, base=False).points["eye"][2])
+    z_b = float(m.points["bottom"][2]) - eye
+    z_t = float(m.points["top"][2]) + eye
+    pb = float(np.mean([float(b[2]) for b in plan["bottom"]]))
+    pt = float(np.mean([float(t[2]) for t in plan["top"]])) if plan["top"] else pb + (z_t - z_b)
+    a = (pt - pb) / (z_t - z_b) if pt - pb > 1e-3 else 1.0
+    M = np.eye(4)
+    M[2, 2], M[2, 3] = a, pb - a * z_b
+    return M
+
+
+def _z_frame(a, b) -> np.ndarray:
+    """4 x 4: z along a → b, the origin at a (a chain tube is made along z)."""
+    z = np.asarray(b, float) - np.asarray(a, float)
+    z = z / max(float(np.linalg.norm(z)), 1e-12)
+    x = np.cross([0.0, 1.0, 0.0], z) if abs(z[1]) < 0.9 else np.cross([1.0, 0.0, 0.0], z)
+    x = x / np.linalg.norm(x)
+    M = np.eye(4)
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, np.cross(z, x), z, a
+    return M
+
+
+def draw_spreader(scene, ld, res, parent=None) -> list:
+    """Task 0655a: the spreader above the wraps (``spreader_pieces``), its top legs and the master link, parented to the
+    first end's part (``parent``: another object) in its own coordinates, named ``FR gear <load> Spreader`` … and
+    tagged ``SPREADER_KEY`` – ``take_off`` removes them with the wraps. [] without a spreader."""
+    from . import lifting_rig as RG
+    got = spreader_pieces(scene, ld, res)
+    if not got:
+        return []
+    part = parent
+    if part is None:
+        for path in res.paths:
+            p = point_of(ld, path.end)
+            if p is not None and p.obj is not None:
+                part = p.obj
+                break
+    if part is None:
+        return []
+    Mi = np.linalg.inv(rest_world(ld, part))
+    plan = getattr(res, "plan", None) or {}
+    out = []
+    for name, m, mat in got:
+        out.append(_plain(f"FR gear {ld.name} {name}", m, Mi, RG._mat(mat), part, scene, ld,
+                          {"piece": name, "node": plan.get("node", "")}))
+    return out
+
+
 def drawn(ld) -> list:
     """The load's drawn wraps."""
     return [r.obj for r in ld.rig_objects if r.obj is not None and KEY in r.obj]
 
 
+def drawn_spreader(ld) -> list:
+    """The spreader, its top legs and link drawn above the load's wraps (task 0655a)."""
+    return [r.obj for r in ld.rig_objects if r.obj is not None and SPREADER_KEY in r.obj]
+
+
 def take_off(ld) -> None:
-    """Remove the load's drawn wraps (only those: the lift points' rigging stays)."""
+    """Remove the load's drawn wraps and the spreader drawn above them (only those: the lift points' rigging stays)."""
     for i in reversed(range(len(ld.rig_objects))):
         ob = ld.rig_objects[i].obj
-        if ob is not None and KEY not in ob:
+        if ob is not None and KEY not in ob and SPREADER_KEY not in ob:
             continue
         if ob is not None:
             me = ob.data
@@ -440,13 +626,15 @@ def words(res) -> list:
 
 def put_on(scene, ld, hook=None) -> dict:
     """Put on the load for a set with round-part ends: solve, draw (the old wraps taken off first), the words.
-    {"result", "objects", "words", "blocked", "ms"}. Red checks (``blocked``) draw nothing. Raises ValueError."""
+    {"result", "objects" (the wraps), "spreader" (task 0655a: the spreader, top legs and link drawn above them), "words",
+    "blocked", "ms"}. Red checks (``blocked``) draw nothing. Raises ValueError."""
     t0 = time.perf_counter()
     res = solve(scene, ld, hook)
     take_off(ld)
     blocked = res.blocked
     obs = [] if blocked else draw(scene, ld, res)
-    return {"result": res, "objects": obs, "words": words(res), "blocked": blocked,
+    sp = [] if blocked else draw_spreader(scene, ld, res)
+    return {"result": res, "objects": obs, "spreader": sp, "words": words(res), "blocked": blocked,
             "ms": (time.perf_counter() - t0) * 1000.0}
 
 
@@ -524,15 +712,21 @@ def balance(scene, ld, nid: str | None = None) -> float:
     """Over the balance point: the end ``nid`` (default: the last) moved along its part so the load hangs level
     (``core/lifting_wrap.balance``), its spot stored; returns the pitch left (degrees). The caller pushes the undo
     step. Raises ValueError in words."""
-    es, kg, cog = _setup(scene, ld)
+    es, kg, cog, plan = _setup(scene, ld, with_plan=True)
     ids = [e.node for e in es]
     nid = nid or ids[-1]
     if nid not in ids:
         raise ValueError("Pick the sling round a part to move first.")
     i = ids.index(nid)
-    hook = hook_over(es, cog)
+    hang = {}
     try:
-        s, left = LW.balance(es, kg, cog, hook, index=i)
+        if plan is None:
+            hook = hook_over(es, cog)
+        else:                                       # task 0655a: the spreader stays where it was put, the end moves
+            hook = hook_over_spreader(es, cog, plan)
+            ports, kw = spreader_args(es, plan)
+            _M, hang, _names = LW.spreader_hang(es, ports, **kw)
+        s, left = LW.balance(es, kg, cog, hook, index=i, **hang)
     except LW.WrapError as exc:
         raise ValueError(str(exc)) from exc
     LW.prepare(es[i])
