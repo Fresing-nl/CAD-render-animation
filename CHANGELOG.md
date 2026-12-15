@@ -5,6 +5,20 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.561 – 15 Dec 2026 – Workshop doors right and fast (task 0699)
+
+- **Workshop – doors that open**: taking a door out is much quicker beside a big model – removing a door or changing it
+  into a window now costs one scene update instead of two or three (1.7 s instead of 6.4 s beside 25,000 other objects
+  on the test machine), changing a door's kind 2.1 s instead of 5.6 s, and **Remove the workshop** 3.1 s instead of 13 s.
+- A door made again (another Kind, other hinges, another gate) keeps its joint's name: an animation step, a joint that
+  follows it and a lead motion still move it.
+- Every scene of a project gets its own doors (a second scene's workshop had none), and a door that went missing comes
+  back at the next change of the workshop.
+- A hinged door or gate stops where its leaf meets the wall beside it (about 127°) instead of turning into the wall;
+  the problems line says so when **Opens to** is set further.
+- A sliding gate is checked against the room its open gate and floor rail really take, up to the next wall's face (it
+  ran 0.3 m into the corner wall).
+
 ## 0.2.560 – 15 Dec 2026 – Slings round a part from a spreader: the groundwork (task 0655a)
 
 - **8 Lifting plan > Lifting gear**: a sling round a part that cannot reach the crane hook now says so in its own words
