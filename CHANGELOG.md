@@ -181,7 +181,7 @@ installer of that version was built from.
 - **Add model from project** no longer rebuilds 2 Structure's whole list or reads every part's box one by one: the new model's rows are added at the end.
 - **Save** writes the list of models (what Add model from project shows) only when the models changed.
 
-## 0.2.542 – 14 Dec 2026 – 3D page: a workshop with a door exports, the sea comes along (task 0718)
+## 0.2.556 – 14 Dec 2026 – 3D page: a workshop with a door exports, the sea comes along (task 0718)
 
 - **5 Scene & Render > Web 3D model**: a workshop with a door (or any part whose material has no standard shader) now exports; before, the export stopped with an error.
 - **Surroundings on the page**: a project with a sea or a moving vessel opens this fold and starts it as "As in the project", so the page shows the sea. Pick None to leave it out.
