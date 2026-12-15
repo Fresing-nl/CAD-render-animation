@@ -85,4 +85,4 @@ saved paused opens playing – OK locally in 3.3 s), guide `screens-pause` + the
 **Tests:** `tests/test_screens_0579f.py` 10 tests; the existing screens / screen-step / shape / video / window /
 models tests 123 passed; tour `-k screen` 5 passed.
 
-Runs: _to fill_.
+Runs: 4 full runs + 1 landing run. Run 1 (`[full run]` a74b5eb): red – the Client-view allow-list cap in `test_workspaces_independent.py` (188 < 188, raised to 189) + the known drag-timing flake. Run 2 (4c0e265): red – the frozen dumps `functions_dump.json`, `tour_dump_0585d3.json`, `pccheck_dump_0585d1.json` needed the new entry (`--write`) + `test_lead_bars` (known flake). Run 3 (67df47d, 49364947703): drag timing, `lessoni`, `liftdrawing` (known flakes) – two "re-run failed jobs" green. Landing run 49452488298 (0.2.553, a full run because the merge with main conflicted in two dumps, rewritten from the merged code): `test_step_kinds_0585g` dump red once on GitHub, passed locally on the branch and on main – one re-run green. Released as 0.2.553.
