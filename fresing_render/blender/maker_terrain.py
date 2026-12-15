@@ -40,6 +40,7 @@ from bpy.app.handlers import persistent
 
 from ..core import ground_looks as G
 from ..core import terrain as T
+from ..core import water as _water  # noqa: F401 – task 0631b: its stamp kinds known before a store is read
 
 COLL = "FR terrain"
 TAG = "fr_terrain_tile"          # on each tile: (tx, ty)

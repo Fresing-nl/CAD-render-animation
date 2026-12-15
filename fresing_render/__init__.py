@@ -247,6 +247,8 @@ def register():
     from .blender import maker_terrain, maker_map
     maker_terrain.register()                 # task 0627b: the terrain's save / load / undo handlers
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
+    from .blender import maker_water
+    maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_looks
@@ -376,6 +378,8 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import maker_water
+    maker_water.unregister()
     from .blender import maker_terrain, maker_map
     maker_map.unregister()
     maker_terrain.unregister()
