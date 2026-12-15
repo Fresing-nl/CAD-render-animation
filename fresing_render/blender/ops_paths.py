@@ -766,7 +766,33 @@ class FRESING_OT_rebake_cancel(bpy.types.Operator):
         rebake._STATE["cancel"] = True
         return {"FINISHED"}
 
-CLASSES = (FRESING_OT_cable_add, FRESING_OT_cable_add_all, FRESING_OT_cable_remove, FRESING_OT_cable_read,
+class FRESING_OT_cable_tightest_frame(_NeedsItem, bpy.types.Operator):
+    """Task 0532d: goes to the frame where the cable bends tightest."""
+    bl_idname = "fresing.cable_tightest_frame"
+    bl_label = "Go to frame"
+    bl_description = ("Moves the playhead to the frame where this cable bends tightest in the animation you built. "
+                      "Press it after Build & play, then look at the red ring in the view")
+    bl_options = {"REGISTER", "UNDO"}
+
+    @staticmethod
+    def frame_of(item):
+        from . import lay_stations
+        t = lay_stations.along_info(item).get("tightest") if item is not None else None
+        return None if not t or t.get("frame") is None else int(t["frame"])
+
+    @classmethod
+    def poll(cls, context):
+        return super().poll(context) and cls.frame_of(_item(context)) is not None
+
+    def execute(self, context):
+        frame = self.frame_of(_item(context))
+        if frame is None:
+            return _refuse(context, self, RuntimeError("No tightest bend is known yet: press Build & play first"))
+        context.scene.frame_set(frame)
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_cable_tightest_frame, FRESING_OT_cable_add, FRESING_OT_cable_add_all, FRESING_OT_cable_remove, FRESING_OT_cable_read,
            FRESING_OT_cable_select, FRESING_OT_cable_motor_step, FRESING_OT_cable_contact_add,
            FRESING_OT_cable_contact_remove, FRESING_OT_cable_contact_flip, FRESING_OT_cable_grip_closes,
            FRESING_OT_cable_end,
