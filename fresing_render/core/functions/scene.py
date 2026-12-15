@@ -200,7 +200,7 @@ fn(id="scene.assets", order=3030, task_ws=('sales',), short="Assets window", tit
    "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
-   since="0.2.425", changed="next", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list); 0704: pages
+   since="0.2.425", changed="0.2.562", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list); 0704: pages
 fn(id="scene.overhead_crane", order=3035, short="Overhead crane", title="Overhead crane made by the app: a bridge crane from its "
    "span, runway, rail height and capacity (single or double girder), with joints for bridge, trolley and hoist and "
    "a rope that follows the hook, a colour per section (bridge, trolley, hook block, runway), a pendant or a radio "

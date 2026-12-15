@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.562 – 15 Dec 2026 – Assets window: a page at a time (task 0704)
+
+- **Assets window**: the pictures come about 60 at a time. The line above them says which ones ("1–60 of 800 360°
+  photos"); the arrows beside it and under the last row go to the next or previous page. Only the pictures of the page
+  you see are fetched – one look at a tab asked Poly Haven or ambientCG for every picture of the list (800), now at most
+  60 – so the window opens quicker and ambientCG's one-person server is asked for little.
+- **Downloads**: a Poly Haven or ambientCG item that finishes downloading after you opened another project is no longer
+  put into that project later. It stays on this PC; the window says so and **Use** puts it into the project open now.
+- **Blendkit (on this PC)**: their files' licences are read by a small Blender in the background, never inside your
+  project – on a big model (25,000 parts) the window no longer stutters for 1.3 s per new download.
+- **Client view**: in an Assets window already open, the pages, a 360° photo's size (1k · 2k · 4k) and ambientCG's
+  credit line work, as Use 360° photo already did.
+
 ## 0.2.561 – 15 Dec 2026 – Workshop doors right and fast (task 0699)
 
 - **Workshop – doors that open**: taking a door out is much quicker beside a big model – removing a door or changing it
