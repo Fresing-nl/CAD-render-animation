@@ -22,7 +22,7 @@ workshop** makes a 30 x 15 m hall (no plan loaded) and frames it. Then:
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "maker_0700",
-    "checks": 14,
+    "checks": 15,
     "run": "app",
     "about": ("Real app: the workshop page keeps your work (task 0700) – Make the workshop 30 x 15 m, roller doors "
               "clicked on three walls, a corner dragged + Esc + Ctrl+Z twice, Esc / Close close the maker window, the "

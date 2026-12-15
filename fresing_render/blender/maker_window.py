@@ -74,6 +74,9 @@ def open_window(context) -> str:
     if there is not None:
         from .. import winplace
         winplace.raise_window(there, PLACE)
+        if W.get("brought") or not W.get("laid"):     # task 0700: one a project brought along – asked for now, so
+            W.update(brought=False, laid=False, framed=False, t_open=time.perf_counter(), tries=0)  # it stays and
+            _opened(there)                                                                   # is laid out
         return ""
     if bpy.app.background:
         return "The Surroundings maker opens only in the app's own window, not in a background run"
@@ -488,7 +491,7 @@ def draw_pixel() -> None:
 
 @persistent
 def _on_load(_d=None):
-    W.update(view=0, laid=False, framed=False)
+    W.update(view=0, laid=False, framed=False, brought=True)
     HELP.update(text="", a=None, b=None, snap="", label="", bad=False)
     if not bpy.app.background:
         bpy.app.timers.register(_close_brought, first_interval=0.5)
@@ -508,8 +511,9 @@ def _close_brought():
         if editors.busy() or ops_setup.busy():
             return 0.1
         W["brought_tries"] = 0
-        if window() is not None:
+        if W.get("brought") and window() is not None:   # (not when the user opened the maker meanwhile)
             close()
+        W["brought"] = False
     except Exception as exc:  # noqa: BLE001 - a timer never fails loudly
         W["brought_tries"] = 0
         print("Fresing Render: the Surroundings maker of the project before did not close:", exc)
