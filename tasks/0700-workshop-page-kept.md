@@ -1,6 +1,6 @@
 # 0700 – The workshop page keeps your work and the Client view's lock; small maker fixes
 
-**Who:** worker · **Status:** open – waits (see Waits for) · **Branch:** `task/0700-workshop-page-kept`
+**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0700-workshop-page-kept`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/maker_workshop.py` (incl. `doors_from_layer`), `blender/ops_maker_workshop.py`, `blender/ui_maker.py`, `blender/maker_window.py` (Close + Esc), `blender/maker_simple.py`, `blender/lock.py` (the maker's lines only), `blender/ops_setup.py` (the Set-up window's place after a reopen), `blender/props.py` (`_ws_*` setters only)
 **Not:** `ui_maker_looks.py`, `maker_looks_walls.py` (0621f), the doors (0699), the plan / terrain (0701)

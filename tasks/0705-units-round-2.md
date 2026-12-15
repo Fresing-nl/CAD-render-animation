@@ -1,6 +1,6 @@
 # 0705 – Units round 2: every output in the user's units
 
-**Who:** worker · **Status:** open – waits: 0350d merged (`units_choice.py`); start the rest before it if you like · **Branch:** `task/0705-units-round-2`
+**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0705-units-round-2`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/units.py`, `core/units_text.py`, `blender/measure.py`, `blender/ui_lifting_make.py`, `lifting_model/params.py`, `blender/lifting_plan.py`, the hint texts with `ut.old`, `blender/units_choice.py` (after 0350d), `blender/queue.py` (the job-env lines: the job carries the units – `FRESING_UNITS_FILE` or the project's Units for outputs), `blender/ui_screens.py` (the screen size row), the page's Measure script (`web/fr_measure.js`), the twin tooltips in `props.py` (those properties only)
 **Not:** the queue's other code (0703)

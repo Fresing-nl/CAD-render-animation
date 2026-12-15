@@ -44,7 +44,7 @@ bits). Lane: Lifting. Prototype: branch `prep/0657-company-slings` (take `core/s
 
 # 0657a – Company sling tables: the core
 
-**Who:** worker · **Status:** open · **Branch:** `task/0657a-sling-tables-core`
+**Who:** worker · **Status:** waits for 0655b merged (lead, 15 Dec: the same core files) · **Branch:** `task/0657a-sling-tables-core`
 **Model:** Opus · effort Medium · **Area:** NEW `core/sling_standard.py`; `core/lifting_library.py`,
 `core/lifting_wrap.py`, `core/lifting_shapes.py`, `core/lifting_pictures.py`, `core/gear_points.py`,
 `core/lifting_gear.py`, `core/lifting_set.py` (format note)

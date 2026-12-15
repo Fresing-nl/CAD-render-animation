@@ -188,7 +188,7 @@ The Water step's page and clicks (0631c); `surroundings.py` / `world.py`; the mo
 
 # 0631c – The Water step on the Outdoor tab
 
-**Who:** worker · **Status:** after 0631a and 0627b are merged; beside 0631b · **Branch:** `task/0631c-water-step`
+**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0631c-water-step`
 **Model:** Opus · effort Medium · **Place:** Claude Code on the web
 **Area:** new `blender/ops_maker_water.py`, `blender/ui_maker_water.py`, a real-app test; additive `props.py`
 (`FRMaker` fields of the picked body: get / set, never `update=`).

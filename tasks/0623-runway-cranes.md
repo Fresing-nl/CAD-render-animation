@@ -273,7 +273,7 @@ it). `fresing.ws_crane_lead` takes `crane=` (empty = picked / only one).
 
 ## 0623d – Runway cranes P3: tour stop, PC check, function entry, guide, real-app test
 
-**Who:** worker · **Status:** waits – after 0623b and 0623c · **Branch:** `task/0623d-cranes-visible`
+**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0623d-cranes-visible`
 **Model:** Opus · effort Medium (Sonnet for the guide text if split off) · **Area:** `blender/tour_sets/maker.py`,
 `pccheck/lines/scene.py`, `pccheck/heavy.py`, `core/functions/scene.py`, `docs/USER-GUIDE.md` + pictures,
 `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`, new `tools/ui_test_maker_cranes.py`, `CHANGELOG.md`.

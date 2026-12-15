@@ -37,7 +37,7 @@ additive hooks, one page row, the window's target) – a split would cost more h
 
 # 0632 – Surroundings O7: a ground swatch takes a photo ground from the Assets window
 
-**Who:** worker · **Status:** open · **Branch:** `task/0632-photo-grounds` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0632-photo-grounds` · **Model:** Opus · effort Medium
 **Started by:** (chat / date) · **Area:** new `core/ground_photo.py`, `blender/ground_photo.py`; additive in
 `blender/ground_looks.py`, `maker_terrain.py`, `ui_maker_outdoor.py`, `ops_maker_terrain.py` (Surroundings maker lane)
 and `blender/ui_material_picker.py`, `ops_material_picker.py`, `travel_check.py` (Asset libraries lane – **no Asset

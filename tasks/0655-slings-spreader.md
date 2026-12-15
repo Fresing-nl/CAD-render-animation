@@ -139,7 +139,7 @@ The refusals, the canvas, the window, Rigging (0655b / c); `core/lifting_shapes.
 
 ## 0655b – W4 P1: the gear window allows it
 
-**Who:** worker · **Status:** after 0655a · **Branch:** `task/0655b-wrap-spreader-window`
+**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0655b-wrap-spreader-window`
 **Model:** Opus · effort Medium · **Area:** `core/lifting_set.py`, `core/gear_points.py`, `blender/gear_window.py`,
 `blender/gear_nodes.py`; their tests (`test_gear_points.py`, `test_gear_layout.py`, `test_gear_window_wrap.py`,
 `test_lifting_set.py`).
@@ -169,7 +169,7 @@ the spreader; the spreader's node shows its use.
 
 ## 0655c – W4 P2: Hang on the hook with a spreader
 
-**Who:** worker · **Status:** after 0655a (beside 0655b) · **Branch:** `task/0655c-wrap-spreader-rigging`
+**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0655c-wrap-spreader-rigging`
 **Model:** Opus · effort Medium · **Area:** `blender/lifting_rig.py`, `tests/test_lifting_wrap_rigging.py`.
 
 ### Do

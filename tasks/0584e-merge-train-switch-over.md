@@ -1,0 +1,80 @@
+# 0584e – The switch-over to the merge train (lead review of 0584d + the fixes it asks for)
+
+**Who:** worker · **Status:** open – can start · **Branch:** `task/0584e-train-switch-over`
+**Started by:** lead, 15 Dec 2026 (the review of `tasks/0584d/SWITCH-OVER-DRAFT.md`) · **Model:** Opus · effort High ·
+**Place:** Claude Code on the web, environment CAD-render-animation
+**Area (files you own):** `tools/merge_train.py` (the train part, below "task 0584d: the train"),
+`.github/workflows/merge-train.yml`, `tools/ci_precheck.py` (`decide_plan` only), `tests/test_merge_train.py`,
+`tests/test_merge_train_breaker.py`, the precheck's own test of `decide_plan`, CLAUDE.md (§2 "One merge at a time" and
+the places M3 names, §7), `tasks/0584d/SWITCH-OVER-DRAFT.md`
+**Not:** app code; the timing tests (0745 – it also takes the steady ones out of `FLAKY`)
+**Waits for:** nothing to build; the owner's GitHub App for steps 3 – 5 below
+
+## Lead's review of 0584d (15 Dec 2026, 17:xx) – read from the code, nothing run
+
+**Verdict: the train's design is OK; the switch-over draft is not yet.** The train's safety rules hold on reading: it
+lands only with its own claim, writes from `main` as it is now, never sends a task back because GitHub did not answer,
+and keeps the claim path as the fallback. The day is right: at 17:1x the queue was empty, the claim free and no task
+branch open, so no session is caught between the two ways. Six points must be fixed before the switch.
+
+| # | What | Why | Fix |
+|---|---|---|---|
+| **M1** | The draft's order is queue (step 2), then report push (step 3) | The queue line on `main` starts the train within seconds; `_ready` takes the branch's head **at that moment**. A report pushed after it stays on the branch: `main` never gets the report, nor the "Done" row | **Report push first, to the task's own branch, then `--queue`, then end the turn.** `green_commit` already walks back over task-list commits. `--queue`'s last line says it: "nothing pushed after this rides along". A test: report push → queue → the landed tree holds the report |
+| **M2** | Nobody watches `main`'s own run after a landing | On the claim path the worker does (§7 step 4). 15 Dec: `main`'s run 49572291195 (0720's merge) went red at 16:22 on a timing check, after 0720's report – nobody saw it. With a version that blocks the release; with a real fault the next train goes red for it and sends innocent tasks back | In `step`, before a start: `main`'s newest Tests run red → re-run its failed jobs once; still red → **no new train**, one line in "Left the train" (once, not every 15 min), and `--queued` shows it. Going or no run (task-list commits): look back to the newest commit that has a run, as `_proven_sha` does. The claim path stays open for the fix |
+| **M3** | The draft changes only §2's steps and §7 | CLAUDE.md names the claim path elsewhere too (the 0584c bullet, "No installer per task", §3's tools list, §5's command list, §6's tour-set line, "A worker never ends its turn …"), and **73 task files** tell the worker `--claim --when-free` + `--land` | Change those places; and one sentence at the top of "One merge at a time": **"A brief that still says `--claim --when-free` / `stamps.py --land` means the merge train."** No edits in the old briefs |
+| **M4** | "A start sentence no longer needs the permission to push to `main`" | `--queue` itself pushes `tasks/TRAIN.md` to `main`, and so does the "running" line; a web session without the permission stops there unseen | The permission stays in every start sentence; §2's example sentence gets the new words (below) |
+| **M5** | The workflow's 15-minute timer has never run | 15 Dec 19:38: 0 runs of "Merge train", 5 hours after it came to `main` (14:36) – not even skipped ones. It is the safety net for a missed event | Look again at your start. Still none: find out why (read GitHub's docs on `schedule`), and say in the report what makes it run. Do not switch before one timer run was seen |
+| **M6** | The precheck gap from 0584d's report | A no-version claim whose catch-up must be full gets a **lane** run `main` cannot reuse (0584d and 0720 both paid for it: `main` then ran all 142 pieces again) | In `decide_plan`: a claim holder's branch whose catch-up says "full" runs full. A test that failed before |
+
+**Also, small (same push):**
+- **A conflict with a fellow passenger is not the task's fault yet.** `build` sends the second task back with "merge main
+  into your branch", but the other task is not on `main` – merging helps nothing until it lands. Let it wait again at the
+  front; on the next train it meets only `main`, and then it either merges or goes back with the right words. (It cannot
+  loop: the first task of a train only meets `main`.)
+- **For the lead, one line in §2:** while a train rides, push only `TASKS.md` / `tasks/` to `main`; anything else
+  (CLAUDE.md too) makes the train merge and test again.
+- **Accepted as they are:** K = 6; one CHANGELOG section per train; a task sent back waits until a person starts its
+  session again (the lead's status check reads `--queued` first); the key as a variable + a secret.
+
+## The text for CLAUDE.md §2 (replaces the draft's steps 1 – 5; your words may be better, the order may not change)
+
+1. **Build** with lane runs; when the task is done, push once with **`[full run]`** (`"next"` stamps,
+   `changes/<task>.md`, no version) and wait for green (`ci_status.py --wait`).
+2. **Report push, to your own branch** (`tasks/` and `TASKS.md` only): the report filled in, the row under Done, its
+   version column "train" (the CHANGELOG heading names the task). `main` shows it when the train lands it – so "Done" on
+   `main` always means merged.
+3. **Queue:** `python3 tools/merge_train.py --queue --task NNNN` (+ `--no-version`). Exit 1 = not queued, it says why.
+4. **End the turn.** Nothing in the background, nothing pushed after the queue line.
+5. What the train does, "Sent back" and "The claim path stays the fallback": as in the draft's points 4 – 5 and below.
+
+**The start sentence (§2's example):** "Read CLAUDE.md and TASKS.md in github.com/Fresing-nl/CAD-render-animation and do
+task NNNN. You have my permission to push to main: the task list and the merge train's queue, without asking me. When your
+full run is green, push your report to your branch, queue for the merge train and end your turn."
+
+§7 as in the draft; its step 4 adds: the train looks at `main`'s run (M2).
+
+## Do
+
+1. The six points and the small ones, each with a test that failed before (M3 / M4 are text, M5 is a look).
+   **An independent tester** (a subagent that did not write the change) tries to break M1, M2 and the passenger rule.
+2. One `[full run]`, green. CLAUDE.md's change is in the same branch: the switch is one commit range.
+3. **The owner's App.** Start the workflow by hand (dry). A skipped run = the variable is still empty: stop with
+   **"WAITING FOR YOU:"** and the click steps (App "Fresing merge train" on Fresing-nl, this repository only; Contents,
+   Actions, Workflows read and write; no webhook; variable `TRAIN_APP_ID`, secret `TRAIN_APP_KEY`; the key never in a
+   chat). Otherwise go on.
+4. **Dry on GitHub:** the workflow with dry ticked and `branches` = your branch (+ another green task branch when there is
+   one): it pushes `train/dry-…`, that run is green. This is the first time the job and the App's token run.
+5. **The switch is your own ride:** report push, `--queue --task 0584e --no-version`. The train (the version on `main`)
+   lands the branch that puts it in force. This once, stay and watch until `main` has your commit and its run is green.
+   It does not land: nothing has switched; land by the claim path only a fix of the train, not the new CLAUDE.md text.
+6. Delete nothing; name the leftover `train/dry-*` branches in the report for the owner.
+
+## Done when
+
+- [ ] M1 – M6 and the small points done, each with its test or its proof
+- [ ] one timer run seen; the dry run on GitHub green (its times in the report)
+- [ ] the branch landed **by the train**; `main`'s run green
+- [ ] CLAUDE.md §2 / §7 say the train; the claim path named as the fallback
+- [ ] the report below, and one paste line for sessions that were already open before the switch
+
+## Report (filled in by the chat that did the task)

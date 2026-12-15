@@ -40,7 +40,7 @@ subagents if the lead prefers (pieces b–d have one owner per file).
 
 # 0613a – Multi-crane lift M5a: the lift on the 3D page – followers, the load, the reeving, the share data
 
-**Who:** worker · **Status:** open · **Branch:** `task/0613a-multi-lift-page`
+**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0613a-multi-lift-page`
 **Started by:** lead (study 0573 pick 13; prep P0613 `tasks/0613_prep/`) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/core/web3d_lead.py`, `fresing_render/blender/web3d_lead.py`, `fresing_render/blender/web3d.py`
 (`objects()` only – a core file: your push runs full), `fresing_render/web/fr_page.js` (`jointValues` only), new
