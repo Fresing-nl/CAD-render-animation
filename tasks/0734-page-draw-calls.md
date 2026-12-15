@@ -1,6 +1,6 @@
 # 0734 – 3D page: big models turn smoothly (fewer draw calls)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0734-page-draw-calls` or the session's
+**Who:** worker · **Status:** running · **Branch:** `claude/jolly-dijkstra-tru3tf`
 **Started by:** lead, 15 Dec 2026 (0678 D, choice 3 ★, owner 14 Dec) · **Model:** Opus · effort High
 **Area (files you own):** `fresing_render/web/fr_page.js` (what is drawn), `web/fr_tools.js` (picking, highlight, fade, slice), new
 `web/fr_merge.js` if it helps; `core/web3d.py` (part ids, additive); one Heavy PC-check line in `pccheck/heavy.py`; tests
