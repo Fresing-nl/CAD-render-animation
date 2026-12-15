@@ -346,6 +346,35 @@ class FRESING_OT_lead_add_child(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_lead_row_pick(bpy.types.Operator):
+    """Adds this joint as a row of the lead motion: from where it is now to its upper limit. Change its values and
+    its part of the slider below"""
+
+    bl_idname = "fresing.lead_row_pick"
+    bl_label = "Add joint"
+    bl_options = {"REGISTER", "UNDO", "INTERNAL"}
+
+    joint: bpy.props.StringProperty(name="Joint", options={"SKIP_SAVE"}, description="The joint this row moves")
+
+    @classmethod
+    def poll(cls, context):
+        return len(context.scene.fresing.joints) > 0
+
+    def execute(self, context):
+        sc = context.scene
+        lm = lead_motions.active(sc) or lead_motions.add(sc)
+        try:
+            lead_motions.add_row(sc, lm, self.joint)
+        except RuntimeError as exc:
+            lead_strip.say(lm, str(exc))
+            self.report({"WARNING"}, str(exc))
+            _redraw_window(context)
+            return {"CANCELLED"}
+        lead_strip.say(None, "")
+        _redraw_window(context)
+        return {"FINISHED"}
+
+
 class FRESING_OT_lead_way_back(bpy.types.Operator):
     """Makes the way back: a new lead motion whose 0 % is this one at 100 % – at first the same way reversed, so you
     can then reorder its bars (outriggers in last, for example)"""
@@ -407,7 +436,9 @@ class FRESING_OT_lead_record_bars(bpy.types.Operator):
             lead_strip.record_start(sc, lm)
             lead_strip.say(None, "")
             _redraw_window(context)
-            return {"FINISHED"}
+            # task 0695 (0667 lead 7): starting changes nothing in the project – no undo step (one Ctrl+Z did nothing
+            # visible); Stop makes the bars and pushes the step
+            return {"CANCELLED"}
         events, secs = lead_strip.record_stop()
         lib = lead_motions.all_core(sc)
         lib[lm.name] = lead_motions.to_core(lm)
@@ -539,6 +570,7 @@ class FRESING_OT_lead_warnings(bpy.types.Operator):
 
 
 CLASSES = (FRESING_OT_lead_warnings, FRESING_OT_lead_bar_drag, FRESING_OT_lead_bar_hover, FRESING_OT_lead_bars, FRESING_OT_lead_add_child,
+           FRESING_OT_lead_row_pick,
            FRESING_OT_lead_way_back, FRESING_OT_lead_record_bars, FRESING_OT_lead_use_pace, FRESING_OT_lead_backwards,
            FRESING_OT_lead_stop_add, FRESING_OT_lead_stop_remove)
 _KEYMAPS: list = []

@@ -80,6 +80,13 @@ because the crane in the project is still the old one.
    2700 …, from its look; change it in the fold under the mass). That one is always marked **estimate**.
 3. **Contingency**: the load's mass is multiplied by it (1.0 for a weighed load, up to 1.3 for an estimate).
 
+**Parts the load rests on.** When the selected assembly also holds the parts the load only stands on – saddles under a
+pipe, blocks under a beam – they would be lifted and counted with it. The panel then says so at its bottom ("2 parts the
+load rests on are counted (SADDLE ×2): leave them out?"); **Leave them out** takes them out of the load (they stay on the
+ground) and works the mass and CoG out again. A part counts as one the load rests on when it stands on the floor under
+the load's largest part and is much shorter than it – a skid's base frame or a pallet the whole load stands on never
+does. Take the load off the hook first.
+
 The box under it sums the **gross load**: load x contingency, + rigging (0 t: slings come in a later version), + the
 hook block when the chart does not include it.
 
@@ -502,7 +509,10 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   window by its name, else named as in the panel –,
   clearance needed, ground), the **Lifting gear** list of that set (below), the **3D picture** – the project's last
   **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
-  frame, the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
+  frame – one worst moment: the Chart line reads the chart at the Crane use row's own frame –, the **sling legs as
+  hung** (each leg's force in t and kN, its angle from vertical, its length and the force its check is planned for –
+  to check by hand; a leg more than 60° from vertical is marked "not rated", and its check row says so: "red: the leg
+  is 66° from vertical, above 60° it is not rated"), the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
   measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
   **pick** is page 1 of the path; the steps are counted from 1 (a long luff or telescope in pieces is one step), the
   same number the panel says after **Propose steps**. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
@@ -516,7 +526,9 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
 - **The gear list.** For a load with a set from the Lifting gear window, page 1 names the set (the card's or the saved
   set's name – never a file path or a code) and lists it: one row per kind of item – **Item, WLL, Use, Count, Mass** –
   with repeats counted (four chain legs are one row with a 4). **Use** is the rating at the legs' angles and the load,
-  the same numbers the window shows; the weakest item is in bold and marked "weakest", a use over 100 % is red. A set
+  the same numbers the window shows; the weakest item is in bold and marked "weakest", a use over 100 % is red and says "over" (a line under the table
+  counts them). Until the load hangs on the hook, a line under the table says that these use figures are the gear
+  window's own and that the sling and shackle checks come with **Hang on the hook**. A set
   that cannot be rated shows "–" as its use and the window's sentence under the table. A long set continues on the next
   page. A load with only a sling, shackles or a spreader set in 3 Lifting > Rigging keeps its one line of words.
 <img src="img/lifting_plan_gear.png" alt="Page 1 of the printed lift plan with the Lifting gear table: a 4-leg chain set, the chain leg in bold as the weakest item">

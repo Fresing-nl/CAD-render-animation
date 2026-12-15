@@ -37,6 +37,7 @@ RESOLUTIONS: dict[str, dict] = {
     "qhd": dict(label="QHD (1440p)", short=1440),
     "4k": dict(label="4K (2160p)", short=2160),
     "8k": dict(label="8K (4320p)", short=4320),
+    "mail": dict(label="Very small (270p)", short=270, video_only=True),   # task 0698: e-mail clips, slow PCs
 }
 
 DPI_CHOICES = (150, 300)

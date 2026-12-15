@@ -59,7 +59,8 @@ def numbers(scene, crane, load, clearance: bool = True) -> P.Plan:
                   rigging_kg=RG.rigging_mass(load) if load is not None else 0.0,
                   counterweight_kg=core.kg(crane.counterweight),
                   spread=None if crane.spread_from_pose else float(crane.outriggers),
-                  hung=hung, rig_checks=(r or {}).get("checks", []), rig_stale=bool(hung and RG.stale(scene, load)),
+                  hung=hung, rig_checks=(r or {}).get("checks", []), rig_legs=(r or {}).get("legs", []),
+                  rig_stale=bool(hung and RG.stale(scene, load)),
                   allowable_pa=L.allowable_kpa * 1000.0 if L.allowable_kpa > 0 else None, mat=mat,
                   line_pull=_line_pull(crane.name),
                   clearance=_clearance(scene, crane, load) if clearance else None)
