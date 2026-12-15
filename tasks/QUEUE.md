@@ -8,6 +8,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 task 0628b · claude/task-0628b-plants-rocks-setoof · queued 15 Dec 21:13 · seen 15 Dec 22:01
 task 0629b · ccr-36f80ae9-z96aoh · queued 15 Dec 21:37 · seen 15 Dec 22:01
 task 0655c · claude/epic-cray-icv9pw · queued 15 Dec 21:59 · seen 15 Dec 21:59
+task 0625a · claude/elegant-knuth-s05e8z · queued 15 Dec 22:04 · seen 15 Dec 22:04
 
 ## Left the queue
 
