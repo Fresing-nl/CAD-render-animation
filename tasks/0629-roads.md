@@ -151,7 +151,7 @@ Blender files, the Outdoor tab, `maker_terrain.py`. The looks (0633). Crossings 
 
 # 0629b – Roads in Blender
 
-**Who:** worker · **Status:** open · **Branch:** `task/0629b-roads-blender` · **Model:** Opus · effort High
+**Who:** worker · **Status:** running (15 Dec) · **Branch:** `ccr-36f80ae9-z96aoh` (the session's branch) · **Model:** Opus · effort High
 **Area:** `blender/maker_roads.py` (new); additive: `blender/maker_terrain.py` (hook calls only), `pccheck/lines/scene.py`,
 `pccheck/heavy.py`, a tour set, `tests/data/compat/fields.json`
 
