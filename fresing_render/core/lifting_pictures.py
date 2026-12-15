@@ -39,8 +39,9 @@ import zlib
 import numpy as np
 
 from . import lifting_shapes as S
+from . import sling_standard as _SS
 
-SHAPES_VERSION = 3             # raise when a shape or the look changes: the cache's pictures are made again
+SHAPES_VERSION = 4             # raise when a shape or the look changes: the cache's pictures are made again
 NODE, STRIP = 128, 256         # px: a node's picture, the gear strip's picture
 SIZES = (NODE, STRIP)
 SAMPLES = 4                    # 4 x 4 samples a pixel (the study's)
@@ -53,9 +54,7 @@ RIM = (0.08, 0.08, 0.09)
 # EN 1492-2 (see the module's text): WLL straight (t) -> the cover's colour
 SLING_NAMES = ((1.0, "violet"), (2.0, "green"), (3.0, "yellow"), (4.0, "grey"), (5.0, "red"), (6.0, "brown"),
                (8.0, "blue"), (10.0, "orange"))
-SLING_RGB = {"violet": (0.52, 0.30, 0.74), "green": (0.22, 0.62, 0.28), "yellow": (0.93, 0.80, 0.15),
-             "grey": (0.58, 0.58, 0.60), "red": (0.85, 0.20, 0.18), "brown": (0.50, 0.32, 0.18),
-             "blue": (0.20, 0.40, 0.85), "orange": (0.95, 0.50, 0.10)}
+SLING_RGB = {n: _SS.screen(h) for n, h in _SS.NAMES.items()}   # task 0657a: the one shade per EN colour (owner's Q5)
 
 # the view per kind: (turn about z, look down) in degrees – long flat pieces are seen a little more from above
 VIEW = {"spreader": (30.0, 26.0), "fixed_point": (32.0, 18.0), "round_sling": (22.0, 10.0), "group": (24.0, 12.0),
@@ -69,17 +68,16 @@ LIGHT_2 = (0.70, -0.20, 0.68)
 # ---------------------------------------------------------------------------------------------------------------------
 # what a picture shows
 
+def _rgb(colour) -> tuple:
+    """A picture's sling colour: the EN name's picture colour, or a company's "#rrggbb" (task 0657a)."""
+    if colour in SLING_RGB:
+        return SLING_RGB[colour]
+    return _SS.screen(colour) or SLING_RGB["green"]
+
+
 def sling_colour(wll_t) -> str:
     """The EN 1492-2 colour name of a round sling of this WLL (t): the step at or below it; 10 t and above orange."""
-    try:
-        w = float(wll_t)
-    except (TypeError, ValueError):
-        w = 2.0
-    name = SLING_NAMES[0][1]
-    for step, n in SLING_NAMES:
-        if w + 1e-9 >= step:
-            name = n
-    return name
+    return _SS.en_colour(wll_t)                         # task 0657a: the one rule (the 3D view and Rigging too)
 
 
 def _lookup(ref, lookup):
@@ -124,7 +122,9 @@ def look(kind: str, node: dict | None = None, lookup=None) -> dict:
         ys = [float(p[1]) for p in b if isinstance(p, (list, tuple)) and len(p) > 1]
         out["frame"] = bool(ys) and (max(ys) - min(ys)) > 0.2
     elif kind in ("round_sling", "web_sling"):          # task 0604b: a web sling has the same colours (EN 1492-1)
-        out["colour"] = sling_colour(v.get("wll", 2.0))
+        c = v.get("colour")                             # task 0657a: the node's own stamped colour first
+        out["colour"] = (_SS.screen_hex(c).lower() if _SS.is_colour(c) and c.strip().startswith("#") else
+                         c.strip().lower() if _SS.is_colour(c) else sling_colour(v.get("wll", 2.0)))
     elif kind == "round_part":                          # task 0604b: a sling choked (or in a basket) round a pipe
         out["hitch"] = "basket" if v.get("hitch") == "basket" else "choke"
     elif kind == "lift_point":
@@ -194,10 +194,10 @@ def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
     if kind == "wire":
         return [(S.wire_leg(20.0, 0.26), DARK_STEEL)]
     if kind == "round_sling":
-        return [(S.round_sling(2.0, 0.24), SLING_RGB[lk["colour"]])]
+        return [(S.round_sling(2.0, 0.24), _rgb(lk["colour"]))]
     if kind == "web_sling":                             # task 0604b: 0603's web sling in a basket round a thin bar
         m = _wrapped("web_sling", "basket")["textile"]
-        return [(m, SLING_RGB[lk["colour"]])]
+        return [(m, _rgb(lk["colour"]))]
     if kind == "round_part":                            # task 0604b: a green round sling round a pipe's piece
         out = _wrapped("round_sling", lk["hitch"])
         return [(out["pipe"], PART_GREY), (out["textile"], SLING_RGB["green"])]

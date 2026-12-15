@@ -28,6 +28,10 @@ KEY = "fr_ground_key"          # on a look's node group: ``G.key`` of what it wa
 LOOK_TAG = "fr_ground_look"    # on a look's node group: its look id
 MAT_KEY = "fr_terrain_key"     # on the terrain's material: the slots' looks it was made from
 WEIGHTS = ("fr_tw0", "fr_tw1")
+WET = "fr_wet"                 # task 0631b: the tiles' wetness 0 … 1 by the water (``maker_water``); none = dry
+WET_NODE = "FR wet band"       # the wet band's Attribute node in a look's group
+WET_DARK = 0.5                 # the colour x this where fully wet (wet soil, sand and grass look darker)
+WET_ROUGH = 0.2                # … and this smooth (a film of water)
 
 
 def _build_group(ng, look_id: str) -> None:
@@ -92,7 +96,56 @@ def group(look_id: str) -> bpy.types.ShaderNodeTree:
         ng = bpy.data.node_groups.new(GROUP_PREFIX + G.name(look_id).lower(), "ShaderNodeTree")
     if ng.get(KEY) != want:
         _build_group(ng, look_id)
+    wet_band(ng)
     return ng
+
+
+def wet_band(ng) -> bool:
+    """Task 0631b: the water's wet band INSIDE a look's group – the tiles' ``fr_wet`` darkens its colour and smooths
+    it (``WET_DARK``, ``WET_ROUGH``) on the group's own Principled: no extra closure in the terrain's material (an
+    extra wet shader mixed after the slots took Cycles' closures from 96 to 108 and the render 1.4 x, prep 0631).
+    Where the attribute is missing (no water near) it reads 0: the look as before. Once per group (True when added);
+    a group whose output is not a Principled BSDF is left as it is."""
+    nodes, links = ng.nodes, ng.links
+    if nodes.get(WET_NODE) is not None:
+        return False
+    out = next((n for n in nodes if n.bl_idname == "NodeGroupOutput"), None)
+    sock = (out.inputs.get("BSDF") or (out.inputs[0] if len(out.inputs) else None)) if out is not None else None
+    if sock is None or not sock.links or sock.links[0].from_node.bl_idname != "ShaderNodeBsdfPrincipled":
+        return False
+    bsdf = sock.links[0].from_node
+    at = nodes.new("ShaderNodeAttribute")
+    at.name = WET_NODE
+    at.attribute_type = "GEOMETRY"
+    at.attribute_name = WET
+    at.location = (bsdf.location.x - 520, bsdf.location.y - 420)
+    for name, kind, wet_value, dy in (("Base Color", "RGBA", (WET_DARK, WET_DARK, WET_DARK, 1.0), 0),
+                                      ("Roughness", "FLOAT", WET_ROUGH, -160)):
+        inp = bsdf.inputs[name]
+        mix = nodes.new("ShaderNodeMix")
+        mix.data_type = kind
+        mix.location = (bsdf.location.x - 260, bsdf.location.y - 300 + dy)
+        a, b, res = ((mix.inputs[6], mix.inputs[7], mix.outputs[2]) if kind == "RGBA"
+                     else (mix.inputs[2], mix.inputs[3], mix.outputs[0]))
+        if kind == "RGBA":
+            mix.blend_type = "MULTIPLY"
+        if inp.links:
+            links.new(inp.links[0].from_socket, a)
+        else:
+            a.default_value = inp.default_value
+        b.default_value = wet_value
+        links.new(at.outputs["Fac"], mix.inputs["Factor"])
+        links.new(res, inp)
+    return True
+
+
+def wet_groups(mat) -> int:
+    """The wet band in every look group of the terrain's material ``mat`` (a terrain made before 0631b); returns how
+    many groups got it."""
+    if mat is None or mat.node_tree is None:
+        return 0
+    return sum(wet_band(n.node_tree) for n in mat.node_tree.nodes
+               if n.bl_idname == "ShaderNodeGroup" and n.node_tree is not None and n.node_tree.library is None)
 
 
 def _looks(t: T.Terrain) -> list:
@@ -110,6 +163,7 @@ def _slot_groups(t: T.Terrain, n: int) -> list:
         if GP.is_photo(s.look):
             ng = ground_photo.group(scene, s.look)
             if ng is not None:
+                wet_band(ng)                            # task 0631b
                 out.append((s.look, ng, ground_photo.key(scene, s.look)))
                 continue
         lk = app_look(s.look, s.kind)

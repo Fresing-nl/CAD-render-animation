@@ -201,44 +201,135 @@ def _load(scene, path: str, page: int = 1) -> str:
     size = os.path.getsize(path)
     name = os.path.basename(path)
     # read first: a file that cannot be read leaves the plan that was there (task 0619's review)
+    src = {"kind": kind, "name": name, "size": size, "path": path}
     if kind == "PICTURE":
         img = bpy.data.images.load(path, check_existing=False)
         if img.size[0] <= 0 or img.size[1] <= 0:
             bpy.data.images.remove(img)
             raise P.PlanError(f"{name} could not be read as a picture")
+        src["img"] = img
     elif kind == "PDF":
         if not P.have_pdf():
             raise P.PlanError(P.PDF_MISSING)
         pages = P.pdf_pages(path)
         page = max(1, min(int(page), pages))
-        rgba, lines = P.pdf_page(path, page - 1)
+        src["rgba"], src["lines"] = P.pdf_page(path, page - 1)
+        src["pages"], src["page"] = pages, page
     else:
         with open(path, "rb") as f:
             raw = f.read()
-        d = dxf_read.read_bytes(raw)
-        if not d.segments:
-            raise P.PlanError(f"{name} has no lines the app can draw (only {d.skipped_text() or 'nothing'})")
+        src["raw"], src["d"] = raw, _dxf_of(raw, name)
+    return _put(scene, src)
+
+
+def _dxf_of(raw: bytes, name: str):
+    d = dxf_read.read_bytes(raw)
+    if not d.segments:
+        raise P.PlanError(f"{name} has no lines the app can draw (only {d.skipped_text() or 'nothing'})")
+    return d
+
+
+def _picture_from_bytes(data: bytes, name: str):
+    """A packed picture straight from a file's bytes (PNG / JPEG) – no file on disk (task 0625a)."""
+    img = bpy.data.images.new(NAME, 1, 1)
+    img.pack(data=data, data_len=len(data))
+    img.filepath_raw = "//" + os.path.basename(name or "plan.png")
+    img.source = "FILE"
+    if img.size[0] <= 0 or img.size[1] <= 0:
+        bpy.data.images.remove(img)
+        raise P.PlanError(f"{name} could not be read as a picture")
+    return img
+
+
+def load_bytes(scene, name: str, data: bytes, choices: dict | None = None, move=(0.0, 0.0, 0.0),
+               lines=None) -> str:
+    """Task 0625a: a saved workshop's floor plan from its bytes (``name`` = its member's name: ``plan.dxf``, a photo
+    ``plan.png`` / ``.jpg``, a PDF page's picture with its line art ``lines`` – (n, 4) float32 in pixels, y up), then
+    its saved ``choices`` (placement, scale, fade, picture frame, ticked layers, page) – and ``move`` = (dx, dy, turn
+    in radians) when the workshop it lies under was moved: turned about the floor's origin, then shifted. Replaces a
+    plan that was there; returns the step's line; raises ``P.PlanError`` / ``dxf_read.DxfError`` in plain words."""
+    choices = dict(choices or {})
+    shown = choices.get("file_name") or name
+    ext = os.path.splitext(name)[1].lower()
+    kind = "DXF" if ext == ".dxf" else ("PDF" if choices.get("kind") == "PDF" else "PICTURE")
+    src = {"kind": kind, "name": shown, "size": len(data), "path": ""}
+    _QUIET[0] += 1
+    try:
+        if kind == "DXF":
+            src["raw"], src["d"] = data, _dxf_of(data, shown)
+        else:
+            img = _picture_from_bytes(data, name)
+            if kind == "PDF":
+                src["img"], src["lines"] = img, (lines if lines is not None else [])
+                src["pages"], src["page"] = int(choices.get("pages", 1) or 1), int(choices.get("page", 1) or 1)
+            else:
+                src["img"] = img
+        said = _put(scene, src)
+        p = state(scene)
+        if kind == "DXF" and "layers" in choices:
+            for ly in p.layers:
+                if ly.name in choices["layers"]:
+                    ly.use = bool(choices["layers"][ly.name])
+        for k in ("u0", "v0", "w", "h", "scaled", "fade", "in_picture"):
+            if k in choices and hasattr(p, k):
+                setattr(p, k, choices[k])
+        place = P.Placement(float(choices.get("unit_m", p.unit_m) or p.unit_m or 1.0),
+                            float(choices.get("turn", p.turn)), float(choices.get("x", p.x)),
+                            float(choices.get("y", p.y)))
+        dx, dy, turn = (tuple(move) + (0.0, 0.0, 0.0))[:3]
+        if dx or dy or turn:
+            c, s = math.cos(turn), math.sin(turn)
+            place = P.Placement(place.unit_m, place.turn + turn, c * place.x - s * place.y + dx,
+                                s * place.x + c * place.y + dy)
+        _store_place(scene, place, follow=False)
+    finally:
+        _QUIET[0] -= 1
+    p = state(scene)
+    if kind == "DXF" and not all(ly.use for ly in p.layers):
+        layers_changed(scene)                       # (the picture drawn with the saved ticks)
+    ob = plan_object(scene)
+    if ob is not None:
+        ob.color = (1.0, 1.0, 1.0, p.fade)
+    apply_place(scene)
+    _twin(scene, bool(p.in_picture))
+    return said
+
+
+def _put(scene, src: dict) -> str:
+    """The rest of a load, once the plan was read (from a file or from bytes)."""
+    kind, name = src["kind"], src["name"]
     fade = state(scene).fade
     remove(scene, keep_choices=True)
     p = state(scene)
     p.fade = fade
     if kind == "PICTURE":
+        img = src["img"]
         img.name = NAME
-        img.pack()
+        if img.packed_file is None:
+            img.pack()
         w, h = img.size
         frame = (0.0, 0.0, float(w), float(h))
         unit = None
         what = f"{w} × {h} px"
     elif kind == "PDF":
-        img = _image_from(rgba, NAME)
+        lines = src["lines"]
+        if "img" in src:
+            img = src["img"]
+            img.name = NAME
+            w, h = img.size
+        else:
+            rgba = src["rgba"]
+            img = _image_from(rgba, NAME)
+            h, w = rgba.shape[:2]
         _store_lines(img, lines)
-        h, w = rgba.shape[:2]
         frame = (0.0, 0.0, float(w), float(h))
         unit = None
+        pages, page = src["pages"], src["page"]
         p.pages = pages
         p.page = page
         what = f"page {page} of {pages}, {len(lines)} lines"
     else:
+        raw, d = src["raw"], src["d"]
         text = bpy.data.texts.new(NAME + ".dxf")
         text.from_string(dxf_read.decode(raw))
         p.text = text
@@ -262,8 +353,8 @@ def _load(scene, path: str, page: int = 1) -> str:
     p.kind = kind
     _new_lines_id(p.text if kind == "DXF" else img)
     p.file_name = name
-    p.source_path = path
-    p.file_bytes = min(size, 2**31 - 1)
+    p.source_path = src["path"]
+    p.file_bytes = min(src["size"], 2**31 - 1)
     p.image = img
     p.u0, p.v0, p.w, p.h = frame
     place = P.first_placement(frame[2], frame[3], unit, _model_centre(scene))
@@ -367,7 +458,8 @@ def tell(text: str) -> None:
 
 def _store_lines(img, lines) -> None:
     from . import idprops
-    arr = np.asarray(lines[:P.MOST_LINES], np.float32).reshape(-1) if lines else np.zeros(0, np.float32)
+    arr = np.asarray(lines[:P.MOST_LINES], np.float32).reshape(-1) if lines is not None and len(lines) \
+        else np.zeros(0, np.float32)
     idprops.store_array(img, LINES, arr, dtype=np.float32)
 
 

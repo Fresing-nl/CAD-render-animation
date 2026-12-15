@@ -1,6 +1,6 @@
 # 0553c – Click pick T3: Alt+click "Pick from list" – the levels and the parts behind, a row's parts on hover
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0553c-pick-from-list`
+**Who:** worker · **Status:** running · **Branch:** `claude/serene-wright-47pnyf`
 **Started by:** lead, 15 Dec 2026 (owner's answers 15 Dec 22:30: all as recommended; study 0553 pick **q5 altlist ★**, 7 Dec 15:37; prep `tasks/0553c_prep/`) · **Model:** Opus ·
 effort Medium (the modal list and the kept ray index touch `hover.py`, shared with 0553d – Sonnet if the lead splits off
 piece (a), DESIGN §5)
