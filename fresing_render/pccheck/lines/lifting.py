@@ -592,13 +592,13 @@ def lifting_multi_window(ctx):
         w, h = OV.fit_size(MW.SIZE, scale, (1920, 1040))
         _check(w * scale <= 1920 and h * scale + 40 <= 1080, f"at {scale:.0%} the window is {w * scale:.0f} x "
                                                             f"{h * scale:.0f} px: it does not fit 1920 x 1080")
-    px = MS.picture(scene, it, 900)
+    px = MS.picture(scene, it, 900)[::-1, :, :3]            # rows top down, RGB (as read_pixels gives them)
     ctx.picture_pixels(px, "multi_window", "Multi-crane lift window: the strip (shares, lift-off, Now)",
                        model_check=False)
     ctx.metric("lift made + recipe + Propose + Check", round(t_set, 1), "s")
     ctx.metric("strip layout + hit", round(t_lay * 1000.0, 2), "ms")
     shares = ", ".join(f"{c} {per[c][off][0, 0] / 1000:.1f} t" for c in per)
-    return f"{len(ev)} events, lift-off at {ev[0][0]:.0f} %; off the ground {shares}; strip {t_lay * 1000:.1f} ms"
+    return f"{len(ev)} events, lift-off at {ev[0][0]:.0f} %; off the ground {shares}; strip {t_lay * 1000:.2f} ms"
 
 
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",

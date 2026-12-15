@@ -307,6 +307,7 @@ class FRESING_OT_multi_offer(bpy.types.Operator):
     says"""
 
     bl_idname = "fresing.multi_offer"
+    fr_form = "popup"                 # one short field (a name) over the window it was pressed in
     bl_label = "Enter the offered limits"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -417,6 +418,7 @@ class FRESING_OT_multi_event_name(bpy.types.Operator):
     """Your name for this moment of the lift: the slider's stop, the strip and the plan sheets use it"""
 
     bl_idname = "fresing.multi_event_name"
+    fr_form = "popup"                 # one short field (a name) over the window it was pressed in
     bl_label = "Rename"
     bl_options = {"REGISTER", "UNDO"}
     event: StringProperty(options={"HIDDEN", "SKIP_SAVE"})

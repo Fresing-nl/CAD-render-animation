@@ -74,7 +74,7 @@ def build_multi_window(b: Build):
             M = np.array(ob.matrix_world)
             pts += [(M @ np.r_[np.asarray(c, float), 1.0])[:3] for c in ob.bound_box]
     _camera(b, LIFT_VIEW, "Tour multi-crane window", lens=35.0, points=np.array(pts))
-    _shot(b, "@multi_window")
+    _shot(b, "@lifting_multi_window")
     _check(lifting_multi.find(sc, LIFT) is not None, "the lift was not made")
 
 
