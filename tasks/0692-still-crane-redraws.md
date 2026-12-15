@@ -1,6 +1,6 @@
 # 0692 – A still crane does not redraw its zones
 
-**Who:** worker · **Status:** running · **Branch:** `task/0692-still-crane-redraws`
+**Who:** worker · **Status:** done (15 Dec, 0.2.549) · **Branch:** `task/0692-still-crane-redraws`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/lifting_zones.py`, `pccheck/heavy.py` (`heavy.crane_drag` also times a still crane), guide 130-lifting (one line)
 **Waits for:** nothing
@@ -70,7 +70,7 @@ on main), real-app `tools/ui_test_still_crane.py` (key `stillcrane`, 4 checks); 
 passes. Guide 130-lifting: one sentence; function `lifting.ground_button` `changed="next"`; `changes/0692.md`;
 `tests/data/pccheck_dump_0585d1.json` written again (the Heavy line's text).
 
-Runs: RUNS_TBD
+Runs: 2 lane runs while building; 2 `[full run]`s – the first (49325904570) red only on `test_colour_inventory.py` (the new real-app script kept an unused colour helper), the second (49351767411) green; the catch-up after `--land` ran full (49438502416, green, 14.2 min); main's merge of queue lines a docs run (49440636086). Version: a version was raised (0.2.549, not `--no-version`): the guide line, the Heavy line's new title and `changes/0692.md` are visible to the owner.
 
 Open: the branch is `task/0692-still-crane-redraws` (the session's own `claude/…-0692-…` branch was not pushed, to save a
 run).

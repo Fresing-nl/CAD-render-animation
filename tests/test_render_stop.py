@@ -45,9 +45,9 @@ def test_time_left_in_words(secs, words):
 
 
 def test_the_running_line_says_how_to_stop():
-    assert rt.running_words("CPU", None) == "Rendering on CPU – working out the time left. Esc or ✕ stops it"
+    assert rt.running_words("CPU", None) == "Rendering on CPU – working out the time left. Esc over the picture, or ✕, stops it"
     st = rt.read("Remaining: 00:06:10.00 | Mem: 1G | Sample 3/512")
-    assert rt.running_words("CPU", st) == "Rendering on CPU – about 6 min left (sample 3 of 512). Esc or ✕ stops it"
+    assert rt.running_words("CPU", st) == "Rendering on CPU – about 6 min left (sample 3 of 512). Esc over the picture, or ✕, stops it"
     assert "sample 0" not in rt.running_words("CPU", rt.read("Mem: 97M | Sample 0/2048"))
 
 

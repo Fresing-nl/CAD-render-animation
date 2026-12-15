@@ -81,6 +81,13 @@ def ob(sc, name, k=0):
     return [o for o in sc.objects if o.get(build.PROP_NAME) == name][k]
 
 
+def ok(sc, it) -> bool:
+    """The cable's status is OK, or its only word is the 10 x Ø default MBR's (task 0693: "Min. bend 0" = 10 x Ø on deck
+    too – this test model's sheaves are tighter than that; the default is tested in tests/test_sea_end_0693.py)."""
+    text, icon = paths.status(sc, it)
+    return icon == "OK" or paths_sea.default_mbr_note(it.problem)
+
+
 def cable(sc):
     return paths.find(sc, CABLE)
 
@@ -216,7 +223,7 @@ def run_step(sc, metres, mmin=10.0, name="Run"):
 
 def built(sc, a):
     r = animation.bake(sc, a)
-    assert not r["warnings"], r["warnings"]
+    assert not paths_sea.without_default_mbr(r["warnings"]), r["warnings"]
     return r
 
 
@@ -279,7 +286,7 @@ def test_the_cable_is_read_from_its_cad_shape(rope):
     shape = paths.shape_now(sc, it)
     assert np.linalg.norm(shape[0] - np.array(N["rope"]["start"]) * MM) < 0.2 * MM
     assert np.linalg.norm(shape[-1] - np.array(N["rope"]["end"]) * MM) < 0.2 * MM
-    assert paths.status(sc, it) == ("14.84 m over 6 contacts", "OK") and not it.problem
+    assert ok(sc, it) and round(it.length, 2) == 14.84 and len(it.contacts) == 6
     assert paths.parts_of(sc, it) == [it.part] and paths.active(sc) == it and paths.index_of(sc, it) == 0
     assert paths.label(it) == CABLE and list(paths.items(sc)) == [it]
 
@@ -289,7 +296,7 @@ def test_the_notes_say_what_was_found(folder):
     it = paths.add_cable(sc, "Rope")
     assert it.joint == "Cable Rope" and joints.find(sc, "Cable Rope").kind == "SLIDE"
     assert not joints.members(joints.find(sc, "Cable Rope")) and not joints.find(sc, "Cable Rope").use_limits
-    notes = paths.read_cad(sc, it, ob(sc, "WIRE ROPE"))
+    notes = paths_sea.without_default_mbr(paths.read_cad(sc, it, ob(sc, "WIRE ROPE")))     # (task 0693: 10 x Ø)
     assert notes[0].startswith("Cable 'Rope': 3 sheaves, 2 rollers, 1 chute; Ø 24 mm, 14.84 m; the path is at most ")
     assert notes[1] == "Cable 'Rope': 5 new joints so that what it touches turns with it" and len(notes) == 2
     off = float(notes[0].split("at most ")[1].split(" mm")[0])
@@ -1019,9 +1026,9 @@ def test_a_bend_tighter_than_the_smallest_bend_warns(rope):
     cable(sc).mbr = 0.19
     assert "'SHEAVE 2'" in paths.status(sc, cable(sc))[0]
     cable(sc).mbr = 0.17
-    assert paths.status(sc, cable(sc))[1] == "OK"
-    cable(sc).mbr = 0.0                     # none typed: a cable on deck is not checked (a sea cable: 10 x Ø)
-    assert paths.status(sc, cable(sc))[1] == "OK"
+    assert ok(sc, cable(sc))
+    cable(sc).mbr = 0.0                     # none typed: 10 x Ø = 240 mm, on deck too (task 0693, 0667 choice 3)
+    assert paths_sea.default_mbr_note(cable(sc).problem) and "'SHEAVE 2'" in cable(sc).problem
     # only a bend the cable really goes round counts: with the chute's bend too tight it is named, not a roller
     cable(sc).mbr = 0.65
     assert "'SHEAVE 2': 180 mm" in paths.status(sc, cable(sc))[0]
@@ -1046,7 +1053,7 @@ def test_a_pose_without_a_path_keeps_the_last_shape(rope):
     assert np.isfinite(now).all() and now.shape == good.shape and np.abs(now - good).max() < 1e-6
     joints.set_value(joints.find(sc, "Luff"), 0.0)
     update()
-    assert paths.status(sc, cable(sc))[1] == "OK"
+    assert ok(sc, cable(sc))
     # along a built animation: a warning with the first frame, the frames without a path keep the last good one
     a = steps(sc, (("Luff", 0.0, 2.0, math.radians(-135.0)),))
     r = animation.bake(sc, a)
@@ -1132,7 +1139,7 @@ def test_a_sheave_the_cable_lifts_off(lifting):
     # a little out of the way: the rope still goes round it, less far
     joints.set_value(joints.find(sc, "Away"), 0.75)     # (task 0263: the run from sheave 1 is 2.8 x longer: 18° less wrap)
     update()
-    assert paths.status(sc, cable(sc))[1] == "OK" and 0.2 < contact(sc, "SHEAVE 2").wrap < wrap - 0.2
+    assert ok(sc, cable(sc)) and 0.2 < contact(sc, "SHEAVE 2").wrap < wrap - 0.2
     # right out of the way: the rope runs straight on from sheave 1, and the cable says so
     joints.set_value(joints.find(sc, "Away"), 3.2)      # (its seat 0.53 m clear of the straight from sheave 1)
     update()
@@ -1149,7 +1156,7 @@ def test_a_sheave_the_cable_lifts_off(lifting):
     joints.set_value(joints.find(sc, "Away"), 0.0)
     update()
     it = cable(sc)
-    assert paths.status(sc, it)[1] == "OK" and not it.problem
+    assert ok(sc, it) and not it.problem
     assert np.abs(rings(it.part)[0] - before).max() < 1e-6 and contact(sc, "SHEAVE 2").wrap == pytest.approx(wrap)
     # along a built animation: out and back
     a = steps(sc, (("Away", 0.0, 2.0, 3.2), ("Away", 2.0, 2.0, 0.0)))
@@ -1204,24 +1211,24 @@ def test_a_wrap_far_wider_than_drawn_warns(rope):
     update()
     check_on_seats(sc, 0.0)                                 # it is drawn as solved all the same
     r = animation.bake(sc, run_step(sc, 1.0))
-    assert r["warnings"] == ["Cable 'Wire rope' goes 172° round 'SHEAVE 1' at frame 1 (drawn: 9°): check its side "
+    assert paths_sea.without_default_mbr(r["warnings"]) == ["Cable 'Wire rope' goes 172° round 'SHEAVE 1' at frame 1 (drawn: 9°): check its side "
                              "and the order of the contacts"]
     animation.clear_keys(sc)
     c = contact(sc, "SHEAVE 1")
     with paths._quiet(c):
         c.wrap_cad = math.radians(N["contacts"]["SHEAVE 1"]["wrap"])
     paths.refresh(sc, force=True)
-    assert paths.status(sc, cable(sc))[1] == "OK"
+    assert ok(sc, cable(sc))
     # a side chosen by hand is what the cable is drawn like from then on: no warning
     k = index(sc, "SHEAVE 2")
     paths.flip_contact(sc, cable(sc), k)
     c = cable(sc).contacts[k]
     assert math.degrees(c.wrap_cad) == pytest.approx(math.degrees(c.wrap), abs=0.01) and math.degrees(c.wrap) > 200.0
-    assert paths.status(sc, cable(sc))[1] == "OK"
+    assert ok(sc, cable(sc))
     paths.flip_contact(sc, cable(sc), k)
     c = cable(sc).contacts[k]
     assert math.degrees(c.wrap_cad) == pytest.approx(N["contacts"]["SHEAVE 2"]["wrap"], abs=0.2)
-    assert paths.status(sc, cable(sc))[1] == "OK"
+    assert ok(sc, cable(sc))
 
 
 def test_things_dragged_by_hand(rope, folder):
@@ -1246,7 +1253,7 @@ def test_things_dragged_by_hand(rope, folder):
         d = np.linalg.norm(c - (np.array(want["axis_point"]) * MM + shift), axis=1)
         on = on_seat(d, want["seat_radius"] * MM)
         assert on.sum() >= 3 and np.abs(d[on] - want["seat_radius"] * MM).max() < 0.5 * MM, name
-        assert paths.status(sc, cable(sc))[1] == "OK"
+        assert ok(sc, cable(sc))
         part.matrix_basis = build.rest_basis(part)
         update()
         solves += 1
@@ -1313,7 +1320,7 @@ def test_a_cable_that_stays_as_drawn(rope):
     update()
     before = rings(it.part)[0]
     it.still = True
-    assert not cable(sc).moving and paths.status(sc, cable(sc))[1] == "OK"
+    assert not cable(sc).moving and ok(sc, cable(sc))
     update()
     assert np.abs(rings(cable(sc).part)[0] - before).max() < 1e-6
     before = rings(cable(sc).part)[0]
@@ -1357,7 +1364,7 @@ def test_flip_a_contact_and_flip_it_back(rope):
     assert c.side == 1 and c.user and c.ratio == pytest.approx(-ratio, rel=1e-6)
     assert joints.find(sc, c.joint).couple_ratio == pytest.approx(c.ratio, rel=1e-6)
     over = rings(it.part)[0]
-    assert np.isfinite(over).all() and paths.status(sc, it)[1] == "OK"
+    assert np.isfinite(over).all() and ok(sc, it)
     centre = np.array(N["contacts"]["SHEAVE 2"]["axis_point"]) * MM
     on = np.linalg.norm(over - centre, axis=1) < c.radius + 1 * MM
     assert on.sum() >= 3 and over[on][:, 2].max() > centre[2] + 0.9 * c.radius     # over its top now
@@ -1427,7 +1434,7 @@ def test_remove_a_contact_and_add_it_again(rope):
     assert [c.name for c in it.contacts] == ORDER[:1] + ORDER[2:] and joints.find(sc, joint) is None
     assert ob(sc, "SHEAVE 1").parent == ob(sc, "A-FRAME.ASM")            # back in the CAD tree
     without = rings(it.part)[0]
-    assert np.isfinite(without).all() and it.length < length - 0.5 and paths.status(sc, it)[1] == "OK"
+    assert np.isfinite(without).all() and it.length < length - 0.5 and ok(sc, it)
     assert np.linalg.norm(without - centre, axis=1).min() > radius + 0.1
     # click the sheave where the rope lay: it is back where it was
     at = paths.add_contact(sc, it, ob(sc, "SHEAVE 1"), hit=hit)
@@ -1475,7 +1482,7 @@ def test_remove_a_contact_and_add_it_again(rope):
     it = cable(sc)
     update()
     assert it.a_kind == "WHEEL" and it.a_part == contact(sc, "SHEAVE 1").carrier
-    assert np.isfinite(rings(it.part)[0]).all() and paths.status(sc, it)[1] == "OK"
+    assert np.isfinite(rings(it.part)[0]).all() and ok(sc, it)
 
 
 def test_an_end_on_a_part_and_a_free_end(rope):
@@ -1652,7 +1659,7 @@ def test_model_update_keeps_the_cable(rope):
             assert j.follows == (SPEED if c.turns else ""), c.name
     assert [c.turns for c in it.contacts] == [True, True, True, True, False, True]
     assert joints.find(sc, SPEED).motion[paths.TAG] == CABLE and it.made_joint
-    assert paths.status(sc, it)[1] == "OK" and it.a_kind == "WHEEL" and it.b_part.get(build.PROP_NAME) == "CHUTE"
+    assert ok(sc, it) and it.a_kind == "WHEEL" and it.b_part.get(build.PROP_NAME) == "CHUTE"
     after = rings(it.part)[0]
     assert after.shape == before.shape and np.abs(after - before).max() < 0.01 * MM
     fc = it.part.animation_data.drivers.find(f'["{cable_looks.PAY}"]')

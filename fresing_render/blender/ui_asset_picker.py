@@ -21,6 +21,9 @@ from ..core import libraries as core
 from . import libraries, material_picker as MP, ui
 
 _ITEMS: dict = {}                     # Blender keeps only references to enum item strings: the lists live here
+PAGE = 60                             # task 0704 (owner 0668 choice 4): about this many pictures a page – a source is
+                                      # asked only for the pictures of the page drawn (ambientCG: one person's server)
+_PAGES: dict = {}                     # tab -> {"sig": its filters, "first": the first item shown, "n", "per"}
 _USED: dict = {"time": -1e9, "data": None}
 USED_TTL = 2.0
 STRIP_SIZE = 2.6
@@ -162,10 +165,124 @@ def _badge_row(cell, it) -> None:
     r.label(text=f"{it.source_label} · {it.badge}", icon="NONE" if it.on_pc else "IMPORT")
 
 
+# ---------------------------------------------------------------------------------------------- a page at a time
+
+
+def forget_pages() -> None:
+    _PAGES.clear()
+
+
+def page_span(n: int, first: int, per: int) -> tuple:
+    """(start, end, page, pages) of the page that holds item ``first`` of ``n`` items, ``per`` a page (0-based)."""
+    per = max(1, int(per))
+    pages = max(1, -(-int(n) // per))
+    page = min(max(0, int(first)) // per, pages - 1)
+    start = page * per
+    return start, min(int(n), start + per), page, pages
+
+
+def per_page(columns: int) -> int:
+    """About ``PAGE`` pictures, whole rows of ``columns``."""
+    c = max(1, int(columns))
+    return max(c, round(PAGE / c) * c)
+
+
+def page_of(tab: str) -> tuple:
+    """(the first item shown, how many items) of a tab's grid as last drawn."""
+    rec = _PAGES.get(tab) or {}
+    return rec.get("first", 0), rec.get("n", 0)
+
+
+def paged(tab: str, sig, items: list, columns: int) -> tuple:
+    """The page of ``items`` to draw: (items, start, end, page, pages). Other filters (``sig``) start at page 1;
+    a list that grew or shrank keeps its page as far as it can."""
+    rec = _PAGES.get(tab)
+    if rec is None or rec.get("sig") != sig:
+        rec = _PAGES[tab] = {"sig": sig, "first": 0}
+    per = per_page(columns)
+    start, end, page, pages = page_span(len(items), rec["first"], per)
+    rec.update(first=start, n=len(items), per=per)
+    return items[start:end], start, end, page, pages
+
+
+def page_head(head, tab: str, start: int, end: int, n: int, page: int, pages: int, word: str, icon: str) -> None:
+    """The grid's head row: how many (which of them on a page) and the page arrows – always drawn, so the row stays
+    still (greyed with one page)."""
+    text = ui.plural(n, word) if pages <= 1 else f"{start + 1}–{end} of {ui.plural(n, word)}"
+    head.label(text=text, icon=icon)
+    _arrows(head, tab, page, pages)
+
+
+def _arrows(row, tab: str, page: int, pages: int) -> None:
+    for step, icon in ((-1, "TRIA_LEFT"), (1, "TRIA_RIGHT")):
+        b = row.row(align=True)
+        b.enabled = 0 <= page + step < pages
+        op = b.operator("fresing.asset_page", text="", icon=icon)
+        op.tab, op.step = tab, step
+
+
+def page_foot(col, tab: str, page: int, pages: int) -> None:
+    """Under the pictures (only with more than one page: the end of the column): ◀ Page 2 of 14 ▶."""
+    if pages <= 1:
+        return
+    row = col.row(align=True)
+    row.alignment = "CENTER"
+    for step, icon, text in ((-1, "TRIA_LEFT", ""), (0, "", f"Page {page + 1} of {pages}"), (1, "TRIA_RIGHT", "")):
+        if step == 0:
+            row.label(text=text)
+            continue
+        b = row.row(align=True)
+        b.enabled = 0 <= page + step < pages
+        op = b.operator("fresing.asset_page", text="", icon=icon)
+        op.tab, op.step = tab, step
+
+
+class FRESING_OT_asset_page(bpy.types.Operator):
+    """Shows the next (or the previous) page of pictures. The window shows about 60 at a time and fetches only
+    their pictures, so it opens quickly and asks the online sources for little"""
+
+    bl_idname = "fresing.asset_page"
+    bl_label = "Page"
+    bl_options = {"INTERNAL"}
+    fr_client_view = "pages through the Assets window's pictures; changes nothing in the project (task 0704)"
+
+    tab: bpy.props.StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    step: bpy.props.IntProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        return ("Shows the previous page of pictures" if properties.step < 0 else
+                "Shows the next page of pictures") + ". The window shows about 60 at a time and fetches only their " \
+            "pictures"
+
+    def execute(self, context):
+        rec = _PAGES.get(self.tab)
+        if rec is None:
+            return {"CANCELLED"}
+        per = rec.get("per", PAGE)
+        _s, _e, page, pages = page_span(rec.get("n", 0), rec.get("first", 0), per)
+        new = min(max(page + self.step, 0), pages - 1)
+        if new == page:
+            return {"CANCELLED"}
+        rec["first"] = new * per
+        MP.redraw()
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_asset_page,)
+
+
 def _grid(col, context, st, width: float, kind: str) -> None:
     items = visible(context, st)
+    from . import ui_material_picker as UI
+    from ..core import material_labels as ML2
+    scale = context.preferences.system.ui_scale or 1.0
+    n = ML2.columns_for(width, UI.columns_for(width, st.size, scale), scale)
+    tab = getattr(st, "tab", kind)
+    page_items, start, end, page, pages = paged(tab, (kind, st.asset_search, st.asset_source, st.asset_show),
+                                                items, n)
     head = col.row(align=True)
-    head.label(text=ui.plural(len(items), AP.KIND_WORDS[kind]), icon="ASSET_MANAGER")
+    page_head(head, tab, start, end, len(items), page, pages, AP.KIND_WORDS[kind], "ASSET_MANAGER")
     head.prop(st, "size", text="Size", slider=True)
     if not items:
         from . import asset_sources
@@ -174,18 +291,15 @@ def _grid(col, context, st, width: float, kind: str) -> None:
         else:
             ui.hint(col, context, "Nothing fits: pick All on the left, or clear the search")
         return
-    from . import ui_material_picker as UI
-    from ..core import material_labels as ML2
-    scale = context.preferences.system.ui_scale or 1.0
-    n = ML2.columns_for(width, UI.columns_for(width, st.size, scale), scale)
     chars = ML2.chars_for(width, n, scale)
-    labels = ML2.unique([it.name for it in items], chars)
+    labels = ML2.unique([it.name for it in page_items], chars)
     grid = col.grid_flow(row_major=True, columns=n, even_columns=True, even_rows=False, align=False)
-    for it, lines in zip(items, labels):
+    for it, lines in zip(page_items, labels):              # task 0704: only this page's pictures are asked for
         cell = grid.column(align=True)
         cell.template_icon(icon_value=picture_icon(it), scale=st.size)
         UI.name_buttons(cell, "fresing.asset_pick", it.key, lines, it.key == st.asset_picked)
         _badge_row(cell, it)
+    page_foot(col, tab, page, pages)
 
 
 def _facts(col, context, it) -> None:
@@ -226,6 +340,8 @@ def _details(col, context, st, kind: str) -> None:
         _dwrap(col, context, f"Downloading…{pct}", icon="IMPORT")
     elif dl is not None and dl.get("error"):
         _dwrap(col, context, dl["error"], icon="ERROR", alert=True)
+    elif dl is not None and dl.get("note"):              # task 0704: it came in after another project was opened
+        _dwrap(col, context, dl["note"], icon="INFO")
     ui.gap(col)
     b = col.row()
     b.scale_y = 1.4

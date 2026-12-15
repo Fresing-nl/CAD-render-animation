@@ -34,7 +34,9 @@ from ..core import workshop as W
 from ..core import workshop_doors as D
 
 COLLECTION = "FR workshop doors"
+COL_TAG = "fr_ws_doors_col"         # on a scene's doors collection (task 0699: one per scene, found in that scene)
 ROOT_TAG = "fr_ws_doors"            # on the doors' model root
+JOINT_TAG = "fr_ws_door_joint"      # on a door joint's motion empty: "o1/leaf 1" (its opening and the model's key)
 DOOR_TAG = "fr_ws_door"             # on a door's sub-assembly: its opening id
 KEY_TAG = "fr_ws_door_key"          # on its empties and parts: "o1/hinge 1", "o1/leaf 1"
 SHAPE_TAG = "fr_ws_door_shape"      # on a door's sub-assembly: what the door is (kind/style/leaves) – a change remakes it
@@ -47,10 +49,16 @@ ROOT_NAME = "Workshop doors"
 # ----------------------------------------------------------------------------------------------------------------------
 
 def collection(scene, make: bool = True):
-    col = bpy.data.collections.get(COLLECTION)
-    if col is None and make:
-        col = bpy.data.collections.new(COLLECTION)
-        scene.collection.children.link(col)
+    """The scene's own doors collection (task 0699, review 0666 B 0622a-1: found by name in the file, a second scene's
+    workshop got none of its doors). Looked for among the scene's top collections only – a few, never a walk."""
+    for col in scene.collection.children:
+        if col.get(COL_TAG) or (col.name == COLLECTION and col.library is None):
+            return col
+    if not make:
+        return None
+    col = bpy.data.collections.new(COLLECTION)
+    col[COL_TAG] = True
+    scene.collection.children.link(col)
     return col
 
 
@@ -104,6 +112,31 @@ def joint_names(scene, oid: str) -> dict:
         for key, ob in have.items():
             if ob is not None and (j.frame is not None and j.frame.parent is ob or ob in joints.members(j)):
                 out.setdefault(key, j.name)
+    return out
+
+
+_LEADS = ("leaf 1", "bar", "lift", "gate")      # a door's joint the user moves: it is named after the door
+
+
+def door_joints(scene, oid: str) -> dict:
+    """{the model's joint key: joint name} of the door in opening ``oid`` – "" for the joint the user moves (a pair's
+    leaf 1, a roller's bar …), "leaf 2" …  for the others. Read from the tags on the joints' motion empties (task
+    0699); a door made before 0699 has none: its lead joint by ``joint``, the others by their parts."""
+    out = {}
+    pre = oid + "/"
+    for j in scene.fresing.joints:
+        tag = j.motion.get(JOINT_TAG, "") if j.motion is not None else ""
+        if tag.startswith(pre):
+            k = tag[len(pre):]
+            out["" if k in _LEADS else k] = j.name
+    if out:
+        return out
+    lead = joint(scene, oid)
+    for key, name in joint_names(scene, oid).items():
+        if lead is not None and name == lead.name:
+            out[""] = name
+        elif key in ("leaf 2", "hinge 2"):
+            out["leaf 2"] = name
     return out
 
 
@@ -383,7 +416,7 @@ class Hook:
         if have.get("door") is not None:
             if have["door"].get(SHAPE_TAG) == _shape(ws.opening(oid)):
                 return Hook.update(scene, ws, oid)
-            Hook.remove(scene, oid)
+            return _again(scene, ws, oid)
         return make(scene, ws, oid, now=False)
 
     @staticmethod
@@ -398,13 +431,25 @@ class Hook:
 HOOK = Hook()
 
 
-PENDING: dict = {}                  # scene name -> [(door, model, have, opening's open)]: joints still to make
+PENDING: dict = {}                  # scene name -> [(door, model, have, open, joint names, opening id)]: joints to make
+KEPT: dict = {}                     # scene name -> joint names a door made again takes back (couplings refreshed)
 
 
-def make(scene, ws: W.Workshop, oid: str, now: bool = True):
+def _again(scene, ws, oid):
+    """What the door IS changed (kind, gate style, hand): it is made again – its joints keep their names (task 0699,
+    review 0666 B 0622c-1: an animation step, a coupling or a CNC axis naming the old joint was left behind), and a
+    joint that followed it follows the new one."""
+    kept = door_joints(scene, oid)
+    remove(scene, oid, keep=set(kept.values()))
+    KEPT.setdefault(scene.name, set()).update(kept.values())
+    return make(scene, ws, oid, now=False, names=kept)
+
+
+def make(scene, ws: W.Workshop, oid: str, now: bool = True, names: dict | None = None):
     """Hang a new door in opening ``oid`` (its joints at the opening's ``open``). Returns its sub-assembly.
     ``now=False`` (the hook): only the objects – the joints of every door made in one change are made together by
-    ``finish`` (0620's ``AFTER``), in one joint batch: one scene update for all of them."""
+    ``finish`` (0620's ``AFTER``), in one joint batch: one scene update for all of them. ``names`` ({"" or a joint
+    key: name}, ``door_joints``): the names its joints take – a door made again keeps its joints' names."""
     o = ws.opening(oid)
     spec = W.opening_spec(ws, oid)
     d = D.door_of(o)
@@ -435,35 +480,63 @@ def make(scene, ws: W.Workshop, oid: str, now: bool = True):
         if p.travel:
             _nodes(ob, p, m.nodes)
         have["piece " + p.key] = ob
-    PENDING.setdefault(scene.name, []).append((name, m, have, o.open))
+    PENDING.setdefault(scene.name, []).append((name, m, have, o.open, dict(names or {}), oid))
     if now:
         finish(scene)
     return door
 
 
+def _missing(scene, ws) -> None:
+    """Task 0699 (review 0666 B 0622a-4): every opening that opens has its door – a workshop from before 0622a (still
+    leaves, no doors) lost every door its first change did not touch, and a door taken away by hand never came back.
+    A door whose opening no longer opens (or is gone) goes."""
+    if ws is None:
+        return
+    want = {o.id for o in ws.openings if D.opens(o)}
+    have = {door[DOOR_TAG] for door in doors(scene)}
+    pending = {t[5] for t in PENDING.get(scene.name, ())}
+    for oid in sorted(have - want):
+        try:
+            remove(scene, oid)
+        except Exception:  # noqa: BLE001 – a door's fault never stops the building
+            pass
+    for oid in sorted(want - have - pending):
+        try:
+            make(scene, ws, oid, now=False)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def finish(scene, ws=None, names=None) -> None:
     """The joints of the doors made since the last call, in ONE joint batch (one scene update at its end, task
     0093 / 0532a). Their new objects are told to the batch as made in it, so their places are worked out from their
-    parents (no update first: an update after new objects costs ~1.5 s at 25,000 objects – 0498)."""
+    parents (no update first: an update after new objects costs ~1.5 s at 25,000 objects – 0498). First the doors a
+    claimed opening lacks are made (``_missing``); last the couplings on the joints a door made again took back."""
+    _missing(scene, ws)
     todo = PENDING.pop(scene.name, [])
+    kept = KEPT.pop(scene.name, set())
     if not todo:
+        if kept:                                   # (a door made again that failed: its followers go free)
+            joints.refresh_couplings(scene, names=kept)
         return
     r = root(scene, make=False)
-    fresh = [r] + [ob for _n, _m, have, _o in todo for ob in have.values()]
+    fresh = [r] + [ob for t in todo for ob in t[2].values()]
     made: dict = {}
     with joints._batch(scene, objs=[]):
         joints.batch_made(scene, fresh)
-        for name, m, have, _o in todo:
+        for name, m, have, _o, keep, oid in todo:
             door = have[""]
             F = joints.world_of(scene, door)
             for jd in m.joints:
                 base = have.get(jd.base, door)
                 moves = [have["piece " + jd.moves]] if jd.moves else []
-                jname = name if jd.key in ("leaf 1", "bar", "lift", "gate") else f"{name} {jd.key}"
+                lead = jd.key in _LEADS
+                jname = keep.get("" if lead else jd.key) or (name if lead else f"{name} {jd.key}")
                 j = joints.create(scene, jd.kind, moves, F @ Vector(jd.origin), F.to_3x3() @ Vector(jd.direction),
                                   name=jname, base=base, ref=base, allow_empty=not moves, stack=False)
                 jname = j.name
                 j = joints.find(scene, jname)
+                j.motion[JOINT_TAG] = f"{oid}/{jd.key}"
                 j.use_limits = True
                 if jd.kind == "ROTATE":
                     j.rot_min, j.rot_max = jd.limits
@@ -474,13 +547,17 @@ def finish(scene, ws=None, names=None) -> None:
                 if jd.follows:
                     joints.set_follows(scene, joints.find(scene, made[(name, jd.key)]), made[(name, jd.follows)],
                                        ratio=1.0)
-    for name, m, have, opened in todo:
+        if kept:                                   # the joints that followed a door made again follow it again
+            joints.refresh_couplings(scene, names=kept, update=False)
+        for name, m, have, _o, _k, _i in todo:     # the curtains' / panels' drivers inside the batch: their new
+            top = next(jd for jd in m.joints if not jd.follows)    # relations go in with its one update (task 0699:
+            lead = joints.find(scene, made[(name, top.key)])       # after it, a second rebuild – 1.7 s at 25k)
+            for p in m.pieces:
+                if p.travel:
+                    _drive(have["piece " + p.key], lead)
+    for name, m, have, opened, _k, _i in todo:
         top = next(jd for jd in m.joints if not jd.follows)
-        lead = joints.find(scene, made[(name, top.key)])
-        for p in m.pieces:
-            if p.travel:
-                _drive(have["piece " + p.key], lead)
-        joints.set_value(lead, min(max(opened, 0.0), 1.0) * top.travel)
+        joints.set_value(joints.find(scene, made[(name, top.key)]), min(max(opened, 0.0), 1.0) * top.travel)
 
 
 def update(scene, ws: W.Workshop, oid: str):
@@ -488,10 +565,10 @@ def update(scene, ws: W.Workshop, oid: str):
     have = objects(scene, oid)
     door = have.get("door")
     o = ws.opening(oid)
-    if door is None or door.get(SHAPE_TAG) != _shape(o):
-        if door is not None:
-            remove(scene, oid)
+    if door is None:
         return make(scene, ws, oid, now=False)
+    if door.get(SHAPE_TAG) != _shape(o):
+        return _again(scene, ws, oid)
     spec = W.opening_spec(ws, oid)
     m = D.model(spec, D.door_of(o))
     _set_place(door, Matrix(D.frame(spec)))
@@ -521,24 +598,21 @@ def update(scene, ws: W.Workshop, oid: str):
     return door
 
 
-def remove(scene, oid: str) -> None:
-    """Take a door out: its joints (followers first), its objects."""
+def remove(scene, oid: str, keep=()) -> None:
+    """Take a door out: its joints in one pass (``joints.remove_many``: its parts go with them, so no CAD pose and no
+    scene update – task 0699, review 0666 A 11), then its objects. ``keep``: joint names a door made again takes back
+    at once (the joints that follow them stay coupled)."""
     have = objects(scene, oid)
-    names = joint_names(scene, oid)
-    order = sorted(names.items(), key=lambda kv: 0 if kv[0].endswith("2") else 1)
-    for _key, name in order:
-        j = joints.find(scene, name)
-        if j is not None:
-            joints.remove(scene, j)
-    for key, ob in list(objects(scene, oid).items()):
-        me = ob.data if ob.type == "MESH" else None
-        bpy.data.objects.remove(ob, do_unlink=True)
-        if me is not None and me.users == 0:
-            bpy.data.meshes.remove(me)
+    names = set(door_joints(scene, oid).values()) | set(joint_names(scene, oid).values())
+    joints.remove_many(scene, sorted(names), gone=list(have.values()), keep=keep)
+    obs = list(objects(scene, oid).values())
     col = collection(scene, make=False)
-    if col is not None and not any(DOOR_TAG in ob for ob in col.objects):
-        for ob in list(col.objects):
-            bpy.data.objects.remove(ob, do_unlink=True)
+    last = col is not None and not any(DOOR_TAG in ob and ob.get(DOOR_TAG) != oid for ob in col.objects)
+    if last:
+        obs = list(col.objects)                    # the last door: the root and the collection go too
+    meshes = {ob.data for ob in obs if ob.type == "MESH" and ob.data is not None and ob.data.users == 1}
+    bpy.data.batch_remove(obs + list(meshes))      # one call (one by one: ~25 ms an object beside 25,000)
+    if last:
         bpy.data.collections.remove(col)
 
 
@@ -712,3 +786,4 @@ def unregister() -> None:
     if D.problems in MW.PROBLEMS:
         MW.PROBLEMS.remove(D.problems)
     PENDING.clear()
+    KEPT.clear()

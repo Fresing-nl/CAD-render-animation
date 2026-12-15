@@ -229,14 +229,18 @@ def columns_for(width_px: float, size: float, scale: float) -> int:
 
 def _grid(col, context, st, g, width: float) -> None:
     entries = visible(context)
+    scale = context.preferences.system.ui_scale or 1.0
+    n = ML2.columns_for(width, columns_for(width, st.size, scale), scale)
+    from . import ui_asset_picker as UA                       # task 0704: a page at a time (about 60 pictures)
+    all_n = len(entries)
+    entries, start, end, page, pages = UA.paged("MATERIALS", (st.search, st.source, st.kind, st.colour, st.look),
+                                                entries, n)
     head = col.row(align=True)
-    head.label(text=f"{ui.plural(len(entries), 'material')}", icon="MATERIAL")
+    UA.page_head(head, "MATERIALS", start, end, all_n, page, pages, "material", "MATERIAL")
     head.prop(st, "size", text="Size", slider=True)
     if not entries:
         ui.hint(col, context, "Nothing fits these filters: press Show all on the left")
         return
-    scale = context.preferences.system.ui_scale or 1.0
-    n = ML2.columns_for(width, columns_for(width, st.size, scale), scale)
     chars = ML2.chars_for(width, n, scale)                    # a line beside the star; names go on two lines (0410)
     labels = ML2.unique([e.name for e in entries], chars)
     grid = col.grid_flow(row_major=True, columns=n, even_columns=True, even_rows=False, align=False)
@@ -256,6 +260,7 @@ def _grid(col, context, st, g, width: float) -> None:
         star = side.operator("fresing.mat_star", text="", icon="SOLO_ON" if e.key in listed else "SOLO_OFF",
                              emboss=False)
         star.key = e.key
+    UA.page_foot(col, "MATERIALS", page, pages)
 
 
 def _detail_width(context) -> float:

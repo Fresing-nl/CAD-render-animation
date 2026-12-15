@@ -400,3 +400,23 @@ def test_decals_in_a_background_render(scene, logo, tmp_path):
     assert yellow[0] > yellow[1] > yellow[2] and yellow[0] - yellow[2] > 0.15, yellow   # the sign's yellow
     grey = colour(x(0.005), x(0.02))
     assert abs(grey[0] - grey[2]) < 0.05                               # the panel itself
+
+
+def test_a_logo_shows_its_own_colour_in_the_solid_view(scene, logo):
+    """Task 0714: the solid view (no textures) tinted every picture grey; it shows the logo's own average colour."""
+    panel = part(scene, "PANEL")
+    it = decals.add(panel, TOP, (0.2, 0.15, 0.01), (0, 0, 1), "PICTURE", picture=logo)
+    r, g, b, _a = it.material.diffuse_color
+    assert abs(r - b) < 0.05 and g < 0.05 and r > 0.15           # half red, half blue: purple, never the grey 0.8 box
+    assert not (abs(r - g) < 0.02 and abs(g - b) < 0.02)
+
+
+def test_mean_ink_leaves_out_alpha_and_a_white_background():
+    px = np.zeros((4, 4), dtype=np.float64)
+    px[:2] = (1, 0, 0, 1)            # a red pixel pair
+    px[2:] = (1, 1, 1, 1)            # a white background
+    assert decals.mean_ink(px)[1] == pytest.approx(0.5)
+    assert decals.mean_ink(px, clear_white=True) == pytest.approx((1, 0, 0))
+    px[2:, 3] = 0                    # transparent background
+    assert decals.mean_ink(px) == pytest.approx((1, 0, 0))
+    assert decals.mean_ink(np.zeros((3, 4))) == (0.8, 0.8, 0.8)    # nothing visible: the old grey

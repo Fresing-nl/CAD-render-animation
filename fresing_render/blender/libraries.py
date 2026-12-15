@@ -470,6 +470,9 @@ def stamp_from_file(idblock, file_path: str) -> dict | None:
 _SOURCE_HOOKS: dict = {}
 DOWNLOADS: dict = {}                 # item key -> {"state": running/done/failed, "done", "total", "error", "path"}
 _DONE_CALLS: list = []               # (callback, path, error) to run on Blender's thread
+_PROJECT = [0]                       # task 0704: raised at every project opened (a load_post handler)
+OTHER_PROJECT = ("Downloaded – not put in: another project was opened meanwhile. Press Use to put it into this "
+                 "one")
 _LOCK = __import__("threading").Lock()
 
 
@@ -590,8 +593,10 @@ def download(item, done=None) -> bool:
     st = DOWNLOADS.get(item.key)
     if st is not None and st["state"] in ("running", "finishing"):
         return False
-    st = {"state": "running", "done": 0, "total": item.size_bytes, "error": "", "path": "", "stop": False}
+    st = {"state": "running", "done": 0, "total": item.size_bytes, "error": "", "path": "", "stop": False,
+          "note": ""}
     DOWNLOADS[item.key] = st
+    project = _PROJECT[0]                # task 0704: the project this download is for (its ``done`` uses it)
 
     def progress(n, total):
         st["done"], st["total"] = n, total or st["total"]
@@ -606,7 +611,7 @@ def download(item, done=None) -> bool:
             error = f"{type(exc).__name__}: {exc}"
         st.update(state="failed" if error else ("finishing" if finish else "done"), error=error, path=path)
         with _LOCK:
-            _DONE_CALLS.append((done, path, error, item, finish, st))
+            _DONE_CALLS.append((done, path, error, item, finish, st, project))
         picker_changed()
 
     import threading
@@ -615,15 +620,21 @@ def download(item, done=None) -> bool:
         _run_done()
         return True
     threading.Thread(target=work, daemon=True).start()
+    # (persistent, task 0704: a timer that is not is dropped when another project is opened – the download then
+    # stayed "finishing" for the session and its ``done`` ran at the next download, in whatever project was open)
     if not bpy.app.timers.is_registered(_run_done):
-        bpy.app.timers.register(_run_done, first_interval=0.1)
+        bpy.app.timers.register(_run_done, first_interval=0.1, persistent=True)
     return True
 
 
 def _run_done():
     with _LOCK:
         calls, _DONE_CALLS[:] = list(_DONE_CALLS), []
-    for fn, path, error, item, finish, st in calls:
+    for fn, path, error, item, finish, st, project in calls:
+        if project != _PROJECT[0]:
+            fn = None                    # task 0704: another project is open now – the file stays on this PC, unused
+            if not error:
+                st["note"] = OTHER_PROJECT
         if finish is not None and not error:
             try:
                 path = finish(item, path) or path
@@ -640,6 +651,12 @@ def _run_done():
     if any(st["state"] in ("running", "finishing") for st in DOWNLOADS.values()):
         return 0.2
     return None
+
+
+@bpy.app.handlers.persistent
+def _project_opened(*_args) -> None:
+    """Task 0704: a project was opened (or File > New): a download under way is no longer for the open project."""
+    _PROJECT[0] += 1
 
 
 def stop_downloads() -> None:
@@ -668,6 +685,8 @@ def register() -> None:
         guard_essentials()
     except Exception as exc:  # noqa: BLE001
         print("Fresing Render: Online Essentials guard not set:", exc)
+    if _project_opened not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_project_opened)
     if not usable():
         return
     try:
@@ -684,6 +703,8 @@ def register() -> None:
 def unregister() -> None:
     unguard_essentials()
     stop_downloads()
+    while _project_opened in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_project_opened)
     for fn in (_run_done,):
         if bpy.app.timers.is_registered(fn):
             bpy.app.timers.unregister(fn)

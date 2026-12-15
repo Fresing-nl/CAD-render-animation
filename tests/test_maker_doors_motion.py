@@ -123,8 +123,8 @@ def test_without_doors_the_button_is_grey_and_refuses():
 
 
 def test_a_door_made_again_keeps_its_rows_as_a_share_of_travel():
-    """R1: roller → sectional (another joint, another name, another travel), a double door → one leaf, a hand change
-    (same name): every row follows the door's new joint, fully open stays fully open, half stays half."""
+    """R1: roller → sectional (another joint – the same name since task 0699 –, another travel), a double door → one
+    leaf, a hand change: every row follows the door's new joint, fully open stays fully open, half stays half."""
     MW, MD, M, joints, LM = _mods()
     sc = _example()
     lm, _ = M.open_doors(sc)
@@ -135,7 +135,7 @@ def test_a_door_made_again_keeps_its_rows_as_a_share_of_travel():
     assert "Roller door o1" == j1.name
     MW.set_opening(sc, "o1", kind="sectional")                          # roller → sectional
     j = MD.joint(sc, "o1")
-    assert j.name == "Sectional door o1" and joints.find(sc, "Roller door o1") is None
+    assert j.name == "Roller door o1" and j.kind == "SLIDE"             # task 0699: the name is kept
     assert lm.rows[0].joint == j.name and lm.rows[0].v1 == pytest.approx(joints.limits(j)[1], abs=1e-5)
     assert half.rows[0].joint == j.name and half.rows[0].v1 == pytest.approx(0.5 * joints.limits(j)[1], abs=1e-5)
     MW.set_opening(sc, "o15", kind="door", width=1.0)                    # a double door → one leaf

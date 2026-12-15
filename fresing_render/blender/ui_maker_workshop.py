@@ -2,10 +2,12 @@
 ``tasks/0620_prep/DESIGN.md`` §6). ``ui_maker.draw_window`` draws step 1 (the floor plan, 0619's) and then
 ``draw(layout, context)`` here.
 
-**More**: 2 Walls · 3 Rooms · 4 Doors and windows · 5 Columns · 6 The machine · 7 Building – each step a fold, ONE open
-at a time (the page fits a 1080p screen at UI scale 1 and 1.25); picking a wall, a room, an opening or a column (in the
-view, or a row of a list here) opens its step. **Simple**: the Simple page of 0620d (``maker_simple.draw``) – until it
-is there, a greyed box that points to More.
+**More**: 2 Walls · 3 Rooms · 4 Doors and windows · 5 Columns · 6 Cranes · 7 The machine · 8 Building – each step a
+fold, ONE open at a time (the page fits a 1080p screen at UI scale 1 and 1.25); picking a wall, a room, an opening, a
+column or a crane (in the view, or a row of a list here) opens its step. Step 6 Cranes is task 0623b's
+(``ops_maker_cranes``: its rows, the picked crane's ``crane_*`` fields, Add crane / a second crane / Remove / the colour
+search; Lift and move is 0623c's ``fresing.ws_crane_lead``). **Simple**: the Simple page of 0620d
+(``maker_simple.draw``) – until it is there, a greyed box that points to More.
 
 The picked item's settings are the get / set fields 0620a put on ``FRMaker`` (``room_*``, ``wall_*``, ``opening_*``,
 ``column_*``, ``corner_*``): they read and write the workshop's one stored text, nothing is kept here. The view tools
@@ -14,7 +16,7 @@ registered (yet) is drawn greyed (``fresing.ws_later``). The material rows are 0
 a plain choice field, and only when ``maker_workshop.LOOK_CHOICES`` has choices for that kind.
 
 **The panel stays still** (CLAUDE.md 6): the problems line under the tabs is always drawn – "No workshop yet",
-"No problems." or the first problem with "(and 2 more)"; the whole list is in step 7.
+"No problems." or the first problem with "(and 2 more)"; the whole list is in step 8.
 Lengths through ``core/units.py``. The page is drawn at every redraw: everything read here is kept per stored text by
 ``maker_workshop`` (``get``, ``checked``, ``heights``), and nothing walks the scene's objects.
 """
@@ -29,9 +31,11 @@ from . import maker_workshop as MW
 from . import ui
 
 STEPS = (("1", "plan", "Floor plan"), ("2", "walls", "Walls"), ("3", "rooms", "Rooms"), ("4", "openings", "Doors and windows"),
-         ("5", "columns", "Columns"), ("6", "machine", "The machine"), ("7", "building", "Building"))
+         ("5", "columns", "Columns"), ("6", "cranes", "Cranes"), ("7", "machine", "The machine"),
+         ("8", "building", "Building"))
 FOLD = "maker_ws_step_"                    # + the step's key: the fold's id in ui.FOLDS
-PICK_STEP = {"wall": "walls", "corner": "walls", "room": "rooms", "opening": "openings", "column": "columns"}
+PICK_STEP = {"wall": "walls", "corner": "walls", "room": "rooms", "opening": "openings", "column": "columns",
+             "crane": "cranes"}
 LIST_ROWS = 10                           # rooms / openings listed at most (the picked one always shows)
 
 # The operators the page calls (0620b: the view tools and the buttons; 0620d: Place the machine, Make the workshop).
@@ -46,6 +50,10 @@ OPS = {
     "rebuild": ("fresing.ws_rebuild", "Rebuild all", "FILE_REFRESH"),
     "remove": ("fresing.ws_remove", "Remove the workshop", "TRASH"),
     "remove_item": ("fresing.ws_remove_item", "Remove", "X"),
+    "crane_add": ("fresing.ws_crane_add", "Add crane", "ADD"),                           # task 0623b
+    "crane_second": ("fresing.ws_crane_second", "Add a second crane on this runway", "ADD"),
+    "crane_remove": ("fresing.ws_crane_remove", "Remove", "X"),
+    "crane_lead": ("fresing.ws_crane_lead", "Lift and move", "PLAY"),                     # task 0623c
 }
 LATER = {
     "fresing.ws_draw": "Draw walls: click the corners over the plan in the view beside this page",
@@ -57,6 +65,8 @@ LATER = {
     "fresing.ws_rebuild": "Rebuild all: makes the whole building again from its settings",
     "fresing.ws_remove": "Remove the workshop: takes the building and its settings out of the project",
     "fresing.ws_remove_item": "Remove: takes the picked wall, corner, opening or column out",
+    "fresing.ws_crane_lead": "Lift and move: a lead motion that lifts a load at the room's largest door and sets it "
+                             "down over the machine",
 }
 
 _S: dict = {"open": None, "pick": None}  # the step open at the last draw; the pick seen at the last draw
@@ -281,6 +291,10 @@ def state_of(scene, ws, key: str) -> str:
         return plural(len(ws.openings), "opening")
     if key == "columns":
         return plural(len(ws.columns), "column")
+    if key == "cranes":
+        from . import ops_maker_cranes as K
+        n = len(K.crane_ids(scene))
+        return plural(n, "crane") if n else "no crane"
     return ""
 
 
@@ -524,26 +538,117 @@ def draw_building(col, context, scene, ws) -> None:
             ui.wrap(col, context, line, icon="DOT")
 
 
+def draw_cranes(col, context, scene, ws) -> None:
+    """Step 6 Cranes (task 0623b, DESIGN tasks/0623_prep §5): Add crane in a room, a row per crane, the picked crane's
+    choices, its buttons and its line (always drawn: "Fits." or why it cannot stand)."""
+    from . import ops_maker_cranes as K
+    mk = scene.fresing.maker
+    if ws is None or not ws.rooms:
+        ui.hint(col, context, "A crane runs in a room: draw the walls first (2 Walls). Then Add crane here.")
+        return
+    row = col.row(align=True)
+    sp = row.split(factor=0.5, align=True)
+    button(sp, "crane_add", style="primary")
+    sub = sp.row(align=True)
+    sub.scale_y = ui.BIG
+    sub.prop(mk, "crane_add_room", text="")
+    got = K.picked(scene)
+    cid = got[0] if got else ""
+    ids = K.crane_ids(scene)
+    if ids:
+        ui.gap(col, size=0.5)
+        lst = col.column(align=True)
+        for k in ids:
+            runway, index = K.ids(k)
+            e = next((x for x in K.entries(scene) if x["id"] == runway), None)
+            raw = e["cranes"][index] if e is not None and isinstance(e["cranes"][index], dict) else {}
+            _pick_row(lst, f"crane {k}", K.name_of(raw), K.row_state(scene, k), k == cid, "OBJECT_DATA")
+    ui.gap(col)
+    if got is None:
+        if K.SAID["line"] and not K.SAID["cid"]:
+            r = col.row()
+            r.alert = True
+            r.label(text=K.SAID["line"], icon="ERROR")
+        else:
+            ui.hint(col, context, "Pick a crane above to change it." if ids else
+                    "Add crane puts a runway along the room, as wide and as high as the room lets it be.")
+        return
+    s = ui.split_props(col)
+    s.prop(mk, "crane_name")
+    row = s.row(align=True)
+    row.prop(mk, "crane_capacity")
+    row.prop(mk, "crane_girders", expand=True)
+    s.prop(mk, "crane_hook_low")
+    ui.gap(col, size=0.3)
+    s = ui.split_props(col)
+    s.prop(mk, "crane_room")
+    row = s.row(align=True)                         # the rail: as high as fits (greyed number), or typed
+    field = row.row(align=True)
+    field.active = not mk.crane_rail_auto
+    field.prop(mk, "crane_rail_z")
+    row.prop(mk, "crane_rail_auto", text="", icon="LINKED" if mk.crane_rail_auto else "UNLINKED")
+    row = s.row(align=True)
+    row.prop(mk, "crane_on")
+    rm = next((r for r in ws.rooms if r.id == got[1].get("room")), None)
+    sub = row.row(align=True)
+    sub.active = rm is not None and rm.columns == "grid"
+    sub.use_property_split = False
+    sub.ui_units_x = 5
+    sub.prop(mk, "crane_bay", text="Bay")
+    row = s.row(align=True)
+    row.prop(mk, "crane_control", expand=True)
+    sub = row.row(align=True)
+    sub.active = mk.crane_control == "RADIO"
+    sub.prop(mk, "crane_remote", text="Remote")
+    s.row(align=True).prop(mk, "crane_walkway", expand=True)
+    ui.gap(col, size=0.3)
+    for key, prop in (("colour", "crane_paint_bridge"), ("colour_trolley", "crane_paint_trolley"),
+                      ("colour_hook", "crane_paint_hook"), ("colour_runway", "crane_paint_runway")):
+        r = col.row(align=True)
+        sp = r.split(factor=0.3, align=True)
+        sp.label(text=C_SECTION_WORDS[key])
+        rest = sp.row(align=True)
+        sw = rest.row(align=True)
+        sw.ui_units_x = 2
+        sw.prop(mk, prop, text="")
+        rest.label(text=K.colour_words(scene, key))
+        op = rest.operator("fresing.ws_crane_ral", text="", icon="VIEWZOOM")
+        op.section = key
+    ui.gap(col, size=0.3)
+    row = col.row(align=True)
+    button(row, "crane_second", text="Second crane")
+    button(row, "crane_lead")
+    button(row, "crane_remove")
+    r = col.row()                                   # the crane's line: always there (the panel stays still)
+    stops = K.problem_stops(scene, cid)
+    line = K.problem_line(scene, cid)
+    r.alert = stops
+    r.label(text=line, icon="ERROR" if stops else ("CHECKMARK" if line == "Fits." else "INFO"))
+
+
+C_SECTION_WORDS = {"colour": "Bridge", "colour_trolley": "Trolley", "colour_hook": "Hook block",
+                   "colour_runway": "Runway"}
+
 DRAW = {"walls": draw_walls, "rooms": draw_rooms, "openings": draw_openings, "columns": draw_columns,
-        "machine": draw_machine, "building": draw_building}
+        "cranes": draw_cranes, "machine": draw_machine, "building": draw_building}
 
 
 # ---------------------------------------------------------------------------------------------------- operators
 
 class FRESING_OT_ws_show(bpy.types.Operator):
-    """Shows this room's or opening's settings on the page, and marks it in the view"""
+    """Shows this room's, opening's or crane's settings on the page, and marks it in the view"""
 
     bl_idname = "fresing.ws_show"
     bl_label = "Pick"
     bl_options = {"INTERNAL"}
 
     what: bpy.props.StringProperty(
-        options={"SKIP_SAVE"}, description="What to pick: \"room r1\", \"opening o2\", \"wall w3\" …")
+        options={"SKIP_SAVE"}, description="What to pick: \"room r1\", \"opening o2\", \"wall w3\", \"crane k1\" …")
 
     def execute(self, context):
         mk = context.scene.fresing.maker
         kind = self.what.partition(" ")[0]
-        if kind not in MW.PICK_KINDS:
+        if kind not in MW.PICK_KINDS and kind != "crane":
             return {"CANCELLED"}
         mk.pick = "" if mk.pick == self.what else self.what
         try:

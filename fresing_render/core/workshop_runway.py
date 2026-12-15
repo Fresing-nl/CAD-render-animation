@@ -42,6 +42,7 @@ import math
 from dataclasses import dataclass, field
 
 from . import workshop as W
+from . import workshop_steel as ST
 from . import workshop_crane as C
 
 SIDE_GAP = 0.10        # m: the bridge's end (end carriage, buffers, collector) to a column's or wall's face (Q2)
@@ -398,7 +399,8 @@ def _plan_runway(ws, frames, e, seen: set) -> list:
     fits_across = side_left >= SIDE_GAP - 1e-6
     # the roof's underside over the width the bridge sweeps (its lowest point there), the lamps' room under it
     lo_v, hi_v = vm - span / 2.0 - reach, vm + span / 2.0 + reach
-    ceiling = min(rf.under(lo_v), rf.under(hi_v), rf.under(min(max(rf.vm, lo_v), hi_v)))
+    # task 0624a: the lowest thing over the sweep – roof steel (trusses, rafters, purlins), a saw-tooth's valleys
+    ceiling = ST.lowest(ws, rf.id, lo_v, hi_v) if rf.roof != "open" else rf.eaves
     lamps = rf.lamps in ("highbay", "line")
     top_free = ceiling - TOP_GAP - (LAMP_ZONE if lamps else 0.0)
     rz_fit = top_free - top

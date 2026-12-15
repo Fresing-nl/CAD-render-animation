@@ -608,6 +608,10 @@ def draw_welcome(layout, context, v) -> None:
         layout.label(text="Text size on this big screen", icon="FONT_DATA")
         view_start.draw_choice(layout, context)
     ui.gap(layout)
+    layout.label(text="Light or dark?", icon="COLOR")          # task 0713 (0663 row 12): the look is asked here too
+    from . import modes
+    modes.draw_row(layout, context)
+    ui.gap(layout)
     layout.label(text="Language", icon="WORLD")
     layout.prop(v, "language", text="")
     ui.hint(layout, context, "Fresing Render's own buttons and texts are in English. Another language changes "

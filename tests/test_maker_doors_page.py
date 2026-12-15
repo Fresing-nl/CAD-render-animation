@@ -78,10 +78,11 @@ def test_each_door_choice_goes_into_the_text_and_comes_back():
     assert MW.get(sc).opening("o1").more["hood"] == "box" and mk.door_hood == "BOX"
     mk.pick = "opening o15"
     mk.opening_type = "GATE"
-    assert mk.door_style == "SWING" and "Gate o15" in [j.name for j in sc.fresing.joints]
+    assert mk.door_style == "SWING" and MD.objects(sc, "o15")["door"].name == "Gate o15"
+    assert MD.joint(sc, "o15").name == "Double door o15"                 # task 0699: the joint keeps its name
     mk.door_style = "SLIDING"
     assert MW.get(sc).opening("o15").more["style"] == "sliding" and mk.door_style == "SLIDING"
-    assert joints.find(sc, "Gate o15").kind == "SLIDE"
+    assert joints.find(sc, "Double door o15").kind == "SLIDE"
     mk.pick = "opening o5"                                               # a window: the defaults, nothing written
     assert (mk.door_hand, mk.door_style, mk.door_hood) == ("LEFT", "SWING", "OPEN")
     mk.door_hand = "RIGHT"
@@ -128,7 +129,7 @@ def test_a_door_made_again_starts_where_the_old_one_stood():
     assert MW.get(sc).opening("o2").open == pytest.approx(0.5)
     assert joints.get_value(MD.joint(sc, "o2")) == pytest.approx(math.radians(45.0), abs=1e-5)
     mk.opening_type = "DOUBLE"                                           # another kind: the same share
-    assert MD.joint(sc, "o2").name == "Double door o2"
+    assert MD.joint(sc, "o2").name == "Personnel door o2"                # task 0699: the name is kept
     assert joints.get_value(MD.joint(sc, "o2")) == pytest.approx(math.radians(45.0), abs=1e-5)
     mk.pick = "opening o1"
     mk.opening_open = 0.4

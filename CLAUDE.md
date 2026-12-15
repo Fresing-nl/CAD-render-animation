@@ -220,7 +220,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   they fit in the slots free beyond a reserve, else what is free (at least 10) – the precheck's "Width" line says
   which. **The slots are measured at every run (task 0653):** when jobs have waited over a minute for a runner, the
   number GitHub runs at that moment is the ceiling (at least 60) and work in progress is sized against it; no waiting
-  jobs = 500. Nothing is stored – the day GitHub lifts its limit (14 Dec: GitHub support – 180 standard jobs at once in public repositories, a raise to 500 asked; ticket #5132294) the next run goes
+  jobs = 500. Nothing is stored – the day GitHub lifts its limit (GitHub support, ticket #5132294: 180 standard jobs at once until 15 Dec; raised to 360, ramping up – full 360 no later than 17 Dec 2026 18:02 UTC; 500 automatically once the new enterprise account has billing history. One shared pool for Linux + Windows + macOS jobs and for every repository – public and private – in every organization of the enterprise `fresing`: CI in a private repository takes slots from this one) the next run goes
   full width, and the merge path always asks for every job. Every run's summary says it ("Jobs at once").
   `python3 tools/ci_usage.py --since <time>` measures where the slots went (its "Jobs at once" table: per hour the most
   running, and the first hour with more than 100). (Helper runs, task 0466, widened narrow runs while there were 60 slots; task 0583a removed them.)
@@ -532,6 +532,13 @@ fresing_render/            the Blender extension (Python package)
                            ``model`` → empties, pieces (``workshop.Part``s), ONE user joint each (a pair's leaf 2 follows);
                            the roller's roll (``coil``, ``curtain_point``: the curtain winds onto it), the sectional's track
                            (``track``, ``panel_place``) – the same curves 0618's still frame draws; ``problems``)
+                           workshop_steel.py / workshop_mezz.py / workshop_marks.py (task 0624a: ``workshop.ADDONS`` –
+                           each gives ``plan`` / ``changes`` / ``check`` for parts of its own: a room's roof steel
+                           (rafters, trusses, purlins; ``ceiling`` / ``lowest`` = the lowest thing over a place or band –
+                           0623's runway and the lamps read it; ``default_steel`` for a new room), mezzanines with straight
+                           stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
+                           ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
+                           lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -610,7 +617,8 @@ fresing_render/            the Blender extension (Python package)
                            ~1.5 s at 25k objects), the lamps one point cloud instancing a light; the change calls
                            (`move_corner`, `set_room` …, `apply_chain`, `from_layer`, `doors_from_layer`, `place_machine`),
                            `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623),
-                           `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`)
+                           `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`); task 0624a: `add_/set_/remove_mezzanine`, `_stair`, `_marking` (no button
+                           yet; a walkway change remakes the floor's wear map, `maker_looks_floors.walkways`)
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
                            `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
                            door, its joint(s) made for every door of one change in ONE batch (`finish`, first in `AFTER`;
