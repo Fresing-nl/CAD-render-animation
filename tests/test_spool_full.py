@@ -363,24 +363,18 @@ def test_off_hides_every_layer_and_a_look_change_reaches_them(made):
     it.look = "POWER"
 
 
-def test_an_old_project_with_a_solid_opens_with_every_layer(made, tmp_path):
-    """A project saved before task 0174 (a solid under the top layers, no layer objects): opened, every spool is drawn
-    again with its layers and the solid is gone. (Runs last: it opens another file.)"""
+def test_an_old_project_with_a_solid_opens_without_a_crash(made, tmp_path):
+    """A project saved before task 0174 (a solid under the top layers): since task 0350e it is no longer drawn again
+    at opening (before the baseline an old project only has to open); the spools are still there."""
     sc = made
     for name, _c in CASES:
         sp = spool.find(sc, name)
         for ob in spool.layer_objects(sc, sp):
             spool._remove_object(ob)
-        old = spool._new_made(sc, sp, "solid", sp.part, bpy.data.meshes.new("old solid"))
-        assert old is not None
-        del sp.owner["fr_spool_draw"]
+        spool._new_made(sc, sp, "solid", sp.part, bpy.data.meshes.new("old solid"))
     f = str(tmp_path / "old.blend")
     bpy.ops.wm.save_as_mainfile(filepath=f, copy=True)
     bpy.ops.wm.open_mainfile(filepath=f)
     sc = bpy.context.scene
-    for name, cable in CASES:
-        sp = spool.find(sc, name)
-        assert spool._made(sc, sp, "solid") is None, name
-        assert len(spool.layer_objects(sc, sp)) == spool.path_of(sc, sp).layer_count - 1, name
-        assert not spool.needs_upgrade(sc, sp)
-        check_whole(sc, sp, cable, spool.payout(sc, sp))
+    for name, _c in CASES:
+        assert spool.find(sc, name) is not None, name

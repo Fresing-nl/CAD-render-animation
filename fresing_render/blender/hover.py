@@ -73,6 +73,7 @@ _S: dict = {"op": None, "prompt": "", "hover": None, "mouse": None, "area": 0, "
 # ---------------------------------------------------------------------------
 
 TIE = 1e-4                          # m: two hits this close along the ray are a tie (task 0561)
+TIE_BUILD_MAX = 5000                # objects: up to this the fallback's tie look makes the boxes at once (task 0707)
 _B: dict = {"gen": 0, "index": None, "seen": None, "boxes": 0, "fallback": 0, "builds": 0, "build_s": 0.0}
 _MBOX: dict = {}                    # mesh session id -> (vertex count, local lo, local hi)
 _SETS: dict = {}                    # mesh session id -> (face-set text, the sets): merged objects' members
@@ -245,7 +246,7 @@ def box_index(scene, depsgraph, build_now: bool = False):
     except (AttributeError, ReferenceError, RuntimeError, ValueError):
         _B["index"] = None
         return None
-    _B.update(index=got, seen=key, builds=_B["builds"] + 1, build_s=got.seconds)
+    _B.update(index=got, last=got, seen=key, builds=_B["builds"] + 1, build_s=got.seconds)
     return got
 
 
@@ -261,7 +262,84 @@ def ray(scene, depsgraph, origin, direction):
     hit, loc, normal, i, ob, m = scene.ray_cast(depsgraph, origin, direction)
     if hit and ob is not None:
         ob = getattr(ob, "original", ob)
+        return _tie_after(scene, depsgraph, origin, direction, (hit, loc, normal, i, ob, m))
     return hit, loc, normal, i, ob, m
+
+
+def _local_box(ob, depsgraph):
+    """(lo, hi) of what the ray meets of ``ob`` in its own coordinates, as ``_Index.fill`` reads it; None = nothing."""
+    if len(ob.modifiers):
+        c = np.array([tuple(v) for v in ob.evaluated_get(depsgraph).bound_box], dtype=np.float64)
+        return (c.min(axis=0), c.max(axis=0)) if len(c) else None
+    me = ob.data
+    if me is None or not len(me.polygons):
+        return None
+    return _mesh_box(me)
+
+
+def _box_size(ob, depsgraph) -> float:
+    """The diagonal of ``ob``'s world box, the same number the boxes' tie rule compares (``_Index.size``)."""
+    from ..core import boxes
+    got = _local_box(ob, depsgraph)
+    if got is None:
+        return float("inf")
+    m = np.array(ob.matrix_world, dtype=np.float64).reshape(1, 4, 4)
+    wlo, whi = boxes.world_boxes(got[0].reshape(1, 3), got[1].reshape(1, 3), m)
+    return float(np.linalg.norm(whi[0] - wlo[0]))
+
+
+def _tie_after(scene, depsgraph, origin, direction, res):
+    """Task 0707 (0668 D 3): Blender's whole-scene ray (the first ray after any change) takes whichever of two flush
+    parts its tree meets first; the boxes take the smaller part, then the first name (task 0561). Give Blender's hit
+    the same rule: the parts whose last boxes – even stale ones, only to find candidates – the ray crosses up to the
+    hit are asked one by one with their place NOW (``Object.ray_cast``, exact); those whose face lies within ``TIE`` of
+    Blender's hit tie with it. No boxes of this scene yet: they are made now (the next ray would make them anyway) and
+    answer – up to ``TIE_BUILD_MAX`` objects (a big model's are made by the warm-up after a load). Anything else stays Blender's answer."""
+    hit, loc, _normal, _i, ob, _m = res
+    o = Vector(origin)
+    d = Vector(direction)
+    if d.length <= 0.0:
+        return res
+    d = d.normalized()
+    t_hit = (Vector(loc) - o).dot(d)
+    try:
+        uid = scene.session_uid
+        last = _B.get("last")
+        if last is None or last.key[1] != uid:
+            if len(scene.objects) > TIE_BUILD_MAX:
+                return res                                     # a big model: its boxes are made while it stands still
+            idx = box_index(scene, depsgraph, build_now=True)
+            got = idx.ray(depsgraph, o, d) if idx is not None else None
+            return got if got is not None and got[0] else res
+        idx_, entry = last.boxes.crossing(o, d)
+        ties = [(t_hit, _box_size(ob, depsgraph), ob.name, res)]
+        for i, t_in in zip(idx_.tolist(), entry.tolist()):
+            if t_in > t_hit + TIE:
+                break
+            other = last.objs[i]
+            try:
+                if other == ob or other.type != "MESH" or not other.visible_get():
+                    continue
+                mw = other.matrix_world.copy()
+                mi = mw.inverted()
+            except (ReferenceError, ValueError):
+                continue                                       # removed, or squashed flat
+            ld = mi.to_3x3() @ d
+            if ld.length <= 0.0:
+                continue
+            h, lloc, nrm, index = other.ray_cast(mi @ o, ld.normalized(), depsgraph=depsgraph)
+            if not h:
+                continue
+            wl = mw @ lloc
+            t = (wl - o).dot(d)
+            if abs(t - t_hit) <= TIE:
+                wn = (mi.to_3x3().transposed() @ nrm).normalized()
+                ties.append((t, _box_size(other, depsgraph), other.name, (True, wl, wn, index, other, mw)))
+    except (AttributeError, ReferenceError, RuntimeError, ValueError):
+        return res
+    if len(ties) == 1:
+        return res
+    return min(ties, key=lambda h: (h[1], h[2]))[3]
 
 
 def stats() -> dict:
@@ -345,7 +423,7 @@ def warm_step():
                     break
         except StopIteration:
             idx = state["idx"]
-            _B.update(index=idx, seen=key, builds=_B["builds"] + 1, build_s=idx.seconds, warmed=_B.get("warmed", 0) + 1)
+            _B.update(index=idx, last=idx, seen=key, builds=_B["builds"] + 1, build_s=idx.seconds, warmed=_B.get("warmed", 0) + 1)
             return None
         except (AttributeError, ReferenceError, RuntimeError, ValueError):
             state["key"] = None                               # an object went away: start again at the next step

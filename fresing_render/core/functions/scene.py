@@ -22,7 +22,8 @@ fn(id="looks.light_look", order=1440, task_ws=('essentials', 'sales', 'quick', '
 fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Background & surroundings", family="scene", panel="FRESING_PT_scene",
    prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall", "scene.sea_spec"), since="0.2.12")
 fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
-   prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475")
+   prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.475",
+   changed="0.2.551")     # task 0702: swapped in place
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
@@ -62,7 +63,7 @@ fn(id="scene.screens_ready", order=1498, title="Ready-made screens: a monitor, H
    manual_estimate=("use", 1800, "model a monitor or a video wall to size, put it in the scene and map a video on it"))   # task 0579e
 fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-maker",
-   tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", short="Floor plan",
+   tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", changed="0.2.537", short="Floor plan",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
 fn(id="scene.maker_walls", order=1501, title="Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
@@ -84,7 +85,7 @@ fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in t
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
-   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.474", short="Terrain",
+   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.474", changed="0.2.537", short="Terrain",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
 fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
@@ -93,7 +94,7 @@ fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower,
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
 fn(id="scene.terrain_paint", order=1507, title="Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_slot", guide="terrain-paint",
-   since="0.2.474", short="Paint the ground",
+   since="0.2.474", changed="0.2.537", short="Paint the ground",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
 fn(id="scene.terrain_map", order=1508, title="The ground as a map: ground kinds in colour, hill shading, height lines",
    family="scene", panel="FRESING_PT_maker_window", prop="view", guide="terrain-map", since="0.2.474",
@@ -106,7 +107,7 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
 fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
-   since="0.2.360", changed="0.2.434", workspaces=("offshore", "education", "product"))
+   since="0.2.360", changed="0.2.551", workspaces=("offshore", "education", "product"))    # task 0702: a new project on North Sea
 fn(id="scene.sea_more", order=1520, title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
@@ -115,7 +116,7 @@ fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your 
    since="0.2.360", workspaces=("offshore", "education"))
 fn(id="scene.sea_fine", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
    family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
-   tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", workspaces=("offshore", "education", "product"))
+   tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", changed="0.2.551", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))

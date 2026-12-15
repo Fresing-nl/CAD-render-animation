@@ -12,7 +12,8 @@ drags: the whole function moves, live, in the right order. The joint box and pos
 
 - one row per lead motion: its name, a **slider** from 0 % to 100 % (the ends show the joint's own values when it
   moves one joint, for example 0° … 35°), **▶** and **+**;
-- **▶** plays it to 100 % in its own seconds; pressed again at 100 % it plays back to 0 %;
+- **▶** plays it to 100 % in its own seconds; pressed again at 100 % it plays back to 0 %; **Ctrl+Z** while it plays
+  stops it and undoes the play (the same for a stop chip and **Test**), **Ctrl+Shift+Z** brings it back where it stopped;
 - **+** adds it to the animation picked in 6 Animation (0 → 100 % at the end, its seconds long);
 - **Back to start** puts every lead motion at 0 %; **Keep open** shows the same sliders in a small window that stays
   open (drag it beside the model or onto a second screen); **Show every function** adds one step per lead motion, out
@@ -30,9 +31,15 @@ drags: the whole function moves, live, in the right order. The joint box and pos
 
 <img class="panel" src="img/lead_motions_editor.png" alt="Edit lead motions…: the list, the rows and their buttons, and the strip of bars at the bottom">
 
-**Making one** (Edit lead motions…, a window of its own). **+** makes a new lead motion; double-click to rename it; the
-arrows set the menu's order. Then give it its joints – or other lead motions, as bars (below) – one of three ways (in
-the fold **More ways to give it joints**, folded once it has rows):
+**Making one** (Edit lead motions…, a window of its own). **+** makes a new lead motion (the first is called "Lead
+motion"); double-click to rename it; the arrows set the menu's order. Then give it its joints – or other lead motions,
+as bars (below):
+
+- **+ next to the Rows list**: a list of the joints opens – click one (or type a few letters to find it). It becomes a
+  row from where it is now to its upper limit. So a lead motion of one joint is three clicks: **+**, **+** by the rows,
+  the joint.
+
+Three more ways are in the fold **More ways to give it joints** (folded once it has rows):
 
 1. **From two poses**: pick a **Start** and an **End** pose (4 Motion > Poses) and press **Use these poses**. Every
    joint that differs between them becomes a row; the machine goes to the start pose.
@@ -81,7 +88,9 @@ row is a **bar** in the strip at the bottom of the window – joint rows too –
   bands are pauses, where nothing moves.
 - **Add**: pick a lead motion in the field left of it and press **Add** – it becomes a bar over the whole slider. A
   lead motion that would end up running itself, or more than 4 inside each other, is refused and the line under the
-  buttons says why ("“Set up” cannot run itself.").
+  buttons says why ("“Set up” cannot run itself."). A bar's own **Lead motion** field lets you pick any one; a loop
+  picked there is shown red ("This row is left out") and is left out when it plays – on both sides of the loop, and on
+  the web 3D page too.
 - **All at once**: every bar over the whole slider. **One after another**: the bars end to end in the list's order –
   with **Each at its own pace** ticked each as long as its lead motion takes at its own **Seconds for ▶** (6 s and 4 s
   give 60 % and 40 %), else all equally long; **Overlap** lets each run that much into the next. **Add pause after**
@@ -115,7 +124,8 @@ slider in this menu under the lift's name. The slider runs each crane's own lead
 and moves the load where the cranes hang it. Moved a crane by hand afterwards (a slew, a pose)? The slider puts every
 joint of the lift's cranes back where the lift has it. Under the slider each crane has a
 bar: its share of the load (tonnes and %), how much of its tandem limit it uses (of its chart when no limit was
-entered), its rope off plumb in degrees; a red row is a check over its limit. The moments the app found (Off the
+entered), its rope off plumb in degrees; a red row is a check over its limit. A crane's hook load is its share of the
+load (the contingency counted once), its own legs' part of the slings and shackles, and its hook block. The moments the app found (Off the
 ground, each hand-over, set down) are the slider's stops, under the names you gave them. In the Client view the bars
 are shown, read-only. The load follows the slider in an animation, in the render queue and with scripts off too.
 After reopening a project the bars say **Working out the lift…** for a moment. Changed a crane's lead motion by hand?

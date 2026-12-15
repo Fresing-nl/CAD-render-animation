@@ -32,7 +32,182 @@ ROOT = os.path.dirname(HERE)
 # tests/test_compat_projects.py works the coverage out again from core/functions.py and the tour's stops, and fails
 # when a family that stores data is missing.
 COMPAT_SETS = ("crane", "copies", "mill", "tools", "cylinder", "cables", "house", "lifting", "outdoor",
-               "maker")   # outdoor: task 0627b (the terrain store); maker: task 0620e (the workshop)
+               "maker",   # outdoor: task 0627b (the terrain store); maker: task 0620e (the workshop)
+               "leave_out", "tracks")   # task 0671a: parts left out at import (skip), a track (its rows)
+
+
+# ---------------------------------------------------------------------------
+# task 0671a: the user's hand work the tour's builds do not make, added to a set's project before it is kept – each
+# with the app's own calls, as a click would make it. A kept project must hold an example of every choice stored as
+# JSON text (fields.json "json": true) and of the hand work the summary compares whole (blender/compat.LONG_CHOICES).
+# ---------------------------------------------------------------------------
+
+HAND_GROUP = "Painted by hand (compat)"
+
+
+def _hand_edits(sc) -> str:
+    """Keys changed by hand (``fr_anim_edits``): Build "Boom up", move its last boom key, take the Build off – the
+    edit is kept for the animation's next Build (0380)."""
+    from fresing_render.blender import animation, joints
+    a = sc.fresing.animations["Boom up"]
+    animation.bake(sc, a)
+    fc = animation._bag(joints.find(sc, "Boom").motion).fcurves.find(f'["{joints.VALUE}"]', index=0)
+    k = fc.keyframe_points[-1]
+    v = k.co[1] - 0.05
+    k.co[1] = k.handle_left[1] = k.handle_right[1] = v
+    fc.update()
+    animation.clear_keys(sc)
+    return "keys changed by hand: " + ", ".join(animation.kept_edits(sc, a.name))
+
+
+def _parts(sc, name: str) -> list:
+    from fresing_render.blender import build
+    return sorted((o for o in build.iter_parts(sc) if o.get(build.PROP_NAME) == name),
+                  key=lambda o: build.uid_scope(build.model_root_of(o)))
+
+
+def _hand_paint(sc) -> str:
+    """Painted faces: one face of the boom on every copy (``fr_face_sets``), one only on the second crane's
+    (``fr_face_copy``), sorted (``fr_face_groups``: the group each set has on a copy)."""
+    from fresing_render.blender import faces, logic
+    s = sc.fresing
+    logic.ensure_group(s, HAND_GROUP)
+    s.groups[HAND_GROUP].material = "paint_gloss"
+    s.groups[HAND_GROUP].color = "RAL 3020"
+    first, second = _parts(sc, "BOOM")[:2]
+    faces.paint(first, [0], HAND_GROUP)
+    faces.paint(second, [1], HAND_GROUP, only_this_copy=True)
+    logic.apply_rules(sc)                  # Sort parts into groups: each copy's sets get their group (fr_face_groups)
+    return f"painted faces on {first.name}, one on {second.name} only"
+
+
+def _a_copy(sc) -> str:
+    """Copy / Paste of a wheel of the first crane (``fr_copy_of``, ``fr_copy_group``)."""
+    from fresing_render.blender import copy
+    part = _parts(sc, PASTE_PART)[0]
+    p = copy.paste(sc, [part])
+    return f"pasted {p['roots']}"
+
+
+def _a_removal(sc) -> str:
+    """Remove of one part of the second crane (``fr_removed`` on its model root: a model update keeps it out)."""
+    from fresing_render.blender import remove
+    part = _parts(sc, REMOVE_PART)[-1]
+    name = part.name
+    remove.remove(sc, [part])
+    return f"removed {name}"
+
+
+def _workshop_crane(sc) -> str:
+    """An overhead crane made by the app over the mill (``fr_wcrane``: its choices on its root) – a small single girder
+    on the hall, so the project stays small (the tour's 10 t double girder on its own columns adds ~0.7 MB)."""
+    from fresing_render.blender import workshop_crane
+    root = workshop_crane.set_up_example(sc, **WORKSHOP_CRANE)[0]
+    return f"overhead crane {root.name}"
+
+
+def _own_workspace(sc) -> str:
+    """An own workspace (``ws_data``: the project keeps what it shows), saved into a scratch folder – never the user's
+    library."""
+    from fresing_render.blender import workspaces
+    os.environ[workspaces.ENV_FOLDER] = _scratch("workspaces")
+    workspaces.save_own(sc, "Compat workspace", note="made by make_compat_project")
+    return "own workspace Compat workspace"
+
+
+def _own_material(sc) -> str:
+    """An own material made from the first group's look (``FRProjectMaterial.data``: the project keeps its copy),
+    its folder in a scratch folder."""
+    import bpy
+
+    from fresing_render.blender import material_picker
+    g = sc.fresing.groups[0]
+    e = material_picker.save_from_group(bpy.context, g, "Compat blue", "made by make_compat_project",
+                                        _scratch("materials"))
+    return f"own material {e.key}"
+
+
+def _lead_recording(sc) -> str:
+    """Record a lead motion, step 1 (``lead_rec``: where every joint is when the recording started) – saved in the
+    middle of a recording, as a user may."""
+    from fresing_render.blender import lead_motions
+    return f"lead motion recording of {lead_motions.record_start(sc)} joints"
+
+
+def _a_weld(sc) -> str:
+    """A weld between the pedestal and the base on their touching faces (``seam_data``, ``faces_a`` / ``faces_b``,
+    ``prints_a`` / ``prints_b``)."""
+    from fresing_render.blender import welds
+    a, b = _parts(sc, "PEDESTAL")[0], _parts(sc, "BASE")[0]
+    fa = sorted(set(int(f) for f in welds.mesh_tables(a.data)[2]))
+    fb = sorted(set(int(f) for f in welds.mesh_tables(b.data)[2]))
+    it = welds.make(sc, a, fa, b, fb)
+    return f"weld {it.name}"
+
+
+def _pack_looks(sc) -> str:
+    """"Use the new Fresing looks" with the test assets pack (``fr_asset`` on the brought items, ``fr_look_src`` on the
+    group materials): the project keeps its own copies, so it opens with the same looks where there is no pack (CI, a
+    client's PC). The pack is made at the start of ``make`` (``_PACK``) and looked at only for this one call."""
+    from fresing_render.blender import assets, assets_looks
+    from fresing_render.core import assets_pack as ap
+    was = os.environ.get(ap.ENV)
+    os.environ[ap.ENV] = _PACK["folder"]
+    assets.SWITCH["read"] = None
+    assets.forget()
+    assets_looks.forget()
+    try:
+        res = assets.apply(sc, backup=False)
+        done = getattr(res, "done", None)
+        return f"pack looks {assets.registry().version}: {len(done) if done is not None else res} changes"
+    finally:
+        if was is None:
+            os.environ.pop(ap.ENV, None)
+        else:
+            os.environ[ap.ENV] = was
+        assets.SWITCH["read"] = None
+        assets.forget()
+        assets_looks.forget()
+
+
+_PACK: dict = {}
+
+
+def _make_pack() -> None:
+    from fresing_render.core import assets_pack as ap
+    from fresing_render.pccheck import assets_test_pack as tp
+    folder = os.path.join(_scratch("pack"), ap.FOLDER)
+    tp.make(folder, tp.VERSIONS[0])
+    _PACK["folder"] = folder
+
+
+_SCRATCH: list = []
+
+
+def _scratch(name: str) -> str:
+    path = tempfile.mkdtemp(prefix=f"fr_compat_{name}_")
+    _SCRATCH.append(path)
+    return path
+
+
+WORKSHOP_CRANE = {"girders": 1, "supports": "HALL", "span": 5.0, "length": 6.0, "capacity_t": 2.0, "walkway": "NO"}
+PASTE_PART = "WHEEL"
+REMOVE_PART = "ISO 4762 M24 x 60 - 12.9"
+
+# set -> what is added to its project before it is kept (in this order)
+HAND_WORK = {
+    "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld),
+    "copies": (_hand_paint, _a_copy, _a_removal),
+    "cylinder": (_pack_looks,),
+    "maker": (_workshop_crane,),
+}
+
+
+def add_hand_work(set_id: str, log=print) -> None:
+    import bpy
+    sc = bpy.context.scene
+    for fn in HAND_WORK.get(set_id, ()):
+        log(f"compat project {set_id}: {fn(sc)}")
 
 
 def covered_families(sets=COMPAT_SETS) -> set:
@@ -63,6 +238,8 @@ def make(out: str, sets=COMPAT_SETS, *, log=print) -> dict:
     result = {"folder": dest, "files": {}, "errors": {}, "seconds": 0.0}
     summaries = {"format": core.FORMAT, "app": __version__, "projects": {}}
     try:
+        if any(_pack_looks in HAND_WORK.get(k, ()) for k in sets):
+            _make_pack()
         built = tour.build_all(work, __version__, only=tuple(sets))
         result["errors"].update(built["errors"])
         for set_id in sets:
@@ -70,8 +247,11 @@ def make(out: str, sets=COMPAT_SETS, *, log=print) -> dict:
             if not src:
                 continue
             bpy.ops.wm.open_mainfile(filepath=src)
+            add_hand_work(set_id, log)
             path = os.path.join(dest, f"{set_id}.blend")
             bpy.ops.wm.save_as_mainfile(filepath=path, check_existing=False, compress=True, relative_remap=True)
+            bpy.ops.wm.open_mainfile(filepath=path)   # task 0671a: the summary of the file as kept (what a save
+            #                                           drops – a material nothing uses any more – is not in it)
             summaries["projects"][set_id] = compat.summary()
             pic = os.path.join(dest, f"{set_id}.png")
             if not compat.picture(bpy.context.scene, pic):
@@ -80,6 +260,8 @@ def make(out: str, sets=COMPAT_SETS, *, log=print) -> dict:
             log(f"compat project {set_id}: {os.path.getsize(path) // 1024} KB")
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        while _SCRATCH:
+            shutil.rmtree(_SCRATCH.pop(), ignore_errors=True)
     with open(os.path.join(dest, "summary.json"), "w", encoding="utf-8") as fh:
         json.dump(summaries, fh, indent=1, sort_keys=True)
     result["seconds"] = round(time.time() - t0, 1)

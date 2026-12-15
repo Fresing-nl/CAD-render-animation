@@ -68,6 +68,38 @@ def joints_stack(ctx):
     return "boom 30° + trolley 1000 mm"
 
 
+@line("joints.sits_on", "Joints: a new trolley joint is offered to sit on the boom", "0.2.543",
+      what="A trolley slide joint made on its own says it rests on the boom; its Sits on button makes it ride the boom",
+      order=535)
+def joints_sits_on(ctx):
+    from mathutils import Vector
+
+    from ...blender import joints
+    scene = ctx.fresh(CRANE_A)
+    jb = _boom_joint(scene)
+    trolley = _ob(scene, "TROLLEY.ASM")
+    jt = joints.create(scene, "SLIDE", [trolley], trolley.matrix_world.translation.copy(), Vector((1, 0, 0)),
+                       name="Trolley")
+    hints = joints.note_rests(scene, jt)
+    _check(len(hints) == 1 and hints[0]["sitter"] == "Trolley", f"no 'rests on the boom' line for the trolley: {hints}")
+    boom_asm = _ob(scene, "BOOM.ASM")
+    _check(hints[0]["onto"] == boom_asm.name, f"it offers to sit on {hints[0]['onto']!r}, not on BOOM.ASM")
+    import bpy
+    r = bpy.ops.fresing.joint_sits_on(joint=hints[0]["sitter"], onto=hints[0]["onto"])
+    _check(r == {"FINISHED"} and jt.base == boom_asm, f"Sits on did not take: {r}, base {jt.base}")
+    _check(not joints.rest_hints_for(scene, jt), "the line still shows after Sits on")
+    part = _ob(scene, "TROLLEY")
+    _update()
+    p0 = part.matrix_world.translation.copy()
+    joints.set_value(jb, math.radians(10))
+    _update()
+    moved = (part.matrix_world.translation - p0).length
+    joints.set_value(jb, 0.0)
+    _update()
+    _check(moved > 0.05, f"the boom 10° up moved the trolley only {moved * 1000:.0f} mm")
+    return f"trolley rides the boom: {moved * 1000:.0f} mm at 10°"
+
+
 @line("joints.show", "Joints: a clicked joint shows what it moves", "0.2.224",
       what="Clicking the boom's joint in 4 Motion > Joints lights up the boom, the trolley riding on it lighter", order=540)
 def joints_show(ctx):
