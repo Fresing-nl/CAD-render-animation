@@ -1,6 +1,6 @@
 # 0743 – Study: a project log – hours and notes per project: in Fresing Render, in ToolBox, or both (findings only)
 
-**Who:** worker · **Status:** running (15 Dec) · **Branch:** the session's branch
+**Who:** worker · **Status:** done – findings (15 Dec) · **Branch:** the session's branch
 **Started by:** lead, 15 Dec 2026 (owner 13:1x: a place to log his hours per project and per kind of task, see where the
 time goes and where the app can be improved, keep notes, "a nice UI" to fill it in, and get notes + hours easily into an
 AI chat; 13:16: "I think we should do a study task to cover both options") · **Model:** Opus · effort High ·
@@ -84,11 +84,11 @@ with what it fills in by itself, what he still types, what it costs in worker ta
 
 ## Done when
 
-- [ ] The options A – D compared in one table: fills in by itself / he types / works without the other app / tasks / risks
-- [ ] The prototype's awkward cases run, with what came out per case
-- [ ] The "Copy for AI" block and the CSV of an invented project in `tasks/0743/`
-- [ ] The pick page with the three clickable mock-ups on `main`, checked in a browser at both widths, its Copy line tested
-- [ ] Report below: In short, Choices for the owner (★ per choice), Proposed tasks (which repository, files, model ·
+- [x] The options A – D compared in one table: fills in by itself / he types / works without the other app / tasks / risks
+- [x] The prototype's awkward cases run, with what came out per case
+- [x] The "Copy for AI" block and the CSV of an invented project in `tasks/0743/`
+- [x] The pick page with the three clickable mock-ups on `main`, checked in a browser at both widths, its Copy line tested
+- [x] Report below: In short, Choices for the owner (★ per choice), Proposed tasks (which repository, files, model ·
       effort, size, lane, after what), For the ToolBox lead (what B or C asks of them), Open points; the TASKS.md row
       "done – findings"
 
@@ -101,4 +101,76 @@ between PCs; sending anything anywhere; changes to 0181's tracker.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 15 Dec 2026, on `main` after 0.2.531. Findings: `tasks/0743/FINDINGS.md`;
+the prototype's cases: `tasks/0743/CASES.md`; the invented sample: `tasks/0743/copy-for-ai.md`,
+`copy-for-ai-anonymous.md`, `wishes-for-the-app.md`, `hours.csv`, `sample.json`; pick page `tasks/0743_page/index.html`.
+The prototype (`tasks/0743/proto/`: `projlog.py`, `cases.py`, `make_sample.py`) is on the branch
+`claude/dreamy-hypatia-6icosg` only. One helper agent did the web research; this machine's network refused the vendors',
+the Dutch government's and the EU's sites, so those facts are marked **[snippet]** (a search summary, not the page) and
+must be read at the source before anything quotes them.
+
+### In short
+
+- **Today the app cannot answer "hours per project"** (read in the code): 0181's `Clock` keeps one total per stage, no
+  project, no date. Two app windows: the one that saves `fresing_usage.json` last wins (the other's counts of that
+  session are lost) and each adds its own gaps (played: 1 h 02 for one real hour). The render queue keeps no time per
+  job (only a run's start and end, newest 20 runs); bakes, 3D page exports and clash checks keep none.
+- **Inside the app everything of the app can be measured** with one more call where the clock already ticks: own time per
+  project, day and stage, and the PC's busy time per output with the seconds of finished video (invented sample: own 44 min
+  and PC 25 min per finished second). Time outside the app is typed – or later counted by ToolBox.
+- **A tray program can measure** (Windows tells which window is in front and how long since the last input; Electron has
+  the idle call built in, since 6) – but sees every window title. Sound only as an opt-in keeping the program and the
+  project, never the titles; not first.
+- **Recommended: C built as A first** – A1 recording into `%LOCALAPPDATA%\Fresing\Project log\` (not the app's
+  `config\`: `Uninstall.bat` deletes it), A2 the window, A3 Copy for AI / CSV; ToolBox later reads the same folder. No
+  toolbox-format change. D: no existing tool does most of it (cloud ones send data away; local automatic ones log every
+  title and know nothing of the app's stages or renders); ActivityWatch is the honest free choice for "all programs".
+- **The prototype's 22 checks all came out right:** rename, Save as (version / other job), unsaved work, two windows (no
+  double hours: the span that started later wins while it lasts), midnight, the clocks going forward, the PC asleep, the
+  clock set back, a crash (≤ 60 s lost), a render while he works in CAD (busy seconds, not clock), corrections that keep
+  both numbers, three processes writing at once (no loss). A mark costs 2.1 µs; a played year 240 kB in 13 files, read
+  and added up in 11–17 ms.
+- **Default:** off until the user turns it on; his own view only; a company's set-up file can switch it off, never on.
+
+### Choices for the owner (★ = recommended; the pick page has them with explanations)
+
+1. Where it lives: ★ C – both, built as A first · A only · B only · D an existing tool
+2. What is measured: ★ the app's time per project and stage + the PC's renders / bakes / exports · + the program in front via ToolBox (later, opt-in) · nothing, typed only
+3. Kinds of task: ★ the six stages (measured) + six typed kinds, own ones can be added · fewer ("In Fresing Render" as one) · only own kinds
+4. How a file finds its project: ★ a random key in the file + path and name in the log · path and name only · ask at every new file
+5. Notes: ★ one line from the top bar or a key, tick "Wish for the app" (version + stage) · only in the window · none
+6. Into an AI chat: ★ Copy for AI with preview, project + period, "Project 1, 2…", wishes copy, CSV · CSV only
+7. Where it is kept: ★ `%LOCALAPPDATA%\Fresing\Project log`, a file a month · the app's settings folder · Documents
+8. Default for other users: ★ off until turned on, own view only, a company can only switch it off · on for a one-person install
+9. What first: ★ A1 recording → A2 window → A3 copy, ToolBox later · the window with typed hours first · ToolBox first
+
+### Proposed tasks (new lane "Project log"; all after the owner's picks; each adds its function entry, guide section,
+PC-check line and tour stop as section 6 asks)
+
+| # | Repository · files | Model · effort | Size | After |
+| --- | --- | --- | --- | --- |
+| **A1 – recording** | this repo: new `core/project_log.py` (store, lock, spans, reading, project recognition – from the prototype, with its cases as tests), new `blender/project_log.py` (a call from `usage.activity` / `presence`; the project key as a scene property – `compat_fields.py --record`, kind stamp; recovery at start; the Settings section by `SETTINGS_SECTIONS` + `PREFS`, off by default), `queue.py` (the key into each job), `queue_runner.py` (a PC line at each job's end: busy = the frames' times, seconds of video, final / draft), the long jobs' ends (web 3D, bakes, clash, liquid); `docs/PROJECT-LOG.md` (the folder's format), `docs/COMPANY-USE.md` (section + files table); a test that a saved project, backup and 3D page hold no log text, and that the module imports no network library | Opus · High | medium (~1 day of worker) | the picks |
+| **A2 – the window** | new `blender/ops_project_log.py`, `ui_project_log.py`: Fresing > Project log… (a window like Fresing Settings: Hours · Overview · Notes · Copy), the top bar's line + popover (Note…, Not this project…) after Lead motions, a note key (checked against `lock.APP_KEYS`), Add hours, timer, change / move / merge, "Save a copy of my log" / "Read a log copy" | Opus · Medium | medium | A1 |
+| **A3 – out** | Copy for AI (preview, period, projects, "Project 1, 2…" in notes too, wishes only), CSV through `core/csv_out.py`; `Uninstall.bat` / `.ps1` leave the log folder and say so (Windows-only: independent review) | Sonnet · Medium | small | A2 |
+| **T1 – ToolBox page** (for ToolBox's lead) | `Fresing-nl/ToolBox`: a Project log page in the window (reads / writes the folder by `docs/PROJECT-LOG.md` and its lock), typed hours, timer, tray entries | their pick (Opus · Medium suggested) | medium | A1 merged, the format reviewed by their lead |
+| **T2 – program in front** (optional) | ToolBox: `powerMonitor.getSystemIdleTime()` + `get-windows` or `koffi`; keeps program + matched project, never titles; off by default | Opus · High + independent review | medium | T1, the owner's pick 2 |
+| (follow-up, other lane) | 0181's usage file: merge instead of overwrite with two windows; one count across windows | Sonnet · Medium | small | owner's wish |
+
+### For the ToolBox lead (through the lead post, if the owner picks C or B)
+
+- C asks nothing of the toolbox format: the hours do not travel as jobs. It asks ToolBox to read (and append to)
+  `%LOCALAPPDATA%\Fresing\Project log\` by a short written format (`docs/PROJECT-LOG.md` of A1) and its lock rule
+  (exclusive-create `.lock`, stale after 30 s, a refused write kept and tried a minute later), lines marked
+  `"src": "toolbox"`; their lead reviews that document before ToolBox writes to the folder.
+- It must be the window's own page (main process), not a web tool in a tab: Chrome refuses AppData to a page.
+- B / T2's program-in-front is Windows-only native code (`get-windows` MIT with a prebuilt N-API module, or `koffi` – MIT
+  only from 2.3.9) and a privacy question: off by default, no titles kept, one line saying what is kept.
+
+### Open points
+
+- Facts marked [snippet] in FINDINGS.md (vendor prices, the AP pages, the WOR wording, GDPR text) are not read at their
+  source; read them before `docs/COMPANY-USE.md` or a page quotes them.
+- Pick 4: without a key in the file, a rename to an unrelated name is a new project merged by hand.
+- 0181's two-window loss and double count are real today (read in the code; the double count played) – outside this task.
+- The note key and the program-in-front matching rules were not tried.
+- Runs: none (findings only; pushes `[skip ci]`).

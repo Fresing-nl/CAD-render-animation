@@ -1,0 +1,68 @@
+﻿Date;Project;Kind of task;Hours;Measured hours;Source
+2026-11-23;Pump skid video;Import & structure;0,89;0,89;measured
+2026-11-23;Pump skid video;Looks;0,98;0,98;measured
+2026-11-23;Test gantry;Import & structure;1,32;1,32;measured
+2026-11-24;Test gantry;Import & structure;1,11;1,11;measured
+2026-11-25;Pump skid video;Meetings & calls;0,75;0,75;typed
+2026-11-25;Test gantry;Import & structure;1,23;2,06;changed by me
+2026-11-26;Pump skid video;CAD preparation;1,50;1,50;typed
+2026-11-26;Test gantry;Import & structure;1,90;1,90;measured
+2026-11-27;Pump skid video;CAD preparation;1,50;1,50;typed
+2026-11-27;Pump skid video;Import & structure;0,72;0,72;measured
+2026-11-27;Pump skid video;Looks;2,19;2,19;measured
+2026-11-27;Test gantry;Import & structure;2,01;2,01;measured
+2026-11-27;Test gantry;Meetings & calls;0,33;0,33;typed
+2026-11-30;Pump skid video;CAD preparation;1,50;1,50;typed
+2026-11-30;Pump skid video;Looks;0,36;0,36;measured
+2026-11-30;Pump skid video;Motion & rigging;1,36;1,36;measured
+2026-12-01;Pump skid video;Animation;0,48;0,48;measured
+2026-12-01;Pump skid video;Looks;0,11;0,11;measured
+2026-12-01;Pump skid video;Motion & rigging;0,46;0,46;measured
+2026-12-01;Test gantry;Looks;0,07;0,07;measured
+2026-12-01;Test gantry;Scene & surroundings;1,61;1,61;measured
+2026-12-02;Pump skid video;Animation;0,95;0,95;measured
+2026-12-02;Pump skid video;Looks;0,10;0,10;measured
+2026-12-02;Pump skid video;Motion & rigging;1,62;1,62;measured
+2026-12-02;Test gantry;Meetings & calls;0,75;0,75;typed
+2026-12-03;Pump skid video;Animation;0,69;0,69;measured
+2026-12-03;Pump skid video;Looks;0,62;0,62;measured
+2026-12-03;Pump skid video;Motion & rigging;0,79;0,79;measured
+2026-12-03;Test gantry;Looks;1,06;1,06;measured
+2026-12-03;Test gantry;Meetings & calls;0,33;0,33;typed
+2026-12-04;Pump skid video;Looks;0,82;0,82;measured
+2026-12-04;Pump skid video;Motion & rigging;1,66;1,66;measured
+2026-12-04;Test gantry;Looks;1,64;1,64;measured
+2026-12-04;Test gantry;Scene & surroundings;0,17;0,17;measured
+2026-12-07;Pump skid video;CAD preparation;1,50;1,50;typed
+2026-12-07;Test gantry;Render & export;1,57;1,57;measured
+2026-12-07;Test gantry;Scene & surroundings;0,62;0,62;measured
+2026-12-08;Pump skid video;Animation;0,86;0,86;measured
+2026-12-08;Pump skid video;CAD preparation;1,50;1,50;typed
+2026-12-08;Pump skid video;Render & export;0,59;0,59;measured
+2026-12-08;Pump skid video;Scene & surroundings;0,38;0,38;measured
+2026-12-08;Test gantry;Meetings & calls;0,75;0,75;typed
+2026-12-09;Pump skid video;Animation;1,38;1,38;measured
+2026-12-09;Pump skid video;Changes after feedback;1,00;1,00;typed
+2026-12-09;Pump skid video;Render & export;0,26;0,26;measured
+2026-12-09;Pump skid video;Scene & surroundings;0,60;0,60;measured
+2026-12-09;Test gantry;Render & export;0,63;0,63;measured
+2026-12-09;Test gantry;Scene & surroundings;1,70;1,70;measured
+2026-12-10;Pump skid video;Animation;0,91;0,91;measured
+2026-12-10;Pump skid video;CAD preparation;0,75;0,75;typed
+2026-12-10;Pump skid video;Render & export;0,72;0,72;measured
+2026-12-10;Pump skid video;Scene & surroundings;0,90;0,90;measured
+2026-12-10;Test gantry;Render & export;0,84;0,84;measured
+2026-12-10;Test gantry;Scene & surroundings;0,12;0,12;measured
+2026-12-11;Pump skid video;Animation;0,68;0,68;measured
+2026-12-11;Pump skid video;Render & export;0,19;0,19;measured
+2026-12-11;Pump skid video;Scene & surroundings;0,74;0,74;measured
+2026-12-11;Test gantry;Render & export;0,52;0,52;measured
+2026-12-11;Test gantry;Scene & surroundings;0,82;0,82;measured
+2026-12-02;Test gantry;PC: Still;0,15;0,15;PC
+2026-12-03;Pump skid video;PC: Time test;0,33;0,33;PC
+2026-12-04;Test gantry;PC: Still;0,20;0,20;PC
+2026-12-07;Pump skid video;PC: Video;6,10;6,10;PC
+2026-12-09;Test gantry;PC: Still;0,25;0,25;PC
+2026-12-09;Test gantry;PC: Bake;0,67;0,67;PC
+2026-12-10;Pump skid video;PC: Video;12,33;12,33;PC
+2026-12-10;Test gantry;PC: 3D page;0,37;0,37;PC
