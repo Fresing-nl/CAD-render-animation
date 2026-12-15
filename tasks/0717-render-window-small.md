@@ -1,6 +1,6 @@
 # 0717 – Render window small fixes: Esc stops, sizes below 540p, the true folder
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0717-render-window-small`
+**Who:** worker · **Status:** done – 0.2.563 · **Branch:** `task/0717-render-window-small`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Sonnet · effort Medium
 **Area (files you own):** `blender/ops_main.py` (`RenderStill`), `blender/ops_render_view.py`, `blender/render.py`, `core/presets.py`
 **Waits for:** nothing
@@ -37,4 +37,9 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done, release 0.2.563.**
+- Row 16 (folder): Render this view's window named the Renders folder while a Final / Best picture went to the "for the customer" folder, and it used the project's quality, not the window's. Both now ask `render_view_settings.folder_of`; test in `tests/test_customer.py` (failed before).
+- Row 14 (size): new Picture size "Tiny (270p)" (480 x 270; draft saves 240 x 135), added at the end of the enum, `fields.json` updated; test added. Main's 0698 "mail" size is video only, both kept. Blender's % is still set by the quality (Draft 50 %), unchanged.
+- Row 11 (Esc): NOT reproduced. 0444's real-X-event test (`ui_test_render_stop.py`) shows Esc over the picture stops the render; Esc elsewhere cannot (Blender's render modal sits on the picture's window). Changed the status line to "Esc over the picture, or ✕, stops it" (tests updated). Please check on the owner's PC with the mouse over the picture.
+- Runs: 3 full runs. Red pieces were not the change: `test_stamps_breaker` hard-coded 14 Dec and broke at midnight (fixed in the test, reads the land date), real-app `liftdrawing` (known flaky, re-run green), plus a conflict with 0698 in `presets.py` settled by hand (full run).
+- Open: row 11 on the owner's PC; no guide text changed.
