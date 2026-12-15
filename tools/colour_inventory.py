@@ -301,6 +301,8 @@ PLACES = {
     K + "finish_layout.py": row("CAPTION_BOX (0,0,0,0.45), brand label colours", "draws its own dark box", "no", OUT_, "The video's look."),
     K + "joint_arrows.py": row("Arrow geometry only; colours in joint_show.py (ARROW, EDGE under every line, LABEL_BOX)",
         "on the 3D view", "no", FINE, "Dark edge and label box."),
+    K + "sling_standard.py": row("A sling's colour code: NAMES = the EN 1492 colours as #RRGGBB (task 0657a)",
+        "content", "no", OUT_, "Content: the colour of a sling in the 3D view and its gear picture, not the UI."),
     K + "lifting_pictures.py": row("Gear picture drawing, RIM (0.08,0.08,0.09) l.50", "icon/picture", "no", OUT_, "Content."),
     K + "part_show.py": row("EDGE_HALO / LABEL_BOX #1A2027, LABEL_TEXT 0.95, SHEET (0.23,0.24,0.25,0.68) l.269", "on the 3D view",
         "partly", FINE, "Task 0549a P3: SHEET stays the dark value; blender/part_show.py asks U.sheet. Was: SHEET: see blender/part_show.py."),
