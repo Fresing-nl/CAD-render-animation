@@ -640,3 +640,19 @@ def test_a_dry_step_with_nothing_given_ends_green():
         pass
     out = []
     assert mt._dry_step(E(), "0" * 40, [], 6, "", out.append) == 0 and "key" in out[-1]
+
+
+def test_claude_md_says_the_merge_train_m3_m4():
+    """M3 / M4: CLAUDE.md names the train as THE way (old briefs that say the claim path mean the train), the order
+    report push -> --queue -> end the turn, the claim path as the fallback, and the start sentence keeps the permission
+    to push to main."""
+    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+    assert "A brief that still says\n  `--claim --when-free` / `stamps.py --land` means the merge train." in text
+    i_rep, i_q, i_end = (text.index(x) for x in ("**Report push, to your own branch**", "**Queue:** `python3 tools/"
+                                                 "merge_train.py --queue --task NNNN`", "**End the turn.**"))
+    assert i_rep < i_q < i_end
+    assert "**The claim path stays the fallback**" in text
+    assert "You have my permission\n> to push to main: the task list and the merge train's queue" in text
+    assert "push your\n> report to your branch, queue for the merge train and end your turn." in text
+    assert "While a train rides, push only `TASKS.md` / `tasks/` to `main`" in text
+    assert "## 7. Release procedure (the merge train" in text and "the train looks at `main`'s run" in text
