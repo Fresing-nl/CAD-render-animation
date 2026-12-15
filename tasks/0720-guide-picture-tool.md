@@ -1,6 +1,6 @@
 # 0720 – Guide picture tool: background sample, Workspace crop, wait for thumbnails
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0720-guide-picture-tool`
+**Who:** worker · **Status:** done · **Branch:** `task/0720-guide-picture-tool`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Sonnet · effort Medium
 **Area (files you own):** `tools/guide_screens.py`
 **Not:** `docs/img/` (the retakes 0728 – 0731)
@@ -43,4 +43,10 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done 15 Dec 2026**, `no version` (tools only; nothing the owner sees changed).
+- Background sample: `side_background()` = commonest colour of the picture (not the pixel at bottom-left, which is the green bar); `picture_problem` ignores the bar, the box edge and its top/bottom lines when counting bands. Real app: 4 of 4 tried (panel_2_place, panel_3_looks, panel_4_motion_start, panel_1_import_start) were refused before (3) or saved; all saved now (not committed).
+- Workspace crop: the panel lives in the LEFT panel (task 0260), so the side-panel crop was blank (435 x 6369). Now cropped from the TOOLS region, no tab-strip search, region edge line ignored: 367 x 982, looked at, right.
+- Wait for thumbnails / notices: `stable()` waits until two grabs are equal (max 8) and clears the import's message; used before every panel picture and the window mode's after-import picture. The window run itself (~20 min) was not re-run here.
+- Tests: `tests/test_guide_screens_check.py` +4 (green-bar panel passes, background not the bar, left panel trimmed, source markers); the first three failed on the old code.
+- Runs: 2 full runs. First red: `test_stamps_breaker` (date) + `test_drag_is_no_slower_with_the_plan` flake; second red only `test_drum_side_0409_independent[LEBUS]` timing flake, re-run green. Claim lost once to 0717 (re-queued). Landed as lane runs (no version).
+- Open: the 0728 – 0731 retakes can start.
