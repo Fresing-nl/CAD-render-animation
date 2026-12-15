@@ -237,7 +237,7 @@ as a chain of clicks on the floor.
 ### Report (0624c)
 
 Worked on the session branch `claude/vibrant-brown-f2mn6j` (the web session's branch; tools run with `--task 0624c`).
-No version (nothing has a button yet – the row is 0624b's to place).
+No version (nothing has a button yet – the row is 0624b's to place). Runs: one full run (green the first time, 10 min) and the land's lane run; merged 16 Dec.
 
 **What changed**
 - `core/workshop_mezz_view.py` (new, no Blender): what the view tools ask – `Snapper` (a room's inside wall faces and
