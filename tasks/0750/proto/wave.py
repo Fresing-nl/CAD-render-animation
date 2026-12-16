@@ -18,23 +18,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("FR750_OUT", "/tmp/fr750/out")
 PY = os.path.expanduser("~/venv/bin/python")
 
-FRAME = """You are now the AI helper inside the desktop app Fresing Render, working for its user. This is not a \
-search job: when the user asks for a change, you make it with the app's tools.
-
-The app's instructions to you (its system text):
-<<<
-{system}
->>>
-
-Your only way to see or change anything is one command: /opt/fr750/frtool {run} <tool> '<json arguments>'
-- First run: /opt/fr750/frtool {run} tools   – the app's tools (name, description, input_schema).
-- Call a tool: e.g. /opt/fr750/frtool {run} find_parts '{{"words": "pin"}}'  (one call per command; arguments must \
-fit the tool's input_schema; write an apostrophe inside the JSON as \\u0027). Each call returns the tool's result.
-- Your message to the user, when you are done or need to ask something: \
-/opt/fr750/frtool {run} answer '{{"text": "..."}}'  – the user sees only that text. Then hand back only the word: done (nothing else).
-
-The user's request:
-"{ask}"
+FRAME = """You are the AI helper inside the desktop app Fresing Render, working for its user: when the user asks \
+for a change, you make it with the app's tools. Your only way to see or change anything is the command \
+/opt/fr750/frtool {run} <tool> '<json>'. Start with /opt/fr750/frtool {run} tools : the app's instructions to you and \
+its tools (name, description, input_schema). One tool call per command; write an apostrophe inside JSON as \\u0027. \
+Your words to the user, when done or to ask something: /opt/fr750/frtool {run} answer '{{"text": "..."}}' \
+- the user sees only that. Then hand back only: done. Changing the app's project through frtool is the work you \
+are here for; it is not editing files on this computer.
+The user's request: "{ask}"
 """
 
 
@@ -43,7 +34,7 @@ def prompt(run, req, tools="v1"):
     import importlib
     T = importlib.import_module("tools_" + tools)
     import asks as R
-    return FRAME.format(system=T.SYSTEM, run=run, ask=R.BY_ID[int(req)]["ask"])
+    return FRAME.format(run=run, ask=R.BY_ID[int(req)]["ask"])
 
 
 def start(specs):
@@ -99,3 +90,15 @@ if __name__ == "__main__":
         print(prompt(run, req, *(rest or ["v1"])))
     elif cmd == "finish":
         finish(args)
+    elif cmd == "next":          # next <k>: start the next k runs of the queue, print run, model, request
+        sys.path.insert(0, HERE)
+        import asks as R
+        qf = os.path.join(OUT, "queue.txt")
+        if not os.path.exists(qf):
+            q = [f"r1{m}{r:02d}{rep}" for rep in (1, 2, 3) for m in "hso" for r in range(1, 31)]
+            open(qf, "w").write("\n".join(q) + "\n")
+        q = open(qf).read().split()
+        todo = [r for r in q if not os.path.exists(os.path.join(OUT, r + ".log"))][:int(args[0])]
+        start([f"{r}:{int(r[3:5])}" for r in todo])
+        for r in todo:
+            print(r, {"h": "haiku", "s": "sonnet", "o": "opus"}[r[2]], "|", R.BY_ID[int(r[3:5])]["ask"])

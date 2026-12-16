@@ -104,7 +104,7 @@ def main():
                 if cmd == "tools":
                     started = started or now
                     lock = h.locked()
-                    out = {"tools": [{k: t[k] for k in ("name", "description", "input_schema")}
+                    out = {"instructions": T.SYSTEM, "tools": [{k: t[k] for k in ("name", "description", "input_schema")}
                                      for t in T.for_api(lock_on=lock)]}
                 elif cmd == "call":
                     if answer is not None:
