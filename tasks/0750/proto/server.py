@@ -66,7 +66,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     import bpy
     import helper as H
-    import requests as R
+    import asks as R
     T = importlib.import_module("tools_" + a.tools)
     H.use_tools(T)
     req = R.BY_ID[a.req]
@@ -138,6 +138,11 @@ def finish(bpy, sc, h, req, a, answer, started):
     res = {"run": a.run, "req": req["id"], "tools": a.tools, "answer": answer,
            "calls": len(h.log), "steps": len(h.steps), "refused_calls": sum(1 for c in h.log if c["error"]),
            "log": h.log, "seconds": round(time.time() - started, 1) if started else None}
+    try:                                   # the project as the model left it, for checking again later
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.out, a.run + ".blend"), compress=True, copy=True)
+        res["steps_log"] = h.steps
+    except Exception as e:  # noqa: BLE001
+        res["save_error"] = str(e)
     try:
         v, note = req["check"](sc, h, answer or "")
     except Exception as e:  # noqa: BLE001

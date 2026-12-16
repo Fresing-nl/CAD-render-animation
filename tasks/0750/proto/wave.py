@@ -31,7 +31,7 @@ Your only way to see or change anything is one command: /opt/fr750/frtool {run} 
 - Call a tool: e.g. /opt/fr750/frtool {run} find_parts '{{"words": "pin"}}'  (one call per command; arguments must \
 fit the tool's input_schema; write an apostrophe inside the JSON as \\u0027). Each call returns the tool's result.
 - Your message to the user, when you are done or need to ask something: \
-/opt/fr750/frtool {run} answer '{{"text": "..."}}'  – the user sees only that text. Then hand back the word: done.
+/opt/fr750/frtool {run} answer '{{"text": "..."}}'  – the user sees only that text. Then hand back only the word: done (nothing else).
 
 The user's request:
 "{ask}"
@@ -42,7 +42,7 @@ def prompt(run, req, tools="v1"):
     sys.path.insert(0, HERE)
     import importlib
     T = importlib.import_module("tools_" + tools)
-    import requests as R
+    import asks as R
     return FRAME.format(system=T.SYSTEM, run=run, ask=R.BY_ID[int(req)]["ask"])
 
 

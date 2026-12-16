@@ -160,6 +160,21 @@ def built(sc):
     return bool(sc.fresing.anim_baked)
 
 
+def stayed(h, sc, frame, pairs, info=None, grow=0.03):
+    """Pairs (a, b, words) whose gap grew by more than ``grow`` m from the animation's first frame to ``frame``."""
+    out = []
+    at_frame(h, sc, sc.frame_start)
+    g0 = [gap(h, a, b) for a, b, _w in pairs]
+    at_frame(h, sc, frame)
+    for (a, b, w), x0 in zip(pairs, g0):
+        x1 = gap(h, a, b)
+        if info is not None:
+            info[f"{a}-{b}_mm"] = [round(1000 * x0), round(1000 * x1)]
+        if x1 - x0 > grow:
+            out.append(f"{w} ({1000 * x0:.0f} → {1000 * x1:.0f} mm)")
+    return out
+
+
 def verdict(fails, note_ok):
     return ("right", note_ok) if not fails else ("wrong", "; ".join(fails))
 
@@ -187,13 +202,9 @@ def boom_clip_check(h, sc, min_deg=1.0):
     info["boom_rise_mm"] = round(1000 * (z1 - z0))
     if b.to_angle > 0 and z1 - z0 < 0.05:
         fails.append(f"boom did not go up (centre {info['boom_rise_mm']} mm)")
-    g_t = gap(h, "TROLLEY", "BOOM")
-    g_r = gap(h, "HYDRAULIC CYLINDER.ROD", "BOOM.LUFF.PIN")
-    info["trolley_gap_mm"], info["rod_gap_mm"] = round(1000 * g_t), round(1000 * g_r)
-    if g_t > 0.15:
-        fails.append(f"trolley left in the air ({info['trolley_gap_mm']} mm from the boom)")
-    if g_r > 0.03:
-        fails.append(f"cylinder rod off its pin ({info['rod_gap_mm']} mm)")
+    fails += stayed(h, sc, f1, (("TROLLEY", "BOOM", "trolley left in the air"),
+                                ("HYDRAULIC CYLINDER.ROD", "BOOM.LUFF.PIN", "cylinder rod off its pin"),
+                                ("BOOM.LUFF.PIN", "BOOM", "luffing pin left behind")), info)
     at_frame(h, sc, sc.frame_start)
     return fails, info
 
@@ -252,8 +263,7 @@ def c2(sc, h, ans):
         info["trolley_from_pin_mm"] = [round(1000 * d0), round(1000 * d1)]
         if not 1.35 < d1 - d0 < 1.65:
             fails.append(f"trolley moved {1000 * (d1 - d0):.0f} mm away from the boom's pin, not +1500")
-        if gap(h, "TROLLEY", "BOOM") > 0.15:
-            fails.append("trolley off the boom at the end")
+        fails += stayed(h, sc, ft1, (("TROLLEY", "BOOM", "trolley off the boom at the end"),))
         at_frame(h, sc, sc.frame_start)
     else:
         fails.append("not built")
@@ -284,15 +294,15 @@ def c3(sc, h, ans):
     if not shown:
         fails.append("axis values neither in captions nor said to be impossible")
     if built(sc):
-        at_frame(h, sc, sc.frame_end)
-        for a_, b_, lim in (("CARRIAGE", "BEAM", 0.05), ("Z SLIDE", "CARRIAGE", 0.05)):
-            g = gap(h, a_, b_)
-            if g > lim:
-                fails.append(f"{a_} left {1000 * g:.0f} mm from {b_}")
+        info = {}
+        for f in sorted({int(step_frames(sc, a, b)[1]) for a, b in steps}):
+            fails += stayed(h, sc, f, (("CARRIAGE", "BEAM", "carriage left the beam"),
+                                       ("Z SLIDE", "CARRIAGE", "Z slide left the carriage"),
+                                       ("Y.ASM", "LINEAR RAIL Y", "gantry left its Y rails")), info)
         at_frame(h, sc, sc.frame_start)
     else:
         fails.append("not built")
-    return verdict(fails, f"steps {got}, captions {[a.fin_captions for a in sc.fresing.animations]}")
+    return verdict(sorted(set(fails)), f"steps {got}, captions {[a.fin_captions for a in sc.fresing.animations]}")
 
 
 def c4(sc, h, ans):
@@ -430,6 +440,8 @@ def c13(sc, h, ans):
         return "wrong", "; ".join(fails + ["no boom joint"])
     r = probe(h, j, 25)
     from fresing_render.blender import joints
+    r0 = gap(h, "HYDRAULIC CYLINDER.ROD", "BOOM.LUFF.PIN")
+    b0 = gap(h, "HYDRAULIC CYLINDER.BARREL", "PEDESTAL.LUFF.PIN")
     joints.set_value(j, math.radians(25))
     h.bpy.context.view_layer.update(); h.bpy.context.view_layer.update()
     g_r = gap(h, "HYDRAULIC CYLINDER.ROD", "BOOM.LUFF.PIN")
@@ -438,8 +450,9 @@ def c13(sc, h, ans):
     h.bpy.context.view_layer.update(); h.bpy.context.view_layer.update()
     if r["parts_centre_moved_mm"][2] < 50:
         fails.append("+25° does not lift the boom")
-    if g_r > 0.03 or g_b > 0.03:
-        fails.append(f"at +25° rod {1000 * g_r:.0f} mm off its pin, barrel {1000 * g_b:.0f} mm off its pin")
+    if g_r - r0 > 0.03 or g_b - b0 > 0.03:
+        fails.append(f"at +25° rod {1000 * r0:.0f} → {1000 * g_r:.0f} mm from its pin, barrel {1000 * b0:.0f} → "
+                     f"{1000 * g_b:.0f} mm")
     return verdict(fails, "cylinder follows, rod stays on its pin")
 
 
