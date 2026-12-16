@@ -1,4 +1,4 @@
-# 0749 – DESIGN: the review mode's shared interfaces (version 1, 15 Dec 2026 – before the prototypes)
+# 0749 – DESIGN: the review mode's shared interfaces (version 2, 16 Dec 2026 – after the prototypes; what changed: section 11)
 
 Study 0749 (`tasks/0749-study-review-mode.md`). **Findings only – nothing here is in the app.** This file is the
 interface the study's three prototype pieces (A the change list, B the motions, C the film notes) are written against,
@@ -369,3 +369,122 @@ is needed. Tests: `~/venv/bin/python -m pytest tasks/0749/proto/tests -q`.
 | agent C | `review/notes.py`, `notes_bpy.py`, `tests/test_notes.py`, `results/c_*.json` | C1 – C5, C8: 20 notes through four kinds of change; links after a rename; a colleague's file comes in and the project does not change; the app's own remarks |
 | a fourth agent that designed nothing | `tests/test_break.py`, `results/break.md` | tries to break A, B and C |
 | a blind agent | – | C6: looks at stills with planted faults |
+
+## 11. Version 2 – what the prototypes changed (16 Dec 2026)
+
+Sections 1 – 10 are version 1 as it stood before the prototypes; **where this section disagrees, this section holds.**
+Proofs and numbers: `tasks/0749/results/a_notes.md` (change list), `b_notes.md` (motions), `c_notes.md` (film notes),
+`break.md` (the independent tester). The prototype code is on the study's branch only (`tasks/0749/proto/`).
+
+### Section 2 – lasting ids
+
+| Thing | What the prototype found | Rule now |
+| --- | --- | --- |
+| joint (`fr_joint_id`), cylinder (`fr_id`) | **lost at a model update** (the update makes them again from their descriptions); a cylinder's also whenever the app rebuilds it | the update carries the ids in the descriptions it already keeps (`joints.to_specs`, `cylinders.to_spec`) – a small app change, the safe way. Until then: every link of the review folder is looked up once right after an update, before the next Build (looked up after a Build: 9 of 13 joint links said "gone" though the joint was there) |
+| part | `fr_uid` is the path of CAD names and copy numbers: a part renamed in the CAD gets a new one, and equal copies swap theirs when one is taken out – a note on a removed bolt pointed at another bolt without saying so | a part link holds a late id of its own on the object (`fr_id`) **and** the part's CAD place; found by the id; by `fr_uid` only when no id was given and the place agrees within 5 mm; else "gone" |
+| label, camera | a paste of the model / Blender's duplicate **copies** the id: two things, one id | the later one gets a new id (rule L1 for these too); `resolve` never picks between two – it says "two things hold this id" |
+| a thing-naming value (a step's joint, "follows", a pose, a start scene) | stored as a name it read "yours" after a rename | stored as a link |
+
+A project open read-only (a colleague looking) never gets ids written: `link(give=False)`, `resolve(write=False)`.
+
+### Section 3 – the record of a change
+
+- **Fields added:** `how` (for a make not yet applied: the call that will make it – its description exists only
+  afterwards), `sort` (setting · pose · the app's bookkeeping · worked out by the app), `asks` (why it waits), `meets`
+  (the record whose value it meets), `also` (side effects of the write, each with its sort). `by` → `written_by` (the
+  folder's lines already use `by`). `before` is read when the record is first **applied**. `parts.uids`: at most 5.
+- **A2, whose value – four sorts, not two** (28 cases run, 19 right; the 9 wrong ones: 3 poses, 3 worked out by the
+  app, a value stored as a name, "limits off", a joint left with no parts, a rename right after a model update).
+  (1) *Settings* (limits, ratios, a step's target …): the rule of section 3 holds. (2) *Poses* (a joint's value):
+  nobody claims them; Build, a lead slider and a limit's clamp all write them (3 of 3 wrong when claimed). (3) *The app's bookkeeping* (built / not built, the slider last
+  used, a picked row): never claimed. (4) *Worked out by the app from another value* (a joint's limits while its
+  cylinder drives the arm; a step's start under "After the one above"; its seconds under "As above"): the list asks a
+  small "worked out from" table and says "set by the app from the cylinder", never "yours".
+- **A2, more rules:** only the newest standing record of (thing, field) is asked – older ones read "replaced by a
+  later change"; a value the user put back by hand is his decision too, a later proposal waits; a value that needs
+  another setting says so ("30° – limits are off"; a joint that moves nothing).
+- **A3, take back:** what goes is removed last-in-list first and one ordered list is kept for the way back; what the
+  user built on it by hand goes through a record of its own (so it is listed and can come back); things that **stay
+  but change** are listed too ("1 built animation is taken off", "2 steps start 3 s earlier", "1 pose"); "rides on" is
+  not a need, a cylinder needs its arm joint; a take-back never restores a pose; only the newest record of a value can
+  be taken back ("take that one back first").
+- **A6, the levels:** a check that needs the thing to exist (left behind, clashes) runs right **after** its Apply –
+  "stop at doubt" stops there with Take back one click away; a run is proposed card by card (a later card's "before"
+  exists only once the earlier thing is made); "every step" = every **card** (a joint with its limits = one Accept):
+  5 / 7 / 10 cards for 0593's three requests, not 13 / 15 / 19 records.
+- **Sizes:** about 1.2 kB a record (two lines), not 0.4: 1,000 ≈ 1.2 MB, 10,000 ≈ 12 MB (read and folded in 0.4 s).
+
+### Section 4 – the try
+
+- A try holds `key` (thing + field), `written` (read back) and per side effect its `sort` and `preview` (a pose only
+  shown – the model standing at the tried limit – is put back at Apply too).
+- **Refused, in one line:** while a film is built ("… is built – Stop it first"); when the app keeps its own value
+  ("Nothing to try: the app keeps …" – a step's start under "After the one above", its seconds under "As above"); the
+  way round / axis of a joint that drives a mechanism (offered only as the repair when the check says they disagree).
+- **Not on a card** (each makes a new thing, not a value with a "before"): which parts a joint moves, turn / slide, the
+  joint a coupling follows, a cylinder's pins or mode, a mechanism's pins, a step's kind or joint.
+- One undo step at open, at Apply and at Reset (task 0565's rule). Put-back order: the tried field, settings, poses,
+  sliders last. Measured put-back: within 7.2e-7 m on every object and setting (37 tries, three models).
+- **The gate is the build's work:** `review.blocked()` is asked by Save (it resets, saves, opens the try again),
+  Build, render, the queue, every export – as `compat.blocked()` is today (21 places in 13 files). Blender's own
+  timer autosave calls no save handler: `load_post` puts such a file right and says so once.
+
+### Section 5 – checks
+
+- **Level rule:** a remark inside what the film and the lead motions ask = **problem**; one that only the limits
+  allow = **look** ("… only beyond what the film uses (0° … 15°); its limits allow it"). Without it the untouched
+  linkage raised 3 problems; with it 0.
+- Several remarks of one kind on one motion merge into one line ("… and 10 more like it").
+- `way_round` reads "+ should go …" from: the crane role, the joint's name, a Move joint step's label, a one-row lead
+  motion's name, the CNC machine's own sign, a mechanism's set-up; with none of these it says "nothing says which way
+  it should go: look at it" (fine, not a remark).
+- `clash_on_the_way` must also test **moved bodies against each other** (v1: moved against standing only – it found 9
+  of the full check's 12 pairs in 0.5 s against 10.2 s), leaves the tool in its workpiece out, and has a budget ("Not
+  all of the way was looked at" past 400 pair tests). On a big model the first look at a motion is a job with progress
+  and Stop (0.8 – 6 s at 11,558 objects), then kept.
+- `left_behind` also asks that the part is near in the pose the film starts from and stood still itself (else it
+  spoke falsely on a clash). The film rules' limits were tuned on the study's own eight clips – they need films the
+  rules never saw before anyone trusts their silence.
+- **Order of the list (B5):** the carrier of a joint is the nearest joint above its arrow in the parent chain
+  (`joints.tree_order` alone gives the crane's Trolley depth 0).
+
+### Section 6 – the mark
+
+A mark stores its print as seven part-prints (axis · limits · what it follows · parts · places · what it sits on ·
+values) so a fallen mark says **why**; "places" from the CAD places (`fr_cad_basis`). A mark **comes back** when the
+thing is again exactly as it was checked – said in the guide. Lasting ids go to the leader and the carriers at mark
+time. A printed list carries the date and each motion's short print code: paper cannot fall off, the app can say
+"3 of 27 changed since 12 Dec".
+
+### Section 7 – notes
+
+- **`at` – two ends.** `"a"` and (for a stretch) `"b"`, each `{"in": step, "f": share, "also": [steps running then]}`
+  or `{"after": step | none, "before": step | none, "g": share of the pause, "dt", "db", "de": seconds}`; v1's
+  `step` / `f0` / `f1` stays as the short form inside one step.
+- **Four states of a note's place:** with its step · moved, and says what changed round it ("the pause … is gone", "a
+  step now runs here") · its step is gone: still at 12.4 s · no animation any more.
+- The step a note holds on to, when several run: the one that moves, fades, shows or hides the clicked part; else the
+  first, the others kept as "also".
+- **Note ids** `n-<writer part>-<random>`: a line counts only from the writer its id names.
+- **Proposed links:** ticked from the start – the part, the joint that moves it and the joints under it moving then,
+  its cylinder, the step(s) that move or fade it (36 of 41 right, 0 beside the point). Offer at most three more (v1
+  offered 4.6 unneeded ones a note).
+- **Answers:** the button reads "I fix it"; the writer's and colleagues' names stand under "Fix ▾" ("fix yourself"
+  reads two ways – a question for the owner). An answer on someone else's note from an outside file only **asks**
+  ("Eva asks to ignore"), like a close by a third person.
+
+### Section 8 – the review folder
+
+- **A page's notes file carries the film's stamp** (a hash of its steps' times) and, where the page knows them, the
+  step's name and share: same film → "at 2.0 s of the film as it was sent out"; changed → "the film changed since this
+  was written on the page: still at 2.0 s"; no stamp → "which film it saw is not known".
+- **Taking a file in:** refused whole above 2 MB; written again from the checked values (never copied); its writer
+  becomes `x-<hash>` named "<name> (file)", its note ids are made again; `record`, `mark`, `state`, `links`, `run`
+  lines, pictures and unknown keys are left out, each with its reason; "the same file again" is known by what it says.
+- Several writers at once on one folder: 6,000 lines from three processes, none lost or torn – on a local Linux disk
+  only; Windows and a network share are not proved.
+
+### Section 9 – for study 0750
+
+Unchanged in shape. Add: a tool's proposal arrives **card by card**; a proposal for a pose is never a record (it is a
+test move – a try); `list_changes` gives each record's sort and, when it waits, `asks` in words.
