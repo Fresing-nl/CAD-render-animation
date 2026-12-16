@@ -371,7 +371,7 @@ class FRESING_OT_search_do(bpy.types.Operator):
 
     bl_idname = "fresing.search_do"
     bl_label = "Search result"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     how: EnumProperty(items=[("GO", "Go there", ""), ("SHOW", "Show me", ""), ("GUIDE", "Guide", "")],
                       options={"SKIP_SAVE"})
@@ -452,7 +452,7 @@ class FRESING_OT_search_key(bpy.types.Operator):
 
     bl_idname = "fresing.search_key"
     bl_label = "Search window key"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     key: EnumProperty(items=[("UP", "Up", ""), ("DOWN", "Down", ""), ("GO", "Open", "")], options={"SKIP_SAVE"})
 
