@@ -1,6 +1,6 @@
 # 0722 – The undo rule as a test, and the buttons that still break it
 
-**Who:** worker · **Status:** running · **Branch:** `task/0722-undo-rule` or the session's
+**Who:** worker · **Status:** done 16 Dec (0.2.574) · **Branch:** `task/0722-undo-rule` or the session's
 **Started by:** lead, 15 Dec 2026 (0670 choice 1 ★, owner 14 Dec; takes over what was left of **0723**) · **Model:** Opus · effort Medium
 **Area (files you own):** new `tests/test_undo_rule.py`; `bl_options` / the undo step of the operators named below, one class each, in
 `ops_learning.py`, `ui_lesson.py`, `ops_video.py`, `render_pace.py`, `ops_sea.py`, `ops_library_keep.py`, `ops_texture_folder.py`,
