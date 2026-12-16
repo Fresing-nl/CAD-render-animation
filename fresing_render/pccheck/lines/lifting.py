@@ -687,7 +687,8 @@ def lifting_zones(ctx):
       what="The pump skid hung on the AT-40 and lifted 5 m away along the proposed, checked path: the plan sheet is a "
            "PDF with page 1 and one page per step (the pick and the end of each step), the SAMPLE mark on every page "
            "and a title block; the DXF drawings – a plan and a side view per step – read back with the radius of each "
-           "step as the crane's own readout gives it", order=290)
+           "step as the crane's own readout gives it; a set from the Lifting gear window is named on the sheet and its "
+           "gear (item, WLL, use, count) is listed, never with the library prefix", order=290)
 def lifting_plan(ctx):
     import bpy
 
@@ -729,6 +730,23 @@ def lifting_plan(ctx):
     _check(text.count("Prepared with") == got["pages"], "a page without its title block")
     _check("Sling legs as hung" in text and "Angle from vertical" in text,     # task 0691
            "the plan sheet has no table of the sling legs' forces and angles")
+    # task 0727 (0667 gear #6): a set from the Lifting gear window is named on the sheet and its gear listed
+    from ...blender import gear_nodes as GN
+    from ...core import lifting_set as LSET
+    gset = LSET.template("4 legs")
+    gset.extra["name"] = "builtin:CH8-4L-10"
+    GN.set_graph(ld, gset, "card")
+    try:
+        got2 = PL.write_pdf(scene, os.path.join(out, "plan_gear.pdf"))
+        data2 = open(got2["path"], "rb").read()
+        text2 = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                        for m in re.finditer(rb"stream\n(.*?)\nendstream", data2, re.S) if m.group(1)[:1] == b"x")
+        text2 = text2.replace("\\(", "(").replace("\\)", ")")
+        for word in ("Lifting gear", "Chain leg 10 mm", "Bow shackle", "weakest"):
+            _check(word in text2, f"the printed gear list has no '{word}'")
+        _check("builtin:" not in text2, "the printed gear list shows the library prefix 'builtin:'")
+    finally:
+        del ld[GN.KEY]
     dx = PL.write_dxf(scene, os.path.join(out, "drawings"))
     ctx.metric("drawings (DXF)", round(dx["seconds"] * 1000.0), "ms")
     _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")

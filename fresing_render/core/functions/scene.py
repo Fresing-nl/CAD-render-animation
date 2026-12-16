@@ -114,7 +114,7 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    tour=("maker_doors",), pccheck=("maker.doors",), since="0.2.499", changed="0.2.561", short="Doors that open",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
-fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
+fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
    since="0.2.360", changed="0.2.551", workspaces=("offshore", "education", "product"))    # task 0702: a new project on North Sea
@@ -123,13 +123,13 @@ fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, 
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", short="Plants and rocks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
-fn(id="scene.sea_more", order=1520, title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
+fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
 fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your company's", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
    since="0.2.360", workspaces=("offshore", "education"))
-fn(id="scene.sea_fine", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
+fn(id="scene.sea_fine", short="Fine sea", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
    family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
    tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", changed="0.2.551", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
@@ -229,11 +229,11 @@ fn(id="scene.ambientcg", order=3055, task_ws=('sales',), short="ambientCG", titl
    "gentle on their one-person server: the list read at most once a day and searched on this PC, one request at a time, "
    "a pause that grows after a failure, a file downloaded only on Use or Keep…; a server that is down is one grey line; "
    "nothing asked with online access off or a company set-up that switches online sources off", family="scene",
-   panel="FRESING_PT_scene", button="fresing.ambientcg_resolution", guide="ambientcg", pccheck=("assets.ambientcg",),
+   panel="FRESING_PT_scene", button="fresing.ambientcg_resolution", guide="ambientcg", tour=("ambientcg",), pccheck=("assets.ambientcg",),
    since="0.2.522", workspaces=_WORK + ("lifting",))          # task 0510
 fn(id="scene.blendkit", order=3060, short="Blendkit", title="Blendkit in the Assets window: a line under the Source list – Get… "
    "opens Blendkit's own page where you install their add-on and sign in with your own account, Open shows their "
    "panel (search, drag and drop) – and what you download from them shows up in the window as \"Blendkit (on this "
    "PC)\" with the licence their file gives; a company's set-up file can hide it", family="scene",
-   panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", pccheck=("libraries.blendkit",),
+   panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", tour=("blendkit",), pccheck=("libraries.blendkit",),
    since="0.2.437", workspaces=_WORK + ("lifting",))          # task 0511

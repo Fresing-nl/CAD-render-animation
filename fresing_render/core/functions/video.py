@@ -27,4 +27,4 @@ fn(id="animation.watermark", order=2420, task_ws=('sales', 'animator', 'video'),
 # task 0514 (user tests V4, V5): the finishing before the video, the e-mail clip
 fn(id="animation.finish_in_view", order=2530, task_ws=('sales', 'animator', 'video'), short="In camera view", title="Labels, logo and title card shown in the camera view",
    family="video", panel="FRESING_PT_finishing", prop="finish_in_view", guide="finish-in-view", tour=("finishview",),
-   pccheck=("video.email_clip",), since="0.2.384")
+   pccheck=("video.email_clip",), since="0.2.384", changed="0.2.411")   # task 0559: the choice Still

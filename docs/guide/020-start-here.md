@@ -882,11 +882,16 @@ as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the 
 - The backups of a project you never saved carry the same name (below). Blender's own auto-save (File > Recover >
   Auto Save) keeps its own names – a number, not the project's name: Blender does not let an add-on choose it.
 - In the Client view only Save is there (Save As is off).
-- **New project, Open or Quit with changes not saved** asks **Save changes before closing?**: **Save** saves (a project
-  that has no file yet opens the save browser with the model's name – never "Untitled.blend") and then goes on to what
-  you asked for; **Don't save** goes on without saving; **Cancel** stays where you are.
+- **New project, Open or Quit with changes not saved** asks first: see **Save changes before closing?** below.
 - **A new empty project** greys sections 2–8 in the tab row; a line under the tabs says "Import a model first – 1
   Import". The top row of 2 Structure shows the model's name as 1 Import names it ("Crane A").
+
+<a id="close-ask"></a>
+### Save changes before closing?
+
+**New project**, **Open** and **Quit** (File menu, the splash) ask this when the project has changes you have not saved:
+**Save** saves (a project that has no file yet opens the save browser with the model's name – never "Untitled.blend")
+and then goes on to what you asked for; **Don't save** goes on without saving; **Cancel** stays where you are.
 
 <a id="backups"></a>
 ### Automatic backups – your work is saved every few minutes

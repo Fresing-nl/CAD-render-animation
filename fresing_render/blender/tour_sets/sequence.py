@@ -180,6 +180,7 @@ def build_sequence(b: Build):
     real = _xv_make(sc, XV_SPINDLE_REAL, _ob(sc, SEQUENCE_UNIT))    # task 0480i: the realistic take-apart
     real.kind = "REALISTIC"
     _shot(b, "@exploded_realistic")
+    _shot(b, "@xview_trails")                                        # task 0727: trail lines on the exploded view
     _shot(b, "@bolts_unscrew")                                       # task 0480j: the screws turn out
     _shot(b, "@assembly_instructions")                               # task 0534: the steps of the take-apart
 
@@ -220,6 +221,36 @@ stop("bolts_unscrew", MOTION, "sequence", "Bolts unscrew",
      "the window, Unscrew fasteners is on by itself and says how many turn out.",
      where="Fresing > Exploded views… (Kind: Realistic take-apart, Unscrew fasteners)", setup=_xv_unscrew_setup,
      check=_check_unscrew, since="0.2.449", order=910)
+
+def _xv_trails_setup(scene):
+    """Task 0727: the spindle's realistic take-apart shown all the way out, Trail lines on and Dashed."""
+    _xv_show_at(XV_SPINDLE_REAL, 1.0)(scene)
+    _i, v = _xv_view(scene, XV_SPINDLE_REAL)
+    v.trail, v.trail_dashed = True, True
+
+
+def _check_xview_trails(scene):
+    """Task 0480h / 0727: every piece that moved gets a line from where it stands in its sub-assembly to where the view
+    draws it – made only while a picture is rendered, and gone after it."""
+    from .. import xview_trails, xviews
+    v = xviews.active_view(scene)
+    _check(v is not None and v.trail and v.trail_dashed, "Trail lines / Dashed are not on")
+    n = xview_trails.begin(scene)
+    try:
+        _check(n >= 8 and xview_trails.active(), f"Trail lines made {n} dashes for the pieces that moved")
+    finally:
+        xview_trails.end()
+    _check(not xview_trails.active() and not xview_trails.leftovers(), "the lines stay after the picture")
+    return f"{n} dashes while a picture renders, none left after it"
+
+
+stop("xview_trails", MOTION, "sequence", "Trail lines on an exploded view",
+     "The spindle unit taken apart, the Shown slider at 100 %: every piece that moved has a thin dashed line from the "
+     "place it has in its sub-assembly to the place the view draws it – the look of an assembly drawing. In Fresing > "
+     "Exploded views… under Shown, Trail lines is ticked and Dashed too; Width and the colour change the look. The "
+     "lines are made only while a picture is rendered and are never saved in the project.",
+     where="Fresing > Exploded views… (Shown: Trail lines, Dashed, Width, colour)", setup=_xv_trails_setup,
+     check=_check_xview_trails, since="next", order=915)
 
 stop("assembly_instructions", MOTION, "sequence", "Assembly instructions (PDF)",
      "The spindle unit taken apart. Open Make > Assembly instructions (PDF)…: Exploded view says 'Spindle taken apart' "

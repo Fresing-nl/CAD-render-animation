@@ -1250,7 +1250,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Colleague's file"
 },
 {
 "id": "panel.families",
@@ -1344,7 +1344,7 @@
 ],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Unlock"
 },
 {
 "id": "panel.essentials",
@@ -1368,7 +1368,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
-"short": ""
+"short": "Essentials"
 },
 {
 "id": "panel.task_workspaces",
@@ -1392,7 +1392,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Job workspaces"
 },
 {
 "id": "panel.more_workspaces",
@@ -1416,7 +1416,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "More workspaces"
 },
 {
 "id": "panel.workspace_stars",
@@ -1504,7 +1504,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Make window"
 },
 {
 "id": "scene.render_view",
@@ -1755,7 +1755,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
-"short": ""
+"short": "Left panel"
 },
 {
 "id": "learn.hub",
@@ -1801,7 +1801,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Learn question"
 },
 {
 "id": "learn.list",
@@ -1825,7 +1825,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Learning list"
 },
 {
 "id": "learn.next",
@@ -1849,7 +1849,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Next to learn"
 },
 {
 "id": "learn.window",
@@ -2702,7 +2702,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Own materials"
 },
 {
 "id": "looks.adjust",
@@ -3123,7 +3123,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Sits on"
 },
 {
 "id": "joints.hover",
@@ -3211,7 +3211,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Move a joint"
 },
 {
 "id": "joints.hand_keys",
@@ -3329,7 +3329,8 @@
 "guide": "exploded-views",
 "tour": [
 "exploded_views",
-"exploded_stack"
+"exploded_stack",
+"xview_trails"
 ],
 "pccheck": [
 "motion.exploded_views"
@@ -3647,7 +3648,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Drawn hose"
 },
 {
 "id": "flex.avoid",
@@ -3675,7 +3676,7 @@
 "reshape the hose by hand at every key frame where it would go through a part"
 ],
 "headline": false,
-"short": ""
+"short": "Hose avoids"
 },
 {
 "id": "flex.route",
@@ -3982,7 +3983,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Cable kinds"
 },
 {
 "id": "offshore.served_cable",
@@ -4055,7 +4056,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Sea cable units"
 },
 {
 "id": "offshore.sea_current",
@@ -5617,7 +5618,7 @@
 ],
 "manual_estimate": [],
 "headline": true,
-"short": ""
+"short": "Ocean types"
 },
 {
 "id": "scene.plants",
@@ -5676,7 +5677,7 @@
 ],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Sea: more"
 },
 {
 "id": "scene.sea_presets",
@@ -5727,7 +5728,7 @@
 ],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Fine sea"
 },
 {
 "id": "scene.sea_ground",
@@ -7101,7 +7102,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Moving 3D page"
 },
 {
 "id": "web.under",
@@ -7123,7 +7124,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "3D under sea"
 },
 {
 "id": "web.welds",
@@ -7217,7 +7218,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "3D page views"
 },
 {
 "id": "web.phone",
@@ -7336,7 +7337,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "3D page tools"
 },
 {
 "id": "animation.add",
@@ -8352,7 +8353,7 @@
 ],
 "lesson": "",
 "since": "0.2.4",
-"changed": "0.2.371",
+"changed": "0.2.411",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8422,7 +8423,7 @@
 ],
 "lesson": "",
 "since": "0.2.384",
-"changed": "",
+"changed": "0.2.411",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8561,7 +8562,7 @@
 ],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Job cards"
 },
 {
 "id": "queue.time_first",
@@ -8904,7 +8905,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
-"short": ""
+"short": "Start here"
 },
 {
 "id": "help.welcome",
@@ -9417,8 +9418,12 @@
 "text": "",
 "prop": "",
 "guide": "units-organisation",
-"tour": [],
-"pccheck": [],
+"tour": [
+"units_tab"
+],
+"pccheck": [
+"app.units"
+],
 "lesson": "",
 "since": "0.2.506",
 "changed": "",
@@ -9449,7 +9454,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "My usage"
 },
 {
 "id": "help.settings",
@@ -9804,7 +9809,9 @@
 "text": "",
 "prop": "",
 "guide": "travel-check",
-"tour": [],
+"tour": [
+"travel_check"
+],
 "pccheck": [
 "libraries.travel_check"
 ],
@@ -9821,6 +9828,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Travel check"
+},
+{
+"id": "help.close_ask",
+"title": "Save changes before closing?: asked before New project, Open or Quit with unsaved work",
+"family": "help",
+"panel": "TOPBAR_MT_file",
+"fold": "",
+"button": "fresing.close_ask",
+"text": "",
+"prop": "",
+"guide": "close-ask",
+"tour": [],
+"pccheck": [],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Save first?"
 },
 {
 "id": "scene.assets",
@@ -9946,7 +9979,9 @@
 "text": "",
 "prop": "",
 "guide": "ambientcg",
-"tour": [],
+"tour": [
+"ambientcg"
+],
 "pccheck": [
 "assets.ambientcg"
 ],
@@ -9974,7 +10009,9 @@
 "text": "",
 "prop": "",
 "guide": "blendkit",
-"tour": [],
+"tour": [
+"blendkit"
+],
 "pccheck": [
 "libraries.blendkit"
 ],
@@ -10088,7 +10125,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Profiles"
 },
 {
 "id": "help.backups",

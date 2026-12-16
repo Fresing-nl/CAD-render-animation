@@ -510,13 +510,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The pump skid hung on the AT-40 and lifted 5 m away along the proposed, checked path: the plan sheet is a PDF with page 1 and one page per step (the pick and the end of each step), the SAMPLE mark on every page and a title block; the DXF drawings – a plan and a side view per step – read back with the radius of each step as the crane's own readout gives it",
+   "what": "The pump skid hung on the AT-40 and lifted 5 m away along the proposed, checked path: the plan sheet is a PDF with page 1 and one page per step (the pick and the end of each step), the SAMPLE mark on every page and a title block; the DXF drawings – a plan and a side view per step – read back with the radius of each step as the crane's own readout gives it; a set from the Lifting gear window is named on the sheet and its gear (item, WLL, use, count) is listed, never with the library prefix",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_plan",
-   "code": "bb1fb85a5545c6ab"
+   "code": "d8da7be74c242b68"
   },
   {
    "id": "lifting.user_tests",
@@ -4612,7 +4612,7 @@
   {
    "id": "scene.roads",
    "title": "Roads on the ground: a street, a side street joined to it, a country road",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "full"
    ],
@@ -5228,7 +5228,7 @@
   {
    "id": "heavy.roads",
    "title": "Big ground with a long road: add, drag, the view turning",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "heavy"
    ],
@@ -7113,6 +7113,7 @@
     "tour.exploded_stack",
     "tour.exploded_realistic",
     "tour.bolts_unscrew",
+    "tour.xview_trails",
     "tour.productvideo",
     "tour.assembly_instructions",
     "tour.play_view",
@@ -7215,7 +7216,10 @@
     "tour.fr_mark",
     "tour.learn",
     "tour.lessons",
-    "tour.backups"
+    "tour.backups",
+    "tour.travel_check",
+    "tour.ambientcg",
+    "tour.blendkit"
    ]
   },
   "functions.read_repo.lines": [
