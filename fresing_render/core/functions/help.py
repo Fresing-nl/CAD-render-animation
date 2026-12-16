@@ -17,7 +17,7 @@ fn(id="settings.side_look", order=210, common=True, task_ws=('essentials', 'sale
    pccheck=("panel.side_look",), since="0.2.440")
 fn(id="learn.hub", order=230, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Learning hub", title="Learning hub: View, Show me or Build it yourself in one click", family="help",
    panel="FRESING_PT_hub", button="fresing.hub_mode", guide="learning-hub", pccheck=("panel.two",), lesson="ws_education:2", since="0.2.197", changed="0.2.555")
-fn(id="learn.list", order=250, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My learning list: guide, Learning hub and done, ticked by itself after use on 3 days",
+fn(id="learn.list", short="Learning list", order=250, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My learning list: guide, Learning hub and done, ticked by itself after use on 3 days",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.learn_window", guide="learning-list", tour=("learn",),
    pccheck=("app.learning",), since="0.2.160", changed="0.2.197")
 
@@ -69,7 +69,7 @@ fn(id="help.demo", order=2700, common=True, task_ws=('essentials', 'sales', 'qui
 fn(id="help.demo_kits", order=2710, title="Demo kits: add a demo project from a zip, make it, remove it", family="help",
    panel="TOPBAR_MT_help", button="fresing.demo_kit_add", guide="demo-kits", pccheck=("demo.kit",), since="0.2.178",
    workspaces=_WORK + ("lifting",))          # not in the Client view: a kit is code that runs in the app
-fn(id="help.start_here", order=2720, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Fresing menu: Learning hub, What's new, guide, checks in one place", family="help",
+fn(id="help.start_here", short="Start here", order=2720, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Fresing menu: Learning hub, What's new, guide, checks in one place", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.tour_take", guide="start-here", tour=("start_here",),
    pccheck=("app.start_here",), since="0.2.155", changed="0.2.197")
 fn(id="help.welcome", order=2730, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Welcome", title="Welcome for a new user: take the Learning hub", family="help", panel="TOPBAR_MT_fresing",
@@ -96,7 +96,7 @@ fn(id="help.view_whole", order=2770, short="Whole model", title="Show the whole 
 fn(id="help.view_pointer", order=2780, short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
    "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
    family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
-   pccheck=("app.view_nav",), since="0.2.426", changed="0.2.539")      # task 0525: Settings > General > View switches it off
+   pccheck=("app.view_nav", "app.view_heals"), since="0.2.426", changed="0.2.579")      # task 0525: Settings > General > View switches it off
 # task 0553b: the row Part · Sub · 1 · 2 · 3 · Top beside the breadcrumb of the picked part, and Page Up / Page Down
 fn(id="help.pick_row", order=2785, short="Pick level", title="What a click picks: the row Part · Sub · 1 · 2 · 3 · Top in the "
    "3D view's header, the breadcrumb of the picked part, Page Up / Page Down one level up / down – kept for you",
@@ -153,14 +153,16 @@ fn(id="settings.keys", order=2870, common=True, task_ws=('essentials', 'sales', 
 fn(id="help.units", order=2875, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Units", title="Units: Metric or Imperial for "
    "your screen, or your own named set; a unit and decimals per kind of measurement, decimal comma or point, kn or kt; "
    "a project's Units for outputs; Fresing > Units", family="help", panel="TOPBAR_MT_fresing", button="fresing.units_use",
-   guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480")          # task 0536b
+   guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480", changed="0.2.582")  # task 0536b, 0705
 
 fn(id="help.units_org", order=2877, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Company units", title="Company units: a company's or "
    "department's unit presets from its set-up file, read-only with their badge, Copy to mine; its standard for whoever "
    "has not chosen and for a new project's Units for outputs", family="help", panel="TOPBAR_MT_fresing",
-   button="fresing.units_copy", guide="units-organisation", since="0.2.506")          # task 0536c
+   button="fresing.units_copy", guide="units-organisation", tour=("units_tab",),
+   pccheck=("app.units",), since="0.2.506")  # task 0536c
+# (task 0705, review 0668 A 14: the organisation's presets are checked inside the PC check's app.units)
 
-fn(id="usage.my_usage", order=2880, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My usage: what you use, time per stage (only while you use the app), time saved (estimate)",
+fn(id="usage.my_usage", short="My usage", order=2880, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My usage: what you use, time per stage (only while you use the app), time saved (estimate)",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.usage_window", guide="my-usage", tour=("usage",),
    pccheck=("app.usage",), since="0.2.158", changed="0.2.201")
 fn(id="help.settings", order=2890, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Settings", title="Fresing Settings: all of the app's settings in one "
@@ -219,8 +221,11 @@ fn(id="settings.libraries", order=3000, common=True, task_ws=('essentials', 'sal
 fn(id="help.travel_check", order=3020, short="Travel check", title="Before a web 3D page or a project copy leaves your PC: assets "
    "whose licence does not allow passing them on are listed – Leave them out, Replace by a grey box or Export anyway; "
    "File > Save Copy… gets the same check", family="help", panel="TOPBAR_MT_file", button="fresing.save_copy",
-   guide="travel-check", pccheck=("libraries.travel_check",), since="0.2.399",
+   guide="travel-check", tour=("travel_check",), pccheck=("libraries.travel_check",), since="0.2.399",
    workspaces=_WORK + ("lifting",))          # task 0512; not the Client view: it saves no copy
+fn(id="help.close_ask", order=3025, short="Save first?", title="Save changes before closing?: asked before New project, Open or Quit with unsaved work",
+   family="help", panel="TOPBAR_MT_file", button="fresing.close_ask", guide="close-ask",
+   since="0.2.587", workspaces=_WORK + ("lifting",))          # task 0560 (0668 D 6), listed by task 0727
 fn(id="looks.use_new", order=3070, short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "
@@ -233,7 +238,7 @@ fn(id="settings.graphics", order=3080, headline=True, short="Graphics card", tit
 fn(id="help.fr_mark", order=3090, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Fr mark", title="The Fr mark at the left of the top bar: About Fresing Render, "
    "Fresing Settings and Blender's own menu", family="help", panel="TOPBAR_MT_fresing_mark", button="fresing.about",
    guide="fr-mark", tour=("fr_mark",), pccheck=("app.fr_mark",), since="0.2.209")
-fn(id="usage.profiles", order=3100, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Profiles: your workspace with the favourites bar and hides as one file", family="help",
+fn(id="usage.profiles", short="Profiles", order=3100, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Profiles: your workspace with the favourites bar and hides as one file", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.usage_export", guide="usage-profiles", pccheck=("app.usage",),
    since="0.2.158", changed="0.2.181")
 

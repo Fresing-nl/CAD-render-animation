@@ -2111,6 +2111,57 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
+@line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
+      what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
+           "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "
+           "(processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands "
+           "inside the hall on a level pad made by the import; judge the empty hall in the picture", order=2582)
+def maker_without_model(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import build, cameras, maker_simple as MS, maker_terrain as M, maker_workshop as MW, \
+        surroundings_first as SF, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
+    MS.make(scene, 30.0, 20.0, 7.0, "pitched", 10.0, doors=2)
+    xs = [p[0] for p in MW.get(scene).nodes.values()]
+    ys = [p[1] for p in MW.get(scene).nodes.values()]
+    _check(abs(min(xs) + max(xs)) < 1e-6 and abs(min(ys) + max(ys)) < 1e-6,
+           "the workshop made without a model is not round the origin")
+    _check(SF.machine_count(scene) == 0 and SF.import_status(scene) == "no model yet",
+           f"1 Import says '{SF.import_status(scene)}' with only the workshop – it counts the doors")
+    _check(SF.section_ok(scene, "FRESING_PT_scene") and not SF.section_ok(scene, "FRESING_PT_structure"),
+           "the side panel's sections do not follow the workshop alone (5 should light up, 2 stay grey)")
+    _check(SF.output_ok(scene, "still"), "Make > Picture refuses the workshop alone")
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check workshop alone")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_without_model", "The workshop alone, no machine yet (processor, draft)",
+                      model_check=False)
+    M.make(scene, 60.0, 60.0, 0.5)
+    M.current(scene).dab("raise", 0.0, 0.0, 12.0, 3.0)
+    M.update(scene)
+    _check(M.pad_settings(scene) == {}, "the terrain made without a machine has a pad")
+    res = bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft")
+    _check(res == {"FINISHED"}, f"the import into the place failed: {res}")
+    from ...blender import panel_cache
+    panel_cache.drop()
+    _check(SF.machine_count(scene) == 1, "the crane did not come in as one machine")
+    pad = M.pad_settings(scene)
+    _check(bool(pad), "the first machine imported into the terrain got no level pad")
+    want, memo = set(SF.machines(scene)), {}
+    mn, mx = build.world_bounds([ob for ob in build.iter_parts(scene) if build.model_root_of(ob, memo) in want])
+    x0, y0, x1, y1 = pad["rect"]
+    _check(x0 <= mn[0] and mx[0] <= x1 and y0 <= mn[1] and mx[1] <= y1, "the pad does not lie under the crane")
+    xs, ys = np.meshgrid(np.linspace(mn[0], mx[0], 5), np.linspace(mn[1], mx[1], 5))
+    _check(float(np.abs(M.current(scene).height(xs, ys)).max()) < 1e-6, "the crane does not stand level on its pad")
+    _check(-15.0 < mn[0] and mx[0] < 15.0 and -10.0 < mn[1] and mx[1] < 10.0,
+           "the crane imported later does not stand inside the workshop")
+    return f"workshop alone rendered in {info['seconds']} s; crane inside the hall on its new pad"
+
+
 @line("maker.terrain_photo", "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)", "0.2.567",
       what="Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, "
            "roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is "
@@ -2189,6 +2240,126 @@ def maker_terrain_photo(ctx):
     ctx.metric("terrain.photo_render", ratio, "x the app's look")
     return (f"swatch '{GPB.TEST_NAME}' (gravel), {len(imgs)} look-ups, back after reopening; render "
             f"{secs['photo']:.1f} s with the photo, {secs['app']:.1f} s with the app's look ({ratio:.2f} ×)")
+
+
+@line("scene.plants", "Surroundings maker: trees, bushes, rocks and grass painted on the ground", "0.2.569",
+      what="Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted "
+           "where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and "
+           "stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked "
+           "out again), the project saved (its plants' points emptied in the file) and opened again (the same plants "
+           "back, point for point); rendered small (processor, draft) from a low camera: judge green trees and "
+           "darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, "
+           "nothing pink or floating", order=2587)
+def maker_plants(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ...blender import maker_scatter as MS, maker_terrain as M, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    ids = MS.set_up_test(scene)
+    ctx.metric("plants.make", _time.perf_counter() - t0, "s")
+    note = MS.check_text(scene)
+    before = MS.check_test(scene)
+    from ...core import scatter as SC
+    _check(all(before[i] > 0 for i, ly in enumerate(MS.layers(scene)) if not SC.KINDS[ly.kind].dense),
+           "a painted layer has no plants: " + note)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    others = {lid: MS.layer_points(scene, lid)["x"].copy() for kind, lid in ids.items() if kind not in ("bush", "grass")}
+    t0 = _time.perf_counter()
+    MS.paint(scene, ids["bush"], cx + 30.0, cy - 34.0, 4.0)
+    dab = (_time.perf_counter() - t0) * 1000.0
+    ctx.metric("plants.bush_touch", dab, "ms")
+    for lid, xs in others.items():
+        _check(np.array_equal(MS.layer_points(scene, lid)["x"], xs), "a bush touch changed another layer's plants")
+    want = MS.check_test(scene)
+    blend = os.path.join(ctx.work, "maker_plants.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    size = os.path.getsize(blend) / 1e6
+    ctx.metric("plants.project", size, "MB")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MS.check_test(scene) == want, "the plants differ after saving and opening the project")
+    s = scene.fresing
+    t = M.current(scene)
+    gz = float(t.height(np.array([cx - 5.0]), np.array([cy - 62.0]))[0])
+    cam = bpy.data.objects.new("PC check plants", bpy.data.cameras.new("PC check plants"))
+    scene.collection.objects.link(cam)
+    cam.location = (cx - 5.0, cy - 62.0, gz + 9.0)
+    cam.rotation_euler = Euler((np.radians(80.0), 0.0, np.radians(-10.0)))
+    cam.data.lens = 30.0
+    scene.camera = cam
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "maker_plants.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "maker_plants", "Trees, bushes, rocks and grass round the test crane (processor, draft)",
+                model_check=False)
+    return f"{note}; a bush touch {dab:.0f} ms; project {size:.1f} MB; render {info['seconds']} s"
+
+
+@line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",
+      what="The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with "
+           "kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn "
+           "as a ribbon of its own; the ground faces under them hidden, none missing and none showing through (rays "
+           "straight down, the T-junction included), a point of the side street dragged (the time), saved and opened "
+           "again; rendered small (processor, draft): judge the grey roads with white lines on the green ground, the "
+           "side street's kerbs turning onto the street, no green showing through", order=2588)
+def roads_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_roads as MR, maker_terrain as M, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    MR.set_up_test(scene)
+    ctx.metric("roads.add3", _time.perf_counter() - t0, "s")
+    got = MR.check_test(scene)
+    _check(got[0] == 3, f"{got[0]} road ribbons instead of 3 (street, side street, country road)")
+    _check(got[2] > 1000, f"only {got[2]} ground faces are hidden under the roads")
+    _check(all(ob.hide_select for ob in MR.ribbons(scene)), "a road ribbon can be clicked (it must not be selectable)")
+    miss = MR.ground_missing(scene)
+    _check(miss == 0, f"{miss} places under the roads have neither ground nor road (a hole)")
+    up = MR.ground_through(scene)
+    _check(up < 0.0, f"the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    side = t.stamp("Side street")
+    x, y = side.points[0]
+    t0 = _time.perf_counter()
+    MR.drag_point(scene, "Side street", 0, (x + 2.0, y))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.drag", drag, "s")
+    _check(MR.ground_missing(scene) == 0 and MR.ground_through(scene) < 0.0,
+           "after dragging the side street the ground shows through it or has a hole")
+    want = MR.check_test(scene)
+    blend = os.path.join(ctx.work, "scene_roads.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MR.check_test(scene) == want, f"the roads differ after saving and opening: {MR.check_test(scene)} "
+                                         f"instead of {want}")
+    _check(MR.ground_missing(scene) == 0, "after opening the project the ground under a road has a hole")
+    note = MR.check_text(scene)
+    t = M.current(scene)
+    p = MR._rel(t, ((-26.0, -40.0), (26.0, -40.0), (-26.0, -10.0), (26.0, -10.0)))
+    z = float(np.mean(t.height_fine(np.array([q[0] for q in p]), np.array([q[1] for q in p]))))
+    pts = np.array([(x, y, z) for x, y in p] + [(p[0][0], p[0][1], z + 2.0)])
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check roads", points=pts)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_roads.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_roads", "Roads on the ground round the test crane (processor, draft)",
+                model_check=False)
+    return f"{note}; a drag {drag:.2f} s; render {info['seconds']} s"
 
 
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",

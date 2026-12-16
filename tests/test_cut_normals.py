@@ -14,6 +14,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import cut_normals as CN
 
 MM = 0.001
@@ -374,11 +376,9 @@ def test_twenty_thousand_triangles_are_quick():
     i = (np.arange(g - 1)[:, None] * g + np.arange(g - 1)[None, :]).ravel()
     t = np.vstack([np.c_[i, i + 1, i + g + 1], np.c_[i, i + g + 1, i + g]]).astype(np.int32)
     assert len(t) == 20000
-    best = 1e9
-    for _ in range(3):
-        t0 = time.perf_counter()
-        n = CN.corner_normals(v, t)
-        best = min(best, time.perf_counter() - t0)
+    got = {}
+    took, y = steady.best(lambda: got.update(n=CN.corner_normals(v, t)))     # task 0745b: processor time, best of 3,
+    best, n = steady.scaled(took, y), got["n"]                               # on the yardstick
     assert best < 0.25, f"{best * 1000:.0f} ms"
     assert angle(n, np.repeat(face_normals(v, t), 3, axis=0)).max() < 15.0        # a smooth surface
 

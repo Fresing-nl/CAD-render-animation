@@ -39,7 +39,7 @@ fn(id="scene.maker_looks", order=1491, title="Workshop looks: cladding, brick, c
    manual_estimate=("use", 2400, "make real-looking cladding, roof and floor materials for a machine hall"))  # task 0621f
 fn(id="scene.maker_weather", order=1492, title="Workshop weather: New, Used or Old – dirt, streaks and wear",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_weather", guide="workshop-looks",
-   tour=("maker_workshop_looks",), since="0.2.529", short="Workshop weather",
+   tour=("maker_workshop_looks",), since="0.2.529", changed="0.2.580", short="Workshop weather",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0621f
 fn(id="scene.screens", task_ws=("sales",), order=1495, title="Screens: a video playing on a flat face of the model", family="scene",
    panel="FRESING_PT_screens", button="fresing.screen_add", guide="screens", tour=("screen",),
@@ -70,9 +70,13 @@ fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan
    tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", changed="0.2.537", short="Floor plan",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
+fn(id="scene.surroundings_first", order=1500.5, title="Start with the place: a workshop or terrain without a model, the machine later",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-first",
+   pccheck=("maker.without_model",), since="0.2.577", short="Place first",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                               # task 0746
 fn(id="scene.maker_walls", order=1501, title="Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop",
-   tour=("maker_workshop",), pccheck=("maker.workshop",), since="0.2.486", short="Workshop walls",
+   tour=("maker_workshop",), pccheck=("maker.workshop",), since="0.2.486", changed="0.2.577", short="Workshop walls",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model the machine hall's walls, roof and floor round the machine"))   # task 0620
 fn(id="scene.maker_rooms", order=1502, title="Workshop: rooms, roofs, lamps and columns; Shell or Full",
@@ -85,11 +89,12 @@ fn(id="scene.maker_openings", order=1503, title="Workshop: doors and windows, al
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in the hall",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-machine",
-   tour=("maker_workshop",), since="0.2.486", changed="0.2.568", short="Place machine",
+   tour=("maker_workshop",), since="0.2.486", changed="0.2.580", short="Place machine",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
-   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.474", changed="0.2.537", short="Terrain",
+   tour=("outdoor_terrain", "roads"), pccheck=("maker.terrain", "scene.roads"), since="0.2.474", changed="0.2.577",
+   short="Terrain",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
 fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
@@ -113,17 +118,22 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    tour=("maker_doors",), pccheck=("maker.doors",), since="0.2.499", changed="0.2.561", short="Doors that open",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
-fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
+fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
    since="0.2.360", changed="0.2.551", workspaces=("offshore", "education", "product"))    # task 0702: a new project on North Sea
-fn(id="scene.sea_more", order=1520, title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
-   panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
+fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
+   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", short="Plants and rocks",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
+fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
 fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your company's", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
    since="0.2.360", workspaces=("offshore", "education"))
-fn(id="scene.sea_fine", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
+fn(id="scene.sea_fine", short="Fine sea", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
    family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
    tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", changed="0.2.551", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
@@ -223,11 +233,11 @@ fn(id="scene.ambientcg", order=3055, task_ws=('sales',), short="ambientCG", titl
    "gentle on their one-person server: the list read at most once a day and searched on this PC, one request at a time, "
    "a pause that grows after a failure, a file downloaded only on Use or Keep…; a server that is down is one grey line; "
    "nothing asked with online access off or a company set-up that switches online sources off", family="scene",
-   panel="FRESING_PT_scene", button="fresing.ambientcg_resolution", guide="ambientcg", pccheck=("assets.ambientcg",),
+   panel="FRESING_PT_scene", button="fresing.ambientcg_resolution", guide="ambientcg", tour=("ambientcg",), pccheck=("assets.ambientcg",),
    since="0.2.522", workspaces=_WORK + ("lifting",))          # task 0510
 fn(id="scene.blendkit", order=3060, short="Blendkit", title="Blendkit in the Assets window: a line under the Source list – Get… "
    "opens Blendkit's own page where you install their add-on and sign in with your own account, Open shows their "
    "panel (search, drag and drop) – and what you download from them shows up in the window as \"Blendkit (on this "
    "PC)\" with the licence their file gives; a company's set-up file can hide it", family="scene",
-   panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", pccheck=("libraries.blendkit",),
+   panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", tour=("blendkit",), pccheck=("libraries.blendkit",),
    since="0.2.437", workspaces=_WORK + ("lifting",))          # task 0511

@@ -38,10 +38,10 @@ fn(id="flex.draw_hose", order=940, task_ws=('builder',), title="Draw a hose or c
 fn(id="flex.draw_chain", order=950, task_ws=('builder',), title="Draw a drag chain between two brackets", family="machines", panel="FRESING_PT_flex",
    button="fresing.flex_draw", text="Draw drag chain", guide="draw-chain", tour=("drawn_chain",),
    pccheck=("motion.drawn",), since="0.2.180")
-fn(id="flex.replace_cad", order=960, task_ws=('builder',), title="A drawn hose, chain or cable replaces the simplified CAD part", family="machines",
+fn(id="flex.replace_cad", short="Drawn hose", order=960, task_ws=('builder',), title="A drawn hose, chain or cable replaces the simplified CAD part", family="machines",
    panel="FRESING_PT_flex", button="fresing.drawn_replace", guide="replace-cad", tour=("drawn_replace",),
    pccheck=("motion.drawn",), since="0.2.180")
-fn(id="flex.avoid", order=970, task_ws=('builder',), title="Hoses and cables avoid other parts: they lie on them instead of going through",
+fn(id="flex.avoid", short="Hose avoids", order=970, task_ws=('builder',), title="Hoses and cables avoid other parts: they lie on them instead of going through",
    family="machines", panel="FRESING_PT_flex", prop="avoid", text="Avoid other parts", guide="flex-avoid",
    tour=("flex_avoid",), pccheck=("motion.flex_avoid",), since="0.2.225",
    manual_estimate=("use", 1800, "reshape the hose by hand at every key frame where it would go through a part"))

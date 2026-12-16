@@ -798,7 +798,7 @@ def _reconcile_new(t, g, load, new, ids):
         _remove_node(t, x)
     if tgt is None:
         if kind in LS.STARTS and not copies:
-            nid = GL.add_root(g, kind)
+            nid = GL.add_root(g, kind, sling_numbers(kind, None))
             write(g, load, "tandem")
             build(g, t, select=nid)
             say(f"A second {GL.word(kind)} beside the first: a tandem lift (shown). For a lift with two or three cranes press Multi-crane lift… at the top.")
@@ -830,12 +830,22 @@ def _reconcile_new(t, g, load, new, ids):
         build(g, t)
         say(d.message, True)
         return ("new", kind, tgt, False)
-    nid = GL.apply(g, d, kind)
-    _same_on(g, targets, kind)
+    numbers = sling_numbers(kind, None)                # task 0657b: a new sling from the company's table
+    nid = GL.apply(g, d, kind, numbers=numbers)
+    _same_on(g, targets, kind, numbers)
     write(g, load, "snap")
     build(g, t, select=nid)
     say(GL.snap_words(g, d, kind) + _on_all(g, targets))
     return ("new", kind, tgt, True)
+
+
+def sling_numbers(kind: str, numbers: dict | None) -> dict | None:
+    """Task 0657b: a new round or web sling takes the Default row of the company's sling table in use (its colour and
+    size stamped into the node, ``sling_tables.new_numbers``); every other piece keeps ``numbers``."""
+    if kind not in ("round_sling", "web_sling"):
+        return numbers
+    from . import sling_tables
+    return sling_tables.new_numbers(kind, numbers)
 
 
 def _same_on(g, targets, kind, numbers=None) -> None:
@@ -907,10 +917,26 @@ def _take_back() -> None:
         bpy.app.timers.register(_step_again(False), first_interval=0.0)
 
 
+def _names_a_load(t) -> bool:
+    """Task 0722: whether the load the canvas names is there. A canvas whose load is gone (the tour's lifting project:
+    its set's load was taken out after the canvas was made) can never match a text: it is not 'half done', and an undo
+    must not step on past it."""
+    kind, _, name = t.get(LOAD_KEY, "").partition(":")
+    if kind == "OB":
+        return bpy.data.objects.get(name) is not None
+    if kind == "SC":
+        return bpy.data.scenes.get(name) is not None
+    if kind == "LD":
+        sname, _, lname = name.partition("\t")
+        sc = bpy.data.scenes.get(sname)
+        return sc is not None and any(x.name == lname for x in sc.fresing.lifting.loads)
+    return True
+
+
 def _half_done(t) -> bool:
     """True when the canvas does not match the text: one of Blender's own steps inside a drop (Add node, Move,
     Delete) that our snap step follows. Such a step shows nothing the user made."""
-    if t is None:
+    if t is None or not _names_a_load(t):
         return False
     try:
         want = expected(graph(load_of(t)))
@@ -2125,6 +2151,7 @@ def add(kind: str, under: str | None = None, numbers: dict | None = None, push: 
     if lock_on():
         say(CLIENT, True)
         return Added(False, None, CLIENT)
+    numbers = sling_numbers(kind, numbers)              # task 0657b
     under = under if under is not None else selected()
     if not g.nodes and kind in LS.STARTS:
         nid = GL.add_root(g, kind, numbers)

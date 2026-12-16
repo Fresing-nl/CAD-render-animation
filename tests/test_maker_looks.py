@@ -246,3 +246,57 @@ def test_the_weather_restyles_every_part():
     ML.set_weather(sc, "new")
     ages = {ob.data.materials[i]["fr_ws_age"] for ob in MW.objects(sc).values() for i in set(_faces(ob).tolist())}
     assert ages == {"new"}
+
+
+# ------------------------------------------------------------------------------------- task 0725: the doors' weather
+
+def _door_ages(sc):
+    ML = _ML()
+    out = set()
+    for ob in ML.door_pieces(sc):
+        mats = ob.data.materials
+        for i in set(_faces(ob).tolist()):
+            m = mats[i] if i < len(mats) else None
+            if m is not None and "fr_ws_key" in m:
+                out.add(m["fr_ws_age"])
+    return out
+
+
+def test_the_weather_reaches_every_door_and_a_door_made_later():
+    """0666 B 0621a-1 / -2: New / Used / Old reached the workshop's own parts, never the doors (models of their own) –
+    and the weather check did not look at them."""
+    from fresing_render.blender import ui_maker_looks as UL
+    sc = _scene()
+    MW, ML = _MW(), _ML()
+    MW.new_from(sc, W.example())
+    assert ML.door_pieces(sc), "the example's rollers and doors are made as models"
+    assert _door_ages(sc) == {"used"}
+    for weather in ("old", "new", "used", "old"):
+        UL.set_weather(sc, weather)
+        assert _door_ages(sc) == {weather}, weather
+        assert f"weather {UL.WEATHER_WORDS[weather][0]}" in UL.check_test(sc)
+    # a door made later wears the weather that stands (the hook runs after every build)
+    ws = MW.get(sc)
+    n = len(ML.door_pieces(sc))
+    MW.add_opening(sc, ws.walls[0].id, 3.0, kind="door")
+    assert len(ML.door_pieces(sc)) > n
+    assert _door_ages(sc) == {"old"}
+    # the check fails when a door keeps another weather (as every door did before 0725)
+    piece = ML.door_pieces(sc)[0]
+    ML.dress(piece, "new")
+    with pytest.raises(RuntimeError, match="a door"):
+        UL.check_test(sc)
+
+
+def test_a_door_face_with_an_own_material_keeps_it():
+    sc = _scene()
+    MW, ML = _MW(), _ML()
+    MW.new_from(sc, W.example())
+    piece = ML.door_pieces(sc)[0]
+    own = bpy.data.materials.new("my door paint")
+    piece.data.materials.append(own)
+    mi = _faces(piece)
+    mi[0] = len(piece.data.materials) - 1
+    piece.data.polygons.foreach_set("material_index", mi)
+    ML.set_weather(sc, "old")
+    assert piece.data.materials[_faces(piece)[0]] == own

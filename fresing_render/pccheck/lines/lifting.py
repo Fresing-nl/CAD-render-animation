@@ -11,7 +11,7 @@ import os
 import shutil
 import time
 
-from ..checks import (CRANE_A, DATA, line, _check)  # noqa: F401
+from ..checks import (CRANE_A, DATA, line, _check, _tandem_beam)  # noqa: F401
 
 
 LOADS = os.path.join(DATA, "test_loads.step")          # task 0231: the invented loads (pump skid, container)
@@ -331,6 +331,48 @@ def lifting_wrap(ctx):
     return msg
 
 
+@line("lifting.wrap_spreader", "Slings round a part from a spreader: a box beam under the SB-10, Put on the load, hung on the hook", "0.2.590",
+      what="Task 0655d: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without "
+           "the window – the card 'Beam + 2 slings round a part' (the built-in spreader beam SB-10, two web slings 1 t x "
+           "2 m choked with pads), each sling's spot clicked on the beam from above, Put on the load (two slings, the "
+           "spreader, its two top legs and the link drawn) – then hung on the AT-40's hook: the beam level under the "
+           "spreader, no C4 row red, Rigging's row per sling; a small picture of it (processor, draft)", order=247)
+def lifting_wrap_spreader(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting, lifting_rig
+    from ...blender.tour_sets import lifting_wrap as TW
+    from ...blender.tour_sets import lifting_wrap_spreader as TS
+    from ..checks import _cpu_still, _small_output
+    scene = ctx.fresh(os.path.join(DATA, "test_wrap.step"))
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TW.WRAP_CRANE), (*TW.WRAP_CRANE_AT, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    lifting._update()
+    t0 = time.time()
+    ld, put = TS.set_up_example(scene, c, hang=False)
+    t_put = time.time() - t0
+    _check(not put.blocked, "Put on the load was stopped by a red check")
+    _check(len(put.objects) == 2, f"{len(put.objects)} slings drawn by Put on the load: 2 expected")
+    _check(len(put.spreader) >= 3, f"{len(put.spreader)} spreader pieces drawn by Put on the load: 3 or more expected")
+    _check(put.rating.rating > 0, "Put on the load gave no rating")
+    t1 = time.time()
+    p = lifting.above_load(scene, ld, rigging=True, crane=c)
+    _check(p is not None, "the AT-40 does not reach above the beam")
+    a = lifting.hook_to(scene, c, p, ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    lifting._update()
+    t_hang = time.time() - t1
+    msg = TS._check_lifting_wrap_spreader(scene)
+    _small_output(scene.fresing)
+    cam = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check wrap spreader", points=TS._points(scene))
+    scene.camera = cam
+    _cpu_still(ctx, scene, "lifting_wrap_spreader", "A box beam on two slings under the SB-10, on the AT-40's hook (processor, draft)")
+    ctx.metric("card to Put on (2 clicks, spreader)", round(t_put, 2), "s")
+    ctx.metric("hook + hang under the spreader", round(t_hang, 2), "s")
+    return msg
+
+
 @line("lifting.gear_fold", "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold", "0.2.450",
       what="The pump skid of test_loads.step as a load on the card '4 legs' (task 0548): the canvas draws one leg with "
            "\"× 4\", a swivel added to the drawn leg's shackle goes to all four legs in one change, the badge unfolds "
@@ -400,45 +442,6 @@ def lifting_gear_fold(ctx):
     ctx.metric(f"the {len(gb.nodes)}-node set folded and drawn", round(ms, 1), "ms")
     return (f"4 legs: 5 nodes drawn with × 4, a swivel on all 4 legs, unfold 14 / fold 5; {len(gb.nodes)} nodes: "
             f"{full} → {cols} columns, {len(t.nodes)} drawn, {ms:.0f} ms")
-
-
-def _tandem_beam(ctx):
-    """0610's lift, shared by lifting.multi_slider and lifting.multi_sheet: two AT-100s "West" and "East" and a 12 t
-    beam 9 m long on two lift points, proposed (lift 1.5 m, travel 3 m, set down). Returns (scene, ld, it, seconds)."""
-    import bpy
-    import numpy as np
-    from mathutils import Vector
-
-    from ...blender import lifting, lifting_multi, lifting_rig, workspaces
-    from ...core import lifting_multi as MM
-    bpy.ops.wm.read_homefile(use_empty=True)
-    workspaces.use_all(bpy.context.scene)
-    scene = bpy.context.scene
-    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
-    lifting.forget()
-    lib = os.path.join(DATA, "lifting", "AT-100")
-    c1 = lifting.place(bpy.context, lib, (-6.0, -10.0, 0.0), 0.0, "West")
-    c2 = lifting.place(bpy.context, lib, (6.0, -10.0, 0.0), 0.0, "East")
-    for c in (c1, c2):
-        lifting.apply_pose(scene, c, "Set up")
-    ld = lifting.new_box(scene, (9.0, 0.6, 1.0), 12.0, location=(0.0, 0.0, 0.0), name="Beam")
-    lifting._update()
-    for x in (-4.0, 4.0):
-        lifting_rig.add_point(scene, ld, ld.box, np.array(ld.box.matrix_world @ Vector((x, 0.0, 1.0))))
-    for p in ld.points:
-        p.length = 5.0
-    it = lifting_multi.add(scene, ld, [c1, c2], "Beam in tandem")
-    for r in it.cranes:
-        r.limit, r.limit_by = 75.0, "PC check"
-    it.plumb_limit, it.plumb_by = 2.0, "PC check"
-    lifting_multi.hold(it, ld.points[0].name, "West")
-    lifting_multi.hold(it, ld.points[1].name, "East")
-    lift = lifting_multi.core_lift(scene, it, with_motions=False)
-    t0 = time.time()
-    pr = lifting_multi.propose(scene, it, MM.tandem_poses(lift, lift_by=1.5, travel=(0.0, 3.0), set_down=0.5))
-    t_propose = time.time() - t0
-    _check(not pr.problems, "Propose: " + "; ".join(pr.problems[:2]))
-    return scene, ld, it, t_propose
 
 
 @line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.467",
@@ -755,7 +758,8 @@ def lifting_zones(ctx):
       what="The pump skid hung on the AT-40 and lifted 5 m away along the proposed, checked path: the plan sheet is a "
            "PDF with page 1 and one page per step (the pick and the end of each step), the SAMPLE mark on every page "
            "and a title block; the DXF drawings – a plan and a side view per step – read back with the radius of each "
-           "step as the crane's own readout gives it", order=290)
+           "step as the crane's own readout gives it; a set from the Lifting gear window is named on the sheet and its "
+           "gear (item, WLL, use, count) is listed, never with the library prefix", order=290)
 def lifting_plan(ctx):
     import bpy
 
@@ -797,6 +801,23 @@ def lifting_plan(ctx):
     _check(text.count("Prepared with") == got["pages"], "a page without its title block")
     _check("Sling legs as hung" in text and "Angle from vertical" in text,     # task 0691
            "the plan sheet has no table of the sling legs' forces and angles")
+    # task 0727 (0667 gear #6): a set from the Lifting gear window is named on the sheet and its gear listed
+    from ...blender import gear_nodes as GN
+    from ...core import lifting_set as LSET
+    gset = LSET.template("4 legs")
+    gset.extra["name"] = "builtin:CH8-4L-10"
+    GN.set_graph(ld, gset, "card")
+    try:
+        got2 = PL.write_pdf(scene, os.path.join(out, "plan_gear.pdf"))
+        data2 = open(got2["path"], "rb").read()
+        text2 = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                        for m in re.finditer(rb"stream\n(.*?)\nendstream", data2, re.S) if m.group(1)[:1] == b"x")
+        text2 = text2.replace("\\(", "(").replace("\\)", ")")
+        for word in ("Lifting gear", "Chain leg 10 mm", "Bow shackle", "weakest"):
+            _check(word in text2, f"the printed gear list has no '{word}'")
+        _check("builtin:" not in text2, "the printed gear list shows the library prefix 'builtin:'")
+    finally:
+        del ld[GN.KEY]
     dx = PL.write_dxf(scene, os.path.join(out, "drawings"))
     ctx.metric("drawings (DXF)", round(dx["seconds"] * 1000.0), "ms")
     _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")

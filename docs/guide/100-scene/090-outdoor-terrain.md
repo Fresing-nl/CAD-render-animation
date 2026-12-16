@@ -21,10 +21,18 @@ stands level on a flat **pad** in the middle.
 4. **View** – **3D**, **Map** (see [the map](#terrain-map)) or **Camera** (through the scene's camera, as the picture will show it).
    The painted ground kinds show in the plain (solid) 3D view too, each in its swatch's colour.
 
-**The pad.** When the terrain is made, a flat concrete pad is laid under every model, reaching **Pad margin**
+**The pad.** When the terrain is made, a flat concrete pad is laid under every machine, reaching **Pad margin**
 (2 m) beyond it and blending back into your own ground over **Pad slope** (6 m) – both in **More**. Brushes never
-tilt the machine: next to the pad your ground blends into it. If you move the machine later, the tab says "The
-machine has moved off its pad": press **Fit the pad to the machine**.
+tilt the machine: next to the pad your ground blends into it. What the workshop makes itself never gets one. The
+line above **Fit the pad to the machine** says what is true: "No level pad yet", "The machine stands on its level pad"
+or "The machine has moved off its pad" – then press **Fit the pad to the machine**.
+
+**Start with the place** ([more](#surroundings-first)). You can make the ground before there is a machine: **Fresing** > **Surroundings maker…**
+works in an empty project. The ground then has no pad ("No level pad yet – the first machine you import gets one").
+Shape it, paint it, render it (Make > **Picture** frames the ground). The first machine you import gets its level pad
+by itself, cut into whatever hill stands there, and the import's message says so; one **Ctrl+Z** takes the machine and
+the pad away together. A pad you already have is left alone – the message tells you to **Fit the pad** when the machine
+is not on it.
 
 **Small projects.** The project keeps only what you did – the heights you made and the paint, about 1.5 MB for a
 250 m ground – and makes the ground's shape again when the project opens (about half a second). A project with a
@@ -92,3 +100,21 @@ shows in a picture. **View: 3D** puts the view back as it was.
 
 <img src="img/maker_terrain_map.png" alt="View: Map – the ground from straight above in green, a patch painted with gravel beside the crane, and the crane's pad">
 
+
+<a id="terrain-plants"></a>
+#### Trees, bushes, rocks and grass
+
+The ground can carry **plant layers**: broadleaf trees, conifers, bushes, boulders, stones and grass, up to eight
+layers. A new layer is empty – you paint where it grows, and the plants stand where you painted: each kind keeps its own
+spacing, grows only on the ground kinds it likes (trees on grass, not on concrete; stones on gravel) and not on steep
+slopes, and nothing grows on the machine's pad. Painting again moves only the plants under the brush; the others stay
+exactly where they were, also after saving and opening the project.
+
+The view stays quick with many trees: plants are worked out only where the camera looks (and a ring round it, for
+their shadows), far trees are drawn as simple shapes in the 3D view, and grass is made only near the camera – it thins
+out from about 15 m and is gone beyond about 45 m, so a far meadow is the ground's own grass colour. A picture always
+renders the full plants. A plant layer may also scatter one of your own props from the asset picker; the travel check
+lists it like any other picked item.
+
+The plants' buttons in the **Outdoor** tab come in a later update; the test tour's stop "Trees, bushes, rocks and grass"
+shows a painted example. The shapes are simple for now – more realistic trees follow.

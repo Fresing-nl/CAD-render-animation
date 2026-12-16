@@ -2,7 +2,8 @@
 
 Only the **model roots** move (``panel_cache.model_roots``; never a part – 0468), all models together, keeping their
 places to each other (owner's Q4, 11 Dec 2026). R, or the wheel with Ctrl, turns it 15°; Esc or a right click puts it
-back. A root is never a free move, so a Build keeps the place. One undo step at the click (CLAUDE.md 8, task 0565:
+back. A root is never a free move, so a Build keeps the place. The click makes the floor's wear map again once (task
+0725: the truck lanes keep clear of where it stands), never while the mouse moves. One undo step at the click (CLAUDE.md 8, task 0565:
 Ctrl+Z is swallowed while the tool runs, and no ``UNDO`` flag – the step is pushed by hand).
 """
 
@@ -111,6 +112,11 @@ class FRESING_OT_ws_machine(bpy.types.Operator):
             return {"CANCELLED"}
         if event.type == "LEFTMOUSE" and event.value == "PRESS" and f is not None:
             maker_window.done()
+            from . import maker_looks_floors          # task 0725: the floor's truck lanes clear of it – once, here
+            try:
+                maker_looks_floors.machine_moved(context.scene)
+            except Exception:  # noqa: BLE001 – the floor's wear never stops the placing
+                pass
             from .ops_panels import undo_step
             undo_step("Place the machine")
             self.report({"INFO"}, "The machine is placed: " + self._label())

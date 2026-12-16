@@ -291,10 +291,27 @@ A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** i
 
 After a model update the slings are made again round the same spots by themselves; a spot whose part changed under it
 is amber ("pick the spot again"), a part that left the model red. For now a set has either lifting points or slings
-round a part (not both). Slings round a part may hang from a spreader's padeyes – every one of them, from one
-spreader (the words say so otherwise): Put on the load draws the spreader, its top legs and the link too, the
-spreader's node shows how much of its WLL is used (red above it), and a choke hanging more than 5° off the plumb from
-its padeye is amber on its end's node.
+round a part (not both). Slings round a part may also hang from a spreader's padeyes (next section).
+
+<a id="lifting-wrap-spreader"></a>
+#### Slings round a part from a spreader
+
+<img src="img/gear_wrap_spreader.png" alt="The Lifting gear window with the card Beam + 2 slings round a part: the set on the canvas runs from the crane hook through the spreader to two web slings ending in 'A · choke' and 'B · choke'; on the right the box beam with both slings choked round it, hanging from the spreader's two padeyes">
+
+A long beam hung by two slings round it from a spreader beam hangs level and is not squeezed. In the Lifting gear window:
+
+1. **Start from the card** *Beam + 2 slings round a part*: the built-in spreader beam SB-10 (4 m, 10 t) with two web
+   slings (1 t, 2 m, choked, with pads), each ending in a node **Round a part**. Or put a **Round a part** end under a sling
+   that hangs from a spreader's padeye.
+2. **Click the beam** in the load's view, once for each sling – as for any sling round a part (the section before).
+   Click near the spreader's padeyes (2 m either side of the middle for the card's SB-10): a sling more than 5° off the
+   plumb is amber on its end's node.
+3. **Put on the load** draws the slings round the beam *and* the spreader above them, its two top legs and the link;
+   the spreader's node shows how much of its WLL is used (the load and the slings under it; red above it). A set
+   may use one spreader only, and all of its slings must hang from it (the words say so otherwise).
+4. In 8 Lifting plan > Rigging, **Hang on the hook** hangs the beam on the crane by the spreader: the spreader, its top legs and the link ride on the hook, and Rigging adds the
+   spreader's C4 row (the load and the slings under it against its WLL) and the top legs' row. **Above the load**
+   leaves room for the slings and the spreader over them.
 
 <a id="lifting-own-gear"></a>
 ### Make your own lifting gear

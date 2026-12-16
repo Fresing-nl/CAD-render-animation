@@ -65,6 +65,8 @@ _STATE = {"sea": {}}                    # runtime: per cable the last solve's nu
 def forget() -> None:
     _STATE["sea"].clear()
     _STATE.get("moment", {}).clear()
+    from . import lay_stations                  # (task 0532d: the stations' tables go with the sea's numbers)
+    lay_stations.forget()
 
 
 def _paths():
@@ -1346,6 +1348,11 @@ def numbers(scene, item) -> dict:
     out["current"] = current_words(scene, item, got, k)        # (task 0403: "" in still water)
     if out["height"] < NO_HANG or out["hanging"] < NO_HANG:     # lying on the seabed: no tension to give (task 0187,
         out["top"] = out["bottom"] = None                       # bug hunt 6 row 14: 16,802 kN from a height of 0)
+    try:                                        # task 0532d: the pull at each station and the tightest bend (labels)
+        from . import lay_stations
+        out.update(lay_stations.values(scene, item))
+    except Exception as exc:                    # noqa: BLE001 - a number never stops a draw
+        print("Fresing Render: the stations' numbers not read:", exc)
     return out                                  # (it is drawn by the panel: it must not write anything)
 
 
@@ -1384,8 +1391,10 @@ def _moment(scene, item):
     k = min(max(int(scene.frame_current) - first, 0), len(rel) - 1)
     keep = _STATE["sea"].get(paths._k(scene, item))
     try:
-        paths._solve_item(scene, item, rel[k:k + 1], first=first + k)
+        res = paths._solve_item(scene, item, rel[k:k + 1], first=first + k)
         hit = _STATE["sea"].get(paths._k(scene, item))
+        from . import lay_stations              # task 0532d: the stations of this frame for the panel and labels
+        lay_stations.remember_moment(scene, item, res, first + k)
     finally:
         if keep is not None:
             _STATE["sea"][paths._k(scene, item)] = keep

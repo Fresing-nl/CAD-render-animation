@@ -333,11 +333,18 @@ def _band(part, item) -> None:
 
 # ---- task 0376 row D: which sheaves a cable's smallest bend is checked on --------------------------------------------
 
+def mbr_by_rule(item) -> bool:
+    """The smallest bend is the kind's rule, not a number the user typed: a CAD rope set to a kind or its measured
+    size (task 0376 row D)."""
+    return not item.drawn and bool(kind_id(item)) and bool(item.size_id)
+
+
 def mbr_checked(item, wheels) -> list:
     """For each wheel of a cable: is its bend checked against the cable's smallest bend? Not on a sheave the CAD
     model itself wraps the rope round (the model's own design) while the smallest bend is the kind's rule, not a
-    number the user typed: a CAD rope set to a kind or its measured size."""
-    rule = (not item.drawn and bool(kind_id(item)) and bool(item.size_id))
+    number the user typed: a CAD rope set to a kind or its measured size. Task 0532d: the same rule for the drum or
+    carousel it comes off (``lay_stations``: its inner turns are checked unless ``mbr_by_rule``)."""
+    rule = mbr_by_rule(item)
     return [not (rule and float(getattr(c, "wrap_cad", -1.0)) > 1e-6) for c in wheels]
 
 

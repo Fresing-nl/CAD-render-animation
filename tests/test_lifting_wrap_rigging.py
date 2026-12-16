@@ -4,7 +4,8 @@ A load whose Lifting gear set ends round a part hangs on the active crane's hook
 ``_solve_wraps``), the slings drawn once with 0603's shapes as children of their part (the hang's empty moves the part
 and the slings with it); its result keeps a row per sling and a C4 row per sling's rating; Rigging's list words; the
 plan's gear list with the hitch and its factor; the lift path played with the slings on (nothing per frame); the
-refusals (lift points + round parts in one set, a spreader, two cranes). Blender as a Python module on the invented
+refusals (lift points + round parts in one set, two spreaders, two cranes). Task 0655c: the box beam under the
+built-in SB-10 hangs from the spreader's padeyes. Blender as a Python module on the invented
 ``tools/make_test_wrap.py`` pipe and an AT-40 from the built-in cranes."""
 
 from __future__ import annotations
@@ -210,7 +211,7 @@ def test_a_basket_hangs_with_two_legs_and_the_lift_path_plays_with_the_slings_on
     assert max(np.linalg.norm(a - seen[0]) for a in seen) > 1.0        # the hook did move along the path
 
 
-def test_hang_refuses_lift_points_with_round_parts_and_a_spreader(model):
+def test_hang_refuses_lift_points_with_round_parts_and_two_spreaders(model):
     _b, BL, RG, LW, _l = _m()
     g = LS.round_part_set(1, "round_sling", wll=2.0, length=4.0)
     sc, c, ld, pipe = _pipe_on_at40(model, g, xs=(0.0,), hang=False)
@@ -225,21 +226,19 @@ def test_hang_refuses_lift_points_with_round_parts_and_a_spreader(model):
     with pytest.raises(ValueError, match="not both"):
         RG.hang(sc, c, ld)
     assert RG.wrap_refusal(ld) == RG.WRAPS_AND_POINTS
-    # under a spreader
+    # under a spreader: allowed since task 0655c (its refusals are spreader_plan's – two spreaders, ends half under)
     g3 = LS.Graph()
     s = g3.add("crane_hook")
-    up = g3.add("chain", grade=8, diameter=10, length=2.0, shorten_links=0)
-    g3.link(s, up)
-    sp = g3.add("spreader", name="Beam", wll=5.0, mass=100.0, top=[[0.0, 0.0, 0.2]],
-                bottom=[[-1.5, 0.0, -0.2], [1.5, 0.0, -0.2]], height=0.3, cog=[0.0, 0.0, 0.0])
-    g3.link(up, sp)
+    sp1 = g3.add("spreader", ref="builtin:SB-10")
+    sp2 = g3.add("spreader", ref="builtin:SB-10")
+    g3.link(s, sp1)
+    g3.link(sp1, sp2, 0)
     sl = g3.add("round_sling", wll=2.0, length=3.0)
-    g3.link(sp, sl, 0)
-    end = g3.add(LS.ROUND_PART, name="A", hitch="choke", wraps=1, turn=0.0, pads=False)
-    g3.link(sl, end)
+    g3.link(sp2, sl, 0)
+    g3.link(sl, g3.add(LS.ROUND_PART, name="A", hitch="choke", wraps=1, turn=0.0, pads=False))
     ld[RG.SET_KEY] = g3.to_json()
-    assert RG.wrap_refusal(ld) == RG.WRAPS_SPREADER
-    with pytest.raises(ValueError, match="spreader's hooks come later"):
+    assert "two spreaders" in RG.wrap_refusal(ld)
+    with pytest.raises(ValueError, match="two spreaders"):
         RG.hang(sc, c, ld)
     assert ld.rig_state == "NONE" and not LW.drawn(ld)
     # before the hang, Rigging's list says what the set has so far
@@ -295,6 +294,212 @@ def test_two_cranes_with_slings_round_a_part_are_refused_in_words():
     assert RG.WRAPS_MULTI in S.problems(sc, it)
     with pytest.raises(MM.LiftError, match="two or more cranes come later"):
         ML.core_holds(sc, it, ld)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0655c: from a spreader's padeyes (W4 P2)
+
+TIMES = {}
+
+
+def _beam_set(spreader="builtin:SB-10", top_legs=False):
+    """The card "Beam + 2 slings round a part" (0655b): SB-10, two web slings 1 t x 2 m choked with pads;
+    ``top_legs``: hung by two chain legs from the hook (their WLL rates the top legs)."""
+    if not top_legs:
+        return LS.beam_round_part_set(spreader)
+    g = LS.Graph()
+    hook = g.add("crane_hook")
+    ml = g.add("master_link", wll=8.0, mass=6.0)
+    g.link(hook, ml)
+    sp = g.add("spreader", ref=spreader)
+    for i in range(2):
+        up = g.add("chain", grade=8, diameter=13, length=2.5, shorten_links=0)
+        g.link(ml, up)
+        g.link(up, sp)
+        g.links[-1]["in"] = i                             # its top padeye
+    for i in range(2):
+        leg = g.add("web_sling", wll=1.0, length=2.0)
+        g.link(sp, leg, i)
+        g.link(leg, g.add(LS.ROUND_PART, name="AB"[i], hitch="choke", wraps=1, turn=0.0, pads=True))
+    return g
+
+
+def _beam_on_at40(model, g, xs=(-2.0, 2.0), hang=True):
+    """The box beam (0.85 t) with the set's ends clicked from above at ``xs``, an AT-40 beside it, the hook above the
+    load and – ``hang`` – hung."""
+    from mathutils import Vector
+    _b, BL, RG, LW, _l = _m()
+    sc = T._new(model)
+    beam = _part(sc, "BOX BEAM")
+    ld = BL.new_load(sc, [beam], "Beam")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 0.85, "ESTIMATE"
+    ld[RG.SET_KEY] = LS.as_graph(g).to_json()
+    T._update()
+    bb = np.array([beam.matrix_world @ Vector(c) for c in beam.bound_box])
+    for nid, x in zip(LW.end_ids(g), xs):
+        LW.pick_ray(sc, ld, nid, (x, float(bb[:, 1].mean()), float(bb[:, 2].max()) + 1.0), (0.0, 0.0, -1.0))
+    c = T._crane(sc, at=(-5.0, 7.6, 0.0))
+    p = BL.above_load(sc, ld, rigging=True, crane=c)
+    assert p is not None
+    a = BL.hook_to(sc, c, p, ld)
+    assert a.ok, a.reason
+    if hang:
+        t = __import__("time").perf_counter()
+        RG.hang(sc, c, ld)
+        TIMES["hang_ms"] = (__import__("time").perf_counter() - t) * 1000
+    return sc, c, ld, beam
+
+
+def _world_verts(ob):
+    V = np.empty(len(ob.data.vertices) * 3, np.float32)
+    ob.data.vertices.foreach_get("co", V)
+    M = np.array(ob.matrix_world)
+    return V.reshape(-1, 3).astype(float) @ M[:3, :3].T + M[:3, 3]
+
+
+def test_the_box_beam_hangs_from_the_spreaders_padeyes_on_the_hook(model):
+    """Hang on the hook under SB-10: two wraps (children of the beam) and the spreader, both top legs and the link on
+    the hook object; the beam level, both slings < 1° off the plumb, the result's C4 rows green (slings, the spreader
+    against the load + gear below it, the top legs); the spreader follows the hook; Set down hides it, Remove takes it
+    off."""
+    _b, BL, RG, LW, _l = _m()
+    g = _beam_set()
+    sc, c, ld, beam = _beam_on_at40(model, g)
+    assert ld.rig_state == "HUNG" and RG.wrap_refusal(ld) == ""
+    r = RG.result(ld)
+    assert abs(r["tilt"]) < 1.0
+    sl = [lg for lg in r["legs"] if not lg["at_hook"]]
+    top = [lg for lg in r["legs"] if lg["at_hook"]]
+    assert len(sl) == 2 and len(top) == 2
+    assert all(lg["angle"] < 1.0 for lg in sl), [lg["angle"] for lg in sl]
+    assert [w["name"] for w in r["wraps"]] == ["A", "B"]
+    assert not [x for w in r["wraps"] for x in w["checks"] if "off the plumb" in x[1]]
+    rows = {x["title"]: x for x in r["checks"]}
+    assert rows["Slings round a part"]["status"] == core.OK
+    sp_row = next(x for x in r["checks"] if x["title"].lower().startswith("spreader"))
+    assert sp_row["check"] == "C4" and sp_row["status"] == core.OK
+    below = LS.mass(g, RG.lookup()) - 350.0                     # the slings below the spreader (SB-10: 350 kg)
+    assert sp_row["use"] == pytest.approx((850.0 * float(ld.contingency) + below) / 10000.0, rel=2e-3)
+    c2 = next(x for x in r["checks"] if x["check"] == "C2")    # the two top legs to the hook
+    assert c2["status"] in (core.OK, core.NOT_CHECKED)
+    assert all(x["status"] in (core.OK, core.NOT_CHECKED) for x in r["checks"]), [(x["title"], x["status"])
+                                                                                 for x in r["checks"]]
+    assert RG.rigging_mass(ld) == pytest.approx(LS.mass(g, RG.lookup())) and RG.rigging_mass(ld) > 350.0
+    # drawn: the wraps on the beam, the spreader / top legs / link on the hook object
+    hook_ob = RG._hook_motion(sc, c)
+    names = sorted(x.obj.name for x in ld.rig_objects if x.obj is not None)
+    assert names == sorted([f"{LW.WRAP}Beam A", f"{LW.WRAP}Beam B", f"{RG.SPREADER}Beam", f"{RG.LINK}Beam",
+                            f"{RG.SLING}Beam top leg 1", f"{RG.SLING}Beam top leg 2"]), names
+    for x in ld.rig_objects:
+        assert x.obj.parent == (beam if LW.KEY in x.obj else hook_ob), x.obj.name
+    T._update()
+    hook = _hook(sc, c)
+    link = _world_verts(bpy.data.objects[f"{RG.LINK}Beam"])
+    assert np.linalg.norm(link - hook, axis=1).min() < 0.05
+    spr = _world_verts(bpy.data.objects[f"{RG.SPREADER}Beam"])
+    from mathutils import Vector
+    bb = np.array([beam.matrix_world @ Vector(q) for q in beam.bound_box])
+    assert spr[:, 2].min() > bb[:, 2].max()                    # the spreader above the beam as it hangs
+    assert spr[:, 2].max() < hook[2]
+    # each sling's top at its padeye as hung (± 2 cm: drawn shapes)
+    res = LW.solve(sc, ld, hook=None)                          # (the window's own rest hang: same tops by design)
+    assert res.spreader is not None
+    words = RG.check_hang(sc, c, ld)
+    assert words.startswith("Beam on ")
+    # it follows the hook: the spreader rides along (nothing per frame)
+    z0 = spr[:, 2].min()
+    rig = BL.rig_of(c)
+    was = BL.values(sc, c)
+    BL.set_values(sc, c, {rig.role["hoist"]: float(was.get(rig.role["hoist"], 0.0)) + 300.0})
+    T._update()
+    assert _world_verts(bpy.data.objects[f"{RG.SPREADER}Beam"])[:, 2].min() == pytest.approx(z0 - 0.3, abs=2e-3)
+    BL.set_values(sc, c, {rig.role["hoist"]: float(was.get(rig.role["hoist"], 0.0))})
+    T._update()
+    # the plan's gear list names the spreader
+    from fresing_render.blender import lifting_plan as PL
+    from fresing_render.core import lifting_gear_list as GL
+    gr = PL.gear_of(ld)
+    rows = [list(row) for row in GL.rows(gr)]
+    sp_rows = [row for row in rows if row[0].startswith("Spreader")]
+    assert len(sp_rows) == 1 and "10 t" in sp_rows[0] and "350 kg" in sp_rows[0], rows
+    # Set down hides the spreader; Remove takes it off
+    RG.set_down(sc, ld)
+    assert all(x.obj.hide_viewport for x in ld.rig_objects if x.obj is not None)
+    RG.remove(sc, ld)
+    assert len(ld.rig_objects) == 0
+    assert not [o for o in bpy.data.objects if o.name.startswith((RG.SPREADER, RG.LINK, LW.WRAP, RG.SLING))]
+
+
+def test_top_legs_in_the_set_rate_the_top_legs_and_a_sling_off_the_plumb_is_amber(model):
+    """A set hung by two chain legs over the spreader: their WLL rates the C2 row. A spot 0.6 m off its padeye: the
+    sling leans – amber on its part of the C4 row (0655a's plumb check), still hung."""
+    _b, BL, RG, LW, _l = _m()
+    g = _beam_set(top_legs=True)
+    sc, c, ld, beam = _beam_on_at40(model, g, xs=(-2.0, 1.4))
+    r = RG.result(ld)
+    c2 = next(x for x in r["checks"] if x["check"] == "C2")
+    assert c2["status"] in (core.OK, core.AMBER) and c2["use"] is not None and c2["use"] > 0
+    part_b = next(p for p in next(x for x in r["checks"] if x["title"] == "Slings round a part")["parts"]
+                  if p["title"].startswith("sling B"))
+    assert part_b["status"] == core.AMBER
+    w_b = next(w for w in r["wraps"] if w["name"] == "B")
+    assert any(st == "amber" and "plumb" in text for st, text in w_b["checks"]), w_b["checks"]
+    assert ld.rig_state == "HUNG"
+
+
+def test_an_own_spreader_is_drawn_with_its_model(model):
+    """0607: an own lifting tool kept in the project (the invented yoke, Use once) as the spreader over the slings: the
+    hang draws its own model on the hook (no boxes), one top leg to its one top hole, and the plan has its Own gear
+    row."""
+    _b, BL, RG, LW, _l = _m()
+    from fresing_render.blender import own_gear as OG
+    from fresing_render.core import lifting_own as LO
+    sc, c, ld, beam = _beam_on_at40(model, _beam_set(), hang=False)
+    OG.reset()
+    OG.S["scene"] = sc.name
+    assert not OG.read_file_now(os.path.join(ROOT, "fresing_render", "data", RG.EXAMPLE_GEAR))
+    OG.F().wll = RG.EXAMPLE_WLL
+    OG.sync_fields()
+    OG.use_once(sc)
+    ref = LO.project_ref(OG.S["item"].name)
+    g = _beam_set(spreader=ref)
+    ld[RG.SET_KEY] = LS.as_graph(g).to_json()
+    bottom = RG.project_data(ref, sc)["rigging"]["bottom"]
+    for nid, b in zip(LW.end_ids(g), bottom):                 # each spot under its lug
+        LW.pick_ray(sc, ld, nid, (float(b[0]), 3.0, 1.3), (0.0, 0.0, -1.0))
+    p = BL.above_load(sc, ld, rigging=True, crane=c)
+    assert BL.hook_to(sc, c, p, ld).ok
+    RG.hang(sc, c, ld)
+    ob, got = RG.own_drawn(ld, sc)
+    assert ob is not None and got == ref and ob.parent == RG._hook_motion(sc, c)
+    names = sorted(x.obj.name for x in ld.rig_objects if x.obj is not None)
+    assert names == sorted([f"{LW.WRAP}Beam A", f"{LW.WRAP}Beam B", f"{RG.SPREADER}Beam", f"{RG.LINK}Beam",
+                            f"{RG.SLING}Beam top leg 1"]), names
+    r = RG.result(ld)
+    # one top hole and the yoke's own CoG 71 mm beside it: yoke and beam lean together (as the window's hang has it)
+    assert r["tilt"] == pytest.approx(float(LW.solve(sc, ld, hook=None).hang.tilts[0]), abs=0.5) and r["tilt"] < 8.0
+    own = next(x for x in r["checks"] if x["check"] == "Own gear")
+    assert own["status"] == core.OK and own["wll"] == pytest.approx(RG.EXAMPLE_WLL)
+    assert next(x for x in r["checks"] if x["title"] == "Top leg 1 WLL")["check"] == "C4"
+
+
+def test_above_the_load_leaves_room_for_the_spreader(model):
+    """Task 0655c: Above the load counts slings round a part and the spreader over them (it counted nothing: the beam
+    would have hung 2.1 m into the ground); hung there, the beam's bottom is the clearance above where it stood."""
+    _b, BL, RG, LW, _l = _m()
+    sc, c, ld, beam = _beam_on_at40(model, _beam_set(), hang=False)
+    h, how = RG.rigging_height(sc, c, ld)
+    assert how == "the rigging as it hangs"
+    assert h > 2.0                       # slings (2 m, choked), the spreader and its top legs
+    RG.hang(sc, c, ld)
+    T._update()
+    from mathutils import Vector
+    bb = np.array([beam.matrix_world @ Vector(q) for q in beam.bound_box])
+    assert bb[:, 2].min() == pytest.approx(float(ld.clearance), abs=0.05)
+
+
+def test_zz_times():
+    print("\n0655c times (ms):", {k: round(v, 1) for k, v in TIMES.items()})
 
 
 def test_round_part_words():

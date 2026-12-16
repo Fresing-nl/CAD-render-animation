@@ -110,7 +110,7 @@ on purpose); `Pad.keep` at exactly 0.5 + reach is ~1e-30, not 0 (no plant can gr
 
 # 0628b – Plants in Blender
 
-**Who:** worker · **Status:** open · **Branch:** `task/0628b-plants-blender` · **Model:** Opus · effort High
+**Who:** worker · **Status:** done · **Branch:** `claude/task-0628b-plants-rocks-setoof` · **Model:** Opus · effort High
 **Area:** `blender/maker_scatter.py` (new); additive: `blender/maker_terrain.py` (hook calls only),
 `blender/asset_use.py` (`prop_collection`), `blender/travel_check.py` (`GREY_HOOKS`), `pccheck/lines/scene.py`,
 `pccheck/heavy.py`, a tour set, `tests/data/compat/fields.json`
@@ -130,27 +130,83 @@ scan, a CC0 tree) can be a layer and keeps its `fr_lib` stamp.
 
 ## Done when
 
-- [ ] Layers: add (a kind, or a picker prop through `asset_use.prop_collection` – the "FR lib" collection instanced as
+- [x] Layers: add (a kind, or a picker prop through `asset_use.prop_collection` – the "FR lib" collection instanced as
       it is), remove (its channel and object go), settings; the layers JSON on "FR plants" (`fr_scatter`, choice).
-- [ ] Points written only for layers whose plants changed (`maker_terrain.AFTER_UPDATE`); also after `_sync_tiles`
+- [x] Points written only for layers whose plants changed (`maker_terrain.AFTER_UPDATE`); also after `_sync_tiles`
       (load, undo, resize). Undo: the next use works the points out again.
-- [ ] Save small: point meshes emptied in `save_pre` (after the terrain's), refilled in `save_post` / a timer; open:
+- [x] Save small: point meshes emptied in `save_pre` (after the terrain's), refilled in `save_post` / a timer; open:
       made again (0.34 s for ~57k points measured).
-- [ ] "FR scatter": camera culling with reach margin, a ring for shadows, Far, LOD detailed / light, a **view shape**
+- [x] "FR scatter": camera culling with reach margin, a ring for shadows, Far, LOD detailed / light, a **view shape**
       in the 3D view, Cull in view. Grass near the camera only (fade 15–45 m), no shimmer when the camera moves (test:
       clumps that stay seen keep their place), and its memory measured on a 1 km site (DESIGN.md R3).
-- [ ] Travel check: a project with a scattered picker prop lists it (0512's question); Grey box swaps the layer's source
+- [x] Travel check: a project with a scattered picker prop lists it (0512's question); Grey box swaps the layer's source
       for a grey box of the prop's size in the copy and back after; Leave out leaves the layer empty in the copy.
-- [ ] PC check Full line (`scene.plants`: a painted test area renders with trees, bushes, rocks, grass – a picture) and
+- [x] PC check Full line (`scene.plants`: a painted test area renders with trees, bushes, rocks, grass – a picture) and
       a Heavy line (10k / 100k trees: render time, memory, the view's frames per second – **the owner's graphics card**).
-- [ ] A tour stop (the Outdoor set: painted trees / rocks), 0 clashes (plants are not in the clash check).
-- [ ] `fields.json` recorded and marked (choice / name / derived / stamp, DESIGN.md "Data").
-- [ ] Tests (bpy module): same plants after save + open; dab changes only its tiles' points; culling count; picker prop
+- [x] A tour stop (the Outdoor set: painted trees / rocks), 0 clashes (plants are not in the clash check).
+- [x] `fields.json` recorded and marked (choice / name / derived / stamp, DESIGN.md "Data").
+- [x] Tests (bpy module): same plants after save + open; dab changes only its tiles' points; culling count; picker prop
       keeps `fr_lib`; grey box and restore; an old project without plants opens.
 
 ## Not in this task
 
 The Outdoor tab's step and brush (0628c), the shapes' realism (0633), plants on the 3D web page (O8, later).
+
+## Report – 0628b (15 Dec 2026, Claude Code on the web, branch `claude/task-0628b-plants-rocks-setoof`)
+
+**What changed.** `blender/maker_scatter.py` (new, on 0628a's `core/scatter.py`): the collection "FR plants" (layers
+JSON in `fr_scatter`), one point object per layer (tag `fr_scatter_layer`) with the "FR scatter" modifier (inputs
+Detailed / Light / View collections, LOD, Reach, Ring 30 m, Far 2 km, Cull, Cull in view, Full in view); grass as one
+object with "FR grass" (Collection Info of the terrain tiles, far tiles deleted, Distribute Points on Faces per tile,
+a hash of the spot as the random id, thinning 15 → 45 m, frustum). Points written only for the layers `Scatter.update`
+says changed (`maker_terrain.AFTER_UPDATE` → `on_tiles`), also after a read-back in `maker_terrain.current()` (open,
+undo) and after `_refill` / `refill_empty` (hook lines in `maker_terrain.py` – **0629b relies on these: they are in
+this task**). Point meshes emptied in `save_pre` (after the terrain's), refilled in `save_post` / a timer; open and
+undo work the points out again. `asset_use.prop_collection(item)` factored out of `use_prop`; `add_prop_layer`
+scatters it (keeps `fr_lib`). `travel_check.GREY_HOOKS` (new list, one loop in `_apply_one`) + `maker_scatter.grey_hook`:
+Grey box swaps the layer's Detailed / Light / View to a grey box of the prop's `fr_size` in the copy, Leave out to an
+empty collection; both put back after. `ops_maker_scatter.py`: `fresing.plants_add(kind)` / `plants_remove(layer)` –
+needed for the function entry; **0628c extends this file** (its brief names it as new). PC check `scene.plants` (Full)
+and `heavy.plants` (Heavy), tour stop `outdoor_plants` (Outdoor set; `outdoor_terrain` gets `changed`, its text names
+the plants), function entry `scene.plants` (order **1515**: 1496–1510 are all taken – the lead may want to renumber
+the maker block before 0629b / 0632 add theirs) + guide section `#terrain-plants`, SEARCH-WORDS row (the list's sanity
+bound raised 100 → 110 in `tests/test_guide_search.py`), two guide questions, `fields.json`: `fr_scatter` choice (the
+sea's material key of the same name was "derived" – now one key, marked choice), `fr_scatter_layer` name,
+`fr_scatter_shapes` stamp, `fr_scatter_view_of` / `fr_up` / `fr_var` / `fr_yaw` derived. The layer and terrain META
+are written again on add / remove (`maker_terrain._put_meta`, a private call) so an undo's read-back keeps the channel.
+
+**Tests.** `tests/test_maker_scatter.py`, 18 tests (bpy module, ~30 s): layer object / channel / JSON, remove,
+refusals, change / shuffle, a dab writes only its layer (`written == [id]`), save + open bit for bit (save_pre empties),
+project stays small, undo read-back, ground removed and made again, damaged / newer JSON refused and kept, a project
+without plants opens, culling (camera looking away → 0; the ring keeps shadows), view shapes vs Full in view, grass no
+shimmer (≥ 97 % of clumps keep their place after a 5 cm move, exact back), picker prop keeps its stamp and the travel
+check lists it, grey box / leave out and restore, `set_up_test` twice the same, every model walk leaves the plants out
+(build, clash, logic.Tree, model roots, part count, web 3D, bounds). Tour: Go + check of both Outdoor stops, the set's
+clash test (0 clashes).
+
+**Measured (web machine, 4 cores, processor).** Test area (120 m at 0.5 m, 6 layers): plants made 1.0–1.1 s; the app-made shapes 0.2 s
+(were 3.0 s: `plant_shapes.leaf_cards` now draws all leaves at once, the same leaves to 2e-15 m); a bush touch 8–21 ms
+with its tiles; draft render 320 × 180 ~1 s. Save: the points AND the app-made shape meshes (tag `fr_scatter_shape`,
+~3.5 MB) are emptied in `save_pre` and made again after the save / at open – the Outdoor test project 3.9 MB → under
+1.2 MB (the first full run was red on `test_compat_projects`' size bound). **R3** (1 km at 1 m, 1.05 M points, grass painted r 450 m): 680 MB before grass, 819 MB after its
+first evaluation (0.08 s, 18,008 clumps near the camera), a camera move 0.03–0.05 s; 1 km at 0.5 m (4.2 M points):
++35 MB for the grass, a move 0.025 s. **Heavy** (`heavy.plants`, 2.45 km at 2 m, broadleaf + conifer): 10,675 trees
+worked out 1.4 s, a camera move's evaluation 2.8 ms, Solid picture 0.53 s, render 960 × 540 draft 15.8 s (processor);
+92,453 trees 3.9 s, 6.0 ms, 0.54 s, 18.9 s; peak memory 2.6 GB (with the 1.5 M-point terrain). The view's frames per
+second on the owner's graphics card: only his PC can show it (the line gives the Solid picture and a camera move's work).
+
+**Runs.** Full run 1 red: the compat test project's size (above) and `heavy.plants` stopped Blender on GitHub's
+Windows (no graphics card: the Solid-view picture crashes there, as `heavy.import_stages` knew – now only with a
+graphics card, and the render on the processor there). Full run 2 (49631386329) green after re-running one job twice:
+`test_drum_side_0409_independent`'s wind-speed time box (1.52 / 1.59 s against 1.5 s on slow runners; 1.03 s here;
+nothing of it changed). Landing (0.2.569, run 49648776250, full: the Outdoor set's tour file and
+`pccheck/lines/scene.py` merged by hand with 0632's photo-ground stop / line – the plants stop now order 296.7, the
+line 2587; 0632's stop text names the rocks on its gravel and gets `changed`) green after re-running one job twice:
+`test_lead_dropdown`'s 5 ms draw box (5.9 / 5.6 ms; passes locally on the branch and on main). 5 runs in all.
+
+**Open.** The terrain material's Cycles warning "Maximum number of closures exceeded: 96 > 64" (0627b's ground
+material; 0633 / the lead). The Outdoor tab's buttons, the Plants brush and the Map's dots are
+0628c's.
 
 ---
 

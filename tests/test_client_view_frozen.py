@@ -51,7 +51,9 @@ FROZEN_ALLOWED = [
     "fresing.lifting_ground",    # task 0660: the header button for the drawing on the ground
     "fresing.light_look", "fresing.look_use", "fresing.open_app_folder", "fresing.open_app_layout", "fresing.open_file",
     "fresing.open_folder", "fresing.open_read_only", "fresing.output_time_test", "fresing.part_show_clear",
-    "fresing.part_zoom", "fresing.pc_check", "fresing.pc_check_cancel", "fresing.pick_crumb", "fresing.pick_hdri", "fresing.pick_step",
+    "fresing.part_zoom", "fresing.pc_check", "fresing.pc_check_cancel", "fresing.pick_crumb",
+    "fresing.pick_from_list",                                       # task 0553c: a row tells Measure the part
+    "fresing.pick_hdri", "fresing.pick_step",
     "fresing.polyhaven_resolution",                                 # task 0704: size, as Use 360° photo
     "fresing.preview", "fresing.queue_add", "fresing.queue_end_cancel", "fresing.queue_later", "fresing.queue_log",
     "fresing.queue_move", "fresing.queue_open", "fresing.queue_pace", "fresing.queue_remove", "fresing.queue_schemes",
@@ -79,13 +81,15 @@ FROZEN_WINDOWS = [
     "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.rule_set_save_as", "fresing.scheme_from_ral",
     "fresing.scheme_save", "fresing.screens_window", "fresing.sea_preset_save", "fresing.search",
     "fresing.shot_save",    # screens_window: task 0579b2
+    "fresing.sling_tables",    # task 0657c
     "fresing.terrain_grow", "fresing.terrain_hills", "fresing.text_size",    # terrain: task 0627b
     "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy", "fresing.vis_save",
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.xv_window",
 ]
 FROZEN_POPUPS = [
-    "fresing.backup_offer", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
-    "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind", "fresing.library_add_texture_size",
+    "fresing.backup_offer", "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
+    "fresing.gear_leg_length", "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind",
+    "fresing.library_add_texture_size",
     "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
     "fresing.open_app_layout", "fresing.rule_set_switch", "fresing.save_as",
@@ -144,7 +148,7 @@ def test_frozen_lists_have_no_repeats():
     for name, lst in (("ALLOWED", FROZEN_ALLOWED), ("WINDOWS", FROZEN_WINDOWS), ("POPUPS", FROZEN_POPUPS)):
         assert len(lst) == len(set(lst)), name
         assert lst == sorted(lst), name
-    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (125, 50, 27)          # task 0611: + multi_event_name, multi_offer (popups); task 0704: + ambientcg_credit, ambientcg_resolution, asset_page, polyhaven_resolution; task 0711: - parts_list (0668 H 15); task 0579f: + screen_pause_all; task 0549b: + look_use; task 0572d: + lead_play_to_stop; task 0660: + lifting_ground; task 0536c: + units_copy; task 0658: + find_in_go, find_in_all (a window); 0579b2: + screen_pick, screen_view, screens_window (a window)
+    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (126, 51, 30)          # task 0611: + multi_event_name, multi_offer (popups); task 0657b: + gear_leg_length; task 0553c: + pick_from_list; task 0704: + ambientcg_credit, ambientcg_resolution, asset_page, polyhaven_resolution; task 0711: - parts_list (0668 H 15); task 0579f: + screen_pause_all; task 0549b: + look_use; task 0572d: + lead_play_to_stop; task 0660: + lifting_ground; task 0536c: + units_copy; task 0658: + find_in_go, find_in_all (a window); 0579b2: + screen_pick, screen_view, screens_window (a window); task 0733: + client_pin_set, client_unlock (popups); 0657c: + sling_tables (a window)
     assert not set(FROZEN_WINDOWS) & set(FROZEN_POPUPS)
 
 

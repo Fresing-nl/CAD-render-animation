@@ -1172,6 +1172,7 @@ def heavy_web3d(ctx):
     ctx.metric("export", out["seconds"], "s")
     ctx.metric("file", len(data) / 1e6, "MB")
     ctx.metric("peak memory", peak_memory_mb(), "MB")
+    PAGES["heavy.web3d"] = out.get("html", "")            # heavy.web3d_turn opens it (task 0734)
     if not small():
         _check(out.get("compressed"), "the big model was not compressed (Smaller file is on by default)")
         _check(len(data) < 20_000_000, f"the file is {len(data) / 1e6:.0f} MB (at most 20 MB for 3,000 parts; "
@@ -1199,6 +1200,61 @@ def heavy_web3d_bake(ctx):
     ctx.metric("file", len(data) / 1e6, "MB")
     ctx.metric("peak memory", peak_memory_mb(), "MB")
     return out["text"]
+
+
+PAGES: dict = {}                    # the pages the lines above wrote, for the lines that open them
+
+
+@line("heavy.web3d_turn", "Big machine: the web 3D page turns", "0.2.584", (H,), requires=("heavy.web3d",), expected=90,
+      what="The big machine's web 3D page (written by the line before last) opened in Edge or Chrome without a window "
+           "but with the graphics card, Quality fixed: the view turned round the model for 8 s, once as the page "
+           "draws it (task 0734: the still parts of a big model merged into a few draw calls) and once with every "
+           "part drawn by itself as before",
+      shows="Pictures a second while turning, draw calls and the processor's time for one picture, merged and not; "
+            "how long the page takes to open – on this PC's graphics card",
+      not_shown="Your own model's page (open it and turn it), phones and tablets, the browser with a window")
+def heavy_web3d_turn(ctx):
+    from ..core import web3d_env as env
+    from ..core import web3d_turn
+    page = PAGES.get("heavy.web3d", "")
+    _check(page and os.path.isfile(page), "the web 3D page of 'Big machine: web 3D model' was not written")
+    browser = env.find_browser()
+    if not browser:
+        return "no Edge or Chrome on this PC: the page was not opened"
+    name = os.path.basename(browser)
+    # the scaled-down machine (GitHub) is below the size the page merges from: merge it on purpose there
+    runs = (("merged", "auto=0" if not small() else "auto=0&merge=1"), ("each part", "auto=0&merge=0"))
+    got = {}
+    for key, query in runs:
+        try:
+            got[key] = web3d_turn.turn(page, browser, query, seconds=2.0 if small() else 8.0)
+        except RuntimeError as exc:
+            raise RuntimeError(f"{name} without a window: {exc}") from None
+        _check(not got[key]["errors"], f"the page reports an error: {got[key]['errors'][:1]}")
+    m, e = got["merged"], got["each part"]
+    note = ""
+    if m["software"] and not (m["merge"] or {}).get("batched"):
+        # without a graphics card the page draws every part by itself (software pays for triangles, not calls):
+        # the merged numbers are measured on purpose all the same
+        try:
+            m = web3d_turn.turn(page, browser, "auto=0&merge=1", seconds=2.0 if small() else 8.0)
+        except RuntimeError as exc:
+            raise RuntimeError(f"{name} without a window: {exc}") from None
+        note = "; merged on purpose (without a graphics card the page itself does not merge)"
+    merge = m["merge"] or {}
+    _check(merge.get("batched", 0) > 0, f"the page did not merge the parts ({merge.get('why') or merge})")
+    _check(m["calls"] < e["calls"], f"merged the page needs {m['calls']} draw calls, not fewer than {e['calls']}")
+    ctx.metric("pictures a second merged", m["fps"], "/s")
+    ctx.metric("pictures a second each part", e["fps"], "/s")
+    ctx.metric("draw calls merged", m["calls"])
+    ctx.metric("draw calls each part", e["calls"])
+    ctx.metric("processor a picture merged", m["render_ms"], "ms")
+    ctx.metric("processor a picture each part", e["render_ms"], "ms")
+    ctx.metric("page opens", m["open_s"], "s")
+    how = "without the graphics card (this browser drew in software)" if m["software"] else "on the graphics card"
+    return (f"{name}, {how}: {m['fps']:.1f} pictures a second merged ({m['calls']:,} draw calls, {m['render_ms']} ms "
+            f"of processor a picture), {e['fps']:.1f} with every part by itself ({e['calls']:,} calls, "
+            f"{e['render_ms']} ms); the page opens in {m['open_s']:.1f} s{note}")
 
 
 # ---------------------------------------------------------------------------
@@ -1535,6 +1591,157 @@ def heavy_terrain(ctx):
     return (f"{side:.0f} m at 1 m ({t.points:,} points): a raise touch {per:.1f} ms with its tiles (paint "
             f"{pper:.1f} ms), "
             f"project {size:.1f} MB")
+
+
+@line("heavy.roads", "Big ground with a long road: add, drag, the view turning", "0.2.570", (H,), expected=90,
+      what="Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test "
+           "crane, a country road of about 1 km across it added and one of its points dragged, the project saved; "
+           "then a second Fresing Render with a window opens it and turns the 3D view round the whole ground (the "
+           "ground's hole modifier on every tile)",
+      shows="Whether adding and dragging a long road stays quick on this PC (s), the ribbon's size and the ground "
+            "faces hidden under it, and how smoothly the 3D view turns with the roads' holes in the ground (pictures "
+            "a second; judged only with a graphics card)",
+      not_shown="The road tools of the Surroundings maker (clicking the road's points), a render of the road")
+def heavy_roads(ctx):
+    import bpy
+
+    from ..blender import maker_roads as MR, maker_terrain as M
+    from . import stress
+    f = 0.25 if small() else 1.0
+    side = 1000.0 * f
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.time()
+    t = M.make(scene, side, side, 1.0)
+    ctx.metric("ground made", time.time() - t0, "s")
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    pts = [(x0 + 20.0 * f, cy - 250.0 * f), (cx - 250.0 * f, cy - 120.0 * f), (cx, cy - 80.0 * f),
+           (cx + 250.0 * f, cy - 120.0 * f), (x1 - 20.0 * f, cy - 250.0 * f)]
+    t0 = time.time()
+    road = MR.add(scene, "road", pts, rid="Long road")
+    add = time.time() - t0
+    ctx.metric("road added", add, "s")
+    length = road.line().length
+    ctx.metric("road length", round(length), "m")
+    x, y = pts[2]
+    t0 = time.time()
+    MR.drag_point(scene, "Long road", 2, (x, y - 10.0 * f))
+    drag = time.time() - t0
+    ctx.metric("point dragged", drag, "s")
+    got = MR.check_test(scene)
+    ctx.metric("ribbon faces", got[1], "")
+    ctx.metric("ground faces hidden", got[2], "")
+    _check(got[0] == 1 and got[2] > 0, f"the long road has {got[0]} ribbons and {got[2]} hidden ground faces")
+    _check(MR.ground_missing(scene) == 0, "the ground under the long road has a hole")
+    g = MR._hole_group()
+    for ob in M.tiles(scene):                      # every tile with the hole modifier (most without a hidden face)
+        if ob.modifiers.get(MR.HOLE_MOD) is None:
+            mod = ob.modifiers.new(MR.HOLE_MOD, "NODES")
+            mod.node_group = g
+            mod.show_in_editmode = False
+    tiles = len(M.tiles(scene))
+    text = (f"{side:.0f} m ground, a {length:.0f} m road: added in {add:.1f} s, a point dragged in {drag:.1f} s; "
+            f"{got[1]:,} ribbon faces, {got[2]:,} ground faces hidden; {tiles} tiles with the hole modifier")
+    exe = stress.orbit_program()
+    if not exe:
+        _memory(ctx)
+        return text + "; the view's turning not measured (Blender as a Python module has no window)"
+    if not ctx.has_gpu and sys.platform == "win32":       # (a Windows machine without one has no OpenGL at all:
+        _memory(ctx)                                      # a Blender with a window waits for ever)
+        return text + "; the view's turning not measured (no graphics card here)"
+    folder = os.path.join(ctx.work, "roads_orbit")
+    os.makedirs(folder, exist_ok=True)
+    blend = os.path.join(folder, "Heavy roads.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)
+    pictures = stress.ORBIT_PICTURES if ctx.has_gpu else stress.ORBIT_PICTURES_NO_GPU
+    answer = os.path.join(folder, "answer.json")
+    ans = stress.run_orbit_child(stress.orbit_command(exe, blend, answer, pictures), answer,
+                                 os.path.join(folder, "blender.log"))
+    if ans.get("error"):
+        if not ctx.has_gpu:
+            ctx.gpu_optional(RuntimeError(ans["error"]))
+        raise RuntimeError("the Blender with a window: " + str(ans["error"])[:200])
+    for name, value, unit in stress.orbit_metrics(ans, ctx.has_gpu):
+        ctx.metric(name, value, unit)
+    turn = ans.get("turning") or {}
+    _check(turn.get("n", 0) >= pictures, f"only {turn.get('n', 0)} of {pictures} pictures were drawn")
+    fps = turn.get("pictures_per_s", 0.0)
+    text += f"; the view turns at {fps:.1f} pictures a second"
+    if not ctx.has_gpu:
+        text += " (no graphics card here: not judged)"
+    elif fps < stress.ORBIT_SLOW_BELOW:
+        text += f"; slow: below {stress.ORBIT_SLOW_BELOW:.0f}"
+    _memory(ctx)
+    return text
+
+
+@line("heavy.plants", "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed", "0.2.569", (H,),
+      expected=240,
+      what="Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) "
+           "with a broadleaf and a conifer layer painted: first a patch of about 10,000 trees, then the whole ground "
+           "(about 100,000; scaled down about 10,000). Each time: how long the trees take to be worked out, a small "
+           "picture from inside the forest (graphics card, draft), the Solid view's picture as the view draws it (with a "
+           "graphics card), the "
+           "work of one camera move (the trees cut to what the camera sees) and the memory",
+      shows="Whether a forest of this size stays usable on this PC: render time, how long the view takes to follow a "
+            "camera move, how much memory the trees take",
+      not_shown="The 3D view's real frame rate on your screen (the check runs without a window: the Solid picture "
+                "and a camera move's work stand in for it), grass (it is made near the camera only)")
+def heavy_plants(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ..blender import maker_scatter as MS, maker_terrain as M
+    z = sizes()
+    side = 900.0 if small() else 2450.0
+    scene = ctx.fresh(CRANE_A)
+    t = M.make(scene, side, side, 2.0)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    trees = [MS.add_layer(scene, "broadleaf").id, MS.add_layer(scene, "conifer").id]
+    gz = float(t.height(np.array([cx]), np.array([cy - 60.0]))[0])
+    cam = bpy.data.objects.new("Heavy plants", bpy.data.cameras.new("Heavy plants"))
+    scene.collection.objects.link(cam)
+    cam.location = (cx, cy - 60.0, gz + 12.0)
+    cam.rotation_euler = Euler((np.radians(82.0), 0.0, 0.0))
+    scene.camera = cam
+    s = scene.fresing
+    out = []
+    for step, r in (("10k", 0.29 * side), ("100k", side)):
+        t0 = time.time()
+        if r >= side:
+            for lid in trees:                       # the whole ground, one big touch a layer
+                MS.paint(scene, lid, cx, cy, side)
+        else:
+            for lid in trees:                       # a patch round the camera
+                MS.paint(scene, lid, cx, cy, r)
+        made = time.time() - t0
+        n = sum(MS.count(scene, lid) for lid in trees)
+        ctx.metric(f"{step}: trees", n, "")
+        ctx.metric(f"{step}: worked out", made, "s")
+        _check(n > 1000, f"only {n} trees were made")
+        dg = bpy.context.evaluated_depsgraph_get()
+        moves = []
+        for k in range(5):                          # the camera turns a little: the trees cut again
+            cam.rotation_euler.z = np.radians(4.0 * (k + 1))
+            t0 = time.perf_counter()
+            dg.update()
+            moves.append(time.perf_counter() - t0)
+        cam.rotation_euler.z = 0.0
+        dg.update()
+        move = 1000.0 * float(np.median(moves))
+        ctx.metric(f"{step}: camera move", move, "ms")
+        if ctx.has_gpu:     # without one, drawing in this program can crash Blender (GitHub's Windows; import_stages)
+            _first, again = first_draw(scene, z["w"] // 2, z["h"] // 2,
+                                      os.path.join(ctx.work, f"plants_{step}_solid.png"))
+            scene.camera = cam                       # first_draw adds its own camera
+            ctx.metric(f"{step}: Solid view picture", again, "s")
+        info = _still(ctx, scene, f"plants_{step}", f"A forest of {n:,} trees (draft)", z["w"] // 2, z["h"] // 2,
+                      "draft", gpu=ctx.has_gpu)
+        _memory(ctx)
+        out.append(f"{n:,} trees: worked out {made:.1f} s, render {info['seconds']} s, a camera move {move:.0f} ms")
+    return "; ".join(out)
 
 
 @line("heavy.welds", "Welded frame: how fast the welds are found", "0.2.279", (H,), expected=90,

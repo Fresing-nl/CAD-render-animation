@@ -63,29 +63,44 @@ def field_text(f, x, choice=None) -> str:
         xs = P.parse_list(x) if isinstance(x, str) else tuple(x)
         ch = choice if choice is not None else units.current()
         sep = "; " if ch.sign == "," else ", "
-        word = P.unit_text(f.unit, 1.0, choice=ch).split(" ", 1)[-1] if f.unit else ""
+        word = P.unit_word(f.unit, ch) if f.unit else ""
         return sep.join(P.unit_text(f.unit, v, word=False, choice=ch) for v in xs) + (f" {word}" if xs and word else "")
     return P.unit_text(f.unit, x, DECIMALS.get(f.unit, 2), choice=choice)
 
 
-def field_read(f, text: str, choice=None):
+def _pieces(text: str, ch) -> list:
+    s = str(text).strip()
+    pieces = s.split(";") if (";" in s or ch.sign == ",") else s.split(",")
+    return [p.strip() for p in pieces if p.strip()]
+
+
+def field_read(f, text: str, choice=None, old=None):
     """Typed text in the user's units -> the field's number in its own unit (a list: its metric text "24, 30.5").
-    ``units.ReadError`` with a plain reason."""
+    ``units.ReadError`` with a plain reason. ``old``: the value the field holds – a number (or a list's piece) whose
+    text is still the one shown keeps it exactly (task 0705, review 0668 A 5: "111.5 ft" given back stored 33.985 m,
+    so every edit moved the other values a little)."""
     kind, _key = UNIT_KEYS[f.unit]
     si = P.UNIT_KINDS[f.unit][1]
+    ch = choice if choice is not None else units.current()
     if f.is_list:
-        s = str(text).strip()
-        ch = choice if choice is not None else units.current()
-        pieces = s.split(";") if (";" in s or ch.sign == ",") else s.split(",")
-        words = [p.strip() for p in pieces if p.strip()]
+        words = _pieces(text, ch)
         unit = words[-1].split()[-1] if words and not words[-1].split()[-1][-1:].isdigit() else ""
+        before = (P.parse_list(old) if isinstance(old, str) else tuple(old)) if old is not None else ()
+        shown = [P.unit_text(f.unit, v, word=False, choice=ch) for v in before]
+        lw = P.unit_word(f.unit, ch)
         vals = []
-        for w in words:
+        for i, w in enumerate(words):
+            bare = w[:-len(lw)].strip() if lw and w.endswith(lw) and w[:-len(lw)].strip()[-1:].isdigit() else w
+            if i < len(shown) and bare == shown[i]:
+                vals.append(before[i])          # this piece was not changed
+                continue
             if unit and w[-1:].isdigit():
                 w = f"{w} {unit}"              # "24, 30, 36 ft": the last word names the unit of all
             vals.append(units.read(w, kind, choice=ch) / si)
         return ", ".join(f"{round(v, 3):g}" for v in vals)
-    return units.read(text, kind, choice=choice) / si
+    if old is not None and " ".join(str(text).split()) == " ".join(field_text(f, old, ch).split()):
+        return old
+    return units.read(text, kind, choice=ch) / si
 
 
 def _text_prop(kind: str, f):
@@ -97,7 +112,7 @@ def _text_prop(kind: str, f):
 
     def set_(self, value):
         try:
-            x = field_read(f, value)
+            x = field_read(f, value, old=getattr(self, num))
         except units.ReadError as exc:
             TYPED[name] = f"{f.label}: {exc}"
             return

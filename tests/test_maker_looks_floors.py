@@ -120,14 +120,14 @@ def test_a_workshop_floor_is_0637s_used_floor_on_the_workshops_wear_map():
     ws = MW.get(sc)
     want = F.wear_map(ws, seed=MF.SEED)
     img = bpy.data.images[FL.WEAR_IMAGE]
-    assert tuple(img.size) == (want.px.shape[1], want.px.shape[0])
-    assert img.packed_file is not None, "the map must be packed: the project renders on a client's PC"
-    assert np.allclose(_pixels(img), want.px, atol=1.0 / 255 + 1e-6)
+    h, w = want.px.shape[:2]
+    assert tuple(img.size) == (FL.MAP_PX, FL.MAP_PX)          # task 0725: one picture of a fixed size
+    assert np.allclose(_pixels(img)[:h, :w], want.px, atol=1.0 / 255 + 1e-6)
     floors = MF.floor_objects(sc)
     assert {ob[MW.TAG] for ob in floors} == {"floor hall", "floor shop"}
     for ob in floors:
         assert tuple(ob[FL.ATTR_MAP_A]) == pytest.approx((want.x0, want.y0, 0.0))
-        assert tuple(ob[FL.ATTR_MAP_B]) == pytest.approx((*want.size, 0.0))
+        assert tuple(ob[FL.ATTR_MAP_B]) == pytest.approx((FL.MAP_PX * want.cell, FL.MAP_PX * want.cell, 0.0))
         mats = list(_floor_material(ob))
         assert len(mats) == 1, [m.name for m in ob.data.materials]
         nodes = mats[0].node_tree.nodes
@@ -244,3 +244,130 @@ def test_the_map_is_saved_with_the_project(tmp_path):
     img = bpy.data.images[FL.WEAR_IMAGE]
     assert img.packed_file is not None
     assert np.allclose(_pixels(img), before, atol=1.0 / 255 + 1e-6)
+
+
+# ------------------------------------------------------------------- task 0725: the map in place, the machine, saving
+
+def test_a_moved_corner_writes_the_same_picture_and_packs_nothing():
+    """0669 G6: a corner move made a NEW picture whenever the floor's size changed (and packed it at every change) –
+    Blender then rebuilt its relations (6.4 s at 100,000 parts). Now: one picture, written in place."""
+    sc = _scene()
+    MW, MF, FL = _MW(), _MF(), _FL()
+    MW.new_from(sc, W.example())
+    img = bpy.data.images[FL.WEAR_IMAGE]
+    if img.packed_file is not None:
+        img.unpack(method="REMOVE")
+    n_images, made, writes = len(bpy.data.images), FL.MADE[0], FL.WRITES[0]
+    for step in (1, 2):
+        nid = sorted(MW.get(sc).nodes)[0]
+        x, y = MW.get(sc).nodes[nid]
+        MW.move_corner(sc, nid, x - 0.7, y - 0.3)
+        assert bpy.data.images[FL.WEAR_IMAGE] == img and len(bpy.data.images) == n_images
+        assert FL.MADE[0] == made, "a corner move made a new picture (or gave it another size)"
+        assert FL.WRITES[0] == writes + step
+        assert img.packed_file is None, "packed at a change, not at the save"
+        want = F.wear_map(MW.get(sc), seed=MF.SEED)
+        h, w = want.px.shape[:2]
+        assert np.allclose(_pixels(img)[:h, :w], want.px, atol=1.0 / 255 + 1e-6)
+        for ob in MF.floor_objects(sc):
+            assert tuple(ob[FL.ATTR_MAP_A]) == pytest.approx((want.x0, want.y0, 0.0))
+
+
+def test_a_copy_for_a_client_holds_the_map(tmp_path):
+    sc = _scene()
+    MW, FL = _MW(), _FL()
+    MW.new_from(sc, W.example())
+    nid = sorted(MW.get(sc).nodes)[0]
+    x, y = MW.get(sc).nodes[nid]
+    MW.move_corner(sc, nid, x - 0.5, y)
+    before = _pixels(bpy.data.images[FL.WEAR_IMAGE]).copy()
+    path = str(tmp_path / "copy.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    img = bpy.data.images[FL.WEAR_IMAGE]
+    assert img.packed_file is not None
+    assert np.allclose(_pixels(img), before, atol=1.0 / 255 + 1e-6)
+
+
+def test_a_project_from_before_keeps_its_picture_until_the_first_change(tmp_path):
+    """A project saved before 0725 has a picture as big as its floor: it opens as it was (the same look); the first
+    change gives that same picture the fixed size – no new one."""
+    sc = _scene()
+    MW, MF, FL = _MW(), _MF(), _FL()
+    MW.new_from(sc, W.example())
+    old = F.wear_map(MW.get(sc), seed=MF.SEED)
+    h, w = old.px.shape[:2]
+    img = bpy.data.images[FL.WEAR_IMAGE]
+    img.scale(w, h)                                         # as 0.2.529 left it
+    img.pixels.foreach_set(old.px.ravel())
+    img.pack()
+    for ob in MF.floor_objects(sc):
+        ob[FL.ATTR_MAP_A], ob[FL.ATTR_MAP_B] = (old.x0, old.y0, 0.0), (*old.size, 0.0)
+    path = str(tmp_path / "old.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc = bpy.context.scene
+    img = bpy.data.images[FL.WEAR_IMAGE]
+    assert tuple(img.size) == (w, h) and np.allclose(_pixels(img), old.px, atol=1.0 / 255 + 1e-6)
+    MW.set_room(sc, MW.get(sc).rooms[0].id, eaves=MW.get(sc).rooms[0].eaves + 0.5)
+    assert bpy.data.images[FL.WEAR_IMAGE] == img and tuple(img.size) == (FL.MAP_PX, FL.MAP_PX)
+    assert np.allclose(_pixels(img)[:h, :w], old.px, atol=1.0 / 255 + 1e-6)
+
+
+def test_after_an_undo_the_picture_shows_the_workshop_undo_brought_back():
+    sc = _scene()
+    MW, MF, FL = _MW(), _MF(), _FL()
+    MW.new_from(sc, W.example())
+    bpy.ops.ed.undo_push(message="built")
+    bpy.ops.ed.undo_push(message="built")
+    nid = sorted(MW.get(sc).nodes)[0]
+    x, y = MW.get(sc).nodes[nid]
+    MW.move_corner(sc, nid, x - 2.0, y - 2.0)
+    bpy.ops.ed.undo_push(message="moved")
+    moved = _pixels(bpy.data.images[FL.WEAR_IMAGE]).copy()
+    bpy.ops.ed.undo()
+    sc = bpy.context.scene
+    want = F.wear_map(MW.get(sc), seed=MF.SEED)
+    h, w = want.px.shape[:2]
+    img = bpy.data.images[FL.WEAR_IMAGE]
+    assert MW.get(sc).nodes[nid] == pytest.approx((x, y))
+    assert np.allclose(_pixels(img)[:h, :w], want.px, atol=1.0 / 255 + 1e-6)
+    assert not np.allclose(_pixels(img), moved, atol=1.0 / 255 + 1e-6)
+    for ob in MF.floor_objects(sc):
+        assert tuple(ob[FL.ATTR_MAP_A]) == pytest.approx((want.x0, want.y0, 0.0))
+
+
+def test_the_truck_lanes_keep_clear_of_the_machine_and_follow_it_once_placed():
+    """0666 B 0621e-2: the truck aisle ran under the machine (traffic 0.66 there). Place the machine's click makes the
+    map again once – with the machine's footprint."""
+    import os
+    from fresing_render.blender import panel_cache
+    sc = _scene()
+    MW, MF, FL = _MW(), _MF(), _FL()
+    crane = os.path.join(os.path.dirname(__file__), "data", "test_crane_a.step")
+    assert bpy.ops.fresing.import_step(filepath=crane, quality="draft") == {"FINISHED"}
+    panel_cache.drop()
+    MW.new_from(sc, W.example())
+    x, y = 13.0, 11.0                                      # the hall's middle: on its aisle
+    MW.place_machine(sc, x, y)
+    bpy.context.view_layer.update()
+    writes = FL.WRITES[0]
+    MF.machine_moved(sc)
+    assert FL.WRITES[0] == writes + 1
+    feet = MF.footprints(sc)
+    assert len(feet) == len(MW.machine_roots(sc)) >= 1
+    xs = [p[0] for p in feet[0]]
+    ys = [p[1] for p in feet[0]]
+    assert min(xs) <= x <= max(xs) and min(ys) <= y <= max(ys) and max(xs) - min(xs) > 1.0, feet
+    img = bpy.data.images[FL.WEAR_IMAGE]
+    ob = MF.floor_objects(sc)[0]
+    m = F.WearMap(_pixels(img).copy(), ob[FL.ATTR_MAP_A][0], ob[FL.ATTR_MAP_A][1], F.MAP_CELL)
+    under = max(m.at(px, py)[0] for px in np.linspace(min(xs), max(xs), 9) for py in np.linspace(min(ys), max(ys), 9))
+    assert under < 0.1, under
+    bare = F.wear_map(MW.get(sc), seed=MF.SEED)
+    assert max(bare.at(px, py)[0] for px in np.linspace(min(xs), max(xs), 9)
+               for py in np.linspace(min(ys), max(ys), 9)) > 0.5, "the test needs a machine on the aisle"
+    # a change of the workshop keeps the machine's footprint (kept on the root; no new measuring)
+    MW.set_room(sc, MW.get(sc).rooms[0].id, eaves=MW.get(sc).rooms[0].eaves + 0.5)
+    m = F.WearMap(_pixels(img).copy(), ob[FL.ATTR_MAP_A][0], ob[FL.ATTR_MAP_A][1], F.MAP_CELL)
+    assert m.at((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)[0] < 0.1

@@ -42,7 +42,9 @@ PLAYER_FILE = "fr_player.js"         # task 0134: the player's controls (menu, p
 UNITS_FILE = "fr_units.js"           # task 0536i: numbers in the project's "Units for outputs" (twin of units.show)
 MEASURE_FILE = "fr_measure.js"       # task 0135: the measuring maths of the part tools
 TOOLS_FILE = "fr_tools.js"           # task 0135: the part tools (part info, measure, slice – 0218, fade the rest)
-SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, STOCK_FILE, UNITS_FILE, MEASURE_FILE, PAGE_FILE, PLAYER_FILE, TOOLS_FILE)   # in the page's order
+MERGE_FILE = "fr_merge.js"           # task 0734: big models' still parts drawn together (few draw calls)
+SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, STOCK_FILE, UNITS_FILE, MEASURE_FILE, MERGE_FILE, PAGE_FILE, PLAYER_FILE,
+           TOOLS_FILE)   # in the page's order
 G = 9.81
 SEA_RADIUS = 20000.0                 # m: the app's sea reaches this far (core/surroundings.SEA_RADIUS)
 SEA_RIM = 400.0                      # m: ... and its edge rises this much (no gap under the horizon)
@@ -820,6 +822,7 @@ _PAGE = """<!doctype html>
 {stock}
 {units}
 {measure}
+{merge}
 {page}
 {player}
 {tools}
@@ -857,7 +860,7 @@ def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, no
                         three=_inline(_read(THREE_FILE)), math=_inline(_read(MATH_FILE)),
                         tubes=_inline(_read(TUBES_FILE)), stock=_inline(_read(STOCK_FILE)), page=_inline(_read(PAGE_FILE)),
                         player=_inline(_read(PLAYER_FILE)), units=_inline(_read(UNITS_FILE)),
-                        measure=_inline(_read(MEASURE_FILE)),
+                        measure=_inline(_read(MEASURE_FILE)), merge=_inline(_read(MERGE_FILE)),
                         tools=_inline(_read(TOOLS_FILE)))
 
 

@@ -30,8 +30,17 @@ fn(id="paths.grip", order=1075, short="Tensioner grip", title="A tensioner that 
    tour=("lay_line",), pccheck=("cables.grip",), lesson="lay:5", since="0.2.477",
    manual_estimate=("use", 1800, "close each tensioner's pads on the cable, keep the cable straight between them "
                                  "through the lay and work out the tension each tensioner holds"))
+fn(id="paths.along", order=1077, short="Bend and pull", title="The bend and the pull along the whole cable: every station, the tightest first",
+   family="offshore", panel="FRESING_PT_cables", fold="fr_cables_along", button="fresing.cable_tightest_frame",
+   guide="along", tour=("along",), pccheck=("cables.along",), lesson="lay:10", since="0.2.588",
+   manual_estimate=("use", 2400, "work out the bend radius at every sheave, roller, tensioner and the touch-down and the "
+                                 "pull at each station along the lay, frame by frame, and find the tightest"))
+fn(id="surroundings.cut_camera", order=1078, short="Touch-down seen",
+   title="The sea cut-away grows so the camera sees the touch-down", family="offshore", panel="FRESING_PT_scene",
+   prop="sea_cut_camera", button="fresing.sea_cut_fit", guide="cut-camera", tour=("along",),
+   pccheck=("motion.sea_cable",), since="0.2.588", workspaces=("offshore", "education"))
 
-fn(id="paths.cable_kinds", order=1080, title="Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
+fn(id="paths.cable_kinds", short="Cable kinds", order=1080, title="Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
    family="offshore", panel="FRESING_PT_cables", prop="cable_kind", text="Kind", guide="cable-kinds",
    tour=("flex_kinds",), pccheck=("motion.flex_kinds",), since="0.2.182", changed="0.2.288")
 fn(id="offshore.served_cable", order=1090, title="Served cable look: yarn and marker spirals", family="offshore",
@@ -40,7 +49,7 @@ fn(id="offshore.served_cable", order=1090, title="Served cable look: yarn and ma
 fn(id="offshore.sea_cable", order=1100, short="Cable to sea", title="Cable into the sea", family="offshore", panel="FRESING_PT_cables",
    fold="fr_cables_sea", button="fresing.cable_sea_add", guide="into-the-sea", tour=("sea_cable", "lay_touchdown"),
    pccheck=("motion.sea_cable",), lesson="ws_offshore:2", since="0.2.91", changed="0.2.554")
-fn(id="offshore.sea_bends", order=1110, title="Sea cable in offshore units: metres, the sea state's Hs and Tp, bend radii and the MBR",
+fn(id="offshore.sea_bends", short="Sea cable units", order=1110, title="Sea cable in offshore units: metres, the sea state's Hs and Tp, bend radii and the MBR",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_sea", prop="mbr", text="Min. bend",
    guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.381", changed="0.2.554")
 fn(id="offshore.sea_current", order=1115, short="Cable current", title="A sea cable leans in the ocean type's current", family="offshore",
