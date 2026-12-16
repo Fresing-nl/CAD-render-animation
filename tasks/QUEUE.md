@@ -5,14 +5,12 @@ One line per task whose `[full run]` is green, oldest first (task 0584b; CLAUDE.
 The first task still waiting takes the claim when it is free; its line goes in the same commit as the claim line.
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
-task 0721 · claude/laughing-hamilton-odvnbe · queued 16 Dec 01:57 · seen 16 Dec 02:45
-task 0631c · claude/optimistic-brahmagupta-31t677 · queued 16 Dec 01:59 · seen 16 Dec 02:47
-task 0625c · claude/blissful-feynman-vptc8s · queued 16 Dec 02:03 · seen 16 Dec 02:51
-task 0746 · claude/charming-clarke-nmw4k1 · queued 16 Dec 02:17 · seen 16 Dec 02:53
-task 0624b · claude/epic-lamport-ft6ar6 · queued 16 Dec 02:19 · seen 16 Dec 02:43
-task 0747 · claude/admiring-euler-czatek · queued 16 Dec 02:30 · seen 16 Dec 02:54
-task 0725 · claude/happy-gates-shq7tv · queued 16 Dec 02:44 · seen 16 Dec 02:44
-task 0553c · claude/serene-wright-47pnyf · queued 16 Dec 02:48 · seen 16 Dec 02:48
+task 0532d · claude/sweet-cannon-nicsh0 · queued 16 Dec 03:37 · seen 16 Dec 08:19
+task 0657c · claude/task-0657c-cad-render-p0z4sc · queued 16 Dec 03:43 · seen 16 Dec 08:20
+task 0751 · claude/cad-render-task-0751-1hrjoz · queued 16 Dec 03:45 · seen 16 Dec 08:25
+task 0655d · claude/stoic-shannon-2kgxgu · queued 16 Dec 03:45 · seen 16 Dec 08:24
+task 0611 · claude/vigilant-lamport-2smww5 · queued 16 Dec 04:37 · seen 16 Dec 08:23
+task 0628c · claude/happy-babbage-m8u844 · queued 16 Dec 05:40 · seen 16 Dec 08:17
 
 ## Left the queue
 

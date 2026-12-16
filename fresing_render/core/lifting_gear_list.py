@@ -70,7 +70,25 @@ def label(kind: str, node: dict) -> str:
     if kind == "spreader":
         b = node.get("bottom")
         return f"Spreader, {len(b)} eyes" if isinstance(b, list) and b else "Spreader"
+    std = node.get("std")
+    if kind in ("round_sling", "web_sling") and isinstance(std, dict) and clean(std.get("name")):
+        return f"{title}, {table_colour(node.get('colour'))} – {clean(std['name'])}"   # task 0657b: a company's code
     return title
+
+
+def table_colour(colour) -> str:
+    """A stamped sling's colour in words: an EN 1492 name ('blue'), a company's "#RRGGBB" by its plain name."""
+    from . import sling_standard as SS
+    if not SS.is_colour(colour):
+        return "own colour"
+    c = str(colour).strip()
+    if not c.startswith("#"):
+        return c.lower()
+    from . import colour_words as CW
+    try:
+        return CW.plain(SS.screen_hex(c)).lower() or c.upper()
+    except Exception:  # noqa: BLE001
+        return c.upper()
 
 
 def set_name(g) -> str:

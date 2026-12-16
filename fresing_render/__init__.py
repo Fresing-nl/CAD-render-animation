@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.574"
+__version__ = "0.2.586"
 
 _modules = []
 
@@ -144,6 +144,8 @@ def register():
     context_menu.register()                  # task 0253: the right-click menu (switched with the quiet window)
     from .blender import pick
     pick.register()                          # task 0553a: the app's own left click (the part under the pointer)
+    from .blender import pick_list
+    pick_list.register()                     # task 0553c: Alt+click "Pick from list"
     from .blender import pick_header
     pick_header.register()                   # task 0553b: the level row + breadcrumb in the 3D view's header
     from .blender import ops_usage
@@ -450,6 +452,8 @@ def unregister():
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
     from .blender import pick
     pick.unregister()                        # task 0553a: Blender's own left click back
+    from .blender import pick_list
+    pick_list.unregister()                   # task 0553c: Blender's own Alt+click back
     from .blender import pick_header
     pick_header.unregister()
     from .blender import quiet

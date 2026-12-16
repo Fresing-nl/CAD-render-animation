@@ -158,6 +158,9 @@ PLACES = {
     B + "place_popups.py": row("Unlock / Lock-again popups: own dark box BG (0.12) / EDGE / TEXT 0.93 / GREY / BTN / BTN_MAIN (l.42-49)",
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
+    B + "pick_list.py": row("Pick from list (Alt+click): own box by the pointer – place_popups' card colours, the hovered row in the app colour",
+        "draws its own dark box", "yes", ASKS,
+        "Task 0553c: place_popups._box() = palette().box(...) once per draw; the hover bar is main_colours() (the app colour)."),
     B + "callouts.py": row("Label boxes for renders/videos: measures text with blf (l.263-270); colours come from the brand kit", "n/a", "no", OUT_,
         "Burned into renders and videos (brand look). The 3D-view preview of labels is not drawn with gpu here."),
     B + "make_icons.py": row("Registers Make's large icons (bpy.app.icons.new_triangles) from core/make_icons.py; accent = app colour's `icon` shade",
@@ -191,6 +194,9 @@ PLACES = {
         "(primary() = Blender's accent = the app colour)."),
     B + "ui_left.py": row("Left panel (TOOLS region) layout; `col.alert` for an ERROR line (l.438)", "on the side panel", "no", FINE,
         "Theme-driven. Its width / region tricks are not colour."),
+    B + "client_pin.py": row("The PIN dialogs (task 0733): `row.alert` for the one-line note 'That is not the PIN.' / 'The two PINs are not the same'",
+        "on the side panel", "no", FINE,
+        "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "first_setup.py": row("First-start steps; ui.wrap(alert=True) for problems (l.642-806)", "on the side panel", "no", FINE,
         "Theme-driven text and alert. Mentions 'theme' only as a Blender choice it writes (blender_choices)."),
     B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
@@ -330,6 +336,10 @@ PLACES = {
         "dark glass of a screen that is off", "icon/picture", "no", OUT_, "Web 3D page (content)."),
     B + "ui_maker_outdoor.py": row("Outdoor tab: a ground kind's swatch as a button icon (its own colour) + alert",
         "icon/picture", "no", FINE, "The swatch is the ground kind's own colour (content); the rest is the theme."),
+    # --- task 0631c, 15 Dec 2026 -------------------------------------------------------------------------------------
+    B + "ops_maker_water.py": row("Water tools' clicks on the 3D view: a black 0.6 line 5 px wide under the body's blue 2.5 px, "
+        "white dots under blue ones (l.~378-396)", "on the 3D view", "no", FINE,
+        "Carries its own dark under-line, as the terrain brush's ring: readable on a light 3D view too."),
 }
 
 # Files that only use Blender's theme (red alert / grey inactive text): one row for all of them.
@@ -337,7 +347,7 @@ ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
-    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_own_gear ui_screens "
+    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water "
     "steps/cylinder steps/mechanism ops_screen_steps").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {

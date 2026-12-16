@@ -2,7 +2,8 @@
 ``tasks/0620_prep/DESIGN.md`` §6). ``ui_maker.draw_window`` draws step 1 (the floor plan, 0619's) and then
 ``draw(layout, context)`` here.
 
-**More**: 2 Walls · 3 Rooms · 4 Doors and windows · 5 Columns · 6 Cranes · 7 The machine · 8 Building – each step a
+**More**: 2 Walls · 3 Rooms · 4 Doors and windows · 5 Columns · 6 Cranes · 7 Mezzanines · 8 Floor markings (task
+0624b, ``ui_maker_mezz``) · 9 The machine · 10 Building – each step a
 fold, ONE open at a time (the page fits a 1080p screen at UI scale 1 and 1.25); picking a wall, a room, an opening, a
 column or a crane (in the view, or a row of a list here) opens its step. Step 6 Cranes is task 0623b's
 (``ops_maker_cranes``: its rows, the picked crane's ``crane_*`` fields, Add crane / a second crane / Remove / the colour
@@ -16,7 +17,7 @@ registered (yet) is drawn greyed (``fresing.ws_later``). The material rows are 0
 a plain choice field, and only when ``maker_workshop.LOOK_CHOICES`` has choices for that kind.
 
 **The panel stays still** (CLAUDE.md 6): the problems line under the tabs is always drawn – "No workshop yet",
-"No problems." or the first problem with "(and 2 more)"; the whole list is in step 8.
+"No problems." or the first problem with "(and 2 more)"; the whole list is in step 10.
 Lengths through ``core/units.py``. The page is drawn at every redraw: everything read here is kept per stored text by
 ``maker_workshop`` (``get``, ``checked``, ``heights``), and nothing walks the scene's objects.
 """
@@ -31,11 +32,11 @@ from . import maker_workshop as MW
 from . import ui
 
 STEPS = (("1", "plan", "Floor plan"), ("2", "walls", "Walls"), ("3", "rooms", "Rooms"), ("4", "openings", "Doors and windows"),
-         ("5", "columns", "Columns"), ("6", "cranes", "Cranes"), ("7", "machine", "The machine"),
-         ("8", "building", "Building"))
+         ("5", "columns", "Columns"), ("6", "cranes", "Cranes"), ("7", "mezz", "Mezzanines"),
+         ("8", "marks", "Floor markings"), ("9", "machine", "The machine"), ("10", "building", "Building"))
 FOLD = "maker_ws_step_"                    # + the step's key: the fold's id in ui.FOLDS
 PICK_STEP = {"wall": "walls", "corner": "walls", "room": "rooms", "opening": "openings", "column": "columns",
-             "crane": "cranes"}
+             "crane": "cranes", "mezzanine": "mezz", "marking": "marks"}
 LIST_ROWS = 10                           # rooms / openings listed at most (the picked one always shows)
 
 # The operators the page calls (0620b: the view tools and the buttons; 0620d: Place the machine, Make the workshop).
@@ -54,6 +55,9 @@ OPS = {
     "crane_second": ("fresing.ws_crane_second", "Add a second crane on this runway", "ADD"),
     "crane_remove": ("fresing.ws_crane_remove", "Remove", "X"),
     "crane_lead": ("fresing.ws_crane_lead", "Lift and move", "PLAY"),                     # task 0623c
+    "mezz_draw": ("fresing.ws_mezzanine", "Draw mezzanine", "MOD_BUILD"),                 # task 0624c (until it is in)
+    "stair_draw": ("fresing.ws_stair", "Add stair", "SORT_ASC"),
+    "mark_draw": ("fresing.ws_marking", "Draw marking", "STROKE"),
 }
 LATER = {
     "fresing.ws_draw": "Draw walls: click the corners over the plan in the view beside this page",
@@ -67,6 +71,9 @@ LATER = {
     "fresing.ws_remove_item": "Remove: takes the picked wall, corner, opening or column out",
     "fresing.ws_crane_lead": "Lift and move: a lead motion that lifts a load at the room's largest door and sets it "
                              "down over the machine",
+    "fresing.ws_mezzanine": "Draw mezzanine: click two corners of the deck on the floor in the view",
+    "fresing.ws_stair": "Add stair: hover an edge of a mezzanine in the view and click to put a stair there",
+    "fresing.ws_marking": "Draw marking: a walkway, line, zone or hatched area clicked on the floor in the view",
 }
 
 _S: dict = {"open": None, "pick": None}  # the step open at the last draw; the pick seen at the last draw
@@ -291,6 +298,9 @@ def state_of(scene, ws, key: str) -> str:
         return plural(len(ws.openings), "opening")
     if key == "columns":
         return plural(len(ws.columns), "column")
+    if key in ("mezz", "marks"):
+        from . import ui_maker_mezz
+        return ui_maker_mezz.state_of(scene, ws, key)
     if key == "cranes":
         from . import ops_maker_cranes as K
         n = len(K.crane_ids(scene))
@@ -368,7 +378,7 @@ def draw_rooms(col, context, scene, ws) -> None:
     ui.gap(col, size=0.5)
     s = ui.split_props(col)
     s.prop(mk, "room_roof")
-    sloped = item.roof in ("pitched", "mono")
+    sloped = item.roof in ("pitched", "mono", "sawtooth")
     sub = s.column(align=True)
     sub.active = sloped
     sub.prop(mk, "room_pitch")
@@ -376,7 +386,7 @@ def draw_rooms(col, context, scene, ws) -> None:
     ang = sub.column(align=True)
     ang.active = sloped and not isinstance(item.ridge, str)
     ang.prop(mk, "room_ridge_angle")
-    roofed = item.roof != "open"
+    roofed = item.roof in ("flat", "pitched", "mono")          # a saw-tooth's glazing is its light (0624)
     sub = s.column(align=True)
     sub.active = roofed
     sub.prop(mk, "room_roof_lights")
@@ -387,6 +397,8 @@ def draw_rooms(col, context, scene, ws) -> None:
     over = s.column(align=True)
     over.active = sloped
     _sized(over, mk, "room_overhang", "room_by_size", "OVERHANG")
+    from . import ui_maker_mezz
+    ui_maker_mezz.draw_room_rows(s, mk, item)                 # task 0624b: the saw-tooth's rows, the roof steel
     looks = _looks()
     if looks is not None and hasattr(looks, "draw_room"):
         looks.draw_room(col, ws, item)
@@ -630,14 +642,25 @@ def draw_cranes(col, context, scene, ws) -> None:
 C_SECTION_WORDS = {"colour": "Bridge", "colour_trolley": "Trolley", "colour_hook": "Hook block",
                    "colour_runway": "Runway"}
 
+def draw_mezz(col, context, scene, ws) -> None:
+    from . import ui_maker_mezz
+    ui_maker_mezz.draw_mezzanines(col, context, scene, ws)
+
+
+def draw_marks(col, context, scene, ws) -> None:
+    from . import ui_maker_mezz
+    ui_maker_mezz.draw_markings(col, context, scene, ws)
+
+
 DRAW = {"walls": draw_walls, "rooms": draw_rooms, "openings": draw_openings, "columns": draw_columns,
-        "cranes": draw_cranes, "machine": draw_machine, "building": draw_building}
+        "cranes": draw_cranes, "mezz": draw_mezz, "marks": draw_marks, "machine": draw_machine,
+        "building": draw_building}
 
 
 # ---------------------------------------------------------------------------------------------------- operators
 
 class FRESING_OT_ws_show(bpy.types.Operator):
-    """Shows this room's, opening's or crane's settings on the page, and marks it in the view"""
+    """Shows this room's, opening's, crane's, mezzanine's or marking's settings on the page, and marks it in the view"""
 
     bl_idname = "fresing.ws_show"
     bl_label = "Pick"
@@ -649,7 +672,7 @@ class FRESING_OT_ws_show(bpy.types.Operator):
     def execute(self, context):
         mk = context.scene.fresing.maker
         kind = self.what.partition(" ")[0]
-        if kind not in MW.PICK_KINDS and kind != "crane":
+        if kind not in MW.PICK_KINDS and kind not in ("crane", "mezzanine", "marking"):
             return {"CANCELLED"}
         mk.pick = "" if mk.pick == self.what else self.what
         try:

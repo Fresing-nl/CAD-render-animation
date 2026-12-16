@@ -32,7 +32,8 @@ fn(id="web.under", short="3D under sea", order=2040, title="Web 3D model under t
 fn(id="web.welds", order=2050, title="Web 3D page: welds with their ripples and heat tint", family="web", panel="FRESING_PT_web3d",
    button="fresing.web3d_export", guide="web3d-welds", pccheck=("web3d.welds",), since="0.2.265", changed="0.2.296")
 fn(id="web.player", order=2060, task_ws=('sales', 'houses'), title="Web 3D page: settings, playback, saved views", family="web", panel="FRESING_PT_web3d",
-   button="fresing.web3d_export", guide="web3d-player", tour=("web3d",), pccheck=("web3d.export",), since="0.2.112")
+   button="fresing.web3d_export", guide="web3d-player", tour=("web3d",), pccheck=("web3d.export",), since="0.2.112",
+   changed="0.2.584")
 fn(id="web.view_names", order=2070, task_ws=('sales', 'houses'), title="Web 3D model: View names – camera names or numbered", family="web",
    panel="FRESING_PT_web3d", prop="view_names", guide="web3d-view-names", tour=("web3d",), pccheck=("web3d.export",),
    since="0.2.140")
@@ -48,6 +49,9 @@ fn(id="web.film", order=2100, task_ws=('sales', 'animator', 'video'), short="Web
 fn(id="web.lead_motions", order=2110, short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
    pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")
+fn(id="web.multi_lift", order=2115, short="Web 3D lift", title="Web 3D page: a multi-crane lift – one slider moves the cranes, the hooks and the load; each crane's share for the bars",
+   family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-multi-lift", tour=("multi_lift_page",),
+   pccheck=("web3d.multi_lift",), since="0.2.575")      # task 0613a
 fn(id="web.exploded_views", order=2120, short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)

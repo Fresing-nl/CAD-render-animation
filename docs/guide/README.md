@@ -1,6 +1,6 @@
 # Notes for the chats that edit the user guide
 
-The guide's source is this folder (task 0537b): one file per chapter, **4 Motion** and **5 Scene & Render** one file
+The guide's source is this folder (task 0537b): one file per chapter, **4 Motion**, **5 Scene & Render** and **6 Animation** one file
 per section, in the order of their names. `tools/build_guide.py` joins them into one page; pictures are named
 `img/…` as seen from `docs/` (so a file's pictures do not show in GitHub's preview of it). A new chapter or section is a
 new file whose number lies between its neighbours', named after its anchor. A branch that still edits the old

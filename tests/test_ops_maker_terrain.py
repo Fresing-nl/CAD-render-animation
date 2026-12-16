@@ -521,7 +521,7 @@ def test_the_page_draws_with_and_without_a_terrain(mt, mode):
     text = " | ".join(out)
     assert "none yet" not in text and "Make it again (replaces it)" in text
     for want in ("op:terrain_hills", "op:terrain_fit_pad", "prop:radius", "prop:strength", "prop:view", "Paint",
-                 "Erase", "Grass", "Snow", "The machine stands on its level pad"):
+                 "Erase", "Grass", "Snow", "A level pad, no machine on it yet"):     # task 0746: no model here
         assert want in out or want in text, (want, text)
     assert out.count("op:terrain_slot") == 8
     more = mode == "MORE"

@@ -46,6 +46,8 @@ KEEP = 60                      # what the main 3D view must keep beside / under 
 SMALLEST = 150                 # a piece smaller than this is not worth a split: the window takes the view's size
 EDGE = 7                       # px a split-off piece must be wider than its side panel (borders, the split's grid)
 FAR = (1.0e5, 1.0e5, 1.0e5)    # where the copy's 3D view looks: nothing there
+FAR_CLIP = 1.0                 # task 0747: the near clip of a view at FAR (m) – Blender's 0.01 m made its 32-bit matrix
+#                                impossible to invert in 1.5 % of the turns, 173 km from the world's middle
 PICKERS = ("fresing.cnc_zero_click",)      # operators that wait for a click in the 3D view: run in the main window
 
 _STATE = {"busy": False, "gen": 0}
@@ -188,6 +190,8 @@ def _dress(window) -> None:
     not so yet: it runs again whenever the tab is put back. The Settings window (task 0271) shows its page in the
     toolbar region instead (a region without tabs): its side panel is off, the toolbar on."""
     settings = is_page_window(window)       # (task 0282: a function window too)
+    if not far_allowed(window):
+        return                                 # task 0747: never the main window or any window without an app mark
     for area in window.screen.areas:
         if area.type != "VIEW_3D":
             continue
@@ -216,6 +220,10 @@ def _dress(window) -> None:
                 rv.view_perspective = "ORTHO"
             rv.view_location = FAR
             rv.view_distance = 1.0
+        if sp.clip_start < FAR_CLIP:
+            sp.clip_start = FAR_CLIP
+        if sp.clip_end < FAR_CLIP * 1000.0:
+            sp.clip_end = FAR_CLIP * 1000.0
 
 
 OUTPUT_MARK = "fr_output"      # task 0260: an output window of Make (ops_make.py): screen ID property = the output's key
@@ -250,6 +258,12 @@ def is_page_window(window) -> bool:
         return bool(screen is not None and any(screen.get(m) for m in PAGE_MARKS))
     except (AttributeError, ReferenceError):
         return False
+
+
+def far_allowed(window) -> bool:
+    """May this window's 3D views look at ``FAR`` (nothing there)? Only an app window that shows a page or a side
+    panel – one with an app mark (task 0747: never the main window, whose view would go blank)."""
+    return bool(tab_of(window)) or is_page_window(window) or _is_output(window)
 
 
 def tab_of(window) -> str:

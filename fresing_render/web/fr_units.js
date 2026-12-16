@@ -30,7 +30,7 @@
     size: kind([U('mm', 'mm', 0.001, 1), U('cm', 'cm', 0.01, 2), U('m', 'm', 1.0, 3), U('um', 'µm', 1e-6, 0),
                 U('in', 'in', IN, 3), U('ft', 'ft', FT, 3), U('ft_in', 'ft+in', FT, 0)]),
     distance: kind([U('mm', 'mm', 0.001, 0), U('m', 'm', 1.0, 2), U('km', 'km', 1000.0, 3), U('ft', 'ft', FT, 1),
-                    U('ft_in', 'ft+in', FT, 0)]),
+                    U('ft_in', 'ft+in', FT, 0), U('in', 'in', IN, 1)]),
     mass: kind([U('kg', 'kg', 1.0, 0), U('t', 't', 1000.0, 2), U('lb', 'lb', LB, 0), U('sh_tn', 'sh tn', 2000 * LB, 2)]),
     force: kind([U('kN', 'kN', 1000.0, 1), U('tf', 't', 1000.0 * G, 2), U('lbf', 'lbf', LBF, 0),
                  U('kip', 'kip', 1000 * LBF, 2)]),
@@ -53,9 +53,12 @@
   };
   var METRIC_UNITS = { size: 'mm', distance: 'm', mass: 't', force: 'kN', moment: 't_m', pressure: 'kPa', speed: 'm_s',
                        sea_speed: 'kn', feed: 'mm_min', turning: 'rpm', angle: 'deg', volume: 'l', acceleration: 'mm_s2' };
-  var IMPERIAL_UNITS = { size: 'in', distance: 'ft', mass: 'lb', force: 'kip', moment: 'kip_ft', pressure: 'psi',
+  var IMPERIAL_UNITS = { size: 'in', distance: 'ft_in', mass: 'lb', force: 'kip', moment: 'kip_ft', pressure: 'psi',
                          speed: 'mph', sea_speed: 'kn', feed: 'in_min', turning: 'rpm', angle: 'deg', volume: 'us_gal',
                          acceleration: 'in_s2' };
+
+  var SMALL_KINDS = { mass: 1, force: 1, moment: 1, pressure: 1, speed: 1, sea_speed: 1, feed: 1, turning: 1, volume: 1,
+                      acceleration: 1 };
 
   function copy(o) { var r = {}; for (var k in o) r[k] = o[k]; return r; }
 
@@ -71,11 +74,22 @@
              fraction: [16, 32, 64].indexOf(data.fraction) >= 0 ? data.fraction : 16 };
   }
   // Metric or Imperial as built in, with the decimal sign and knot symbol of ``like`` (the export's)
+  // task 0705 (0663 row 11): 'feet' = Imperial with distances in decimal feet (5.3 ft) – the page's "ft" button
   function builtin(which, like) {
-    var c = choice(like);
-    return { name: which === 'imperial' ? 'Imperial' : 'Metric', units: copy(which === 'imperial' ? IMPERIAL_UNITS : METRIC_UNITS),
+    var c = choice(like), u = copy(which === 'metric' ? METRIC_UNITS : IMPERIAL_UNITS);
+    if (which === 'feet') u.distance = 'ft';
+    return { name: which === 'metric' ? 'Metric' : which === 'feet' ? 'Imperial (ft)' : 'Imperial', units: u,
              decimals: {}, sign: c.sign, knot: c.knot, fraction: 16 };
   }
+  // which of the page's unit buttons a choice is: 'metric' (m) / 'feet' (ft) / 'imperial' (ft+in) / 'custom'
+  function mode(c) {
+    var s = system(c);
+    if (s !== 'custom') return s;
+    for (var k in c.decimals) return 'custom';
+    for (k in KINDS) if (c.units[k] !== (k === 'distance' ? 'ft' : IMPERIAL_UNITS[k])) return 'custom';
+    return 'feet';
+  }
+  var MODES = [['metric', 'm'], ['feet', 'ft'], ['imperial', 'ft+in']];
   // "metric" / "imperial" / "custom" as ``units.system_of``
   function system(c) {
     var empty = true, k;
@@ -155,7 +169,11 @@
     var v = value * u.scale, d, trim = !!o.trim;
     if (o.sig != null) { d = sigDecimals(v, o.sig); trim = true; }
     else if (o.decimals != null) d = o.decimals;
-    else d = c.decimals[kindName] != null ? c.decimals[kindName] : u.decimals;
+    else {
+      d = c.decimals[kindName] != null ? c.decimals[kindName] : u.decimals;
+      if (SMALL_KINDS[kindName] && isFinite(v) && Math.abs(v) >= Math.pow(10, -(d + 3)) &&
+          Math.abs(v) < 0.5 * Math.pow(10, -d)) d = sigDecimals(v, 2);   // task 0705: never "0.0 mph" (units.SMALL_KINDS)
+    }
     var txt = number(v, d, c, trim);
     if (o.word === false || txt === '–') return txt;
     var w = u.key === 'kn' ? c.knot : u.word;
@@ -165,7 +183,7 @@
   function unitOf(kindName, c) { return KINDS[kindName][c.units[kindName]]; }
 
   var api = { KINDS: KINDS, METRIC_UNITS: METRIC_UNITS, IMPERIAL_UNITS: IMPERIAL_UNITS, NBSP: NBSP, MINUS: MINUS,
-              choice: choice, builtin: builtin, system: system, show: show, unitOf: unitOf, fixed: fixed };
+              choice: choice, builtin: builtin, system: system, mode: mode, MODES: MODES, show: show, unitOf: unitOf, fixed: fixed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FRUnits = api;
 })(this);

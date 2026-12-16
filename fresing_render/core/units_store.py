@@ -419,6 +419,9 @@ def from_data(data) -> Store:
         st.notes += [n for n in notes if not n.startswith(f"'{st.working.name}': no unit for")]
     if isinstance(data.get("from"), str):
         st.from_name = data["from"]
+    if (st.chosen and st.from_name == "Imperial" and not st.working.decimals
+            and st.working.units == dict(U.IMPERIAL_UNITS, distance="ft")):
+        st.working.units["distance"] = U.IMPERIAL_UNITS["distance"]   # task 0705: Imperial's distances are ft + in now
     if data.get("decimal") in U.SIGNS:
         st.decimal = data["decimal"]
     if data.get("knot") in U.KNOTS:

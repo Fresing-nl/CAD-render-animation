@@ -3552,6 +3552,23 @@ def _check(ws: Workshop) -> list:
                     and getattr(r, what) != "none":
                 out.append(Problem(code, f"{name}: the {what} are set {{apart}} apart – use {{least}} or more.",
                                    ("room", r.id), {"apart": (v, "distance"), "least": (CLOSEST, "distance")}))
+    for sh in T.shapes:                              # task 0726: two changes made without a word before
+        r = sh.r
+        name = f"\"{_q(r.name)}\"" if isinstance(r.name, str) and r.name else f"Room \"{_q(r.id)}\""
+        sec = r.column_section
+        if isinstance(sec, str) and sec and sec not in SECTIONS:
+            out.append(Problem("section", f"{name}: the column section \"{_q(sec)}\" is not known – the columns "
+                                          f"are drawn as {_q(sizes(r.eaves).column)}.", ("room", r.id), stops=False))
+        lw = r.light_width
+        if r.roof in ("pitched", "mono") and int(r.roof_lights or 0) > 0 and isinstance(lw, (int, float)) and lw:
+            fr = sh.frame
+            span = abs(fr.vmax - fr.vm) if r.roof == "pitched" else abs(fr.vmax - fr.vmin)
+            use = min(lw, 0.7 * span / max(1, min(int(r.roof_lights), 6)))
+            if use < lw - EPS and use >= 0.2:
+                out.append(Problem("light_width", f"{name}: the roof lights are set {{typed}} wide, more than the "
+                                                  f"slope has room for – they are drawn {{used}} wide.",
+                                   ("room", r.id), {"typed": (lw, "distance"), "used": (use, "distance")},
+                                   stops=False))
     live = {id(sh.room) for sh in T.shapes}
     for r in ws.rooms:
         if id(r) not in live:
