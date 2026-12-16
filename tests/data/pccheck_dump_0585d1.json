@@ -7053,6 +7053,9 @@
     "tour.ralscheme",
     "tour.usebox",
     "tour.hall_floor",
+    "tour.travel_check",
+    "tour.ambientcg",
+    "tour.blendkit",
     "tour.joint",
     "tour.stack",
     "tour.fade",
@@ -7216,10 +7219,7 @@
     "tour.fr_mark",
     "tour.learn",
     "tour.lessons",
-    "tour.backups",
-    "tour.travel_check",
-    "tour.ambientcg",
-    "tour.blendkit"
+    "tour.backups"
    ]
   },
   "functions.read_repo.lines": [
