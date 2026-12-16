@@ -1,0 +1,36 @@
+{
+ "where": "4-core web machine, Python 3.13",
+ "second_writer": {
+  "lines_each": 2000,
+  "bytes_a_line": 3100,
+  "lost": 0,
+  "torn": 0,
+  "reads_meanwhile": 51,
+  "seconds": 0.13,
+  "writers": "three processes at once: Jan, Eva, and a second process as Jan (one file)",
+  "not_proved": "Windows, and a network share (the same test must run there)"
+ },
+ "page_file": {
+  "notes": 3,
+  "answers": 1,
+  "project_sha256_same": true,
+  "scene_print_same": true,
+  "new_files": [
+   "in/petra-customer-2026-12-16-60cc3c90.frnotes"
+  ],
+  "after_the_film_changed": "the film changed since this was written on the page: still at 2.0 s"
+ },
+ "hostile_files": {
+  "a path in a field, '..'": "taken in as words only: 'picture' and 'file' left out, the names stay names (nothing opens them), the file's own name made of a-z 0-9 -: evil-2026-12-16-738c70b1.frnotes",
+  "a 5 MB text": "Not taken in: the file is 5.0 MB – a notes file holds words only and is at most 2 MB",
+  "a 1.5 MB text": "cut to 2000 characters, said: the words: cut or cleaned",
+  "control characters": "taken out (each becomes a space), said: the words: cut or cleaned",
+  "record / mark / state / links / run lines": "5 lines left out, each said: a notes file holds notes and answers only – not 'record'",
+  "10,000 notes": "Taken in from Mallory: 500 notes · 9500 lines left out (0.036 s)",
+  "a note id of another writer, the owner's name and id claimed": "it becomes a new note of 'Sebastian (file)' with an id of its own; the owner's note is untouched",
+  "broken JSON, bytes, nesting 100,000 deep": "5 lines left out ('not a readable line'), the good line read",
+  "a picture in the file": "left out: the words: data left out; left out: picture, pictures – no picture file is written",
+  "an answer that closes or hands out someone else's note": "it only shows as 'asks to ignore' / 'asks to fix' on the note – the note stays open: open · Sebastian (file) asks to ignore: done · Sebastian (file) asks to fix",
+  "an empty file": "Not taken in: the file holds no notes"
+ }
+}

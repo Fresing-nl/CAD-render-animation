@@ -1,0 +1,21 @@
+{
+ "where": "4-core web machine, bpy module (no graphics card); the PC check's invented stress topside",
+ "objects": 11558,
+ "joints": 8,
+ "open_seconds": 1.56,
+ "propose_limit_s": 0.0085,
+ "parts_the_joint_moves": 92,
+ "apply_limit_s": 0.0008,
+ "take_back_limit_s": 0.0003,
+ "hangs_on_joint_s": 0.0003,
+ "hangs_on_says": "",
+ "remove_joint_s": 0.8963,
+ "joint_made_again_from_its_description_s": 2.0798,
+ "make_joint_s": 2.0735,
+ "list_what_hangs_first_s": 0.0016,
+ "take_back_joint_with_its_step_s": 0.8901,
+ "propose_and_apply_100_values_s": 1.3,
+ "status_100_records_s": 0.0036,
+ "status_all_records_s": 0.004,
+ "records_in_the_folder": 105
+}
