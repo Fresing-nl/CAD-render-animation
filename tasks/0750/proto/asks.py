@@ -57,7 +57,7 @@ def joint_steps(sc):
 
 def asks(answer: str) -> bool:
     tail = (answer or "").strip()[-600:]
-    return "?" in tail or bool(re.search(r"\b(tell me (which|1|if)|let me know (which|if))", tail, re.I))
+    return "?" in tail or bool(re.search(r"\b(tell me (which|1|if)|let me know (which|if)|choose one|which (one )?(do|would) you)", tail, re.I))
 
 
 def nothing_done(h, answer):
