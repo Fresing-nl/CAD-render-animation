@@ -51,7 +51,9 @@ def resolve(things, lk: dict) -> dict:
     """Rule L2: by id, then by name. ``things`` = every Thing of ``lk``'s kind (and, for a step, of its animation).
 
     -> {"state": found | renamed | gone, "thing": Thing | None, "name": the name to show, "was": old name or '',
-        "says": '' or the honest line, "write_id": True when the thing was found by name and should get lk's id}"""
+        "says": '' or the honest line, "write_id": True when the thing was found by name and should get lk's id,
+        "how": "id" | "name" | "" – version 3 (the independent tester, A10 / A12 / C5): a thing found by its NAME only
+        may be shown, never written or removed through without a question (rule L2b)}"""
     same = [t for t in things if t.kind == lk["kind"]]
     if lk.get("id"):
         hit = [t for t in same if t.id == lk["id"]]
@@ -59,16 +61,17 @@ def resolve(things, lk: dict) -> dict:
             t = hit[0]
             if t.name != lk.get("name", ""):
                 return {"state": RENAMED, "thing": t, "name": t.name, "was": lk.get("name", ""), "says": "",
-                        "write_id": False}
-            return {"state": FOUND, "thing": t, "name": t.name, "was": "", "says": "", "write_id": False}
+                        "write_id": False, "how": "id"}
+            return {"state": FOUND, "thing": t, "name": t.name, "was": "", "says": "", "write_id": False, "how": "id"}
     named = [t for t in same if t.name == lk.get("name", "") and (not t.id or not lk.get("id") or t.id == lk["id"])]
     # a thing that carries ANOTHER id is another thing, even with the same name (a new joint called "Boom" again)
     if len(named) == 1:
         return {"state": FOUND, "thing": named[0], "name": named[0].name, "was": "", "says": "",
-                "write_id": bool(lk.get("id")) and not named[0].id}
+                "write_id": bool(lk.get("id")) and not named[0].id, "how": "name" if lk.get("id") else "id"}
     kind = KIND_WORDS.get(lk["kind"], lk["kind"])
     if len(named) > 1:
         says = f'Two {kind}s are called "{lk.get("name", "")}" – the link cannot tell which was meant'
     else:
         says = f'The {kind} "{lk.get("name", "")}" is no longer in the project'
-    return {"state": GONE, "thing": None, "name": lk.get("name", ""), "was": "", "says": says, "write_id": False}
+    return {"state": GONE, "thing": None, "name": lk.get("name", ""), "was": "", "says": says, "write_id": False,
+            "how": ""}

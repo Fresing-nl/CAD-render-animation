@@ -59,18 +59,34 @@ class Store:
         p = os.path.join(self.folder, "project.json")
         if not os.path.isfile(p):
             self.project_id = self.project_id or uuid.uuid4().hex[:16]
-            with open(p, "x", encoding="utf-8") as fh:
+            tmp = p + ".part"            # version 3 (tester A8b): written whole, then renamed – never half a file
+            with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump({"review": FORMAT, "project": self.project_id, "owner": self.who, "made": now()}, fh)
+            if os.path.isfile(p):
+                os.remove(tmp)
+            else:
+                os.replace(tmp, p)
         return self.head()
 
     def head(self) -> dict:
-        with open(os.path.join(self.folder, "project.json"), encoding="utf-8") as fh:
-            d = json.load(fh)
+        """The folder's own file. A file that cannot be read (half written, not JSON, not there) gives
+        ``{"broken": True}``: the lists still open, and NOBODY counts as the project's owner until it can be read
+        (the safe side: only a note's own writer may then close it)."""
+        try:
+            with open(os.path.join(self.folder, "project.json"), encoding="utf-8") as fh:
+                d = json.load(fh)
+        except (OSError, ValueError):
+            return {"broken": True, "says": "The review folder's own file could not be read – nobody counts as "
+                                            "the project's owner until it can"}
+        if not isinstance(d, dict):
+            return {"broken": True, "says": "The review folder's own file could not be read – nobody counts as "
+                                            "the project's owner until it can"}
         self.project_id = d.get("project", "")
         return d
 
     def owner(self) -> dict:
-        return self.head().get("owner", {})
+        o = self.head().get("owner", {})
+        return o if isinstance(o, dict) else {}
 
     # ------------------------------------------------------------------ writing: my own file, appended
     def append(self, event: str, about: str, body: dict) -> dict:

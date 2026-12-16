@@ -119,9 +119,74 @@ def resolve(scene, lk: dict) -> dict:
         r = resolve(scene, lk["in"])
         if r["thing"] is None:
             return {"state": T.GONE, "thing": None, "name": lk.get("name", ""), "was": "",
-                    "says": r["says"], "write_id": False}
+                    "says": r["says"], "write_id": False, "how": ""}
         inside = r["thing"].ref
     r = T.resolve(things(scene, lk["kind"], inside), lk)
     if r["write_id"] and r["thing"] is not None:
         give_id(lk["kind"], r["thing"].ref, wanted=lk["id"])
     return r
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Version 3 (the independent tester: B10, C5, and half of A10): a model update makes a joint's and a cylinder's id new,
+# and every later look by a remembered NAME can then land on another thing. The repair belongs in the app's own update
+# (proposed task RV0: the joint's spec carries its id). Here it is EMULATED from outside, so the study can prove what
+# that change gives: the app's ``reimport.update_model`` is wrapped – the ids are read by name right before the update
+# (the names at that moment are the truth) and written back onto the same-named things right after it.
+CARRIED = ("joint", "cylinder", "mechanism", "lead")
+
+
+def _ids_now(scene) -> dict:
+    out = {}
+    for kind in CARRIED:
+        for t in things(scene, kind):
+            if t.id:
+                out[(kind, t.name)] = t.id
+    return out
+
+
+def _write_ids(scene, ids: dict) -> int:
+    n = 0
+    for kind in CARRIED:
+        ts = things(scene, kind)
+        used = {t.id for t in ts if t.id}
+        for t in ts:
+            want = ids.get((kind, t.name))
+            if want and not t.id and want not in used:
+                give_id(kind, t.ref, wanted=want)
+                used.add(want)
+                n += 1
+    return n
+
+
+def install_carry() -> None:
+    """Wrap the app's model update once (prototype only – no file of the app is changed)."""
+    from fresing_render.blender import reimport
+    if getattr(reimport.update_model, "fr_0749_carry", False):
+        return
+    inner = reimport.update_model
+
+    def update_model(context, old_root, cache_dir, copies=True):
+        ids = _ids_now(context.scene)
+        try:
+            return inner(context, old_root, cache_dir, copies)
+        finally:
+            _write_ids(context.scene, ids)
+
+    update_model.fr_0749_carry = True
+    update_model.fr_0749_inner = inner
+    reimport.update_model = update_model
+
+
+def remove_carry() -> None:
+    """Take the wrapper off again (to measure what the app does today)."""
+    from fresing_render.blender import reimport
+    inner = getattr(reimport.update_model, "fr_0749_inner", None)
+    if inner is not None:
+        reimport.update_model = inner
+
+
+try:
+    install_carry()
+except ImportError:                 # no Blender: the plain-Python tests
+    pass
