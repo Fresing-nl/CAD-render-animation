@@ -5,6 +5,82 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.574 – 16 Dec 2026 – Ctrl+Z after every button that changes the project (task 0722)
+
+- **Undo**: 19 buttons that changed the project without an undo step now have one – among them Re-bake, Bake coolant,
+  Make / Delete the fine sea, Start the time estimate, Learn's View and Show me, Save the toolpath as…, the Toolbox's Start, Export / Use a profile and the Search window's buttons; a lesson that stops half way and a stopped re-bake push a step too.
+  Ctrl+Z after them goes back one step and Blender keeps running.
+- **Lifting gear**: in a project whose gear canvas names a load that is no longer there, one Ctrl+Z is one step again
+  (it took up to 6).
+- A new automatic check reads every button and fails when one changes the project without an undo step.
+
+## 0.2.573 – 16 Dec 2026 – Company sling tables – the groundwork (task 0657a)
+
+- **Lifting gear**: a sling between two colour steps (for example 2.5 t) is drawn in its step's colour – green – in the
+  3D view and in Rigging too; before, it was light grey there while its picture was green.
+- **Lifting gear**: the EN 1492 sling colours are one shade in the gear pictures and on a sling round a part in the 3D
+  view (the 3D view's was a darker, "used" shade). The gear pictures are made again once.
+- Groundwork for a company's own sling colours and sizes: a sling table can be kept in the Lifting equipment folders
+  (Company, Department or Mine), and a sling picked from it keeps its colour and sizes in the project, also on a PC
+  without that folder. Picking a size in the gear window and the window to make a table follow in the next updates.
+
+## 0.2.572 – 15 Dec 2026 – Saved workshops: the groundwork (task 0625a)
+
+- **Surroundings maker > Workshop**: two corners lying at one place (two rooms drawn on top of each other, or a corner
+  dropped next to another without snapping) are now named in the workshop's problems, with how to fix it.
+- Behind the scenes for the next updates: a workshop can be saved as one file (with its floor plan, a PDF page's lines
+  for snapping included) and used again in another project, the four ready-made halls are ready as workshops sized
+  round your machine, and a project's workshop travels in the list Add model from project… reads.
+
+## 0.2.571 – 15 Dec 2026 – Hang on the hook with a spreader over slings round a part (task 0655c)
+
+- **8 Lifting plan > Rigging – Hang on the hook**: a load on slings round a part that hang from a spreader's padeyes now
+  hangs on the crane (it said "come later"). The spreader, its top legs and the master link ride on the hook; your own
+  lifting tool is drawn with its own model. Rigging adds the spreader's C4 row (the load and the slings under it against
+  its WLL), the top legs' row and, for your own tool, its Own gear row; a sling more than 5° off the plumb is amber.
+  Set down hides the spreader, Remove takes it off.
+- **Above the load** now leaves room for slings round a part (and a spreader over them): before, the hook stopped too
+  low and Hang on the hook said the load would hang in the ground.
+
+## 0.2.570 – 15 Dec 2026 – Roads in Blender: ribbons on the ground (task 0629b)
+
+- **Surroundings maker (Outdoor)**: a road on the terrain is now drawn as a road of its own – one object per road with
+  its asphalt, kerbs, pavements and painted lines, lying on the ground. The ground under it is hidden, so grass never
+  shows through the road, and nothing is missing where a side street joins. The roads are kept through Save, Open and
+  Ctrl+Z. The buttons to draw roads come in the next roads update (task 0629c).
+- **A side street's mouth**: the main road's kerb and pavement now make way exactly where the side street meets it,
+  the side street's kerbs run round into the main road's pavement, and a slanted side street meets the main road's
+  edge along its whole width.
+- Roads stay out of the clash check, Place the machine, sorting and the travel check.
+- **PC check**: new line "Roads on the ground" (a street, a side street joined to it and a country road, with a picture)
+  and a Heavy line for a 1 km road on a 1 km site. **Test tour**: new stop "Roads on the ground" in the outdoor set.
+
+## 0.2.569 – 15 Dec 2026 – Trees, bushes, rocks and grass on the ground (task 0628b)
+
+- **Surroundings maker, Outdoor**: the ground can carry plant layers – broadleaf trees, conifers, bushes, boulders,
+  stones and grass, painted where they grow. Each kind keeps its spacing, grows only on the ground kinds it likes and
+  not on steep slopes or the machine's pad; painting again moves only the plants under the brush, and the same plants
+  come back after saving and opening the project.
+- Many trees stay quick: plants are worked out only where the camera looks, far trees show as simple shapes in the 3D
+  view, and grass is made only near the camera (it thins out from about 15 m). The project stays small: the plants'
+  places are worked out again when it opens.
+- A plant layer may scatter one of your own props from the asset picker; the travel check lists it, and Grey box /
+  Leave out work on the scattered copies too.
+- The Outdoor tab's buttons for the plants come in a later update; the test tour shows a painted example ("Trees,
+  bushes, rocks and grass").
+
+## 0.2.568 – 15 Dec 2026 – The workshop keeps your work; small Surroundings maker fixes (task 0700)
+
+- A material you put on a workshop wall, roof or floor yourself now stays through every later change, Rebuild all and Shell / Full.
+- Rebuild all puts a workshop part you moved by hand back in its place; a copy of a part (Shift+D) becomes your own object outside the workshop.
+- The Surroundings maker closes when you switch to the Client view, and its fields can no longer change the workshop there.
+- The maker window has a Close button, and Esc closes it. It no longer comes back over the main window when you open a project again, and the main window's side panel keeps its width while it is open.
+- Add opening: a click on a wall's face in a turned view now adds the door (before, only a view from above worked). Make the workshop shows the whole hall in the view.
+- Place the machine moves only the part or sub-assembly you selected in the main window (a skid, a frame); with nothing selected the whole model, as before.
+- Doors from layer uses the picked Kind (a sectional door, a gate …) where the door's width fits it, and says how many kept another kind.
+- The Simple page shows the numbers of the workshop that stands after you open the project again (Depth 15, not 20).
+- Esc after dragging a corner far, then Ctrl+Z, no longer risks a crash.
+
 ## 0.2.567 – 15 Dec 2026 – Photo grounds on the terrain (task 0632)
 
 - **Surroundings maker > Outdoor > 3 Ground**: every swatch can take a real ground photo – a texture from Poly Haven,

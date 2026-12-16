@@ -1,0 +1,69 @@
+{
+ "six_words": {
+  "ignore": {
+   "what": "ignore",
+   "who": "",
+   "clicks": 1,
+   "button": "Ignore (a reason may be typed after it; Enter)"
+  },
+  "fix": {
+   "what": "fix",
+   "who": "",
+   "clicks": 1,
+   "button": "Fix"
+  },
+  "keep for later": {
+   "what": "later",
+   "who": "",
+   "clicks": 1,
+   "button": "Later"
+  },
+  "fix yourself": {
+   "what": "fix",
+   "who": "me",
+   "clicks": 1,
+   "button": "I fix it"
+  },
+  "colleague fixes": {
+   "what": "fix",
+   "who": {
+    "colleague": "Jan"
+   },
+   "clicks": 2,
+   "button": "Fix ▾ > the colleague's name"
+  },
+  "AI fixes": {
+   "what": "fix",
+   "who": "ai",
+   "clicks": 2,
+   "button": "Fix ▾ > The AI"
+  }
+ },
+ "pairs_possible": [
+  [
+   "fix",
+   ""
+  ],
+  [
+   "fix",
+   "ai"
+  ],
+  [
+   "fix",
+   "colleague"
+  ],
+  [
+   "fix",
+   "me"
+  ],
+  [
+   "ignore",
+   ""
+  ],
+  [
+   "later",
+   ""
+  ]
+ ],
+ "does_not_fit": "'fix yourself' can be read two ways in the owner's words: I fix it, or the one who wrote the note fixes it. Both are (fix, a person); the button reads 'I fix it' and the note's writer is one of the names under 'Fix ▾'."
+}

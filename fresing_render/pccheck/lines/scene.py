@@ -2005,6 +2005,48 @@ def find_in(ctx):
     return f"{len(got)} places for {boom.name} in {first_ms:.1f} ms; the joint line picked '{j.name}'"
 
 
+@line("maker.kept", "Surroundings maker: the workshop keeps your own work – a material, a part moved, a copy", "0.2.568",
+      what="The example workshop round the test mill: a material of your own put on its front wall, then a corner moved "
+           "and Rebuild all – the wall keeps your material; a wall moved by hand goes back with Rebuild all; a copy "
+           "of a wall (Shift+D) becomes your own object and stays when the workshop changes (task 0700)",
+      order=2578)
+def maker_kept(ctx):
+    import bpy
+
+    from ...blender import maker_workshop as M
+    from ...core import workshop as W
+    scene = ctx.fresh(MILL)
+    M.new_from(scene, W.example())
+    wall = M.objects(scene)["wall wAB"]
+    mine = bpy.data.materials.new("PC check own paint")
+    for i in range(len(wall.data.materials)):
+        wall.data.materials[i] = mine
+    x, y = M.get(scene).nodes["A"]
+    t0 = time.perf_counter()
+    M.move_corner(scene, "A", x - 0.5, y)
+    bpy.ops.fresing.ws_rebuild()
+    secs = time.perf_counter() - t0
+    wall = M.objects(scene)["wall wAB"]
+    kept = sum(1 for p in wall.data.polygons if wall.data.materials[p.material_index] == mine)
+    _check(kept == len(wall.data.polygons) > 0,
+           f"your material is on {kept} of the wall's {len(wall.data.polygons)} faces after a change and Rebuild all")
+    other = M.objects(scene)["wall wBC"]
+    other.location.x += 2.0
+    bpy.ops.fresing.ws_rebuild()
+    other = M.objects(scene)["wall wBC"]
+    _check(other.location.length < 1e-6, f"Rebuild all left a wall moved by hand {other.location.length:.2f} m off")
+    src = M.objects(scene)["wall wCD"]
+    dup = src.copy()
+    dup.data = src.data.copy()
+    M.collection(scene).objects.link(dup)
+    M.move_corner(scene, "C", *M.get(scene).nodes["C"])
+    M.move_corner(scene, "A", x, y)
+    _check(M.TAG not in dup and M.objects(scene)["wall wCD"] == src,
+           "a copy of a wall (Shift+D) was taken for the workshop's own wall")
+    ctx.metric("maker_kept.change_and_rebuild", secs, "s")
+    return f"your material on all {kept} faces, a moved wall back, the copy your own; change + Rebuild all {secs:.2f} s"
+
+
 @line("maker.terrain", "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
       "0.2.474",
       what="Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "
@@ -2147,6 +2189,126 @@ def maker_terrain_photo(ctx):
     ctx.metric("terrain.photo_render", ratio, "x the app's look")
     return (f"swatch '{GPB.TEST_NAME}' (gravel), {len(imgs)} look-ups, back after reopening; render "
             f"{secs['photo']:.1f} s with the photo, {secs['app']:.1f} s with the app's look ({ratio:.2f} ×)")
+
+
+@line("scene.plants", "Surroundings maker: trees, bushes, rocks and grass painted on the ground", "0.2.569",
+      what="Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted "
+           "where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and "
+           "stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked "
+           "out again), the project saved (its plants' points emptied in the file) and opened again (the same plants "
+           "back, point for point); rendered small (processor, draft) from a low camera: judge green trees and "
+           "darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, "
+           "nothing pink or floating", order=2587)
+def maker_plants(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+    from mathutils import Euler
+
+    from ...blender import maker_scatter as MS, maker_terrain as M, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    ids = MS.set_up_test(scene)
+    ctx.metric("plants.make", _time.perf_counter() - t0, "s")
+    note = MS.check_text(scene)
+    before = MS.check_test(scene)
+    from ...core import scatter as SC
+    _check(all(before[i] > 0 for i, ly in enumerate(MS.layers(scene)) if not SC.KINDS[ly.kind].dense),
+           "a painted layer has no plants: " + note)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    others = {lid: MS.layer_points(scene, lid)["x"].copy() for kind, lid in ids.items() if kind not in ("bush", "grass")}
+    t0 = _time.perf_counter()
+    MS.paint(scene, ids["bush"], cx + 30.0, cy - 34.0, 4.0)
+    dab = (_time.perf_counter() - t0) * 1000.0
+    ctx.metric("plants.bush_touch", dab, "ms")
+    for lid, xs in others.items():
+        _check(np.array_equal(MS.layer_points(scene, lid)["x"], xs), "a bush touch changed another layer's plants")
+    want = MS.check_test(scene)
+    blend = os.path.join(ctx.work, "maker_plants.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    size = os.path.getsize(blend) / 1e6
+    ctx.metric("plants.project", size, "MB")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MS.check_test(scene) == want, "the plants differ after saving and opening the project")
+    s = scene.fresing
+    t = M.current(scene)
+    gz = float(t.height(np.array([cx - 5.0]), np.array([cy - 62.0]))[0])
+    cam = bpy.data.objects.new("PC check plants", bpy.data.cameras.new("PC check plants"))
+    scene.collection.objects.link(cam)
+    cam.location = (cx - 5.0, cy - 62.0, gz + 9.0)
+    cam.rotation_euler = Euler((np.radians(80.0), 0.0, np.radians(-10.0)))
+    cam.data.lens = 30.0
+    scene.camera = cam
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "maker_plants.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "maker_plants", "Trees, bushes, rocks and grass round the test crane (processor, draft)",
+                model_check=False)
+    return f"{note}; a bush touch {dab:.0f} ms; project {size:.1f} MB; render {info['seconds']} s"
+
+
+@line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",
+      what="The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with "
+           "kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn "
+           "as a ribbon of its own; the ground faces under them hidden, none missing and none showing through (rays "
+           "straight down, the T-junction included), a point of the side street dragged (the time), saved and opened "
+           "again; rendered small (processor, draft): judge the grey roads with white lines on the green ground, the "
+           "side street's kerbs turning onto the street, no green showing through", order=2588)
+def roads_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_roads as MR, maker_terrain as M, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    MR.set_up_test(scene)
+    ctx.metric("roads.add3", _time.perf_counter() - t0, "s")
+    got = MR.check_test(scene)
+    _check(got[0] == 3, f"{got[0]} road ribbons instead of 3 (street, side street, country road)")
+    _check(got[2] > 1000, f"only {got[2]} ground faces are hidden under the roads")
+    _check(all(ob.hide_select for ob in MR.ribbons(scene)), "a road ribbon can be clicked (it must not be selectable)")
+    miss = MR.ground_missing(scene)
+    _check(miss == 0, f"{miss} places under the roads have neither ground nor road (a hole)")
+    up = MR.ground_through(scene)
+    _check(up < 0.0, f"the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    side = t.stamp("Side street")
+    x, y = side.points[0]
+    t0 = _time.perf_counter()
+    MR.drag_point(scene, "Side street", 0, (x + 2.0, y))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.drag", drag, "s")
+    _check(MR.ground_missing(scene) == 0 and MR.ground_through(scene) < 0.0,
+           "after dragging the side street the ground shows through it or has a hole")
+    want = MR.check_test(scene)
+    blend = os.path.join(ctx.work, "scene_roads.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MR.check_test(scene) == want, f"the roads differ after saving and opening: {MR.check_test(scene)} "
+                                         f"instead of {want}")
+    _check(MR.ground_missing(scene) == 0, "after opening the project the ground under a road has a hole")
+    note = MR.check_text(scene)
+    t = M.current(scene)
+    p = MR._rel(t, ((-26.0, -40.0), (26.0, -40.0), (-26.0, -10.0), (26.0, -10.0)))
+    z = float(np.mean(t.height_fine(np.array([q[0] for q in p]), np.array([q[1] for q in p]))))
+    pts = np.array([(x, y, z) for x, y in p] + [(p[0][0], p[0][1], z + 2.0)])
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check roads", points=pts)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_roads.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_roads", "Roads on the ground round the test crane (processor, draft)",
+                model_check=False)
+    return f"{note}; a drag {drag:.2f} s; render {info['seconds']} s"
 
 
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",

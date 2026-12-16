@@ -10,7 +10,7 @@ under step 1 always says how the building stands: **No workshop yet**, **No prob
 
 **Simple** – the quickest way: **Start from** A rectangle, type **Width**, **Depth** and **Eaves** (the height of the
 walls), pick the **Roof** (flat, pitched, mono-pitch) and how many **Doors**, tick **Overhead crane** if the hall should have
-one, and press **Make the workshop**. You get
+one, and press **Make the workshop**; the view shows the whole hall. You get
 one hall with roller doors spread along its long wall and one personnel door beside them, a small shed gets personnel
 doors; it stands round the machine. The crane goes along the hall, as wide and high as fits: 5 t with one girder
 up to 12 m span, else 10 t with two (change it in More, **6 Cranes**). It replaces the workshop you had; Ctrl+Z takes it away again. Making a workshop

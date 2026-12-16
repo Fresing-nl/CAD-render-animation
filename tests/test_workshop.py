@@ -264,7 +264,7 @@ def test_the_prototypes_workshop_comes_out_as_it_did():
     assert parts["wall wAB"].bounds()[1][2] == pytest.approx(9.0)
     # floors: to the outside of the outer walls, to the middle of the shared wall
     assert box(parts["floor hall"]) == pytest.approx((-0.15, -0.15, -0.2, 26.0, 22.15, 0.0))
-    assert area_of(parts, {"floor"}) == pytest.approx(40.3 * 22.3)
+    assert area_of(parts, {"floor"}, ("floor ",)) == pytest.approx(40.3 * 22.3)    # 0630a: not the aprons
     assert len(W.column_points(ws, "hall")) == 10 and len(W.lamp_points(ws, "hall")) == 12
 
 
@@ -368,9 +368,9 @@ def test_simple_is_the_shell_and_full_adds_the_rest():
     ws = W.example()
     simple, full = W.parts(ws, "simple"), W.parts(ws, "full")
     assert set(simple) < set(full)
-    assert {n.split()[0] for n in simple} == {"wall", "node", "floor", "roof"}
+    assert {n.split()[0] for n in simple} == {"wall", "node", "floor", "roof", "apron"}      # 0630a: + aprons
     assert {n.split()[0] for n in full} == {"wall", "node", "floor", "roof", "trim", "columns", "lamps", "opening",
-                                                    "flashings"}                # task 0621a
+                                                    "flashings", "apron"}       # task 0621a, 0630a
     assert not {"plinth", "dado", "trim", "frame", "column"} & {k for p in simple.values() for k in p.K}
     for name in simple:
         if not name.startswith("wall "):
@@ -394,8 +394,8 @@ def test_a_shed_of_3_by_4_m():
     parts = W.parts(ws, "full")
     assert not any(n.startswith("columns") for n in parts)              # a shed stands on its walls
     assert len(W.lamp_points(ws, "r1")) == 2 and ws.room("r1").lamps == "line"
-    lo, hi = np.min([p.bounds()[0] for p in parts.values()], axis=0), np.max([p.bounds()[1] for p in parts.values()],
-                                                                             axis=0)
+    shell = [p for n, p in parts.items() if not n.startswith("apron ")]       # 0630a: the door's apron lies outside
+    lo, hi = np.min([p.bounds()[0] for p in shell], axis=0), np.max([p.bounds()[1] for p in shell], axis=0)
     assert hi[2] < 3.0 and lo[2] == pytest.approx(-0.2)                 # a 10° roof over 3 m
     assert hi[0] - lo[0] < 3.0 + 2 * 0.06 + 2 * 0.2 + 0.4 and hi[1] - lo[1] < 4.0 + 2 * 0.06 + 2 * 0.2 + 0.01
     door = ws.openings[0]
@@ -416,7 +416,7 @@ def test_a_hall_of_120_by_40_m():
     assert len(W.lamp_points(ws, "r1")) == 17 * 6
     assert parts["roof r1"].bounds()[1][2] == pytest.approx(12 - W.SINK + 20 * math.tan(math.radians(10))
                                                             + 0.15 / math.cos(math.radians(10)))
-    assert area_of(parts, {"floor"}) == pytest.approx(120.3 * 40.3)
+    assert area_of(parts, {"floor"}, ("floor ",)) == pytest.approx(120.3 * 40.3)   # 0630a: not the aprons
     assert area_of(parts, {"roof_light"}) > 2 * 4 * 100                  # two strips on each slope, top and bottom skin
     assert sum(p.tris() for p in parts.values()) < 20000
     assert W.sizes(2.4).column == "HEA 120" and W.sizes(12.0).column == "HEA 300" and W.sizes(40).column == "HEA 500"
@@ -550,7 +550,8 @@ def test_a_change_names_every_part_it_touches(case):
 
 def test_a_door_touches_three_parts_and_a_corner_is_quick():
     ws = W.example()
-    assert W.changes(ws, opening="o2") == {"wall wAB", "flashings wAB", "opening o2 frame", "opening o2 leaf"}
+    assert W.changes(ws, opening="o2") == {"wall wAB", "flashings wAB", "opening o2 frame", "opening o2 leaf",
+                                           "apron o2"}                       # 0630a: a door to the outside's apron
     assert W.changes(ws, opening="o5") == {"wall wCD", "flashings wCD", "opening o5 frame"}             # a window has no leaf
     assert W.changes(ws, opening="nothing") == set() and W.changes(ws, wall="nothing") == set()
     # the shop's far corner: the hall's roof, floor, columns and lamps stay; so do the doors in walls that do not move
@@ -558,7 +559,7 @@ def test_a_door_touches_three_parts_and_a_corner_is_quick():
     assert "roof shop" in names and "wall wBE" in names and "opening o3 leaf" in names
     assert not {"roof hall", "floor hall", "columns hall", "lamps hall", "opening o1 leaf", "opening o15 leaf"} & names
     assert W.parts_of_node(ws, "B") == W.changes(ws, node="B")
-    assert len(W.changes(ws, node="B", detail="simple")) == 13
+    assert len(W.changes(ws, node="B", detail="simple")) == 13 + 6          # 0630a: + the 6 doors' aprons
     # the brief's number: a corner of the two-room workshop in 0.05 s of geometry (the prototype took 0.026–0.038 s)
     best = 9.0
     for k in range(5):
@@ -826,7 +827,7 @@ def test_a_part_that_cannot_be_made_is_named_not_raised(monkeypatch):
         W.parts(ws)
     problems = []
     parts = W.parts(ws, problems=problems)
-    assert "floor hall" not in parts and "wall wAB" in parts and len(parts) == 43        # 0621a: + 6 flashings
+    assert "floor hall" not in parts and "wall wAB" in parts and len(parts) == 49        # 0621a: + 6 flashings, 0630a: + 6 aprons
     assert [p.sentence() for p in problems] == ["The part \"floor hall\" could not be drawn (ZeroDivisionError).",
                                                 "The part \"floor shop\" could not be drawn (ZeroDivisionError)."]
 

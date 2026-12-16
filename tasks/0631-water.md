@@ -166,23 +166,88 @@ look groups. 16 rows per body (64 rows: 3.8 s to build the material).
 
 ## Done when
 
-- [ ] Collection "FR terrain water", one object per body (`fr_terrain_water` = its id), left out of the walks, the
+- [x] Collection "FR terrain water", one object per body (`fr_terrain_water` = its id), left out of the walks, the
       clash check, Place the machine and the sorting (test like `test_the_walks_leave_the_tiles_out`).
-- [ ] Rebuilt only when a water stamp or a tile in a body's box changed; at a stroke's end (no per-dab rebuild):
+- [x] Rebuilt only when a water stamp or a tile in a body's box changed; at a stroke's end (no per-dab rebuild):
       a dab away from water costs nothing extra (measured).
-- [ ] The material: `surroundings._water_material` with the body's `spec_of` rows + 0631's depth layer (until the
+- [x] The material: `surroundings._water_material` with the body's `spec_of` rows + 0631's depth layer (until the
       Sea lane's W3 – DESIGN 6); a test builds a pond's material (so a Sea-lane change that breaks it shows).
-- [ ] The tiles' `fr_wb`; the ground's looks darker and smoother in the band, no extra closure (Cycles' closure count
+- [x] The tiles' `fr_wb`; the ground's looks darker and smoother in the band, no extra closure (Cycles' closure count
       not raised – measured); with a sea, the band = set-up + R2 from `shore()`, the sea mask from it.
-- [ ] Undo after a stroke that changed a lake, save + open, the background queue: the water as before (tests).
-- [ ] Works with Auto Run Python Scripts off (no Python drivers).
-- [ ] Renders measured on the test site: with water ≤ 1.3 × without (named machine, samples, size); pictures of a
+- [x] Undo after a stroke that changed a lake, save + open, the background queue: the water as before (tests).
+- [x] Works with Auto Run Python Scripts off (no Python drivers).
+- [x] Renders measured on the test site: with water ≤ 1.3 × without (named machine, samples, size); pictures of a
       pond, a lake, a river and a beach for the lead (and the owner's OK through 0633).
-- [ ] Report filled in.
+- [x] Report filled in.
 
 ## Not in this task
 
 The Water step's page and clicks (0631c); `surroundings.py` / `world.py`; the moving shore band (Sea lane, 0597 E2).
+
+## Report (0631b)
+
+**What changed.** New `fresing_render/blender/maker_water.py`: every pond, lake and river of the terrain is one object
+(tag `fr_terrain_water` = its id) in the collection "FR terrain water" (a child of the terrain's collection, tag
+`fr_terrain_waters`), its mesh `water.surface_mesh` in world coordinates at the origin, rewritten in place. Its material
+"FR water · <id>" is the sea's own `surroundings._water_material` fed with the body's 16 rows from `water.spec_of` at the
+weather's wind (Beaufort 2 with the weather off), taken over without the sea's `fr_env` tag (the sea never reuses it),
+plus 0631's depth layer (`fr_depth` → the bed's colour where shallower than 0.6 m); made again only when its waves change.
+The wet band: the tiles' point attribute **`fr_wet`** (0 … 1), read inside the ground's look groups
+(`ground_looks.wet_band`, additive, L1: Base Color × 0.5 and Roughness → 0.2 by an Attribute node and two Mix nodes – no
+shader closure); with a sea background (Sea, Deck, Quay) the band runs up the beach to set-up + R2 from `water.shore`
+by the sea's mask, also with no pond, lake or river. Additive lines: `maker_terrain.py` imports `core.water` before a
+store is read; `ops_maker_terrain.py` gets `STROKE_END` (hooks run at a stroke's end, before its undo step);
+`__init__.py` registers `maker_water`. API for 0631c / d / e in `tasks/0631/WATER-API.md` ("Changes after 14 Dec").
+
+**Not `fr_wb` as the brief said:** an Attribute node reads 0 where a tile has no attribute, so a height above the water
+would read "0 m = wet" on every tile far from water; a 0 … 1 wetness reads 0 = dry there, and dry tiles carry nothing.
+
+**When it is drawn.** At every terrain change (`maker_terrain.AFTER_UPDATE`) – except during a brush stroke: then only a
+note when the dabbed tiles meet water (or a sea), and the water is drawn by `STROKE_END`. Open and undo read the water
+back without making a datablock (CLAUDE.md §8, 0682); a save empties the derived meshes and fills them again.
+
+**Measured** (web machine, 4 cores, x86_64, Cycles on the processor, `tasks/0631/measure_scene.py` →
+`scene_numbers.json`; the test site = `maker_terrain.set_up_test` 120 m at 0.5 m + `maker_water.set_up_test` lake,
+pond, river): render 960 × 540, 16 samples, no denoising, best of 2 after a warm-up: **without water 3.60 s, with water
+and wet band 3.78 s = 1.05 ×** (≤ 1.3). Cycles' closure warning "96 > 64" (0627b's 8 look groups) is 96 without the
+band, with it and with the water: the band adds none. A dab far from water while stroking: 2.33 ms with the hook,
+2.29 ms without; that stroke's end 1.2 ms, nothing written; a stroke in the lake (an island) drawn at its end in 3.2 ms
+(1 body, 1 tile). The three bodies drawn from nothing 0.63 s, of which each material ~0.14–0.21 s; a refresh with
+nothing changed 0.9 ms. Pictures 1280 × 720, 48 samples, denoised: `tasks/0631/img/water_pond.jpg`, `_lake`, `_river`,
+`_site`, `_beach` (the sea background with a 1:14 beach; band 0.28 m).
+
+**Tests.** `tests/test_maker_water.py` (17): objects, mesh = `surface_mesh` (pond rim within 0.1 m of its outline), the
+walks / clash check / sorting / part count / web 3D / another background leave the water alone, removing the terrain
+takes it away; a pond's material from `_water_material` with its own rows, depth layer, no `fr_env`, every driver a simple
+expression (scripts off); material made again only when the waves change; the band's values; no closure added; a beach
+on the sea wet up its run-up with and without bodies; nothing written when nothing changed; a dab away from water (time
+and nothing written); a stroke in the lake drawn at its end only; add / move / remove; save + open. `tests/water_undo_child.py`
+in a **real Blender** (background): a stroke in the lake, Ctrl+Z / Ctrl+Shift+Z (lake and band back), a pond added and
+undone / redone, undo all the way and back, save, open (as the queue's background Blender opens a project), a stroke and an
+undo after the open – 19 checks, all ok. Run locally also: `test_maker_terrain`, `test_ops_maker_terrain`,
+`test_ground_looks`, `test_ground_photo(_blender)`, the terrain breakers, `test_water(_independent)`,
+`test_registration_0585e`, `test_compat_fields` (752 passed). `fields.json`: `fr_terrain_water`, `fr_terrain_waters`,
+`fr_water_body`, `fr_water_key` marked derived (`fr_wet` was there).
+
+**No version** (as 0631a): nothing the owner can reach yet – the Water step's page is 0631c, the release 0631d. No
+independent tester (the brief asked for none); the riskiest part, undo, is tested in a real Blender.
+
+**Runs:** 3. The first `[full run]` (49646046918) was red in 3 pieces, all from this task: `maker_water.save_pre`
+asked `compat.blocked()` at every save, which takes a newer stamp in memory as look-only, so the compat tests' "newer
+app's own save" counted as ours and no copy was kept aside (`test_compat_review`, `test_compat_blender`, PC check
+`project.newer` on Linux and Windows) – it now asks only with a terrain there, as `maker_terrain.save_pre` does. The
+second `[full run]` (49649689375) green – 104 min, GitHub short of runners that evening. The landing run after the
+claim (no version, 49670669157, lane) green in 6.5 min; fast-forwarded to `main` at 443862a.
+
+**Open / for the next tasks:**
+- A change of the weather's wind or of the sea (background, water level) does not redraw the water or the beach's band
+  by itself – the next terrain or water change does, or `maker_water.refresh(scene)` (0631c's page may call it; the Sea
+  lane may call it after `world.apply`).
+- Any stroke that changes a lake's open water may make its material again (its fetch → its waves): 0.14–0.2 s at the
+  stroke's end, once.
+- The test site's river warns "its path climbs 1.0 m over a hill at (53, 20)" (0631a's known point: a hump between two
+  clicks).
+- `maker_terrain.py` is also changed by 0628b and 0629b (both add `_after` calls); this task added one import line only.
 
 ---
 

@@ -1,0 +1,21 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "unplanted_remarks": [],
+ "limit_too_small": {
+  "said": [
+   "Limit too small: the program of 'G-code' (line 6) takes 'Y' to -30 mm, its limit stops it at 0 mm \u2013 and 2 more remarks like it",
+   "Limit too small: the program of 'G-code' (line 6) takes 'Y' to -30 mm, its limit stops it at 0 mm \u2013 and 1 more remark like it"
+  ],
+  "remarks_while_planted": 3,
+  "repair": "Y limits off",
+  "remarks_after_repair": 0
+ },
+ "axis_the_wrong_way": {
+  "said": [
+   "The wrong way round: 'X' is the machine's X axis, but its + goes the program's \u2212X way. Programs still run right (the app turns them round); limits, steps and lead motions typed by hand go the other way"
+  ],
+  "remarks_while_planted": 1,
+  "repair": "X the other way round",
+  "remarks_after_repair": 0
+ }
+}

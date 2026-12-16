@@ -19,6 +19,8 @@ import math
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import catenary as C
 from fresing_render.core import spool as S
 
@@ -141,18 +143,21 @@ def test_hang_off_one_moment_is_faster():
         c = np.array([[rng.uniform(-3, 0), 0.0, rng.uniform(3, 8)]])
         args.append((c, [0, 1, 0], 3.5, 1.0, c + [[3.5, 0, 0]], np.pi, [rng.uniform(80, 300), 0, 0], [1, 0, 0], -30.0,
                      rng.uniform(40, 400)))
-    t0 = time.perf_counter()
-    for a in args:
-        C.hang_off(*a)
-    one = time.perf_counter() - t0
-    small, C.SMALL = C.SMALL, 0                             # every moment through the arrays, as before
-    try:
-        t0 = time.perf_counter()
+    def run():
         for a in args:
             C.hang_off(*a)
-        arrays = time.perf_counter() - t0
-    finally:
-        C.SMALL = small
+
+    def run_arrays():
+        small, C.SMALL = C.SMALL, 0                         # every moment through the arrays, as before
+        try:
+            run()
+        finally:
+            C.SMALL = small
+
+    one = arrays = float("inf")                             # task 0745b: processor time, best of 5, interleaved
+    for _ in range(5):
+        one = min(one, steady.timed(run))
+        arrays = min(arrays, steady.timed(run_arrays))
     assert one < 0.5 * arrays, (one, arrays)
 
 

@@ -294,7 +294,10 @@ is amber ("pick the spot again"), a part that left the model red. For now a set 
 round a part (not both). Slings round a part may hang from a spreader's padeyes – every one of them, from one
 spreader (the words say so otherwise): Put on the load draws the spreader, its top legs and the link too, the
 spreader's node shows how much of its WLL is used (red above it), and a choke hanging more than 5° off the plumb from
-its padeye is amber on its end's node.
+its padeye is amber on its end's node. **Hang on the hook** hangs such a set on the crane as well: the spreader (your
+own lifting tool with its own model), its top legs and the link ride on the hook, and Rigging adds the spreader's C4 row
+(the load and the slings under it against its WLL) and the top legs' row. **Above the load** now leaves room for slings
+round a part and the spreader over them.
 
 <a id="lifting-own-gear"></a>
 ### Make your own lifting gear
