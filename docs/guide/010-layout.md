@@ -47,7 +47,7 @@ one button: click its arrow, its icon, its name or the empty space after the nam
   PC: the steps are then plain boxes and an open function a frame, with the same green arrows. The app does the same
   by itself if the drawing ever fails (one line in the System Console says why) – the panel keeps working.
 - The left panel stays quiet: only its arrows are green. The colours follow your app colour (Fresing > Settings… >
-  Colours) and the shades follow the Blender theme in use.
+  Look) and the shades follow the Blender theme in use.
 
 The same word always means the same thing: **Remove** takes something out of the project, **Clear**
 empties a list or a result, **Delete** deletes a file in the library, **Show in folder** opens the folder
@@ -183,7 +183,7 @@ The weld symbols and the weld list show in Welding too; 2D drawings come later. 
 the list, above a line, in the order you starred them; click it again to take the star away. The workspace for new
 projects ("· new projects") is always on top too. The stars are kept for you, also after a restart.
 
-<img class="panel" src="img/workspace_stars.png" alt="The Workspace list: Essentials for new projects, Reviewer and Sales starred on top, a line, then the others – each with its icon, Welding, Machine builder, Video producer and Houses among them">
+<img class="panel" src="img/workspace_stars.png" alt="The Workspace list: All functions for new projects, Reviewer and Sales starred on top, a line, then the others – each with its icon, Welding, Machine builder, Video producer and Houses among them">
 
 **Hiding never deletes or switches off anything.** What is set up stays in the project and keeps working
 in renders, in the queue and after a model update; only the panels go away. Pick another workspace, or

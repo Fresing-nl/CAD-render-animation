@@ -30,7 +30,7 @@ class FRESING_OT_usage_go(bpy.types.Operator):
 
     bl_idname = "fresing.usage_go"
     bl_label = "Go to favourite"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     fid: StringProperty(options={"SKIP_SAVE"})
 
@@ -244,7 +244,7 @@ class FRESING_OT_usage_export(bpy.types.Operator):
     bl_idname = "fresing.usage_export"
     fr_form = "window"
     bl_label = "Export profile"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}  # task 0722: this project switches to the profile
 
     name: StringProperty(name="Name", description="The profile's name, for example \"Offshore team\"")
     with_counts: BoolProperty(name="Include my usage counts", default=False,
@@ -323,7 +323,7 @@ class FRESING_OT_usage_import(bpy.types.Operator, ImportHelper):
 
     bl_idname = "fresing.usage_import"
     bl_label = "Import profile"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     filename_ext = ".json"
     filter_glob: StringProperty(default="*.json", options={"HIDDEN"})

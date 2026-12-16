@@ -580,7 +580,7 @@ def test_part_names_are_the_parts_and_simple_is_the_shell(detail):
             assert part.tris() == sum(n - 2 for n in part.N)
             if detail == "simple":
                 assert part.kinds() <= shell, (name, pname, part.kinds() - shell)
-                assert pname.split(" ")[0] in ("wall", "node", "floor", "roof"), (name, pname)
+                assert pname.split(" ")[0] in ("wall", "node", "floor", "roof", "apron"), (name, pname)   # 0630a
         for r in ws.rooms:
             assert (f"roof {r.id}" in parts) == (r.roof != "open"), (name, r.id)
             assert f"floor {r.id}" in parts, (name, r.id)
@@ -1105,7 +1105,7 @@ def test_changes_names_every_part_that_differs(detail):
             if what == "opening":
                 o = ws.opening(ident)
                 assert named == {f"wall {o.wall}", f"flashings {o.wall}", f"opening {o.id} frame",
-                                 f"opening {o.id} leaf"} & names
+                                 f"opening {o.id} leaf", f"apron {o.id}"} & names           # 0630a: + its apron
             trials += 1
     assert trials > (400 if detail == "full" else 130)
 
