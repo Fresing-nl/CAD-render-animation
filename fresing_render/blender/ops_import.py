@@ -43,7 +43,8 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     s = scene.fresing
     from . import hidden_check, import_settings
     hidden_check.confirm(cache_dir)                               # task 0341: parts hidden inside others (once)
-    root = build.build(cache_dir, merge=import_settings.merge_for(cache_dir))   # task 0341: one object per sub-assembly
+    root = build.build(cache_dir, merge=import_settings.merge_for(cache_dir),  # task 0341: one object per sub-assembly
+                       split=import_settings.split_for(cache_dir))            # task 0760: parts split into bodies
     picks = import_settings.on_import(scene, root, cache_dir)     # task 0340: before the first sorting
     logic.set_up_axis(root, up_axis)
     if picks and picks.get("floor"):                              # task 0342: on the floor, centred

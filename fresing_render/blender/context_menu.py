@@ -238,6 +238,14 @@ def _draw(self, context):
             op = layout.operator("fresing.paste", text="Paste here", icon="PASTEDOWN")
             op.here, op.point = True, HIT["point"]
     layout.operator_context = "INVOKE_DEFAULT"
+    if _shows(sc, "structure.split_bodies"):     # task 0760: a part of several bodies, and the way back
+        from . import bodies
+        part = ref(1, HIT["part"]) if HIT["part"] else ob
+        if bodies.body_count(part):
+            layout.operator("fresing.split_bodies", text="Split into its bodies…", icon="MOD_EXPLODE").part = part.name
+        elif bodies.split_parent(part) is not None or bodies.is_split(ob):
+            layout.operator("fresing.one_part_again", text="One part again…", icon="MESH_CUBE").part = (
+                part.name if bodies.split_parent(part) is not None else ob.name)
     if _shows(sc, "structure.remove"):
         layout.separator()
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")

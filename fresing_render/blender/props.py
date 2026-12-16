@@ -476,6 +476,12 @@ class FRImportSettings(bpy.types.PropertyGroup):
     hidden: BoolProperty(name="Leave out parts hidden inside others", default=False,
                          description="Parts no view from outside the model reaches (inside a closed housing, bearing "
                                      "rollers in a bearing) were left out at the import")
+    # task 0760: parts of several bodies split into a part per body
+    split: BoolProperty(name="Split parts of several bodies into parts of their own", default=False,
+                        description="Every part made of several bodies came in as a sub-assembly with a part per body")
+    split_names: StringProperty(name="Parts split or made one again by hand",
+                                description="Right-click Split into its bodies / One part again: the part names and "
+                                            "the choice (a JSON object)")
 
 
 class FRPersonSettings(bpy.types.PropertyGroup):

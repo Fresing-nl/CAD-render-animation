@@ -76,7 +76,7 @@ FACETS = {
     "fine": {"cap_mm": 0.2, "small_mm": 200.0, "small_gap": 0.1, "small_ang": 0.39, "tube_gap": 0.08},
 }
 
-CACHE_VERSION = 12         # 3: axes of round faces (joint picking), instance names; 4: CAD material names;
+CACHE_VERSION = 13         # 3: axes of round faces (joint picking), instance names; 4: CAD material names;
                            # 5: triangle range of every face (f<mesh>), appearance names of face colours;
                            # 6: facets by size (FACETS): capped in mm for big parts, fewer for small ones;
                            # 7: spheres have an axis too (task 0318: domed caps, carbon on a cup);
@@ -87,6 +87,8 @@ CACHE_VERSION = 12         # 3: axes of round faces (joint picking), instance na
                            # 11: every round face keeps its own radius (``axis_radii``, task 0608)
                            # 12: a body's colour reaches its faces, inside-out patches turned one way, parts without
                            #     faces left out (task 0759)
+                           # 13: the body of every meshed face of a part of several bodies (``b<mesh>``) and the
+                           #     bodies' names (task 0760: a part split into its bodies, core/bodies.py)
 MM_TO_M = 0.001
 
 
@@ -603,7 +605,7 @@ def _turn_faces(sides, closed, face_k: dict, pts_mm: list, tris_local: list) -> 
 
 def _mesh_shape(occ, shape, lin_rel, ang, face_colours=None, already_meshed=False, axes: _Axes | None = None,
                 bulk: bool = True, face_starts: list | None = None, facets: dict | None = None,
-                standard: bool = False, turned: list | None = None):
+                standard: bool = False, turned: list | None = None, face_nos: list | None = None):
     """Tessellate one part. Returns (positions, normals, triangles, tri_color_idx, colours).
 
     ``face_colours``: from _face_colour_list (a colour or None per face), or None.
@@ -612,7 +614,9 @@ def _mesh_shape(occ, shape, lin_rel, ang, face_colours=None, already_meshed=Fals
     end (the triangles of a face are one block): picking a whole CAD face with a click.
     ``facets``: FACETS[quality] – deflection by the part's size (task 0074); None: relative only.
     ``standard``: a bolt, nut, washer … (``is_standard_part``): fewer segments when small.
-    ``turned``: filled with the face numbers turned round (task 0759: loose patches put one way, ``_open_sides``)."""
+    ``turned``: filled with the face numbers turned round (task 0759: loose patches put one way, ``_open_sides``).
+    ``face_nos``: filled with the face number (``_faces`` order) of every meshed face, in the order of ``face_starts``
+    (task 0760: a face's body)."""
     pre = None                                             # task 0325: a long cable / hose, meshed by its own rule
     if not already_meshed and facets and facets.get("tube_gap"):
         pre = tube_mesh.plan(shape, facets["tube_gap"])
@@ -710,6 +714,8 @@ def _mesh_shape(occ, shape, lin_rel, ang, face_colours=None, already_meshed=Fals
                 axes.add(fa[0], fa[1], fa[2], tri_offset, n_tris)
         if face_starts is not None:
             face_starts.append(tri_offset)
+        if face_nos is not None:
+            face_nos.append(face_no)
         if loose is not None:
             face_k[face_no] = len(positions)
             local_t.append(t)
@@ -863,7 +869,7 @@ def _exit_with_parent(parent_pid: int) -> None:
 def _mesh_job(occ, mid: int, blob: bytes, face_colours, lin_rel: float, ang: float, facets: dict | None = None,
               standard: bool = False, simple=None):
     """Mesh one part sent as binary BRep. Returns (mid, result, axes, axis_faces, error, face starts, seconds,
-    axis radii).
+    axis radii, face numbers of the meshed faces).
     ``simple``: (kind, d mm) of a fastener the import settings make simple (task 0342), else None."""
     t0 = time.perf_counter()
     if os.environ.get("FRESING_TEST_CRASH_PART") == str(mid):
@@ -875,12 +881,13 @@ def _mesh_job(occ, mid: int, blob: bytes, face_colours, lin_rel: float, ang: flo
         occ["BinTools"].Read_s(shape, io.BytesIO(blob))
         axes = _Axes()
         starts: list = []
+        nos: list = []
         res = _mesh_shape(occ, shape, lin_rel, ang, face_colours, axes=axes, face_starts=starts, facets=facets,
-                          standard=standard)
+                          standard=standard, face_nos=nos)
         res, ax, af, starts, ar = simplify(res, axes.axes, axes.faces, starts, simple, axes.radii)
     except Exception as exc:
-        return mid, None, [], [], str(exc) or exc.__class__.__name__, [], time.perf_counter() - t0, []
-    return mid, res, ax, af, None, starts, time.perf_counter() - t0, ar
+        return mid, None, [], [], str(exc) or exc.__class__.__name__, [], time.perf_counter() - t0, [], []
+    return mid, res, ax, af, None, starts, time.perf_counter() - t0, ar, nos
 
 
 def simplify(res, axes: list, axis_faces: list, starts: list, simple, radii: list | None = None):
@@ -1174,7 +1181,12 @@ def _take_old(old, key: str):
         ar = [float(v) for v in meta.get("axis_radii") or []]
         if len(ar) != len(af) // 3:
             return None
-        return (pos, nrm, tri, tcol, palette), list(meta.get("axes") or []), af, starts, ar
+        bodies = None                                # task 0760: the body of each meshed face
+        if f"b{omid}" in arrays.files:
+            bodies = [int(v) for v in arrays[f"b{omid}"]]
+            if len(bodies) != len(starts) - 1:
+                return None
+        return (pos, nrm, tri, tcol, palette), list(meta.get("axes") or []), af, starts, ar, bodies
     except Exception:
         return None
 
@@ -1226,6 +1238,63 @@ def _most_area(arrays: dict, mid: int, n: int) -> int:
     a = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1)
     keep = c >= 0
     return int(np.bincount(c[keep], weights=a[keep], minlength=n).argmax())
+
+
+def _bodies_of(occ, shape):
+    """Task 0760: (body number per face in ``_faces`` order, solids) of a part of several bodies – each solid a body,
+    the faces outside every solid (loose surfaces) together one more body numbered ``solids`` – or None for a part of
+    one body (one solid alone, or no solid at all: a surface model stays one part)."""
+    try:
+        exp = occ["TopExp_Explorer"](shape, occ["TopAbs_SOLID"])
+        solids = []
+        while exp.More():
+            solids.append(exp.Current())
+            exp.Next()
+        if not solids:
+            return None
+        loose = occ["TopExp_Explorer"](shape, occ["TopAbs_FACE"], occ["TopAbs_SOLID"]).More()
+        if len(solids) < 2 and not loose:
+            return None
+        flist = list(_faces(occ, shape))
+        where: dict = {}
+        for i, f in enumerate(flist):
+            where.setdefault(hash(f), []).append(i)
+        body = [len(solids)] * len(flist)            # loose until a solid claims it
+        for k, solid in enumerate(solids):
+            for f in _faces(occ, solid):
+                for i in where.get(hash(f), ()):
+                    if body[i] == len(solids) and flist[i].IsSame(f):
+                        body[i] = k
+        return body, solids
+    except Exception:                                # never let the count stop an import
+        return None
+
+
+def _body_names(occ, reader, shape, info) -> list:
+    """Task 0760: the name of each body in the file ('' where it has none – most writers leave a solid unnamed;
+    SolidWorks names it after its feature), then '' for the loose surfaces when there are any. Read from the reader's
+    own record of which STEP entity made which solid (only parts of several bodies, a few calls each)."""
+    body, solids = info
+    names = []
+    try:
+        tr = reader.Reader().WS().TransferReader()
+    except Exception:
+        tr = None
+    for solid in solids:
+        name = ""
+        if tr is not None:
+            for mode in (1, -1):
+                try:
+                    ent = tr.EntityFromShapeResult(solid, mode)
+                    if ent is not None and hasattr(ent, "Name"):
+                        name = (ent.Name().ToCString() or "").strip()
+                        break
+                except Exception:
+                    continue
+        names.append(name if name and name.lower() not in ("none", "nonamed") else "")
+    if any(b == len(solids) for b in body):
+        names.append("")
+    return names
 
 
 def _faceless(occ, mesh_labels: list) -> set:
@@ -1532,6 +1601,10 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         face_colours.append(fc)
         body_colour.append(bc)
     standard = [is_standard_part(mesh_names[mid]) for mid in range(len(mesh_labels))]
+    tb = time.time()
+    body_info = [_bodies_of(occ, shape) for shape in shapes]      # task 0760: parts of several bodies
+    face_body: list = [None] * len(mesh_labels)                    # the body of each meshed face (when several)
+    t_bodies = time.time() - tb
     simple = [_simple_info(mesh_names[mid]) if leave.get("fasteners") == "simple" and standard[mid] else None
               for mid in range(len(mesh_labels))]     # task 0342: fasteners made simple (meshed coarse first)
     simple_lin, simple_ang = QUALITY["draft"]
@@ -1568,8 +1641,10 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         for mid, key in enumerate(keys):
             got = _take_old(old, key) if key else None
             if got is not None:
-                res, ax, af, starts, ar = got
+                res, ax, af, starts, ar, old_bodies = got
                 results[mid] = (res, ax, af, None, starts, ar)
+                if old_bodies is not None and body_info[mid] is not None:
+                    face_body[mid] = old_bodies          # task 0760: already per meshed face
                 reused.add(mid)
                 blobs[mid] = None
         try:
@@ -1585,6 +1660,9 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     def store(reply) -> None:
         mid, res, ax, af, err = reply[:5]
         results[mid] = (res, ax, af, err, reply[5] if len(reply) > 5 else [], reply[7] if len(reply) > 7 else [])
+        if len(reply) > 8 and body_info[mid] is not None and not simple[mid]:     # task 0760: meshed faces' bodies
+            per_face = body_info[mid][0]
+            face_body[mid] = [per_face[f] if 0 <= f < len(per_face) else -1 for f in reply[8]]
         if len(reply) > 6:
             part_seconds.append(float(reply[6]))
         counter[0] += 1
@@ -1634,13 +1712,14 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     for mid in pending:
         axes = _Axes()
         starts: list = []
+        nos: list = []
         tp = time.perf_counter()
         try:
             p_lin, p_ang, p_facets = params(mid)
             res = _mesh_shape(occ, shapes[mid], p_lin, p_ang, face_colours[mid], axes=axes, face_starts=starts,
-                              facets=p_facets, standard=standard[mid])
+                              facets=p_facets, standard=standard[mid], face_nos=nos)
             res, ax, af, starts, ar = simplify(res, axes.axes, axes.faces, starts, simple[mid], axes.radii)
-            store((mid, res, ax, af, None, starts, time.perf_counter() - tp, ar))
+            store((mid, res, ax, af, None, starts, time.perf_counter() - tp, ar, nos))
         except Exception as exc:  # keep going, report the part
             store((mid, None, [], [], str(exc), [], time.perf_counter() - tp))
 
@@ -1667,6 +1746,13 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
                     meta["palette_names"] = names        # appearance name of a face colour (Autodesk)
             if len(starts) >= 2 and starts[-1] == len(tri):
                 arrays[f"f{mid}"] = np.asarray(starts, dtype=np.int32)
+                fb = face_body[mid]
+                if fb is not None and len(fb) == len(starts) - 1 and len(set(fb)) >= 2 and min(fb) >= 0 \
+                        and not simple[mid]:             # task 0760: which body each face is on, and their names
+                    arrays[f"b{mid}"] = np.asarray(fb, dtype=np.int32)
+                    meta["bodies"] = _body_names(occ, reader, shapes[mid], body_info[mid])
+                    if len(meta["bodies"]) > len(body_info[mid][1]):
+                        meta["loose"] = len(body_info[mid][1])     # the loose surfaces: the last one
             meta["tris"] = int(len(tri))
             meta["palette"] = palette
             meta["bbox"] = [pos.min(axis=0).tolist(), pos.max(axis=0).tolist()]
@@ -1745,6 +1831,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             "seconds_leave_out": round(t_leave, 2),
             "hidden_candidates": len(candidates),           # task 0341: the grid's; the app confirms them
             "seconds_hidden_grid": round(t_hidden, 2),
+            "seconds_bodies": round(t_bodies, 3),           # task 0760: counting each part's bodies
+            "parts_with_bodies": sum(1 for m in mesh_meta if m.get("bodies")),
             "hidden_cell_mm": hidden_numbers.get("cell_mm", 0.0),
             "seconds_total": round(time.time() - t0, 1),
         },

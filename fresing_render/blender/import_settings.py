@@ -43,7 +43,7 @@ def path_key(path: str) -> str:
 def defaults() -> dict:
     return {"finish": IO.FINISH_PAINT, "paint_look": IO.DEFAULT_PAINT_LOOK, "welds": True, "rows": {},
             "min_mm": 0.0, "fasteners": IO.FASTENERS_INCLUDE, "skip": [], "floor": False,
-            "hidden": False, "merge": False, "merge_level": 1}
+            "hidden": False, "merge": False, "merge_level": 1, "split": False, "split_names": {}}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -64,7 +64,8 @@ def stored_dict(root) -> dict | None:
     return {"finish": st.finish, "paint_look": st.paint_look, "welds": st.welds,
             "rows": {r.name: (r.choice, r.look) for r in st.rows},
             "min_mm": float(st.min_mm), "fasteners": st.fasteners, "skip": _skip_list(st.skip), "floor": st.floor,
-            "hidden": bool(st.hidden), "merge": bool(st.merge), "merge_level": IO.merge_level(st.merge_level)}
+            "hidden": bool(st.hidden), "merge": bool(st.merge), "merge_level": IO.merge_level(st.merge_level),
+            "split": bool(st.split), "split_names": IO.split_names(st.split_names)}
 
 
 def _skip_list(text: str) -> list:
@@ -147,6 +148,8 @@ def saved_line() -> str:
         parts.append(f"one object per sub-assembly (level {got['merge_level']})")
     if got["hidden"]:
         parts.append("hidden parts left out")
+    if got.get("split"):                                          # task 0760
+        parts.append("parts of several bodies split")
     return "Saved: " + ", ".join(parts)
 
 
@@ -156,7 +159,7 @@ def from_saved(scene) -> dict:
     got = saved() or IO.clean_saved({})
     data = dict(defaults())
     data.update({k: got[k] for k in ("finish", "paint_look", "welds", "min_mm", "fasteners", "hidden", "merge",
-                                     "merge_level")})
+                                     "merge_level", "split")})
     data["floor"] = bool(got["floor"]) and not build.model_roots(scene)
     data["saved"] = True
     data["quality"], data["up_axis"] = got["quality"], got["up_axis"]
@@ -177,6 +180,9 @@ def write(root, data: dict, rows: list) -> None:
     st.hidden = bool(data.get("hidden", False))                     # task 0341
     st.merge = bool(data.get("merge", False))
     st.merge_level = IO.merge_level(data.get("merge_level", 1))
+    st.split = bool(data.get("split", False))                       # task 0760
+    names = IO.split_names(data.get("split_names"))
+    st.split_names = json.dumps(names, sort_keys=True) if names else ""
     st.rows.clear()
     for row in rows:
         r = st.rows.add()
@@ -297,7 +303,10 @@ def carry(new_root, old: dict | None, cache_dir: str) -> tuple[list, dict | None
         if key:
             stored[key] = val
     rows, new = IO.merge(rows_for_cache(cache_dir, info), stored)
-    write(new_root, data or old, rows)
+    src = data or old
+    if data is not None and old:                 # task 0760: the parts split by hand stay split (the window has no say)
+        src = dict(data, split_names=old.get("split_names") or {})
+    write(new_root, src, rows)
     store_base_materials(new_root, info)
     news = [r for r in rows if r.hex in set(new)] if old is not None else []
     return news, data
@@ -315,6 +324,20 @@ def merge_for(cache_dir: str, old: dict | None = None) -> int:
         return 0
     data = PENDING.get(path_key(info.get("source") or ""))
     return IO.merge_of(data if data is not None else old)
+
+
+def split_for(cache_dir: str, old: dict | None = None) -> dict:
+    """Task 0760: what a build of this import splits into bodies – the window's tick for the file (``PENDING``), else
+    the model's own (``old``, a model update); the parts split or made one again by hand always the model's."""
+    names = (old or {}).get("split_names") or {}
+    try:
+        info = tree_of(cache_dir)
+    except (OSError, ValueError):
+        return IO.split_of(old, names)
+    if not is_step_cache(info):
+        return {"all": False, "names": {}}
+    data = PENDING.get(path_key(info.get("source") or ""))
+    return IO.split_of(data if data is not None else old, names)
 
 
 def update_welds_on(old: dict | None, cache_dir: str) -> bool:
@@ -1003,6 +1026,8 @@ def _take_scan(context) -> bool:
         return True
     scan = job.result
     STATE["fasteners_n"] = IO.fastener_copies(scan)          # task 0342
+    from ..core import bodies as B
+    STATE["bodies"] = B.count_scan(scan)                     # task 0760
     _fill_tree(context, scan.get("tree") or [], STATE.get("stored_skip") or ())
     if STATE.get("tree_only"):                                # Import again: the colours come from the stored copy
         STATE["seconds"] = job.seconds
@@ -1040,6 +1065,7 @@ def start(context, op) -> None:
     stop()
     STATE.clear()
     STATE.update(path=op.filepath, mode="new", root="", job=None, parts=0, welds_named=-1, system="", message="",
+                 bodies=None,
                  reading=False, stored_rows=None, seconds=0.0, of=_of(op), fasteners_n=-1, tree_rows=0, tree_left=0,
                  stored_skip=[], sizes=None, tree_only=False, has_model=bool(build.model_roots(context.scene)))
     coll = _rows(context)
@@ -1056,6 +1082,7 @@ def start(context, op) -> None:
         _set_size(op, got["min_mm"])
         op.floor = got["floor"] and not STATE["has_model"]
         op.hidden, op.merge, op.merge_level = got["hidden"], got["merge"], got["merge_level"]     # task 0341
+        op.split = bool(got.get("split", False))                                                # task 0760
     root = bpy.data.objects.get(op.update_root) if op.update_root else None
     if root is not None:
         STATE.update(mode="update", root=root.name)
@@ -1071,6 +1098,7 @@ def start(context, op) -> None:
             op.floor = old["floor"]
             STATE["stored_skip"] = old["skip"]
             op.hidden, op.merge, op.merge_level = old["hidden"], old["merge"], old["merge_level"]   # task 0341
+            op.split = bool(old.get("split", False))                                            # task 0760
         STATE["sizes"] = _sizes_for(op.filepath, str(root.get("fr_cache", "") or ""))
     STATE["first_paint_look"] = op.paint_look if STATE.get("stored_rows") is not None else None
     if op.again:
@@ -1090,6 +1118,7 @@ def start(context, op) -> None:
             if old:
                 op.finish, op.paint_look, op.welds = old["finish"], old["paint_look"], old["welds"]
                 op.merge, op.merge_level = old["merge"], old["merge_level"]                       # task 0341
+                op.split = bool(old.get("split", False))                                        # task 0760
                 rows, _n = IO.merge(rows, old["rows"])
                 STATE["stored_rows"] = old["rows"]
                 STATE["first_paint_look"] = op.paint_look
@@ -1099,6 +1128,8 @@ def start(context, op) -> None:
             STATE["stored_skip"] = list(leave.get("skip") or ())
             op.hidden = bool(leave.get("hidden"))                                             # task 0341
             STATE["sizes"] = IO.sizes_from_tree(info)
+            from ..core import bodies as B
+            STATE["bodies"] = B.count(info)                                                   # task 0760
             _fill(context, rows, STATE.get("stored_rows"))
             STATE["parts"] = sum(1 for n in info.get("nodes") or [] if n.get("kind") == "part")
             STATE["welds_named"] = _welds_named({"parts": [{"name": n.get("name", ""), "copies": 1}
@@ -1177,7 +1208,8 @@ def leave_choices(op, context, rows_too: bool = True) -> dict:
         floor = bool(old and old.get("floor"))            # how the model came in first; an update never moves it
     out = {"min_mm": min_mm_of(op), "fasteners": getattr(op, "fasteners", IO.FASTENERS_INCLUDE), "skip": skip,
            "floor": floor, "hidden": bool(getattr(op, "hidden", False)),                        # task 0341
-           "merge": bool(getattr(op, "merge", False)), "merge_level": IO.merge_level(getattr(op, "merge_level", 1))}
+           "merge": bool(getattr(op, "merge", False)), "merge_level": IO.merge_level(getattr(op, "merge_level", 1)),
+           "split": bool(getattr(op, "split", False))}                                          # task 0760
     out["leave"] = leave_of(out)
     return out
 
@@ -1369,6 +1401,16 @@ def fastener_line(op) -> str:
     return "; ".join(x for x in (found, what) if x)
 
 
+def split_line(op) -> str:
+    """Task 0760: the line under "Split parts of several bodies …" – how many the quick scan found."""
+    got = STATE.get("bodies")
+    if got is None:
+        return "Reading the file…" if STATE.get("reading") else (
+            "On: a part made of several bodies becomes a sub-assembly with a part per body")
+    from ..core import bodies as B
+    return B.line(*got, on=bool(op.split))
+
+
 def tree_line() -> str:
     from ..core.words import plural
     n = STATE.get("tree_rows", 0)
@@ -1406,6 +1448,11 @@ def draw_leave(op, layout, context) -> None:
     col.label(text="Bolts, nuts, washers", icon="TOOL_SETTINGS")
     col.row(align=True).prop(op, "fasteners", expand=True)
     hint(col, context, fastener_line(op))
+    gap(layout)
+    col = layout.column()                             # task 0760: a supplier's machine as one part of many bodies
+    col.enabled = not again_stuck
+    col.prop(op, "split")
+    hint(col, context, split_line(op))
     gap(layout)
     row = layout.row()
     row.alignment = "LEFT"                            # (a button centres its text)
@@ -1538,6 +1585,11 @@ class FRESING_OT_import_settings(bpy.types.Operator):
                                     "the scene. Off: it keeps its place from the CAD file (separate files of one machine "
                                     "keep their places to each other). On by itself for the first model of a project")
     # task 0341: the speed options (off unless the model or your saved settings have them)
+    split: BoolProperty(name="Split parts of several bodies into parts of their own", default=False,
+                        options={"SKIP_SAVE"},
+                        description="On: a part made of several bodies (a supplier's machine sent as one part) becomes "
+                                    "a sub-assembly of the same name with a part per body, so each body can get its own "
+                                    "look, joint or label. Off: it stays one part – right-click it later to split it")
     merge: BoolProperty(name="One object per sub-assembly", default=False, options={"SKIP_SAVE"},
                         description="Faster with very large models: each sub-assembly at the level you pick comes in as "
                                     "ONE object, its parts keeping their looks (groups and 3 Looks work as before). Its "

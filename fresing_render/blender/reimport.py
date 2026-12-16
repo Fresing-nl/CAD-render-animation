@@ -79,6 +79,7 @@ def records(objs) -> list[dict]:
             "made": any(c.get(build.PROP_MADE_NAME) for c in chain),     # a name the mesh reader made (task 0139)
             "made_self": bool(ob.get(build.PROP_MADE_NAME)),
             "merged": bool(ob.get("fr_merged")),            # task 0341: a sub-assembly made one object
+            "split": bool(ob.get(build.PROP_SPLIT)),        # task 0760: a part split into its bodies
             "key_b": tuple(_norm(c.get(build.PROP_NAME, c.name)) for c in chain),
             "leaf": _norm(ob.get(build.PROP_NAME, ob.name)),
             "pos": cad_matrix(ob).translation.copy(),
@@ -215,8 +216,40 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
     _made_assemblies(old, new, pairs, take, used_old, used_new, move_tolerance)
     if _groups_by_place(old, new, pairs, take, used_old, used_new):
         _made_assemblies(old, new, pairs, take, used_old, used_new, move_tolerance)
+    _split_pairs(old, new, take, used_old, used_new)
     _merged_pairs(old, new, take, used_old, used_new)
     return pairs
+
+
+def _split_pairs(old, new, take, used_old, used_new) -> None:
+    """Task 0760: a part split into its bodies is a sub-assembly of the same name, ID and place. When a model update
+    (or Split into its bodies / One part again) has the choice the other way, the part pairs with the sub-assembly it
+    became, and the other way round – by the part ID (the path of names in the file), else by occurrence names or the
+    name path. Both records become "assembly" pairs, so what sits on the part as a whole (a joint, a place, hidden)
+    goes to the sub-assembly; what sits on its faces is handed to the bodies by ``bodies.carry_over`` (``to_bodies`` /
+    ``from_bodies`` on the record)."""
+    for split_new in (True, False):
+        olds = [r for r in old if id(r) not in used_old and (r["kind"] == "part" if split_new else r.get("split"))]
+        news = [r for r in new if id(r) not in used_new and (r.get("split") if split_new else r["kind"] == "part")]
+        if not olds or not news:
+            continue
+        by_uid = {build.unscoped(r["uid"] or ""): r for r in news if r["uid"]}
+        by_a = {r["key_a"]: r for r in news if r["key_a"]}
+        by_b: dict = {}
+        for r in news:
+            by_b.setdefault(r["key_b"], []).append(r)
+        for o in olds:
+            n = by_uid.get(build.unscoped(o["uid"] or "")) if o["uid"] else None
+            if n is None and o["key_a"]:
+                n = by_a.get(o["key_a"])
+            if n is None:
+                cands = [r for r in by_b.get(o["key_b"], []) if id(r) not in used_new]
+                n = cands[0] if len(cands) == 1 else None
+            if n is None or id(n) in used_new:
+                continue
+            o["kind"] = n["kind"] = "assembly"
+            o["to_bodies" if split_new else "from_bodies"] = True
+            take(o, n)
 
 
 def _merged_pairs(old, new, take, used_old, used_new) -> None:
@@ -674,6 +707,8 @@ def _node_obs(prep) -> tuple:
                  build.PROP_CAD_BASIS: build.mat_to_list(build.node_matrix(n))}
         if n.get("made_name"):
             props[build.PROP_MADE_NAME] = True
+        if n.get("split"):                       # task 0760
+            props[build.PROP_SPLIT] = int(n["split"])
         data = prep.mesh_blocks.get(n["mesh"]) if n["kind"] == "part" else None
         obs.append(_NodeOb(i, props, obs[n["parent"]] if n["parent"] >= 0 else None, data, boxes))
         if data is not None:
@@ -1073,7 +1108,8 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
         hidden_check.confirm(cache_dir)          # task 0341: parts hidden inside others (once per stored import)
         prep = build.prepare(cache_dir, scope=build.uid_scope(old_root), taken=build.used_uids(but=old_root),
                              reuse=pool,
-                             merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)))
+                             merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)),
+                             split=import_settings.split_for(cache_dir, import_settings.stored_dict(old_root)))
         if keeps_objects(prep, old_root):
             new_root = None                      # task 0345: the objects come once the old ones are paired
         else:                                    # every object new (as before 0345); in the scene once the old
@@ -1582,9 +1618,14 @@ def _carry_over(context, st) -> dict:
         logic.set_hidden(ob, True, tree)
     lap("settings")
     lost_faces = faces.carry_over([(o["ob"], n["ob"]) for o, n in pairs if o["kind"] == "part"])
+    from . import bodies                         # task 0760: a part split into its bodies, or one part again
+    splits = [(o["ob"], n["ob"]) for o, n in pairs if o.get("to_bodies")]
+    joins = [(o["ob"], n["ob"]) for o, n in pairs if o.get("from_bodies")]
     from . import decals
     st.decals_moved = True
     decal_notes = decals.carry_over([(o["ob"], n["ob"]) for o, n in pairs if o["kind"] == "part"], old_objs)
+    if splits or joins:                          # their decals are handed on below (bodies.carry_over), not gone
+        decal_notes = bodies.not_gone(decal_notes, splits, joins)
     from . import screens                        # task 0579b1: screens find their faces again, as decals do
     st.screens_moved = True
     decal_notes = decal_notes + screens.carry_over([(o["ob"], n["ob"]) for o, n in pairs if o["kind"] == "part"],
@@ -1605,6 +1646,7 @@ def _carry_over(context, st) -> dict:
             cad_notes = [f"Welds off: {plural(gone, 'weld')} from the CAD file removed"]
     weld_notes = list(weld_notes) + cad_notes
     st.welds_undo = _both(st.welds_undo, cad_undo)
+    body_notes = bodies.carry_over(scene, splits, joins) if splits or joins else []
     changed = changed_parts(pairs)               # task 0390: read while the old meshes are still there
     lap("faces, decals, welds")
 
@@ -1614,6 +1656,12 @@ def _carry_over(context, st) -> dict:
     missing = [(r["ob"].get(build.PROP_NAME, r["ob"].name), r["uid"] or "")
                for r in old_recs if id(r) not in matched_old and r["kind"] == "part"]
     new_parts, missing, merge_notes = _merge_report(old_recs, new_recs, new_parts, missing)   # task 0341
+    if splits or joins:                          # task 0760: the bodies of a split are not new, nor missing back
+        btree = logic.Tree(scene)
+        came = {ob.as_pointer() for _o, n in splits for ob in bodies.body_parts(n, btree)}
+        new_parts = [ob for ob in new_parts if ob.as_pointer() not in came]
+        went = {ob.get(build.PROP_UID) for o, _n in joins for ob in bodies.old_body_parts(o)}
+        missing = [(name, uid) for name, uid in missing if uid not in went]
 
     # 5. joints, mechanisms, cylinders and the rest of the set-up on the new model (the old one is still
     #    there: when this fails, it gets its set-up back)
@@ -1707,6 +1755,8 @@ def _carry_over(context, st) -> dict:
     for n in weld_notes:
         s.report_notes.add().text = n
     for n in merge_notes:                        # task 0341
+        s.report_notes.add().text = n
+    for n in body_notes:                         # task 0760
         s.report_notes.add().text = n
     finish = getattr(import_settings.settings(new_root), "finish", "PAINT")
     for n in import_settings.colour_notes(new_colours, finish):      # task 0340: colours this revision brings
