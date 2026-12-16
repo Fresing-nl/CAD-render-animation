@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.576 – 16 Dec 2026 – Workshops in Add model from project (task 0625c)
+
+- **1 Import > Add model from project…**: **Saved workshops** – the workshops saved in your Surroundings folders, each
+  with a small picture from above and its badge (Mine, Department, Company) – are listed under the recent projects;
+  tick one and click **Add**.
+- A picked project that has a workshop shows a row **Workshop · 2 rooms · 40.0 × 22.0 m …** under its models. Tick it
+  alone or with a model: both come in together, in one Ctrl+Z step. A project with only a workshop is listed too.
+- **Beside what is there** puts a workshop round the machine; off, it keeps its own place. When this project has a
+  workshop already, choose **Replace it** or **Add to it** above Add. The machine never moves.
+
 ## 0.2.575 – 16 Dec 2026 – A multi-crane lift on the web 3D page (task 0613a)
 
 - **Web 3D page – a multi-crane lift**: the lift's one slider in Motions now moves both cranes, both hook blocks and
