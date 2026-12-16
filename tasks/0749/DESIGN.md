@@ -583,9 +583,26 @@ with it those attacks pass.
 - A cylinder's id is still lost when the app rebuilds the cylinder (`cylinders.rebuild`) – the carry through a model
   update does not cover that; RV0 carries it there too.
 
+### The tester's second round – five faults that stand in the prototype (not repaired; the rule for each)
+
+After the repairs the tester ran its attacks again (33 of the 35 faults repaired, the other 2 rewritten for the
+changed rule – both hold) and made 10 new attacks on the repairs: 5 held, **5 are faults that stand**.
+
+| Stands in the prototype | How bad | Rule for the build task |
+| --- | --- | --- |
+| a try is open on the Boom's limit; the record that MADE the Boom is taken back, the try reset, the record put back: the joint returns with the tried 80° | wrong without a word | "one writer at a time" covers the **thing**, not only the value: while a try is open on any value of a thing, no record that makes, removes or replaces that thing is applied or taken back (RV7 with RV1) |
+| a try on a step's target; the app's own Duplicate step copies the step; Reset: the copy keeps the tried value | wrong without a word | the tried value is in the project while the try is open, so **every button that copies or reads the tried thing asks the gate** – Duplicate, Copy to another animation, a pose saved, an export (RV1: the gate is asked by the operators' common `poll`, not button by button) |
+| a customer saves 1 note, writes one more and saves again: the first note stands twice | unclear | **the page stamps each note once, when it is written** – the stamp belongs to the note, not to the save (RV5) |
+| a page file without a stamp, sent again with two blank lines added: its note stands twice | unclear | a file without a stamp gets its ids from **what each note says and where it stands**, not from the file's bytes (RV5) |
+| while a try is open the change list reads "yours: 80° (the helper wrote 60°)" | unclear | the list asks `try_on` first: "being tried: 80° (the helper wrote 60°)" – a tried value is nobody's yet (RV7) |
+
+Held in the second round: a model update while a try is open, then Reset; put back through a name-only match (nothing
+written); a side value the user changed after the write (left alone); five look-alike writer file names (a full-width
+digit, a zero-width space, a capital, a trailing space, a Cyrillic letter).
+
 ### For the build tasks
 
-The tester's 45 attacks are the first tests of RV0 – RV7 (the report says which belongs to which). Not attacked, so
+The tester's 54 attacks (60 cases; `test_break.py`) are the first tests of RV0 – RV7: the `test_b_*` and `test_ab_*` ones go to RV1 – RV3, `test_a_*` to RV7, `test_c_*` to RV4 and RV5, the id ones to RV0. Not attacked, so
 still to do there: the real undo stack with a try open, Blender's timer autosave, a render from the app's own button
 and the render queue's copy of the project, mechanisms and the gantry, take back under a built animation, 10,000
 records, Windows.
