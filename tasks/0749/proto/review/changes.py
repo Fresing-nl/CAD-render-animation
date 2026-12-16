@@ -144,6 +144,34 @@ def equal(a, b, what: str = NUMBER, tol: float | None = None) -> bool:
     return a == b
 
 
+def refusal(kind: str, fld: str, value, known: bool = True) -> str:
+    """'' when ``value`` is one the field can hold, else why not, in words (repair round A3 / A7: a helper's NaN,
+    "abc" for an angle, a field that does not exist – refused when proposed, nothing written anywhere)."""
+    if kind in FIELDS and fld not in FIELDS[kind] or not known:
+        return f"There is no value '{fld}' on a {KIND_WORDS.get(kind, kind)}"
+    what = field(kind, fld)["what"]
+    if what in (ANGLE, LENGTH, SECONDS, NUMBER):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return f"'{str(value)[:40]}' is not a number"
+        if math.isnan(value) or math.isinf(value):
+            return "That is not a number the app can keep (not a number, or without end)"
+    elif what == FLAG:
+        if not isinstance(value, (bool, int)) or value not in (0, 1, True, False):
+            return f"'{str(value)[:40]}' is not on or off"
+    elif what in (CHOICE, TEXT):
+        if not isinstance(value, str):
+            return f"'{str(value)[:40]}' is not a text"
+    elif what == LINK:
+        if not (isinstance(value, dict) and "link" in value and (value["link"] is None or isinstance(value["link"], dict))):
+            return "That does not name a thing of the project"
+    elif what == PLACE:
+        ok = isinstance(value, (list, tuple)) and len(value) == 6 and all(
+            isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in value)
+        if not ok:
+            return "An axis is a point and a direction: six numbers"
+    return ""
+
+
 STANDS, TAKEN_BACK, YOURS, GONE, WAITING, REPLACED = "stands", "taken_back", "yours", "gone", "waiting", "replaced"
 STANDING = ("applied", "changed")          # states in which a record's value is meant to be in the project
 
@@ -270,18 +298,43 @@ def record(run_id: str, step: int, title: str, op: str, thing: dict, fld: str = 
     return out
 
 
-def fold_records(lines: list[dict]) -> tuple[dict, dict]:
-    """(runs by id, records by id) from the review folder's lines (``store.Store.lines()``: already in order).
+FORMAT = 1
+
+
+def readable(ln: dict) -> bool:
+    """Is this ``record`` line one this version can read? (repair round A8: a newer format, a bare record)"""
+    if ln.get("v", FORMAT) not in (None, FORMAT) and not (isinstance(ln.get("v"), int) and ln["v"] <= FORMAT):
+        return False
+    t = ln.get("thing")
+    return (ln.get("op") in OPS and isinstance(t, dict) and isinstance(t.get("kind"), str)
+            and isinstance(ln.get("run"), str) and isinstance(ln.get("title", ""), str)
+            and isinstance(ln.get("field", ""), str) and ln.get("state", "proposed") in STATES
+            and isinstance(ln.get("step", 0), int) and isinstance(ln.get("needs", []), list)
+            and (ln["op"] != "set" or bool(ln.get("field"))))
+
+
+def fold_all(lines: list[dict]) -> tuple[dict, dict, int]:
+    """(runs by id, records by id, lines left out) from the review folder's lines (``store.Store.lines()``).
 
     A record is its first line (``e: record``) with every later ``record.set`` line laid over it; ``history`` keeps
-    what each line changed, so the first proposal and every value ever written stay readable (A4)."""
-    runs, recs = {}, {}
+    what each line changed, so the first proposal and every value ever written stay readable (A4). A ``record`` line
+    this version cannot read is left out and counted – never an error (A8)."""
+    runs, recs, left = {}, {}, 0
     for ln in lines:
         e = ln.get("e")
         if e == "run":
             runs[ln["id"]] = {k: v for k, v in ln.items() if not k.startswith("_")}
         elif e == "record":
+            if not readable(ln):
+                left += 1
+                continue
             r = {k: v for k, v in ln.items() if not k.startswith("_") and k not in ("e", "n", "t", "w", "by")}
+            r.setdefault("title", "")
+            r.setdefault("field", "")
+            r.setdefault("step", 0)
+            r.setdefault("state", "proposed")
+            r.setdefault("needs", [])
+            r.setdefault("what", field(r["thing"]["kind"], r["field"])["what"] if r["field"] else "")
             r["history"] = [{"n": ln.get("n"), "t": ln.get("t"), "by": ln.get("by", ""), "state": r.get("state"),
                              "proposed": r.get("proposed")}]
             r["made_t"] = ln.get("t")
@@ -291,7 +344,16 @@ def fold_records(lines: list[dict]) -> tuple[dict, dict]:
             ch = {k: v for k, v in ln.items() if not k.startswith("_") and k not in ("e", "id", "n", "w")}
             r.update({k: v for k, v in ch.items() if k not in ("t", "by")})
             r["history"].append(ch)
+    return runs, recs, left
+
+
+def fold_records(lines: list[dict]) -> tuple[dict, dict]:
+    runs, recs, _left = fold_all(lines)
     return runs, recs
+
+
+def left_out_words(n: int) -> str:
+    return f"{plural(n, 'line')} of a newer version left out" if n else ""
 
 
 def order(recs: dict) -> list[dict]:
@@ -299,27 +361,36 @@ def order(recs: dict) -> list[dict]:
     return sorted(recs.values(), key=lambda r: (str(r.get("made_t", "")), r.get("step", 0), r["history"][0].get("n", 0)))
 
 
+def last_write(r: dict) -> tuple:
+    """When this record last wrote its value: (time of its newest line that wrote, its place in the list)."""
+    ts = [str(h.get("t", "")) for h in r.get("history", []) if "written" in h]
+    return (ts[-1] if ts else "", str(r.get("made_t", "")), r.get("step", 0))
+
+
 def latest_for(recs: dict, thing_id: str, fld: str, kind: str = "") -> dict | None:
-    """The newest record that wrote (thing, field) – what a later run asks before it writes the same value."""
+    """The record that wrote (thing, field) LAST – what a later run asks before it writes the same value. (Repair
+    round A5: 'Apply another value' on an older record makes that record the newest again.)"""
     hit = None
     for r in order(recs):
         t = r.get("thing") or {}
         if r.get("op") == "set" and r.get("field") == fld and t.get("id") == thing_id and (not kind or
                                                                                          t.get("kind") == kind):
-            if r.get("wrote") and r.get("state") in STANDING:
+            if r.get("wrote") and r.get("state") in STANDING and (hit is None or last_write(r) >= last_write(hit)):
                 hit = r
     return hit
 
 
 def latest_map(recs: dict) -> dict:
-    """{(kind, thing id, field): id of the newest standing ``set`` record} – only that one is asked "whose value is
-    it?"; an older record of the same value was replaced (finding A2-1: without this every older record reads
-    "yours" as soon as the helper itself writes the value a second time)."""
-    out = {}
+    """{(kind, thing id, field): id of the standing ``set`` record that wrote it last} – only that one is asked
+    "whose value is it?"; another record of the same value was replaced (finding A2-1: without this every older
+    record reads "yours" as soon as the helper itself writes the value a second time)."""
+    out, when = {}, {}
     for r in order(recs):
         t = r.get("thing") or {}
         if r.get("op") == "set" and r.get("wrote") and r.get("state") in STANDING and t.get("id"):
-            out[(t.get("kind"), t["id"], r.get("field"))] = r["id"]
+            key = (t.get("kind"), t["id"], r.get("field"))
+            if key not in when or last_write(r) >= when[key]:
+                out[key], when[key] = r["id"], last_write(r)
     return out
 
 
