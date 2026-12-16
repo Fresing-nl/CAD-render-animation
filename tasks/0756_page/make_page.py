@@ -15,8 +15,8 @@ IMG = os.path.join(HERE, "..", "0756", "img")
 def img(name, cap, width=None):
     with open(os.path.join(IMG, name), "rb") as f:
         b = base64.b64encode(f.read()).decode()
-    w = f' style="max-width:{width}px"' if width else ""
-    return (f'<figure><img alt="{html.escape(cap)}" src="data:image/jpeg;base64,{b}"{w}>'
+    w = f' style="max-width:{width}px"' if width else ""        # on the figure: the picture keeps max-width 100 %
+    return (f'<figure{w}><img alt="{html.escape(cap)}" src="data:image/jpeg;base64,{b}">'
             f"<figcaption>{html.escape(cap)}</figcaption></figure>")
 
 

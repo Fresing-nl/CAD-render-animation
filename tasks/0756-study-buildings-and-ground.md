@@ -1,6 +1,6 @@
 # 0756 – Study: moving a building by hand, and how the ground and a building meet (findings only; the moving part first, for 0630b)
 
-**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-animation-0756-c4mk4r`
+**Who:** worker · **Status:** done – findings · **Branch:** `claude/cad-render-animation-0756-c4mk4r`
 **Started by:** lead, 16 Dec 2026 (owner 01:15) · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0756-*.md`, `tasks/0756/`, `tasks/0756_page/` and this row, each `[skip ci]`.
 **Not:** app code on `main` (0630b builds the step "Buildings"); which buildings there are (study **0755**, beside you); the owner's answers
@@ -68,11 +68,11 @@ open picks of 0635, 0636 and 0755 into **one** pick page.
 
 ## Done when
 
-- [ ] `MOVE.md` on `main`, with the gesture tried in the real app and its pictures per second
-- [ ] slopes, neighbours, road, water and trees shown in pictures, today against proposed
-- [ ] a building moved away leaves ground, plants, road and water exactly as before – proved by a test, or the exceptions named
-- [ ] the 100 / 1,000 / 10,000 measurement
-- [ ] report and pick page; this row "done – findings"; pushed `[skip ci]`
+- [x] `MOVE.md` on `main`, with the gesture tried in the real app and its pictures per second
+- [x] slopes, neighbours, road, water and trees shown in pictures, today against proposed
+- [x] a building moved away leaves ground, plants, road and water exactly as before – proved by a test, or the exceptions named
+- [x] the 100 / 1,000 / 10,000 measurement
+- [x] report and pick page; this row "done – findings"; pushed `[skip ci]`
 
 ---
 
@@ -114,7 +114,13 @@ on `main`; the pick page is `tasks/0756_page/index.html`.*
   smear 0.4 m wide. **Proposed:** the strip as its own thin mesh with a crisp edge (gravel with an edge board, paving
   slabs, or grass up to the plinth, or a mud strip). It adds 150–300 triangles a building and no measurable render
   time (6.1–7.0 s for every way, 560 × 340, 32 samples, web machine 4 cores).
-<<B8SHORT>>
+- **Many buildings (`tasks/0756/MANY.md`):** **opening a project with 100 buildings takes 125 s today** (measured;
+  ~21 min at 1,000, ~4.6 h at 10,000 projected). Adding them is cheap (0.15 s for 100), but reopening works every
+  stamp out over the whole terrain at once. This is a terrain-core fault: 1.3–1.7 s per building on this 2 km terrain (less on
+  a small one), so it reaches 0630b's projects too. Worked out tile by tile, the same 100 take 0.28 s. Reading the ground for a vehicle checks
+  every stamp: 3.2 s a frame at 10,000. **For a map area: one "mass" stamp holding every map footprint** gives the
+  same ground bit for bit, opens 10,000 in 10.5 s and reads a vehicle's ground in 0.5 ms. Map buildings must never be
+  workshop buildings: 825 took 3 min, each new one 0.55 s.
 
 ### Part B 1 – how it is really built (sources: `tasks/0756/SOURCES.md`, dated where the source has a date)
 
@@ -224,7 +230,26 @@ Never moved by itself: the machine's floor and the user's typed level must not j
 The differences in time are within run-to-run noise. The strip mesh must stop at door aprons (the prototype's runs
 under them: a grass patch shows between).
 
-<<B8LONG>>
+### Part B 8 – 100, 1,000, 10,000 buildings (`tasks/0756/MANY.md`, `many_numbers.json`; a subagent, pure Python + NumPy, web machine 4 cores 16 GB)
+
+Terrain 2,048 × 2,048 m at 1 m (4.2 M points), invented rectangles 6–20 m. "Proj." = projected from the measured part.
+
+| | 100 per building | 100 mass | 1,000 per building | 1,000 mass | 10,000 per building | 10,000 mass |
+| --- | --- | --- | --- | --- | --- | --- |
+| Add all | 0.15 s | 0.19 s | 3.5 s | 1.65 s | ~205 s proj. (7,772 in 150 s) | 6.3 s |
+| **Open the project** | **125 s** | 2.4 s | ~1,265 s proj. | 4.3 s | ~4.6 h proj. | 10.5 s |
+| One building moved | 1.5–4.2 ms | 2.0–3.0 ms | 1.6–7.2 ms | 1.4–5.4 ms | 27–68 ms | 4.3–15 ms |
+| A vehicle's ground (4 × 4 m at 5 cm) | 31 ms | 0.3 ms | 292 ms | 0.6 ms | **3.2 s** | 0.5 ms |
+| Plants' `keep` on 10,000 points | 45 ms | 99 ms | 399 ms | 267 ms | 4.3 s | 0.38 s |
+| Stamp data | 0.04 MB | 0.09 MB | 0.5 MB | 1.1 MB | 5.7 MB | 6.3 MB |
+
+The mass stamp (`core/site_mass.py`) gives the same heights and paint as the per-building stamps (0.000 m at every
+point, also where 2.9 M points lie in two or more blends). What a map area needs: one mass stamp per area, never
+workshop buildings; picking one building out of the mass to work on it changes nothing under it. Two terrain-core
+fixes are needed **whatever 0636 does**: **N1** – work stamps out tile by tile when a terrain is made or opened
+(`Terrain.__post_init__` / `refresh_all` today work every stamp over the whole area in one window); **N2** –
+`height_fine` and `keep` skip stamps whose bounds miss the points. Still open: adding / removing one building inside
+the mass, real map outlines with holes, the Blender side (one mesh per tile, not measured).
 
 ### Proposed build tasks (after 0630b; each small, in this order)
 
@@ -237,13 +262,16 @@ under them: a grass patch shows between).
 | 5 | What it stands on (`under`): words + red outline while dragging; the road ribbon cut under it (0629's lane) | `core/site_ground.py`, `blender/ops_maker_move.py` | Sonnet · Medium | 1 |
 | 6 | The strip at the wall as its own mesh (gravel + edge board, paving, grass, mud), cut at aprons; a "Strip" row on the page | `core/workshop_site.py` (a part like `apron_part`), the looks | Sonnet · Medium | 0630b |
 | 7 | Refit hint after a brush / new heights | `core/site_ground.py`, the terrain hook | Sonnet · Low | 0630b |
-<<B8TASK>>
+| 0 | **Terrain core N1 + N2** (tile-by-tile refresh at make / open; bounds check in `height_fine` / `keep`) – first, it reaches 0630b's projects | `core/terrain.py` | Opus · Medium | – (before or with 0630b) |
+| 8 | Map buildings as one mass stamp per area (`core/site_mass.py`), add / remove one, take one out to edit | `core/site_mass.py`, 0636's map lane | Opus · High | 0, 0636 |
 
 ### What 0630b should take in at once
 
-Part A as MOVE.md section 6 says: the drag with the outline, everything made once at the release, `site_move.py`'s
+**Before anything else: the terrain-core fix N1** (piece 0) – a project with 100 buildings on a 2 km terrain takes
+125 s to open today. Then part A as MOVE.md section 6 says: the drag with the outline, everything made once at the release, `site_move.py`'s
 snaps and typed numbers with their tests, the machine's building (goes along, floor stays at 0), the words, the
-PC-check line. From part B only two small things: say what the building stands on (`under`), and never move a
+PC-check line, and the drag never letting go with walls over another building (the tester's finding 7: they fuse).
+From part B only two small things: say what the building stands on (`under`), and never move a
 building's floor because of a brush (`refit_hint` as a line). The foundation ways, neighbours and the strip come
 after it (pieces 2–7).
 
@@ -257,7 +285,8 @@ Nothing measured on the owner's PC.
 
 - Three subagents (the limit):
   1. **sources** (web research, read-only): `SOURCES.md`.
-  2. **many buildings** (worktree): `core/site_mass.py`, `measure_many.py`, its tests and numbers (B 8). Merged by me.
+  2. **many buildings** (worktree): `core/site_mass.py`, `measure_many.py`, `MANY.md`, 4 tests and the numbers (B 8).
+     Merged into the branch by me; nothing re-done.
   3. **breaker**: an agent that designed nothing tried to break `site_move.py` and `site_ground.py` – below.
 - GitHub runs: none. Every push was `[skip ci]` (task files only on `main`; the branch's prototype commits also
   `[skip ci]`).
@@ -294,6 +323,13 @@ Borderline: the fill under aprons on a stepped way reaches ~1 m past the slab (t
 only dragging (it turns a building 2° to square it with its neighbour) and from any distance – 0630b should limit it
 to the snap's 15 m.
 
+
+### The pick page
+
+`tasks/0756_page/index.html` (made by `make_page.py` from `choices.json`, `short.json`, `extra.html`; pictures inside,
+works offline): 5 questions – the machine's building when dragged, a building on a slope, close neighbours, the
+line at the wall, buildings on a map area – each with a ★. Checked in Chromium at 390 px and 1200 px: no sideways
+scroll, the Copy line follows the picks, every picture loads, no script errors.
 
 ### Left open
 
