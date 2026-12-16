@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.587 – 16 Dec 2026 – Missing entries and tour stops filled in (task 0727)
+
+- Fresing > Learn: the travel check, ambientCG, Blendkit and the trail lines of an exploded view now have their own test-tour stops, and "Save changes before closing?" is in the function list and the user guide.
+- The function list keeps its order and short titles in step by itself; the user guide's contents list fits one screen again.
+
 ## 0.2.586 – 16 Dec 2026 – Your company's sling sizes in the Lifting gear window (task 0657b)
 
 - **Lifting gear window**: a selected round or web sling has a **Size** and a **Length** row – the sizes and lengths of

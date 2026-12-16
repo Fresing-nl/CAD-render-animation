@@ -159,7 +159,7 @@ def _check_instructions(scene):
     return f"{len(steps)} steps of {len(rd.by)} pieces; step 6: 1 x COVER, 4 x ISO 4762 M8x30"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.482", order=300)
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.587", order=300)
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -250,7 +250,7 @@ stop("xview_trails", MOTION, "sequence", "Trail lines on an exploded view",
      "Exploded views… under Shown, Trail lines is ticked and Dashed too; Width and the colour change the look. The "
      "lines are made only while a picture is rendered and are never saved in the project.",
      where="Fresing > Exploded views… (Shown: Trail lines, Dashed, Width, colour)", setup=_xv_trails_setup,
-     check=_check_xview_trails, since="next", order=915)
+     check=_check_xview_trails, since="0.2.587", order=915)
 
 stop("assembly_instructions", MOTION, "sequence", "Assembly instructions (PDF)",
      "The spindle unit taken apart. Open Make > Assembly instructions (PDF)…: Exploded view says 'Spindle taken apart' "

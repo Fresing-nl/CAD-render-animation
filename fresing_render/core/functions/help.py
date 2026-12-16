@@ -225,7 +225,7 @@ fn(id="help.travel_check", order=3020, short="Travel check", title="Before a web
    workspaces=_WORK + ("lifting",))          # task 0512; not the Client view: it saves no copy
 fn(id="help.close_ask", order=3025, short="Save first?", title="Save changes before closing?: asked before New project, Open or Quit with unsaved work",
    family="help", panel="TOPBAR_MT_file", button="fresing.close_ask", guide="close-ask",
-   since="next", workspaces=_WORK + ("lifting",))          # task 0560 (0668 D 6), listed by task 0727
+   since="0.2.587", workspaces=_WORK + ("lifting",))          # task 0560 (0668 D 6), listed by task 0727
 fn(id="looks.use_new", order=3070, short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

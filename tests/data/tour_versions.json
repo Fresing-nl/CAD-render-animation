@@ -136,6 +136,11 @@
    "changed": "0.2.316",
    "fp": "a5020832b995f024"
   },
+  "libraries": {
+   "added": "0.2.587",
+   "changed": "",
+   "fp": "0c161ae0d7f3e8d5"
+  },
   "lifting": {
    "added": "0.2.156",
    "changed": "0.2.548",
@@ -283,8 +288,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.482",
-   "fp": "cfc566215599cd44"
+   "changed": "0.2.587",
+   "fp": "a464cb765dc16fef"
   },
   "sequenceframe": {
    "added": "0.2.102",

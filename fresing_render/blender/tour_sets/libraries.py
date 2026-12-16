@@ -13,7 +13,7 @@ import tempfile
 from ..tour import Build, LOOK, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("libraries", "Assets – travel check, ambientCG, Blendkit", "test_crane_a.step", added="next", order=660)
+@tour_set("libraries", "Assets – travel check, ambientCG, Blendkit", "test_crane_a.step", added="0.2.587", order=660)
 def build_libraries(b: Build):
     """The test crane with a made-up Blendkit chair (Royalty Free) and a look whose licence says it may not be passed
     on – both stamped the way the asset libraries stamp what they bring."""
@@ -176,7 +176,7 @@ stop("travel_check", LOOK, "libraries", "Travel check",
      "Export a web 3D page: the question lists both – Leave them out, Replace by a grey box or Export anyway; File > "
      "Save Copy… asks about the look only (the chair is fine as part of a project) and puts nothing back wrong in the "
      "open project. Nothing is uploaded or reported anywhere.",
-     where="5 Scene & Render > Web 3D model > Export…; File > Save Copy…", check=_check_travel_check, since="next",
+     where="5 Scene & Render > Web 3D model > Export…; File > Save Copy…", check=_check_travel_check, since="0.2.587",
      order=376)
 
 stop("ambientcg", LOOK, "libraries", "ambientCG materials",
@@ -185,7 +185,7 @@ stop("ambientcg", LOOK, "libraries", "ambientCG materials",
      "pictures packed inside, labelled \"from ambientCG\" with CC0 and their link. In the Assets window the list is "
      "read at most once a day and searched on this PC; a file is downloaded only when you press Use or Keep…; a "
      "server that is down is one grey line.",
-     where="Fresing > Assets… (Materials and 360° photos: ambientCG)", check=_check_ambientcg, since="next",
+     where="Fresing > Assets… (Materials and 360° photos: ambientCG)", check=_check_ambientcg, since="0.2.587",
      order=377)
 
 stop("blendkit", LOOK, "libraries", "Blendkit downloads",
@@ -193,4 +193,4 @@ stop("blendkit", LOOK, "libraries", "Blendkit downloads",
      "them), Open shows their panel. What you downloaded from them shows up as \"Blendkit (on this PC)\" with the "
      "licence their file gives – here three made-up downloads: Royalty Free, CC0 and one with no licence that says "
      "\"see Blendkit\". A company's set-up file can hide the line.",
-     where="Fresing > Assets… (Source: Blendkit (on this PC))", check=_check_blendkit, since="next", order=378)
+     where="Fresing > Assets… (Source: Blendkit (on this PC))", check=_check_blendkit, since="0.2.587", order=378)
