@@ -70,8 +70,13 @@ def live_values(scene, part) -> dict:
     try:
         from . import paths, paths_sea
         item = next((it for it in scene.fresing.cables if it.part == part), None)
-        if item is None or item.b_kind != "SEA":
+        if item is None:
             return {}
+        if item.b_kind != "SEA":                # task 0532d: the pull and the tightest bend along any cable
+            from . import lay_stations
+            out = dict(lay_stations.values(scene, item))
+            out["speed"] = payout_speed(scene, item.joint)
+            return out
         out = dict(paths_sea.numbers(scene, item))
         out["speed"] = payout_speed(scene, item.joint)
         return out

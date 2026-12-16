@@ -471,6 +471,10 @@ def label() -> str:
     if j is None or style()["label"] == "NONE":
         return ""
     from .ui_motion import value_text
+    from . import joints, paths
+    if paths.cable_of_joint(bpy.context.scene, j) is not None:     # task 0532d: a cable's speed joint moves nothing
+        from ..core import units_text as ut
+        return joint_arrows.label_text(j.name, f"{ut.m(joints.get_value(j), 2)} paid out")
     return joint_arrows.label_text(j.name, value_text(j))
 
 

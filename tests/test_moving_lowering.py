@@ -19,6 +19,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 from mathutils import Matrix  # noqa: E402
@@ -133,8 +135,13 @@ def test_the_block_lowered_through_the_slot_clears_it(lowered):
     assert slot in clash.objects(sc)
     t0 = time.perf_counter()
     rows = clash.check(sc, store=False).rows
+    clock = time.perf_counter() - t0
     assert not rows, [core.row_text(r) for r in rows[:5]]
-    assert time.perf_counter() - t0 < 60.0
+    # task 0745b: the clock on the yardstick – a slower processor no longer counts against it (the check runs on
+    # Blender's threads too, so processor time would count them; measured: as long beside four busy processes)
+    took = steady.scaled(clock, steady.yard())
+    print(f"\nclash check: {took:.1f} s on the yardstick, {clock:.1f} s clock")
+    assert took < 60.0, (took, clock)
 
 
 def test_the_slot_moved_5_cm_into_the_way_is_found(lowered):

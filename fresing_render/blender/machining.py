@@ -37,6 +37,7 @@ from ..core import toolmarks
 from . import build, logic
 from .idprops import store_array
 from ..core import units
+from ..core import units_text as ut
 
 CUT_TAG = "fr_milled"                 # on the workpiece's own mesh
 SHARP_ANGLE = math.radians(30.0)      # edges sharper than this stay crisp; round faces look smooth
@@ -1340,7 +1341,7 @@ def audit_problems(a: dict) -> list:
         return [a["error"]]
     out = []
     if a.get("marks") and a["cut_mm2"] > 0 and a["bare_mm2"] > BARE_SHARE * a["cut_mm2"]:
-        out.append(f"{a['bare_mm2']:.0f} of {a['cut_mm2']:.0f} mm² of cut faces have no tool marks")
+        out.append(f"{ut.area(a['bare_mm2'], word=False)} of {ut.area(a['cut_mm2'])} of cut faces have no tool marks")
     if a.get("look"):
         out.append(a["look"])
     if a.get("left"):

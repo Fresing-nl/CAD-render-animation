@@ -44,7 +44,7 @@ bits). Lane: Lifting. Prototype: branch `prep/0657-company-slings` (take `core/s
 
 # 0657a – Company sling tables: the core
 
-**Who:** worker · **Status:** waits for 0655b merged (lead, 15 Dec: the same core files) · **Branch:** `task/0657a-sling-tables-core`
+**Who:** worker · **Status:** done (0.2.573, 16 Dec) · **Branch:** `claude/wonderful-edison-6hz8eu`
 **Model:** Opus · effort Medium · **Area:** NEW `core/sling_standard.py`; `core/lifting_library.py`,
 `core/lifting_wrap.py`, `core/lifting_shapes.py`, `core/lifting_pictures.py`, `core/gear_points.py`,
 `core/lifting_gear.py`, `core/lifting_set.py` (format note)
@@ -76,17 +76,50 @@ visible changes yet, except F1 (a sling between EN steps shows EN's step colour 
       stripes in the drawn mesh.
 - [ ] F1 is visible, so the task **raises the version** (CHANGELOG: "A sling between two colour steps is drawn in its
       step's colour – before, light grey in the 3D view").
-- [ ] Report below.
+- [x] Report below.
 
 ## Not in this task
 
 Any Blender file; the gear window (0657b); the table window (0657c). Chains / wire ropes (Q7).
 
----
+## Report (0657a)
+
+**What changed** (core only, no Blender file):
+- NEW `core/sling_standard.py` (the prep's prototype, finished): the table format (DESIGN §2.1) as a lifting library
+  item `sling_standard` (written as 1.1, kept out of `KINDS_1_1`); **a `default` row per kind** (owner's Q4 –
+  `Standard.default_row`: the marked row, else 2 t, else the row nearest 2 t); refusals in words for every field (a
+  second default, `id`, `label`, whole-number `version` / `stripes`, too many rows); `chain` / `wire_rope` blocks
+  refused with "comes in a later version" (room for 0657e, Q7); `choose`, `look`, `stamp`, `newer` (now: any changed
+  key of the row – colour, sizes, eye, stripes), `size_choices`, `en_colour`.
+- **Q5 one shade per EN colour:** `sling_standard.NAMES` is the only EN table – `lifting_shapes.SLING_COLOURS` and
+  `lifting_pictures.SLING_RGB` are made from it (the 3D view's wrap was a darker "used" shade). `lifting_pictures`
+  `SHAPES_VERSION` 3 → 4 so the cached pictures are drawn again. **Not yet:** `blender/lifting_rig._mat` (a straight
+  round-sling leg's RAL map) – a Blender file, for 0657b.
+- **F1:** `lifting_gear._round_colour` (round and web sizes), `lifting_pictures.sling_colour`, `gear_points.as_gear`
+  all use `en_colour` (the step at or below; a 2.5 t sling was light grey in the 3D view and Rigging).
+- **F4:** `lifting_wrap.Sling.stripes` / `WrapPath.stripes` (in `data()` only when given), `sling_of` reads a node's
+  `colour`, `eye`, `stripes`; `lifting_shapes.sling_stripes` takes the path's own.
+- `core/lifting_set.py`: the format note for the stamped keys.
+
+**Tested:** `tests/test_sling_standard.py` 49 tests (the prototype's 24 widened: 27 broken copies each refused by
+`read` and by the library in the same words, the Default row, a table written and read back, one shade everywhere, F1
+in every reader, a stamp never changes `numbers`, `newer` per changed key, a stamped web sling solved on a pipe → JSON →
+drawn: own 5 / 0 stripes in the mesh, EN 2). Locally (web machine, 4 cores) every lifting / gear / sling / wrap /
+shapes / picture test file: 3,713 passed in 16 min.
+
+**Runs (4):** `[full run]` 1 red – `test_colour_inventory` wanted a row for `sling_standard.py`'s colour table (fixed:
+`tools/colour_inventory.py`). `[full run]` 2 red only in `test_lead_dropdown`'s draw-time check (clock time; 5.1 – 6.5 ms
+vs 5.0 on four attempts of the one job, 0.8 – 1.2 ms on the web machine on branch and main alike, also in its whole piece)
+– **written steady** as CLAUDE.md §8 (task 0745) asks: processor time, best of 3, scaled by `tests/steady.py`; still fails
+with ~5 ms of extra work in the drawing, passed 8 / 8 beside four busy processes. `[full run]` 3 green (49655166701; 108
+min – GitHub gave ~7 runners at a time that evening). Catch-up of 0.2.573 green (49675382059, 13.7 min).
+
+**Open:** 0657b – `lifting_rig._mat` on `NAMES` (finishes Q5 for straight legs), the Size row, stamping on drop;
+0657c the window.
 
 # 0657b – Company sling tables: in the gear window
 
-**Who:** worker · **Status:** waits for 0657a and 0655's window piece · **Branch:** `task/0657b-sling-tables-window`
+**Who:** worker · **Status:** done (0.2.586, 16 Dec) · **Branch:** `claude/task-0657b-cad-render-kc281y`
 **Model:** Opus · effort Medium · **Area:** NEW `blender/sling_tables.py`; `ops_gear.py`, `ui_gear.py`, `gear_nodes.py`
 (stamp on drop), `lifting.py` (`by_kind`), `lifting_rig.py` (`_mat`), the plan's gear list line
 
@@ -115,6 +148,49 @@ plan, and a newer version of the table is offered with one button.
 
 The table window (0657c); the end node's own colour dot (Q6, only if the owner says yes).
 
+## Report (0657b)
+
+**What changed:**
+- NEW `blender/sling_tables.py`: the tables = the lifting library's `sling_standard` items (refused ones left out),
+  each with its folder's level; `in_use()` by the setting **`sling_table`** (a `PREFS` StringProperty, so it is kept in
+  `fresing_settings.json` and a set-up file's `settings` can set it; "" = Automatic); `stamp_node`, `new_numbers` /
+  `stamp_new` (strip, Shift+A, cards), `newer_line` / `use_newer`, `size_words`, `from_line`.
+- **Words page** (`ui_gear.draw_sling`): for a selected round / web sling `Size [3.2 t · blue · 62 mm ▾]  Length
+  [3 m ▾] ✎` and one grey line that is always there ("From: Example Lifting Ltd slings v3" / "From: EN 1492 colour
+  code (built-in)" / "EN 1492 colour code – pick a size from …", plus "· 2.5 m is not in your list" – Q3); the newer
+  line + **Use the new one** at the bottom of the box. Client view: greyed, the operators refused.
+- **Operators** (`ops_gear.py`, one undo step each): `fresing.gear_leg_set` (size or a listed length),
+  `fresing.gear_leg_length` (a typed length, a props popup – `fr_form = "popup"`, frozen list +1),
+  `fresing.gear_slings_use_newer`; menus `FRESING_MT_gear_sling_size` / `_length`.
+- **New slings:** a strip piece / Shift+A takes the company table's Default row (Q4: marked, else 2 t or the nearest);
+  a card's slings keep their WLL when the table has it, else the nearest row. With the built-in table nothing new is
+  stamped (the look is EN's by WLL, as before). A sling from the library (`ref`) is never stamped.
+- `lifting_rig._mat`: round **and web** legs in one shade per EN colour (`sling_standard.NAMES`) or the company's hex –
+  this finishes Q5 for straight legs; a set whose legs are web slings was drawn as a steel chain, now as textile in its
+  colour (`_legs_are_web`; `gear_points.as_gear` gives a web leg its colour too – the rating is unchanged).
+- Plan's gear list (`lifting_gear_list.label`): "Round sling, blue – Example Lifting Ltd slings" for a stamped sling.
+- `lifting.by_kind`: tables under "Sling colours and sizes", never "Your own equipment" (L3).
+
+**Tested:** `tests/test_sling_tables.py` 17 tests (bpy module, a cube load): the table in use and the setting, a
+refused table left out, size and length stamped (rating reads only WLL / length), a typed length off the list, a WLL the
+table lacks refused in words, the strip's Default row (unmarked → 2 t, marked → 3.2 t), the built-in stamps nothing new,
+the cards, a newer table changes nothing by itself and Use the new one restamps (a WLL that left the table kept), save →
+reopen **without the company folder** → the same look and Rigging colour, the straight legs' material, the gear list
+line, tooltips / undo flags / Client view refusals, the words page's draw (a stand-in layout). Locally with the
+neighbouring files (gear window, nodes, points, words, wrap, rigging, library, gear list, plan, settings, form window,
+Client view, registration, colour inventory): 577 passed. Undo with real clicks and the pictures: 0657d's real-app test.
+
+**Runs (2 + 1 re-run):** `[full run]` green first time (49685290886; 105 min – GitHub was short of runners). Queued
+~4.5 h for the claim (13 tasks). The land step's merge had one conflict (`tests/test_client_view_frozen.py`: 0733's two
+popups beside this task's one – settled, 28 popups), so the land run was full (49741420261): red only in 0733's
+`test_client_pin.py::test_the_stored_value_is_a_salted_hash_never_the_digits` – a random 64-digit hex digest
+contained "4821" by chance (~1 in 1,000 runs; the test asserts it never does) – one "re-run failed jobs" green.
+**For the lead:** that assert is a flake by design; it should compare against a digest made with a known salt.
+
+**Open:** 0657c – the table window and the Settings row for `sling_table` (the key is declared here: 0657c must not
+declare it again); 0657d – tour stop, PC check, guide, real-app test (Ctrl+Z of the Size row), pictures. Lengths are
+shown in m (the units presets of 0536c are not applied to the Size / Length rows).
+
 ---
 
 # 0657c – Company sling tables: the table window
@@ -136,6 +212,20 @@ Save to Company / Department / Mine; and the Settings choice of which table is i
 - [ ] Settings row "Sling colours and sizes: [Automatic ▾] Edit…"; the gear window's header ▾ opens the same window.
 - [ ] Tests (bpy module): save → reread → the same table; a broken row refused; Save to a read-only Company folder says
       so (0272's `writable`).
+
+---
+
+## Report (0657c)
+
+**What changed:** NEW `core/sling_draft.py` (the table while edited: rows, Default tick, lengths text, refusals in words,
+`save` raises the version, read-only folder said so), `blender/ops_sling_tables.py` (the window `fresing.sling_tables`,
+its values `get`/`set` onto the draft, small button operators, the "in use" and "open" menus, Settings > General >
+Sling colours and sizes + Edit…), `blender/ui_sling_tables.py` (the drawing). The setting `sling_table` is 0657b's.
+**Tested:** `tests/test_sling_draft.py` (22), `tests/test_sling_tables_window.py` (10: window values = draft, save →
+library reads it, version 2 with the same id, broken row refused, read-only folder, Settings choice); frozen Client-view
+lists, colour inventory and settings-sections lists updated. Not seen on screen (no real window in the bpy module): 0657d's real-app test and pictures.
+**Runs:** 3 – `[full run]` green; after merging main (0657b declared `sling_table` too → mine removed) the full run's only red piece was real-app `switch` (load-sensitive: fails the same way on main's own code with 4 busy processes), green on the 5th try of that job.
+**Open:** the gear window's header ▾ → table window (no such menu in `ui_gear.py` yet – 0657d / 0657b); window never seen by eye.
 
 ---
 

@@ -194,6 +194,8 @@ def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched",
     stops = [p for p in W.check(ws) if p.stops]
     if stops:
         raise MW.WorkshopError(stops[0].sentence(MW._show))
+    from . import ui_maker_mezz
+    ui_maker_mezz.new_steel(ws)                       # task 0624b: a new workshop starts with its roof steel (Q2)
     MW.new_from(scene, ws)
     off = hall_background_off(scene)
     from ..core import units
@@ -228,12 +230,14 @@ def _crane(scene) -> str:
 
 def _round_the_model(scene, ws, width: float, depth: float) -> None:
     """Task 0620e: the rectangle's middle on the models' middle (their roots), so the machine stands inside the new
-    workshop, not in its corner at the origin; without a model it stays where ``rectangle`` put it."""
+    workshop, not in its corner at the origin; task 0746: without a model its middle on the origin, where a model
+    imported later lands ("on the floor, centred")."""
     roots = MW.machine_roots(scene)
-    if not roots:
-        return
-    cx = sum(r.matrix_world.translation.x for r in roots) / len(roots)
-    cy = sum(r.matrix_world.translation.y for r in roots) / len(roots)
+    if roots:
+        cx = sum(r.matrix_world.translation.x for r in roots) / len(roots)
+        cy = sum(r.matrix_world.translation.y for r in roots) / len(roots)
+    else:
+        cx = cy = 0.0
     dx, dy = cx - width / 2, cy - depth / 2
     for k, (x, y) in list(ws.nodes.items()):
         ws.nodes[k] = (x + dx, y + dy)

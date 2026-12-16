@@ -250,7 +250,6 @@ class FRESING_OT_view_whole(bpy.types.Operator):
     bl_options = set()
 
     def execute(self, context):
-        from mathutils import Vector
         area = context.area if context.area is not None and context.area.type == "VIEW_3D" else None
         if area is None:
             area = next((a for _w, a in _view_areas()), None)
@@ -259,31 +258,91 @@ class FRESING_OT_view_whole(bpy.types.Operator):
         if rv3d is None:
             self.report({"WARNING"}, "There is no 3D view in this window")
             return {"CANCELLED"}
-        box = whole_model_box(context.scene)
-        if box is None:
-            if context.scene.objects:            # no model: what there is (the surroundings)
-                with context.temp_override(area=area, region=region):
-                    bpy.ops.view3d.view_all(center=False)
-                return {"FINISHED"}
-            self.report({"INFO"}, "There is no model to show yet: 1 Import > Import STEP… brings one in")
-            return {"CANCELLED"}
-        from ..core import view_nav
-        lo, hi = Vector(box[0]), Vector(box[1])
-        if rv3d.view_perspective == "CAMERA":
-            rv3d.view_perspective = "PERSP"
-        space = area.spaces.active
-        mid, dist = view_nav.frame(tuple(lo), tuple(hi), getattr(space, "lens", 50.0) or 50.0)
-        rv3d.view_location = mid
-        rv3d.view_distance = dist
-        # task 0564: the near / far clip fit the model (a far view with a 1 mm near clip loses its depth, a close one
-        # with a big near clip cuts the part); Blender's own values stay when they already fit
-        near, far = view_nav.clip_range(space.clip_start, space.clip_end, (hi - lo).length, dist)
-        if near != space.clip_start:
-            space.clip_start = near
-        if far != space.clip_end:
-            space.clip_end = far
-        area.tag_redraw()
-        return {"FINISHED"}
+        if show_whole(context.scene, area, rv3d):
+            return {"FINISHED"}
+        if context.scene.objects:            # no model, nothing the maker made: what there is
+            with context.temp_override(area=area, region=region):
+                bpy.ops.view3d.view_all(center=False)
+            _clip_floor(area.spaces.active, rv3d)
+            return {"FINISHED"}
+        self.report({"INFO"}, "There is no model to show yet: 1 Import > Import STEP… brings one in")
+        _clip_floor(area.spaces.active, rv3d)
+        return {"CANCELLED"}
+
+
+def show_whole(scene, area, rv3d) -> bool:
+    """Frames the whole model in this view – or, with no model, the workshop / terrain the Surroundings maker made
+    (task 0747) – and fits the clips to it; False when there is none of them (nothing changed)."""
+    import numpy as np
+    from mathutils import Vector
+
+    from ..core import view_nav
+    box = whole_model_box(scene)
+    if not _has_model(scene):
+        # no model imported: the workshop / terrain the maker made, with whatever else counts as a model (its own
+        # doors are a model root of their own – framed alone they showed one door, task 0747)
+        made = made_surroundings_box(scene)
+        if made is not None:
+            box = made if box is None else (np.minimum(box[0], made[0]), np.maximum(box[1], made[1]))
+    if box is None:
+        return False
+    lo, hi = Vector(box[0]), Vector(box[1])
+    if rv3d.view_perspective == "CAMERA":
+        rv3d.view_perspective = "PERSP"
+    space = area.spaces.active
+    mid, dist = view_nav.frame(tuple(lo), tuple(hi), getattr(space, "lens", 50.0) or 50.0)
+    rv3d.view_location = mid
+    rv3d.view_distance = dist
+    # task 0564: the near / far clip fit the model (a far view with a 1 mm near clip loses its depth, a close one
+    # with a big near clip cuts the part); Blender's own values stay when they already fit
+    near, far = view_nav.clip_range(space.clip_start, space.clip_end, (hi - lo).length, dist)
+    if near != space.clip_start:
+        space.clip_start = near
+    if far != space.clip_end:
+        space.clip_end = far
+    _clip_floor(space, rv3d)                 # task 0747: never below the floor of the view's reach
+    area.tag_redraw()
+    return True
+
+
+def _has_model(scene) -> bool:
+    """A model besides the workshop's own doors (task 0747: since task 0746 the doors' root counts in model_count)."""
+    from . import maker_doors, panel_cache
+    try:
+        return any(not r.get(maker_doors.ROOT_TAG) for r in panel_cache.model_roots(scene))
+    except (AttributeError, ReferenceError, RuntimeError):
+        return True
+
+
+def _clip_floor(space, rv3d) -> None:
+    """Task 0747: the near clip raised to the floor of the view's reach (a perspective view only)."""
+    from . import view_nav
+    try:
+        view_nav.floor_clip(space, rv3d)
+    except (AttributeError, ReferenceError, TypeError, ValueError):
+        pass
+
+
+def made_surroundings_box(scene):
+    """(low, high) of what the Surroundings maker made when there is no model (task 0747): the workshop's parts, else
+    the terrain's tiles; None when it made neither."""
+    from . import maker_terrain, maker_workshop
+    try:
+        coll = maker_workshop.collection(scene, make=False)
+        obs = [o for o in coll.all_objects if o.type == "MESH"] if coll is not None else []
+        if not obs:
+            obs = [o for o in maker_terrain.tiles(scene) if o.type == "MESH"]
+    except (AttributeError, ReferenceError, RuntimeError):
+        return None
+    obs = [o for o in obs if _shown(o)]
+    return frame_box(obs) if obs else None
+
+
+def _shown(ob) -> bool:
+    try:
+        return bool(ob.visible_get())
+    except (RuntimeError, ReferenceError):
+        return False
 
 
 # task 0660 (owner 12 Dec): the lifting plan's drawing on the ground – exclusion zone, outlines, reach rings, footprint

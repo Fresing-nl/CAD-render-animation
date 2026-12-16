@@ -290,11 +290,10 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
         self.layout.label(icon="IMPORT")
 
     def draw_header_preset(self, context):
-        roots = panel_cache.model_roots(context.scene)            # task 0482: kept per file state
-        if roots:
-            from . import project_name
-            header_status(self.layout, project_name.label(roots[0], context.scene) if len(roots) == 1
-                          else f"{len(roots)} models")
+        from . import surroundings_first                          # task 0746: machines only, never doors / cranes
+        text = surroundings_first.import_status(context.scene)
+        if text:
+            header_status(self.layout, text)
 
     def draw(self, context):
         layout = self.layout
@@ -543,7 +542,8 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        from . import surroundings_first as SF        # task 0746
+        return SF.has(context.scene, SF.MACHINE)
 
     def draw_header(self, context):
         self.layout.label(icon="OUTLINER")
@@ -823,7 +823,8 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        from . import surroundings_first as SF        # task 0746
+        return SF.has(context.scene, SF.MACHINE)
 
     def draw_header(self, context):
         self.layout.label(icon="MATERIAL")
@@ -1164,7 +1165,8 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        from . import surroundings_first as SF        # task 0746
+        return SF.has(context.scene, SF.ANYTHING)
 
     def draw_header(self, context):
         self.layout.label(icon="RENDER_STILL")

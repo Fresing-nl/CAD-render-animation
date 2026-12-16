@@ -94,7 +94,7 @@ def shot(name):
     return path
 
 
-def guide_crop(path, name, height=330):
+def guide_crop(path, name, height=330, skip=0):
     """Task 0260: the left panel's top as a user guide picture (GUIDE_OUT set: docs/img), cut from a screenshot."""
     out = os.environ.get("GUIDE_OUT")
     if not out:
@@ -102,8 +102,9 @@ def guide_crop(path, name, height=330):
     win, area, _r = view()
     reg = mod("blender.ui_left").tools_region(area)
     top = win.height - (reg.y + reg.height)
-    h = min(int(height * (bpy.context.preferences.system.ui_scale or 1.0)), reg.height)
-    subprocess.run(["convert", path, "-crop", f"{reg.width}x{h}+{reg.x}+{top}", "+repage",
+    k = int(skip * (bpy.context.preferences.system.ui_scale or 1.0))     # task 0730: start this far down the panel
+    h = min(int(height * (bpy.context.preferences.system.ui_scale or 1.0)), reg.height - k)
+    subprocess.run(["convert", path, "-crop", f"{reg.width}x{h}+{reg.x}+{top + k}", "+repage",
                     os.path.join(out, name + ".png")], check=False)
 
 
@@ -577,7 +578,7 @@ def s_hub_build():
 
 @step
 def s_hub_shot():
-    guide_crop(shot("08_hub_lesson"), "left_hub", 400)
+    guide_crop(shot("08_hub_lesson"), "left_hub", 122, skip=500)     # task 0730: the Lesson now sits above the hub
     les = mod("blender.lesson")
     S["build_at"] = next(i for i, st in enumerate(les.LESSONS["crane"].steps) if st.function == "animation.build")
     with override():
@@ -642,7 +643,7 @@ def s_fav_pin():
 
 @step
 def s_fav_fold():
-    guide_crop(shot("11_favourites_open"), "usage_bar", 330)
+    guide_crop(shot("11_favourites_open"), "usage_bar", 460)       # task 0730: the Favourites bar sits below the hub now
     panels = mod("blender.panels")
     with override():
         for n in LEFT_FOLDS:                      # as the arrow in each title row: fold what is open, open the rest

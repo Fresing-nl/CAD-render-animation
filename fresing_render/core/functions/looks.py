@@ -37,7 +37,7 @@ fn(id="looks.picker", order=580, task_ws=('essentials', 'sales', 'quick', 'weldi
    family="looks", panel="FRESING_PT_looks", button="fresing.materials", guide="material-picker",
    tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241",
    changed="0.2.425")                                   # task 0508: the window became the Assets window (a tab)
-fn(id="looks.own_materials", order=590, title="Your own materials: Save as my material, From a Blender material", family="looks",
+fn(id="looks.own_materials", short="Own materials", order=590, title="Your own materials: Save as my material, From a Blender material", family="looks",
    panel="FRESING_PT_looks", button="fresing.mat_save", guide="own-materials", pccheck=("looks.picker",),
    since="0.2.241")
 # task 0314: adjust a look – plain sliders per material, live; Reset; the shader editor; "slower" looks marked

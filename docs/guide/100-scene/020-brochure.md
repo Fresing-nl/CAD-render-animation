@@ -1,6 +1,8 @@
 <a id="brochure"></a>
 ### Brochure picture
 
+<img class="panel" src="img/brochure_picture.png" alt="The Brochure picture buttons under the Light look buttons: Morning mist, Night in the park, Clear noon, Overcast studio">
+
 Under the Light look buttons, four **Brochure picture** buttons set the weather, the light **and** a camera in one
 click; then **Make > Picture** (or F12) renders it.
 

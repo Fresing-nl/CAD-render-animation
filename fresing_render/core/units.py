@@ -83,13 +83,14 @@ KINDS: dict[str, dict[str, Unit]] = {
         Unit("m", "m", 1.0, 2, "metres", ("metre", "metres", "meter", "meters")),
         Unit("km", "km", 1000.0, 3, "kilometres", ("kilometre", "kilometres")),
         Unit("ft", "ft", FT, 1, "feet", ("foot", "feet", "'")),
-        Unit("ft_in", "ft+in", FT, 0, "feet + inches"),
+        Unit("ft_in", "ft+in", FT, 0, "feet + inches (5′ 3 5/16″)"),
+        Unit("in", "in", IN, 1, "inches", ("inch", "inches", '"', "''")),     # task 0705 (0663 pick 4): a US drawing
     ),
     "mass": _kind(
         Unit("kg", "kg", 1.0, 0, "kilograms", ("kilogram", "kilograms", "kgs")),
         Unit("t", "t", 1000.0, 2, "tonnes (1 000 kg)", ("tonne", "tonnes")),
         Unit("lb", "lb", LB, 0, "pounds", ("lbs", "pound", "pounds")),
-        Unit("sh_tn", "sh tn", 2000 * LB, 2, "short tons (2 000 lb, US)", ("short ton", "short tons", "ton", "tons", "tn")),
+        Unit("sh_tn", "sh tn", 2000 * LB, 2, "short tons (2 000 lb, US)", ("short ton", "short tons")),
     ),
     "force": _kind(
         Unit("kN", "kN", 1000.0, 1, "kilonewtons", ("kilonewton", "kilonewtons")),
@@ -175,7 +176,7 @@ _DIMENSION = {"size": "L", "distance": "L", "mass": "M", "force": "F", "moment":
 METRIC_UNITS = {"size": "mm", "distance": "m", "mass": "t", "force": "kN", "moment": "t_m", "pressure": "kPa",
                 "speed": "m_s", "sea_speed": "kn", "feed": "mm_min", "turning": "rpm", "angle": "deg", "volume": "l",
                 "acceleration": "mm_s2"}
-IMPERIAL_UNITS = {"size": "in", "distance": "ft", "mass": "lb", "force": "kip", "moment": "kip_ft", "pressure": "psi",
+IMPERIAL_UNITS = {"size": "in", "distance": "ft_in", "mass": "lb", "force": "kip", "moment": "kip_ft", "pressure": "psi",
                   "speed": "mph", "sea_speed": "kn", "feed": "in_min", "turning": "rpm", "angle": "deg",
                   "volume": "us_gal", "acceleration": "in_s2"}
 
@@ -193,8 +194,20 @@ STORED = {
 }
 
 
+# task 0705: the kinds where a small value written as 0 says something wrong ("0.0 mph" for a moving cable); lengths and
+# angles keep their decimals (a position 0.00001 mm off is 0)
+SMALL_KINDS = frozenset(("mass", "force", "moment", "pressure", "speed", "sea_speed", "feed", "turning", "volume",
+                         "acceleration"))
+
+
 class ReadError(ValueError):
     """Typed text that cannot be read; the message says why in plain words."""
+
+
+# task 0705 (review 0668 A 1): "ton" is a tonne to some and a US short ton to others – 9 % apart on a capacity
+AMBIGUOUS = {"ton": "'ton' could be a tonne (1 000 kg) or a US short ton (2 000 lb) – type t or sh tn",
+             "tons": "'tons' could be tonnes (1 000 kg) or US short tons (2 000 lb) – type t or sh tn",
+             "tn": "'tn' could be a tonne (1 000 kg) or a US short ton (2 000 lb) – type t or sh tn"}
 
 
 # ---------------------------------------------------------------------------
@@ -518,11 +531,9 @@ def show(value: float, kind: str, *, stored: str | None = None, unit: str | None
     if stored is None:
         v = value * u.scale
         si = value
-    elif (stored == u.word or stored == u.key) and u.key != "ft_in":
-        v = si = value                      # stored in the shown unit: the number itself
     else:
-        si = value * _stored_factor(kind, stored)
-        v = si * u.scale
+        si = value * _stored_factor(kind, stored)   # task 0705 (0668 A 2): a wrong kind raises in every choice
+        v = value if ((stored == u.word or stored == u.key) and u.key != "ft_in") else si * u.scale
     if u.key == "ft_in":
         return _ft_in(si, ch.preset.fraction, ch)
     if sig is not None:
@@ -533,6 +544,8 @@ def show(value: float, kind: str, *, stored: str | None = None, unit: str | None
         d = mdec
     else:
         d = ch.preset.decimals.get(kind, u.decimals)
+        if kind in SMALL_KINDS and math.isfinite(v) and 10.0 ** -(d + 3) <= abs(v) < 0.5 * 10.0 ** -d:
+            d = _sig_decimals(v, 2)          # task 0705 (0668 A 3, 10): 3 kg is "0.0030 t", 1 m/min "0.037 mph", never 0
     txt = _number(v, d, ch, trim)
     if not word or txt == "–":
         return txt
@@ -640,6 +653,8 @@ def read(text: str, kind: str, *, stored: str | None = None, choice: Choice | No
         u = None
         if pos < n and t[pos] not in "0123456789+-.,":
             u, w, pos = _word_at(t, low, pos, kind)
+            if u is None and w.lower() in AMBIGUOUS:
+                raise ReadError(AMBIGUOUS[w.lower()])
             if u is None:
                 raise ReadError(f"'{w}' is not a unit of {TITLES[kind].lower()} (use {_known(kind)})")
         elif last is None:

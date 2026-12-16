@@ -1,0 +1,20 @@
+{
+ "model": "gantry",
+ "step": "test_gantry.step",
+ "links": {
+  "Y": "/Y\\.ASM#1/",
+  "X": "/X\\.ASM#1/",
+  "Z": "/Z\\.ASM#1/",
+  "CAR": "/CAROUSEL\\.ASM#1/"
+ },
+ "either": "^$",
+ "joints": [
+  {"a": "base", "b": "Y", "kind": "slide", "point_mm": [-950.0, 230.0, 16.0], "direction": [0.0, 1.0, 0.0], "note": "the gantry's guide blocks on the Y rails (x +/-950)"},
+  {"a": "Y", "b": "X", "kind": "slide", "point_mm": [0.0, 155.0, 530.0], "direction": [1.0, 0.0, 0.0], "note": "the carriage's guide blocks on the X rails on the beam's front"},
+  {"a": "X", "b": "Z", "kind": "slide", "point_mm": [105.0, 98.0, 487.5], "direction": [0.0, 0.0, 1.0], "note": "the Z slide's guide blocks on the Z rails (x +/-105)"},
+  {"a": "base", "b": "CAR", "kind": "turn", "point_mm": [1250.0, 0.0, 338.0], "direction": [0.0, 0.0, 1.0], "note": "the tool carousel turns about x 1250, y 0 (CAROUSEL_AXIS); its disc floats 2.5 mm over the stand"}
+ ],
+ "cylinders": 0,
+ "mechanisms": 0,
+ "source": "tools/make_test_gantry.py: Y.ASM along Y, X.ASM along X on the beam, Z.ASM along Z on the carriage (docstring; tour.GANTRY_AXES); CAROUSEL.ASM about the vertical axis CAROUSEL_AXIS (tour set 'atc' makes this joint at (1.25, 0, 0) m). The SPINDLE sits in the Z slide's collar (the maker: 'the spindle's mount') and has no joint of its own here: a turn there counts as wrong. a slide's point is only a place on its line of travel (not scored)."
+}

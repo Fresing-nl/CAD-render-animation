@@ -9,6 +9,8 @@ import time
 
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.blender import fade, tree_maps  # noqa: E402
@@ -111,17 +113,14 @@ def test_decals_found_once_per_operation():
 
 def _one_operation(parts) -> float:
     """What an operation over every part does: its decals, its subtree, its collections – best of 3."""
-    best = None
-    for _ in range(3):
-        t = time.perf_counter()
+    def one():
         with tree_maps.operation():
             for p in parts:
                 tree_maps.children(p)
                 tree_maps.children_recursive(p)
                 tree_maps.collections(p)
-        dt = time.perf_counter() - t
-        best = dt if best is None else min(best, dt)
-    return best
+    took, y = steady.best(one, tries=3, clock=time.thread_time)    # task 0745b: this thread's processor time, on
+    return steady.scaled(took, y)                                  # the yardstick
 
 
 def test_one_operation_grows_with_the_parts_not_their_square():

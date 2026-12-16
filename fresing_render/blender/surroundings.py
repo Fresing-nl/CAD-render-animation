@@ -3457,10 +3457,12 @@ def seabed_z(scene) -> float | None:
 
 
 def _cable_box(scene):
-    """The box the sea cables ask for (``paths_sea.cut_box``), checked, or None."""
+    """The box the sea cables ask for (``paths_sea.cut_box``), checked, or None. Task 0532d: while "Keep the touch-down
+    in view" is on, the box fitted to the camera (``sea_cut.fitted``) when one was fitted for it."""
     try:
-        from . import paths_sea
+        from . import paths_sea, sea_cut
         box = paths_sea.cut_box(scene)
+        box = sea_cut.fitted(scene, box) or box
     except Exception as exc:                  # never stop the surroundings over this
         print("Fresing Render: cut-away box of the sea cable not read:", exc)
         return None
@@ -3519,7 +3521,8 @@ def ground_depth_now(root, level: float, depth: float) -> float:
 
 
 def _cut_key(s) -> dict:
-    """What decides the cut-away (only when it is on: a sea without it keeps its key)."""
+    """What decides the cut-away (only when it is on: a sea without it keeps its key). The cable's box is the one
+    drawn – fitted to the camera when it is (task 0532d): a new fit builds the sea again."""
     key = {"clarity": round(float(s.sea_clarity), 2)}
     if s.sea_cut_ground:                     # task 0148 (only when on: an old project keeps its key)
         key["ground"] = 1

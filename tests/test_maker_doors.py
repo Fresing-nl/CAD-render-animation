@@ -15,6 +15,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 
 import fresing_render  # noqa: E402
@@ -434,27 +436,31 @@ def test_doors_on_a_big_scene():
         coll.objects.link(bpy.data.objects.new(f"o{i}", me))
     sc.collection.children.link(coll)
     bpy.context.view_layer.update()
-    t0 = time.perf_counter()
+    # task 0745b: this thread's processor time, scaled by the yardstick (the clock swung on a busy runner)
+    now = steady.own_cpu
+    t0 = now()
     MW.new_from(sc, W.example())
     bpy.context.view_layer.update()
-    t_make = time.perf_counter() - t0
+    t_make = now() - t0
     corner, add, drag = [], [], []
     for k in range(3):
-        t0 = time.perf_counter()
+        t0 = now()
         MW.move_corner(sc, "B", 26.0 + 0.5 * (k + 1), 0.0)
         bpy.context.view_layer.update()
-        corner.append(time.perf_counter() - t0)
-        t0 = time.perf_counter()
+        corner.append(now() - t0)
+        t0 = now()
         oid = MW.add_opening(sc, "wFA", 6.0 + 1.5 * k, "door")
         bpy.context.view_layer.update()
-        add.append(time.perf_counter() - t0)
+        add.append(now() - t0)
         j = MD.joint(sc, "o3")
-        t0 = time.perf_counter()
+        t0 = now()
         for i in range(5):                                               # the slider dragged: 5 steps
             joints.set_value(j, 0.5 * i)
             bpy.context.view_layer.update()
-        drag.append((time.perf_counter() - t0) / 5)
+        drag.append((now() - t0) / 5)
         assert oid
+    k = steady.Y_REF / steady.yard()
+    t_make, corner, add, drag = t_make * k, [t * k for t in corner], [t * k for t in add], [t * k for t in drag]
     NUMBERS["big_scene_25k"] = dict(make_workshop_with_7_doors_s=round(t_make, 3),
                                     move_corner_with_update_s=[round(t, 4) for t in corner],
                                     add_a_door_with_update_s=[round(t, 4) for t in add],

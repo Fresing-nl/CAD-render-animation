@@ -24,19 +24,20 @@ fn(id="web.marine_detail", order=2010, title="Web 3D model: Marine detail Normal
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", order=2020, task_ws=('sales', 'houses'), title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",
    guide="web3d-light", tour=("web3d_light",), pccheck=("web3d.bake",), since="0.2.89", changed="0.2.566")
-fn(id="web.moving", order=2030, title="Web 3D model: cables, ropes, hoses and tracks move with their looks; a milled block is cut as the program plays", family="web",
+fn(id="web.moving", short="Moving 3D page", order=2030, title="Web 3D model: cables, ropes, hoses and tracks move with their looks; a milled block is cut as the program plays", family="web",
    panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving", "web3d.milling"), since="0.2.114",
    changed="0.2.441")                                  # task 0575: a milled block cut on the page
-fn(id="web.under", order=2040, title="Web 3D model under the sea: seabed, sea cut-away, camera under water", family="web",
+fn(id="web.under", short="3D under sea", order=2040, title="Web 3D model under the sea: seabed, sea cut-away, camera under water", family="web",
    panel="FRESING_PT_web3d", prop="env_mode", guide="web3d-under", pccheck=("web3d.under",), since="0.2.129")
 fn(id="web.welds", order=2050, title="Web 3D page: welds with their ripples and heat tint", family="web", panel="FRESING_PT_web3d",
    button="fresing.web3d_export", guide="web3d-welds", pccheck=("web3d.welds",), since="0.2.265", changed="0.2.296")
 fn(id="web.player", order=2060, task_ws=('sales', 'houses'), title="Web 3D page: settings, playback, saved views", family="web", panel="FRESING_PT_web3d",
-   button="fresing.web3d_export", guide="web3d-player", tour=("web3d",), pccheck=("web3d.export",), since="0.2.112")
+   button="fresing.web3d_export", guide="web3d-player", tour=("web3d",), pccheck=("web3d.export",), since="0.2.112",
+   changed="0.2.584")
 fn(id="web.view_names", order=2070, task_ws=('sales', 'houses'), title="Web 3D model: View names – camera names or numbered", family="web",
    panel="FRESING_PT_web3d", prop="view_names", guide="web3d-view-names", tour=("web3d",), pccheck=("web3d.export",),
    since="0.2.140")
-fn(id="web.page_views", order=2080, title="Web 3D model: Page views – tick which cameras become saved views", family="web",
+fn(id="web.page_views", short="3D page views", order=2080, title="Web 3D model: Page views – tick which cameras become saved views", family="web",
    panel="FRESING_PT_web3d", button="fresing.web3d_view", guide="web3d-page-views", tour=("web3d",),
    pccheck=("web3d.export",), since="0.2.253")
 fn(id="web.phone", order=2090, task_ws=('sales', 'houses'), short="Web 3D, phone", title="Web 3D page on a phone: one views control, nothing overlapping, the model in the free area",
@@ -48,9 +49,12 @@ fn(id="web.film", order=2100, task_ws=('sales', 'animator', 'video'), short="Web
 fn(id="web.lead_motions", order=2110, short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
    pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")
+fn(id="web.multi_lift", order=2115, short="Web 3D lift", title="Web 3D page: a multi-crane lift – one slider moves the cranes, the hooks and the load; each crane's share for the bars",
+   family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-multi-lift", tour=("multi_lift_page",),
+   pccheck=("web3d.multi_lift",), since="0.2.575")      # task 0613a
 fn(id="web.exploded_views", order=2120, short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
-fn(id="web.tools", order=2130, task_ws=('houses',), title="Web 3D page: part info, measure, slice (several, by a face or X/Y/Z), fade the rest",
+fn(id="web.tools", short="3D page tools", order=2130, task_ws=('houses',), title="Web 3D page: part info, measure, slice (several, by a face or X/Y/Z), fade the rest",
    family="web", panel="FRESING_PT_web3d", prop="measure_faces", guide="web3d-tools", tour=("web3d",),
    pccheck=("web3d.export", "web3d.units"), since="0.2.131", changed="0.2.296")

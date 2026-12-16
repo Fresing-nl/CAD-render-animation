@@ -51,6 +51,8 @@ def draw(layout, col, context, s, bg: str) -> None:
         from .ui import _shows
         if s.sea_cutaway and _shows(context, "scene.sea_ground"):
             col.prop(s, "sea_cut_ground", text="Show the ground in the cut-away")
+        if s.sea_cutaway:
+            _cut_camera(col, context, s)
     r = col.row(heading="Waves")
     r.prop(s, "sea_foam", text="Foam")
     r.prop(s, "sea_moving", text="Moving")
@@ -89,6 +91,28 @@ def _cable_depths(col, context) -> None:
         r = col.row()
         r.active = False
         r.label(text=text, icon="MOD_OCEAN")
+
+
+def _cut_camera(col, context, s) -> None:
+    """Task 0532d: "Keep the touch-down in view" and "Fit to the camera" while a cable goes into the sea, and ONE line
+    under them that is always there (the panel stays still): grey, or red when the camera is too low."""
+    import textwrap
+
+    from . import sea_cut
+    from .ui import _chars_per_line, wrap
+    if sea_cut.box_cable(context.scene) is None:
+        return
+    row = col.row(align=True)
+    row.prop(s, "sea_cut_camera", text="Keep the touch-down in view")
+    row.operator("fresing.sea_cut_fit", text="", icon="CAMERA_DATA")
+    text, bad = sea_cut.status(context.scene)
+    width = _chars_per_line(context, 22)
+    n = max(len(textwrap.wrap(t, width)) for t in sea_cut.TEXTS)     # as many lines as the longest state needs
+    lines = (textwrap.wrap(text, width) + [""] * n)[:n]
+    box = col.column(align=True)
+    box.active = bad                                                  # grey unless the camera is too low
+    for i, line in enumerate(lines):                                  # (each fits: one row each)
+        wrap(box, context, line, icon=("ERROR" if bad else "CAMERA_DATA") if i == 0 else "BLANK1", alert=bad)
 
 
 def _state_line(col, context) -> None:
