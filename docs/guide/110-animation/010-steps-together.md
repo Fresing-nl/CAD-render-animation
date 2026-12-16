@@ -10,7 +10,9 @@ Each step has two choices beside its times, so you rarely type a time:
 - **Lasts**: **Own time** – the time you type; **To the end** – from its start to the end of the last other step (the
   whole animation); **As above** – as long as the step above it.
 
-A time set by a choice is grey: it shows the worked-out number and follows by itself. Make the lift longer and the
+A time set by a choice is grey: it shows the worked-out number and follows by itself. **Type a time there anyway**
+and the step takes it: Starts changes to **At a time** (Lasts to **Own time**) by itself – no click on the choice
+first. Make the lift longer and the
 step after it moves later, and a camera that lasts **To the end** rides to the new end. Your own changes to the
 camera's keys stay at the next Build, as when you type a new time. "The one above" is the nearest step above that is
 on and does not last to the end – so a step under a riding camera still follows the lift above the camera.

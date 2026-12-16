@@ -19,7 +19,10 @@ while the carousel turns, and the loading arm swings along with the turn being p
    from the round face you click in step 4.
 3. In 4 Motion > **Drums and carousels**, press **Add drum** (a winch or reel drum) or **Add carousel**.
 4. Click the drum (its barrel or a flange) or the carousel's turntable in the 3D view. The part under the mouse
-   lights up and its name shows ("Drum: WINCH DRUM"). **Esc** or a right click cancels.
+   lights up and its name shows ("Drum: WINCH DRUM"). **Esc** or a right click cancels. When the app makes the drum's
+   joint and the drum is not a sub-assembly of its own – the barrel sits in the winch with its frame and motor –, it
+   asks **What turns with the drum?**: **Only the drum's parts** (the barrel and the round parts on its axis: flanges,
+   coil, shaft; the frame and the motor stay) or **The whole '<winch>'**.
 5. The drum or carousel gets a line in the list. The app reads its size from the model: the radius of the first
    layer and the width between the flanges (a drum), the inner and outer radius of the coil (a carousel). It reads
    how much cable is on it from where the CAD cable leaves it.

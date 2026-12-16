@@ -1818,19 +1818,88 @@ def after_read(scene, item) -> list[str]:
 # making, changing, removing
 # ---------------------------------------------------------------------------
 
-def _make_joint(scene, part, axis):
+def _holder(part):
+    """The sub-assembly a made drum joint turns: the one the barrel sits in (not the model's root), else the part."""
+    p = part.parent
+    if p is not None and p.get(build.PROP_KIND) == "assembly" and not p.get(build.PROP_ROOT):
+        return p
+    return part
+
+
+ROUND_CHECK_MOST = 300          # task 0767: parts looked at for "is it the drum's" (a bigger sub-assembly: not asked)
+
+
+def drum_parts(scene, part, axis):
+    """Task 0767 (0757 point 9): (the sub-assembly Add drum would turn, the things in it that are the drum's – round all
+    the way about the drum's axis: barrel, flanges, coil, shaft –, the things that are not – frame, motor, gearbox).
+    Things = the sub-assembly's own parts and sub-assemblies (a sub-assembly counts as the drum's when every part in
+    it is round). The clicked barrel is always the drum's. Nothing to ask (no sub-assembly, or all of it round): the
+    last list is empty."""
+    from ..core import paths as P
+    from . import flex, tree_maps
+    hold = _holder(part)
+    if hold is part or axis is None:
+        return hold, [part], []
+    origin = np.asarray(axis[0], dtype=float)
+    direction = np.asarray(axis[1], dtype=float)
+    maps = tree_maps.Maps()
+    looked = [0]
+
+    def round_part(ob) -> bool:
+        if ob is part:
+            return True
+        if ob.type != "MESH" or ob.data is None or not len(ob.data.vertices):
+            return False
+        looked[0] += 1
+        verts, tris = flex._mesh_arrays(ob.data)
+        m = np.asarray(ob.matrix_world, dtype=float)
+        return bool(P.is_round(verts @ m[:3, :3].T + m[:3, 3], origin, direction, tris))
+
+    def parts_in(ob) -> list:
+        out, todo = [], [ob]
+        while todo:
+            c = todo.pop()
+            if c.get(build.PROP_KIND) == "part":
+                out.append(c)
+            todo.extend(maps.children(c))
+        return out
+
+    things = []
+    todo = list(maps.children(hold))
+    while todo:                                        # (through the empties a joint inserts)
+        c = todo.pop()
+        kind = c.get(build.PROP_KIND)
+        if kind in build.MODEL_KINDS:
+            things.append(c)
+        elif kind in build.JOINT_KINDS:
+            todo.extend(maps.children(c))
+    if sum(len(parts_in(t)) for t in things) > ROUND_CHECK_MOST:
+        return hold, [part], []
+    drum, other = [], []
+    for t in things:                                   # (the barrel is one of them: it is the sub-assembly's child)
+        inside = parts_in(t)
+        (drum if inside and all(round_part(x) for x in inside) else other).append(t)
+    return hold, drum, other
+
+
+def _make_joint(scene, part, axis, only_drum: bool = False):
     origin, direction = axis
-    p = part.parent if part.parent is not None and part.parent.get(build.PROP_KIND) == "assembly" and \
-        not part.parent.get(build.PROP_ROOT) else part
+    p = _holder(part)
+    members = [p]
+    if only_drum and p is not part:
+        _h, drum, other = drum_parts(scene, part, axis)
+        if other and drum:
+            members = drum
     name = joints.unique_name(scene, f"{part.get(build.PROP_NAME, part.name)} turn")
-    j = joints.create(scene, "ROTATE", [p], origin, direction, name=name)
+    j = joints.create(scene, "ROTATE", members, origin, direction, name=name)
     return j
 
 
-def add(scene, kind: str, part, cable: str, axis=None, name: str = "", coil=None):
+def add(scene, kind: str, part, cable: str, axis=None, name: str = "", coil=None, only_drum: bool = False):
     """A drum or carousel the cable called ``cable`` comes off. ``part``: the barrel or turntable (it, or an
     assembly it is in, must turn with a rotate joint – else ``axis`` = (origin, direction) world makes one).
-    ``coil``: the CAD coil or wire solid (found by itself when None). Returns the new item. Raises SpoolError."""
+    ``coil``: the CAD coil or wire solid (found by itself when None). ``only_drum`` (task 0767): a made joint turns only
+    the drum's parts of its sub-assembly (``drum_parts``), not the whole winch. Returns the new item. Raises SpoolError."""
     from . import paths
     if kind not in ("DRUM", "CAROUSEL"):
         raise SpoolError("Pick a drum or a carousel")
@@ -1850,7 +1919,7 @@ def add(scene, kind: str, part, cable: str, axis=None, name: str = "", coil=None
         if axis is None:
             raise SpoolError(f"'{part.get(build.PROP_NAME, part.name)}' has no rotate joint that turns it: click its "
                              "round face so the app can make one, or make the joint in 4 Motion > Joints first")
-        j = _make_joint(scene, part, axis)
+        j = _make_joint(scene, part, axis, only_drum=only_drum)
         made = True
     s = scene.fresing
     sp = s.spools.add()

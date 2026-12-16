@@ -11,7 +11,8 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
    25 fps is usual in Europe.
    **Hold at end**: how many seconds the last picture stays.
 4. Add steps with **+** next to the list of steps and pick the kind of step. A new step starts **after the one
-   above** it, and moves along when that one gets longer (see **Steps that start together** below):
+   above** it, and moves along when that one gets longer (see **Steps that start together** below); type a time
+   in its grey **Start** and it starts then:
 
     - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value. A new one takes the first
       joint no step moves yet (in 4 Motion's order); when every joint has a step, the joint selected in 4 Motion.
@@ -25,7 +26,9 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
     - **Go to pose**: everything moves to a saved pose.
     - **Camera**: **Cut to** a camera, **Move to** a camera (a smooth flight) or **Orbit** (turn around
       the model by an angle); **Ride along** a moving part, **Fly a path** through points, or **Watch part**
-      (see **Camera that rides along, flies a path or watches a part** below).
+      (see **Camera that rides along, flies a path or watches a part** below). The first Camera step of an
+      animation cuts to the camera you look through (a film opens on a view); the next one flies (**Move to**) to
+      the camera you look through then – or, when that is the one before, to the next camera in the camera list.
     - **Show** / **Hide**: a subassembly appears or disappears (select it, then **Use selected**).
     - **Fade out** / **Fade in**: a subassembly fades away (or turns X-ray) or comes back, over the
       step's duration (see **Fade a housing away** below).

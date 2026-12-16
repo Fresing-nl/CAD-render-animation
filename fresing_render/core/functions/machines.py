@@ -18,7 +18,7 @@ fn(id="machines.cylinder", order=880, task_ws=('animator', 'builder'), title="Cy
    manual_estimate=("use", 600, "barrel and rod pivots, constraints and limits"), changed="0.2.352")
 fn(id="machines.mechanism", order=890, task_ws=('animator', 'builder'), title="Mechanisms: scissor lift, crank", family="machines",
    panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),
-   pccheck=("joints.mechanism",), since="0.2.26")
+   pccheck=("joints.mechanism",), since="0.2.26", changed="0.2.597")
 fn(id="machines.waycover", order=900, task_ws=('builder',), title="Way covers", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),
    since="0.2.28", changed="0.2.338", workspaces=("cnc", "education"),
