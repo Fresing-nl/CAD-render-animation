@@ -200,16 +200,19 @@
       panel.appendChild(lx);
       if (page.unitsExported) {                        // task 0536i: the viewer's units for this visit
         var us = el('div', { 'class': 'fr-seg', role: 'group', 'aria-label': 'Units', id: 'fr-units' });
-        var asIs = window.FRUnits.system(page.unitsExported);
-        [['exported', asIs === 'custom' ? page.unitsExported.name : 'As exported'], ['metric', 'Metric'],
-         ['imperial', 'Imperial']].forEach(function (m) {
-          if (m[0] !== 'exported' && m[0] === asIs) return;       // the export already is Metric / Imperial
-          var b = button('', m[0] === 'exported' && asIs !== 'custom' ? (asIs === 'metric' ? 'Metric' : 'Imperial') : m[1],
-                         '', function () { setUnits(m[0]); }, us);
-          b.dataset.units = m[0];
-          b.setAttribute('aria-pressed', page.unitMode === m[0] ? 'true' : 'false');
-          b.title = m[0] === 'exported' ? 'The units this page was made with (' + page.unitsExported.name + ')'
-            : 'Show the numbers in ' + m[1] + ' units on this page (for this visit)';
+        // task 0705 (0663 row 11): the buttons say what they show – m / ft / ft+in; the one the page was made with keeps
+        // the export's own decimals ('exported'); a page made in other units gets a first button with their name
+        var asIs = window.FRUnits.mode(page.unitsExported);
+        var modes = (asIs === 'custom' ? [['exported', page.unitsExported.name]] : []).concat(window.FRUnits.MODES);
+        modes.forEach(function (m) {
+          var key = m[0] === asIs ? 'exported' : m[0];
+          var b = button('', m[1], '', function () { setUnits(key); }, us);
+          b.dataset.units = key;
+          b.setAttribute('aria-pressed', page.unitMode === key ? 'true' : 'false');
+          b.title = (key === 'exported' ? 'The units this page was made with (' + page.unitsExported.name + '): '
+                     : 'Show the numbers on this page (for this visit) in ') +
+            (m[0] === 'metric' ? 'millimetres and metres' : m[0] === 'feet' ? 'inches and decimal feet (5.3 ft)'
+             : m[0] === 'imperial' ? 'inches and feet + inches (5′ 3 5/16″)' : 'its own units');
         });
         panel.appendChild(us);
       }
@@ -254,6 +257,7 @@
   function setup() {
     three = page.three;
     ray = new T.Raycaster();
+    ray.layers.enableAll();                       // task 0734: a batched part's own meshes (layer 1) are clicked
     HI = new T.MeshBasicMaterial({ color: 0xF2A900, transparent: true, opacity: 0.32, depthWrite: false,
                                    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide });
     HI_FACE = HI.clone(); HI_FACE.opacity = 0.45;
@@ -299,7 +303,7 @@
   }
   function targets() {
     var out = [];
-    three.top.traverseVisible(function (o) { if (o.isMesh && !o.userData.frOverlay) out.push(o); });
+    three.top.traverseVisible(function (o) { if (o.isMesh && !o.userData.frOverlay && !o.userData.frMerged) out.push(o); });
     return out;
   }
   function partOf(o) {
@@ -535,6 +539,7 @@
     unfade();
     st.fade = part;
     if (part) {
+      if (page.merge) page.merge.out(part, 'fade');   // task 0734: the kept part drawn by itself, solid
       var keepSet = new Set();
       part.traverse(function (o) { keepSet.add(o); });
       three.top.traverse(function (o) {
@@ -547,9 +552,15 @@
     page.wake();
     refresh();
   }
+  function fadedParts() {                 // the parts' own meshes faded (task 0734: not the batches they are drawn in)
+    var n = 0;
+    faded.forEach(function (_m, o) { if (!o.userData.frMerged) n++; });
+    return n;
+  }
   function unfade() {
     faded.forEach(function (mat, o) { o.material = mat; });
     faded.clear();
+    if (st.fade && page.merge) page.merge.back(st.fade, 'fade');
     st.fade = null;
   }
 
@@ -1337,7 +1348,7 @@
                handles: !!(gz && gz.visible), cutting: live.length, panelMoved: dodged,
                card: st.card ? { text: st.card.text, face: st.card.face, shown: card.style.display !== 'none',
                                  html: card.textContent } : null,
-               fade: st.fade ? String(st.fade.userData.fr_card || st.fade.name) : null, faded: faded.size,
+               fade: st.fade ? String(st.fade.userData.fr_card || st.fade.name) : null, faded: fadedParts(),
                faces: !!faces, hover: st.hover || '',
                units: page.unitsExported ? page.unitMode : null,      // task 0536i: the unit button
                result: r ? { type: r.type, dist: r.dist, angle: r.angle, lines: r.lines,

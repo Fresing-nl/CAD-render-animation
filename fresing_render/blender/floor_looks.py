@@ -562,36 +562,70 @@ GRIME = (0.12, 0.112, 0.10)          # a workshop floor's grime in the lanes and
 ATTR_MAP_A, ATTR_MAP_B = "fr_wm_a", "fr_wm_b"
 
 
-def map_image(name: str = WEAR_IMAGE, size: tuple = (1, 1)):
-    """The wear map's picture, ``size`` pixels (made – empty – when it is not there yet or has another size; the
-    materials that read the old one read the new one): numbers, not colours."""
+MAP_PX = 1024                       # task 0725: the map's ONE picture, always this many pixels a side (256 m at 0.25 m)
+WRITES = [0]                        # task 0725: how often a map was written into the picture (tests)
+MADE = [0]                          # … how often a picture was made or given another size (each a relations rebuild)
+
+
+def map_image(name: str = WEAR_IMAGE, size: tuple | None = None):
+    """The wear map's picture: numbers, not colours. Task 0725 (0669 G6): ONE picture of ``MAP_PX`` x ``MAP_PX``
+    pixels, made once and then written in place – a new picture (or a ``user_remap``) made Blender rebuild its
+    relations at every corner move (6.4 s at 100,000 parts). A project saved before 0725 keeps its smaller picture
+    until the first change of the workshop; ``size`` then gives it the fixed size in place (``Image.scale``: the same
+    datablock, the materials keep reading it)."""
     img = bpy.data.images.get(name)
-    if img is not None and img.library is None and (size == (1, 1) or tuple(img.size) == tuple(size)):
+    if img is not None and img.library is None:
+        if size is not None and tuple(img.size) != tuple(size):
+            img.scale(int(size[0]), int(size[1]))
+            MADE[0] += 1
         return img
-    new = bpy.data.images.new(name, size[0], size[1], alpha=True)
+    w, h = size or (MAP_PX, MAP_PX)
+    new = bpy.data.images.new(name, int(w), int(h), alpha=True)
     new.colorspace_settings.name = "Non-Color"
     new.alpha_mode = "CHANNEL_PACKED"
-    if img is not None and img.library is None:
-        img.user_remap(new)
-        bpy.data.images.remove(img)
-        new.name = name
+    MADE[0] += 1
     return new
 
 
+def map_cell(x0: float, y0: float, x1: float, y1: float, cell: float) -> float:
+    """The cell a map of this extent needs to fit the fixed picture: ``cell`` (0.25 m: a workshop up to 256 m) or
+    coarser for a bigger one."""
+    import math
+    need = max(x1 - x0, y1 - y0) / MAP_PX
+    return cell if need <= cell else math.ceil(need * 1000.0) / 1000.0
+
+
 def set_map(wm, obs=(), name: str = WEAR_IMAGE):
-    """Write a wear map (``core/floor_wear.WearMap``) into its picture, packed into the project (it renders on any PC),
-    and give each floor object of ``obs`` where it lies (``map_nodes`` reads that). Returns the picture."""
+    """Write a wear map (``core/floor_wear.WearMap``) into its picture – the corner at pixel (0, 0), the rest of the
+    fixed picture its edge repeated (what the old picture's EXTEND showed there) – and give each floor object of
+    ``obs`` where the picture lies (``map_nodes`` reads that: its corner and the metres the WHOLE picture covers).
+    The picture is packed when the project is saved (``pack_maps``), not here. Returns the picture."""
     import numpy as np
     h, w = wm.px.shape[:2]
-    img = map_image(name, (w, h))
-    img.pixels.foreach_set(np.ascontiguousarray(wm.px, np.float32).ravel())
+    if w > MAP_PX or h > MAP_PX:                      # (``map_cell`` keeps a map inside; a caller that did not ask)
+        raise ValueError(f"a wear map of {w} x {h} cells does not fit the {MAP_PX} px picture")
+    img = map_image(name, (MAP_PX, MAP_PX))
+    px = np.pad(np.asarray(wm.px, np.float32), ((0, MAP_PX - h), (0, MAP_PX - w), (0, 0)), mode="edge")
+    img.pixels.foreach_set(px.ravel())
     img.update()
-    img.pack()
-    a, b = (float(wm.x0), float(wm.y0), 0.0), (*map(float, wm.size), 0.0)
+    WRITES[0] += 1
+    a, b = (float(wm.x0), float(wm.y0), 0.0), (MAP_PX * float(wm.cell), MAP_PX * float(wm.cell), 0.0)
     for ob in obs:
         if tuple(ob.get(ATTR_MAP_A, ())) != a or tuple(ob.get(ATTR_MAP_B, ())) != b:
             ob[ATTR_MAP_A], ob[ATTR_MAP_B] = a, b
     return img
+
+
+def pack_maps(name: str = WEAR_IMAGE) -> bool:
+    """Pack the wear map's picture into the project (a save handler calls this: the project and a copy for a client
+    render on any PC). True when it was packed now."""
+    img = bpy.data.images.get(name)
+    if img is None or img.library is not None or not img.has_data:
+        return False
+    if img.packed_file is not None and not img.is_dirty:
+        return False
+    img.pack()
+    return True
 
 
 def map_nodes(t, vec, name: str = WEAR_IMAGE) -> dict:

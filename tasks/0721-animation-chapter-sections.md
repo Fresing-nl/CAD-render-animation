@@ -1,6 +1,6 @@
 # 0721 – Guide: 6 Animation in sections + the missing function anchors
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0721-animation-chapter-sections`
+**Who:** worker · **Status:** done (15–16 Dec 2026, no version) · **Branch:** `task/0721-animation-chapter-sections`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Sonnet · effort Medium
 **Area (files you own):** `docs/guide/110-animation.md` (split into one file per step kind, `docs/guide/README.md`'s numbering), `core/functions/*.py` (anchors only – not `scene.py`, 0621f's)
 **Waits for:** nothing
@@ -41,4 +41,20 @@ classes your Area names; the land step merges `main` – keep both sides' intent
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**What changed.** 6 Animation is now a folder `docs/guide/110-animation/` of 23 files (`000-animation.md` = the intro and the
+step list, then one file per section, each named after its anchor, starting with a `###` heading). The old first block of
+816 lines is gone: every bold-paragraph anchor became a heading (step kinds – Run a motor, Run a CNC program, Fade, Take a
+subassembly apart, Back to CAD, Play an exploded view, Lead motion, Screen step, People, Clash check, Make the video …);
+6 smaller ones are `####` inside their parent (program on the time line, look at the tool, edit path as curve, hoses / model
+in the clash check, show in camera view, and from–to / quick look / e-mail clip / time first / your keys with I / steps on
+the time line) so the contents still fits one screen (`test_the_box_and_the_contents_in_a_browser`: 29 sections gave
+1138 px). `core/guide_source.py` `FOLDERS` now has `animation`; README note updated. Test:
+`test_guide_source.py::test_6_animation_is_a_folder_of_sections`.
+**Anchors:** every anchor in the chapter is named by a function already. The 12 anchors 0677 listed as unnamed are
+declared "reading" on purpose (`functions/__init__.py`) and lie in other chapters – not touched. I tried pointing
+`queue.time_test` at `queue-time-test`: the frozen list (`test_functions_split.py`) refuses, so it stays on `queue`
+(open point for a task that re-records the frozen list; also `animation.joint_step` still points at the chapter).
+**Tested:** guide, search, functions, split tests locally (79 passed); full runs: 2 (first red on the frozen list, second
+green, 151 jobs, ~105 min – GitHub was short of runners). Claimed with `--no-version` (nothing the app shows changed).
+Lane run after the land, fast-forward to main after queue-only moves; main's own full run follows.
+**Not done:** no retakes of pictures (other tasks); search ranking not re-measured.

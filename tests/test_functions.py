@@ -68,10 +68,18 @@ def _with(**kw):
     (dict(since="soon"), "since 'soon' is not a version"),
     (dict(since=""), "no since= version"),                          # task 0199: a new entry without since= fails
     (dict(changed="later"), "changed 'later' is not a version"),
+    (dict(order=next(iter(F.FUNCTIONS.values())).order), "is used by"),               # task 0727: every order= once
+    (dict(title="A title that runs on and on, far past sixty characters, with no short label"),
+     "give it a short= label"),                                                          # task 0727
 ])
 def test_a_broken_entry_is_caught(repo, kw, words):
     found = F.problems(_with(**kw), **repo)
     assert len(found) >= 1 and any(words in p for p in found), found
+
+
+def test_a_long_title_with_a_short_label_and_a_free_order_pass(repo):
+    long_title = "A title that runs on and on, far past sixty characters, with a short label"
+    assert F.problems(_with(title=long_title, short="Short label", order=12345.5), **repo) == []
 
 
 def test_a_lesson_step_that_does_not_exist_is_caught(repo):

@@ -50,8 +50,11 @@ def _region_ray(context, event):
     if region is None or region.data is None:
         return None
     co = (event.mouse_x - region.x, event.mouse_y - region.y)
-    return (view3d_utils.region_2d_to_origin_3d(region, region.data, co),
-            view3d_utils.region_2d_to_vector_3d(region, region.data, co))
+    try:
+        return (view3d_utils.region_2d_to_origin_3d(region, region.data, co),
+                view3d_utils.region_2d_to_vector_3d(region, region.data, co))
+    except ValueError:                      # task 0747: a view whose matrix cannot be inverted – no ray, no error box
+        return None
 
 
 def surface_hit(context, origin, direction, ignore=frozenset(), ground_z: float = 0.0):
@@ -813,7 +816,8 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
             self.report({"WARNING"}, "The load has no parts")
             return {"CANCELLED"}
         h, how = lifting_rig.rigging_height(scene, lifting.active_crane(scene), ld)
-        extra = (f"Rigging {ut.m(h, 2)} + clearance {ut.m(ld.clearance, 2)} over the load's top ({how})." if ld.points
+        extra = (f"Rigging {ut.m(h, 2)} + clearance {ut.m(ld.clearance, 2)} over the load's top ({how})."
+                 if ld.points or lifting_rig.has_wraps(ld)
                  else f"Clearance {ut.m(ld.clearance, 2)} over the load's top – {how}.")
         return _hook(self, context, tuple(p), "hook", extra)
 

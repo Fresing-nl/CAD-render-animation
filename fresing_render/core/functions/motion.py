@@ -21,7 +21,7 @@ fn(id="joints.slide", order=750, task_ws=('essentials', 'animator', 'builder'), 
 fn(id="joints.stack", order=760, task_ws=('animator', 'builder'), title="Joint on a joint (stacked)", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add slide joint", guide="motion", tour=("stack",),
    pccheck=("joints.stack", "joints.show"), lesson="crane:4", since="0.2.10", changed="0.2.224")
-fn(id="joints.sits_on", order=765, task_ws=('animator', 'builder'), title="Sits on: a new joint offered to ride on the "
+fn(id="joints.sits_on", short="Sits on", order=765, task_ws=('animator', 'builder'), title="Sits on: a new joint offered to ride on the "
    "joint whose parts it rests on", family="motion", panel="FRESING_PT_joints", button="fresing.joint_sits_on",
    guide="motion", tour=("sits_on",), pccheck=("joints.sits_on",), since="0.2.543")     # task 0694 (0558's hint, one click)
 fn(id="joints.hover", order=770, task_ws=('essentials', 'animator', 'builder'), title="Hover highlight when picking an axis", family="motion", panel="FRESING_PT_joints",
@@ -32,7 +32,7 @@ fn(id="joints.cad_position", order=780, task_ws=('sales', 'builder'), short="Bac
 fn(id="joints.couplings", order=790, task_ws=('animator', 'builder'), short="Couplings", title="Couplings and motors", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_follow", guide="couplings", tour=("cables",), pccheck=("couplings.motor",), since="0.2.18",
    changed="0.2.224")
-fn(id="joints.move", order=800, task_ws=('essentials', 'sales', 'animator', 'builder', 'video'), title="Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
+fn(id="joints.move", short="Move a joint", order=800, task_ws=('essentials', 'sales', 'animator', 'builder', 'video'), title="Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
    family="motion", panel="FRESING_PT_joints", button="fresing.joint_value", text="CAD (0)", guide="move-joints",
    pccheck=("workspace.round3",), since="0.2.242")
 fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
@@ -52,7 +52,7 @@ fn(id="poses.explode", order=840, task_ws=('animator', 'reviewer'), short="View 
    manual_estimate=("part", 20, "move each part out along its own direction and key it"))
 fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
-   tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
+   tour=("exploded_views", "exploded_stack", "xview_trails"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
    changed="0.2.540",     # task 0696: Duplicate copies every choice (trail lines, Unscrew)
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c

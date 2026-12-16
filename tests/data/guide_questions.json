@@ -202,5 +202,11 @@
  ["kabel", ["cables", "hoses", "draw-chain"]],
  ["tension at each station", ["along"]],
  ["minimum bend radius along the cable", ["along", "sea-bends"]],
- ["camera cannot see the touchdown", ["cut-camera", "into-the-sea"]]
+ ["camera cannot see the touchdown", ["cut-camera", "into-the-sea"]],
+ ["save changes before closing", ["close-ask", "saving"]],
+ ["select the part behind", ["pick-from-list"]],
+ ["workshop without a model", ["surroundings-first"]],
+ ["render the place before the machine is imported", ["surroundings-first"]],
+ ["multi-crane lift on the 3d page", ["web3d-multi-lift"]],
+ ["pin code", ["client-pin"]]
 ]

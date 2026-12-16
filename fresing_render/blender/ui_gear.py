@@ -143,6 +143,9 @@ class FRESING_PT_gear_words(bpy.types.Panel):
                 _wrap(layout, context, "Point " + str(k) + ": " + GP.EYE_BOLT, icon="ERROR")
         if p is None and nid and (g.node(nid) or {}).get("kind") == LS.ROUND_PART:
             draw_end(layout, context, ld, g, nid)                 # task 0604d: a sling round a part – its settings
+        sel = GN.selected()
+        if sel and (g.node(sel) or {}).get("kind") in ("round_sling", "web_sling"):
+            draw_sling(layout, context, ld, g, sel)                # task 0657b: its size and length from the table
         newer, name = GW.newer_line(ld, GN.selected()) if GN.selected() else ("", "")
         if newer:                                       # task 0607: its node card says a newer one is in the library
             r = layout.row()
@@ -151,6 +154,37 @@ class FRESING_PT_gear_words(bpy.types.Panel):
             r.operator("fresing.own_gear_use_newer", text="Use the new one").name = name
         for words, st in GW.put_words(ld)[:6]:
             _wrap(layout, context, words, icon={"bad": "ERROR", "warn": "ERROR"}.get(st, "INFO"), alert=st == "bad")
+
+
+def draw_sling(layout, context, ld, g, nid) -> None:
+    """The selected round / web sling's Size and Length (task 0657b, the owner's Q1 and Q3): picked from the sling table
+    in use (your company's, else the EN 1492 colour code), a length off the list typed; under them one grey line saying
+    where its colour and size come from – always there (the panel stays still) – and, when the library holds a newer
+    version of its table, the line that offers it."""
+    from . import sling_tables as ST
+    from .ui import hint
+    n = g.node(nid) or {}
+    kind = n.get("kind", "round_sling")
+    std = ST.in_use()
+    box = layout.box()
+    col = box.column(align=True)
+    col.enabled = not GN.lock_on()
+    row = col.split(factor=0.58, align=True)
+    a = row.split(factor=0.22, align=True)
+    a.label(text="Size")
+    a.menu("FRESING_MT_gear_sling_size", text=ST.size_words(kind, n, std))
+    b = row.split(factor=0.34, align=True)
+    b.label(text="Length")
+    r = b.row(align=True)
+    r.menu("FRESING_MT_gear_sling_length", text=f"{ST.length_of(n):g} m")
+    r.operator("fresing.gear_leg_length", text="", icon="GREASEPENCIL").node = nid
+    hint(box, context, ST.from_line(kind, n, std))
+    words, sid = ST.newer_line(ld, nid)
+    if words:                                         # at the bottom of the box: nothing under it moves
+        r = box.row()
+        r.label(text=words, icon="INFO")
+        r.enabled = not GN.lock_on()
+        r.operator("fresing.gear_slings_use_newer", text="Use the new one").table = sid
 
 
 def _choice(layout, nid, key, label, options, current, split=0.30):

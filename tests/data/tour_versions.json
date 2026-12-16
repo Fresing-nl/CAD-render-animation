@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.566",
-   "fp": "50b52f38eadac231"
+   "changed": "0.2.581",
+   "fp": "a1bb367a55e6728e"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -136,6 +136,11 @@
    "changed": "0.2.316",
    "fp": "a5020832b995f024"
   },
+  "libraries": {
+   "added": "0.2.587",
+   "changed": "",
+   "fp": "0c161ae0d7f3e8d5"
+  },
   "lifting": {
    "added": "0.2.156",
    "changed": "0.2.548",
@@ -221,6 +226,11 @@
    "changed": "0.2.381",
    "fp": "d69dd3230b999a78"
   },
+  "multi_lift": {
+   "added": "0.2.575",
+   "changed": "",
+   "fp": "bd47b752ed7a1856"
+  },
   "operator": {
    "added": "0.2.132",
    "changed": "0.2.553",
@@ -228,8 +238,8 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.569",
-   "fp": "ffb4fbc022d31096"
+   "changed": "0.2.570",
+   "fp": "ee57b14fa2717fa3"
   },
   "painted": {
    "added": "0.2.305",
@@ -278,8 +288,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.482",
-   "fp": "cfc566215599cd44"
+   "changed": "0.2.587",
+   "fp": "a464cb765dc16fef"
   },
   "sequenceframe": {
    "added": "0.2.102",

@@ -192,8 +192,10 @@ def as_gear(g, lookup=None):
         sling.diameter = nums[0].diameter or (0.016 if k != "round_sling" else 0.03)
         sling.length = nums[0].length or GR.DEFAULT_LENGTH
         sling.mass_per_m = nums[0].mass_per_m
-        if k == "round_sling" and sling.wll:
-            sling.colour = GR._round_colour(round(sling.wll / 1000.0, 3))
+        if k in ("round_sling", "web_sling") and sling.wll:     # task 0657b: a web leg's colour too
+            from . import sling_standard as SS              # task 0657a: the stamped colour, else EN's step (F1)
+            own = legs[0].get("colour")
+            sling.colour = own if SS.is_colour(own) else SS.en_colour(round(sling.wll / 1000.0, 3))
     else:
         sling.problems.append("The set has no legs.")
     ends = [e for e in g.ends() if e.get("kind") == "lift_point"]

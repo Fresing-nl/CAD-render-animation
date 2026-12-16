@@ -3,7 +3,7 @@ once, Put on the load, Take off, Remove a point, Stop using the set. The window 
 from __future__ import annotations
 
 import bpy
-from bpy.props import EnumProperty, StringProperty
+from bpy.props import EnumProperty, FloatProperty, StringProperty
 
 from ..core import gear_points as GP
 from ..core import lifting_library as LL
@@ -30,10 +30,14 @@ def card_graph(card: str):
     """The set a card starts from: a template of ``lifting_set`` – the round-part cards are ``round_part_set`` (1 or 2
     round slings choked round the part; the part and spot are clicked on the load)."""
     if card == LS.BEAM_ROUND:                             # task 0655b: SB-10, two web slings 1 t x 2 m choked, pads
-        return LS.beam_round_part_set()
-    if card in ROUND_CARDS:
-        return LS.round_part_set(ROUND_CARDS[card])
-    return LS.template(card)
+        g = LS.beam_round_part_set()
+    elif card in ROUND_CARDS:
+        g = LS.round_part_set(ROUND_CARDS[card])
+    else:
+        g = LS.template(card)
+    from . import sling_tables                            # task 0657b: its slings from the company's table in use
+    sling_tables.stamp_new(g)
+    return g
 
 
 def card_picture(card: str) -> tuple:
@@ -608,7 +612,172 @@ class FRESING_OT_gear_stop(bpy.types.Operator):
         return {"FINISHED"}
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# a round or web sling's size and length from the sling table in use (task 0657b): written into the sling's node in the
+# set's text (``sling_tables.stamp_node``), one undo step per pick
+
+def _num_or_none(text: str):
+    t = str(text or "").strip().replace(",", ".")
+    return float(t) if t else None
+
+
+def _sling_say(context, words: str, bad: bool = False) -> None:
+    GW.say(words, bad)
+    GW.redraw()
+
+
+class FRESING_OT_gear_leg_set(bpy.types.Operator):
+    """Gives this sling the size picked from your sling table – its working load limit with the table's colour, width
+    and thickness – or the length picked. Put on the load again to see it (Ctrl+Z takes it back)"""
+    bl_idname = "fresing.gear_leg_set"
+    bl_label = "Sling size"
+    bl_options = {"REGISTER", "UNDO"}
+
+    node: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    wll: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    length: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.wll:
+            return (f"Gives this sling the {properties.wll} t row of your sling table: its colour, width and thickness "
+                    "come with it. Ctrl+Z takes it back")
+        if properties.length:
+            return f"Makes this sling {properties.length} m long. Ctrl+Z takes it back"
+        return "Gives this sling a size or a length from your sling table"
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def execute(self, context):
+        from . import sling_tables as ST
+        try:
+            words = ST.stamp_node(_ld(context), self.node or (GN.selected() or ""), wll=_num_or_none(self.wll),
+                                  length=_num_or_none(self.length))
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            _sling_say(context, str(exc), True)
+            return {"CANCELLED"}
+        if not words:
+            return {"CANCELLED"}
+        _sling_say(context, words)
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_leg_length(bpy.types.Operator):
+    """Type a length for this sling – also one your sling table does not keep (the window then says it is not in your
+    list). Ctrl+Z takes it back"""
+    bl_idname = "fresing.gear_leg_length"
+    fr_form = "popup"                 # task 0657b: one number typed for the selected sling's length (owner's Q3)
+    bl_label = "Type a length"
+    bl_options = {"REGISTER", "UNDO"}
+
+    node: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    length: FloatProperty(name="Length (m)", min=0.2, max=100.0, default=2.0, precision=2, step=10,
+                          description="The sling's length in metres, from eye to eye (0.2 – 100 m)")
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def invoke(self, context, event):
+        from . import sling_tables as ST
+        n = GN.graph(_ld(context)).node(self.node or (GN.selected() or "")) or {}
+        self.length = ST.length_of(n) or 2.0
+        return context.window_manager.invoke_props_dialog(self, width=260)
+
+    def execute(self, context):
+        from . import sling_tables as ST
+        try:
+            words = ST.stamp_node(_ld(context), self.node or (GN.selected() or ""), length=round(self.length, 3))
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            _sling_say(context, str(exc), True)
+            return {"CANCELLED"}
+        if words:
+            _sling_say(context, words)
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_slings_use_newer(bpy.types.Operator):
+    """Gives every sling of this set that came from this sling table the newest version's colour and size (each keeps
+    its working load limit and length). Ctrl+Z takes it back"""
+    bl_idname = "fresing.gear_slings_use_newer"
+    bl_label = "Use the new one"
+    bl_options = {"REGISTER", "UNDO"}
+
+    table: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def execute(self, context):
+        from . import sling_tables as ST
+        try:
+            words = ST.use_newer(_ld(context), self.table)
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            _sling_say(context, str(exc), True)
+            return {"CANCELLED"}
+        if not words:
+            return {"CANCELLED"}
+        _sling_say(context, words)
+        self.report({"INFO"}, words)
+        return {"FINISHED"}
+
+
+class FRESING_MT_gear_sling_size(bpy.types.Menu):
+    """The sizes of your sling table for the selected sling"""
+    bl_idname = "FRESING_MT_gear_sling_size"
+    bl_label = "Size"
+
+    def draw(self, context):
+        from . import sling_tables as ST
+        from ..core import sling_standard as SS
+        ld = _ld(context)
+        nid = GN.selected() or ""
+        n = GN.graph(ld).node(nid) if ld is not None and nid else None
+        if n is None or n.get("kind") not in SS.TEXTILE:
+            self.layout.label(text="Select a round or web sling first")
+            return
+        std = ST.in_use()
+        rows = SS.size_choices(n["kind"], std)
+        if not rows:
+            self.layout.label(text=f"{std.name} has no {SS.TITLES[n['kind']].lower()}s")
+        for wll, text in rows:
+            op = self.layout.operator("fresing.gear_leg_set", text=text,
+                                      icon="CHECKMARK" if abs(float(n.get("wll", 0) or 0) - wll) < 1e-6 else "BLANK1")
+            op.node, op.wll = nid, f"{wll:g}"
+
+
+class FRESING_MT_gear_sling_length(bpy.types.Menu):
+    """The lengths your sling table keeps for the selected sling"""
+    bl_idname = "FRESING_MT_gear_sling_length"
+    bl_label = "Length"
+
+    def draw(self, context):
+        from . import sling_tables as ST
+        from ..core import sling_standard as SS
+        ld = _ld(context)
+        nid = GN.selected() or ""
+        n = GN.graph(ld).node(nid) if ld is not None and nid else None
+        if n is None or n.get("kind") not in SS.TEXTILE:
+            self.layout.label(text="Select a round or web sling first")
+            return
+        have = ST.length_of(n)
+        for x in ST.in_use().lengths.get(n["kind"]) or ():
+            op = self.layout.operator("fresing.gear_leg_set", text=f"{x:g} m",
+                                      icon="CHECKMARK" if abs(have - x) < 1e-6 else "BLANK1")
+            op.node, op.length = nid, f"{x:g}"
+        self.layout.separator()
+        self.layout.operator("fresing.gear_leg_length", text="Type a length…").node = nid
+
+
 CLASSES = (FRESING_OT_gear_window, FRESING_OT_gear_window_close, FRESING_OT_gear_card, FRESING_OT_gear_load_set,
            FRESING_OT_gear_save, FRESING_OT_gear_use_once, FRESING_OT_gear_put_on, FRESING_OT_gear_take_off,
            FRESING_OT_gear_point_remove, FRESING_OT_gear_stop, FRESING_OT_gear_end_set,
-           FRESING_OT_gear_end_balance, FRESING_OT_gear_end_repick)
+           FRESING_OT_gear_end_balance, FRESING_OT_gear_end_repick, FRESING_OT_gear_leg_set,
+           FRESING_OT_gear_leg_length, FRESING_OT_gear_slings_use_newer, FRESING_MT_gear_sling_size,
+           FRESING_MT_gear_sling_length)

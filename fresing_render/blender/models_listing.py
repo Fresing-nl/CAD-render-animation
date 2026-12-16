@@ -109,6 +109,38 @@ def stamp_of(scenes) -> tuple:
     return fmt, app
 
 
+def workshop(sc):
+    """Task 0625a: the scene's maker workshop as the listing keeps it – its settings text (a few KB; the window lists
+    AND brings it from this alone) and its floor plan's choices + datablock names. None without one. Read through the
+    add-on's properties, or – in a background Blender where the add-on is off (``--factory-startup``) – from the
+    scene's stored add-on properties: Blender 5 keeps them apart from custom properties
+    (``bl_system_properties_get``; ``sc["fresing"]`` finds nothing there – measured in 5.2.3, task 0625a). The plan's
+    choices need the add-on: without it only the text is listed (the window then brings the workshop without its
+    plan)."""
+    try:
+        mk = sc.fresing.maker
+        text = mk.workshop or ""
+    except AttributeError:
+        mk = None
+        try:
+            store = sc.bl_system_properties_get()
+            text = store["fresing"]["maker"]["workshop"] if store is not None else ""
+        except (KeyError, TypeError, AttributeError):
+            return None
+        text = text if isinstance(text, str) else ""
+    if not text:
+        return None
+    out = {"text": text}
+    if mk is not None and mk.plan.object is not None:
+        p = mk.plan
+        out["plan"] = {k: getattr(p, k) for k in ("kind", "file_name", "page", "pages", "unit_m", "turn", "x", "y",
+                                                  "fade", "in_picture", "scaled", "u0", "v0", "w", "h")}
+        out["plan"]["layers"] = {ly.name: bool(ly.use) for ly in p.layers}
+        out["plan"]["image"] = p.image.name if p.image else ""
+        out["plan"]["dxf"] = p.text.name if p.text else ""
+    return out
+
+
 def listing(scenes=None, stamp=None) -> dict:
     """Every scene's models (``scenes``: this project's own when None): {"version", "format", "app", "scenes":
     [{"name", "models"}]}; ``stamp`` = (format, app version) of the newest scene stamp, read from the scenes when
@@ -120,13 +152,31 @@ def listing(scenes=None, stamp=None) -> dict:
     out = []
     for sc in scenes:
         rows = models(sc)
-        if rows:
-            out.append({"name": sc.name, "models": rows})
+        ws = workshop(sc)
+        if rows or ws:
+            entry = {"name": sc.name, "models": rows}
+            if ws:
+                entry["workshop"] = ws          # prep P0625: the scene's workshop, listed and brought from here
+            out.append(entry)
     return {"version": VERSION, "format": stamp[0], "app": stamp[1], "scenes": out}
 
 
 _KEPT: dict = {"key": None, "body": None}
 STATS = {"made": 0, "kept": 0}      # tests: how many saves worked the listing out / kept it
+
+
+def _workshop_key(scenes) -> tuple:
+    """What the listing's workshop entries depend on: each scene's settings text and its plan's choices."""
+    out = []
+    for sc in scenes:
+        try:
+            mk = sc.fresing.maker
+        except AttributeError:
+            continue
+        p = mk.plan
+        out.append((sc.name, mk.workshop, p.object.name if p.object else "", p.x, p.y, p.turn, p.unit_m, p.fade,
+                    tuple((ly.name, bool(ly.use)) for ly in p.layers)))
+    return tuple(out)
 
 
 def write(stamp=None, key=None) -> None:
@@ -136,7 +186,9 @@ def write(stamp=None, key=None) -> None:
     txt = next((t for t in bpy.data.texts if t.name == NAME and t.library is None), None)
     if key is not None:
         scenes = [sc for sc in bpy.data.scenes if sc.library is None]
-        key = (key, stamp if stamp is not None else stamp_of(scenes))
+        # task 0625a: the workshops ride in the listing too – their settings texts and plans join the key (a few KB
+        # per scene: compared, never worked out)
+        key = (key, stamp if stamp is not None else stamp_of(scenes), _workshop_key(scenes))
         if _KEPT["key"] == key and txt is not None and _KEPT["body"] is not None and \
                 txt.as_string() == _KEPT["body"]:
             STATS["kept"] += 1
