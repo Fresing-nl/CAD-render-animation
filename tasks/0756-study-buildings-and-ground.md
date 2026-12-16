@@ -1,6 +1,6 @@
 # 0756 – Study: moving a building by hand, and how the ground and a building meet (findings only; the moving part first, for 0630b)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0756-study-buildings-ground` or the session's
+**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-animation-0756-c4mk4r`
 **Started by:** lead, 16 Dec 2026 (owner 01:15) · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0756-*.md`, `tasks/0756/`, `tasks/0756_page/` and this row, each `[skip ci]`.
 **Not:** app code on `main` (0630b builds the step "Buildings"); which buildings there are (study **0755**, beside you); the owner's answers
