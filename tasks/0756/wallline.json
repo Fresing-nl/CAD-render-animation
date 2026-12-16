@@ -1,0 +1,29 @@
+{
+ "machine": "web machine, 4 cores, Cycles CPU",
+ "samples": 32,
+ "size": "560 x 340",
+ "gravel": {
+  "render_s": 7.02,
+  "triangles_added": 0
+ },
+ "paving": {
+  "render_s": 6.69,
+  "triangles_added": 0
+ },
+ "grass": {
+  "render_s": 6.24,
+  "triangles_added": 0
+ },
+ "splash": {
+  "render_s": 7.04,
+  "triangles_added": 8
+ },
+ "gravel_strip": {
+  "render_s": 6.18,
+  "triangles_added": 304
+ },
+ "paving_strip": {
+  "render_s": 6.13,
+  "triangles_added": 152
+ }
+}
