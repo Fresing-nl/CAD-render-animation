@@ -2304,7 +2304,7 @@ def maker_plants(ctx):
 
 
 @line("scene.plants_brush", "Surroundings maker: the Plants and rocks step – add a layer, paint it with the Plants brush",
-      "next",
+      "0.2.592",
       what="Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: Add ▾ Bushes "
            "and Boulders (the new layer is picked), the Plants brush dragged in a row along the pad as a mouse does it, "
            "one point at a time (the time of each mouse move with its plants), Erase over half of it, Density 0.5, "

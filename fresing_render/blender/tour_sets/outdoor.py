@@ -12,7 +12,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.570", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.474", changed="0.2.592", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
     patches of gravel, grass and sand, one raised mound – seen from a camera high on one side. Task 0628b: the plants
@@ -110,7 +110,7 @@ stop("outdoor_plants", LOOK, "outdoor", "Trees, bushes, rocks and grass",
      "thinning out further from the camera. Each plant stands on the ground (none floats or sinks), and no two trees "
      "grow into each other. The tour painted these six plant layers itself; the stop \"The Plants and rocks step\" "
      "shows them in the Outdoor tab.", where="Fresing > Surroundings maker… (Outdoor)",
-     since="0.2.569", changed="next", check=_check_plants, order=296.7)
+     since="0.2.569", changed="0.2.592", check=_check_plants, order=296.7)
 
 
 def _check_plants_tab(scene):
@@ -132,7 +132,7 @@ stop("outdoor_plants_tab", LOOK, "outdoor", "The Plants and rocks step",
      "window's view: new bushes stand where you dragged and the count grows; Ctrl+Z takes the stroke back. Shuffle "
      "moves the picked layer's plants to new places in the same painted area. View: Map shows the plants as dots in "
      "their layer's colour.", where="Fresing > Surroundings maker… (Outdoor > 5 Plants and rocks)",
-     shot="Trees, bushes, rocks and grass", since="next", check=_check_plants_tab, order=296.75)
+     shot="Trees, bushes, rocks and grass", since="0.2.592", check=_check_plants_tab, order=296.75)
 
 
 stop("roads", LOOK, "outdoor", "Roads on the ground",

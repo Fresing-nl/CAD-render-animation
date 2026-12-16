@@ -124,12 +124,12 @@ fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title
    since="0.2.360", changed="0.2.551", workspaces=("offshore", "education", "product"))    # task 0702: a new project on North Sea
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
-   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="next", short="Plants and rocks",
+   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.592", short="Plants and rocks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
 fn(id="scene.plants_brush", order=1516, title="Plants and rocks step: add layers, the Plants brush, density, size, shuffle, dots on the map",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_brush", guide="plants-brush",
-   tour=("outdoor_plants_tab",), pccheck=("scene.plants_brush",), since="next", short="Plants brush",
+   tour=("outdoor_plants_tab",), pccheck=("scene.plants_brush",), since="0.2.592", short="Plants brush",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "scatter trees and rocks by hand and move them one by one where they should stand"))  # task 0628c
 fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",

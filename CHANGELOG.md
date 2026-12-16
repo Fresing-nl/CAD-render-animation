@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.592 – 16 Dec 2026 – Plants and rocks: add layers and paint them (task 0628c)
+
+- **Surroundings maker, Outdoor – 5 Plants and rocks**: Add ▾ a layer of broadleaf trees, conifers, bushes, boulders, stones or grass (or a prop from the picker), click it in the list, then **Paint** with the Plants brush where it should grow – Size and Strength as the ground's brushes, Erase (or Ctrl) takes plants away, one Ctrl+Z step per stroke.
+- The picked layer's **Density**, **Size**, **Shuffle** (the same plants in new places) and an eye to hide it in the view; with More, **Grows like** for a prop and the view's two ticks (full plants, only what the camera sees).
+- **View: Map** shows the plants as dots in their layer's colour.
+
 ## 0.2.591 – 16 Dec 2026 – The Multi-crane lift window (task 0611)
 
 - **8 Lifting plan > Rigging > Multi-crane lift…** (also at the top of the Lifting gear window) opens a window of its own
