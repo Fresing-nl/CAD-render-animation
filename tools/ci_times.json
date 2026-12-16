@@ -2,6 +2,9 @@
  "_about": "Recorded times for the automatic tests (task 0036). pytest_files: seconds per test file, used by tools/ci_groups.py to balance the parallel pytest groups. jobs: minutes per job, ci_status.py flags a job that takes more than 1.5 x its time. Update both from a green full run: python3 tools/ci_status.py --run <id> --record",
  "recorded_from": "run 49430054453 (claude/gracious-ptolemy-2bhu68 @ 1d910c2, 2026-12-15)",
  "pytest_files": {
+  "tests/test_auto_contacts.py": 2.0,
+  "tests/test_auto_joints.py": 300.0,
+  "tests/test_auto_joints_score.py": 60.0,
   "tests/test_joint_batch.py": 7.9,
   "tests/test_blender.py": 18.7,
   "tests/test_chips.py": 177.5,

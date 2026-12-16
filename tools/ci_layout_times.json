@@ -944,6 +944,7 @@
   "workspace.round3": 2.5
  },
  "pytest_big": {
+  "tests/test_auto_joints.py::test_stress_model_steady": 290.0,
   "tests/test_air.py::test_queue_render_blows_the_part_clean": 48.1,
   "tests/test_chips.py::test_queue_render_shows_chips": 147.0,
   "tests/test_clash.py::test_double_arm_held_tools_are_skipped_and_reported_when_left_behind": 122.3,

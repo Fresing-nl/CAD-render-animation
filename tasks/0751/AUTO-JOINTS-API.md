@@ -7,7 +7,7 @@ finder only proposes; 0754 shows the proposals and makes what the user ticks.
 ## Units and coordinates
 
 Everything in and out is **world coordinates, metres** (as `matrix_world` and the meshes are). Inside, the modules
-work in millimetres (tolerances in `auto_contacts`: `TOUCH` 0.05, `GAP` 2, `NEAR` 10, `ROUND_GAP` 15 % …).
+work in millimetres (tolerances in `auto_contacts`: `TOUCH` 0.05, `GAP` 2, `NEAR` 3, `ROUND_GAP` 15 % …).
 
 ## Input – `auto_contacts.Part` and `Shape`
 
@@ -49,13 +49,38 @@ change the proposals (tests).
 |---|---|
 | `parts` | the list given |
 | `chosen` | the part indices looked at |
-| `contacts` | `[auto_contacts.Contact]` – a, b (part indices), kind flat / round / line, touching, direction, point, area, gap, radius, hole_radius, shaft, length |
+| `contacts` | `[auto_contacts.Contact]` – a, b (part indices), kind flat / round / line, touching, direction, point, area, gap, radius, hole_radius, shaft, length, normal (below) |
 | `bodies` | `[Body(index, parts, volume, base)]` – parts that move as one; `base` = the body the walk starts from |
 | `proposals` | `[Proposal]` in the order to make them (below) |
-| `times` | seconds per step: contacts, bodies, joints, total |
+| `times` | seconds per step: pairs (boxes and near pairs), contacts, bodies, joints, total |
 | `notes` | plain-word lines (e.g. "3 parts touch nothing: put with the nearest part") |
 
 `Finding.joints()` = the slide and turn proposals; `Finding.get(id)`.
+
+### `Contact` (world metres)
+
+| kind | `direction` | `point` | others |
+|---|---|---|---|
+| flat – two faces facing each other | a's face normal, towards b | middle of the shared area | `area` m², `gap` m (0 when touching) |
+| round – a shaft in a bore on one line | the axis (sign free) | middle of the overlap, on the axis | `shaft` = the part index that is the shaft, `radius` / `hole_radius`, `length` |
+| line – a round face lying on a flat (a roller) | the roller's axis | middle of the line on the flat | `shaft` = the roller, `radius`, `length`, `normal` = the flat's normal towards the roller |
+
+`touching` = the gap is at most `TOUCH` (0.05 mm). A line contact is kept only for a **roller**: a part with a line
+contact and a bore or shaft on the same axis round a third part (its axle). Other line contacts (a bolt beside a
+face, a bar lying on a plate) are dropped.
+
+### How bodies and joints come about (in short)
+
+1. Fasteners by name glue what they touch.
+2. What each pair still lets move (`auto_joints.motion`): fixed, plane (rests on), slide (a guide: two faces facing
+   each other with play, or two parallel shafts), turn, cyl (a bare shaft in a bore), roll.
+3. Pins join the side they overlap most; a roller joins its axle.
+4. Bodies that rest on or are fixed to each other join, biggest contact first – a body that joined is judged again
+   at once with its new contacts, so a carriage between two rails is a slide, not part of the bed.
+5. A shaft in a bore with two radii is a piston (slide); a telescopic stage on a piston's line, and a bare shaft
+   crossed by a pin square to it within 15 mm, slide too; other bare shafts turn.
+6. A walk from the biggest body gives the order and `rides_on`; loops become mechanisms, a slide line with a pin at
+   each end a cylinder.
 
 ### `Proposal`
 
@@ -132,3 +157,8 @@ linkages.create(scene, m.kind, links=[[objects of link] for link in m.links], ba
 - A part drawn overlapping another by more than `TOUCH` (a pressed bearing drawn bigger than its bore) is read as
   touching up to `TOUCH`; deeper overlaps give no contact.
 - Bought parts drawn as one solid (a hinge, a slewing bearing) are not seen: 0753.
+- A block between two others with no play (a carriage drawn touching both its rails) is fixed by shape: 0753's names
+  (or the user) must say it slides. A part that touches nothing (drawn floating a few mm above its support) is put
+  with the nearest body, with a note.
+- A fit with zero play (a hub on a shaft, a bearing ring in its housing) may turn: the shape cannot tell a press fit
+  from a running one.

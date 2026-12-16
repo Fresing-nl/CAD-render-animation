@@ -1,0 +1,14 @@
+{
+ "model": "sequence_frame",
+ "step": "test_sequence_frame.step",
+ "links": {
+  "CAR": "/(CARRIAGE|GRIPPER BLOCK)#"
+ },
+ "either": "GRIPPER",
+ "joints": [
+  {"a": "base", "b": "CAR", "kind": "slide", "point_mm": [0.0, 0.0, 40.0], "direction": [1.0, 0.0, 0.0], "note": "the carriage slides along X on the rail block (tests: 'Carriage' at (0, 0, 0.04) m)"}
+ ],
+ "cylinders": 0,
+ "mechanisms": 0,
+ "source": "tools/make_test_sequence.py --frame and tests/test_sequence.py / tour set 'sequenceframe': the CARRIAGE on a slide along X on the RAIL BLOCK; the GRIPPER BLOCK on a lift slide along Z on the carriage (box on box: either side)."
+}
