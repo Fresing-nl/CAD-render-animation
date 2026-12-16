@@ -8,7 +8,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 task 0733 · task/0733-client-view-pin · queued 16 Dec 03:13 · seen 16 Dec 07:03
 task 0657b · claude/task-0657b-cad-render-kc281y · queued 16 Dec 03:26 · seen 16 Dec 07:06
 task 0727 · claude/cad-render-task-0727-5by6kn · queued 16 Dec 03:33 · seen 16 Dec 06:59
-task 0532d · claude/sweet-cannon-nicsh0 · queued 16 Dec 03:37 · seen 16 Dec 06:55
+task 0532d · claude/sweet-cannon-nicsh0 · queued 16 Dec 03:37 · seen 16 Dec 07:07
 task 0657c · claude/task-0657c-cad-render-p0z4sc · queued 16 Dec 03:43 · seen 16 Dec 06:56
 task 0751 · claude/cad-render-task-0751-1hrjoz · queued 16 Dec 03:45 · seen 16 Dec 07:00
 task 0655d · claude/stoic-shannon-2kgxgu · queued 16 Dec 03:45 · seen 16 Dec 07:00
