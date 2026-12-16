@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.581 – 16 Dec 2026 – Pick from list (Alt+click) (task 0553c)
+
+- **3D view**: Alt+click a part opens a small list by the pointer – its levels, from the whole model down to the part,
+  and the parts behind it, front to back. Rest the pointer on a row to see its parts light up; click a row to pick it
+  (a part behind is picked alone). Esc or a click outside closes it. Also in the right-click menu: **Pick from list…**.
+
 ## 0.2.580 – 16 Dec 2026 – Workshop: the doors age with the hall, no truck lane under the machine, a corner moved faster (task 0725)
 
 - **Surroundings maker – Workshop, 8 Building – Weather**: New, Used and Old now reach the doors too – roller and

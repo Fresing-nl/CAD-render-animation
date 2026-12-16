@@ -65,7 +65,7 @@ fn(id="structure.click_pick", order=440, short="Click picks", title="A click in 
 fn(id="structure.pick_list", order=445, short="Pick from list", title="Alt+click a part: a list of its levels, from the "
    "whole model down to the part, and the parts behind it – rest on a row to see its parts, click to pick it",
    family="import", panel="VIEW3D_HT_header", button="fresing.pick_from_list", guide="pick-from-list",
-   tour=("pick_list",), pccheck=("app.pick_list",), since="next",
+   tour=("pick_list",), pccheck=("app.pick_list",), since="0.2.581",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left

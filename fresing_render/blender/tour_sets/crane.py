@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.566", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.581", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1940,7 +1940,7 @@ stop("pick_list", OUT, HUB_SET, "Pick from list (Alt+click)",
      "BOOM.ASM: the boom's parts light up and a label says how many. Rest on a part behind: only that part lights up. "
      "Click the part behind: it alone is selected. Alt+click again and press Esc: the list closes, nothing changes. "
      "Right-click the pin: Pick from list… opens the same list.",
-     where="The 3D view: Alt+click a part (or right-click > Pick from list…)", since="next", shot="Tour view",
+     where="The 3D view: Alt+click a part (or right-click > Pick from list…)", since="0.2.581", shot="Tour view",
      check=_check_pick_list, auto=lambda ctx, scene, st: "", order=1617)
 
 

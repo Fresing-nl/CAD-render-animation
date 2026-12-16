@@ -803,7 +803,7 @@ def app_pick_row(ctx):
 
 
 @line("app.pick_list", "Alt+click: Pick from list – the levels and the parts behind; a row's parts shown, a part behind "
-      "picked alone", "next", (F,),
+      "picked alone", "0.2.581", (F,),
       what="On the test crane: Alt+click is in the 3D view's key map (before Blender's own Select Menu) and the right-"
            "click menu offers Pick from list…; a ray at the boom's luff pin (as an Alt+click there) opens the list: the "
            "levels from the whole model down to the pin and at least one part behind, front to back; resting on level "
