@@ -1,6 +1,6 @@
 # 0767 – Fewer clicks: camera names, new animation steps, names of mechanisms
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0767-fewer-clicks` or the session's
+**Who:** worker · **Status:** running · **Branch:** `claude/festive-edison-7ulu6m`
 **Started by:** lead, 16 Dec 2026 (gaps found by 0757; the owner builds a film with about 20 cameras from 17 Dec) · **Model:** Opus · effort Medium
 **Area:** camera and animation panels and their operators, `mechanisms.py`, tests, guide. **Not:** cables (`paths.py`, 0762), lessons (0766). **Waits for:** nothing
 
