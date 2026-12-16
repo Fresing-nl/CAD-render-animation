@@ -533,9 +533,9 @@ with it those attacks pass.
 | --- | --- |
 | renamed the tried joint, moved the tried step in its list, named a joint "Boom\|left" – Reset said "put back" and left the tried value; a Save then wrote it into the file | the try's stamp holds the thing's **lasting id** (given when the try opens), kind and field as separate items; put back **reads the value afterwards** and says "put back" only when it is back |
 | removed the tried joint, then Reset | "The joint is gone – there is nothing to put back"; the try closes |
-| a Save that failed reset the try silently; the next good save opened the OLD try again | nothing of a try is held over between saves: a failed save leaves the try exactly as it was; a save that cannot put the before-value into the file **is refused in words** |
+| a Save that failed reset the try silently; the next good save opened the OLD try again | nothing of a try is held over between saves: the tried state comes back from a snapshot after a save **and after a failed save** (Blender 5.2.3 has `save_post_fail`; it fires for a path that cannot be written – measured). The **app's own Save asks first** and waits in words when the before-value cannot be written ("Save waits: the joint is gone – Reset the try first"). Blender's own File > Save cannot be refused by a handler: then memory stays untouched and the file carries the stamp, so opening it puts the old value back and says so |
 | typed NaN as the tried value; a far too large one | refused in words; a value outside what the field allows gets a remark |
-| typed 60° by hand under an open try of 80°, then Apply | the record holds what **stands** (written 60°, tried 80°); Reset says "the value was changed by hand to 60° while the try was open" |
+| typed 60° by hand under an open try of 80°, then Apply | the record holds what **stands** (proposed = written = 60°, a field `tried` keeps the 80°; the title says the written one); Reset says "put back: Boom highest angle 37.6° – the value was changed by hand to 60° while the try was open" |
 | took a record back, or applied another record, on a value with an open try – Reset then undid it | **one writer at a time on a value**: while a try is open on it, the change list refuses apply and take back on that value ("A try is open on this value – Apply or Reset it first"), also with "do it anyway". The gate of section 4 gets this second question: `review.try_on(thing, field)` |
 
 ### Section 5 – checks and marks
@@ -561,6 +561,27 @@ with it those attacks pass.
 
 `project.json` is written whole and renamed into place. When it cannot be read, the lists still open and say so, and
 **nobody counts as the project's owner** until it can (only a note's own writer may then close it).
+
+### What the repair round added (the authors, after the rules above)
+
+- **The stamp of a try** is an address per value: `{kind, id, name, field}`, a step also `{anim_id, anim}`. A **lead
+  motion's rows have no id** today – a row is still named by its place, so a row moved while a try on a row is open
+  is not followed. A row id is one more thing RV0 gives.
+- **The page keeps each note's first save stamp.** A page that saves all its notes again after one more was written
+  would otherwise bring the earlier notes in twice (not built: the page is the mock-up's).
+- **Words change only in the file they were first written in.** A copy of a saved notes file with other words (same
+  stamp, same ids) is left out and listed.
+- **A fourth place state, "look"**, beside ok · moved · lost: the note is where its rule puts it, but what it sits on
+  changed (its step's length by more than 10 %, the joint or target the step moves, a moment after the film's end).
+- **Reading every watched value before and after each write** (the `also` rule) cost about 4 ms a write on a project
+  of 8 joints. On a project with hundreds of joints and steps the read must be limited to what can depend on the
+  written thing – not measured.
+- **Take back puts a side value back only where it still holds what that write left**; one changed since is left
+  alone and named.
+- `motions.try_on(kind, id, name, field)` answers with a short text while a try is open on that value ("Boom highest
+  angle is being tried (80°)") – the change list asks it before every write.
+- A cylinder's id is still lost when the app rebuilds the cylinder (`cylinders.rebuild`) – the carry through a model
+  update does not cover that; RV0 carries it there too.
 
 ### For the build tasks
 
