@@ -1,0 +1,263 @@
+{
+ "where": "4-core web machine, Blender 5.2.3 as a Python module",
+ "renamed": {
+  "joint": "renamed: \"Boom\" is now \"Jib\"",
+  "step": "renamed: \"The boom goes up\" is now \"Boom up, slowly\"",
+  "part": "renamed: \"BOOM\" is now \"JIB\""
+ },
+ "gone": [
+  "The label \"Trolley\" is no longer in the project",
+  "The camera \"Three-quarter view\" is no longer in the project"
+ ],
+ "open": {
+  "joint": {
+   "frame": 64,
+   "name": "Boom",
+   "place": "4 Motion > Joints",
+   "row": {
+    "list": "joints",
+    "index": 0,
+    "pick": "joints_index"
+   },
+   "show": [
+    "BOOM.ASM"
+   ],
+   "function": "joints.move"
+  },
+  "step": {
+   "frame": 64,
+   "name": "The boom goes up",
+   "place": "6 Animation",
+   "row": {
+    "list": "animations",
+    "index": 12,
+    "pick": "animations_index",
+    "then": {
+     "list": "blocks",
+     "pick": "blocks_index",
+     "index": 0
+    }
+   },
+   "show": [
+    "BOOM.ASM"
+   ],
+   "function": "animation.joint_step"
+  },
+  "part": {
+   "frame": 64,
+   "name": "BOOM",
+   "place": "2 Structure",
+   "row": null,
+   "show": [
+    "BOOM"
+   ],
+   "function": "structure.tree"
+  }
+ },
+ "index": {
+  "20 notes: read + fold + index, ms": 1.18,
+  "20 notes: one row's lookup, µs": 0.54,
+  "2,000 notes: fold + index, ms": 12.6,
+  "2,000 notes: one row's lookup, µs": 0.55,
+  "rows": {
+   "joint Boom": "5 notes",
+   "part TROLLEY": "3 notes",
+   "step The boom goes up": "5 notes"
+  }
+ },
+ "proposed": {
+  "truth_things": 41,
+  "ticked_from_the_start_and_right": 36,
+  "offered_one_click_and_right": 4,
+  "missing_added_by_hand": 1,
+  "ticked_from_the_start_but_beside_the_point": 0,
+  "offered_but_beside_the_point": 91,
+  "per_note": [
+   {
+    "note": "The boom starts with a jerk",
+    "truth": 3,
+    "ticked_right": 3,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 8
+   },
+   {
+    "note": "The cylinder's rod looks too thin here",
+    "truth": 4,
+    "ticked_right": 4,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 6
+   },
+   {
+    "note": "Slow this down at the end",
+    "truth": 1,
+    "ticked_right": 1,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 2
+   },
+   {
+    "note": "The trolley should not start before the boom stands still",
+    "truth": 3,
+    "ticked_right": 3,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 10
+   },
+   {
+    "note": "The cover fades too early",
+    "truth": 2,
+    "ticked_right": 2,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 4
+   },
+   {
+    "note": "This wheel does not turn",
+    "truth": 3,
+    "ticked_right": 3,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 8
+   },
+   {
+    "note": "From here to here it is too busy",
+    "truth": 4,
+    "ticked_right": 3,
+    "offered_right": 1,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 9
+   },
+   {
+    "note": "One long move would be nicer",
+    "truth": 2,
+    "ticked_right": 2,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 2
+   },
+   {
+    "note": "This pause is too long",
+    "truth": 0,
+    "ticked_right": 0,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 1
+   },
+   {
+    "note": "The trolley stands crooked while it waits",
+    "truth": 2,
+    "ticked_right": 2,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 6
+   },
+   {
+    "note": "Start with the title a little longer",
+    "truth": 0,
+    "ticked_right": 0,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 1
+   },
+   {
+    "note": "The pedestal is too dark in the first picture",
+    "truth": 1,
+    "ticked_right": 1,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 2
+   },
+   {
+    "note": "Hold the last picture longer",
+    "truth": 0,
+    "ticked_right": 0,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 1
+   },
+   {
+    "note": "The boom should end level",
+    "truth": 2,
+    "ticked_right": 2,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 6
+   },
+   {
+    "note": "Coming down, use the lead motion's speed",
+    "truth": 4,
+    "ticked_right": 3,
+    "offered_right": 1,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 7
+   },
+   {
+    "note": "The camera is too far away here",
+    "truth": 2,
+    "ticked_right": 1,
+    "offered_right": 1,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 1
+   },
+   {
+    "note": "The label hides the trolley",
+    "truth": 4,
+    "ticked_right": 3,
+    "offered_right": 1,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 8
+   },
+   {
+    "note": "This bolt is the wrong length",
+    "truth": 1,
+    "ticked_right": 1,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 3
+   },
+   {
+    "note": "This bolt sticks out",
+    "truth": 1,
+    "ticked_right": 1,
+    "offered_right": 0,
+    "missing": [],
+    "ticked_beside": [],
+    "offered_beside": 3
+   },
+   {
+    "note": "Fade the cover here instead",
+    "truth": 2,
+    "ticked_right": 1,
+    "offered_right": 0,
+    "missing": [
+     [
+      "function",
+      "animation.fade"
+     ]
+    ],
+    "ticked_beside": [],
+    "offered_beside": 3
+   }
+  ]
+ }
+}
