@@ -587,6 +587,12 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
             row = box.row(align=True)                   # task 0292: Remove… (a window lists what goes first)
             row.operator_context = "INVOKE_DEFAULT"
             row.operator("fresing.remove", text="Remove…", icon="TRASH").names = "" if it.is_part else it.obj.name
+            from . import bodies                         # task 0760: on the same row – the box never grows
+            if it.is_part and bodies.body_count(it.obj):
+                row.operator("fresing.split_bodies", text="Split into its bodies…", icon="MOD_EXPLODE").part = \
+                    it.obj.name
+            elif bodies.is_split(it.obj) or bodies.split_parent(it.obj) is not None:
+                row.operator("fresing.one_part_again", text="One part again…", icon="MESH_CUBE").part = it.obj.name
 
         if s.isolated:
             box = layout.box()

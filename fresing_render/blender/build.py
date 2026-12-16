@@ -38,6 +38,8 @@ PROP_CAD_BASIS = "fr_cad_basis"    # local matrix from the CAD file (16 floats)
 PROP_REST_BASIS = "fr_rest_basis"  # local matrix with no free move applied (changes when a joint carries it)
 PROP_CAD_PARENT = "fr_cad_parent"  # CAD parent, set while a joint carries the object
 PROP_UID_SCOPE = "fr_uid_scope"    # on a model root: the scope in front of its part IDs ('' = none, task 0056)
+PROP_SPLIT = "fr_split"            # task 0760: on the sub-assembly a part of several bodies became – how many parts
+BODY_FACES = "fr_body_faces"       # task 0760: on a body's mesh – the part's CAD faces it took, in its own order
 _SCOPE_RE = re.compile(r"^(~\d+/)+")  # never "@": joints.PartLookup
 
 MODEL_KINDS = ("assembly", "part")
@@ -281,7 +283,7 @@ class Prepared:
 
 def build(cache_dir: str, collection: bpy.types.Collection | None = None, progress=None,
           scope: str | None = None, taken: set | None = None, reuse: dict | None = None,
-          link: bool = True, merge: int = 0) -> bpy.types.Object:
+          link: bool = True, merge: int = 0, split: dict | None = None) -> bpy.types.Object:
     """Create objects for a cache. Returns the root empty of the model.
 
     ``merge`` (task 0341): 0 = every part its own object; N = every sub-assembly at level N (1: right under the model)
@@ -295,16 +297,25 @@ def build(cache_dir: str, collection: bpy.types.Collection | None = None, progre
     Part IDs get a scope in front when they are taken by a model already in the project (task 0056; ``taken``:
     the IDs in use, default every model's). ``scope``: the one to keep when its IDs are free (a model update gives
     the new revision the old one's); ``None`` = a new import: '' unless taken."""
-    prep = prepare(cache_dir, progress=progress, scope=scope, taken=taken, reuse=reuse, merge=merge)
+    prep = prepare(cache_dir, progress=progress, scope=scope, taken=taken, reuse=reuse, merge=merge, split=split)
     return make_objects(prep, collection=collection, progress=progress, link=link)
 
 
 def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set | None = None,
-            reuse: dict | None = None, merge: int = 0) -> Prepared:
-    """The first half of ``build`` (task 0345): read the cache, choose the scope, make or take every mesh."""
+            reuse: dict | None = None, merge: int = 0, split: dict | None = None) -> Prepared:
+    """The first half of ``build`` (task 0345): read the cache, choose the scope, make or take every mesh.
+
+    ``split`` (task 0760): {"all": split every part of several bodies, "names": {part name: True / False}} – those parts
+    become sub-assemblies with a part per body (``core/bodies.py``); None / {} = every part as the file has it."""
     t_start = time.perf_counter()
     info, arrays = load_cache(cache_dir)
     nodes = without_hidden(info["nodes"], info)           # task 0341: parts hidden inside others (confirmed)
+    if split and (split.get("all") or split.get("names")) and info.get("source_kind") != "mesh":
+        from ..core import bodies
+        nodes, metas, arrays = bodies.split(nodes, info["meshes"], arrays, bool(split.get("all")),
+                                            split.get("names") or {})
+        if metas is not info["meshes"]:
+            info = dict(info, meshes=metas)
     meshes_meta = info["meshes"]
     src_name = os.path.splitext(os.path.basename(info.get("source", "Model")))[0]
     n_roots = sum(1 for n in nodes if n["parent"] < 0)
@@ -355,6 +366,9 @@ def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set 
         fm = meta.get("file_material")
         if isinstance(fm, int) and 0 <= fm < len(file_mats) and file_mats[fm] is not None:
             me["fr_file_material"] = file_mats[fm].name
+        if meta.get("faces") is not None and meta.get("body_of") is not None:
+            from . import idprops                # task 0760: the part's CAD faces this body took, in its order
+            idprops.store_array(me, BODY_FACES, meta["faces"], dtype=np.int32)
         if meta.get("axes"):
             # round faces of the part, for picking joint axes with a click
             me["fr_axes"] = [v for ax in meta["axes"] for v in ax]
@@ -370,8 +384,12 @@ def prepare(cache_dir: str, progress=None, scope: str | None = None, taken: set 
         mesh_blocks[mid] = me
         if progress and k % 25 == 0:
             progress(k / total * 0.7, f"Creating part {k + 1} of {total}")
-    return Prepared(cache_dir, info, arrays, nodes, scope, plan, merge, mesh_blocks, reused, used, t_start,
+    prep = Prepared(cache_dir, info, arrays, nodes, scope, plan, merge, mesh_blocks, reused, used, t_start,
                     time.perf_counter())
+    if any(isinstance(m, dict) and m.get("bodies") for m in meshes_meta):
+        from . import bodies                    # task 0760: how many bodies a part has (the right-click reads it)
+        bodies.mark_meshes(prep)
+    return prep
 
 
 def node_matrix(n: dict) -> Matrix:
@@ -430,6 +448,10 @@ def make_objects(prep: Prepared, collection: bpy.types.Collection | None = None,
             ob[PROP_MADE_NAME] = True
         elif PROP_MADE_NAME in ob:
             del ob[PROP_MADE_NAME]
+        if n.get("split"):                             # task 0760: a part split into its bodies (how many)
+            ob[PROP_SPLIT] = int(n["split"])
+        elif PROP_SPLIT in ob:
+            del ob[PROP_SPLIT]
         parent = None
         if plan is not None and i in plan.kept:        # a weld body inside a merged sub-assembly: on its object
             parent, basis = objects[plan.owner[i]], Matrix(plan.rel[i].tolist())

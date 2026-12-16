@@ -48,6 +48,7 @@ CAD material instead; a part without a material is sorted as before.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -583,7 +584,8 @@ def clean_saved(data) -> dict:
            "floor": bool(data.get("floor", True)),
            "hidden": bool(data.get("hidden", False)),                 # task 0341
            "merge": bool(data.get("merge", False)),
-           "merge_level": merge_level(data.get("merge_level", 1))}
+           "merge_level": merge_level(data.get("merge_level", 1)),
+           "split": bool(data.get("split", False))}                   # task 0760
     try:
         mm = float(data.get("min_mm") or 0.0)
     except (TypeError, ValueError):
@@ -606,6 +608,28 @@ def merge_level(value) -> int:
     except (TypeError, ValueError):
         return 1
     return max(1, min(MAX_LEVEL, v))
+
+
+def split_names(value) -> dict:
+    """Task 0760: the parts split (True) or made one part again (False) by hand, {part name: bool}, from a stored JSON
+    text or a dict; anything else is {}."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value) if value else {}
+        except ValueError:
+            return {}
+    if not isinstance(value, dict):
+        return {}
+    return {str(k): bool(v) for k, v in value.items() if k and isinstance(v, (bool, int))}
+
+
+def split_of(data, names=None) -> dict:
+    """Task 0760: what a build splits – {"all": the import's tick, "names": the right-click choices} – from a
+    hand-over or a model's stored settings; ``names`` (a model's own, kept through every update) when given, else the
+    hand-over's."""
+    data = data if isinstance(data, dict) else {}
+    got = split_names(names) if names is not None else split_names(data.get("split_names"))
+    return {"all": bool(data.get("split", False)), "names": got}
 
 
 def merge_of(data) -> int:

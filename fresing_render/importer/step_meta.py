@@ -420,8 +420,8 @@ def scan(path: str) -> dict:
     their placed copies, colours (the body's, the faces'), material and appearance names, and the colours set on
     assembly occurrences. Unlike ``read`` it also reads files whose styles have no names (Inventor writes none).
 
-    Returns {"parts": [{"name", "count", "colour", "material", "appearance", "faces": {hex: faces},
-    "face_names": {hex: appearance}}], "occurrences": {hex: placed copies}, "occurrence_materials": {hex: {material:
+    Returns {"parts": [{"name", "count", "bodies" (its solids, a set of loose faces counting one; task 0760), "colour",
+    "material", "appearance", "faces": {hex: faces}, "face_names": {hex: appearance}}], "occurrences": {hex: placed copies}, "occurrence_materials": {hex: {material:
     copies}} (the placed parts' materials), "system": originating system, "schema",
     "seconds"}. Colours are "#RRGGBB"; counts are placed copies (a part used 4 times counts 4)."""
     t0 = time.time()
@@ -459,6 +459,7 @@ def scan_text(text: str) -> dict:
     nauo_name: dict[int, str] = {}            # occurrence -> its own name (task 0342: a part without a product name)
     shell_faces: dict[int, list] = {}
     solid_shells: dict[int, list] = {}
+    surface_models: set = set()               # task 0760: SHELL_BASED_SURFACE_MODELs (loose surfaces, one body)
 
     for m in _SCAN_ENTITY.finditer(text):
         etype = m.group(2)
@@ -530,6 +531,7 @@ def scan_text(text: str) -> dict:
                 solid_shells[eid] = _refs(a[1]) + _refs(a[2])
             elif etype == "SHELL_BASED_SURFACE_MODEL":
                 solid_shells[eid] = _refs(a[1])
+                surface_models.add(eid)
         except (IndexError, TypeError):
             continue
 
@@ -729,10 +731,22 @@ def scan_text(text: str) -> dict:
 
     item_pds = set(pd_of_item.values())
     solids: dict[int, int] = {}                # PD -> its bodies: a part of several bodies (a multi-body part, an
-    for solid in solid_shells:                 # Inventor weldment's "Welds") – task 0759: each body's colour on its
-        pd = pd_of_item.get(solid)             # own faces, as the STEP reader now reads it
+    true_solids: dict[int, int] = {}           # Inventor weldment's "Welds") – task 0759: each body's colour on its
+    surfaced: set = set()                      # own faces, as the STEP reader now reads it
+    for solid in solid_shells:
+        pd = pd_of_item.get(solid)
         if pd is not None:
             solids[pd] = solids.get(pd, 0) + 1
+            if solid in surface_models:
+                surfaced.add(pd)
+            else:
+                true_solids[pd] = true_solids.get(pd, 0) + 1
+
+    def bodies_of(pd) -> int:
+        """Task 0760: the bodies a split would make, as the reader counts them – each solid, and the loose surfaces
+        together as one more (a part of surfaces only is one body)."""
+        n = true_solids.get(pd, 0)
+        return n + 1 if n and pd in surfaced else n
     parts = []
     for pd in pdef:
         if pd in children:                     # an assembly
@@ -754,7 +768,7 @@ def scan_text(text: str) -> dict:
         app = max(appearance[pd].items(), key=lambda kv: kv[1])[0] if pd in appearance else ""
         parts.append({"name": name_of_pd(pd), "count": max(0, n - overridden.get(pd, 0)), "copies": n,
                       "colour": colour, "material": materials.get(pd, ""), "appearance": app,
-                      "faces": part_faces, "face_names": face_names.get(pd, {})})
+                      "faces": part_faces, "face_names": face_names.get(pd, {}), "bodies": bodies_of(pd)})
     return {"parts": parts, "occurrences": occurrences, "occurrence_materials": occ_materials,
             "tree": assembly_tree(pdef, nauo, nauo_name, name_of_pd),
             "system": originating_system(text[:20000]),

@@ -876,6 +876,7 @@
 "structure.paste_across",
 "structure.place",
 "structure.remove",
+"structure.split_bodies",
 "structure.tree",
 "structure.visibility",
 "usage.declutter",
@@ -2477,6 +2478,36 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Copy"
+},
+{
+"id": "structure.split_bodies",
+"title": "Split a part of several bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); One part again puts it back",
+"family": "import",
+"panel": "FRESING_PT_structure",
+"fold": "",
+"button": "fresing.split_bodies",
+"text": "",
+"prop": "",
+"guide": "split-bodies",
+"tour": [
+"bodies"
+],
+"pccheck": [
+"import.split_bodies"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Split bodies"
 },
 {
 "id": "structure.paste_across",

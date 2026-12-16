@@ -181,6 +181,22 @@
    "code": "1708ec2af8cd1119"
   },
   {
+   "id": "import.split_bodies",
+   "title": "Split a part into its bodies, the model update, One part again",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented supplier's unit saved as ONE part of 11 bodies and a loose fin (twice): Split into its bodies makes each copy a sub-assembly with a part per body in the same place, its four bolts sorted as bolts; a joint on the arm; the next revision (a bolt less, a GUARD and a bracket more) finds the same bodies again – the joint stays on the arm, 2 new and 1 missing per copy; One part again puts the unit back as one part; a small render after the split (processor, draft): judge that every body has its own colour",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "import_split_bodies",
+   "code": "b051d9fd1821cd4c"
+  },
+  {
    "id": "import.leave_out",
    "title": "Import options: small parts, bolts and sub-assemblies left out, simple bolts, floor",
    "since": "0.2.316",
@@ -6046,6 +6062,8 @@
   "ACCEL_INI",
   "AIR_POCKET",
   "ATC",
+  "BODIES_A",
+  "BODIES_B",
   "CHECKS_FILE",
   "CLASH",
   "CNC_ROUND",
@@ -6228,6 +6246,7 @@
   "import_settings",
   "import_shapes",
   "import_speed",
+  "import_split_bodies",
   "import_up_axis",
   "joint_arrows",
   "joints_cylinder",
@@ -6464,6 +6483,7 @@
    "import.again",
    "import.settings",
    "import.composite",
+   "import.split_bodies",
    "import.leave_out",
    "import.speed",
    "import.up_axis",
@@ -6935,6 +6955,7 @@
     "import.again",
     "import.settings",
     "import.composite",
+    "import.split_bodies",
     "import.leave_out",
     "import.speed",
     "import.up_axis",
@@ -7261,6 +7282,7 @@
    ],
    "tour": [
     "tour.build",
+    "tour.bodies",
     "tour.materials",
     "tour.material_picker",
     "tour.look_adjust",
@@ -7495,6 +7517,7 @@
    "import.again",
    "import.settings",
    "import.composite",
+   "import.split_bodies",
    "import.leave_out",
    "import.speed",
    "import.up_axis",

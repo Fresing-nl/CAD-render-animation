@@ -543,6 +543,10 @@ fresing_render/            the Blender extension (Python package)
                            stairs (EN ISO 14122-2/-3 numbers, the source in the docstring; ``along_wall`` = one put down;
                            ids "m1" …), floor markings (line / walkway / zone / hatch, ids "mk1" …; a walkway is a people
                            lane in ``floor_wear``); the saw-tooth roof itself is ``workshop.py``'s ``ROOFS`` "sawtooth")
+                           bodies.py (task 0760: a part of several bodies split into parts – which parts split
+                           (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
+                           else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
+                           pieces"), the counts for the Import settings)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -828,6 +832,12 @@ fresing_render/            the Blender extension (Python package)
                            ``fr_m``; wheels' joints coupled one tooth per link; default speed = the nearest cable;
                            ``set_up_test_model`` (test_tracks.step from tools/make_test_tracks.py); ops_tracks.py
                            (Add track: wheels, Enter, a link, pads, Enter), ui_tracks.py (4 Motion > Tracks and belts)
+    bodies.py ops_bodies.py  task 0760: Split into its bodies / One part again – the choice on the model root's import
+                           settings (``split``, ``split_names``), applied by a model update on the same cache
+                           (``reimport.update_model``: ``_split_pairs`` pairs the part with its new sub-assembly);
+                           ``carry_over`` moves painted faces, decals and labels to the body they sit on (or back),
+                           ``losses`` = what cannot come along, named in the window before OK; test model
+                           test_bodies_a/_b.step from tools/make_test_bodies.py
     sequence.py            Assembly sequence step (task 0100): the parts of a subassembly (hoses, chain links left
                            out; parts a joint puts on another part ride along), their places at the step's start
                            (``_WorldAt`` sets the earlier steps' joints and moves for a moment), keys as Go to pose writes
