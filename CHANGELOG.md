@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.579 – 16 Dec 2026 – The 3D view no longer goes blank (task 0747)
+
+- **The 3D view went blank and every wheel tick showed an error** ("matrix does not have an inverse"): zooming back
+  out from very close to a wall set the view's near clip to 0.01 mm, and some 240 m out the view could no longer be
+  worked out. The near clip now grows with the distance you look from (at 500 m about 2 mm), so this does not happen.
+- **A lost view puts itself right**: one wheel tick, a middle-mouse drag or Home brings it back – the line at the
+  bottom says "The view was lost: …". When even its place was lost, the view shows everything again.
+- **Show the whole model without a model** shows the workshop or terrain you made (with no model it showed one door).
+- Never an error box from the mouse over a 3D view: a view that cannot give a ray is left to Blender.
+
 ## 0.2.578 – 16 Dec 2026 – Workshop: saw-tooth roof, roof steel, mezzanines and floor markings on the page (task 0624b)
 
 - **Surroundings maker > Workshop > More, 3 Rooms**: a room's roof can be **Saw-tooth** – its **Teeth**, **Glass

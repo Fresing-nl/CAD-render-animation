@@ -3130,7 +3130,7 @@ class _Wheel:
 
 
 @line("app.view_heals", "A lost 3D view heals itself: one wheel tick puts a view that went blank right again",
-      "next",
+      "0.2.579",
       what="Task 0747: views 1 km out turned every way with the near clip of 0.01 mm that made the owner's view go blank (its "
            "matrix could not be inverted, every wheel tick raised an error), worked out as Blender does: some are lost, "
            "none with the app's near-clip floor. With a window: the main 3D view broken on purpose that way (3 km "
