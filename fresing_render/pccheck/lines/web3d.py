@@ -11,7 +11,8 @@ import os
 import re
 import time
 
-from ..checks import (CRANE_A, F, line, MILL, SEA_CABLE, SPOOL, WELDMENT, _check, _mill_scene, _ob)  # noqa: F401
+from ..checks import (CRANE_A, F, line, MILL, SEA_CABLE, SPOOL, WELDMENT, _check, _mill_scene, _ob,  # noqa: F401
+                      _tandem_beam)
 
 
 def _web_page(path: str, browser: str, query: str, seconds: float = 90.0) -> dict:
@@ -362,6 +363,93 @@ def web3d_lead_motions(ctx):
             off = float(np.abs(x[:3] - want[k][:3, 3]).max())
             _check(off <= 5e-4, f"the page's part {n} at 50 % is {off * 1000:.2f} mm off the app's")
     return f"{text}; the page at 50 % gives the app's joint values and places in {os.path.basename(browser)}"
+
+
+@line("web3d.multi_lift", "Web 3D model: a multi-crane lift on the page – both cranes, the hooks, the load, the shares",
+      "0.2.575", what="Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D "
+           "model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the "
+           "beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook "
+           "plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % "
+           "the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, "
+           "within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome "
+           "without a window with the slider at 50 %, the page gives the app's places", order=1365)
+def web3d_multi_lift(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lead_motions, ui_lifting_multi, web3d
+    from ...core import web3d as core
+    from ...core import web3d_env as env
+    from ...core import web3d_lead as lead
+    scene, ld, it, _t = _tandem_beam(ctx)
+    master = lead_motions.find(scene, it.master)
+    for x in scene.fresing.lead_motions:
+        x["position"] = 0.0
+    bpy.context.view_layer.update()
+    t0 = time.perf_counter()
+    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Beam in tandem.glb"), size=512, animation=False,
+                    light="LIVE")
+    out = job.run()
+    seconds = time.perf_counter() - t0
+    data = open(out["path"], "rb").read()
+    _check(not core.problems(data), f"the file is not valid glTF: {core.problems(data)[:1]}")
+    doc, binary = core.read_glb(data)
+    with open(out["html"], encoding="utf-8") as fh:
+        st = env.page_settings(fh.read())
+    block = st.get("lead") or {}
+    names = [m["name"] for m in block.get("motions", [])]
+    _check(master.name in names, f"the lift's slider '{master.name}' is not on the page ({names})")
+    k = names.index(master.name)
+    _check(all(m.get("menu") is False for i, m in enumerate(block["motions"]) if i != k),
+           "a crane's own phase is in the page's menu")
+    nodes = list(job._nodes)
+    have = {ob.name for ob, _n in nodes}
+    _check(ld.box.name in have, "the beam is not on the page")
+    _check(sum(1 for n in have if n.startswith("FR block sheaves")) == 2, "the hook blocks' sheaves are not on the page")
+    fol = [j for j in block["joints"] if "of" in j]
+    _check(len(fol) >= 2, f"{len(fol)} followers on the page (want the two hook swings at least)")
+    lifts = block.get("lifts") or []
+    _check(len(lifts) == 1 and lifts[0]["m"] == k, "the page holds no share bars for the lift")
+    ids = [n for _ob, n in nodes]
+    worst, worst_drum = 0.0, 0.0
+    for p in (25.0, 50.0, 100.0):
+        master.position = p
+        bpy.context.view_layer.update()
+        want = np.array([np.array(ob.matrix_world) for ob, _n in nodes], np.float64)
+        got = lead.page_places(doc, binary, block, ids, [(k, p)])
+        off = np.linalg.norm(got[:, :3, 3] - want[:, :3, 3], axis=1)
+        for (ob, _n), e in zip(nodes, off):
+            if ob.name.startswith("FR drum"):
+                worst_drum = max(worst_drum, float(e))
+                _check(e <= 0.01, f"at {p:.0f} % the drum {ob.name} is {e * 1000:.1f} mm off the app's")
+            else:
+                worst = max(worst, float(e))
+                _check(e <= 5e-4, f"at {p:.0f} % the page's {ob.name} is {e * 1000:.2f} mm off the app's")
+        for (c, t, _s, _u, _g, _st), (c2, t2, _s2, _u2, _g2, _st2) in zip(lead.lift_at(lifts[0], p),
+                                                                          ui_lifting_multi.rows(scene, it, p)):
+            _check(c == c2 and abs(t - t2) <= 0.05, f"at {p:.0f} % the page's bar for {c} shows {t:.2f} t, the "
+                   f"app's {c2} {t2:.2f} t")
+    ctx.metric("export", seconds, "s")
+    ctx.metric("page", round(os.path.getsize(out["html"]) / 1e6, 2), "MB")
+    text = (f"{len(block['joints'])} joints ({len(fol)} followers), worst {worst * 1000:.2f} mm (drums "
+            f"{worst_drum * 1000:.1f} mm), share table {len(str(lifts[0]))} characters; export {seconds:.1f} s")
+    browser = env.find_browser()
+    if not browser:
+        master.position = 0.0
+        return f"{text}; no Edge or Chrome on this PC: the page was not opened"
+    page = _web_page(out["html"], browser, f"auto=0&frames=2&places=1&lead={k}:50")
+    master.position = 50.0
+    bpy.context.view_layer.update()
+    places = page.get("places") or {}
+    _check(places, "the page gave no places")
+    for ob, n in nodes:
+        if str(n) in places and not ob.name.startswith("FR drum"):
+            x = np.array(places[str(n)], np.float64)
+            off = float(np.abs(x[:3] - np.array(ob.matrix_world)[:3, 3]).max())
+            _check(off <= 5e-4, f"in {os.path.basename(browser)} the page's {ob.name} at 50 % is {off * 1000:.2f} mm "
+                   "off the app's")
+    master.position = 0.0
+    return f"{text}; the page at 50 % gives the app's places in {os.path.basename(browser)}"
 
 
 @line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.420",

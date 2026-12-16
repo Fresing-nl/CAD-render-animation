@@ -252,6 +252,11 @@ def frame(win=None) -> None:
     size = (reg.width, reg.height) if reg is not None else (1.0, 1.0)
     maker_plan.frame_view(rv, bpy.context.scene, size)
     _frame_workshop(rv, bpy.context.scene, size)
+    try:
+        from . import view_nav
+        view_nav.floor_clip(area.spaces.active, rv)     # task 0747: a near clip that fits the view's reach
+    except (AttributeError, ReferenceError, TypeError, ValueError):
+        pass
     W["framed"] = True
     area.tag_redraw()
 

@@ -640,7 +640,7 @@ class FRESING_OT_make_estimate_start_paced(bpy.types.Operator):
 
     bl_idname = "fresing.make_estimate_start_paced"
     bl_label = "Start"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     token: bpy.props.StringProperty(options={"SKIP_SAVE", "HIDDEN"})
     key: EnumProperty(name="Graphics card", items=[(k, label, tip) for k, label, tip in CHOICES],

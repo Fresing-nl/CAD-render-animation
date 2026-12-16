@@ -800,7 +800,7 @@ class FRESING_OT_ws_from_layer(bpy.types.Operator):
             self.report({"INFO"}, "Load a DXF plan first")
             return {"CANCELLED"}
         try:
-            text = maker_workshop.from_layer(context.scene, self.layer, replace=self.how != "ADD")
+            text = maker_workshop.from_layer(context.scene, self.layer, replace=self.how != "ADD", steel=True)
         except W.WorkshopError as e:
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}

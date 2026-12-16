@@ -1,0 +1,41 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "unplanted_remarks": [
+  [
+   "joint \"Scissor lift drive\"",
+   "clash_on_the_way",
+   "look",
+   "Runs into something on the way: 'LIFT.PIN.END' goes 14.9 mm into 'LIFT.BASE.PIN' at 75\u00b0 \u2013 and 9 more pairs \u2013 only beyond what the film and the lead motions use (0\u00b0 \u2026 15\u00b0); its limits allow it"
+  ],
+  [
+   "joint \"Scissor lift drive\"",
+   "rod_stroke",
+   "look",
+   "Rod past its stroke: 'Lift cylinder' has to come out 621 mm when 'Scissor lift drive' is at 75\u00b0, its stroke is 182 mm \u2013 the rod leaves the barrel \u2013 only beyond what the film and the lead motions use (0\u00b0 \u2026 15\u00b0); its limits allow it"
+  ],
+  [
+   "cylinder \"Lift cylinder\"",
+   "rod_stroke",
+   "look",
+   "Rod past its stroke: 'Lift cylinder' has to come out 621 mm when 'Scissor lift drive' is at 75\u00b0, its stroke is 182 mm \u2013 the rod leaves the barrel \u2013 only beyond what the film and the lead motions use (0\u00b0 \u2026 15\u00b0); its limits allow it"
+  ]
+ ],
+ "limit_too_small": {
+  "said": [
+   "Limit too small: the step 'Platform to 1.5 m' of 'Lift and crank' takes 'Scissor lift drive' to 15\u00b0, its limit stops it at 10\u00b0",
+   "Limit too small: the step 'Platform to 1.5 m' of 'Lift and crank' takes 'Scissor lift drive' to 15\u00b0, its limit stops it at 10\u00b0"
+  ],
+  "remarks_while_planted": 3,
+  "repair": "Scissor lift the driving joint's highest angle 75\u00b0",
+  "remarks_after_repair": 3
+ },
+ "axis_the_wrong_way": {
+  "said": [
+   "The wrong way round: 'Four-bar drive' turns the other way than its mechanism 'Four-bar' was set up for \u2013 its links no longer meet",
+   "The wrong way round: 'Four-bar drive' turns the other way than its mechanism 'Four-bar' was set up for \u2013 its links no longer meet"
+  ],
+  "remarks_while_planted": 2,
+  "repair": "Four-bar drive the other way round (back to its mechanism's)",
+  "remarks_after_repair": 3
+ }
+}

@@ -6082,6 +6082,21 @@ def _ws_ridge_angle():
     return get, put
 
 
+def _ws_roof_put(self, value):
+    """The room's roof kind; a roof angle the new kind does not take is brought into its range in the same change (task
+    0624b: a 6° pitched roof turned saw-tooth takes 10°), so one change, one undo step."""
+    from ..core import workshop as W
+    from . import maker_workshop as MW
+    item, _ident = _ws_item(self, "room")
+    if item is None or not 0 <= value < len(_ROOF) or item.roof == _ROOF[value]:
+        return
+    change = {"roof": _ROOF[value]}
+    rng = W.PITCH_RANGE.get(_ROOF[value])
+    if rng is not None and W._is_num(item.pitch) and not rng[0] <= item.pitch <= rng[1]:
+        change["pitch"] = min(max(float(item.pitch), rng[0]), rng[1])
+    MW.set_picked(self.id_data, **change)
+
+
 def _ws_detail_get(self):
     return self.get("detail", 1)
 
@@ -6092,7 +6107,7 @@ def _ws_detail_put(self, value):
 
 
 _ROOM_SIZED = ("light_width", "parapet", "overhang", "column_bay", "column_across", "lamp_spacing", "lamp_drop")
-_ROOF = ("flat", "pitched", "mono", "open")
+_ROOF = ("flat", "pitched", "mono", "open", "sawtooth")       # task 0624b: sawtooth at the end
 _RIDGE = ("long", "short", None)
 _COLUMNS = ("none", "walls", "grid")
 _LAMPS = ("none", "highbay", "line")
@@ -6600,6 +6615,167 @@ class FRMakerOutdoor(bpy.types.PropertyGroup):
         description="What the picked ground kind is: its look, its grip for vehicles and what grows on it follow it")
 
 
+# ---- task 0624b: the Workshop tab's 7 Mezzanines and 8 Floor markings (blender/ui_maker_mezz.py) ----
+# The picked mezzanine's / marking's / stair's fields read its dict in the workshop's text and write it through
+# 0624a's change calls (one workshop change, one undo step each) – get / set, nothing stored twice, no ``update=``.
+
+def _mz():
+    from . import ui_maker_mezz
+    return ui_maker_mezz
+
+
+def _mz_num(kind, key, default, conv=float):
+    def get(self):
+        try:
+            v = _mz().value(self.id_data, kind, key, default)
+            return conv(v) if not isinstance(v, (str, bool, list, dict)) else conv(default)
+        except Exception:  # noqa: BLE001 – a redraw never stops
+            return conv(default)
+
+    def put(self, value):
+        v = conv(value)
+        _mz().set_value(self.id_data, kind, **{key: round(v, 6) if isinstance(v, float) else v})
+    return get, put
+
+
+def _mz_enum(kind, key, values, default):
+    def get(self):
+        try:
+            v = _mz().value(self.id_data, kind, key, default)
+        except Exception:  # noqa: BLE001
+            v = default
+        return values.index(v) if v in values else values.index(default)
+
+    def put(self, value):
+        if 0 <= value < len(values):
+            M = _mz()
+            if M.value(self.id_data, kind, key, default) != values[value]:
+                M.set_value(self.id_data, kind, **{key: values[value]})
+    return get, put
+
+
+def _mz_stair_num(key, default):
+    def get(self):
+        try:
+            v = _mz().stair_value(self.id_data, key, default)
+            return float(v) if not isinstance(v, (str, bool)) else float(default)
+        except Exception:  # noqa: BLE001
+            return float(default)
+
+    def put(self, value):
+        _mz().set_stair(self.id_data, **{key: round(float(value), 6)})
+    return get, put
+
+
+def _mz_stair_enum(key, values, default):
+    def get(self):
+        try:
+            v = _mz().stair_value(self.id_data, key, default)
+        except Exception:  # noqa: BLE001
+            v = default
+        return values.index(v) if v in values else values.index(default)
+
+    def put(self, value):
+        if 0 <= value < len(values):
+            M = _mz()
+            if M.stair_value(self.id_data, key, default) != values[value]:
+                M.set_stair(self.id_data, **{key: values[value]})
+    return get, put
+
+
+def _mz_turn_get(self):
+    try:
+        return float(_mz().turn_shown(self.id_data))
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def _mz_turn_put(self, value):
+    _mz().set_value(self.id_data, "mezzanine", turn=round(float(value), 6))
+
+
+def _mz_turn_auto_get(self):
+    try:
+        return _mz().value(self.id_data, "mezzanine", "turn", None) is None
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _mz_turn_auto_put(self, value):
+    M = _mz()
+    if value:
+        M.set_value(self.id_data, "mezzanine", turn=None)
+    elif M.value(self.id_data, "mezzanine", "turn", None) is None:
+        M.set_value(self.id_data, "mezzanine", turn=round(float(M.turn_shown(self.id_data)), 4))
+
+
+_MZ_ROOMS: list = []                     # the room choices (kept alive while Blender shows them)
+
+
+def _mz_room_items(self, context):
+    try:
+        rooms = _mz().rooms(self.id_data)
+    except Exception:  # noqa: BLE001
+        rooms = []
+    _MZ_ROOMS[:] = [(r.id, r.name or f"Room {r.id}", f"The room {r.name or r.id}", i) for i, r in enumerate(rooms)] \
+        or [("NONE", "No room yet", "Draw the walls first: a room appears when walls close round it", 0)]
+    return _MZ_ROOMS
+
+
+def _mz_room_get(self):
+    _mz_room_items(self, None)
+    try:
+        rid = _mz().add_room(self.id_data)
+    except Exception:  # noqa: BLE001
+        rid = ""
+    return next((i for i, it in enumerate(_MZ_ROOMS) if it[0] == rid), 0)
+
+
+def _mz_room_put(self, value):
+    _mz_room_items(self, None)
+    if 0 <= value < len(_MZ_ROOMS) and _MZ_ROOMS[value][0] != "NONE":
+        _mz().set_add_room(_MZ_ROOMS[value][0])
+
+
+def _mz_side_get(self):
+    return 0 if _mz()._S["side"] == "back" else 1
+
+
+def _mz_side_put(self, value):
+    _mz()._S["side"] = ("back", "front")[value] if 0 <= value < 2 else "back"
+
+
+_MZ = {"len": _mz_num("mezzanine", "length", 6.0), "dep": _mz_num("mezzanine", "depth", 4.0),
+       "deck": _mz_num("mezzanine", "deck", 3.0), "x": _mz_num("mezzanine", "x", 0.0),
+       "y": _mz_num("mezzanine", "y", 0.0), "rails": _mz_enum("mezzanine", "rails", ("free", "all", "none"), "free"),
+       "s_edge": _mz_stair_enum("edge", ("front", "right", "back", "left"), "front"),
+       "s_at": _mz_stair_num("at", 0.0), "s_width": _mz_stair_num("width", 1.0),
+       "s_run": _mz_stair_enum("run", ("out", "left", "right"), "out"),
+       "m_kind": _mz_enum("marking", "kind", ("line", "walkway", "zone", "hatch"), "line"),
+       "m_width": _mz_num("marking", "width", 1.2), "m_line": _mz_num("marking", "line", 0.1),
+       "m_look": _mz_enum("marking", "look", ("marking_yellow", "marking_white"), "marking_yellow")}
+# ---- task 0631c: the Water step's picked body – read from and written to the terrain's store (nothing kept twice)
+
+def _wt_get(setting, default):
+    def get(self):
+        from . import ops_maker_water as OW
+        st = OW.picked(self.id_data)
+        if st is None:
+            return default
+        if setting == "level":
+            return OW.level_of(st)
+        v = getattr(st, setting, default)
+        return type(default)(v) if v is not None else default
+    return get
+
+
+def _wt_set(setting):
+    def put(self, value):
+        from . import ops_maker_water as OW
+        OW.field_set(self.id_data, setting, value)
+    return put
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
@@ -6645,12 +6821,14 @@ class FRMaker(bpy.types.PropertyGroup):
         get=_ws("re", _ws_num, "room", "eaves", 6.0)[0], set=_WS["re"][1],
         description="How high the room's walls are at the eaves, from the floor. Its roof starts there")
     room_roof: EnumProperty(
-        name="Roof", get=_ws("rr", _ws_enum, "room", "roof", _ROOF)[0], set=_WS["rr"][1],
+        name="Roof", get=_ws("rr", _ws_enum, "room", "roof", _ROOF)[0], set=_ws_roof_put,
         description="The room's kind of roof",
         items=[("FLAT", "Flat", "A flat roof inside a parapet", 0),
                ("PITCHED", "Pitched", "Two slopes meeting at a ridge", 1),
                ("MONO", "Mono-pitch", "One slope from one wall to the other", 2),
-               ("OPEN", "No roof (a yard)", "No roof: a yard between buildings", 3)])
+               ("OPEN", "No roof (a yard)", "No roof: a yard between buildings", 3),
+               ("SAWTOOTH", "Saw-tooth", "Teeth of a long sloped face and a steep glazed face: daylight from one side "
+                                         "(north light)", 4)])
     room_pitch: FloatProperty(
         name="Roof angle", min=1.0, max=45.0, get=_ws("rp", _ws_num, "room", "pitch", 6.0)[0], set=_WS["rp"][1],
         description="How steep the room's sloped roof is, in degrees (a pitched roof 2–45°, a mono-pitch 1–30°)")
@@ -6903,6 +7081,143 @@ class FRMaker(bpy.types.PropertyGroup):
     crane_paint_runway: FloatVectorProperty(
         name="Runway", subtype="COLOR", size=3, get=_kc_paint("colour_runway"),
         description="The runway beams' and brackets' colour. The search button beside it changes it")
+    # the picked room's saw-tooth roof and roof steel (task 0624b; 0624a's settings)
+    room_teeth: IntProperty(
+        name="Teeth", min=0, max=60, get=_ws("rtt", _ws_num, "room", "teeth", 0, int)[0], set=_WS["rtt"][1],
+        description="How many teeth the saw-tooth roof has across the room. 0: one every 8 m of the room's span")
+    room_glazing: FloatProperty(
+        name="Glass angle", min=60.0, max=85.0, get=_ws("rgz", _ws_num, "room", "glazing", 70.0)[0],
+        set=_WS["rgz"][1],
+        description="How steep each tooth's glass face stands, in degrees from level (60–85°)")
+    room_saw_flip: BoolProperty(
+        name="Glass faces the other way", get=_ws("rsf", _ws_bool, "room", "saw_flip")[0], set=_WS["rsf"][1],
+        description="Turns the teeth round: the glass faces look the other way (point them north for an even "
+                    "daylight without sun)")
+    room_steel: EnumProperty(
+        name="Roof steel", get=_ws("rst", _ws_enum, "room", "steel", ("none", "rafters", "trusses"))[0],
+        set=_WS["rst"][1],
+        description="The steel under the room's roof, seen from inside. It is made in Full detail only",
+        items=[("NONE", "None", "No steel under the roof", 0),
+               ("RAFTERS", "Rafters", "Portal frames from wall to wall with purlins on them – usual under a sloped "
+                                      "roof", 1),
+               ("TRUSSES", "Trusses", "Lattice trusses with purlins – usual under a wide flat roof; a crane's rail "
+                                      "fits under them", 2)])
+    # task 0624b: 7 Mezzanines and 8 Floor markings (ui_maker_mezz.py; get / set into the workshop's text)
+    mezz_add_room: EnumProperty(
+        name="In", items=_mz_room_items, get=_mz_room_get, set=_mz_room_put,
+        description="The room Add along a wall puts the next mezzanine in (the picked room, else the first)")
+    mezz_add_side: EnumProperty(
+        name="Against", get=_mz_side_get, set=_mz_side_put,
+        description="Which of the room's long walls Add along a wall puts the next mezzanine against",
+        items=[("BACK", "Back wall", "Against the room's back long wall", 0),
+               ("FRONT", "Front wall", "Against the room's front long wall", 1)])
+    mezz_length: FloatProperty(
+        name="Length", subtype="DISTANCE", unit="LENGTH", min=1.0, max=120.0, get=_MZ["len"][0], set=_MZ["len"][1],
+        description="How long the picked mezzanine's deck is, along its long side. It grows from its middle")
+    mezz_depth: FloatProperty(
+        name="Depth", subtype="DISTANCE", unit="LENGTH", min=1.0, max=120.0, get=_MZ["dep"][0], set=_MZ["dep"][1],
+        description="How deep the picked mezzanine's deck is, across it. It grows from its middle")
+    mezz_deck: FloatProperty(
+        name="Deck height", subtype="DISTANCE", unit="LENGTH", min=1.8, max=12.0, get=_MZ["deck"][0],
+        set=_MZ["deck"][1],
+        description="How high the top of the picked mezzanine's deck is above the floor (1.8–12 m). Its stairs get "
+                    "their steps and landings from it")
+    mezz_turn: FloatProperty(
+        name="Turn", min=-360.0, max=360.0, get=_mz_turn_get, set=_mz_turn_put,
+        description="Which way the picked mezzanine's long side runs, in degrees from the floor's x axis (greyed "
+                    "while it follows the room). Typing a number lets it stand turned")
+    mezz_turn_auto: BoolProperty(
+        name="Along the room", get=_mz_turn_auto_get, set=_mz_turn_auto_put,
+        description="The mezzanine's long side runs along the room's long side (its ridge). Switch it off to type "
+                    "its own turn")
+    mezz_x: FloatProperty(
+        name="X", subtype="DISTANCE", unit="LENGTH", get=_MZ["x"][0], set=_MZ["x"][1],
+        description="Where the middle of the picked mezzanine is along the floor's x axis. Or drag it in the view")
+    mezz_y: FloatProperty(
+        name="Y", subtype="DISTANCE", unit="LENGTH", get=_MZ["y"][0], set=_MZ["y"][1],
+        description="Where the middle of the picked mezzanine is along the floor's y axis. Or drag it in the view")
+    mezz_rails: EnumProperty(
+        name="Rails", get=_MZ["rails"][0], set=_MZ["rails"][1],
+        description="Which edges of the deck get a guard rail (1.1 m with a knee rail and a toe board)",
+        items=[("FREE", "Open", "A rail on every open edge: every edge that does not stand against a wall", 0),
+               ("ALL", "All", "A rail on every edge, also against a wall", 1),
+               ("NONE", "None", "No rails (only for a picture: people need them)", 2)])
+    stair_edge: EnumProperty(
+        name="Edge", get=_MZ["s_edge"][0], set=_MZ["s_edge"][1],
+        description="Which edge of the mezzanine the stair shown here comes down from",
+        items=[("FRONT", "Front", "The deck's front long edge", 0),
+               ("RIGHT", "Right", "The deck's right short edge", 1),
+               ("BACK", "Back", "The deck's back long edge", 2),
+               ("LEFT", "Left", "The deck's left short edge", 3)])
+    stair_at: FloatProperty(
+        name="Place", subtype="DISTANCE", unit="LENGTH", get=_MZ["s_at"][0], set=_MZ["s_at"][1],
+        description="Where the stair's middle is along its edge, from the edge's middle (minus: to the left)")
+    stair_width: FloatProperty(
+        name="Width", subtype="DISTANCE", unit="LENGTH", min=0.8, max=3.0, get=_MZ["s_width"][0],
+        set=_MZ["s_width"][1],
+        description="How wide the stair is between its handrails (0.8–3 m; EN ISO 14122-3 asks at least 0.8 m)")
+    stair_run: EnumProperty(
+        name="Runs", get=_MZ["s_run"][0], set=_MZ["s_run"][1],
+        description="Which way the stair runs down from its edge",
+        items=[("OUT", "Out", "Straight away from the deck", 0),
+               ("LEFT", "Left", "Along the edge, to the left, from a landing in front of it", 1),
+               ("RIGHT", "Right", "Along the edge, to the right, from a landing in front of it", 2)])
+    mark_kind: EnumProperty(
+        name="Kind", get=_MZ["m_kind"][0], set=_MZ["m_kind"][1],
+        description="What the picked marking is. A zone and a hatched area are closed outlines (they need three "
+                    "points or more)",
+        items=[("LINE", "Line", "One painted line along the points", 0),
+               ("WALKWAY", "Walkway", "Two lines a walkway's width apart: a lane for people", 1),
+               ("ZONE", "Zone", "A closed outline round a place (a machine, a store)", 2),
+               ("HATCH", "Hatched area", "A closed area with stripes at 45°: keep clear", 3)])
+    mark_width: FloatProperty(
+        name="Walkway width", subtype="DISTANCE", unit="LENGTH", min=0.6, max=6.0, get=_MZ["m_width"][0],
+        set=_MZ["m_width"][1],
+        description="How wide the walkway is between its two lines (0.6–6 m). Only a walkway has it")
+    mark_line: FloatProperty(
+        name="Line width", subtype="DISTANCE", unit="LENGTH", min=0.05, max=0.30, get=_MZ["m_line"][0],
+        set=_MZ["m_line"][1],
+        description="How wide the painted line is (5–30 cm)")
+    mark_look: EnumProperty(
+        name="Colour", get=_MZ["m_look"][0], set=_MZ["m_look"][1],
+        description="The paint's colour (worn where people walk)",
+        items=[("YELLOW", "Yellow", "Safety yellow RAL 1023", 0),
+               ("WHITE", "White", "Traffic white RAL 9016", 1)])
+    # ---- task 0625a: where the workshop came from (blender/maker_presets.py) ----
+    source: StringProperty(
+        default="",
+        description="Where the workshop came from – a ready-made hall, a saved workshop (its folder's level, file "
+                    "and checksum) or another project – as one text. Set when one is used; the travel check reads it")
+    # ---- task 0631c: the Outdoor tab's Water step (ops_maker_water.py): the picked body and its settings
+    water_pick: StringProperty(
+        name="Picked water", default="",
+        description="The pond, lake or river picked on the Water step (its id): its settings show under the list")
+    water_level: FloatProperty(
+        name="Level", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_wt_get("level", 0.0), set=_wt_set("level"),
+        description="The height of the water's surface. A river: its water at its first point – the whole river "
+                    "moves up or down by the same amount. Rivers that end in a lake or pond follow its level")
+    water_depth: FloatProperty(
+        name="Depth", min=0.05, max=100.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_wt_get("depth", 1.0), set=_wt_set("depth"),
+        description="How deep the water is at its deepest (a pond) or in its middle (a river): the bed is dug that "
+                    "far under the water")
+    water_width: FloatProperty(
+        name="Width", min=0.5, max=1000.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_wt_get("width", 6.0), set=_wt_set("width"),
+        description="How wide the river's water is at its surface")
+    water_bank: FloatProperty(
+        name="Bank 1 :", min=0.2, max=100.0, precision=1,
+        get=_wt_get("bank", 3.0), set=_wt_set("bank"),
+        description="How steep the banks are: 1 m up for this many metres across. 3 is a gentle bank, 1 a steep one")
+    water_berm: FloatProperty(
+        name="Berm", min=0.0, max=100.0, subtype="DISTANCE", unit="LENGTH", precision=1,
+        get=_wt_get("berm", 2.0), set=_wt_set("berm"),
+        description="How wide the ring round a pond is where low ground is lifted so the pond holds its water")
+    water_dig: BoolProperty(
+        name="Dig the ground", get=_wt_get("dig", True), set=_wt_set("dig"),
+        description="Ticked: the pond's bed and banks are dug into the ground. Unticked (leave the ground as it is): "
+                    "only the ground's own hollows inside the outline fill with water")
 
 
 class FRSceneSettings(bpy.types.PropertyGroup):
@@ -7616,6 +7931,7 @@ _uf.twins(FRSea, "distance", "m", "hs", "swell_hs", "swell2_hs")
 _uf.twin(FRSea, "from_deg", "angle", "°")
 _uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
 _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
+_uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
 _uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")
 _uf.twin(FRAnimBlock, "speed_mms", "feed", "mm/s")        # a slide: mm/s in Metric, in/min in Imperial

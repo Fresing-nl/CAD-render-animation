@@ -217,13 +217,17 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   House Planner is on the owner's personal account) and GitHub queues first come, first served. Runs on `main` and the
   catch-up – or full run, when its push must run full (task 0466) – of the task holding the claim run every job at
   once; every other run (lane runs, a branch's `[full run]` pushed before the claim) also runs every job at once when
-  they fit in the slots free beyond a reserve, else what is free (at least 10) – the precheck's "Width" line says
-  which. **The slots are measured at every run (task 0653):** when jobs have waited over a minute for a runner, the
-  number GitHub runs at that moment is the ceiling (at least 60) and work in progress is sized against it; no waiting
-  jobs = 500. Nothing is stored – the day GitHub lifts its limit (GitHub support, ticket #5132294: 180 standard jobs at once until 15 Dec; raised to 360, ramping up – full 360 no later than 17 Dec 2026 18:02 UTC; 500 automatically once the new enterprise account has billing history. One shared pool for Linux + Windows + macOS jobs and for every repository – public and private – in every organization of the enterprise `fresing`: CI in a private repository takes slots from this one) the next run goes
-  full width, and the merge path always asks for every job. Every run's summary says it ("Jobs at once").
-  `python3 tools/ci_usage.py --since <time>` measures where the slots went (its "Jobs at once" table: per hour the most
-  running, and the first hour with more than 100). (Helper runs, task 0466, widened narrow runs while there were 60 slots; task 0583a removed them.)
+  they fit in the slots free beyond a reserve, else what is free (at least 60, task 0752) – the precheck's "Width" line
+  says which. **The slots are measured at every run (task 0653):** when jobs that nothing of ours holds back (a precheck,
+  a build, a verdict, a job of `main`, of a run started by hand, of the claim holder's run, of another repository) have
+  waited over a minute for a runner, the number GitHub runs at that moment is the ceiling (at least 60) and work in
+  progress is sized against it; none waiting = 500. **A matrix job held back by its own run's `max-parallel` is listed
+  as `queued` by GitHub (task 0752)**: it is "held back by us" – never a ceiling, never a busy slot (counting them made
+  each narrow run make the next one narrow: 15 Dec evening, branch runs 75 – 110 min). Nothing is stored – the day GitHub lifts its limit (GitHub support, ticket #5132294: 180 standard jobs at once until 15 Dec; raised to 360, ramping up – full 360 no later than 17 Dec 2026 18:02 UTC; 500 automatically once the new enterprise account has billing history. One shared pool for Linux + Windows + macOS jobs and for every repository – public and private – in every organization of the enterprise `fresing`: CI in a private repository takes slots from this one) the next run goes
+  full width, and the merge path always asks for every job. Every run's summary says it ("Jobs at once": on a runner ·
+  waiting for GitHub · held back by us). `python3 tools/ci_usage.py --since <time>` measures where the slots went (its
+  "Jobs at once" table: per hour the most on a runner, the waiting and the held back then, and the first hour with more
+  than 100). `tasks/0752/replay.py` replays an evening of runs under a width rule (how `WIP_MIN` 60 was chosen). (Helper runs, task 0466, widened narrow runs while there were 60 slots; task 0583a removed them.)
 - **Documentation-only pushes are cheap.** A push that changes only `docs/`, `CHANGELOG.md`, `CLAUDE.md`,
   `README.md`, `TASKS.md`, `tasks/` and at most the version line of the two version files, on top of a commit
   whose run is green, runs mode **docs**: build, tooltip check, guide and their tests, a few minutes.
@@ -1202,13 +1206,16 @@ first job, `precheck`, picks the **mode** of the run (`ci_status.py` prints it):
 **Width (task 0400; 500 slots since task 0583a):** the precheck also gives each matrix its `max-parallel` (output
 `par`): the merge path (`main`, the claim holder's catch-up or full run (task 0466), a run started by hand) runs every
 job at once; a work-in-progress run too when its jobs fit in the slots free beyond a reserve (`MERGE_RESERVE` 55 while a
-claim is held – one merge run plus main's chain –, else `IDLE_RESERVE` 30), else what is free, at least `WIP_MIN` 10
-(`ci_precheck.share`; `job_census` counts the organization's jobs running or queued outside this run). **Task 0653:**
-the slots are not taken as 500 blindly – every precheck measures them: jobs waiting over `WAIT_SEEN_S` (60 s) while
-others run make the number running the ceiling seen (`slots_seen`: at least `CEILING_FLOOR` 60, never above `SLOTS`);
-none waiting = `SLOTS`. Never stored or carried to the next run, so a lifted limit shows at once; the merge path is
+claim is held – one merge run plus main's chain –, else `IDLE_RESERVE` 30), else what is free, at least `WIP_MIN` 60
+(task 0752, chosen by replaying 15 Dec's evening, `tasks/0752/replay.py`: at 10 a run that started narrow crawled ~110
+min; `ci_precheck.share`). `job_census` = `open_runs` (the API) + `census_of` (the count): busy = the organization's
+jobs on a runner or waiting for GitHub outside this run; a work-in-progress run's matrix job queued over `WAIT_SEEN_S` is
+**held back by us** (GitHub lists it `queued`) – not busy, not evidence. **Task 0653:** the slots are not taken as 500
+blindly – every precheck measures them: jobs that nothing of ours holds back (`never_held`: single jobs, main, by hand,
+the claim holder's push run, other repositories) waiting over `WAIT_SEEN_S` (60 s) while others run make the number
+running the ceiling seen (`slots_seen`: at least `CEILING_FLOOR` 60, never above `SLOTS`); none waiting = `SLOTS`. Never stored or carried to the next run, so a lifted limit shows at once; the merge path is
 never narrowed (it is our standing test of the limit). The summary line "Jobs at once" (a notice when a ceiling is
-seen) says what GitHub gave and this run's width. Its warnings (a second `[full
+seen) says apart what is on a runner, waiting for GitHub and held back by us, and this run's width. Its warnings (a second `[full
 run]`, a catch-up without the claim, a claim sitting after a green run) show in the run summary and as annotations;
 they never fail a run. **Helper runs** (task 0466: a second run on the same commit that took a narrow run's held-back
 groups, `tools/ci_helper.py`, twin steps in every job) existed until task 0583a; with 500 slots they were removed.
@@ -1448,6 +1455,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   hooks, the next free number – never a renumber (Blender stores the number; `tests/data/compat/fields.json` holds them).
   Its fields still go at the end of `FRAnimBlock` in `props.py`. No `kind ==` branch in `animation.py`, `ui_motion.py`
   or `ops_motion.py`; ask the kind (`steps.get(b.kind)`) or a flag (`steps.ids(motion=True)`).
+- **A button that changes the project has an undo step** (task 0722): `bl_options` with `UNDO` (`{"UNDO", "INTERNAL"}`
+  for a button without a redo box), or a push of its own (`ops_panels.undo_step`), or Ctrl+Z kept away while a job runs
+  (`longjob.swallow_undo`). `tests/test_undo_rule.py` reads every `fresing.*` operator and fails on one that can add or
+  remove a datablock, bake or clear keys without a step; a button that only makes something for a moment says why in
+  its `EXCEPTIONS` (a stale line fails too). `python3 tests/test_undo_rule.py` prints the path it found.
 - **Declared on the operator's class** (task 0585c; never a list in `lock.py` or `form_window.py`): an operator that
   must still work in the Client view says why in its own class body, `fr_client_view = "<why it is safe>"` (no line =
   refused there, as before; `lock.ALLOWED` is built from them at register, `ALLOWED_PREFIXES` stays); a dialog says
@@ -2238,6 +2250,12 @@ the release → Delete); the next run on `main` publishes it again.
 - Never write `[skip ci]` in a commit you fast-forward `main` to: GitHub then starts no run for that push, so no
   release follows (task 0403's merge of a queue-only `main`). Recover as for a task-list-only push: a documents change
   on top (a docs run, then the release jobs).
+- **GitHub lists a matrix job held back by its run's `max-parallel` as `queued`** (task 0752): created when the matrix
+  opens, `started_at` = `created_at`, no runner – indistinguishable in the API from a job waiting for a runner. The
+  width rule took those as "GitHub makes jobs wait" and as busy slots, so each narrow run made the next one narrow
+  (15 Dec 2026 evening: branch runs 75 – 110 min while `main`'s 145 jobs started within seconds). Judge GitHub's limit
+  only by jobs nothing of ours holds back (`ci_precheck.never_held`, single jobs). Jobs waiting on `needs` are not
+  listed at all until their needs are done.
 - **A speed check is written steady (task 0745).** A test piece runs four pytest workers (and their helper programs) on
   four cores of a runner that may be a slower processor, so the clock time of the same work swung 2 x: `main` went red
   on the drum's wind speed (1.64 s against 1.5 s) while the code was as quick as on 4 Dec (0.84 s), and a plan's 0.46 ms
@@ -2247,4 +2265,10 @@ the release → Delete); the next run on `main` publishes it again.
   never one or the median, (4) scaled by the yardstick of `tests/steady.py` (`steady.best`, `steady.scaled`: the
   limit stays seconds on the web machine), and never compare processor work with a sleep's clock time. A real-app wait
   waits for the thing itself with a generous end, not a fixed time. Prove it twice: it still fails with the app made
-  slow on purpose, and passes 30 times beside four busy processes.
+  slow on purpose, and passes 30 times beside four busy processes. Task 0745b: in Blender time this thread
+  (`clock=time.thread_time`, or `steady.own_cpu` = this thread + child programs that ended, e.g. an import's reader) –
+  Blender's idle worker threads spin and counted ~1.9 x the clock for a workshop made among 25,000 objects; one-shot work:
+  `t0 = steady.start(...)` … `steady.since(t0)`; long work on Blender's threads (a tour set, a clash check): the clock
+  on the yardstick (`steady.scaled(clock, steady.yard())`); a ~1 ms effect inside a threaded update cannot be clocked
+  steadily – count what makes it cheap instead (the sea view cut). A check that something is *never waited for* keeps
+  the clock.
