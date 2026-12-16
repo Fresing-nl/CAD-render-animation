@@ -10,7 +10,7 @@ task 0727 · claude/cad-render-task-0727-5by6kn · queued 16 Dec 03:33 · seen 1
 task 0532d · claude/sweet-cannon-nicsh0 · queued 16 Dec 03:37 · seen 16 Dec 07:43
 task 0657c · claude/task-0657c-cad-render-p0z4sc · queued 16 Dec 03:43 · seen 16 Dec 07:44
 task 0751 · claude/cad-render-task-0751-1hrjoz · queued 16 Dec 03:45 · seen 16 Dec 07:37
-task 0655d · claude/stoic-shannon-2kgxgu · queued 16 Dec 03:45 · seen 16 Dec 07:36
+task 0655d · claude/stoic-shannon-2kgxgu · queued 16 Dec 03:45 · seen 16 Dec 07:48
 task 0611 · claude/vigilant-lamport-2smww5 · queued 16 Dec 04:37 · seen 16 Dec 07:43
 task 0628c · claude/happy-babbage-m8u844 · queued 16 Dec 05:40 · seen 16 Dec 07:41
 
