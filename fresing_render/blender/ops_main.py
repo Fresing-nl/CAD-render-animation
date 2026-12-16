@@ -1019,6 +1019,7 @@ class FRESING_OT_preview(bpy.types.Operator):
     bl_idname = "fresing.preview"
     fr_client_view = "renders a picture or a video – changes nothing in the model"
     bl_label = "Live preview"
+    bl_options = {"UNDO"}             # task 0722: world.apply may make the world (a datablock)
 
     def execute(self, context):
         scene = context.scene

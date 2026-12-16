@@ -44,7 +44,7 @@ bits). Lane: Lifting. Prototype: branch `prep/0657-company-slings` (take `core/s
 
 # 0657a – Company sling tables: the core
 
-**Who:** worker · **Status:** waits for 0655b merged (lead, 15 Dec: the same core files) · **Branch:** `task/0657a-sling-tables-core`
+**Who:** worker · **Status:** done (0.2.573, 16 Dec) · **Branch:** `claude/wonderful-edison-6hz8eu`
 **Model:** Opus · effort Medium · **Area:** NEW `core/sling_standard.py`; `core/lifting_library.py`,
 `core/lifting_wrap.py`, `core/lifting_shapes.py`, `core/lifting_pictures.py`, `core/gear_points.py`,
 `core/lifting_gear.py`, `core/lifting_set.py` (format note)
@@ -76,13 +76,46 @@ visible changes yet, except F1 (a sling between EN steps shows EN's step colour 
       stripes in the drawn mesh.
 - [ ] F1 is visible, so the task **raises the version** (CHANGELOG: "A sling between two colour steps is drawn in its
       step's colour – before, light grey in the 3D view").
-- [ ] Report below.
+- [x] Report below.
 
 ## Not in this task
 
 Any Blender file; the gear window (0657b); the table window (0657c). Chains / wire ropes (Q7).
 
----
+## Report (0657a)
+
+**What changed** (core only, no Blender file):
+- NEW `core/sling_standard.py` (the prep's prototype, finished): the table format (DESIGN §2.1) as a lifting library
+  item `sling_standard` (written as 1.1, kept out of `KINDS_1_1`); **a `default` row per kind** (owner's Q4 –
+  `Standard.default_row`: the marked row, else 2 t, else the row nearest 2 t); refusals in words for every field (a
+  second default, `id`, `label`, whole-number `version` / `stripes`, too many rows); `chain` / `wire_rope` blocks
+  refused with "comes in a later version" (room for 0657e, Q7); `choose`, `look`, `stamp`, `newer` (now: any changed
+  key of the row – colour, sizes, eye, stripes), `size_choices`, `en_colour`.
+- **Q5 one shade per EN colour:** `sling_standard.NAMES` is the only EN table – `lifting_shapes.SLING_COLOURS` and
+  `lifting_pictures.SLING_RGB` are made from it (the 3D view's wrap was a darker "used" shade). `lifting_pictures`
+  `SHAPES_VERSION` 3 → 4 so the cached pictures are drawn again. **Not yet:** `blender/lifting_rig._mat` (a straight
+  round-sling leg's RAL map) – a Blender file, for 0657b.
+- **F1:** `lifting_gear._round_colour` (round and web sizes), `lifting_pictures.sling_colour`, `gear_points.as_gear`
+  all use `en_colour` (the step at or below; a 2.5 t sling was light grey in the 3D view and Rigging).
+- **F4:** `lifting_wrap.Sling.stripes` / `WrapPath.stripes` (in `data()` only when given), `sling_of` reads a node's
+  `colour`, `eye`, `stripes`; `lifting_shapes.sling_stripes` takes the path's own.
+- `core/lifting_set.py`: the format note for the stamped keys.
+
+**Tested:** `tests/test_sling_standard.py` 49 tests (the prototype's 24 widened: 27 broken copies each refused by
+`read` and by the library in the same words, the Default row, a table written and read back, one shade everywhere, F1
+in every reader, a stamp never changes `numbers`, `newer` per changed key, a stamped web sling solved on a pipe → JSON →
+drawn: own 5 / 0 stripes in the mesh, EN 2). Locally (web machine, 4 cores) every lifting / gear / sling / wrap /
+shapes / picture test file: 3,713 passed in 16 min.
+
+**Runs (4):** `[full run]` 1 red – `test_colour_inventory` wanted a row for `sling_standard.py`'s colour table (fixed:
+`tools/colour_inventory.py`). `[full run]` 2 red only in `test_lead_dropdown`'s draw-time check (clock time; 5.1 – 6.5 ms
+vs 5.0 on four attempts of the one job, 0.8 – 1.2 ms on the web machine on branch and main alike, also in its whole piece)
+– **written steady** as CLAUDE.md §8 (task 0745) asks: processor time, best of 3, scaled by `tests/steady.py`; still fails
+with ~5 ms of extra work in the drawing, passed 8 / 8 beside four busy processes. `[full run]` 3 green (49655166701; 108
+min – GitHub gave ~7 runners at a time that evening). Catch-up of 0.2.573 green (49675382059, 13.7 min).
+
+**Open:** 0657b – `lifting_rig._mat` on `NAMES` (finishes Q5 for straight legs), the Size row, stamping on drop;
+0657c the window.
 
 # 0657b – Company sling tables: in the gear window
 

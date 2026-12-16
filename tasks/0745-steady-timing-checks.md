@@ -114,3 +114,106 @@ replaced on the branch.
   (-47.48217 vs -47.48219) – a tolerance question for its lane.
 - Subagents: none.
 
+
+## 0745b – every tight clock check in `tests/` (follow-up; the brief was the owner's start sentence)
+
+**Who:** worker · **Status:** done · **Branch:** `claude/zealous-keller-wxnatz` · **Model:** Opus · effort Medium ·
+tests only, no app code, no version.
+**Why:** 0700's catch-up went red 3 x on `test_lead_dropdown.py::test_the_menu_draws_fast_with_many_lead_motions_and_reads_only`
+(5.6 / 6.0 / 5.8 ms against 5.0) although 0700 does not touch lead motions.
+
+### 1. The menu did not get slower
+
+Same test, same 4-core web machine, interleaved: 0.78 – 0.95 ms on 0.2.512 (58ad813d, 13 Dec, the version that brought
+the test) and 0.91 – 1.00 ms on 15 Dec's `main`. The draw code (`ui_lead_motions.draw_menu`) changed since only in
+0695 / 0579f's wording. The red runs were the clock of a busy runner (~6 x the draw's own time).
+
+### 2. The inventory
+
+An AST pass over `tests/` found **147 asserts** that compare a clock difference with a limit (96 files), plus ~25 that
+time through a helper (`_best`, `_ms`, `_timed`, `best_of` … in 12 files). Every passing assert's measured value was
+logged (pytest's assertion-pass hook) in one run of all those files with 4 workers on 4 cores, as a GitHub piece runs:
+
+| Kind | Count | What was done |
+| --- | --- | --- |
+| Waits: a helper / reader / browser / folder must end or answer within N s (`test_demo_cancel`, `test_importer`, `test_mesh_reader`, `test_updates`, `test_clash_pool`, `test_locations*`, `test_liquid_independent`, `test_weld_pool`, `test_web3d_read_page`, `test_stress`, `test_crash_hunt_small_0684`, `test_backups_blender` …) | ~60 | left: they measure a wait, which only the clock sees (`test_locations_independent`'s "left out quickly", 0.45 of 1.0 s, catches a 2 s simulated wait) |
+| Generous: ≥ ~5 x margin under that load (most at 10 – 1000 x), and guards against a missing cap (`test_plan_terrain_0701`, ~4 x, a cap missing never ends) | ~80 | left as they are |
+| **Tight: < ~5 x margin under load, or two clock times compared with each other, or red on GitHub** | **32 checks in 27 files** | **changed** (below) |
+
+### What changed (limits unchanged)
+
+`tests/steady.py` got `clock=` on `timed` / `best` (`time.thread_time` in Blender), `own_cpu` (this thread + child
+programs that ended – an import's reader), `yard()`, `start()` / `since()` (one-shot work: processor seconds on the
+yardstick) and `Clock`. Measured why thread time in Blender: a workshop made among 25,000 objects counted ~1.9 x its
+clock in `process_time` (idle worker threads spin), less on a busy machine.
+
+| Check(s) | Measured here, 4 workers (limit) | Now |
+| --- | --- | --- |
+| `test_lead_dropdown` menu draw | 1.06 ms (5.0); 5.6 – 6.0 on GitHub | thread time, best of 5 rounds of 20, yardstick |
+| `test_cable_lay_0374_independent` 2 x 4,500 moments | 0.48 / 0.64 s (1.2) | processor time, best of 3, yardstick |
+| `test_cable_sea_side_0408_independent` tipping gutter; spline x 4 seeds; faceted coil | 0.49 (1.5); 3.8 / 2.8 (15) | best of 3 / once, yardstick |
+| `test_cable_speed` one moment vs arrays | 0.086 < 0.5 x 0.33 s | best of 5, interleaved (a ratio: no yardstick) |
+| `test_catenary_current` build + live | live 35 ms (150) | build once, live best of 3 rounds, yardstick |
+| `test_cut_normals`, `test_flex_fit`, `test_motion_fixes` | 2.9 x, 2.6 x, 4.2 x | best of 3, yardstick |
+| `test_flex_core::test_speed` (`_best` + 5,000 hoses) | t20 3.4 x, ttyp 4 x | `_best` = steady, the long ones once |
+| `test_gcode_accel` planner vs reading | 1.4 x (difference of two) | best of 3, interleaved |
+| `test_lightmap` 200k triangles; 16,000 boxes | 3.2 s (5.0) | once, yardstick |
+| `test_mesh_faces` 100k, isolated, 1 M (FR_SLOW) x 2 | 1.36 s (4.0) | once, yardstick |
+| `test_paths_core` frames (+ ratio 8 x frames), 300 m route, 300 m cable | 1.3 x ratio; 1.66 s (5.0) | best of 3 / interleaved / once |
+| `test_scatter_breakers` 260 m site + erase | 0.41 s (1.5) | once, yardstick |
+| `test_hide_viewport` hide vs flags vs a search (Blender) | difference of three | thread time, best of 5 x 300 / 3 x 100 |
+| `test_material_picker`, `test_tagged`, `test_tree_maps` (Blender) | 3.2 x, 3.2 x, 3.7 x ratio | thread time, best of 3 |
+| `test_maker_doors` 25k scene, `test_maker_cranes` crowd, `test_screens`, `test_screen_models` | **1.2 x** (7.15 s of 8.6), 3.4 x, 3.4 x, 1.9 x | `own_cpu`, yardstick |
+| `test_mesh_import_fixes` update vs import (reader child programs) | 1.4 x | `own_cpu` (a ratio) |
+| `test_moving_lowering` clash check; `test_tour_clash` per set | 48 s (60) idle **and** busy; crane 92 – 101 s (150) | the **clock on the yardstick** – work on Blender's threads and waits for the reader: thread time left 40 % out, processor time added 25 %; busy neighbours moved them < 10 % |
+| `test_sea_view_cut::test_cost_of_the_view_cut` | **red here** (19.7 – 17.7 ms against +1.5) | see below |
+
+**The sea view cut** could not be timed steadily: the cut is ~1 ms of a ~9 ms update that runs on Blender's threads –
+15 % of its processor time, hidden on the clock by idle cores (idle 7 – 15 %, beside busy processes 6 – 17 %), and the
+per-point Live way it guards against (+2.3 ms in the module's text) measured 13 – 20 %, overlapping. So the decisive
+check is now **counted**: the waves' sea and hull foam use the Stored way, one stored offset per point. The clock keeps
+a coarse share (with < 1.5 x without, measured beside it): a copy of the mesh per frame (the Exact way on the sea)
+was 57 x. *For the lead: this is the one check whose clock limit is looser – the count replaced it.*
+
+### Proofs (4-core web machine)
+
+**(a) The app made slow on purpose** (a pytest plugin: after each call of the measured app function, (k - 1) x its own
+time of processor work on the same thread; nothing repeated): **all 32 red**. 26 at the first factor; 6 needed a larger
+one than their idle margin (x 7 – 12). Ratios: made to grow with the square of the work (`solve_frames`) or of the
+scene's objects (`tree_maps.children`), only the one side slowed (`hang_off` with `SMALL`, `gcode.read` with `accel`).
+The sea view cut: the Live way forced on the sea -> red at the count. The tour box: `tour.build_all` x 50 -> 150 s on the
+yardstick -> red; the lowering's clash check x 2 -> 76 s (60) -> red.
+
+**(b) Beside four busy processes** (each a loop of the yardstick's work): on this web machine, each round all of them in one pytest process while four
+other processes run the yardstick's work without pause:
+
+| Checks | Rounds | Result |
+| --- | --- | --- |
+| the 30 short / Blender ones (all but the tour box and the lowering) | 27 (1 + 26; the session's machine was restarted in round 27) | **27 / 27 green**, 213 – 237 s a round |
+| the tour box (`crane`, `toolpath`) + `test_moving_lowering` | 2 | **2 / 2 green**, ~300 s a round |
+
+Before the change, the same load made `test_sea_view_cut` red (above) and `test_maker_doors` was red on this machine
+even without load.
+
+### Found on the way (for the lead, app code – not changed here)
+
+- **Making the workshop with its 7 doors among 25,000 objects got ~45 % slower since 0.2.512**: the same steady test,
+  same machine: 4.9 – 5.1 s on 58ad813d (13 Dec), 7.2 s on 15 Dec's `main` (limit 8.6; 0622's own number 4.3 s). On the
+  clock of this (25 % slower) web host the old check already failed (8.97 s). Worth a look in the workshop lane (0699 /
+  0700 / 0624 touched `maker_workshop.py` since).
+- The web host of this session was ~25 % slower than 15 Dec's (yardstick 0.100 s against `Y_REF` 0.080): every clock
+  limit set on the web machine is that much tighter here – the yardstick takes it out.
+
+### Runs
+
+| Run | What | Result |
+| --- | --- | --- |
+| 49663341243 | lane run of the change | green, 17 jobs, 11.6 min |
+| 49666846173 | `[full run]` (8ce1f6eb) | green, 150 jobs; 109.5 min, most of it waiting for runners |
+| 49690481454 | lane run of the land step's merge (`test_lead_dropdown.py` conflicted with 0657a's steady version of the same check, landed the same day: kept this task's thread time and 5 tries, the comment names both) | green, 17 jobs, 12.6 min |
+| 49692492820 | `main` after the fast-forward (c43c4b77) | green, full, 153 jobs, 11.4 min |
+
+3 test runs, no red one. A docstring fix in `tests/steady.py` (the `own_cpu` example) was left out to save a run; the
+right figure (~1.9 x) is in CLAUDE.md section 8.
+
+- Subagents: none.

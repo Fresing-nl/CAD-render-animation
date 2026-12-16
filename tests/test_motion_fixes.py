@@ -9,6 +9,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import sequence as core
 from fresing_render.core import vessel_motion as core_vm
 
@@ -107,9 +109,8 @@ def test_vectorised_plan_matches_the_pair_by_pair_one(direction, seed):
 def test_plan_of_260_parts_is_quick():
     parts = _boxes(260, 7)
     st = core.Settings(direction="AXIS", axis=(0.0, 0.0, 1.0))
-    t0 = time.perf_counter()
-    core.plan(parts, st, _Blocked(parts))
-    took = time.perf_counter() - t0
+    took, y = steady.best(lambda: core.plan(parts, st, _Blocked(parts)))   # task 0745b: processor time, best of 3,
+    took = steady.scaled(took, y)                                          # on the yardstick
     assert took < 0.5, f"{took:.2f} s"            # pair by pair (0.2.92): 1.5–3.9 s on the web machine
 
 

@@ -261,6 +261,12 @@ the deck machine, the hull – in projects of their own and put them together he
 4. Click **Add**. The models are selected and **Move / turn** opens: type where they go, or use **Move by**. The
    window's last line says what came along and what was left out. **Ctrl+Z** takes it all away again in one step.
 
+- **Workshops** (made in the Surroundings maker): under the recent projects, **Saved workshops** lists the workshops
+  saved in your Surroundings folders (Mine, Department, Company) with a small picture from above; and a picked project
+  that has a workshop shows a row **Workshop · 2 rooms · 40.0 × 22.0 m …** under its models. Tick it like a model.
+  **Beside what is there** ticked puts the workshop round the machine; off, it keeps its own place. When this project
+  has a workshop already, choose **Replace it** or **Add to it** (a hall built onto the side shares its wall) just above
+  **Add**. Models and workshop come in together, in one Ctrl+Z step; the machine never moves.
 - **Only what you ticked comes in.** The other project's other models never enter this one, so bringing one module
   into a big ship takes seconds, not minutes.
 - **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The

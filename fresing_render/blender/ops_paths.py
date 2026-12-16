@@ -655,6 +655,13 @@ class FRESING_OT_cable_let_go(_NeedsOn, bpy.types.Operator):
 
 
 
+def _undo_step(message: str) -> None:
+    """Task 0722: a stopped re-bake takes the Build off (keys cleared) and ends CANCELLED, which pushes no step of its
+    own: push one, so Ctrl+Z next finds the project as its last step says."""
+    from . import ops_panels
+    ops_panels.undo_step(message)
+
+
 class FRESING_OT_rebake(bpy.types.Operator):
     """Works the built hoses, drag chains and cables into the sea out again after the sea, the vessel motion, its
     speed or the water level changed. It starts by itself; press Cancel (or Esc) to stop it – the built animation is
@@ -663,7 +670,7 @@ class FRESING_OT_rebake(bpy.types.Operator):
     bl_idname = "fresing.rebake"
     fr_client_view = "cables follow a sea change the Client view may make"
     bl_label = "Work the cables out again"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     flex: bpy.props.BoolProperty(default=False, options={"SKIP_SAVE"})
     cables: bpy.props.BoolProperty(default=False, options={"SKIP_SAVE"})
@@ -729,6 +736,7 @@ class FRESING_OT_rebake(bpy.types.Operator):
             self._gen.close()
             self._stop(context)
             rebake.cancelled(context.scene)
+            _undo_step(rebake.CANCELLED)
             self.report({"WARNING"}, rebake.CANCELLED)
             return {"CANCELLED"}
         if event.type != "TIMER":
@@ -747,6 +755,7 @@ class FRESING_OT_rebake(bpy.types.Operator):
         except Exception as exc:  # noqa: BLE001 - say what went wrong, never leave it "running"
             self._stop(context)
             rebake.cancelled(context.scene)
+            _undo_step(rebake.CANCELLED)
             self.report({"ERROR"}, f"The cables could not be worked out again ({exc}): {rebake.CANCELLED}")
             return {"CANCELLED"}
         self._status(context)

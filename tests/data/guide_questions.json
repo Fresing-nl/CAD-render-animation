@@ -200,5 +200,8 @@
  ["render is black", ["render-problems", "graphics-card"]],
  ["vessel at work step", ["vessel-work-step"]],
  ["kabel", ["cables", "hoses", "draw-chain"]],
- ["select the part behind", ["pick-from-list"]]
+ ["select the part behind", ["pick-from-list"]],
+ ["workshop without a model", ["surroundings-first"]],
+ ["render the place before the machine is imported", ["surroundings-first"]],
+ ["multi-crane lift on the 3d page", ["web3d-multi-lift"]]
 ]

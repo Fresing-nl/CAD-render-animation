@@ -61,8 +61,9 @@ Pick the thing in the view or in its list, then:
 - **3 Rooms – Roof**: trapezoid sheet, roof sandwich panels, corrugated sheet, bitumen, corrugated fibre cement;
   **Floor**: power-floated concrete, grey or green epoxy.
 - **4 Doors and windows – Door** (roller slats, sectional panels, steel door) or **Glass** (clear, opal).
-- **8 Building – Weather**: **New** (clean, as built), **Used** (a few years: dirt at the foot, faint streaks, worn floor
-  lanes – the standard) or **Old** (rain streaks, faded paint, rust at the edges, moss on the roof).
+- **10 Building – Weather**: **New** (clean, as built), **Used** (a few years: dirt at the foot, faint streaks, worn floor
+  lanes – the standard) or **Old** (rain streaks, faded paint, rust at the edges, moss on the roof). The doors age with
+  the hall – leaves, frames, slats and panels –, also a door you add later.
 
 The button beside a look is its **colour**: type a RAL number or name (7016, anthracite) in its list, or pick
 **Standard colour of the look**; brick has five tones instead (red, brown, yellow, grey, dark). Concrete, bitumen, fibre

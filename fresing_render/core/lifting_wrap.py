@@ -128,6 +128,7 @@ class Sling:
     colour: str = ""
     grade: int = 0
     eye: float = 0.0           # web sling: a sewn eye's length
+    stripes: int | None = None  # web sling: a company's own tracer stripes (task 0657a; None = one per tonne)
 
     @property
     def mu(self) -> float:
@@ -187,6 +188,13 @@ def sling_of(node: dict, lookup=None) -> Sling:
             s.diameter = 2.0 * s.strand_width / math.pi
     if isinstance(node.get("thickness"), (int, float)) and k != "chain":
         s.thickness = float(node["thickness"]) / 1000.0
+    from . import sling_standard as SS                   # task 0657a: a table's row stamped into the node
+    if k != "chain" and SS.is_colour(node.get("colour")):
+        s.colour = node["colour"].strip()
+    if k == "web_sling" and SS._num(node.get("eye")) and node["eye"] > 0:
+        s.eye = float(node["eye"]) / 1000.0
+    if k == "web_sling" and SS.whole(node.get("stripes")) and 0 <= node["stripes"] <= SS.MAX_STRIPES:
+        s.stripes = int(node["stripes"])
     return s
 
 
@@ -1247,6 +1255,7 @@ class WrapPath:
     lean: float = 0.0
     rating: WrapRating | None = None
     notes: list = field(default_factory=list)
+    stripes: int | None = None  # task 0657a: a web sling's own tracer stripes (a company's table); None = by its WLL
 
     def data(self) -> dict:
         """The plain (JSON) form."""
@@ -1263,6 +1272,8 @@ class WrapPath:
                   "rating": None if self.rating is None else self.rating.data(), "notes": list(self.notes)})
         for k in ("strand_width", "lay_width", "thickness", "diameter", "length", "wll", "lean"):
             d[k] = float(d[k])
+        if self.stripes is not None:                    # task 0657a: only when the table gave its own (additive)
+            d["stripes"] = int(self.stripes)
         return d
 
     @classmethod
@@ -1279,7 +1290,8 @@ class WrapPath:
                    [{**c, "at": ar(c["at"])} for c in d.get("corners", [])],
                    {k: ar(v) for k, v in d["plane"].items()}, ar(d["pose"]), float(d.get("lean", 0.0)),
                    None if r is None else WrapRating(r["wll"], r["factor"], r["words"],
-                                                     [tuple(c) for c in r["checks"]]), list(d.get("notes", [])))
+                                                     [tuple(c) for c in r["checks"]]), list(d.get("notes", [])),
+                   d.get("stripes") if isinstance(d.get("stripes"), int) else None)
 
     def world(self) -> np.ndarray:
         """The middle line in the hanging world."""
@@ -1358,7 +1370,7 @@ def _path(e: End, pose, tops_world, touched, lean, rating) -> WrapPath:
     plane = {"origin": sec.origin, "axis": sec.n, "e1": sec.e1, "e2": sec.e2}
     return WrapPath(e.node, e.name, s.kind, e.hitch, e.wraps, s.strands, s.strand_width, s.lay_width, s.thickness,
                     s.diameter, s.length, s.wll, s.colour, pts, nor, side, on, stretches, tops, ch, corners_, plane,
-                    pose, float(lean), rating, [])
+                    pose, float(lean), rating, [], s.stripes)
 
 
 def _frames(pts, nor, on, axis):

@@ -183,7 +183,7 @@ worker.
 
 ## 0624b – Workshop W4: the page (rows, mezzanines, markings)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0624b-workshop-w4-page`
+**Who:** worker · **Status:** done · **Branch:** `claude/epic-lamport-ft6ar6`
 **Model:** Opus · effort Medium · **Area:** `blender/ui_maker_workshop.py`, `props.py` (FRMaker get / set fields –
 additions only), tests. **Not:** the view tools (0624c's `ops_maker_mezz.py`).
 
@@ -202,15 +202,50 @@ stair, and adds / edits floor markings – every change shows at once.
 5. Tooltips (style guide), `tools/ui_screens.py` pictures checked, layout rules of `blender/ui.py`.
 
 ### Done when
-- [ ] Every new row changes the workshop through 0624a's calls, one undo step each (a test undoes them)
-- [ ] Tooltip check clean; screenshots looked at
-- [ ] Report filled in
+- [x] Every new row changes the workshop through 0624a's calls, one undo step each (a test undoes them)
+- [x] Tooltip check clean; screenshots looked at
+- [x] Report filled in
+
+### Report (0624b)
+
+**What changed**
+- `blender/ui_maker_mezz.py` (new): steps **7 Mezzanines** and **8 Floor markings** and the room rows of W4. The
+  Workshop tab's steps are now 1 … 10 (7 Mezzanines, 8 Floor markings, 9 The machine, 10 Building). Operators
+  `fresing.ws_mezz_add` / `_remove`, `ws_stair_show` / `_add` / `_remove`, `ws_mark_remove` (REGISTER + UNDO).
+  Step 7 calls `ops_maker_mezz.draw_row` above its list when 0624c is in (greyed buttons until then), as 0624c's
+  report asks.
+- `props.py`: Roof gets **Saw-tooth** (enum item 4, at the end); switching the roof clamps the pitch into the new
+  kind's range in the same change (pitched 6° → saw-tooth 10°). 22 new FRMaker fields, all get / set (no `update=`),
+  recorded in `tests/data/compat/fields.json` as derived: room Teeth / Glass angle / Glass faces the other way /
+  Roof steel; Add along a wall's room + side; the picked mezzanine's Length, Depth, Deck height, Turn (+ auto),
+  X, Y, Rails (Open / All / None); the picked stair's edge, place, width, run; the picked marking's kind, width, line
+  width, colour.
+- **Q2 ★ (a new workshop's roof steel):** `ui_maker_mezz.new_steel` gives rooms new in a change
+  `workshop_steel.default_steel` – used by Draw walls (`apply_chain`), From a drawing layer and the simple maker.
+  A room already there keeps its choice.
+- **Fix:** a problem with an angle printed degrees as radians ("the roof angle is 343°…"): `maker_workshop._show`
+  now takes degrees (0624a's convention); `core/workshop_doors.py` swing problems now give degrees too.
+- Guide: `docs/guide/100-scene/050/060/070/080` – renumbered steps, the new rows, steps 7 and 8. `changes/0624b.md`.
+
+**Tested**
+- `tests/test_ui_maker_mezz.py` (14 tests): every new row writes the workshop and is one undo step (rooms,
+  mezzanines, stairs, markings each undone), Q2 for new workshops (pitched → rafters, flat 30 × 20 → trusses,
+  12 × 10 flat → none), refused values said on the item's line, Client view lock changes nothing, steps draw with
+  and without a workshop. Locally with 0624c's branch merged in a worktree: 35 passed (its tool row draws there).
+- Local: workshop / maker / doors / cranes / compat tests 320 passed; `tooltip_report.py --strict` clean.
+- Real-app screenshots of the rooms, step 7 and step 8 at UI scale 1 and 1.25 looked at (no cut labels after the
+  Rails relabel; at 1.25 the page scrolls, as since 0623b).
+
+**Runs:** 3 full runs + 1 catch-up-sized full run. Full run 1 red: the new page file was missing from `tools/colour_inventory.py`'s theme-alert list (fixed). Full run 2: `test_lead_dropdown` timing (5.3 ms vs 5, known flaky) – that job re-run, green. After the land step (0.2.578; conflicts with 0625a / 0631c in `props.py`, `fields.json`, `colour_inventory.py`, both sides kept) a full run: the `switch` real-app piece red (known flaky, nothing of this task), re-run, green.
+**Subagents:** none (the page is one file plus props; no Windows code).
+**Open:** tour stop, PC-check line, function entries, guide pictures – 0624d's. Picking an item in the view comes
+with 0624c.
 
 ---
 
 ## 0624c – Workshop W4: drawing mezzanines, stairs and markings in the view
 
-**Who:** worker · **Status:** open · **Branch:** `task/0624c-workshop-w4-view`
+**Who:** worker · **Status:** done (no version) · **Branch:** `claude/vibrant-brown-f2mn6j`
 **Model:** Opus · effort Medium · **Area:** new `blender/ops_maker_mezz.py`, `blender/maker_workshop_draw.py`
 (additive: outlines), the Workshop tab's tool buttons (one row, agreed with 0624b in the brief), tests.
 
@@ -230,9 +265,50 @@ as a chain of clicks on the floor.
 5. Real-app test with simulated clicks (CLAUDE.md 8: first click into a region is eaten).
 
 ### Done when
-- [ ] Each tool makes the same dict as 0624a's calls (a test compares)
-- [ ] Undo after each tool works (no crash; memfile rule)
-- [ ] Report filled in
+- [x] Each tool makes the same dict as 0624a's calls (a test compares)
+- [x] Undo after each tool works (no crash; memfile rule)
+- [x] Report filled in
+
+### Report (0624c)
+
+Worked on the session branch `claude/vibrant-brown-f2mn6j` (the web session's branch; tools run with `--task 0624c`).
+No version (nothing has a button yet – the row is 0624b's to place). Runs: one full run (green the first time, 10 min) and the land's lane run; merged 16 Dec.
+
+**What changed**
+- `core/workshop_mezz_view.py` (new, no Blender): what the view tools ask – `Snapper` (a room's inside wall faces and
+  their corners, columns, other decks' corners, then the plan's lines, else a 5 cm grid), `from_corners` = two corners
+  → (room, the settings `add_mezzanine` takes: x, y, length, depth, turn, deck, a first stair on the longest free edge
+  with no problem); a deck is turned only when the first edge is drawn more than 1° off the room's axes. `stair_at` =
+  the stair under the mouse (edge, place on 10 cm, run), red with the check's own sentence when it does not fit;
+  `MarkChain` = a marking's clicks (Enter, a double click, the last point clicked again, or a click on the first point
+  ends / closes it); `dragged` = a deck's new place while dragged (corners catch on faces / columns / other decks).
+- `blender/ops_maker_mezz.py` (new): **Draw mezzanine** (`fresing.ws_mezzanine`: two clicks; a press on a deck drags
+  it, one undo step on release), **Add stair** (`fresing.ws_stair`: hover an edge, Tab = out / left / right, click),
+  **Draw marking** (`fresing.ws_marking`, kind Walkway / Line / Zone / Hatched area, remembered). Built on
+  `ops_maker_workshop._WsTool`: `bl_options` empty, an undo step after every change (`_push`), Ctrl+Z swallowed while a
+  drawing is half done, else passed through. `draw_row(layout)` = the one row of buttons.
+- `blender/maker_workshop_draw.py` (additive): DRAW keys `decks`, `mezz`, `stair`, `paths` and their drawing; read with
+  `get()` so older callers' dicts still work.
+
+**Where 0624b puts the row:** call `ops_maker_mezz.draw_row(layout)` once in its step **Mezzanines**, directly above the
+list (under the step's how-to): Draw mezzanine · Add stair · Draw marking ▾ (the marking kind is the drop-down on the
+button, so the Floor markings step needs no kind field for drawing – its kind row edits the picked marking). The tools
+set `maker.pick` to `"mezzanine <id>"` / `"marking <id>"`: 0624b's lists can show the picked item from that (the
+kinds are not in `PICK_KINDS` yet – 0624b adds them if its page reads the pick).
+
+**Tested**
+- `tests/test_workshop_mezz_view.py` (23) and `tests/test_ops_maker_mezz.py` (14): each tool's dict compared with
+  0624a's call on a second scene, undo / redo after each tool, Ctrl+Z swallowed while half done, a drag = one step,
+  refusals in words (outside a room, under 1 m, no stair fits).
+- Real app `tools/ui_test_maker_mezz.py` (META `maker_mezz`, 26 checks, ~1 min): two clicks on the DXF hall, Ctrl+Z /
+  redo, drag + Ctrl+Z, a stair with Tab, a walkway (Enter), a hatched area closed on its first point, a line ended by
+  its last point clicked again – 26/26 on the web machine.
+- Measured on the web machine (4 cores): `from_corners` ~7 ms, `stair_at` ~2 ms a mouse move on the example workshop.
+
+**Open points**
+- Blender's simulated events cannot send a double click, so the real-app test ends a line by clicking its last point
+  again (the same as a double click to the tool); the double click itself is tested in pytest only.
+- A turned deck's stair outline is drawn but `along_wall` decks are never turned; turned decks only come from drawing.
 
 ---
 
