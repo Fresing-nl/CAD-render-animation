@@ -2279,7 +2279,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_units",
-   "code": "f8cde62fbe217c35"
+   "code": "98964b89e81324ef"
   },
   {
    "id": "web3d.small",
@@ -4596,7 +4596,7 @@
   {
    "id": "scene.plants",
    "title": "Surroundings maker: trees, bushes, rocks and grass painted on the ground",
-   "since": "next",
+   "since": "0.2.569",
    "modes": [
     "full"
    ],
@@ -5212,7 +5212,7 @@
   {
    "id": "heavy.plants",
    "title": "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed",
-   "since": "next",
+   "since": "0.2.569",
    "modes": [
     "heavy"
    ],

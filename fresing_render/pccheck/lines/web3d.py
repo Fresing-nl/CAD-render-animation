@@ -108,12 +108,12 @@ def web3d_units(ctx):
         callouts.live_values = keep
         units_choice.set_output(None)
     got = pages["imperial"].get("units") or {}
-    _check(got.get("units", {}).get("size") == "in" and got["units"].get("distance") == "ft",
+    _check(got.get("units", {}).get("size") == "in" and got["units"].get("distance") == "ft_in",
            f"the Imperial page's units are {got.get('units')}")
     _check((pages["metric"].get("units") or {}).get("units", {}).get("size") == "mm", "the Metric page is not in mm")
-    _check(card == "Load 27\u00a0558 lb\nRadius 6.6 ft", f"the label reads {card!r} in Imperial")
+    _check(card == "Load 27\u00a0558 lb\nRadius 6′ 6 3/4″", f"the label reads {card!r} in Imperial")
     _check("27\u00a0558 lb".encode("utf-8") in pages["imperial_glb"], "the label's card is not in pounds on the page")
-    return "Imperial page: feet, inches and pounds; the label's card reads 27 558 lb and 6.6 ft; the model in metres"
+    return "Imperial page: feet, inches and pounds; the label's card reads 27 558 lb and 6′ 6 3/4″; the model in metres"
 
 
 @line("web3d.small", "Web 3D model: smaller file – packed motion, WebP, model packed in the page", "0.2.143",
