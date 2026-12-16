@@ -1205,7 +1205,7 @@ def heavy_web3d_bake(ctx):
 PAGES: dict = {}                    # the pages the lines above wrote, for the lines that open them
 
 
-@line("heavy.web3d_turn", "Big machine: the web 3D page turns", "next", (H,), requires=("heavy.web3d",), expected=90,
+@line("heavy.web3d_turn", "Big machine: the web 3D page turns", "0.2.584", (H,), requires=("heavy.web3d",), expected=90,
       what="The big machine's web 3D page (written by the line before last) opened in Edge or Chrome without a window "
            "but with the graphics card, Quality fixed: the view turned round the model for 8 s, once as the page "
            "draws it (task 0734: the still parts of a big model merged into a few draw calls) and once with every "

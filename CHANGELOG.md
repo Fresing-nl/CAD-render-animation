@@ -5,6 +5,20 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.584 – 16 Dec 2026 – 3D page: big models turn smoothly (task 0734)
+
+- **Web 3D page**: a big model (600 parts and more) is drawn in a few hundred batches instead of one or two draw calls
+  per part. The invented 25,000-part test ship: **278 draw calls a picture instead of 47,680**, and the processor's
+  time for one picture 143 → 91 ms on the 4-core test machine without a graphics card (its turning speed there is set
+  by drawing the triangles in software; on a PC with a graphics card the draw calls were the cost). Chrome's memory on
+  that page stays the same (1.17–1.21 GB, was 1.24 GB); the page file does not grow. Small pages (below 600 parts) and
+  pages drawn without a graphics card are drawn as before.
+- Clicking a part and its card, hover, Measure, Slice and its cut faces, Fade the rest, Motions sliders, exploded views,
+  the Film, baked light, shadows and every quality level work as before and look the same (compared pixel by pixel).
+- **PC check > Heavy**: new line "Big machine: the web 3D page turns" – the big machine's page turned for 8 s in Edge
+  or Chrome with your graphics card, merged and with every part by itself: pictures a second, draw calls and the
+  processor's time for one picture.
+
 ## 0.2.583 – 16 Dec 2026 – Clearer words for doors, the sea and the workshop check (task 0726)
 
 - The Hinges and Opens to tooltips of a door are right with Other side ticked and say where a wide-open leaf stops.

@@ -33,7 +33,7 @@ fn(id="web.welds", order=2050, title="Web 3D page: welds with their ripples and 
    button="fresing.web3d_export", guide="web3d-welds", pccheck=("web3d.welds",), since="0.2.265", changed="0.2.296")
 fn(id="web.player", order=2060, task_ws=('sales', 'houses'), title="Web 3D page: settings, playback, saved views", family="web", panel="FRESING_PT_web3d",
    button="fresing.web3d_export", guide="web3d-player", tour=("web3d",), pccheck=("web3d.export",), since="0.2.112",
-   changed="next")
+   changed="0.2.584")
 fn(id="web.view_names", order=2070, task_ws=('sales', 'houses'), title="Web 3D model: View names – camera names or numbered", family="web",
    panel="FRESING_PT_web3d", prop="view_names", guide="web3d-view-names", tour=("web3d",), pccheck=("web3d.export",),
    since="0.2.140")
