@@ -350,7 +350,8 @@ def _ghost_tris(scene, it):
             ev.to_mesh_clear()
         if sum(len(x) for x in out) > 200_000:            # a big load: its first parts are enough for a ghost
             break
-    W["ghost_tris"] = np.concatenate(out) if out else None
+    tris = np.concatenate(out) if out else None
+    W["ghost_tris"] = tris
     W["ghost_key"] = key
     return W["ghost_tris"]
 

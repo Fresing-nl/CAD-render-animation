@@ -316,11 +316,20 @@ def _strip_xy(pct, band="curve"):
     return int(r.x + lay.x_of(pct)), int(r.y + y)
 
 
+def _load_at(sc, it):
+    """The hang empty's place as Blender has worked it out now (an update first: the slider moves joints)."""
+    import numpy as np
+    bpy.context.view_layer.update()
+    ob = ML().hang_empty(sc, it)
+    dg = bpy.context.evaluated_depsgraph_get()
+    return np.array(ob.evaluated_get(dg).matrix_world)[:3, 3].copy()
+
+
 @step
 def s_drag_now():
     x0, y = _strip_xy(10)
     x1, _ = _strip_xy(60)
-    S["load_before"] = ML().load_matrix(bpy.context.scene, MW().the_lift())[:3, 3].copy()
+    S["load_before"] = _load_at(bpy.context.scene, MW().the_lift())
     move(x0, y)
     ev("LEFTMOUSE", "PRESS", x0, y)
     for k in range(1, 11):
@@ -340,7 +349,7 @@ def s_dragged():
     R["times"]["now_move_ms_max"] = round(max(ms), 2) if ms else None
     check("Now dragged on the strip: the lift's slider at 60 %", abs(float(m.position) - 60.0) <= 1.0,
           float(m.position))
-    moved = float(np.linalg.norm(ML().load_matrix(sc, it)[:3, 3] - S["load_before"]))
+    moved = float(np.linalg.norm(_load_at(sc, it) - S["load_before"]))
     check("the beam followed the slider", moved > 0.3, round(moved, 3))
     check("the exact numbers at rest were worked out", MW().W["exact"] is not None and
           abs(MW().W["exact_at"] - 60.0) <= 1.0)
