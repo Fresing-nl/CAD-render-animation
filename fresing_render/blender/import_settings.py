@@ -326,14 +326,21 @@ def merge_for(cache_dir: str, old: dict | None = None) -> int:
     return IO.merge_of(data if data is not None else old)
 
 
-def split_for(cache_dir: str, old: dict | None = None) -> dict:
+def split_for(cache_dir: str, old: dict | None = None, old_cache: str = "") -> dict:
     """Task 0760: what a build of this import splits into bodies – the window's tick for the file (``PENDING``), else
-    the model's own (``old``, a model update); the parts split or made one again by hand always the model's."""
+    the model's own (``old``, a model update); the parts split or made one again by hand always the model's – also
+    under a new name the supplier gave the part (``old_cache``: the revision it replaces, ``core.bodies``)."""
     names = (old or {}).get("split_names") or {}
     try:
         info = tree_of(cache_dir)
     except (OSError, ValueError):
         return IO.split_of(old, names)
+    if names and old_cache and os.path.normpath(old_cache) != os.path.normpath(cache_dir):
+        from ..core import bodies as B
+        try:
+            names = B.follow_renames(names, tree_of(old_cache), info)
+        except (OSError, ValueError):
+            pass
     if not is_step_cache(info):
         return {"all": False, "names": {}}
     data = PENDING.get(path_key(info.get("source") or ""))

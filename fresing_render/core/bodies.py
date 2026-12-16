@@ -303,3 +303,35 @@ def split(nodes: list, metas: list, arrays, split_all: bool = False, by_name: di
                 child["made_name"] = True
             out.append(child)
     return out, metas, Arrays(arrays, extra)
+
+
+def signatures(info: dict) -> dict:
+    """{part name: (how many bodies, the bodies' own names sorted)} of the parts of several bodies in a stored import's
+    tree (``tree.json``): what a part is, whatever the supplier calls it."""
+    meshes = info.get("meshes") or []
+    out: dict = {}
+    for n in info.get("nodes") or []:
+        mid = n.get("mesh", -1)
+        if n.get("kind") != "part" or not isinstance(mid, int) or not (0 <= mid < len(meshes)):
+            continue
+        b = meshes[mid].get("bodies") if isinstance(meshes[mid], dict) else None
+        if isinstance(b, list) and len(b) >= 2:
+            out[n.get("name", "")] = (len(b), tuple(sorted(str(x) for x in b if x)))
+    return out
+
+
+def follow_renames(names: dict, old_info: dict | None, new_info: dict | None) -> dict:
+    """The right-click choices ``names`` ({part name: split?}) for a new revision: a part the supplier renamed – its
+    name gone, ONE new name with the same bodies (count and own names) – keeps its choice under the new name."""
+    if not names or not old_info or not new_info:
+        return dict(names or {})
+    old_s, new_s = signatures(old_info), signatures(new_info)
+    out = dict(names)
+    for name, on in names.items():
+        if name in new_s or name not in old_s:
+            continue
+        cands = [n for n, sig in new_s.items() if n not in old_s and n not in names and sig == old_s[name]]
+        if len(cands) == 1:
+            out[cands[0]] = on
+    return out
+

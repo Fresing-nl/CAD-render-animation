@@ -70,6 +70,10 @@ def records(objs) -> list[dict]:
         chain = _chain(ob, build.logical_parent)
         inst = [c.get(build.PROP_INSTANCE, "") for c in chain]
         inst = ["" if i.startswith("=>[") else i for i in inst]      # OpenCascade placeholders
+        centre = _centre(ob, cad_matrix(ob))
+        par = build.logical_parent(ob)
+        # task 0760: a body of a split part has the sub-assembly's origin (every body the same): its place is its middle
+        pos = centre.copy() if par is not None and par.get(build.PROP_SPLIT) else cad_matrix(ob).translation.copy()
         out.append({
             "ob": ob,
             "uid": ob.get(build.PROP_UID),             # task 0345: a kept object takes the new ID later
@@ -82,8 +86,9 @@ def records(objs) -> list[dict]:
             "split": bool(ob.get(build.PROP_SPLIT)),        # task 0760: a part split into its bodies
             "key_b": tuple(_norm(c.get(build.PROP_NAME, c.name)) for c in chain),
             "leaf": _norm(ob.get(build.PROP_NAME, ob.name)),
-            "pos": cad_matrix(ob).translation.copy(),
-            "centre": _centre(ob, cad_matrix(ob)),
+            "name": ob.get(build.PROP_NAME, ob.name),       # as it was (a kept object takes the new name later)
+            "pos": pos,
+            "centre": centre,
         })
     return out
 
@@ -217,8 +222,38 @@ def match(old: list[dict], new: list[dict], move_tolerance: float = 0.005) -> li
     if _groups_by_place(old, new, pairs, take, used_old, used_new):
         _made_assemblies(old, new, pairs, take, used_old, used_new, move_tolerance)
     _split_pairs(old, new, take, used_old, used_new)
+    _renamed_splits(old, new, pairs, take, used_old, used_new)
     _merged_pairs(old, new, take, used_old, used_new)
     return pairs
+
+
+def _renamed_splits(old, new, pairs, take, used_old, used_new) -> None:
+    """Task 0760: a split part the supplier renamed – its sub-assembly has a new name (so no name rule pairs it), but
+    its bodies paired by their own names, shapes and places. An old and a new split sub-assembly, both unpaired, pair
+    when most bodies of the old one went to the new one (reported as renamed)."""
+    olds = {r["ob"].name: r for r in old if r.get("split") and id(r) not in used_old and "ob" in r}
+    news = {r["ob"].name: r for r in new if r.get("split") and id(r) not in used_new and "ob" in r}
+    if not olds or not news:
+        return
+    votes: dict = {}
+    count: dict = {}
+    for o, n in pairs:
+        po = build.logical_parent(o["ob"]) if "ob" in o else None
+        pn = build.logical_parent(n["ob"]) if "ob" in n else None
+        if po is None or pn is None or po.name not in olds or pn.name not in news:
+            continue
+        votes[(po.name, pn.name)] = votes.get((po.name, pn.name), 0) + 1
+    for o in old:
+        po = build.logical_parent(o["ob"]) if "ob" in o else None
+        if po is not None and po.name in olds:
+            count[po.name] = count.get(po.name, 0) + 1
+    for (a, b), v in sorted(votes.items(), key=lambda t: -t[1]):
+        o, n = olds[a], news[b]
+        if id(o) in used_old or id(n) in used_new or 2 * v <= count.get(a, 0):
+            continue
+        if o["leaf"] != n["leaf"]:
+            o["renamed"] = True
+        take(o, n)
 
 
 def _split_pairs(old, new, take, used_old, used_new) -> None:
@@ -564,8 +599,8 @@ def _best_shift(os_, ns, tol, tries: int = 64) -> tuple:
             for o in os_s:
                 dist = tree.find(o["centre"] + d)[2]
                 count += dist is not None and dist <= tol
-        if count > best[0]:
-            best = (count, d)
+        if count > best[0] or (count and count == best[0] and d.length < best[1].length):
+            best = (count, d)                    # a tie: the smaller move (task 0760: two bolts that each moved)
     return best
 
 
@@ -1106,10 +1141,12 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
         pool = None if update_full() else build.mesh_pool(_model_objects_of(old_root, logic.Tree(scene)))
         from . import hidden_check, import_settings
         hidden_check.confirm(cache_dir)          # task 0341: parts hidden inside others (once per stored import)
+        split = import_settings.split_for(cache_dir, import_settings.stored_dict(old_root),
+                                          old_cache=str(old_root.get("fr_cache", "") or ""))
         prep = build.prepare(cache_dir, scope=build.uid_scope(old_root), taken=build.used_uids(but=old_root),
                              reuse=pool,
                              merge=import_settings.merge_for(cache_dir, import_settings.stored_dict(old_root)),
-                             split=import_settings.split_for(cache_dir, import_settings.stored_dict(old_root)))
+                             split=split)
         if keeps_objects(prep, old_root):
             new_root = None                      # task 0345: the objects come once the old ones are paired
         else:                                    # every object new (as before 0345); in the scene once the old
@@ -1125,6 +1162,8 @@ def _update_model(context, old_root, cache_dir: str, copies: bool = True) -> dic
     st.clock = clock
     from . import import_settings                # task 0340: the old model's import settings, read while it is there
     st.import_old = import_settings.stored_dict(old_root)
+    if st.import_old and split.get("names") is not None:       # task 0760: a part split by hand, renamed: its choice
+        st.import_old = dict(st.import_old, split_names=dict(split["names"]))     # under the new name too
     st.cache_dir = cache_dir
     from . import vessel_motion
     with vessel_motion.at_rest(scene):           # task 0085: joints are rebuilt from world places on a still sea
@@ -1575,7 +1614,7 @@ def _carry_over(context, st) -> dict:
         lap("records")
         pairs = match(old_recs, new_recs)
         pairs += _made_root(old_recs, new_root, pairs)
-    renamed = [f"{o['ob'].get(build.PROP_NAME, '')} is now called {n['ob'].get(build.PROP_NAME, '')}: same shape "
+    renamed = [f"{o.get('name') or o['ob'].get(build.PROP_NAME, '')} is now called {n['ob'].get(build.PROP_NAME, '')}: same shape "
                "and place, it kept its work" for o, n in pairs if o.get("renamed")]      # task 0117
     renamed += _group_notes(pairs, 0.005)                                       # task 0237
     mapping = {_uid_was(old_root, st): new_root.get(build.PROP_UID)}

@@ -271,7 +271,9 @@ def test_more_than_the_limit_asks_with_the_number_first(monkeypatch):
     unit = named(sc, UNIT)
     monkeypatch.setattr(CB, "LIMIT", 5)
     lines = ops_bodies._split_lines(bpy.context, unit)
-    assert lines[0].startswith(f"{UNIT} has 12 bodies. The 5 biggest become parts")
+    # 11 solids and the loose fin: the fin always stays one part, so 6 solids (not 7) go into "small pieces"
+    assert lines[0].startswith(f"{UNIT} has 11 bodies. The 5 biggest become parts of their own, the 6 smallest"), lines
+    assert bodies.parts_made(unit) == (7, 6)
 
 
 # ---- a model update -----------------------------------------------------------------------------------------------
@@ -320,3 +322,69 @@ def test_the_choice_by_hand_stays_through_an_update_and_a_save(tmp_path):
     assert not splits(sc)
     root = build.model_roots(sc)[0]
     assert not IS.settings(root).split_names                         # the same as the import's tick: no own choice
+
+
+# ---- found by the independent tester (task 0760) -------------------------------------------------------------------
+
+def test_a_milling_bit_or_workpiece_is_named_first_and_the_split_works():
+    from fresing_render.blender import machining
+    sc = imported()
+    machining.set_workpiece(sc, named(sc, UNIT))
+    machining.add_bit(sc, named(sc, "FRAME"))
+    lines = ops_bodies._split_lines(bpy.context, named(sc, UNIT))
+    assert any("Milling: it is the workpiece" in ln for ln in lines), lines
+    assert bpy.ops.fresing.split_bodies("EXEC_DEFAULT", part=named(sc, UNIT).name) == {"FINISHED"}, \
+        sc.fresing.last_message                      # was: "failed ('NoneType' object has no attribute 'get')"
+    assert len(splits(sc)) == 2 and machining.workpiece(sc) is None
+    assert any("pick one of its bodies again" in t.text for t in sc.fresing.report_notes)
+
+
+def test_a_weld_on_the_part_is_named_before_the_split():
+    from fresing_render.blender import welds
+    sc = imported()
+    welds.make(sc, named(sc, UNIT), [], named(sc, "FRAME"), [], whole=True)
+    lines = ops_bodies._split_lines(bpy.context, named(sc, UNIT))
+    assert any("the weld on SUPPLIER UNIT" in ln for ln in lines), lines
+
+
+def test_one_part_again_names_what_hangs_on_a_body_of_any_copy():
+    from fresing_render.blender import states
+    sc = imported(split=True)
+    arm2 = named(sc, "ARM", copy=1)                  # the SECOND copy's arm
+    joints.create(sc, "ROTATE", [arm2], Vector((0.63, 0.08, 0.232)), Vector((0, 1, 0)), name="Arm 2 lift")
+    motor = named(sc, f"{UNIT} body 1")
+    from mathutils import Matrix
+    motor.matrix_basis = Matrix.Translation((0, 0, 0.05)) @ motor.matrix_basis
+    update()
+    states.save_pose(sc, "Motor up")
+    states.reset_pose(sc)
+    a = sc.fresing.animations.add()
+    a.name = "Film"
+    b = a.blocks.add()
+    b.kind = "CAMERA"
+    b.aim_uid = motor[build.PROP_UID]
+    for asm in splits(sc):                           # from either copy
+        got = bodies.losses(sc, asm, False)
+        assert any(g.startswith("Arm 2 lift (ARM)") for g in got), got
+        assert any('Pose "Motor up"' in g for g in got) and any("Camera step" in g for g in got), got
+
+
+def test_a_removed_body_does_not_hand_its_joint_to_a_new_one_and_a_renamed_part_stays_split():
+    """Revision C: the part renamed "… MK2", the unnamed motor gone, an unnamed bracket new. Bodies are placed by
+    their middle (every body has the sub-assembly's origin), so the motor's joint is not handed to the bracket."""
+    C = os.path.join(HERE, "data", "test_bodies_c.step")
+    sc = imported()
+    assert bpy.ops.fresing.split_bodies("EXEC_DEFAULT", part=named(sc, UNIT).name) == {"FINISHED"}   # by hand
+    joints.create(sc, "SLIDE", [named(sc, f"{UNIT} body 1")], Vector((0, 0, 0)), Vector((1, 0, 0)), name="Motor")
+    joints.create(sc, "ROTATE", [named(sc, "ARM")], Vector((0.15, 0.08, 0.232)), Vector((0, 1, 0)), name="Arm")
+    joints.create(sc, "SLIDE", [splits(sc)[0]], Vector((0, 0, 0)), Vector((0, 1, 0)), name="Unit")
+    updated(sc, C)
+    s = sc.fresing
+    assert sorted(o.get(build.PROP_NAME) for o in splits(sc)) == [f"{UNIT} MK2"] * 2     # still split, new name
+    assert s.joints.get("Motor") is None                                                # gone with the motor
+    arm = s.joints.get("Arm")
+    assert arm is not None and [o.get(build.PROP_NAME) for o in joints.members(arm)] == ["ARM"]
+    unit = s.joints.get("Unit")
+    assert unit is not None and [o.get(build.PROP_NAME) for o in joints.members(unit)] == [f"{UNIT} MK2"]
+    assert sorted(t.text for t in s.report_new) == [f"{UNIT} MK2 body 1"] * 2           # the bracket
+    assert any("is now called SUPPLIER UNIT MK2" in t.text for t in s.report_notes)

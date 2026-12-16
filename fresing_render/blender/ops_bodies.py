@@ -45,12 +45,13 @@ class _Body:
 
 def _split_lines(context, ob) -> list:
     name = ob.get(build.PROP_NAME, ob.name)
-    n = bodies.body_count(ob)
+    solids = bodies.solid_count(ob)
+    _parts, small = bodies.parts_made(ob)
     copies = len(bodies._copies(context.scene, ob))
     lines = []
-    if n > B.LIMIT:                              # the number first: a question, not a surprise
-        lines.append(f"{name} has {n:,} bodies. The {B.LIMIT:,} biggest become parts of their own, the "
-                     f"{n - B.LIMIT:,} smallest one part \"{name} {B.SMALL}\". So many parts make the project "
+    if small:                                    # the number first: a question, not a surprise
+        lines.append(f"{name} has {solids:,} bodies. The {B.LIMIT:,} biggest become parts of their own, the "
+                     f"{small:,} smallest one part \"{name} {B.SMALL}\". So many parts make the project "
                      "slower – Cancel keeps it one part.")
     lines.append(f"It becomes a sub-assembly of the same name, in the same place, with a part per body: the body's own "
                  f"name from the file, else \"{name} body 1\", \"… body 2\" …, biggest first; loose surfaces stay "
@@ -103,9 +104,9 @@ class FRESING_OT_split_bodies(_Body, bpy.types.Operator):
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
         self.part = ob.name
-        n = bodies.body_count(ob)
+        n, _small = bodies.parts_made(ob)
         self.lines = "\n".join(_split_lines(context, ob))
-        title = f"Split {ob.get(build.PROP_NAME, ob.name)} into {plural(min(n, B.LIMIT + 1), 'part')}"
+        title = f"Split {ob.get(build.PROP_NAME, ob.name)} into {plural(n, 'part')}"
         return form_window.open(self, context, width=460, height=320, title=title, confirm="Split",
                                 icon="MOD_EXPLODE")
 

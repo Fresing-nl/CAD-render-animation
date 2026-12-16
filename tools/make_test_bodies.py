@@ -19,7 +19,11 @@ unnamed bracket under the arm are new, the rest is as in A. Bodies get their nam
 ``MANIFOLD_SOLID_BREP`` entries (OpenCascade's writer writes no name for a body; it writes the unit's solids first, in
 the compound's order – ``tests/test_split_bodies_core.py`` reads the names back and checks each sits on its body).
 
-usage: python make_test_bodies.py out.step [--rev a|b]
+Revision C (``--rev c``, tests/data only; found by the independent tester): the part is renamed "SUPPLIER UNIT MK2", the
+unnamed motor is gone and the unnamed bracket of B is new – a joint on the motor must not land on the bracket, and a
+part split by hand stays split under its new name.
+
+usage: python make_test_bodies.py out.step [--rev a|b|c]
 """
 
 import math
@@ -87,6 +91,8 @@ def bodies(rev: str) -> list:
            ("ARM", box(130, 65, 220, 220, 30, 24), ORANGE),
            ("", cyl(330, 80, 244, 20, 60), BLUE),                    # the motor: no name
            ("", box(100, 72, 150, 30, 16, 16), DARK)]                # the sensor: no name
+    if rev == "c":
+        del out[3]                                                   # the motor gone
     # a cylinder from the column's side up to the arm: barrel and rod each a body of their own
     d = (115.0, 0.0, 120.0)
     n = math.sqrt(d[0] ** 2 + d[2] ** 2)
@@ -98,8 +104,9 @@ def bodies(rev: str) -> list:
         spots = spots[:3]                                            # one bolt gone
     out += [(BOLT, bolt(x, y, 20), DARK) for x, y in spots]
     if rev == "b":
-        out += [("GUARD", box(300, 50, 310, 60, 60, 4), STEEL),     # new, named
-                ("", box(260, 70, 196, 40, 20, 24), STEEL)]          # new, no name: a bracket under the arm
+        out += [("GUARD", box(300, 50, 310, 60, 60, 4), STEEL)]     # new, named
+    if rev in ("b", "c"):
+        out += [("", box(260, 70, 196, 40, 20, 24), STEEL)]          # new, no name: a bracket under the arm
     return out
 
 
@@ -123,7 +130,7 @@ def write(path: str, rev: str = "a") -> None:
     f = fin()
     b.Add(comp, f)
     unit = st.AddShape(comp, False)
-    TDataStd_Name.Set_s(unit, TCollection_ExtendedString("SUPPLIER UNIT"))
+    TDataStd_Name.Set_s(unit, TCollection_ExtendedString("SUPPLIER UNIT MK2" if rev == "c" else "SUPPLIER UNIT"))
     for _n, s, c in parts:
         ct.SetColor(st.AddSubShape(unit, s), colour(c), SURF)
     ct.SetColor(st.AddSubShape(unit, f), colour(YELLOW), SURF)
@@ -183,6 +190,8 @@ def _name_bodies(path: str, names: list) -> None:
 
 
 if __name__ == "__main__":
-    rev = "b" if "--rev" in sys.argv and sys.argv[sys.argv.index("--rev") + 1] == "b" else "a"
-    write([a for a in sys.argv[1:] if not a.startswith("--") and a not in ("a", "b")][0], rev)
+    rev = sys.argv[sys.argv.index("--rev") + 1] if "--rev" in sys.argv else "a"
+    if rev not in ("a", "b", "c"):
+        raise SystemExit(f"unknown revision {rev}")
+    write([a for a in sys.argv[1:] if not a.startswith("--") and a not in ("a", "b", "c")][0], rev)
     print("written", rev)

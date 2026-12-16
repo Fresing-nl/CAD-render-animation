@@ -13747,6 +13747,7 @@
     "blender/build.py",
     "blender/import_settings.py",
     "blender/ops_import.py",
+    "blender/reimport.py",
     "blender/tour_sets/import.py",
     "pccheck/stress.py"
    ],
@@ -16954,6 +16955,12 @@
   "fr_soil_top": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_solids": {
+   "files": [
+    "blender/bodies.py"
    ],
    "kind": "derived"
   },

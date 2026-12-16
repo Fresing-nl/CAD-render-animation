@@ -74,6 +74,21 @@ def body_count(ob) -> int:
 
 
 BODIES_ON_MESH = "fr_bodies"         # on a part's mesh: how many bodies a split makes (set at the build)
+SOLIDS_ON_MESH = "fr_solids"         # … of them solids (the loose surfaces, when there are any, are one more)
+
+
+def solid_count(ob) -> int:
+    """How many of ``body_count``'s bodies are solids (``LIMIT`` counts these: the loose surfaces always stay one)."""
+    n = body_count(ob)
+    v = ob.data.get(SOLIDS_ON_MESH) if n else None
+    return v if isinstance(v, int) and 0 < v <= n else n
+
+
+def parts_made(ob) -> tuple:
+    """(parts a split makes, solids that go together as "… small pieces") of this part."""
+    n, solids = body_count(ob), solid_count(ob)
+    small = solids - B.LIMIT if solids > B.LIMIT else 0
+    return (n - small + (1 if small else 0)), small
 
 
 def why_not(ob) -> str:
@@ -169,26 +184,34 @@ CARRIED = ("rules", "callouts")     # rows of a body the way back keeps: a sorti
 
 
 def losses(scene, ob, split: bool) -> list[str]:
-    """Lines naming what the split (or the way back) cannot carry, for the question before OK."""
+    """Lines naming what the split (or the way back) cannot carry, for the question before OK – over every copy."""
     out: list[str] = []
     from . import part_rows
+
+    def add(line):
+        if line not in out:
+            out.append(line)
+
     copies = _copies(scene, ob)
     if split:
         for o in copies:
+            name = o.get(build.PROP_NAME, o.name)
             if len(getattr(o, "fresing_screens", ()) or ()) or len(getattr(o.data, "fresing_screens", ()) or ()):
-                out.append(f"The screens on {o.name} (place them again)")
-                break
-        try:
-            from . import welds
-            n = sum(1 for o in copies if welds.on_part(scene, o))
-        except Exception:  # noqa: BLE001 – a module without the helper: say nothing
-            n = 0
-        if n:
-            out.append("The welds drawn by hand on it (draw them again on the bodies)")
+                add(f"The screens on {name} (place them again)")
+            try:
+                rows = part_rows.places_of(scene, o)
+            except Exception:  # noqa: BLE001 – a list that cannot be read: say nothing of it
+                rows = []
+            for p in rows:
+                if p.key == "welds":                 # a weld sits on the part's faces: they are the bodies' now
+                    add(f"{p.label} – the weld on {name} (draw it again on its bodies)")
+        for line in _mesh_uses(scene, {o.get(build.PROP_UID) for o in copies} - {None}):
+            add(line)
         return out
     # the way back: what hangs on one body alone goes
     from . import logic
     tree = logic.Tree(scene)
+    on: dict = {}                                  # a row's label -> the bodies it hangs on (a cylinder: barrel + rod)
     for a in copies:
         kids = _kids(a, tree)
         try:
@@ -203,10 +226,52 @@ def losses(scene, ob, split: bool) -> list[str]:
             for p in places:
                 if p.section in ("group", "faces") or p.key in CARRIED or (p.section, p.key, p.path) in own:
                     continue
-                line = f"{p.label} ({c.get(build.PROP_NAME, c.name)})"
-                if line not in out:
-                    out.append(line)
-        break                                     # every copy holds the same bodies: one is enough to name
+                names = on.setdefault(p.label, [])
+                if c.get(build.PROP_NAME, c.name) not in names:
+                    names.append(c.get(build.PROP_NAME, c.name))
+        uids = {c.get(build.PROP_UID): c.get(build.PROP_NAME, c.name) for c in kids if c.get(build.PROP_UID)}
+        for line in _uid_uses(scene, uids):
+            add(line)
+    return [f"{label} ({', '.join(names)})" for label, names in on.items()] + out
+
+
+def _uid_uses(scene, uids: dict) -> list:
+    """What names a body by its ID outside the part's rows (``part_rows`` has no rows for them): a pose's own move of
+    the body, a camera step aiming at it. ``uids``: {uid: name}."""
+    out = []
+    s = scene.fresing
+    for pose in getattr(s, "poses", ()):
+        for q in pose.places:
+            if q.uid in uids:
+                out.append(f"Pose \"{pose.name}\": its move of {uids[q.uid]}")
+    for anim in getattr(s, "animations", ()):
+        for b in anim.blocks:
+            if b.kind == "CAMERA" and getattr(b, "aim_uid", "") in uids:
+                out.append(f"Camera step in \"{anim.name}\": it aims at {uids[b.aim_uid]} (aim it again)")
+    return out
+
+
+def _mesh_uses(scene, uids: set) -> list:
+    """What needs the part as ONE mesh and cannot use a sub-assembly: the milling bit and workpiece, the CNC tool and
+    workpiece, a tool of the tool list (pick one of the bodies again after the split)."""
+    out = []
+    try:
+        from . import machining
+        m = machining.settings(scene)
+        if m.workpiece_uid in uids or m.finished_uid in uids:
+            out.append("Milling: it is the workpiece (pick one of its bodies again in 4 Motion > Milling)")
+        if any(b.uid in uids for b in m.bits):
+            out.append("Milling: it is a bit (pick one of its bodies again in 4 Motion > Milling)")
+    except Exception:  # noqa: BLE001 – no milling set-up
+        pass
+    try:
+        from . import gcode
+        c = gcode.settings(scene)
+        if c.tool_uid in uids or c.workpiece_uid in uids or any(t.uid in uids for t in c.tools):
+            out.append("CNC machine: it is a tool or the workpiece (pick one of its bodies again in 4 Motion > "
+                       "CNC machine)")
+    except Exception:  # noqa: BLE001
+        pass
     return out
 
 
@@ -456,8 +521,13 @@ def mark_meshes(prep) -> None:
     for mid, me in prep.mesh_blocks.items():
         if not (0 <= mid < len(prep.meshes_meta)):
             continue
-        k = B.bodies_of(prep.meshes_meta[mid])
+        meta = prep.meshes_meta[mid]
+        k = B.bodies_of(meta)
         if k:
             me[BODIES_ON_MESH] = int(k)
-        elif BODIES_ON_MESH in me:
-            del me[BODIES_ON_MESH]
+            loose = B._loose_index(meta)
+            me[SOLIDS_ON_MESH] = int(k - 1) if 0 <= loose < k else int(k)
+        else:
+            for key in (BODIES_ON_MESH, SOLIDS_ON_MESH):
+                if key in me:
+                    del me[key]
