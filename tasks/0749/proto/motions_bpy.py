@@ -526,8 +526,10 @@ def fields(scene, step: dict) -> list:
         tf = _target_field(scene, r)
         if tf:
             add("to", getattr(r, tf), {"to_angle": "deg", "to_dist": "mm", "to_height": "mm"}[tf])
-        add("start", r.start, "s")
-        add("duration", r.duration, "s")
+        if r.start_rule == "AT":                         # else the app works the start out from the step above
+            add("start", r.start, "s")
+        if r.length_rule == "OWN":                       # else it lasts as long as the step above / the whole film
+            add("duration", r.duration, "s")
         add("easing", r.easing)
         add("enabled", bool(r.enabled))
     return out
@@ -923,8 +925,11 @@ def _beyond(c: dict, kind: str, rng: tuple) -> dict:
     """A remark that only holds beyond what the film asks: something to look at, said so."""
     c = dict(c)
     c["level"] = C.LOOK
-    c["says"] += (f" – only beyond what the film and the lead motions use ({C.show(kind, rng[0])} … "
-                  f"{C.show(kind, rng[1])}); its limits allow it")
+    if abs(rng[1] - rng[0]) < 1e-9:
+        c["says"] += " – no film or lead motion moves it yet; its limits allow it"
+    else:
+        c["says"] += (f" – only beyond what the film and the lead motions use ({C.show(kind, rng[0])} … "
+                      f"{C.show(kind, rng[1])}); its limits allow it")
     return c
 
 
@@ -1161,8 +1166,9 @@ def check_clash(scene, j, sw: dict) -> dict:
     inside = [r for r in rows if _inside(r[2], rng, span)]
     out = C.clash_on_the_way(j.name, j.kind, inside, len(sw["values"]), sw["geo"].labels, depth)
     if out["level"] == C.FINE and len(inside) < len(rows):
-        out = _beyond(C.clash_on_the_way(j.name, j.kind, rows, len(sw["values"]), sw["geo"].labels, depth),
-                      j.kind, rng)
+        full = C.clash_on_the_way(j.name, j.kind, rows, len(sw["values"]), sw["geo"].labels, depth)
+        if full["level"] != C.FINE:
+            out = _beyond(full, j.kind, rng)
     if sw.get("cutting_left_out"):
         out["numbers"]["cutting_left_out"] = sw["cutting_left_out"]
     out["numbers"].update({"pair_tests": tests, "cut_short": cut, "ms": round((time.perf_counter() - t0) * 1000.0, 1),
@@ -1350,8 +1356,11 @@ def checks(scene, step: dict, deep: bool = True) -> list:
         out.append(C.nothing_moves(j.name, len(parts), shown))
         if deep and parts and not j.follows:
             sw = sweep(scene, j.name)
-            out.append(check_left_behind(scene, j, sw))
-            out.append(check_clash(scene, j, sw))
+            asked = asked_range(scene, j)
+            if sw.get("kept_for") != asked:                  # kept with the test move: next / back costs nothing
+                sw["kept"] = [check_left_behind(scene, j, sw), check_clash(scene, j, sw)]
+                sw["kept_for"] = asked
+            out += [dict(c) for c in sw["kept"]]
             mw = linkages.drives(scene, j)
             mw = mechanism_way(scene, mw) if mw is not None else ""
             wr = ([C.check("way_round", C.PROBLEM, mw)] if mw else []) or _cnc_way(scene, j) or C.way_round(j.name, [(w, way, _thing(scene, st) if st else None, sg)
@@ -1654,6 +1663,11 @@ def open_try(scene, step: dict, field: str, value, show: bool = True, _opened: s
     f = next((x for x in fields(scene, step) if x["field"] == field), None)
     if f is None:
         why = next((w for what, w in NOT_HERE.get(step["kind"], []) if field in what), "")
+        r = ref(scene, step)
+        if step["kind"] == "step" and field == "start":
+            why = "this step starts after / with the step above it (its Starts rule): the app works the time out"
+        if step["kind"] == "step" and field == "duration":
+            why = "this step lasts as long as the step above it or the whole animation (its Lasts rule)"
         raise RuntimeError(f"'{field}' cannot be tried on this card" + (f": {why}" if why else ""))
     t0 = time.perf_counter()
     key, _prefix = _key_of(scene, step, field)
@@ -1663,6 +1677,12 @@ def open_try(scene, step: dict, field: str, value, show: bool = True, _opened: s
     _write(scene, step, field, value)
     settle(scene)
     s_mid = state(scene)
+    if _same(s_mid[key], s0[key]):                       # the app kept its own value (a rule, a clamp): no try
+        for k, (b, _a) in diff(s0, s_mid).items():
+            put(scene, k, b)
+        settle(scene)
+        raise RuntimeError(f"Nothing to try: the app keeps '{f['words']}' of {step['name']} at "
+                           f"{_unit_show(f['unit'], '', s0[key])}")
     if show:
         _show_end(scene, step, field)
         settle(scene)
@@ -1679,7 +1699,7 @@ def open_try(scene, step: dict, field: str, value, show: bool = True, _opened: s
                      "before": b, "sort": sort, "preview": preview})
     t = {"thing": lk, "step": {x: step[x] for x in ("kind", "name", "anim", "index") if x in step},
          "field": field, "key": key, "before": s0[key], "value": value, "unit": f["unit"], "sort": f["sort"],
-         "also": also, "opened": _opened or S.now(), "words": words}
+         "written": s_mid[key], "also": also, "opened": _opened or S.now(), "words": words}
     scene[FR_TRY] = json.dumps(t)
     t["said"] = said
     TIMES["try_open_ms"] = (time.perf_counter() - t0) * 1000.0

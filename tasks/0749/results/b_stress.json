@@ -1,0 +1,62 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "objects": 11558,
+ "joints": 8,
+ "open_file_s": 1.7,
+ "steps_ms": 0.7,
+ "steps_again_ms": 0.2,
+ "steps": 8,
+ "joints_by_parts_moved": {
+  "smallest": [
+   3,
+   "DAVIT DV-2:1: Davit slew"
+  ],
+  "largest": [
+   216,
+   "PEDESTAL CRANE PC-40:1: Slew"
+  ]
+ },
+ "small": {
+  "joint": "MEZZANINE DECK EL+12:1: SWITCHGEAR ROOM S1:1: DOOR D-1 1000x2100 A60:1: Swing",
+  "parts_moved": 12,
+  "kind": "ROTATE",
+  "card_ms": 4.7,
+  "checks_settings_only_ms": 2.6,
+  "test_move_ms": 576.8,
+  "moments": 5,
+  "left_behind_ms": 58.5,
+  "clash_on_the_way_ms": 495.1,
+  "left_behind": "Nothing that was close stays behind",
+  "clash": "Runs into something on the way: 'DOOR LEAF DL-1000 A60' goes 30 mm into 'A60 WALL PANEL WP-600x3600' at 50\u00b0 \u2013 and 24 more pairs \u2013 no film or lead motion moves it yet; its limits allow it",
+  "pair_tests": 143,
+  "cut_short": false,
+  "card_with_test_move_kept_ms": 47.6,
+  "all_checks_again_ms": 566.2,
+  "try_open_ms": 87.6,
+  "try_reset_ms": 82.2,
+  "print_ms": 39.8
+ },
+ "large": {
+  "joint": "PEDESTAL CRANE PC-40:1: Slew",
+  "parts_moved": 216,
+  "kind": "ROTATE",
+  "card_ms": 5.0,
+  "checks_settings_only_ms": 4.0,
+  "test_move_ms": 692.9,
+  "moments": 9,
+  "left_behind_ms": 207.0,
+  "clash_on_the_way_ms": 4570.1,
+  "left_behind": "Nothing that was close stays behind",
+  "clash": "Not all of the way was looked at (400 pair tests): run Check for clashes on an animation of this motion",
+  "pair_tests": 400,
+  "cut_short": true,
+  "card_with_test_move_kept_ms": 51.6,
+  "all_checks_again_ms": 4955.4,
+  "try_open_ms": 92.8,
+  "try_reset_ms": 84.9,
+  "print_ms": 44.2
+ },
+ "mark_all_ms": 339.9,
+ "prints_of_all_marks_ms": 50.1,
+ "marks": 8
+}
