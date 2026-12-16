@@ -217,5 +217,5 @@ def test_the_import_window_reads_the_bodies_colours():
 
 def test_the_cache_says_its_version(read):
     info, _arrays = read
-    assert info["version"] == step_reader.CACHE_VERSION == 12
+    assert info["version"] == step_reader.CACHE_VERSION == 13
     assert json.dumps(info)                                    # plain data
