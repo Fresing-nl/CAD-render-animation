@@ -1,6 +1,6 @@
 # 0760 – Split a STEP part into its bodies
 
-**Who:** worker · **Status:** open – can start (0759 merged, 0.2.593) · **Branch:** `task/0760-split-bodies` or the session's
+**Who:** worker · **Status:** running (16 Dec 2026, branch `claude/upbeat-wright-q02ibq`) · **Branch:** `task/0760-split-bodies` or the session's
 **Started by:** lead, 16 Dec 2026 (owner 13:09; his "yes" 15:09) · **Model:** Opus · effort High
 **Area:** `importer/step_reader.py`, `importer/step_meta.py` (the count), the Import settings window, `context_menu.py`, the part's row in 2 Structure, `reimport.py` (names after an update); tests, guide, one PC check line.
 **Not:** cutting one solid into pieces; mesh import (has "Split by loose parts", 0117); weld beads (0323). **Waits for:** nothing (beside 0761: other files)
