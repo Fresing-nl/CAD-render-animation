@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.596 – 17 Dec 2026 – A drawn cable's free end goes on the way the cable runs (task 0762)
+
+- **Draw cable route**, Enter for a free end: the cable goes on from the last thing you clicked the way it runs there.
+  Off a chute whose curve is less than a quarter turn it follows the chute to its end and runs straight on from there
+  (before, it went on round in the air and the route was refused: "'CHUTE' and 'CHUTE' overlap"). Off a roller or a
+  tensioner it runs straight on in the line of the cable (before, it bent 90° down round the last roller). After a
+  tensioner whose grip has no rollers of its own the free end now works too (before: "Click where the cable ends").
+  Off a sheave or a drum it hangs straight down, as before. The same holds when the chute sits on a frame that moves.
+- A refused route only says a part "was clicked twice" when you did click it twice.
+
 ## 0.2.595 – 16 Dec 2026 – Drawing a cable route over a very big part no longer hangs (task 0761)
 
 - **4 Motion > Cables and paths > Draw cable route**: on a very big part (a frame with hundreds of holes and rounded
