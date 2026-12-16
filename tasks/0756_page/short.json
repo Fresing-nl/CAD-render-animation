@@ -1,0 +1,9 @@
+[
+ "<b>Moving:</b> press on the building and drag it; R turns it 15°; it catches on neighbours and the road; Ctrl = no catching; Esc puts it back; one undo step. Only an outline follows the mouse: 11.7 pictures a second with 25,000 objects on the web machine (no graphics card), against 1.8 when the real objects move. 30 a second is expected on your PC – a PC-check line will show it.",
+ "<b>On a slope, today:</b> every building is a levelled pad. Fine up to 5 %; from 10 % a house sits on a smooth man-made hill (1 m of fill at 20 %).",
+ "<b>Proposed:</b> one automatic way per building (pad, stepped, storey in the slope, posts) that you can change; never refused.",
+ "<b>Neighbours:</b> today the later building's bank lifts the other's edge (1.44 m); proposed 0.00 m.",
+ "<b>Moved onto a road, into a pond or into trees and back:</b> everything comes back exactly – the picture is identical. While it stands there, a line says what it stands on.",
+ "<b>Ground changed later:</b> the building stays; one line says how far Fit to the ground would move it.",
+ "@@B8@@"
+]
