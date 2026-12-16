@@ -254,7 +254,15 @@ def _stand(a: dict, t: float, win: dict, fps: float, end, names) -> dict:
     return out
 
 
-def where(note: dict, windows_now, fps: float, end: float | None = None, names: dict | None = None) -> dict:
+def film_stamp(steps: list, end: float) -> str:
+    """A print of a film's timing ([(step name, first frame, last frame)] and its last frame): what a page that
+    shows the film carries, so a note written there can say later whether the film is still the one it saw."""
+    data = json.dumps([[str(n), round(float(a), 2), round(float(b), 2)] for n, a, b in steps] + [round(float(end), 2)])
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()[:16]
+
+
+def where(note: dict, windows_now, fps: float, end: float | None = None, names: dict | None = None,
+          stamp_now: str = "") -> dict:
     """Where a note stands in the film **now**, and an honest state.
 
     ``windows_now``: {step id: (first frame, last frame)} of the film's switched-on steps with their times now –
@@ -272,6 +280,15 @@ def where(note: dict, windows_now, fps: float, end: float | None = None, names: 
     if windows_now is None:
         return {"state": NONE, "says": "no animation any more", "f0": None, "f1": None, "t0": None, "t1": None,
                 "with": []}
+    if at.get("sec"):                                      # written outside the app: it knows seconds only
+        f0, f1 = (min(frame_at(t, fps), float(end)) if end is not None else frame_at(t, fps)
+                  for t in (at["t0"], at["t1"]))
+        same = bool(stamp_now) and at.get("stamp") == stamp_now
+        return {"state": OK if same else LOST, "f0": f0, "f1": f1, "t0": round(seconds_at(f0, fps), 3),
+                "t1": round(seconds_at(f1, fps), 3), "with": [],
+                "says": f"at {at['t0']:.1f} s of the film as it was sent out" if same else
+                        ("the film changed since this was written on the page" if at.get("stamp") else
+                         "written outside the app, which film it saw is not known") + f": still at {at['t0']:.1f} s"}
     a = _stand(at["a"], at["t0"], windows_now, fps, end, names)
     b = _stand(at["b"], at["t1"], windows_now, fps, end, names) if at.get("b") else None
     state, says = a["state"], a["says"]
@@ -496,6 +513,8 @@ def still_open(states: dict) -> dict:
 
 def link_key(lk: dict) -> tuple:
     """What a thing's row looks its notes up by: its lasting id, or its name while it has none."""
+    if lk.get("pid"):                                       # a part: its own late id (its CAD path changes with a rename)
+        return (lk.get("kind"), "#" + lk["pid"])
     return (lk.get("kind"), lk["id"]) if lk.get("id") else (lk.get("kind"), "=" + lk.get("name", ""))
 
 
@@ -605,9 +624,12 @@ def _at_in(v, notes: list):
             at["b"] = {"in": step, "f": f1 if f1 is not None else f0}
         at["step"], at["f0"], at["f1"] = step, f0, f1 if f1 is not None else f0
     else:                                                  # the page knew only the seconds
+        at["sec"] = True
         at["a"] = {"after": None, "before": None, "g": 0.0}
         if t1 > t0:
             at["b"] = {"after": None, "before": None, "g": 0.0}
+        if isinstance(v.get("stamp"), str) and re.match(r"[0-9a-f]{8,64}\Z", v["stamp"]):
+            at["stamp"] = v["stamp"]
     cam = _link_in(v.get("camera"), notes)
     if cam is not None and cam["kind"] == "camera":
         at["camera"] = cam
@@ -741,7 +763,10 @@ def take_in(folder: str, path: str, seen: dict | None = None) -> dict:
                                                                  if left_out else "")
         return rep
     data = "".join(json.dumps(ln, ensure_ascii=False, separators=(",", ":")) + "\n" for ln in lines).encode("utf-8")
-    digest = hashlib.sha256(data).hexdigest()[:8]
+    # the file's print: what it says, not the counters and the "now" the intake gave it – so the same file sent or
+    # dropped in twice is known again
+    same = [{k: v for k, v in ln.items() if k != "n" and not (k in ("t", "when") and v == now)} for ln in lines]
+    digest = hashlib.sha256(json.dumps(same, sort_keys=True).encode("utf-8")).hexdigest()[:8]
     ind = os.path.join(folder, "in")
     os.makedirs(ind, exist_ok=True)
     name = f'{_safe_name(writer["name"].replace("(file)", ""))}-{now[:10]}-{digest}.frnotes'
@@ -761,7 +786,7 @@ def take_in(folder: str, path: str, seen: dict | None = None) -> dict:
     return rep
 
 
-def page_file(path: str, who_name: str, token: str, notes: list, answers=()) -> str:
+def page_file(path: str, who_name: str, token: str, notes: list, answers=(), stamp: str = "") -> str:
     """Write a ``.frnotes`` file as the film or 3D page's "Save my notes" would (C4 b): names and seconds only.
 
     ``notes``: [{"id", "text", "anim" (name), "t0", "t1", "part" (name), "links": [(kind, name)]}]."""
@@ -772,6 +797,8 @@ def page_file(path: str, who_name: str, token: str, notes: list, answers=()) -> 
         if n.get("anim"):
             d["at"] = {"anim": {"kind": "animation", "id": "", "name": n["anim"]}, "t0": n.get("t0", 0.0),
                        "t1": n.get("t1", n.get("t0", 0.0))}
+            if stamp:
+                d["at"]["stamp"] = stamp
         if n.get("part"):
             d["spot"] = {"part": {"kind": "part", "id": "", "name": n["part"]}, "local": [0.0, 0.0, 0.0]}
         d["links"] = [{"link": {"kind": k, "id": "", "name": nm}, "state": "kept"} for k, nm in n.get("links", ())]

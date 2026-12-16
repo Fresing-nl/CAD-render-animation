@@ -200,8 +200,9 @@ def film(scene, anim, give: bool = True) -> dict:
         f0 = A.frame_of(anim, t.start)
         f1 = max(A.frame_of(anim, t.start + t.duration), f0 + 1)
         steps.append({"link": link(scene, "step", b, give, anim), "f0": f0, "f1": f1, "block": b, "index": i})
+    end = A.frame_of(anim, A.length_seconds(anim))
     return {"anim": anim, "link": link(scene, "animation", anim, give), "fps": A.fps_of(anim), "steps": steps,
-            "end": A.frame_of(anim, A.length_seconds(anim))}
+            "end": end, "stamp": N.film_stamp([(x["link"]["name"], x["f0"], x["f1"]) for x in steps], end)}
 
 
 def where_now(scene, note: dict, write: bool = True) -> dict:
@@ -228,7 +229,7 @@ def where_now(scene, note: dict, write: bool = True) -> dict:
             for s in f["steps"]:
                 if s["block"] == rr["thing"].ref:
                     lk["id"] = s["key"]
-    return N.where(note, win, float(f["fps"]), float(f["end"]), names)
+    return N.where(note, win, float(f["fps"]), float(f["end"]), names, f["stamp"])
 
 
 # ------------------------------------------------------------------------------------------------ proposed links
@@ -352,7 +353,10 @@ def propose(scene, f: dict | None, t0: float | None, t1: float | None, part, giv
     names = {j.name for j in chain}
     first = []
     for x in running:
-        mine = part is None or any(n in names for n in step_joints(scene, x["block"]))
+        tuid = x["block"].target_uid if x["block"].kind in ("FADE_OUT", "FADE_IN", "SHOW", "HIDE") else ""
+        puid = part.get(TB.PART_UID, "") if part is not None else ""
+        mine = (part is None or any(n in names for n in step_joints(scene, x["block"]))
+                or bool(tuid) and (puid == tuid or puid.startswith(tuid + "/")))
         if mine:
             first.append(x["link"]["id"])
         add("step", x["block"], "running at that moment" + (" and moving this part" if part is not None and mine
