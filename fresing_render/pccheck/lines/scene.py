@@ -1097,7 +1097,7 @@ def scene_views(ctx):
     return f"{len(cameras.STANDARD_VIEWS)} views"
 
 
-@line("scene.camera_names", "Cameras: a useful name, renamed in the list, every place follows", "next",
+@line("scene.camera_names", "Cameras: a useful name, renamed in the list, every place follows", "0.2.597",
       what="A camera aimed at the crane is called 'Camera N – <unit>'; renamed in the camera list, the render queue "
            "and the restore camera follow", order=1525)
 def scene_camera_names(ctx):

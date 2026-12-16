@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.597 – 17 Dec 2026 – Fewer clicks: camera names, new animation steps, mechanism names (task 0767)
+
+- **5 Scene & Render > Camera**: your cameras are a list now. Click a row to look through that camera; double-click its name to rename it – the render queue, the instructions and the animation's camera follow the new name.
+- **Where I look now** names the new camera after what it looks at and counts on: "Camera 3 – Crane" instead of "My view.001".
+- **6 Animation**: a grey Start or Length can be typed in – the step then starts at that time (or keeps that length) by itself, no menu first.
+- **6 Animation**: the first Camera step cuts to the camera you look through; the next one moves to your next camera. A new Lead motion step goes from 0 % to 100 %, the next one of the same motion carries on back.
+- **4 Motion > Mechanisms**: renaming a mechanism renames its drive joint too ("Scissor lift drive").
+- **4 Motion > Mechanisms**: a scissor lift whose rollers run in open slots has no lowest or highest – the panel says so and **Type the limits** takes you to the drive joint's limits.
+- **4 Motion > Drums**: when the part you click sits in a sub-assembly with a frame or motor, Add drum asks "What turns with the drum?" – **Only the drum's parts** keeps the frame still.
+
 ## 0.2.596 – 17 Dec 2026 – A drawn cable's free end goes on the way the cable runs (task 0762)
 
 - **Draw cable route**, Enter for a free end: the cable goes on from the last thing you clicked the way it runs there.
