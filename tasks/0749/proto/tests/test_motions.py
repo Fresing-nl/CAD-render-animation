@@ -805,7 +805,8 @@ def test_timings_on_the_stress_project(tmp_path):
         row["left_behind"], row["clash"] = lb["says"], cl["says"]
         row["pair_tests"], row["cut_short"] = cl["numbers"].get("pair_tests"), cl["numbers"].get("cut_short")
         _c, row["card_with_test_move_kept_ms"] = timed(M.card, scene, st, True)
-        _c, row["all_checks_again_ms"] = timed(M.checks, scene, st, True)
+        _c, row["all_checks_first_time_ms"] = timed(M.checks, scene, st, True)
+        _c, row["all_checks_next_back_ms"] = timed(M.checks, scene, st, True)
         field = "use_limits"
         _t, row["try_open_ms"] = timed(M.open_try, scene, st, field, not j.use_limits)
         _t, row["try_reset_ms"] = timed(M.reset_try, scene)
