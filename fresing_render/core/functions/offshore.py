@@ -18,7 +18,7 @@ fn(id="offshore.cables", order=1050, title="Cables and paths", family="offshore"
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.draw_cable", order=1060, short="Draw a cable", title="Draw a cable route by clicking: drum, sheaves, end", family="offshore",
    panel="FRESING_PT_cables", button="fresing.cable_draw", guide="draw-cable", tour=("drawn_cable",),
-   pccheck=("motion.drawn", "cables.lay_route", "cables.big_part"), since="0.2.180", changed="next",
+   pccheck=("motion.drawn", "cables.lay_route", "cables.big_part"), since="0.2.180", changed="0.2.595",
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one cable: carousel, loading arm, tensioners, chute, sea",
    family="offshore", panel="FRESING_PT_cables", button="fresing.cable_draw", guide="lay-line",

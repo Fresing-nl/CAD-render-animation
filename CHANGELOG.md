@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.595 – 16 Dec 2026 – Drawing a cable route over a very big part no longer hangs (task 0761)
+
+- **4 Motion > Cables and paths > Draw cable route**: on a very big part (a frame with hundreds of holes and rounded
+  edges) the app no longer stops answering for minutes after the first click. Whether the part is round all the way
+  about each of its round faces is now worked out once per part, in short steps between your mouse moves, and kept
+  until the file is closed. Measured in the app on the web machine: on a part of 600,000 triangles a mouse move takes
+  0.02 – 0.04 s and finishing a route over two sheaves 1 s (each took minutes); on an everyday part of 18,600 triangles
+  a mouse move took up to 15 s and the finish 16 s – now a few thousandths of a second and 0.5 s.
+- A click on the big part before that is known says so at the top of the view ("Looking at 'FRAME' …  Esc stops"),
+  and is taken as soon as it is known; **Esc** stops the looking, the pick goes on.
+- The first hover over a big flat face draws its outline about 7 x faster.
+- The answers are the same as before for every test model: only the time changed.
+
 ## 0.2.594 – 16 Dec 2026 – Split a part into its bodies (task 0760)
 
 - A supplier's part made of several bodies (a whole small machine saved as ONE part) can be split: one part per body,

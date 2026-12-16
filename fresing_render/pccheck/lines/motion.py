@@ -899,7 +899,7 @@ def cables_lay_route(ctx):
     return why[:120]
 
 
-@line("cables.big_part", "Draw cable route on one very big part: the mouse never waits", "next",
+@line("cables.big_part", "Draw cable route on one very big part: the mouse never waits", "0.2.595",
       what="An invented frame plate with ~1,150 bored holes and rounded edges – ONE part of ~200,000 triangles with 400 "
            "round face axes – and two sheaves over it are made and imported. Draw cable route: a click on the frame, "
            "then the mouse over a dozen of its faces (each move short: what a click there does is worked out in short "
