@@ -1,0 +1,170 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "largest_difference": 7.152557373046875e-07,
+ "limit": 1e-05,
+ "tries": [
+  {
+   "try": "Boom test value 25\u00b0",
+   "field": "value",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Boom lowest angle 10\u00b0",
+   "field": "rot_min",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint|Boom|value (pose)"
+   ]
+  },
+  {
+   "try": "Boom highest angle 20\u00b0",
+   "field": "rot_max",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint|Boom|value (pose, only shown)"
+   ]
+  },
+  {
+   "try": "Boom limits off",
+   "field": "use_limits",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Boom the other way round",
+   "field": "flip",
+   "largest_difference_after_reset": 7.152557373046875e-07,
+   "also": []
+  },
+  {
+   "try": "Boom axis and pivot moved",
+   "field": "axis",
+   "largest_difference_after_reset": 3.5762786865234375e-07,
+   "also": []
+  },
+  {
+   "try": "Trolley limits on",
+   "field": "use_limits",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Trolley furthest position 800 mm",
+   "field": "slide_max",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Trolley the other way round",
+   "field": "flip",
+   "largest_difference_after_reset": 4.76837158203125e-07,
+   "also": []
+  },
+  {
+   "try": "Trolley axis and pivot moved",
+   "field": "axis",
+   "largest_difference_after_reset": 2.3841863594498136e-07,
+   "also": []
+  },
+  {
+   "try": "Luffing cylinder full stroke 500 mm",
+   "field": "full_stroke",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Luffing cylinder closed length 1600 mm",
+   "field": "closed_length",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Boom up and out 'Boom' value at 100 % 20\u00b0",
+   "field": "row0.v1",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint|Boom|value (pose)",
+    "joint|Trolley|value (pose)",
+    "lead|Boom up and out|position (pose, only shown)"
+   ]
+  },
+  {
+   "try": "Boom up and out 'Trolley' ends at 80 %",
+   "field": "row1.end",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint|Boom|value (pose)",
+    "joint|Trolley|value (pose)",
+    "lead|Boom up and out|position (pose, only shown)"
+   ]
+  },
+  {
+   "try": "Boom up and out 'Boom' motion linear",
+   "field": "row0.easing",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint|Boom|value (pose)",
+    "joint|Trolley|value (pose)"
+   ]
+  },
+  {
+   "try": "Boom up seconds 6 s",
+   "field": "seconds",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "'Boom goes up' target 30\u00b0",
+   "field": "to",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint|Boom|value (pose, only shown)"
+   ]
+  },
+  {
+   "try": "'Boom goes up' seconds 3 s",
+   "field": "duration",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Boom goes up start",
+   "refused": "'start' cannot be tried on this card: this step starts after / with the step above it (its Starts rule): the app works the time out"
+  },
+  {
+   "try": "'Boom goes up' motion linear",
+   "field": "easing",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "'Boom goes up' on / off off",
+   "field": "enabled",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "'Trolley' target 1000 mm",
+   "field": "to",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint|Trolley|value (pose, only shown)"
+   ]
+  },
+  {
+   "try": "Trolley ratio 250 mm per turn",
+   "field": "couple_ratio",
+   "largest_difference_after_reset": 0.0,
+   "also": []
+  },
+  {
+   "try": "Trolley offset 200 mm",
+   "field": "couple_offset_dist",
+   "largest_difference_after_reset": 0.0,
+   "also": [
+    "joint|Trolley|value"
+   ]
+  }
+ ]
+}

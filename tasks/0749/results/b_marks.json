@@ -1,0 +1,48 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "log": {
+  "stands_after": [
+   "save and reopen",
+   "rename",
+   "another joint's value",
+   "its own value"
+  ],
+  "limit": "joint \"Boom\" is no longer checked: its limits changed",
+  "back_when_as_checked": true,
+  "axis": [
+   "joint \"Boom\" is no longer checked: its axis or pivot changed",
+   "joint \"Trolley\" is no longer checked: what it sits on changed its axis",
+   "cylinder \"Luffing cylinder\" is no longer checked: what it sits on changed its axis"
+  ],
+  "after_flipping_back": {
+   "Boom": "stands",
+   "Trolley": "stands",
+   "Luffing cylinder": "stands",
+   "Boom up and out": "stands",
+   "Boom goes up": "stands"
+  },
+  "step_and_lead": "fall when their values change",
+  "part_added": "joint \"Boom\" is no longer checked: the parts it moves changed and one of its parts was moved or replaced in the model",
+  "part_taken_out_again": "stands",
+  "made_a_coupling": "joint \"Trolley\" is no longer checked: what it follows, or the ratio, changed",
+  "ratio": "joint \"Trolley\" is no longer checked: what it follows, or the ratio, changed",
+  "gone": "joint \"Trolley\" is no longer in the project \u2013 its mark went with it"
+ },
+ "model_update": {
+  "update_s": 0.19,
+  "marks": {
+   "Boom": [
+    "fell",
+    "joint \"Boom\" is no longer checked: one of its parts was moved or replaced in the model"
+   ],
+   "Trolley": [
+    "stands",
+    "checked by Reviewer"
+   ],
+   "Luffing cylinder": [
+    "stands",
+    "checked by Reviewer"
+   ]
+  }
+ }
+}

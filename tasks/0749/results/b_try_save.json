@@ -1,0 +1,21 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "saved_with_a_try_open": [
+  {
+   "try": "A try is open: Boom highest angle 80\u00b0 \u2013 Apply or Reset",
+   "saved_file_differs_by": 0.0
+  },
+  {
+   "try": "A try is open: Trolley the other way round \u2013 Apply or Reset",
+   "saved_file_differs_by": 4.76837158203125e-07
+  },
+  {
+   "try": "A try is open: 'Boom goes up' target 30\u00b0 \u2013 Apply or Reset",
+   "saved_file_differs_by": 0.0
+  }
+ ],
+ "stamped_file": {
+  "says": "This file was saved while a try was open (Boom highest angle 80\u00b0): the old value was put back \u2013 Boom highest angle 37.6\u00b0",
+  "differs_by_after_load": 0.0
+ }
+}
