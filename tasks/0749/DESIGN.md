@@ -1,4 +1,4 @@
-# 0749 – DESIGN: the review mode's shared interfaces (version 2, 16 Dec 2026 – after the prototypes; what changed: section 11)
+# 0749 – DESIGN: the review mode's shared interfaces (version 3, 16 Dec 2026 – after the prototypes and the independent tester; what changed: sections 11 and 12)
 
 Study 0749 (`tasks/0749-study-review-mode.md`). **Findings only – nothing here is in the app.** This file is the
 interface the study's three prototype pieces (A the change list, B the motions, C the film notes) are written against,
@@ -488,3 +488,83 @@ time. A printed list carries the date and each motion's short print code: paper 
 
 Unchanged in shape. Add: a tool's proposal arrives **card by card**; a proposal for a pose is never a record (it is a
 test move – a try); `list_changes` gives each record's sort and, when it waits, `asks` in words.
+
+## 12. Version 3 – what the independent tester changed (16 Dec 2026)
+
+An agent that designed and wrote nothing of the prototypes attacked all three pieces: 45 attacks as tests
+(`tasks/0749/proto/tests/test_break.py`), 35 of them faults – 20 a **wrong result without a word** – while all 55 of
+the authors' own tests passed. Every row: `tasks/0749/results/break.md`. Four of the six "Done when" sentences were
+false in some case. **Where this section disagrees with sections 1 – 11, this section holds.** What the authors could
+repair in the prototype afterwards is in the report; the rules below hold either way.
+
+**One root fault, three faces.** A model update makes a joint's and a cylinder's id new (section 11 said "until then,
+look by name"). Looking by a remembered name landed on ANOTHER joint when two had swapped names (a note's link, a
+take back) and made check marks fall after an update that changed nothing. *Rule L1b:* **the model update carries
+the ids** – read by name right before it, written back right after; the names at that moment are the truth. This is
+the first thing task RV0 builds in the app; the prototype emulates it from outside (`things_bpy.install_carry`), and
+with it those attacks pass.
+
+### Section 2 – links
+
+- **L2b – a name is enough to show, never to write.** `resolve` says how it found a thing: `how` = `id` or `name`.
+  A thing found by its name only is shown with "found by its name"; **no value is written, no thing removed through
+  such a link** – not by take back, not by Reset, not with "do it anyway" – until the user has said "yes, this one"
+  (that click writes the id). A helper's "make" record whose joint the user removed and made again under the same
+  name is such a case: take back asks, it does not delete his joint.
+- A link, a stamp or a mark **never names a thing by its place in a list** (a step's index) **or by a text that is
+  split again** ("Boom|left"): always the id, kind and field as separate items.
+
+### Section 3 – the change list
+
+| The tester did | Rule now |
+| --- | --- |
+| run 1 writes 75°, the user types 80°, run 2 asks and he picks "yours"; run 3's 65° was written without a question | **his pick is his value**: "yours" at a question is recorded as a write by the user; every later run meets it and asks |
+| he typed a value between a proposal and its Accept | **Accept reads the value again at the moment it writes**; when it is no longer the proposal's `before`, it waits and asks – at every level of care |
+| a record "the cylinder drives" rewrote the limit he had typed on the joint; take back left the rewritten one | apply and take back compare the **whole project's summary** before and after: every value that changed goes into `also`, on whatever thing, and take back puts each back |
+| he made his own follower on the helper's joint; take back + put back lost the "follows" | put back restores what take back listed under "also goes", his own things included |
+| a helper proposed NaN, infinity, a text for a number, a field that does not exist | **refused when proposed**, in words; nothing written, nothing in the review folder (a line there is always plain JSON) |
+| "apply another value" on the older of two records of one value showed on the newer | it belongs to the record it was applied on |
+| ONE line of a newer version in another writer's file stopped the whole list | a line that cannot be read is left out and counted ("1 line of a newer version left out") – never the list |
+| every record put back by hand still read "taken back" | a record whose values all stand again reads "stands" |
+
+### Section 4 – the try
+
+| The tester did | Rule now |
+| --- | --- |
+| renamed the tried joint, moved the tried step in its list, named a joint "Boom\|left" – Reset said "put back" and left the tried value; a Save then wrote it into the file | the try's stamp holds the thing's **lasting id** (given when the try opens), kind and field as separate items; put back **reads the value afterwards** and says "put back" only when it is back |
+| removed the tried joint, then Reset | "The joint is gone – there is nothing to put back"; the try closes |
+| a Save that failed reset the try silently; the next good save opened the OLD try again | nothing of a try is held over between saves: a failed save leaves the try exactly as it was; a save that cannot put the before-value into the file **is refused in words** |
+| typed NaN as the tried value; a far too large one | refused in words; a value outside what the field allows gets a remark |
+| typed 60° by hand under an open try of 80°, then Apply | the record holds what **stands** (written 60°, tried 80°); Reset says "the value was changed by hand to 60° while the try was open" |
+| took a record back, or applied another record, on a value with an open try – Reset then undid it | **one writer at a time on a value**: while a try is open on it, the change list refuses apply and take back on that value ("A try is open on this value – Apply or Reset it first"), also with "do it anyway". The gate of section 4 gets this second question: `review.try_on(thing, field)` |
+
+### Section 5 – checks and marks
+
+- Two numbers that differ are never printed the same ("to 35°, its limit stops it at 35°"): as many decimals as it
+  takes to tell them apart.
+- A mark's print holds ids; with L1b a model update that changed nothing leaves every mark standing.
+
+### Section 7 – notes
+
+| The tester did | Rule now |
+| --- | --- |
+| two people (or one person on two days) saved notes from the same page: the second file's first note **replaced** the first file's, and both intakes said "Taken in" | a note's id from a page file is made of **the file too** (the page stamps every saved file with its own random mark; a file without one: the hash of its bytes). Two files never share an id; the same file taken in twice is still taken in once |
+| three notes with one id in one file: intake said 3, the list showed 1 | each kept under an id of its own; **the intake's count is what the list will show** |
+| a file whose name looked like the owner's writer file (capitals, a dash) carried the owner's note id: his words were replaced by another's | a writer file counts only when its name is **exactly** the form the app writes, compared folded (so capitals cannot make a second file of one writer on Windows either); any other is listed as left out. **A line in one writer's file never changes another writer's note** – only an answer event may refer to it |
+| made `in` a link to another folder, or a file | the intake works on the real place; "Could not take in: the folder 'in' is not a normal folder" – nothing written anywhere |
+| a colleague answered "keep for later" on the owner's note: it left "3 notes still open" | "keep for later" by someone who is neither the note's writer nor the project's owner is a proposal, like ignore and close |
+| split a step in two; the note stayed "ok · with its step" at another point of the motion | a note keeps its step's length and target at writing; changed by more than 10 % → "moved with its step – the step changed since (was 3.0 s, now 1.5 s)", state *look* |
+| pointed two steps at other joints, same seconds: the page note read "as it was sent out" | the film's stamp also holds each step's joint id and target |
+| a page note at 99 s of a 14.5 s film read "ok" | "after the film's end (99.0 s of 14.5 s)", state *look* |
+
+### Section 8 – the folder
+
+`project.json` is written whole and renamed into place. When it cannot be read, the lists still open and say so, and
+**nobody counts as the project's owner** until it can (only a note's own writer may then close it).
+
+### For the build tasks
+
+The tester's 45 attacks are the first tests of RV0 – RV7 (the report says which belongs to which). Not attacked, so
+still to do there: the real undo stack with a try open, Blender's timer autosave, a render from the app's own button
+and the render queue's copy of the project, mechanisms and the gantry, take back under a built animation, 10,000
+records, Windows.
