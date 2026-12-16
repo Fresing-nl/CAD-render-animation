@@ -5,6 +5,23 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.582 – 16 Dec 2026 – Units, round 2: queued renders, feet + inches (task 0705)
+
+- **Render queue**: a queued picture or video now uses your units – a measurement label set to *As my units* showed
+  "1.61 m" in a queued video while your screen said 5′ 3 3/8″.
+- **Imperial**: distances are shown in feet + inches (5′ 3 3/8″); plain feet with decimals and plain inches are both
+  choices under Fresing Settings > Units > Distances. A saved Imperial choice moves to feet + inches by itself.
+- **Typing a mass**: "ton" and "tons" are refused with a line asking for t (tonne) or sh tn (US short ton).
+- **Small numbers** of mass, force, speed, volume … keep two digits that count ("0.012 kN" instead of "0.0 kN").
+- **Lifting plan**: tonnes-force read "tf", every number of an "(x, y)" place and an "a × b" size is converted, a pull
+  or a reaction shows as a force; its rows in feet + inches no longer read "ft" twice. The make dialog's lists in feet
+  + inches read back exactly.
+- **3D page**: the unit buttons are named m, ft and ft+in.
+- **Screens**: a screen's size follows your units ("11.9 × 6.7 in").
+- **Units for outputs** is one undo step. The plan sheet (PDF) and drawings (DXF) print the feet and inch marks
+  (they printed "?").
+- Two sea tooltips name feet beside metres.
+
 ## 0.2.581 – 16 Dec 2026 – Pick from list (Alt+click) (task 0553c)
 
 - **3D view**: Alt+click a part opens a small list by the pointer – its levels, from the whole model down to the part,

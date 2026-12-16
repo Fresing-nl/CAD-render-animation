@@ -153,7 +153,7 @@ fn(id="settings.keys", order=2870, common=True, task_ws=('essentials', 'sales', 
 fn(id="help.units", order=2875, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Units", title="Units: Metric or Imperial for "
    "your screen, or your own named set; a unit and decimals per kind of measurement, decimal comma or point, kn or kt; "
    "a project's Units for outputs; Fresing > Units", family="help", panel="TOPBAR_MT_fresing", button="fresing.units_use",
-   guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480", changed="next")  # task 0536b, 0705
+   guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480", changed="0.2.582")  # task 0536b, 0705
 
 fn(id="help.units_org", order=2877, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Company units", title="Company units: a company's or "
    "department's unit presets from its set-up file, read-only with their badge, Copy to mine; its standard for whoever "
