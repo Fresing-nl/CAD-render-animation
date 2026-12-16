@@ -16,6 +16,7 @@ task 0553c · claude/serene-wright-47pnyf · queued 16 Dec 02:48 · seen 16 Dec 
 task 0705 · task/0705-units-round-2 · queued 16 Dec 03:00 · seen 16 Dec 03:12
 task 0726 · claude/cad-render-task-0726-gjsok1 · queued 16 Dec 03:05 · seen 16 Dec 03:05
 task 0734 · claude/jolly-dijkstra-tru3tf · queued 16 Dec 03:10 · seen 16 Dec 03:10
+task 0733 · task/0733-client-view-pin · queued 16 Dec 03:13 · seen 16 Dec 03:13
 
 ## Left the queue
 
