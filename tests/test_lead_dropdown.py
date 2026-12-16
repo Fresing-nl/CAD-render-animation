@@ -5,8 +5,11 @@ multi-crane lift's master keeps its share bars and its event stops as chips, the
 import math
 import os
 import sys
+import time
 
 import pytest
+
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
 
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
@@ -148,16 +151,19 @@ def test_the_menu_draws_fast_with_many_lead_motions_and_reads_only(scene):
     for lm in list(scene.fresing.lead_motions)[:5]:
         lead_motions.set_stops(lm, [core.Stop(f"Stop {j}", 10.0 * j) for j in range(6)])
     before = [(lm.name, lm.position, len(lm.stops), lm.in_menu) for lm in scene.fresing.lead_motions]
-    log = drawn()
+    drawn()
+    got = {}
 
     def twenty():
         for _ in range(20):
-            drawn()
-    # written steady (CLAUDE.md §8, task 0745): processor time, the best of 3, scaled by tests/steady.py's yardstick –
-    # the clock time swung 0.8 -> 6.5 ms between the web machine and GitHub's runners (task 0657a's runs)
-    t, y = steady.best(twenty, tries=3)
-    ms = steady.scaled(t, y) / 20 * 1000.0
-    print(f"\nthe drop-down draws in {ms:.2f} ms (50 lead motions, 10 shown, 5 with 6 stops; {t / 20 * 1000:.2f} ms here)")
+            got["log"] = drawn()
+    # task 0657a wrote it steady with processor time; task 0745b: this thread's processor time (Blender's idle threads
+    # spin and count in process_time), best of 5 rounds of 20 draws, on the yardstick (0700's catch-up went
+    # red 3 x at 5.6 – 6.0 ms clock on a busy runner; 1.0 ms here on 0.2.512 and on 15 Dec's main alike)
+    took, y = steady.best(twenty, tries=5, clock=time.thread_time)
+    ms = steady.scaled(took, y) / 20 * 1000.0
+    log = got["log"]
+    print(f"\nthe drop-down draws in {ms:.2f} ms (50 lead motions, 10 shown, 5 with 6 stops)")
     assert len(chips(log)) == 30
     assert ms < 5.0                                       # the brief's 1 ms is measured on the report's machine
     assert before == [(lm.name, lm.position, len(lm.stops), lm.in_menu) for lm in scene.fresing.lead_motions]

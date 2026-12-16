@@ -1,6 +1,8 @@
 <a id="light"></a>
 ### Light
 
+<img class="panel" src="img/light_panel.png" alt="The Light section of 5 Scene & Render: Light, Turn light, Brightness, Exposure, Floor, Gap">
+
 - **Light**, with a solid colour, no background or a hall: **Product studio**, **White studio**,
   **Dark studio**, **Soft studio** (the soft studio light of earlier versions; old projects keep it),
   **360° photo** or **Sky**. A 360° photo background gives its own light; Sky and offshore are lit by

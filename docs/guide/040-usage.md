@@ -83,7 +83,7 @@ usage.
 
 **Fresing > My learning list…** opens the list in a [window of its own](#function-windows).
 
-<img class="panel" src="img/learning_list.png" alt="My learning list: each function with Guide, Tour, Show me and Build, Done and a cross">
+<img class="panel" src="img/learning_list.png" alt="My learning list: each function with Guide, Hub, Show me and Build, Done and a cross">
  Each line has the function's name and **Guide** (its section in this
 guide), **Hub** (its stop in the Learning hub, with the button pointed at), **Done** (tick it yourself; click again to take
 the tick away) and a cross (take it off). **Show me** and **Build** open the function's [lesson](#learn) at its own

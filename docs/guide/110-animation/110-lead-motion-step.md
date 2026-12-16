@@ -1,0 +1,25 @@
+<a id="lead-motion-step"></a>
+### Lead motion: a whole function in one step
+
+<img class="panel" src="img/panel_6_lead_step.png" alt="A Lead motion step: Boom up and out, from where it is to 100 %">
+
+The step **Lead motion** moves one of the machine's lead motions (above, 4 Motion > Lead motions) – pick it from the
+short list, set **To** (in %) and the **Duration**: "Boom up and out, 0 → 100 % in 6 s". **From where it is** starts
+where the joints are at that moment of the animation (after the steps before it): the step finds the slider position
+their places fit, and starts there. Untick it to type **From**. The box lists the joints it moves, and the line under
+it says where the step starts – before you build: "Starts at 45 % – where the joints are".
+
+- The quickest way: **+** next to a slider in the Lead motions drop-down adds the step (0 → 100 %, its seconds), and
+  **Show every function** adds every lead motion out and back.
+- Build gives every joint exactly the value the slider gives at that moment (a key per frame): it works with scripts
+  switched off, in the render queue and in saved projects.
+- **Two steps on the same joint at the same time** (a Lead motion step and a Move joint step, or two lead motions that
+  share a joint): the step that starts later takes over from its start. The step's box says so in red, and Build
+  warns "Two steps move … at the same time".
+- **A joint that is off the lead motion** when the step starts (a Move joint step put the boom at 37°, and the lead
+  motion only goes to 35°): with **From where it is** the step starts at the nearest slider position and eases that
+  joint onto the lead motion over its time – nothing jumps, and the earlier step's motion stays as it was. The line
+  under the joints says so in red and names the earlier step: "'Boom' stands at 37° after 'Boom → 37°', off 'Boom up
+  and out': the step starts near 60 % and eases it on". With **From** typed in, such a joint jumps when the step starts:
+  the line says so too, and so does Build.
+

@@ -1,6 +1,6 @@
 # 0751 – Find joints, part 1: the finder (contacts, bodies, joints, scores)
 
-**Who:** worker, with subagents · **Status:** open – can start · **Branch:** `task/0751-joint-finder-core` or the session's
+**Who:** worker, with subagents · **Status:** running · **Branch:** `task/0751-joint-finder-core` or the session's
 **Started by:** lead, 16 Dec 2026 (owner's 0590 picks, 16 Dec 00:4x – 01:0x) · **Model:** Opus · effort High
 **Area (new files only):** `core/auto_contacts.py`, `core/auto_joints.py`, `tests/test_auto_contacts.py`, `tests/test_auto_joints.py`, `tests/test_auto_joints_score.py`,
 `tests/data/auto_joints/`, `tasks/0751/AUTO-JOINTS-API.md`

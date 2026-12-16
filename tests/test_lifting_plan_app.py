@@ -195,11 +195,11 @@ def test_the_outputs_in_the_projects_units_0536k(lift):
     before = _pdf_text(open(PL.write_pdf(sc, os.path.join(d, "plan metric.pdf"))["path"], "rb").read())
     UC.set_output(U.Choice(U.IMPERIAL, decimal="."))
     try:
-        assert PL.units(sc).unit("distance").key == "ft"
+        assert PL.units(sc).unit("distance").key == "ft_in"           # task 0705: Imperial's distances
         text = _pdf_text(open(PL.write_pdf(sc, os.path.join(d, "plan ft.pdf"))["path"], "rb").read())
         text = text.replace("\\(", "(").replace("\\)", ")")
-        assert "Lengths in ft · masses in lb · forces in kip · ground pressure in psi" in text
-        assert re.search(r"\d ft\b", text) and re.search(r"\d lb\b", text) and re.search(r"\d psi\b", text)
+        assert "Lengths in ft + in · masses in lb · forces in kip · ground pressure in psi" in text
+        assert re.search(r"\d\"", text) and re.search(r"\d lb\b", text) and re.search(r"\d psi\b", text)
         assert re.search(r"Shackle [\d\u00a0 .]+ lb", text) and " t per leg" not in text   # the rigging's words
         bad = re.findall(r".{12}\d (?:t|m|mm|kN|kPa)\)? Tj", text)
         assert not bad, bad[:6]

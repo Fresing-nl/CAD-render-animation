@@ -13,10 +13,17 @@ runs. A speed check here therefore:
 
 Use ``best(fn, tries)`` -> (best seconds of ``fn``, best seconds of the yardstick), then compare ``scaled(...)`` with
 the limit. A real slow-down of the code is not hidden: the yardstick does not run the app's code.
+
+Task 0745b: work that cannot run twice (it changes the scene) or takes seconds is timed once,
+``mark = steady.start()`` … ``steady.since(mark) < limit`` (or ``with steady.Clock() as c: …`` then ``c.scaled``). For work in Blender: ``clock=time.thread_time`` (its worker
+threads spin and count in ``process_time``), or ``clock=steady.own_cpu``, which adds the child programs that ended
+inside the block (an import's reader) – their processor time counts once they have been waited for. A check that a
+thing is *never waited for* (a slow folder, a hung helper) keeps the clock: there the wait is what it measures.
 """
 
 from __future__ import annotations
 
+import os
 import time
 
 import numpy as np
@@ -46,19 +53,70 @@ def yardstick() -> float:
     return took
 
 
-def timed(fn) -> float:
-    t = time.process_time()
+def own_cpu() -> float:
+    """Processor seconds of this thread and of the child programs that have ended and been waited for (an import's
+    reader). For Blender's scene work: its worker threads spin while idle and would count in ``process_time`` (a
+    workshop made in 4.3 s on the clock read 13 s of processor time on an idle machine, less on a busy one)."""
+    t = os.times()
+    return time.thread_time() + t.children_user + t.children_system
+
+
+def yard(tries: int = 3) -> float:
+    """The best of ``tries`` yardsticks: this machine's speed right now."""
+    return min(yardstick() for _ in range(tries))
+
+
+def start(clock=time.process_time):
+    """``mark = start()`` … ``since(mark)``: the block's processor seconds, scaled to the web machine (the yardstick
+    measured when it ends) – a drop-in for ``t0 = time.perf_counter()`` … ``time.perf_counter() - t0``."""
+    return clock, clock()
+
+
+def since(mark) -> float:
+    clock, t = mark
+    took = clock() - t
+    return scaled(took, yard())
+
+
+class Clock:
+    """``with Clock() as c: work`` – ``c.took`` = the block's processor seconds, ``c.y`` = the yardstick right after it,
+    ``c.scaled`` = the block's seconds on the web machine (compare with the limit)."""
+
+    def __init__(self, clock=time.process_time):
+        self.clock = clock
+        self.took = self.y = float("nan")
+
+    def __enter__(self):
+        self.t = self.clock()
+        return self
+
+    def __exit__(self, *exc):
+        self.took = self.clock() - self.t
+        self.y = yard()
+        return False
+
+    @property
+    def scaled(self) -> float:
+        return scaled(self.took, self.y)
+
+    def __repr__(self):
+        return f"{self.scaled:.3f} s scaled ({self.took:.3f} s, yardstick {self.y:.3f} s)"
+
+
+def timed(fn, clock=time.process_time) -> float:
+    t = clock()
     fn()
-    return time.process_time() - t
+    return clock() - t
 
 
-def best(fn, tries: int = 3) -> tuple[float, float]:
+def best(fn, tries: int = 3, clock=time.process_time) -> tuple[float, float]:
     """(best processor seconds of ``fn`` over ``tries``, best seconds of the yardstick), the two interleaved so that
-    both see the same machine."""
+    both see the same machine. ``clock=time.thread_time`` inside Blender (task 0745b): its worker threads spin and
+    count in ``process_time``, so only this thread's time is the work's."""
     t_best, y_best = float("inf"), float("inf")
     for _ in range(tries):
         y_best = min(y_best, yardstick())
-        t_best = min(t_best, timed(fn))
+        t_best = min(t_best, timed(fn, clock))
     y_best = min(y_best, yardstick())
     return t_best, y_best
 

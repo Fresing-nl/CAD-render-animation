@@ -12,7 +12,8 @@ from fresing_render.core import machining as mcore
 from fresing_render.core import units as U
 from fresing_render.core import waycover as wcore
 
-POINT, IMP = U.METRIC_CHOICE, U.IMPERIAL_CHOICE
+from units_feet import FEET as IMP  # noqa: E402  (task 0705: written for decimal feet)
+POINT = U.METRIC_CHOICE
 COMMA = U.Choice(U.METRIC, decimal=",")
 
 

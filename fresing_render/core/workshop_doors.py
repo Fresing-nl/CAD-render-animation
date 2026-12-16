@@ -483,7 +483,7 @@ def problems(ws: W.Workshop) -> list:
             if sw > cap + 1e-6:                                    # task 0699: it stops before its wall
                 out.append(W.Problem("swing", name + " opens to at most {cap} in this wall (its hinges sit in the "
                                      "opening), not {swing}: it stops there.", ("opening", o.id),
-                                     {"cap": (math.radians(cap), "angle"), "swing": (math.radians(sw), "angle")},
+                                     {"cap": (cap, "angle"), "swing": (sw, "angle")},   # degrees, as every Problem
                                      False))
         if o.kind == "roller":
             c = coil(spec)

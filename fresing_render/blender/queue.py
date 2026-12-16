@@ -1349,11 +1349,14 @@ def save_copy(scene, blend: str) -> None:
     old = getattr(fp, "file_preview_type", None)
     dirty = prefs.is_dirty
     undo = _absolute_paths(scene)
+    from . import units_choice
+    units_undo = units_choice.stamp_job()         # task 0705: the job carries the user's units
     try:
         if old is not None and old != "NONE":
             fp.file_preview_type = "NONE"
         bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
     finally:
+        units_choice.unstamp_job(units_undo)
         for owner, key, value in undo:
             owner[key] = value
         if old is not None and fp.file_preview_type != old:

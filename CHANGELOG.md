@@ -5,6 +5,108 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.582 – 16 Dec 2026 – Units, round 2: queued renders, feet + inches (task 0705)
+
+- **Render queue**: a queued picture or video now uses your units – a measurement label set to *As my units* showed
+  "1.61 m" in a queued video while your screen said 5′ 3 3/8″.
+- **Imperial**: distances are shown in feet + inches (5′ 3 3/8″); plain feet with decimals and plain inches are both
+  choices under Fresing Settings > Units > Distances. A saved Imperial choice moves to feet + inches by itself.
+- **Typing a mass**: "ton" and "tons" are refused with a line asking for t (tonne) or sh tn (US short ton).
+- **Small numbers** of mass, force, speed, volume … keep two digits that count ("0.012 kN" instead of "0.0 kN").
+- **Lifting plan**: tonnes-force read "tf", every number of an "(x, y)" place and an "a × b" size is converted, a pull
+  or a reaction shows as a force; its rows in feet + inches no longer read "ft" twice. The make dialog's lists in feet
+  + inches read back exactly.
+- **3D page**: the unit buttons are named m, ft and ft+in.
+- **Screens**: a screen's size follows your units ("11.9 × 6.7 in").
+- **Units for outputs** is one undo step. The plan sheet (PDF) and drawings (DXF) print the feet and inch marks
+  (they printed "?").
+- Two sea tooltips name feet beside metres.
+
+## 0.2.581 – 16 Dec 2026 – Pick from list (Alt+click) (task 0553c)
+
+- **3D view**: Alt+click a part opens a small list by the pointer – its levels, from the whole model down to the part,
+  and the parts behind it, front to back. Rest the pointer on a row to see its parts light up; click a row to pick it
+  (a part behind is picked alone). Esc or a click outside closes it. Also in the right-click menu: **Pick from list…**.
+
+## 0.2.580 – 16 Dec 2026 – Workshop: the doors age with the hall, no truck lane under the machine, a corner moved faster (task 0725)
+
+- **Surroundings maker – Workshop, 8 Building – Weather**: New, Used and Old now reach the doors too – roller and
+  sectional doors, gates and steel doors (leaves, frames, slats, panels) –, also a door you add later. Before, the doors
+  stayed as new whatever the hall's weather.
+- **7 The machine – Place the machine**: the floor's worn truck lanes keep clear of where the machine stands. When you
+  put it down, the aisle moves beside the machine where the room has space, and ends before it where not; no tyre marks
+  run under it. The floor follows once, at the click – not while the machine follows the mouse.
+- **Moving a corner of the workshop is quicker on big projects**: the floor's wear picture is now one picture written in
+  place, packed into the project when you save it. Measured on the 4-core web machine: 1.5 → 0.6 s with a 25,000-part
+  model, 6.4 → 2.2 s with a 100,000-part model. The floor looks exactly as sharp as before.
+
+## 0.2.579 – 16 Dec 2026 – The 3D view no longer goes blank (task 0747)
+
+- **The 3D view went blank and every wheel tick showed an error** ("matrix does not have an inverse"): zooming back
+  out from very close to a wall set the view's near clip to 0.01 mm, and some 240 m out the view could no longer be
+  worked out. The near clip now grows with the distance you look from (at 500 m about 2 mm), so this does not happen.
+- **A lost view puts itself right**: one wheel tick, a middle-mouse drag or Home brings it back – the line at the
+  bottom says "The view was lost: …". When even its place was lost, the view shows everything again.
+- **Show the whole model without a model** shows the workshop or terrain you made (with no model it showed one door).
+- Never an error box from the mouse over a 3D view: a view that cannot give a ray is left to Blender.
+
+## 0.2.578 – 16 Dec 2026 – Workshop: saw-tooth roof, roof steel, mezzanines and floor markings on the page (task 0624b)
+
+- **Surroundings maker > Workshop > More, 3 Rooms**: a room's roof can be **Saw-tooth** – its **Teeth**, **Glass
+  angle** and **Glass faces the other way**; clear glass lets the daylight in. **Roof steel**: none, **Rafters** or
+  **Trusses** under the roof (Full detail). A new workshop starts with rafters under a sloped roof and trusses under a
+  flat roof wider than 15 m.
+- **7 Mezzanines** (new step): **Add along a wall** puts a mezzanine with a stair against the room's back or front wall,
+  as high as the roof leaves head room for. Pick one to change its length, depth, deck height, turn, place and rails;
+  its stairs are listed under it – edge, place, width, which way it runs, **Add stair**, **Remove stair**. A line under
+  it says whether it fits or what is wrong.
+- **8 Floor markings** (new step): every walkway, line, zone or hatched area on the floor is listed; pick one to change
+  its kind, widths and colour (yellow or white), or remove it.
+- The steps after them are now **9 The machine** and **10 Building**. Every change is one Ctrl+Z.
+- A wrong roof angle was said in the wrong unit ("343.8°" for 6°); it is said in degrees again.
+
+## 0.2.577 – 16 Dec 2026 – Surroundings first, the machine later (task 0746)
+
+- **Surroundings maker without a model**: a workshop made in an empty project now stands round the middle of the
+  world, so a model imported later lands inside it. After that first import the message says which room it stands in,
+  or to use **Place the machine** when it is outside.
+- **A terrain without a model** has no pad yet; the first machine you import gets its level pad by itself (one Ctrl+Z
+  takes the machine and the pad away). The pad line says what is true: no pad yet, on its pad, or moved off it.
+- **The side panel agrees with itself**: **1 Import** counts machines only ("no model yet" – the workshop's doors and
+  cranes are not counted). The doors and cranes light up **4 Motion** and **6 Animation**; any place lights up
+  **5 Scene & Render** and **7 Render queue**; **2 Structure**, **3 Looks** and **8 Lifting plan** wait for a machine.
+- **Make > Picture**, **Animation** and **Queue** render the place alone, the camera framing the workshop or the ground.
+  Product video, turntable, 3D page, instructions and exploded views still need a machine.
+
+## 0.2.576 – 16 Dec 2026 – Workshops in Add model from project (task 0625c)
+
+- **1 Import > Add model from project…**: **Saved workshops** – the workshops saved in your Surroundings folders, each
+  with a small picture from above and its badge (Mine, Department, Company) – are listed under the recent projects;
+  tick one and click **Add**.
+- A picked project that has a workshop shows a row **Workshop · 2 rooms · 40.0 × 22.0 m …** under its models. Tick it
+  alone or with a model: both come in together, in one Ctrl+Z step. A project with only a workshop is listed too.
+- **Beside what is there** puts a workshop round the machine; off, it keeps its own place. When this project has a
+  workshop already, choose **Replace it** or **Add to it** above Add. The machine never moves.
+
+## 0.2.575 – 16 Dec 2026 – A multi-crane lift on the web 3D page (task 0613a)
+
+- **Web 3D page – a multi-crane lift**: the lift's one slider in Motions now moves both cranes, both hook blocks and
+  the load exactly as in the app (every part within 0.5 mm). The load (a load box), the head and block sheaves and the
+  hoist drums are on the page now, and the page holds each crane's share of the load for the share bars (the bars
+  themselves follow in the next update).
+- **Web 3D page – every library crane**: a joint that follows another (the hook swing that keeps the hook plumb while
+  the boom luffs) is now worked out on the page from its leader, as in the app. Before, a hook block could hang up to
+  0.33 m off on the page when the boom was luffed and telescoped at once.
+
+## 0.2.574 – 16 Dec 2026 – Ctrl+Z after every button that changes the project (task 0722)
+
+- **Undo**: 19 buttons that changed the project without an undo step now have one – among them Re-bake, Bake coolant,
+  Make / Delete the fine sea, Start the time estimate, Learn's View and Show me, Save the toolpath as…, the Toolbox's Start, Export / Use a profile and the Search window's buttons; a lesson that stops half way and a stopped re-bake push a step too.
+  Ctrl+Z after them goes back one step and Blender keeps running.
+- **Lifting gear**: in a project whose gear canvas names a load that is no longer there, one Ctrl+Z is one step again
+  (it took up to 6).
+- A new automatic check reads every button and fails when one changes the project without an undo step.
+
 ## 0.2.573 – 16 Dec 2026 – Company sling tables – the groundwork (task 0657a)
 
 - **Lifting gear**: a sling between two colour steps (for example 2.5 t) is drawn in its step's colour – green – in the
