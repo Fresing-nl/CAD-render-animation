@@ -55,10 +55,10 @@
   }
  },
  "index": {
-  "20 notes: read + fold + index, ms": 1.18,
-  "20 notes: one row's lookup, µs": 0.54,
+  "20 notes: read + fold + index, ms": 1.27,
+  "20 notes: one row's lookup, µs": 0.57,
   "2,000 notes: fold + index, ms": 12.6,
-  "2,000 notes: one row's lookup, µs": 0.55,
+  "2,000 notes: one row's lookup, µs": 0.57,
   "rows": {
    "joint Boom": "5 notes",
    "part TROLLEY": "3 notes",

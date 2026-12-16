@@ -14,7 +14,7 @@
    "field": "rot_max",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Scissor lift drive|value (pose, only shown)"
+    "joint 'Scissor lift drive' value (pose, only shown)"
    ]
   },
   {
@@ -22,7 +22,7 @@
    "field": "rot_max",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Scissor lift drive|value (pose, only shown)"
+    "joint 'Scissor lift drive' value (pose, only shown)"
    ]
   },
   {
@@ -54,7 +54,7 @@
    "field": "to",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Scissor lift drive|value (pose, only shown)"
+    "joint 'Scissor lift drive' value (pose, only shown)"
    ]
   },
   {
@@ -62,7 +62,7 @@
    "field": "to",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Four-bar drive|value (pose, only shown)"
+    "joint 'Four-bar drive' value (pose, only shown)"
    ]
   }
  ]
