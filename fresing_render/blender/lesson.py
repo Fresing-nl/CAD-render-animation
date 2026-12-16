@@ -104,6 +104,8 @@ class Lesson:
                                                    # several lessons can share one sample model
     chapter: str = ""                              # task 0304: the Learn window's chapter: "" (the sample projects),
                                                    # BASICS or WORKSPACES
+    arrange: Callable | None = None                # task 0766: arrange(scene) after the plain import of a set of
+                                                   # several models (the davit beside the winch); the set's build too
 
     def index_of(self, fid: str) -> int:
         """The first step that teaches the function ``fid`` (0-based), -1 when none does."""
@@ -1232,6 +1234,8 @@ def new_project(lesson_id: str):
     stop()
     scene = tour._fresh(ts.models, os.path.join(lessons_folder(), "Renders"))
     les = LESSONS.get(lesson_id)
+    if les is not None and les.arrange is not None:
+        les.arrange(scene)
     if les is None or les.chapter != WORKSPACES:      # (a workspace lesson starts from All functions on purpose)
         from . import learning
         learning.keep_education(scene, lesson=True)     # task 0521 (P5): a teacher's Education stays Education

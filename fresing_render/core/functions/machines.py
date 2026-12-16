@@ -40,7 +40,7 @@ fn(id="flex.draw_chain", order=950, task_ws=('builder',), title="Draw a drag cha
    pccheck=("motion.drawn",), since="0.2.180")
 fn(id="flex.replace_cad", short="Drawn hose", order=960, task_ws=('builder',), title="A drawn hose, chain or cable replaces the simplified CAD part", family="machines",
    panel="FRESING_PT_flex", button="fresing.drawn_replace", guide="replace-cad", tour=("drawn_replace",),
-   pccheck=("motion.drawn",), since="0.2.180")
+   pccheck=("motion.drawn",), lesson="winch:5", since="0.2.180")
 fn(id="flex.avoid", short="Hose avoids", order=970, task_ws=('builder',), title="Hoses and cables avoid other parts: they lie on them instead of going through",
    family="machines", panel="FRESING_PT_flex", prop="avoid", text="Avoid other parts", guide="flex-avoid",
    tour=("flex_avoid",), pccheck=("motion.flex_avoid",), since="0.2.225",
