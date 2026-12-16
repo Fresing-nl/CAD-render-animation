@@ -1,6 +1,6 @@
 # 0751 – Find joints, part 1: the finder (contacts, bodies, joints, scores)
 
-**Who:** worker, with subagents · **Status:** running · **Branch:** `task/0751-joint-finder-core` or the session's
+**Who:** worker, with subagents · **Status:** done · **Branch:** `task/0751-joint-finder-core` or the session's
 **Started by:** lead, 16 Dec 2026 (owner's 0590 picks, 16 Dec 00:4x – 01:0x) · **Model:** Opus · effort High
 **Area (new files only):** `core/auto_contacts.py`, `core/auto_joints.py`, `tests/test_auto_contacts.py`, `tests/test_auto_joints.py`, `tests/test_auto_joints_score.py`,
 `tests/data/auto_joints/`, `tasks/0751/AUTO-JOINTS-API.md`
@@ -155,7 +155,7 @@ is fixed in pot 2, "either" parts (crane wheels, 4-axis handwheel, sequence-fram
 study's truth only in slide points, pin heights and direction precision – no joint of the study's was wrong. Nothing
 of c's was redone; the worker raised its floors at the end.
 
-**Runs:** one full run (49688088555, green, 148 jobs; 107 min because branch runs then ran ~10 jobs at once – task 0752 has since widened them), then the merge steps (queue, land, fast-forward).
+**Runs:** one full run (49688088555, green, 148 jobs; 107 min because branch runs then ran ~10 jobs at once – task 0752 has since widened them), then the land merge (lane run 49759937396 green; the merge made the plan 149 jobs, one over the ceiling, so the full run's times were recorded: 146) and the fast-forward to main (fe4ae49).
 
 **Open:** travel limits are not worked out (0754 may ask the user); the six models' 2 misses and 4 held-out misses
 need names or are drawing gaps (0753); a disc on a hub or a ring in a housing with zero play may be proposed as a
