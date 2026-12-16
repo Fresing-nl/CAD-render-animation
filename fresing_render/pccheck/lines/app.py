@@ -1483,8 +1483,8 @@ def app_windows(ctx):
         except Exception as exc:  # noqa: BLE001 - the line names every form that does not draw
             bad.append(f"{idname}: {exc}"[:120])
     _check(not bad, "these windows do not draw: " + "; ".join(bad))
-    fw.data("fresing.gcode_go_line").line = 7
-    res, why = fw.run("fresing.gcode_go_line")                 # no CNC machine here: refused, with a reason
+    fw.data("fresing.gcode_go_line").line = 99999999   # a line no program has
+    res, why = fw.run("fresing.gcode_go_line")                 # no CNC machine, or no such line: refused, with a reason
     _check(res == {"CANCELLED"} and bool(why), f"a refused Make gave {res} '{why}'")
     places, sizes = ops_make.parse(ops_make.dump({"settings": [1, 2, 300, 400]}, {"form:fresing.pose_save": [340, 150]}))
     _check(places == {"settings": [1, 2, 300, 400]} and sizes == {"form:fresing.pose_save": [340, 150]},
