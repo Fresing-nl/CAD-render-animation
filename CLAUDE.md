@@ -1754,10 +1754,17 @@ the release → Delete); the next run on `main` publishes it again.
   straight below the face (`FACING` 0.999), else by rays (`tests/test_clash.py`, a knife-edge wedge).
 - The clash check found that the test tour's "Boom up" turned the boom down through the base (the joint axis from
   `axis_from_hit` pointed along +Y): fixed in 0065. Run it on a new tour set's animations.
-- A STEP part whose shape is several solids (a compound of boxes) comes back from the importer **without its colour**
+- A STEP part whose shape is several solids (a compound of boxes) came back from the importer **without its colour**
   (OpenCascade's writer puts the colour on each solid, the reader on sub-shapes): its frames rendered in the group's
-  default colour (task 0076). Test models make every part one solid (`fuse`, a pipe swept along a route);
-  `fresing_render/demo_model/geom.write_step` refuses anything else.
+  default colour (task 0076). Task 0759 fixed it for every file (`step_reader._face_colours_of`: a body's colour goes
+  to its faces – face > shell > solid > part, all one colour = one coloured part; `step_meta.scan` the same); our own
+  test models still make every part one solid (`fuse`, a pipe swept along a route) and
+  `fresing_render/demo_model/geom.write_step` still refuses anything else. Supplier-style files:
+  `tools/make_test_composite.py` → `test_composite.step` (bodies, surfaces, inside-out patches, a curves-only part).
+- Loose patches (faces outside any solid) are put one way by the reader (task 0759, `step_reader._open_sides`): faces
+  that meet along an edge (matched by points, `EDGE_ROUND_MM`, so patches with their own edges count) must run that
+  edge opposite ways; a closed set goes outwards, an open sheet the way most of its area points. A part whose faces are
+  all in solids is never looked at (one `TopExp_Explorer(…, FACE, SOLID)`).
 - A Child Of constraint made with `constraints.new("CHILD_OF")` sets its inverse to the target's place at its first
   evaluation (`set_inverse_pending` is on): the model stayed where it was at that frame and moved only by the
   difference (task 0085). Switch `set_inverse_pending` off and keep `inverse_matrix` the identity.

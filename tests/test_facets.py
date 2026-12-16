@@ -101,7 +101,7 @@ def test_import_uses_facets_and_old_caches_are_not_reused(tmp_path):
     tris = {m["name"]: m["tris"] for m in info["meshes"]}
     assert tris["ISO 4017 M12 x 40 - 8.8 HDG"] < 120                  # was 176 (20 instead of 42 segments)
     assert tris["SIGNAL.LAMP"] > 5000                                   # not a standard part: as before
-    assert step_reader.CACHE_VERSION == 11                   # 10: assembly paint (0340); 11: own radii (0608)
+    assert step_reader.CACHE_VERSION == 12                   # 10: assembly paint (0340); 11: own radii (0608); 12: 0759
     assert runner.cache_is_valid(str(tmp_path / "new"))
     head = tmp_path / "new" / "tree.json"                              # a cache meshed before task 0074
     now = f'"version": {step_reader.CACHE_VERSION}'

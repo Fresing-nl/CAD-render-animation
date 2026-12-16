@@ -66,6 +66,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | slow, speed, quick, quicker, render time | #faster-renders |
 | solidworks, inventor, fusion 360, creo, catia | #inventor-export |
 | stp, step file, iges | #import |
+| supplier file, composite, multibody, multi-body, several bodies, surfaces, quilt, inside out, black faces | #import-options |
 | shortcut, shortcuts, hotkey, hotkeys, keyboard | #keys |
 | autosave, recovery, recover, lost work, crash | #backups |
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |

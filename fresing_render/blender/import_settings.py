@@ -340,6 +340,9 @@ def colour_notes(rows: list, finish: str = IO.FINISH_PAINT) -> list:
     return out
 
 
+LAST_NO_FACES = [0]        # task 0759: parts the last report_left_out counted as having no faces
+
+
 def report_left_out(scene, cache_dir: str, title: str = "", welds: int = 0) -> int:
     """Task 0342: the report's "Left out" lines from a stored import's ``left_out`` (and ``welds`` weld bodies left
     out after the sorting): one line per reason with the count and the most common names. ``title``: a new import's
@@ -354,6 +357,7 @@ def report_left_out(scene, cache_dir: str, title: str = "", welds: int = 0) -> i
     leave = info.get("leave") or {}
     lines = IO.summary(info.get("left_out") or [], float(leave.get("min_mm") or 0.0), welds)
     total = sum(n for _r, n, _w, _names in lines)
+    LAST_NO_FACES[0] = sum(n for r, n, _w, _names in lines if r == "no_faces")       # task 0759: for a model update
     from ..core.words import plural
     for reason, n, _words, names in lines:
         line = s.report_left.add()
@@ -373,7 +377,9 @@ def report_left_out(scene, cache_dir: str, title: str = "", welds: int = 0) -> i
         s.report_new.clear()
         s.report_missing.clear()
         s.report_notes.clear()
-        s.report_title = f"{title}: {plural(total, 'part')} left out by the import settings"
+        by_settings = total - LAST_NO_FACES[0]
+        s.report_title = (f"{title}: {plural(by_settings, 'part')} left out by the import settings" if by_settings
+                          else f"{title}: {plural(total, 'part')} without faces left out")   # task 0759
     return total
 
 

@@ -1716,7 +1716,9 @@ def _carry_over(context, st) -> dict:
         line.text = changed_line([name for name, _uid in changed])
         line.uid = CHANGED + "\n".join(uid for _name, uid in changed)
     kept = sum(1 for o, _n in pairs if o["kind"] == "part")
+    no_faces = min(left_total, import_settings.LAST_NO_FACES[0]) if left_total else 0      # task 0759
     s.report_title = f"Model updated: {plural(kept, 'part')} kept, {len(new_parts)} new, {len(missing)} missing" + (
-        f", {left_total} left out by the import settings" if left_total else "")
+        f", {left_total - no_faces} left out by the import settings" if left_total > no_faces else "") + (
+        f", {no_faces} without faces left out" if no_faces else "")
     return {"kept": kept, "left_out": left_total, "new": len(new_parts), "missing": len(missing), "changed": len(changed), "notes": notes,
             "root": new_root}

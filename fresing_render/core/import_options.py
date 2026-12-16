@@ -438,9 +438,10 @@ def merge(rows: list[Row], stored: dict) -> tuple[list[Row], list[str]]:
 SIZE_PRESETS = (5.0, 10.0, 25.0)        # mm: "Leave out parts smaller than …"
 FASTENERS_INCLUDE, FASTENERS_SIMPLE, FASTENERS_LEAVE = "INCLUDE", "SIMPLE", "LEAVE"
 FASTENER_CHOICES = (FASTENERS_INCLUDE, FASTENERS_SIMPLE, FASTENERS_LEAVE)
-REASONS = ("subassembly", "fasteners", "size", "hidden", "welds")
+REASONS = ("subassembly", "fasteners", "size", "hidden", "welds", "no_faces")
 REASON_WORDS = {"subassembly": "in sub-assemblies you unticked", "fasteners": "bolts, nuts and washers",
-                "size": "smaller than {mm} mm", "hidden": "hidden inside other parts", "welds": "weld bodies (Welds off)"}
+                "size": "smaller than {mm} mm", "hidden": "hidden inside other parts", "welds": "weld bodies (Welds off)",
+                "no_faces": "with only lines or points, no faces (nothing to show)"}     # task 0759: whatever the settings
 
 
 def reason_text(reason: str, n: int, min_mm: float = 0.0) -> str:

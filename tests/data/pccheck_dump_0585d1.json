@@ -165,6 +165,22 @@
    "code": "4ba00adeed3267ff"
   },
   {
+   "id": "import.composite",
+   "title": "Supplier files: parts of several bodies, surfaces, inside-out patches",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented supplier file (a composite of surfaces, two bodies in two colours, two bodies in one colour, a painted face beside a second body, a solid with a surface fin, a small machine saved as ONE part, loose patches of which some are inside out, a part of only lines): every body in its colour, inside-out patches turned outwards, the part without faces named in the import report; a small render (processor, draft): judge that no part is black, see-through or one flat colour where it should have several",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "import_composite",
+   "code": "1708ec2af8cd1119"
+  },
+  {
    "id": "import.leave_out",
    "title": "Import options: small parts, bolts and sub-assemblies left out, simple bolts, floor",
    "since": "0.2.316",
@@ -4740,7 +4756,7 @@
   {
    "id": "scene.plants_brush",
    "title": "Surroundings maker: the Plants and rocks step – add a layer, paint it with the Plants brush",
-   "since": "next",
+   "since": "0.2.592",
    "modes": [
     "full"
    ],
@@ -6017,6 +6033,7 @@
   "CHECKS_FILE",
   "CLASH",
   "CNC_ROUND",
+  "COMPOSITE",
   "COOLANT_POCKET",
   "CRANE_A",
   "CRANE_B",
@@ -6183,6 +6200,7 @@
   "house_bake",
   "house_toolbox",
   "import_again",
+  "import_composite",
   "import_crane",
   "import_drop",
   "import_leave_out",
@@ -6428,6 +6446,7 @@
    "import.drop",
    "import.again",
    "import.settings",
+   "import.composite",
    "import.leave_out",
    "import.speed",
    "import.up_axis",
@@ -6897,6 +6916,7 @@
     "import.drop",
     "import.again",
     "import.settings",
+    "import.composite",
     "import.leave_out",
     "import.speed",
     "import.up_axis",
@@ -7455,6 +7475,7 @@
    "import.drop",
    "import.again",
    "import.settings",
+   "import.composite",
    "import.leave_out",
    "import.speed",
    "import.up_axis",

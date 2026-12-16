@@ -2008,11 +2008,12 @@
 "import.machine",
 "import.materials",
 "import.shapes",
+"import.composite",
 "project.reopen"
 ],
 "lesson": "crane:1",
 "since": "0.1.0",
-"changed": "0.2.305",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5774,7 +5775,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "next",
+"changed": "0.2.592",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5807,7 +5808,7 @@
 "scene.plants_brush"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.592",
 "changed": "",
 "workspaces": [
 "cnc",

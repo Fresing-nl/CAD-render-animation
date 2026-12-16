@@ -144,11 +144,27 @@ is", so a file comes in as before unless you change one.
 
 **What is left out is not imported at all**: it is not read past the file's structure and not meshed, which is what
 makes the import faster. The **import report** in 1 Import lists it by reason – sub-assemblies you unticked, bolts,
-nuts and washers, parts smaller than the size, parts hidden inside other parts, weld bodies (Welds off) – with the most
-common names. A sub-assembly
+nuts and washers, parts smaller than the size, parts hidden inside other parts, weld bodies (Welds off), and parts
+with only lines or points (no faces – nothing to show, whatever the settings) – with the most common names. A sub-assembly
 that loses all its parts is not made. The choices are stored with the model: **Update to new revision…** or **Import
 again** open the window with them, and changing them there brings the parts back – they come in as **new** in the
 update report, not as missing (and parts the new choices leave out are listed as left out, not missing).
+
+**Supplier files: parts of several bodies, surfaces, loose patches.** A file from a supplier often has parts that
+are not one closed solid: a part of several bodies (a multibody part, or a whole small machine saved as ONE part), a
+composite of surfaces (a quilt, a surface body), or loose patches from a converted file. They come in like any part:
+- **Each body keeps its colour**, as each face does: a face's own colour wins over its body's, a body's over the
+  part's, and a colour set on the part in the assembly over all of them. A part whose bodies all have one colour is
+  one coloured part (in the Import settings, in 3 Looks and in its group); a part whose bodies have different colours
+  goes into the group of the colour most of its surface has, the other bodies' faces keep their own colours (as
+  painted faces do – 3 Looks shows them under the part).
+- **Patches that point different ways** (some inside out – they would show black or see-through) are turned one way:
+  a closed set of patches outwards, an open sheet the way most of it points already. A sheet that points one way, and
+  every solid, is left exactly as it is.
+- **A part with only lines or points** (a sketch, a centre line) has nothing to show: it is left out, and the import
+  report says how many and which.
+- A part of several bodies is **one part**: its bodies cannot move on their own (it gets one joint, one look per
+  colour). If the bodies should move, ask the supplier for an assembly – or a file with one part per body.
 
 <a id="drop-a-file"></a>
 **Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the
