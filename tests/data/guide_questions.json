@@ -132,6 +132,7 @@
  ["dirty floor in the hall", ["hall-floor"]],
  ["tensioner squeeze the cable", ["grip"]],
  ["choke a sling round a pipe", ["lifting-wrap"]],
+ ["beam with two slings round it hung from a spreader", ["lifting-wrap-spreader"]],
  ["dark mode", ["look"]],
  ["light theme", ["look"]],
  ["change the wall cladding to brick", ["workshop-looks"]],
@@ -201,5 +202,16 @@
  ["rain and fog", ["weather", "weather-mist", "how-weather-change"]],
  ["render is black", ["render-problems", "graphics-card"]],
  ["vessel at work step", ["vessel-work-step"]],
- ["kabel", ["cables", "hoses", "draw-chain"]]
+ ["kabel", ["cables", "hoses", "draw-chain"]],
+ ["lift with two cranes", ["multi-crane-lift"]],
+ ["upend with a tailing crane", ["multi-crane-lift"]],
+ ["tension at each station", ["along"]],
+ ["minimum bend radius along the cable", ["along", "sea-bends"]],
+ ["camera cannot see the touchdown", ["cut-camera", "into-the-sea"]],
+ ["save changes before closing", ["close-ask", "saving"]],
+ ["select the part behind", ["pick-from-list"]],
+ ["workshop without a model", ["surroundings-first"]],
+ ["render the place before the machine is imported", ["surroundings-first"]],
+ ["multi-crane lift on the 3d page", ["web3d-multi-lift"]],
+ ["pin code", ["client-pin"]]
 ]

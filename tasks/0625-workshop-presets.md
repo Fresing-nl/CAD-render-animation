@@ -121,7 +121,7 @@ with `"kind": "outdoor"` and the same Add model from project rows.
 
 ---
 
-## Report – 0625a (15–16 Dec 2026, Claude Code web, Opus · Medium)
+## Report – 0625a (15–16 Dec 2026, Claude Code web, Opus · Medium) – done, **0.2.572**
 
 **What changed**
 - `core/workshop_presets.py`, `blender/maker_presets.py`, the listing's workshop and the 19 prototype tests taken from
@@ -178,3 +178,43 @@ objects at 25k – the 0498 floor), not the preset's: a second use in the same p
   saved list and the background read alike – 0625c should leave them out of the models (they come with the workshop).
 - Without the add-on (the background read of an older project) only the workshop's text is listed, not its plan's
   choices: it comes without its plan (said in the docstring).
+
+**Runs:** 3 – one `[full run]` (green, 10.1 min, 151 jobs), the catch-up after the claim (ran full: `main` had brought
+shared files; green, 12.8 min, 152 jobs), and a docs run for the fast-forward (only task files had come in from
+`main` meanwhile). No red run. No subagents. Release 0.2.572 published and offered to the apps.
+
+## Report – 0625c (16 Dec 2026, Claude Code web, Opus · Medium) – done, **0.2.576**
+
+**What changed** (`blender/ops_from_project.py`; one line in `blender/copy.py`)
+- **Saved workshops** under Recent projects: `maker_presets.presets()` less the built-in halls (those are the Workshop
+  tab's), each with its picture from above (`saved_picture`: the `.frsurr`'s `picture.png` into the window's previews),
+  name, badge and a tick (key `"@saved\t<path>"`); the folders are looked at once every 3 s at most (the window draws
+  often).
+- A picked project's scene with a workshop: a row **Workshop · 2 rooms · … m · eaves … · N doors** under its models,
+  from the saved list alone (key `"<scene>\tworkshop"`); a project with only a workshop is listed (and its workshop
+  ticked) – `copy.keep_listing` kept only scenes with models (0625a's open point). The workshop's own door model
+  (`fr-ws-doors`, 0622a) is never shown as a model to tick (`models_of`) – it comes with the workshop.
+- **Beside what is there** for a workshop = round the machine (on) / its own place (off); when this project has a
+  workshop, **The workshop here: Replace it | Add to it** on one line above Add (operator property `how`, not saved).
+- **Add** brings the ticked models first (`copy.bring`), then the workshops (`maker_presets.use` for a saved one,
+  `bring_from_project` for a project's; the first replaces / adds, a second one adds) – all in the operator's one undo
+  step; the window's note and the message say what came ("Saved workshop Hall 7: 1 room · …", "Workshop from
+  crane hall.blend: …"). A workshop that cannot be brought is said in words; the models stay.
+- Guide `070-structure.md` (Add model from project): one bullet on workshops. What's new: `changes/0625c.md`.
+
+**Tested**
+- `tests/test_from_project.py` +4: a project with only a workshop is listed, ticked, drawn ("Workshop · 1 room",
+  "0 models · 1 workshop", no Replace / Add row), brought at its own place, the crane unmoved; crane + workshop ticked
+  together with Beside on, Replace (the workshop round the machines) and Add (2 rooms), the Replace / Add row drawn;
+  a saved workshop in a Mine folder listed with its badge, ticked with no project, brought (source level "mine"); the
+  door model and the three tick kinds apart. The whole file and `test_maker_presets.py`: 33 passed.
+- Real app `ui_test_from_project.py` 20 → 24 checks (24/24 locally): a saved workshop ticked, Add, the workshop here
+  and the models stay, the message, **Ctrl+Z takes it away in one step**. `wslisting` 9/9 locally.
+
+**Open**
+- The Replace / Add row shows only when a workshop is ticked and this project has one (the brief's "a project with a
+  workshop"); its default is Replace it.
+- A saved workshop's line (rooms, size) is not shown in the list – that needs reading the file; the picture says it.
+- 0625d: tour stop, PC check line, function entries and the guide section with pictures.
+
+**Runs:** 2 – the `[full run]` 49671162524 (one job, r26, red on the known flaky "Blender switch pill is drawn" check 21/23; that job re-run: green) and the catch-up 49703570922 after `--land` (ran full, green, 12.4 min). Main had only task-list commits after it: merged, fast-forwarded.

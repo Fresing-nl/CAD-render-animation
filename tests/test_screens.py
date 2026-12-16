@@ -12,6 +12,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
@@ -402,12 +404,12 @@ def test_a_screen_touches_only_its_own_objects():
         many.append(o)
     bpy.context.view_layer.update()
     before = {o.name: (o.get(screens.PROP_KEY), o.animation_data is not None) for o in many}
-    t = time.perf_counter()
+    t = steady.start(steady.own_cpu)                      # task 0745b: this thread's processor time, on the yardstick (the two that are checked)
     it = screens.add(part(sc, "PANEL"), TOP, (0.2, 0.15, 0.01), (0, 0, 1), video=VIDEO)
-    TIMES["add (3000 other parts)"] = add = time.perf_counter() - t
-    t = time.perf_counter()
+    TIMES["add (3000 other parts)"] = add = steady.since(t)
+    t = steady.start(steady.own_cpu)
     screens.sync_item(it)
-    TIMES["sync (3000 other parts)"] = sync = time.perf_counter() - t
+    TIMES["sync (3000 other parts)"] = sync = steady.since(t)
     t = time.perf_counter()
     bpy.context.view_layer.update()
     TIMES["update after"] = time.perf_counter() - t

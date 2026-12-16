@@ -12,6 +12,8 @@ import zlib
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fresing_render.core import plant_shapes as P
@@ -590,12 +592,13 @@ def test_a_whole_260_m_site_is_worked_out_quickly():
         sc.add(t, S.Layer(lid, kind))
         t.channel_dab("s_" + lid, 0.0, 0.0, 200.0, 1.0)
     t.take_dirty()
-    t0 = time.perf_counter()
+    t0 = steady.start()                                  # task 0745b: processor time, on the yardstick
     sc.update(t)
-    took = time.perf_counter() - t0
+    took = steady.since(t0)
     assert sum(sc.count(ly.id) for ly in sc.layers) > 10_000
     assert took < 1.5, took
-    t0 = time.perf_counter()
+    t0 = steady.start()
     t.channel_dab("s_e", 10.0, 10.0, 3.0, 0.0, erase=True)
     sc.update(t, t.take_dirty())
-    assert time.perf_counter() - t0 < 0.2
+    took = steady.since(t0)
+    assert took < 0.2, took

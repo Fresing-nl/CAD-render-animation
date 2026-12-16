@@ -29,7 +29,8 @@ from ..core import units as U
 from ..core import units_store as S
 
 ENV = "FRESING_UNITS_FILE"
-_S: dict = {"store": None, "metric_here": False, "applied": 0, "org_gen": None, "org_lines": []}
+JOB_KEY = "fr_units_job"        # task 0705: the user's units on the screen when a render was queued (in the job's copy)
+_S: dict = {"store": None, "metric_here": False, "applied": 0, "org_gen": None, "org_lines": [], "job": None}
 
 
 # ---------------------------------------------------------------------------
@@ -130,7 +131,50 @@ def org_choice() -> U.Choice | None:
 
 
 def user_choice() -> U.Choice:
+    if _S["job"] is not None:
+        return _S["job"]
     return store().choice(organisation=organisation(), pc=U.pc_decimal())
+
+
+# ---------------------------------------------------------------------------
+# a queued render takes the user's units (task 0705, user tests 0663 S-b 1: a film's measurement label read "1.61 m"
+# while the view, the stills and the 3D page said 5′ 3 5/16″ – the queue's background Blender reads no units file)
+# ---------------------------------------------------------------------------
+
+def stamp_job() -> list:
+    """Before the queue saves the project's copy for its renderer: the units on the screen now written on every local
+    scene (``JOB_KEY``, the units themselves as JSON). Returns what ``unstamp_job`` puts back – the project itself
+    never keeps it."""
+    text = S.output_text(screen_choice())
+    undo = []
+    for scene in bpy.data.scenes:
+        if scene.library is None:
+            undo.append((scene, scene.get(JOB_KEY)))
+            scene[JOB_KEY] = text
+    return undo
+
+
+def unstamp_job(undo: list) -> None:
+    for scene, old in undo:
+        try:
+            if old is None:
+                if JOB_KEY in scene:
+                    del scene[JOB_KEY]
+            else:
+                scene[JOB_KEY] = old
+        except ReferenceError:
+            pass
+
+
+def job_choice():
+    """The units a job's copy was queued with (a background Blender that opened it), or None."""
+    if not bpy.app.background:
+        return None
+    for scene in bpy.data.scenes:
+        data = S.output_units(scene.get(JOB_KEY)) if scene.library is None else None
+        if data:
+            return U.output_choice(data, U.Choice(U.METRIC, pc=U.pc_decimal()))
+    return None
 
 
 def screen_choice() -> U.Choice:
@@ -173,7 +217,7 @@ def refresh() -> None:
 # ---------------------------------------------------------------------------
 
 def wanted(scene) -> dict:
-    preset = U.METRIC if metric_project(scene) else store().working
+    preset = U.METRIC if metric_project(scene) else _S["job"].preset if _S["job"] is not None else store().working
     return S.blender_units(preset)
 
 
@@ -238,6 +282,7 @@ def start_outputs(scene=None) -> bool:
 
 @persistent
 def _after_load(_dummy=None):
+    _S["job"] = job_choice()
     try:
         start_outputs()
     except Exception as exc:  # noqa: BLE001
@@ -391,7 +436,19 @@ def _output_set(self, i):
             return
         set_output(U.Choice(p, decimal=store().decimal, knot=store().knot, organisation=organisation(),
                             pc=U.pc_decimal()))
+    _undo_step("Units for outputs")
     redraw()
+
+
+def _undo_step(message: str) -> None:
+    """Task 0705 (review 0668 A 13): "Units for outputs" is a window-manager field that writes the scenes – Blender
+    pushes no undo step for it, so a later Ctrl+Z took the change back with whatever came after it."""
+    if bpy.app.background:
+        return
+    try:
+        bpy.ops.ed.undo_push(message=message)
+    except RuntimeError:
+        pass
 
 
 def _make_group():
@@ -641,6 +698,11 @@ def check() -> str:
         need(back.label() == "Imperial", f"the units file read back as {back.label()}")
         size = U.show(0.0135, "size", choice=back.choice())
         need(size == "0.531 in", f"13.5 mm in Imperial reads {size}")
+        dist = U.show(1.61, "distance", choice=back.choice())            # task 0705: feet + inches
+        need(dist == "5′ 3 3/8″", f"1.61 m in Imperial reads {dist}")
+        job = S.output_units(S.output_text(back.choice()))               # what a queued job carries
+        need(bool(job) and U.output_choice(job, U.Choice(U.METRIC)).unit("distance").key == "ft_in",
+             "a queued render's units do not read back as Imperial")
         S.set_unit(back, "distance", "m")
         need(back.label() == "Imperial (changed)", f"a changed kind reads {back.label()}")
         need(not S.save_as(back, "Check") and back.label() == "Check", "Save as… did not keep an own preset")
@@ -660,7 +722,7 @@ def check() -> str:
             sc[S.OUTPUT_KEY] = S.output_text(st.choice())
             out = U.output_choice(S.output_units(sc[S.OUTPUT_KEY]), U.Choice(U.METRIC))
             need(out.unit("size").key == "in", "the project's Units for outputs were not kept")
-            need(lifting_plan.units(sc).unit("distance").key == "ft",
+            need(lifting_plan.units(sc).unit("distance").key == "ft_in",
                  "the plan sheet does not follow the project's Units for outputs")
         finally:
             bpy.data.scenes.remove(sc)
@@ -742,4 +804,4 @@ def unregister():
         del bpy.types.WindowManager.fresing_units
     except AttributeError:
         pass
-    _S.update(store=None, metric_here=False)
+    _S.update(store=None, metric_here=False, job=None)

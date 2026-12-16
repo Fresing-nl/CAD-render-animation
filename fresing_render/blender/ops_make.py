@@ -179,6 +179,8 @@ def place_key(win) -> str:
             return "maker"                              # task 0619: the Surroundings maker
         if screen.get("fr_own_gear"):
             return "own_gear"                           # task 0606: the Make lifting gear window
+        if screen.get("fr_multi"):
+            return "multi"                              # task 0611: the Multi-crane lift window
         return str(screen.get(OUTPUT_MARK) or "")
     except (AttributeError, ReferenceError):
         return ""
@@ -678,8 +680,10 @@ class FRESING_PT_make_window(bpy.types.Panel):
         right.alignment = "RIGHT"
         right.operator("fresing.make_close", text="", icon="X", emboss=False).key = key
         ui.gap(self.layout)
-        if getattr(context.scene, "fresing", None) is None or context.scene.fresing.model_count == 0:
-            ui.wrap(self.layout, context, "Import a model first (1 Import).", icon="INFO")
+        from . import surroundings_first as SF
+        why = SF.output_why(context.scene, key)    # task 0746: Picture / Animation / Queue of the place alone
+        if why:
+            ui.wrap(self.layout, context, why, icon="INFO")
             return
         draw_output(self, context, key)
 

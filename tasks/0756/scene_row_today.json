@@ -1,0 +1,32 @@
+{
+ "scene": "row",
+ "variant": "today",
+ "machine": "web machine, 4 cores, Cycles CPU",
+ "buildings": [
+  {
+   "name": "House 1",
+   "level": 1.87,
+   "margin_error_m": 1.0,
+   "method": "pad (0630a)"
+  },
+  {
+   "name": "Store",
+   "level": 0.83,
+   "margin_error_m": 1.04,
+   "method": "pad (0630a)"
+  },
+  {
+   "name": "Store",
+   "level": -0.21,
+   "margin_error_m": 1.04,
+   "method": "pad (0630a)"
+  },
+  {
+   "name": "Store",
+   "level": -1.25,
+   "margin_error_m": 0.0,
+   "method": "pad (0630a)"
+  }
+ ],
+ "render_s": 2.6
+}

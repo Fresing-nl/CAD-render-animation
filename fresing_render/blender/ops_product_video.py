@@ -18,7 +18,8 @@ class FRESING_OT_product_video(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return context.scene.fresing.model_count > 0
+        from . import surroundings_first as SF        # task 0746: made of the machine (not the doors / cranes)
+        return SF.machine_count(context.scene) > 0
 
     def invoke(self, context, event):
         if product_video.changed(context.scene):

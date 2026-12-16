@@ -5,6 +5,8 @@ import time
 
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
@@ -79,12 +81,14 @@ def test_one_walk_serves_every_hook(big):
     assert tagged.STATS["passes"] - before <= 3          # the copies removed change the count: a walk now and then
     # the hooks read a few objects, not 20,000: a few lookups of "is it in this scene" each, never a pass over all
     tagged.objects("item")
-    t = time.perf_counter()
-    for _ in range(50):
-        people.items(sc)
-        tc_person.operator(sc)
-        vessel_work.stored_layout(sc)
-    assert (time.perf_counter() - t) / 50 < 0.05
+
+    def fifty():
+        for _ in range(50):
+            people.items(sc)
+            tc_person.operator(sc)
+            vessel_work.stored_layout(sc)
+    took, y = steady.best(fifty, tries=3, clock=time.thread_time)  # task 0745b: this thread's processor time, best
+    assert steady.scaled(took, y) / 50 < 0.05, (took, y)           # of 3 rounds of 50, on the yardstick
 
 
 def test_a_project_with_none_pays_nothing():

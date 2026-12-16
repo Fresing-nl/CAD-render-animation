@@ -15,7 +15,7 @@ from . import _WORK, fn
 fn(id="panel.workspace", order=10, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Workspaces: show only the functions a kind of work needs", family="panel",
    panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="workspaces", tour=("workspace",), pccheck=("panel.workspaces",),
    lesson="basics_app:4", since="0.2.152", changed="0.2.226")
-fn(id="panel.colleague_workspace", order=20, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="A colleague's project opens in your own workspace, and says so once",
+fn(id="panel.colleague_workspace", short="Colleague's file", order=20, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="A colleague's project opens in your own workspace, and says so once",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_theirs", guide="colleague-project",
    pccheck=("workspace.round3",), since="0.2.259", changed="0.2.292")
 fn(id="panel.families", order=30, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Functions in this project: families on and off", family="panel",
@@ -27,17 +27,20 @@ fn(id="panel.own_workspaces", order=40, common=True, task_ws=('essentials', 'sal
 fn(id="panel.client_view", order=50, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Client view: the project locked against changes", family="panel",
    panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="client-view", tour=("workspace",), pccheck=("panel.workspaces",),
    since="0.2.152", changed="0.2.323")   # task 0449: Unlock…, File menu, no hub
-fn(id="panel.client_unlock", order=60, title="Unlock…: the one way out of the Client view, after \"Leave the customer view?\"",
+fn(id="panel.client_unlock", short="Unlock", order=60, title="Unlock…: the one way out of the Client view, after \"Leave the customer view?\"",
    family="panel", panel="TOPBAR_MT_fresing", button="fresing.client_unlock", guide="client-unlock",
    pccheck=("panel.client_unlock",), workspaces=("client",), since="0.2.323", changed="0.2.439")   # task 0449 (owner's pick P1)
+fn(id="panel.client_pin", short="Client PIN", order=65, title="Client view with a PIN: Unlock… asks for four digits (kept while the app runs)",
+   family="panel", panel="FRESING_PT_workspace", button="fresing.client_pin_set", guide="client-pin",
+   pccheck=("app.client_pin",), since="0.2.585")   # task 0733 – no tour stop: the real-app test and the PC check run it
 # task 0294: Essentials as the start, the task workspaces, favourites on top of the drop-down
-fn(id="panel.essentials", order=70, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Essentials: where a new user starts – a first picture and a simple motion",
+fn(id="panel.essentials", short="Essentials", order=70, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Essentials: where a new user starts – a first picture and a simple motion",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="essentials", tour=("workspace",),
    pccheck=("workspace.essentials",), lesson="ws_essentials:1", since="0.2.226")
-fn(id="panel.task_workspaces", order=80, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Workspaces for one job: Sales, Quick render, Animator, Reviewer", family="panel",
+fn(id="panel.task_workspaces", short="Job workspaces", order=80, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Workspaces for one job: Sales, Quick render, Animator, Reviewer", family="panel",
    panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="task-workspaces", tour=("workspace",),
    pccheck=("workspace.essentials",), lesson="ws_sales:1", since="0.2.226")
-fn(id="panel.more_workspaces", order=90, title="Workspaces for one job, round 3: Welding, Machine builder, Video producer, Houses",
+fn(id="panel.more_workspaces", short="More workspaces", order=90, title="Workspaces for one job, round 3: Welding, Machine builder, Video producer, Houses",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="more-workspaces",
    tour=("workspace_welding",), pccheck=("workspace.round3",), lesson="ws_welding:1", since="0.2.242")
 fn(id="panel.workspace_stars", order=100, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Favourite workspaces: a star puts them on top of the list", family="panel",
@@ -47,7 +50,7 @@ fn(id="panel.sections", order=110, common=True, task_ws=('essentials', 'sales', 
    panel="FRESING_PT_tabs", button="fresing.panel_tab", guide="sections", tour=("workspace",), lesson="basics_app:3", since="0.2.152", changed="0.2.197")
 fn(id="panel.next", order=120, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="What's next card", family="panel", panel="FRESING_PT_next", button="fresing.next_hide",
    guide="whats-next", since="0.2.152", changed="0.2.318")
-fn(id="panel.make", order=130, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Make: every picture, video and 3D page, each in a window of its own", family="panel",
+fn(id="panel.make", short="Make window", order=130, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Make: every picture, video and 3D page, each in a window of its own", family="panel",
    panel="FRESING_PT_make", button="fresing.make_window", guide="make", tour=("make",), pccheck=("panel.two",),
    lesson="basics_app:5", since="0.2.152", changed="0.2.223")
 fn(id="make.parts_list", order=150, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Parts list", title="Parts list (CSV): every different part with its count, group, "
@@ -79,17 +82,17 @@ fn(id="panel.side_look", order=200, common=True, task_ws=('essentials', 'sales',
    panel="FRESING_PT_tabs", button="fresing.panel_toggle", guide="side-look", tour=("side_look",), pccheck=("panel.side_look",), since="0.2.440")
 
 # task 0260: two panels – the left panel, the Learning hub's switch
-fn(id="panel.left", order=220, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="The left panel: Live preview, Build & play, Workspace, Learning hub, Favourites, "
+fn(id="panel.left", short="Left panel", order=220, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="The left panel: Live preview, Build & play, Workspace, Learning hub, Favourites, "
    "What's next – the steps alone on the right", family="panel", panel="FRESING_PT_left_quick", button="fresing.left_fold",
    guide="left-panel", pccheck=("panel.two", "panel.folds"), lesson="basics_app:2", since="0.2.197", changed="0.2.204")
 
 # task 0208: learn as you go
-fn(id="learn.question", order=240, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Learn what you never use: show it in the guide or the Learning hub, or list it for later",
+fn(id="learn.question", short="Learn question", order=240, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Learn what you never use: show it in the guide or the Learning hub, or list it for later",
    family="panel", panel="FRESING_PT_favourites", button="fresing.learn_show", guide="learn-as-you-go",
    tour=("learn",), pccheck=("app.learning",), since="0.2.160", changed="0.2.232")
-fn(id="learn.next", order=260, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Next to learn: one quiet suggestion a session on the What's next card", family="panel",
+fn(id="learn.next", short="Next to learn", order=260, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Next to learn: one quiet suggestion a session on the What's next card", family="panel",
    panel="FRESING_PT_next", button="fresing.learn_next", guide="next-to-learn", tour=("learn",),
    pccheck=("app.learning",), since="0.2.160", changed="0.2.197")
-fn(id="panel.job_cards", order=2580, task_ws=('essentials',), title="Job cards in What's next: a picture, a turntable video, a part that moves",
+fn(id="panel.job_cards", short="Job cards", order=2580, task_ws=('essentials',), title="Job cards in What's next: a picture, a turntable video, a part that moves",
    family="panel", panel="FRESING_PT_next", button="fresing.job_card", guide="job-cards", tour=("jobcards",),
    pccheck=("scene.sales",), since="0.2.443", workspaces=_WORK + ("lifting",))

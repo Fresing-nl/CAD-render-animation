@@ -434,6 +434,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             _redraw_panel()
             return {"FINISHED"}
         saved = _took_saved(job.step_path)
+        from . import surroundings_first
+        first = surroundings_first.machine_count(context.scene) == 0      # task 0746: the first machine here
         root = finish_import(context, job.cache_dir, self.up_axis)
         root["fr_quality"] = self.quality
         from . import project_name
@@ -444,6 +446,9 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         if saved:                                  # task 0342: the window was skipped
             s.last_message = (f"Imported {os.path.basename(job.step_path)} with your saved import settings – change "
                               "them in Settings")
+        placed = surroundings_first.after_import(context.scene, first)   # task 0746: its pad, where it stands
+        if placed:
+            s.last_message += ". " + placed
         _redraw_panel()
         self.report({"INFO"}, s.last_message)
         from . import rule_sets
@@ -806,6 +811,8 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
             s.last_message = s.report_title
             self.report({"INFO"}, s.last_message)
             return {"FINISHED"}
+        from . import surroundings_first
+        first = surroundings_first.machine_count(context.scene) == 0      # task 0746: the first machine here
         root = finish_import(context, job.cache_dir, "Z")
         root["fr_quality"] = "mesh"
         from . import project_name
@@ -815,6 +822,9 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
         s.last_message = f"Imported {os.path.basename(job.step_path)}" + (
             self._note or (" (from cache: file unchanged since last import)" if cached else ""))
         _beside(context, root)                     # task 0523 (F3): a second import of the same file lands beside
+        placed = surroundings_first.after_import(context.scene, first)   # task 0746: its pad, where it stands
+        if placed:
+            s.last_message += ". " + placed
         _redraw_panel()
         notes = mesh_import.notes(root)
         if notes:

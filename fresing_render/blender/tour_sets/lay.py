@@ -15,7 +15,7 @@ TOUCHDOWN_SHOT = "Lay vessel: touch-down"
 WHOLE_SHOT = "Lay vessel: whole lay"     # task 0716: the lesson's second camera "Whole lay"
 
 
-@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.550", order=225)
+@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.588", order=225)
 def build_lay(b: Build):
     """The lay lesson's 9 steps (import, the arm's joint, the cable drawn from the carousel, into the sea, the four
     tensioner tracks, the Run motor step, the touch-down camera – task 0716: before Build, so Build keeps it –, Build,

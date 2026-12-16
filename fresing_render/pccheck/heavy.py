@@ -1172,6 +1172,7 @@ def heavy_web3d(ctx):
     ctx.metric("export", out["seconds"], "s")
     ctx.metric("file", len(data) / 1e6, "MB")
     ctx.metric("peak memory", peak_memory_mb(), "MB")
+    PAGES["heavy.web3d"] = out.get("html", "")            # heavy.web3d_turn opens it (task 0734)
     if not small():
         _check(out.get("compressed"), "the big model was not compressed (Smaller file is on by default)")
         _check(len(data) < 20_000_000, f"the file is {len(data) / 1e6:.0f} MB (at most 20 MB for 3,000 parts; "
@@ -1199,6 +1200,61 @@ def heavy_web3d_bake(ctx):
     ctx.metric("file", len(data) / 1e6, "MB")
     ctx.metric("peak memory", peak_memory_mb(), "MB")
     return out["text"]
+
+
+PAGES: dict = {}                    # the pages the lines above wrote, for the lines that open them
+
+
+@line("heavy.web3d_turn", "Big machine: the web 3D page turns", "0.2.584", (H,), requires=("heavy.web3d",), expected=90,
+      what="The big machine's web 3D page (written by the line before last) opened in Edge or Chrome without a window "
+           "but with the graphics card, Quality fixed: the view turned round the model for 8 s, once as the page "
+           "draws it (task 0734: the still parts of a big model merged into a few draw calls) and once with every "
+           "part drawn by itself as before",
+      shows="Pictures a second while turning, draw calls and the processor's time for one picture, merged and not; "
+            "how long the page takes to open – on this PC's graphics card",
+      not_shown="Your own model's page (open it and turn it), phones and tablets, the browser with a window")
+def heavy_web3d_turn(ctx):
+    from ..core import web3d_env as env
+    from ..core import web3d_turn
+    page = PAGES.get("heavy.web3d", "")
+    _check(page and os.path.isfile(page), "the web 3D page of 'Big machine: web 3D model' was not written")
+    browser = env.find_browser()
+    if not browser:
+        return "no Edge or Chrome on this PC: the page was not opened"
+    name = os.path.basename(browser)
+    # the scaled-down machine (GitHub) is below the size the page merges from: merge it on purpose there
+    runs = (("merged", "auto=0" if not small() else "auto=0&merge=1"), ("each part", "auto=0&merge=0"))
+    got = {}
+    for key, query in runs:
+        try:
+            got[key] = web3d_turn.turn(page, browser, query, seconds=2.0 if small() else 8.0)
+        except RuntimeError as exc:
+            raise RuntimeError(f"{name} without a window: {exc}") from None
+        _check(not got[key]["errors"], f"the page reports an error: {got[key]['errors'][:1]}")
+    m, e = got["merged"], got["each part"]
+    note = ""
+    if m["software"] and not (m["merge"] or {}).get("batched"):
+        # without a graphics card the page draws every part by itself (software pays for triangles, not calls):
+        # the merged numbers are measured on purpose all the same
+        try:
+            m = web3d_turn.turn(page, browser, "auto=0&merge=1", seconds=2.0 if small() else 8.0)
+        except RuntimeError as exc:
+            raise RuntimeError(f"{name} without a window: {exc}") from None
+        note = "; merged on purpose (without a graphics card the page itself does not merge)"
+    merge = m["merge"] or {}
+    _check(merge.get("batched", 0) > 0, f"the page did not merge the parts ({merge.get('why') or merge})")
+    _check(m["calls"] < e["calls"], f"merged the page needs {m['calls']} draw calls, not fewer than {e['calls']}")
+    ctx.metric("pictures a second merged", m["fps"], "/s")
+    ctx.metric("pictures a second each part", e["fps"], "/s")
+    ctx.metric("draw calls merged", m["calls"])
+    ctx.metric("draw calls each part", e["calls"])
+    ctx.metric("processor a picture merged", m["render_ms"], "ms")
+    ctx.metric("processor a picture each part", e["render_ms"], "ms")
+    ctx.metric("page opens", m["open_s"], "s")
+    how = "without the graphics card (this browser drew in software)" if m["software"] else "on the graphics card"
+    return (f"{name}, {how}: {m['fps']:.1f} pictures a second merged ({m['calls']:,} draw calls, {m['render_ms']} ms "
+            f"of processor a picture), {e['fps']:.1f} with every part by itself ({e['calls']:,} calls, "
+            f"{e['render_ms']} ms); the page opens in {m['open_s']:.1f} s{note}")
 
 
 # ---------------------------------------------------------------------------

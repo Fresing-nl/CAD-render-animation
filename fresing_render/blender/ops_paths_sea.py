@@ -32,6 +32,7 @@ class FRESING_OT_cable_sea_add(_NeedsOn, bpy.types.Operator):
             notes = paths_sea.add_sea_end(scene, item)
         except paths.PathError as exc:
             return _refuse(context, self, exc)
+        _fit_cut(scene)
         item = _item(context)
         _tell(context, self, notes + [p for p in (item.problem,) if p])
         if not notes and not item.problem:
@@ -63,8 +64,20 @@ class FRESING_OT_cable_sea_reset(_NeedsSea, bpy.types.Operator):
 
     def execute(self, context):
         paths_sea.changed(context.scene, _item(context))
+        _fit_cut(context.scene)
         _say(context, self, "Touch-down set again, at the animation's first frame")
         return {"FINISHED"}
+
+
+def _fit_cut(scene) -> None:
+    """Task 0532d: the cut-away grows so the scene's camera sees the new touch-down (Keep the touch-down in view)."""
+    from . import sea_cut
+    try:
+        got = sea_cut.fit_now(scene)
+        if got.get("changed"):
+            sea_cut.redraw(scene)
+    except Exception as exc:                    # noqa: BLE001 - the cable is set; the box stays as it was
+        print("Fresing Render: the cut-away not fitted to the camera:", exc)
 
 
 def _hang_name(item) -> str:

@@ -99,6 +99,8 @@ PLACES = {
     # --- 3D-view overlays (gpu) ------------------------------------------------------------------------------------
     B + "clash.py": row("Red clash overlay RED (1,0.08,0.05,0.5) drawn over the clashing parts (l.46, 1323)", "on the 3D view",
         "no", FINE, "A meaning colour (clash red), half see-through: reads on dark and light views. Table `clash red` in MEANING."),
+    B + "cable_mark.py": row("Red ring RED (0.95,0.12,0.1) round a cable's tightest bend (task 0532d, l.23, 127)",
+        "on the 3D view", "no", FINE, "A meaning colour (a problem: red), a thin ring: reads on dark and light views."),
     B + "joint_show.py": row("Joint highlight GREEN (app colour), riders LIGHT (0.62,0.85,0.55), ARROW warm yellow (l.38-42, 441)",
         "on the 3D view", "partly", FINE,
         "Since 0502 every line and shape has the dark EDGE and the label its LABEL_BOX: fine on any view (prep 0549a). Was: " "Yellow ARROW (1,0.78,0.1) and pale-green LIGHT riders (alpha 0.25) have low contrast on a light 3D background; "
@@ -158,6 +160,9 @@ PLACES = {
     B + "place_popups.py": row("Unlock / Lock-again popups: own dark box BG (0.12) / EDGE / TEXT 0.93 / GREY / BTN / BTN_MAIN (l.42-49)",
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
+    B + "pick_list.py": row("Pick from list (Alt+click): own box by the pointer – place_popups' card colours, the hovered row in the app colour",
+        "draws its own dark box", "yes", ASKS,
+        "Task 0553c: place_popups._box() = palette().box(...) once per draw; the hover bar is main_colours() (the app colour)."),
     B + "callouts.py": row("Label boxes for renders/videos: measures text with blf (l.263-270); colours come from the brand kit", "n/a", "no", OUT_,
         "Burned into renders and videos (brand look). The 3D-view preview of labels is not drawn with gpu here."),
     B + "make_icons.py": row("Registers Make's large icons (bpy.app.icons.new_triangles) from core/make_icons.py; accent = app colour's `icon` shade",
@@ -191,6 +196,9 @@ PLACES = {
         "(primary() = Blender's accent = the app colour)."),
     B + "ui_left.py": row("Left panel (TOOLS region) layout; `col.alert` for an ERROR line (l.438)", "on the side panel", "no", FINE,
         "Theme-driven. Its width / region tricks are not colour."),
+    B + "client_pin.py": row("The PIN dialogs (task 0733): `row.alert` for the one-line note 'That is not the PIN.' / 'The two PINs are not the same'",
+        "on the side panel", "no", FINE,
+        "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "first_setup.py": row("First-start steps; ui.wrap(alert=True) for problems (l.642-806)", "on the side panel", "no", FINE,
         "Theme-driven text and alert. Mentions 'theme' only as a Blender choice it writes (blender_choices)."),
     B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
@@ -253,6 +261,15 @@ PLACES = {
         "on the Text editor's ground", "no", ASKS,
         "Task 0572c: ink() asks ui_colours (on_ground_text on the theme's text_editor back; Dark unchanged); the names "
         "are drawn on the bars' own grey."),
+    B + "multi_strip.py": row("Multi-crane lift window's strip (0611): the cranes' colours (orange / blue / green) for their "
+        "curves, bars and gutter numbers, the events orange, the hand-over band orange 0.18, Now red; texts and the ruler "
+        "from lead_strip.ink()", "on the Text editor's ground", "no", ASKS,
+        "Task 0611: the texts, ruler and outline ask ui_colours through lead_strip.ink() (as 0572c's strip); the crane, "
+        "event and Now colours are content (which crane), the same on both grounds."),
+    B + "ops_multi_window.py": row("Multi-crane lift window's page: a problem line `alert` (theme red)", "on the page",
+        "no", FINE, "Task 0611: Blender's theme colours only."),
+    B + "multi_window.py": row("Multi-crane lift window's ghost of the load at the pose handle: see-through blue (0.35, 0.75, "
+        "1.0, 0.35)", "on the 3D view", "no", FINE, "Task 0611: a see-through shape in the scene, read on any ground."),
     B + "asset_pictures.py": row("Icons of Fresing's own props made in memory (icon_pixels_float l.278)", "icon/picture", "no",
         OUT_, "Pictures of content with a dark rim (core/lifting_pictures.RIM): read on both panels."),
     B + "finish_view.py": row("Finishing overlay in the camera view: label / caption boxes, logo, title card from the brand kit",
@@ -291,6 +308,7 @@ PLACES = {
         "Content of the sent file."),
     B + "ui_asset_picker.py": row("Picture strips + alert", "icon/picture", "no", FINE),
     B + "ui_gear.py": row("alert only (l.107-134)", "theme accent only", "no", FINE),
+    B + "ui_sling_tables.py": row("Table window (task 0657c): alert (theme red) on a refused line; the row colour is a colour property", "theme accent only", "no", FINE),
     B + "xview_client.py": row("Stand boxes, 1.5 px lines in the highlight colour 0.9 (l.325)", "on the 3D view", "partly", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: No dark edge (green on #646464 ~1.9 : 1): palette().under / joint_show.EDGE."),
     B + "xview_trails.py": row("Trail lines in the user's own trail colour (l.301)", "on the 3D view", "no", FINE,
@@ -301,6 +319,8 @@ PLACES = {
     K + "finish_layout.py": row("CAPTION_BOX (0,0,0,0.45), brand label colours", "draws its own dark box", "no", OUT_, "The video's look."),
     K + "joint_arrows.py": row("Arrow geometry only; colours in joint_show.py (ARROW, EDGE under every line, LABEL_BOX)",
         "on the 3D view", "no", FINE, "Dark edge and label box."),
+    K + "sling_standard.py": row("A sling's colour code: NAMES = the EN 1492 colours as #RRGGBB (task 0657a)",
+        "content", "no", OUT_, "Content: the colour of a sling in the 3D view and its gear picture, not the UI."),
     K + "lifting_pictures.py": row("Gear picture drawing, RIM (0.08,0.08,0.09) l.50", "icon/picture", "no", OUT_, "Content."),
     K + "part_show.py": row("EDGE_HALO / LABEL_BOX #1A2027, LABEL_TEXT 0.95, SHEET (0.23,0.24,0.25,0.68) l.269", "on the 3D view",
         "partly", FINE, "Task 0549a P3: SHEET stays the dark value; blender/part_show.py asks U.sheet. Was: SHEET: see blender/part_show.py."),
@@ -332,6 +352,10 @@ PLACES = {
         "dark glass of a screen that is off", "icon/picture", "no", OUT_, "Web 3D page (content)."),
     B + "ui_maker_outdoor.py": row("Outdoor tab: a ground kind's swatch as a button icon (its own colour) + alert",
         "icon/picture", "no", FINE, "The swatch is the ground kind's own colour (content); the rest is the theme."),
+    # --- task 0631c, 15 Dec 2026 -------------------------------------------------------------------------------------
+    B + "ops_maker_water.py": row("Water tools' clicks on the 3D view: a black 0.6 line 5 px wide under the body's blue 2.5 px, "
+        "white dots under blue ones (l.~378-396)", "on the 3D view", "no", FINE,
+        "Carries its own dark under-line, as the terrain brush's ring: readable on a light 3D view too."),
 }
 
 # Files that only use Blender's theme (red alert / grey inactive text): one row for all of them.
@@ -339,7 +363,7 @@ ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
-    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_own_gear ui_screens "
+    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water "
     "steps/cylinder steps/mechanism ops_screen_steps").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {

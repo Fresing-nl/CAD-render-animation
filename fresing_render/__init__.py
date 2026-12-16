@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.572"
+__version__ = "0.2.591"
 
 _modules = []
 
@@ -144,6 +144,8 @@ def register():
     context_menu.register()                  # task 0253: the right-click menu (switched with the quiet window)
     from .blender import pick
     pick.register()                          # task 0553a: the app's own left click (the part under the pointer)
+    from .blender import pick_list
+    pick_list.register()                     # task 0553c: Alt+click "Pick from list"
     from .blender import pick_header
     pick_header.register()                   # task 0553b: the level row + breadcrumb in the 3D view's header
     from .blender import ops_usage
@@ -236,6 +238,8 @@ def register():
     maker_window.register()                  # task 0619: the Surroundings maker (its help line in the view)
     from .blender import own_gear_view
     own_gear_view.register()                 # task 0606: Make lifting gear (its fields, drawing, keys)
+    from .blender import multi_window
+    multi_window.register()                  # task 0611: the Multi-crane lift window (its fields, strip, drawing)
     from .blender import maker_workshop
     maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
     from .blender import maker_doors
@@ -247,6 +251,8 @@ def register():
     from .blender import maker_terrain, maker_map
     maker_terrain.register()                 # task 0627b: the terrain's save / load / undo handlers
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
+    from .blender import maker_water
+    maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
@@ -372,6 +378,8 @@ def unregister():
     maker_window.unregister()
     from .blender import own_gear_view
     own_gear_view.unregister()
+    from .blender import multi_window
+    multi_window.unregister()
     from .blender import maker_cranes
     maker_cranes.unregister()
     from .blender import maker_doors_motion
@@ -380,6 +388,8 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import maker_water
+    maker_water.unregister()
     from .blender import maker_terrain, maker_map, maker_scatter
     from .blender import maker_roads
     maker_roads.unregister()
@@ -446,6 +456,8 @@ def unregister():
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
     from .blender import pick
     pick.unregister()                        # task 0553a: Blender's own left click back
+    from .blender import pick_list
+    pick_list.unregister()                   # task 0553c: Blender's own Alt+click back
     from .blender import pick_header
     pick_header.unregister()
     from .blender import quiet

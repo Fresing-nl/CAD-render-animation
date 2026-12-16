@@ -634,9 +634,21 @@ def rename_event(scene, it, event_id: str, name: str) -> None:
             old = e.name
             e.name = name
             master = master_of(scene, it)
-            for st in master.stops if master is not None else ():
+            try:                                 # task 0611: the stop at this event's place (two events may share
+                at = next(float(x["at"]) for x in json.loads(it.found or "{}").get("events", [])   # a name)
+                          if x.get("id") == event_id)
+            except (StopIteration, TypeError, ValueError, KeyError, AttributeError):
+                at = None
+            stops = list(master.stops) if master is not None else []
+            if at is not None and stops:
+                st = min(stops, key=lambda s: abs(s.at - at))
+                if abs(st.at - at) < 0.05:
+                    st.name = name
+                    return
+            for st in stops:
                 if st.name == old:
                     st.name = name
+                    break
             return
     raise KeyError(event_id)
 

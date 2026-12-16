@@ -97,8 +97,8 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
 | **Side panel** | One function open at a time, Lines and shaded rows ([how the side panel looks](#side-look)), keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
-| **Colours** | The app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
-| **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Colours**) |
+| **Look** | Dark, Fresing Light or Follow Windows; the app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
+| **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Look**) |
 | **Backups** | The [automatic backups](#backups): on/off, every how many minutes, how many are kept |
 | **Updates** | The check at start-up, **Check now**, the installed version, the last result; a newer **Fresing assets pack** with **Download** ([below](#assets-update)) |
 | **My usage** | What the app counted about your work ([below](#my-usage)) |
@@ -106,8 +106,8 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 <img class="panel" src="img/settings_general.png" alt="Fresing Settings, tab General: the tabs along the top, template, rule set, workspace for new projects">
 <img class="panel" src="img/settings_panel.png" alt="Fresing Settings, tab Side panel: sections, How it works, the favourites bar and the questions about unused panels">
-<img class="panel" src="img/settings_colours.png" alt="Fresing Settings, tab Colours: the four colours, your own colour, the highlight colour, Back to Fresing Green">
-<img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, Play on, the colour on Colours">
+<img class="panel" src="img/settings_colours.png" alt="Fresing Settings, tab Look: Dark / Fresing Light / Follow Windows, the four colours, your own colour, the highlight colour, Back to Fresing Green">
+<img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, Play on, the colour on Look">
 <img class="panel" src="img/settings_backups.png" alt="Fresing Settings, tab Backups: the switch and the three numbers">
 <img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version, the Fresing assets pack box">
 <img class="panel" src="img/settings_locations.png" alt="Fresing Settings, tab Locations: set-up files, Different from standard, a fold per kind with its folders">
@@ -134,6 +134,13 @@ or one of your own named sets. The choice is yours, on this PC: every project yo
 a project changes – a project sent to a colleague opens in the colleague's own units. Blender's own number fields (part
 sizes, places, the camera) follow your unit of sizes (millimetres, or inches with Imperial).
 
+**Imperial** shows sizes below 1 m in inches (0.531 in) and distances in **feet + inches** – a 1.61 m distance reads
+**5′ 3 3/8″** (to the nearest 1/16″; **Feet + inches to** below makes it finer). The older Imperial in plain feet with
+decimals ("5.3 ft") is one choice in **Per kind… > Distances** (ft), and so is plain **in** (63.4 in) – both can be kept
+in your own set. Very small masses, forces, speeds and volumes keep two digits that count ("0.012 kN", not "0.0 kN").
+When you type a mass, "t" is a tonne and "sh tn" a US short ton: a bare "ton" or "tons" is refused with a line that
+asks which one you mean.
+
 **Per kind…** opens Fresing Settings on its tab **Units**:
 
 - **In use** – the set and where it came from. Change one kind and it reads *Metric (changed)*: **Save** keeps the
@@ -148,6 +155,7 @@ sizes, places, the camera) follow your unit of sizes (millimetres, or inches wit
   Ground pressure, Speed, Sea speed, Feed, Turning speed, Angle, Volume and Acceleration.
 - **This project: Units for outputs** – *As my units* (whoever makes the output), or a set kept in the project: then
   the plan sheet, drawings, 3D page and video labels stay in it on every PC – a US client's plan stays in feet.
+  Changing it is one undo step (Ctrl+Z takes back only that change).
 
 **Which fields follow your units.** Two kinds of number field show your units:
 
@@ -179,7 +187,11 @@ units stay as they were – kept as your own preset "<name> (kept)", and the app
   texts that name a measured number (warnings, rows, lists, the Lifting plan's words, cable, sea and milling texts),
   and – in the project's **Units for outputs** – the plan sheet (PDF), the drawings (DXF: in inches for Imperial),
   the 3D page's measure tool and the video's labels. Tooltips of those fields name no unit: the label beside the field
-  does.
+  does. **The render queue renders in your units too:** a measurement label set to *As my units* in a queued picture or
+  video shows the units on your screen when you put it in the queue (before, a queued video's label read "1.61 m" while
+  your screen said 5′ 3 3/8″). A screen on a part shows its size in your units ("11.9 × 6.7 in"). The lifting plan's
+  forces in tonnes-force read "tf", the plan's "(x, y) m" places and "a × b m" sizes convert every number, and a pull
+  or a reaction is shown as a force, not a mass.
 - **Stays metric on purpose:** the **Learning hub** (lessons, test tour, "Show me", "Build it yourself" – their numbers
   are the same on every PC; the lesson cards say so), the **PC check** and the guide's pictures; a camera's **lens**
   (always mm); what a file format fixes (glTF is in metres, STL in mm by default); a model's own names (a chart's
@@ -317,7 +329,7 @@ colours (never in a project); a company's set-up file may bring them:
 At first: **Structure** = Selection, **groups** and **welds** = Edges only, every other list = Tint + edges.
 **Reset to standard** puts these back.
 
-<img class="small" src="img/settings_part_show.png" alt="Fresing Settings, Colours: Show a row's parts – one look per kind of list, Reset to standard">
+<img class="small" src="img/settings_part_show.png" alt="Fresing Settings, Look: Show a row's parts – one look per kind of list, Reset to standard">
 
 <img class="small" src="img/view_part_show_looks.png" alt="The test crane's orange boom and pedestal shown in the five looks: Tint + edges, Edges only, Tint only, See-through, Rest faded">
 
@@ -882,11 +894,16 @@ as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the 
 - The backups of a project you never saved carry the same name (below). Blender's own auto-save (File > Recover >
   Auto Save) keeps its own names – a number, not the project's name: Blender does not let an add-on choose it.
 - In the Client view only Save is there (Save As is off).
-- **New project, Open or Quit with changes not saved** asks **Save changes before closing?**: **Save** saves (a project
-  that has no file yet opens the save browser with the model's name – never "Untitled.blend") and then goes on to what
-  you asked for; **Don't save** goes on without saving; **Cancel** stays where you are.
+- **New project, Open or Quit with changes not saved** asks first: see **Save changes before closing?** below.
 - **A new empty project** greys sections 2–8 in the tab row; a line under the tabs says "Import a model first – 1
   Import". The top row of 2 Structure shows the model's name as 1 Import names it ("Crane A").
+
+<a id="close-ask"></a>
+### Save changes before closing?
+
+**New project**, **Open** and **Quit** (File menu, the splash) ask this when the project has changes you have not saved:
+**Save** saves (a project that has no file yet opens the save browser with the model's name – never "Untitled.blend")
+and then goes on to what you asked for; **Don't save** goes on without saving; **Cancel** stays where you are.
 
 <a id="backups"></a>
 ### Automatic backups – your work is saved every few minutes

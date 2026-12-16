@@ -1,6 +1,6 @@
 # 0747 – The 3D view goes blank and every wheel tick shows an error
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0747-blank-3d-view` or the session's
+**Who:** worker · **Status:** done (16 Dec 2026, 0.2.579, branch `claude/admiring-euler-czatek`) · **Branch:** `task/0747-blank-3d-view` or the session's
 **Started by:** lead, 15 Dec 2026 (the owner's bug, 15 Dec 23:15, on his PC) · **Model:** Opus · effort High
 **Area (files you own):** `blender/view_nav.py`, `core/view_nav.py`, `blender/hover.py` (`_region_ray` only), `blender/ops_lifting.py`
 (`_region_ray` only), `blender/ui_header.py` (`view_whole`, `whole_model_box`), `blender/ops_setup.py` (`FAR` in `_dress` and the window opening), the view numbers in
@@ -85,4 +85,59 @@ Two candidates, neither proved:
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Findings (step 1).** Reproduced in the real app (Blender 5.2.3 under xvfb, web machine, 4 cores), no model, a
+30 x 15 m workshop with two cranes, the maker window opened / closed / reopened, a workspace switch: the main view
+never got `ops_setup.FAR` and never a page mark (the maker window's screen is its own "temp" screen, removed on close) –
+**candidate 2 was not seen**. **Candidate 1 is the cause:** main view level at the hall's front wall, the eye 0.4 mm
+in front of it, wheel ticks OUT with the pointer on the wall: the first tick set the near clip to 1e-5 m (the
+zoom-in floor of 0707 never lifts it on the way out), and at 241 m the view's 32-bit matrix had determinant 0 – the
+owner's exact traceback (`view_nav.py` → `hover._region_ray` → `region_2d_to_vector_3d`) on every tick, the view stuck
+at 241.2 m. Float32 measurement (1,000 random turns each): a fixed 1e-5 near clip is singular in 0 % at 10 m, 6.6 % at
+200 m, 70.6 % at 1 km, 99.5 % at 10 km; a floor of 5e-6 x the view's reach: 0 % from 10 m to 1,000 km.
+
+**What changed.**
+- `core/view_nav.py`: `CLIP_SAFE` = 5e-6, `reach` (max of the eye's distance from the world's middle and the view
+  distance), `clip_floor`, `clip_near_safe`, `usable`.
+- `blender/view_nav.py`: every wheel tick / pan lifts the near clip to the floor (also when the ray hits nothing), a
+  turn does at its end; `lost()` ("clip" / "place"), `heal()` (clips set to fit; a lost place → Show the whole model);
+  the wheel, the middle-mouse turn and Home put a lost view right first and say "The view was lost: …" in the status
+  line; never an error box (the invoke catches what is left).
+- `hover._region_ray`, `ops_lifting._region_ray`: a view that cannot give a ray → None.
+- `ops_setup`: `far_allowed(window)`; `FAR` (and its 1 m near clip) only in a page / output window.
+- `ui_header`: `show_whole` – with no model the workshop's / terrain's box, clips from `clip_range` then the floor.
+  "No model" = no model root besides the workshop doors' own (`_has_model`): the doors' root alone made it frame one
+  door (found by the new real-app test; since 0746 that root also counts in `model_count`).
+- `maker_window.frame`: the floor after framing.
+- PC-check line `app.view_heals`; `help.view_pointer` names it (`changed="next"`); guide: a line in "Zoom and turn
+  where the pointer is"; `changes/0747.md`.
+
+**Tests.** `tests/test_view_nav.py` +35 (all fail on the old code): the floor at every near x distance of the table,
+the owner's numbers singular and the ray None, `lost` clip vs place, a wheel tick heals each singular case, the
+owner's sequence through the wheel, the turn and Home, FAR in the main window → the whole model, Show the whole model
+without a model → the workshop, the doors not taken for the model. New real-app test `tools/ui_test_view_heal.py`
+(13 checks): on the old code 6/14 – stuck at 241 m, "matrix does not have an inverse" 3 x; on the new code 13/13 –
+500 m out after 77 ticks with a 2.1 mm near clip, the hall seen, one tick heals a broken view / the empty place, Home
+heals. 0707's `test_hover_ray_ties.py` and 0564's `ui_test_view_nav.py` unchanged and green (24/24).
+
+**Cost of a wheel tick** (real app, web machine, `ui_test_view_nav.py`'s own measure): before 0.47 ms mean / 1.58 ms
+max, after 0.46 / 1.57 – the same. `lost()` on a normal view: 0.0026 ms per call (best of 5 x 10,000), below the
+0.05 ms of the brief.
+
+**Other `region_2d_to_*` callers left as they were** (they raise only on a view that is already lost, and the wheel,
+turn and Home now heal it first): `finish_view`, `gear_window`, `joint_show`, `lesson`, `lifting`, `lifting_path`,
+`maker_window`, `measure`, `ops_camera_path`, `ops_decals`, `ops_maker_plan`, `ops_maker_terrain`,
+`ops_maker_workshop`, `ops_measure`, `ops_motion._raycast`, `ops_panels`, `ops_people`, `ops_place`, `ops_route`,
+`ops_screen_shape`, `ops_xviews`, `own_gear_view`, `people`, `weld_symbols` (`ops_screen_models`, `gear_window` and
+`own_gear_view` partly through `hover._region_ray`: safe now).
+
+**Open points.** Zooming in through walls first and then far out can take the eye beyond 1 km, where the hall lies
+behind the 1 km far clip: an empty view without any error (Home or Show the whole model brings it back) – not changed
+here. Nothing new is saved in projects.
+
+**Runs: 4.** Lane run 49673042044 green (18.5 min). `[full run]` 49676359156 green (106 min – runners scarce that
+night). Landing (catch-up, ran full) 49713930106 red in one piece: my own new real-app test – task 0746, merged
+meanwhile, puts the workshop round the origin and its doors' root now counts in `model_count`, so the test looked at an
+empty spot and Show the whole model framed one door again; fixed (`_has_model`, the wall found by a ray) and pushed
+once: 49716071005 green (11.6 min, full). Merged as 0.2.579 (main 0459a09). Queue + claim: ~2 h 25 min.
+
+**Subagents:** none (one area, tests written by the author; no Windows code).

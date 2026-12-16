@@ -5,10 +5,7 @@ Steps top to bottom: **1 Ground area** (Size, Make terrain; More: typed size, De
 Remove), **2 Shape** (Hills…, the brushes as a row of icons, Size, Strength; More: Hardness, Spacing, Pen pressure,
 Flatten's typed height, the pad's margin and slope; always Fit the pad to the machine with its state), **3 Ground**
 (the 8 ground kinds as swatches – a click picks one and starts Paint –, Paint / Erase; More: the picked kind and the
-ragged edge; task 0632: the swatch's Look – Pick… a photo ground in the Assets window, App look), **4 View** (3D · Map · Camera),
-**5 Plants and rocks** (task 0628c: the layers as a list – swatch, name, count, eye –, Add ▾ the kinds or a prop from the
-picker, Remove; the picked layer's Density, Size, Shuffle, Show in the view, More: Grows like for a prop and the view's
-two ticks; the Plants brush Paint / Erase with Size and Strength), then greyed lines for what comes later. Steps 2–5 only
+ragged edge; task 0632: the swatch's Look – Pick… a photo ground in the Assets window, App look), **4 View** (3D · Map · Camera), then the built steps in ``STEPS`` (task 0628c: **5 Plants and rocks** – the layers as a list, Add ▾ the kinds or a prop from the picker, Remove; the picked layer's Density, Size, Shuffle, Show in the view, More: Grows like and the view's two ticks; the Plants brush Paint / Erase with Size and Strength –; task 0631c: **7 Water**, ``ui_maker_water``) and greyed lines for what comes later. Steps 2–4 only
 with a terrain. Lengths through ``core/units.py``. The panel stays still: a state that comes and goes sits on a row
 that is always drawn (CLAUDE.md 6).
 """
@@ -20,8 +17,11 @@ from ..core import terrain as T
 from ..core import units
 from . import ops_maker_terrain as OPS
 
-LATER = (("Roads", "IPO_LINEAR"), ("Water", "MOD_OCEAN"), ("Buildings", "HOME"))
-LATER_FROM = 6                   # the number of the first later step (task 0628c: 5 is Plants and rocks)
+LATER = (("Plants and rocks", "OUTLINER_OB_FORCE_FIELD"), ("Roads", "IPO_LINEAR"), ("Water", "MOD_OCEAN"),
+         ("Buildings", "HOME"))
+# the steps that are built (title in LATER -> its page's module and function): drawn as a box of their own, in
+# LATER's order and numbering, with a terrain; the rest stay greyed "a later update" lines (task 0631c: Water)
+STEPS = {"Plants and rocks": ("ui_maker_outdoor", "draw_plants_step"), "Water": ("ui_maker_water", "draw")}
 _ICONS = {"pc": None}
 
 
@@ -157,11 +157,11 @@ def draw_shape(col, context, t, more: bool) -> None:
         _hint(col, context, "While you drag: Ctrl does the opposite (Lower while Raise), Shift smooths, [ and ] change "
                             "the size, the wheel zooms, Esc or a right click ends the brush.")
     col.separator()
-    off = bool(_mt().pad_off(scene))
+    from . import surroundings_first
+    text, off = surroundings_first.pad_line(scene)          # task 0746: what is true – no pad yet / on it / off it
     row = col.row(align=True)                     # always drawn: the pad's state
     row.alert = off
-    row.label(text="The machine has moved off its pad" if off else "The machine stands on its level pad",
-              icon="ERROR" if off else "CHECKMARK")
+    row.label(text=text, icon="ERROR" if off else ("CHECKMARK" if text.startswith("The machine stands") else "INFO"))
     if more:
         c = col.column(align=True)
         c.prop(o, "pad_margin")
@@ -234,6 +234,11 @@ def draw_view(col, context) -> None:
     col.row(align=True).prop(o, "view", expand=True)
 
 
+def draw_plants_step(col, context, number, more: bool) -> None:
+    """``STEPS``'s call for step 5 (task 0628c)."""
+    draw_plants(col, context, OPS.terrain(context.scene), more)
+
+
 def draw_plants(col, context, t, more: bool) -> None:
     """Task 0628c: step 5 Plants and rocks. Every row but the list's own is always drawn (greyed with no layer), so the
     panel stays still when a layer comes or goes (CLAUDE.md 6)."""
@@ -299,8 +304,32 @@ def draw_plants(col, context, t, more: bool) -> None:
 def draw_later(col, context) -> None:
     c = col.column(align=True)
     c.active = False
-    for n, (title, icon) in enumerate(LATER, start=LATER_FROM):
+    for n, (title, icon) in enumerate(LATER, start=5):
         c.label(text=f"{n}  {title} – a later update", icon=icon)
+
+
+def draw_steps(layout, context, more: bool) -> None:
+    """Steps 5 … after View in ``LATER``'s order: a built one (``STEPS``) in its own box, the others greyed "a later
+    update" lines grouped in a box between them."""
+    import importlib
+    waiting = []
+
+    def flush():
+        if waiting:
+            c = layout.box().column(align=True)
+            c.active = False
+            for n, title, icon in waiting:
+                c.label(text=f"{n}  {title} – a later update", icon=icon)
+            waiting.clear()
+
+    for n, (title, icon) in enumerate(LATER, start=5):
+        if title not in STEPS:
+            waiting.append((n, title, icon))
+            continue
+        flush()
+        module, fn = STEPS[title]
+        getattr(importlib.import_module(f"{__package__}.{module}"), fn)(layout.box().column(), context, n, more)
+    flush()
 
 
 def draw(layout, context) -> None:
@@ -320,5 +349,6 @@ def draw(layout, context) -> None:
         draw_shape(layout.box().column(), context, t, more)
         draw_ground(layout.box().column(), context, t, more)
         draw_view(layout.box().column(), context)
-        draw_plants(layout.box().column(), context, t, more)
+        draw_steps(layout, context, more)
+        return
     draw_later(layout.box().column(), context)

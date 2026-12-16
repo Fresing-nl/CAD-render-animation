@@ -54,7 +54,10 @@ def _sample(kind: str, cls: str, name: str, wll, mass_t: float, rigging: dict) -
 
 
 def _round_colour(wll: float) -> str:
-    return next((c for w, c in ROUND_COLOURS if abs(w - wll) < 1e-6), "")
+    """The EN 1492 colour name of a WLL (t): the step at or below it, 10 t and above orange (task 0657a, F1: it was
+    "" between two steps – a light grey sling in the 3D view while its picture was green). ``sling_standard.en_colour``."""
+    from . import sling_standard as SS
+    return SS.en_colour(wll)
 
 
 def builtin_data() -> list[dict]:
@@ -448,10 +451,10 @@ def _between(table, wll: float, col: int) -> float:
 
 def web_sling_sizes(wll_t: float) -> dict:
     """A web sling's sizes (m) by its WLL straight (t): ``width``, ``thickness``, ``eye`` (a sewn eye's length) and its
-    EN 1492-1 ``colour`` ("" for a WLL off the colour steps)."""
+    EN 1492-1 ``colour`` (between two steps the one at or below it – task 0657a)."""
     w = _between(WEB_SLINGS, float(wll_t), 1) / 1000.0
     return {"width": w, "thickness": WEB_THICKNESS / 1000.0, "eye": max(WEB_EYE_MIN, WEB_EYE * w),
-            "colour": next((c for t, _w, c in WEB_SLINGS if abs(t - wll_t) < 1e-6), "")}
+            "colour": _round_colour(float(wll_t))}
 
 
 def round_sling_lay(wll_t: float) -> dict:

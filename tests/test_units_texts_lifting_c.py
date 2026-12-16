@@ -12,7 +12,7 @@ from fresing_render.blender import lifting, lifting_rig as RG, setup_crane as SC
 from fresing_render.blender import ui_lifting as UL                                # noqa: E402
 
 METRIC = units.METRIC_CHOICE
-IMPERIAL = units.IMPERIAL_CHOICE
+from units_feet import FEET as IMPERIAL  # noqa: E402  (task 0705: written for decimal feet)
 COMMA = units.Choice(units.METRIC, decimal=",")
 
 
