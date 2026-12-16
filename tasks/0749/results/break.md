@@ -81,7 +81,7 @@ Measured on the 4-core web machine, Blender 5.2.3 as a Python module, test crane
 ## After the repair round (round 2, 16 Dec 2026)
 
 The authors repaired, the rules are DESIGN.md section 12. The tests of round 1 were run again as plain tests.
-**Numbers now:** 55 test functions (60 with their cases) · 55 cases pass · **5 faults stand** (all new, found in round 2).
+**Numbers now:** 54 test functions (60 with their cases) · 55 cases pass · **5 faults stand** (all new, found in round 2).
 
 | Round 1 row | Now |
 | --- | --- |
