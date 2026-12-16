@@ -89,7 +89,8 @@ fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in t
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
-   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.474", changed="0.2.537", short="Terrain",
+   tour=("outdoor_terrain", "roads"), pccheck=("maker.terrain", "scene.roads"), since="0.2.474", changed="0.2.537",
+   short="Terrain",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
 fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
@@ -117,6 +118,11 @@ fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North 
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
    since="0.2.360", changed="0.2.551", workspaces=("offshore", "education", "product"))    # task 0702: a new project on North Sea
+fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
+   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", short="Plants and rocks",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
 fn(id="scene.sea_more", order=1520, title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))

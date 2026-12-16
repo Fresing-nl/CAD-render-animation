@@ -23,12 +23,12 @@ GUIDE_DIR = os.path.join("docs", "guide")
 README = "README.md"
 NOTES_KEY = "_notes"            # the piece that is README.md
 HEAD_KEY = "_head"              # the piece before the first chapter
-FOLDERS = ("motion", "scene")    # the chapters kept as a folder of one file per section (4 Motion, 5 Scene & Render)
+FOLDERS = ("motion", "scene", "animation")    # chapters kept as a folder of one file per section (4 Motion, 5 Scene & Render, 6 Animation – task 0721)
 STEP = 10
 
 PREFACE = """# Notes for the chats that edit the user guide
 
-The guide's source is this folder (task 0537b): one file per chapter, **4 Motion** and **5 Scene & Render** one file
+The guide's source is this folder (task 0537b): one file per chapter, **4 Motion**, **5 Scene & Render** and **6 Animation** one file
 per section, in the order of their names. `tools/build_guide.py` joins them into one page; pictures are named
 `img/…` as seen from `docs/` (so a file's pictures do not show in GitHub's preview of it). A new chapter or section is a
 new file whose number lies between its neighbours', named after its anchor. A branch that still edits the old

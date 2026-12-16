@@ -92,3 +92,21 @@ shows in a picture. **View: 3D** puts the view back as it was.
 
 <img src="img/maker_terrain_map.png" alt="View: Map – the ground from straight above in green, a patch painted with gravel beside the crane, and the crane's pad">
 
+
+<a id="terrain-plants"></a>
+#### Trees, bushes, rocks and grass
+
+The ground can carry **plant layers**: broadleaf trees, conifers, bushes, boulders, stones and grass, up to eight
+layers. A new layer is empty – you paint where it grows, and the plants stand where you painted: each kind keeps its own
+spacing, grows only on the ground kinds it likes (trees on grass, not on concrete; stones on gravel) and not on steep
+slopes, and nothing grows on the machine's pad. Painting again moves only the plants under the brush; the others stay
+exactly where they were, also after saving and opening the project.
+
+The view stays quick with many trees: plants are worked out only where the camera looks (and a ring round it, for
+their shadows), far trees are drawn as simple shapes in the 3D view, and grass is made only near the camera – it thins
+out from about 15 m and is gone beyond about 45 m, so a far meadow is the ground's own grass colour. A picture always
+renders the full plants. A plant layer may also scatter one of your own props from the asset picker; the travel check
+lists it like any other picked item.
+
+The plants' buttons in the **Outdoor** tab come in a later update; the test tour's stop "Trees, bushes, rocks and grass"
+shows a painted example. The shapes are simple for now – more realistic trees follow.

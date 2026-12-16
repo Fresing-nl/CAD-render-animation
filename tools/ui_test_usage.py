@@ -105,6 +105,20 @@ def grab_side(name):
                    check=False)
 
 
+LQ_TOP, LQ_H = 365, 370      # task 0730: where the question card is in the left panel (set after a look)
+
+
+def grab_left(name, top=0, height=420):
+    """Task 0730: the left panel's region (the question about an unused panel is in its Favourites), cut from the root."""
+    win, area, _region, _sb = ui()
+    reg = mod("blender.ui_left").tools_region(area)
+    path = os.path.join(OUT, name)
+    subprocess.run(["import", "-window", "root", "-crop",
+                    f"{reg.width}x{min(reg.height - top, height)}+{reg.x}+{win.height - (reg.y + reg.height) + top}", "+repage", path],
+                   check=False)
+    return path
+
+
 def hl():
     return mod("blender.highlight")
 
@@ -373,6 +387,10 @@ point_and_wait("learn_list", "FRESING_PT_favourites", "fresing.usage_declutter",
 @step
 def s_shot_learn():
     grab_side("06_learn_question.png")
+    p = grab_left("06_left_question.png", 0, 780)
+    if os.environ.get("GUIDE_OUT"):                  # task 0730: the guide's picture of the question (docs/img/learn_question.png)
+        subprocess.run(["convert", p, "-crop", f"x{int(LQ_H)}+0+{int(LQ_TOP)}", "+repage",
+                        os.path.join(os.environ["GUIDE_OUT"], "learn_question.png")], check=False)
     return 0.1
 
 

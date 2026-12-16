@@ -6925,6 +6925,11 @@ class FRMaker(bpy.types.PropertyGroup):
     crane_paint_runway: FloatVectorProperty(
         name="Runway", subtype="COLOR", size=3, get=_kc_paint("colour_runway"),
         description="The runway beams' and brackets' colour. The search button beside it changes it")
+    # ---- task 0625a: where the workshop came from (blender/maker_presets.py) ----
+    source: StringProperty(
+        default="",
+        description="Where the workshop came from – a ready-made hall, a saved workshop (its folder's level, file "
+                    "and checksum) or another project – as one text. Set when one is used; the travel check reads it")
     # ---- task 0631c: the Outdoor tab's Water step (ops_maker_water.py): the picked body and its settings
     water_pick: StringProperty(
         name="Picked water", default="",

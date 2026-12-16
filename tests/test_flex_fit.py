@@ -12,6 +12,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import flex_fit
 from fresing_render.core.flex_fit import tube_centreline
 
@@ -416,11 +418,9 @@ def test_fast_enough_for_a_fine_hose():
         90, 100, (0, 1, 0)).straight(60).points
     verts, tris = make_tube(pts, R, 32, step=1.9, seams=True)
     assert 19000 < len(tris) < 22000
-    best = math.inf
-    for _ in range(3):
-        t0 = time.perf_counter()
-        tube = tube_centreline(verts, tris)
-        best = min(best, time.perf_counter() - t0)
+    got = {}
+    took, y = steady.best(lambda: got.update(tube=tube_centreline(verts, tris)))   # task 0745b: processor time,
+    best, tube = steady.scaled(took, y), got["tube"]                                # best of 3, on the yardstick
     assert tube.ok
     print(f"tube_centreline: {len(tris)} triangles in {best * 1000:.0f} ms")
     assert best < 0.3
