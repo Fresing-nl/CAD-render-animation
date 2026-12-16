@@ -33,3 +33,14 @@ All read on 16 Dec 2026 unless said otherwise. "Read at the source" = the projec
 - Local models: `readme_local_llm.rst` – llama.cpp (build 8218 or newer) + its own text chat client; example model a
   Qwen3.5-35B-A3B GGUF.
 - blender.org/lab/mcp-server/ could not be read from here (a browser check page).
+
+## The owner's PC kit: Ollama and the three open models (read 16 Dec 2026)
+- **Ollama** (github.com/ollama/ollama, raw `LICENSE` read 16 Dec 2026): **MIT**. Windows installer per user, no admin
+  rights; local API on `127.0.0.1:11434` (`/api/chat` with `tools`, `/api/version`, `keep_alive` 0 unloads a model).
+- Model pages on ollama.com (tag pages read 16 Dec 2026; registry.ollama.ai itself is not reachable from here):
+  `qwen3.8:27b` 19 GB, `gpt-oss:20b` 14 GB, `mistral-small3.2:24b` 15 GB – all three tags exist and are marked "tools".
+- Licences at the source (huggingface.co model cards, read 16 Dec 2026): Qwen3.8-27B **Apache-2.0**; gpt-oss-20b
+  **Apache-2.0**; Mistral-Small-3.2-24B-Instruct **Apache-2.0**. The kit downloads them on the owner's PC; nothing of
+  them is in this repository.
+- Expectation, not measured: a 24 GB RTX 3090 holds one of them at a time with a 16k context (14–19 GB of weights
+  plus the context); a GPU render beside it shares the remaining 5–10 GB – the kit measures exactly that.
