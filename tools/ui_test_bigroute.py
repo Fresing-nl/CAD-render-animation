@@ -7,10 +7,13 @@ the picker handles is timed (its ``modal``): a mouse move must stay short, the c
 picker again: a click on the frame, at once a click on its far end while its roundness is still being looked at
 (said at the top of the view) and Esc stops the looking – the pick goes on, nothing taken.
 
-The size: BIGROUTE_HOLES x BIGROUTE_HOLES holes in each of BIGROUTE_STRIPS strips (default 34 x 1; 10 x 1: ~18,600
-triangles at "normal", a part the owner meets every day; 34 x 3: ~600,000), imported at BIGROUTE_QUALITY (default
-normal). The times go to the log (``TIMES …`` lines). Before task 0761 one mouse move on the 18,600-triangle part took
-~4 s.
+The size: BIGROUTE_HOLES x BIGROUTE_HOLES holes in each of BIGROUTE_STRIPS strips (default 10 x 1: ~18,600 triangles
+at "normal", a part the owner meets every day; 34 x 1: ~200,000; 34 x 3: ~600,000), imported at BIGROUTE_QUALITY
+(default normal). On GitHub the everyday frame counts as a big part (BIGROUTE_SMALL, default 1000: the app's limit
+``round_parts.SMALL`` for this run), so the whole looking path runs – the timer's steps, the words at the top, Esc – in
+~20 s; the big part's own times are the PC check line ``cables.big_part``'s. By hand, the big part as the app has it:
+``BIGROUTE_HOLES=34 BIGROUTE_SMALL=0`` (0 = the app's own limit). The times go to the log (``TIMES …`` lines). Before
+task 0761 one mouse move on the 18,600-triangle part took up to 15 s in the app on the web machine.
 
 Install the extension and the app template first (see ui_test_app.py), then run:
     xvfb-run -a -s "-screen 0 1800x1400x24" blender --app-template fresing_render --enable-event-simulate \\
@@ -40,7 +43,8 @@ from bpy_extras import view3d_utils
 from mathutils import Quaternion, Vector
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_bigroute"))
-HOLES = int(os.environ.get("BIGROUTE_HOLES", "34"))
+HOLES = int(os.environ.get("BIGROUTE_HOLES", "10"))
+SMALL_FOR_TEST = int(os.environ.get("BIGROUTE_SMALL", "1000"))
 STRIPS = int(os.environ.get("BIGROUTE_STRIPS", "1"))
 QUALITY = os.environ.get("BIGROUTE_QUALITY", "normal")
 os.makedirs(OUT, exist_ok=True)
@@ -205,7 +209,7 @@ def step(fn):
 @step
 def s_start():
     key("ESC")
-    return 1.0
+    return 0.5
 
 
 STEP_FILE = os.path.join(OUT, f"big_part_{HOLES}x{STRIPS}.step")
@@ -226,7 +230,7 @@ def s_make():
     with override():
         bpy.ops.fresing.import_step(filepath=STEP_FILE, quality=QUALITY)
     _t0[0] = time.time()
-    return 1.0
+    return 0.5
 
 
 _t0 = [0.0]
@@ -242,8 +246,8 @@ def s_wait():
     fr = named("BIG FRAME")
     fr.data.calc_loop_triangles()
     log("TIMES frame triangles", len(fr.data.loop_triangles), "axes", len(fr.data.get("fr_axes", [])) // 7)
-    if os.environ.get("BIGROUTE_SMALL"):        # (to try the looking on a small frame)
-        mod("blender.round_parts").SMALL = int(os.environ["BIGROUTE_SMALL"])
+    if SMALL_FOR_TEST:                          # (the everyday frame is looked at in steps, as a big part is)
+        mod("blender.round_parts").SMALL = SMALL_FOR_TEST
     BIG[0] = len(fr.data.polygons) > mod("blender.round_parts").SMALL
     check("the model: the frame and two sheaves", fr is not None and named("SHEAVE 1") is not None
           and named("SHEAVE 2") is not None)
@@ -257,7 +261,7 @@ def s_wait():
     area.spaces.active.shading.type = "SOLID"
     clock_modal()
     wiggle()
-    return 1.5
+    return 0.6
 
 
 @step
@@ -266,13 +270,13 @@ def s_pick():
         r = bpy.ops.fresing.cable_draw("INVOKE_DEFAULT", True)
     check("Draw cable route starts its picker", r == {"RUNNING_MODAL"}, str(r))
     move(pixel(frame_top(0.1, 0.5)))
-    return 0.8
+    return 0.4
 
 
 @step
 def s_click_start():
     press(pixel(frame_top(0.1, 0.5)))
-    return 0.8
+    return 0.4
 
 
 MOVES_AT = [0]
@@ -321,7 +325,7 @@ def s_sheave1():
     p = pixel(sheave_top("SHEAVE 1"))
     move(p)
     press(p)
-    return 0.8
+    return 0.4
 
 
 @step
@@ -329,7 +333,7 @@ def s_sheave2():
     p = pixel(sheave_top("SHEAVE 2"))
     move(p)
     press(p)
-    return 0.8
+    return 0.4
 
 
 @step
@@ -337,7 +341,7 @@ def s_end():
     p = pixel(frame_top(0.95, 0.5))
     move(p)
     press(p)
-    return 1.5
+    return 0.6
 
 
 DRAWN = [0.0]

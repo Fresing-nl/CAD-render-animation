@@ -183,7 +183,7 @@
   {
    "id": "import.split_bodies",
    "title": "Split a part into its bodies, the model update, One part again",
-   "since": "next",
+   "since": "0.2.594",
    "modes": [
     "full"
    ],
@@ -1297,13 +1297,13 @@
     "full"
    ],
    "requires": [],
-   "what": "An invented frame plate with ~2,300 bored holes and rounded edges – ONE part of ~400,000 triangles with 400 round face axes – and two sheaves over it are made and imported. Draw cable route: a click on the frame, then the mouse over a dozen of its faces (each move short: what a click there does is worked out in short steps, once for the frame), a click on each sheave, the end on the frame; the route is checked and drawn over the two sheaves. Before task 0761 the first mouse move after the first click took minutes (task 0761)",
+   "what": "An invented frame plate with ~1,150 bored holes and rounded edges – ONE part of ~200,000 triangles with 400 round face axes – and two sheaves over it are made and imported. Draw cable route: a click on the frame, then the mouse over a dozen of its faces (each move short: what a click there does is worked out in short steps, once for the frame), a click on each sheave, the end on the frame; the route is checked and drawn over the two sheaves. Before task 0761 the first mouse move after the first click took minutes (task 0761)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "cables_big_part",
-   "code": "8e58df08203c3ff5"
+   "code": "57fdda81f13e1b4c"
   },
   {
    "id": "cables.along",

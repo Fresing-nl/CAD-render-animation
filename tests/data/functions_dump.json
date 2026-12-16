@@ -2496,7 +2496,7 @@
 "import.split_bodies"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.594",
 "changed": "",
 "workspaces": [
 "cnc",

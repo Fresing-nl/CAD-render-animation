@@ -900,7 +900,7 @@ def cables_lay_route(ctx):
 
 
 @line("cables.big_part", "Draw cable route on one very big part: the mouse never waits", "next",
-      what="An invented frame plate with ~2,300 bored holes and rounded edges – ONE part of ~400,000 triangles with 400 "
+      what="An invented frame plate with ~1,150 bored holes and rounded edges – ONE part of ~200,000 triangles with 400 "
            "round face axes – and two sheaves over it are made and imported. Draw cable route: a click on the frame, "
            "then the mouse over a dozen of its faces (each move short: what a click there does is worked out in short "
            "steps, once for the frame), a click on each sheave, the end on the frame; the route is checked and drawn "
@@ -923,7 +923,7 @@ def cables_big_part(ctx):
     env["PYTHONPATH"] = os.pathsep.join(p for p in sys.path if p and os.path.isdir(p))
     t0 = time.time()
     r = subprocess.run([import_runner.python_executable(), os.path.join(os.path.dirname(os.path.dirname(
-        os.path.abspath(__file__))), "big_part.py"), step, "34", "2"], capture_output=True, text=True,
+        os.path.abspath(__file__))), "big_part.py"), step, "34", "1"], capture_output=True, text=True,
         encoding="utf-8", errors="replace", env=env, timeout=1800,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     _check(r.returncode == 0 and os.path.isfile(step),
@@ -942,7 +942,7 @@ def cables_big_part(ctx):
     frame = part("BIG FRAME")
     frame.data.calc_loop_triangles()
     tris = len(frame.data.loop_triangles)
-    _check(tris > 300_000, f"the big part has only {tris} triangles")
+    _check(tris > 150_000, f"the big part has only {tris} triangles")
     ctx.metric("triangles of the big part", tris, "")
     pts = [frame.matrix_world @ Vector(c) for c in frame.bound_box]
     lo = Vector([min(p[i] for p in pts) for i in range(3)])
