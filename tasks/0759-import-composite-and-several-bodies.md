@@ -1,6 +1,6 @@
 # 0759 – Supplier files: composite parts, surfaces and parts of several bodies (test them, keep their colours)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0759-import-composite` or the session's
+**Who:** worker · **Status:** running · **Branch:** `claude/wonderful-wright-hy3h4q`
 **Started by:** lead, 16 Dec 2026 (owner 13:09) · **Model:** Opus · effort High
 **Area:** `importer/step_reader.py` (colours, orientation), a new maker in `tools/` with small invented test files in `tests/data`, tests, the guide's import chapter, one PC check line.
 **Not:** splitting a part into its bodies (its own task when the owner says yes), weld splitting (0323), mesh import (0117).
