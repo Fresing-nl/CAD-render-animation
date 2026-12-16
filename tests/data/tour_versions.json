@@ -128,8 +128,8 @@
   },
   "lay": {
    "added": "0.2.523",
-   "changed": "0.2.550",
-   "fp": "e48dd17c88c5b3df"
+   "changed": "0.2.588",
+   "fp": "2794ec8a90d9baba"
   },
   "leave_out": {
    "added": "0.2.316",
@@ -283,8 +283,8 @@
   },
   "sea_cable": {
    "added": "0.2.91",
-   "changed": "0.2.196",
-   "fp": "54b653258a92863c"
+   "changed": "0.2.588",
+   "fp": "4e66103493f1c885"
   },
   "sequence": {
    "added": "0.2.79",

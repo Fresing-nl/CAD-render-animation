@@ -10,7 +10,7 @@ from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, 
 SEA_ANIM = "Cable into the sea"
 
 
-@tour_set("sea_cable", "Cable into the sea", "test_sea.step", added="0.2.91", changed="0.2.196", order=220)
+@tour_set("sea_cable", "Cable into the sea", "test_sea.step", added="0.2.91", changed="0.2.588", order=220)
 def build_sea(b: Build):
     from .. import paths, paths_sea
     sc = b.scene
@@ -149,5 +149,5 @@ stop("along", MOTION, "sea_cable", "Bend and pull along the cable",
      "start, each roller, the horn, where it leaves the horn and the touch-down – with its bend radius and its pull in "
      "kN; nothing is red. The first row names the tightest bend. In the picture the touch-down is seen through the "
      "cut-away behind the stern.",
-     where="4 Motion > Cables and paths > Along the cable", shot="Tour: into the sea", since="next",
+     where="4 Motion > Cables and paths > Along the cable", shot="Tour: into the sea", since="0.2.588",
      check=_check_along, order=681)

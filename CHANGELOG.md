@@ -5,6 +5,25 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.588 – 16 Dec 2026 – The bend and the pull along the whole cable (task 0532d)
+
+- **4 Motion > Cables and paths, fold Along the cable**: every place along a cable in order – the turns still on its
+  carousel or drum, each sheave, roller and chute, each tensioner, where it leaves the chute and the touch-down – with
+  the bend radius there and, for a cable into the sea, the pull in kN (a tensioner also says what it holds). A bend
+  under the cable's Min. bend (MBR) turns its row red.
+- The first row names the tightest bend over the whole built animation; **Go to frame** jumps to it and the eye draws
+  a red ring round that place in the 3D view.
+- The warning names the tightest bend first, then the others under the MBR in one "also at …" line, in order along
+  the cable. The carousel's or drum's inner turns are checked too. Build is never refused.
+- **Labels** can show the pull and the bend while the video plays: {start}, {grip1} … {grip4}, {held1} … {held4},
+  {chute}, {bend}, {bendat} – in your units.
+- **5 Scene & Render, the cut-away behind the stern: Keep the touch-down in view** (on by itself) grows the box
+  sideways and aft until the camera sees the hanging cable and the touch-down – at Build for the animation's camera,
+  with **Fit to the camera** for the camera now. A camera too low to look through it is said in a line under the tick.
+- A new cable's own joint sits on the model the cable starts on, at the cable's start, and its arrow reads the metres
+  paid out.
+- The Lay vessel lesson has a last step: the bend and the pull along the cable, with a larger Min. bend tried out.
+
 ## 0.2.587 – 16 Dec 2026 – Missing entries and tour stops filled in (task 0727)
 
 - Fresing > Learn: the travel check, ambientCG, Blendkit and the trail lines of an exploded view now have their own test-tour stops, and "Save changes before closing?" is in the function list and the user guide.

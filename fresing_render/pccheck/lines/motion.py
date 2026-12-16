@@ -946,7 +946,7 @@ def cables_grip(ctx):
             + " → ".join(f"{a:.2f}" for a in [steps[0][1]] + [s[2] for s in steps]) + " kN")
 
 
-@line("cables.along", "The bend and the pull along the whole cable: every station, the tightest first", "next",
+@line("cables.along", "The bend and the pull along the whole cable: every station, the tightest first", "0.2.588",
       what="The lay-line test model set up as in 'cables.lay_line' (Ø 120 cable, no Min. bend typed: 10 × Ø = 1.2 m): "
            "4 Motion > Cables and paths > Along the cable lists every station from the carousel's inner turns to the "
            "touch-down with its bend and pull; the three under 1.2 m – the carousel's inner turns, the guide sheave and "
