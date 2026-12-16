@@ -186,6 +186,7 @@ class Link:
             if not c["ok"]:
                 if isinstance(msg, dict) and secrets.compare_digest(str(msg.get("hello", "")), self.code):
                     c["ok"] = True
+                    c["client"] = str(msg.get("client", "unknown"))[:80]   # 0749's run helper: "mcp:<client name>"
                     self._new_code()                 # one time: the next connection needs the new code
                     self._reply(k, {"ok": True, "project": self.project(), "locked": bool(self.locked())})
                     continue
@@ -247,6 +248,7 @@ class Link:
         cid = secrets.token_hex(4)
         title = card_title(name, args)
         self.cards[cid] = Card(cid, k, mid, name, args, title)
+        self.cards[cid].helper = self.conns.get(k, {}).get("client", "unknown")
         self.log.append(("card", name))
         self._reply(k, {"id": mid, "card": cid, "title": title})
 

@@ -54,7 +54,7 @@ def main():
         js = sorted(j.name for j in sc.fresing.joints)
         return {"joints": js, "objects": len(bpy.data.objects), "cameras": len([o for o in bpy.data.objects
                                                                                   if o.type == "CAMERA"]),
-                "cards": [{"id": c.id, "tool": c.tool, "title": c.title} for c in link.cards.values()],
+                "cards": [{"id": c.id, "tool": c.tool, "title": c.title, "helper": getattr(c, "helper", "")} for c in link.cards.values()],
                 "log": link.log[-20:], "locked": bool(workspaces.locked(sc)), "connections": len(link.conns)}
 
     while True:

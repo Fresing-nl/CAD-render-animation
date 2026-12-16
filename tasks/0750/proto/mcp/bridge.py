@@ -28,6 +28,7 @@ LINK_DIR = os.environ.get("FRESING_LINK_DIR", os.path.expanduser("~/.config/fres
 ANSWER_S = float(os.environ.get("FRESING_LINK_ANSWER_S", "20"))     # the app must answer (or put up a card) by then
 CARD_S = float(os.environ.get("FRESING_LINK_CARD_S", "600"))        # how long a card may wait for the user
 NAME = "fresing-render"
+CLIENT = {"name": "unknown"}   # the AI app that started this bridge (its clientInfo): the card says "mcp:<name>"
 
 INSTRUCTIONS = T.SYSTEM + ("\nEvery change you make is shown to the user as a card in Fresing Render; nothing changes "
                            "until they click Accept. A skipped card means: do not try the same step again.")
@@ -101,7 +102,7 @@ class AppConn:
         d = apps[0]
         try:
             s = socket.create_connection(("127.0.0.1", int(d["port"])), timeout=5)
-            s.sendall((json.dumps({"hello": d["code"], "client": NAME}) + "\n").encode())
+            s.sendall((json.dumps({"hello": d["code"], "client": "mcp:" + CLIENT["name"]}) + "\n").encode())
             f = s.makefile("rb")
             first = json.loads(f.readline() or b"{}")
         except (OSError, ValueError):
@@ -241,6 +242,9 @@ def main():
             send({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
             continue
         method, rid, params = msg.get("method"), msg.get("id"), msg.get("params") or {}
+        ci = params.get("clientInfo") or (params.get("_meta") or {}).get("io.modelcontextprotocol/clientInfo") or {}
+        if isinstance(ci, dict) and ci.get("name"):
+            CLIENT["name"] = str(ci["name"])[:60]
         info = {"name": NAME, "version": "0.0.1-proto"}
         if method == "initialize":
             legacy = True

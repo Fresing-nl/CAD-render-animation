@@ -170,6 +170,19 @@ def test_a_change_is_a_card_and_nothing_changes_before_accept(app, link):
     c.stop()
 
 
+def test_the_card_names_the_ai_app(app, link):
+    """0749's run helper: a card from an MCP client says which one ("mcp:<its clientInfo name>")."""
+    c = Client(link)
+    c.get(c.send("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                "clientInfo": {"name": "Test AI app", "version": "1"}}))
+    rid = c.call("add_camera", {"view": "SIDE"})
+    cards = app.wait_card()
+    assert cards[0]["helper"] == "mcp:Test AI app"
+    assert app.do(skip=cards[0]["id"])["ok"]
+    c.get(rid)
+    c.stop()
+
+
 def test_skip_changes_nothing(app, link):
     c = Client(link)
     before = app.state()
