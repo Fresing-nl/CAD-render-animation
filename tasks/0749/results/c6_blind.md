@@ -6,9 +6,11 @@ about 6 s a still on the 4-core web machine, no graphics card. The clips were re
 and copied to a folder of their own, without the list of faults. Three fresh agents (real models, started with no
 knowledge of the study, told to read only that folder) looked at them:
 
-- **Sonnet 5.5 – stills + the film's steps in words** (times, joints, targets, limits, labels as words)
-- **Haiku 5.5 – the same**
-- **Sonnet 5.5 – stills only** (the film's length and each still's time, nothing else)
+- **Sonnet – stills + the film's steps in words** (times, joints, targets, limits, labels as words)
+- **Haiku – the same**
+- **Sonnet – stills only** (the film's length and each still's time, nothing else)
+
+("Sonnet" and "Haiku" are the helper-agent choices of this session; which exact version answered was not checked.)
 
 Each was told: some films may be fine; a false remark counts as much as a missed fault. Labels are not drawn in a
 plain render, so the "label too short" fault can only be seen in the words.
