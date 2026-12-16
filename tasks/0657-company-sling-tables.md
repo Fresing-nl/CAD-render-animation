@@ -119,7 +119,7 @@ min – GitHub gave ~7 runners at a time that evening). Catch-up of 0.2.573 gree
 
 # 0657b – Company sling tables: in the gear window
 
-**Who:** worker · **Status:** waits for 0657a and 0655's window piece · **Branch:** `task/0657b-sling-tables-window`
+**Who:** worker · **Status:** done (0.2.586, 16 Dec) · **Branch:** `claude/task-0657b-cad-render-kc281y`
 **Model:** Opus · effort Medium · **Area:** NEW `blender/sling_tables.py`; `ops_gear.py`, `ui_gear.py`, `gear_nodes.py`
 (stamp on drop), `lifting.py` (`by_kind`), `lifting_rig.py` (`_mat`), the plan's gear list line
 
@@ -180,7 +180,12 @@ line, tooltips / undo flags / Client view refusals, the words page's draw (a sta
 neighbouring files (gear window, nodes, points, words, wrap, rigging, library, gear list, plan, settings, form window,
 Client view, registration, colour inventory): 577 passed. Undo with real clicks and the pictures: 0657d's real-app test.
 
-**Runs:** (filled in below)
+**Runs (2 + 1 re-run):** `[full run]` green first time (49685290886; 105 min – GitHub was short of runners). Queued
+~4.5 h for the claim (13 tasks). The land step's merge had one conflict (`tests/test_client_view_frozen.py`: 0733's two
+popups beside this task's one – settled, 28 popups), so the land run was full (49741420261): red only in 0733's
+`test_client_pin.py::test_the_stored_value_is_a_salted_hash_never_the_digits` – a random 64-digit hex digest
+contained "4821" by chance (~1 in 1,000 runs; the test asserts it never does) – one "re-run failed jobs" green.
+**For the lead:** that assert is a flake by design; it should compare against a digest made with a known salt.
 
 **Open:** 0657c – the table window and the Settings row for `sling_table` (the key is declared here: 0657c must not
 declare it again); 0657d – tour stop, PC check, guide, real-app test (Ctrl+Z of the Size row), pictures. Lengths are
