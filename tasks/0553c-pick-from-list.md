@@ -1,6 +1,6 @@
 # 0553c – Click pick T3: Alt+click "Pick from list" – the levels and the parts behind, a row's parts on hover
 
-**Who:** worker · **Status:** running · **Branch:** `claude/serene-wright-47pnyf`
+**Who:** worker · **Status:** done (16 Dec, 0.2.581) · **Branch:** `claude/serene-wright-47pnyf`
 **Started by:** lead, 15 Dec 2026 (owner's answers 15 Dec 22:30: all as recommended; study 0553 pick **q5 altlist ★**, 7 Dec 15:37; prep `tasks/0553c_prep/`) · **Model:** Opus ·
 effort Medium (the modal list and the kept ray index touch `hover.py`, shared with 0553d – Sonnet if the lead splits off
 piece (a), DESIGN §5)
@@ -152,7 +152,15 @@ instead of a selection (0553bd Q1); scrolling a list taller than the view.
   the part 3.4, a part behind 1.3 ms; the top 0. Pick: level 1 3.8 / 55 ms, a part behind 3.7 / 7 ms (+ Blender's
   update ~130 ms, as any click – `stress.click_level`). Stress line `stress.pick_list` (bpy): open **3.8 ms median / 5.5
   max**, level 1 (3,604 parts) shown 215 ms first, 198 ms again, 0 rebuilds. The 100k ship was not made (not run here).
-- Runs: see below.
+- Runs: lane runs while building, then three full runs. **First `[full run]`** (49660164020) red in 3 pieces: the
+  colour inventory wanted the list's own box classified (now asks `ui_colours` – a light theme gets the theme's menu
+  greys), real-app `picklist` "resting on level 1 shows its parts" (a slow runner took over the step's fixed 1 s – the
+  hover steps now wait for the parts, up to ~10 s), and `test_lead_dropdown`'s draw check (slow runner). **Second
+  `[full run]`** (49679363775) green, 152 jobs, 106 min (GitHub gave ~9 runners). Claim 0.2.581; land merged `main`
+  (conflicts only in SEARCH-WORDS.md, guide_questions.json – both sides kept – and tour_dump_0585d3.json, written
+  again); `stamps.py --land` does not stamp `pccheck/stress.py`'s `since="next"`, so it was written by hand – that made
+  the land run full (49720237314), not a catch-up: real-app `switch` (0647, known flaky) red once, one "re-run failed
+  jobs" green. Fast-forward after a tasks-only merge; main's docs run 49722503522 published 0.2.581 and offered it.
 
 **Owner's check** (test crane, ~2 min):
 1. Help > Make test tour project, open the crane set; Alt+click the pin at the boom's foot (BOOM.LUFF.PIN). A small
@@ -167,3 +175,6 @@ instead of a selection (0553bd Q1); scrolling a list taller than the view.
 - The 100k ship was not measured (0465's generator not run in this session); at 100k a level-1 hover falls under
   0476a's box rule.
 - A merged object (0341): its members behind the front member are not listed (one object, one hit) – a test says so.
+- Not done here: `ctx_joint` (right-click Add joint, no undo step – 0722's test lists it "Open" for 0553c) was not in
+  this brief; it is a small change in `context_menu.py` for a follow-up.
+- `tools/stamps.py` does not know `stress_line(..., since="next")` (`pccheck/stress.py`): a lead / CI-tools follow-up.
