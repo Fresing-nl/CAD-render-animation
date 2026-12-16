@@ -19,11 +19,11 @@
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "lessonlay",
-    "checks": 33,
+    "checks": 38,
     "run": "app",
-    "about": ('Real app: the lesson "Lay vessel" from an empty project – each of its 9 steps by Do it for me (the '
+    "about": ('Real app: the lesson "Lay vessel" from an empty project – each of its 10 steps by Do it for me (the '
               "arm's joint, one cable from the carousel, into the sea, both tensioners grip, the lay, the touch-down "
-              "camera, Build, a Draft picture), then Save, Open, Build again (ui_test_lesson_lay.py)"),
+              "camera, Build, a Draft picture, a larger Min. bend tried and the pull read along the cable), then Save, Open, Build again (ui_test_lesson_lay.py)"),
 }
 
 import importlib
@@ -122,7 +122,7 @@ def s_setup():
     win.event_simulate(type="ESC", value="PRESS", x=win.width // 2, y=win.height // 2)     # the splash
     win.event_simulate(type="ESC", value="RELEASE", x=win.width // 2, y=win.height // 2)
     check("the lay lesson is in the Learn window's sample projects",
-          "lay" in les().LESSONS and "lay" in mod("blender.tour").SETS and len(les().LESSONS["lay"].steps) == 9)
+          "lay" in les().LESSONS and "lay" in mod("blender.tour").SETS and len(les().LESSONS["lay"].steps) == 10)
     return 1.0
 
 
@@ -204,6 +204,36 @@ def s_after_build():
 
 
 _do(9)
+
+
+@step
+def s_try_mbr():
+    """Task 0532d: the user types a larger Min. bend – the warning names the stations under it, the tightest first –
+    and the fold Along the cable shows the pull at each station."""
+    sc = bpy.context.scene
+    paths, ui_paths = mod("blender.paths"), mod("blender.ui_paths")
+    L = lay()
+    it = L.cable(sc)
+    t = time.time()
+    it.mbr = 1.5
+    bpy.context.view_layer.update()
+    S["t_mbr"] = time.time() - t
+    log(f"Min. bend 1.5 m typed after Build: {S['t_mbr']:.2f} s")
+    it = paths.find(sc, L.cable(sc).name)
+    words = it.problem
+    check("a larger Min. bend: the warning names the tightest station first",
+          "smallest bend" in words and "Carousel" in words, words)
+    v = ui_paths.along_view(sc, it)
+    reds = [r[0] for r in v["rows"] if r[3]]
+    check("the fold Along the cable: the stations under 1.5 m are red, in order along the cable",
+          reds[:3] == ["the inner turns on 'Carousel'", "'GUIDE SHEAVE'", "'INLET CHUTE'"], reds)
+    pulls = [r[2] for r in v["rows"]]
+    check("the fold shows the pull at each station, the tensioners' share too",
+          v["pulls"] and pulls[-1] != "–" and any("holds" in p for p in pulls), pulls)
+    return 0.5
+
+
+_do(10)
 
 
 @step

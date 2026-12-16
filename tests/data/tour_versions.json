@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.566",
-   "fp": "50b52f38eadac231"
+   "changed": "0.2.581",
+   "fp": "a1bb367a55e6728e"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -128,13 +128,18 @@
   },
   "lay": {
    "added": "0.2.523",
-   "changed": "0.2.550",
-   "fp": "e48dd17c88c5b3df"
+   "changed": "0.2.588",
+   "fp": "2794ec8a90d9baba"
   },
   "leave_out": {
    "added": "0.2.316",
    "changed": "0.2.316",
    "fp": "a5020832b995f024"
+  },
+  "libraries": {
+   "added": "0.2.587",
+   "changed": "",
+   "fp": "0c161ae0d7f3e8d5"
   },
   "lifting": {
    "added": "0.2.156",
@@ -221,6 +226,11 @@
    "changed": "0.2.381",
    "fp": "d69dd3230b999a78"
   },
+  "multi_lift": {
+   "added": "0.2.575",
+   "changed": "",
+   "fp": "bd47b752ed7a1856"
+  },
   "operator": {
    "added": "0.2.132",
    "changed": "0.2.553",
@@ -273,13 +283,13 @@
   },
   "sea_cable": {
    "added": "0.2.91",
-   "changed": "0.2.196",
-   "fp": "54b653258a92863c"
+   "changed": "0.2.588",
+   "fp": "4e66103493f1c885"
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.482",
-   "fp": "cfc566215599cd44"
+   "changed": "0.2.587",
+   "fp": "a464cb765dc16fef"
   },
   "sequenceframe": {
    "added": "0.2.102",

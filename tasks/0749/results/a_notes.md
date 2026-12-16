@@ -121,13 +121,13 @@ Stress topside (11,558 objects, 8 joints; opened in 1.6 s, never saved over):
 | What | Seconds |
 | --- | --- |
 | make a record for a joint's limit (reads `before`, counts 92 parts) | 0.009 |
-| apply it · take it back | 0.0008 · 0.0003 |
+| apply it · take it back | 0.0012 · 0.0007 (repair round: every write now reads the project's values before and after; 0.0008 · 0.0003 before it) |
 | what hangs on a joint (scan of the project + the records) | 0.0003 (list first, with a step on it: 0.002) |
-| remove a joint (the app's own remove, description kept) | 0.90 |
+| remove a joint (the app's own remove, description kept) | 1.0 |
 | the joint made again from its description | 2.1 |
-| take back a helper-made joint with a step the user added | 0.89 |
-| propose + apply 100 limit values | 1.3 (13 ms each) |
-| the list for 100 records | 0.004 |
+| take back a helper-made joint with a step the user added | 1.06 |
+| propose + apply 100 limit values | 1.75 (17.5 ms each; 1.3 before the repair round) |
+| the list for 100 records | 0.006 |
 
 Making or removing a joint is the app's own cost on that model (1–2 s), not the record's.
 
@@ -202,3 +202,49 @@ folder). A 3D page or Viewer file never reads the folder, so the row there is on
 - **In the shared prototype files (worked round in my own):** `tests/conftest.py` does not put `tasks/0593/proto` on
   the path; `store.Store` writes `by` on every line, which collides with DESIGN's record field `by`;
   `things_bpy.resolve` with two things holding one id answers with one of them ("renamed") instead of saying so.
+
+## 9. Repair round after the independent tester (`results/break.md`, rows A1–A12, X1, X2)
+
+The tester's 19 tests for the change list (`test_a_*`, `test_ab_*` in `tests/test_break.py`, run with `--runxfail`):
+5 passed before the repair, **18 pass after it**; 1 stays open (X1, below). My own file: 20 tests pass.
+
+| Row | Rule now (what changed in `review/changes.py` / `changes_bpy.py`) |
+| --- | --- |
+| A1 | The user's pick "yours" at a question is kept on the record (`yours`): the next run meets it as the user's value and asks again ("you chose it yourself"). |
+| A2 / A6 | Apply and take back read EVERY value the list knows (joints, cylinders, steps, animations, lead motions) before and after the write: what changed elsewhere is in the record (`also`; for a thing taken back `also_gone`). Take back puts those settings back where they still hold the value that write left; put back restores a follower the user had made on the helper's joint. Poses are never put back. |
+| A3 / A7 | A proposal whose value is not a finite number of the field's kind ("abc", not-a-number, without end), or whose field does not exist, is refused in words at propose: state `refused`, no exception, nothing written, nothing in the review file. |
+| A4 | Accept reads the value again at the moment it writes. When it is no longer the proposal's `before` (the user typed in between) nothing is written: the record goes to `choose` with both values, at every level. |
+| A5 | "Apply another value" belongs to the record it was applied on: the record that WROTE last is the newest of a value, not the one proposed last. |
+| A8 | A line that cannot be read (a newer format, a bare record) is left out and counted – "1 line of a newer version left out" –, never an exception. |
+| A9 | A thing taken back takes its own values' records with it (`gone_with`); put back brings them back in the state they had (the description kept every value) – they read "stands" again and are not written a second time. |
+| A10 / A12 (rule L2b) | A thing found by its NAME only (the link had an id, the thing has none) is shown with the doubt said ("found by its name only (it may be another joint)") and never written or removed through – also not with `force`: apply and take back return the question "Found by its name only – is this the joint the record means?" and write nothing; `confirm_link=True` (the user's yes) writes the id back and goes on. |
+| X1 / X2 | While piece B has a try open on a value, the change list neither takes it back nor applies a record on it, also with `force`: "A try is open on this value – Apply or Reset it first". Asked through `motions_bpy.try_on` when B has it; until then read from the scene's own note of the open try. |
+
+**Open row – X1's test** (`test_ab_take_back_while_a_try_is_open_then_reset`): it calls `take_back(force=True)` while
+the try is open, resets the try and then wants the value from BEFORE the record (37°). Under the rule decided for this
+round the take-back is refused, so Reset correctly leaves the record's 60° and the record still reads "applied /
+stands" – the list and the project agree, which was the fault's point – but the test's last line fails (60 ≠ 37). The
+test needs "refused, or 37°" (as X2's test already has). My own
+`test_a_take_back_waits_while_a_try_is_open_on_the_same_value` proves the rule: two refusals write no line, after Reset
+the take-back gives the first value.
+
+**Model update, measured both ways** (`a_update.json`, `a_ids.json`; tour crane A → B; 4-core web machine, bpy module):
+
+| | The app today | Ids carried through the update (emulated by `things_bpy.install_carry`) |
+| --- | --- | --- |
+| ids lost | joint, cylinder | none |
+| the list after the update | all 6 records "stands"; 4 of them (on a joint / cylinder) say "found by its name only" | all 6 "stands", none by name |
+| take back right after it | asks first, writes nothing; after "yes" it takes back and the id is written back | no question |
+| update, then a rename | "The joint … is no longer in the project" (wrong: it is there) | found under its new name |
+
+The carry does not cover `cylinders.rebuild` (a cylinder's `fr_id` is still lost there, found by name).
+
+**Cost of the round's rules** (stress topside, same machine): apply a limit 0.0008 → 0.0012 s, take it back 0.0003 →
+0.0007 s, 100 values proposed + applied 1.3 → 1.75 s: reading every watched value twice per write is ~4 ms on 8 joints.
+On a project with hundreds of joints and steps this read should be limited to what can depend on the written thing
+(followers, cylinders, steps that name it) – not measured.
+
+**DESIGN changes from this round:** section 2 gets rule L2b as above; A2's table gets the row "the user's pick at a
+question = the user's value"; A3 says "take back lists and puts back what the write changed elsewhere (settings, where
+unchanged since)"; A4 says "Accept reads again at the write"; A1 gets the state `refused` (never stored) and "a line
+that cannot be read is left out and counted".

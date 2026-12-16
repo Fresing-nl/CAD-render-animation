@@ -635,7 +635,7 @@ class FRESING_OT_remove_key(bpy.types.Operator):
 
     bl_idname = "fresing.remove_key"
     bl_label = "Remove (Delete)"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     @classmethod
     def poll(cls, context):

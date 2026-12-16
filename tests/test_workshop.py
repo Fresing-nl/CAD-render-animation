@@ -1052,3 +1052,14 @@ def _timed(call) -> float:
     t = time.perf_counter()
     call()
     return time.perf_counter() - t
+
+
+def test_0726_unknown_column_section_and_wide_roof_lights_are_said():
+    from fresing_render.core import workshop as W
+    ws = W.example()
+    r = ws.rooms[0]
+    r.column_section = "HEB 300"
+    r.roof, r.roof_lights, r.light_width = "pitched", 2, 50.0
+    codes = {p.code: p.sentence() for p in W.check(ws)}
+    assert "HEB 300" in codes["section"] and "HEA" in codes["section"]
+    assert "light_width" in codes

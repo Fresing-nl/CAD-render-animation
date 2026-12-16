@@ -113,8 +113,9 @@ def sync(scene, ws, names=None) -> dict:
         _remove(scene, r)
         done["removed"] += 1
     if done["made"] or done["removed"]:
-        from . import panel_cache
+        from . import panel_cache, tree
         panel_cache.drop()
+        tree.count_models(scene)                         # task 0746: the cranes are models – 4 and 6 light up
     TIMES.clear()
     TIMES.update(plan=t1 - t0, models=time.perf_counter() - t1, **done)
     return done
@@ -282,9 +283,10 @@ def remove(scene, runway: str, index: int | None = None) -> None:
         if r is not None:
             r[TAG] = R.crane_id(runway, i - 1)
     del e["cranes"][index]
-    from . import panel_cache
+    from . import panel_cache, tree
     panel_cache.drop()
     _store(scene, ws)
+    tree.count_models(scene)                                 # task 0746
 
 
 # ------------------------------------------------------------------------------------- task 0623c: view, pick, lead

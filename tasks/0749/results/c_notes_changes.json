@@ -1,13 +1,14 @@
 {
  "where": "4-core web machine, Blender 5.2.3 as a Python module",
  "notes": 20,
- "start_seconds": 4.6,
+ "start_seconds": 5.1,
  "changes": {
   "0 nothing changed (the project saved and opened again)": {
    "right": 20,
    "lost": 0,
    "wrong": 0,
    "needless": 0,
+   "right_and_says_its_step_changed": 0,
    "notes": [
     {
      "note": "The boom starts with a jerk",
@@ -136,23 +137,24 @@
    "lost": 2,
    "wrong": 0,
    "needless": 0,
+   "right_and_says_its_step_changed": 5,
    "notes": [
     {
      "note": "The boom starts with a jerk",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (was 3.0 s, now 5.0 s)",
      "says": []
     },
     {
      "note": "The cylinder's rod looks too thin here",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (was 3.0 s, now 5.0 s)",
      "says": []
     },
     {
      "note": "Slow this down at the end",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (was 3.0 s, now 5.0 s)",
      "says": []
     },
     {
@@ -176,7 +178,7 @@
     {
      "note": "From here to here it is too busy",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (was 3.0 s, now 5.0 s) … with its step",
      "says": []
     },
     {
@@ -258,7 +260,7 @@
     {
      "note": "Fade the cover here instead",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (was 3.0 s, now 5.0 s)",
      "says": []
     }
    ],
@@ -274,6 +276,7 @@
    "lost": 2,
    "wrong": 0,
    "needless": 0,
+   "right_and_says_its_step_changed": 0,
    "notes": [
     {
      "note": "The boom starts with a jerk",
@@ -408,6 +411,7 @@
    "lost": 2,
    "wrong": 0,
    "needless": 0,
+   "right_and_says_its_step_changed": 0,
    "notes": [
     {
      "note": "The boom starts with a jerk",
@@ -542,6 +546,7 @@
    "lost": 5,
    "wrong": 0,
    "needless": 0,
+   "right_and_says_its_step_changed": 0,
    "notes": [
     {
      "note": "The boom starts with a jerk",
@@ -689,11 +694,12 @@
    "build_warnings": [],
    "seconds": 0.0
   },
-  "4a a model update (a part renamed, one removed, one moved); links looked at, then built again": {
+  "4a today: a model update (a part renamed, one removed, one moved); links looked at, then built again": {
    "right": 19,
    "lost": 1,
    "wrong": 0,
    "needless": 0,
+   "right_and_says_its_step_changed": 0,
    "notes": [
     {
      "note": "The boom starts with a jerk",
@@ -825,19 +831,20 @@
     }
    ],
    "build_warnings": [],
-   "seconds": 1.6,
+   "seconds": 2.1,
    "the_update_said": "Model updated: 19 parts kept, 1 new, 1 missing"
   },
-  "4b the same model update; built again first, links looked at after": {
+  "4b today: the same model update; built again first, links looked at after": {
    "right": 10,
    "lost": 10,
    "wrong": 0,
    "needless": 9,
+   "right_and_says_its_step_changed": 5,
    "notes": [
     {
      "note": "The boom starts with a jerk",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The joint \"Boom\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -845,7 +852,7 @@
     {
      "note": "The cylinder's rod looks too thin here",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The joint \"Boom\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -853,13 +860,13 @@
     {
      "note": "Slow this down at the end",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": []
     },
     {
      "note": "The trolley should not start before the boom stands still",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "part \"TROLLEY\" is now called \"CARRIAGE\"",
       "The joint \"Trolley\" is no longer in the project (needlessly: it is still there)"
@@ -874,7 +881,7 @@
     {
      "note": "This wheel does not turn",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The joint \"Trolley\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -882,7 +889,7 @@
     {
      "note": "From here to here it is too busy",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value) … with its step",
      "says": [
       "The joint \"Boom\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -890,7 +897,7 @@
     {
      "note": "One long move would be nicer",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": []
     },
     {
@@ -937,7 +944,7 @@
     {
      "note": "Coming down, use the lead motion's speed",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The joint \"Boom\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -945,13 +952,13 @@
     {
      "note": "The camera is too far away here",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": []
     },
     {
      "note": "The label hides the trolley",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "part \"TROLLEY\" is now called \"CARRIAGE\"",
       "The joint \"Trolley\" is no longer in the project (needlessly: it is still there)"
@@ -960,7 +967,7 @@
     {
      "note": "This bolt is the wrong length",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The part \"ISO 4017 M30 x 120 - 8.8 HDG\" is no longer in the model"
      ]
@@ -968,30 +975,31 @@
     {
      "note": "This bolt sticks out",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": []
     },
     {
      "note": "Fade the cover here instead",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": []
     }
    ],
    "build_warnings": [],
-   "seconds": 1.6,
+   "seconds": 1.9,
    "the_update_said": "Model updated: 19 parts kept, 1 new, 1 missing"
   },
-  "4c the same model update with DESIGN v1's part links (fr_uid only) – for comparison": {
+  "4c today, with DESIGN v1's part links (fr_uid only) – for comparison": {
    "right": 9,
    "lost": 10,
    "wrong": 1,
    "needless": 13,
+   "right_and_says_its_step_changed": 4,
    "notes": [
     {
      "note": "The boom starts with a jerk",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The joint \"Boom\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -999,7 +1007,7 @@
     {
      "note": "The cylinder's rod looks too thin here",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The joint \"Boom\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -1007,13 +1015,13 @@
     {
      "note": "Slow this down at the end",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": []
     },
     {
      "note": "The trolley should not start before the boom stands still",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The part \"TROLLEY\" is no longer in the model (needlessly: it is still there)",
       "The joint \"Trolley\" is no longer in the project (needlessly: it is still there)"
@@ -1028,7 +1036,7 @@
     {
      "note": "This wheel does not turn",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The joint \"Trolley\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -1036,7 +1044,7 @@
     {
      "note": "From here to here it is too busy",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value) … with its step",
      "says": [
       "The joint \"Boom\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -1044,7 +1052,7 @@
     {
      "note": "One long move would be nicer",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": []
     },
     {
@@ -1091,7 +1099,7 @@
     {
      "note": "Coming down, use the lead motion's speed",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The joint \"Boom\" is no longer in the project (needlessly: it is still there)"
      ]
@@ -1099,13 +1107,13 @@
     {
      "note": "The camera is too far away here",
      "verdict": "right",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": []
     },
     {
      "note": "The label hides the trolley",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The part \"TROLLEY\" is no longer in the model (needlessly: it is still there)",
       "The joint \"Trolley\" is no longer in the project (needlessly: it is still there)"
@@ -1114,7 +1122,7 @@
     {
      "note": "This bolt is the wrong length",
      "verdict": "wrong",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "part ISO 4017 M30 x 120 - 8.8 HDG: points at ISO 4017 M30 x 120 - 8.8 HDG – the real one is gone"
      ]
@@ -1122,10 +1130,150 @@
     {
      "note": "This bolt sticks out",
      "verdict": "lost",
-     "stands": "with its step",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
      "says": [
       "The part \"ISO 4017 M30 x 120 - 8.8 HDG\" is no longer in the model (needlessly: it is still there)"
      ]
+    },
+    {
+     "note": "Fade the cover here instead",
+     "verdict": "right",
+     "stands": "moved with its step – the step changed since (it now moves something else or to another value)",
+     "says": []
+    }
+   ],
+   "build_warnings": [],
+   "seconds": 1.6,
+   "the_update_said": "Model updated: 19 parts kept, 1 new, 1 missing"
+  },
+  "4a ids carried: the model update; links looked at, then built again": {
+   "right": 19,
+   "lost": 1,
+   "wrong": 0,
+   "needless": 0,
+   "right_and_says_its_step_changed": 0,
+   "notes": [
+    {
+     "note": "The boom starts with a jerk",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "The cylinder's rod looks too thin here",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "Slow this down at the end",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "The trolley should not start before the boom stands still",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": [
+      "part \"TROLLEY\" is now called \"CARRIAGE\""
+     ]
+    },
+    {
+     "note": "The cover fades too early",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "This wheel does not turn",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "From here to here it is too busy",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "One long move would be nicer",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "This pause is too long",
+     "verdict": "right",
+     "stands": "between its steps",
+     "says": []
+    },
+    {
+     "note": "The trolley stands crooked while it waits",
+     "verdict": "right",
+     "stands": "between its steps",
+     "says": [
+      "part \"TROLLEY\" is now called \"CARRIAGE\""
+     ]
+    },
+    {
+     "note": "Start with the title a little longer",
+     "verdict": "right",
+     "stands": "before the first step",
+     "says": []
+    },
+    {
+     "note": "The pedestal is too dark in the first picture",
+     "verdict": "right",
+     "stands": "before the first step",
+     "says": []
+    },
+    {
+     "note": "Hold the last picture longer",
+     "verdict": "right",
+     "stands": "at the end of the film",
+     "says": []
+    },
+    {
+     "note": "The boom should end level",
+     "verdict": "right",
+     "stands": "after the last step",
+     "says": []
+    },
+    {
+     "note": "Coming down, use the lead motion's speed",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "The camera is too far away here",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "The label hides the trolley",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": [
+      "part \"TROLLEY\" is now called \"CARRIAGE\""
+     ]
+    },
+    {
+     "note": "This bolt is the wrong length",
+     "verdict": "lost",
+     "stands": "with its step",
+     "says": [
+      "The part \"ISO 4017 M30 x 120 - 8.8 HDG\" is no longer in the model"
+     ]
+    },
+    {
+     "note": "This bolt sticks out",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
     },
     {
      "note": "Fade the cover here instead",
@@ -1136,6 +1284,146 @@
    ],
    "build_warnings": [],
    "seconds": 1.6,
+   "the_update_said": "Model updated: 19 parts kept, 1 new, 1 missing"
+  },
+  "4b ids carried: the same model update; built again first, links looked at after": {
+   "right": 19,
+   "lost": 1,
+   "wrong": 0,
+   "needless": 0,
+   "right_and_says_its_step_changed": 0,
+   "notes": [
+    {
+     "note": "The boom starts with a jerk",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "The cylinder's rod looks too thin here",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "Slow this down at the end",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "The trolley should not start before the boom stands still",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": [
+      "part \"TROLLEY\" is now called \"CARRIAGE\""
+     ]
+    },
+    {
+     "note": "The cover fades too early",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "This wheel does not turn",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "From here to here it is too busy",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "One long move would be nicer",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "This pause is too long",
+     "verdict": "right",
+     "stands": "between its steps",
+     "says": []
+    },
+    {
+     "note": "The trolley stands crooked while it waits",
+     "verdict": "right",
+     "stands": "between its steps",
+     "says": [
+      "part \"TROLLEY\" is now called \"CARRIAGE\""
+     ]
+    },
+    {
+     "note": "Start with the title a little longer",
+     "verdict": "right",
+     "stands": "before the first step",
+     "says": []
+    },
+    {
+     "note": "The pedestal is too dark in the first picture",
+     "verdict": "right",
+     "stands": "before the first step",
+     "says": []
+    },
+    {
+     "note": "Hold the last picture longer",
+     "verdict": "right",
+     "stands": "at the end of the film",
+     "says": []
+    },
+    {
+     "note": "The boom should end level",
+     "verdict": "right",
+     "stands": "after the last step",
+     "says": []
+    },
+    {
+     "note": "Coming down, use the lead motion's speed",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "The camera is too far away here",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "The label hides the trolley",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": [
+      "part \"TROLLEY\" is now called \"CARRIAGE\""
+     ]
+    },
+    {
+     "note": "This bolt is the wrong length",
+     "verdict": "lost",
+     "stands": "with its step",
+     "says": [
+      "The part \"ISO 4017 M30 x 120 - 8.8 HDG\" is no longer in the model"
+     ]
+    },
+    {
+     "note": "This bolt sticks out",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    },
+    {
+     "note": "Fade the cover here instead",
+     "verdict": "right",
+     "stands": "with its step",
+     "says": []
+    }
+   ],
+   "build_warnings": [],
+   "seconds": 1.7,
    "the_update_said": "Model updated: 19 parts kept, 1 new, 1 missing"
   }
  },
@@ -1165,20 +1453,30 @@
    5,
    0
   ],
-  "4a a model update (a part renamed, one removed, one moved); links looked at, then built again": [
+  "4a today: a model update (a part renamed, one removed, one moved); links looked at, then built again": [
    19,
    1,
    0
   ],
-  "4b the same model update; built again first, links looked at after": [
+  "4b today: the same model update; built again first, links looked at after": [
    10,
    10,
    0
   ],
-  "4c the same model update with DESIGN v1's part links (fr_uid only) – for comparison": [
+  "4c today, with DESIGN v1's part links (fr_uid only) – for comparison": [
    9,
    10,
    1
+  ],
+  "4a ids carried: the model update; links looked at, then built again": [
+   19,
+   1,
+   0
+  ],
+  "4b ids carried: the same model update; built again first, links looked at after": [
+   19,
+   1,
+   0
   ]
  }
 }

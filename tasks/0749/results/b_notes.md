@@ -147,3 +147,56 @@ and shown beside each other. In turn costs one test move per candidate (0.19 s e
 - Ctrl+Z: operators in a background Blender, not the key in a window.
 - Pose, Cylinder and Motor steps are listed and counted in "against", their targets are not checked against limits.
 - No test project has a coupling: the tests make one (Trolley follows Boom).
+
+## Repair round after the independent tester (break.md B1–B10, X1, X2) – 16 Dec
+
+Measured on the 4-core web machine, bpy module (Blender 5.2.3). The tester's tests run as plain tests
+(`--runxfail -k "test_b_ or test_ab_"`): **13 pass, 3 do not** (below). My own file: 26 tests (22 + 4 new).
+
+**What changed in the rules (all in `motions_bpy.py` / `review/checks.py`):**
+
+| Row | Rule now | How |
+| --- | --- | --- |
+| B1–B4 | The try's stamp holds a **lasting address** per value: kind, the thing's id (given when the try opens – rule L1), its name at that moment, the field – separate JSON items. A step is its `fr_step_id` inside its animation's id; no index, no text cut at "\|". | `at_of` / `key_now`; put back, Apply, the save and `load_post` all find the thing by id at that moment. A rename, a "\|" in a name and a step moved in its list change nothing. The line "A try is open: …" and "put back: …" use the name the thing has NOW. |
+| B6 | The tried thing gone at Reset: **"The joint is gone – there is nothing to put back"**; the try closes; what else the try moved (poses of other joints) is still put back. Apply on a gone thing: the try closes and "… there is nothing to apply". | `reset_try`, `apply_try` |
+| B2 / B8 | Save with a try open: `save_pre` writes the before-values (found by id) and takes the stamp off; `save_post` **and `save_post_fail`** (Blender 5.2.3 has it; it does fire for a path that cannot be written) put the tried state and the very same stamp back. The tried state is written back from a snapshot taken in `save_pre` – not by opening the try again, so nothing can "refuse". Nothing is held for a later save (`_HELD` lives only between the two handlers; every entry point empties it first). | `_on_save_pre`, `_after_save`, `_on_save_fail`, `_restore` |
+| B2 / B8 | When the old value **cannot** be put into the file: a handler cannot stop Blender's write (an exception in `save_pre` is only printed). So (1) the app's own Save asks first – `save_refusal(scene)` / the wrapper `save()` raise `SaveRefused` in words ("Save waits: The joint is gone – there is nothing to put back. Reset the try first"; also when a film was built under the try); (2) a save that still comes through Blender's own path leaves memory untouched and **the file carries the stamp** – opening it puts the old value back and says so (the load handler, proved before). Said once: "This save holds a try (…): the old value could not be put into the file (…)". | proved with a setter made to fail |
+| B5 | A tried value that is not a finite number (NaN, ±inf, also inside an axis) is refused **before anything is touched** – an already open try stays: "'nan' is not a number: nothing was tried on Boom". A value far outside gets a remark on the try (`remarks`): "720° is more than a full turn – check the number", more than 100 m for a slide, and "The app holds '…' at X (asked: Y)" when the property clamped it. | `_finite`, `_remarks` |
+| B7 | Apply records what **stands**: `written` = `proposed` = the value in the project at that moment, `tried` = what the try asked (new field), the title says the written one, `says` tells the story ("tried: 80° – the value was changed by hand to 60° while the try was open; the record holds what stands"). | `apply_try` |
+| B9 | Two numbers that differ are never printed the same: `checks.show_pair` adds decimals until they differ (at most 6): "takes 'Boom' to 35°, its limit stops it at 34.96°". Used in the limit sentences and the hand-edit lines. | `review/checks.py` |
+| X1 / X2 | `try_on(scene, kind, thing_id, thing_name, field) -> str`: "Boom highest angle is being tried (80°)" / "Trolley the other way round is being tried" / "" – matched by id (by name only when one side has no id); `field` "" = any value of the thing; "flip" / "axis" / "pivot" all mean the axis; a setting the try dragged along answers too ("… – this value changed with it"). Reset under a changed value: the old value goes back **and it is said**: "put back: Boom highest angle 37.6° – the value was changed by hand to 79.96° while the try was open". | `try_on`, `_hand_words` |
+
+**The three tester tests that do not pass, and why:**
+- `test_b_a_failed_save_does_not_bring_the_old_try_back_later` – raises the tester's own `SetUp` ("the failed save left
+  the try open (then this attack does not apply)"): under the new rule a failed save leaves the try open, so the attack
+  cannot be set up. The rule is proved in `test_a_failed_save_leaves_the_try_open_and_unchanged`. The tester's test needs
+  rewriting (or dropping) by its owner.
+- `test_ab_take_back_while_a_try_is_open_then_reset`, `test_ab_a_record_applied_while_a_try_is_open_then_reset` – piece A
+  (`changes_bpy.take_back` / `apply`) does not ask `motions_bpy.try_on` yet; not my file. With the decided rule (Reset
+  puts the before-value back and says the value was changed) they can only pass once piece A refuses while `try_on`
+  answers a text. `try_on` itself is proved in `test_apply_and_reset_say_what_stands_…`.
+
+**Numbers after the repair** (same tests as before): put back after a try – largest difference **7.2e-7** (crane, the
+flip), 2.4e-7 (gantry), 6.7e-16 (linkage): unchanged. Try open / reset, two runs after the repair: crane 3.9–4.4 /
+1.7–2.5 ms (was 3.4 / 1.8), gantry 1.6–1.7 / 0.8–1.0 ms (was 1.7 / 0.8), linkage 4.6–6.7 / 2.4–3.2 ms (was 3.4 / 2.0);
+stress project (~11,000 parts) 91–104 ms open, 79–101 ms reset (was 84–95 / 80–91). Single runs each, with two other
+agents on the same 4 cores: on the small projects the ids and the look-up by id cost about a millisecond; on the stress
+project no difference can be told from what one run swings. The JSON files hold the last run.
+
+**Still open (honest rows):**
+- A lead motion's **rows** have no id: a row is named by its place in its lead motion. A row moved or removed while a
+  try on a row is open is not followed (a row beyond the end counts as gone). Rows need an id in the app (v2) or the
+  card must not offer rows while another edit is possible.
+- `candidates()` / `choose()` still carry the step by name between the two calls (a rename between "tried in turn" and
+  "choose" is not followed) – one call apart, no user edit in between in the prototype.
+- "Far outside" is a fixed rule of thumb (a full turn, 100 m), not read from the model's size.
+- `save_refusal` is what the APP's Save would ask; Blender's own File > Save cannot be refused from a handler – only
+  made safe (the stamp travels with the file). The real app has the same limit today for `compat.blocked()`.
+
+**DESIGN.md changes proposed (section 4, the try):** the stamp's `thing` is an address {kind, id, name, field} (+
+`anim_id` for a step) – never a name key or an index; "Reset / Apply / save / open find the thing by id"; "the thing
+gone = the try closes, in words"; "save: before-values into the file, the same stamp back after `save_post` and
+`save_post_fail`; the app's Save asks `save_refusal` first"; "Apply records what stands (`tried`, `proposed` = `written`)";
+"a value that is not a finite number is refused before anything is touched"; section 5: "numbers in a sentence are
+printed with enough decimals to differ"; section 3 / piece A: "apply and take back ask `try_on` first and refuse while
+it answers".

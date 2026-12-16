@@ -33,7 +33,8 @@ from . import build, logic
 
 MENU = "VIEW3D_MT_object_context_menu"
 HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False,
-       "face": -1}            # task 0658: the polygon under the click (a merged object's member for Find in)
+       "face": -1,            # task 0658: the polygon under the click (a merged object's member for Find in)
+       "ray": None}           # task 0553c: (area pointer, mouse in the region, ray origin, direction) of the right-click
 DRAWN = [0]                  # the Fresing menu drawn (tests, the PC check)
 REFS: list = [None, None]    # the part and target of the last right-click (task 0658; read through ``ref``)
 OPENED = [0]                 # fresing.view_menu ran (tests)
@@ -41,7 +42,9 @@ CV_HIDE = "fr_cv_hide"       # per object: hidden in the view by the Client view
 ON = [False]                 # Blender's menu drawing is swapped for ours
 
 # what the menu shows (tests, the guide, the PC check)
-ON_PART = ("Find in", "Zoom to it", "Hide",            # task 0658: Find in › (Show in 2 Structure is its first line)
+ON_PART = ("Find in", "Zoom to it",
+           "Pick from list…",                                    # task 0553c
+           "Hide",            # task 0658: Find in › (Show in 2 Structure is its first line)
            "Show only this", "Show all", "Add a label here",
            "Add joint here…", "Weld to another part…",           # task 0319
            "Unlock so it can move",                              # "Lock in place" once unlocked (task 0307)
@@ -130,7 +133,7 @@ def pick(context, hit) -> None:
     scene = context.scene
     ob = _model(hit[0]) if hit else None
     is_client = client(scene)
-    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1)
+    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None)
     REFS[:] = [None, None]
     if ob is not None:
         target = target_of(scene, ob)
@@ -143,6 +146,22 @@ def pick(context, hit) -> None:
             from . import lock
             lock.LAST_PICK[0] = ob.name      # task 0421: Measure's size follows the last click there too
     HIT["hidden"] = anything_hidden(scene)
+
+
+def remember_ray(context, event) -> None:
+    """Task 0553c: where the right-click was, so "Pick from list…" opens the list there (None: not on a part)."""
+    HIT["ray"] = None
+    if event is None:
+        return
+    from . import hover
+    try:
+        ray = hover._region_ray(context, event)
+    except (AttributeError, ReferenceError):
+        ray = None
+    if ray is not None:
+        region = ray[0]
+        HIT["ray"] = (context.area.as_pointer(), (event.mouse_x - region.x, event.mouse_y - region.y),
+                      tuple(ray[1]), tuple(ray[2]))
 
 
 # ---------------------------------------------------------------------------
@@ -181,6 +200,9 @@ def _draw(self, context):
         layout.menu("FRESING_MT_find_in", text="Find in", icon="VIEWZOOM")
     layout.separator()
     layout.operator("fresing.ctx_zoom", text="Zoom to it", icon="ZOOM_SELECTED").part = ob.name
+    layout.operator_context = "INVOKE_DEFAULT"         # task 0553c (owner Q4): the way in without Alt+click
+    layout.operator("fresing.pick_from_list", text="Pick from list…", icon="OUTLINER").here = True
+    layout.operator_context = "EXEC_DEFAULT"
     sc = context.scene
     layout.separator()
     layout.operator("fresing.ctx_hide", text="Hide", icon="HIDE_ON").part = ob.name
@@ -389,6 +411,7 @@ class FRESING_OT_view_menu(bpy.types.Operator):
         OPENED[0] += 1
         hit = None if over_panel(context, event) else _raycast(context, event)
         pick(context, hit)
+        remember_ray(context, event if hit is not None else None)
         open_menu(context)
         return {"FINISHED"}
 

@@ -674,7 +674,8 @@ def motion_spool(ctx):
       what="A cable over rollers and a stern horn hangs into 15 m of water in a catenary to the seabed and lies on it; "
            "a Run motor step pays it out at 60 m/min: the touch-down stays 20 m behind the horn, the seabed and the "
            "cable's end on it move aft, the CPS set goes over the horn and down the catenary; seen through the "
-           "cut-away behind the stern; a label shows its top tension, layback and speed (task 0173)", order=660)
+           "cut-away behind the stern, the box grown at Build so the camera sees all of it under water (task 0532d); "
+           "a label shows its top tension, layback and speed (task 0173)", order=660)
 def motion_sea_cable(ctx):
     from ...blender import animation, paths, paths_sea, render, tour
     scene = ctx.fresh(SEA_CABLE)
@@ -698,6 +699,10 @@ def motion_sea_cable(ctx):
     info = animation.bake(scene, a)
     ctx.metric("build with the cable into the sea", time.time() - t0, "s")
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    from ...blender import sea_cut              # task 0532d: Build fitted the cut-away to the camera
+    seen = sea_cut.seen(scene)
+    _check(seen is not None and seen > 0.999, f"the camera sees {0.0 if seen is None else seen:.0%} of the cable "
+                                              "under water through the cut-away (Keep the touch-down in view)")
     note = tour._check_sea_cable(scene)
     times = []
     for f in range(scene.frame_start, scene.frame_end + 1, 4):
@@ -934,11 +939,60 @@ def cables_grip(ctx):
         scene.frame_set(f)
         worst = max(worst, held(f"frame {f}"))
     steps = grips.tensions(scene, paths.find(scene, made["cable"]))
-    _check(len(steps) == 2 and abs(steps[0][1] - 2.0) < 1e-6
-           and steps[0][1] < steps[0][2] < steps[1][2],
+    _check(len(steps) == 2 and steps[0][1] >= 2.0 - 1e-6        # the back tension + the rise from the carousel
+           and steps[0][1] < steps[0][2] < steps[1][2] and abs(steps[0][3] - steps[1][3]) < 1e-6,
            f"the tension steps are {steps}")
     return (f"2 grips, pads 100.00 mm apart, the cable {worst * 1000:.3f} mm off the grip line at most; tension "
             + " → ".join(f"{a:.2f}" for a in [steps[0][1]] + [s[2] for s in steps]) + " kN")
+
+
+@line("cables.along", "The bend and the pull along the whole cable: every station, the tightest first", "0.2.588",
+      what="The lay-line test model set up as in 'cables.lay_line' (Ø 120 cable, no Min. bend typed: 10 × Ø = 1.2 m): "
+           "4 Motion > Cables and paths > Along the cable lists every station from the carousel's inner turns to the "
+           "touch-down with its bend and pull; the three under 1.2 m – the carousel's inner turns, the guide sheave and "
+           "the inlet roller – are named, the tightest (the roller, R 0.16 m) first and the others in one 'also' line "
+           "in order along the cable; the pulls at the start, the chute's top, the hang-off and the touch-down are "
+           "worked out; a 10 s lay is built; a Min. bend of 1.0 m typed leaves the guide sheave and the roller "
+           "(task 0532d)", order=687)
+def cables_along(ctx):
+    from ...blender import animation, lay_stations, paths
+    scene = ctx.fresh(LAY_LINE)
+    made = paths.set_up_lay_line(scene)
+    item = paths.find(scene, made["cable"])
+    t0 = time.time()
+    row = lay_stations.now(scene, item)
+    ctx.metric("read the stations along the cable", time.time() - t0, "s")
+    _check(row is not None, "the cable has no stations")
+    rows = row["stations"]
+    _check(rows[0]["kind"] == "SPOOL" and rows[-1]["kind"] == "TDP",
+           f"the stations run from '{rows[0]['label']}' to '{rows[-1]['label']}'")
+    low = [r["label"] for r in rows if r["low"]]
+    _check(low == ["the inner turns on 'Carousel'", "'GUIDE SHEAVE'", "'CABLE ROLLER'"],
+           f"the stations under the MBR are {low}")
+    _check("'CABLE ROLLER'" in item.problem, f"the cable's warning: '{item.problem}'")
+    v = lay_stations.values(scene, item)
+    hang = next(r for r in rows if r["kind"] == "HANG")
+    tdp = rows[-1]
+    for name, got, want in (("start", v["start"], 6.48), ("chute top", v["chute"], 6.83),
+                            ("hang-off", hang["pull"], 6.46), ("touch-down", tdp["pull"], 3.04)):
+        _check(got is not None and abs(got - want) < 0.05, f"the pull at the {name} is {got} kN ({want} expected)")
+    _check(abs(v["bend"] - 0.16) < 0.002 and v["bendat"] == "CABLE ROLLER", f"the label fields read {v}")
+    t0 = time.time()
+    info = animation.bake(scene, scene.fresing.animations[made["animation"]])
+    ctx.metric("build the 10 s lay with the stations checked", time.time() - t0, "s")
+    also = [w for w in info.get("warnings", []) if " also bends tighter" in w]
+    _check(len(also) == 1 and also[0].index("Carousel") < also[0].index("GUIDE SHEAVE"),
+           f"the 'also' line: {also}")
+    kept = lay_stations.along_info(paths.find(scene, made["cable"]))
+    _check(kept.get("tightest", {}).get("name") == "CABLE ROLLER" and kept["tightest"]["frame"] is not None,
+           f"the cable keeps {kept.get('tightest')}")
+    item = paths.find(scene, made["cable"])
+    item.mbr = 1.0
+    row = lay_stations.now(scene, paths.find(scene, made["cable"]))
+    low = [r["label"] for r in row["stations"] if r["low"]]
+    _check(low == ["'GUIDE SHEAVE'", "'CABLE ROLLER'"], f"with a Min. bend of 1.0 m: {low}")
+    return (f"{len(rows)} stations; tightest R {v['bend']:.2f} m at '{v['bendat']}'; pull start {v['start']:.2f}, "
+            f"chute top {v['chute']:.2f}, hang-off {hang['pull']:.2f}, touch-down {tdp['pull']:.2f} kN")
 
 
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",

@@ -249,7 +249,8 @@ def test_the_box_and_the_contents_in_a_browser(page, tmp_path):
     assert "draw" not in out["drag"] and "draw" not in out["dragMarks"] and out["drag"]
     assert out["hash"] == "#" + out["turntabel"][1] and out["hidden"] and out["escHidden"]
     tall = {k: v for k, v in out["navHeights"].items() if v > 1080 - 48}
-    assert not tall, f"the contents with these chapters open do not fit one screen: {tall}"
+    top3 = dict(sorted(out["navHeights"].items(), key=lambda kv: -kv[1])[:3])
+    assert not tall, f"the contents with these chapters open do not fit one screen: {tall} (tallest: {top3})"
     assert out["open"] == ["#motion"] and out["here"] == ["#cylinders"]
 
 

@@ -14,7 +14,7 @@
    "field": "rot_min",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Boom|value (pose)"
+    "joint 'Boom' value (pose)"
    ]
   },
   {
@@ -22,7 +22,7 @@
    "field": "rot_max",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Boom|value (pose, only shown)"
+    "joint 'Boom' value (pose, only shown)"
    ]
   },
   {
@@ -84,9 +84,9 @@
    "field": "row0.v1",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Boom|value (pose)",
-    "joint|Trolley|value (pose)",
-    "lead|Boom up and out|position (pose, only shown)"
+    "joint 'Boom' value (pose)",
+    "joint 'Trolley' value (pose)",
+    "lead motion 'Boom up and out' position (pose, only shown)"
    ]
   },
   {
@@ -94,9 +94,9 @@
    "field": "row1.end",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Boom|value (pose)",
-    "joint|Trolley|value (pose)",
-    "lead|Boom up and out|position (pose, only shown)"
+    "joint 'Boom' value (pose)",
+    "joint 'Trolley' value (pose)",
+    "lead motion 'Boom up and out' position (pose, only shown)"
    ]
   },
   {
@@ -104,8 +104,8 @@
    "field": "row0.easing",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Boom|value (pose)",
-    "joint|Trolley|value (pose)"
+    "joint 'Boom' value (pose)",
+    "joint 'Trolley' value (pose)"
    ]
   },
   {
@@ -119,7 +119,7 @@
    "field": "to",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Boom|value (pose, only shown)"
+    "joint 'Boom' value (pose, only shown)"
    ]
   },
   {
@@ -149,7 +149,7 @@
    "field": "to",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Trolley|value (pose, only shown)"
+    "joint 'Trolley' value (pose, only shown)"
    ]
   },
   {
@@ -163,7 +163,7 @@
    "field": "couple_offset_dist",
    "largest_difference_after_reset": 0.0,
    "also": [
-    "joint|Trolley|value"
+    "joint 'Trolley' value"
    ]
   }
  ]

@@ -254,6 +254,10 @@ def grab_screen():
     return np.frombuffer(raw, dtype=np.uint8).reshape(h, w, 3)
 
 
+# task 0730: pictures cut from another one (name -> [(new name, top in px, height)]); look at the result after a layout change
+DERIVED = {"panel_5_scene": [("brochure_picture", 190, 265), ("light_panel", 725, 310)]}
+
+
 def save_png(im, name: str) -> str:
     """Fewer colours (the UI is flat colours): pictures a third of the size, no visible difference."""
     path = os.path.join(OUT, name + ".png")
@@ -261,6 +265,9 @@ def save_png(im, name: str) -> str:
     subprocess.run(["convert", "-size", f"{w}x{h}", "-depth", "8", "rgb:-", "+dither", "-colors", "256",
                     "-strip", f"PNG8:{path}"], input=im.tobytes(), check=True)
     log("saved", name, (w, h), f"{os.path.getsize(path) // 1024} KB")
+    for part, y0, hh in DERIVED.get(name, ()):          # task 0730: a section of this picture as a picture of its own
+        subprocess.run(["convert", path, "-crop", f"{w}x{hh}+0+{y0}", "+repage", "-strip", os.path.join(OUT, part + ".png")], check=True)
+        log("saved", part, (w, hh), "cut from", name)
     return path
 
 
@@ -1000,7 +1007,8 @@ if MODE == "panels":
                 mod("blender.web3d_env").fill_from_project(sc)
                 w.env_sea, w.env_haze, w.env_rain, w.env_clouds = True, True, True, "SOME"
                 mod("blender.web3d").export(sc, os.path.join(tempfile.mkdtemp(), "Crane web 3D.glb"),
-                                            surroundings=mod("blender.web3d_env").choice(sc))
+                                            surroundings=mod("blender.web3d_env").choice(sc),
+                                            light="LIVE")       # task 0730: no 6 min bake, no "no one to ask" note
                 w.light, w.light_quality = "SOFT", "NORMAL"        # task 0107: the Light fold with its estimate
             elif name == "panel_5_shots":               # folds closed again after the web 3D picture
                 mod("blender.ui")._OPEN_FOLDS = False
@@ -3056,6 +3064,10 @@ def render_sea():
     cam = cams.add_camera(sc, "ISO", 30.0, name="Guide sea")
     cam.matrix_world = sea.view_matrix(sc, it)
     sc.camera = cam
+    bpy.context.view_layer.update()
+    mod("blender.sea_cut").fit_now(sc)          # task 0532d: the cut-away fitted so this camera sees the touch-down
+    mod("blender.sea_cut").redraw(sc)
+    log("seen", f"{mod('blender.sea_cut').seen(sc):.3f}")
     s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 1100, 620, False, SCRATCH
     mod("blender.render").apply_output(sc, s)
     t = time.time()

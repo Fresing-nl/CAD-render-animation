@@ -810,6 +810,15 @@ def tensions(scene, item) -> list:
         top = None
     if top is None:
         return []
+    try:                                                # task 0532d: the stations' pulls, with the height term –
+        from . import lay_stations                      # the same numbers as the fold Along the cable
+        row = lay_stations.now(scene, item)
+    except Exception:                                   # noqa: BLE001
+        row = None
+    rows = [r for r in (row or {}).get("stations", ()) if r["kind"] == "GRIP"]
+    if len(rows) == len(gs) and all(r["pull"] is not None and r["pull_in"] is not None for r in rows):
+        return [(c.name, r["pull_in"], r["pull"], r["held"] if r["held"] is not None else r["pull"] - r["pull_in"])
+                for c, r in zip(gs, rows)]
     steps = G.tension_steps(float(top), float(item.back_tension), len(gs))
     return [(c.name, a, b, h) for c, (a, b, h) in zip(gs, steps)]
 

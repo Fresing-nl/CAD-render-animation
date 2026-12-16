@@ -109,6 +109,7 @@ def _select_rows() -> list:
     return [
         R("select", "Select a part (also in Structure)", "Left mouse", "3D view"),
         R("select", "Add to / take from the selection", "Shift+left mouse", "3D view"),
+        R("select", "Pick from list (the levels and the parts behind)", "Alt+left mouse", "3D view"),
         R("select", "Select in a box", "Drag on empty space", "3D view"),
         R("select", "Select all / nothing", "A / Alt+A", "3D view"),
         R("select", "Select the subassembly of a part", "Double-click", "Structure"),

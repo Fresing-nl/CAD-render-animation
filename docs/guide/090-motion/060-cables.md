@@ -139,6 +139,38 @@ When the cable bends into a tensioner (its inlet roller is not in the route), th
 'Tensioner 1' at its first pads – its inlet roller is not in the route". Such a kink counts as a bend of radius 0
 for the cable's smallest bend (**Min. bend (MBR)**).
 
+<a id="along"></a>
+**The bend and the pull along the cable**
+
+Open the fold **Along the cable** in a cable's box (4 Motion > Cables and paths). It lists every place along the
+cable, in the order the cable runs, always the same rows for one cable:
+
+- **the inner turns** on its drum or carousel (the tightest turn still wound on it), every sheave, roller and chute,
+  each tensioner (and its mouth when the cable kinks into it), and for a cable into the sea **where it leaves** the
+  chute and **the touch-down**;
+- **Bend**: the radius it bends round there (– where it runs straight, over a roller or between a tensioner's pads);
+- **Pull** (a cable into the sea): the tension there, in kN. A tensioner's row also says what it **holds**.
+
+A bend tighter than the cable's **Min. bend (MBR)** turns its row red. The first row names the **tightest bend** over
+the whole built animation ("Tightest bend: R 0.16 m at 'CABLE ROLLER', frame 1"); **Go to frame** moves the playhead
+there, and the eye beside it draws a red ring round that place in the 3D view. The cable warns with the tightest
+first – "bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m" – and names the others in one
+line, in order along the cable: "also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m)
+and 'GUIDE SHEAVE' (R 0.8 m)". Build is never refused: the warnings say where to look.
+
+How the pull is worked out: the pull at the touch-down and at the hang-off come from the hanging curve (see
+**Into the sea**); along the deck the pull changes only with the height (the cable's weight in air times the height
+it climbs) – friction is left out. The tensioners take the drop from the pull on their sea side down to the **Back
+tension** on the carousel's side and share it evenly. So the pull is largest at the top of the stern chute.
+
+Labels can show these numbers while a video plays (6 Animation > Labels, the label's words): **{start}** (the pull
+where the line starts), **{grip1}** … **{grip4}** (each tensioner's pull on its sea side), **{held1}** … **{held4}**
+(what each holds), **{chute}** (at the top of the chute it hangs from), **{bend}** (the tightest bend now, m) and
+**{bendat}** (where). They are written in your units (Settings > Units).
+
+A new cable's own joint – the slide joint whose value is the metres paid out – sits on the model the cable starts on,
+at the cable's start: its arrow stands where the cable begins and reads "Cable … · 2.00 m paid out".
+
 <a id="cable-kinds"></a>
 **Cable kinds** (Kind · Colour · Size, above the look)
 
@@ -360,6 +392,15 @@ its foam and (with the ground) the seabed and its stones are let down out of sig
 edge (only in the view; a render is made as before). It follows the box when you change its numbers, and with the
 ground cut the plain seabed round the rippled patch (Detailed) stays open over the box however far the seabed slides
 by under a sailing vessel.
+
+<a id="cut-camera"></a>
+**Keep the touch-down in view.** A camera above the water sees the touch-down only through the box. With **Keep the
+touch-down in view** ticked (on by itself) the box grows sideways and aft – never forward under the hull – until
+the camera sees the whole hanging cable and the touch-down through it: at **Build** for the animation's camera over
+all its frames, and with **Fit to the camera** for the scene's camera now. The box grows to at most 4 × its width
+and length; a camera almost at the water's surface cannot look down through it, and the line under the tick says
+"The camera is too low to see the touch-down through the cut-away – raise it". Untick it and the box is placed as
+before.
 
 <img class="wide" src="img/view_sea_cutaway.jpg" alt="The cable from the stern horn down to the seabed, seen from above the stern quarter through the cut-away">
 

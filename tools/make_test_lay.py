@@ -129,6 +129,8 @@ LESSON_LIFT = LESSON_LEAVE_Z - LEAVE_Z                      # ~588
 LESSON_GUIDE_C = np.array([GUIDE_C[0], 0.0, LESSON_LEAVE_Z + LESSON_R])
 LESSON_GUIDE_R = LESSON_R
 LESSON_ARM_UP = LESSON_GUIDE_C[2] - GUIDE_C[2]              # ~1088: the post, the arm's beam and boss that much higher
+LESSON_CORE = 1200.0                    # task 0532d: the inner core's outside – the first turn's middle at R 1.26 m, over
+#                                         the cable's MBR (1.2 m): the carousel's inner turns are checked too now
 LESSON_RIM_DOWN = 60.0                  # the rim fence 20 mm over the coil, not 80: the larger sheave's flange clears it
 
 NUMBERS = {
@@ -147,7 +149,7 @@ LESSON_NUMBERS = dict(NUMBERS, carousel_centre=(CAR_C + [0.0, 0.0, LESSON_LIFT])
                       leave_point=[float(CAR_C[0]), 0.0, LEAVE_Z + LESSON_LIFT], guide_centre=LESSON_GUIDE_C.tolist(),
                       guide_r=LESSON_GUIDE_R, carousel_lift=LESSON_LIFT, inlet_centre=INLET_C.tolist(),
                       inlet_r=LESSON_R, inlet_sector_deg=[INLET_FROM, INLET_TO],
-                      bend_deg=math.degrees(LESSON_BEND))
+                      bend_deg=math.degrees(LESSON_BEND), coil_r=[LESSON_CORE, RIM_IN])
 
 GREY, STEEL, YELLOW, BLACK = (0.3, 0.3, 0.3), (0.55, 0.57, 0.6), (0.976, 0.659, 0.0), (0.05, 0.05, 0.05)
 BLUE = (0.05, 0.25, 0.55)
@@ -165,10 +167,10 @@ def carousel_base(lift=0.0):
     return G.cyl(BASE_R, BASE_TOP - DECK + lift, tuple(CAR_C))
 
 
-def cable_coil(lift=0.0, guide_c=GUIDE_C, guide_r=GUIDE_R):
+def cable_coil(lift=0.0, guide_c=GUIDE_C, guide_r=GUIDE_R, core=CORE_OUT):
     """In CAROUSEL.ASM's coordinates: 4 full layers, less a notch under the guide sheave (its rim dips below the top).
     ``lift``: the carousel stands that much higher (the lesson's line, task 0716)."""
-    coil = ring(CORE_OUT, RIM_IN, TABLE_TOP - DECK, COIL_TOP - DECK)
+    coil = ring(core, RIM_IN, TABLE_TOP - DECK, COIL_TOP - DECK)
     gx, gy = guide_c[0] - CAR_C[0], guide_c[1] - CAR_C[1]
     low = guide_c[2] - lift - (guide_r + 1.25 * GUIDE_GROOVE) - 20.0 - DECK
     # (1200 long: the lesson's larger sheave's flange meets the coil's top just at its ends; a longer notch takes the
@@ -315,10 +317,11 @@ def model(lesson: bool = False):
     root.add(G.Part("CAROUSEL BASE", carousel_base(lift), GREY))
     car = G.Asm("CAROUSEL.ASM")
     car.add(G.Part("TURNTABLE", G.cyl(TABLE_R, TABLE_TOP - BASE_TOP, (0.0, 0.0, BASE_TOP - DECK)), YELLOW))
-    car.add(G.Part("INNER CORE", ring(CORE_IN, CORE_OUT, TABLE_TOP - DECK, CORE_TOP - DECK), YELLOW))
+    core = LESSON_CORE if lesson else CORE_OUT
+    car.add(G.Part("INNER CORE", ring(core - (CORE_OUT - CORE_IN), core, TABLE_TOP - DECK, CORE_TOP - DECK), YELLOW))
     rim_top = RIM_TOP - (LESSON_RIM_DOWN if lesson else 0.0)
     car.add(G.Part("RIM FENCE", ring(RIM_IN, RIM_OUT, TABLE_TOP - DECK, rim_top - DECK), YELLOW))
-    car.add(G.Part("CABLE COIL", cable_coil(lift, guide_c, guide_r), BLACK))
+    car.add(G.Part("CABLE COIL", cable_coil(lift, guide_c, guide_r, core), BLACK))
     root.add(car, G.T(CAR_C[0], CAR_C[1], CAR_C[2] + lift))
     root.add(G.Part("SLEW POST", slew_post(up), GREY))
     arm = G.Asm("ARM.ASM")

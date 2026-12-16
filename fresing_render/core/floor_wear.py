@@ -124,6 +124,8 @@ AISLE = 0.7                         # an aisle along a room's long side (the hal
 PERSON_LANE = 0.6                   # half the width of a lane from a personnel door (m)
 WALKWAY = 0.55                      # task 0624a: the traffic along a painted walkway (people, no trucks)
 DUST_REACH = 0.45                   # metres from a wall where the dust has fallen to 1/e
+KEEP_CLEAR = 1.0                    # task 0725: no truck drives closer than this to the machine's footprint (m) …
+KEEP_RAMP = 1.0                     # … and its lane fades out over this much more
 
 
 @dataclass
@@ -197,9 +199,48 @@ def _walkways(ws) -> list:
     return [(list(m.points), m.closed, m.width / 2.0) for m in MK._read(ws) if m.kind == "walkway"]
 
 
-def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARGIN) -> WearMap | None:
+def _poly_distance(poly, gx, gy):
+    """Metres from the polygon's outline at the points (arrays); 0 inside it."""
+    import numpy as np
+    d = np.full(np.shape(gx), 1e9)
+    for i in range(len(poly)):
+        di, _t, _s = _segment(gx, gy, *poly[i - 1], *poly[i])
+        d = np.minimum(d, di)
+    return np.where(_inside(poly, gx, gy), 0.0, d)
+
+
+def clear_of(machines, gx, gy):
+    """Task 0725 (0666 B 0621e-2): 1 where a truck may drive … 0 on the machines' footprints (``machines`` = their
+    outlines, (x, y) points) and within ``KEEP_CLEAR`` of them, a soft edge of ``KEEP_RAMP`` between."""
+    import numpy as np
+    free = np.ones(np.shape(gx))
+    for poly in machines or ():
+        if len(poly) < 3:
+            continue
+        d = _poly_distance(poly, gx, gy)
+        t = np.clip((d - KEEP_CLEAR) / KEEP_RAMP, 0.0, 1.0)
+        free = np.minimum(free, t * t * (3.0 - 2.0 * t))
+    return free
+
+
+def _aisle_clear(machines, ax, ay, bx, by, half) -> bool:
+    """True when an aisle a–b of half width ``half`` passes every machine with ``KEEP_CLEAR`` to spare."""
+    import numpy as np
+    n = max(2, int(math.hypot(bx - ax, by - ay) / 0.25) + 1)
+    t = np.linspace(0.0, 1.0, n)
+    px, py = ax + (bx - ax) * t, ay + (by - ay) * t
+    for poly in machines:
+        if len(poly) >= 3 and float(_poly_distance(poly, px, py).min()) < half + KEEP_CLEAR:
+            return False
+    return True
+
+
+def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARGIN, machines=()) -> WearMap | None:
     """The wear map of a workshop (``core/workshop.Workshop``), or None when it has no corners. The same workshop and
-    seed give the same map, cell for cell."""
+    seed give the same map, cell for cell. ``machines`` (task 0725): the outlines of what stands on the floor (the
+    machine's footprint, (x, y) points) – a truck lane keeps clear of them: a room's aisle moves beside the machine
+    where the room has space for it, and ends before it where not; a lane from a door fades out before it. None or
+    empty: the map as before 0725, cell for cell."""
     import numpy as np
     from . import workshop as WS
     if not ws.nodes:
@@ -212,11 +253,15 @@ def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARG
     gx, gy = np.meshgrid(x0 + (np.arange(w) + 0.5) * cell, y0 + (np.arange(h) + 0.5) * cell)
     rng = np.random.default_rng(int(seed))
     traffic = np.zeros((h, w), np.float64)
+    machines = [list(p) for p in (machines or ()) if len(p) >= 3]
+    free = clear_of(machines, gx, gy) if machines else None
     best = np.zeros((h, w), np.float64)            # the truck lane that wins a cell: its traffic …
     across = np.full((h, w), ACROSS, np.float64)   # … and the cell's place across it
 
     def lane(value, side, trucks):
         nonlocal traffic
+        if trucks and free is not None:
+            value = value * free
         traffic = np.maximum(traffic, value)
         if trucks:
             win = (value > best) & (value > 0.05)
@@ -289,9 +334,16 @@ def wear_map(ws, cell: float = MAP_CELL, seed: int = 1, margin: float = MAP_MARG
             continue
         mid_c = 0.5 * (c_.min() + c_.max())
         s0, s1 = a_.min() + 1.5, a_.max() - 1.5
+        half = min(LANE, 0.2 * short)
+        if machines:                               # task 0725: beside the machine where the room has the space
+            lo, hi = c_.min() + half + 0.5, c_.max() - half - 0.5
+            for off in sorted(np.arange(lo - mid_c, hi - mid_c + 1e-9, 0.25), key=abs):
+                c = mid_c + off
+                if _aisle_clear(machines, s0 * ux - c * uy, s0 * uy + c * ux, s1 * ux - c * uy, s1 * uy + c * ux, half):
+                    mid_c = c
+                    break
         ax, ay = s0 * ux - mid_c * uy, s0 * uy + mid_c * ux
         bx, by = s1 * ux - mid_c * uy, s1 * uy + mid_c * ux
-        half = min(LANE, 0.2 * short)
         d, _t, side = _segment(gx, gy, ax, ay, bx, by)
         lane(_lane_profile(d, half) * AISLE * own[id(info)], side, True)
     # task 0624a: a walkway painted on the floor (``workshop_marks``) is a people lane – worn along its middle, inside

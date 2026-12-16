@@ -802,6 +802,56 @@ def app_pick_row(ctx):
     return f"Top: {top.get(build.PROP_NAME)}, a level down, up, the part by its crumb"
 
 
+@line("app.pick_list", "Alt+click: Pick from list – the levels and the parts behind; a row's parts shown, a part behind "
+      "picked alone", "0.2.581", (F,),
+      what="On the test crane: Alt+click is in the 3D view's key map (before Blender's own Select Menu) and the right-"
+           "click menu offers Pick from list…; a ray at the boom's luff pin (as an Alt+click there) opens the list: the "
+           "levels from the whole model down to the pin and at least one part behind, front to back; resting on level "
+           "1 shows its parts; the first part behind is picked alone; the ms of opening (ray + rows) and of showing "
+           "level 1", order=1947)
+def app_pick_list(ctx):
+    import bpy
+
+    from ...blender import build, context_menu, pick_list
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    if not bpy.app.background:
+        got = {(kmi.idname, kmi.type, kmi.value, bool(kmi.alt)) for _km, kmi in pick_list._KEYMAPS}
+        _check(("fresing.pick_from_list", "LEFTMOUSE", "CLICK", True) in got,
+               f"Alt+click is not in the 3D view's key map: {sorted(got)}")
+    _check("Pick from list…" in context_menu.ON_PART, "the right-click menu does not offer Pick from list…")
+    pin = next((o for o in scene.objects if o.get(build.PROP_NAME) == "BOOM.LUFF.PIN"), None)
+    _check(pin is not None, "the test crane has no BOOM.LUFF.PIN")
+    bpy.context.view_layer.update()
+    ray = pick_list.aim(scene, pin)
+    _check(ray is not None, "no ray from outside the crane meets the luff pin first with a part behind it")
+    ctx_ = bpy.context
+    sel = list(ctx_.selected_objects)
+    try:
+        _check(pick_list.open_at(ctx_, None, (400, 300), ray[0], ray[1]), "the list did not open on the pin")
+        _check(selected_names(ctx_) == sorted(o.name for o in sel), "opening the list changed the selection")
+        t = pick_list.TIMES[-1]
+        rows = pick_list._S["rows"]
+        levels = [r.text for r in rows if r.kind == "level"]
+        behind = list(pick_list._S["behind"])
+        _check(levels[0] == "TEST.CRANE" and levels[-1] == "BOOM.LUFF.PIN" and behind,
+               f"the rows are {levels}, behind {behind}")
+        l1 = next(i for i, r in enumerate(rows) if r.kind == "level" and r.depth == 1)
+        shown = pick_list.show_row(l1)
+        _check(shown["parts"] >= 2, f"level 1 showed {shown['parts']} parts")
+        i = next(i for i, r in enumerate(rows) if r.kind == "behind")
+        _check(pick_list.pick_row(ctx_, i) == 1 and selected_names(ctx_) == [behind[0]],
+               f"the part behind was not picked alone: {selected_names(ctx_)}")
+    finally:
+        pick_list.close()
+    ctx.metric("open (ray + rows)", t["ray_ms"] + t["rows_ms"], "ms")
+    ctx.metric("show level 1", shown["show_ms"] + shown.get("members_ms", 0), "ms")
+    return f"{' > '.join(levels)}; {len(behind)} behind; picked {behind[0]} alone"
+
+
+def selected_names(context) -> list:
+    return sorted(o.name for o in context.selected_objects)
+
+
 @line("app.menus", "Shorter top-bar menus: File, Render, Window and Help hold what the app uses (Blender's help in a "
       "sub-menu Blender); Blender's side-panel tabs Tool, View, Animation, Item, glTF Variants hidden; Blender's key "
       "settings greyed in the Client view", "0.2.270",
@@ -1249,7 +1299,7 @@ def settings_keys(ctx):
 @line("app.units", "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
       "0.2.480",
       what="The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, "
-           "writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of "
+           "writes 13.5 mm as 0.531 in and 1.61 m as 5′ 3 3/8″, a queued render's units read back, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of "
            "its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept; a made-up "
            "company set-up file in a temporary folder (task 0536c): its preset is the standard of a new user (0,531 in "
            "with its comma), read-only, Copy to mine works, a user's own choice wins, and removed it stays as "
@@ -1433,8 +1483,8 @@ def app_windows(ctx):
         except Exception as exc:  # noqa: BLE001 - the line names every form that does not draw
             bad.append(f"{idname}: {exc}"[:120])
     _check(not bad, "these windows do not draw: " + "; ".join(bad))
-    fw.data("fresing.gcode_go_line").line = 7
-    res, why = fw.run("fresing.gcode_go_line")                 # no CNC machine here: refused, with a reason
+    fw.data("fresing.gcode_go_line").line = 99999999   # a line no program has
+    res, why = fw.run("fresing.gcode_go_line")                 # no CNC machine, or no such line: refused, with a reason
     _check(res == {"CANCELLED"} and bool(why), f"a refused Make gave {res} '{why}'")
     places, sizes = ops_make.parse(ops_make.dump({"settings": [1, 2, 300, 400]}, {"form:fresing.pose_save": [340, 150]}))
     _check(places == {"settings": [1, 2, 300, 400]} and sizes == {"form:fresing.pose_save": [340, 150]},
@@ -1853,7 +1903,7 @@ def app_lessons(ctx):
 
 @line("app.lesson_lay", "Lesson Lay vessel: a cable from the carousel into the sea, step by step by its own buttons",
       "0.2.523",
-      what="The lay lesson in Build it yourself on the lay line (test_lay_lesson.step, no quadrant): each of its 9 steps "
+      what="The lay lesson in Build it yourself on the lay line (test_lay_lesson.step, no quadrant): each of its 10 steps "
            "not done before Do it for me and done after it – the arm's joint, ONE cable drawn from the carousel over "
            "the tensioners and the chute, into the sea (20 m, layback 30 m), both tensioners grip, the 10 s lay at "
            "12 m/min, Build & play (timed), the camera in the cut-away sees the touch-down, a Draft picture in the "
@@ -1864,7 +1914,7 @@ def app_lesson_lay(ctx):
     from ...blender import highlight, lesson
     from ...blender.lessons import lay as L
     les = lesson.LESSONS.get("lay")
-    _check(les is not None and len(les.steps) == 9, "the lay lesson is missing or not 9 steps")
+    _check(les is not None and len(les.steps) == 10, "the lay lesson is missing or not 10 steps")
     t0 = time.time()
     scene = ctx.fresh(os.path.join(DATA, "test_lay_lesson.step"))
     build_s = 0.0
@@ -1891,7 +1941,7 @@ def app_lesson_lay(ctx):
            f"left running after Stop: {lesson.handlers_left() + highlight.handlers_left()}")
     ctx.metric("lay lesson, every step", time.time() - t0, "s")
     ctx.metric("Build & play of the 10 s lay", build_s, "s")
-    return (f"9 steps done for you in {time.time() - t0:.1f} s, Build {build_s:.1f} s; two grips, the touch-down in "
+    return (f"10 steps done for you in {time.time() - t0:.1f} s, Build {build_s:.1f} s; two grips, the touch-down in "
             "the camera's picture, a Draft picture queued")
 
 
@@ -3084,6 +3134,133 @@ def app_view_nav(ctx):
             f"{got['closest'] * 1000:.0f} mm from a part (step {got['step'] * 1000:.0f} mm); {got['parts']} parts")
 
 
+def _lost_views(near_of, away=1000.0, n=60):
+    """How many of ``n`` views 1 km from a wall (turned every way, fixed numbers) Blender could not invert when the near
+    clip is ``near_of(location, turn, distance)`` – worked out as Blender does, in 32-bit numbers (task 0747)."""
+    import random
+
+    from mathutils import Matrix, Quaternion, Vector
+    rnd = random.Random(747)
+    lost = 0
+    for _ in range(n):
+        q = Quaternion((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))
+        q.normalize()
+        loc = (rnd.uniform(-20, 20), rnd.uniform(-20, 20), rnd.uniform(0, 10))
+        near, far = near_of(loc, tuple(q), away), max(1000.0, away * 2.0)
+        eye = Vector(loc) + q @ Vector((0.0, 0.0, away))
+        view = (Matrix.Translation(eye) @ q.to_matrix().to_4x4()).inverted()
+        r = near * 36.0 / 100.0
+        t = r * 900.0 / 1600.0
+        win = Matrix(((near / r, 0, 0, 0), (0, near / t, 0, 0),
+                      (0, 0, -(far + near) / (far - near), -2 * far * near / (far - near)), (0, 0, -1, 0)))
+        lost += not _inverts(win @ view)
+    return lost
+
+
+def _inverts(m) -> bool:
+    try:
+        m.inverted()
+        return m.determinant() != 0.0
+    except ValueError:
+        return False
+
+
+class _Wheel:
+    """A wheel tick's operator and event for ``view_nav``'s operators, called as the keymap calls them."""
+
+    def __init__(self, region):
+        self.said = []
+        self.mouse_x = region.x + region.width // 2
+        self.mouse_y = region.y + region.height // 2
+        self.type, self.value = "WHEELUPMOUSE", "PRESS"
+        self.ctrl = self.shift = self.alt = self.oskey = False
+
+    def report(self, kind, text):
+        self.said.append(text)
+
+
+@line("app.view_heals", "A lost 3D view heals itself: one wheel tick puts a view that went blank right again",
+      "0.2.579",
+      what="Task 0747: views 1 km out turned every way with the near clip of 0.01 mm that made the owner's view go blank (its "
+           "matrix could not be inverted, every wheel tick raised an error), worked out as Blender does: some are lost, "
+           "none with the app's near-clip floor. With a window: the main 3D view broken on purpose that way (3 km "
+           "out), one wheel tick through the app's own operator – the clips put right, no error, the quiet line; the "
+           "page windows' empty place in the main window – one wheel tick shows the whole crane; the time of the "
+           "check on a normal tick", order=2545)
+def app_view_heals(ctx):
+    import bpy
+
+    from ...blender import ops_setup, ui_header, view_nav
+    from ...core import view_nav as core
+    loc, rot, dist = (3.0, -0.15, 2.5), (0.70710678, 0.70710678, 0.0, 0.0), 241.2
+    tiny = _lost_views(lambda *_: 1e-5)
+    floored = _lost_views(lambda l, q, d: core.clip_near_safe(1e-5, l, q, d))
+    ctx.metric("view_heals lost views without the floor", tiny, "")
+    _check(tiny > 0, "no view 1 km out with a 0.01 mm near clip was lost (the fault is not made)")
+    _check(floored == 0, f"{floored} of 60 views 1 km out are still lost with the near-clip floor")
+    floor = core.clip_near_safe(1e-5, loc, rot, dist)
+    scene = ctx.fresh(CRANE_A)
+    if bpy.app.background:
+        return (f"1 km out {tiny} of 60 views lost with a 0.01 mm near clip, none with the floor "
+                f"({floor * 1000:.2f} mm 241 m out); no window: no view broken")
+    win = bpy.context.window_manager.windows[0]
+    areas = [a for a in win.screen.areas if a.type == "VIEW_3D"]
+    _check(bool(areas), "there is no 3D view in the main window")
+    area = max(areas, key=lambda a: a.width * a.height)
+    region = next(r for r in area.regions if r.type == "WINDOW")
+    rv3d, space = region.data, area.spaces.active
+    kept = (rv3d.view_perspective, tuple(rv3d.view_location), tuple(rv3d.view_rotation), rv3d.view_distance,
+            space.clip_start, space.clip_end)
+    try:
+        # a normal tick: what the check costs (best of 5 x 2,000)
+        rv3d.view_perspective = "PERSP"
+        rv3d.update()
+        best = []
+        for _ in range(5):
+            t0 = time.perf_counter()
+            for _ in range(2000):
+                view_nav.lost(win, area, rv3d)
+            best.append((time.perf_counter() - t0) / 2000 * 1000.0)
+        check_ms = min(best)
+        ctx.metric("view_heals check per tick", check_ms * 1000.0, "us")
+        _check(view_nav.lost(win, area, rv3d) == "", "the crane's own view counts as lost")
+        _check(check_ms < 0.05, f"the check costs {check_ms:.4f} ms per wheel tick")
+
+        def tick():
+            wheel = _Wheel(region)
+            with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region, scene=scene):
+                got = view_nav.FRESING_OT_view_pivot.invoke(wheel, bpy.context, wheel)
+            return got, wheel.said
+
+        # broken on purpose the owner's way: a near clip of 0.01 mm, 3 km out
+        rv3d.view_location = (0.0, 0.0, 1.0)
+        rv3d.view_rotation = (0.7544, 0.6330, 0.1116, 0.1330)
+        rv3d.view_distance = 3000.0
+        space.clip_start, space.clip_end = 1e-5, 10000.0
+        rv3d.update()
+        _check(view_nav.lost(win, area, rv3d) == "clip", "the view broken on purpose is not seen as lost")
+        got, said = tick()
+        rv3d.update()
+        _check(got == {"FINISHED"} and said == [view_nav.LOST_CLIP] and _inverts(rv3d.perspective_matrix),
+               f"one wheel tick did not put the clips right ({got}, {said})")
+        near = space.clip_start
+        # the page windows' empty place in the main window
+        rv3d.view_location, rv3d.view_distance = ops_setup.FAR, 1.0
+        rv3d.update()
+        got, said = tick()
+        lo, hi = ui_header.whole_model_box(scene)
+        mid = [(a + b) / 2.0 for a, b in zip(lo, hi)]
+        off = sum((a - b) ** 2 for a, b in zip(rv3d.view_location, mid)) ** 0.5
+        _check(got == {"FINISHED"} and said == [view_nav.LOST_PLACE] and off < 0.01,
+               f"one wheel tick did not show the whole crane ({got}, {said}, {off:.3f} m off its middle)")
+    finally:
+        (rv3d.view_perspective, rv3d.view_location, rv3d.view_rotation, rv3d.view_distance,
+         space.clip_start, space.clip_end) = kept
+    return (f"1 km out {tiny} of 60 views lost with a 0.01 mm near clip, none with the floor; one wheel tick: the "
+            f"near clip 0.01 mm -> {near * 1000:.1f} mm 3 km out, the empty place -> the whole "
+            f"crane; the check {check_ms * 1000:.1f} us per tick")
+
+
 @line("app.switch", "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | "
       "Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth", "0.2.472",
       what="Turns the setting on for the check (your own choice is put back after it), checks that the pill is in the "
@@ -3172,3 +3349,44 @@ def app_switch(ctx):
             workspaces.switch(scene, ws_before)
         except KeyError:
             pass
+
+
+@line("app.client_pin", "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving", "0.2.585",
+      what="Locks the test crane in the Client view with a PIN (the dialog's own steps), tries Unlock… with a wrong PIN "
+           "(it stays locked and says so; five wrong tries in a row make it wait), then with the right one (it leaves "
+           "and the PIN is gone). The PIN keeps a visitor in the Client view; it protects no data", order=2600)
+def app_client_pin(ctx):
+    import bpy
+
+    from ...blender import client_pin, lock, workspaces
+    scene = ctx.fresh(MACHINE)
+    was = workspaces.name_of(scene)
+    clock = [1000.0]
+    real, client_pin.CLOCK[0] = client_pin.CLOCK[0], (lambda: clock[0])
+    try:
+        _check(bpy.ops.fresing.client_pin_set.poll(), "Client view with a PIN… cannot be pressed")
+        _check(bpy.ops.fresing.client_pin_set("EXEC_DEFAULT", pin1="1234", pin2="1235") == {"CANCELLED"},
+               "two different PINs were taken")
+        _check(not lock.ON[0] and not client_pin.active(), "a PIN set with two different entries changed something")
+        _check(bpy.ops.fresing.client_pin_set("EXEC_DEFAULT", pin1="1234", pin2="1234") == {"FINISHED"},
+               "Client view with a PIN did not lock")
+        _check(lock.ON[0] and client_pin.active(), "the PIN is not on in the Client view")
+        _check(not bpy.ops.fresing.client_pin_set.poll(), "Client view with a PIN… can be pressed inside the Client view")
+        _check(bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="0000") == {"CANCELLED"} and lock.ON[0],
+               "a wrong PIN left the Client view")
+        for _ in range(3):
+            bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="1111")
+        bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="2222")        # the 5th wrong try: the wait starts
+        _check(client_pin.waiting() > 0, "five wrong tries did not start the wait")
+        bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="1234")
+        _check(lock.ON[0], "the right PIN worked during the wait")
+        clock[0] += 31
+        _check(bpy.ops.fresing.client_unlock("EXEC_DEFAULT", pin="1234") == {"FINISHED"} and not lock.ON[0],
+               "the right PIN did not leave the Client view")
+        _check(not client_pin.active() and workspaces.name_of(scene) == was, "the PIN stayed or the workspace is not back")
+        return "set; wrong PIN stays; 5 wrong tries wait 30 s; the right PIN leaves; no PIN afterwards"
+    finally:
+        client_pin.CLOCK[0] = real
+        client_pin.clear()
+        if workspaces.locked(scene):
+            workspaces.switch(scene, was)

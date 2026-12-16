@@ -132,4 +132,88 @@ interfaces of piece A, and commit it before any subagent starts.
 
 ---
 
+## Design (worker, 15 Dec – the subagents' brief; split = DESIGN.md section 7)
+
+**Piece A (worker, committed first).** `core/lay_line.py` (Station, kinds START/SPOOL/SHEAVE/ROLLER/CHUTE/BEND/GRIP/KINK/
+CHUTE_END/HANG/TDP, `TOLERANCE` 0.5 %, `under(r, mbr)`, `label`, `tightest`, `too_tight`, `also_words`, `pulls`),
+`core/sea_cut_fit.py` (`fit(box, cams, pts, waterline)` → box + `"capped"`, `seen_share`, `frame`),
+`blender/lay_stations.py` (`stations` / `table(scene, item, res, first, shown)` / `notes` / `remember` /
+`remember_moment` / `now(scene, item)` → plain rows `{"stations": [{name, label, kind, r, pull, held, checked, low, z,
+s}], "mbr", "default", "now": {station, r, low}}` / `along_info(item)` / `values(scene, item)` = the label fields),
+`spool.wound_at` / `spool.tightest_wound`, `kinds.mbr_by_rule`, `paths._solve_item` keeps `res["rel"]`, props:
+`FRCable.along_info` (derived), `FRCable.show_tightest` (choice, update → `cable_mark.refresh(context)`),
+`FRSettings.sea_cut_camera` (choice, update `_world_changed`), label fields `{start} {grip1…4} {held1…4} {chute} {bend}
+{bendat}` (`core/callouts.py`).
+
+**Piece B (worker).** `paths._note` reads the table (one MBR source: `paths_sea.min_bend`), tightest first, "also at …"
+after the sea's notes; `paths_sea.numbers` adds `lay_stations.values`; `_moment` remembers the frame's table;
+`_new_cable_joint` on the cable's own model at its start (row 22).
+
+**Piece C (subagent, worktree; owns `surroundings.py` `_cable_box`/`_cut_key` only, `sea_settings.py`, `ui_sea.py`, new
+`ops_sea_cut.py`, a hook call at the end of `animation.bake`).** `fr_sea_box_fit` on the cable's part (JSON: origin,
+dir, length, width, capped, seen) written by `sea_cut.fit_now(scene, cams=None)` – at Build from the animation camera's
+places over the built frames (read once in Build's pass, never `frame_set` again), at "Fit to the camera" and Touch-down
+here from the scene camera; `_cable_box` takes it when `sea_cut_camera` is on; the panel row "Keep the touch-down in
+view" + "Fit to the camera" + the "too low" line kept on a fixed row.
+
+**Piece D (subagent, worktree; owns `ui_paths.py`'s new fold function, new `cable_mark.py`, `ops_paths.py`'s new
+operators, `joint_show.py`'s label).** Fold "Along the cable" drawn from `lay_stations.now()` – the same rows for a cable
+always; `cable_mark.refresh(context)` + a POST_VIEW ring at the tightest station's place (`lay_stations` row `s` along
+the drawn cable); "Go to frame" (`fresing.cable_tightest_frame`, UNDO); a cable joint's arrow label in metres paid out.
+
+**Piece E (independent agent).** `tests/test_lay_stations.py`, `tests/test_sea_cut_fit.py`,
+`tests/test_cable_joint_place.py` from this design and DESIGN.md; findings to the author by SendMessage.
+
 ## Report (filled in by the chat that did the task)
+
+**What changed (worker, 15–16 Dec 2026).**
+- **One table of stations along the whole cable** (`core/lay_line.py` rules, `blender/lay_stations.py`): the spool's
+  inner turns (`spool.wound_at`), every sheave / chute / bend, rollers, each tensioner and a kink at its mouth, where it
+  leaves the chute, the hang-off and the touch-down (each at its own place along the cable, per moment). The three old
+  MBR checks read it: the tightest under the MBR first, the others in ONE "also at …" line in order (owner's answer 7),
+  the 10 × Ø default still "late" (`without_default_mbr` works), the 0.5 % tolerance. Build is never refused.
+- **The pull** at every station (no friction: T − w·g·z constant, dry weight above the water), the grips share the drop
+  from the back tension evenly; 4 Motion > Tensioners reads the same numbers (it read its own before, and printed its
+  two sides swapped). A Back tension typed later is worked out again at once. 0693's top tension is unchanged
+  (`cables.along` on the test line: start 6.48, chute top 6.83, hang-off 6.46, touch-down 3.04 kN).
+- **The panel** (fold Along the cable), the **red ring** at the tightest place, **Go to frame**, the **label fields**
+  `{start} {grip1..4} {held1..4} {chute} {bend} {bendat}` in the user's units, the cable joint's arrow in metres paid out.
+- **The cut-away fitted to the camera** (Keep the touch-down in view, Fit to the camera; at Build from the animation
+  camera over its frames, at Touch-down here / Into the sea from the scene camera; capped at 4 × with a "too low" line).
+- **Row 22**: a new cable's joint on its own model, at its start as drawn (after the spool took the start).
+- Lesson step 10 (lay), PC-check line `cables.along`, entries `paths.along` + `surroundings.cut_camera`, tour stop
+  `along` (sea_cable: the touch-down seen 100 %), guide `#along` + `#cut-camera`, SEARCH-WORDS, three guide questions,
+  the guide's sea picture again (the box now grows towards that camera; seen 1.000).
+- **The demo's crane wire** gets a Min. bend of 0.2 m typed (`demo.CRANE_WIRE_MBR`): its drum's inner turns (R 0.22 m)
+  are checked now and are under the 10 × Ø default (0.28 m). **The owner's private kit has its own copy of the demo's
+  stages: its crane wire will warn the same way** until the kit types its MBR (lead: a line for the kit's next task).
+
+**Audit (tests and PC-check lines that read an MBR or tension text).** test_paths.py (the warning's "also" line, in
+the warning's unit), test_paths_panel.py, test_sea_bends.py, test_sea_end_0693.py, test_flex_followups_0376.py,
+test_units_texts_cables_sea.py, test_grips.py (tension steps: from the station pulls now), test_lesson_lay.py,
+tools/ui_test_paths.py, tools/ui_test_lay_line.py, PC check motion.sea_bends / cables.lay_line / cables.grip (its
+tension check: the carousel side is the back tension plus the rise), tour_sets/moving_cable.py, the step dump of the
+lay set (tests/data/steps_0585g: its Build warning now has the lesson's typed MBR, "at the mouth of 'Tensioner 1'").
+
+**Subagents.** C (the cut-away fit, worktree), D (the fold, the ring, Go to frame, the joint's label, worktree) and E
+(independent tests: 54 tests in test_lay_stations / test_sea_cut_fit / test_cable_joint_place). E found 9 faults in
+my pieces A/B (hang-off and touch-down at the cable's end, so the ring sat wrong; a tensioner set not to grip still
+held a share; two numbers for one grip; the hang-off named once per Build; the joint placed from the route before the
+spool took the start; the notes after drawing missed the carousel; mixed units in the warning; `seen` empty for a
+camera under water) – all fixed, its xfail marks taken out. Re-done after merging C/D: the tour's and PC check's
+calls of `fit_now`, Touch-down here's fit.
+
+**Measured (4-core web machine, best of 3).**
+| What | Before (main) | After |
+|---|---|---|
+| Build of the 10 s lay, test line with tracks | 0.64 s wall / 1.03 s cpu | 0.74 s / 1.08 s |
+| Box Simple / Detailed change | 0.06 / 1.18 s | 0.06 / 1.18 s |
+| Add the lay line (draw + spool + tracks + sea) | 2.12 s | 2.12 s |
+| Fit the cut-away: pose / 120 frames / at Build | – | 0.3 ms / 16 ms / 16–18 ms |
+| Stress model 11,542 objects + lay line: Build / play / pose re-solve | 12.35 s / 35.9 ms / 0.17 s | 12.37 s / 35.6 ms / 0.21 s |
+The station table costs 9 ms per solve on the stress model, from the cable's own arrays (nothing grows with the model).
+The study's stress run (`tasks/0532/run_big.py`) now stops on main too (the newer cut check finds a column of the big
+model in the cable's way at its CAD place): `RUN_BIG_SHIFT=500` sets the lay line 500 m aside for both runs.
+
+**Runs.** Full run 1 (74cda9d) red: 8 pieces – the lesson's step count, the tour stop's title (37 > 32 characters),
+the grip line's expected tension, the demo's crane wire (above), three frozen lists. Full run 2 (c349a2c): see below.

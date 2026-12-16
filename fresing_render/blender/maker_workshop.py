@@ -168,9 +168,11 @@ def unregister():
 # ------------------------------------------------------------------------------------------------------ problems
 
 def _show(value: float, kind: str) -> str:
+    """A Problem's number in the user's units. Its angles are degrees (``core/workshop.Problem``), the unit table's
+    radians (task 0624b: a saw-tooth's 6° read "343.8°")."""
     from ..core import units
     try:
-        return units.show(value, kind)
+        return units.show(math.radians(value) if kind == "angle" else value, kind)
     except Exception:  # noqa: BLE001 – an odd unit choice never hides a problem
         return W._plain(value, kind)
 
@@ -1053,6 +1055,8 @@ def apply_chain(scene, chain) -> list:
     was_names = set(W.part_names(before, detail=det)) if before is not None else set()
     was = W.topology(before) if before is not None else None
     made, touched = chain.finish()
+    from . import ui_maker_mezz                        # task 0624b: a new room starts with its roof steel (Q2)
+    ui_maker_mezz.new_steel(ws, [r.id for r in before.rooms] if before is not None else ())
     if before is None:
         put(scene, ws)
         build(scene)
@@ -1086,9 +1090,11 @@ def set_detail(scene, value: str) -> None:
         build(scene)
 
 
-def from_layer(scene, layer, replace: bool = True, eaves: float = 6.0, roof: str = "pitched") -> str:
+def from_layer(scene, layer, replace: bool = True, eaves: float = 6.0, roof: str = "pitched",
+               steel: bool = False) -> str:
     """Walls (with the gaps in them as openings) from a layer of the floor plan (``maker_plan.floor_lines``):
-    ``replace`` = they become the workshop, else they are added to it (corners within 5 cm are joined). Returns the
+    ``replace`` = they become the workshop, else they are added to it (corners within 5 cm are joined). ``steel``
+    (task 0624b, the page's button): the rooms of a new workshop start with their roof steel (Q2). Returns the
     line the page shows."""
     from ..core import workshop_trace as T
     from . import maker_plan
@@ -1097,6 +1103,9 @@ def from_layer(scene, layer, replace: bool = True, eaves: float = 6.0, roof: str
         return traced.words()
     tw = traced.to_workshop(eaves=eaves, roof=roof, name="Workshop")
     if replace or not has_workshop(scene):
+        if steel:
+            from . import ui_maker_mezz
+            ui_maker_mezz.new_steel(tw)
         new_from(scene, tw)
         return traced.words()
 
