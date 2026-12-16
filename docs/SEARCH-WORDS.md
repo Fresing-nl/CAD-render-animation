@@ -116,3 +116,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
 | person for size, person next to the machine, show a person next to the machine for size, human for scale | #props |
+| without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
+| door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |

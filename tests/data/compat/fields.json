@@ -6304,6 +6304,110 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.mark_kind": {
+   "default": "LINE",
+   "file": "blender/props.py",
+   "items": {
+    "HATCH": 3,
+    "LINE": 0,
+    "WALKWAY": 1,
+    "ZONE": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.mark_line": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.mark_look": {
+   "default": "YELLOW",
+   "file": "blender/props.py",
+   "items": {
+    "WHITE": 1,
+    "YELLOW": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.mark_width": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.mezz_add_room": {
+   "default": null,
+   "file": "blender/props.py",
+   "items": null,
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.mezz_add_side": {
+   "default": "BACK",
+   "file": "blender/props.py",
+   "items": {
+    "BACK": 0,
+    "FRONT": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.mezz_deck": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.mezz_depth": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.mezz_length": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.mezz_rails": {
+   "default": "FREE",
+   "file": "blender/props.py",
+   "items": {
+    "ALL": 1,
+    "FREE": 0,
+    "NONE": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.mezz_turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.mezz_turn_auto": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.mezz_x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.mezz_y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.mode": {
    "default": "SIMPLE",
    "file": "blender/props.py",
@@ -6465,6 +6569,12 @@
    "kind": "derived",
    "type": "STRING"
   },
+  "FRMaker.room_glazing": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.room_lamp_drop": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -6542,7 +6652,8 @@
     "FLAT": 0,
     "MONO": 2,
     "OPEN": 3,
-    "PITCHED": 1
+    "PITCHED": 1,
+    "SAWTOOTH": 4
    },
    "kind": "derived",
    "type": "ENUM"
@@ -6558,6 +6669,29 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "STRING"
+  },
+  "FRMaker.room_saw_flip": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.room_steel": {
+   "default": "NONE",
+   "file": "blender/props.py",
+   "items": {
+    "NONE": 0,
+    "RAFTERS": 1,
+    "TRUSSES": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.room_teeth": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRMaker.side": {
    "default": "CENTRE",
@@ -6575,6 +6709,41 @@
    "file": "blender/props.py",
    "kind": "stamp",
    "type": "STRING"
+  },
+  "FRMaker.stair_at": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.stair_edge": {
+   "default": "FRONT",
+   "file": "blender/props.py",
+   "items": {
+    "BACK": 2,
+    "FRONT": 0,
+    "LEFT": 3,
+    "RIGHT": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.stair_run": {
+   "default": "OUT",
+   "file": "blender/props.py",
+   "items": {
+    "LEFT": 1,
+    "OUT": 0,
+    "RIGHT": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.stair_width": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
   },
   "FRMaker.tab": {
    "default": "WORKSHOP",
@@ -6634,6 +6803,48 @@
    "type": "FLOAT"
   },
   "FRMaker.wall_thickness": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.water_bank": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.water_berm": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.water_depth": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.water_dig": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.water_level": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.water_pick": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.water_width": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "derived",

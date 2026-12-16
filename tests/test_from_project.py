@@ -547,3 +547,157 @@ def _listed():
     import json
     from fresing_render.blender import models_listing
     return json.loads(bpy.data.texts[models_listing.NAME].as_string())["scenes"][0]["models"]
+
+
+# ---------------------------------------------------------------------------
+# task 0625c: workshops in Add model from project… – a project's workshop row, saved workshops, Replace / Add
+# ---------------------------------------------------------------------------
+
+def _shop(scene, name="Shed", at=(0.0, 0.0), width=10.0):
+    from fresing_render.blender import maker_workshop as MW
+    from fresing_render.core import workshop as W
+    from fresing_render.core import workshop_presets as P
+    MW.new_from(scene, P.placed(W.rectangle(width, 8.0, 4.0, "flat", name=name), to=at))
+    return MW.get(scene)
+
+
+def _empty():
+    from fresing_render.blender import maker_workshop as MW
+    scene = _fresh()
+    MW.forget()
+    return scene
+
+
+def _window(path, picks="", beside=False, how="replace"):
+    from types import SimpleNamespace
+    return SimpleNamespace(path=path, picks=picks, beside=beside, how=how)
+
+
+def _drawn(d):
+    from types import SimpleNamespace
+
+    from fresing_render.blender import ops_from_project as fp
+    out = []
+    fp.draw_window(d, _Layout(out), SimpleNamespace(region=None, scene=bpy.context.scene))
+    return out
+
+
+@pytest.fixture(scope="module")
+def shop_only(tmp_path_factory):
+    """A project whose scene holds only a workshop (no model)."""
+    scene = _empty()
+    _shop(scene, "Shed", at=(30.0, 0.0))
+    return _save(tmp_path_factory.mktemp("shop") / "shed only.blend")
+
+
+@pytest.fixture(scope="module")
+def shop_and_crane(tmp_path_factory):
+    """A project with the crane and a workshop round it."""
+    from fresing_render.blender import maker_workshop as MW
+    scene = _fresh(CRANE)
+    MW.forget()
+    _shop(scene, "Crane hall", at=(0.0, 0.0), width=14.0)
+    return _save(tmp_path_factory.mktemp("shopcrane") / "crane hall.blend")
+
+
+def test_a_project_with_only_a_workshop_is_listed_and_brought(shop_only):
+    from fresing_render.blender import maker_workshop as MW
+    from fresing_render.blender import ops_from_project as fp
+    scene = _fresh(CRANE)
+    MW.forget()
+    crane = roots(scene)["TEST.CRANE"]
+    was = crane.matrix_world.copy()
+    copy._READ.clear()
+    d = _window(shop_only)
+    got = fp._read(d)
+    assert not got["error"] and got["scenes"] and got["scenes"][0].get("workshop"), got
+    assert d.picks == "Scene\tworkshop"                          # the only thing to bring: ticked
+    drawn = " | ".join(_drawn(d))
+    assert "Workshop  ·  1 room" in drawn and "0 models · 1 workshop" in drawn, drawn
+    assert "The workshop here:" not in drawn                   # this project has none: nothing to replace
+    assert bpy.ops.fresing.add_from_project(path=shop_only, picks=d.picks) == {"FINISHED"}
+    ws = MW.get(scene)
+    assert ws is not None and ws.name == "Shed"
+    from fresing_render.core import workshop_presets as P
+    x0, _y0, x1, _y1 = P.bounds(ws)
+    assert abs((x0 + x1) / 2 - 30.0) < 1e-6                     # Beside off: its own place (round x 30 m)
+    assert crane.matrix_world == was                             # the machine never moves
+    assert fp.NOTE and fp.NOTE[0].startswith("Workshop from shed only.blend: Shed: 1 room"), fp.NOTE
+    assert not bpy.data.libraries and len(bpy.data.scenes) == 1
+
+
+def test_a_workshop_and_a_model_together(shop_and_crane):
+    """Both ticked, Beside on: the crane lands beside the one here and the workshop goes round the machines; this
+    project's own workshop is replaced, or added to."""
+    from fresing_render.blender import maker_presets as MS
+    from fresing_render.blender import maker_workshop as MW
+    from fresing_render.blender import ops_from_project as fp
+    from fresing_render.core import workshop_presets as P
+    for how, rooms in (("replace", 1), ("add", 2)):
+        scene = _fresh(PATHS)
+        MW.forget()
+        _shop(scene, "Here", at=(-80.0, 0.0))
+        copy._READ.clear()
+        d = _window(shop_and_crane, beside=True, how=how)
+        got = fp._read(d)
+        sc = got["scenes"][0]
+        assert [m["name"] for m in fp.models_of(sc)] == ["TEST.CRANE"] and sc["workshop"], got
+        d.picks = "\n".join([fp._key(sc["name"], fp.models_of(sc)[0]["uid"]), fp._key(sc["name"], fp.WORKSHOP)])
+        drawn = " | ".join(_drawn(d))
+        assert "The workshop here:" in drawn and "prop:how" in drawn, drawn
+        assert bpy.ops.fresing.add_from_project(path=shop_and_crane, picks=d.picks, beside=True,
+                                                how=how) == {"FINISHED"}
+        assert sorted(n for n in roots(scene) if n != "Workshop doors") == ["TEST.CRANE", "TEST.PATHS"]
+        ws = MW.get(scene)
+        assert len(ws.rooms) == rooms, (how, len(ws.rooms))
+        if how == "replace":
+            assert ws.name == "Crane hall"
+            assert P.main_room_middle(ws) == pytest.approx(MS.models_middle(scene), abs=1e-6)
+        assert any(ln.startswith("Brought") for ln in fp.NOTE) and any("Workshop from" in ln for ln in fp.NOTE), \
+            fp.NOTE
+
+
+def test_a_saved_workshop_is_listed_and_brought(tmp_path, monkeypatch):
+    from fresing_render.blender import locations
+    from fresing_render.blender import maker_presets as MS
+    from fresing_render.blender import maker_workshop as MW
+    from fresing_render.blender import ops_from_project as fp
+    from fresing_render.core import locations as L
+    monkeypatch.setenv(locations.ENV, str(tmp_path / "config" / L.STATE_FILE))
+    monkeypatch.setattr(locations, "documents", lambda: str(tmp_path / "Docs"))
+    locations.forget()
+    try:
+        mine = tmp_path / "My workshops"
+        mine.mkdir()
+        assert locations.add_mine("surroundings", str(mine))
+        locations.wait_reach()
+        scene = _empty()
+        _shop(scene, "Hall 7", at=(50.0, 0.0))
+        path = MS.save(scene, "Hall 7", str(mine))
+        scene = _fresh(CRANE)
+        MW.forget()
+        shops = fp.saved_workshops(again=True)
+        assert [(e.name, e.badge) for e in shops] == [("Hall 7", "Mine")], shops
+        d = _window("", picks=fp.saved_key(path))
+        fp._read(d)                                              # no project picked: the saved tick stays
+        assert d.picks == fp.saved_key(path)
+        drawn = " | ".join(_drawn(d))
+        assert "Saved workshops" in drawn and "Hall 7  ·  Mine" in drawn and "icon:CHECKBOX_HLT" in drawn, drawn
+        assert bpy.ops.fresing.add_from_project(path="", picks=d.picks) == {"FINISHED"}
+        assert MW.get(scene).name == "Hall 7" and MS.source_of(scene)["level"] == "mine"
+        assert fp.NOTE and fp.NOTE[0].startswith("Saved workshop Hall 7: 1 room"), fp.NOTE
+    finally:
+        locations.forget()
+        fp._SAVED_LIST["t"] = -1.0
+
+
+def test_the_workshops_door_model_and_the_ticks_apart():
+    """The workshop's own door model (maker_doors, "fr-ws-doors") is never a model to tick – it comes with the
+    workshop; the three kinds of tick keys are read apart."""
+    from fresing_render.blender import ops_from_project as fp
+    sc = {"name": "Scene", "models": [{"name": "Workshop doors", "uid": "fr-ws-doors", "subs": []},
+                                      {"name": "M", "uid": "u1", "subs": []}]}
+    assert [m["uid"] for m in fp.models_of(sc)] == ["u1"]
+    picks = "\n".join(["Scene\tu1", "Scene\tworkshop", fp.saved_key("/x/Hall 3.frsurr")])
+    assert fp.picked(picks) == [("Scene", "u1")]
+    assert fp.picked_workshops(picks) == ["Scene"] and fp.picked_saved(picks) == ["/x/Hall 3.frsurr"]

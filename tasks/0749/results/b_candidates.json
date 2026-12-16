@@ -1,0 +1,19 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "in_turn_ms_for_two": 369.7,
+ "each_ms": [
+  176.6,
+  193.0
+ ],
+ "A": {
+  "words": "Boom highest angle 30\u00b0",
+  "says": [
+   "Limit too small: the step 'Boom goes up' of 'Boom up' takes 'Boom' to 35\u00b0, its limit stops it at 30\u00b0 \u2013 and 2 more remarks like it"
+  ]
+ },
+ "B": {
+  "words": "Boom highest angle 37.6\u00b0",
+  "says": []
+ },
+ "chosen": "B"
+}

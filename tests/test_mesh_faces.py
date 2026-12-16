@@ -7,6 +7,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import mesh_faces as mf
 
 
@@ -533,9 +535,9 @@ def many_parts(n_tri: int, seed=0):
 
 def test_speed_100k():
     p, t, copies = many_parts(100_000)
-    t0 = time.perf_counter()
+    t0 = steady.start()                                  # task 0745b: processor time, on the yardstick
     f = mf.split(p, t)
-    dt = time.perf_counter() - t0
+    dt = steady.since(t0)
     print(f"\n{len(t)} triangles: {dt:.2f} s, {len(f.kinds)} faces")
     check_output(f, len(t))
     assert sum(f.kinds == 2) == copies
@@ -546,9 +548,9 @@ def test_speed_isolated_triangles():
     rng = np.random.default_rng(2)
     p = rng.uniform(0, 100, size=(600_000, 3))
     t = np.arange(600_000).reshape(-1, 3)
-    t0 = time.perf_counter()
+    t0 = steady.start()                                  # task 0745b: processor time, on the yardstick
     f = mf.split(p, t)
-    dt = time.perf_counter() - t0
+    dt = steady.since(t0)
     print(f"\n200k isolated triangles: {dt:.2f} s")
     assert len(f.kinds) == 200_000
     assert dt < 4.0
@@ -562,9 +564,9 @@ def SLOW(fn):
 @SLOW   # FR_SLOW=1: the 1 M triangle timings (not even collected otherwise: GitHub allows one skip per group)
 def test_speed_1m():
     p, t, copies = many_parts(1_000_000)
-    t0 = time.perf_counter()
+    t0 = steady.start()                                  # task 0745b: processor time, on the yardstick
     f = mf.split(p, t)
-    dt = time.perf_counter() - t0
+    dt = steady.since(t0)
     print(f"\n{len(t)} triangles: {dt:.2f} s, {len(f.kinds)} faces")
     check_output(f, len(t))
     assert sum(f.kinds == 2) == copies
@@ -773,9 +775,9 @@ def test_speed_1m_height_field(noise):
     """A fine height field: smooth (one face), a little rough (many small faces), very rough (a face per
     triangle almost)."""
     p, t = height_field(708, noise)
-    t0 = time.perf_counter()
+    t0 = steady.start()                                  # task 0745b: processor time, on the yardstick
     f = mf.split(p, t)
-    dt = time.perf_counter() - t0
+    dt = steady.since(t0)
     print(f"\n{len(t)} triangles, noise {noise}: {dt:.2f} s, {len(f.kinds)} faces")
     check_output(f, len(t))
     assert dt < 10.0

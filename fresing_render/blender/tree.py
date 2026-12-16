@@ -129,6 +129,21 @@ def rebuild(scene, new_roots=None) -> None:
             _set_index_quietly(s, row)
 
 
+def count_models(scene) -> bool:
+    """Task 0746: ``model_count`` (and the list's rows) made to agree with the model roots there are now – called
+    where models are made or removed outside an import (the workshop's doors and cranes). Only when the number
+    changed; a new model's rows are added at the end. True when it changed."""
+    from . import panel_cache                      # kept per file state: cheap when nothing came or went
+    s = scene.fresing
+    roots = panel_cache.model_roots(scene)
+    if s.model_count == len(roots):
+        return False
+    rows = {o.name for o in _row_roots(s) if o is not None}
+    new = [r for r in roots if r.name not in rows]
+    rebuild(scene, new_roots=new or None)
+    return True
+
+
 def row_of(scene, ob) -> int | None:
     """Row of an object in the list (a part in a 'x 24' row gives that row)."""
     s = scene.fresing
