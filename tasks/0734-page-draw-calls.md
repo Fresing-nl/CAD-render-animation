@@ -101,4 +101,91 @@ zones (own draw order). Pages below 600 meshes are left as they are (threshold m
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Result:** the 25k ship page draws **278 calls a picture instead of 47,680**. Still parts of a page with 600 meshes or
+more are drawn as one three.js `BatchedMesh` per look (`web/fr_merge.js`, ~10 KB in every page; the model file is
+unchanged – no part ids needed, the parts stay the file's nodes). Everything was measured on the **4-core web machine,
+headless Chromium with software graphics (SwiftShader), 1600 x 900, Quality fixed** – not the owner's PC.
+
+**1. Findings**
+- *Two calls per part:* the ship has glass (Look 7, `KHR_materials_transmission`). With any transmission material
+  three.js draws every solid object a second time into the picture behind the glass – not the shadow pass, so shadows off
+  changed nothing. The crane has no glass: one call per part. Merged, that pass draws the batches (278 calls in all). The
+  triangles are still drawn twice (10.6 M a picture for 5.3 M in the model): open point below.
+- *Never merged* (always drawn by themselves): parts the animation moves (their clip's nodes and everything under them),
+  drawn hoses / cables (`fr_tube`), the milled block (`fr_stock`), parts with a sticker (`fr_decal`), see-through looks,
+  weld heat zones and anything with its own draw order, morph or multi-material meshes.
+- *Leave and come back:* a part a lead-motion slider or an exploded view moves leaves its batch while it is away from its
+  place in the file and returns when it is back (checked after every pose, `merge.sync`); the part Fade the rest keeps
+  solid leaves while faded. 0613a's followers are slider clips too, so they behave the same.
+- *Not on the page at all:* hide / show only, a parts tree and paint-scheme switching (schemes are chosen at export) –
+  nothing to carry over.
+
+| Page (0678's exports, rewrapped with this branch's scripts) | meshes | draw calls today → merged | pictures a second today / merged | processor a picture today / merged | opens |
+| --- | --- | --- | --- | --- | --- |
+| Crane | 20 | 20 → (14 forced) | 29.7 / 29.9 | 0.4 / 0.6 ms | 1.0 / 1.3 s |
+| Overhead crane in the mill (`workshop_crane`) | 85 | 85 → (61 forced) | 18.1 / 18.7 | 1.1 / 1.2 ms | 1.3 / 1.9 s |
+| Two-crane lift (`multi`) | 138 | 276 → (66 forced) | 7.0 / 6.4 | 3.2 / 3.4 ms | 0.3 / 0.3 s |
+| **25k ship** (Normal, live light) | 23,840 | **47,680 → 278** | 0.95 / 0.75 | **143 / 91 ms** | 3.9 / 4.6 s |
+
+"Forced" = `?merge=1`; below 600 meshes the page draws as today (row "today"). Ship memory (Chrome, all processes,
+`measure_page.js`): 1,238 MB today, 1,172 – 1,212 MB merged; JS heap 125 → 119 – 145 MB. Making the batches at load: 0.14 –
+0.40 s on the ship.
+
+**2. Choice** – written above before building (BatchedMesh; merged geometry measured +310 MB on the ship, 4x slower to make).
+
+**Why the pictures a second hardly move here:** software drawing pays for the triangles, not the calls – a profile shows
+the page's main thread waiting for the drawing 85 % (today) – 98 % (merged) of the time; the page's own JavaScript went
+from ~15 % to ~2 %. In software the batches' points also look up their part's place, so small pages got ~10 – 20 % slower
+there when forced: hence the threshold (600 meshes) **and** no merging on a page drawn without a graphics card (the page
+already knows: its red "without the graphics card" bar). On the owner's RTX 3090 the calls were the cost – the new
+Heavy line measures it there.
+
+**3. Every function on a merged part** – `tests/test_web3d_merge.py` (28 tests; headless Chromium here, node `--check` on
+GitHub's Linux): all 13 browser tests of `test_web_tools.py` run again with `merge=1` (click + card, hover, Measure on faces /
+edges / holes / points, X/Y/Z, Slice: several, handles, caps, clicks through, Fade the rest, keys, phone layout, hidden
+names); each asserts the parts really were merged (the cables / sticker page: that none was). Plus: one call for three still
+parts and the same pixels; Fade / Slice (the red cut face) / hover pixels the same; shadows at Phone, Balanced and Best the
+same; baked (vertex) light the same; a slider moves a part out of its batch (one call more, the batch hides its copy) and
+back; an exploded view takes two parts out and back; an animated part is never merged and still plays; the Film's label
+sits on a merged part; 599 meshes not merged, 600 merged; a software page not merged; the page reader. Each check was
+proven by breaking `fr_merge.js` on purpose (a part left visible in its batch; batched parts drawn twice): the tests failed.
+
+**4. Small pages:** unchanged below 600 meshes (table). Page file: +~10 KB of script, the model the same bytes.
+
+**5. Pictures:** the test pages ≤ 3 / 255 per channel at every probe. The ship: 131 of 1,440,000 pixels differ by more
+than 5 / 255 – single pixels on thin railings where two faces lie at the same depth and the one drawn last wins (the
+batches draw in another order); at 100 % the two pictures cannot be told apart: `tasks/img/0734_ship_100pct.png` (today |
+merged | the differing pixels in red).
+
+**6. Old pages** keep their own inline player. `tools/build_site.py` takes the page's scripts from `web3d_env.SCRIPTS`, so
+the landing page's models get `fr_merge.js` too (`tests/test_site.py` passes); the three.js bundle is unchanged
+(`BatchedMesh` was already in r180), so `tools/build_web_viewer.py` needs no new build.
+
+**7. Heavy line `heavy.web3d_turn`:** the big machine's page (written by `heavy.web3d`) opened in Edge / Chrome **without a
+window but with the graphics card and a real clock**, driven through the browser's DevTools port (`core/web3d_turn.py`, a
+WebSocket client in the standard library – `web3d_env.read_page` forces software drawing and a virtual clock). The view
+turns for 8 s, merged and with `merge=0`: pictures a second, draw calls, processor ms a picture, open time. Scaled down
+here: 300 → 10 calls, OK in 8 s. The page caps itself at 60 pictures a second, so on a fast card the processor ms is the
+telling number.
+
+**Owner's check:**
+1. After the update: **Help > Fresing Render PC check…**, choose **Heavy**, Start. When it is done, the line **"Big machine:
+   the web 3D page turns"** says e.g. "Edge, on the graphics card: NN pictures a second merged (… draw calls …), NN with
+   every part by itself". Send the text block as usual.
+2. Export your biggest model as a web 3D page (5 Scene & Render > Web 3D model > Export) and turn it in Edge or Chrome: it
+   should turn smoothly; click a part, Measure, Slice and Fade the rest as before.
+
+**Subagents:** one independent reviewer (did not write it) for the Windows-only parts of `core/web3d_turn.py`: found that
+urllib sends 127.0.0.1 through a Windows system proxy, raw errors escaping, a cleanup that could raise, long socket waits,
+a half-written port file – all fixed; its "60 a second may be a ceiling" is the page's own cap (see 7).
+
+**Runs:** lane run 49661553998 green (12.7 min); `[full run]` 49664479162 red on one check only (`test_compat_fields`: the
+page reader's temporary folder prefix `fr_page_turn_` read as a saved `fr_` key – renamed `fresing_turn_`), second
+`[full run]` 49682710573 after it green (GitHub short of runners that night: ~2 h); then the catch-up after the claim.
+
+**Open points**
+- The glass's transmission pass still draws every triangle twice on the ship (10.6 M of 5.3 M). A follow-up could draw that
+  pass only when glass is in view, or at a lower resolution – a look decision for the lead.
+- Parts with a sticker are never merged (their part draws by itself); fine for a few logos, not for thousands.
+- Pictures a second on a PC with a graphics card are an expectation until the owner's Heavy run.
+
