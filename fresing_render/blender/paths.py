@@ -1532,11 +1532,11 @@ def _lay(scene, start: dict, wheels: list, end, cable_r: float) -> tuple:
         if end.get("part") is None:
             raise PathError("Click where the cable ends on a part, or press Enter for a free end.")
         b_point = np.asarray(end["point"], dtype=float) + np.asarray(end["dir"], dtype=float) * cable_r
-    elif rows:
-        b_point = _free_end(rows, a_point, on_drum)
+    elif rows or grip_at:
+        b_point = None                          # a free end: placed once the grips' rollers are in (task 0762)
     else:
         raise PathError("Click where the cable ends, or a wheel it runs over first.")
-    if not rows and float(np.linalg.norm(b_point - a_point)) < 0.01:
+    if b_point is not None and not rows and float(np.linalg.norm(b_point - a_point)) < 0.01:
         raise PathError("The cable's start and end are the same place: click two places apart.")
     grips, done = [], 0
     for k0, ob, _hit in grip_at:
@@ -1551,14 +1551,15 @@ def _lay(scene, start: dict, wheels: list, end, cable_r: float) -> tuple:
         outs = [_wheel_at(scene, o, hit, cable_r) for o, hit in outlet if o not in clicked]
         for w in ins + outs:                    # (owner's answer 4: the tensioner's own rollers join the route)
             w["flip"] = False
+            w["tensioner"] = True               # (task 0762: a free end runs straight on off them)
         rows[k:k] = ins
         k += len(ins)
         grips.append((k, entry, exit_))
         nxt = rows[k:]
         rows[k:k] = [w for w in outs if not any(w["part"] == n["part"] for n in nxt)]
         done += len(ins) + len(outs)
-    if grips and end is None:
-        b_point = _free_end(rows, a_point, on_drum)
+    if end is None:
+        return _free_route(scene, rows, a_point, on_drum, grips, cable_r), rows, on_drum
     path, _sides, _a = _route(a_point, rows, b_point, on_drum, grips)
     return path, rows, on_drum
 
@@ -1788,8 +1789,13 @@ def _read_back_words(why: str, path, rows: list, start_name: str) -> str:
         where = f" {ut.m(off, 1)} after '{before}'" + (f", before '{after}'" if after else "")
     names = [_part_name(r["part"]) for r in rows]
     twice = next((n for n in names if f"'{n}' and '{n}' overlap" in why), "")
-    if twice:
+    # task 0762: "clicked twice" only when it was (a second click on a part passes it on its other side: ``flip``)
+    clicked_twice = twice and any(r.get("flip") and _part_name(r["part"]) == twice for r in rows)
+    if clicked_twice:
         what = f"'{twice}' was clicked twice in a row with too little room between: take the second click back"
+    elif twice:
+        what = (f"the cable as drawn reads as two pieces of '{twice}' – it runs on where '{twice}' has no surface: "
+                f"click the roller or chute that carries it on after '{twice}', or end it on a part")
     elif "'a bend'" in why or "bend" in why:
         what = ("click each roller or sheave the cable rests on there, in order – rollers in one straight line, a "
                 "tensioner (one click on it takes its cable rollers) – or fewer of the rollers that lie in line")
@@ -1803,27 +1809,217 @@ def _bare(name: str) -> str:
     return re.sub(r"\.(ASM|IAM|SLDASM)$", "", str(name or ""), flags=re.IGNORECASE)
 
 
-def _free_end(rows: list, a_point, on_drum: bool) -> np.ndarray:
-    """Where a free end hangs after the last wheel: ``FREE_DROP`` straight down from where the cable leaves it on the
-    side it passes. Task 0532b (F1): that side comes from the way the cable arrives (the stop before it) and the click,
-    and ``flip`` turns only it – before, the end always hung on the wheel's +axis x up side (a stern chute read with
-    its axis along +Y: on the bow side), and a flip moved the cable to the chute's other side as well."""
+STRAIGHT_ROUNDS = 4             # task 0762: a free end straight on from a roller: the heading read again this often
+DRUM_WORDS = ("DRUM", "TROMMEL", "REEL", "HASPEL", "WINCH", "LIER", "WINDE", "CAPSTAN", "KAAPSTANDER", "SPOOL")
+SURFACE_GAP = math.radians(30.0)  # task 0762: a gap this wide between a chute's surface points ends its curve
+
+
+def _drum_named(ob) -> bool:
+    """``ob`` or an assembly above it is named like a drum, reel or winch (a free end hangs off it as off a sheave)."""
+    p = ob
+    while p is not None and p.get(build.PROP_KIND) in ("part", "assembly"):
+        name = str(p.get(build.PROP_NAME, p.name) or "").upper()
+        if any(w in name for w in DRUM_WORDS):
+            return True
+        p = p.parent
+    return False
+
+
+def _grooved(ob, centre, radius: float, cable_r: float) -> bool:
+    """A wall or flange beside the cable on both sides of where it sits on ``ob`` (``centre`` = the point on the axis
+    in the cable's plane, ``radius`` = the cable's middle there): a sheave's groove – then a free end hangs off it as off
+    a sheave (task 0762). A plain barrel (a roller, a drum) has none. The walls are looked for as far out as a groove
+    goes on a wheel of that size (a sixth of its radius, at least 1.5 cable radii): a thin cable in a wide groove is
+    still in a groove, a roller's flanges at its far ends are not one."""
+    got = _axis_k(ob, centre)
+    if got is None:
+        return False
+    e, k = got
+    w = _world(ob)
+    origin, axis = _at(w, e.axes[k, :3]), _unit(w[:3, :3] @ e.d[k])
+    verts, tris = flex._mesh_arrays(ob.data)
+    vw = _at(w, verts)
+    at = float((np.asarray(centre, dtype=float) - origin) @ axis)
+    here = float(P.surface_radius(vw, tris, origin, axis, at, 0.5 * cable_r))
+    if here <= 0.0:
+        here = float(radius) - cable_r
+    rise = max(0.3 * cable_r, 0.002)
+    reach = max(1.5 * cable_r, float(radius) / 6.0)
+    offs = np.linspace(1.5 * cable_r, reach, 6) if reach > 1.5 * cable_r else np.array([1.5 * cable_r])
+    for s in (-1.0, 1.0):
+        if not any(float(P.surface_radius(vw, tris, origin, axis, at + s * d, 0.5 * cable_r)) > here + rise
+                   for d in offs):
+            return False
+    return True
+
+
+def leave_kind(w: dict, on_drum: bool = False) -> str:
+    """Task 0762: how a free end leaves the wheel ``w`` (a row of ``_lay``): "hang" – off a sheave (a groove), a drum or
+    a wheel lying flat it hangs straight down, a quarter turn round it, as before –; "chute" – off a curve that is not
+    round all the way it follows the surface as far as it goes, at most that quarter turn, then runs straight on –;
+    "straight" – off a roller (round all the way, no groove: a deck roller, a tensioner's cable roller) it runs
+    straight on in the line of the cable."""
+    if on_drum or abs(float(np.asarray(w["axis"], float)[2])) > 0.9:
+        return "hang"
+    if not w.get("full"):
+        return "hang" if w.get("flip") else "chute"     # (clicked twice: passed on the side it has no surface)
+    if w.get("tensioner") or _tensioner_of(w.get("part")) is not None:
+        return "straight"
+    if w.get("grooved", True) or _drum_named(w.get("part")):
+        return "hang"
+    return "straight"
+
+
+def _plane(w: dict, side: int) -> tuple:
+    """(e0, sigma) of a free end's wheel: e0 = the unit vector from the centre to where the cable hangs straight down
+    off it (on ``side``), sigma = the cable's way round the axis there (+1 / -1: travel = sigma * axis x e)."""
+    up = np.array((0.0, 0.0, 1.0))
+    axis = _unit(np.asarray(w["axis"], dtype=float))
+    across = np.cross(axis, up)
+    if float(np.linalg.norm(across)) < 1e-6:
+        across = np.cross(axis, (1.0, 0.0, 0.0))
+    e0 = _unit(across) * side
+    sigma = 1.0 if float(np.cross(axis, e0) @ -up) >= 0.0 else -1.0
+    return e0, sigma
+
+
+def _psi(w: dict, e0, sigma: float, v) -> float:
+    """The angle (rad) of the radial direction ``v`` past ``e0`` in the cable's way round (negative: before it)."""
+    axis = _unit(np.asarray(w["axis"], dtype=float))
+    v = np.asarray(v, dtype=float)
+    v = v - axis * float(v @ axis)
+    return math.atan2(sigma * float(axis @ np.cross(e0, v)), float(e0 @ v))
+
+
+def _at_psi(w: dict, e0, sigma: float, psi: float) -> tuple:
+    """(the cable's middle, its way on (unit)) at ``psi`` past ``e0`` round the wheel ``w``."""
+    axis = _unit(np.asarray(w["axis"], dtype=float))
+    e = _turned(e0, np.zeros(3), axis, sigma * psi)
+    return np.asarray(w["centre"], dtype=float) + e * float(w["radius"]), _unit(sigma * np.cross(axis, e))
+
+
+def surface_end(w: dict, e0, sigma: float, cable_r: float):
+    """Task 0762: how far (rad past ``e0``, in the cable's way round) the clicked part's surface carries the cable –
+    the furthest point of its round surface, in one piece with where it was clicked, at the cable's place along the
+    axis. None when the part's mesh shows no such surface."""
+    ob = w.get("part")
+    if ob is None or getattr(ob, "data", None) is None:
+        return None
+    verts, tris = flex._mesh_arrays(ob.data)
+    if not len(verts) or not len(tris):
+        return None
+    vw = _at(_world(ob), verts)
+    centre, axis = np.asarray(w["centre"], dtype=float), _unit(np.asarray(w["axis"], dtype=float))
+    rel = vw - centre
+    along = rel @ axis
+    flat = rel - np.outer(along, axis)
+    rho = np.linalg.norm(flat, axis=1)
+    floor = float(w["radius"]) - float(cable_r)
+    on = np.abs(rho - floor) < max(0.35 * cable_r, 0.004)
+    a = along[tris]
+    # the faces of the surface under the cable: all three corners on its radius, across the cable's place on the axis
+    faces = on[tris].all(axis=1) & (a.min(axis=1) <= 1e-6) & (a.max(axis=1) >= -1e-6)
+    near = np.unique(tris[faces].reshape(-1))
+    if len(near) < 2:
+        return None
+    psi = np.array([_psi(w, e0, sigma, v) for v in flat[near]])
+    hit = _psi(w, e0, sigma, np.asarray(w.get("hit", centre), dtype=float) - centre)
+    d = np.sort(np.mod(psi - hit + math.pi, 2.0 * math.pi) - math.pi)       # from the click, -pi .. pi
+    k = int(np.searchsorted(d, 0.0))
+    reach = 0.0
+    for v in d[k:]:
+        if v - reach > SURFACE_GAP:
+            break
+        reach = float(v)
+    if k > 0 and -float(d[k - 1]) > SURFACE_GAP and reach == 0.0:
+        return None                             # (nothing round on either side of the click)
+    return hit + reach
+
+
+def _free_end(rows: list, a_point, on_drum: bool, before=None, heading=None, cable_r: float = 0.0) -> np.ndarray:
+    """Where a free end lies after the last wheel. Task 0532b (F1): the side the cable passes comes from the way the
+    cable arrives (the stop before it) and the click, and ``flip`` turns only it. Task 0762: the end goes on the way
+    the cable runs there (``leave_kind``): off a sheave or a drum ``FREE_DROP`` below the wheel, straight down from
+    where it leaves it (as before); off a chute whose curve stops before that, straight on from where its surface ends;
+    off a roller straight on in the line of the cable (``heading``: the way it comes in, else from ``before`` – the
+    stop before the wheel)."""
     last = rows[-1]
     up = np.array((0.0, 0.0, 1.0))
-    across = np.cross(last["axis"], up)
-    if float(np.linalg.norm(across)) < 1e-6:            # a wheel lying flat: as before, off to one side
-        across = np.cross(last["axis"], (1.0, 0.0, 0.0))
-    across = _unit(across)
     if len(rows) == 1 and on_drum:                      # off a drum alone: the drum decides its way round itself
         side = -1 if last["flip"] else 1
     else:
-        before = rows[-2]["centre"] if len(rows) > 1 else np.asarray(a_point, dtype=float)
-        heading = np.asarray(last["centre"], dtype=float) - np.asarray(before, dtype=float)
-        side = P._side(last["hit"], last["centre"], last["axis"], _unit(heading)) or 1
+        if before is None:
+            before = rows[-2]["centre"] if len(rows) > 1 else np.asarray(a_point, dtype=float)
+        come = np.asarray(last["centre"], dtype=float) - np.asarray(before, dtype=float)
+        side = P._side(last["hit"], last["centre"], last["axis"], _unit(come)) or 1
         if last["flip"]:
             side = -side
         last["side"] = side                             # (``_route`` takes this side: it is where the end hangs)
-    return last["centre"] - up * (last["radius"] + FREE_DROP) + across * last["radius"] * side
+    e0, sigma = _plane(last, side)
+    hang = last["centre"] - up * (last["radius"] + FREE_DROP) + e0 * last["radius"]
+    if "grooved" not in last and last.get("full") and last.get("part") is not None:
+        last["grooved"] = _grooved(last["part"], last["centre"], last["radius"], cable_r or 0.5 * DRAWN_DIAMETER)
+    kind = leave_kind(last, on_drum and len(rows) == 1)
+    if kind == "hang":
+        return hang
+    come = np.asarray(heading if heading is not None else
+                      np.asarray(last["centre"], dtype=float) - np.asarray(before, dtype=float), dtype=float)
+    axis = _unit(np.asarray(last["axis"], dtype=float))
+    flat = come - axis * float(come @ axis)
+    if float(np.linalg.norm(flat)) < 1e-9:
+        return hang
+    psi_in = _psi(last, e0, sigma, sigma * np.cross(_unit(flat), axis))     # where the incoming straight touches
+    if kind == "straight":
+        psi = psi_in
+    else:
+        end = surface_end(last, e0, sigma, cable_r or 0.5 * DRAWN_DIAMETER)
+        if end is None or end >= -1e-6:
+            return hang                                 # (the chute carries it the whole quarter turn: as before)
+        psi = max(psi_in, end)
+    p, t = _at_psi(last, e0, sigma, psi)
+    return p + t * FREE_DROP
+
+
+def _free_route(scene, rows: list, a_point, on_drum: bool, grips: list, cable_r: float):
+    """Task 0762: the path of a drawn route that ends free – after a tensioner's grip straight on from its exit, after
+    a roller straight on in the line the cable comes in (read from the path and solved again until it stands), else as
+    ``_free_end`` says. Raises PathError."""
+    if grips and grips[-1][0] >= len(rows):             # the grip is the last stop: on out of its mouth
+        _k, entry, exit_ = grips[-1]
+        u = _unit(np.asarray(exit_, dtype=float) - np.asarray(entry, dtype=float))
+        return _route(a_point, rows, np.asarray(exit_, dtype=float) + u * FREE_DROP, on_drum, grips)[0]
+    before = None
+    if grips and grips[-1][0] == len(rows) - 1:         # (a grip just before the last wheel: its exit comes before it)
+        before = np.asarray(grips[-1][2], dtype=float)
+    b_point = _free_end(rows, a_point, on_drum, before=before, cable_r=cable_r)
+    path = _route(a_point, rows, b_point, on_drum, grips)[0]
+    if leave_kind(rows[-1], on_drum and len(rows) == 1) == "hang":
+        return path
+    for _round in range(STRAIGHT_ROUNDS):
+        heading = _incoming(path)
+        if heading is None:
+            break
+        again = _free_end(rows, a_point, on_drum, before=before, heading=heading, cable_r=cable_r)
+        if float(np.linalg.norm(again - b_point)) < 1e-6:
+            break
+        b_point = again
+        path = _route(a_point, rows, b_point, on_drum, grips)[0]
+    return path
+
+
+def _incoming(path):
+    """The way a solved path comes in to its last wheel (unit), or None."""
+    first = np.asarray(getattr(path, "first", ()), dtype=int)
+    pts = np.asarray(path.points, dtype=float)
+    if not len(first) or int(first[-1]) < 1:
+        return None
+    k = int(first[-1])
+    d = pts[k] - pts[k - 1]
+    j = k - 1
+    while float(np.linalg.norm(d)) < 1e-9 and j > 0:   # (repeated points where a wheel is only touched)
+        j -= 1
+        d = pts[k] - pts[j]
+    return _unit(d) if float(np.linalg.norm(d)) > 1e-9 else None
 
 
 CAROUSEL_UP = math.cos(math.radians(25.0))      # task 0532b: a carousel's axis is this close to straight up

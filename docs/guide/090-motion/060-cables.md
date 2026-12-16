@@ -31,8 +31,11 @@ you see it move. (A hose that hangs and bends is the other panel: **Hoses and dr
    the barrel; the flat end of a roller or sheave counts as that roller, on the side you click). Click the same part
    again and the cable passes on its other side. A **tensioner** (a part named like one, its tracks not added yet):
    **one click** on it – its frame, a track – takes the cable rollers between its tracks, in the cable's order.
-4. Click a **flat face** where the cable ends – it is drawn at once – or press **Enter** for a free end that hangs
-   down from the last wheel. While you move the mouse, the text beside it says what a click there does ("Flat face – a
+4. Click a **flat face** where the cable ends – it is drawn at once – or press **Enter** for a **free end**: the cable
+   goes on from the last thing you clicked the way it runs there – off a **sheave** or a **drum** it hangs straight
+   down; off a **chute** it follows the chute as far as its curve goes (at most a quarter turn) and runs straight on
+   from where the chute ends; off a **roller** or a **tensioner** (its rollers, or its grip when it has none) it runs
+   straight on in the line of the cable. While you move the mouse, the text beside it says what a click there does ("Flat face – a
    click here ENDS the cable", "a click takes the cable rollers between the tracks of 'TENSIONER'").
 
 <img class="wide" src="img/view_drawn_cable.jpg" alt="A wire rope drawn by clicking the drum, two sheaves and the chute">
