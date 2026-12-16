@@ -5,6 +5,35 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.598 – 17 Dec 2026 – Lessons: fixes found by following them (task 0766a)
+
+- **Lessons**: a picture another project put in the render queue no longer ticks the "picture in the queue" step of the
+  crane and mill lessons – the step now waits for this project's own picture.
+- **Crane lesson**: the lead-motion steps name today's buttons (Make one…, Add stop at Now, the chip Out under the
+  slider) and say what is still missing; the stop's name counts in any case; Do it for me works on step 13 again, and
+  Show me keeps the animation built.
+- **Crane and mill lessons**: a hint that says "click Flip" or "the eyedropper beside Axis" now makes that button glow
+  in 4 Motion > Joints > Set-up, and opens the fold it sits in.
+- **Mill lesson**: the cut's two steps count only near the card's numbers (Z −25 mm, X 60 mm); a step left at its
+  default To says so.
+- **Crane and mill lessons**: the new animation's Start scene must be the scene you saved – the card says where.
+- **Weather lesson**: Weather & time counts only outdoors; on a plain background the card says to pick Quayside and
+  Background glows.
+- The tooltip of 6 Animation's + no longer ends with a task number.
+- **Basics lessons**: the cards name today's places (5 Scene & Render > Camera, the + of Saved scenes, Use, sections
+  1 to 8); "Two more cameras" makes Front glow, then Side; the camera step counts only with Look at the model, so the
+  crane stays in the picture; the turntable no longer sends the lesson back to Build & play.
+- **Render a picture**: when the render queue is still busy (a turntable of the lesson before), the card says so in
+  plain words, and no "did not work" shows while the picture is rendering.
+- **Workspace lessons**: the cards name the real places – 6 Animation > Labels, 8 Lifting plan, 5 Scene & Render >
+  House from House Planner, Music once there is an animation – and say that Find the axes needs the slide joints
+  first.
+- **Lay vessel lesson**: one click on each tensioner, as the app's own hint says; Into the sea first, then the
+  Layback field; how to name the animation; Do it for me sets your Run motor step instead of adding a second one; the
+  Draft picture step is no longer skipped when another project's picture waits in the queue.
+- Crane and Milling lessons: the + in 6 Animation now starts the new animation from the scene you saved (the lesson
+  puts that scene in use first), as the card says.
+
 ## 0.2.597 – 17 Dec 2026 – Fewer clicks: camera names, new animation steps, mechanism names (task 0767)
 
 - **5 Scene & Render > Camera**: your cameras are a list now. Click a row to look through that camera; double-click its name to rename it – the render queue, the instructions and the animation's camera follow the new name.
