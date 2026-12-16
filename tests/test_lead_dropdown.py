@@ -4,7 +4,7 @@ multi-crane lift's master keeps its share bars and its event stops as chips, the
 
 import math
 import os
-import time
+import sys
 
 import pytest
 
@@ -15,6 +15,9 @@ import fresing_render  # noqa: E402
 from fresing_render.blender import joints, lead_motions, tour, ui_lead_motions  # noqa: E402
 from fresing_render.blender.lessons import crane  # noqa: E402
 from fresing_render.core import lead_motions as core  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import steady  # noqa: E402  (task 0745)
 
 HERE = os.path.dirname(__file__)
 CRANE_A = os.path.join(HERE, "data", "test_crane_a.step")
@@ -145,12 +148,16 @@ def test_the_menu_draws_fast_with_many_lead_motions_and_reads_only(scene):
     for lm in list(scene.fresing.lead_motions)[:5]:
         lead_motions.set_stops(lm, [core.Stop(f"Stop {j}", 10.0 * j) for j in range(6)])
     before = [(lm.name, lm.position, len(lm.stops), lm.in_menu) for lm in scene.fresing.lead_motions]
-    drawn()
-    t0 = time.perf_counter()
-    for _ in range(20):
-        log = drawn()
-    ms = (time.perf_counter() - t0) / 20 * 1000.0
-    print(f"\nthe drop-down draws in {ms:.2f} ms (50 lead motions, 10 shown, 5 with 6 stops)")
+    log = drawn()
+
+    def twenty():
+        for _ in range(20):
+            drawn()
+    # written steady (CLAUDE.md §8, task 0745): processor time, the best of 3, scaled by tests/steady.py's yardstick –
+    # the clock time swung 0.8 -> 6.5 ms between the web machine and GitHub's runners (task 0657a's runs)
+    t, y = steady.best(twenty, tries=3)
+    ms = steady.scaled(t, y) / 20 * 1000.0
+    print(f"\nthe drop-down draws in {ms:.2f} ms (50 lead motions, 10 shown, 5 with 6 stops; {t / 20 * 1000:.2f} ms here)")
     assert len(chips(log)) == 30
     assert ms < 5.0                                       # the brief's 1 ms is measured on the report's machine
     assert before == [(lm.name, lm.position, len(lm.stops), lm.in_menu) for lm in scene.fresing.lead_motions]

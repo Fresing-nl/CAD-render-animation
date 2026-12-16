@@ -118,3 +118,67 @@ workshops … also in Add model from project".
 **For other briefs (lead):** 0623 and 0624 register their floor lists in `workshop_presets.PLACE_HOOKS` (DESIGN F4);
 0623 reads `more["wants_crane"]` of the CNC / Assembly presets and puts a runway crane in; 0634 uses the same `.frsurr`
 with `"kind": "outdoor"` and the same Add model from project rows.
+
+---
+
+## Report – 0625a (15–16 Dec 2026, Claude Code web, Opus · Medium) – done, **0.2.572**
+
+**What changed**
+- `core/workshop_presets.py`, `blender/maker_presets.py`, the listing's workshop and the 19 prototype tests taken from
+  `prep/0625-workshop-presets` (never merged). On top: `maker_plan.load_bytes` (a saved plan from its bytes – a photo
+  packed straight from memory, a DXF, a PDF page with its line art `plan_lines.npy` – no temp file, no `_QUIET` from
+  outside), `FRMaker.source` (JSON: key, name, level, file, sha256; `fields.json` kind **stamp**) with
+  `maker_presets.source_of` (only while the workshop's settings carry the same token – a new rectangle drops it),
+  `presets()` (four built-ins, then `locations.items("surroundings", (".frsurr",))` with badges), `load(entry, scene)`,
+  `save` refuses in words (no workshop, a bad name). `maker_workshop.travel_item`: a Company / Department workshop is
+  named "Hall 3 (your company's saved workshop Hall 3.frsurr)". `core/workshop.check`: corners closer than 1 cm →
+  "Two corners at one place …" (`same_corner`, F1). `models_listing.write`'s kept key now includes the workshops'
+  texts and plans (else a changed workshop with the same objects kept the old list).
+- **Two prototype faults fixed:** `model_size` read `fr_stats["size_m"]`, which no import writes (the halls were
+  always the 4 × 3 × 3 m default) – now the cached model box (`logic.cached_bounds`), as today's halls; and
+  **F2 was real**: in a background Blender with the add-on off, `sc["fresing"]` finds nothing in Blender 5.2.3 –
+  add-on properties are kept apart (`sc.bl_system_properties_get()["fresing"]["maker"]["workshop"]` holds them). The
+  new background test found it.
+- One version (What's new: `changes/0625a.md`): the new problem line is visible in the Workshop tab.
+
+**Tested**
+- `tests/test_workshop_presets.py` 24 (16 prototype + 3 new for F1 + the rest), `tests/test_maker_presets.py` 10
+  (3 prototype, 7 new: DXF with place / fade / unticked layer / snapping lines; PDF page with its snapping lines and a
+  snap after the use; photo byte for byte, and Keep the plan off; the four halls round the **test mill**: size =
+  `2 × hall_size`, eaves, no stopping problem, middle under the machine, every part and root unmoved; Replace / Add
+  never move the machine; the presets list with a Mine folder + badge and the travel line; the listing follows a
+  workshop change; save's refusals). `test_from_project.py`, `test_maker_plan.py`, `test_maker_workshop.py`,
+  `test_ops_maker_workshop.py`, `test_compat_fields.py` and the workshop core tests green locally.
+- Real Blender, background: `tools/ui_test_workshop_listing.py` (key `wslisting`, 9 checks, 10 s): a project saved with
+  no list inside is read by `ops_from_project.start_reading` (`--factory-startup`) and lists its workshop; read with the
+  add-on on, its plan too; brought into a new project the same workshop at the same plan place.
+- "One undo step": `use` / `bring_from_project` push no undo step of their own – the button of 0625b / 0625c is the
+  one step (not testable in the bpy module: undo crashes there).
+
+**Measured** (bpy module, 4-core web machine; 25k = 25,000 objects of one model; s)
+
+| | empty project | 25k objects |
+| --- | --- | --- |
+| a built-in hall, first in the project (its looks' materials made) | 1.8 | 7.4 |
+| a built-in hall again (Replace) | 0.5 | 0.6 |
+| save (with a DXF plan) | 0.02 | 0.03 |
+| use a saved one with its DXF plan (Replace) | 0.8 | 0.8 |
+| Add a second one | 0.14 | 3.0 |
+| read another project's list | 0.05 | 1.2 |
+| bring its workshop + plan into a new project | 3.4 (build 2.6, plan 0.7) | 8.8 (build 6.9, plan 0.7) |
+
+The bring's and the first hall's time is the maker's first build in a project (0621's materials, ~1.5 s, and new
+objects at 25k – the 0498 floor), not the preset's: a second use in the same project is 0.5–0.8 s. The prep's 3.4 s /
+1.6 s were on another day's machine.
+
+**Open, for 0625c (Add model from project…)**
+- `copy.keep_listing` keeps only scenes **with models**: a project whose scene has only a workshop says "has no
+  models" – 0625c must keep scenes with a `workshop` key.
+- The workshop's door models (0622a, root `fr-ws-doors` "Workshop doors") are listed as a model of the scene, in the
+  saved list and the background read alike – 0625c should leave them out of the models (they come with the workshop).
+- Without the add-on (the background read of an older project) only the workshop's text is listed, not its plan's
+  choices: it comes without its plan (said in the docstring).
+
+**Runs:** 3 – one `[full run]` (green, 10.1 min, 151 jobs), the catch-up after the claim (ran full: `main` had brought
+shared files; green, 12.8 min, 152 jobs), and a docs run for the fast-forward (only task files had come in from
+`main` meanwhile). No red run. No subagents. Release 0.2.572 published and offered to the apps.

@@ -302,17 +302,10 @@ def use_environment(context, item) -> str:
 # ---------------------------------------------------------------------------------------------- props
 
 
-def use_prop(context, item):
-    scene = context.scene
-    from . import props_place, surroundings
-    if not scene.fresing.props_visible:
-        scene.fresing.props_visible = True
-    if item.builtin:
-        ob = surroundings.add_prop(scene, item.code)
-        moved = props_place.place(scene, ob)
-        LAST["scale"] = None
-        _select(context, ob)
-        return f"Added {item.name}" + (": the camera moved back so it is in the picture" if moved else "")
+def prop_collection(item):
+    """A library prop's collection "FR lib <name>" – appended once (its objects, pictures packed), its foot in the
+    middle of its bottom (``instance_offset``), stamped ``fr_lib`` with its key and size. Task 0628b: the plants scatter
+    it as it is (``maker_scatter.add_prop_layer``), so the stamp stays on what renders."""
     coll = _found("collections", item)
     if coll is None:
         objs = _append(item.file, "objects")     # a library's asset file holds that one asset: all its objects
@@ -326,6 +319,21 @@ def use_prop(context, item):
         coll["fr_asset_sha"] = item.sha256 or ""
         coll["fr_size"] = list(hi - lo)
         _stamp([coll] + objs, item)
+    return coll
+
+
+def use_prop(context, item):
+    scene = context.scene
+    from . import props_place, surroundings
+    if not scene.fresing.props_visible:
+        scene.fresing.props_visible = True
+    if item.builtin:
+        ob = surroundings.add_prop(scene, item.code)
+        moved = props_place.place(scene, ob)
+        LAST["scale"] = None
+        _select(context, ob)
+        return f"Added {item.name}" + (": the camera moved back so it is in the picture" if moved else "")
+    coll = prop_collection(item)
     size = list(coll.get("fr_size", (1.0, 1.0, 1.0)))
     ob = bpy.data.objects.new(item.name[:63], None)
     ob.instance_type = "COLLECTION"

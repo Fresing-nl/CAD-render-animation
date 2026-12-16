@@ -1,6 +1,6 @@
 # 0532d – Cable-lay L3: the bend and the pull along the whole cable, the cut-away that shows the touch-down
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0532d-cable-along`
+**Who:** worker · **Status:** running (15 Dec) · **Branch:** `claude/sweet-cannon-nicsh0`
 **Started by:** lead, 15 Dec 2026 (study 0532 picked 5 Dec 23:53 – pick 3 warn ★, pick 4 stations ★, notes n1, n4, n6;
 0550 rows 18 + 22; prep 0532d 11 Dec)
 **Model:** Opus · effort High (piece C: Opus · Medium; piece D: Sonnet · Medium – see Design). (TASKS.md's row says
