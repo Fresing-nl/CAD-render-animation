@@ -994,7 +994,7 @@ def stress_click_level(ctx):
 
 
 @stress_line("stress.pick_list", "Stress model: Alt+click Pick from list – open and show a level, ms", 3, 15,
-             requires=("stress.import_normal",), since="next",
+             requires=("stress.import_normal",), since="0.2.581",
              what="Alt+click without a mouse (task 0553c): rays at 8 of the model's deepest parts from 3 sides, each opens "
                   "the list (every part on the ray front to back, the rows), right after the list's own pick of the part "
                   "before; then resting on level 1 of 3 of them shows its parts (Tint + edges, the first time and again)",
