@@ -215,6 +215,20 @@ Save to Company / Department / Mine; and the Settings choice of which table is i
 
 ---
 
+## Report (0657c)
+
+**What changed:** NEW `core/sling_draft.py` (the table while edited: rows, Default tick, lengths text, refusals in words,
+`save` raises the version, read-only folder said so), `blender/ops_sling_tables.py` (the window `fresing.sling_tables`,
+its values `get`/`set` onto the draft, small button operators, the "in use" and "open" menus, Settings > General >
+Sling colours and sizes + Edit…), `blender/ui_sling_tables.py` (the drawing). The setting `sling_table` is 0657b's.
+**Tested:** `tests/test_sling_draft.py` (22), `tests/test_sling_tables_window.py` (10: window values = draft, save →
+library reads it, version 2 with the same id, broken row refused, read-only folder, Settings choice); frozen Client-view
+lists, colour inventory and settings-sections lists updated. Not seen on screen (no real window in the bpy module): 0657d's real-app test and pictures.
+**Runs:** 3 – `[full run]` green; after merging main (0657b declared `sling_table` too → mine removed) the full run's only red piece was real-app `switch` (load-sensitive: fails the same way on main's own code with 4 busy processes), green on the 5th try of that job.
+**Open:** the gear window's header ▾ → table window (no such menu in `ui_gear.py` yet – 0657d / 0657b); window never seen by eye.
+
+---
+
 # 0657d – Company sling tables: visible
 
 **Who:** worker · **Status:** waits for 0657b and 0657c · **Branch:** `task/0657d-sling-tables-visible`
