@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.577 – 16 Dec 2026 – Surroundings first, the machine later (task 0746)
+
+- **Surroundings maker without a model**: a workshop made in an empty project now stands round the middle of the
+  world, so a model imported later lands inside it. After that first import the message says which room it stands in,
+  or to use **Place the machine** when it is outside.
+- **A terrain without a model** has no pad yet; the first machine you import gets its level pad by itself (one Ctrl+Z
+  takes the machine and the pad away). The pad line says what is true: no pad yet, on its pad, or moved off it.
+- **The side panel agrees with itself**: **1 Import** counts machines only ("no model yet" – the workshop's doors and
+  cranes are not counted). The doors and cranes light up **4 Motion** and **6 Animation**; any place lights up
+  **5 Scene & Render** and **7 Render queue**; **2 Structure**, **3 Looks** and **8 Lifting plan** wait for a machine.
+- **Make > Picture**, **Animation** and **Queue** render the place alone, the camera framing the workshop or the ground.
+  Product video, turntable, 3D page, instructions and exploded views still need a machine.
+
 ## 0.2.576 – 16 Dec 2026 – Workshops in Add model from project (task 0625c)
 
 - **1 Import > Add model from project…**: **Saved workshops** – the workshops saved in your Surroundings folders, each

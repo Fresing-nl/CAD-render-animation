@@ -2111,7 +2111,7 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
-@line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "next",
+@line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
            "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "
            "(processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands "
