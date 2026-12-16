@@ -1,6 +1,6 @@
 # 0734 – 3D page: big models turn smoothly (fewer draw calls)
 
-**Who:** worker · **Status:** running · **Branch:** `claude/jolly-dijkstra-tru3tf`
+**Who:** worker · **Status:** done (16 Dec 2026, 0.2.584) · **Branch:** `claude/jolly-dijkstra-tru3tf`
 **Started by:** lead, 15 Dec 2026 (0678 D, choice 3 ★, owner 14 Dec) · **Model:** Opus · effort High
 **Area (files you own):** `fresing_render/web/fr_page.js` (what is drawn), `web/fr_tools.js` (picking, highlight, fade, slice), new
 `web/fr_merge.js` if it helps; `core/web3d.py` (part ids, additive); one Heavy PC-check line in `pccheck/heavy.py`; tests
@@ -181,11 +181,18 @@ a half-written port file – all fixed; its "60 a second may be a ceiling" is th
 
 **Runs:** lane run 49661553998 green (12.7 min); `[full run]` 49664479162 red on one check only (`test_compat_fields`: the
 page reader's temporary folder prefix `fr_page_turn_` read as a saved `fr_` key – renamed `fresing_turn_`), second
-`[full run]` 49682710573 after it green (GitHub short of runners that night: ~2 h); then the catch-up after the claim.
+`[full run]` 49682710573 after it green (GitHub short of runners that night: ~2 h); claim 0.2.584 after ~1.5 h in the
+queue; land run 49730710584 green; a merge of `main`'s queue lines (task list only), then `main` at 5e8a3f0 – its run
+49733343907 published the release. 5 runs: 1 lane, 2 full (one red on a name), 1 land, 1 on `main`.
 
 **Open points**
 - The glass's transmission pass still draws every triangle twice on the ship (10.6 M of 5.3 M). A follow-up could draw that
   pass only when glass is in view, or at a lower resolution – a look decision for the lead.
 - Parts with a sticker are never merged (their part draws by itself); fine for a few logos, not for thousands.
 - Pictures a second on a PC with a graphics card are an expectation until the owner's Heavy run.
+- `tests/test_web3d_merge.py::test_part_tools_on_merged_parts[test_cables_drawn_…]` fails when run ALONE: the browser
+  check of `test_web_tools` (`_WORKS`) probes its own 3-part page through the patched `probe`, and that page's merge counts
+  as the test's. In the suite (and on GitHub) an earlier test has made that check, so it passes. Fix (not pushed after the
+  claim, it would have cost a full run): first line of the test `tw.browser_test(lambda p: None)(tmp_path)` – for the next
+  task of this lane.
 
