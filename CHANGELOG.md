@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.574 – 16 Dec 2026 – Ctrl+Z after every button that changes the project (task 0722)
+
+- **Undo**: 19 buttons that changed the project without an undo step now have one – among them Re-bake, Bake coolant,
+  Make / Delete the fine sea, Start the time estimate, Learn's View and Show me, Save the toolpath as…, the Toolbox's Start, Export / Use a profile and the Search window's buttons; a lesson that stops half way and a stopped re-bake push a step too.
+  Ctrl+Z after them goes back one step and Blender keeps running.
+- **Lifting gear**: in a project whose gear canvas names a load that is no longer there, one Ctrl+Z is one step again
+  (it took up to 6).
+- A new automatic check reads every button and fails when one changes the project without an undo step.
+
 ## 0.2.573 – 16 Dec 2026 – Company sling tables – the groundwork (task 0657a)
 
 - **Lifting gear**: a sling between two colour steps (for example 2.5 t) is drawn in its step's colour – green – in the

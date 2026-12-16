@@ -157,7 +157,7 @@ class FRESING_OT_make_estimate_start(bpy.types.Operator):
     """Starts it as it is, with the time said above"""
     bl_idname = "fresing.make_estimate_start"
     bl_label = "Start"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     token: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 

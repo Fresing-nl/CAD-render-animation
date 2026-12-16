@@ -117,7 +117,17 @@ an apron's top there (hidden by the slab).
 
 # 0630b – Buildings in the Outdoor tab
 
-**Who:** worker · **Status:** open · **Branch:** `task/0630b-buildings-outdoors` · **Model:** Opus · effort Medium
+## Lead's addition (16 Dec 2026, owner 01:15: "easily moving a building in the … 3d viewport should be very easy")
+
+- **Starts after 0628c, 0631c and 0746 are merged** (all three change `ui_maker_outdoor.py`; 0746 also `maker_terrain.py` and
+  `maker_doors.py`). It goes **before 0629c**, which changes the same step file.
+- **Read `tasks/0756/MOVE.md`** (study 0756, part A) when it is on `main`; what it says about the gesture goes before the line "Move / Turn"
+  below. If it is not there yet: the user takes hold of the building itself in the 3D view and drags it, with no button first; its outline
+  follows the pointer at once, walls and ground follow on release; Esc puts it back; one undo step.
+- **The same drag works on the Workshop tab** for a whole building (there is none today: only corners and mezzanines).
+- Slopes, neighbours and the line where wall and ground meet stay as 0630a built them; study 0756 part B brings what comes after.
+
+**Who:** worker · **Status:** open – waits: 0628c, 0631c, 0746 merged · **Branch:** `task/0630b-buildings-outdoors` · **Model:** Opus · effort Medium
 (guide text Sonnet) · **Area:** `blender/maker_site.py`, `blender/ops_maker_site.py` (new), `ui_maker_outdoor.py`
 (a step), `maker_terrain.py` (one import + sync calls), `maker_doors.py` (one line: the level), `core/workshop_looks.py`
 (asphalt), the usual visible bits

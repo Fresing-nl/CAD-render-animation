@@ -97,8 +97,8 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
 | **Side panel** | One function open at a time, Lines and shaded rows ([how the side panel looks](#side-look)), keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
-| **Colours** | The app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
-| **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Colours**) |
+| **Look** | Dark, Fresing Light or Follow Windows; the app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
+| **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Look**) |
 | **Backups** | The [automatic backups](#backups): on/off, every how many minutes, how many are kept |
 | **Updates** | The check at start-up, **Check now**, the installed version, the last result; a newer **Fresing assets pack** with **Download** ([below](#assets-update)) |
 | **My usage** | What the app counted about your work ([below](#my-usage)) |
@@ -106,8 +106,8 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 <img class="panel" src="img/settings_general.png" alt="Fresing Settings, tab General: the tabs along the top, template, rule set, workspace for new projects">
 <img class="panel" src="img/settings_panel.png" alt="Fresing Settings, tab Side panel: sections, How it works, the favourites bar and the questions about unused panels">
-<img class="panel" src="img/settings_colours.png" alt="Fresing Settings, tab Colours: the four colours, your own colour, the highlight colour, Back to Fresing Green">
-<img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, Play on, the colour on Colours">
+<img class="panel" src="img/settings_colours.png" alt="Fresing Settings, tab Look: Dark / Fresing Light / Follow Windows, the four colours, your own colour, the highlight colour, Back to Fresing Green">
+<img class="panel" src="img/settings_lessons.png" alt="Fresing Settings, tab Lessons: button, folded section, part, Play on, the colour on Look">
 <img class="panel" src="img/settings_backups.png" alt="Fresing Settings, tab Backups: the switch and the three numbers">
 <img class="panel" src="img/settings_updates.png" alt="Fresing Settings, tab Updates: check at start-up, Check now, the installed version, the Fresing assets pack box">
 <img class="panel" src="img/settings_locations.png" alt="Fresing Settings, tab Locations: set-up files, Different from standard, a fold per kind with its folders">
@@ -317,7 +317,7 @@ colours (never in a project); a company's set-up file may bring them:
 At first: **Structure** = Selection, **groups** and **welds** = Edges only, every other list = Tint + edges.
 **Reset to standard** puts these back.
 
-<img class="small" src="img/settings_part_show.png" alt="Fresing Settings, Colours: Show a row's parts – one look per kind of list, Reset to standard">
+<img class="small" src="img/settings_part_show.png" alt="Fresing Settings, Look: Show a row's parts – one look per kind of list, Reset to standard">
 
 <img class="small" src="img/view_part_show_looks.png" alt="The test crane's orange boom and pedestal shown in the five looks: Tint + edges, Edges only, Tint only, See-through, Rest faded">
 

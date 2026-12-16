@@ -8,6 +8,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
@@ -191,15 +193,15 @@ def test_adding_and_resizing_on_a_big_file_touches_only_its_own():
         many.append(o)
     bpy.context.view_layer.update()
     before = {o.name: o.data.name for o in many[::97]}
-    t = time.perf_counter()
+    t = steady.start(steady.own_cpu)                      # task 0745b: this thread's processor time, on the yardstick (the three that are checked)
     ob = SM.add(sc, core.Choices(style=S.HMI, diagonal_in=15.6, mount=core.FLAT))
-    TIMES["add (20000 parts)"] = add = time.perf_counter() - t
-    t = time.perf_counter()
+    TIMES["add (20000 parts)"] = add = steady.since(t)
+    t = steady.start(steady.own_cpu)
     SM.add(sc, core.Choices(what=core.WALL, cols=3, rows=3, mount=core.FLAT))
-    TIMES["add a second (20000 parts)"] = second = time.perf_counter() - t      # the standby text's font read once
-    t = time.perf_counter()
+    TIMES["add a second (20000 parts)"] = second = steady.since(t)      # the standby text's font read once
+    t = steady.start(steady.own_cpu)
     ob.fresing_screen_model.size = "21"
-    TIMES["resize (20000 parts)"] = size = time.perf_counter() - t
+    TIMES["resize (20000 parts)"] = size = steady.since(t)
     t = time.perf_counter()
     bpy.context.view_layer.update()
     TIMES["update after (20000 parts)"] = time.perf_counter() - t
