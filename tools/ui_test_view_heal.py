@@ -143,13 +143,30 @@ def ev(t, v):
     view()[0].event_simulate(type=t, value=v, x=x, y=y)
 
 
+def wall_point():
+    """Where a level line from the front meets the hall's front wall (task 0746 put the workshop round the origin)."""
+    if "wall" not in S:
+        sc = bpy.context.scene
+        dg = bpy.context.evaluated_depsgraph_get()
+        lo, hi = hall_box()
+        for x in (lo.x + 3.0, hi.x - 3.0, (lo.x + hi.x) / 2.0 + 4.0):
+            hit = sc.ray_cast(dg, Vector((x, lo.y - 50.0, 2.5)), Vector((0.0, 1.0, 0.0)))
+            if hit[0] and abs(hit[2].y) > 0.9:
+                S["wall"] = Vector(hit[1])
+                break
+        else:
+            S["wall"] = Vector(((lo.x + hi.x) / 2.0, lo.y, 2.5))
+        log(f"the front wall at {tuple(round(v, 3) for v in S['wall'])}")
+    return S["wall"]
+
+
 def at_the_wall(distance):
-    """The main view level, looking at the hall's front wall (y = 0) from ``distance`` in front of it."""
+    """The main view level, looking at the hall's front wall from ``distance`` in front of it."""
     _w, _area, region = view()
     rv3d = region.data
     rv3d.view_perspective = "PERSP"
     rv3d.view_rotation = Euler((math.radians(90), 0.0, 0.0)).to_quaternion()
-    rv3d.view_location = Vector((3.0, -0.15, 2.5))
+    rv3d.view_location = wall_point()
     rv3d.view_distance = distance
     redraw()
 
@@ -160,7 +177,8 @@ def broken(near, distance):
     rv3d = region.data
     rv3d.view_perspective = "PERSP"
     rv3d.view_rotation = Euler((math.radians(80), 0.0, math.radians(20))).to_quaternion()
-    rv3d.view_location = Vector((15.0, 7.5, 3.5))
+    lo, hi = hall_box()
+    rv3d.view_location = (lo + hi) / 2.0
     rv3d.view_distance = distance
     area.spaces.active.clip_start = near
     area.spaces.active.clip_end = 10000.0
@@ -201,8 +219,8 @@ def s_workshop():
     f.width, f.depth, f.eaves, f.doors = 30.0, 15.0, 7.0, 1
     with override():
         r = bpy.ops.fresing.ws_make("EXEC_DEFAULT", True)
-    check("A 30 x 15 m workshop is made, no model", r == {"FINISHED"} and bpy.context.scene.fresing.model_count == 0,
-          str(r))
+    check("A 30 x 15 m workshop is made, no model (its doors are no model)",
+          r == {"FINISHED"} and not mod("blender.ui_header")._has_model(bpy.context.scene), str(r))
     check("Not Full access: Blender's keys are quiet", mod("blender.lock").keys_quiet())
     _w, _a, region = view()
     S["mouse"] = (region.x + region.width // 2, region.y + 8)    # the first click into a region only focuses it
@@ -225,7 +243,7 @@ def s_out():
     redraw()
     if not invertible():
         S["bad"].append(("out", S["ticks"]))
-    S["far"] = (eye() - Vector((3.0, 0.0, 2.5))).length
+    S["far"] = (eye() - wall_point()).length
     if S["far"] >= OUT_TO or S["ticks"] >= 165:
         return 0.3
     S["ticks"] += 1

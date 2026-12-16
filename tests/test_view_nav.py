@@ -542,12 +542,25 @@ def test_show_the_whole_model_without_a_model_frames_the_workshop(addon):
 def test_a_workshops_doors_alone_are_not_the_whole_model(addon):
     """The workshop's doors are a model root of their own: with no model imported, Show the whole model frames the
     workshop round them, not one door (found by the real-app test of task 0747)."""
-    from fresing_render.blender import build, ui_header
+    from fresing_render.blender import build, maker_doors, ui_header
     _hall(addon, kind_model=False)
+    root = bpy.data.objects.new("Workshop doors", None)                       # the doors' model root (task 0746:
+    addon.collection.objects.link(root)                                        # it counts in model_count)
+    root[build.PROP_ROOT] = True
+    root[maker_doors.ROOT_TAG] = True
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(5.0, 0.5, 1.5))        # a door in the front wall
-    bpy.context.object[build.PROP_KIND] = sorted(build.MODEL_KINDS)[0]
+    door = bpy.context.object
+    door[build.PROP_KIND] = sorted(build.MODEL_KINDS)[0]
+    door.parent = root
     bpy.context.view_layer.update()
-    assert addon.fresing.model_count == 0 and ui_header.whole_model_box(addon) is not None
+    assert ui_header.whole_model_box(addon) is not None and not ui_header._has_model(addon)
     space, rv3d, area = _owners_view()
     assert ui_header.show_whole(addon, area, rv3d)
     assert (Vector(rv3d.view_location) - Vector((15.0, 7.5, 3.5))).length < 1e-3
+    # a real model beside the workshop: the model is what is shown whole
+    del root[maker_doors.ROOT_TAG]
+    from fresing_render.blender import panel_cache
+    panel_cache.drop()
+    assert ui_header._has_model(addon)
+    assert ui_header.show_whole(addon, area, rv3d)
+    assert (Vector(rv3d.view_location) - Vector((5.0, 0.5, 1.5))).length < 1e-3

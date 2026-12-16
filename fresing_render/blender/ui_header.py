@@ -278,7 +278,7 @@ def show_whole(scene, area, rv3d) -> bool:
 
     from ..core import view_nav
     box = whole_model_box(scene)
-    if not _model_count(scene):
+    if not _has_model(scene):
         # no model imported: the workshop / terrain the maker made, with whatever else counts as a model (its own
         # doors are a model root of their own – framed alone they showed one door, task 0747)
         made = made_surroundings_box(scene)
@@ -305,11 +305,13 @@ def show_whole(scene, area, rv3d) -> bool:
     return True
 
 
-def _model_count(scene) -> int:
+def _has_model(scene) -> bool:
+    """A model besides the workshop's own doors (task 0747: since task 0746 the doors' root counts in model_count)."""
+    from . import maker_doors, panel_cache
     try:
-        return int(scene.fresing.model_count)
-    except (AttributeError, TypeError, ValueError):
-        return 1
+        return any(not r.get(maker_doors.ROOT_TAG) for r in panel_cache.model_roots(scene))
+    except (AttributeError, ReferenceError, RuntimeError):
+        return True
 
 
 def _clip_floor(space, rv3d) -> None:
