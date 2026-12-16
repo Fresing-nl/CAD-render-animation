@@ -1,0 +1,137 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "left_behind": "Left behind: 'WHEEL' stays where it was when 'Trolley' moves",
+ "limits": {
+  "outside": [
+   "'Boom' stands at 50\u00b0, beyond its limits (-1.5\u00b0 \u2026 37.6\u00b0)"
+  ],
+  "min_above_max": [
+   "'Boom': the lowest value (40\u00b0) is above the highest (10\u00b0) \u2013 the two are the wrong way round \u2013 and 2 more remarks like it"
+  ],
+  "the_app_reads_them_as": [
+   10.0,
+   40.0
+  ]
+ },
+ "clash_on_the_way": {
+  "quick_fine_ms": 193.0,
+  "quick_ms": 510.0,
+  "full_check_s": 10.19,
+  "quick_says": "Runs into something on the way: 'BOOM' goes 250 mm into 'BASE' at 35\u00b0 \u2013 and 8 more pairs",
+  "quick_pairs": [
+   [
+    "BASE",
+    "BOOM"
+   ],
+   [
+    "BASE",
+    "TROLLEY"
+   ],
+   [
+    "BASE",
+    "WHEEL"
+   ],
+   [
+    "BOOM",
+    "COVER"
+   ],
+   [
+    "BOOM",
+    "PEDESTAL"
+   ],
+   [
+    "COVER",
+    "TROLLEY"
+   ],
+   [
+    "COVER",
+    "WHEEL"
+   ],
+   [
+    "HYDRAULIC CYLINDER.ROD",
+    "PEDESTAL"
+   ],
+   [
+    "HYDRAULIC CYLINDER.ROD",
+    "PEDESTAL.LUFF.PIN"
+   ]
+  ],
+  "full_pairs": [
+   [
+    "BASE",
+    "BOOM"
+   ],
+   [
+    "BASE",
+    "TROLLEY"
+   ],
+   [
+    "BASE",
+    "WHEEL"
+   ],
+   [
+    "BOOM",
+    "COVER"
+   ],
+   [
+    "BOOM",
+    "HYDRAULIC CYLINDER.BARREL"
+   ],
+   [
+    "BOOM",
+    "PEDESTAL"
+   ],
+   [
+    "BOOM.LUFF.PIN",
+    "HYDRAULIC CYLINDER.BARREL"
+   ],
+   [
+    "COVER",
+    "TROLLEY"
+   ],
+   [
+    "COVER",
+    "WHEEL"
+   ],
+   [
+    "HYDRAULIC CYLINDER.BARREL",
+    "HYDRAULIC CYLINDER.ROD"
+   ],
+   [
+    "HYDRAULIC CYLINDER.ROD",
+    "PEDESTAL"
+   ],
+   [
+    "HYDRAULIC CYLINDER.ROD",
+    "PEDESTAL.LUFF.PIN"
+   ]
+  ],
+  "in_both": 9,
+  "only_quick": [],
+  "only_full": [
+   [
+    "BOOM",
+    "HYDRAULIC CYLINDER.BARREL"
+   ],
+   [
+    "BOOM.LUFF.PIN",
+    "HYDRAULIC CYLINDER.BARREL"
+   ],
+   [
+    "HYDRAULIC CYLINDER.BARREL",
+    "HYDRAULIC CYLINDER.ROD"
+   ]
+  ],
+  "pair_tests": 71
+ },
+ "rod_stroke": {
+  "crane": "Rod past its stroke: 'Luffing cylinder' has to come out 686 mm when 'Boom' is at 35\u00b0, its stroke is 500 mm \u2013 the rod leaves the barrel",
+  "linkage_as_made": "Rod past its stroke: 'Lift cylinder' has to come out 621 mm when 'Scissor lift drive' is at 75\u00b0, its stroke is 182 mm \u2013 the rod leaves the barrel \u2013 only beyond what the film and the lead motions use (0\u00b0 \u2026 15\u00b0); its limits allow it",
+  "linkage_film_to_2m": "Rod past its stroke: 'Lift cylinder' has to come out 258 mm when 'Scissor lift drive' is at 26.8\u00b0, its stroke is 182 mm \u2013 the rod leaves the barrel"
+ },
+ "against": {
+  "two_steps": "Two motions work against each other: 'Boom goes up' (step 1) and 'Boom back down' (step 2) both move 'Boom' between 1 s and 2 s \u2013 the later one takes over",
+  "two_rows": "Two rows work against each other: Two \u201cBoom\u201d bars both move Boom between 0 % and 100 %: from 0 % the later bar (\u201cBoom\u201d) has it.",
+  "step_on_a_follower": "The step 'Trolley' of 'Boom and trolley' moves 'Trolley', but 'Trolley' follows 'Boom' and moves with it: the step does nothing \u2013 move 'Boom' instead"
+ }
+}
