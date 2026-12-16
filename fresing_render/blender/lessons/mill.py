@@ -11,7 +11,7 @@ from __future__ import annotations
 import bpy
 
 from ...core import cnc_run
-from ..lesson import METRIC_NOTE, Lesson, Step, import_model, lesson
+from ..lesson import METRIC_NOTE, Lesson, Step, import_model, lesson, own_jobs
 
 STOCK = "STOCK 200x200x40"
 BIT = "END MILL D10"
@@ -91,10 +91,11 @@ def _axes_why(scene) -> str:
             continue
         c = _sign(scene, part, d)
         if c < -0.98:
-            return f"'{j.name}' points the other way: click Flip (4 Motion > Joints) – or Do it for me"
+            return (f"'{j.name}' points the other way: click Flip (beside Axis, 4 Motion > Joints > Set-up) – or Do "
+                    "it for me")
         if c <= 0.98:
             return (f"'{j.name}' does not run along the machine's {name} axis: click a flat face square to the way "
-                    f"it moves (Set axis in 4 Motion > Joints) – or Do it for me")
+                    f"it moves (the eyedropper beside Axis, 4 Motion > Joints > Set-up) – or Do it for me")
     return ""
 
 
@@ -220,6 +221,18 @@ def _save(scene):
         raise RuntimeError(f"Save scene returned {res}")
 
 
+def _anim_starts(scene) -> bool:
+    """An animation that starts from a saved scene (task 0766, helper B: the + left Start scene "As the model is
+    now" while the card said it starts from the saved scene)."""
+    return any(a.start_shot for a in scene.fresing.animations)
+
+
+def _anim_why(scene) -> str:
+    if len(scene.fresing.animations) and not _anim_starts(scene):
+        return f"Not yet: its Start scene reads As the model is now – pick '{SCENE}' there"
+    return ""
+
+
 def _animation(scene):
     s = scene.fresing
     if s.shots.get(SCENE) is not None:
@@ -286,17 +299,32 @@ def _cut_done(scene) -> bool:
     """The plunge and the slot: a step that takes the head DOWN on Z and one that moves the table along X (task 0446,
     pilot 1: any two Move joint steps counted)."""
     m = _cut_moves(scene)
-    return any(v < -0.005 for v in m.get("Z", ())) and any(abs(v) > 0.01 for v in m.get("X", ()))
+    return any(_plunge(v) for v in m.get("Z", ())) and any(_slot(v) for v in m.get("X", ()))
+
+
+def _plunge(v: float) -> bool:
+    """A plunge of about the card's 25 mm (task 0766, helper B: any move counted)."""
+    return -0.040 <= v <= -0.010
+
+
+def _slot(v: float) -> bool:
+    """A slot of about the card's 60 mm (task 0766, helper B: To left at 390 mm counted – a cut off the block)."""
+    return 0.040 <= abs(v) <= 0.090
 
 
 def _cut_why(scene) -> str:
     m = _cut_moves(scene)
     if not m and _joint_steps(scene) == 0:
         return ""
-    if not any(v < -0.005 for v in m.get("Z", ())):
+    z, x = m.get("Z", ()), m.get("X", ())
+    if not any(v < -0.005 for v in z):
         return "no step takes the head down on Z yet (Z −25 mm: with Z's arrow up, down is minus)"
-    if not any(abs(v) > 0.01 for v in m.get("X", ())):
+    if not any(_plunge(v) for v in z):
+        return "the Z step goes too far or not far enough: set its To to −25 mm"
+    if not any(abs(v) > 0.01 for v in x):
         return "no step moves the table along X yet (X 60 mm)"
+    if not any(_slot(v) for v in x):
+        return "the X step goes too far or not far enough: set its To to 60 mm (the slot stays in the block)"
     return ""
 
 
@@ -325,7 +353,7 @@ def _still(scene):
 
 
 def _still_told(scene) -> str:
-    jobs = [j for j in scene.fresing.queue if j.kind == "STILL"]
+    jobs = [j for j in own_jobs(scene) if j.kind == "STILL"]
     if not jobs:
         return ""
     q = {"draft": "Draft", "preview": "Preview", "final": "Final", "best": "Best"}.get(jobs[-1].quality, "")
@@ -385,7 +413,8 @@ MILL = lesson(Lesson(
              do=lambda sc: _tour()._look("PRODUCT"),
              done=lambda sc: _look_is(sc, "PRODUCT")),
         Step("joints.slide", "The axes: three slide joints",
-             "Add slide joint three times: the saddle along Y, the table along X, the head along Z.",
+             "Add slide joint three times, each time clicking a flat face square to the way the part moves: the "
+             "saddle's front face (Y – then Flip, Y points to the back), the table's left end (X), the head's top (Z).",
              more="A flat face gives the direction straight out of it: click a face square to the way the part moves "
                   "(Flip turns an arrow round). Y points to the back, X to the left, Z up – on this machine the table "
                   "carries the block, so a positive X moves the tool to the right on the block, as on the machine. "
@@ -424,8 +453,9 @@ MILL = lesson(Lesson(
              f"Save scene keeps the close-up, the look and what is hidden ('{SCENE}').",
              do=_save, done=lambda sc: len(sc.fresing.shots) > 0),
         Step("animation.add", "An animation",
-             "The + in 6 Animation makes an empty animation that starts from your saved scene.",
-             do=_animation, done=lambda sc: len(sc.fresing.animations) > 0),
+             f"The + in 6 Animation makes an empty animation; set its Start scene to '{SCENE}', the scene you "
+             "saved.",
+             do=_animation, done=_anim_starts, why=_anim_why),
         Step("animation.joint_step", "The cut: two steps",
              "Two Move joint steps: Z down 25 mm in 0.8 s (the plunge), then X 60 mm along in 1.6 s (the slot) – "
              f"about {SPEED_UP} x faster than a real cut, so the video stays short. A real cut: "
@@ -441,7 +471,7 @@ MILL = lesson(Lesson(
         Step("queue.still", "A picture of the cut",
              "At the end of the time line: Current view in 7 Render queue adds a picture of the cut (the lesson's "
              "is a quick Draft); Start queue renders it.",
-             do=_still, done=lambda sc: any(j.kind == "STILL" for j in sc.fresing.queue), told=_still_told,
+             do=_still, done=lambda sc: any(j.kind == "STILL" for j in own_jobs(sc)), told=_still_told,
              view=False,
              point={"panel": "FRESING_PT_queue", "button": "fresing.queue_add", "text": "Current view"}),
         Step("poses.realistic", "Take it apart",

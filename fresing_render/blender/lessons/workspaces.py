@@ -73,8 +73,8 @@ lesson(Lesson(
                   'the clash check.',
              do=_pick('CNC & machining'), done=_in("cnc", 'CNC & machining')),
         Step("cnc.machine", 'The CNC machine: axes from the model',
-             "4 Motion > CNC machine: Find axes makes the X, Y and Z joints and the spindle from the machine's "
-             'parts – then a G-code program can run on it.',
+             "4 Motion > CNC machine: once the machine's slides are joints (4 Motion > Joints), Find the axes takes "
+             'them as X, Y and Z, with the spindle – then a G-code program can run on it.',
              more='Milling shows the workpiece being cut while the program runs; Make a toolpath writes a program'
                   ' for you.',
              **read_step("ws_cnc.look")),
@@ -170,8 +170,8 @@ lesson(Lesson(
                   ' load and its CoG, hook to here, crane use.',
              do=_pick('Lifting plans'), done=_in("lifting", 'Lifting plans')),
         Step("lifting.place", 'Place a crane',
-             'Lifting > Equipment: pick a crane from the library and place it beside the load; the checks follow '
-             'every move.',
+             '8 Lifting plan > Start the Lifting plan…: then pick a crane from the library and place it beside the '
+             'load; the checks follow every move.',
              more='The plan\'s words say what was checked and with which numbers – never "safe".',
              **read_step("ws_lifting.look")),
         Step("panel.workspace", "Back to All functions",
@@ -239,7 +239,7 @@ lesson(Lesson(
                   'cameras and camera paths, labels, video finishing and the render queue.',
              do=_pick('Animator'), done=_in("animator", 'Animator')),
         Step("animation.labels", 'Labels that point at parts',
-             '5 Scene & Render > Labels: a label with a line to a part, which follows the part through the video.',
+             '6 Animation > Labels: a label with a line to a part, which follows the part through the video.',
              more='Each label can fade in and out at its own time in the animation.',
              **read_step("ws_animator.look")),
         Step("panel.workspace", "Back to All functions",
@@ -278,7 +278,7 @@ lesson(Lesson(
     'Welding is for welds on a model and pictures of them: placement, types, looks, finish and rust.',
     [
         Step("panel.more_workspaces", "Switch to Welding",
-             'Click Workspace (left panel) and pick Welding. Motion, CNC, cables and video are hidden.',
+             'Click Workspace (left panel) and pick Welding. CNC, cables, animation and video are hidden.',
              more='Welding is for welds on a model and pictures of them: placement, types, looks, finish and '
                   'rust.',
              do=_pick('Welding'), done=_in("welding", 'Welding')),
@@ -328,7 +328,8 @@ lesson(Lesson(
                   'labels, picture cards, music, brand kit, watermark, title and captions, render queue.',
              do=_pick('Video producer'), done=_in("video", 'Video producer')),
         Step("animation.music", 'Music',
-             '6 Animation > Music: a music track under the video, faded in and out.',
+             '6 Animation > Music (it shows once the project has an animation): a music track under the video, '
+             'faded in and out.',
              more='Title and end cards, captions and the brand kit are beside it.',
              **read_step("ws_video.look")),
         Step("panel.workspace", "Back to All functions",
@@ -350,7 +351,8 @@ lesson(Lesson(
                   'light, camera, picture, turntable and the 3D page.',
              do=_pick('Houses'), done=_in("houses", 'Houses')),
         Step("house.import", 'A house from House Planner',
-             '1 Import > House: the house House Planner made comes in on its plot, with its rooms and light.',
+             '5 Scene & Render > House from House Planner: the house House Planner made comes in on its plot, '
+             'with its rooms and light.',
              more='Weather and time of day show it at sunrise, at noon or in the rain.',
              **read_step("ws_houses.look")),
         Step("panel.workspace", "Back to All functions",

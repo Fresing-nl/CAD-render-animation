@@ -80,8 +80,8 @@ lesson(Lesson(
                   "the next useful step for this project. The arrow at the top folds the panel to a thin strip.",
              **read_step("basics_app.left")),
         Step("panel.sections", "The side panel: steps 1 to 8",
-             "Look right: the work goes from top to bottom – 1 Import, 2 Structure, 3 Looks … 7 Render queue. Click a "
-             "title to open it; the tabs All · 1 … 7 show one section.",
+             "Look right: the work goes from top to bottom – 1 Import, 2 Structure, 3 Looks … 7 Render queue, 8 Lifting "
+             "plan. Click a title to open it; the tabs All · 1 … 8 show one section.",
              more="Sections start folded, so the panel stays short. Ctrl+click a title keeps only that one open. Each "
                   "title says how far that step is (\"12 parts\", \"2 joints\").",
              **read_step("basics_app.sections")),
@@ -340,20 +340,20 @@ lesson(Lesson(
              "The test crane is imported: every part in its CAD place, sorted into groups with a look each.",
              more=IMPORT_MORE, do=import_model(BASICS_SET), done=_has_model),
         Step("scene.camera", "A camera",
-             "5 Scene & Render > Cameras: click 3/4 hero, high. The camera frames the whole crane and the view looks "
-             "through it.",
+             "5 Scene & Render > Camera (scroll down to it): click 3/4 hero, high. The camera frames the whole crane "
+             "and the view looks through it.",
              more="Where I look now puts a camera exactly where your view is: turn and zoom until it looks right, "
                   "then click it. Numpad 0 looks through the active camera; turn the view to leave it.",
              do=_camera, done=lambda sc: _cameras(sc) >= 2),
         Step("scene.save", "Save the view as a scene",
-             f"Click Save scene (5 Scene & Render > Saved scenes) and call it \"{MY_VIEW}\": the camera, the pose and "
-             "the look are kept together.",
+             f"Click the + beside the list in 5 Scene & Render > Saved scenes, type the name \"{MY_VIEW}\" over the "
+             "one it suggests and click OK: the camera, the pose and the look are kept together.",
              more="Click a saved scene in the list to go back to it. Render image and the animations can start from "
                   "a saved scene.",
              do=_save_view, done=lambda sc: len(sc.fresing.shots) > 0),
         Step("scene.save", "Back to it later",
-             f"Turn the view anywhere, then click \"{MY_VIEW}\" in Saved scenes: the camera and everything with it "
-             "come back.",
+             f"Change something – hide a part or pick another camera – then click Use on \"{MY_VIEW}\" in Saved "
+             "scenes: its camera, pose and look come back. View > Cameras > Active Camera looks through it.",
              more="Several saved scenes make a set of views for a customer – the Sales workspace shows them first.",
              **read_step("basics_camera.back")),
     ], set=BASICS_SET, chapter=BASICS))
@@ -367,6 +367,11 @@ def _two_cameras(scene):
     for view in ("FRONT", "SIDE"):
         if _cameras(scene) < 3:
             _ok(bpy.ops.fresing.camera_add(view=view), "Add camera")
+
+
+def _side_why(scene) -> str:
+    """After Front the glow moves to Side (task 0766, helper A: it stayed on 3/4 hero, high)."""
+    return "Now click Side as well" if _cameras(scene) == 2 else ""
 
 
 def _anim(scene):
@@ -393,6 +398,14 @@ def _fly(scene):
     b.camera_mode, b.start, b.duration, b.easing = "PATH", 0.0, 4.0, "SMOOTH"
     b.path_look = "MODEL"                         # (Ahead looks along the path: between cameras, past the crane)
     b.name = "The camera flies past the crane"
+
+
+def _fly_why(scene) -> str:
+    """Task 0766 (helper A): Look stayed at Ahead and the flight left the crane out of the picture."""
+    b = _path_step(scene)[1]
+    if b is not None and b.path_look != "MODEL":
+        return "Not yet: set Look to At the model in the camera step, or the crane leaves the picture"
+    return ""
 
 
 def _path_step(scene):
@@ -425,20 +438,23 @@ lesson(Lesson(
              "The test crane is imported: every part in its CAD place, sorted into groups with a look each.",
              more=IMPORT_MORE, do=import_model(BASICS_SET), done=_has_model),
         Step("scene.camera", "Two more cameras",
-             "5 Scene & Render > Cameras: click Front, then Side. Each is a place the camera will fly through.",
+             "5 Scene & Render > Camera (scroll down to it): click Front, then Side. Each is a place the camera "
+             "will fly through.",
              more="The path goes through the cameras in the order of the list. Any camera works, also one made with "
                   "Where I look now.",
-             do=_two_cameras, done=lambda sc: _cameras(sc) >= 3),
+             do=_two_cameras, done=lambda sc: _cameras(sc) >= 3, why=_side_why,
+             point={"panel": "FRESING_PT_camera", "button": "fresing.camera_add", "text": "Front"}),
         Step("animation.add", "An animation",
              "6 Animation: click + beside the animations. A new animation is the list of steps a video plays.",
              more="An animation can hold joint motion, camera moves, labels and more – each a step on its own row.",
              do=_new_anim, done=lambda sc: len(sc.fresing.animations) > 0),
         Step("animation.camera_path", "A camera step: fly a path",
-             "Add step > Camera, set it to Fly a path and Look to At the model: the camera will travel along points "
-             "you give it and keep the crane in the picture.",
+             "Add step > Camera, set it to Fly a path, then set Look to At the model (it starts at Ahead): the camera "
+             "will travel along points you give it and keep the crane in the picture.",
              more="Ride along puts the camera on a moving part; Watch a part keeps a part in the middle while the "
                   "camera stands still.",
-             do=_fly, done=lambda sc: _path_step(sc)[1] is not None),
+             do=_fly, done=lambda sc: _path_step(sc)[1] is not None and _path_step(sc)[1].path_look == "MODEL",
+             why=_fly_why),
         Step("animation.camera_path", "Through your cameras",
              "Click Make path from saved cameras: the path goes through the cameras you made.",
              more="Add this view adds where you look now as the next point; Remove last point and Clear path start "
@@ -448,7 +464,8 @@ lesson(Lesson(
         Step("animation.build", "Build & play",
              "Click Build & play (left panel): the camera flies past the crane.",
              more="Change a step and Build again. Make > Video renders it as a film.",
-             do=_build, done=lambda sc: bool(sc.fresing.anim_baked), play=True),
+             # task 0766 (helper A): the turntable after it builds its own animation – once built counts
+             do=_build, done=seen("basics_animate.built", lambda sc: bool(sc.fresing.anim_baked)), play=True),
         Step("scene.turntable", "A turntable in one click",
              "For a camera that goes once round the model: Make > Turntable – one click makes the animation and "
              "renders it in the background.",
@@ -465,6 +482,9 @@ def _render_view(scene):
     """Render this view at Draft, small (the window's Render with its quickest choice). Without a 3D view (background)
     the active camera stands in for the view, as in the PC check."""
     from .. import ops_render_view
+    why = ops_render_view.busy_line(scene)
+    if why:                                           # task 0766 (helper A): the card said "{'CANCELLED'}"
+        raise L.Refused(why)
     real = ops_render_view.the_view
     if L.main_view() is None and scene.camera is not None:
         stand = ops_render_view.stand_in(scene.camera, 16 / 9)
