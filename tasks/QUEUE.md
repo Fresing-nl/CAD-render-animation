@@ -14,6 +14,7 @@ task 0747 · claude/admiring-euler-czatek · queued 16 Dec 02:30 · seen 16 Dec 
 task 0725 · claude/happy-gates-shq7tv · queued 16 Dec 02:44 · seen 16 Dec 02:56
 task 0553c · claude/serene-wright-47pnyf · queued 16 Dec 02:48 · seen 16 Dec 03:00
 task 0705 · task/0705-units-round-2 · queued 16 Dec 03:00 · seen 16 Dec 03:00
+task 0726 · claude/cad-render-task-0726-gjsok1 · queued 16 Dec 03:05 · seen 16 Dec 03:05
 
 ## Left the queue
 
