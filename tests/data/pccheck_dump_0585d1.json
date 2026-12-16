@@ -2279,7 +2279,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_units",
-   "code": "f8cde62fbe217c35"
+   "code": "98964b89e81324ef"
   },
   {
    "id": "web3d.small",
@@ -2344,6 +2344,22 @@
    "limit": 0.0,
    "fn": "web3d_lead_motions",
    "code": "8b555574af2d14ac"
+  },
+  {
+   "id": "web3d.multi_lift",
+   "title": "Web 3D model: a multi-crane lift on the page – both cranes, the hooks, the load, the shares",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_multi_lift",
+   "code": "14baf3795a6e2a88"
   },
   {
    "id": "web3d.explode",
@@ -3388,6 +3404,22 @@
    "code": "35249afa2ffd4c65"
   },
   {
+   "id": "app.pick_list",
+   "title": "Alt+click: Pick from list – the levels and the parts behind; a row's parts shown, a part behind picked alone",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the test crane: Alt+click is in the 3D view's key map (before Blender's own Select Menu) and the right-click menu offers Pick from list…; a ray at the boom's luff pin (as an Alt+click there) opens the list: the levels from the whole model down to the pin and at least one part behind, front to back; resting on level 1 shows its parts; the first part behind is picked alone; the ms of opening (ray + rows) and of showing level 1",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_pick_list",
+   "code": "427f77f72e27bc41"
+  },
+  {
    "id": "app.menus",
    "title": "Shorter top-bar menus: File, Render, Window and Help hold what the app uses (Blender's help in a sub-menu Blender); Blender's side-panel tabs Tool, View, Animation, Item, glTF Variants hidden; Blender's key settings greyed in the Client view",
    "since": "0.2.270",
@@ -3683,7 +3715,7 @@
     "full"
    ],
    "requires": [],
-   "what": "The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept; a made-up company set-up file in a temporary folder (task 0536c): its preset is the standard of a new user (0,531 in with its comma), read-only, Copy to mine works, a user's own choice wins, and removed it stays as \"(kept)\" – your own units file, set-ups and screen are never touched",
+   "what": "The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, writes 13.5 mm as 0.531 in and 1.61 m as 5′ 3 3/8″, a queued render's units read back, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept; a made-up company set-up file in a temporary folder (task 0536c): its preset is the standard of a new user (0,531 in with its comma), read-only, Copy to mine works, a user's own choice wins, and removed it stays as \"(kept)\" – your own units file, set-ups and screen are never touched",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -4418,6 +4450,22 @@
    "code": "c0f2b468b9a1cd21"
   },
   {
+   "id": "app.view_heals",
+   "title": "A lost 3D view heals itself: one wheel tick puts a view that went blank right again",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0747: views 1 km out turned every way with the near clip of 0.01 mm that made the owner's view go blank (its matrix could not be inverted, every wheel tick raised an error), worked out as Blender does: some are lost, none with the app's near-clip floor. With a window: the main 3D view broken on purpose that way (3 km out), one wheel tick through the app's own operator – the clips put right, no error, the quiet line; the page windows' empty place in the main window – one wheel tick shows the whole crane; the time of the check on a normal tick",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_view_heals",
+   "code": "147f9b4d455d954c"
+  },
+  {
    "id": "make.parts_list",
    "title": "Parts list (CSV)",
    "since": "0.2.430",
@@ -4578,6 +4626,22 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "maker.without_model",
+   "title": "Surroundings maker without a model: the place first, the machine later",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone (processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands inside the hall on a level pad made by the import; judge the empty hall in the picture",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_without_model",
+   "code": "d30807427b2c1fca"
+  },
+  {
    "id": "maker.terrain_photo",
    "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
    "since": "0.2.567",
@@ -4592,6 +4656,38 @@
    "limit": 0.0,
    "fn": "maker_terrain_photo",
    "code": "b8b16449a4f7d6b6"
+  },
+  {
+   "id": "scene.plants",
+   "title": "Surroundings maker: trees, bushes, rocks and grass painted on the ground",
+   "since": "0.2.569",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked out again), the project saved (its plants' points emptied in the file) and opened again (the same plants back, point for point); rendered small (processor, draft) from a low camera: judge green trees and darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, nothing pink or floating",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_plants",
+   "code": "56aa1090d856a4d4"
+  },
+  {
+   "id": "scene.roads",
+   "title": "Roads on the ground: a street, a side street joined to it, a country road",
+   "since": "0.2.570",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn as a ribbon of its own; the ground faces under them hidden, none missing and none showing through (rays straight down, the T-junction included), a point of the side street dragged (the time), saved and opened again; rendered small (processor, draft): judge the grey roads with white lines on the green ground, the side street's kerbs turning onto the street, no green showing through",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "roads_line",
+   "code": "52984d4a64c668a3"
   },
   {
    "id": "app.switch",
@@ -5212,6 +5308,38 @@
    "code": "25f6a0deb04dc04a"
   },
   {
+   "id": "heavy.roads",
+   "title": "Big ground with a long road: add, drag, the view turning",
+   "since": "0.2.570",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m (scaled down 250 m) round the test crane, a country road of about 1 km across it added and one of its points dragged, the project saved; then a second Fresing Render with a window opens it and turns the 3D view round the whole ground (the ground's hole modifier on every tile)",
+   "expected": 90,
+   "shows": "Whether adding and dragging a long road stays quick on this PC (s), the ribbon's size and the ground faces hidden under it, and how smoothly the 3D view turns with the roads' holes in the ground (pictures a second; judged only with a graphics card)",
+   "not_shown": "The road tools of the Surroundings maker (clicking the road's points), a render of the road",
+   "limit": 0.0,
+   "fn": "heavy_roads",
+   "code": "989822b8459c678b"
+  },
+  {
+   "id": "heavy.plants",
+   "title": "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed",
+   "since": "0.2.569",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) with a broadleaf and a conifer layer painted: first a patch of about 10,000 trees, then the whole ground (about 100,000; scaled down about 10,000). Each time: how long the trees take to be worked out, a small picture from inside the forest (graphics card, draft), the Solid view's picture as the view draws it (with a graphics card), the work of one camera move (the trees cut to what the camera sees) and the memory",
+   "expected": 240,
+   "shows": "Whether a forest of this size stays usable on this PC: render time, how long the view takes to follow a camera move, how much memory the trees take",
+   "not_shown": "The 3D view's real frame rate on your screen (the check runs without a window: the Solid picture and a camera move's work stand in for it), grass (it is made near the camera only)",
+   "limit": 0.0,
+   "fn": "heavy_plants",
+   "code": "a81d9d492a400107"
+  },
+  {
    "id": "heavy.welds",
    "title": "Welded frame: how fast the welds are found",
    "since": "0.2.279",
@@ -5386,6 +5514,24 @@
    "limit": 150,
    "fn": "stress_click_level",
    "code": "6195e0f33601e85e"
+  },
+  {
+   "id": "stress.pick_list",
+   "title": "Stress model: Alt+click Pick from list – open and show a level, ms",
+   "since": "next",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.import_normal"
+   ],
+   "what": "Alt+click without a mouse (task 0553c): rays at 8 of the model's deepest parts from 3 sides, each opens the list (every part on the ray front to back, the rows), right after the list's own pick of the part before; then resting on level 1 of 3 of them shows its parts (Tint + edges, the first time and again)",
+   "expected": 3,
+   "shows": "How long opening the list takes (the app's work) and how long a whole deck takes to light up when the pointer rests on its row – the owner's question Q2 of task 0553c; and that the ray index is not made again after a pick from the list",
+   "not_shown": "Blender's update after the selection (see the click line); the screen's own refresh",
+   "limit": 15,
+   "fn": "stress_pick_list",
+   "code": "cbc27a6dd5c4b938"
   },
   {
    "id": "stress.panel",
@@ -5845,6 +5991,7 @@
   "WELDMENT_GAP",
   "_Drop",
   "_TOUR_MAKE_WHAT",
+  "_Wheel",
   "_banded",
   "_boom_joint",
   "_check",
@@ -5856,7 +6003,9 @@
   "_finish_scene",
   "_gcode_fusion_g43",
   "_gltf_triangles",
+  "_inverts",
   "_load_lines",
+  "_lost_views",
   "_mean_light",
   "_mill_scene",
   "_ob",
@@ -5905,6 +6054,7 @@
   "app_lessons",
   "app_licences",
   "app_menus",
+  "app_pick_list",
   "app_pick_row",
   "app_quiet",
   "app_search",
@@ -5915,6 +6065,7 @@
   "app_tools",
   "app_units",
   "app_usage",
+  "app_view_heals",
   "app_view_nav",
   "app_window_place",
   "app_windows",
@@ -6016,8 +6167,10 @@
   "maker_kept",
   "maker_looks",
   "maker_plan",
+  "maker_plants",
   "maker_terrain",
   "maker_terrain_photo",
+  "maker_without_model",
   "maker_workshop",
   "milling_air",
   "milling_chips",
@@ -6096,6 +6249,7 @@
   "render_gpu",
   "render_pace",
   "render_stop",
+  "roads_line",
   "rules_switch",
   "scene_blur",
   "scene_format_fit",
@@ -6122,6 +6276,7 @@
   "screens_pause_line",
   "screens_ready_line",
   "screens_shape_line",
+  "selected_names",
   "settings_colours",
   "settings_kept",
   "settings_keys",
@@ -6167,6 +6322,7 @@
   "web3d_lead_motions",
   "web3d_milling",
   "web3d_moving",
+  "web3d_multi_lift",
   "web3d_small",
   "web3d_surroundings",
   "web3d_under",
@@ -6323,6 +6479,7 @@
    "web3d.film",
    "outputs.customer",
    "web3d.lead_motions",
+   "web3d.multi_lift",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -6386,6 +6543,7 @@
    "app.keys",
    "app.click_pick",
    "app.pick_row",
+   "app.pick_list",
    "app.menus",
    "structure.move",
    "structure.unlock_popup",
@@ -6446,6 +6604,7 @@
    "assets.poly_haven",
    "assets.ambientcg",
    "app.view_nav",
+   "app.view_heals",
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
@@ -6456,7 +6615,10 @@
    "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.without_model",
    "maker.terrain_photo",
+   "scene.plants",
+   "scene.roads",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -6493,6 +6655,8 @@
    "heavy.mesh",
    "heavy.spool",
    "heavy.terrain",
+   "heavy.roads",
+   "heavy.plants",
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.crane_drag"
@@ -6779,6 +6943,7 @@
     "web3d.film",
     "outputs.customer",
     "web3d.lead_motions",
+    "web3d.multi_lift",
     "web3d.explode",
     "web3d.moving",
     "web3d.under",
@@ -6842,6 +7007,7 @@
     "app.keys",
     "app.click_pick",
     "app.pick_row",
+    "app.pick_list",
     "app.menus",
     "structure.move",
     "structure.unlock_popup",
@@ -6902,6 +7068,7 @@
     "assets.poly_haven",
     "assets.ambientcg",
     "app.view_nav",
+    "app.view_heals",
     "make.parts_list",
     "make.instructions",
     "scene.overhead_crane",
@@ -6912,7 +7079,10 @@
     "maker.kept",
     "lifting.own_gear_use",
     "maker.terrain",
+    "maker.without_model",
     "maker.terrain_photo",
+    "scene.plants",
+    "scene.roads",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -6949,6 +7119,8 @@
     "heavy.mesh",
     "heavy.spool",
     "heavy.terrain",
+    "heavy.roads",
+    "heavy.plants",
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.crane_drag"
@@ -6989,6 +7161,8 @@
     "tour.maker_workshop",
     "tour.outdoor_terrain",
     "tour.outdoor_photo",
+    "tour.outdoor_plants",
+    "tour.roads",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7049,6 +7223,7 @@
     "tour.lifting_spreader",
     "tour.lifting_gear",
     "tour.lifting_wrap",
+    "tour.multi_lift_page",
     "tour.lifting_own_gear",
     "tour.lifting_path",
     "tour.lifting_zones",
@@ -7142,6 +7317,7 @@
     "tour.find_in",
     "tour.click_pick",
     "tour.pick_row",
+    "tour.pick_list",
     "tour.usage",
     "tour.settings",
     "tour.keys_tab",
@@ -7312,6 +7488,7 @@
    "web3d.film",
    "outputs.customer",
    "web3d.lead_motions",
+   "web3d.multi_lift",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -7375,6 +7552,7 @@
    "app.keys",
    "app.click_pick",
    "app.pick_row",
+   "app.pick_list",
    "app.menus",
    "structure.move",
    "structure.unlock_popup",
@@ -7435,6 +7613,7 @@
    "assets.poly_haven",
    "assets.ambientcg",
    "app.view_nav",
+   "app.view_heals",
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
@@ -7445,7 +7624,10 @@
    "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.without_model",
    "maker.terrain_photo",
+   "scene.plants",
+   "scene.roads",
    "app.switch",
    "scene.screens",
    "scene.screen_step",

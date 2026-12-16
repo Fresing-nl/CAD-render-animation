@@ -45,6 +45,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import tools as tools_core
+from . import units_text as ut
 
 MM = 0.001                    # metres per mm (the app's tool sizes are in metres)
 NEG = -1e30                   # "nothing under the tool here"
@@ -592,7 +593,7 @@ def undercut(mesh: Mesh) -> dict:
     if not k or a < 0.01:
         return {"faces": 0, "area": 0.0, "text": ""}
     return {"faces": k, "area": a,
-            "text": f"Undercut: {a:.0f} mm² of the part faces downwards - it cannot be cut from the top, the stock "
+            "text": f"Undercut: {ut.area(a)} of the part faces downwards - it cannot be cut from the top, the stock "
                     "under it stays"}
 
 

@@ -27,7 +27,7 @@ from fresing_render.core import lifting_zones as Z  # noqa: E402
 from fresing_render.core import units as U  # noqa: E402
 from fresing_render.core import units_text as UT  # noqa: E402
 
-IMP = U.Choice(U.IMPERIAL, decimal=".")
+from units_feet import FEET as IMP  # noqa: E402  (task 0705: written for decimal feet)
 COMMA = U.Choice(U.METRIC, decimal=",")
 
 

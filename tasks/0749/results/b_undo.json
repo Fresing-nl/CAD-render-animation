@@ -1,0 +1,52 @@
+{
+ "measured_on": "4-core web machine, the real Blender 5.2.3 in the background (ed.undo / ed.redo operators, not the key in a window)",
+ "background": true,
+ "version": "5.2.3 LTS",
+ "steps": [
+  {
+   "at": "start",
+   "rot_max_deg": 37.6,
+   "stamp": false,
+   "blocked": ""
+  },
+  {
+   "at": "try open, one undo step",
+   "rot_max_deg": 80.0,
+   "stamp": true,
+   "blocked": "A try is open: Boom highest angle 80\u00b0 \u2013 Apply or Reset"
+  },
+  {
+   "at": "after Ctrl+Z",
+   "rot_max_deg": 37.6,
+   "stamp": false,
+   "blocked": ""
+  },
+  {
+   "at": "after redo",
+   "rot_max_deg": 80.0,
+   "stamp": true,
+   "blocked": "A try is open: Boom highest angle 80\u00b0 \u2013 Apply or Reset"
+  },
+  {
+   "at": "reset, with a step",
+   "rot_max_deg": 37.6,
+   "stamp": false,
+   "blocked": ""
+  },
+  {
+   "at": "try open, NO undo step",
+   "rot_max_deg": 80.0,
+   "stamp": true,
+   "blocked": "A try is open: Boom highest angle 80\u00b0 \u2013 Apply or Reset"
+  },
+  {
+   "at": "after Ctrl+Z (no step for the try)",
+   "rot_max_deg": 80.0,
+   "stamp": true,
+   "blocked": "A try is open: Boom highest angle 80\u00b0 \u2013 Apply or Reset"
+  }
+ ],
+ "undo_1": "{'FINISHED'}",
+ "redo": "{'FINISHED'}",
+ "undo_2": "{'FINISHED'}"
+}

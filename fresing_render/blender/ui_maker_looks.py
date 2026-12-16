@@ -469,4 +469,16 @@ def check_test(scene) -> str:
             keys.add(m["fr_ws_key"])
     if stand_in:
         raise RuntimeError(f"{len(stand_in)} parts wear the plain stand-in, not a look (e.g. {stand_in[0]})")
-    return f"{len(obs)} parts in {len(keys)} looks, weather {WEATHER_WORDS[ws.weather][0]}"
+    # task 0725 (0666 B 0621a-1 / -2): the doors – models of their own – wear the workshop's weather too
+    from . import maker_looks
+    pieces = maker_looks.door_pieces(scene)
+    for ob in pieces:
+        me = ob.data
+        mi = np.empty(len(me.polygons), np.int32)
+        me.polygons.foreach_get("material_index", mi)
+        for i in set(mi.tolist()):
+            m = me.materials[i] if i < len(me.materials) else None
+            if m is not None and "fr_ws_key" in m and m.get("fr_ws_age") != ws.weather:
+                raise RuntimeError(f"{ob.name} (a door) wears {m.name}, not the workshop's weather \"{ws.weather}\"")
+    doors = f", {len(pieces)} door pieces" if pieces else ""
+    return f"{len(obs)} parts in {len(keys)} looks{doors}, weather {WEATHER_WORDS[ws.weather][0]}"

@@ -9,7 +9,7 @@ import pytest
 from fresing_render.core import cnc_run, clash, measure as ms, units, units_text as ut, weld_cad
 
 METRIC = units.METRIC_CHOICE
-IMPERIAL = units.IMPERIAL_CHOICE
+from units_feet import FEET as IMPERIAL  # noqa: E402  (task 0705: written for decimal feet)
 COMMA = units.Choice(units.METRIC, decimal=",")
 
 

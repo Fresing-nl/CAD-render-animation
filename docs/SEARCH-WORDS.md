@@ -30,6 +30,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
+| tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
@@ -115,3 +116,6 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
 | person for size, person next to the machine, show a person next to the machine for size, human for scale | #props |
+| select other, part behind, behind another part, hidden part, part behind another, alt click, select menu, select the part behind | #pick-from-list |
+| without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
+| door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |

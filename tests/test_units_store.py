@@ -102,7 +102,7 @@ def test_unknown_units_and_newer_files_are_read_as_far_as_known(tmp_path):
                              "mine": [dict(good, name="Yard"), dict(good, name="yard"), dict(good, name="Imperial"),
                                       "junk"], "decimal": ";", "knot": "kts"}), encoding="utf-8")
     st = S.read(str(p))
-    assert st.working.units["size"] == "mm" and st.working.units["distance"] == "ft"
+    assert st.working.units["size"] == "mm" and st.working.units["distance"] == "ft_in"     # Imperial's (task 0705)
     assert st.label() == "Imperial (changed)"
     assert [m.name for m in st.mine] == ["Yard"] and st.decimal is None and st.knot == "kn"
     assert any("newer" in n for n in st.notes) and any("furlong" in n for n in st.notes)

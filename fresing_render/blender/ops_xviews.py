@@ -22,8 +22,8 @@ def _scene_ok(context) -> bool:
     scene = getattr(context, "scene", None)
     if scene is None or not hasattr(scene, "fresing"):
         return False
-    from . import panel_cache                  # (kept per file state: the scene's walk cost 0.1 s per poll at 100k)
-    return bool(panel_cache.model_roots(scene))
+    from . import surroundings_first           # (kept per file state: the scene's walk cost 0.1 s per poll at 100k)
+    return surroundings_first.machine_count(scene) > 0      # task 0746: never the workshop's doors / cranes alone
 
 
 def _new_view(scene, target: str = "", name: str = ""):

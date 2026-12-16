@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0755 – buildings of every kind: your choices</title>
+<style>
+  :root { --ink:#1d2a33; --dim:#5b6b75; --line:#d5dde2; --pick:#0f6e4f; --bg:#f6f8f9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 860px; margin: 0 auto; padding: 16px 16px 120px; }
+  h1 { font-size: 1.35rem; margin: .2em 0 .3em; }
+  h2 { font-size: 1.05rem; margin: 0 0 .4em; }
+  p { margin: .4em 0; }
+  .lead { color: var(--dim); }
+  .q { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:14px 0; }
+  .q .why { color: var(--dim); font-size: .93rem; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; padding:8px 6px; border-radius:6px; cursor:pointer; }
+  label.opt:hover { background:#eef3f5; }
+  label.opt input { margin-top:4px; flex:none; }
+  .star { color: var(--pick); font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: 6px 0; }
+  th, td { border:1px solid var(--line); padding:5px 7px; text-align:left; vertical-align: top; }
+  th { background:#eef3f5; }
+  .wrap { overflow-x:auto; }
+  textarea { width:100%; min-height:60px; font:inherit; padding:6px; border:1px solid var(--line); border-radius:6px; }
+  #bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:10px 12px;
+         display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #bar button { font:inherit; padding:8px 16px; border:0; border-radius:6px; background:var(--pick); color:#fff; cursor:pointer; }
+  #bar .out { flex:1 1 200px; min-width:0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size:.85rem;
+              color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+</style>
+</head>
+<body>
+<main>
+<h1>Buildings of every kind from a generator – your choices</h1>
+<p class="lead">Study 0755, 16 Dec 2026. Six choices. The ★ is the worker's advice. Pick one per question; the bar at the
+bottom copies your answers as one line to paste into the lead chat. The lead joins these with the open picks of 0635,
+0636 and 0756.</p>
+
+<div class="q">
+<h2>1. How a building is kept in a project</h2>
+<p class="why">Measured on the web machine: 10,000 buildings as one object each took 44 s and a 477 MB project; as
+merged tiles by distance 1.9 s and 23 MB, with a 3D view as quick as with 100 buildings.</p>
+<label class="opt"><input type="radio" name="q1" value="A"><span><span class="star">★</span> <b>A building form of its own</b>, beside the workshop: every building keeps its settings (always editable, 0.8 MB per 10,000), drawn as merged tiles by distance; the one you open is drawn on its own in full.</span></label>
+<label class="opt"><input type="radio" name="q1" value="B"><span><b>Grow the workshop</b> until it can be a house (storeys, roofs over 45°, hip roofs, chimneys, dormers). Touches the workshop lane while it is building.</span></label>
+<label class="opt"><input type="radio" name="q1" value="C"><span><b>Only plain blocks</b> until you open one; then it gets its settings. Cheapest, but nothing can be edited before it is opened.</span></label>
+</div>
+
+<div class="q">
+<h2>2. A map building the map says nothing about</h2>
+<p class="why">0636 found a height for 30–70 % and a roof shape for 0–48 % of the buildings.</p>
+<label class="opt"><input type="radio" name="q2" value="A"><span><span class="star">★</span> <b>Guess it</b> from its size, width and neighbours (a small one in a row is a row house, a big one on its own a shed …), marked "guessed" so you can see it and change it with one click.</span></label>
+<label class="opt"><input type="radio" name="q2" value="B"><span><b>A plain block</b> in the right size and height, no windows, until you choose a kind.</span></label>
+</div>
+
+<div class="q">
+<h2>3. Which countries' buildings</h2>
+<div class="wrap"><table>
+<tr><th>Region</th><th>In the prototype</th><th>Sources reached</th></tr>
+<tr><td>Netherlands</td><td>10 kinds</td><td>search snippets, 2013–2025 (to check)</td></tr>
+<tr><td>United Kingdom</td><td>10 kinds</td><td>gov.uk opened; the rest snippets</td></tr>
+<tr><td>Germany</td><td>–</td><td>not reached</td></tr>
+</table></div>
+<label class="opt"><input type="radio" name="q3" value="A"><span><span class="star">★</span> <b>Netherlands first, then the UK</b>; Germany later as its own small task.</span></label>
+<label class="opt"><input type="radio" name="q3" value="B"><span><b>Netherlands only</b> for now.</span></label>
+<label class="opt"><input type="radio" name="q3" value="C"><span><b>Netherlands, UK and Germany</b> from the start (a longer first task).</span></label>
+</div>
+
+<div class="q">
+<h2>4. Furniture inside</h2>
+<label class="opt"><input type="radio" name="q4" value="A"><span><span class="star">★</span> <b>Both:</b> simple furniture made by the app is always there (no licence, the rules know its size); a piece from the picker can replace it one by one.</span></label>
+<label class="opt"><input type="radio" name="q4" value="B"><span><b>Only from the picker</b> (looks best, but a room is empty without an internet library).</span></label>
+<label class="opt"><input type="radio" name="q4" value="C"><span><b>Only made by the app</b> (always there, looks plainer).</span></label>
+</div>
+
+<div class="q">
+<h2>5. Which houses can get an inside first</h2>
+<p class="why">Today the prototype plans 2-storey houses with a straight stair: NL 25–30 of 30 per kind, UK fewer (shallow
+houses need a stair that turns). Others are refused with a sentence, never drawn wrong.</p>
+<label class="opt"><input type="radio" name="q5" value="A"><span><span class="star">★</span> <b>Houses of 1–2 storeys first</b>; a turning stair (3 storeys, shallow UK houses) as the next piece; flats and offices later.</span></label>
+<label class="opt"><input type="radio" name="q5" value="B"><span><b>Every house, 3 storeys too</b>, from the first inside task (a bigger task).</span></label>
+</div>
+
+<div class="q">
+<h2>6. When to start</h2>
+<label class="opt"><input type="radio" name="q6" value="A"><span><span class="star">★</span> <b>The core now</b> (pure Python, no screen, waits for nothing); the Buildings step on the Outdoor tab after 0630b and 0629c; the inside last.</span></label>
+<label class="opt"><input type="radio" name="q6" value="B"><span><b>After the workshop lane</b> (0620–0625) is finished.</span></label>
+</div>
+
+<div class="q">
+<h2>Anything else</h2>
+<textarea id="note" placeholder="Optional: a note for the lead"></textarea>
+</div>
+</main>
+
+<div id="bar"><button id="copy" type="button">Copy</button><span class="out" id="out">Nothing picked yet</span></div>
+
+<script>
+(function () {
+  var qs = ["q1", "q2", "q3", "q4", "q5", "q6"];
+  function line() {
+    var parts = qs.map(function (q) {
+      var c = document.querySelector('input[name="' + q + '"]:checked');
+      return q.replace("q", "") + (c ? c.value : "-");
+    });
+    var note = document.getElementById("note").value.trim().replace(/\s+/g, " ");
+    return "0755 picks: " + parts.join(" ") + (note ? " · note: " + note : "");
+  }
+  function show() { document.getElementById("out").textContent = line(); }
+  document.addEventListener("change", show);
+  document.getElementById("note").addEventListener("input", show);
+  document.getElementById("copy").addEventListener("click", function () {
+    var t = line(), b = this;
+    function done() { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(t).then(done, fallback);
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { prompt("Copy this line:", t); }
+      document.body.removeChild(ta);
+    }
+  });
+  show();
+})();
+</script>
+</body>
+</html>

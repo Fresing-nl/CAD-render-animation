@@ -16,7 +16,7 @@ from fresing_render.core import lifting_wrap as LW
 from fresing_render.core import units
 
 METRIC = units.METRIC_CHOICE
-IMPERIAL = units.IMPERIAL_CHOICE
+from units_feet import FEET as IMPERIAL  # noqa: E402  (task 0705: written for decimal feet)
 COMMA = units.Choice(units.METRIC, decimal=",")
 
 

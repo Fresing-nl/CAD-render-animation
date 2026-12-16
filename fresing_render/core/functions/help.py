@@ -96,7 +96,7 @@ fn(id="help.view_whole", order=2770, short="Whole model", title="Show the whole 
 fn(id="help.view_pointer", order=2780, short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
    "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
    family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
-   pccheck=("app.view_nav",), since="0.2.426", changed="0.2.539")      # task 0525: Settings > General > View switches it off
+   pccheck=("app.view_nav", "app.view_heals"), since="0.2.426", changed="0.2.579")      # task 0525: Settings > General > View switches it off
 # task 0553b: the row Part · Sub · 1 · 2 · 3 · Top beside the breadcrumb of the picked part, and Page Up / Page Down
 fn(id="help.pick_row", order=2785, short="Pick level", title="What a click picks: the row Part · Sub · 1 · 2 · 3 · Top in the "
    "3D view's header, the breadcrumb of the picked part, Page Up / Page Down one level up / down – kept for you",
@@ -153,12 +153,13 @@ fn(id="settings.keys", order=2870, common=True, task_ws=('essentials', 'sales', 
 fn(id="help.units", order=2875, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Units", title="Units: Metric or Imperial for "
    "your screen, or your own named set; a unit and decimals per kind of measurement, decimal comma or point, kn or kt; "
    "a project's Units for outputs; Fresing > Units", family="help", panel="TOPBAR_MT_fresing", button="fresing.units_use",
-   guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480")          # task 0536b
+   guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480", changed="0.2.582")  # task 0536b, 0705
 
 fn(id="help.units_org", order=2877, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Company units", title="Company units: a company's or "
    "department's unit presets from its set-up file, read-only with their badge, Copy to mine; its standard for whoever "
    "has not chosen and for a new project's Units for outputs", family="help", panel="TOPBAR_MT_fresing",
-   button="fresing.units_copy", guide="units-organisation", since="0.2.506")          # task 0536c
+   button="fresing.units_copy", guide="units-organisation", pccheck=("app.units",), since="0.2.506")  # task 0536c
+# (task 0705, review 0668 A 14: the organisation's presets are checked inside the PC check's app.units)
 
 fn(id="usage.my_usage", order=2880, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My usage: what you use, time per stage (only while you use the app), time saved (estimate)",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.usage_window", guide="my-usage", tour=("usage",),

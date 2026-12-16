@@ -198,6 +198,29 @@ def child_positions(motions: list, k: int, pct: float, path=None) -> dict:
     return out
 
 
+def follower_value(entry: dict, v: float) -> float:
+    """task 0613a: a follower joint's value from its top joint's (``entry`` = the page's joint entry with ``of``):
+    ``k * v + c``, or piecewise straight through ``xs`` / ``ys`` and straight on beyond the ends (``joints.interp``)."""
+    if "xs" not in entry:
+        return float(entry.get("k", 1.0)) * float(v) + float(entry.get("c", 0.0))
+    xs, ys = np.asarray(entry["xs"], float), np.asarray(entry["ys"], float)
+    if v <= xs[0]:
+        return float(ys[0] + (v - xs[0]) * (ys[1] - ys[0]) / max(1e-12, xs[1] - xs[0]))
+    if v >= xs[-1]:
+        return float(ys[-1] + (v - xs[-1]) * (ys[-1] - ys[-2]) / max(1e-12, xs[-1] - xs[-2]))
+    return float(np.interp(v, xs, ys))
+
+
+def with_followers(vals: dict, joints: list) -> dict:
+    """task 0613a: ``vals`` {joint id: value} plus every follower (an entry with ``of``) whose top joint is set –
+    fr_page.js ``jointValues`` does the same after the sliders' values."""
+    out = dict(vals)
+    for j, e in enumerate(joints or ()):
+        if "of" in e and e["of"] in vals:
+            out[j] = follower_value(e, vals[e["of"]])
+    return out
+
+
 def joint_values(motions: list, positions: list, used: list) -> dict:
     """{joint id: value} the sliders give (fr_page.js ``jointValues``): ``motions`` = the page's lead motions
     (``rows`` with ``j`` = joint id, or ``m`` = a child), ``positions`` their sliders (%), ``used[k]`` when lead motion
@@ -312,8 +335,81 @@ def page_places(doc: dict, binary: bytes, block: dict, node_ids: list, moves: li
     pos, used = [0.0] * len(motions), [0] * len(motions)
     for n, (k, p) in enumerate(moves):
         pos[k], used[k] = float(p), n + 1
-    vals = joint_values(motions, pos, used)
+    vals = with_followers(joint_values(motions, pos, used), block["joints"])
     js = block["joints"]
     places = {j: clip_places(doc, binary, js[j]["clip"], node_ids, float(clip_time(v, js[j]["lo"], js[j]["hi"])))
               for j, v in vals.items()}
     return mixed(file_places(doc, node_ids), places, {j: js[j]["apply"] for j in vals})
+
+
+# ---------------------------------------------------------------------------
+# task 0613a: a multi-crane lift's share bars on the page
+
+STATUS = {"green": 0, "amber": 1, "red": 2}
+
+
+def lift_entry(master: int, xs, bars: list, tol_t: float = 0.05) -> dict:
+    """The page's ``ST.lead.lifts`` item of one multi-crane lift: ``master`` = its master's index in
+    ``ST.lead.motions``, ``xs`` (%) and ``bars`` [{crane: (share kg, use 0–1 or nan, rope °, status)}] from the
+    lift's table (``lifting_multi_table._BARS``). Thinned: a sample stays where the straight line between the kept
+    ones would show a share more than ``tol_t`` off (the lift-off ramp, the hand-over); shares in t to 10 kg,
+    use in ‰, rope in 0.01°; the page draws the bars by straight lines between them, status from the nearer sample
+    (``lift_at`` = its twin)."""
+    xs = np.asarray(xs, float)
+    cranes = list(bars[0]) if bars else []
+    def cols(i):                                     # every column in units of its own tolerance
+        r = []
+        for c in cranes:
+            kg, use, deg, _st = bars[i][c]
+            r += [kg / 1000.0 / tol_t, (use if np.isfinite(use) else 0.0) / 0.005, deg / 0.05]
+        return r
+    idx = set(_thin(xs, np.array([cols(i) for i in range(len(xs))]), 1.0))
+    for c in cranes:                                 # where a status changes: both sides kept
+        idx |= {i for i in range(1, len(xs)) if bars[i][c][3] != bars[i - 1][c][3]} | \
+               {i - 1 for i in range(1, len(xs)) if bars[i][c][3] != bars[i - 1][c][3]}
+    idx = sorted(idx)
+    out = {"m": int(master), "cranes": cranes, "x": [round(float(xs[i]), 2) for i in idx]}
+    for c in cranes:
+        out.setdefault("t", []).append([round(bars[i][c][0] / 1000.0, 2) for i in idx])
+        out.setdefault("use", []).append([None if not np.isfinite(bars[i][c][1]) else int(round(bars[i][c][1] * 1000))
+                                          for i in idx])
+        out.setdefault("deg", []).append([round(float(bars[i][c][2]), 2) for i in idx])
+        out.setdefault("st", []).append("".join(str(STATUS.get(bars[i][c][3], 0)) for i in idx))
+    return out
+
+
+def _thin(xs, ys, tol: float) -> list:
+    """Indexes kept so that the straight line between them is within ``tol`` of every ``ys`` row (Douglas–Peucker
+    on each column at once)."""
+    keep, todo = {0, len(xs) - 1}, [(0, len(xs) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        u = (xs[a + 1:b] - xs[a]) / max(1e-12, xs[b] - xs[a])
+        line = ys[a] + (ys[b] - ys[a]) * u[:, None]
+        off = np.abs(ys[a + 1:b] - line).max(axis=1)
+        k = int(np.argmax(off))
+        if off[k] > tol:
+            m = a + 1 + k
+            keep.add(m)
+            todo += [(a, m), (m, b)]
+    return sorted(keep)
+
+
+def lift_at(entry: dict, pct: float) -> list:
+    """[(crane, share t, share of the load 0–1, use 0–1 or None, rope °, status 0/1/2)] at ``pct`` – what the page's
+    bars show (fr_player.js does the same)."""
+    xs = entry["x"]
+    i = int(np.clip(np.searchsorted(xs, pct), 1, len(xs) - 1))
+    a, b = xs[i - 1], xs[i]
+    u = 0.0 if b - a < 1e-12 else min(max((pct - a) / (b - a), 0.0), 1.0)
+    rows = []
+    for k, c in enumerate(entry["cranes"]):
+        t = entry["t"][k][i - 1] + (entry["t"][k][i] - entry["t"][k][i - 1]) * u
+        ua, ub = entry["use"][k][i - 1], entry["use"][k][i]
+        use = None if ua is None or ub is None else (ua + (ub - ua) * u) / 1000.0
+        g = entry["deg"][k][i - 1] + (entry["deg"][k][i] - entry["deg"][k][i - 1]) * u
+        rows.append([c, t, use, g, int(entry["st"][k][i - 1 if u < 0.5 else i])])
+    total = sum(max(r[1], 0.0) for r in rows) or 1.0
+    return [(c, t, max(t, 0.0) / total, use, g, s) for c, t, use, g, s in rows]
