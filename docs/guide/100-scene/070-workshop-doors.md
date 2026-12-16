@@ -32,7 +32,7 @@ In **4 Doors and windows**, pick a door; its rows:
 - **Roll** – a roller door's roll shows at the top, or sits in a box.
 
 A row that is not used by the picked door is greyed. Changing the **Kind** (a roller door into a sectional door), the
-hinges or the gate makes the door again; its joint keeps its name, so an animation step, a joint that follows it and a
+hinges or the gate makes the door again; the joint you move keeps its name (also when the Kind changes, and a pair's second leaf keeps its own), so an animation step, a joint that follows it and a
 lead motion that opened it still do. A door taken away by hand comes back at the next change of the workshop, and
 every scene of the project has its own doors.
 

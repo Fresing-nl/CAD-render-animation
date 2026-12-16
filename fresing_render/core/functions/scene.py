@@ -123,8 +123,8 @@ fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, 
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", short="Plants and rocks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
-fn(id="scene.sea_more", order=1520, title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
-   panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
+fn(id="scene.sea_more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
 fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your company's", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",

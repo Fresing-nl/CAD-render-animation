@@ -5655,13 +5655,13 @@
 },
 {
 "id": "scene.sea_more",
-"title": "Sea: wave height and period, swells, current, crest length, foam (More)",
+"title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",
 "panel": "FRESING_PT_scene",
 "fold": "fr_sea_more",
 "button": "",
 "text": "",
-"prop": "hs",
+"prop": "fetch",
 "guide": "ocean-types",
 "tour": [],
 "pccheck": [

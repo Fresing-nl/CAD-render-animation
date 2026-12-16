@@ -6785,10 +6785,11 @@ class FRMaker(bpy.types.PropertyGroup):
     # the picked door that opens (task 0622b: keys of the opening's "more"; get / set, nothing stored twice)
     door_hand: EnumProperty(
         name="Hinges", get=_DOOR["hand"][0], set=_DOOR["hand"][1],
-        description="Which side of the opening the door hangs on, seen from inside the room (a sliding gate: the "
-                    "side it runs to). The door is made again on the other side",
-        items=[("LEFT", "Left", "Hinges on the left, seen from inside the room", 0),
-               ("RIGHT", "Right", "Hinges on the right, seen from inside the room", 1)])
+        description="Which side of the opening the door hangs on, seen from the side it opens to – the inside of "
+                    "the room, or the outside when Other side is ticked (a sliding gate: the side it runs to). The "
+                    "door is made again on the other side",
+        items=[("LEFT", "Left", "Hinges on the left, seen from the side the door opens to", 0),
+               ("RIGHT", "Right", "Hinges on the right, seen from the side the door opens to", 1)])
     door_style: EnumProperty(
         name="Gate", get=_DOOR["style"][0], set=_DOOR["style"][1],
         description="How the gate opens: two leaves that swing, or one that slides along the wall. The gate is made "
@@ -6798,7 +6799,9 @@ class FRMaker(bpy.types.PropertyGroup):
     door_swing: FloatProperty(
         name="Opens to", subtype="ANGLE", min=math.radians(30.0), max=math.radians(180.0),
         get=_DOOR["swing"][0], set=_DOOR["swing"][1],
-        description="How far the door's leaves can swing open, from 30° to 180°. Open on this page goes up to it")
+        description="How far the door's leaves can swing open, from 30° to 180°. The hinges sit in the opening, so a "
+                    "leaf stops where it would meet the wall beside it (about 127°); the problems line says so. Open on "
+                    "this page goes up to it")
     door_hood: EnumProperty(
         name="Roll", get=_DOOR["hood"][0], set=_DOOR["hood"][1],
         description="Whether the roller door's roll shows at the top on two end plates, or sits in a closed box",
