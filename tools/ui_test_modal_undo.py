@@ -7,7 +7,9 @@ it away; one that changed nothing lets Ctrl+Z undo what came before. One case pe
 does is in ``ui_undo_cases.py``: the cylinder's Pick in the view (a click) and Pins again (a first pin clicked), Add
 decal and Move with the mouse, Draw path of a person (a point clicked), Shape the route of a hose, Edit in the view of a
 camera path, Add lift point (a point clicked), Lifting > Place… (a crane read in, following the mouse), Move…, Hook
-here and Set down here. ``PICKUNDO_ONLY=place`` (keys below) runs only some.
+here and Set down here; task 0722: Add cylinder (a first pin clicked), Add person, a person's Pick point,
+a tool's "which part is this tool?" and the double arm's hinge, in projects that keep their gear canvas.
+``PICKUNDO_ONLY=place`` (keys below) runs only some.
 
 Install the extension and the app template first (see ui_test_app.py), then run:
     xvfb-run -a -s "-screen 0 1800x1200x24" blender --app-template fresing_render --enable-event-simulate \\
@@ -19,9 +21,10 @@ ui_test_modal_undo.log goes to $UITEST_OUT (default ~/fresing_ui_test_modal_undo
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "modalundo",
-    "checks": 151,
+    "checks": 213,
     "run": "app",
-    "about": ("Real app: Ctrl+Z / Ctrl+Shift+Z while a cylinder, decal, person, hose, camera path or lifting pick runs "
+    "about": ("Real app: Ctrl+Z / Ctrl+Shift+Z while a cylinder, decal, person, tool, double-arm, hose, camera path or "
+              "lifting pick runs "
               "(Lifting > Place… with its crane in): it ends first, its work is one undo step, no crash "
               "(0668's modals, E1; ui_test_modal_undo.py)"),
 }
@@ -152,14 +155,90 @@ def _place_prep():
 STATE_PLACE = {}
 
 
-def _no_canvas():
-    """The lifting project's Lifting-gear canvas out (found by 0681: in the tour project it never matches its text,
-    so ``gear_nodes._after_undo`` takes every undo for half a drop and steps on, up to 6 steps at one Ctrl+Z – that
-    is the gear lane's; here it would hide what the modals do)."""
-    gn = U.mod("blender.gear_nodes")
-    t = gn.canvas_tree(make=False)
-    if t is not None:
-        bpy.data.node_groups.remove(t)
+# Task 0722: the lifting project keeps its Lifting-gear canvas. 0681 took it out here: its load had gone, so it never
+# matched a text and ``gear_nodes._after_undo`` stepped on up to 6 steps at one Ctrl+Z; since 0722 such a canvas is
+# not "half done", and every lifting case below proves one Ctrl+Z = one step with the canvas in the project.
+
+
+# ---- task 0722: the four picks 0681 never clicked
+
+def _tool_row():
+    rows = U.mod("blender.tools").settings(sc()).tools
+    return rows[0] if len(rows) else None
+
+
+def _tool_prep():
+    """Each round starts with the row's part cleared, so its click is a change again (round 1 set the same part)."""
+    row = _tool_row()
+    if row is not None:
+        row.obj = None
+
+
+def _tool_kw():
+    row = _tool_row()
+    return {"number": row.number if row is not None else 1}
+
+
+def _tool_work():
+    row = _tool_row()
+    return (row.obj.name if row is not None and row.obj is not None else "", row.name if row is not None else "")
+
+
+def _pockets():
+    return len(U.mod("blender.gcode").settings(sc()).pockets)
+
+
+def _people_count():
+    return len(U.mod("blender.people").people(sc()))
+
+
+def _step_point():
+    ob = _person()
+    if ob is None or not len(ob.fresing_person.actions):
+        return None
+    ps = ob.fresing_person
+    a = ps.actions[ps.actions_index]
+    return (a.target_kind, tuple(round(x, 4) for x in a.target_point), bool(a.target_set))
+
+
+def _pick_point_prep():
+    """The person selected and the step's point cleared, so each round's click is a change again."""
+    _person_prep()
+    ob = _person()
+    if ob is not None and len(ob.fresing_person.actions):
+        ps = ob.fresing_person
+        a = ps.actions[ps.actions_index]
+        a.target_set, a.target_point = False, (0.0, 0.0, 0.0)
+
+
+CYL = {}
+
+
+def _cyl_add_prep():
+    """Add cylinder needs a barrel and a rod in no cylinder: the project's first cylinder is taken out once (its own
+    undo step, before the case's change) and its parts are picked again each round."""
+    s = sc().fresing
+    if not CYL and len(s.cylinders):
+        c = s.cylinders[0]
+        CYL["barrel"] = [r.obj.name for r in c.barrel if r.obj is not None]
+        CYL["rod"] = [r.obj.name for r in c.rod if r.obj is not None]
+        s.cylinders_index = 0
+        with U.override():
+            bpy.ops.fresing.cylinder_remove("EXEC_DEFAULT", True)
+    for coll, names in ((s.cyl_pick_barrel, CYL.get("barrel", ())), (s.cyl_pick_rod, CYL.get("rod", ()))):
+        coll.clear()
+        for n in names:
+            ob = bpy.data.objects.get(n)
+            if ob is not None:
+                coll.add().obj = ob
+
+
+def _cyl_parts():
+    return [bpy.data.objects.get(n) for n in CYL.get("barrel", ())]
+
+
+def _cyl_count():
+    return len(sc().fresing.cylinders)
 
 
 def _place_ready():
@@ -167,7 +246,7 @@ def _place_ready():
     return _crane_count() > STATE_PLACE.get("cranes", 0)
 
 
-LIFT = {"prep": _no_canvas}
+LIFT = {}
 
 CASES = (   # (key, project, steps, how the project is opened)
     ("cylpick", "cylinder", lambda: U.pick_case(
@@ -175,6 +254,9 @@ CASES = (   # (key, project, steps, how the project is opened)
         during="click", work=lambda: len(sc().fresing.cyl_pick_barrel)), {"prep": _cyl_prep}),
     ("cylpins", "cylinder", lambda: U.pick_case(
         "Cylinder: pins again", "fresing.cylinder_pins", prep=_cyl_prep, during="click"), {}),
+    ("cyladd", "cylinder", lambda: U.pick_case(
+        "Cylinder: Add (a first pin clicked)", "fresing.cylinder_add", prep=_cyl_add_prep, during="click",
+        work=_cyl_count, aim_at=_cyl_parts), {}),
     ("decaladd", "decals", lambda: U.pick_case(
         "Add decal", "fresing.decal_add", prep=_decal_add_prep), {}),
     ("decalmove", "decals", lambda: U.pick_case(
@@ -182,6 +264,16 @@ CASES = (   # (key, project, steps, how the project is opened)
         during="move", work=_decal_where, aim_at=_decal_part), {}),
     ("pathdraw", "people", lambda: U.pick_case(
         "Person: draw path", "fresing.person_path_draw", prep=_person_prep, during="click", work=_person_path), {}),
+    ("personadd", "people", lambda: U.pick_case(
+        "Person: add (the floor clicked)", "fresing.person_add", during="click", work=_people_count), {}),
+    ("pickpoint", "people", lambda: U.pick_case(
+        "Person: pick point", "fresing.person_pick_point", prep=_pick_point_prep, during="click", work=_step_point,
+        aim_at=lambda: [ob for ob in sc().objects if ob.type == "MESH" and ob.get("fr_name")][:1]), {}),
+    ("toolpart", "tools", lambda: U.pick_case(
+        "Tool: which part is this tool? (a part clicked)", "fresing.cnc_tool_part_click", _tool_kw, prep=_tool_prep,
+        during="click", work=_tool_work), {}),
+    ("armhinge", "doublearm", lambda: U.pick_case(
+        "Double arm: click the hinge", "fresing.cnc_arm_hinge", during="click", work=_pockets), {}),
     ("route", "flex_avoid", lambda: U.pick_case(
         "Hose: shape the route", "fresing.flex_route", prep=_hose_prep), {}),
     ("pathedit", "basics", lambda: U.pick_case(
@@ -200,4 +292,4 @@ CASES = (   # (key, project, steps, how the project is opened)
         "Lifting: set down here", "fresing.lifting_set_down_point", prep=_load_prep), LIFT),
 )
 
-U.run(("cylinder", "decals", "people", "flex_avoid", "basics", "lifting"), CASES, OUT)
+U.run(("cylinder", "decals", "people", "tools", "doublearm", "flex_avoid", "basics", "lifting"), CASES, OUT)

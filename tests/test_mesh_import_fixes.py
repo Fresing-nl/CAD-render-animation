@@ -9,6 +9,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -245,13 +247,15 @@ def boxes(n: int, z: float = 0.0) -> bytes:
 def test_update_of_1500_mesh_parts_is_quick(tmp_path):
     src = tmp_path / "boxes.glb"
     src.write_bytes(boxes(1500))
-    t0 = time.time()
+    # task 0745b: processor time of this thread and of the reader programs it waited for (a busy runner swung the
+    # clock of one of the two more than the other)
+    t0 = steady.own_cpu()
     sc = fresh(tmp_path, src)
-    t_import = time.time() - t0
-    t0 = time.time()
+    t_import = steady.own_cpu() - t0
+    t0 = steady.own_cpu()
     update(sc, src)
-    t_update = time.time() - t0
-    print(f"1500 parts: import {t_import:.1f} s, update {t_update:.1f} s")
+    t_update = steady.own_cpu() - t0
+    print(f"1500 parts: import {t_import:.1f} s, update {t_update:.1f} s (processor time)")
     assert sc.fresing.report_title.startswith("Model updated: 1,500 parts kept") or \
         sc.fresing.report_title.startswith("Model updated: 1500 parts kept")
     assert t_update < 2.0 * t_import + 2.0

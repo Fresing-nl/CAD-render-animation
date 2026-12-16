@@ -7320,6 +7320,30 @@
 "short": "Web 3D Motions"
 },
 {
+"id": "web.multi_lift",
+"title": "Web 3D page: a multi-crane lift – one slider moves the cranes, the hooks and the load; each crane's share for the bars",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "lead_sliders",
+"guide": "web3d-multi-lift",
+"tour": [
+"multi_lift_page"
+],
+"pccheck": [
+"web3d.multi_lift"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Web 3D lift"
+},
+{
 "id": "web.exploded_views",
 "title": "Web 3D page: the exploded views as sliders (Motions)",
 "family": "web",

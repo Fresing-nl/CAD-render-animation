@@ -17,6 +17,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import catenary as C
 from fresing_render.core import paths as P
 
@@ -210,11 +212,10 @@ def test_4500_moments_of_a_tipping_gutter_are_fast():
     S = np.array([-60.0, 2.4, ZB])
     L0 = length0(g, S, np.linspace(7.3, 9.0, F))
     C.hang_off_steady(*rows(g, slice(0, 10), F), WMAX, S, AFT, ZB, L0[:10])          # warm up
-    t0 = time.perf_counter()
-    res = C.hang_off_steady(*g, WMAX, S, AFT, ZB, L0)
-    took = time.perf_counter() - t0
-    assert np.isfinite(res["T"]).all()
-    assert took < 1.5, took
+    got = {}
+    took, y = steady.best(lambda: got.update(res=C.hang_off_steady(*g, WMAX, S, AFT, ZB, L0)))
+    assert np.isfinite(got["res"]["T"]).all()
+    assert steady.scaled(took, y) < 1.5, (took, y)       # task 0745b: processor time, best of 3, on the yardstick
 
 
 # ---------------------------------------------------------------------------
@@ -511,9 +512,10 @@ def test_a_spline_with_20_um_noise_reads_within_2_5_mm(seed):
     """0374's open point 2: an S-curve spline (rope Ø40 mm, a point every 20 mm) with 20 µm noise reads, its path within
     ~2.5 mm of the points (was 3.3–5 mm), its length kept, in under 15 s."""
     pts = noisy(even(s_curve()), 2e-5, seed)
-    t0 = time.perf_counter()
-    rd = P.read_cable(pts, ROPE, [])
-    took = time.perf_counter() - t0
+    got = {}
+    took, y = steady.best(lambda: got.update(rd=P.read_cable(pts, ROPE, [])), tries=1)    # task 0745b: processor
+    took = steady.scaled(took, y)                                                           # time, on the yardstick
+    rd = got["rd"]
     assert rd.ok, rd.problem
     assert rd.deviation <= 0.0025, rd.deviation
     assert rd.path.length == pytest.approx(poly_len(even(s_curve())), rel=3e-3)
@@ -535,11 +537,12 @@ def test_a_coil_from_a_faceted_tube_with_rings_every_3_cm_reads():
     v, t = tube_of(helix(), ROPE, sides=24, ring_step=0.03)
     tube = P.centreline(v, t)
     assert tube.ok, tube.problem
-    t0 = time.perf_counter()
+    t0 = steady.start()
     rd = P.read_cable(tube.points, tube.radius, [])
+    took = steady.since(t0)  # task 0745b: processor time, on the yardstick
     assert rd.ok, (rd.deviation, rd.problem)
     assert rd.path.length == pytest.approx(poly_len(helix()), rel=5e-3)
-    assert time.perf_counter() - t0 < 15.0
+    assert took < 15.0, took
 
 
 @pytest.mark.parametrize("ring_step", [0.06, 0.08, 0.10])

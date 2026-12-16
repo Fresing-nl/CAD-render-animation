@@ -788,7 +788,7 @@ class FRESING_OT_setup_in_view(bpy.types.Operator):
 
     bl_idname = "fresing.setup_in_view"
     bl_label = "Click in the main window"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     op: StringProperty(name="Button", default="", options={"SKIP_SAVE"},
                        description="The button to start in the main window's 3D view (one that waits for a click "

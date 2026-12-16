@@ -5,6 +5,45 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.576 – 16 Dec 2026 – Workshops in Add model from project (task 0625c)
+
+- **1 Import > Add model from project…**: **Saved workshops** – the workshops saved in your Surroundings folders, each
+  with a small picture from above and its badge (Mine, Department, Company) – are listed under the recent projects;
+  tick one and click **Add**.
+- A picked project that has a workshop shows a row **Workshop · 2 rooms · 40.0 × 22.0 m …** under its models. Tick it
+  alone or with a model: both come in together, in one Ctrl+Z step. A project with only a workshop is listed too.
+- **Beside what is there** puts a workshop round the machine; off, it keeps its own place. When this project has a
+  workshop already, choose **Replace it** or **Add to it** above Add. The machine never moves.
+
+## 0.2.575 – 16 Dec 2026 – A multi-crane lift on the web 3D page (task 0613a)
+
+- **Web 3D page – a multi-crane lift**: the lift's one slider in Motions now moves both cranes, both hook blocks and
+  the load exactly as in the app (every part within 0.5 mm). The load (a load box), the head and block sheaves and the
+  hoist drums are on the page now, and the page holds each crane's share of the load for the share bars (the bars
+  themselves follow in the next update).
+- **Web 3D page – every library crane**: a joint that follows another (the hook swing that keeps the hook plumb while
+  the boom luffs) is now worked out on the page from its leader, as in the app. Before, a hook block could hang up to
+  0.33 m off on the page when the boom was luffed and telescoped at once.
+
+## 0.2.574 – 16 Dec 2026 – Ctrl+Z after every button that changes the project (task 0722)
+
+- **Undo**: 19 buttons that changed the project without an undo step now have one – among them Re-bake, Bake coolant,
+  Make / Delete the fine sea, Start the time estimate, Learn's View and Show me, Save the toolpath as…, the Toolbox's Start, Export / Use a profile and the Search window's buttons; a lesson that stops half way and a stopped re-bake push a step too.
+  Ctrl+Z after them goes back one step and Blender keeps running.
+- **Lifting gear**: in a project whose gear canvas names a load that is no longer there, one Ctrl+Z is one step again
+  (it took up to 6).
+- A new automatic check reads every button and fails when one changes the project without an undo step.
+
+## 0.2.573 – 16 Dec 2026 – Company sling tables – the groundwork (task 0657a)
+
+- **Lifting gear**: a sling between two colour steps (for example 2.5 t) is drawn in its step's colour – green – in the
+  3D view and in Rigging too; before, it was light grey there while its picture was green.
+- **Lifting gear**: the EN 1492 sling colours are one shade in the gear pictures and on a sling round a part in the 3D
+  view (the 3D view's was a darker, "used" shade). The gear pictures are made again once.
+- Groundwork for a company's own sling colours and sizes: a sling table can be kept in the Lifting equipment folders
+  (Company, Department or Mine), and a sling picked from it keeps its colour and sizes in the project, also on a PC
+  without that folder. Picking a size in the gear window and the window to make a table follow in the next updates.
+
 ## 0.2.572 – 15 Dec 2026 – Saved workshops: the groundwork (task 0625a)
 
 - **Surroundings maker > Workshop**: two corners lying at one place (two rooms drawn on top of each other, or a corner

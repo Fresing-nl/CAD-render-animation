@@ -123,7 +123,7 @@ class FRESING_OT_sea_fine_make(bpy.types.Operator):
 
     bl_idname = "fresing.sea_fine_make"
     bl_label = "Make the fine sea"
-    bl_options = {"REGISTER"}
+    bl_options = {"REGISTER", "UNDO"}
 
     _timer = None
     _gen = None
@@ -255,7 +255,7 @@ class FRESING_OT_sea_fine_delete(bpy.types.Operator):
 
     bl_idname = "fresing.sea_fine_delete"
     bl_label = "Delete"
-    bl_options = {"REGISTER"}
+    bl_options = {"REGISTER", "UNDO"}
 
     @classmethod
     def poll(cls, context):
