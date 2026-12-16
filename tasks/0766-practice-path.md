@@ -1,6 +1,6 @@
 # 0766 – A practice path through the lessons: check every one on today's app, then two new lessons
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0766-practice-path` or the session's
+**Who:** worker · **Status:** running · **Branch:** `task/0766-practice-path` or the session's
 **Started by:** lead, 16 Dec 2026 (owner 22:58) · **Model:** Opus · effort High
 **Area:** `blender/lessons/`, `blender/lesson.py`, `tour_sets/` of the samples used, `docs/guide/030-learn.md`, tests. **Not:** `animation.py`, `paths.py`, camera panels (0762, 0767). **Waits for:** nothing
 
