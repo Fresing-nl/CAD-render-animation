@@ -164,7 +164,7 @@ def turn(page_path: str, browser: str = "", query: str = "", seconds: float = 6.
     browser = browser or env.find_browser()
     if not browser:
         raise RuntimeError("no Edge, Chrome or Chromium found")
-    profile = tempfile.mkdtemp(prefix="fr_page_turn_")
+    profile = tempfile.mkdtemp(prefix="fresing_turn_")
     head = [] if "headless-shell" in os.path.basename(browser) else ["--headless=new"]
     args = [browser, *head, f"--user-data-dir={profile}", "--remote-debugging-port=0", "--no-first-run",
             "--no-default-browser-check", "--disable-extensions", "--ignore-gpu-blocklist",
