@@ -262,38 +262,69 @@ def _flat(m) -> list:
 
 
 def state(scene) -> dict:
-    """{"joint|Boom|rot_max": 1.31, …}: every setting and pose the review can touch, read now."""
+    """{("joint", "Boom", "rot_max"): 1.31, …}: every setting and pose the review can touch, read now. A key is a
+    tuple (kind, name, field) – a step's is ("step", animation, index, field) –, never one text cut at a sign a
+    name may hold (the independent tester's joint "Boom|left")."""
     animation, build, clash, cylinders, joints, lead_motions, linkages, logic = _app()
     s = scene.fresing
     out = {}
     for j in s.joints:
-        p = f"joint|{j.name}|"
-        out[p + "value"] = float(joints.get_value(j))
+        p = ("joint", j.name)
+        out[p + ("value",)] = float(joints.get_value(j))
         for f in JOINT_FIELDS:
-            out[p + f] = getattr(j, f)
-        out[p + "follows"] = j.follows
-        out[p + "kind"] = j.kind
-        out[p + "is_motor"] = bool(j.is_motor)
-        out[p + "frame"] = _flat(j.frame.matrix_basis) if j.frame is not None else []
+            out[p + (f,)] = getattr(j, f)
+        out[p + ("follows",)] = j.follows
+        out[p + ("kind",)] = j.kind
+        out[p + ("is_motor",)] = bool(j.is_motor)
+        out[p + ("frame",)] = _flat(j.frame.matrix_basis) if j.frame is not None else []
     for c in s.cylinders:
-        p = f"cylinder|{c.name}|"
-        out[p + "closed_length"] = c.closed_length
-        out[p + "full_stroke"] = c.full_stroke
-        out[p + "mode"] = c.mode
+        p = ("cylinder", c.name)
+        out[p + ("closed_length",)] = c.closed_length
+        out[p + ("full_stroke",)] = c.full_stroke
+        out[p + ("mode",)] = c.mode
     for lm in s.lead_motions:
-        p = f"lead|{lm.name}|"
-        out[p + "seconds"] = lm.seconds
-        out[p + "position"] = float(lm.position)
+        p = ("lead", lm.name)
+        out[p + ("seconds",)] = lm.seconds
+        out[p + ("position",)] = float(lm.position)
         for i, r in enumerate(lm.rows):
             for f in ROW_FIELDS:
-                out[f"{p}row{i}.{f}"] = getattr(r, f)
+                out[p + (f"row{i}.{f}",)] = getattr(r, f)
     for a in s.animations:
         for i, b in enumerate(a.blocks):
-            p = f"step|{a.name}|{i}|"
             for f in STEP_FIELDS:
-                out[p + f] = getattr(b, f)
-    out["scene||built"] = s.anim_baked
+                out[("step", a.name, i, f)] = getattr(b, f)
+    out[BUILT] = s.anim_baked
     return out
+
+
+BUILT = ("scene", "", "built")
+
+
+def read_one(scene, key: tuple):
+    """One value of ``state`` read alone (Reset and Apply ask only the tried value: no pass over the project)."""
+    joints = _app()[4]
+    s = scene.fresing
+    kind, name, f = key[0], key[1], key[-1]
+    if kind == "joint":
+        j = s.joints[name]
+        if f == "value":
+            return float(joints.get_value(j))
+        if f == "frame":
+            return _flat(j.frame.matrix_basis) if j.frame is not None else []
+        return bool(j.is_motor) if f == "is_motor" else getattr(j, f)
+    if kind == "cylinder":
+        return getattr(s.cylinders[name], f)
+    if kind == "lead":
+        lm = s.lead_motions[name]
+        if f == "position":
+            return float(lm.position)
+        if "." in f:
+            row, ff = f.split(".")
+            return getattr(lm.rows[int(row[3:])], ff)
+        return getattr(lm, f)
+    if kind == "step":
+        return getattr(s.animations[key[1]].blocks[int(key[2])], f)
+    return s.anim_baked
 
 
 def _same(a, b, tol: float = 1e-7) -> bool:
@@ -367,11 +398,11 @@ def set_axis_basis(scene, j, basis) -> None:
     cylinders.joint_changed(scene, j)
 
 
-def put(scene, key: str, value) -> None:
-    """Write one value of ``state`` back with the app's own setter for it."""
+def put(scene, key: tuple, value) -> None:
+    """Write one value of ``state`` back with the app's own setter for it (``key`` as ``state`` gives it now)."""
     animation, build, clash, cylinders, joints, lead_motions, linkages, logic = _app()
     s = scene.fresing
-    kind, name, rest = key.split("|", 2)
+    kind, name, rest = key[0], key[1], key[-1]
     if kind == "joint":
         j = s.joints.get(name)
         if j is None:
@@ -406,9 +437,58 @@ def put(scene, key: str, value) -> None:
             with lead_motions.quiet():
                 setattr(lm.rows[int(row[3:])], f, value)
     elif kind == "step":
-        aname, i, f = name, *rest.split("|")
-        b = s.animations[aname].blocks[int(i)]
-        setattr(b, f, value)
+        setattr(s.animations[key[1]].blocks[int(key[2])], key[3], value)
+
+
+# ---- lasting addresses: what a try's stamp holds instead of names and places in a list ----
+
+AT_WORDS = {"joint": "joint", "cylinder": "cylinder", "lead": "lead motion", "step": "step", "mechanism": "mechanism",
+            "coupling": "joint", "scene": "project"}
+
+
+def at_of(scene, key: tuple) -> dict:
+    """The lasting address of one ``state`` value: kind, the thing's id (given NOW – rule L1), its name at this
+    moment, the field – separate items. A step is its ``fr_step_id`` inside its animation's id, never its index."""
+    s = scene.fresing
+    kind = key[0]
+    if kind == "scene":
+        return {"kind": "scene", "id": "", "name": "", "field": key[-1]}
+    if kind == "step":
+        a = s.animations[key[1]]
+        b = a.blocks[int(key[2])]
+        return {"kind": "step", "id": TB.give_id("step", b), "name": TB._name("step", b), "field": key[3],
+                "anim_id": TB.give_id("animation", a), "anim": a.name}
+    r = {"joint": s.joints, "cylinder": s.cylinders, "lead": s.lead_motions}[kind][key[1]]
+    return {"kind": kind, "id": TB.give_id(kind, r), "name": r.name, "field": key[-1]}
+
+
+def key_now(scene, at: dict):
+    """The ``state`` key an address has NOW, found by its id: a rename or a move in the list changes nothing.
+    None = the thing is gone. (Only a thing that could get no id is looked up by its name.)"""
+    s = scene.fresing
+    kind = at["kind"]
+    if kind == "scene":
+        return ("scene", "", at["field"])
+    if kind == "step":
+        for a in s.animations:
+            if (TB.id_of("animation", a) != at["anim_id"]) if at.get("anim_id") else (a.name != at.get("anim")):
+                continue
+            for i, b in enumerate(a.blocks):
+                if (TB.id_of("step", b) == at["id"]) if at["id"] else (TB._name("step", b) == at["name"]):
+                    return ("step", a.name, i, at["field"])
+        return None
+    for r in {"joint": s.joints, "cylinder": s.cylinders, "lead": s.lead_motions}[kind]:
+        if (TB.id_of(kind, r) == at["id"]) if at["id"] else (r.name == at["name"]):
+            if "." in at["field"] and kind == "lead" and int(at["field"].split(".")[0][3:]) >= len(r.rows):
+                return None                                  # the row itself is gone
+            return (kind, r.name, at["field"])
+    return None
+
+
+def at_words(at: dict) -> str:
+    """An address as a line for a list ("joint 'Boom' rot_max") – to read, never to look anything up with."""
+    inside = f" in '{at['anim']}'" if at.get("anim") else ""
+    return f"{AT_WORDS[at['kind']]} '{at['name']}'{inside} {at['field']}".strip()
 
 
 # =====================================================================================================================
@@ -1507,7 +1587,10 @@ def _thing(scene, st):
 # B2 – the try
 # =====================================================================================================================
 
-_HELD: dict = {}                   # scene name -> the Try taken off for a save, put on again after it
+_HELD: dict = {}                   # scene name -> the try taken out of the project for the moment a file is written
+                                   # (between save_pre and save_post / save_post_fail only – never to a later save)
+FAR_TURN = 2.0 * math.pi           # a tried angle beyond a full turn gets a remark
+FAR_SLIDE = 100.0                  # … a tried distance beyond 100 m too
 
 
 def read_try(scene) -> dict | None:
@@ -1518,7 +1601,7 @@ def read_try(scene) -> dict | None:
         t = json.loads(raw)
     except ValueError:
         return None
-    return t if isinstance(t, dict) and "key" in t else None
+    return t if isinstance(t, dict) and isinstance(t.get("at"), dict) else None
 
 
 def _unit_show(unit: str, kind_hint: str, v) -> str:
@@ -1526,7 +1609,7 @@ def _unit_show(unit: str, kind_hint: str, v) -> str:
         return "on" if v else "off"
     if isinstance(v, str):
         return v.lower().replace("_", " ")
-    if isinstance(v, dict):
+    if isinstance(v, (dict, list)):
         return "moved"
     if unit == "deg":
         return C.show("ROTATE", v)
@@ -1535,23 +1618,30 @@ def _unit_show(unit: str, kind_hint: str, v) -> str:
     return f"{round(float(v), 3):g} {unit}".strip()
 
 
+def _show_two(unit: str, a, b) -> tuple:
+    """Two values in words; two numbers that differ are never printed the same (the tester's B9)."""
+    if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (a, b)) and unit in ("deg", "mm"):
+        return C.show_pair("ROTATE" if unit == "deg" else "SLIDE", a, b)
+    return _unit_show(unit, "", a), _unit_show(unit, "", b)
+
+
 def _key_of(scene, step: dict, field: str) -> tuple:
-    """(state key the field is written through, the thing's state prefix)."""
+    """(the ``state`` key the field is written through, the thing's key without the field) – valid at this moment."""
     r = ref(scene, step)
     k = step["kind"]
     if k in ("joint", "coupling"):
-        return f"joint|{r.name}|{'frame' if field in ('flip', 'axis') else field}", f"joint|{r.name}|"
+        return ("joint", r.name, "frame" if field in ("flip", "axis") else field), ("joint", r.name)
     if k == "cylinder":
-        return f"cylinder|{r.name}|{field}", f"cylinder|{r.name}|"
+        return ("cylinder", r.name, field), ("cylinder", r.name)
     if k == "mechanism":
         linkages = _app()[6]
         j = linkages.input_joint(scene, r)
-        return f"joint|{j.name}|{field}", f"joint|{j.name}|"
+        return ("joint", j.name, "frame" if field in ("flip", "axis") else field), ("joint", j.name)
     if k == "lead":
-        return f"lead|{r.name}|{field}", f"lead|{r.name}|"
+        return ("lead", r.name, field), ("lead", r.name)
     if k == "step":
         f = _target_field(scene, r) if field == "to" else field
-        return f"step|{step['anim']}|{step['index']}|{f}", f"step|{step['anim']}|{step['index']}|"
+        return ("step", step["anim"], step["index"], f), ("step", step["anim"], step["index"])
     raise KeyError(k)
 
 
@@ -1565,11 +1655,76 @@ def try_words(scene, step: dict, field: str, value) -> str:
     return f"{name} {words} {_unit_show(f['unit'] if f else '', '', value)}".strip()
 
 
+def _name_now(scene, t: dict) -> str:
+    """The tried thing's name at this moment (found by its id; its name at open when it is gone)."""
+    try:
+        r = TB.resolve(scene, t["thing"])
+        if r["thing"] is not None:
+            return TB._name(t["thing"]["kind"], r["thing"].ref)
+    except Exception:  # noqa: BLE001
+        pass
+    return t["step"]["name"]
+
+
+def _words(t: dict, name: str, value) -> str:
+    if t["field"] == "flip":
+        return f"{name} {t['field_words']}"
+    nm = f"'{name}'" if t["step"]["kind"] == "step" else name
+    return f"{nm} {t['field_words']} {_unit_show(t['unit'], '', value)}".strip()
+
+
+def _try_line(scene, t: dict) -> str:
+    name = _name_now(scene, t)
+    return t["words"] if name == t["step"]["name"] else _words(t, name, t["value"])
+
+
 def blocked(scene) -> str:
     """The one line while a try is open ("" = none): what a save, a render, Build, the queue, Quick look and an
     export ask first (as they ask ``compat.blocked()`` today)."""
+    if _HELD:
+        _after_save()
     t = read_try(scene)
-    return f"A try is open: {t['words']} – Apply or Reset" if t else ""
+    return f"A try is open: {_try_line(scene, t)} – Apply or Reset" if t else ""
+
+
+def try_on(scene, kind: str, thing_id: str = "", thing_name: str = "", field: str = "") -> str:
+    """A short text when a try is open on that value ("Boom highest angle is being tried (80°)"), else "" – what
+    the change list (piece A) asks before it applies or takes back a record: while the text is not empty it
+    refuses. ``field`` "" = any value of the thing. The thing is matched by its id; by its name only when the
+    asker or the try has no id for it."""
+    t = read_try(scene)
+    if t is None:
+        return ""
+    kind = {"coupling": "joint", "lead_motion": "lead"}.get(kind, kind)
+    name = _name_now(scene, t)
+    if t["field"] == "flip":
+        line = f"{name} {t['field_words']} is being tried"
+    else:
+        line = f"{name} {t['field_words']} is being tried ({_unit_show(t['unit'], '', t['value'])})"
+
+    def same_thing(tkind, tid, tname) -> bool:
+        if tkind != kind:
+            return False
+        if thing_id and tid:
+            return thing_id == tid
+        return bool(thing_name) and thing_name in (tname, name)
+
+    def same_field(f) -> bool:
+        if not field or field == f:
+            return True
+        if f == "frame":
+            return field in ("flip", "axis", "origin", "direction", "pivot")
+        return {field, f} <= {"to", "to_angle", "to_dist", "to_height"} or f.endswith("." + field)
+
+    lk = t["thing"]
+    if same_thing(lk["kind"], lk.get("id", ""), lk.get("name", "")) and (same_field(t["field"])
+                                                                          or same_field(t["at"]["field"])):
+        return line
+    rows = [(t["at"], True)] + [(a["at"], False) for a in t.get("also", []) if a["sort"] == "setting"]
+    for at, main in rows:
+        if same_thing(at["kind"], at["id"], at["name"]) and same_field(at["field"]):
+            return line if main else f"{line} – this value changed with it"
+    return ""
 
 
 class TryOpen(RuntimeError):
@@ -1582,6 +1737,35 @@ def gate(scene, what: str, fn, *args, **kw):
     if line:
         raise TryOpen(f"{what} waits. {line}")
     return fn(*args, **kw)
+
+
+def _finite(value) -> bool:
+    if isinstance(value, (bool, str)) or value is None:
+        return True
+    if isinstance(value, (int, float)):
+        return math.isfinite(value)
+    if isinstance(value, dict):
+        return all(_finite(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return all(_finite(v) for v in value)
+    return True
+
+
+def _remarks(f: dict, value, written) -> list:
+    """What is said about a tried value that is far outside what its field is for (the try still opens)."""
+    out = []
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return out
+    unit = f["unit"]
+    if unit == "deg" and abs(value) > FAR_TURN + 1e-9:
+        out.append(f"{C.show('ROTATE', value)} is more than a full turn – check the number")
+    if unit == "mm" and abs(value) > FAR_SLIDE:
+        out.append(f"{C.show('SLIDE', value)} is more than 100 m – check the number")
+    if isinstance(written, (int, float)) and not isinstance(written, bool) \
+            and abs(written - value) > 1e-5 * max(1.0, abs(value)):
+        a, b = _show_two(unit, written, value)
+        out.append(f"The app holds '{f['words']}' at {a} (asked: {b})")
+    return out
 
 
 def _write(scene, step: dict, field: str, value) -> None:
@@ -1652,8 +1836,13 @@ def _show_end(scene, step: dict, field: str) -> None:
 
 def open_try(scene, step: dict, field: str, value, show: bool = True, _opened: str = "") -> dict:
     """Open the one try: ``value`` drives the model, the old value is kept and stamped on the scene. An open try
-    is reset first (and said). Refuses in words when the film is built (its keys hold every joint)."""
+    is reset first (and said). Refuses in words when the film is built (its keys hold every joint), and a value
+    that is not a finite number – before anything is touched."""
     animation, build, clash, cylinders, joints, lead_motions, linkages, logic = _app()
+    if _HELD:
+        _after_save()
+    if not _finite(value):
+        raise RuntimeError(f"'{value}' is not a number: nothing was tried on {step['name']}")
     said = reset_try(scene) if read_try(scene) else ""
     if animation.has_keys(scene):
         raise RuntimeError(f"The animation '{scene.fresing.anim_baked}' is built: its keys hold the joints. Stop it "
@@ -1663,7 +1852,6 @@ def open_try(scene, step: dict, field: str, value, show: bool = True, _opened: s
     f = next((x for x in fields(scene, step) if x["field"] == field), None)
     if f is None:
         why = next((w for what, w in NOT_HERE.get(step["kind"], []) if field in what), "")
-        r = ref(scene, step)
         if step["kind"] == "step" and field == "start":
             why = "this step starts after / with the step above it (its Starts rule): the app works the time out"
         if step["kind"] == "step" and field == "duration":
@@ -1689,96 +1877,151 @@ def open_try(scene, step: dict, field: str, value, show: bool = True, _opened: s
     s1 = state(scene)
     also = []
     for k, (b, _a) in diff(s0, s1).items():
-        if k == key or k == "scene||built":
+        if k == key or k[0] == "scene":
             continue
-        kind, name, rest = k.split("|", 2)
-        fld = rest.split("|")[-1]
+        fld = k[-1]
         sort = "pose" if fld in POSES else "setting"
         preview = sort == "pose" and (k not in s_mid or _same(s0[k], s_mid[k]))     # moved only by "show the end"
-        also.append({"key": k, "thing": {"kind": kind if kind != "step" else "step", "name": name}, "field": fld,
-                     "before": b, "sort": sort, "preview": preview})
-    t = {"thing": lk, "step": {x: step[x] for x in ("kind", "name", "anim", "index") if x in step},
-         "field": field, "key": key, "before": s0[key], "value": value, "unit": f["unit"], "sort": f["sort"],
-         "written": s_mid[key], "also": also, "opened": _opened or S.now(), "words": words}
+        at = at_of(scene, k)
+        also.append({"at": at, "key": at_words(at), "thing": {"kind": at["kind"], "id": at["id"], "name": at["name"]},
+                     "field": fld, "before": b, "sort": sort, "preview": preview})
+    at = at_of(scene, key)
+    t = {"thing": lk, "at": at, "key": at_words(at),
+         "step": {x: step[x] for x in ("kind", "name", "anim", "index") if x in step},
+         "field": field, "field_words": f["words"], "before": s0[key], "value": value, "unit": f["unit"],
+         "sort": f["sort"], "written": s1[key], "also": also, "opened": _opened or S.now(), "words": words,
+         "remarks": _remarks(f, value, s_mid[key])}
     scene[FR_TRY] = json.dumps(t)
     t["said"] = said
     TIMES["try_open_ms"] = (time.perf_counter() - t0) * 1000.0
     return t
 
 
-def _put_back(scene, t: dict, poses_only: bool = False) -> None:
+def _put_back(scene, t: dict, poses_only: bool = False) -> tuple:
     """Every ``before`` written back: the tried field first, then the settings it dragged along, the poses last
-    (a limit put back first could clamp them again)."""
-    rows = [] if poses_only else [(t["key"], t["before"], "setting")]
-    rows += [(a["key"], a["before"], a["sort"]) for a in t.get("also", [])
+    (a limit put back first could clamp them again). Every row is found by its lasting id at this moment.
+    Returns (the addresses that are gone, what could not be written – in words)."""
+    rows = [] if poses_only else [(t["at"], t["before"], "setting")]
+    rows += [(a["at"], a["before"], a["sort"]) for a in t.get("also", [])
              if not poses_only or (a["sort"] == "pose" and a.get("preview"))]
+    gone, found, errors = [], [], []
+    for at, before, sort in rows:
+        k = key_now(scene, at)
+        if k is None:
+            gone.append(at)
+        else:
+            found.append((k, before, sort, at))
+
+    def one(k, before, at):
+        try:
+            put(scene, k, before)
+        except Exception as exc:  # noqa: BLE001 – say it, go on with the rest
+            errors.append(f"{at_words(at)}: {exc}")
+
     for sort in ("setting", "pose"):
-        for key, before, srt in rows:
-            if srt != sort:
-                continue
-            fld = key.split("|")[-1]
-            if sort == "pose" and fld == "position":
-                continue
-            try:
-                put(scene, key, before)
-            except Exception as exc:  # noqa: BLE001 – a thing gone meanwhile: say it, go on with the rest
-                SAID.append(f"could not put back {key}: {exc}")
-    for key, before, srt in rows:                           # the sliders last: only the number, nothing moves
-        if key.split("|")[-1] == "position":
-            put(scene, key, before)
+        for k, before, srt, at in found:
+            if srt == sort and k[-1] != "position":
+                one(k, before, at)
+    for k, before, _srt, at in found:                       # the sliders last: only the number, nothing moves
+        if k[-1] == "position":
+            one(k, before, at)
     settle(scene)
+    return gone, errors
 
 
-def reset_try(scene, keep_stamp: bool = False) -> str:
-    """Reset: every old value back, the stamp off. Returns the one line ("put back: Boom highest angle 75°")."""
+def _gone_line(t: dict, what: str = "put back") -> str:
+    return f"The {AT_WORDS[t['step']['kind']]} is gone – there is nothing to {what}"
+
+
+def _hand_words(t: dict, now) -> str:
+    """'' when the tried value still stands, else what was done to it under the open try."""
+    if _same(now, t["written"], 1e-6):
+        return ""
+    if t["field"] in ("flip", "axis") or isinstance(now, (list, dict)):
+        return "the axis was changed by hand while the try was open"
+    return f"the value was changed by hand to {_show_two(t['unit'], now, t['written'])[0]} while the try was open"
+
+
+def reset_try(scene) -> str:
+    """Reset: every old value back, the stamp off. Returns the one line ("put back: Boom highest angle 75°").
+    The thing gone: "The joint is gone – there is nothing to put back" (the try closes; what else it moved is
+    put back). A value changed under the open try is said – the old value still goes back."""
+    if _HELD:
+        _after_save()
     t = read_try(scene)
     if t is None:
         return ""
     t0 = time.perf_counter()
-    _put_back(scene, t)
-    if not keep_stamp and FR_TRY in scene:
+    k = key_now(scene, t["at"])
+    hand = _hand_words(t, read_one(scene, k)) if k is not None else ""
+    _gone, errors = _put_back(scene, t)
+    if FR_TRY in scene:
         del scene[FR_TRY]
-    line = f"put back: {_before_words(scene, t)}"
+    if k is None:
+        line = _gone_line(t)
+    else:
+        line = f"put back: {_before_words(scene, t)}"
+        if hand:
+            line += f" – {hand}"
+    if errors:
+        line += " – could not put back " + "; ".join(errors)
     SAID.append(line)
     TIMES["try_reset_ms"] = (time.perf_counter() - t0) * 1000.0
     return line
 
 
 def _before_words(scene, t: dict) -> str:
-    st = t["step"]
-    try:
-        if t["field"] in ("flip", "axis"):
-            return f"{st['name']} axis as it was"
-        return try_words(scene, st, t["field"], t["before"])
-    except Exception:  # noqa: BLE001
-        return t.get("words", "")
+    name = _name_now(scene, t)
+    if t["field"] in ("flip", "axis"):
+        return f"{name} axis as it was"
+    return _words(t, name, t["before"])
 
 
 def apply_try(scene, store=None, who: dict | None = None, checks_now=None) -> dict:
-    """Apply: the tried value stays. A record of the change is made (DESIGN section 3, A4) and appended to the
-    review folder when ``store`` is given; the stamp goes; what was only shown (a pose) is put back."""
+    """Apply: what stands in the project at this moment stays, and THAT is what the record holds (a value typed by
+    hand under the open try counts: ``tried`` = what the try asked, ``proposed`` = ``written`` = what stands, the
+    title says the written one). The record is appended to the review folder when ``store`` is given; the stamp
+    goes; what was only shown (a pose) is put back. The thing gone: the try closes, in words."""
+    if _HELD:
+        _after_save()
     t = read_try(scene)
     if t is None:
         raise RuntimeError("No try is open")
+    k = key_now(scene, t["at"])
+    if k is None:
+        _put_back(scene, t)
+        del scene[FR_TRY]
+        line = _gone_line(t, "apply")
+        SAID.append(line)
+        raise RuntimeError(line)
     _put_back(scene, t, poses_only=True)
-    now = state(scene)
-    written = now.get(t["key"])
+    written = read_one(scene, k)
+    hand = _hand_words(t, written)
+    name = _name_now(scene, t)
     step = t["step"]
-    rec = {"id": S.new_id("c"), "run": "", "step": 0, "title": t["words"], "system": "motion",
+    title = _words(t, name, written) if hand and t["field"] not in ("flip", "axis") else _try_line(scene, t)
+    also = []
+    for a in t.get("also", []):
+        if a.get("preview"):
+            continue
+        ak = key_now(scene, a["at"])
+        also.append({"thing": a["thing"], "field": a["field"], "before": a["before"],
+                     "written": read_one(scene, ak) if ak is not None else None})
+    rec = {"id": S.new_id("c"), "run": "", "step": 0, "title": title, "system": "motion",
            "function": {"joint": "motion.joint", "coupling": "motion.coupling", "cylinder": "motion.cylinder",
                         "mechanism": "motion.mechanism", "lead": "motion.lead", "step": "animation.step"}[step["kind"]],
-           "op": "set", "thing": t["thing"], "field": t["field"], "unit": t["unit"],
-           "before": t["before"], "proposed": t["value"], "written": written,
-           "by": (who or {}).get("name", "review"), "state": "changed",
-           "also": [{"thing": a["thing"], "field": a["field"], "before": a["before"], "written": now.get(a["key"])}
-                    for a in t.get("also", []) if not a.get("preview")],
+           "op": "set", "thing": dict(t["thing"], name=name), "field": t["field"], "unit": t["unit"],
+           "before": t["before"], "tried": t["value"], "proposed": written if hand else t["value"],
+           "written": written, "by": (who or {}).get("name", "review"), "state": "changed", "also": also,
            "checks": checks_now if checks_now is not None else []}
+    if hand:
+        rec["says"] = f"tried: {_unit_show(t['unit'], '', t['value'])} – {hand}; the record holds what stands"
     if t["sort"] == "pose":
         rec["state"] = "pose"                         # a pose is never claimed by a record (DESIGN section 3)
     elif store is not None:
-        store.append("record", rec["id"], {k: v for k, v in rec.items() if k != "id"})
+        store.append("record", rec["id"], {k2: v for k2, v in rec.items() if k2 != "id"})
     del scene[FR_TRY]
-    line = f"applied: {t['words']}"
+    line = f"applied: {title}"
     SAID.append(line)
     return rec
 
@@ -1788,7 +2031,54 @@ def go(scene, to_step: dict | None = None) -> str:
     return reset_try(scene)
 
 
-# ---- the handlers: no open try may end up in a save; a file that still carries one is put right when opened ----
+# ---- saving: the file never holds a tried value; the try itself stands unchanged in memory, whatever the save did ----
+
+class SaveRefused(RuntimeError):
+    """Raised by ``save`` when a try cannot be kept out of the file: the save waits, in words."""
+
+
+def save_refusal(scene) -> str:
+    """What the app's own Save asks first (as it asks ``compat.blocked()``): "" = go on – the handlers write the
+    old value into the file and put the tried one back after –, else why this save must wait. A handler cannot
+    stop Blender's own write; the app's Save button can."""
+    t = read_try(scene)
+    if t is None:
+        return ""
+    animation = _app()[0]
+    if animation.has_keys(scene):
+        return (f"Save waits: an animation was built while a try was open ({_try_line(scene, t)}) – its keys hold "
+                "the joints, so the old value cannot be put into the file. Reset the try first")
+    if key_now(scene, t["at"]) is None:
+        return f"Save waits: {_gone_line(t)}. Reset the try first"
+    return ""
+
+
+def save(scene, filepath: str, **kw):
+    """The app's Save as the review mode would have it: asks ``save_refusal`` first, then Blender's own save."""
+    line = save_refusal(scene)
+    if line:
+        SAID.append(line)
+        raise SaveRefused(line)
+    return _bpy().ops.wm.save_as_mainfile(filepath=filepath, **kw)
+
+
+def _restore(scene, target: dict) -> list:
+    """The project back to a state read a moment ago (same things, same names): settings, then poses, then the
+    sliders. Returns what could not be written."""
+    rows = [(k, a) for k, (_b, a) in diff(state(scene), target).items() if k[0] != "scene"]
+    errors = []
+    for want in ("setting", "value", "position"):
+        for k, a in rows:
+            sort = k[-1] if k[-1] in POSES else "setting"
+            if sort != want:
+                continue
+            try:
+                put(scene, k, a)
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"{k}: {exc}")
+    settle(scene)
+    return errors
+
 
 def _each_scene_with_try():
     bpy = _bpy()
@@ -1796,33 +2086,61 @@ def _each_scene_with_try():
 
 
 def _on_save_pre(*_args):
+    _after_save()                                           # a save whose end was never told: its try first
     for sc in _each_scene_with_try():
         t = read_try(sc)
-        reset_try(sc)
-        _HELD[sc.name] = t
+        raw = sc[FR_TRY]
+        tried = state(sc)
+        _gone, errors = _put_back(sc, t)
+        if errors:                                          # the old value cannot go in: leave everything as it
+            _restore(sc, tried)                             # was – the file then carries the stamp, and opening
+            line = (f"This save holds a try ({t['words']}): the old value could not be put into the file "  # it
+                    f"({errors[0]}). The file carries the try's mark – the old value is put back when it is opened")
+            SAID.append(line)                               # puts the old value back (load_post)
+            continue
+        del sc[FR_TRY]
+        _HELD[sc.name] = {"raw": raw, "state": tried, "t": t}
 
 
-def _on_save_post(*_args):
+def _after_save(*_args):
+    """After the file was written – or could NOT be written: the try stands again exactly as it stood."""
     bpy = _bpy()
-    for name, t in list(_HELD.items()):
+    for name, h in list(_HELD.items()):
         _HELD.pop(name, None)
         sc = bpy.data.scenes.get(name)
         if sc is None:
             continue
-        try:
-            open_try(sc, t["step"], t["field"], t["value"], _opened=t.get("opened", ""))
-        except Exception as exc:  # noqa: BLE001
-            SAID.append(f"the try could not be put on again after the save: {exc}")
+        errors = _restore(sc, h["state"])
+        if errors:                                          # never a stamp over values that are not the try's:
+            _put_back(sc, h["t"])                           # the try is closed, and said
+            SAID.append(f"The try ({h['t']['words']}) was closed by this save – the old value stands ({errors[0]})")
+            continue
+        sc[FR_TRY] = h["raw"]
+
+
+_on_save_post = _after_save
+
+
+def _on_save_fail(*_args):
+    _after_save()
+    SAID.append("The file could not be written – the open try stands as it was")
 
 
 def _on_load_post(*_args):
+    _HELD.clear()                                           # another file: nothing of the last one is held
     forget()
     for sc in _each_scene_with_try():
         t = read_try(sc)
-        _put_back(sc, t)
+        k = key_now(sc, t["at"])
+        _gone, errors = _put_back(sc, t)
         del sc[FR_TRY]
-        line = (f"This file was saved while a try was open ({t.get('words', '')}): the old value was put back – "
-                f"{_before_words(sc, t)}")
+        if k is None:
+            line = f"This file was saved while a try was open ({t.get('words', '')}): {_gone_line(t)}"
+        else:
+            line = (f"This file was saved while a try was open ({t.get('words', '')}): the old value was put back – "
+                    f"{_before_words(sc, t)}")
+        if errors:
+            line += " – could not put back " + "; ".join(errors)
         SAID.append(line)
         try:
             sc.fresing.last_message = line
@@ -1830,26 +2148,33 @@ def _on_load_post(*_args):
             pass
 
 
+_HANDLERS = (("save_pre", "_on_save_pre"), ("save_post", "_on_save_post"), ("save_post_fail", "_on_save_fail"),
+             ("load_post", "_on_load_post"))
+
+
 def register() -> None:
     bpy = _bpy()
     from bpy.app.handlers import persistent
-    global _on_save_pre, _on_save_post, _on_load_post
-    for name in ("_on_save_pre", "_on_save_post", "_on_load_post"):
+    for where, name in _HANDLERS:
         fn = globals()[name]
-        if not getattr(fn, "_persistent", False):
+        if not getattr(fn, "_fr_persistent", False):
+            inner = fn
+
+            def fn(*args, _inner=inner):
+                return _inner(*args)
             fn = persistent(fn)
-            fn._persistent = True
+            fn._fr_persistent = True
             globals()[name] = fn
-    for lst, fn in ((bpy.app.handlers.save_pre, _on_save_pre), (bpy.app.handlers.save_post, _on_save_post),
-                    (bpy.app.handlers.load_post, _on_load_post)):
+        lst = getattr(bpy.app.handlers, where)
         if fn not in lst:
             lst.append(fn)
 
 
 def unregister() -> None:
     bpy = _bpy()
-    for lst, fn in ((bpy.app.handlers.save_pre, _on_save_pre), (bpy.app.handlers.save_post, _on_save_post),
-                    (bpy.app.handlers.load_post, _on_load_post)):
+    for where, name in _HANDLERS:
+        lst = getattr(bpy.app.handlers, where)
+        fn = globals()[name]
         while fn in lst:
             lst.remove(fn)
     _HELD.clear()

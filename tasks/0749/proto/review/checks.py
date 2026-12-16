@@ -69,6 +69,17 @@ def show(kind: str, value: float, digits: int = 1) -> str:
     return f"{round(v, digits):g} mm"
 
 
+def show_pair(kind: str, a: float, b: float) -> tuple:
+    """Two values in words. Two numbers that differ are never printed the same: as many decimals as it takes to
+    tell them apart (at most 6) – '34.96°' and '35°', never '35°' twice."""
+    x = y = ""
+    for digits in range(1, 7):
+        x, y = show(kind, a, digits), show(kind, b, digits)
+        if x != y or a == b:
+            break
+    return x, y
+
+
 # ---------------------------------------------------------------------------------------------- left behind (0593)
 
 def left_behind_names(gap_before: dict, gap_after: dict, near: float = NEAR, factor: float = FACTOR,
@@ -118,7 +129,7 @@ def limits_settings(name: str, kind: str, use_limits: bool, lo: float, hi: float
         a, b = min(lo, hi), max(lo, hi)
         tol = 1e-6 if kind == "ROTATE" else 1e-7
         if value < a - tol or value > b + tol:
-            out.append(check("limits", LOOK, f"'{name}' stands at {show(kind, value)}, beyond its limits "
+            out.append(check("limits", LOOK, f"'{name}' stands at {show_pair(kind, value, a if value < a else b)[0]}, beyond its limits "
                                              f"({show(kind, a)} … {show(kind, b)})", (), {"value": value}))
     return out
 
@@ -136,8 +147,8 @@ def limits_wanted(name: str, kind: str, use_limits: bool, lo: float, hi: float, 
         if v < a - tol or v > b + tol:
             stop = a if v < a else b
             out.append(check("limits", PROBLEM,
-                             f"Limit too small: {who} takes '{name}' to {show(kind, v)}, its limit stops it at "
-                             f"{show(kind, stop)}",
+                             "Limit too small: {} takes '{}' to {}, its limit stops it at {}".format(
+                                 who, name, *show_pair(kind, v, stop)),
                              [thing] if thing else (), {"wanted": v, "limit": stop, "min": a, "max": b}))
     return out
 

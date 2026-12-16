@@ -822,3 +822,174 @@ def test_timings_on_the_stress_project(tmp_path):
     assert all(m["state"] == "stands" for m in marks)
     assert not bpy.data.is_dirty or True                 # never saved: the file on disk is other agents' too
     result("stress", out)
+
+
+# =====================================================================================================================
+# 9 – the repair round after the independent tester (break.md B1–B9, X1, X2): the rules, proved here too
+# =====================================================================================================================
+
+def test_a_try_follows_its_thing_by_id_through_renames_and_moves(tmp_path):
+    """B1–B4: the stamp names the thing by its lasting id; put back and the saved file follow a rename, a name with
+    a bar in it and a step moved in its list."""
+    bpy = bpy_()
+    scene, _folder = projects.make("crane")
+    M.register()
+    joints = scene.fresing.joints
+    before = snap(scene)
+    out = {}
+    # a rename, then Reset
+    t = M.open_try(scene, M.find_step(scene, "joint", "Boom"), "rot_max", rad(80))
+    assert set(t["at"]) == {"kind", "id", "name", "field"} and t["at"]["id"] and "|" not in json.dumps(t["at"])
+    joints["Boom"].name = "Main|boom"
+    assert M.blocked(scene) == "A try is open: Main|boom highest angle 80° – Apply or Reset"
+    was_words = C.show("ROTATE", before["state"][("joint", "Boom", "rot_max")])
+    assert M.reset_try(scene) == f"put back: Main|boom highest angle {was_words}"
+    joints["Main|boom"].name = "Boom"
+    out["rename_then_reset"] = apart(before, snap(scene))
+    assert out["rename_then_reset"] < PUT_BACK
+    # a rename, then Save: the file holds the old value; the try stands on in memory
+    M.open_try(scene, M.find_step(scene, "joint", "Boom"), "rot_max", rad(80))
+    joints["Boom"].name = "Main boom"
+    path = str(tmp_path / "renamed.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    assert joints["Main boom"].rot_max == pytest.approx(rad(80), abs=1e-6) and "Main boom" in M.blocked(scene)
+    assert not M._HELD
+    M.reset_try(scene)
+    joints["Main boom"].name = "Boom"
+    # a step moved in its list, then Reset
+    a = scene.fresing.animations["Boom and trolley"]
+    was = sorted((b.joint, round(b.to_angle, 6), round(b.to_dist, 6)) for b in a.blocks)
+    t = M.open_try(scene, M.find_step(scene, "step", "Trolley", "Boom and trolley"), "to", 1.0)
+    assert t["at"]["anim_id"] and "index" not in t["at"]
+    a.blocks.move(1, 0)
+    assert M.reset_try(scene).startswith("put back: ")
+    assert sorted((b.joint, round(b.to_angle, 6), round(b.to_dist, 6)) for b in a.blocks) == was
+    # the saved file
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    assert M.FR_TRY not in scene
+    assert scene.fresing.joints["Main boom"].rot_max == pytest.approx(before["state"][("joint", "Boom", "rot_max")],
+                                                                      abs=1e-7)
+    result("repair", {"where": WHERE, "by_id": out}, merge=True)
+
+
+def test_a_failed_save_leaves_the_try_open_and_unchanged(tmp_path, monkeypatch):
+    """B2 / B8: a save that fails leaves the try as it stood (nothing held for a later save); when the old value
+    cannot be put into the file, the file carries the stamp and opening it puts the old value back; the app's own
+    Save (the wrapper) refuses in words when the tried thing is gone."""
+    bpy = bpy_()
+    scene, _folder = projects.make("crane")
+    M.register()
+    old = scene.fresing.joints["Boom"].rot_max
+    M.open_try(scene, M.find_step(scene, "joint", "Boom"), "rot_max", rad(80))
+    line, during, raw = M.blocked(scene), M.state(scene), scene[M.FR_TRY]
+    n = len(M.SAID)
+    with pytest.raises(RuntimeError):
+        bpy.ops.wm.save_as_mainfile(filepath="/nonexistent_dir_0749/a.blend", copy=True)
+    assert M.blocked(scene) == line and scene[M.FR_TRY] == raw and not M._HELD
+    assert M.diff(during, M.state(scene), tol=1e-6) == {}
+    assert M.SAID[n:] == ["The file could not be written – the open try stands as it was"]
+    # the next good save: the file holds the old value, the try stands on
+    good = str(tmp_path / "good.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=good, copy=True)
+    assert M.blocked(scene) == line and M.diff(during, M.state(scene), tol=1e-6) == {}
+    # the old value cannot go into the file (a write that fails): nothing changes in memory, the file carries the
+    # stamp – and is put right when it is opened
+    real_put = M.put
+
+    def no_put(sc, key, value):
+        if key[-1] == "rot_max":
+            raise RuntimeError("emulated: the setter refused")
+        return real_put(sc, key, value)
+
+    stamped = str(tmp_path / "stamped.blend")
+    monkeypatch.setattr(M, "put", no_put)
+    n = len(M.SAID)
+    bpy.ops.wm.save_as_mainfile(filepath=stamped, copy=True)
+    monkeypatch.setattr(M, "put", real_put)
+    assert M.blocked(scene) == line and M.diff(during, M.state(scene), tol=1e-6) == {} and not M._HELD
+    assert len(M.SAID) == n + 1 and M.SAID[n].startswith("This save holds a try (Boom highest angle 80°)")
+    # the wrapper: the tried thing gone -> the save is refused in words; Reset says it is gone
+    M.reset_try(scene)
+    M.open_try(scene, M.find_step(scene, "joint", "Trolley"), "slide_max", 0.5)
+    app()[3].remove(scene, scene.fresing.joints["Trolley"])
+    with pytest.raises(M.SaveRefused, match="Save waits: The joint is gone"):
+        M.save(scene, str(tmp_path / "never.blend"), copy=True)
+    assert not os.path.exists(str(tmp_path / "never.blend"))
+    assert M.reset_try(scene) == "The joint is gone – there is nothing to put back" and M.blocked(scene) == ""
+    for path, said in ((good, 0), (stamped, 1)):
+        n = len(M.SAID)
+        bpy.ops.wm.open_mainfile(filepath=path)
+        scene = bpy.context.scene
+        assert M.FR_TRY not in scene and scene.fresing.joints["Boom"].rot_max == pytest.approx(old, abs=1e-7)
+        assert len([x for x in M.SAID[n:] if x.startswith("This file was saved while a try was open")]) == said
+
+
+def test_a_try_refuses_what_is_not_a_number_and_remarks_on_a_far_value():
+    """B5."""
+    scene, _folder = projects.make("crane")
+    st = M.find_step(scene, "joint", "Boom")
+    M.open_try(scene, M.find_step(scene, "joint", "Trolley"), "slide_max", 0.5)
+    line, s0 = M.blocked(scene), M.state(scene)
+    for bad in (float("nan"), float("inf"), -float("inf")):
+        with pytest.raises(RuntimeError, match="is not a number: nothing was tried on Boom"):
+            M.open_try(scene, st, "rot_max", bad)
+        assert M.blocked(scene) == line and M.diff(s0, M.state(scene)) == {}     # the open try is not touched
+    with pytest.raises(RuntimeError, match="is not a number"):
+        M.open_try(scene, st, "axis", {"origin": (0, 0, float("nan")), "direction": (0, 0, 1)})
+    M.reset_try(scene)
+    t = M.open_try(scene, st, "rot_max", rad(720))
+    assert t["remarks"] == ["720° is more than a full turn – check the number"]
+    M.reset_try(scene)
+    assert M.open_try(scene, st, "rot_max", rad(80))["remarks"] == []
+    M.reset_try(scene)
+
+
+def test_apply_and_reset_say_what_stands_when_the_value_was_changed_under_the_try(tmp_path):
+    """B7, B9 and the Reset half of X1 / X2; ``try_on`` = what piece A asks before it applies or takes back."""
+    scene, _folder = projects.make("crane")
+    store = store_in(tmp_path)
+    j = scene.fresing.joints["Boom"]
+    old = j.rot_max
+    jid = M.TB.give_id("joint", j)
+    st = M.find_step(scene, "joint", "Boom")
+    assert M.try_on(scene, "joint", jid, "Boom", "rot_max") == ""
+    M.open_try(scene, st, "rot_max", rad(80))
+    assert M.try_on(scene, "joint", jid, "Boom", "rot_max") == "Boom highest angle is being tried (80°)"
+    assert M.try_on(scene, "joint", jid, "", "") == "Boom highest angle is being tried (80°)"
+    assert M.try_on(scene, "joint", "", "Boom", "rot_max") == "Boom highest angle is being tried (80°)"
+    assert M.try_on(scene, "joint", jid, "Boom", "rot_min") == ""
+    assert M.try_on(scene, "joint", M.TB.give_id("joint", scene.fresing.joints["Trolley"]), "Trolley", "") == ""
+    assert M.try_on(scene, "cylinder", jid, "Boom", "") == ""
+    # the model stands at the tried limit: that pose is the try's too (not a setting -> not claimed)
+    j.rot_max = rad(60)                                       # by hand, under the open try
+    rec = M.apply_try(scene, store)
+    assert rec["title"] == "Boom highest angle 60°" and rec["tried"] == pytest.approx(rad(80))
+    assert rec["proposed"] == rec["written"] == pytest.approx(rad(60), abs=1e-6) and rec["before"] == old
+    assert "changed by hand to 60°" in rec["says"] and j.rot_max == pytest.approx(rad(60), abs=1e-6)
+    assert M.try_on(scene, "joint", jid, "Boom", "rot_max") == ""
+    # Reset after a hand edit: the old value goes back, and it is said
+    j.rot_max = old
+    M.open_try(scene, st, "rot_max", rad(80))
+    j.rot_max = rad(79.96)
+    line = M.reset_try(scene)
+    assert line == (f"put back: Boom highest angle {C.show('ROTATE', old)} – the value was changed by hand to "
+                    "79.96° while the try was open"), line
+    assert j.rot_max == pytest.approx(old, abs=1e-7)
+    # a flip: the same question by its field words
+    M.open_try(scene, M.find_step(scene, "joint", "Trolley"), "flip", True)
+    tid = M.TB.id_of("joint", scene.fresing.joints["Trolley"])
+    assert M.try_on(scene, "joint", tid, "Trolley", "axis") == "Trolley the other way round is being tried"
+    assert M.try_on(scene, "joint", tid, "Trolley", "slide_max") == ""
+    M.reset_try(scene)
+    # B9: two numbers that differ are never printed the same
+    assert C.show_pair("ROTATE", rad(35), rad(34.96)) == ("35°", "34.96°")
+    assert C.show_pair("ROTATE", rad(35), rad(30)) == ("35°", "30°")
+    assert C.show_pair("SLIDE", 0.12, 0.120004) == ("120 mm", "120.004 mm")
+    j.rot_max = rad(34.96)
+    M.forget()
+    says = [c["says"] for c in M.checks(scene, st, deep=False) if c["level"] != C.FINE and "Limit too small" in
+            c["says"]]
+    assert says and all("to 35°, its limit stops it at 34.96°" in s for s in says), says
+    result("repair", {"says": {"hand_edit_at_reset": line, "apply_after_hand_edit": rec["says"],
+                               "limit_a_hair_too_small": says[0]}}, merge=True)
