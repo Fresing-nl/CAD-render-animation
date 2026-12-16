@@ -147,7 +147,16 @@ class FRESING_OT_lesson_do(bpy.types.Operator):
         return lesson.running() and lesson.step() is not None
 
     def execute(self, context):
-        return {"FINISHED"} if lesson.do_step(context.scene) else {"CANCELLED"}
+        if lesson.do_step(context.scene):
+            return {"FINISHED"}
+        # Task 0722 (crash hunt 0670): a step's own call that stopped with an error may have changed the project half
+        # way, and do_step pushes its step only after a call that ended – push one here, so Ctrl+Z next starts from
+        # what the project really is (nothing was changed when the Client view refused it).
+        failed = lesson._S.get("failed", "")
+        if failed and not lesson.locked(context.scene) and not failed.startswith("The step was done"):
+            from . import ops_panels
+            ops_panels.undo_step("Lesson: the step stopped")
+        return {"CANCELLED"}
 
 
 class FRESING_OT_lesson_back(bpy.types.Operator):

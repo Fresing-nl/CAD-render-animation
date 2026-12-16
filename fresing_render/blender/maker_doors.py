@@ -518,6 +518,7 @@ def finish(scene, ws=None, names=None) -> None:
     if not todo:
         if kept:                                   # (a door made again that failed: its followers go free)
             joints.refresh_couplings(scene, names=kept)
+        _count(scene)
         return
     r = root(scene, make=False)
     fresh = [r] + [ob for t in todo for ob in t[2].values()]
@@ -558,6 +559,13 @@ def finish(scene, ws=None, names=None) -> None:
     for name, m, have, opened, _k, _i in todo:
         top = next(jd for jd in m.joints if not jd.follows)
         joints.set_value(joints.find(scene, made[(name, top.key)]), min(max(opened, 0.0), 1.0) * top.travel)
+    _count(scene)
+
+
+def _count(scene) -> None:
+    """Task 0746: the doors' root is a model – ``model_count`` and the list follow when it came or went."""
+    from . import tree
+    tree.count_models(scene)
 
 
 def update(scene, ws: W.Workshop, oid: str):
@@ -614,6 +622,7 @@ def remove(scene, oid: str, keep=()) -> None:
     bpy.data.batch_remove(obs + list(meshes))      # one call (one by one: ~25 ms an object beside 25,000)
     if last:
         bpy.data.collections.remove(col)
+        _count(scene)
 
 
 def open_all(scene, name: str = "Open the doors", seconds: float = 8.0):

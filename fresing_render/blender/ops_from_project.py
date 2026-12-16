@@ -5,7 +5,15 @@ and looks (the core: ``copy.bring``; what comes along: the top of ``copy.py``).
 The window: Recent projects first (Blender's own list of recently opened files), or Browse; the picked project's
 picture (its saved thumbnail) and its models with their part counts – tick one or more, or a subassembly under
 "Subassemblies"; **Beside what is there** (off: it stands at its own coordinates, so modules cut from one ship model
-line up by themselves); **Add**. Move / turn opens for it then. Ctrl+Z takes it away again."""
+line up by themselves); **Add**. Move / turn opens for it then. Ctrl+Z takes it away again.
+
+Task 0625c (workshop presets P2): **Saved workshops** (the ``.frsurr`` files of the Surroundings folders,
+``maker_presets.presets``) under Recent projects, each with its picture from above, name, badge and a tick; a picked
+project's scene with a maker workshop has a row **Workshop · <line>** under its models (from the saved list alone – its
+tick key ``"<scene>\tworkshop"``; the workshop's own door model is never listed: it comes with the workshop). For a
+workshop **Beside what is there** = round the machine (on) / its own place (off); when this project has a workshop
+already, **Replace it / Add to it** stands on one line above Add. Add brings the ticked models first, then the
+workshops (round the models just brought), all in one undo step; the note says what came."""
 
 from __future__ import annotations
 
@@ -17,13 +25,19 @@ import time
 
 import bpy
 import bpy.utils.previews        # (task 0551c: at the top – imported inside ``picture`` it made ``bpy`` a local name
-from bpy.props import BoolProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, StringProperty
 
 from ..core.words import plural
 from . import build, copy, form_window
 
 IDNAME = "fresing.add_from_project"
 OPENED = [""]                       # what opening Move / turn after Add gave (tests)
+WORKSHOP = "workshop"               # task 0625c: the tick key of a project's workshop is "<scene>\tworkshop"
+SAVED = "@saved"                    # task 0625c: the tick key of a saved workshop is "@saved\t<its path>"
+DOORS_UID = "fr-ws-doors"           # the workshop's own door model (maker_doors): it comes with the workshop
+NOTE: list = []                     # task 0625c: what the last Add brought (the window's note)
+_SAVED_LIST: dict = {"t": -1.0, "list": []}
+_LINES: dict = {}                   # a workshop's settings text -> its one line (the window draws it often)
 _OPEN: set = set()                  # models whose subassemblies are shown ("<scene>\t<uid>")
 _PREVIEWS: dict = {"coll": None}
 
@@ -86,14 +100,97 @@ def _key(scene_name: str, uid: str) -> str:
 
 
 def picked(picks: str) -> list:
-    """[(scene name, part ID)] of the ticks."""
+    """[(scene name, part ID)] of the ticked models (not the workshops: ``picked_workshops``, ``picked_saved``)."""
     out = []
     for line in (picks or "").split("\n"):
-        if "\t" in line:
+        if "\t" in line and not line.startswith(SAVED + "\t"):
             sc, uid = line.split("\t", 1)
-            if uid:
+            if uid and uid != WORKSHOP:
                 out.append((sc, uid))
     return out
+
+
+def picked_workshops(picks: str) -> list:
+    """Task 0625c: the scenes of the picked project whose workshop is ticked."""
+    return [ln.split("\t", 1)[0] for ln in (picks or "").split("\n")
+            if ln.endswith("\t" + WORKSHOP) and not ln.startswith(SAVED + "\t")]
+
+
+def picked_saved(picks: str) -> list:
+    """Task 0625c: the paths of the ticked saved workshops."""
+    return [ln.split("\t", 1)[1] for ln in (picks or "").split("\n") if ln.startswith(SAVED + "\t")]
+
+
+def saved_key(path: str) -> str:
+    return f"{SAVED}\t{path}"
+
+
+def models_of(sc: dict) -> list:
+    """A listed scene's models as the window shows them: the workshop's door model left out (it comes with the
+    workshop)."""
+    return [m for m in sc.get("models", ()) if m.get("uid") != DOORS_UID]
+
+
+def saved_workshops(again: bool = False) -> list:
+    """Task 0625c: the saved workshops of the Surroundings folders (``maker_presets.presets`` less the built-in halls –
+    those are the Workshop tab's), looked at once every few seconds at most (the window draws often)."""
+    now = time.time()
+    if again or _SAVED_LIST["t"] < 0 or now - _SAVED_LIST["t"] > 3.0:
+        try:
+            from . import maker_presets
+            _SAVED_LIST["list"] = [e for e in maker_presets.presets() if not e.builtin and e.path]
+        except Exception as exc:  # noqa: BLE001 - no saved workshops: the window still brings models
+            print("Fresing Render: Add model from project: the saved workshops could not be listed:", exc)
+            _SAVED_LIST["list"] = []
+        _SAVED_LIST["t"] = now
+    return _SAVED_LIST["list"]
+
+
+def workshop_line(entry: dict) -> str:
+    """'2 rooms · 40.0 × 22.0 m · eaves 9.0 m · 3 doors' of a listed workshop (its settings text alone)."""
+    import json
+    text = (entry or {}).get("text", "")
+    line = _LINES.get(text)
+    if line is None:
+        try:
+            from ..core import workshop as W
+            from ..core import workshop_presets as P
+            from . import maker_workshop as MW
+            line = P.line(P.summary(W.from_data(json.loads(text))), MW._show)
+        except Exception:  # noqa: BLE001 - a text that cannot be read still lists the workshop
+            line = "a workshop"
+        if len(_LINES) > 64:
+            _LINES.clear()
+        _LINES[text] = line
+    return line
+
+
+def saved_picture(path: str) -> int:
+    """The icon id of a saved workshop's picture from above (0 without one, or in a background run)."""
+    if bpy.app.background or not path:
+        return 0
+    try:
+        import hashlib
+        from ..core import workshop_presets as P
+        st = os.stat(path)
+        tag = hashlib.sha1(f"{os.path.abspath(path)}|{st.st_mtime}|{st.st_size}".encode()).hexdigest()[:16]
+        if _PREVIEWS["coll"] is None:
+            _PREVIEWS["coll"] = bpy.utils.previews.new()
+        coll = _PREVIEWS["coll"]
+        key = "frsurr:" + tag
+        pv = coll.get(key)
+        if pv is None:
+            data = P.picture_bytes(path)
+            if not data:
+                return 0
+            png = os.path.join(tempfile.gettempdir(), f"fresing_ws_{tag}.png")
+            if not os.path.isfile(png):
+                with open(png, "wb") as fh:
+                    fh.write(data)
+            pv = coll.load(key, png, "IMAGE")
+        return pv.icon_id
+    except Exception:  # noqa: BLE001 - a picture is never needed
+        return 0
 
 
 def _read(d, again: bool = False) -> dict:
@@ -106,17 +203,23 @@ def _read(d, again: bool = False) -> dict:
         if READING["path"] != path or READING["proc"] is None:
             if not start_reading(path):     # (no Blender program to start: Blender as a Python module)
                 got = copy.read_project(path, again=True)
+    saved = [k for k in d.picks.split("\n") if k.startswith(SAVED + "\t")]     # (task 0625c: not the project's)
     if not got["error"] and not got.get("older"):
-        keys = {_key(sc["name"], m["uid"]) for sc in got["scenes"] for m in sc["models"]}
-        keys |= {_key(sc["name"], s["uid"]) for sc in got["scenes"] for m in sc["models"] for s in m["subs"]}
+        keys = {_key(sc["name"], m["uid"]) for sc in got["scenes"] for m in models_of(sc)}
+        keys |= {_key(sc["name"], s["uid"]) for sc in got["scenes"] for m in models_of(sc) for s in m["subs"]}
+        shops = [_key(sc["name"], WORKSHOP) for sc in got["scenes"] if sc.get("workshop")]
+        keys |= set(shops)
         now = [k for k in d.picks.split("\n") if k in keys]
-        models = [_key(sc["name"], m["uid"]) for sc in got["scenes"] for m in sc["models"]]
+        models = [_key(sc["name"], m["uid"]) for sc in got["scenes"] for m in models_of(sc)]
         if not now and len(models) == 1:
             now = models
+        elif not now and not models and len(shops) == 1:      # a project with only a workshop: it is ticked
+            now = shops
+        now = saved + now
         if "\n".join(now) != d.picks:
             d.picks = "\n".join(now)
-    elif d.picks:
-        d.picks = ""
+    elif d.picks != "\n".join(saved):
+        d.picks = "\n".join(saved)
     picture(path)
     return got
 
@@ -242,9 +345,9 @@ def _path_changed(self, context):
 
 class FRESING_OT_add_from_project(bpy.types.Operator):
     """Brings a model of another project into this one, with its joints, cylinders, mechanisms, way covers, hoses,
-    cables, drums, labels, logos and looks. Pick the project (recent ones first), tick the model, Add. It stands at its
-    own coordinates (modules of one ship line up), or beside what is here. It is a copy: the other project stays as
-    it is"""
+    cables, drums, labels, logos and looks – or a saved workshop, or another project's workshop. Pick the project
+    (recent ones first), tick the model, Add. It stands at its own coordinates (modules of one ship line up), or beside
+    what is here. It is a copy: the other project stays as it is"""
 
     bl_idname = "fresing.add_from_project"
     fr_form = "window"
@@ -256,9 +359,16 @@ class FRESING_OT_add_from_project(bpy.types.Operator):
                                      "another; Recent projects above are one click")
     picks: StringProperty(options={"SKIP_SAVE"})               # "<scene>\t<part ID>" per tick, one per line
     beside: BoolProperty(name="Beside what is there", default=False,
-                         description="On: it lands beside the models here (along X, clear of them). Off: it stands "
-                                     "at its own coordinates – where it stands in its own project – so modules cut "
-                                     "from one ship model line up by themselves")
+                         description="On: it lands beside the models here (along X, clear of them); a workshop is put "
+                                     "round the machine. Off: it stands at its own coordinates – where it stands in "
+                                     "its own project – so modules cut from one ship model line up by themselves, and "
+                                     "a workshop keeps its own place")
+    how: EnumProperty(name="The workshop here", default="replace",
+                      items=(("replace", "Replace it", "The workshop this project has now goes; the ticked one takes "
+                                                       "its place (the models stay where they are)", 0),
+                             ("add", "Add to it", "The ticked workshop joins the one this project has: corners within "
+                                                  "5 cm are joined, so a hall built onto the side shares its wall", 1)),
+                      description="This project has a workshop already: Replace it, or Add to it")
 
     @classmethod
     def poll(cls, context):
@@ -306,11 +416,26 @@ def draw_window(op, layout, context) -> None:
             row.operator("fresing.from_project_use", text=os.path.basename(p), icon="FILE_BLEND",
                          depress=on).path = p
         gap(layout)
+    ticks = set(op.picks.split("\n")) if op.picks else set()
+    shops = saved_workshops()
+    if shops:                               # task 0625c: the saved workshops of the Surroundings folders
+        layout.label(text="Saved workshops", icon="HOME")
+        col = layout.column(align=True)
+        for e in shops:
+            k = saved_key(e.path)
+            row = col.row(align=True)
+            pic = saved_picture(e.path)
+            if pic:
+                row.label(text="", icon_value=pic)
+            row.operator("fresing.from_project_tick", text=f"{e.name}  ·  {e.badge}" if e.badge else e.name,
+                         icon="CHECKBOX_HLT" if k in ticks else "CHECKBOX_DEHLT", emboss=False).key = k
+        gap(layout)
     layout.prop(op, "path", text="")
     path = bpy.path.abspath(op.path) if op.path else ""
     got = kept(path)
     if not path:
         hint(layout, context, "Pick a project above, or with the folder button.")
+        _draw_end(op, layout, context, ticks)
         return
     if got is None or got.get("older"):
         secs = reading(path)
@@ -320,12 +445,15 @@ def draw_window(op, layout, context) -> None:
             row.operator("fresing.from_project_cancel", text="Cancel", icon="X")
             hint(layout, context, "Its models are read in the background: keep working meanwhile. (A project "
                                   "saved by an older Fresing Render takes longer: save it once in this version.)")
+            _draw_end(op, layout, context, ticks)
             return
         layout.operator("fresing.from_project_read", text="Read the project", icon="FILE_REFRESH")
+        _draw_end(op, layout, context, ticks)
         return
     if got["error"]:
         wrap(layout, context, got["error"], icon="ERROR")
         layout.operator("fresing.from_project_read", text="Read the project", icon="FILE_REFRESH")
+        _draw_end(op, layout, context, ticks)
         return
     icon = picture(path)
     row = layout.row()
@@ -333,17 +461,17 @@ def draw_window(op, layout, context) -> None:
         row.template_icon(icon_value=icon, scale=5.0)
     col = row.column(align=True)
     col.label(text=os.path.basename(path))
-    n = sum(len(sc["models"]) for sc in got["scenes"])
-    col.label(text=plural(n, "model"))
+    n = sum(len(models_of(sc)) for sc in got["scenes"])
+    w = sum(1 for sc in got["scenes"] if sc.get("workshop"))
+    col.label(text=plural(n, "model") + (f" · {plural(w, 'workshop')}" if w else ""))
     gap(layout)
-    ticks = set(op.picks.split("\n")) if op.picks else set()
     many = len(got["scenes"]) > 1
     for sc in got["scenes"]:
         if many:
             layout.label(text=f"Scene {sc['name']}", icon="SCENE_DATA")
         box = layout.box()
         col = box.column(align=True)
-        for m in sc["models"]:
+        for m in models_of(sc):
             k = _key(sc["name"], m["uid"])
             row = col.row(align=True)
             op_t = row.operator("fresing.from_project_tick", text=f"{m['name']}  ·  {plural(m['parts'], 'part')}",
@@ -359,10 +487,27 @@ def draw_window(op, layout, context) -> None:
                         r2.separator(factor=2.0)
                         r2.operator("fresing.from_project_tick", text=sub["name"], emboss=False,
                                     icon="CHECKBOX_HLT" if ks in ticks else "CHECKBOX_DEHLT").key = ks
+        if sc.get("workshop"):              # task 0625c: the scene's workshop, from the saved list alone
+            k = _key(sc["name"], WORKSHOP)
+            col.operator("fresing.from_project_tick", text=f"Workshop  ·  {workshop_line(sc['workshop'])}",
+                         icon="CHECKBOX_HLT" if k in ticks else "CHECKBOX_DEHLT", emboss=False).key = k
+    _draw_end(op, layout, context, ticks)
+
+
+def _draw_end(op, layout, context, ticks) -> None:
+    """Beside what is there, Replace it / Add to it (when a workshop is ticked and this project has one), the note."""
+    from .ui import gap, hint, wrap
     gap(layout)
     layout.prop(op, "beside")
-    hint(layout, context, "Off: it stands where it stands in its own project (modules of one ship line up). "
-                          "It is a copy: a later change in the other project does not reach it.")
+    shop = any(k.startswith(SAVED + "\t") or k.endswith("\t" + WORKSHOP) for k in ticks)
+    hint(layout, context, ("Off: it stands where it stands in its own project (modules of one ship line up); a "
+                           "workshop keeps its own place, on: round the machine. " if shop else
+                           "Off: it stands where it stands in its own project (modules of one ship line up). ")
+         + "It is a copy: a later change in the other project does not reach it.")
+    if shop and has_workshop(getattr(context, "scene", None) or bpy.context.scene):
+        row = layout.row(align=True)
+        row.label(text="The workshop here:")
+        row.prop(op, "how", expand=True)
     note = last_note()
     if note:
         box = layout.box()
@@ -370,7 +515,16 @@ def draw_window(op, layout, context) -> None:
             wrap(box, context, line)
 
 
+def has_workshop(scene) -> bool:
+    try:
+        return bool(scene.fresing.maker.workshop)
+    except AttributeError:
+        return False
+
+
 def last_note() -> list:
+    if NOTE:
+        return list(NOTE)
     if not copy.LAST_BRING.get("roots"):
         return []
     return copy.summary(copy.LAST_BRING)
@@ -381,14 +535,17 @@ def add(op, context) -> set:
     scene = context.scene
     path = bpy.path.abspath(op.path) if op.path else ""
     picks = picked(op.picks)
-    if not picks:
-        msg = "Tick a model to bring first" if path else "Pick a project first"
+    shops = picked_workshops(op.picks) if path else []
+    saved = picked_saved(op.picks)
+    if not picks and not shops and not saved:
+        msg = "Tick a model or a workshop to bring first" if path else "Pick a project or a saved workshop first"
         op.report({"WARNING"}, msg)
         return {"CANCELLED"}
     by_scene: dict = {}
     for sc, uid in picks:
         by_scene.setdefault(sc, []).append(uid)
     roots, lines = [], []
+    NOTE.clear()
     try:
         for sc, uids in by_scene.items():
             p = copy.bring(scene, path, uids=uids, scene_name=sc, beside=op.beside)
@@ -398,9 +555,29 @@ def add(op, context) -> set:
         scene.fresing.last_message = str(exc)
         op.report({"ERROR"}, str(exc))
         return {"CANCELLED" if not roots else "FINISHED"}
+    try:
+        lines += bring_workshops(scene, path, shops, saved, how=op.how, beside=op.beside)
+    except Exception as exc:  # noqa: BLE001 - the models are in; the workshop's refusal is said in words
+        why = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+        msg = f"The workshop was not brought: {why}"
+        lines.append(msg)
+        if not roots and len(lines) == 1:
+            scene.fresing.last_message = msg
+            op.report({"ERROR"}, msg)
+            return {"CANCELLED"}
     if not roots:
-        op.report({"WARNING"}, "Nothing was brought")
-        return {"CANCELLED"}
+        if not lines:
+            op.report({"WARNING"}, "Nothing was brought")
+            return {"CANCELLED"}
+        NOTE[:] = lines
+        msg = " ".join(lines) + ". Ctrl+Z takes it away"
+        scene.fresing.last_message = msg
+        op.report({"INFO"}, msg)
+        from . import ops_import
+        ops_import.frame_views(context, scene)
+        return {"FINISHED"}
+    if len(lines) > len(by_scene):          # a workshop came along: the note says both
+        NOTE[:] = lines + copy.summary(copy.LAST_BRING)[1:]
     for o in scene.objects:
         o.select_set(False)
     from . import ops_place
@@ -424,6 +601,38 @@ def add(op, context) -> set:
             return None
         bpy.app.timers.register(_open, first_interval=0.2)
     return {"FINISHED"}
+
+
+def bring_workshops(scene, path: str, scenes: list, saved: list, how: str = "replace", beside: bool = False) -> list:
+    """Task 0625c: the ticked workshops into this project – each saved one (``maker_presets.load``) and each ticked
+    scene's workshop of the project at ``path`` (from its listing: ``maker_presets.bring_from_project``). The first
+    replaces the workshop here or is added to it (``how``), every later one is added; ``beside`` = round the machine,
+    else its own place. No undo step of its own (Add is the one). Returns one line per workshop."""
+    from . import maker_presets
+    where = "model" if beside else "own"
+    lines = []
+    first = True
+    entries = {e.path: e for e in saved_workshops()}
+    for p in saved:
+        e = entries.get(p)
+        if e is None:                       # (no longer in the list: read it as a Mine one)
+            e = maker_presets.Entry(p, os.path.splitext(os.path.basename(p))[0], "mine", "", path=p)
+        got = maker_presets.load(e, scene)
+        line = maker_presets.use(scene, got, how=how if first else "add", where=where)
+        lines.append(f"Saved workshop {line}")
+        first = False
+    if scenes:
+        listing = kept(path) or copy.read_project(path, quick=True)
+        for sc_name in scenes:
+            sc = next((s for s in listing.get("scenes", ()) if s.get("name") == sc_name), None)
+            entry = (sc or {}).get("workshop")
+            if not entry:
+                raise RuntimeError(f"the scene {sc_name} of {os.path.basename(path)} has no workshop now: Read the "
+                                   "project again")
+            line = maker_presets.bring_from_project(scene, path, entry, how=how if first else "add", where=where)
+            lines.append(f"Workshop from {os.path.basename(path)}: {line}")
+            first = False
+    return lines
 
 
 # ---------------------------------------------------------------------------

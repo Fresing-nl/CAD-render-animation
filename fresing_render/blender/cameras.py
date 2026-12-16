@@ -95,7 +95,13 @@ def look_at(ob: bpy.types.Object, target: Vector) -> None:
 
 
 def _points(scene) -> np.ndarray:
-    """World-space bounding-box corners of every visible part of the machine (tighter than one big box)."""
+    """World-space bounding-box corners of every visible part of the machine (tighter than one big box); task 0746:
+    with no machine, the place (the workshop, else the terrain)."""
+    from . import surroundings_first
+    if surroundings_first.machine_count(scene) == 0:
+        got = surroundings_first.place_points(scene)
+        if got is not None:
+            return got
     parts = machine_parts(scene)
     pts = []
     for ob in parts:

@@ -12,7 +12,7 @@ the release without tests, stale = the precheck alone, cancelled), and prints:
 - the merge path: every run on `main` and every catch-up run – how long its first test job (or, with no test job,
   its first job after the precheck) waited for a runner;
 - per task (from "Task NNNN" in the commit message or the branch): runs, `[full run]` runs, slot-minutes;
-- the busiest moments: how many jobs ran and how many waited (sampled every minute).
+- the busiest moments: how many jobs ran, waited for GitHub and were held back by our own runs (every minute).
 
 Times are GitHub's own (job `created_at`, `started_at`, `completed_at`). A slot-minute is one job running for one
 minute on one runner (Linux or Windows; the limit counts both – 500 at a time for the organization on GitHub Enterprise
@@ -175,46 +175,66 @@ def merge_wait(run: dict) -> tuple[float, float, float] | None:
     return longest, chain, minutes(ts(run["created"]), end)
 
 
-def busiest(runs: list[dict], top: int = 8) -> list[tuple[datetime, int, int]]:
-    """Every minute of the window: jobs running and jobs waiting; the `top` busiest minutes."""
+def busiest(runs: list[dict], top: int = 8) -> list[tuple[datetime, int, int, int]]:
+    """Every minute of the window: jobs on a runner, waiting for GitHub, held back by us; the `top` busiest minutes."""
     rows = minute_rows(runs)
-    return sorted(rows, key=lambda r: (-r[1] - r[2], r[0]))[:top]
+    return sorted(rows, key=lambda r: (-r[1] - r[2] - r[3], r[0]))[:top]
 
 
 LIFTED_AT = 100                    # task 0653: more than this many jobs at once = GitHub's limit (~75) looks lifted
+MATRIX_JOBS = ("Linux - test suite", "Linux - real app", "Windows - install")   # = ci_precheck.MATRIX_JOBS
+WAIT_SEEN_S = 60                                                                  # = ci_precheck.WAIT_SEEN_S
 
 
-def jobs_at_once(runs: list[dict]) -> tuple[list[tuple[datetime, int, int, datetime]], datetime | None]:
-    """Task 0653: per hour (UTC) the most jobs running at one minute, how many waited at that minute, and that minute;
-    plus the first hour in which more than LIFTED_AT ran at once (None: never)."""
-    hours: dict[datetime, tuple[int, int, datetime]] = {}
-    for t, rn, wn in minute_rows(runs):
+def jobs_at_once(runs: list[dict]) -> tuple[list[tuple[datetime, int, int, int, datetime]], datetime | None]:
+    """Task 0653: per hour (UTC) the most jobs on a runner at one minute, how many waited for GitHub and how many our
+    own runs held back at that minute (task 0752), and that minute; plus the first hour in which more than LIFTED_AT ran
+    at once (None: never)."""
+    hours: dict[datetime, tuple[int, int, int, datetime]] = {}
+    for t, rn, wn, hn in minute_rows(runs):
         h = t.replace(minute=0)
         if h not in hours or rn > hours[h][0]:
-            hours[h] = (rn, wn, t)
+            hours[h] = (rn, wn, hn, t)
     rows = [(h, *hours[h]) for h in sorted(hours)]
-    lifted = next((h for h, rn, _, _ in rows if rn > LIFTED_AT), None)
+    lifted = next((h for h, rn, *_ in rows if rn > LIFTED_AT), None)
     return rows, lifted
 
 
-def minute_rows(runs: list[dict]) -> list[tuple[datetime, int, int]]:
-    """Every minute of the window, in order: (minute, jobs running, jobs waiting)."""
+def never_held(run: dict) -> bool:
+    """Task 0752: a run our width rule never narrows (main, started by hand). The claim holder's catch-up is not known
+    here: its waiting matrix jobs count as held back, which only makes "waiting for GitHub" smaller."""
+    return run.get("branch") == "main" or run.get("event") == "workflow_dispatch"
+
+
+def minute_rows(runs: list[dict]) -> list[tuple[datetime, int, int, int]]:
+    """Every minute of the window, in order: (minute, jobs on a runner, jobs waiting for GitHub, jobs held back by us).
+    Task 0752: GitHub lists a matrix job held back by its run's max-parallel as queued from the moment its matrix
+    opened; a work-in-progress run's matrix job queued over WAIT_SEEN_S counts as held back by us (as the precheck's
+    census does), every other waiting job as waiting for GitHub."""
     spans = []
     for r in runs:
+        free = never_held(r)
         for j in r["jobs"]:
             c, s, e = span(j)
             if j["conclusion"] == "skipped" or not c:
                 continue
-            spans.append((c, s, e))
+            spans.append((c, s, e, not free and j["name"].startswith(MATRIX_JOBS)))
     if not spans:
         return []
-    t0 = min(c for c, _, _ in spans).replace(second=0, microsecond=0)
-    t1 = max((e or s or c) for c, s, e in spans)
+    t0 = min(c for c, *_ in spans).replace(second=0, microsecond=0)
+    t1 = max((e or s or c) for c, s, e, _ in spans)
     rows, t = [], t0
     while t <= t1:
-        run_n = sum(1 for c, s, e in spans if s and s <= t and (e is None or e > t))
-        wait_n = sum(1 for c, s, e in spans if c <= t and (s is None or s > t) and (e is None or e > t))
-        rows.append((t, run_n, wait_n))
+        run_n = wait_n = held_n = 0
+        for c, s, e, may_hold in spans:
+            if s and s <= t and (e is None or e > t):
+                run_n += 1
+            elif c <= t and (s is None or s > t) and (e is None or e > t):
+                if may_hold and (t - c).total_seconds() > WAIT_SEEN_S:
+                    held_n += 1
+                else:
+                    wait_n += 1
+        rows.append((t, run_n, wait_n, held_n))
         t += timedelta(minutes=1)
     return rows
 
@@ -344,9 +364,9 @@ def report(runs: list[dict], out=sys.stdout) -> dict:
     for t, v in sorted(by_task.items(), key=lambda kv: -kv[1]["run"]):
         p(f"| {t} | {v['runs']} | {v['full_tag']} | {v['full']} | {v['run']:.0f} | {v['cancelled']:.0f} |")
     p("")
-    p("Busiest minutes (UTC): jobs running / jobs waiting")
-    for t, rn, wn in busiest(runs):
-        p(f"- {t:%d %b %H:%M}: {rn} running, {wn} waiting")
+    p("Busiest minutes (UTC): jobs on a runner / waiting for GitHub / held back by us")
+    for t, rn, wn, hn in busiest(runs):
+        p(f"- {t:%d %b %H:%M}: {rn} on a runner, {wn} waiting for GitHub, {hn} held back by us")
     p("")
     jobs_at_once_report(runs, out)
     return {"modes": dict(by_mode), "tasks": dict(by_task), "merge": merge_rows}
@@ -356,13 +376,13 @@ def jobs_at_once_report(runs: list[dict], out=sys.stdout) -> None:
     """Task 0653: the section "Jobs at once" (this repository's test runs only – the precheck counts the organization)."""
     p = lambda *a: print(*a, file=out)
     rows, lifted = jobs_at_once(runs)
-    p("Jobs at once (task 0653): per hour (UTC) the most jobs of this workflow running at one minute, and how many "
-      "waited then")
+    p("Jobs at once (task 0653): per hour (UTC) the most jobs of this workflow on a runner at one minute, and at that "
+      "minute the jobs waiting for GitHub and those held back by our own runs' max-parallel (task 0752)")
     p("")
-    p("| Hour (UTC) | Most running | Waiting then | At |")
-    p("| --- | ---: | ---: | --- |")
-    for h, rn, wn, t in rows:
-        p(f"| {h:%d %b %H}h | {rn} | {wn} | {t:%H:%M} |")
+    p("| Hour (UTC) | Most on a runner | Waiting for GitHub then | Held back by us then | At |")
+    p("| --- | ---: | ---: | ---: | --- |")
+    for h, rn, wn, hn, t in rows:
+        p(f"| {h:%d %b %H}h | {rn} | {wn} | {hn} | {t:%H:%M} |")
     p("")
     p(f"The limit looks lifted from {lifted:%d %b %H}h UTC (more than {LIFTED_AT} jobs at once)." if lifted else
       f"No hour with more than {LIFTED_AT} jobs at once: the limit is not seen lifted.")

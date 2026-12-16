@@ -11,7 +11,7 @@ import os
 import shutil
 import time
 
-from ..checks import (CRANE_A, DATA, line, _check)  # noqa: F401
+from ..checks import (CRANE_A, DATA, line, _check, _tandem_beam)  # noqa: F401
 
 
 LOADS = os.path.join(DATA, "test_loads.step")          # task 0231: the invented loads (pump skid, container)
@@ -400,45 +400,6 @@ def lifting_gear_fold(ctx):
     ctx.metric(f"the {len(gb.nodes)}-node set folded and drawn", round(ms, 1), "ms")
     return (f"4 legs: 5 nodes drawn with × 4, a swivel on all 4 legs, unfold 14 / fold 5; {len(gb.nodes)} nodes: "
             f"{full} → {cols} columns, {len(t.nodes)} drawn, {ms:.0f} ms")
-
-
-def _tandem_beam(ctx):
-    """0610's lift, shared by lifting.multi_slider and lifting.multi_sheet: two AT-100s "West" and "East" and a 12 t
-    beam 9 m long on two lift points, proposed (lift 1.5 m, travel 3 m, set down). Returns (scene, ld, it, seconds)."""
-    import bpy
-    import numpy as np
-    from mathutils import Vector
-
-    from ...blender import lifting, lifting_multi, lifting_rig, workspaces
-    from ...core import lifting_multi as MM
-    bpy.ops.wm.read_homefile(use_empty=True)
-    workspaces.use_all(bpy.context.scene)
-    scene = bpy.context.scene
-    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
-    lifting.forget()
-    lib = os.path.join(DATA, "lifting", "AT-100")
-    c1 = lifting.place(bpy.context, lib, (-6.0, -10.0, 0.0), 0.0, "West")
-    c2 = lifting.place(bpy.context, lib, (6.0, -10.0, 0.0), 0.0, "East")
-    for c in (c1, c2):
-        lifting.apply_pose(scene, c, "Set up")
-    ld = lifting.new_box(scene, (9.0, 0.6, 1.0), 12.0, location=(0.0, 0.0, 0.0), name="Beam")
-    lifting._update()
-    for x in (-4.0, 4.0):
-        lifting_rig.add_point(scene, ld, ld.box, np.array(ld.box.matrix_world @ Vector((x, 0.0, 1.0))))
-    for p in ld.points:
-        p.length = 5.0
-    it = lifting_multi.add(scene, ld, [c1, c2], "Beam in tandem")
-    for r in it.cranes:
-        r.limit, r.limit_by = 75.0, "PC check"
-    it.plumb_limit, it.plumb_by = 2.0, "PC check"
-    lifting_multi.hold(it, ld.points[0].name, "West")
-    lifting_multi.hold(it, ld.points[1].name, "East")
-    lift = lifting_multi.core_lift(scene, it, with_motions=False)
-    t0 = time.time()
-    pr = lifting_multi.propose(scene, it, MM.tandem_poses(lift, lift_by=1.5, travel=(0.0, 3.0), set_down=0.5))
-    t_propose = time.time() - t0
-    _check(not pr.problems, "Propose: " + "; ".join(pr.problems[:2]))
-    return scene, ld, it, t_propose
 
 
 @line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.467",

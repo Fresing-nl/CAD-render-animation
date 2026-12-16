@@ -24,6 +24,8 @@ from ..core import web3d as w3
 from ..core import web3d_keys as keys_core
 from ..core import web3d_lead as core
 
+FOLLOWERS = True        # task 0613a: followers as joints of their own on the page (False = baked into the top's clip)
+
 
 def wanted(scene) -> list:
     """The lead motions that can go on the page: those with at least one joint that can move."""
@@ -62,12 +64,119 @@ def _follow(scene) -> None:
     bpy.context.view_layer.update()
 
 
+_FREE: dict = {}                        # task 0613a: followers read as joints of their own: {name: (path, index)}
+
+
+def followers_of(scene, names, obs=None) -> tuple[dict, dict]:
+    """task 0613a: (freed, baked), each {follower name: (top name, joints.Map)} – the followers whose chain ends at one
+    of ``names`` (the joints the lead motions set).
+
+    **freed** – a joint of its own on the page, whose value the page works out from its top joint: a follower that
+    rides on a page joint its top does not ride on (the hook swing follows the luff but rides on the telescope: baked
+    into the luff's clip it turned about a point the telescope moves, 0.33 m off). Its move is then a ride on its
+    carriers like any joint's. **baked** – every other follower stays in its top's clip, as before: exact there, and
+    each freed joint costs the export a pass over the parts (a stress model's doors that follow its boom: +54 %).
+    ``obs`` = the parts the file holds: a top joint that moves none of them itself (a cable's speed, which only turns
+    the rollers that follow it) is not on the page, so its followers are always baked."""
+    from . import joints
+    cand, moves = {}, {}
+    inside = None if obs is None else set(obs)
+
+    def moves_a_part(top) -> bool:
+        if inside is None:
+            return True
+        if top.name not in moves:
+            mine = set(joints.moved_objects(scene, top))
+            hit = False
+            for ob in inside:
+                x = ob
+                while x is not None and not hit:
+                    hit = x in mine
+                    x = x.parent
+                if hit:
+                    break
+            moves[top.name] = hit
+        return moves[top.name]
+
+    def rides(j) -> list:                            # the joints ``j`` rides on, nearest first
+        out, seen = [], {j.name}
+        x = joints.rides_on(scene, j)
+        while x is not None and x.name not in seen:
+            out.append(x.name)
+            seen.add(x.name)
+            x = joints.rides_on(scene, x)
+        return out
+
+    for j in scene.fresing.joints:
+        if not j.follows or j.motion is None:
+            continue
+        top, m = joints.chain_map(scene, j)
+        if top is not None and top.name in names and moves_a_part(top):
+            cand[j.name] = (top, m, rides(j))
+    freed: dict = {}
+    page = set(names)
+    while True:                                      # a freed follower is a page joint for the ones riding on it
+        more = {n for n, (top, _m, on) in cand.items() if n not in freed
+                and any(x in page and x not in {top.name, *rides(top)} for x in on)}
+        if not more:
+            break
+        for n in more:
+            freed[n] = (cand[n][0].name, cand[n][1])
+        page |= more
+    baked = {n: (top.name, m) for n, (top, m, _on) in cand.items() if n not in freed}
+    return freed, baked
+
+
+def _steps(scene, name: str, lo: float, hi: float, baked: dict) -> int:
+    """task 0613a: read values for a joint's clip: ``core.STEPS``, and at least one every 5° of its own turn and of
+    each turning follower baked into it (a hoist drum turns ~20 times: with too few reads the chord cuts its turn)."""
+    from . import joints
+    steps = core.STEPS
+    turns = [(name, lambda v: v)] + [(n, m) for n, (top, m) in baked.items() if top == name]
+    for n, f in turns:
+        j = joints.find(scene, n)
+        if j is not None and j.kind == "ROTATE":
+            ys = np.atleast_1d(f(np.linspace(lo, hi, 201))) if n != name else np.array([lo, hi])
+            steps = max(steps, int(np.ceil(float(np.ptp(ys)) / np.radians(5.0))))
+    return steps
+
+
+@contextmanager
+def _freed(scene, fol: dict, current: dict):
+    """task 0613a: the followers' couplings muted while the clips are read, each held at its present value; a follower
+    is then set by writing its motion's channel (``_put``)."""
+    from . import joints
+    if not fol:
+        yield
+        return
+    keep = {n: joints.get_value(joints.find(scene, n)) for n in fol}
+    motions = {joints.find(scene, n).motion.name for n in fol}
+    joints._mute_couplings(scene, True, only=motions)
+    for n in fol:
+        _FREE[n] = joints._channel(joints.find(scene, n).kind)
+    current.update(keep)
+    try:
+        _put(scene, keep)
+        yield
+    finally:
+        _FREE.clear()
+        joints._mute_couplings(scene, False, only=motions)
+        _follow(scene)
+
+
 def _put(scene, vals: dict) -> None:
     """Joints to these values ({name: value}), limits as the slider has them; mechanisms follow."""
     from . import joints
     for name, v in vals.items():
         j = joints.find(scene, name)
-        if j is not None:
+        if j is None:
+            continue
+        if name in _FREE:                               # task 0613a: a freed follower
+            path, index = _FREE[name]
+            getattr(j.motion, path)[index] = float(v)
+            j.motion[joints.VALUE] = float(v)
+            joints.tag_moved(j.motion)
+        else:
             joints.set_value(j, v)
     _follow(scene)
 
@@ -110,15 +219,20 @@ def read(job) -> dict | None:
     lib = {c.name: c for c in cores}
     order = [j.name for j in scene.fresing.joints]
     ranges = core.joint_ranges(cores)
+    fol, baked = followers_of(scene, set(ranges), obs) if FOLLOWERS else ({}, {})
+    for n, (top, m) in fol.items():                     # task 0613a: a follower's range = its map over its top's
+        lo, hi = ranges[top]
+        ys = np.atleast_1d(m(np.linspace(lo, hi, 201)))
+        ranges[n] = (float(ys.min()), float(ys.max()))
     names = sorted(ranges, key=lambda n: order.index(n) if n in order else len(order))
     reads = []
-    with _held(scene) as current:
+    with _held(scene) as current, _freed(scene, fol, current):
         _follow(scene)
         rest = _read(obs)
         reach = np.array([job._reach(ob) for ob in obs])
         for name in names:
             lo, hi = ranges[name]
-            vs = core.values(lo, hi)
+            vs = core.values(lo, hi, _steps(scene, name, lo, hi, baked))    # task 0613a: a read every 5° of a turn
             mats = np.empty((len(vs), len(obs), 4, 4))
             for i, v in enumerate(vs):
                 _put(scene, {name: float(v)})
@@ -166,8 +280,22 @@ def read(job) -> dict | None:
         clip = job.gltf.animation(label, times, tracks)
         ids[name] = len(ids)
         e = core.joint_entry(clip, lo, hi, len(joints_out), getattr(j, "kind", "ROTATE"), int(moved[k].sum()))
+        if name in fol:
+            e["top"] = fol[name]
         job.gltf.doc["animations"][clip]["extras"] = {"fr_lead_joint": ids[name]}
         joints_out.append(e)
+    for e in joints_out:                         # task 0613a: a follower names its top joint's id and its map
+        if "top" not in e:
+            continue
+        top, m = e.pop("top")
+        if top not in ids:
+            e["of"] = -1                              # its top moves no part: never set (stays as in the file)
+            continue
+        e["of"] = ids[top]
+        if m.is_table:
+            e["xs"], e["ys"] = [float(x) for x in m.xs], [float(y) for y in m.ys]
+        else:
+            e["k"], e["c"] = float(m.k), float(m.c)
     # task 0572e: every lead motion that moves a joint the page has goes in – also one that is not in the menu (it
     # moves inside a composite): its index is its place in this list; a child row names it
     put = [c for c in cores if any(n in ids for n in lm_core.joints_of(c, lib))]
@@ -186,5 +314,31 @@ def read(job) -> dict | None:
     job.result["lead_joints"] = len(joints_out)
     job.result["lead_keys"] = kept
     block = {"joints": joints_out, "motions": motions}
+    lifts = lift_blocks(scene, put)                  # task 0613a: each multi-crane lift's share bars
+    if lifts:
+        block["lifts"] = lifts
     job.gltf.doc.setdefault("extras", {})["fr_lead"] = block      # for other viewers (Fresing Viewer)
     return dict(block, t=float(job.lead_time))
+
+
+def lift_blocks(scene, put) -> list:
+    """task 0613a: ``ST.lead.lifts`` – one entry per multi-crane lift whose master slider is on the page, its share
+    bars from the lift's table (made now when a reopen has not made it yet)."""
+    try:
+        from . import lifting_multi as ML
+        from . import lifting_multi_table as T
+    except Exception:  # noqa: BLE001
+        return []
+    names = [c.name for c in put]
+    out = []
+    for it in ML.lifts(scene):
+        m = ML.master_of(scene, it)
+        if m is None or m.name not in names:
+            continue
+        if not T.ready(it):
+            T.remake(scene, it)
+        got = T._BARS.get(it.uid)
+        if got is None or not got[1]:
+            continue
+        out.append(core.lift_entry(names.index(m.name), got[0], got[1]))
+    return out

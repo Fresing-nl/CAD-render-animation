@@ -1,0 +1,149 @@
+"""Test tour set "multi_lift": a multi-crane lift on the web 3D page – its build and its stop (task 0613a).
+
+0610's lift: two AT-100s "West" and "East" from the lifting library and a 12 t beam 9 m long (a load box) on two lift
+points, the lift proposed (lift 1.5 m, travel 3 m, set down 0.5 m). ``set_up_beam`` is shared by this set and the PC
+check's lines ``lifting.multi_slider``, ``lifting.multi_sheet`` and ``web3d.multi_lift`` (``pccheck.checks.
+_tandem_beam``): the same steps everywhere.
+
+Task 0585d3: one file per set, loaded by ``blender/tour.py`` (the framework); ``order=`` puts the set and each stop
+at their place in the tour."""
+
+from __future__ import annotations
+
+import os
+import time
+
+from ..tour import (  # noqa: F401
+    Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, stop, tour_set)
+
+BEAM_LIFT = "Beam in tandem"
+PAGE_PCT = 50.0                 # the slider's place in the stop (the beam half way along its travel)
+
+
+def set_up_beam(scene, limit_by: str = "Test tour"):
+    """Two AT-100s at (∓6, −10) in 'Set up', the 12 t beam on two lift points 4 m either side of its middle (5 m
+    legs), the lift 'Beam in tandem' (tandem limit 75 %, plumb 2°, entered by ``limit_by``), each crane holding one
+    point, proposed. Returns (load, lift item, Propose's result, its seconds); ValueError with the plain reason."""
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from .. import lifting, lifting_multi, lifting_rig
+    from ...core import lifting_multi as MM
+    lifting.forget()
+    lib = os.path.join(DATA, "lifting", "AT-100")
+    c1 = lifting.place(bpy.context, lib, (-6.0, -10.0, 0.0), 0.0, "West")
+    c2 = lifting.place(bpy.context, lib, (6.0, -10.0, 0.0), 0.0, "East")
+    for c in (c1, c2):
+        lifting.apply_pose(scene, c, "Set up")
+    ld = lifting.new_box(scene, (9.0, 0.6, 1.0), 12.0, location=(0.0, 0.0, 0.0), name="Beam")
+    lifting._update()
+    for x in (-4.0, 4.0):
+        lifting_rig.add_point(scene, ld, ld.box, np.array(ld.box.matrix_world @ Vector((x, 0.0, 1.0))))
+    for p in ld.points:
+        p.length = 5.0
+    it = lifting_multi.add(scene, ld, [c1, c2], BEAM_LIFT)
+    for r in it.cranes:
+        r.limit, r.limit_by = 75.0, limit_by
+    it.plumb_limit, it.plumb_by = 2.0, limit_by
+    lifting_multi.hold(it, ld.points[0].name, "West")
+    lifting_multi.hold(it, ld.points[1].name, "East")
+    lift = lifting_multi.core_lift(scene, it, with_motions=False)
+    t0 = time.time()
+    pr = lifting_multi.propose(scene, it, MM.tandem_poses(lift, lift_by=1.5, travel=(0.0, 3.0), set_down=0.5))
+    seconds = time.time() - t0
+    if pr.problems:
+        raise ValueError("Propose: " + "; ".join(pr.problems[:2]))
+    return ld, it, pr, seconds
+
+
+def _master(scene):
+    from .. import lead_motions, lifting_multi
+    it = next((x for x in lifting_multi.lifts(scene) if x.name == BEAM_LIFT), None)
+    _check(it is not None, f"no lift '{BEAM_LIFT}' in the project")
+    m = lead_motions.find(scene, it.master)
+    _check(m is not None, "the lift has no slider")
+    return it, m
+
+
+@tour_set("multi_lift", "Multi-crane lift on the web 3D page", added="0.2.575", order=607)
+def build_multi_lift(b: Build):
+    """Task 0613a: 0610's tandem lift on the quayside yard, its slider at 50 % (the beam half way); the camera from
+    the beam's side with both cranes in the picture."""
+    import numpy as np
+
+    sc = b.scene
+    _yard(b)
+    try:
+        set_up_beam(sc)
+    except ValueError as exc:
+        _check(False, str(exc))
+    _it, m = _master(sc)
+    m.position = PAGE_PCT
+    _update()
+    pts = []
+    for ob in sc.objects:
+        if ob.type == "MESH" and ob.visible_get():
+            M = np.array(ob.matrix_world)
+            pts += [(M @ np.r_[np.asarray(c, float), 1.0])[:3] for c in ob.bound_box]
+    _camera(b, LIFT_VIEW, "Tour multi-crane lift", lens=35.0, points=np.array(pts))
+    _shot(b, "@multi_lift_page")
+
+
+def _check_multi_lift_page(scene):
+    """The page made as Export… makes it (Texture size 256 to keep it short, live light) in a folder of its own: the
+    lift's slider on it, the beam and the hook blocks' sheaves, each crane's share; at 50 % every part within 0.5 mm of
+    the app (a hoist drum 10 mm), the shares within 0.05 t of the drop-down's bars."""
+    import tempfile
+
+    import bpy
+    import numpy as np
+
+    from .. import ui_lifting_multi, web3d
+    from ...core import web3d as core
+    from ...core import web3d_env as env
+    from ...core import web3d_lead as lead
+    it, m = _master(scene)
+    m.position = PAGE_PCT
+    _update()
+    folder = tempfile.mkdtemp(prefix="Fresing tour multi-lift ")
+    job = web3d.Job(scene, os.path.join(folder, "Beam in tandem.glb"), size=256, animation=False, light="LIVE")
+    out = job.run()
+    doc, binary = core.read_glb(open(out["path"], "rb").read())
+    with open(out["html"], encoding="utf-8") as fh:
+        block = env.page_settings(fh.read()).get("lead") or {}
+    names = [x["name"] for x in block.get("motions", [])]
+    _check(m.name in names, f"the lift's slider is not on the page ({names})")
+    k = names.index(m.name)
+    lifts = block.get("lifts") or []
+    _check(len(lifts) == 1, "the page holds no share bars for the lift")
+    nodes = list(job._nodes)
+    have = {ob.name for ob, _n in nodes}
+    boxes = [ob.name for ob in scene.objects if ob.get("fr_load_box") == it.load]
+    _check(boxes and boxes[0] in have, f"the beam ({boxes}) is not on the page")
+    _check(sum(1 for n in have if n.startswith("FR block sheaves")) == 2, "the hook blocks are not on the page")
+    want = np.array([np.array(ob.matrix_world) for ob, _n in nodes], np.float64)
+    got = lead.page_places(doc, binary, block, [n for _o, n in nodes], [(k, PAGE_PCT)])
+    off = np.linalg.norm(got[:, :3, 3] - want[:, :3, 3], axis=1)
+    worst = 0.0
+    for (ob, _n), e in zip(nodes, off):
+        lim = 0.01 if ob.name.startswith("FR drum") else 5e-4
+        _check(e <= lim, f"the page's {ob.name} is {e * 1000:.2f} mm off the app's")
+        if not ob.name.startswith("FR drum"):
+            worst = max(worst, float(e))
+    bars = lead.lift_at(lifts[0], PAGE_PCT)
+    for (c, t, _s, _u, _g, _st), (c2, t2, *_r) in zip(bars, ui_lifting_multi.rows(scene, it, PAGE_PCT)):
+        _check(c == c2 and abs(t - t2) <= 0.05, f"the page's bar for {c} shows {t:.2f} t, the app's {t2:.2f} t")
+    bpy.context.view_layer.update()
+    shares = ", ".join(f"{c} {t:.1f} t" for c, t, *_r in bars)
+    return f"{len(block['joints'])} joints on the page, worst {worst * 1000:.2f} mm off the app; shares {shares}"
+
+
+stop("multi_lift_page", MOTION, "multi_lift", "Multi-crane lift on the 3D page",
+     "Two AT-100s lift a 12 t beam together (8 Lifting plan > Multi-crane lift, 'Beam in tandem', proposed); the top "
+     "bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks "
+     "plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' "
+     "moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); "
+     "the beam, the head and block sheaves and the drums are on the page; the page holds each crane's share of the "
+     "load for the bars (6.0 t each with the beam level).",
+     where="5 Scene & Render > Web 3D model", since="0.2.575", check=_check_multi_lift_page, setup=None, order=813)

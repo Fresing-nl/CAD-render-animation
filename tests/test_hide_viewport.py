@@ -8,6 +8,8 @@ import os
 
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 from mathutils import Vector  # noqa: E402
@@ -234,20 +236,22 @@ def test_hide_does_not_search_the_file_for_every_part(scene):
         bpy.context.scene.collection.objects.link(o)
     update()
     a, b = fill[:1500], fill[1500:3000]
-    t = time.perf_counter()
-    for o in fill[3000:3300]:
-        o.children
-    search = (time.perf_counter() - t) / 300
-    t = time.perf_counter()
-    for o in a:                                        # the flags alone, as Hide sets them
-        o.hide_set(True)
-        o.hide_render = True
-        o.hide_viewport = True
-    flags = (time.perf_counter() - t) / len(a)
+    # task 0745b: this thread's processor time, each the best of 5 rounds of 300 parts (a busy neighbour only adds)
+    clock = time.thread_time
+    search = min(steady.timed(lambda k=k: [o.children for o in fill[3000 + 100 * k:3100 + 100 * k]], clock)
+                 for k in range(3)) / 100
+
+    def flags_of(objs):                                # the flags alone, as Hide sets them
+        for o in objs:
+            o.hide_set(True)
+            o.hide_render = True
+            o.hide_viewport = True
+    flags = min(steady.timed(lambda k=k: flags_of(a[300 * k:300 * (k + 1)]), clock) for k in range(5)) / 300
     logic.drop_driven()
-    t = time.perf_counter()
-    for o in b:
-        logic.set_visible_flags(o, True)
-    hide = (time.perf_counter() - t) / len(b)
+
+    def hide_of(objs):
+        for o in objs:
+            logic.set_visible_flags(o, True)
+    hide = min(steady.timed(lambda k=k: hide_of(b[300 * k:300 * (k + 1)]), clock) for k in range(5)) / 300
     assert all(o.hide_viewport for o in b)
     assert hide - flags < 0.25 * search, (hide * 1e3, flags * 1e3, search * 1e3)

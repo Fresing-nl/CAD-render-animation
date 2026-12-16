@@ -221,6 +221,11 @@
    "changed": "0.2.381",
    "fp": "d69dd3230b999a78"
   },
+  "multi_lift": {
+   "added": "0.2.575",
+   "changed": "",
+   "fp": "bd47b752ed7a1856"
+  },
   "operator": {
    "added": "0.2.132",
    "changed": "0.2.553",
@@ -228,8 +233,8 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.567",
-   "fp": "33b7c34cdb4f15ac"
+   "changed": "0.2.570",
+   "fp": "ee57b14fa2717fa3"
   },
   "painted": {
    "added": "0.2.305",

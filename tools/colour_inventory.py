@@ -301,6 +301,8 @@ PLACES = {
     K + "finish_layout.py": row("CAPTION_BOX (0,0,0,0.45), brand label colours", "draws its own dark box", "no", OUT_, "The video's look."),
     K + "joint_arrows.py": row("Arrow geometry only; colours in joint_show.py (ARROW, EDGE under every line, LABEL_BOX)",
         "on the 3D view", "no", FINE, "Dark edge and label box."),
+    K + "sling_standard.py": row("A sling's colour code: NAMES = the EN 1492 colours as #RRGGBB (task 0657a)",
+        "content", "no", OUT_, "Content: the colour of a sling in the 3D view and its gear picture, not the UI."),
     K + "lifting_pictures.py": row("Gear picture drawing, RIM (0.08,0.08,0.09) l.50", "icon/picture", "no", OUT_, "Content."),
     K + "part_show.py": row("EDGE_HALO / LABEL_BOX #1A2027, LABEL_TEXT 0.95, SHEET (0.23,0.24,0.25,0.68) l.269", "on the 3D view",
         "partly", FINE, "Task 0549a P3: SHEET stays the dark value; blender/part_show.py asks U.sheet. Was: SHEET: see blender/part_show.py."),
@@ -328,6 +330,10 @@ PLACES = {
         "dark glass of a screen that is off", "icon/picture", "no", OUT_, "Web 3D page (content)."),
     B + "ui_maker_outdoor.py": row("Outdoor tab: a ground kind's swatch as a button icon (its own colour) + alert",
         "icon/picture", "no", FINE, "The swatch is the ground kind's own colour (content); the rest is the theme."),
+    # --- task 0631c, 15 Dec 2026 -------------------------------------------------------------------------------------
+    B + "ops_maker_water.py": row("Water tools' clicks on the 3D view: a black 0.6 line 5 px wide under the body's blue 2.5 px, "
+        "white dots under blue ones (l.~378-396)", "on the 3D view", "no", FINE,
+        "Carries its own dark under-line, as the terrain brush's ring: readable on a light 3D view too."),
 }
 
 # Files that only use Blender's theme (red alert / grey inactive text): one row for all of them.
@@ -335,7 +341,7 @@ ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
-    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens "
+    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water "
     "steps/cylinder steps/mechanism ops_screen_steps").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {
