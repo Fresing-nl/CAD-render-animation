@@ -2265,4 +2265,10 @@ the release → Delete); the next run on `main` publishes it again.
   never one or the median, (4) scaled by the yardstick of `tests/steady.py` (`steady.best`, `steady.scaled`: the
   limit stays seconds on the web machine), and never compare processor work with a sleep's clock time. A real-app wait
   waits for the thing itself with a generous end, not a fixed time. Prove it twice: it still fails with the app made
-  slow on purpose, and passes 30 times beside four busy processes.
+  slow on purpose, and passes 30 times beside four busy processes. Task 0745b: in Blender time this thread
+  (`clock=time.thread_time`, or `steady.own_cpu` = this thread + child programs that ended, e.g. an import's reader) –
+  Blender's idle worker threads spin and counted ~1.9 x the clock for a workshop made among 25,000 objects; one-shot work:
+  `t0 = steady.start(...)` … `steady.since(t0)`; long work on Blender's threads (a tour set, a clash check): the clock
+  on the yardstick (`steady.scaled(clock, steady.yard())`); a ~1 ms effect inside a threaded update cannot be clocked
+  steadily – count what makes it cheap instead (the sea view cut). A check that something is *never waited for* keeps
+  the clock.
