@@ -1,6 +1,6 @@
 # 0705 – Units round 2: every output in the user's units
 
-**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0705-units-round-2`
+**Who:** worker · **Status:** done (0.2.582, 16 Dec) · **Branch:** `task/0705-units-round-2`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `core/units.py`, `core/units_text.py`, `blender/measure.py`, `blender/ui_lifting_make.py`, `lifting_model/params.py`, `blender/lifting_plan.py`, the hint texts with `ut.old`, `blender/units_choice.py` (after 0350d), `blender/queue.py` (the job-env lines: the job carries the units – `FRESING_UNITS_FILE` or the project's Units for outputs), `blender/ui_screens.py` (the screen size row), the page's Measure script (`web/fr_measure.js`), the twin tooltips in `props.py` (those properties only)
 **Not:** the queue's other code (0703)
@@ -76,4 +76,4 @@ Existing tests that expected Imperial in decimal feet now use `tests/units_feet.
 
 **Tests locally:** 80 files of the area, 1,299 passed (2 frozen dumps rewritten on purpose).
 
-**Runs:** 3 full runs: the first cancelled in its precheck by my own push (a test added), the second red (the PC-check line `web3d.units` still wanted decimal feet – fixed – and `test_tour`'s build-time box on a slow runner: passed locally), the third (49 ...) green. GitHub was short of runners: each full run took ~1.5 h.
+**Runs:** 3 full runs: the first cancelled in its precheck by my own push (a test added), the second red (the PC-check line `web3d.units` still wanted decimal feet – fixed – and `test_tour`'s build-time box on a slow runner: passed locally), the third green; landed as 0.2.582 (catch-up ran full: `main` had brought shared files; green, 149 jobs). GitHub was short of runners: each full run took ~1.5 h.
