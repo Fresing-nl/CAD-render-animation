@@ -226,7 +226,7 @@ def import_settings(ctx):
             f"render {info['seconds']} s")
 
 
-@line("import.composite", "Supplier files: parts of several bodies, surfaces, inside-out patches", "next",
+@line("import.composite", "Supplier files: parts of several bodies, surfaces, inside-out patches", "0.2.593",
       what="The invented supplier file (a composite of surfaces, two bodies in two colours, two bodies in one colour, a "
            "painted face beside a second body, a solid with a surface fin, a small machine saved as ONE part, loose "
            "patches of which some are inside out, a part of only lines): every body in its colour, inside-out patches "

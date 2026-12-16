@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.593 – 16 Dec 2026 – Supplier files: parts of several bodies keep their colours (task 0759)
+
+- **Import**: a part of several bodies – a multibody part, a whole small machine saved as one part, a solid with
+  surfaces – now keeps each body's colour. Before, such a part came in without colour (or all in the colour of one
+  painted face). A face's own colour still wins over its body's, a body's over the part's, and paint set in the
+  assembly over all of them; a part whose bodies all have one colour is one coloured part.
+- **Import**: loose surface patches of which some were inside out (black or see-through in the picture) are turned one
+  way: a closed set outwards, an open sheet the way most of it points. Solids and sheets that point one way are left as
+  they are.
+- **Import**: a part with only lines or points (no faces) is left out, and the import report says how many and which.
+- **Import settings**: the colour list counts the colours of each body too.
+- Models already in a project keep their look; **Update to new revision…** (the same file is fine) brings the colours.
+
 ## 0.2.592 – 16 Dec 2026 – Plants and rocks: add layers and paint them (task 0628c)
 
 - **Surroundings maker, Outdoor – 5 Plants and rocks**: Add ▾ a layer of broadleaf trees, conifers, bushes, boulders, stones or grass (or a prop from the picker), click it in the list, then **Paint** with the Plants brush where it should grow – Size and Strength as the ground's brushes, Erase (or Ctrl) takes plants away, one Ctrl+Z step per stroke.
