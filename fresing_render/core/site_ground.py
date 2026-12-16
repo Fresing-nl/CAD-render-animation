@@ -408,3 +408,44 @@ def refit_hint(t: T.Terrain, b: S.Building) -> str | None:
         return None
     return (f"The ground round {b.name or 'this building'} has changed: Fit to the ground would put its floor "
             f"{abs(d):.1f} m {'higher' if d > 0 else 'lower'}.")
+
+
+# --------------------------------------------------------------- B5: what a building would stand on (said, never refused)
+
+def under(t: T.Terrain, b: S.Building, step: float = 0.5) -> list:
+    """Plain lines for what lies under the building's walls and floor: a road, water, plants. Shown while dragging
+    (the outline turns red) and beside the building after the release – never a refusal: the road, the water and the
+    plants stay in the project and come back as they were when it moves away (tests/test_site_move_0756.py)."""
+    X, Y = S._samples(b.polys, step, b.wall_half)
+    out = []
+    names = {"road": "the road", "pond": "the pond", "lake": "the lake", "river": "the river"}
+    for st in t.stamps:
+        kind = st.KIND
+        if kind not in names:
+            continue
+        nm = getattr(st, "name", "") or st.id
+        if kind == "road":
+            k = st.keep(X, Y, 0.0)
+            hit = k is not None and float(np.min(k)) < 0.5
+        else:
+            k = st.keep(X, Y, 0.0)
+            if k is not None:
+                hit = float(np.min(k)) < 0.5
+            else:
+                hit = bool(np.any(st.wet(X, Y, t._bilinear(t.base, X, Y))))
+        if hit:
+            if kind == "road":
+                out.append(f"It stands on {names[kind]} “{nm}”.")
+            else:
+                lv = float(getattr(st, "level", b.level))
+                deep = lv - b.level
+                w = f"It stands in {names[kind]} “{nm}”"
+                out.append(w + (f": its floor is {deep:.1f} m under the water." if deep > 0 else
+                                f": on piles its floor would stand {-deep:.1f} m over the water."))
+    plants = 0.0
+    for name, ch in t.channels.items():
+        if name.startswith("pl_"):
+            plants = max(plants, float(np.max(t._bilinear(ch, X, Y))))
+    if plants > 0.05:
+        out.append("Plants painted under it are left out while it stands here.")
+    return out

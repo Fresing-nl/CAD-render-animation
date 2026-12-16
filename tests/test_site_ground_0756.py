@@ -168,3 +168,23 @@ def test_the_ground_changed_the_building_stays_and_says_so():
     assert float(t.height(0.0, 0.0)) == pytest.approx(flat, abs=0.01)
     hint = G.refit_hint(t, b)
     assert hint and "higher" in hint
+
+
+# ---- B5: what it stands on is said, never refused
+
+def test_under_says_road_water_plants():
+    import sys
+    sys.path.insert(0, "tests")
+    from test_site_move_0756 import _b, _ground, _site
+    t = _ground()
+    ws = _site()
+    S.sync(t, ws)
+    store = _b(ws, "Store")
+    assert G.under(t, store) == []
+    for to, word in (((0.0, 23.0), "road"), ((55.0, -8.0), "pond"), ((-30.0, -20.0), "Plants")):
+        S.move_building(ws, _b(ws, "Store"), *to)
+        S.sync(t, ws)
+        said = " ".join(G.under(t, _b(ws, "Store")))
+        assert word in said, (to, said)
+        S.move_building(ws, _b(ws, "Store"), -to[0], -to[1])
+        S.sync(t, ws)
