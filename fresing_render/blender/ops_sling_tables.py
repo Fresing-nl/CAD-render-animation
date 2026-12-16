@@ -29,57 +29,26 @@ from ..core import sling_draft as SD
 from ..core import sling_standard as SS
 from ..core.settings_pages import Section
 
-KEY = "sling_table"           # the setting (also read by the gear window, task 0657b)
+KEY = "sling_table"           # the setting, declared in sling_tables.py (task 0657b)
 _S: dict = {"draft": None, "message": "", "folder": "", "folders": [], "tables": None, "src": None}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # the tables of the library
 
-def _level_of(path: str) -> str:
-    import os
-    from . import locations
-    fp = os.path.normcase(os.path.abspath(path or ""))
-    try:
-        for loc in locations.folders("lifting"):
-            root = os.path.normcase(os.path.abspath(loc.path)).rstrip("\\/")
-            if fp.startswith(root + os.sep):
-                return loc.level
-    except Exception:  # noqa: BLE001 – Locations not ready (background, tests): the table still reads
-        pass
-    return "mine"
-
-
 def tables(force: bool = False) -> list:
-    """Every readable sling table of the Lifting equipment folders (``sling_standard.Standard``), in the library's
-    order (Company, Department, Mine)."""
-    from . import lifting
-    items = lifting.library(force)
-    if _S["src"] is items and _S["tables"] is not None and not force:
-        return _S["tables"]
-    out = []
-    for it in items:
-        if it.kind != SS.KIND or it.problems or it.builtin:
-            continue
-        try:
-            out.append(SS.read(it.data, _level_of(it.path), it.path))
-        except SS.StandardError:
-            continue
-    _S.update(src=items, tables=out)
-    return out
+    from . import sling_tables
+    return sling_tables.tables(force)
 
 
 def chosen() -> str:
-    from . import prefs
-    try:
-        p = prefs.get()
-        return str(getattr(p, KEY, "") or "") if p is not None else ""
-    except Exception:  # noqa: BLE001
-        return ""
+    from . import sling_tables
+    return sling_tables.chosen()
 
 
 def in_use() -> SS.Standard:
-    return SS.choose(tables(), chosen())
+    from . import sling_tables
+    return sling_tables.in_use()
 
 
 def table_by_id(sid: str) -> SS.Standard | None:
@@ -466,13 +435,7 @@ CLASSES = (FRESING_OT_sling_tables, FRESING_OT_sling_table_pick, FRESING_OT_slin
 # ---------------------------------------------------------------------------------------------------------------------
 # Fresing Settings > General > Sling colours and sizes (task 0585f: a section in its own module)
 
-PREFS = {
-    KEY: StringProperty(
-        name="Sling colours and sizes", default="",
-        description="Which sling table the Lifting gear window uses for round and web slings' colours, sizes and "
-                    "lengths: empty = Automatic (your company's table, then your department's, then your own, else "
-                    "the EN 1492 colour code); otherwise a table's id. A sling keeps the colour and size it was given "
-                    "when it was picked")}
+# the setting ``sling_table`` itself is declared by sling_tables.py (task 0657b)
 
 
 def draw_settings(layout, context, p) -> None:
