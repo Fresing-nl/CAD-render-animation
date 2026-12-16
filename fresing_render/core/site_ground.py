@@ -69,7 +69,32 @@ def outline_ground(t: T.Terrain, b: S.Building, step: float = 0.5):
             for s in np.linspace(0.0, 1.0, n):
                 pts.append((ax + (bx - ax) * s + nx, ay + (by - ay) * s + ny))
     P = np.array(pts, float)
-    return P, S._ground(t, P[:, 0], P[:, 1], skip=(b.stamp_id,))
+    return P, ground_without(t, b, P[:, 0], P[:, 1])
+
+
+def ground_without(t: T.Terrain, b: S.Building, X, Y):
+    """The ground at the points with every stamp but the building's own – also when it is a member of the shared
+    stamp (breaker finding 2: the shared stamp read the building's own pad back)."""
+    X = np.asarray(X, float)
+    Y = np.asarray(Y, float)
+    H = t._bilinear(t.base, X, Y).astype(np.float64)
+    for s in sorted(t.stamps, key=lambda s: s.order):
+        if s.id == b.stamp_id:
+            continue
+        if s.KIND == "bld_group":
+            others = [d for d in s.members if d.get("id") != b.stamp_id]
+            if others:
+                H = SharedStamp(members=tuple(others)).shape(X, Y, H)
+            continue
+        H = s.shape(X, Y, H)
+    return H
+
+
+def fit(t: T.Terrain, b: S.Building) -> float:
+    """``workshop_site.fit_level``'s level (cut ≈ fill), read with ``ground_without``."""
+    reach = b.wall_half + max(S.MARGIN, 2 * t.step)
+    X, Y = S._samples(b.polys, t.step, reach)
+    return round(float(np.mean(ground_without(t, b, X, Y))) + S.STEP_DOWN, 3)
 
 
 @dataclass
@@ -97,13 +122,13 @@ def choose(t: T.Terrain, b: S.Building, kind: str | None = None, method: str = "
         else:
             method = "cellar" if delta > CELLAR else "stepped"
     if method == "pad":
-        f = S.fit_level(t, b, own=b.stamp_id)
-        deep = max(abs(f.level - S.STEP_DOWN - lo), abs(hi - (f.level - S.STEP_DOWN)))
+        level = fit(t, b)
+        deep = max(abs(level - S.STEP_DOWN - lo), abs(hi - (level - S.STEP_DOWN)))
         bank = max(S.SLOPE, BANK * deep)
-        words = f"{_k(kind)} {WORDS['pad']}: {f.words}"
+        words = f"{_k(kind)} {WORDS['pad']}: floor at {level:.2f} m."
         if deep > WALL_AT:
             words += f" Up to {deep:.1f} m at its edge: a retaining wall would be usual."
-        return Plan("pad", f.level, delta, words, bank)
+        return Plan("pad", level, delta, words, bank)
     if method == "posts":
         level = hi + POST_GAP
         return Plan("posts", level, delta, f"{_k(kind)} {WORDS['posts']}: up to {level - lo:.1f} m over the ground.")
@@ -176,6 +201,20 @@ def apply(t: T.Terrain, ws: W.Workshop, kind: str | None = None, methods: dict |
 
 
 LAST: dict = {}
+
+
+def sync(t: T.Terrain, ws: W.Workshop, methods: dict | None = None, shared: bool = True) -> dict:
+    """The prototype's sync (0630b would fold it into ``workshop_site.sync``): the plain building stamps first (the
+    shared stamp and the method kinds taken off, so ``workshop_site.sync`` never meets an id it does not count –
+    breaker findings 1 and 6), then each building's way, then the shared stamp when there are two or more."""
+    for s in list(t.stamps):
+        if s.KIND in ("bld_group", "bld_cut", "bld_posts"):
+            t.remove_stamp(s.id)
+    S.sync(t, ws)
+    plans = apply(t, ws, methods=methods)
+    if shared:
+        share_banks(t)
+    return plans
 
 
 # ------------------------------------------------------------------------------------- what is drawn under it
@@ -272,9 +311,10 @@ class SharedStamp(T.Stamp):
             flat = (d <= m.reach) & (d < flat_d)
             flat_z = np.where(flat, target, flat_z)
             flat_d = np.where(flat, d, flat_d)
+            k = np.where((k <= 0.0) & (np.abs(target - H) > 0.0), 1e-6, k)   # an apron past the bank still pulls
             pull += k * (target - H)
             wsum += k
-        bank = np.where(wsum > 1e-9, H + pull / np.maximum(wsum, 1e-9) * np.minimum(wsum, 1.0), H)
+        bank = np.where(wsum > 0.0, H + pull / np.where(wsum > 0.0, wsum, 1.0), H)   # one member: its own shape
         return np.where(np.isfinite(flat_d), flat_z, bank)
 
     def paint(self, X, Y, W_):
@@ -373,13 +413,16 @@ class Link:
 def door_link(door_kind: str, door_z: float, road_z: float, dist: float) -> Link:
     """How a door at ``door_z`` meets a road at ``road_z`` ``dist`` metres away – never refused: a drive too steep
     for the room gets a longer ramp (a bend) and says so; a person door takes steps after a landing."""
+    if not all(map(math.isfinite, (door_z, road_z, dist))) or abs(road_z - door_z) > S.LEVEL_MOST:
+        raise S.SiteError("The door's and the road's heights and the distance must be numbers.")
+    dist = max(0.0, float(dist))
     dz = road_z - door_z
     g = RAMP_MAX.get(door_kind, 0.10)
     if abs(dz) < 0.03:
         return Link("level", dist, 0.0, 0, "The way out is level with the road.")
     if dist > 0 and abs(dz) / dist <= g:
         return Link("ramp", dist, abs(dz) / dist, 0,
-                    f"The way out runs {'up' if dz > 0 else 'down'} {abs(dz) / dist * 100:.0f} % to the road.")
+                    f"The way out runs {'up' if dz > 0 else 'down'} {abs(dz) / dist * 100:.1f} % to the road.")
     if door_kind == "door":
         n = int(math.ceil(abs(dz) / STEP_RISE - 1e-9))
         run = LANDING + n * STEP_GOING
@@ -398,12 +441,11 @@ def door_link(door_kind: str, door_z: float, road_z: float, dist: float) -> Link
 REFIT_SAY = 0.25      # m: a Fit that would move the floor more than this is said
 
 
-def refit_hint(t: T.Terrain, b: S.Building) -> str | None:
+def refit_hint(t: T.Terrain, b: S.Building, method: str = "pad") -> str | None:
     """After the user changed the ground round a building (brush, a new road): the building STAYS (its stamp keeps
     its flat ground – the user's floor is never moved by a brush) and, when Fit to the ground would now put the floor
     more than ``REFIT_SAY`` elsewhere, one line says so (with the button beside it)."""
-    f = S.fit_level(t, b, own=b.stamp_id)
-    d = f.level - b.level
+    d = choose(t, b, method=method).level - b.level        # against its own way (breaker finding 8)
     if abs(d) <= REFIT_SAY:
         return None
     return (f"The ground round {b.name or 'this building'} has changed: Fit to the ground would put its floor "

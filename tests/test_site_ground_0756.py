@@ -188,3 +188,76 @@ def test_under_says_road_water_plants():
         assert word in said, (to, said)
         S.move_building(ws, _b(ws, "Store"), -to[0], -to[1])
         S.sync(t, ws)
+
+
+# ---- the breaker's findings (an independent agent), each a test that failed before its fix
+
+def test_breaker_1_a_stepped_building_moves_and_comes_back():
+    t, ws, b = slope_site(10)
+    p = G.choose(t, b, method="stepped")
+    S.set_level(ws, b, p.level)
+    G.sync(t, ws, {b.id: "stepped"})
+    before = t.h.copy()
+    S.move_building(ws, S.buildings(ws)[0], 5, 0)
+    G.sync(t, ws, {b.id: "stepped"})
+    S.move_building(ws, S.buildings(ws)[0], -5, 0)
+    G.sync(t, ws, {b.id: "stepped"})
+    assert np.array_equal(before, t.h)
+
+
+def test_breaker_2_choice_and_hint_do_not_read_their_own_pad_in_the_shared_stamp():
+    t, ws = two_houses(slope=20)
+    want = [G.choose(t, b).method for b in S.buildings(ws)]
+    G.share_banks(t)
+    assert [G.choose(t, b).method for b in S.buildings(ws)] == want
+    assert want != ["pad", "pad"]
+
+
+def test_breaker_4_one_building_in_the_shared_stamp_is_its_own_shape():
+    t, ws, b = slope_site(10, (26, 20), 7.0)          # the hall has a 6 m roller-door apron (finding 3)
+    S.set_level(ws, b, S.fit_level(t, b).level)
+    S.sync(t, ws)
+    alone = t.h.copy()
+    rid = S.add_building(ws, "shed", at=(0.0, 35.0))
+    S.sync(t, ws)
+    G.share_banks(t)
+    far = (np.arange(t.shape[0]) * t.step + t.origin[1]) < 25.0
+    assert np.max(np.abs(t.h[far] - alone[far])) < 1e-6
+
+
+def test_breaker_6_moving_after_share_banks_leaves_the_users_ground():
+    t, ws = two_houses()
+    G.sync(t, ws)
+    S.move_building(ws, S.buildings(ws)[0], 30, 0)
+    G.sync(t, ws)
+    assert sum(1 for s in t.stamps if s.KIND in G.BUILDING_KINDS + ("bld_group",)) == 1
+    t0 = T.Terrain.new(80, 80, 0.5)
+    t0.base[:] = t.base
+    t0.refresh_all()
+    S.move_building(ws, S.buildings(ws)[0], 0, 0)
+    G.sync(t0, ws)
+    assert np.array_equal(t0.h, t.h)
+
+
+def test_breaker_8_the_hint_is_quiet_right_after_a_build():
+    for slope, method in ((10, "stepped"), (25, "cellar")):
+        t, ws, b = slope_site(slope, (10, 12))
+        p = G.choose(t, b, method=method)
+        S.set_level(ws, b, p.level)
+        G.sync(t, ws, {b.id: method})
+        assert G.refit_hint(t, S.buildings(ws)[0], method) is None
+
+
+def test_breaker_9_door_link_odd_numbers():
+    for bad in ((0.0, float("nan"), 3.0), (0.0, float("inf"), 3.0), (0.0, 1e30, 3.0)):
+        with pytest.raises(S.SiteError):
+            G.door_link("door", *bad)
+    assert G.door_link("roller", 0.0, 0.3, -6.0).how == "longer"
+    assert "0.4 %" in G.door_link("door", 0.0, 0.04, 10.0).words
+
+
+def test_breaker_10_typed_lengths_with_spaces():
+    from fresing_render.core import site_move as M
+    assert M.typed("1 m 20 cm", (1.0, 0.0))[0:2] == ("shift", pytest.approx(1.2))
+    with pytest.raises(S.SiteError):
+        M.typed("6", (float("inf"), 0.0))

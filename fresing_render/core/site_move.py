@@ -17,7 +17,7 @@ Snaps are looked for along the building's own two axes independently (the neares
 building can be in line with the hall AND 5 m from the office at once. ``Placed.words`` says which caught; ``guides``
 are the lines to draw (a dashed line along the face it caught on).
 
-``typed`` reads exact numbers typed while dragging ("6" = 6 m along the drag, "-6, 0" = a shift, "90°" / "r90" = a
+``typed`` reads exact numbers typed while dragging ("6" = 6 m along the drag, "-6; 0" = a shift, "90°" / "r90" = a
 turn), in the user's units (``core/units.read``). ``along`` names what goes with the building and what stays.
 ``ghost`` = the outline that follows the mouse (outer faces, door marks, aprons) in world metres.
 """
@@ -296,18 +296,20 @@ _TURN = re.compile(r"^\s*(?:r|turn)\s*(-?\d+(?:[.,]\d+)?)\s*°?\s*$|^\s*(-?\d+(?
 
 def typed(text: str, drag=(1.0, 0.0)) -> tuple:
     """Exact numbers typed while dragging → ("shift", dx, dy) | ("turn", degrees). "6" = 6 m along the drag's
-    direction, "-6, 0" or "-6 0" = a shift (x, y), "90°" / "r90" = a turn; lengths in the user's units
+    direction, "-6; 0" = a shift (x, y) – only ";" splits, "90°" / "r90" = a turn; lengths in the user's units
     (``units.read``). Raises ``SiteError`` in words."""
     from . import units
     t = str(text).strip()
     m = _TURN.match(t)
     if m:
         return ("turn", float((m.group(1) or m.group(2)).replace(",", ".")))
-    parts = [q for q in re.split(r"\s*;\s*|\s+(?=[-+]?\d)|,\s+", t) if q]
+    parts = [q for q in re.split(r"\s*;\s*", t) if q]     # only ";" splits: "1 m 20 cm", "1 500" stay one length
     try:
         vals = [units.read(q, "distance") for q in parts]
     except Exception as e:  # noqa: BLE001
         raise S.SiteError(f"Type a distance (6), a shift (-6; 0) or a turn (90°): {e}") from None
+    if not all(math.isfinite(v) for v in vals) or not all(math.isfinite(v) for v in drag):
+        raise S.SiteError("Type a distance (6), a shift (-6; 0) or a turn (90°).")
     if len(vals) == 1:
         L = math.hypot(*drag)
         ux, uy = (drag[0] / L, drag[1] / L) if L > 1e-9 else (1.0, 0.0)

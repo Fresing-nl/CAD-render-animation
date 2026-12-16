@@ -262,7 +262,38 @@ Nothing measured on the owner's PC.
 - GitHub runs: none. Every push was `[skip ci]` (task files only on `main`; the branch's prototype commits also
   `[skip ci]`).
 
-<<BREAK>>
+### The independent tester's findings (an agent that designed nothing; 11 confirmed, 3 borderline)
+
+Fixed on the branch, each with a test that failed before (`tests/test_site_ground_0756.py` `test_breaker_*`; 59 tests
+of the study pass):
+1. Moving a building on a stepped / storey / posts way **crashed** (`workshop_site.sync` did not count the new stamp
+   kinds) → the prototype's own `sync` takes them off first. Moved there and back is now bit for bit again.
+2. With the shared stamp the automatic choice and the refit hint **read the building's own pad back** (every
+   building became "pad") → `ground_without` leaves the building's member out of the shared stamp too.
+3. / 4. The shared stamp **changed a building with no neighbour** (its bank was blended twice, k²; a lorry apron's far
+   end hung 1.6 m over the ground) → one member alone now gives exactly its own shape (0 difference, tested).
+6. After the shared stamp, a moved building's **old place stayed flat** → fixed with 1.
+8. The refit hint **spoke right after a build** of a stepped / storey / posts building → it compares with the
+   building's own way.
+9. `door_link` **crashed on NaN / infinity** and took a negative distance as real → refused in words; "0 %" shows one
+   decimal.
+10. `typed` **split "1 m 20 cm" and "1 500" into an x / y shift** → only ";" splits now.
+
+Left for the build tasks (named, not fixed in the study):
+5. Two buildings whose flat reaches overlap at different levels cannot both stay flat: the nearer one wins and the
+   other's band 0.75–1.0 m out sits at the neighbour's level. Proposed: the drag keeps walls at least 2 x the reach
+   apart (~2.2 m) when the levels differ by more than 0.3 m, or says "a retaining wall between … would be usual".
+7. **Dropping a building onto another fuses them** (`workshop_site.buildings` joins rooms that touch): it cannot be
+   moved back as it was, and nothing says so. **0630b must take this in:** the drag must never release with walls
+   overlapping another building – it catches at the 1 m gap (the snap's minimum) or keeps the last free place, and the
+   outline turns red meanwhile.
+11. Small input gaps in `Grab` (a bool or `np.int64` as a number; 1e300 passes `place` but `apply` refuses it):
+    0630b's own checks.
+Borderline: the fill under aprons on a stepped way reaches ~1 m past the slab (the grass humps between the aprons in
+`row_proposed.jpg`) – piece 4 (door to road) replaces it with the slab's own edge; the turn catch also works when
+only dragging (it turns a building 2° to square it with its neighbour) and from any distance – 0630b should limit it
+to the snap's 15 m.
+
 
 ### Left open
 

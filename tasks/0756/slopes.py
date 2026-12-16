@@ -45,9 +45,10 @@ if VARIANT == "proposed":
 def site_after(scene, ws, names):
     t = maker_terrain.current(scene)
     if t is not None and ws is not None:
-        S.sync(t, ws)
         if VARIANT == "proposed":
-            G.apply(t, ws, KIND[0])
+            G.sync(t, ws, shared=False)
+        else:
+            S.sync(t, ws)
         maker_terrain.update(scene)
 
 

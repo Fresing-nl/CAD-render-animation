@@ -41,14 +41,15 @@ MT.register()
 def site_after(scene, ws, names):
     t = MT.current(scene)
     if t is not None and ws is not None:
-        S.sync(t, ws)
         if VARIANT == "proposed":
-            G.apply(t, ws)
-            G.share_banks(t)
+            G.sync(t, ws, METHODS)
+        else:
+            S.sync(t, ws)
         MT.update(scene)
 
 
 MW.AFTER.append(site_after)
+METHODS = {}      # building id -> its way, chosen once on the bare ground
 
 
 def look(sc, at, eye, lens=35, size=(640, 400)):
@@ -123,13 +124,17 @@ if SCENE in ("neighbours", "row"):
             S.add_building(ws, "store", at=(-21.5 + 13.0 * k, 4.0))
         eye, at = (12.0, -40.0, 12.0), (0.0, 0.0, 0.0)
     for b in S.buildings(ws):
-        lv = G.choose(t, b, ws=ws).level if VARIANT == "proposed" else S.fit_level(t, b).level
-        S.set_level(ws, b, lv)
+        if VARIANT == "proposed":
+            p = G.choose(t, b, ws=ws)
+            METHODS[b.id] = p.method
+            S.set_level(ws, b, p.level)
+        else:
+            S.set_level(ws, b, S.fit_level(t, b).level)
     sc.fresing.maker.detail = "FULL"
     MW.new_from(sc, ws)
     t = MT.current(sc)
     N["buildings"] = [{"name": b.name, "level": round(b.level, 2), "margin_error_m": round(G.margin_error(t, b), 3),
-                       "method": G.choose(t, b, ws=ws).method if VARIANT == "proposed" else "pad (0630a)"}
+                       "method": METHODS.get(b.id, "pad (0630a)")}
                       for b in S.buildings(ws)]
     look(sc, at, eye)
     N["render_s"] = shot(sc, f"{SCENE}_{VARIANT}.png")
