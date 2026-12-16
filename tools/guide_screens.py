@@ -2952,6 +2952,10 @@ def render_sea():
     cam = cams.add_camera(sc, "ISO", 30.0, name="Guide sea")
     cam.matrix_world = sea.view_matrix(sc, it)
     sc.camera = cam
+    bpy.context.view_layer.update()
+    mod("blender.sea_cut").fit_now(sc)          # task 0532d: the cut-away fitted so this camera sees the touch-down
+    mod("blender.sea_cut").redraw(sc)
+    log("seen", f"{mod('blender.sea_cut').seen(sc):.3f}")
     s.out_format, s.out_custom_w, s.out_custom_h, s.use_gpu, s.out_folder = "custom", 1100, 620, False, SCRATCH
     mod("blender.render").apply_output(sc, s)
     t = time.time()

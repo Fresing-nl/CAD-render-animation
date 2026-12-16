@@ -1223,7 +1223,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "cables_grip",
-   "code": "089649649b615073"
+   "code": "cd1a4b3b2a345b2d"
   },
   {
    "id": "cables.along",
@@ -3859,13 +3859,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The lay lesson in Build it yourself on the lay line (test_lay_lesson.step, no quadrant): each of its 9 steps not done before Do it for me and done after it – the arm's joint, ONE cable drawn from the carousel over the tensioners and the chute, into the sea (20 m, layback 30 m), both tensioners grip, the 10 s lay at 12 m/min, Build & play (timed), the camera in the cut-away sees the touch-down, a Draft picture in the queue (task 0535)",
+   "what": "The lay lesson in Build it yourself on the lay line (test_lay_lesson.step, no quadrant): each of its 10 steps not done before Do it for me and done after it – the arm's joint, ONE cable drawn from the carousel over the tensioners and the chute, into the sea (20 m, layback 30 m), both tensioners grip, the 10 s lay at 12 m/min, Build & play (timed), the camera in the cut-away sees the touch-down, a Draft picture in the queue (task 0535)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lesson_lay",
-   "code": "28caf09a2de2fd46"
+   "code": "356cd73a601311bd"
   },
   {
    "id": "assets.small",

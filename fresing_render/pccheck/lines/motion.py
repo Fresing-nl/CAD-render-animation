@@ -939,8 +939,8 @@ def cables_grip(ctx):
         scene.frame_set(f)
         worst = max(worst, held(f"frame {f}"))
     steps = grips.tensions(scene, paths.find(scene, made["cable"]))
-    _check(len(steps) == 2 and abs(steps[0][1] - 2.0) < 1e-6
-           and steps[0][1] < steps[0][2] < steps[1][2],
+    _check(len(steps) == 2 and steps[0][1] >= 2.0 - 1e-6        # the back tension + the rise from the carousel
+           and steps[0][1] < steps[0][2] < steps[1][2] and abs(steps[0][3] - steps[1][3]) < 1e-6,
            f"the tension steps are {steps}")
     return (f"2 grips, pads 100.00 mm apart, the cable {worst * 1000:.3f} mm off the grip line at most; tension "
             + " → ".join(f"{a:.2f}" for a in [steps[0][1]] + [s[2] for s in steps]) + " kN")

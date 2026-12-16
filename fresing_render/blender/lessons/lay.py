@@ -2,7 +2,7 @@
 (test_lay_lesson.step: a small carousel with a loading arm, an inlet chute, two tensioners, two deck rollers, the stern
 chute) ONE power
 cable is drawn from the carousel over every station into the sea, both tensioners grip it, a camera in the cut-away
-looks at the touch-down and a 10 s lay is built. 9 steps – the lay only (no pull-in, no quadrant: 0532g / 0532h).
+looks at the touch-down and a 10 s lay is built. 10 steps – the lay only (task 0532d: the bend and the pull along the cable last) (no pull-in, no quadrant: 0532g / 0532h).
 Task 0716: the lesson's model passes its own bend check (no red line at the end), steps 4 and 6 wait for their numbers,
 the camera comes before Build (Build keeps it) and shows ship, cable and seabed; a second camera "Whole lay".
 

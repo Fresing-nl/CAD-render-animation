@@ -2374,7 +2374,7 @@
    "id": "along",
    "group": "Motion",
    "set": "sea_cable",
-   "title": "The bend and the pull along the cable",
+   "title": "Bend and pull along the cable",
    "see": "The cable's box in 4 Motion > Cables and paths, fold Along the cable: one row per place along the cable – its start, each roller, the horn, where it leaves the horn and the touch-down – with its bend radius and its pull in kN; nothing is red. The first row names the tightest bend. In the picture the touch-down is seen through the cut-away behind the stern.",
    "where": "4 Motion > Cables and paths > Along the cable",
    "since": "next",
@@ -6099,7 +6099,7 @@
    }
   },
   "sea_cable": {
-   "fp": "c8801e4472ef9a35",
+   "fp": "4e66103493f1c885",
    "added": "0.2.91",
    "changed": "0.2.196",
    "models": [
@@ -6118,7 +6118,7 @@
      "changed": "0.2.196"
     },
     "along": {
-     "fp": "94403b6b91213a88",
+     "fp": "88e9414164195c9a",
      "since": "next",
      "changed": ""
     }

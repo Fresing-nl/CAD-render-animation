@@ -144,7 +144,7 @@ def _check_along(scene):
             f"{n['bottom']:.2f} kN at the touch-down")
 
 
-stop("along", MOTION, "sea_cable", "The bend and the pull along the cable",
+stop("along", MOTION, "sea_cable", "Bend and pull along the cable",
      "The cable's box in 4 Motion > Cables and paths, fold Along the cable: one row per place along the cable – its "
      "start, each roller, the horn, where it leaves the horn and the touch-down – with its bend radius and its pull in "
      "kN; nothing is red. The first row names the tightest bend. In the picture the touch-down is seen through the "
