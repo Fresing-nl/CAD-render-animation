@@ -1,6 +1,6 @@
 # 0725 – Workshop looks: weather on the doors, wear round the machine, the floor's wear map in place
 
-**Who:** worker · **Status:** running (branch `claude/happy-gates-shq7tv`) · **Branch:** `task/0725-workshop-looks-wear` or the session's
+**Who:** worker · **Status:** done, 0.2.580 (branch `claude/happy-gates-shq7tv`) · **Branch:** `task/0725-workshop-looks-wear` or the session's
 **Started by:** lead, 15 Dec 2026 (0666 "Looks" row, 0669 G6; 0621f has merged) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/ui_maker_looks.py` (`set_weather`, `restyle`, the check), `blender/maker_looks.py`, `core/floor_wear.py`, `blender/maker_looks_floors.py`,
 `blender/floor_looks.py` (`map_image`, `set_map`, `map_nodes`), `tests/test_maker_looks.py`, `tests/test_floor_wear_map.py`
@@ -71,8 +71,11 @@ Render time (1280 x 720, 48 samples, CPU): six door stills 265.7 s → 265.6 s; 
 floor 93.5 → 95.5 s (+2 %). Contact sheet: `tasks/0725/contact_sheet.jpg` (New / Used / Old doors shut, the floor with
 the machine before / after, 100 % crops).
 
-**Runs:** one lane run (green), one `[full run]` (the first `[full run]` commit changed only `tasks/` and started no
-run; a comment in `maker_looks_floors.py` carried it).
+**Runs:** one lane run (green); one `[full run]` (run 49676495374; the first `[full run]` commit changed only `tasks/`
+and started no run, a comment in `maker_looks_floors.py` carried it) – red only in real-app `switch` (task 0647, "the pill
+is drawn", 21/23, a known flake), one "re-run failed jobs" green; the land run (49718099345) green at once. Merged as
+0.2.580: the land merge had two conflicts (the Weather line of the doors guide page, `scene.maker_machine`'s `changed=`),
+settled by hand; one tasks-only merge of `main` before the fast-forward.
 
 **Open points**
 - The doors now wear the Old material, but 0621's door recipes (`maker_looks_openings.py`) age a door only at its foot:
