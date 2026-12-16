@@ -19,8 +19,8 @@ At the top of the window the **Practice path** lists the lessons to do, in this 
 your own: **Animate a camera** (Basics), **Crane**, **A short film with three cameras**, **Milling a slot** (its steps
 1 to 5 are the slide axes – you may stop after them), **Winch, sheaves and a moving end** and **Lay vessel**. Each row
 says about how long it takes – the time a new user needed when the lessons were checked – and its button starts the
-lesson in **Build it yourself**. When you finish a lesson in Build it yourself its box gets a tick and its button
-says **Again**; Show me alone gives no tick. Under the lessons, **Then look at** opens four samples to look at with
+lesson in **Build it yourself**; the line above the list says how many minutes are left. When you finish a lesson in
+Build it yourself its box gets a tick and its button says **Again**; Show me alone gives no tick. Under the lessons, **Then look at** opens four samples to look at with
 View: a mechanism, a CNC gantry and two samples with wires on drums and moving parts. The ticks are kept on this PC only
 (`fresing_practice.json` in Blender's settings folder).
 
@@ -89,7 +89,8 @@ Camera.
 
 <a id="learn-winch"></a>
 **Winch, sheaves and a moving end** (12 steps): this lesson works on two test models side by side: the winch with its A-frame and
-the small davit with its swivel head beside it. You turn the A-frame on its pin (the moving end) and the drum, draw
+the small davit with its swivel head beside it. You turn the A-frame on its hinge pin (the moving end – the pin shows
+only its flat end, so click the middle of that disc) and the drum, draw
 the winch wire from the drum over the A-frame's two sheaves down to the chute, make it the wire part itself (the CAD
 rope is swapped for the drawn wire), keep it tight when the A-frame moves, turn the davit and its swivel head, read the
 davit's own wire as a cable, let its sheave swivel with the head, put the A-frame and the davit on one lead-motion

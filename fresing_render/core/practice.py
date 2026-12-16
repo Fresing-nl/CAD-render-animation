@@ -2,8 +2,10 @@
 takes and a tick once it is done. No Blender, no network library.
 
 ``PATH`` = (lesson id, the way to take it, minutes, what to watch for) in order; the minutes are what an agent that had
-not seen the lessons needed in the real app, rounded up (task 0766's check, ``tasks/0766-practice-path.md``). ``LOOK``
-= sample projects only to look at (View).
+not seen the lessons needed in Build it yourself in the real app on the 4-core web machine, rounded up (task 0766's
+check, ``tasks/0766-practice-path.md``): Animate a camera ~2 min, A short film 5.3, Winch 11.6, Lay vessel 11.5.
+Crane and Milling were followed but not timed: 15 is an estimate from their 13–14 steps against Winch and Lay.
+``LOOK`` = sample projects only to look at (View).
 
 What is kept: ``<config>/fresing_practice.json`` = {"done": {lesson id: {"mode": "BUILD" | "SHOW", "minutes": n,
 "on": "YYYY-MM-DD"}}} – a lesson counts as done when it reached its last step in Build it yourself (Show me only
@@ -19,12 +21,12 @@ FILE = "fresing_practice.json"
 
 #: (lesson id, the way – "BUILD" Build it yourself / "SHOW" Show me –, minutes, a short note)
 PATH = (
-    ("basics_animate", "BUILD", 6, "cameras and a camera flight"),
-    ("crane", "BUILD", 20, "joints, looks, an animation, a lead motion"),
-    ("film", "BUILD", 12, "three cameras, steps after and beside each other"),
+    ("basics_animate", "BUILD", 3, "cameras and a camera flight"),
+    ("crane", "BUILD", 15, "joints, looks, an animation, a lead motion"),
+    ("film", "BUILD", 6, "three cameras, steps after and beside each other"),
     ("mill", "BUILD", 15, "steps 1–5 are the slide axes; the rest is milling"),
-    ("winch", "BUILD", 15, "a drawn wire over sheaves, kept tight, a swivel"),
-    ("lay", "BUILD", 20, "a cable from a carousel into the sea"),
+    ("winch", "BUILD", 12, "a drawn wire over sheaves, kept tight, a swivel"),
+    ("lay", "BUILD", 12, "a cable from a carousel into the sea"),
 )
 
 #: sample projects to look at with View (tour sets): (set id, what it shows)
@@ -86,6 +88,12 @@ def ticked(state: dict, lesson_id: str) -> bool:
 
 def total_minutes() -> int:
     return sum(m for _id, _how, m, _note in PATH)
+
+
+def minutes_left(state: dict) -> int:
+    """The minutes of the path's lessons not ticked yet (task 0766, the independent tester: "about 88 min in all"
+    stayed the same as rows were ticked)."""
+    return sum(m for lid, _how, m, _note in PATH if not ticked(state, lid))
 
 
 def problems(lesson_ids, set_ids) -> list:

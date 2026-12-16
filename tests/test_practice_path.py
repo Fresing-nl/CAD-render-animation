@@ -52,3 +52,16 @@ def test_a_finished_build_lesson_ticks_itself(tmp_path, monkeypatch):
     monkeypatch.setenv("FRESING_PRACTICE_DIR", str(tmp_path))
     lesson.practice_finished("basics_animate", "BUILD", 300)
     assert practice.ticked(practice.read(str(tmp_path)), "basics_animate")
+
+
+def test_minutes_left_drop_as_lessons_are_ticked():
+    """Task 0766 (the independent tester): the header said "about 88 min in all" however many rows were ticked."""
+    from fresing_render.core import practice
+    state = {"done": {}}
+    assert practice.minutes_left(state) == practice.total_minutes()
+    first, _how, minutes, _note = practice.PATH[0]
+    state = practice.finished(state, first, "BUILD", 120.0, "2026-12-16")
+    assert practice.minutes_left(state) == practice.total_minutes() - minutes
+    second = practice.PATH[1][0]
+    state = practice.finished(state, second, "SHOW", 60.0, "2026-12-16")      # Show me only watches: no tick
+    assert practice.minutes_left(state) == practice.total_minutes() - minutes

@@ -459,18 +459,22 @@ def draw_practice(layout, chosen: str = "") -> None:
     path = [(lesson.LESSONS[lid], how, m, note) for lid, how, m, note in practice.PATH if lid in lesson.LESSONS]
     done = sum(practice.ticked(state, les.id) for les, *_ in path)
     layout.separator()
-    layout.label(text=f"Practice path – {done} of {len(path)} done, about {practice.total_minutes()} min in all",
+    left = practice.minutes_left(state)
+    layout.label(text=f"Practice path – {done} of {len(path)} done" + (f", about {left} min left" if left else ""),
                  icon="SORTSIZE")
     box = layout.box()
     for n, (les, how, minutes, note) in enumerate(path, 1):
         row = box.row(align=True)
         split = row.split(factor=0.62, align=True)
         tick = practice.ticked(state, les.id)
-        split.label(text=_clip(f"{n}. {les.title} – about {minutes} min: {note}", 80),
+        split.label(text=_clip(f"{n}. {les.title} – about {minutes} min", 48),     # short: the note goes under it
                     icon="CHECKBOX_HLT" if tick else "CHECKBOX_DEHLT")
         op = split.operator("fresing.learn_start", text="Build it yourself" if not tick else "Again",
                             icon="TOOL_SETTINGS", depress=chosen == "BUILD")
         op.lesson, op.mode = les.id, how
+        sub = box.row()
+        sub.active = _light_ground()
+        sub.label(text="      " + _clip(note, 70))
     looks = [(sid, what) for sid, what in practice.LOOK if sid in tour.SETS]
     if looks:
         row = box.row(align=True)

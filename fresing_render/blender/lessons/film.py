@@ -119,6 +119,19 @@ def _new_anim(scene):
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
 
 
+def _pick_opening(scene):
+    """ready: "Opening" is the scene in use, so the + starts the new animation from it (the + takes the scene in use;
+    saving a scene does not put it in use)."""
+    s = scene.fresing
+    if s.shots.get(OPENING) is not None and s.active_shot != OPENING:
+        s.active_shot = OPENING
+
+
+def _side_why(scene) -> str:
+    """After Front the glow moves to Side (task 0766, the independent tester: it stayed on Front)."""
+    return "Now click Side as well" if camera(scene, FRONT) is not None and camera(scene, SIDE) is None else ""
+
+
 def _anim_done(scene) -> bool:
     a = anim(scene)
     return a is not None and a.start_shot == OPENING
@@ -127,7 +140,7 @@ def _anim_done(scene) -> bool:
 def _anim_why(scene) -> str:
     a = anim(scene)
     if a is not None and a.start_shot != OPENING:
-        return f"pick \"{OPENING}\" under Starts from (the animation's settings)"
+        return f"pick \"{OPENING}\" under Start scene (the animation's settings)"
     return ""
 
 
@@ -209,13 +222,18 @@ def _up(scene):
 
 def _up_done(scene) -> bool:
     b = up_step(scene)
-    return b is not None and b.start_rule == "WITH"
+    return (b is not None and b.start_rule == "WITH" and b.length_rule == "SAME"
+            and abs(abs(b.to_angle) - BOOM_UP) < math.radians(2.0))
 
 
 def _up_why(scene) -> str:
     b = up_step(scene)
     if b is not None and b.start_rule != "WITH":
         return "set Starts to With above: the boom goes up while the camera flies"
+    if b is not None and b.length_rule != "SAME":
+        return "set Lasts to As above: the boom goes up for as long as the flight"
+    if b is not None and abs(abs(b.to_angle) - BOOM_UP) >= math.radians(2.0):
+        return f"type {math.degrees(BOOM_UP):g}° in the step: the boom goes up that far"
     if _joint_steps(scene) and b is None:
         return "the step turns the boom down: give it a plus 35° (the boom's arrow decides which way is plus)"
     return ""
@@ -238,14 +256,14 @@ def _cut(scene):
 
 def _cut_done(scene) -> bool:
     b = cut_step(scene)
-    return b is not None and b.camera is not None and b.start_rule == "AFTER"
+    return b is not None and b.camera is not None and b.camera == camera(scene, FRONT) and b.start_rule == "AFTER"
 
 
 def _cut_why(scene) -> str:
     b = cut_step(scene)
     if b is None:
         return ""
-    if b.camera is None:
+    if b.camera is None or b.camera != camera(scene, FRONT):
         return f"pick the camera \"{_view_name(FRONT)}\" under To camera"
     if b.start_rule != "AFTER":
         return "set Starts to After above: the cut comes when the flight ends"
@@ -301,7 +319,8 @@ def _queue(scene):
 
 def _queued(scene) -> bool:
     a = anim(scene)
-    return a is not None and any(j.kind == "ANIMATION" and j.animation == a.name for j in scene.fresing.queue)
+    from ..lesson import own_jobs
+    return a is not None and any(j.kind == "ANIMATION" and j.animation == a.name for j in own_jobs(scene))
 
 
 FILM = lesson(Lesson(
@@ -321,7 +340,7 @@ FILM = lesson(Lesson(
              parts=("BOOM.ASM", "TROLLEY.ASM", "BOOM.PIN"), select=("BOOM.ASM", "TROLLEY.ASM"), do=_boom,
              done=_boom_ok, why=_boom_why),
         Step("scene.camera", "Camera 1: where the film opens",
-             f"5 Scene & Render > Cameras: click {_view_name(HERO)}. The camera frames the whole crane; it is named "
+             f"5 Scene & Render > Camera: click {_view_name(HERO)}. The camera frames the whole crane; it is named "
              "after the button.",
              more="Where I look now puts a camera exactly where your view is. Numpad 0 looks through the active "
                   "camera.",
@@ -331,14 +350,17 @@ FILM = lesson(Lesson(
              "kept together. The film will start from it.",
              do=_opening, done=lambda sc: sc.fresing.shots.get(OPENING) is not None, why=_opening_why),
         Step("scene.camera", "Cameras 2 and 3",
-             f"Cameras: click {_view_name(FRONT)}, then {_view_name(SIDE)}. Three cameras now, each named after its "
+             f"Camera: click {_view_name(FRONT)}, then {_view_name(SIDE)}. Three cameras now, each named after its "
              "button.",
              more="The camera list's order is the order a path goes through them.",
-             do=_two_more, done=lambda sc: camera(sc, FRONT) is not None and camera(sc, SIDE) is not None),
+             do=_two_more, done=lambda sc: camera(sc, FRONT) is not None and camera(sc, SIDE) is not None,
+             why=_side_why, point={"panel": "FRESING_PT_camera", "button": "fresing.camera_add",
+                                   "text": _view_name(FRONT)}),
         Step("animation.add", "An animation that starts from Opening",
-             f"6 Animation: + beside the animations, name it {ANIM}, and pick \"{OPENING}\" under Starts from.",
-             more="Starts from puts the saved scene back before the film plays: camera, pose and look.",
-             do=_new_anim, done=_anim_done, why=_anim_why),
+             f"6 Animation: click + beside the animations – it starts from \"{OPENING}\" (its Start scene shows it). "
+             f"Double-click its name in the list and call it {ANIM}.",
+             more="Start scene puts the saved scene back before the film plays: camera, pose and look.",
+             do=_new_anim, done=_anim_done, why=_anim_why, ready=_pick_opening),
         Step("animation.camera_path", "Step 1: fly past the crane",
              f"Add step > Camera, Fly a path, Look At the model, {PATH_SECONDS:g} s; then Make path from saved cameras: "
              "the path goes through your cameras.",
@@ -352,9 +374,9 @@ FILM = lesson(Lesson(
                   "Change the flight's seconds and this step follows.",
              parts=("BOOM.ASM",), do=_up, done=_up_done, why=_up_why),
         Step("animation.camera_path", "Step 3: cut to the front – after",
-             f"Add step > Camera, Cut, To camera {_view_name(FRONT)}. Starts: After above – the cut comes when the "
+             f"Add step > Camera, Cut to, To camera {_view_name(FRONT)}. Starts: After above – the cut comes when the "
              "flight ends.",
-             more="A cut jumps to a camera in one frame; Move to camera glides there.",
+             more="Cut to jumps to a camera in one frame; Move to glides there.",
              do=_cut, done=_cut_done, why=_cut_why,
              point={"panel": "FRESING_PT_animation", "button": "fresing.block_add"}),
         Step("animation.starts_with", "Step 4: the boom comes down – with the cut",
