@@ -14,6 +14,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
@@ -480,24 +482,20 @@ def test_frames_are_fast():
                                        "250 x 12, every axis askew": (250, 12, 0.05),
                                        "1000 x 3, every axis askew": (1000, 3, 0.05)}.items():
         args = moving_chain(frames, count, skew)
-        best = math.inf
-        for _ in range(3):
-            t0 = time.perf_counter()
-            out = P.solve_frames(*args)
-            best = min(best, time.perf_counter() - t0)
-        assert out["ok"].all()
-        took[key] = best
+        got = {}
+        t, y = steady.best(lambda: got.update(out=P.solve_frames(*args)))   # task 0745b: processor time, best of 3,
+        assert got["out"]["ok"].all()                                       # on the yardstick
+        took[key] = steady.scaled(t, y)
     print("\nsolve_frames: " + ", ".join(f"{k}: {v * 1e3:.1f} ms" for k, v in took.items()))
     assert took["250 x 12, in a plane"] < 0.1 and took["1000 x 3, in a plane"] < 0.1
     assert took["250 x 12, every axis askew"] < 0.5
     # the time does not grow with the frames as a loop would: 8 x the frames takes far less than 8 x as long
     few, many = moving_chain(125, 12, 0.0), moving_chain(1000, 12, 0.0)
-    t0 = time.perf_counter()
-    P.solve_frames(*few)
-    t1 = time.perf_counter()
-    P.solve_frames(*many)
-    t2 = time.perf_counter()
-    assert (t2 - t1) < 6.0 * (t1 - t0) + 0.02
+    t_few = t_many = math.inf                       # task 0745b: processor time, best of 3, the two interleaved
+    for _ in range(3):
+        t_few = min(t_few, steady.timed(lambda: P.solve_frames(*few)))
+        t_many = min(t_many, steady.timed(lambda: P.solve_frames(*many)))
+    assert t_many < 6.0 * t_few + 0.02, (t_few, t_many)
 
 
 def test_a_bad_frame_does_not_spoil_the_others():
@@ -1187,9 +1185,9 @@ def test_read_a_300_m_route_with_15_arcs():
     line_s = [0.5 * (course.s[i] + course.s[i + 1]) for i, p in enumerate(course.parts) if p[0] == "line"]
     rollers = [roller_at(course, s, rope, f"roller {j}", radius=0.09) for j, s in enumerate(line_s[1:9])]
     pts = course.sample(count=2400, noise=NOISE, seed=7)
-    t0 = time.perf_counter()
+    t0 = steady.start()                                  # task 0745b: processor time, on the yardstick
     rd = P.read_cable(pts, rope, rounds + rollers)
-    took = time.perf_counter() - t0
+    took = steady.since(t0)
     shaping = [on_parts.get(i) for i in range(15)]
     off = check_reading(rd, course, shaping, NOISE, bend_tol=0.01, centre_tol=0.03)
     touch = [c.key for c in rd.contacts if c.kind == "TOUCH"]
@@ -1347,9 +1345,9 @@ def test_centreline_of_a_300_m_cable():
     rope = 0.07
     course = long_route()
     verts, tris = tube_mesh(course.sample(rope), rope, 16)
-    t0 = time.perf_counter()
+    t0 = steady.start()                                  # task 0745b: processor time, on the yardstick
     tube = P.centreline(verts, tris)
-    took = time.perf_counter() - t0
+    took = steady.since(t0)
     assert tube.ok and tube.radius == pytest.approx(rope, rel=0.01) and tube.length == pytest.approx(course.length, abs=0.01)
     assert len(tube.points) == round(tube.length / tube.radius) + 1 and len(tube.points) > 4000
     assert tuple(tube.points[0]) < tuple(tube.points[-1])            # end 0: the smaller x
@@ -1358,9 +1356,9 @@ def test_centreline_of_a_300_m_cable():
     plain = flex_fit.tube_centreline(verts, tris, len(tube.points))
     took_plain = time.perf_counter() - t0
     off_plain = course.distance(plain.points)
-    t0 = time.perf_counter()
+    t0 = steady.start()
     rd = P.read_cable(tube.points, tube.radius, [])
-    took_read = time.perf_counter() - t0
+    took_read = steady.since(t0)
     path = check_reading(rd, course, [None] * 15, 2e-5, bend_tol=0.002, centre_tol=5e-3)
     print(f"\n300 m cable, {len(tris)} triangles: centreline in {took:.1f} s, {off.max() * 1e3:.2f} mm off at most "
           f"({off.mean() * 1e3:.3f} mm on average); tube_centreline alone: {took_plain:.1f} s, {off_plain.max() * 1e3:.0f} mm "

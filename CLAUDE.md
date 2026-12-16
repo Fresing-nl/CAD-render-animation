@@ -1448,6 +1448,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   hooks, the next free number – never a renumber (Blender stores the number; `tests/data/compat/fields.json` holds them).
   Its fields still go at the end of `FRAnimBlock` in `props.py`. No `kind ==` branch in `animation.py`, `ui_motion.py`
   or `ops_motion.py`; ask the kind (`steps.get(b.kind)`) or a flag (`steps.ids(motion=True)`).
+- **A button that changes the project has an undo step** (task 0722): `bl_options` with `UNDO` (`{"UNDO", "INTERNAL"}`
+  for a button without a redo box), or a push of its own (`ops_panels.undo_step`), or Ctrl+Z kept away while a job runs
+  (`longjob.swallow_undo`). `tests/test_undo_rule.py` reads every `fresing.*` operator and fails on one that can add or
+  remove a datablock, bake or clear keys without a step; a button that only makes something for a moment says why in
+  its `EXCEPTIONS` (a stale line fails too). `python3 tests/test_undo_rule.py` prints the path it found.
 - **Declared on the operator's class** (task 0585c; never a list in `lock.py` or `form_window.py`): an operator that
   must still work in the Client view says why in its own class body, `fr_client_view = "<why it is safe>"` (no line =
   refused there, as before; `lock.ALLOWED` is built from them at register, `ALLOWED_PREFIXES` stays); a dialog says
