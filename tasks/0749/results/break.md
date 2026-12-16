@@ -77,3 +77,39 @@ Measured on the 4-core web machine, Blender 5.2.3 as a Python module, test crane
   inside a sub-assembly that is replaced, pictures kept with notes, a 2 MB file of 500 notes shown in the list.
 - Windows: names differing only by capitals are ONE file there, so C4's first form needs the dash form on Windows.
 - A11 (seen, not judged): lowest limit above highest is accepted; after take back the limits return, the pose stays.
+
+## After the repair round (round 2, 16 Dec 2026)
+
+The authors repaired, the rules are DESIGN.md section 12. The tests of round 1 were run again as plain tests.
+**Numbers now:** 54 test functions (60 with their cases) · 55 cases pass · **5 faults stand** (all new, found in round 2).
+
+| Round 1 row | Now |
+| --- | --- |
+| B1 – B7, B9, B10, X2, A1 – A8b, A10, A12, C1 – C11 (33 test functions) | **repaired** – each passes as a plain test (`@repaired` keeps the round-1 reason) |
+| B8 a failed save | **the rule changed, the attack was rewritten** (`test_r2_a_failed_save_…`): after the failed save the try, its stamp and the 80° are unchanged; the next good save's file holds 37.6° and no stamp – holds |
+| X1 take back under an open try | **the rule changed, rewritten** (`test_r2_take_back_is_refused_…`): refused also with force, the try untouched, after Reset the record stands at 60° and take back gives 37° – holds |
+| A9 records put back by hand still "taken back" | said repaired in section 12; was never in the test file, not run again |
+
+Passes for a wrong reason: none found. To know: B10, C5 and A10 pass because the prototype wraps the app's model
+update from outside (`things_bpy.install_carry`) – the app itself still makes the ids new until task RV0.
+
+### New attacks on the repairs
+
+| # | Attack | Should happen | Happened | Bad | Piece · function |
+| --- | --- | --- | --- | --- | --- |
+| R1 | Try open on the Boom's limit (80°); take back the record that MADE the Boom (forced); Reset; put back | Boom back with 37° | take back is not refused (the refusal guards value records only); put back brings the joint back with the TRIED 80° | 1 | A+B · `changes_bpy.take_back` (op "make"), `try_on` |
+| R2 | Try a step's target (1.0); press the app's Duplicate step on it; Reset | no step keeps 1.0 | the copy keeps the tried 1.0; a Save writes it | 1 | B · the stamp knows one thing; the app's `fresing.block_duplicate` is not gated |
+| R3 | Customer saves 1 note, adds one, saves again (every save has its own stamp) | 2 notes, or "1 was there already" | 3 notes, the first one twice; "Taken in: 2 notes" | 3 | C · `take_in` (note id = token + name + save stamp + id) |
+| R4 | A page file without a save stamp, sent again with two blank lines added | "taken in before" | the note twice; "Taken in: 1 note" | 3 | C · `take_in` (stand-in stamp = hash of the file's bytes) |
+| R5 | While a try is open, read the change list | the row says a try is open | "yours: 80° (the helper wrote 60°)" – the tried value named as the user's | 3 | A · `status` |
+| – | Model update (same revision) while a try is open, then Reset | old value back | held | – | B |
+| – | Ids lost + names swapped, then PUT BACK a taken-back record | nothing written through a name | held (the sliding joint untouched) | – | A · L2b |
+| – | "Cylinder drives" rewrote the limit; user types 25° after; take back | 25° stays, or asks | held | – | A · `also` |
+| – | Writer files named with a full-width 5, a zero-width space, a capital W, a trailing space, a Cyrillic "е" (5 cases, the line claiming that id or the owner's) | owner's note untouched, said | held, each listed as left out | – | C · `_file_ok` |
+
+### Not tried in round 2
+
+A new revision that drops a joint, or a joint renamed between reading and writing the ids (the carry); a copy of the
+tried JOINT (the app has no such button on the crane); "keep for later" from the owner's second PC (another writer id
+– by the new rule it only proposes; whether that is wanted is the owner's call); a file that claims another file's
+save stamp (it reads as "she changed her words" – cannot be told apart by design); the real undo stack; Windows.

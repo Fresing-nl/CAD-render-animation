@@ -1,8 +1,10 @@
 """Study 0749 – the independent tester's attacks on the prototypes (pieces A, B and C).
 
 Written by an agent that designed and wrote nothing of the prototypes. Every test is one attack.
-A test marked ``xfail(strict=True)`` is a FAULT FOUND: its assertion says what should happen, and it fails today
-(``raises=`` names how, so a broken set-up cannot hide as a fault). A plain passing test is an attack that held.
+A test marked ``@fault`` (``xfail(strict=True)``) is a FAULT THAT STANDS: its assertion says what should happen, and
+it fails today (``raises=`` names how, so a broken set-up cannot hide as a fault). ``@repaired`` = a fault of round 1
+that the authors repaired (the reason is kept as the record; the test runs plain). A plain test = an attack that held.
+Round 2 (after the repairs, DESIGN.md section 12): the tests at the end of the file.
 The table with every attack in words: tasks/0749/results/break.md.
 
 Run (one Blender job at a time): ~/venv/bin/python -m pytest tasks/0749/proto/tests/test_break.py -q -p no:cacheprovider
@@ -51,6 +53,11 @@ def need(ok, why: str = "") -> None:
 
 def fault(reason: str, raises=AssertionError):
     return pytest.mark.xfail(strict=True, raises=raises, reason=reason)
+
+
+def repaired(reason: str, raises=AssertionError):
+    """Round 1 found this fault (``reason``); the authors repaired it – the test now runs as a plain test."""
+    return lambda fn: fn
 
 
 @pytest.fixture(autouse=True)
@@ -209,7 +216,7 @@ def texts(states: dict) -> list:
 # Piece B – motions: a try never reaches a saved project; checks; checked marks
 # =================================================================================================================
 
-@fault("B motions_bpy.put/reset_try: the tried joint renamed while the try is open – Reset says 'put back' but the "
+@repaired("B motions_bpy.put/reset_try: the tried joint renamed while the try is open – Reset says 'put back' but the "
        "tried 80° stays in the project and the stamp is gone (the stamp names the joint, it holds no id)")
 def test_b_reset_after_the_tried_joint_was_renamed():
     sc = crane_b()
@@ -220,7 +227,7 @@ def test_b_reset_after_the_tried_joint_was_renamed():
     assert deg(sc.fresing.joints["Main boom"].rot_max) == deg(old)
 
 
-@fault("B motions_bpy._on_save_pre: the tried joint renamed, then Save – the saved file holds the tried 80° and no "
+@repaired("B motions_bpy._on_save_pre: the tried joint renamed, then Save – the saved file holds the tried 80° and no "
        "stamp (breaks 'a try never reaches a saved project')")
 def test_b_save_after_the_tried_joint_was_renamed(tmp_path):
     bpy = _bpy()
@@ -235,7 +242,7 @@ def test_b_save_after_the_tried_joint_was_renamed(tmp_path):
     assert deg(sc.fresing.joints["Main boom"].rot_max) == deg(old)
 
 
-@fault("B motions_bpy.put: the tried step moved in the list while the try is open – Reset writes the old value into "
+@repaired("B motions_bpy.put: the tried step moved in the list while the try is open – Reset writes the old value into "
        "the OTHER step and leaves the tried value on the tried step (the stamp names a step by its index)")
 def test_b_reset_after_the_tried_step_was_moved_in_the_list():
     sc = crane_b()
@@ -247,7 +254,7 @@ def test_b_reset_after_the_tried_step_was_moved_in_the_list():
     assert sorted((b.joint, round(b.to_angle, 5), round(b.to_dist, 5)) for b in a.blocks) == before
 
 
-@fault("B motions_bpy.put: a joint with '|' in its name – Reset says 'put back' and the tried 80° stays (the stamp's "
+@repaired("B motions_bpy.put: a joint with '|' in its name – Reset says 'put back' and the tried 80° stays (the stamp's "
        "key is split at '|')")
 def test_b_reset_on_a_joint_with_a_bar_in_its_name():
     sc = crane_b()
@@ -258,7 +265,7 @@ def test_b_reset_on_a_joint_with_a_bar_in_its_name():
     assert deg(sc.fresing.joints["Boom|left"].rot_max) == deg(old)
 
 
-@fault("B motions_bpy.open_try: NaN is taken as a tried limit ('A try is open: Boom highest angle nan°'); inf "
+@repaired("B motions_bpy.open_try: NaN is taken as a tried limit ('A try is open: Boom highest angle nan°'); inf "
        "becomes 3.4e38 without a word")
 def test_b_a_try_refuses_nan():
     sc = crane_b()
@@ -272,7 +279,7 @@ def test_b_a_try_refuses_nan():
     assert not line and not math.isnan(value)
 
 
-@fault("B motions_bpy.reset_try: the tried joint removed while the try is open – Reset still says 'put back: "
+@repaired("B motions_bpy.reset_try: the tried joint removed while the try is open – Reset still says 'put back: "
        "Trolley furthest position …' although nothing was put back")
 def test_b_reset_after_the_tried_joint_was_removed_says_so():
     sc = crane_b()
@@ -282,7 +289,7 @@ def test_b_reset_after_the_tried_joint_was_removed_says_so():
     assert not line.startswith("put back")
 
 
-@fault("B motions_bpy.apply_try: the value typed by hand under the open try (80° tried, 60° typed) – Apply records "
+@repaired("B motions_bpy.apply_try: the value typed by hand under the open try (80° tried, 60° typed) – Apply records "
        "'Boom highest angle 80°', proposed 80, while 60° is what stays in the project")
 def test_b_apply_after_the_value_was_changed_by_hand_under_the_try(tmp_path):
     sc = crane_b()
@@ -293,25 +300,7 @@ def test_b_apply_after_the_value_was_changed_by_hand_under_the_try(tmp_path):
     assert "80" not in rec["title"] and deg(rec["proposed"]) == deg(sc.fresing.joints["Boom"].rot_max)
 
 
-@fault("B motions_bpy._on_save_pre/_on_save_post (_HELD): a Save that fails resets the try without a word, and the "
-       "NEXT good save opens that old try again by itself – after the user went on and applied another")
-def test_b_a_failed_save_does_not_bring_the_old_try_back_later(tmp_path):
-    bpy = _bpy()
-    sc = crane_b()
-    old = sc.fresing.joints["Boom"].rot_max
-    M.open_try(sc, M.find_step(sc, "joint", "Boom"), "rot_max", DEG(80))
-    try:
-        bpy.ops.wm.save_as_mainfile(filepath="/nonexistent_dir_0749/a.blend", copy=True)
-    except RuntimeError:
-        pass
-    need(M.blocked(sc) == "", "the failed save left the try open (then this attack does not apply)")
-    M.open_try(sc, M.find_step(sc, "joint", "Trolley"), "slide_max", 0.8)
-    M.apply_try(sc, S.Store(str(tmp_path / "r_review"), ME))
-    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "ok.blend"), copy=True)
-    assert M.blocked(sc) == "" and deg(sc.fresing.joints["Boom"].rot_max) == deg(old)
-
-
-@fault("B motions_bpy.checks (limit): a limit 0.04° short – the remark reads \"takes 'Boom' to 35°, its limit stops "
+@repaired("B motions_bpy.checks (limit): a limit 0.04° short – the remark reads \"takes 'Boom' to 35°, its limit stops "
        "it at 35°\" (the same number twice)")
 def test_b_a_limit_a_hair_too_small_is_said_with_two_different_numbers():
     sc = crane_b()
@@ -322,7 +311,7 @@ def test_b_a_limit_a_hair_too_small_is_said_with_two_different_numbers():
     assert not any(s.count("35°") >= 2 for s in says), says
 
 
-@fault("B motions_bpy.marks_now/print_inputs: a model update to the SAME revision (nothing changed) makes the marks "
+@repaired("B motions_bpy.marks_now/print_inputs: a model update to the SAME revision (nothing changed) makes the marks "
        "of a lead motion and of two steps fall with 'its values changed' – when the joints themselves were not "
        "marked (the print holds the joint's id, which the update makes new)")
 def test_b_marks_of_steps_and_a_lead_motion_stand_after_an_update_that_changed_nothing(tmp_path):
@@ -403,20 +392,7 @@ def test_b_held_a_limit_half_a_degree_too_small_is_found():
 
 # ---- pieces A and B together
 
-@fault("A+B changes_bpy.take_back / motions_bpy.reset_try: a record taken back (forced) while a try is open on the "
-       "same value – Reset writes the record's 60° back; the record says 'taken back' and the list 'stands 60°'")
-def test_ab_take_back_while_a_try_is_open_then_reset(tmp_path):
-    sc, rv, _out = crane_a(tmp_path)
-    M.register()
-    first = J("Boom").rot_max
-    _run, rec = one(rv, sc, "joint", J("Boom"), "rot_max", DEG(60), "Boom 60", apply=True)
-    M.open_try(sc, M.find_step(sc, "joint", "Boom"), "rot_max", DEG(80))
-    rv.take_back(rec["id"], force=True)
-    M.reset_try(sc)
-    assert deg(J("Boom").rot_max) == deg(first)
-
-
-@fault("A+B changes_bpy.apply / motions_bpy.reset_try: a record applied while a try is open on the same value – "
+@repaired("A+B changes_bpy.apply / motions_bpy.reset_try: a record applied while a try is open on the same value – "
        "Reset undoes the helper's 50° and the list then calls the old 60° 'yours'")
 def test_ab_a_record_applied_while_a_try_is_open_then_reset(tmp_path):
     sc, rv, _out = crane_a(tmp_path)
@@ -448,7 +424,7 @@ def test_ab_held_marks_come_back_after_take_back_and_put_back(tmp_path):
 # Piece A – the change list: take one part back with everything else unchanged; a user's value survives
 # =================================================================================================================
 
-@fault("A changes_bpy.propose/_meets: the user chose 'yours' (80°) at the second run – the THIRD run's 65° is "
+@repaired("A changes_bpy.propose/_meets: the user chose 'yours' (80°) at the second run – the THIRD run's 65° is "
        "'proposed' without a question and Accept writes it over his value (breaks 'a user's value survives')")
 def test_a_the_users_value_survives_a_third_helper_run(tmp_path):
     sc, rv, _out = crane_a(tmp_path)
@@ -463,7 +439,7 @@ def test_a_the_users_value_survives_a_third_helper_run(tmp_path):
     assert deg(J("Boom").rot_max) == 80.0
 
 
-@fault("A changes_bpy.apply (also): a cylinder's mode set to DRIVE rewrites the Boom's highest angle the user "
+@repaired("A changes_bpy.apply (also): a cylinder's mode set to DRIVE rewrites the Boom's highest angle the user "
        "typed (30° -> 37.6°); it is not in the record, and take back leaves 37.6° ('everything else unchanged' false)")
 def test_a_cylinder_mode_taken_back_leaves_the_users_limit(tmp_path):
     sc, rv, _out = crane_a(tmp_path, skip=())
@@ -477,7 +453,7 @@ def test_a_cylinder_mode_taken_back_leaves_the_users_limit(tmp_path):
     assert [d for d in CB.differences(s0, snap(sc)) if "places" not in d] == []
 
 
-@fault("A changes_bpy.apply: NaN proposed by a helper is written into the project (state 'changed', the list reads "
+@repaired("A changes_bpy.apply: NaN proposed by a helper is written into the project (state 'changed', the list reads "
        "'yours: nan°'); the review file then holds the token NaN, which is not JSON")
 def test_a_nan_from_a_helper_is_not_written(tmp_path):
     sc, rv, _out = crane_a(tmp_path)
@@ -489,7 +465,7 @@ def test_a_nan_from_a_helper_is_not_written(tmp_path):
     assert not math.isnan(got)
 
 
-@fault("A changes_bpy.accept: the user typed 1.2 between the proposal and Accept – 'stop at doubt' writes the "
+@repaired("A changes_bpy.accept: the user typed 1.2 between the proposal and Accept – 'stop at doubt' writes the "
        "helper's 1.6 over it without stopping")
 def test_a_a_value_typed_between_proposal_and_accept_is_asked_about(tmp_path):
     sc, rv, _out = crane_a(tmp_path)
@@ -500,7 +476,7 @@ def test_a_a_value_typed_between_proposal_and_accept_is_asked_about(tmp_path):
     assert round(J("Trolley").slide_max, 4) == 1.2
 
 
-@fault("A review/changes.latest_map: 'Apply another value' on the OLDER of two records of one value – the list calls "
+@repaired("A review/changes.latest_map: 'Apply another value' on the OLDER of two records of one value – the list calls "
        "the user's 50° a change to the newer record, the older reads 'replaced'; neither can be taken back plainly")
 def test_a_a_value_applied_on_the_older_record_belongs_to_that_record(tmp_path):
     sc, rv, _out = crane_a(tmp_path, skip=())
@@ -512,7 +488,7 @@ def test_a_a_value_applied_on_the_older_record_belongs_to_that_record(tmp_path):
     assert row(rv, old["id"])["whose"] in ("stands", "yours")
 
 
-@fault("A changes_bpy.put_back_all: the user made the Trolley follow the helper's Boom by hand; take back the Boom "
+@repaired("A changes_bpy.put_back_all: the user made the Trolley follow the helper's Boom by hand; take back the Boom "
        "(the follower is listed, honestly) – put back does not bring 'follows' back (12 differences)")
 def test_a_put_back_brings_back_a_follower_the_user_made(tmp_path):
     sc, rv, out = crane_a(tmp_path)
@@ -522,7 +498,7 @@ def test_a_put_back_brings_back_a_follower_the_user_made(tmp_path):
     assert J("Trolley").follows == "Boom"
 
 
-@fault("A changes_bpy.apply: a proposed value of the wrong type ('abc') raises TypeError instead of an answer "
+@repaired("A changes_bpy.apply: a proposed value of the wrong type ('abc') raises TypeError instead of an answer "
        "with 'error'", raises=TypeError)
 def test_a_a_value_of_the_wrong_type_is_refused_in_words(tmp_path):
     sc, rv, _out = crane_a(tmp_path)
@@ -530,7 +506,7 @@ def test_a_a_value_of_the_wrong_type_is_refused_in_words(tmp_path):
     assert "error" in rv.apply(rec["id"])
 
 
-@fault("A changes_bpy.propose: a field that does not exist raises AttributeError instead of a refused proposal",
+@repaired("A changes_bpy.propose: a field that does not exist raises AttributeError instead of a refused proposal",
        raises=AttributeError)
 def test_a_a_field_that_does_not_exist_is_refused_in_words(tmp_path):
     sc, rv, _out = crane_a(tmp_path)
@@ -541,7 +517,7 @@ def test_a_a_field_that_does_not_exist_is_refused_in_words(tmp_path):
 @pytest.mark.parametrize("line", [
     '{"e":"record","id":"c-new","n":1,"w":"w-x","t":"2027","v":2,"thing":"joint:Boom","op":"tweak"}',
     '{"e":"record","id":"c-min","n":1,"w":"w-x"}'])
-@fault("A changes_bpy.status / review/changes.fold: ONE line of a newer format (or a bare record) in ANOTHER "
+@repaired("A changes_bpy.status / review/changes.fold: ONE line of a newer format (or a bare record) in ANOTHER "
        "writer's file stops the whole change list with AttributeError / KeyError",
        raises=(AttributeError, KeyError))
 def test_a_one_foreign_line_does_not_stop_the_list(tmp_path, line):
@@ -552,7 +528,7 @@ def test_a_one_foreign_line_does_not_stop_the_list(tmp_path, line):
     assert len(rv.status()) >= n0
 
 
-@fault("shared review/store.Store.owner: a half-written project.json raises JSONDecodeError (the notes' fold asks "
+@repaired("shared review/store.Store.owner: a half-written project.json raises JSONDecodeError (the notes' fold asks "
        "the owner at every read)", raises=ValueError)
 def test_a_a_half_written_project_json_is_survived(tmp_path):
     folder = review_folder(tmp_path)
@@ -563,7 +539,7 @@ def test_a_a_half_written_project_json_is_survived(tmp_path):
     S.Store(folder, ME).owner()
 
 
-@fault("A things L2 + changes_bpy.take_back: ids lost (a model update does that) and two joints swapped names – the "
+@repaired("A things L2 + changes_bpy.take_back: ids lost (a model update does that) and two joints swapped names – the "
        "list shows the record on the wrong joint and take back writes 37° into the wrong joint, no word")
 def test_a_ids_lost_and_names_swapped_never_writes_the_wrong_joint(tmp_path):
     sc, rv, _out = crane_a(tmp_path)
@@ -579,7 +555,7 @@ def test_a_ids_lost_and_names_swapped_never_writes_the_wrong_joint(tmp_path):
     assert next(j for j in sc.fresing.joints if j.kind == "SLIDE").rot_max == before
 
 
-@fault("A things L2 + changes_bpy.take_back: the user removed the helper's Trolley joint and made his OWN with the "
+@repaired("A things L2 + changes_bpy.take_back: the user removed the helper's Trolley joint and made his OWN with the "
        "same name – the list says 'stands · made' and take back removes the user's joint without a question")
 def test_a_take_back_does_not_remove_a_joint_the_user_made_himself(tmp_path):
     from mathutils import Vector
@@ -655,7 +631,7 @@ def test_a_held_broken_files_in_the_review_folder(tmp_path):
 # Piece C – film notes: say when the place is lost; a colleague's notes come in without changing anything; links
 # =================================================================================================================
 
-@fault("C review/notes.take_in + fold_notes: two people save their notes from the SAME sent-out page (one page "
+@repaired("C review/notes.take_in + fold_notes: two people save their notes from the SAME sent-out page (one page "
        "token; the page numbers notes p1, p2 …) – the second file's p1 REPLACES the first person's p1 "
        "('Hans (file) changed the words'); Petra's note is gone from the list, no word at the intake")
 def test_c_two_people_one_page_no_note_is_lost(tmp_path):
@@ -669,7 +645,7 @@ def test_c_two_people_one_page_no_note_is_lost(tmp_path):
     assert len(states) == 4, texts(states)
 
 
-@fault("C review/notes.take_in + fold_notes: the same customer saves notes from the page on two visits (each file "
+@repaired("C review/notes.take_in + fold_notes: the same customer saves notes from the page on two visits (each file "
        "starts at p1) – the second visit's note replaces the first visit's; both intakes said 'Taken in: 1 note'")
 def test_c_two_visits_of_one_person_no_note_is_lost(tmp_path):
     folder = review_folder(tmp_path)
@@ -680,7 +656,7 @@ def test_c_two_visits_of_one_person_no_note_is_lost(tmp_path):
     assert texts(states) == ["visit 1: boom too fast", "visit 2: paint colour"], texts(states)
 
 
-@fault("C review/notes.take_in: three notes with one id in one file – the intake says '3 notes', the list shows 1")
+@repaired("C review/notes.take_in: three notes with one id in one file – the intake says '3 notes', the list shows 1")
 def test_c_the_intake_counts_what_the_list_will_show(tmp_path):
     folder = review_folder(tmp_path)
     p = str(tmp_path / "d.frnotes")
@@ -693,7 +669,7 @@ def test_c_the_intake_counts_what_the_list_will_show(tmp_path):
 
 
 @pytest.mark.parametrize("evil", ["w-5B21C0DE", "w-5b21-c0de"])
-@fault("C review/notes.fold_notes/writer_part: a writer id that differs from the owner's only by capitals or a "
+@repaired("C review/notes.fold_notes/writer_part: a writer id that differs from the owner's only by capitals or a "
        "dash, in its own file, REPLACES the words of the owner's note ('All fine, nothing to do', by Mallory) – "
        "c_notes 8.6 says nobody can; nothing is listed as left out")
 def test_c_a_lookalike_writer_cannot_replace_the_owners_note(tmp_path, evil):
@@ -707,7 +683,7 @@ def test_c_a_lookalike_writer_cannot_replace_the_owners_note(tmp_path, evil):
     assert states[n["id"]]["note"]["text"] == "The boom is too fast here"
 
 
-@fault("C review/notes.take_in: 'in' in the review folder is a link to another folder (a shared folder allows "
+@repaired("C review/notes.take_in: 'in' in the review folder is a link to another folder (a shared folder allows "
        "that) – the taken-in file is written OUTSIDE the review folder (the guard compares names, not real places)")
 def test_c_the_intake_never_writes_outside_the_review_folder(tmp_path):
     folder = review_folder(tmp_path)
@@ -722,7 +698,7 @@ def test_c_the_intake_never_writes_outside_the_review_folder(tmp_path):
     assert os.listdir(str(outside)) == []
 
 
-@fault("C review/notes.take_in: a FILE called 'in' in the review folder – the intake raises FileExistsError "
+@repaired("C review/notes.take_in: a FILE called 'in' in the review folder – the intake raises FileExistsError "
        "instead of saying it could not take the notes in", raises=FileExistsError)
 def test_c_the_intake_says_so_when_in_is_a_file(tmp_path):
     folder = review_folder(tmp_path)
@@ -732,7 +708,7 @@ def test_c_the_intake_says_so_when_in_is_a_file(tmp_path):
     assert not N.take_in(folder, p, {})["ok"]
 
 
-@fault("C review/notes.fold_notes/still_open: any colleague's 'keep for later' on the OWNER's note takes it out "
+@repaired("C review/notes.fold_notes/still_open: any colleague's 'keep for later' on the OWNER's note takes it out "
        "of 'N notes still open' before the film goes out (only ignore and close ask first)")
 def test_c_a_colleagues_later_does_not_take_the_owners_note_off_the_open_count(tmp_path):
     folder = review_folder(tmp_path)
@@ -785,7 +761,7 @@ def test_c_held_answers_at_once_names_and_ids_from_outside(tmp_path):
 
 # ---- with the film in Blender
 
-@fault("C notes_bpy.resolve (L2) after a model update: two joints renamed into each other's names, then a model "
+@repaired("C notes_bpy.resolve (L2) after a model update: two joints renamed into each other's names, then a model "
        "update (it makes the joints' ids new) – the note's link 'joint Boom' opens the sliding joint, state "
        "'found', no word (c_notes 8.2 knows the ids are lost; with a name taken over the link is silently wrong)")
 def test_c_a_link_after_two_joints_swapped_names_and_a_model_update():
@@ -803,7 +779,7 @@ def test_c_a_link_after_two_joints_swapped_names_and_a_model_update():
     assert r["thing"] is None or r["thing"].ref.kind == "ROTATE"
 
 
-@fault("C review/notes.where (design): a step split in two (its first half keeps the step, a new step does the "
+@repaired("C review/notes.where (design): a step split in two (its first half keeps the step, a new step does the "
        "rest) – a note written at the END of the boom's way up (3.7 s) now stands at 2.3 s, state 'ok', 'with its "
        "step'; nothing says the step is half as long")
 def test_c_a_note_after_its_step_was_split_in_two_says_something_changed():
@@ -817,7 +793,7 @@ def test_c_a_note_after_its_step_was_split_in_two_says_something_changed():
     assert w["state"] != N.OK or abs(w["t0"] - 3.7) < 0.3, w
 
 
-@fault("C review/notes.film_stamp/where: the film's print holds step names and times only – after two steps were "
+@repaired("C review/notes.film_stamp/where: the film's print holds step names and times only – after two steps were "
        "pointed at other joints (another motion at the same seconds) a page note still reads 'ok · at 2.0 s of the "
        "film as it was sent out'")
 def test_c_a_page_note_says_when_the_film_shows_something_else(tmp_path):
@@ -835,7 +811,7 @@ def test_c_a_page_note_says_when_the_film_shows_something_else(tmp_path):
     assert NB.where_now(sc, note, write=False)["state"] != N.OK
 
 
-@fault("C review/notes._at_in/where: a page note at 99 s of a 14.5 s film is taken in without a word and reads "
+@repaired("C review/notes._at_in/where: a page note at 99 s of a 14.5 s film is taken in without a word and reads "
        "'ok · at 99.0 s of the film as it was sent out'")
 def test_c_a_page_note_beyond_the_films_end_is_not_ok(tmp_path):
     sc, _folder = film_crane()
@@ -906,3 +882,175 @@ def test_c_held_renames_and_a_film_that_is_gone():
     s.animations[s.animations.find("Boom up")].name = FILM   # another animation takes the film's name
     w = NB.where_now(sc, n)
     assert w["state"] == N.LOST and "is gone" in w["says"]
+
+
+# =================================================================================================================
+# Round 2 – after the repairs (DESIGN.md section 12): the two rewritten attacks, then new attacks on the repairs
+# =================================================================================================================
+
+def test_r2_a_failed_save_leaves_the_try_and_the_next_good_save_writes_the_old_value(tmp_path):
+    """Round 1's B8, rewritten for the new rule: a failed save leaves the try exactly as it was."""
+    bpy = _bpy()
+    sc = crane_b()
+    old = sc.fresing.joints["Boom"].rot_max
+    M.open_try(sc, M.find_step(sc, "joint", "Boom"), "rot_max", DEG(80))
+    stamp = sc[M.FR_TRY]
+    try:
+        bpy.ops.wm.save_as_mainfile(filepath="/nonexistent_dir_0749/a.blend", copy=True)
+    except RuntimeError:
+        pass
+    assert M.blocked(sc) and sc[M.FR_TRY] == stamp and deg(sc.fresing.joints["Boom"].rot_max) == 80.0
+    path = str(tmp_path / "ok.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    assert M.blocked(sc) and deg(sc.fresing.joints["Boom"].rot_max) == 80.0     # the try stands on after the save
+    M.unregister()                                           # (so nothing "puts right" the file when it opens)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc = bpy.context.scene
+    assert M.FR_TRY not in sc and deg(sc.fresing.joints["Boom"].rot_max) == deg(old)
+
+
+def test_r2_take_back_is_refused_while_a_try_is_open_and_works_after_reset(tmp_path):
+    """Round 1's X1, rewritten for the new rule: one writer at a time on a value."""
+    sc, rv, _out = crane_a(tmp_path)
+    M.register()
+    first = J("Boom").rot_max
+    _run, rec = one(rv, sc, "joint", J("Boom"), "rot_max", DEG(60), "Boom 60", apply=True)
+    M.open_try(sc, M.find_step(sc, "joint", "Boom"), "rot_max", DEG(80))
+    tb = rv.take_back(rec["id"], force=True)
+    assert not tb.get("took_back") and "try" in (str(tb.get("says")) + str(tb.get("asks")) + str(tb.get("error"))).lower()
+    assert deg(J("Boom").rot_max) == 80.0 and M.blocked(sc)                     # the try untouched
+    assert rv.record(rec["id"])["state"] != "taken_back"
+    M.reset_try(sc)
+    assert deg(J("Boom").rot_max) == 60.0 and row(rv, rec["id"])["whose"] == "stands"
+    assert rv.take_back(rec["id"])["took_back"] and deg(J("Boom").rot_max) == deg(first)
+
+
+@fault("R2 A changes_bpy.status while a try is open: the list calls the TRIED 80° 'yours' (\"yours: 80° (the helper "
+       "wrote 60°)\") – a value the user never set and that Reset takes away")
+def test_r2_the_list_does_not_call_a_tried_value_the_users(tmp_path):
+    sc, rv, _out = crane_a(tmp_path)
+    M.register()
+    _run, rec = one(rv, sc, "joint", J("Boom"), "rot_max", DEG(60), "Boom 60", apply=True)
+    M.open_try(sc, M.find_step(sc, "joint", "Boom"), "rot_max", DEG(80))
+    whose = row(rv, rec["id"])["whose"]
+    M.reset_try(sc)
+    assert whose != "yours"
+
+
+@fault("R2 B the try + the app's Duplicate step: the tried step duplicated while the try is open – the COPY keeps "
+       "the tried value after Reset (and a Save then writes it into the file)")
+def test_r2_a_copy_of_the_tried_step_does_not_keep_the_tried_value():
+    bpy = _bpy()
+    sc = crane_b()
+    a = sc.fresing.animations["Boom and trolley"]
+    need(all(round(b.to_dist, 5) != 1.0 for b in a.blocks), "1.0 is already a target")
+    M.open_try(sc, M.find_step(sc, "step", "Trolley", "Boom and trolley"), "to", 1.0)
+    sc.fresing.animations_index = sc.fresing.animations.find("Boom and trolley")
+    a.blocks_index = 1
+    with bpy.context.temp_override(scene=sc):
+        res = bpy.ops.fresing.block_duplicate()
+    need(res == {"FINISHED"} and len(a.blocks) == 3, str(res))
+    M.reset_try(sc)
+    assert all(round(b.to_dist, 5) != 1.0 for b in sc.fresing.animations["Boom and trolley"].blocks)
+
+
+@fault("R2 A+B changes_bpy.take_back of the record that MADE the joint while a try is open on its limit: the joint "
+       "goes (the try's refusal only guards 'set' records); put back then brings the joint back with the TRIED 80°")
+def test_r2_take_back_of_the_joint_itself_under_an_open_try(tmp_path):
+    sc, rv, out = crane_a(tmp_path)
+    M.register()
+    old = J("Boom").rot_max
+    M.open_try(sc, M.find_step(sc, "joint", "Boom"), "rot_max", DEG(80))
+    took = rv.take_back(out["made"]["Boom"], force=True)
+    if took.get("took_back"):
+        M.reset_try(sc)
+        rv.put_back_all(took)
+    else:
+        M.reset_try(sc)
+    assert J("Boom") is not None and deg(J("Boom").rot_max) == deg(old)
+
+
+def test_r2_a_model_update_while_a_try_is_open_then_reset():
+    sc = crane_b()
+    old = sc.fresing.joints["Boom"].rot_max
+    M.open_try(sc, M.find_step(sc, "joint", "Boom"), "rot_max", DEG(80))
+    sc = update_same_revision(sc)
+    M.reset_try(sc)
+    assert deg(sc.fresing.joints["Boom"].rot_max) == deg(old) and not M.blocked(sc)
+
+
+def test_r2_put_back_through_a_name_only_match_writes_nothing(tmp_path):
+    sc, rv, _out = crane_a(tmp_path)
+    _run, rec = one(rv, sc, "joint", J("Boom"), "rot_max", DEG(75), "Boom 75", apply=True)
+    need(rv.take_back(rec["id"])["took_back"])
+    for j in sc.fresing.joints:
+        if "fr_joint_id" in j.motion:
+            del j.motion["fr_joint_id"]
+    J("Boom").name = "tmp"
+    J("Trolley").name = "Boom"
+    J("tmp").name = "Trolley"
+    before = next(j for j in sc.fresing.joints if j.kind == "SLIDE").rot_max
+    try:
+        rv.put_back(rec["id"])
+    except Exception:
+        pass
+    assert next(j for j in sc.fresing.joints if j.kind == "SLIDE").rot_max == before
+
+
+def test_r2_take_back_leaves_a_side_value_the_user_changed_since(tmp_path):
+    sc, rv, _out = crane_a(tmp_path, skip=())
+    J("Boom").rot_max = DEG(30)
+    run = rv.new_run("drive", level="each_step")
+    lk = TB.link_to(sc, "cylinder", sc.fresing.cylinders["Luffing cylinder"])
+    rec = rv.propose(run, [C.record(run["id"], 1, "Cylinder drives the arm", "set", lk, "mode", "DRIVE", "why")])[0]
+    need("error" not in rv.apply(rec["id"]))
+    need(deg(J("Boom").rot_max) != 30.0, "the mode did not touch the limit")
+    J("Boom").rot_max = DEG(25)                              # the user, after the helper's side effect
+    tb = rv.take_back(rec["id"])
+    assert tb.get("asks") or deg(J("Boom").rot_max) == 25.0, (tb.get("says"), deg(J("Boom").rot_max))
+
+
+@fault("R2 C review/notes.take_in: a customer saves, adds one note and saves again (every save has its own stamp) "
+       "– her first note is in the list twice; the intake says 'Taken in: 2 notes', not that one was there already")
+def test_r2_a_second_save_of_the_same_page_notes_does_not_double_them(tmp_path):
+    folder = review_folder(tmp_path)
+    a = N.page_file(str(tmp_path / "s1.frnotes"), "Petra", "page-token-81f3", [{"text": "boom too fast"}])
+    b = N.page_file(str(tmp_path / "s2.frnotes"), "Petra", "page-token-81f3",
+                    [{"text": "boom too fast"}, {"text": "paint colour"}])
+    r1, r2 = take(folder, a), take(folder, b)
+    need(r1["ok"] and r2["ok"])
+    states, _skipped = folded(folder)
+    assert texts(states) == ["boom too fast", "paint colour"] or "before" in r2["says"], (texts(states), r2["says"])
+
+
+@pytest.mark.parametrize("evil", ["w-\uff15b21c0de", "w-5b21c0de\u200b", "W-5b21c0de", "w-5b21c0de ", "w-5b21c0d\u0435"])
+def test_r2_no_lookalike_file_name_counts_as_the_owners(tmp_path, evil):
+    folder = review_folder(tmp_path)
+    n = put_note(folder, ME, "The boom is too fast here")
+    for w in (evil, ME["id"]):                               # the line claims the look-alike id, or the owner's own
+        with open(os.path.join(folder, evil + ".frreview"), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"e": "note", "id": n["id"], "n": 5, "t": S.now(), "w": w, "by": "Mallory",
+                                 "text": "All fine, nothing to do", "who": {"id": w, "name": "Mallory"},
+                                 "from": "me", "links": []}) + "\n")
+            fh.write(json.dumps({"e": "state", "id": n["id"], "n": 6, "t": S.now(), "w": w, "by": "Mallory",
+                                 "to": "closed"}) + "\n")
+        states, skipped = folded(folder)
+        assert states[n["id"]]["note"]["text"] == "The boom is too fast here" and states[n["id"]]["state"] == N.OPEN
+        assert skipped                                       # and it is said
+
+
+@fault("R2 C review/notes.take_in: a page file WITHOUT a save stamp, sent again with two blank lines added (any "
+       "byte changed) – 'Taken in: 1 note' again and the note stands twice in the list (the stand-in stamp is "
+       "the hash of the file's bytes)")
+def test_r2_a_page_file_with_blank_lines_added_is_known_again(tmp_path):
+    folder = review_folder(tmp_path)
+    p = str(tmp_path / "a.frnotes")
+    with open(p, "w", encoding="utf-8") as fh:               # (a file without a save stamp: an older page)
+        fh.write(json.dumps({"e": "note", "id": "p1", "n": 1, "w": "tok", "by": "Petra", "text": "boom too fast"}) + "\n")
+    q = str(tmp_path / "b.frnotes")
+    with open(q, "w", encoding="utf-8") as fh:
+        fh.write(open(p, encoding="utf-8").read() + "\n\n")
+    need(take(folder, p)["ok"])
+    r2 = take(folder, q)
+    states, _skipped = folded(folder)
+    assert len(states) == 1, (r2["says"], texts(states))
