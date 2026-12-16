@@ -26,7 +26,7 @@ class FRESING_OT_liquid_bake(bpy.types.Operator):
 
     bl_idname = "fresing.liquid_bake"
     bl_label = "Work out the liquid"
-    bl_options = {"REGISTER"}
+    bl_options = {"REGISTER", "UNDO"}
 
     _timer = None
     _gen = None

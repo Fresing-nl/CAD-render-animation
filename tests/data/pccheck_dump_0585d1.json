@@ -2346,6 +2346,22 @@
    "code": "8b555574af2d14ac"
   },
   {
+   "id": "web3d.multi_lift",
+   "title": "Web 3D model: a multi-crane lift on the page – both cranes, the hooks, the load, the shares",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_multi_lift",
+   "code": "14baf3795a6e2a88"
+  },
+  {
    "id": "web3d.explode",
    "title": "Web 3D model: exploded views as sliders",
    "since": "0.2.420",
@@ -4418,6 +4434,22 @@
    "code": "c0f2b468b9a1cd21"
   },
   {
+   "id": "app.view_heals",
+   "title": "A lost 3D view heals itself: one wheel tick puts a view that went blank right again",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0747: views 1 km out turned every way with the near clip of 0.01 mm that made the owner's view go blank (its matrix could not be inverted, every wheel tick raised an error), worked out as Blender does: some are lost, none with the app's near-clip floor. With a window: the main 3D view broken on purpose that way (3 km out), one wheel tick through the app's own operator – the clips put right, no error, the quiet line; the page windows' empty place in the main window – one wheel tick shows the whole crane; the time of the check on a normal tick",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_view_heals",
+   "code": "147f9b4d455d954c"
+  },
+  {
    "id": "make.parts_list",
    "title": "Parts list (CSV)",
    "since": "0.2.430",
@@ -4578,6 +4610,22 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "maker.without_model",
+   "title": "Surroundings maker without a model: the place first, the machine later",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone (processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands inside the hall on a level pad made by the import; judge the empty hall in the picture",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_without_model",
+   "code": "d30807427b2c1fca"
+  },
+  {
    "id": "maker.terrain_photo",
    "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
    "since": "0.2.567",
@@ -4612,7 +4660,7 @@
   {
    "id": "scene.roads",
    "title": "Roads on the ground: a street, a side street joined to it, a country road",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "full"
    ],
@@ -5228,7 +5276,7 @@
   {
    "id": "heavy.roads",
    "title": "Big ground with a long road: add, drag, the view turning",
-   "since": "next",
+   "since": "0.2.570",
    "modes": [
     "heavy"
    ],
@@ -5891,6 +5939,7 @@
   "WELDMENT_GAP",
   "_Drop",
   "_TOUR_MAKE_WHAT",
+  "_Wheel",
   "_banded",
   "_boom_joint",
   "_check",
@@ -5902,7 +5951,9 @@
   "_finish_scene",
   "_gcode_fusion_g43",
   "_gltf_triangles",
+  "_inverts",
   "_load_lines",
+  "_lost_views",
   "_mean_light",
   "_mill_scene",
   "_ob",
@@ -5961,6 +6012,7 @@
   "app_tools",
   "app_units",
   "app_usage",
+  "app_view_heals",
   "app_view_nav",
   "app_window_place",
   "app_windows",
@@ -6065,6 +6117,7 @@
   "maker_plants",
   "maker_terrain",
   "maker_terrain_photo",
+  "maker_without_model",
   "maker_workshop",
   "milling_air",
   "milling_chips",
@@ -6215,6 +6268,7 @@
   "web3d_lead_motions",
   "web3d_milling",
   "web3d_moving",
+  "web3d_multi_lift",
   "web3d_small",
   "web3d_surroundings",
   "web3d_under",
@@ -6371,6 +6425,7 @@
    "web3d.film",
    "outputs.customer",
    "web3d.lead_motions",
+   "web3d.multi_lift",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -6494,6 +6549,7 @@
    "assets.poly_haven",
    "assets.ambientcg",
    "app.view_nav",
+   "app.view_heals",
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
@@ -6504,6 +6560,7 @@
    "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",
@@ -6827,6 +6884,7 @@
     "web3d.film",
     "outputs.customer",
     "web3d.lead_motions",
+    "web3d.multi_lift",
     "web3d.explode",
     "web3d.moving",
     "web3d.under",
@@ -6950,6 +7008,7 @@
     "assets.poly_haven",
     "assets.ambientcg",
     "app.view_nav",
+    "app.view_heals",
     "make.parts_list",
     "make.instructions",
     "scene.overhead_crane",
@@ -6960,6 +7019,7 @@
     "maker.kept",
     "lifting.own_gear_use",
     "maker.terrain",
+    "maker.without_model",
     "maker.terrain_photo",
     "scene.plants",
     "scene.roads",
@@ -7102,6 +7162,7 @@
     "tour.lifting_spreader",
     "tour.lifting_gear",
     "tour.lifting_wrap",
+    "tour.multi_lift_page",
     "tour.lifting_own_gear",
     "tour.lifting_path",
     "tour.lifting_zones",
@@ -7365,6 +7426,7 @@
    "web3d.film",
    "outputs.customer",
    "web3d.lead_motions",
+   "web3d.multi_lift",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -7488,6 +7550,7 @@
    "assets.poly_haven",
    "assets.ambientcg",
    "app.view_nav",
+   "app.view_heals",
    "make.parts_list",
    "make.instructions",
    "scene.overhead_crane",
@@ -7498,6 +7561,7 @@
    "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",

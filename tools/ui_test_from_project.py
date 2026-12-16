@@ -9,7 +9,9 @@ accent); then, in the workspace All functions:
   selected and free to move, nothing of the other project left behind, the window's line says what came along;
 * Move / turn opens for it;
 * Ctrl+Z (one step): the brought winch is gone, its rope and drum too;
-* the Client view: the button is refused.
+* the Client view: the button is refused;
+* task 0625c: a saved workshop ticked in the window, Add: the workshop is here (the models stay); Ctrl+Z takes it away
+  in one step.
 
     xvfb-run -a -s "-screen 0 1800x1300x24" blender -p 0 0 1800 1300 --app-template fresing_render \\
         --enable-event-simulate --python tools/ui_test_from_project.py
@@ -19,13 +21,14 @@ The log goes to $UITEST_OUT (default ~/fresing_ui_test_from_project)."""
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "fromproject",
-    "checks": 20,
+    "checks": 24,
     "run": "app",
     "about": ('Real app: Add model from project… – the winch with its wire rope and drum written as a project of its '
               'own (a folder with an accent) is first in Recent projects, the window lists its model with its part '
               "count, ticked; Beside what is there, Add: 'TEST.PATHS (2)' beside it with its own rope and drum, "
               'selected and free, nothing of the other project left; Move / turn opens; Ctrl+Z takes it away in one '
-              'step; the Client view refuses (ui_test_from_project.py)'),
+              'step; the Client view refuses; a saved workshop ticked, Add, Ctrl+Z takes it away in one step '
+              '(ui_test_from_project.py)'),
 }
 
 import importlib
@@ -117,6 +120,10 @@ def key(t, ctrl=False, xy=None):
     win = view()[0]
     win.event_simulate(type=t, value="PRESS", x=xy[0], y=xy[1], ctrl=ctrl, unicode=t.lower())
     win.event_simulate(type=t, value="RELEASE", x=xy[0], y=xy[1], ctrl=ctrl)
+
+
+def machines():
+    return mod("blender.surroundings_first").machine_count(scene())
 
 
 def counts():
@@ -291,6 +298,74 @@ def s_client():
     with override():
         bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="All functions")
     return 0.8
+
+
+@step
+def s_ws_open():
+    """Task 0625c: a saved workshop (a .frsurr written here) in the window's Saved workshops, ticked, Add."""
+    fp, ms = mod("blender.ops_from_project"), mod("blender.maker_presets")
+    W, P = mod("core.workshop"), mod("core.workshop_presets")
+    path = os.path.join(OUT, "workshops", "Hall U.frsurr")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    P.write(path, W.rectangle(12.0, 9.0, 5.0, "flat", name="Hall U"))
+    fp._SAVED_LIST.update(t=time.time() + 1e6, list=[ms.Entry(path, "Hall U", "mine", "Mine", path=path)])
+    S["ws_before"] = counts()
+    S["ws_machines"] = machines()
+    with override():
+        bpy.ops.ed.undo_push(message="Before the workshop")
+        bpy.ops.fresing.add_from_project("INVOKE_DEFAULT")
+    S["ws_key"] = fp.saved_key(path)
+    S["t"] = time.time()
+    return 1.0
+
+
+@step
+def s_ws_add():
+    fw = mod("blender.form_window")
+    if not fw.is_open(ID) and time.time() - S["t"] < 8.0:
+        return "wait"
+    d = fw.data(ID)
+    if d is not None:
+        d.picks = S["ws_key"]
+        d.beside = True
+    with override():
+        r = fw.press_ok(ID, bpy.context)
+    check("A saved workshop ticked, Add: done", r == {"FINISHED"}, str(r))
+    return 1.5
+
+
+@step
+def s_ws_added():
+    MW = mod("blender.maker_workshop")
+    ws = MW.get(scene())
+    check("The saved workshop is here, the models stay", ws is not None and ws.name == "Hall U"
+          and len(MW.objects(scene())) > 3 and counts()[1:3] == S["ws_before"][1:3]
+          and machines() == S["ws_machines"],          # task 0746: its doors count as a model, not as a machine
+          f"{ws.name if ws else None}, {S['ws_before']} -> {counts()}, machines {S['ws_machines']} -> {machines()}")
+    msg = scene().fresing.last_message
+    check("The message says the workshop came", "Saved workshop Hall U" in msg, msg[:160])
+    fw = mod("blender.form_window")
+    with override():
+        if fw.is_open(ID):
+            fw.close(ID, bpy.context)
+    return 1.5
+
+
+@step
+def s_ws_undo():
+    move(S["xy"])
+    key("Z", ctrl=True)
+    return 1.5
+
+
+@step
+def s_ws_undone():
+    MW = mod("blender.maker_workshop")
+    check("Ctrl+Z takes the workshop away in one step", not scene().fresing.maker.workshop
+          and not MW.objects(scene()) and counts()[:3] == S["ws_before"][:3],
+          f"text {len(scene().fresing.maker.workshop)} chars, {len(MW.objects(scene()))} objects, {counts()}")
+    mod("blender.ops_from_project")._SAVED_LIST["t"] = -1.0
+    return 0.5
 
 
 @step

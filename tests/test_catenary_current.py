@@ -14,6 +14,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import catenary as C
 
 W = 38.0 * C.G                          # N/m in water
@@ -308,23 +310,24 @@ def test_timing_build_and_live(capsys):
     one moment (live posing). Aim (task 0403): ≤ 1 s extra for 1,500 frames, ≤ 30 ms a moment."""
     F = 1500
     args = _laying(F)
-    t0 = time.perf_counter()
+    # task 0745b: processor time, on the yardstick (the long ones once, the moments the best of 3 rounds of 5)
+    t0 = steady.start()
     C.hang_off_steady(*args)
-    still = time.perf_counter() - t0
-    t0 = time.perf_counter()
+    still = steady.since(t0)
+    t0 = steady.start()
     res = C.hang_off_steady(*args, current=(0.0, 0.6), drag_k=K, weight=W)
-    cur = time.perf_counter() - t0
+    cur = steady.since(t0)
     assert res["cur"].all()
     one = _laying(1)
     C.hang_off(*one, current=(0.0, 0.6), drag_k=K, weight=W)        # (warm the caches)
-    t0 = time.perf_counter()
-    for _ in range(5):
-        C.hang_off(*one, current=(0.0, 0.6), drag_k=K, weight=W)
-    live = (time.perf_counter() - t0) / 5
-    t0 = time.perf_counter()
-    for _ in range(5):
-        C.hang_off(*one)
-    live0 = (time.perf_counter() - t0) / 5
+
+    def five(**kw):
+        for _ in range(5):
+            C.hang_off(*one, **kw)
+    took, y = steady.best(lambda: five(current=(0.0, 0.6), drag_k=K, weight=W))
+    live = steady.scaled(took, y) / 5
+    took, y = steady.best(five)
+    live0 = steady.scaled(took, y) / 5
     with capsys.disabled():
         print(f"\n[0403 cable current] 1,500 moments: still {still:.2f} s, in a 0.6 m/s current {cur:.2f} s "
               f"(+{cur - still:.2f} s); one moment: still {1000 * live0:.1f} ms, in the current {1000 * live:.1f} ms")

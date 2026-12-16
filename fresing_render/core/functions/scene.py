@@ -70,9 +70,13 @@ fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan
    tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", changed="0.2.537", short="Floor plan",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
+fn(id="scene.surroundings_first", order=1500.5, title="Start with the place: a workshop or terrain without a model, the machine later",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-first",
+   pccheck=("maker.without_model",), since="0.2.577", short="Place first",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                               # task 0746
 fn(id="scene.maker_walls", order=1501, title="Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop",
-   tour=("maker_workshop",), pccheck=("maker.workshop",), since="0.2.486", short="Workshop walls",
+   tour=("maker_workshop",), pccheck=("maker.workshop",), since="0.2.486", changed="0.2.577", short="Workshop walls",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model the machine hall's walls, roof and floor round the machine"))   # task 0620
 fn(id="scene.maker_rooms", order=1502, title="Workshop: rooms, roofs, lamps and columns; Shell or Full",
@@ -89,7 +93,7 @@ fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in t
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
-   tour=("outdoor_terrain", "roads"), pccheck=("maker.terrain", "scene.roads"), since="0.2.474", changed="0.2.537",
+   tour=("outdoor_terrain", "roads"), pccheck=("maker.terrain", "scene.roads"), since="0.2.474", changed="0.2.577",
    short="Terrain",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b

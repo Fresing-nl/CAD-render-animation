@@ -1,0 +1,88 @@
+{
+ "what_this_is": "an ESTIMATE (keystroke-level model), not a measurement with a user",
+ "constants_s": {
+  "key": 0.28,
+  "point": 1.1,
+  "click": 0.2,
+  "hand_to_keyboard": 0.4,
+  "think": 1.35,
+  "read_one_list_row_ASSUMED": 0.3,
+  "rows_in_a_list_ASSUMED": 12
+ },
+ "cases": {
+  "a joint's limit (Max of the joint Boom: 35)": {
+   "place": "4 Motion > Joints",
+   "without_links": {
+    "clicks": 5,
+    "seconds": 15.1,
+    "steps": [
+     "read the note, click it: the film goes to its moment",
+     "work out from the picture which joint it is",
+     "section tab 4",
+     "open Joints",
+     "find the joint's row and click it",
+     "find Max under Limits, double-click it",
+     "type 35, Enter"
+    ]
+   },
+   "with_links": {
+    "clicks": 2,
+    "seconds": 6.7,
+    "steps": [
+     "read the note, click its link 'joint Boom': moment, section, row and parts are shown",
+     "find Max under Limits, double-click it",
+     "type 35, Enter"
+    ]
+   }
+  },
+  "a step's seconds (the step's Duration: 5)": {
+   "place": "6 Animation",
+   "without_links": {
+    "clicks": 5,
+    "seconds": 18.0,
+    "steps": [
+     "read the note, click it",
+     "work out which step runs at that moment",
+     "section tab 6",
+     "find the animation's row and click it",
+     "find the step's row and click it",
+     "find Duration, double-click it",
+     "type 5, Enter"
+    ]
+   },
+   "with_links": {
+    "clicks": 2,
+    "seconds": 6.5,
+    "steps": [
+     "read the note, click its link to the step",
+     "find Duration, double-click it",
+     "type 5, Enter"
+    ]
+   }
+  },
+  "a label's words (20 characters typed)": {
+   "place": "6 Animation > Labels",
+   "without_links": {
+    "clicks": 5,
+    "seconds": 18.8,
+    "steps": [
+     "read the note, click it",
+     "section tab 6",
+     "open Labels",
+     "find the label's row and click it",
+     "find Words, double-click it",
+     "type 20 characters, Enter"
+    ]
+   },
+   "with_links": {
+    "clicks": 2,
+    "seconds": 11.8,
+    "steps": [
+     "read the note, click its link to the label",
+     "find Words, double-click it",
+     "type 20 characters, Enter"
+    ]
+   }
+  }
+ }
+}

@@ -17,7 +17,7 @@ class FRESING_OT_toolbox_start(bpy.types.Operator):
 
     bl_idname = "fresing.toolbox_start"
     bl_label = "Bake now"
-    bl_options = {"REGISTER"}
+    bl_options = {"REGISTER", "UNDO"}
 
     job: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
 

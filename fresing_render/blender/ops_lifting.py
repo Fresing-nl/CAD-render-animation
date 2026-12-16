@@ -50,8 +50,11 @@ def _region_ray(context, event):
     if region is None or region.data is None:
         return None
     co = (event.mouse_x - region.x, event.mouse_y - region.y)
-    return (view3d_utils.region_2d_to_origin_3d(region, region.data, co),
-            view3d_utils.region_2d_to_vector_3d(region, region.data, co))
+    try:
+        return (view3d_utils.region_2d_to_origin_3d(region, region.data, co),
+                view3d_utils.region_2d_to_vector_3d(region, region.data, co))
+    except ValueError:                      # task 0747: a view whose matrix cannot be inverted – no ray, no error box
+        return None
 
 
 def surface_hit(context, origin, direction, ignore=frozenset(), ground_z: float = 0.0):

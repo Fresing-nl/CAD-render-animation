@@ -123,7 +123,8 @@ def test_make_the_workshop_is_an_operator_and_replaces_the_workshop(scene):
     f.width = 14.0
     assert bpy.ops.fresing.ws_make() == {"FINISHED"}
     ws = MW.get(scene)
-    assert len(ws.rooms) == 1 and abs(ws.nodes["B"][0] - 14.0) < 1e-9
+    assert len(ws.rooms) == 1 and abs(ws.nodes["B"][0] - ws.nodes["A"][0] - 14.0) < 1e-9
+    assert abs(ws.nodes["A"][0] + 7.0) < 1e-9                  # task 0746: no model – its middle on the origin
 
 
 def test_the_simple_page_draws_in_every_state(scene):

@@ -5291,6 +5291,34 @@
 "short": "Floor plan"
 },
 {
+"id": "scene.surroundings_first",
+"title": "Start with the place: a workshop or terrain without a model, the machine later",
+"family": "scene",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "surroundings-first",
+"tour": [],
+"pccheck": [
+"maker.without_model"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Place first"
+},
+{
 "id": "scene.maker_walls",
 "title": "Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
 "family": "scene",
@@ -5308,7 +5336,7 @@
 ],
 "lesson": "",
 "since": "0.2.486",
-"changed": "",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5398,7 +5426,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "0.2.568",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5430,7 +5458,7 @@
 ],
 "lesson": "",
 "since": "0.2.474",
-"changed": "0.2.537",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7292,6 +7320,30 @@
 "short": "Web 3D Motions"
 },
 {
+"id": "web.multi_lift",
+"title": "Web 3D page: a multi-crane lift – one slider moves the cranes, the hooks and the load; each crane's share for the bars",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "lead_sliders",
+"guide": "web3d-multi-lift",
+"tour": [
+"multi_lift_page"
+],
+"pccheck": [
+"web3d.multi_lift"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Web 3D lift"
+},
+{
 "id": "web.exploded_views",
 "title": "Web 3D page: the exploded views as sliders (Motions)",
 "family": "web",
@@ -9056,11 +9108,12 @@
 "whole_model"
 ],
 "pccheck": [
-"app.view_nav"
+"app.view_nav",
+"app.view_heals"
 ],
 "lesson": "",
 "since": "0.2.426",
-"changed": "0.2.539",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

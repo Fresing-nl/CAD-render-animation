@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import sling_standard as _SS
+
 
 @dataclass
 class Mesh:
@@ -2313,10 +2315,9 @@ def _pads(w: _Wrap, lvl: dict) -> list:
     return out
 
 
-#: the EN 1492 colour code as drawn (linear RGB, a little used) – the names are ``lifting_gear.ROUND_COLOURS``'
-SLING_COLOURS = {"violet": (0.200, 0.045, 0.330), "green": (0.030, 0.260, 0.065), "yellow": (0.800, 0.520, 0.020),
-                 "grey": (0.250, 0.255, 0.260), "red": (0.520, 0.025, 0.020), "brown": (0.180, 0.080, 0.035),
-                 "blue": (0.020, 0.090, 0.420), "orange": (0.800, 0.200, 0.015)}
+#: the EN 1492 colour code as drawn (linear RGB) – made from ``sling_standard.NAMES``, the one shade per colour the
+#: node pictures draw too (owner's Q5, task 0657a; before it this table was its own, a darker "used" shade)
+SLING_COLOURS = {n: _SS.linear(h) for n, h in _SS.NAMES.items()}
 
 
 def sling_colour(path: dict) -> tuple:
@@ -2331,14 +2332,24 @@ def sling_colour(path: dict) -> tuple:
         if rgb is not None and all(math.isfinite(c) for c in rgb):
             return tuple(min(1.0, max(0.0, c)) for c in rgb)
         return (0.75, 0.75, 0.72)
+    if isinstance(col, str) and col.strip().startswith("#"):   # task 0657a: a company's own "#RRGGBB"
+        rgb = _SS.linear(col)
+        if rgb is not None:
+            return rgb
     return SLING_COLOURS.get(str(col or "").lower(), (0.75, 0.75, 0.72))
 
 
 def sling_stripes(path: dict) -> int:
-    """Black tracer stripes woven into a web sling: one per tonne of WLL – a makers' convention, not EN 1492-1 –,
-    none on a round sling's cover, none above 10 t."""
+    """Black tracer stripes woven into a web sling: the path's own ``stripes`` when a company's table gave them (task
+    0657a, F4), else one per tonne of WLL – a makers' convention, not EN 1492-1 –, none on a round sling's cover, none
+    above 10 t."""
+    if path.get("kind") != "web_sling":
+        return 0
+    own = path.get("stripes")
+    if _SS.whole(own) and 0 <= own <= _SS.MAX_STRIPES:
+        return int(own)
     t = float(path.get("wll") or 0.0) / 1000.0
-    if path.get("kind") != "web_sling" or t > 10.0 + 1e-6:
+    if t > 10.0 + 1e-6:
         return 0
     return max(1, int(math.floor(t + 0.5)))
 

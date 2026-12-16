@@ -2111,6 +2111,57 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
+@line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
+      what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
+           "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "
+           "(processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands "
+           "inside the hall on a level pad made by the import; judge the empty hall in the picture", order=2582)
+def maker_without_model(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import build, cameras, maker_simple as MS, maker_terrain as M, maker_workshop as MW, \
+        surroundings_first as SF, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
+    MS.make(scene, 30.0, 20.0, 7.0, "pitched", 10.0, doors=2)
+    xs = [p[0] for p in MW.get(scene).nodes.values()]
+    ys = [p[1] for p in MW.get(scene).nodes.values()]
+    _check(abs(min(xs) + max(xs)) < 1e-6 and abs(min(ys) + max(ys)) < 1e-6,
+           "the workshop made without a model is not round the origin")
+    _check(SF.machine_count(scene) == 0 and SF.import_status(scene) == "no model yet",
+           f"1 Import says '{SF.import_status(scene)}' with only the workshop – it counts the doors")
+    _check(SF.section_ok(scene, "FRESING_PT_scene") and not SF.section_ok(scene, "FRESING_PT_structure"),
+           "the side panel's sections do not follow the workshop alone (5 should light up, 2 stay grey)")
+    _check(SF.output_ok(scene, "still"), "Make > Picture refuses the workshop alone")
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check workshop alone")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_without_model", "The workshop alone, no machine yet (processor, draft)",
+                      model_check=False)
+    M.make(scene, 60.0, 60.0, 0.5)
+    M.current(scene).dab("raise", 0.0, 0.0, 12.0, 3.0)
+    M.update(scene)
+    _check(M.pad_settings(scene) == {}, "the terrain made without a machine has a pad")
+    res = bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft")
+    _check(res == {"FINISHED"}, f"the import into the place failed: {res}")
+    from ...blender import panel_cache
+    panel_cache.drop()
+    _check(SF.machine_count(scene) == 1, "the crane did not come in as one machine")
+    pad = M.pad_settings(scene)
+    _check(bool(pad), "the first machine imported into the terrain got no level pad")
+    want, memo = set(SF.machines(scene)), {}
+    mn, mx = build.world_bounds([ob for ob in build.iter_parts(scene) if build.model_root_of(ob, memo) in want])
+    x0, y0, x1, y1 = pad["rect"]
+    _check(x0 <= mn[0] and mx[0] <= x1 and y0 <= mn[1] and mx[1] <= y1, "the pad does not lie under the crane")
+    xs, ys = np.meshgrid(np.linspace(mn[0], mx[0], 5), np.linspace(mn[1], mx[1], 5))
+    _check(float(np.abs(M.current(scene).height(xs, ys)).max()) < 1e-6, "the crane does not stand level on its pad")
+    _check(-15.0 < mn[0] and mx[0] < 15.0 and -10.0 < mn[1] and mx[1] < 10.0,
+           "the crane imported later does not stand inside the workshop")
+    return f"workshop alone rendered in {info['seconds']} s; crane inside the hall on its new pad"
+
+
 @line("maker.terrain_photo", "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)", "0.2.567",
       what="Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, "
            "roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is "

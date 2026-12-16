@@ -15,7 +15,9 @@ round a point the user is not looking at (findings in ``tasks/0564-view-navigati
   the point under the pointer when the drag starts.
 * ``clip_range`` – a near / far clip that fits the model's size and the view's distance (depth precision far away, no
   cut part close up); Blender's own values are kept while they fit. ``clip_near_lower`` – at a wheel tick only ever
-  lower (task 0707).
+  lower (task 0707). ``clip_floor`` – never below a share of the view's reach (task 0747: Blender's view matrix is
+  32-bit; a 0.01 mm near clip with the eye 240 m from the world's middle made it impossible to invert – the view
+  drew nothing and every wheel tick raised "matrix does not have an inverse").
 * ``frame`` – the pivot and distance that show a box whole (Show the whole model).
 
 Quaternions are (w, x, y, z) tuples, vectors (x, y, z); everything in metres. Blender's C code works with the inverse
@@ -34,6 +36,7 @@ CLIP_NEAR = (1.0 / 1000.0, 1.0 / 20.0)   # the near clip as a share of the depth
 CLIP_NEAR_SET = 1.0 / 100.0               # … and the value set when it is out of that range
 CLIP_NEAR_MIN = 1e-5          # m
 FRAME_MARGIN = 1.05
+CLIP_SAFE = 5e-6              # task 0747: the near clip is never below this share of the view's reach (``clip_floor``)
 
 
 # ---------------------------------------------------------------------------
@@ -279,6 +282,39 @@ def clip_near_lower(start: float, depth: float) -> float:
     if not depth > 0.0 or start <= CLIP_NEAR[1] * depth:
         return start
     return max(CLIP_NEAR_MIN, CLIP_NEAR_SET * depth)
+
+
+def reach(location, rotation, distance) -> float:
+    """How far the view reaches (m): the larger of the eye's distance from the world's middle and the pivot's depth.
+    Blender's view matrix holds the eye's place in 32-bit numbers next to the near clip's share of it: the near clip
+    must stay a share of this (``clip_floor``)."""
+    return max(_len(eye(location, rotation, distance)), abs(distance))
+
+
+def clip_floor(location, rotation, distance) -> float:
+    """The lowest near clip (m) that keeps a perspective view's matrix invertible (task 0747): ``CLIP_SAFE`` of the
+    view's reach, never below ``CLIP_NEAR_MIN``. Measured in Blender's own 32-bit maths over 1,000 random turns per
+    case: a fixed 0.01 mm near clip made the matrix singular in 7 % of the turns with the eye 200 m away, 71 % at
+    1 km and every turn from 100 km; this floor in none from 10 m to 1,000 km (and 1/1,000,000 would still hold). It
+    also keeps the far parts in the depth buffer (a part 1 km off at a 0.01 mm near clip lands on the far plane)."""
+    return max(CLIP_NEAR_MIN, CLIP_SAFE * reach(location, rotation, distance))
+
+
+def clip_near_safe(start: float, location, rotation, distance) -> float:
+    """``start`` raised to ``clip_floor`` when it lies below it (a near clip lowered close to a wall comes back up as
+    the eye goes far out), else unchanged – never lowered here."""
+    floor = clip_floor(location, rotation, distance)
+    return floor if start < floor else start
+
+
+def usable(values) -> bool:
+    """Are a view's numbers (location, turn, distance) real numbers, the distance above 0?"""
+    try:
+        if not all(math.isfinite(float(v)) for v in values):
+            return False
+    except (TypeError, ValueError):
+        return False
+    return float(values[-1]) > 0.0
 
 
 def clip_range(start: float, end: float, size: float, distance: float):

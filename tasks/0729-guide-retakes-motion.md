@@ -1,6 +1,6 @@
 # 0729 – Guide pictures taken again: 4 Motion
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0729-guide-retakes` or the session's
+**Who:** worker · **Status:** done · **Branch:** `task/0729-guide-retakes` or the session's
 **Started by:** lead, 15 Dec 2026 (0677 choices 1 and 2 ★, owner 14 Dec; the picture tool is fixed: 0720) · **Model:** Sonnet · effort Low
 **Area (files you own):** `docs/img/` – only the files listed here; `docs/guide/090-motion/` (captions and the sentence round a picture; **not** `060-cables.md`'s text – 0532d); additive modes in `tools/guide_screens.py` and the named `tools/ui_test_*.py`
 **Waits for:** nothing
@@ -55,4 +55,22 @@ Reasons per picture: `tasks/0677/pictures.md`.
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+Measured on the web machine (4 cores, Blender 5.2.3, xvfb); no app code changed. Contact sheets old | new in `tasks/0729/`.
+
+| Picture | Result |
+| --- | --- |
+| view_hover | **kept** – retaken, pixel-identical (a crop of the 3D view only, no panel) |
+| view_rotary, view_toolchange_arm / _atc / _hand | **kept** – retaken, 0.2–2 % render noise; crops of the 3D view only |
+| view_toolpath | **kept** – same scene; the new crop came out narrower (825 vs 975 px), no gain |
+| view_waycover | **kept** – 0.3 % difference |
+| view_joint_shown | **kept** – `ui_test_joint_fold.py` now makes a different picture (whole crane, small); the old boom close-up is still right |
+| panel_4_flex_chain | **retaken** (side panel: bars, green line, "Chain 50 x 25") |
+| measure_menu | **retaken** (green hover look, Units drop-down); guide text already right |
+| xviews_window | **retaken** (Trail lines, Unscrew fasteners rows, "Move to the 3D view and drag" row); guide text already says so |
+| Check list: panel_4_flex, _flex_empty, _waycover, _tracks, panel_spools, panel_6_gcode_air / _coolant / _toolchange | **kept** – retaken, 0–3 % difference (side panel look unchanged since 0.2.440) |
+| panel_4_air, _chips, _cnc, _milling, _rotary, _toolchange_*, _toolpath, _tools, lead_bars | **kept** – taken at 0.2.440 or later (0677); the modes give an untrimmed 6368 px strip, not worth swapping |
+
+`docs/img/` grew by 20 KB (three PNGs). `build_guide.py` builds, `tests/test_user_guide.py` 22 passed. `mechanisms`, `moving-parts`,
+`copy-paste` left without a picture: no mode makes one easily. Nothing in the app changed: claim `--no-version`, no `changes/` file.
+Open point: `ui_test_joint_fold.py` writes a whole-crane picture, not the guide's boom close-up.
+
