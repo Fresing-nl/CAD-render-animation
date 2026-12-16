@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.580 – 16 Dec 2026 – Workshop: the doors age with the hall, no truck lane under the machine, a corner moved faster (task 0725)
+
+- **Surroundings maker – Workshop, 8 Building – Weather**: New, Used and Old now reach the doors too – roller and
+  sectional doors, gates and steel doors (leaves, frames, slats, panels) –, also a door you add later. Before, the doors
+  stayed as new whatever the hall's weather.
+- **7 The machine – Place the machine**: the floor's worn truck lanes keep clear of where the machine stands. When you
+  put it down, the aisle moves beside the machine where the room has space, and ends before it where not; no tyre marks
+  run under it. The floor follows once, at the click – not while the machine follows the mouse.
+- **Moving a corner of the workshop is quicker on big projects**: the floor's wear picture is now one picture written in
+  place, packed into the project when you save it. Measured on the 4-core web machine: 1.5 → 0.6 s with a 25,000-part
+  model, 6.4 → 2.2 s with a 100,000-part model. The floor looks exactly as sharp as before.
+
 ## 0.2.579 – 16 Dec 2026 – The 3D view no longer goes blank (task 0747)
 
 - **The 3D view went blank and every wheel tick showed an error** ("matrix does not have an inverse"): zooming back

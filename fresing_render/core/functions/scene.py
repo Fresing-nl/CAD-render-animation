@@ -39,7 +39,7 @@ fn(id="scene.maker_looks", order=1491, title="Workshop looks: cladding, brick, c
    manual_estimate=("use", 2400, "make real-looking cladding, roof and floor materials for a machine hall"))  # task 0621f
 fn(id="scene.maker_weather", order=1492, title="Workshop weather: New, Used or Old – dirt, streaks and wear",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_weather", guide="workshop-looks",
-   tour=("maker_workshop_looks",), since="0.2.529", changed="next", short="Workshop weather",
+   tour=("maker_workshop_looks",), since="0.2.529", changed="0.2.580", short="Workshop weather",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0621f
 fn(id="scene.screens", task_ws=("sales",), order=1495, title="Screens: a video playing on a flat face of the model", family="scene",
    panel="FRESING_PT_screens", button="fresing.screen_add", guide="screens", tour=("screen",),
@@ -89,7 +89,7 @@ fn(id="scene.maker_openings", order=1503, title="Workshop: doors and windows, al
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in the hall",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-machine",
-   tour=("maker_workshop",), since="0.2.486", changed="next", short="Place machine",
+   tour=("maker_workshop",), since="0.2.486", changed="0.2.580", short="Place machine",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
