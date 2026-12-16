@@ -6,6 +6,7 @@ The first task still waiting takes the claim when it is free; its line goes in t
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
 task 0730 · claude/brave-wright-hu0cyd · queued 16 Dec 01:20 · seen 16 Dec 01:32
+task 0745b · claude/zealous-keller-wxnatz · queued 16 Dec 01:37 · seen 16 Dec 01:37
 
 ## Left the queue
 
