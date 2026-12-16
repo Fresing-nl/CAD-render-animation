@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Task 0750: the ONE command a blind-test model may run. frtool <run> <tool> ['<json arguments>']
+<tool> = tools (the tool list), answer ({"text": "..."}: your last words to the user),
+or the name of one of the app's tools."""
+import json, socket, sys
+if len(sys.argv) not in (3, 4):
+    sys.exit("usage: frtool <run> <tool> ['<json arguments>']")
+run, tool = sys.argv[1], sys.argv[2]
+try:
+    args = json.loads(sys.argv[3]) if len(sys.argv) == 4 else {}
+except ValueError as e:
+    sys.exit(f"the arguments are not JSON: {e}")
+if tool == "tools":
+    msg = {"cmd": "tools"}
+elif tool == "answer":
+    msg = {"cmd": "answer", "text": args.get("text", "")}
+else:
+    msg = {"cmd": "call", "tool": tool, "args": args}
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+try:
+    s.connect("/tmp/fr750/s/" + run)
+except OSError:
+    sys.exit("the app is not running for this run")
+s.sendall((json.dumps(msg) + "\n").encode())
+buf = b""
+while not buf.endswith(b"\n"):
+    c = s.recv(65536)
+    if not c:
+        break
+    buf += c
+print(json.dumps(json.loads(buf.decode()), indent=1, ensure_ascii=False))
