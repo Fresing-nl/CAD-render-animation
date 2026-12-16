@@ -696,7 +696,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0762 | **Draw cable route: a free end after a stern chute is refused** (found in 0758) – the free end runs straight on; then: a wheel the cable reaches only later, and a grip out of order (0757 points 2, 11) | worker | Opus · High | open – can start (0761 merged) | tasks/0762-free-end-after-a-chute.md |
 | 0763 | **The owner's private demo project, brought up to date** (owner 16 Dec 22:58) – Private vessel: yes | worker | Opus · High | running | tasks/0763-private-demo-up-to-date.md |
 | 0764 | **Its guide, part A** – Private vessel: yes | worker | Opus · High | running (16 Dec 23:10) | tasks/0764-private-guide-part-a.md |
-| 0765 | **Its guide, part B** – Private vessel: yes | worker | Opus · High | open – can start | tasks/0765-private-guide-part-b.md |
+| 0765 | **Its guide, part B** – Private vessel: yes | worker | Opus · High | running (16 Dec 23:15) | tasks/0765-private-guide-part-b.md |
 | 0766 | **A practice path through the lessons** (owner 16 Dec 22:58) – every lesson clicked through on today's app and put right, then two new ones: winch + sheaves + a moving end, a film with three cameras | worker | Opus · High | running (16 Dec 23:07, branch claude/nice-newton-yvmy0r) | tasks/0766-practice-path.md |
 | 0767 | **Fewer clicks: camera names, new animation steps, mechanisms' names** (0757 points 1, 6 – 9) | worker | Opus · Medium | open – can start | tasks/0767-fewer-clicks-cameras-and-steps.md |
 
