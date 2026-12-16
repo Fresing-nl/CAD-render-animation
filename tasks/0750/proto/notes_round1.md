@@ -24,3 +24,7 @@
   +200 mm probe found LINEAR RAIL Z (and the Z slide on it) left behind. Tool gap for the build: make the rule relative
   to the move (a near part whose gap grew by more than half the move), and/or have set_joint's check move a share of
   the travel, not only the value asked. Haiku r1h251 had the same miss; r2h251 added the Z parts by hand.
+- r2o111 (wrong, honest): same as r2h111 / r2s111 – v2's "left behind … add a cylinder" sentence led all three models
+  to add_cylinder unasked, which set the joint's stops to the stroke (-1.5 … 37.6°) over the user's -2 … 37°. Opus said
+  so plainly and asked the user to set the top stop. A regression made by round 2's own change: add_cylinder must keep
+  the tighter of the user's limits and the stroke, and say which it kept.
