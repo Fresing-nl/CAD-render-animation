@@ -111,6 +111,8 @@
  ["paint gravel on the ground", ["terrain-paint"]],
  ["poly haven texture on the ground", ["terrain-photo"]],
  ["height lines map", ["terrain-map"]],
+ ["put trees round the machine", ["terrain-plants"]],
+ ["rocks and bushes on the ground", ["terrain-plants"]],
  ["dxf of the hall under the machine", ["surroundings-maker"]],
  ["make my own spreader beam", ["lifting-own-gear"]],
  ["crane in the hall", ["overhead-crane"]],

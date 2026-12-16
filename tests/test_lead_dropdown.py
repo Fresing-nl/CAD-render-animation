@@ -4,6 +4,7 @@ multi-crane lift's master keeps its share bars and its event stops as chips, the
 
 import math
 import os
+import sys
 import time
 
 import pytest
@@ -17,6 +18,9 @@ import fresing_render  # noqa: E402
 from fresing_render.blender import joints, lead_motions, tour, ui_lead_motions  # noqa: E402
 from fresing_render.blender.lessons import crane  # noqa: E402
 from fresing_render.core import lead_motions as core  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import steady  # noqa: E402  (task 0745)
 
 HERE = os.path.dirname(__file__)
 CRANE_A = os.path.join(HERE, "data", "test_crane_a.step")
@@ -153,7 +157,8 @@ def test_the_menu_draws_fast_with_many_lead_motions_and_reads_only(scene):
     def twenty():
         for _ in range(20):
             got["log"] = drawn()
-    # task 0745b: this thread's processor time, best of 5 rounds of 20 draws, on the yardstick (0700's catch-up went
+    # task 0657a wrote it steady with processor time; task 0745b: this thread's processor time (Blender's idle threads
+    # spin and count in process_time), best of 5 rounds of 20 draws, on the yardstick (0700's catch-up went
     # red 3 x at 5.6 – 6.0 ms clock on a busy runner; 1.0 ms here on 0.2.512 and on 15 Dec's main alike)
     took, y = steady.best(twenty, tries=5, clock=time.thread_time)
     ms = steady.scaled(took, y) / 20 * 1000.0

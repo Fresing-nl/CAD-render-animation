@@ -5342,7 +5342,7 @@
 ],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5370,7 +5370,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5398,7 +5398,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "next",
+"changed": "0.2.568",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5421,10 +5421,12 @@
 "prop": "",
 "guide": "outdoor-terrain",
 "tour": [
-"outdoor_terrain"
+"outdoor_terrain",
+"roads"
 ],
 "pccheck": [
-"maker.terrain"
+"maker.terrain",
+"scene.roads"
 ],
 "lesson": "",
 "since": "0.2.474",
@@ -5487,7 +5489,7 @@
 "maker.terrain_photo"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.567",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -5616,6 +5618,40 @@
 "manual_estimate": [],
 "headline": true,
 "short": ""
+},
+{
+"id": "scene.plants",
+"title": "Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.plants_add",
+"text": "",
+"prop": "",
+"guide": "terrain-plants",
+"tour": [
+"outdoor_plants"
+],
+"pccheck": [
+"scene.plants"
+],
+"lesson": "",
+"since": "0.2.569",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"place trees, bushes and rocks round the machine by hand"
+],
+"headline": false,
+"short": "Plants and rocks"
 },
 {
 "id": "scene.sea_more",
@@ -7038,7 +7074,7 @@
 ],
 "lesson": "",
 "since": "0.2.89",
-"changed": "next",
+"changed": "0.2.566",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
