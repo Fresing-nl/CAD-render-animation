@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.589 – 16 Dec 2026 – Your own sling colours and sizes – the table window (task 0657c)
+
+- **Fresing Settings > General > Sling colours and sizes**: pick which sling table is in use (Automatic = your company's, then your department's, then your own, else the EN 1492 colour code) and press **Edit…**.
+- **Sling colours and sizes…** is a window where you make the table: per round and web sling the WLL, colour (an EN name, a #RRGGBB code or the colour wheel), width, thickness, eye and tracer stripes, a **Default** row for new slings, and the lengths you keep. **Start from EN 1492** gives you a copy to change. A wrong row is marked and says why; a colour that is not EN's for that WLL gets a warning.
+- **Save to** Company, Department or Mine writes the table as a file in your Lifting equipment folder (every save raises its version); a folder you cannot write to says so. Slings already in a project keep the colours they were given.
+
 ## 0.2.588 – 16 Dec 2026 – The bend and the pull along the whole cable (task 0532d)
 
 - **4 Motion > Cables and paths, fold Along the cable**: every place along a cable in order – the turns still on its
