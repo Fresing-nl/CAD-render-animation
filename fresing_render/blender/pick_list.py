@@ -298,15 +298,28 @@ def _rect(shader, r, col):
     batch_for_shader(shader, "TRI_FAN", {"pos": [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]}).draw(shader)
 
 
+def _colours(pp):
+    """The card's colours, asked once per draw: place_popups' constants in Dark, the theme's menu greys on a light
+    ground (task 0549a)."""
+    from ..core import ui_colours as U
+    box = U.Box(pp.BG, pp.EDGE, pp.TEXT, pp.GREY, pp.BTN, pp.BTN_HOVER)
+    try:
+        from . import ui_colours
+        return ui_colours.palette().box(box, pp.ALPHA)
+    except Exception:  # noqa: BLE001 - a background run without a theme
+        return box
+
+
 def _draw_box(b) -> None:
     import blf
     import gpu
     from . import place_popups as pp
     s = b.s
+    c = _colours(pp)
     flat = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.blend_set("ALPHA")
-    _rect(flat, (b.x - 1, b.y - 1, b.w + 2, b.h + 2), pp.EDGE)
-    _rect(flat, (b.x, b.y, b.w, b.h), pp.BG)
+    _rect(flat, (b.x - 1, b.y - 1, b.w + 2, b.h + 2), c.edge)
+    _rect(flat, (b.x, b.y, b.w, b.h), c.bg)
     main, _main_hover = pp.main_colours()
     pt = core.TEXT_PT * s
     for i, (r, t, hh) in enumerate(zip(_S["rows"], b.tops, b.heights)):
@@ -315,22 +328,22 @@ def _draw_box(b) -> None:
             _rect(flat, (b.x + 2 * s, t - hh + 1 * s, b.w - 4 * s, hh - 2 * s), main)
         if r.kind == "head":
             blf.size(0, pt * 0.92)
-            blf.color(0, *pp.GREY)
+            blf.color(0, *c.grey)
             blf.position(0, x0, t - hh + 7 * s, 0)
             blf.draw(0, r.text)
             continue
         x = x0 + 16 * s + core.INDENT * s * r.depth
         if r.picked:
             blf.size(0, pt)
-            blf.color(0, *pp.TEXT)
+            blf.color(0, *c.text)
             blf.position(0, x0 + 2 * s, t - hh + 6 * s, 0)
             blf.draw(0, "●")
         blf.size(0, pt)
-        blf.color(0, *pp.TEXT)
+        blf.color(0, *c.text)
         blf.position(0, x, t - hh + 6 * s, 0)
         blf.draw(0, r.text)
         if r.note:
-            blf.color(0, *pp.GREY)
+            blf.color(0, *c.grey)
             blf.position(0, x + _text_w(r.text + "   ", pt), t - hh + 6 * s, 0)
             blf.draw(0, r.note)
     gpu.state.blend_set("NONE")

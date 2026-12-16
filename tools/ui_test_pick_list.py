@@ -232,8 +232,23 @@ def s_open():
     return 1.0
 
 
+def _not_shown_yet(key, want_one=False):
+    """A slow runner may take longer than the step's pause: wait for the parts themselves (up to ~10 s),
+    sending the move again in case it was lost."""
+    act = mod("blender.part_show").active()
+    ok = act.get("kind") == "pick" and len(act["main"]) >= 1 and (not want_one or len(act["main"]) == 1)
+    n = S.get(key, 0)
+    if not ok and n < 16:
+        S[key] = n + 1
+        move(*S["mouse"])
+        return True
+    return False
+
+
 @step
 def s_hover_level():
+    if _not_shown_yet("wait_lv1"):
+        return "again"
     ps = mod("blender.part_show")
     act = ps.active()
     log("shown", act, ps.label_text())
@@ -249,6 +264,8 @@ def s_hover_level():
 
 @step
 def s_hover_behind():
+    if _not_shown_yet("wait_bh", want_one=True):
+        return "again"
     ps = mod("blender.part_show")
     pl = mod("blender.pick_list")
     act = ps.active()
