@@ -169,7 +169,9 @@ def test_crane_put_back_after_a_take_back_gives_the_first_project_again(tmp_path
     took = rv.take_back(out["made"]["Trolley"])
     assert J("Trolley") is None
     done = rv.put_back_all(took)
-    assert len(done) == 5 and J("Trolley").motion[TB.JOINT_ID] == jid
+    # repair round (A9): the joint and its step are put back; the joint's own three values (limits on, shortest,
+    # furthest) come back WITH it – its description kept them – so they are not written a second time
+    assert len(done) == 2 and J("Trolley").motion[TB.JOINT_ID] == jid
     after = CB.snapshot(sc, poses)
     assert CB.differences(keyed(before["settings"]), keyed(after["settings"])) == []
     assert CB.differences(before["specs"], after["specs"]) == []
@@ -683,53 +685,127 @@ def test_where_whose_value_is_right_and_where_it_is_wrong(tmp_path):
 
 
 def test_whose_value_after_a_real_model_update(tmp_path):
-    """A model update (crane A -> B, the app's own Update): do the records still say the right thing?"""
+    """A model update (crane A -> B, the app's own Update): do the records still say the right thing? Measured TWICE:
+    as the app is today (the update makes the joints' and cylinders' lists again: their ids are lost) and with the ids
+    carried through the update (``things_bpy.install_carry`` – the emulation of the proposed app change)."""
     from fresing_render.blender import build, tour
-    bpy, sc, rv = tour_crane(tmp_path)
-    s = sc.fresing
-    run = rv.new_run("before the update", "stand-in:0593")
-    a = s.animations["Boom and trolley"]
 
-    def rec(kind, ref, fld, val, title, inside=None):
-        return one_value(rv, sc, kind, ref, fld, val, title, run=run, inside=inside, apply=True)[1]["id"]
-    ids = {"a joint's limit": rec("joint", J("Boom"), "rot_max", DEG(30), "Boom: highest angle 30°"),
-           "a slide limit": rec("joint", J("Trolley"), "slide_max", 1.2345678, "Trolley: furthest position"),
-           "a joint's axis": rec("joint", J("Trolley"), "axis", CB.read_field(sc, "joint", J("Trolley"), "axis"),
-                                 "Trolley: its axis"),
-           "a cylinder's full stroke": rec("cylinder", s.cylinders[0], "full_stroke", 0.7, "Full stroke 700 mm"),
-           "a step's seconds": rec("step", a.blocks[0], "duration", 6.0, "The boom's step lasts 6 s", a),
-           "the joint a step names": rec("step", a.blocks[1], "joint",
-                                         CB.read_field(sc, "step", a.blocks[1], "joint", give=True), "step joint", a)}
-    assert all(row(rv, i)["whose"] == C.STANDS for i in ids.values())
-    jid, cid = J("Boom").motion.get(TB.JOINT_ID), s.cylinders[0].get(TB.FR_ID)
-    assert jid and cid
-    root = build.model_roots(sc)[0]
-    t0 = time.perf_counter()
-    assert bpy.ops.fresing.import_step(filepath=os.path.join(tour.DATA, "test_crane_b.step"), quality="draft",
-                                       update_root=root.name) == {"FINISHED"}
-    secs = time.perf_counter() - t0
-    said = s.last_message
-    # FINDING: the update drops the joint's and the cylinder's lasting id (the lists are made again from specs)
-    lost = {"joint": J("Boom").motion.get(TB.JOINT_ID) is None, "cylinder": s.cylinders[0].get(TB.FR_ID) is None}
-    assert lost == {"joint": True, "cylinder": True}
-    rows = {k: row(rv, i) for k, i in ids.items()}
-    assert all(r["whose"] == C.STANDS for r in rows.values()), {k: r["says"] for k, r in rows.items()}
-    assert J("Boom").motion.get(TB.JOINT_ID) is None              # showing the list writes nothing
-    took = rv.take_back(ids["a joint's limit"])                   # acting on a record finds it by name, writes the id
-    assert took["took_back"] and J("Boom").motion.get(TB.JOINT_ID) == jid
+    def measure(carried: bool) -> dict:
+        (TB.install_carry if carried else TB.remove_carry)()
+        bpy, sc, rv = tour_crane(tmp_path / ("carried" if carried else "today"))
+        s = sc.fresing
+        run = rv.new_run("before the update", "stand-in:0593")
+        a = s.animations["Boom and trolley"]
+
+        def rec(kind, ref, fld, val, title, inside=None):
+            return one_value(rv, sc, kind, ref, fld, val, title, run=run, inside=inside, apply=True)[1]["id"]
+        ids = {"a joint's limit": rec("joint", J("Boom"), "rot_max", DEG(30), "Boom: highest angle 30°"),
+               "a slide limit": rec("joint", J("Trolley"), "slide_max", 1.2345678, "Trolley: furthest position"),
+               "a joint's axis": rec("joint", J("Trolley"), "axis", CB.read_field(sc, "joint", J("Trolley"), "axis"),
+                                     "Trolley: its axis"),
+               "a cylinder's full stroke": rec("cylinder", s.cylinders[0], "full_stroke", 0.7, "Full stroke 700 mm"),
+               "a step's seconds": rec("step", a.blocks[0], "duration", 6.0, "The boom's step lasts 6 s", a),
+               "the joint a step names": rec("step", a.blocks[1], "joint",
+                                             CB.read_field(sc, "step", a.blocks[1], "joint", give=True), "step joint",
+                                             a)}
+        assert all(row(rv, i)["whose"] == C.STANDS for i in ids.values())
+        jid, cid = J("Boom").motion.get(TB.JOINT_ID), s.cylinders[0].get(TB.FR_ID)
+        assert jid and cid
+        first = CB.read_field(sc, "joint", J("Boom"), "rot_max")
+        root = build.model_roots(sc)[0]
+        t0 = time.perf_counter()
+        assert bpy.ops.fresing.import_step(filepath=os.path.join(tour.DATA, "test_crane_b.step"), quality="draft",
+                                           update_root=root.name) == {"FINISHED"}
+        secs = time.perf_counter() - t0
+        said = s.last_message
+        lost = {"joint": J("Boom").motion.get(TB.JOINT_ID) != jid, "cylinder": s.cylinders[0].get(TB.FR_ID) != cid}
+        rows = {k: row(rv, i) for k, i in ids.items()}
+        assert all(r["whose"] == C.STANDS for r in rows.values()), {k: r["says"] for k, r in rows.items()}
+        by_name = sorted(k for k, r in rows.items() if r.get("by_name"))
+        id_after_showing = J("Boom").motion.get(TB.JOINT_ID)          # showing the list writes nothing
+        # acting on a record: rule L2b – a thing found by its name only is never written through without a question
+        asked = rv.take_back(ids["a joint's limit"])
+        value_after_ask = CB.read_field(sc, "joint", J("Boom"), "rot_max")
+        took = asked if asked["took_back"] else rv.take_back(ids["a joint's limit"], confirm_link=True)
+        # then a rename, before anything else looked the other joint up
+        J("Trolley").name = "Cat"
+        hole = row(rv, ids["a slide limit"])
+        return {"update_seconds": round(secs, 2), "app_said": said, "lost": lost, "by_name": by_name,
+                "id_after_showing": id_after_showing, "jid": jid, "asked": asked, "took": took,
+                "value_after_ask": value_after_ask, "first": first, "hole": hole,
+                "id_after_take_back": J("Boom").motion.get(TB.JOINT_ID),
+                "records": {k: {"whose": r["whose"], "shown": r["says"]} for k, r in rows.items()}}
+
+    try:
+        today = measure(False)
+        carried = measure(True)
+    finally:
+        TB.install_carry()                                            # the shared prototype's standing state
+    # ---- as the app is today. FINDING: the update drops the joint's and the cylinder's lasting id
+    assert today["lost"] == {"joint": True, "cylinder": True}
+    assert today["id_after_showing"] is None
+    # the list says of every record on a joint or cylinder that it was found by its name only (steps keep their id)
+    assert today["by_name"] == sorted(["a joint's limit", "a slide limit", "a joint's axis",
+                                       "a cylinder's full stroke"])
+    assert not today["asked"]["took_back"] and today["asked"]["asks"] == CB.name_only({"kind": "joint"})
+    assert C.equal(today["value_after_ask"], DEG(30), C.ANGLE)        # the question wrote nothing
+    assert today["took"]["took_back"] and today["id_after_take_back"] == today["jid"]     # "yes" -> the id is back
     # THE HOLE: update, then a rename before anything looked the thing up -> the link has neither id nor name
-    J("Trolley").name = "Cat"
-    hole = row(rv, ids["a slide limit"])
-    assert hole["whose"] == C.GONE and hole["says"] == 'The joint "Trolley" is no longer in the project'
+    assert today["hole"]["whose"] == C.GONE
+    assert today["hole"]["says"] == 'The joint "Trolley" is no longer in the project'
+    # ---- with the ids carried through the update: no question, no hole
+    assert carried["lost"] == {"joint": False, "cylinder": False} and carried["by_name"] == []
+    assert carried["asked"]["took_back"] and not carried["asked"]["asks"]
+    assert carried["hole"]["whose"] == C.STANDS and "no longer" not in carried["hole"]["says"]
+
+    def out(m, right_hole, why):
+        return {"update_seconds": m["update_seconds"], "app_said": m["app_said"],
+                "ids_lost_by_the_update": [k for k, v in m["lost"].items() if v],
+                "records_after_the_update": m["records"], "records_found_by_name_only": m["by_name"],
+                "take_back_right_after_the_update": {"asked_first": m["asked"]["asks"],
+                                                     "took_back_without_a_question": bool(m["asked"]["took_back"])},
+                "after_update_then_rename": {"whose": m["hole"]["whose"], "shown": m["hole"]["says"],
+                                             "right": right_hole, "why": why}}
     save_result("a_update.json", {
         "where": "4-core web machine, bpy module; tour crane, test_crane_a.step -> test_crane_b.step",
-        "update_seconds": round(secs, 2), "app_said": said,
-        "ids_lost_by_the_update": [k for k, v in lost.items() if v],
-        "records_after_the_update": {k: {"whose": r["whose"], "shown": r["says"]} for k, r in rows.items()},
-        "after_update_then_rename": {"whose": hole["whose"], "shown": hole["says"], "right": False,
-                                     "why": "the update dropped fr_joint_id, the rename changed the name: the joint "
-                                            "IS in the project. The id must survive the update (app change), or "
-                                            "every link must be resolved right after an update"}})
+        "today": out(today, False, "the update dropped fr_joint_id, the rename changed the name: the joint IS in the "
+                                   "project. The id must survive the update (app change), or every link must be "
+                                   "resolved right after an update"),
+        "ids_carried_through_the_update": out(carried, True, "found by its id under its new name"),
+        "carried_is": "emulated from outside (things_bpy.install_carry wraps reimport.update_model); the app change "
+                      "itself – the joint's and the cylinder's spec carry their id – is not built"})
+
+
+# ================================================================================================ repair round
+def test_a_take_back_waits_while_a_try_is_open_on_the_same_value(tmp_path):
+    """Repair round X1 / X2 (the independent tester): piece B's try holds a value for a moment. While it is open the
+    change list neither takes that value back nor applies another record on it – also not with ``force`` –, it says
+    why; after Reset (or Apply) of the try it does. Nothing is written by the refusal."""
+    import motions_bpy as M
+    sc, rv, _out = crane_run(tmp_path, skip=("Luffing cylinder",))
+    M.unregister()
+    M.forget()
+    M.register()
+    try:
+        first = J("Boom").rot_max
+        _run, r60 = one_value(rv, sc, "joint", J("Boom"), "rot_max", DEG(60), "Boom: highest angle 60°", apply=True)
+        _run, r50 = one_value(rv, sc, "joint", J("Boom"), "rot_max", DEG(50), "Boom: highest angle 50°")
+        M.open_try(sc, M.find_step(sc, "joint", "Boom"), "rot_max", DEG(80))
+        lines = len(rv.store.lines())
+        took = rv.take_back(r60["id"], force=True)
+        assert took["took_back"] == [] and took["says"] == "A try is open on this value – Apply or Reset it first"
+        res = rv.apply(r50["id"])
+        assert res.get("error") == "A try is open on this value – Apply or Reset it first"
+        assert len(rv.store.lines()) == lines                          # the two refusals wrote nothing
+        assert rv.record(r60["id"])["state"] == "applied" and rv.record(r50["id"])["state"] == "proposed"
+        M.reset_try(sc)
+        assert C.equal(J("Boom").rot_max, DEG(60), C.ANGLE)             # the try is gone, the record's value stands
+        assert row(rv, r60["id"])["whose"] == C.STANDS
+        took = rv.take_back(r60["id"])
+        assert took["took_back"] == [r60["id"]] and C.equal(J("Boom").rot_max, first, C.ANGLE)
+    finally:
+        M.unregister()
+        M.forget()
 
 
 # ================================================================================================ 4. lasting ids
@@ -851,22 +927,33 @@ def test_which_lasting_ids_survive_what(tmp_path):
     got = event("Update a saved scene, a pose, lead motions' rows; a joint's kind there and back", updates)
     assert not [k for k, v in got.items() if "LOST" in v], got       # (the copies made above are still there)
 
-    def update():
+    def update(to="test_crane_b.step"):
         sc = bpy.context.scene
         root = build.model_roots(sc)[0]
-        assert bpy.ops.fresing.import_step(filepath=os.path.join(tour.DATA, "test_crane_b.step"), quality="draft",
+        assert bpy.ops.fresing.import_step(filepath=os.path.join(tour.DATA, to), quality="draft",
                                            update_root=root.name) == {"FINISHED"}
         return {"the app said": sc.fresing.last_message[:200]}
-    got = event("model update (crane A -> B)", update)
+    try:
+        TB.remove_carry()                                           # the app as it is today
+        got = event("model update (crane A -> B), the app today", update)
+        TB.install_carry()                                          # the proposed change, emulated from outside
+        back = event("model update (crane B -> A), ids carried through it (emulated)",
+                     lambda: update("test_crane_a.step"))
+    finally:
+        TB.install_carry()
     assert "LOST, found by name" in got["joint"] and "LOST, found by name" in got["cylinder"]     # FINDINGS
     assert got["step"] == "kept" and got["part"] == "kept" and got["animation"] == "kept"
+    assert not [k for k, v in back.items() if "LOST" in v], back
     save_result("a_ids.json", {
         "where": "4-core web machine, bpy module; the tour's crane; events one after the other on one project",
         "ids": {"joint": "fr_joint_id on its motion helper", "step": "fr_step_id", "part / assembly": "fr_uid",
                 "the others": "the new fr_id (given when first linked)"},
         "table": table, "notes": notes,
-        "need_found_by_name_then_written_back": ["joint (after a model update)", "cylinder (after a model update and "
-                                                 "after cylinders.rebuild)"],
+        "need_found_by_name_then_written_back": ["joint (after a model update, as the app is today)",
+                                                 "cylinder (after a model update today, and after cylinders.rebuild "
+                                                 "– the carry does not cover a rebuild)"],
+        "with_ids_carried_through_the_update": "joint and cylinder kept (things_bpy.install_carry: emulated from "
+                                               "outside, not built in the app)",
         "need_two_things_one_id_handled": ["camera (Blender's duplicate)", "label (the app's paste of a model)"],
         "not_tried": ["a paste from ANOTHER project (the same code path as copy + paste here: the clipboard file)",
                       "mechanism (the tour's crane has none)"]})

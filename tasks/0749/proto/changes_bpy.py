@@ -171,19 +171,118 @@ class Finder:
             self._lists[key] = TB.things(self.scene, kind, inside)
         return self._lists[key]
 
-    def resolve(self, lk: dict, write: bool = False) -> dict:
+    def resolve(self, lk: dict, write: bool = False, confirm: bool = False) -> dict:
+        """``write`` + ``confirm``: the user said "yes, this is the one" – only then a thing found by its NAME gets
+        the link's id (rule L2b, repair round A10 / A12). The answer's ``by_name`` says a question is due."""
         inside = None
         if lk["kind"] == "step" and lk.get("in"):
-            r = self.resolve(lk["in"], write)
+            r = self.resolve(lk["in"], write, confirm)
             if r["thing"] is None:
                 return {"state": T.GONE, "thing": None, "name": lk.get("name", ""), "was": "", "says": r["says"],
-                        "write_id": False}
+                        "write_id": False, "how": "", "by_name": False}
             inside = r["thing"].ref
+            up = r.get("by_name", False)
+        else:
+            up = False
         r = T.resolve(self.things(lk["kind"], inside), lk)
-        if write and r["write_id"] and r["thing"] is not None:
+        r["by_name"] = bool(up or (r["thing"] is not None and r.get("how") == "name"))
+        if write and confirm and r["write_id"] and r["thing"] is not None:
             TB.give_id(lk["kind"], r["thing"].ref, wanted=lk["id"])
             r["thing"].id = lk["id"]
         return r
+
+
+NAME_ONLY = "Found by its name only – is this the {kind} the record means?"
+
+
+def name_only(lk: dict) -> str:
+    return NAME_ONLY.format(kind=C.KIND_WORDS.get(lk.get("kind"), "thing"))
+
+
+def try_on(scene, lk: dict, fld: str) -> str:
+    """'' or why this value may not be written now: piece B has a try open on it (X1 / X2)."""
+    import importlib
+    try:
+        M = importlib.import_module("motions_bpy")
+    except Exception:  # noqa: BLE001 – piece B is not there: no try can be open
+        return ""
+    fn = getattr(M, "try_on", None)
+    if fn is not None:
+        said = fn(scene, lk.get("kind", ""), lk.get("id", ""), lk.get("name", ""), fld)
+    else:                                           # until B has it: read the open try's own note on the scene
+        t = M.read_try(scene) if hasattr(M, "read_try") else None
+        th = (t or {}).get("thing") or {}
+        same = bool(t) and t.get("field") == fld and th.get("kind") == lk.get("kind") and (
+            (th.get("id") and th.get("id") == lk.get("id")) or th.get("name") == lk.get("name"))
+        said = "a try is open" if same else ""
+    return "A try is open on this value – Apply or Reset it first" if said else ""
+
+
+WATCHED = ("joint", "cylinder", "step", "animation", "lead")
+
+
+def all_values(scene) -> dict:
+    """Every value of the project's summary the change list knows (``C.FIELDS`` of every joint, cylinder, step,
+    animation and lead motion): {(kind, name, animation name or ''): {field: value}}. Read around every write, so a
+    record also knows what its write changed ELSEWHERE (repair round A2 / A6)."""
+    out = {}
+    for kind in WATCHED:
+        for t in TB.things(scene, kind):
+            ins = t.inside.name if getattr(t, "inside", None) is not None else ""
+            try:
+                out[(kind, t.name, ins)] = fields_now(scene, kind, t.ref)
+            except Exception:  # noqa: BLE001 – a thing half made or half gone: not a value to compare
+                continue
+    return out
+
+
+def changed_elsewhere(scene, was: dict, now: dict, but: tuple = ()) -> list:
+    """The values that differ between two ``all_values`` – without ``but`` = (kind, name, field) of the write itself.
+    Each: {"thing": Link, "field", "before", "now", "sort"} (the thing gets its lasting id here: it is linked now)."""
+    out = []
+    for key in was:
+        if key not in now:
+            continue
+        kind, name, ins = key
+        for fld, v0 in was[key].items():
+            if (kind, name, fld) == tuple(but) or fld not in now[key]:
+                continue
+            f = C.field(kind, fld)
+            if C.equal(v0, now[key][fld], f["what"]):
+                continue
+            inside = by_name(scene, "animation", ins) if ins else None
+            ref = by_name(scene, kind, name, inside)
+            if ref is None:
+                continue
+            out.append({"thing": TB.link_to(scene, kind, ref, inside), "field": fld, "before": v0,
+                        "now": now[key][fld], "sort": f["sort"]})
+    return out
+
+
+def put_also_back(scene, also: list) -> list:
+    """The settings a write changed elsewhere, written back to their ``before`` – only where the value is still the
+    one that write left (else it is someone's later value: it stays and is named). Poses are never put back."""
+    left = []
+    rows = [a for a in also if a.get("sort") != C.POSE and a.get("thing")]
+    rows.sort(key=lambda a: (a["field"] != "follows", a["field"] != "use_limits"))
+    for a in rows:
+        lk = a["thing"]
+        res = Finder(scene).resolve(lk)
+        if res["thing"] is None or res.get("by_name"):
+            left.append({"thing": lk, "field": a["field"], "why": "not found"})
+            continue
+        what = C.field(lk["kind"], a["field"])["what"]
+        now = read_field(scene, lk["kind"], res["thing"].ref, a["field"])
+        if C.equal(now, a["before"], what):
+            continue
+        if not C.equal(now, a["now"], what):
+            left.append({"thing": lk, "field": a["field"], "why": "changed since"})
+            continue
+        try:
+            write_field(scene, lk["kind"], res["thing"].ref, a["field"], a["before"])
+        except (RuntimeError, TypeError, ValueError) as exc:
+            left.append({"thing": lk, "field": a["field"], "why": str(exc)})
+    return left
 
 
 def by_name(scene, kind: str, name: str, inside=None):
@@ -482,16 +581,25 @@ class Review:
     def __init__(self, scene, store, who: str = "helper"):
         self.scene, self.store, self.who = scene, store, who
         self.log = []                       # what the last take-back did, in order (for the tests and the notes)
+        self.refused = {}                   # proposals refused in words: never written to the review folder
+        self.left_out = 0                   # lines of the folder this version could not read (at the last read)
 
     # ------------------------------------------------------------------ reading the folder
     def fold(self) -> tuple[dict, dict]:
-        return C.fold_records(self.store.lines())
+        runs, recs, self.left_out = C.fold_all(self.store.lines())
+        return runs, recs
+
+    def left_out_says(self) -> str:
+        """'1 line of a newer version left out' (or '') – the list shows it under its rows."""
+        return C.left_out_words(self.left_out)
 
     def records(self, run_id: str = "") -> list[dict]:
         _runs, recs = self.fold()
         return [r for r in C.order(recs) if not run_id or r["run"] == run_id]
 
     def record(self, rid: str) -> dict:
+        if rid in self.refused:
+            return self.refused[rid]
         return self.fold()[1][rid]
 
     def _set(self, rid: str, body: dict) -> dict:
@@ -518,10 +626,25 @@ class Review:
         out = []
         for rec in records:
             lk = rec["thing"]
+            if rec["op"] == "set":                  # A3 / A7: refused in words – nothing written anywhere
+                r0 = fnd.resolve(lk)
+                has = r0["thing"] is None or lk["kind"] in C.FIELDS or hasattr(r0["thing"].ref, rec["field"])
+                no = C.refusal(lk["kind"], rec["field"], rec["proposed"], known=has)
+                if no:
+                    rec.update(state="refused", error=no, asks=no, history=[{}])
+                    self.refused[rec["id"]] = rec
+                    out.append(rec)
+                    continue
             if rec["op"] != "make" or lk.get("id"):
-                res = fnd.resolve(lk, write=True)
+                res = fnd.resolve(lk)
                 ref = res["thing"].ref if res["thing"] is not None else None
-                if ref is not None:
+                if ref is not None and res.get("by_name"):
+                    # rule L2b: found by its name only – shown, never written through without a question
+                    rec["asks"] = name_only(lk)
+                    rec["by_name"] = True
+                    if rec["op"] == "set":
+                        rec["before"] = read_field(sc, lk["kind"], ref, rec["field"])
+                elif ref is not None:
                     inside = res["thing"].inside
                     rec["thing"] = TB.link_to(sc, lk["kind"], ref, inside, lk.get("field", ""))
                     lk = rec["thing"]
@@ -555,12 +678,15 @@ class Review:
         last = C.latest_for(known, lk["id"], rec["field"], lk["kind"])
         if last is not None:
             v = C.whose(now, last.get("before"), last.get("written"), what)
+            said = f"the helper wrote {C.show(last.get('written'), what)}"
+            if v == C.STANDS and last.get("yours"):
+                # A1: the value standing there is one HE chose (his pick "yours", or his own number at Apply)
+                v, said = C.YOURS, "you chose it yourself"
             if v == C.YOURS:
                 rec["state"] = "choose"
                 rec["meets"] = last["id"]
                 rec["candidates"] = [{"label": "yours", "value": now, "whose": "you",
-                                      "says": f"yours: {C.show(now, what)} (the helper wrote "
-                                              f"{C.show(last.get('written'), what)})"},
+                                      "says": f"yours: {C.show(now, what)} ({said})"},
                                      {"label": "proposed", "value": rec["proposed"], "whose": "helper",
                                       "says": f"proposed: {C.show(rec['proposed'], what)}"}]
             elif v == C.TAKEN_BACK:
@@ -578,46 +704,79 @@ class Review:
             rec["asks"] = f"you set this yourself: {C.show(now, what)}"
 
     # ------------------------------------------------------------------ apply (also with another value: A4)
-    def apply(self, rid: str, value=None, by: str = "", candidate: str = "") -> dict:
+    def apply(self, rid: str, value=None, by: str = "", candidate: str = "", confirm_link: bool = False) -> dict:
         """Write the record into the project with the app's own function and append what happened.
 
         ``value``: Apply with another value than the proposal (state ``changed``; ``proposed`` stays).
-        ``candidate``: the label of the candidate chosen (state ``choose``)."""
+        ``candidate``: the label of the candidate chosen (state ``choose``).
+        ``confirm_link``: the user said "yes, this is the one" for a thing found by its name only (rule L2b).
+        Refusals come back as {"error": words[, "asks": the question]} and write nothing into the project."""
         sc = self.scene
         rec = self.record(rid)
+        if rec.get("state") == "refused":
+            return {"error": rec["error"]}
         by = by or self.who
         lk = rec["thing"]
         body = {"by_who": by}
         t0 = time.perf_counter()
+        picked = None
         if candidate:
-            value = C.chosen(rec, candidate)["value"]
+            picked = C.chosen(rec, candidate)
+            value = picked["value"]
             body["chose"] = candidate
         if rec["op"] == "set":
-            res = Finder(sc).resolve(lk, write=True)
+            v = rec["proposed"] if value is None else value
+            no = C.refusal(lk["kind"], rec["field"], v)
+            if no:
+                return {"error": no}
+            res = Finder(sc).resolve(lk, write=True, confirm=confirm_link)
             if res["thing"] is None:
                 return {"error": res["says"]}
+            if res.get("by_name") and not confirm_link:
+                return {"error": name_only(lk), "asks": name_only(lk)}
+            busy = try_on(sc, lk, rec["field"])
+            if busy:                                           # X2: piece B has a try open on this very value
+                return {"error": busy}
             ref = res["thing"].ref
-            others = fields_now(sc, lk["kind"], ref)
+            was_all = all_values(sc)
+            now = read_field(sc, lk["kind"], ref, rec["field"])
             if not rec.get("wrote"):
-                body["before"] = others[rec["field"]] if rec["field"] in others else read_field(
-                    sc, lk["kind"], ref, rec["field"])
-            v = rec["proposed"] if value is None else value
+                if value is None and rec["state"] == "proposed" and not C.equal(now, rec.get("before"), rec["what"]):
+                    # A4: the value is no longer the one the proposal saw – someone changed it meanwhile. Whatever
+                    # the level: stop and ask, holding both
+                    ask = (f"This changed since it was proposed: now {C.show(now, rec['what'])} (it was "
+                           f"{C.show(rec.get('before'), rec['what'])})")
+                    self._set(rid, {"state": "choose", "asks": ask, "before": now, "candidates": [
+                        {"label": "yours", "value": now, "whose": "you", "says": f"now: {C.show(now, rec['what'])}"},
+                        {"label": "proposed", "value": rec["proposed"], "whose": "helper",
+                         "says": f"proposed: {C.show(rec['proposed'], rec['what'])}"}]})
+                    return {"error": ask, "asks": ask, "state": "choose"}
+                body["before"] = now
             written = write_field(sc, lk["kind"], ref, rec["field"], v)
             ref = Finder(sc).resolve(lk)["thing"].ref
-            after = fields_now(sc, lk["kind"], ref)
-            also = [{"field": k, "before": others[k], "now": after[k], "sort": C.field(lk["kind"], k)["sort"]}
-                    for k in others if k != rec["field"]
-                    and not C.equal(others[k], after[k], C.field(lk["kind"], k)["what"])]
-            body.update(written=written, wrote=True, also=also,
+            # everything the write changed – on this thing AND elsewhere (A2: a cylinder's mode rewrites its
+            # joint's limits): kept with the record, put back by its take-back
+            also = changed_elsewhere(sc, was_all, all_values(sc), but=(lk["kind"], res["thing"].name, rec["field"]))
+            for a in also:
+                if a["thing"]["kind"] == lk["kind"] and a["thing"].get("id") == lk.get("id"):
+                    a["same_thing"] = True
+            person = bool(by and by != self.who)
+            mine = (picked or {}).get("whose") == "you" or (value is not None and not candidate and person
+                                                            and not C.equal(written, rec["proposed"], rec["what"]))
+            body.update(written=written, wrote=True, also=also, yours=bool(mine),
                         state="applied" if C.equal(written, rec["proposed"], rec["what"]) else "changed")
+            if rec.get("asks") and rec["state"] == "choose":
+                body["asks"] = ""
             if lk["kind"] in ("joint", "cylinder") and lk.get("name") != ref.name:
                 body["thing"] = TB.link_to(sc, lk["kind"], ref)
         elif rec["op"] == "make":
             inside = None
             if lk["kind"] == "step":
-                r = Finder(sc).resolve(lk["in"], write=True)
+                r = Finder(sc).resolve(lk["in"], write=True, confirm=confirm_link)
                 if r["thing"] is None:
                     return {"error": r["says"]}
+                if r.get("by_name") and not confirm_link:
+                    return {"error": name_only(lk["in"]), "asks": name_only(lk["in"])}
                 inside = r["thing"].ref
             try:
                 ref = make(sc, lk["kind"], rec.get("how"), rec.get("spec"), inside, wanted_id=lk.get("id", ""))
@@ -626,10 +785,24 @@ class Review:
             link = TB.link_to(sc, lk["kind"], ref, inside)
             body.update(thing=link, wrote=True, written=True, before=False, state="applied",
                         parts=parts_of(sc, lk["kind"], ref), spec=None)
+            # put back after a take-back: what the take-back changed on OTHER things (A6: a joint the user made
+            # follow this one) goes back to how it was, and the thing's own values the helper set stand again (A9)
+            if rec.get("state") == "taken_back":
+                body["left"] = put_also_back(sc, rec.get("also_gone", []))
+                for r2 in self.fold()[1].values():
+                    t2 = r2["thing"]
+                    if (r2["op"] == "set" and r2["state"] == "taken_back" and t2["kind"] == lk["kind"]
+                            and t2.get("id") == link.get("id") and r2.get("gone_with") == rid):
+                        # the thing is back as it was when it went (its description kept every value): each of
+                        # its records is again what it was then – the list reads the values anyway
+                        self._set(r2["id"], {"state": r2.get("was_state") or "applied", "by_who": by, "gone_with": "",
+                                             "note": "back with its " + C.KIND_WORDS.get(lk["kind"], "thing")})
         else:                                       # remove
-            res = Finder(sc).resolve(lk, write=True)
+            res = Finder(sc).resolve(lk, write=True, confirm=confirm_link)
             if res["thing"] is None:
                 return {"error": res["says"]}
+            if res.get("by_name") and not confirm_link:
+                return {"error": name_only(lk), "asks": name_only(lk)}
             ref = res["thing"].ref
             body.update(spec=spec_of(sc, lk["kind"], ref), wrote=True, written=True, before=False, state="applied",
                         parts=parts_of(sc, lk["kind"], ref))
@@ -667,6 +840,11 @@ class Review:
                                   was_written=bool(rec.get("wrote")))
                 if not there and rec.get("state") == "taken_back":
                     verdict = C.TAKEN_BACK
+                elif (there and rec.get("state") == "taken_back" and rec.get("wrote")
+                      and C.equal(now, rec.get("written"), rec["what"])
+                      and not C.equal(now, rec.get("before"), rec["what"])
+                      and latest.get((lk["kind"], lk.get("id"), rec["field"]), rec["id"]) == rec["id"]):
+                    verdict = C.STANDS            # A9: its value stands again (the thing was put back with it)
                 elif (there and rec.get("wrote") and rec["state"] in C.STANDING
                       and latest.get((lk["kind"], lk.get("id"), rec["field"]), rec["id"]) != rec["id"]):
                     verdict = C.REPLACED
@@ -679,6 +857,10 @@ class Review:
                    "thing": lk, "name_now": res["name"], "was": res.get("was", ""), "field": rec["field"],
                    "state": rec["state"], "now": now, "whose": verdict,
                    "says": res["says"] if (verdict == C.GONE and res.get("says")) else C.says(rec, now, verdict)}
+            if there and res.get("by_name"):
+                row["by_name"] = True             # rule L2b: shown, with the doubt said
+                row["says"] += " – found by its name only (it may be another " + C.KIND_WORDS.get(lk["kind"],
+                                                                                                 "thing") + ")"
             out.append(row)
         return out
 
@@ -811,15 +993,20 @@ class Review:
         return out
 
     # ------------------------------------------------------------------ A3: take back one part
-    def take_back(self, rid: str, force: bool = False, by: str = "", _inner: bool = False) -> dict:
+    def take_back(self, rid: str, force: bool = False, by: str = "", _inner: bool = False,
+                  confirm_link: bool = False) -> dict:
         """The app's own opposite action from the stored ``before`` / ``spec`` – never Blender's undo.
 
         Returns {"hangs": what hangs on it (listed BEFORE anything runs), "says": the line for the user,
         "took_back": record ids in the order they went, "asks": '' or the question when the value is the user's}.
-        ``force``: the user said yes to that question."""
+        ``force``: the user said yes to that question. ``confirm_link``: he said "yes, this is the one" for a
+        thing found by its name only (rule L2b) – ``force`` alone never lets that through."""
         sc = self.scene
         by = by or self.who
         _runs, recs = self.fold()
+        if rid not in recs:
+            return {"hangs": [], "says": "nothing to take back", "took_back": [], "asks": "", "seconds": 0.0,
+                    "removed_yours": [], "order": []}
         rec = recs[rid]
         lk = rec["thing"]
         if not _inner:
@@ -830,12 +1017,18 @@ class Review:
             return dict(out, says="nothing to take back")
         t0 = time.perf_counter()
         fnd = Finder(sc)
-        res = fnd.resolve(lk, write=True)
+        res = fnd.resolve(lk, write=True, confirm=confirm_link)
         ref = res["thing"].ref if res["thing"] is not None else None
+        if ref is not None and res.get("by_name") and not confirm_link:
+            # A10 / A12: the id is gone and only the name fits – it may be another thing. Never without a question
+            return dict(out, asks=name_only(lk), says=name_only(lk))
         if rec["op"] == "set":
             if ref is None:
                 self._set(rid, {"state": "taken_back", "by_who": by, "note": res["says"]})
                 return dict(out, says=res["says"], took_back=[rid])
+            busy = try_on(sc, lk, rec["field"])
+            if busy:                                           # X1: also with force
+                return dict(out, says=busy, refused=busy)
             now = read_field(sc, lk["kind"], ref, rec["field"])
             newest = C.latest_map(recs).get((lk["kind"], lk.get("id"), rec["field"]), rid)
             if newest != rid and not _inner:
@@ -846,14 +1039,13 @@ class Review:
             if v == C.YOURS and not force:
                 return dict(out, asks=f"You changed this since ({C.show(now, rec['what'])}) – take back to "
                                       f"{C.show(rec.get('before'), rec['what'])} anyway?")
-            others = fields_now(sc, lk["kind"], ref)
+            was_all = all_values(sc)
             back = write_field(sc, lk["kind"], ref, rec["field"], rec["before"])
-            ref = Finder(sc).resolve(lk)["thing"].ref
-            after = fields_now(sc, lk["kind"], ref)
-            also = [{"field": k, "before": others[k], "now": after[k], "sort": C.field(lk["kind"], k)["sort"]}
-                    for k in others if k != rec["field"]
-                    and not C.equal(others[k], after[k], C.field(lk["kind"], k)["what"])]
-            self._set(rid, {"state": "taken_back", "by_who": by, "now": back, "also": also,
+            # A2: what the record's write had changed ELSEWHERE goes back too (settings only, and only where the
+            # value is still the one that write left)
+            left = put_also_back(sc, rec.get("also", []))
+            also = changed_elsewhere(sc, was_all, all_values(sc), but=(lk["kind"], res["thing"].name, rec["field"]))
+            self._set(rid, {"state": "taken_back", "by_who": by, "now": back, "also_back": also, "left": left,
                             "exact": C.equal(back, rec.get("before"), rec["what"]), "was_yours": v == C.YOURS})
             self.log.append(("set back", rec["title"]))
             out["took_back"].append(rid)
@@ -872,13 +1064,14 @@ class Review:
                 if h.get("silent") or h.get("as") == "value":
                     r2 = recs[h["record"]]
                     if h.get("silent"):                       # a value of the thing itself: it goes with the thing
-                        self._set(r2["id"], {"state": "taken_back", "by_who": by, "note": "its thing was taken back"})
+                        self._set(r2["id"], {"state": "taken_back", "by_who": by, "note": "its thing was taken back",
+                                             "gone_with": rid, "was_state": r2["state"]})
                     else:
-                        self.take_back(r2["id"], force=True, by=by, _inner=True)
+                        self.take_back(r2["id"], force=True, by=by, _inner=True, confirm_link=confirm_link)
                     out["took_back"].append(r2["id"])
                     out["order"].append(r2["id"])
                 elif h["record"]:
-                    sub = self.take_back(h["record"], force=True, by=by, _inner=True)
+                    sub = self.take_back(h["record"], force=True, by=by, _inner=True, confirm_link=confirm_link)
                     out["took_back"] += sub["took_back"]
                     out["removed_yours"] += sub["removed_yours"]
                     out["order"] += sub["order"]
@@ -892,8 +1085,12 @@ class Review:
             th = Finder(sc).resolve(lk)["thing"]              # the lists changed: look it up again
             ref, inside = th.ref, th.inside
             spec = spec_of(sc, lk["kind"], ref)
+            was_all = all_values(sc)
             remove(sc, lk["kind"], ref, inside)
-            self._set(rid, {"state": "taken_back", "by_who": by, "spec": spec})
+            # A6: what the removal changed on things that STAY (a joint the user made follow this one moves by
+            # itself now) is kept, so putting the thing back puts that back too
+            gone = changed_elsewhere(sc, was_all, all_values(sc))     # before = with the thing, now = without it
+            self._set(rid, {"state": "taken_back", "by_who": by, "spec": spec, "also_gone": gone})
             self.log.append(("removed", T.words(lk)))
             out["took_back"].append(rid)
             out["order"].append(rid)
@@ -977,7 +1174,7 @@ class Review:
             if why:
                 return {"applied": applied, "stopped_at": rec["id"], "why": why}
             res = self.apply(rec["id"])
-            if "error" in res:
+            if "error" in res:                    # refused in words, or A4's question: the run stops here
                 return {"applied": applied, "stopped_at": rec["id"], "why": res["error"]}
             applied.append(rec["id"])
         return {"applied": applied, "stopped_at": "", "why": ""}
@@ -993,7 +1190,10 @@ class Review:
             if why:
                 left.append({"record": rec["id"], "why": why})
                 continue
-            if "error" not in self.apply(rec["id"]):
+            res = self.apply(rec["id"])
+            if "error" in res:
+                left.append({"record": rec["id"], "why": res["error"]})
+            else:
                 applied.append(rec["id"])
         return {"applied": applied, "left": left}
 

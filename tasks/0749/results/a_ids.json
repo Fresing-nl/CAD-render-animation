@@ -119,12 +119,26 @@
    "label": "COPIED: two things, one id",
    "camera": "COPIED: two things, one id / kept"
   },
-  "model update (crane A -> B)": {
+  "model update (crane A -> B), the app today": {
    "joint": "LOST, found by name",
    "step": "kept",
    "part": "kept",
    "assembly": "kept",
    "cylinder": "LOST, found by name",
+   "lead": "kept",
+   "animation": "kept",
+   "scene": "kept",
+   "pose": "kept",
+   "group": "kept",
+   "label": "COPIED: two things, one id",
+   "camera": "COPIED: two things, one id / kept"
+  },
+  "model update (crane B -> A), ids carried through it (emulated)": {
+   "joint": "kept",
+   "step": "kept",
+   "part": "kept",
+   "assembly": "kept",
+   "cylinder": "kept",
    "lead": "kept",
    "animation": "kept",
    "scene": "kept",
@@ -163,24 +177,28 @@
     false
    ],
    "label ids": [
-    "39fc0476327e",
-    "a3c3cd84315e",
-    "39fc0476327e",
-    "a3c3cd84315e"
+    "2a8ff291ebd4",
+    "4509611ec8f0",
+    "2a8ff291ebd4",
+    "4509611ec8f0"
    ]
   },
   "Build animation + Stop": null,
   "save + reopen": null,
   "cylinders.rebuild (a cylinder's pins or lengths changed)": null,
   "Update a saved scene, a pose, lead motions' rows; a joint's kind there and back": null,
-  "model update (crane A -> B)": {
+  "model update (crane A -> B), the app today": {
+   "the app said": "Model updated: 19 parts kept, 1 new, 1 missing"
+  },
+  "model update (crane B -> A), ids carried through it (emulated)": {
    "the app said": "Model updated: 19 parts kept, 1 new, 1 missing"
   }
  },
  "need_found_by_name_then_written_back": [
-  "joint (after a model update)",
-  "cylinder (after a model update and after cylinders.rebuild)"
+  "joint (after a model update, as the app is today)",
+  "cylinder (after a model update today, and after cylinders.rebuild – the carry does not cover a rebuild)"
  ],
+ "with_ids_carried_through_the_update": "joint and cylinder kept (things_bpy.install_carry: emulated from outside, not built in the app)",
  "need_two_things_one_id_handled": [
   "camera (Blender's duplicate)",
   "label (the app's paste of a model)"
