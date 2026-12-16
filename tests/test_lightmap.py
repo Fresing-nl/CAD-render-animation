@@ -7,6 +7,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import lightmap as lm
 
 
@@ -414,17 +416,17 @@ def test_smooth_keeps_mask_apart():
 def test_unwrap_200k_triangles_fast():
     p, t = sphere(400, 251)
     assert len(t) >= 199_000
-    t0 = time.perf_counter()
+    t0 = steady.start()                                  # task 0745b: processor time, on the yardstick
     un = lm.unwrap(p, t)
-    dt = time.perf_counter() - t0
+    dt = steady.since(t0)
     print(f"unwrap sphere {len(t)} triangles: {dt:.2f} s, {un.charts} charts")
     assert dt < 5.0
     assert un.charts >= 6
     many = merge([box((0.1 + 0.01 * (i % 7), 0.2, 0.05), at=(i % 100, i // 100, 0), split=True)
                   for i in range(16_000)])
-    t0 = time.perf_counter()
+    t0 = steady.start()
     un2 = lm.unwrap(*many)
-    dt2 = time.perf_counter() - t0
+    dt2 = steady.since(t0)
     print(f"unwrap 16,000 boxes ({len(many[1])} triangles): {dt2:.2f} s, {un2.charts} charts")
     assert un2.charts == 6 * 16_000
     assert dt2 < 5.0

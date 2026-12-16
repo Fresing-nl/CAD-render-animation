@@ -14,9 +14,9 @@
   ]
  },
  "clash_on_the_way": {
-  "quick_fine_ms": 193.0,
-  "quick_ms": 510.0,
-  "full_check_s": 10.19,
+  "quick_fine_ms": 199.0,
+  "quick_ms": 525.2,
+  "full_check_s": 10.0,
   "quick_says": "Runs into something on the way: 'BOOM' goes 250 mm into 'BASE' at 35\u00b0 \u2013 and 8 more pairs",
   "quick_pairs": [
    [

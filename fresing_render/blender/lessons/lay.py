@@ -2,7 +2,7 @@
 (test_lay_lesson.step: a small carousel with a loading arm, an inlet chute, two tensioners, two deck rollers, the stern
 chute) ONE power
 cable is drawn from the carousel over every station into the sea, both tensioners grip it, a camera in the cut-away
-looks at the touch-down and a 10 s lay is built. 9 steps – the lay only (no pull-in, no quadrant: 0532g / 0532h).
+looks at the touch-down and a 10 s lay is built. 10 steps – the lay only (task 0532d: the bend and the pull along the cable last) (no pull-in, no quadrant: 0532g / 0532h).
 Task 0716: the lesson's model passes its own bend check (no red line at the end), steps 4 and 6 wait for their numbers,
 the camera comes before Build (Build keeps it) and shows ship, cable and seabed; a second camera "Whole lay".
 
@@ -500,7 +500,35 @@ def _queued(scene) -> bool:
     return any(j.kind == "STILL" for j in scene.fresing.queue)
 
 
-NEXT = ("Next: the bend radius (MBR) along the whole cable and the tension at each station come with a later update.")
+TRY_MBR = 1.5                           # m: a larger Min. bend typed to see the warning name the stations (task 0532d)
+OWN_MBR = 1.2                           # m: the cable's own, from its data sheet (10 × Ø 120)
+
+
+def _along(scene):
+    """4 Motion > Cables and paths > Along the cable: Min. bend 1.5 m typed (the warning names the stations under it,
+    the tightest first), then the cable's own 1.2 m."""
+    _active(scene, cable(scene))
+    for mbr in (TRY_MBR, OWN_MBR):
+        it = cable(scene)
+        it.mbr = mbr
+        bpy.context.view_layer.update()
+
+
+def _along_done(scene) -> bool:
+    it = cable(scene)
+    return it is not None and abs(float(it.mbr) - OWN_MBR) < 0.005
+
+
+def _along_why(scene) -> str:
+    it = cable(scene)
+    if it is None or float(it.mbr) <= 0.0:
+        return f"type the cable's own Min. bend from its data sheet: {OWN_MBR:g} m"
+    if float(it.mbr) > OWN_MBR:
+        return f"now type the cable's own {OWN_MBR:g} m back: nothing is red then"
+    return f"type {OWN_MBR:g} m: the cable's own Min. bend"
+
+
+NEXT = ("Next: the tensioners' pull as a curve over the lay comes with a later update.")
 
 LAY = lesson(Lesson(
     "lay", "Lay vessel: a cable from the carousel into the sea",
@@ -568,6 +596,17 @@ LAY = lesson(Lesson(
         Step("queue.still", "A Draft picture",
              "Picture quality Draft (Make), the playhead at the end, then Add > Current view (7 Render queue): a Draft "
              "picture of the stern and the touch-down waits in the queue.",
-             more=NEXT,
-             do=_still, done=_queued, told=lambda sc: NEXT),
+             do=_still, done=_queued),
+        Step("paths.along", "The bend and the pull along the cable",
+             "Open Along the cable (Cables and paths): every station from the carousel's inner turns to the "
+             f"touch-down, with its bend and its pull. Type Min. bend {TRY_MBR:g} m: the warning names the carousel's "
+             f"inner turns, the guide sheave and the inlet chute, the tightest first. Then type the cable's own "
+             f"{OWN_MBR:g} m.",
+             more="Min. bend is the cable's MBR from its data sheet; without it the app takes 10 × Ø. Every place "
+                  "the cable bends is checked over the whole lay – the turns still on the carousel too – and the "
+                  "eye shows the tightest in the view. The pull grows with the height the cable hangs from: it is "
+                  "largest at the top of the stern chute and falls to the pull at the touch-down. The tensioners "
+                  "hold the rest and share it evenly; friction is left out.",
+             parts=("CABLE COIL", "GUIDE SHEAVE", "INLET CHUTE"), do=_along, done=_along_done, why=_along_why,
+             told=lambda sc: NEXT),
     ]))

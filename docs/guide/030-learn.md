@@ -52,11 +52,12 @@ the cut), **Weather and time of day** and **Lay vessel** have a lesson now. The 
 lessons follow with later updates.
 
 <a id="learn-lay"></a>
-**Lay vessel** (9 steps) lays one power cable from a workboat: import the lay line, a turning joint for the loading
+**Lay vessel** (10 steps) lays one power cable from a workboat: import the lay line, a turning joint for the loading
 arm, the cable drawn from the carousel over the guide sheave and the inlet chute, through both tensioners and over the
 stern chute, the sea and the cable's end on the seabed (20 m deep, a 35 m layback you type), both tensioners gripping,
 a cable motor named Lay that pays out 2 m (12 m/min for 10 s), a camera under water that looks at the touch-down point
-with the sea cut away, Build & play and a Draft picture in the render queue. While it plays the carousel turns, the arm
+with the sea cut away, Build & play, a Draft picture in the render queue, and the tightest bend and the pull along the
+cable (a smallest bend typed from a data sheet names where the cable bends tighter). While it plays the carousel turns, the arm
 swings with the layers and the tensioners' tracks run with the cable. The model is the lay line alone (no quadrant):
 the import gives exactly what the lesson works on.
 

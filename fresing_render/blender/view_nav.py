@@ -14,6 +14,13 @@
   model outside Full access, Blender's Frame All in Full access.
 * Nothing is done while the view looks through a camera, a view is locked to an object or the 3D cursor, or its
   turn is locked (Blender's own navigation runs as before).
+* **A lost view heals itself** (task 0747): Blender keeps the view's matrix in 32-bit numbers, and a near clip that is
+  tiny next to the view's reach makes it impossible to invert – the view draws nothing and every wheel tick raised
+  "matrix does not have an inverse" (the owner's bug: a wheel tick back out close to a wall set the near clip to
+  0.01 mm, and 240 m out the view was gone). The near clip now never goes below ``core.clip_floor`` (a share of the
+  reach) at a wheel tick, a pan or a turn, and a view whose numbers are unusable anyway (``lost``: its matrix cannot be
+  inverted, a number is not a number, or a page window's empty place in a normal window) is put right by the wheel, a
+  turn or Home (``heal``): the clips set to what fits, or – when the place itself is lost – Show the whole model.
 
 **Big models:** one ray per event, through ``hover``'s part boxes only when they are up to date. When they are not
 (the model changed since) and they are quick to make (``BUILD_NOW_S``), they are made at the event; else a big model
@@ -28,6 +35,7 @@ the project.
 
 from __future__ import annotations
 
+import math
 import time
 
 import bpy
@@ -53,14 +61,155 @@ _KEYMAPS: list = []
 # the view under the pointer
 # ---------------------------------------------------------------------------
 
+def _region_under(context, event):
+    """(area, region) of the 3D view's main region under the mouse, or None (side panel, header, another editor)."""
+    from .ops_motion import _inside, over_panel
+    area = context.area
+    if area is None or area.type != "VIEW_3D" or over_panel(context, event):
+        return None
+    region = next((r for r in area.regions if r.type == "WINDOW" and _inside(r, event)), None)
+    if region is None or region.data is None:
+        return None
+    return area, region
+
+
 def _view_under(context, event):
-    """(area, region, rv3d, origin, direction) of the 3D view under the mouse, or None (side panel, header …)."""
+    """(area, region, rv3d, origin, direction) of the 3D view under the mouse, or None (side panel, header …, or a
+    view that cannot give a ray)."""
     from . import hover
     got = hover._region_ray(context, event)
     if got is None:
         return None
     region, origin, direction = got
     return context.area, region, region.data, origin, direction
+
+
+# ---------------------------------------------------------------------------
+# a lost view (task 0747)
+# ---------------------------------------------------------------------------
+
+LOST_PLACE = "The view was lost: showing everything again"
+LOST_CLIP = "The view was lost: its depth is put right again"
+_HEALS: list = []                   # what ``heal`` did, the last 20 (tests, the PC check)
+START_TURN = (0.7124, 0.4411, 0.2874, 0.4641)   # Blender's start view (front right, above): a lost turn's stand-in
+
+
+def _far_ok(window) -> bool:
+    """May this window's views look at the page windows' empty place (``ops_setup.FAR``)?"""
+    from . import ops_setup
+    return ops_setup.far_allowed(window)
+
+
+def lost(window, area, rv3d) -> str:
+    """Why this view's numbers are unusable: "" = they are fine (a wheel tick's normal case: one read of the matrix,
+    a few microseconds), "clip" = its matrix cannot be inverted but its place is real (the near clip is too small for
+    the reach), "place" = the place itself is lost (a number is not a number, the distance 0, or the page windows'
+    empty place in a normal window). A view through a camera is the camera's and never lost here."""
+    try:
+        if rv3d is None or rv3d.view_perspective == "CAMERA":
+            return ""
+        loc, rot, dist = tuple(rv3d.view_location), tuple(rv3d.view_rotation), float(rv3d.view_distance)
+    except (AttributeError, ReferenceError):
+        return ""
+    if not core.usable(loc + rot + (dist,)):
+        return "place"
+    from . import ops_setup
+    if loc == ops_setup.FAR and not _far_ok(window):
+        return "place"
+    try:
+        det = rv3d.perspective_matrix.determinant()
+    except (AttributeError, ReferenceError, ValueError):
+        return ""
+    if det != 0.0 and math.isfinite(det):
+        return ""
+    return "clip" if rv3d.is_perspective else "place"
+
+
+def floor_clip(space, rv3d) -> bool:
+    """Raise the near clip to ``core.clip_floor`` (and the far clip above it); True when a clip changed."""
+    if space is None or rv3d is None or not rv3d.is_perspective:
+        return False
+    near = core.clip_near_safe(space.clip_start, tuple(rv3d.view_location), tuple(rv3d.view_rotation),
+                               rv3d.view_distance)
+    changed = False
+    if near != space.clip_start:
+        space.clip_start = near
+        changed = True
+    if space.clip_end <= space.clip_start * 10.0:
+        space.clip_end = max(space.clip_start * 1000.0, 1000.0)
+        changed = True
+    return changed
+
+
+def _update(rv3d) -> None:
+    """The view's matrices worked out again now (Blender does it at the next draw; the event needs them at once)."""
+    try:
+        rv3d.update()
+    except (AttributeError, RuntimeError, ReferenceError):
+        pass
+
+
+def heal(context, area, region) -> str:
+    """Puts a lost view right (``lost``): "" when it was fine (nothing done), else what was done – "clip" (the clips
+    set to what fits the reach: the next event works as always) or "place" (Show the whole model – the model, else
+    the workshop or the terrain the Surroundings maker made, else everything)."""
+    rv3d = region.data if region is not None else None
+    why = lost(context.window, area, rv3d)
+    if not why:
+        return ""
+    space = area.spaces.active
+    if why == "clip":
+        floor_clip(space, rv3d)
+        _update(rv3d)
+        if not lost(context.window, area, rv3d):
+            _HEALS.append("clip")
+            del _HEALS[:-20]
+            area.tag_redraw()
+            return "clip"
+    # the place is lost (or the clips alone did not do it): a view that can be worked out, then the whole model
+    try:
+        if not core.usable(tuple(rv3d.view_location) + tuple(rv3d.view_rotation) + (float(rv3d.view_distance),)):
+            rv3d.view_rotation = START_TURN
+            rv3d.view_location = (0.0, 0.0, 0.0)
+            rv3d.view_distance = 15.0
+        elif tuple(rv3d.view_location) == _far_value() and not _far_ok(context.window):
+            rv3d.view_location = (0.0, 0.0, 0.0)
+            rv3d.view_distance = 15.0
+        from . import ui_header
+        if not ui_header.show_whole(context.scene, area, rv3d):
+            with context.temp_override(window=context.window, area=area, region=region):
+                bpy.ops.view3d.view_all(center=False)            # nothing to frame: what there is
+    except (AttributeError, RuntimeError, ReferenceError, TypeError, ValueError) as exc:
+        print("Fresing Render: the lost view was not shown whole:", exc)
+    floor_clip(space, rv3d)
+    _update(rv3d)
+    _HEALS.append("place")
+    del _HEALS[:-20]
+    area.tag_redraw()
+    return "place"
+
+
+def _far_value():
+    from . import ops_setup
+    return ops_setup.FAR
+
+
+def heals() -> list:
+    """What the last heals did ("clip" / "place"), oldest first (tests, the PC check)."""
+    return list(_HEALS)
+
+
+def _healed(op, context, event):
+    """A lost view under the mouse is put right first (task 0747): None when it was fine, else the operator's answer
+    (the event is used up, a quiet line at the bottom says so)."""
+    got = _region_under(context, event)
+    if got is None:
+        return None
+    did = heal(context, *got)
+    if not did:
+        return None
+    op.report({"INFO"}, LOST_PLACE if did == "place" else LOST_CLIP)
+    return {"FINISHED"}
 
 
 def pointer_on() -> bool:
@@ -276,8 +425,11 @@ def pivot_step(scene, depsgraph, rv3d, origin, direction, zoom_in: bool = False,
         rv3d.view_location = loc
         rv3d.view_distance = dist
         changed = True
-    if space is not None and not ortho and got is not None:
-        near = core.clip_near_lower(space.clip_start, dist)
+    if space is not None and not ortho:
+        near = core.clip_near_lower(space.clip_start, dist) if got is not None else space.clip_start
+        # task 0747: never below the floor of the view's reach (a near clip lowered close to a wall comes back up as
+        # the eye goes out; a tiny one made the view's matrix impossible to invert)
+        near = core.clip_near_safe(near, loc, rot, dist)
         if near != space.clip_start:
             space.clip_start = near
     return changed
@@ -322,7 +474,14 @@ class FRESING_OT_view_pivot(bpy.types.Operator):
     def invoke(self, context, event):
         _S["last"] = time.perf_counter()
         _S["events"] += 1
-        got = _view_under(context, event)
+        try:
+            healed = _healed(self, context, event)
+            if healed is not None:
+                return healed
+            got = _view_under(context, event)
+        except (AttributeError, ReferenceError, RuntimeError, ValueError) as exc:   # never an error box (task 0747)
+            print("Fresing Render: the view under the mouse was not read:", exc)
+            return {"PASS_THROUGH"}
         if got is None:
             return {"PASS_THROUGH"}
         area, _region, rv3d, origin, direction = got
@@ -350,7 +509,14 @@ class FRESING_OT_view_turn(bpy.types.Operator):
     def invoke(self, context, event):
         _S["last"] = time.perf_counter()
         _S["events"] += 1
-        got = _view_under(context, event)
+        try:
+            healed = _healed(self, context, event)
+            if healed is not None:
+                return healed
+            got = _view_under(context, event)
+        except (AttributeError, ReferenceError, RuntimeError, ValueError) as exc:   # never an error box (task 0747)
+            print("Fresing Render: the view under the mouse was not read:", exc)
+            return {"PASS_THROUGH"}
         if got is None:
             return {"PASS_THROUGH"}
         area, region, rv3d, origin, direction = got
@@ -385,6 +551,10 @@ class FRESING_OT_view_turn(bpy.types.Operator):
                 self._apply(context, xy)
             return {"RUNNING_MODAL"}
         if event.type == "MIDDLEMOUSE" and event.value == "RELEASE":
+            try:
+                floor_clip(self._area.spaces.active, self._rv3d)    # task 0747: the turn moved the eye
+            except (AttributeError, ReferenceError):
+                pass
             return {"FINISHED"}
         if event.type in ("ESC", "RIGHTMOUSE") and event.value == "PRESS":
             try:
@@ -430,6 +600,12 @@ class FRESING_OT_view_home(bpy.types.Operator):
     bl_options = {"INTERNAL"}
 
     def invoke(self, context, event):
+        try:
+            healed = _healed(self, context, event)          # task 0747: a lost view first, in Full access too
+        except (AttributeError, ReferenceError, RuntimeError, ValueError):
+            healed = None
+        if healed is not None:
+            return healed
         if not lock.keys_quiet():
             return {"PASS_THROUGH"}              # Full access: Blender's own Home (Frame All)
         _S["last"] = time.perf_counter()

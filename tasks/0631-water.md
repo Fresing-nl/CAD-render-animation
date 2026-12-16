@@ -264,18 +264,56 @@ The owner draws a pond or a river, fills a lake, picks and changes them on the O
 
 ## Done when
 
-- [ ] Draw a pond (clicks, Enter closes, Esc cancels), Draw a river (clicks along its way, Enter ends), Fill a lake
+- [x] Draw a pond (clicks, Enter closes, Esc cancels), Draw a river (clicks along its way, Enter ends), Fill a lake
       (click a hollow); each change ONE undo step (`ops_panels.undo_step`, no UNDO flag on the modal).
-- [ ] The list of bodies; the picked one's level, depth, width, banks; a lake's level by field and by dragging its edge
+- [x] The list of bodies; the picked one's level, depth, width, banks; a lake's level by field and by dragging its edge
       (owner question 1); warnings on a row that is always there (the panel stays still).
-- [ ] The page names where the sea is and opens Background & surroundings (L6).
-- [ ] Tooltips for every button and setting (`tools/tooltip_report.py`).
-- [ ] Real-app test: draw a pond and a river, fill a lake, undo, redo (simulated clicks).
-- [ ] Report filled in.
+- [x] The page names where the sea is and opens Background & surroundings (L6).
+- [x] Tooltips for every button and setting (`tools/tooltip_report.py`).
+- [x] Real-app test: draw a pond and a river, fill a lake, undo, redo (simulated clicks).
+- [x] Report filled in.
 
 ## Not in this task
 
 `maker_water.py` (0631b: call its names from `WATER-API.md`); the function list, tour, PC check, guide (0631d).
+
+## Report (0631c)
+
+**What changed** (no version – 0631d brings the version, CHANGELOG and release, as 0631a / 0631b did):
+- `blender/ops_maker_water.py` (new): plain functions `draw_pond`, `draw_river`, `fill_lake`, `set_level`, `change`,
+  `remove`, `dragged_level`, `field_set` on 0631b's `maker_water` (its file not changed); four operators – **Draw a pond**
+  (clicks, the line closes at Enter or a click on the first point, Backspace takes the last point back, Esc / right click
+  cancels), **Draw a river** (clicks downstream, Enter ends), **Fill a lake** (one click in a hollow: it fills to 75 % of
+  the hollow's spill height; a hill top is refused in words), **drag a lake's / pond's level** (mouse up / down, the spill
+  read once at the press, never per mouse move; Esc puts it back), pick and Remove. The modal tools have no UNDO flag and
+  push ONE `ops_panels.undo_step` per change ("Draw a pond", "Draw a river", "Fill a lake", "Water level"); Ctrl+Z while
+  points are pending is swallowed. A line + dots drawn while clicking.
+- `blender/ui_maker_water.py` (new): the Water step (step 7 of the Outdoor tab) – three tool buttons, the list of bodies
+  (name · level, a river its length and fall), the picked one's level (a river: "Level at its start", shifts all),
+  depth, width, More: bank, berm, dig; the sea row (always there: "Sea: yes / none" + a button that opens 5 Scene & Render
+  > Background & surroundings; More says where the sea stands); one message row that is always drawn (the last refusal,
+  else the first warning, else "No problems"; More lists the rest) – the panel stays still.
+- `ui_maker_outdoor.py`: `STEPS` + `draw_steps` – a built later step draws in its own box, the rest stay greyed.
+- `props.py` (additive): `FRMaker.water_pick` and six get / set fields of the picked body (`water_level`, `_depth`,
+  `_width`, `_bank`, `_berm`, `_dig`), unit twins for the lengths; `fields.json` recorded, the seven marked "derived".
+- Tests: `tests/test_maker_water_step.py` (22: the functions, refusals, the fields, the drag, the page drawn, the modal
+  driven with events, tooltips); real-app `tools/ui_test_maker_water.py` (14 checks: a pond by clicks + Backspace + Enter,
+  Ctrl+Z / Ctrl+Shift+Z in the view, a river by 3 clicks, a lake refused on a hill top then filled in a hollow, undo /
+  redo, a level typed).
+
+**Tested here (4-core web machine):** the new tests + `test_ops_maker_terrain`, `test_units_fields`, `test_compat_fields`
+(145 passed); the real-app test 14 / 14 (35 s), twice; `tooltip_report.py --strict` clean.
+**Runs:** 3. The first `[full run]` (49652960806) was red in one piece from this task: `test_colour_inventory`
+wanted the two new files classified (the click line has its own dark under-line; the page only the theme's alert) –
+rows added. The second `[full run]` (49671857748) green, ~2.5 h while GitHub was short of runners. The landing run after
+the claim (no version, 49702313503, lane) green; one conflict settled in `props.py` (0625a's `FRMaker.source` beside the
+water fields, both kept). Fast-forwarded to `main` at a89474a69 (with the queue lines that came in meanwhile).
+`test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (0631b's) fails on this web machine on plain
+`main` too (`undo_core`); it passed on GitHub – not touched here.
+
+**Not done / open:** the lake's level is dragged with its button next to the level field (press, move the mouse
+up / down, release), not by grabbing the shore line in the view. No independent tester (the brief did not ask; the change is UI on 0631b's tested core). The stamps'
+own settings in `fields.json` are 0631d's. The function list, tour stop, PC-check line and guide are 0631d's.
 
 ---
 

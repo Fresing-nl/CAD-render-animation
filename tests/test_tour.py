@@ -38,7 +38,7 @@ def test_every_stop_is_complete():
     assert groups == sorted(groups, key=tour.GROUPS.index)
     assert set(groups) == set(tour.GROUPS)
     for ts in tour.SETS.values():
-        assert ts.models or ts.id == "liquid_lab", ts.id             # (task 0347: rigs of its own, no model)
+        assert ts.models or ts.id in ("liquid_lab", "multi_lift"), ts.id   # (0347: rigs of its own; 0613a: the lifting library)
         assert all(os.path.isfile(m) for m in ts.models), ts.id
         # the title names its project file: nothing Windows (or GitHub's artifacts) refuses in a file name
         assert not set(ts.title) & set(':\\/*?"<>|'), ts.title
@@ -181,7 +181,7 @@ SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine"
                "fine_sea": 13.0, "props": 3.3, "operator": 4.0, "people": 4.0, "weather": 8.4, "house": 2.0,
                "mesh": 2.4, "import": 2.1, "painted": 2.7, "leave_out": 3.0, "lifting": 8.8, "crane_setup": 5.3,
                "lifting_make": 9.1, "place": 2.0, "copy": 2.0, "from_project": 3.7, "paste_across": 3.5,
-               "basics": 0.7, "crane": 2.8, "sits_on": 1.0}
+               "basics": 0.7, "crane": 2.8, "sits_on": 1.0, "multi_lift": 7.0}
 
 
 def _piece(i):

@@ -1022,7 +1022,11 @@ def test_a_bend_tighter_than_the_smallest_bend_warns(rope):
     text = "bends tighter than its smallest bend (MBR 300 mm) at 'SHEAVE 2': 180 mm"
     assert paths.status(sc, cable(sc)) == (text, "WARN")
     r = animation.bake(sc, run_step(sc, 1.0))
-    assert r["warnings"] == [f"Cable 'Wire rope' {text}"]
+    # task 0532d: the tightest first, then the other stations under the MBR in one line along the cable – the drum's
+    # inner turns (R 257 mm) are checked too once an MBR is typed
+    assert r["warnings"] == [f"Cable 'Wire rope' {text}",
+                             "Cable 'Wire rope' also bends tighter than its smallest bend at 'WIRE ON DRUM' (R 257 mm)"
+                             " and 'SHEAVE 1' (R 250 mm)"]
     cable(sc).mbr = 0.19
     assert "'SHEAVE 2'" in paths.status(sc, cable(sc))[0]
     cable(sc).mbr = 0.17
@@ -1337,7 +1341,7 @@ def test_a_cable_that_stays_as_drawn(rope):
     stepped = paths._STATE["steps"]
     r = animation.bake(sc, sc.fresing.animations[paths.TEST_ANIMATION])
     it = cable(sc)
-    assert paths._STATE["steps"] == stepped and not it.moving and len(r["warnings"]) == 1
+    assert paths._STATE["steps"] == stepped and not it.moving and len(r["warnings"]) == 2    # (+ "also at", 0532d)
     assert it.part.modifiers[paths.MOD].node_group.name == paths.TREES[False]
     sc.frame_set(76)
     update()

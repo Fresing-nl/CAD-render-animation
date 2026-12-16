@@ -6,7 +6,7 @@
 On the **Workshop** tab the maker builds the hall round your machine: walls, roofs, floor, doors and windows, columns
 and lamps. It is scenery – it never moves and is never part of the clash check. One workshop per project. The line
 under step 1 always says how the building stands: **No workshop yet**, **No problems.** or the first problem in words
-(a wall too short for its door, a room too small) with "(and 2 more)"; step 8 lists them all.
+(a wall too short for its door, a room too small) with "(and 2 more)"; step 10 lists them all.
 
 **Simple** – the quickest way: **Start from** A rectangle, type **Width**, **Depth** and **Eaves** (the height of the
 walls), pick the **Roof** (flat, pitched, mono-pitch) and how many **Doors**, tick **Overhead crane** if the hall should have

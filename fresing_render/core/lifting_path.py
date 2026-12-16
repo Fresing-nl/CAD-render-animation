@@ -56,7 +56,8 @@ def _xy_m(x: float, y: float) -> str:
     """A place in plan (m) written "({x:.2f}, {y:.2f}) m"."""
     ch = units.current()
     sep = "; " if ch.sign == "," else ", "                  # "(1,23; −2,50) m": the comma is the decimal sign
-    return f"({ut.number(x, 'distance', 2)}{sep}{ut.number(y, 'distance', 2)}) {ch.unit('distance').word}"
+    u = ch.unit("distance")                                 # feet + inches carry their own marks (task 0705)
+    return f"({ut.number(x, 'distance', 2)}{sep}{ut.number(y, 'distance', 2)})" + ("" if u.key == "ft_in" else f" {u.word}")
 
 
 def _kpa(pa: float) -> str:
@@ -226,19 +227,19 @@ def outrigger_row(items, a: float, b: float, centre, mat, allowable_pa, limits: 
     i = max(range(4), key=lambda k: d["reactions"][k])
     rmax = d["r_max"]
     row.measure = lifting.force_t(rmax)
-    row.value = ut.t(lifting.force_t(rmax), 1)
+    row.value = ut.tf(lifting.force_t(rmax), 1)
     lifted = f" One outrigger is unloaded ({names[d['lifted']]} lifts)." if d.get("lifted") is not None else ""
     if d.get("pressure") is None:
         row.limit = "no allowable entered"
-        row.words = (f"Outrigger {names[i]} carries {ut.t(lifting.force_t(rmax), 1)} – the ground pressure is not "
+        row.words = (f"Outrigger {names[i]} carries {ut.tf(lifting.force_t(rmax), 1)} – the ground pressure is not "
                      f"checked: enter the allowable ground pressure.")
         if d.get("lifted") is not None:
             row.words += f"{lifted[:-1]} – amber."
         return row
     p = d["pressure"]
-    row.value = f"{_kpa(p)} ({ut.t(lifting.force_t(rmax), 1)})"
+    row.value = f"{_kpa(p)} ({ut.tf(lifting.force_t(rmax), 1)})"
     row.limit = f"{_kpa(allowable_pa)} entered"
-    row.words = (f"Outrigger {names[i]} carries {ut.t(lifting.force_t(rmax), 1)}: {_kpa(p)} on {mat_words}, "
+    row.words = (f"Outrigger {names[i]} carries {ut.tf(lifting.force_t(rmax), 1)}: {_kpa(p)} on {mat_words}, "
                  f"{_pct(r.use)} of the {_kpa(allowable_pa)} entered – {_limit_words(r.status, limits.ground)}."
                  f"{lifted}")
     return row

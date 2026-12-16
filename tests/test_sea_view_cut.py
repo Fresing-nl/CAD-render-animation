@@ -242,6 +242,17 @@ def test_cost_of_the_view_cut(scene):
     _build(scene, True)
     obs = [ob for role in ("sea", "hull_foam", "seabed", "stones") for ob in _env(role)]
     mods = [ob.modifiers[MOD] for ob in obs]
+    # task 0745b: what keeps it cheap is counted, not clocked – the waves move the sea and its hull foam at every
+    # frame, so their cut is the Stored way: one stored offset per point, one sum per point a frame (the module's
+    # text: the per-point Live way was +2.3 ms here). The clock could not tell the two apart (1 ms of a 9 ms update
+    # on the update's threads: 7 – 15 % Stored, 13 – 20 % Live on the web machine, more beside busy neighbours).
+    moving = _env("sea") + _env("hull_foam")
+    assert moving
+    for ob in moving:
+        m = ob.modifiers[MOD]
+        assert getattr(m.properties.inputs, sea_view_cut._ids(m)["Way"]).value == sea_view_cut.STORED, ob.name
+        att = ob.data.attributes.get(sea_view_cut.ATTR)
+        assert att is not None and att.domain == "POINT" and len(att.data) == len(ob.data.vertices), ob.name
     deps = bpy.context.evaluated_depsgraph_get()
     best = {True: 1e9, False: 1e9}
     for rep in range(8):
@@ -259,7 +270,9 @@ def test_cost_of_the_view_cut(scene):
                 t += time.perf_counter() - t0
             best[state] = min(best[state], t / 20 * 1000)
     print(f"view cut: {best[True]:.2f} ms with, {best[False]:.2f} ms without")
-    assert best[True] - best[False] < 1.5
+    # and a coarse bound on the clock, as a share of the update without the cut measured beside it (a busy runner
+    # slows both): a copy of the mesh at every frame (0.2.153, or the Exact way on the sea: 57 x) is far above it
+    assert best[True] < 1.5 * best[False], best
 
 
 @pytest.mark.parametrize("detailed", [False, True])

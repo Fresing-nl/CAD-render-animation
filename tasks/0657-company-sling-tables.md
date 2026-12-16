@@ -119,7 +119,7 @@ min – GitHub gave ~7 runners at a time that evening). Catch-up of 0.2.573 gree
 
 # 0657b – Company sling tables: in the gear window
 
-**Who:** worker · **Status:** waits for 0657a and 0655's window piece · **Branch:** `task/0657b-sling-tables-window`
+**Who:** worker · **Status:** done (0.2.586, 16 Dec) · **Branch:** `claude/task-0657b-cad-render-kc281y`
 **Model:** Opus · effort Medium · **Area:** NEW `blender/sling_tables.py`; `ops_gear.py`, `ui_gear.py`, `gear_nodes.py`
 (stamp on drop), `lifting.py` (`by_kind`), `lifting_rig.py` (`_mat`), the plan's gear list line
 
@@ -147,6 +147,49 @@ plan, and a newer version of the table is offered with one button.
 ## Not in this task
 
 The table window (0657c); the end node's own colour dot (Q6, only if the owner says yes).
+
+## Report (0657b)
+
+**What changed:**
+- NEW `blender/sling_tables.py`: the tables = the lifting library's `sling_standard` items (refused ones left out),
+  each with its folder's level; `in_use()` by the setting **`sling_table`** (a `PREFS` StringProperty, so it is kept in
+  `fresing_settings.json` and a set-up file's `settings` can set it; "" = Automatic); `stamp_node`, `new_numbers` /
+  `stamp_new` (strip, Shift+A, cards), `newer_line` / `use_newer`, `size_words`, `from_line`.
+- **Words page** (`ui_gear.draw_sling`): for a selected round / web sling `Size [3.2 t · blue · 62 mm ▾]  Length
+  [3 m ▾] ✎` and one grey line that is always there ("From: Example Lifting Ltd slings v3" / "From: EN 1492 colour
+  code (built-in)" / "EN 1492 colour code – pick a size from …", plus "· 2.5 m is not in your list" – Q3); the newer
+  line + **Use the new one** at the bottom of the box. Client view: greyed, the operators refused.
+- **Operators** (`ops_gear.py`, one undo step each): `fresing.gear_leg_set` (size or a listed length),
+  `fresing.gear_leg_length` (a typed length, a props popup – `fr_form = "popup"`, frozen list +1),
+  `fresing.gear_slings_use_newer`; menus `FRESING_MT_gear_sling_size` / `_length`.
+- **New slings:** a strip piece / Shift+A takes the company table's Default row (Q4: marked, else 2 t or the nearest);
+  a card's slings keep their WLL when the table has it, else the nearest row. With the built-in table nothing new is
+  stamped (the look is EN's by WLL, as before). A sling from the library (`ref`) is never stamped.
+- `lifting_rig._mat`: round **and web** legs in one shade per EN colour (`sling_standard.NAMES`) or the company's hex –
+  this finishes Q5 for straight legs; a set whose legs are web slings was drawn as a steel chain, now as textile in its
+  colour (`_legs_are_web`; `gear_points.as_gear` gives a web leg its colour too – the rating is unchanged).
+- Plan's gear list (`lifting_gear_list.label`): "Round sling, blue – Example Lifting Ltd slings" for a stamped sling.
+- `lifting.by_kind`: tables under "Sling colours and sizes", never "Your own equipment" (L3).
+
+**Tested:** `tests/test_sling_tables.py` 17 tests (bpy module, a cube load): the table in use and the setting, a
+refused table left out, size and length stamped (rating reads only WLL / length), a typed length off the list, a WLL the
+table lacks refused in words, the strip's Default row (unmarked → 2 t, marked → 3.2 t), the built-in stamps nothing new,
+the cards, a newer table changes nothing by itself and Use the new one restamps (a WLL that left the table kept), save →
+reopen **without the company folder** → the same look and Rigging colour, the straight legs' material, the gear list
+line, tooltips / undo flags / Client view refusals, the words page's draw (a stand-in layout). Locally with the
+neighbouring files (gear window, nodes, points, words, wrap, rigging, library, gear list, plan, settings, form window,
+Client view, registration, colour inventory): 577 passed. Undo with real clicks and the pictures: 0657d's real-app test.
+
+**Runs (2 + 1 re-run):** `[full run]` green first time (49685290886; 105 min – GitHub was short of runners). Queued
+~4.5 h for the claim (13 tasks). The land step's merge had one conflict (`tests/test_client_view_frozen.py`: 0733's two
+popups beside this task's one – settled, 28 popups), so the land run was full (49741420261): red only in 0733's
+`test_client_pin.py::test_the_stored_value_is_a_salted_hash_never_the_digits` – a random 64-digit hex digest
+contained "4821" by chance (~1 in 1,000 runs; the test asserts it never does) – one "re-run failed jobs" green.
+**For the lead:** that assert is a flake by design; it should compare against a digest made with a known salt.
+
+**Open:** 0657c – the table window and the Settings row for `sling_table` (the key is declared here: 0657c must not
+declare it again); 0657d – tour stop, PC check, guide, real-app test (Ctrl+Z of the Size row), pictures. Lengths are
+shown in m (the units presets of 0536c are not applied to the Size / Length rows).
 
 ---
 

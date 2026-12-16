@@ -1,9 +1,9 @@
 {
  "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
- "in_turn_ms_for_two": 377.6,
+ "in_turn_ms_for_two": 369.7,
  "each_ms": [
-  193.8,
-  183.7
+  176.6,
+  193.0
  ],
  "A": {
   "words": "Boom highest angle 30\u00b0",

@@ -656,6 +656,8 @@ SLEW = "VESSEL: DECK CRANE: Slew"
 HOOK = "VESSEL: DECK CRANE: Hook lower"
 CRANE_SPOOL = "Crane hoist"
 CRANE_WIRE = "Crane hoist wire"
+CRANE_WIRE_MBR = 0.2                    # m: the hoist wire's smallest bend, as typed from a data sheet (task 0532d: the
+                                        # drum's inner turns, R 0.22 m, are tighter than the 10 x Ø default of 0.28 m)
 CRANE_TRAVEL = "DECK CRANE: Hoist wire travel"
 
 
@@ -716,6 +718,7 @@ def crane_hoist(d: Demo):
     item = paths.add_cable(sc, CRANE_WIRE, joint=CRANE_TRAVEL)
     with paths._quiet(item):
         item.look = "ROPE"
+        item.mbr = CRANE_WIRE_MBR           # task 0532d: its drum's inner turns (R 0.22 m) are checked too
     item["look_was"] = "ROPE"
     paths.read_cad(sc, item, wire_part)
     spool.add(sc, "DRUM", drum, CRANE_WIRE, coil=on_drum, name=CRANE_SPOOL)

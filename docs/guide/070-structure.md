@@ -48,6 +48,24 @@ shows, never one beside it or behind it, also when you click the same spot many 
 While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
 to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
 
+<a id="pick-from-list"></a>
+#### Pick from list (Alt+click)
+
+For a part hidden behind another one, or a level in between: **Alt+click** the spot.
+
+1. A small list opens by the pointer. At the top: the **levels** of the part under the pointer, from the whole model
+   down to that part (a dot shows what is picked now). Below **Behind it, front to back**: the parts behind it on the
+   same line of sight, each with the sub-assembly it is in.
+2. **Rest the pointer on a row**: its parts light up in the view, with a label that says how many. The top row (the
+   whole model) shows nothing – everything would light up.
+3. **Click a row** to pick it: a level is selected as a click selects it (the part under the pointer active, the row
+   **Pick** follows); a part behind is selected **alone**. **Up / Down** and **Return** work too.
+4. **Esc**, a right-click or a click outside the list closes it; nothing changes. **Ctrl+Z** closes it and undoes.
+
+No Alt+click (Blender's "Emulate 3 Button Mouse" uses it to turn the view, or on a touchpad)? **Right-click** the part
+and choose **Pick from list…** – the same list opens at that spot. On a very big model a whole deck can take a moment
+(up to about half a second) to light up. In the Client view a row selects nothing; Measure takes that part.
+
 <a id="pick-row"></a>
 ### The level row, the breadcrumb and Page Up / Page Down
 
@@ -243,6 +261,12 @@ the deck machine, the hull – in projects of their own and put them together he
 4. Click **Add**. The models are selected and **Move / turn** opens: type where they go, or use **Move by**. The
    window's last line says what came along and what was left out. **Ctrl+Z** takes it all away again in one step.
 
+- **Workshops** (made in the Surroundings maker): under the recent projects, **Saved workshops** lists the workshops
+  saved in your Surroundings folders (Mine, Department, Company) with a small picture from above; and a picked project
+  that has a workshop shows a row **Workshop · 2 rooms · 40.0 × 22.0 m …** under its models. Tick it like a model.
+  **Beside what is there** ticked puts the workshop round the machine; off, it keeps its own place. When this project
+  has a workshop already, choose **Replace it** or **Add to it** (a hall built onto the side shares its wall) just above
+  **Add**. Models and workshop come in together, in one Ctrl+Z step; the machine never moves.
 - **Only what you ticked comes in.** The other project's other models never enter this one, so bringing one module
   into a big ship takes seconds, not minutes.
 - **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The

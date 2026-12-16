@@ -198,6 +198,12 @@ def objects(scene) -> tuple[list, list]:
     marks = [ob for ob in scene.objects
              if decals.is_decal(ob) and ob.type == "MESH" and _visible(ob) and ob.data is not None
              and len(ob.data.polygons) and ob.data.uv_layers]
+    # task 0613a: what the lifting tools draw for a lift – a load made as a box, the reeved rope's sheaves and drum –
+    # goes on the page as parts (they ride on the crane's joints / the multi-crane hang like any part)
+    have = set(parts)
+    parts += [ob for ob in scene.objects
+              if ob not in have and ob.type == "MESH" and _visible(ob) and ob.data is not None and len(ob.data.polygons)
+              and (ob.get("fr_load_box") or ob.get("fr_reeved")) and not ob.modifiers]
     from . import ops_screen_video             # task 0579b3: a screen goes on the page like a decal (its still)
     marks += ops_screen_video.web_objects(scene)
     return parts, marks

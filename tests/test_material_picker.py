@@ -8,6 +8,8 @@ import shutil
 
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import material_files as F
 from fresing_render.core import materials_lib as ML
 
@@ -365,10 +367,11 @@ def test_window_draws_quickly_with_every_material(scene):
 
     ctx = bpy.context
     UI.draw_window(Any(), ctx)                       # the first one loads the pictures
-    t0 = time.perf_counter()
-    for _ in range(5):
-        UI.draw_window(Any(), ctx)
-    each = (time.perf_counter() - t0) / 5
+    def five():
+        for _ in range(5):
+            UI.draw_window(Any(), ctx)
+    took, y = steady.best(five, tries=3, clock=time.thread_time)    # task 0745b: this thread's processor time, best
+    each = steady.scaled(took, y) / 5                               # of 3 rounds of 5 draws, on the yardstick
     assert len(UI.visible(ctx)) >= 100
     assert each < 0.02, f"{each * 1000:.1f} ms a draw"
 
