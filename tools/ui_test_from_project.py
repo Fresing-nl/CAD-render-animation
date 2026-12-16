@@ -122,6 +122,10 @@ def key(t, ctrl=False, xy=None):
     win.event_simulate(type=t, value="RELEASE", x=xy[0], y=xy[1], ctrl=ctrl)
 
 
+def machines():
+    return mod("blender.surroundings_first").machine_count(scene())
+
+
 def counts():
     s = scene().fresing
     return s.model_count, len(s.cables), len(s.spools), len(s.joints)
@@ -306,6 +310,7 @@ def s_ws_open():
     P.write(path, W.rectangle(12.0, 9.0, 5.0, "flat", name="Hall U"))
     fp._SAVED_LIST.update(t=time.time() + 1e6, list=[ms.Entry(path, "Hall U", "mine", "Mine", path=path)])
     S["ws_before"] = counts()
+    S["ws_machines"] = machines()
     with override():
         bpy.ops.ed.undo_push(message="Before the workshop")
         bpy.ops.fresing.add_from_project("INVOKE_DEFAULT")
@@ -334,8 +339,9 @@ def s_ws_added():
     MW = mod("blender.maker_workshop")
     ws = MW.get(scene())
     check("The saved workshop is here, the models stay", ws is not None and ws.name == "Hall U"
-          and len(MW.objects(scene())) > 3 and counts()[:3] == S["ws_before"][:3],
-          f"{ws.name if ws else None}, {S['ws_before']} -> {counts()}")
+          and len(MW.objects(scene())) > 3 and counts()[1:3] == S["ws_before"][1:3]
+          and machines() == S["ws_machines"],          # task 0746: its doors count as a model, not as a machine
+          f"{ws.name if ws else None}, {S['ws_before']} -> {counts()}, machines {S['ws_machines']} -> {machines()}")
     msg = scene().fresing.last_message
     check("The message says the workshop came", "Saved workshop Hall U" in msg, msg[:160])
     fw = mod("blender.form_window")
