@@ -111,3 +111,44 @@ where the shown text does not change → a bars PNG + a text strip per crane per
 a background Blender after a reopen. **Done when** a queued 10 s clip of 0610's beam shows the panel (a frame read at
 the lift-off and at 50 % shows 6.0 t · 50 % per crane), the strips' count is in the report, the tick off gives the clip
 as before; PC-check line `video.multi_lift`; guide.
+
+---
+
+## Report – 0613a (15 Dec 2026, Claude Code on the web, 4 cores; nothing measured on the owner's PC)
+
+**What changed** (prototype of prep 0613 taken with `git show`, then):
+- `blender/web3d_lead.py`: followers on the page – **only where needed** (DESIGN §5 measured): a follower is a page
+  joint of its own (`of` + `k`/`c` or `xs`/`ys`) when it rides on a page joint its top does not ride on (a crane's hook
+  swing: follows Luff, rides on Telescope); every other follower stays baked into its top's clip, as before; a
+  follower of a top that moves no part itself (a cable's speed) is always baked (with the prototype's rule it would
+  have stood still on the page: `of` −1). A turning joint – or a turning follower baked into it (the hoist drums) – is
+  read every 5°. `ST.lead.lifts` from `lifting_multi_table` (remade when not ready).
+- `core/web3d_lead.py`: `follower_value`, `with_followers`, `lift_entry` / `_thin`, `lift_at` (the page's twins).
+- `blender/web3d.py` `objects()`: load boxes and the reeving's plain meshes go on the page. `web/fr_page.js`
+  `jointValues`: followers after the sliders.
+- PC-check line `web3d.multi_lift` (order 1365); tour set `multi_lift` + stop `multi_lift_page` (order 607 / 813);
+  0610's set-up is now ONE function, `tour_sets/multi_lift.set_up_beam`, used by the tour and by `pccheck.checks.
+  _tandem_beam` (moved there from `lines/lifting.py`: `lifting.multi_slider` / `multi_sheet` use it unchanged). Function
+  entry `web.multi_lift`, guide `#web3d-multi-lift`, a search line + guide question, `changes/0613a.md`.
+
+**Tests:** `tests/test_web3d_lead_followers.py` (8: AT-40 with luff + telescope + hook swing by a **table** (freed), Slew
+as a baked ratio follower, Hoist following an empty "Speed" joint; page = Blender ≤ 0.5 mm at 10/30/50/75/100 %; page =
+twin in Chromium to 1e-9; with followers baked as before 5 of 8 fail) · `tests/test_web3d_multi_lift.py` (10: the
+prototype's – 0610's beam, every part ≤ 0.5 mm, drums ≤ 10 mm, Chromium; shares within 0.05 t / 0.5 %-points / 0.06° of
+the drop-down's at 201 positions). Existing lead-motion page tests, player, Film, guide: 114 passed. PC check
+`web3d.multi_lift`, `lifting.multi_slider`, `lifting.multi_sheet`: 3/3 OK. Tour stop Go + check, its clash test: pass.
+
+**Measured (web machine, 4 cores, export with live light; `main` edf1a4d → this branch):**
+
+| Model | Export | Page (html) | Page joints |
+| --- | --- | --- | --- |
+| Test crane, 2 lead motions (no followers) | 2.0 → 2.1 s | 1.515 → 1.516 MB | 2 → 2 |
+| 0610's tandem beam (two AT-100s) | 3.6 → 4.1 s | 1.74 → 1.81 MB | 8 → 11 |
+| Stress model, 11,228 parts, Draft, + 5 followers (davit, 4 doors) and a "Crane" lead motion | 61.3 → 58.7 s | 3.44 → 3.44 MB | 3 → 3 |
+
+With every follower freed (the prototype) the stress model took 94 s (+54 %, measured while other tests ran) and the
+beam 6.8 s with 23 page joints – hence the rule above.
+
+**Runs:** see below. **Open:** the share bars on the page (0613b), the rope (0613c), the clip (0613d). The beam's load
+box and sheaves are plain meshes; a gear-window set's gear (0735) not tried. Mechanisms / cylinders still follow inside
+their leader's clip (≤ 0.1 mm here, not proved in general).
