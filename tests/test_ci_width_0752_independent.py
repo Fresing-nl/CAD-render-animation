@@ -268,12 +268,12 @@ def test_started_at_is_used_when_created_at_is_missing():
     assert c["waiting_long"] == 1 and c["ceiling"] == 1
 
 
-def test_waiting_and_pending_count_like_queued():
-    for st in ("waiting", "pending"):
+def test_pending_counts_like_queued_and_waiting_for_an_approval_counts_nothing():
+    for st, want in (("pending", (1, 1, 2)), ("waiting", (0, 0, 1))):   # "waiting" = an approval, asks no runner
         c = P.census_of([wip([{"name": "Linux - test suite 1", "status": st, "created_at": iso(300)},
                               {"name": "Precheck (x)", "status": st, "created_at": iso(300)}]),
                          wip([going()], rid="2")], "9", NOW)
-        assert c["held"] == 1 and c["waiting_long"] == 1 and c["busy"] == 1 + 1, st
+        assert (c["held"], c["waiting_long"], c["busy"]) == want, st
 
 
 def test_completed_and_unknown_statuses_count_nothing():

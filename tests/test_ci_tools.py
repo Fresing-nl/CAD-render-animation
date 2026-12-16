@@ -1705,7 +1705,8 @@ def test_busy_slots_counts_the_jobs_of_other_runs_that_hold_or_wait_for_a_runner
         if "/jobs?" in path:
             return {"jobs": [{"status": s} for s in jobs[path.split("/runs/")[1].split("/")[0]]]}
         return {"workflow_runs": runs[path.split("status=")[1].split("&")[0]]}
-    assert P.busy_slots("9", api) == 4                                # run 1: 2, run 4: 2 – not my own, run 1 once
+    assert P.busy_slots("9", api) == 3      # run 1: 2, run 4: 1 – not my own, run 1 once; task 0752: "waiting" = an
+                                            # approval, no runner asked
 
     def down(path):
         raise OSError("no network")

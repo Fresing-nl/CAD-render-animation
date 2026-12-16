@@ -849,7 +849,7 @@ WAIT_SEEN_S = 60           # a job queued longer than this while others run: Git
 CEILING_FLOOR = 60         # a ceiling seen below this counts as this (GitHub short of runners for everyone, 10 Dec evening)
 TICKET = "#5132294"        # the owner's ticket with GitHub about the limit
 MATRIX_JOBS = ("Linux - test suite", "Linux - real app", "Windows - install")   # jobs a run's max-parallel can hold back
-WAITING = ("queued", "waiting", "pending")
+WAITING = ("queued", "pending")   # task 0752: not "waiting" – that is GitHub's "waiting for an approval", no runner asked
 
 
 def _org_repos(api) -> tuple[list[str], str]:
@@ -898,10 +898,12 @@ def open_runs(api=gh_api, repos: list[str] | None = None) -> tuple[list[dict], s
 
 def never_held(run: dict, claim: dict | None = None) -> bool:
     """Task 0752: a run none of whose jobs our width rule holds back – another repository's, one on main, one started by
-    hand, and the run of the branch holding the version claim (all at full width, ``on_merge_path``)."""
+    hand, and the push run of the branch holding the version claim (all at full width, ``on_merge_path``; a pull
+    request of that branch is work in progress)."""
     if run.get("repo", REPO) != REPO or run.get("event") == "workflow_dispatch" or run.get("branch") == "main":
         return True
-    return bool(claim and claim.get("branch") and run.get("branch") == claim["branch"])
+    return bool(claim and claim.get("branch") and run.get("branch") == claim["branch"]
+                and run.get("event") != "pull_request")
 
 
 def census_of(runs: list[dict], own_run: str, now, claim: dict | None = None, seen: str = "") -> dict:
