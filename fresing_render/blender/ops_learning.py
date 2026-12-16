@@ -404,6 +404,7 @@ def draw_lessons(layout) -> None:
         row = col.row()
         row.active = False
         row.label(text=line)
+    draw_practice(layout, chosen)                      # task 0766: the path to take, in order
     # task 0304: Basics first (how the app works), then the sample projects' lessons, then one per workspace
     layout.separator()
     layout.label(text="Basics – how the app works, on the test crane", icon="HOME")
@@ -446,6 +447,36 @@ def draw_lessons(layout) -> None:
             cell = flow.row(align=True).split(factor=0.76, align=True)
             cell.label(text=_clip(ts.title, 44))
             cell.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = set_id
+
+
+def draw_practice(layout, chosen: str = "") -> None:
+    """Task 0766: the practice path – the lessons to do in order (Build it yourself), the minutes each took a new user,
+    a tick when done; then the sample projects only to look at."""
+    from . import lesson, tour
+    from ..core import practice
+    folder = lesson.practice_dir()
+    state = practice.read(folder) if folder else {"done": {}}
+    path = [(lesson.LESSONS[lid], how, m, note) for lid, how, m, note in practice.PATH if lid in lesson.LESSONS]
+    done = sum(practice.ticked(state, les.id) for les, *_ in path)
+    layout.separator()
+    layout.label(text=f"Practice path – {done} of {len(path)} done, about {practice.total_minutes()} min in all",
+                 icon="SORTSIZE")
+    box = layout.box()
+    for n, (les, how, minutes, note) in enumerate(path, 1):
+        row = box.row(align=True)
+        split = row.split(factor=0.62, align=True)
+        tick = practice.ticked(state, les.id)
+        split.label(text=_clip(f"{n}. {les.title} – about {minutes} min: {note}", 80),
+                    icon="CHECKBOX_HLT" if tick else "CHECKBOX_DEHLT")
+        op = split.operator("fresing.learn_start", text="Build it yourself" if not tick else "Again",
+                            icon="TOOL_SETTINGS", depress=chosen == "BUILD")
+        op.lesson, op.mode = les.id, how
+    looks = [(sid, what) for sid, what in practice.LOOK if sid in tour.SETS]
+    if looks:
+        row = box.row(align=True)
+        row.label(text="Then look at:")
+        for sid, what in looks:
+            row.operator("fresing.learn_view", text=what.capitalize(), icon="HIDE_OFF").set = sid
 
 
 def _light_ground() -> bool:

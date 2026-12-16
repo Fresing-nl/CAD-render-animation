@@ -1945,6 +1945,55 @@ def app_lesson_lay(ctx):
             "the camera's picture, a Draft picture queued")
 
 
+@line("app.lesson_winch_film", "Lessons Winch and A short film, and the practice path that ticks them",
+      "next",
+      what="The two lessons of task 0766 in Build it yourself, each step not done before Do it for me and done after "
+           "it: Winch, sheaves and a moving end (a wire drawn from the drum over two sheaves to the chute, kept tight, a "
+           "davit wire read with its swivel, one lead-motion slider, built) and A short film with three cameras (a "
+           "flight, the boom up beside it, a cut, the boom down, built and queued); the practice path ticks each "
+           "(a folder of its own, not your ticks)", order=2217)
+def app_lesson_winch_film(ctx):
+    import tempfile
+    import time
+
+    from ...blender import highlight, lesson
+    from ...core import practice
+    folder = tempfile.mkdtemp(prefix="fr_practice_")
+    os.environ["FRESING_PRACTICE_DIR"] = folder
+    said = []
+    try:
+        for lid in ("winch", "film"):
+            les = lesson.LESSONS.get(lid)
+            _check(les is not None and 8 <= len(les.steps) <= 12, f"the lesson '{lid}' is missing or not 8–12 steps")
+            t0 = time.time()
+            scene = lesson.new_project(lid)
+            lesson.start(scene, lid, "BUILD")
+            try:
+                k = 1
+                while lesson.step() is not None:
+                    st = lesson.step()
+                    _check(not lesson.is_done(scene, st), f"{lid}: step {k + 1} '{st.title}' counts as done before")
+                    _check(lesson.do_step(scene),
+                           f"{lid}: Do it for me failed at step {k + 1} '{st.title}': {lesson.state()['failed']}")
+                    lesson.tick(scene, now=time.time() + lesson.DONE_PAUSE + 0.1)
+                    k += 1
+                    _check(lesson.state()["step"] == k or lesson.step() is None,
+                           f"{lid}: the lesson did not go on after step {k}")
+                _check(bool(scene.fresing.anim_baked), f"{lid}: the animation is not built at the end")
+            finally:
+                lesson.stop(forget=True)
+            ctx.metric(f"{lid} lesson, every step", time.time() - t0, "s")
+            said.append(f"{lid} {len(les.steps)} steps in {time.time() - t0:.1f} s")
+        kept = practice.read(folder)
+        _check(practice.ticked(kept, "winch") and practice.ticked(kept, "film"),
+               f"the practice path did not tick both lessons: {kept}")
+    finally:
+        os.environ.pop("FRESING_PRACTICE_DIR", None)
+    _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],
+           f"left running after Stop: {lesson.handlers_left() + highlight.handlers_left()}")
+    return "Build it yourself: " + "; ".join(said) + "; both ticked on the practice path"
+
+
 @line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.293",
       what="The test pack's tool marks, marine growth, weld, chip and sticker looks are used when the project takes the "
            "pack's looks and the code looks are built when it does not (same nodes as before); the Learn window lists "

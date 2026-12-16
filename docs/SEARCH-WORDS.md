@@ -34,6 +34,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
+| which lessons first, learn in order, training, course, exercises, where to start | #learn-practice-path |
 | explode, explosion, disassemble, take apart, dismantle | #exploded-views, #poses |
 | unscrew, screw out, bolts turn, nuts turn, thread, turning bolts, screwing | #unscrew-fasteners |
 | overnight, batch, later, background | #queue |

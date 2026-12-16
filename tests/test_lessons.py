@@ -151,9 +151,11 @@ def _build_to_the_end(scene, lesson):
 
 
 @pytest.mark.parametrize("lesson_id", ["crane", "mill", "weather", "lay", "winch", "film"])
-def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesson_id):
+def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesson_id, tmp_path, monkeypatch):
     bpy = blender
     from fresing_render.blender import highlight, lesson
+    from fresing_render.core import practice
+    monkeypatch.setenv("FRESING_PRACTICE_DIR", str(tmp_path))     # task 0766: the practice path's ticks
     les = lesson.LESSONS[lesson_id]
     assert lesson.handlers_left() == [] and highlight.handlers_left() == []
     # View: the tour's recipe; every step's done is false before its do and true after
@@ -176,12 +178,15 @@ def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesso
     _show_me_to_the_end(bpy, sc, lesson)
     show = fingerprint(sc)
     lesson.stop(forget=True)
+    kept = practice.read(str(tmp_path))["done"]
+    assert kept[lesson_id]["mode"] == "SHOW" and not practice.ticked({"done": kept}, lesson_id)
     # Build it yourself with Do it for me
     sc = lesson.new_project(lesson_id)
     lesson.start(sc, lesson_id, "BUILD")
     _build_to_the_end(sc, lesson)
     build = fingerprint(sc)
     lesson.stop(forget=True)
+    assert practice.ticked(practice.read(str(tmp_path)), lesson_id), "the end of Build it yourself gives the tick"
     assert show == build
     if only_yours:                                             # the mill: View has no queued picture
         assert view["queue"] == [] and show["queue"] == [("STILL", "draft")]

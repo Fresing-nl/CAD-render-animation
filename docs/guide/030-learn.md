@@ -12,6 +12,18 @@ projects** (the projects of the [Learning hub](#tour), each one small model with
 
 <img class="panel" src="img/learn_window.png" alt="The Learn window: Basics first with its seven lessons, then the sample projects, then the folded Workspaces chapter">
 
+<a id="learn-practice-path"></a>
+### Practice path – the lessons in order
+
+At the top of the window the **Practice path** lists the lessons to do, in this order, before you set up a machine of
+your own: **Animate a camera** (Basics), **Crane**, **A short film with three cameras**, **Milling a slot** (its steps
+1 to 5 are the slide axes – you may stop after them), **Winch, sheaves and a moving end** and **Lay vessel**. Each row
+says about how long it takes – the time a new user needed when the lessons were checked – and its button starts the
+lesson in **Build it yourself**. When you finish a lesson in Build it yourself its box gets a tick and its button
+says **Again**; Show me alone gives no tick. Under the lessons, **Then look at** opens four samples to look at with
+View: a mechanism, a CNC gantry and two samples with wires on drums and moving parts. The ticks are kept on this PC only
+(`fresing_practice.json` in Blender's settings folder).
+
 <a id="learn-basics"></a>
 ### Basics – how the app works
 
@@ -48,7 +60,8 @@ or a project that is already in that workspace.
 **Crane** (12 steps: a light look, a rotate joint and a joint on it, a camera, a saved scene, an animation with a step,
 Build & play, an exploded view, a picture in the render queue and a lead motion), **Milling a slot** (13 steps: three
 slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of
-the cut), **Weather and time of day** and **Lay vessel** have a lesson now. The other samples have **View**; their
+the cut), **Weather and time of day**, **Lay vessel**, **Winch, sheaves and a moving end** and **A short film with
+three cameras** have a lesson now. The other samples have **View**; their
 lessons follow with later updates.
 
 <a id="learn-lay"></a>
@@ -73,6 +86,22 @@ The camera comes before Build & play, so Build keeps it: after **Save** and **Op
 through **Touch-down**. Do it for me also leaves a second camera, **Whole lay**, above the cut-away: the workboat,
 carousel to chute, and the cable down to the seabed in one picture – click it in the camera list of 5 Scene & Render >
 Camera.
+
+<a id="learn-winch"></a>
+**Winch, sheaves and a moving end** (12 steps): this lesson works on two test models side by side: the winch with its A-frame and
+the small davit with its swivel head beside it. You turn the A-frame on its pin (the moving end) and the drum, draw
+the winch wire from the drum over the A-frame's two sheaves down to the chute, make it the wire part itself (the CAD
+rope is swapped for the drawn wire), keep it tight when the A-frame moves, turn the davit and its swivel head, read the
+davit's own wire as a cable, let its sheave swivel with the head, put the A-frame and the davit on one lead-motion
+slider (the A-frame first, then the davit, 20 % overlap) and build an animation of that slider. The wire is Ø 16 mm,
+so its bend check over the small sheave stays green.
+
+<a id="learn-film"></a>
+**A short film with three cameras** (12 steps): a lesson on the test crane – a joint that lifts the boom with its trolley, a hero
+camera and a saved opening scene, two more cameras (front and side), an animation that starts from that scene, a
+6-second camera flight through the three cameras, the boom going up beside the flight (a step that starts *with* the
+one before), a cut to the front camera *after* it, the boom going down again beside the cut, Build & play, and the
+film in the render queue.
 
 Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
 project is not changed – save it first. The new project is not saved until you save it.

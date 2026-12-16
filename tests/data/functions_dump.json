@@ -1179,8 +1179,10 @@
 "inventor-export",
 "layout",
 "learn-basics",
+"learn-film",
 "learn-lay",
 "learn-samples",
+"learn-winch",
 "learn-workspaces",
 "lifting",
 "lifting-equipment",
@@ -1898,6 +1900,30 @@
 "manual_estimate": [],
 "headline": true,
 "short": "Learn"
+},
+{
+"id": "learn.practice",
+"title": "Practice path: the lessons to do in order before you set up a machine of your own, the minutes each takes and a tick when you finished it in Build it yourself",
+"family": "help",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.learn_lessons",
+"text": "",
+"prop": "",
+"guide": "learn-practice-path",
+"tour": [
+"lessons"
+],
+"pccheck": [
+"app.lesson_winch_film"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Practice path"
 },
 {
 "id": "learn.fresing_projects",
