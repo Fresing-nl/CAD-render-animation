@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.575 – 16 Dec 2026 – A multi-crane lift on the web 3D page (task 0613a)
+
+- **Web 3D page – a multi-crane lift**: the lift's one slider in Motions now moves both cranes, both hook blocks and
+  the load exactly as in the app (every part within 0.5 mm). The load (a load box), the head and block sheaves and the
+  hoist drums are on the page now, and the page holds each crane's share of the load for the share bars (the bars
+  themselves follow in the next update).
+- **Web 3D page – every library crane**: a joint that follows another (the hook swing that keeps the hook plumb while
+  the boom luffs) is now worked out on the page from its leader, as in the app. Before, a hook block could hang up to
+  0.33 m off on the page when the boom was luffed and telescoped at once.
+
 ## 0.2.574 – 16 Dec 2026 – Ctrl+Z after every button that changes the project (task 0722)
 
 - **Undo**: 19 buttons that changed the project without an undo step now have one – among them Re-bake, Bake coolant,

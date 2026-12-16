@@ -366,7 +366,7 @@ def web3d_lead_motions(ctx):
 
 
 @line("web3d.multi_lift", "Web 3D model: a multi-crane lift on the page – both cranes, the hooks, the load, the shares",
-      "next", what="Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D "
+      "0.2.575", what="Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D "
            "model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the "
            "beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook "
            "plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % "

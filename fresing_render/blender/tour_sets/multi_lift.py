@@ -66,7 +66,7 @@ def _master(scene):
     return it, m
 
 
-@tour_set("multi_lift", "Multi-crane lift on the web 3D page", added="next", order=607)
+@tour_set("multi_lift", "Multi-crane lift on the web 3D page", added="0.2.575", order=607)
 def build_multi_lift(b: Build):
     """Task 0613a: 0610's tandem lift on the quayside yard, its slider at 50 % (the beam half way); the camera from
     the beam's side with both cranes in the picture."""
@@ -146,4 +146,4 @@ stop("multi_lift_page", MOTION, "multi_lift", "Multi-crane lift on the 3D page",
      "moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); "
      "the beam, the head and block sheaves and the drums are on the page; the page holds each crane's share of the "
      "load for the bars (6.0 t each with the beam level).",
-     where="5 Scene & Render > Web 3D model", since="next", check=_check_multi_lift_page, setup=None, order=813)
+     where="5 Scene & Render > Web 3D model", since="0.2.575", check=_check_multi_lift_page, setup=None, order=813)
