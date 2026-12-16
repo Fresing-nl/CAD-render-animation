@@ -1,6 +1,6 @@
 # 0611 – Multi-crane lift M3: the "Multi-crane lift…" window
 
-**Who:** worker · **Status:** running (15 Dec, branch `claude/vigilant-lamport-2smww5`) · **Branch:** your own (`task/0611-multi-crane-window` or the session's)
+**Who:** worker · **Status:** done (0.2.591, 16 Dec, branch `claude/vigilant-lamport-2smww5`) · **Branch:** your own (`task/0611-multi-crane-window` or the session's)
 **Started by:** lead, 15 Dec 2026 (study 0573 picked 10 Dec 21:55, all ★; prep 0611 `tasks/0611_prep/`; its questions: owner 15 Dec 22:30, all as recommended) · **Model:** Opus ·
 effort High
 **Area:** new `fresing_render/blender/multi_window.py`, `ops_multi_window.py`, `multi_strip.py`,
@@ -102,14 +102,14 @@ Medium. The worker owns the shared files and the real-app test.
 
 ## Done when
 
-- [ ] "Multi-crane lift…" opens the window (page | lift view / strip), fits 1080p, comes back where it was put
-- [ ] a lift made, hooked, a recipe or poses dragged, Propose, Check – each crane's motions in its group, events found
-- [ ] the strip: shares solid / dashed, the band, chips (renamable), Now dragged moves the load; gutter numbers
-- [ ] the draft saved (`fields.json` kind choice); a reopen shows the poses and the recipe
-- [ ] tour set + stop, PC-check line, function entry, guide section + search words; no lesson step (Q4)
-- [ ] Tests added (incl. P4's); the GitHub run green; real-app test 18+ checks
-- [ ] `since="next"` on the new entry / stop / line, `added="next"` on the set; `changes/0611.md`
-- [ ] Report below filled in
+- [x] "Multi-crane lift…" opens the window (page | lift view / strip), fits 1080p, comes back where it was put
+- [x] a lift made, hooked, a recipe or poses dragged, Propose, Check – each crane's motions in its group, events found
+- [x] the strip: shares solid / dashed, the band, chips (renamable), Now dragged moves the load; gutter numbers
+- [x] the draft saved (`fields.json` kind choice); a reopen shows the poses and the recipe
+- [x] tour set + stop, PC-check line, function entry, guide section + search words; no lesson step (Q4)
+- [x] Tests added (incl. P4's); the GitHub run green; real-app test 18+ checks
+- [x] `since="next"` on the new entry / stop / line, `added="next"` on the set; `changes/0611.md`
+- [x] Report below filled in
 
 ## Not in this task
 
@@ -120,7 +120,60 @@ along the slider (0572 pick 11).
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 15–16 Dec 2026 (branch `claude/vigilant-lamport-2smww5`).
+
+**What changed:**
+- **The Multi-crane lift window** (`blender/multi_window.py`, `ops_multi_window.py`, `multi_strip.py`; from the prep
+  prototype `prep/0611-multi-crane-window`, rewritten): one app window (mark `fr_multi`, size kept as `multi`) with
+  the page (sections `MW.SECTIONS`: Lift · Hooks · The load's way · Limits · Propose / Check · Events folded), the lift's
+  view (pose handle "FR multi pose <lift>" tagged with the lift's uid + a see-through ghost of the load, one POST_VIEW
+  batch) and the strip (empty Text editor, layers `multi_strip.LAYERS`: ground + band, crane lanes with their phases,
+  share curves played solid / planned dashed from the lift-off, event chips in two rows, Now + gutter numbers, hint).
+- **The draft** `FRMultiLift.draft` (JSON: recipe, numbers, poses; `fields.json` kind choice): Use the recipe (Upend
+  with a tailing crane / Tandem), Add pose / Go / Set / Remove by hand; Propose works the lift out from it (0610's
+  `propose`). A reopen shows the recipe and the poses.
+- Strip: Now drag (0572c's `Drag` on the ruler), chip click = go there, **double-click = rename**, a crane's phase or its
+  ends dragged = touched by hand → the table again + Check again; Esc puts it back; Ctrl+Z during a drag ends it and
+  takes it back (`hover.undo_asked`). Event names near 100 % go left of their tick.
+- Refusals in words: a fourth crane (0610's sentence), a crane already in another lift (Propose names the lift), a crane
+  or the load gone, no pose. The offered limits (75 %, 2°) only with a typed name.
+- Buttons: **8 Lifting plan > Rigging > Multi-crane lift…** and **Multi-crane lift…** in the Lifting gear window's
+  header; the "comes next" sentences in `gear_nodes.py` (×2), `core/lifting_set.py` and the guide now name the button.
+- `lifting_multi_table`: the plan's share per sample kept beside the bars (`_PLAN`, `curves(it)`); the bars stay four
+  numbers a crane (0613a's readers).
+- Tour set `multi_window` (order 608) + stop `lifting_multi_window`; PC-check line `lifting.multi_window` (picture of
+  the strip drawn with NumPy, `multi_strip.picture`); function `lifting.multi`; guide section "Multi-crane lift" +
+  picture `docs/img/multi_window.png`; 2 guide questions (a row in `docs/SEARCH-WORDS.md` was dropped: the list's bound is 100 rows, and the section's own text already finds tandem, tailing crane, two cranes, handover); `changes/0611.md`.
+
+**Tested and measured** (web machine, 4 cores, bpy module / real Blender 5.2.3 under xvfb; two AT-100s and the 12 t beam):
+- `tests/test_multi_window.py` 5 tests (mine). `tests/test_multi_window_break.py` 18 tests written by a subagent that
+  wrote none of the code (crane or its model removed, load deleted, save + reopen, three cranes / a fourth refused, two
+  lifts on one crane, undo flags, bar drag + Esc, garbage drafts, strip geometry at 300–1600 px): it found **6 faults**,
+  all fixed – Add / Go / Set pose gave a traceback with the load gone; a draft whose args had the wrong type broke the
+  window's button; long event names ran off a narrow strip; a renamed lift lost its pose handle; renaming an event to
+  another event's name renamed the wrong stop (0610's `rename_event` matched stops by name – fixed in
+  `lifting_multi.py`). Undo itself cannot run in the bpy module: the real-app test covers Ctrl+Z.
+- Real app `tools/ui_test_multi_window.py`: 25/25 (open + layout 5.2 s, page draw 0.6 ms, strip draw 0.65 ms median,
+  Now move 1.4 ms median / 2.1 max, ghost draw 0.8 ms, Propose from the page 3.6 s; window 1674 x 997 px).
+- PC-check line `lifting.multi_window`: OK, 3.7 s (lift + recipe + Propose + Check 3.6 s, strip layout + hit 0.04 ms).
+- Tour stop: Go + check pass, 0 clashes.
+
+**Runs:** 5 full runs. 1 red – the new tour set named no test model (it now uses `test_loads.step`, moved 25 m along the
+quay, clear of its skid). 2 red – one `W["…"] = np.…` line (the idprops check), the page counted in the left panel's order
+(`ui_test_left.py`), my real-app check read the beam's place before an update. 3 red – two lifting-set tests still looked
+for "comes next", the search-words list at 101 rows. 4 green (152 jobs). After the claim the land step's merge had
+conflicts in 5 test files (lists other tasks also grew; the three dumps written again) – a full run, green (157 jobs,
+12.5 min). Queue for the claim: about 6 h behind 13 tasks. The window's place is kept by the shared output-window
+mechanism (key `multi`); the real-app test checks the reopen of the draft, not the window's place after a restart.
+
+**Open points / follow-up tasks:**
+- `tour_sets/multi_window.set_up` and 0613a's `tour_sets/multi_lift.set_up_beam` build the same beam: once both are on
+  `main`, one can call the other (no code shared now, 0613a is not merged).
+- Tester's note: within ~3 px of the seam between two touching crane phases a press on the later bar's start
+  takes the earlier bar's end (`core/lead_strip.hit` first match, 0572c's) – crane phases always touch.
+- Q1's gear-window start node for a second crane: not in this task.
+
+
 
 **What changed:**
 
