@@ -51,6 +51,19 @@ question after an import (look again after a few real models) · 5 no machine le
 
 Travel limits from the contacts (a rail's length), later. The list, the arrows and Make: 0754.
 
+## Design (worker, 16 Dec 2026 – the interface commit)
+
+- Interfaces in `fresing_render/core/auto_contacts.py` (`Shape`, `Part`, `Contact`, `from_cache`) and
+  `fresing_render/core/auto_joints.py` (`Body`, `Cylinder`, `Mechanism`, `Proposal`, `Finding`, `find`); described for
+  0753 / 0754 in `tasks/0751/AUTO-JOINTS-API.md`. World coordinates and metres in and out; millimetres inside.
+- **Split:** the worker writes a (`auto_contacts.py`) and b (`auto_joints.py`) – one author, because b's rules depend on
+  every detail of a's contacts (the study's lesson: the five wrong and seven missed joints came from that seam). One
+  subagent, **c**, writes the truth and the scores without reading a or b: `tests/data/auto_joints/*.json` (known
+  joints from the makers' numbers, links by `fr_uid` path) and `tests/test_auto_joints_score.py` (found / wrong / missed,
+  axis error). It then writes the held-out truth (crane, 4-axis, ATC) and scores them once, before any tuning.
+- Fasteners are recognised by name (`core/fasteners.parse`, read only) as in the study's "shapes only" numbers;
+  every other rule is shapes. Names and bought parts: 0753.
+
 ## Report (filled in by the chat that did the task)
 
 _Not started._
