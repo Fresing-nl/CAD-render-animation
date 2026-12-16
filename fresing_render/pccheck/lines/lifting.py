@@ -331,7 +331,7 @@ def lifting_wrap(ctx):
     return msg
 
 
-@line("lifting.wrap_spreader", "Slings round a part from a spreader: a box beam under the SB-10, Put on the load, hung on the hook", "next",
+@line("lifting.wrap_spreader", "Slings round a part from a spreader: a box beam under the SB-10, Put on the load, hung on the hook", "0.2.590",
       what="Task 0655d: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without "
            "the window – the card 'Beam + 2 slings round a part' (the built-in spreader beam SB-10, two web slings 1 t x "
            "2 m choked with pads), each sling's spot clicked on the beam from above, Put on the load (two slings, the "

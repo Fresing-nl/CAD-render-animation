@@ -90,7 +90,7 @@ def _spreader_pieces(ld) -> list:
 
 
 @tour_set("lifting_wrap_spreader", "Lifting plan, slings round a part from a spreader", "test_wrap.step",
-          added="next", changed="next", order=606)
+          added="0.2.590", changed="0.2.590", order=606)
 def build_lifting_wrap_spreader(b: Build):
     """Task 0655d: the box beam on a quayside yard under the SB-10, its two web slings choked round it 2 m either side
     of its middle, hung on the hook of the AT-40 behind it; the camera looks at the beam, the spreader and the hook."""
@@ -144,5 +144,5 @@ stop("lifting_wrap_spreader", MOTION, "lifting_wrap_spreader", "Lifting: slings 
      "above it and its two top legs to the master link. Hang on the hook hung it on the AT-40: the spreader hangs level "
      "under the hook and each sling runs straight down from one of its padeyes to the beam. Rigging lists a row per "
      "sling ('Sling A round BOX BEAM – choke …') and the C4 row, green; the beam hangs level.",
-     where="8 Lifting plan > Rigging > Lifting gear…", since="next", check=_check_lifting_wrap_spreader,
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.590", check=_check_lifting_wrap_spreader,
      setup=None, order=813)

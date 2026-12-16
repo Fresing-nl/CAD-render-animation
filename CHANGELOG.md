@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.590 – 16 Dec 2026 – Slings round a part from a spreader: test tour, PC check and guide (task 0655d)
+
+- **8 Lifting plan**: the guide has a section **Slings round a part from a spreader** – the card *Beam + 2 slings round a part* (the spreader beam SB-10 with two web slings), Put on the load drawing the slings and the spreader, Hang on the hook; the test tour and the PC check show it.
+
 ## 0.2.589 – 16 Dec 2026 – Your own sling colours and sizes – the table window (task 0657c)
 
 - **Fresing Settings > General > Sling colours and sizes**: pick which sling table is in use (Automatic = your company's, then your department's, then your own, else the EN 1492 colour code) and press **Edit…**.

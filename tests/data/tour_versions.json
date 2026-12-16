@@ -153,8 +153,13 @@
   },
   "lifting_wrap": {
    "added": "0.2.500",
-   "changed": "0.2.500",
-   "fp": "47f9835a73abd2aa"
+   "changed": "0.2.590",
+   "fp": "04eacc0ad395d6dd"
+  },
+  "lifting_wrap_spreader": {
+   "added": "0.2.590",
+   "changed": "0.2.590",
+   "fp": "2b2461a734dcb282"
   },
   "linkage": {
    "added": "0.2.47",
