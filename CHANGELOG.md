@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.586 – 16 Dec 2026 – Your company's sling sizes in the Lifting gear window (task 0657b)
+
+- **Lifting gear window**: a selected round or web sling has a **Size** and a **Length** row – the sizes and lengths of
+  your company's sling table (a table in your Lifting equipment folders; else the EN 1492 colour code). The sling takes
+  the table's colour, width and thickness; a length that is not in your list can be typed and is marked "not in your
+  list". A grey line says where the sling's colour comes from.
+- A round or web sling from the gear strip or a card starts at your table's Default row (2 t when it marks none).
+- The project keeps each sling's colour and size: it looks the same on a PC without your company folder. When your
+  company saves a newer version of its table, the window says what changed – **Use the new one** takes it (Ctrl+Z
+  takes it back).
+- The printed plan's gear list names the table of a sling from it ("Round sling, blue – Example Lifting Ltd slings").
+- A web sling hung straight on a load is drawn in its colour as a textile sling (it was drawn as a steel chain); round
+  slings hung straight use the same shade of their colour as everywhere else.
+- **8 Lifting plan**: sling tables are listed under "Sling colours and sizes", not under "Your own equipment".
+
 ## 0.2.585 – 16 Dec 2026 – A PIN on the Client view (task 0733)
 
 - **Workspace > Client view with a PIN…**: hand your laptop to a customer with four digits that Fresing > Unlock… asks for. A wrong PIN keeps the Client view; five wrong tries in a row wait 30 seconds. The PIN keeps a visitor in the Client view – it protects no data – and lives only while the app runs, so a forgotten PIN never locks you out of your own work. **Client view** from the list still locks with one click and asks nothing.
