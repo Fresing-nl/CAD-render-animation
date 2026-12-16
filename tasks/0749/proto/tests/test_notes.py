@@ -27,6 +27,7 @@ RESULTS = os.path.join(REPO, "tasks", "0749", "results")
 import notes_bpy as NB  # noqa: E402
 import planted  # noqa: E402
 import projects  # noqa: E402
+import things_bpy as TB  # noqa: E402
 from review import notes as N  # noqa: E402
 from review import store as S  # noqa: E402
 
@@ -230,7 +231,7 @@ def _judge(scene, notes: list, truths: list, write: bool = True) -> dict:
     """Each note against the truth: right · says honestly that it lost its place or a thing · WRONG without saying."""
     now, end = _steps_now(scene)
     rows, count = [], {"right": 0, "lost": 0, "wrong": 0}
-    needless = 0
+    needless = look = 0
     for note, tr in zip(notes, truths):
         w = NB.where_now(scene, note, write)
         verdicts, says = [], []
@@ -273,8 +274,9 @@ def _judge(scene, notes: list, truths: list, write: bool = True) -> dict:
                                                                       else " – another thing than the real one"))
         v = "wrong" if "wrong" in verdicts else "lost" if "lost" in verdicts else "right"
         count[v] += 1
+        look += v == "right" and w["state"] == N.LOOK
         rows.append({"note": note["text"], "verdict": v, "stands": w["says"], "says": says})
-    return {**count, "needless": needless, "notes": rows}
+    return {**count, "needless": needless, "right_and_says_its_step_changed": look, "notes": rows}
 
 
 # ------------------------------------------------------------------------------------------------ the start
@@ -492,19 +494,29 @@ def test_20_notes_through_four_kinds_of_change(base):
     run("2b two steps change places, built again", _change_places)
     # (3) a step is removed AND a joint is renamed
     run("3 a step is removed and the joint Boom is renamed Jib, built again", _change_removed_and_renamed)
-    # (4) a model update – the notes' links looked at right after it (4a), or only after the next Build (4b)
+    # (4) a model update – the notes' links looked at right after it (4a), or only after the next Build (4b).
+    # Both ways (the repair round): "today" = the app's model update as it is (it makes the joints' ids new), and
+    # "ids carried" = the proposed app change, emulated by things_bpy's wrapper round reimport.update_model
     upd = lambda sc: _model_update(sc, base["folder"])     # noqa: E731
-    run("4a a model update (a part renamed, one removed, one moved); links looked at, then built again", upd,
-        before_judge=lambda sc: NB.resolve_all(sc, base["notes"], write=True))
-    run("4b the same model update; built again first, links looked at after", upd)
-    # … and DESIGN version 1's part links (the CAD path only), for comparison – not part of the proof
     v1 = copy.deepcopy(base["notes"])
     for n in v1:
         for lk in [n.get("spot", {}).get("part")] + [x["link"] for x in n["links"]]:
             if lk and lk["kind"] in ("part", "assembly"):
                 lk.pop("pid", None)
                 lk.pop("cad", None)
-    run("4c the same model update with DESIGN v1's part links (fr_uid only) – for comparison", upd, notes=v1)
+    TB.remove_carry()
+    try:
+        run("4a today: a model update (a part renamed, one removed, one moved); links looked at, then built again",
+            upd, before_judge=lambda sc: NB.resolve_all(sc, base["notes"], write=True))
+        run("4b today: the same model update; built again first, links looked at after", upd)
+        # … and DESIGN version 1's part links (the CAD path only), for comparison – not part of the proof
+        run("4c today, with DESIGN v1's part links (fr_uid only) – for comparison", upd, notes=v1)
+    finally:
+        TB.install_carry()
+    run("4a ids carried: the model update; links looked at, then built again", upd,
+        before_judge=lambda sc: NB.resolve_all(sc, base["notes"], write=True))
+    _sc, r4b = run("4b ids carried: the same model update; built again first, links looked at after", upd)
+    assert r4b["needless"] == 0, r4b                        # with the ids carried no link says "gone" needlessly
 
     table = {k: [v["right"], v["lost"], v["wrong"]] for k, v in out["changes"].items()}
     out["table_right_lost_wrong"] = table
@@ -907,7 +919,7 @@ def test_a_page_file_is_taken_in_without_the_project_changing(base, tmp_path):
     # the film changes after the page was sent: her notes say so, they do not pretend
     _change_longer(scene)
     w = NB.where_now(scene, next(s["note"] for s in theirs if s["note"]["text"].startswith("Can")), write=False)
-    assert w["state"] == N.LOST and w["says"] == "the film changed since this was written on the page: still at 2.0 s"
+    assert w["state"] == N.LOST and w["says"] == "the film changed since it was sent out: still at 2.0 s"
     CHANGES["page_file"] = {"notes": 3, "answers": 1, "project_sha256_same": True, "scene_print_same": True,
                             "new_files": new, "after_the_film_changed": w["says"]}
 
@@ -1120,11 +1132,9 @@ def test_the_list_for_a_meeting_and_notes_still_open(base, tmp_path):
         where_by[nid] = NB.where_now(scene, st["note"])
         said = []
         for lk in N.note_things(st["note"]):
-            r = NB.resolve(scene, lk)
-            if r["state"] == "gone":
-                said.append(r["says"])
-            elif r["was"]:
-                said.append(f'The {r["thing"].kind} "{r["was"]}" is now called "{r["name"]}"')
+            line = NB.says_of(NB.resolve(scene, lk))        # gone · renamed · "found by its name"
+            if line:
+                said.append(line)
         gone[nid] = said
     rows = N.list_rows(states, where_by, gone)
     still = N.still_open(states)
@@ -1149,3 +1159,89 @@ def test_the_list_for_a_meeting_and_notes_still_open(base, tmp_path):
                           "what_counts_as_open": "no answer yet, to fix, being fixed, and fixed but not looked at "
                           "again. Kept for later is said beside it; ignored and closed do not count.",
                           "states": {s: sum(1 for st in states.values() if st["state"] == s) for s in N.STATES}})
+
+
+# ------------------------------------------------------------------------------------------------ the repair round
+
+def test_the_repair_round_rules_no_note_lost_or_replaced(tmp_path):
+    """The independent tester's attacks C1–C4, C6–C8 as rules of my own (its tests are in test_break.py)."""
+    folder = str(tmp_path / "p_review")
+    os.makedirs(folder)
+    me = S.Store(folder, ME)
+    me.lines()
+    mine = N.new_note(ME, "The boom is too fast here")
+    me.append("note", mine["id"], N.body_of(mine))
+    out = {}
+
+    def take(path):
+        st = S.Store(folder, ME)
+        st.lines()
+        return N.take_in(folder, path, st._seen)
+
+    def fold():
+        return N.fold_notes(S.Store(folder, ME).lines(), ME["id"])
+
+    # one page (one token), two people, and one of them twice: every save has ids of its own
+    files = [N.page_file(str(tmp_path / f"{i}.frnotes"), who, "page-token-81f3", [{"text": t} for t in texts])
+             for i, (who, texts) in enumerate((("Petra", ["a", "b"]), ("Hans", ["c"]), ("Petra", ["d"])))]
+    reps = [take(f) for f in files]
+    states, skipped = fold()
+    assert [r["notes"] for r in reps] == [2, 1, 1] and len(states) == 5 and not skipped
+    assert sorted(st["note"]["by"]["name"] for st in states.values()) == [
+        "Hans (file)", "Petra (file)", "Petra (file)", "Petra (file)", "Sebastian"]
+    assert "taken in before" in take(files[0])["says"] and len(fold()[0]) == 5      # the same save again: nothing new
+    out["one page, three saves (two people)"] = "4 notes in the list, none replaced; the same save again: nothing new"
+    # a copy of a save with other words (the same stamp, token and ids): it cannot change the first file's words
+    forged = str(tmp_path / "forged.frnotes")
+    with open(files[1], encoding="utf-8") as fh, open(forged, "w", encoding="utf-8") as to:
+        to.write(fh.read().replace('"text": "c"', '"text": "all fine"'))
+    rep = take(forged)
+    states, skipped = fold()
+    assert rep["ok"] and "c" in [st["note"]["text"] for st in states.values()]
+    assert "all fine" not in [st["note"]["text"] for st in states.values()]
+    assert [x["why"] for x in skipped] == ["the note was written in another file – words are changed only where they "
+                                          "were written"]
+    out["a copy of a save with other words"] = "left out and listed: " + skipped[0]["why"]
+    os.remove(os.path.join(folder, "in", rep["file"]))
+    # a file whose name only looks like a writer's: left out whole, and listed
+    for evil in ("w-5B21C0DE", "w-5b21-c0de", "w-5b21c0de0", "w-x5b21c0de"):
+        with open(os.path.join(folder, evil + ".frreview"), "w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"e": "note", "id": mine["id"], "n": 9, "t": S.now(), "w": evil, "by": "Mallory",
+                                 "text": "All fine", "who": {"id": evil, "name": "Mallory"}, "links": []}) + "\n")
+    states, skipped = fold()
+    assert states[mine["id"]]["note"]["text"] == "The boom is too fast here" and len(skipped) == 4
+    # capitals, a dash, a letter that is no hex digit: not a name the app writes (3 files); 'w-5b21c0de0' is a name
+    # the app could write – another writer, whose line on my note's id is left out (1 line)
+    assert N.left_out_says(skipped) == "3 files left out: its name is not one the app writes · 1 line left out"
+    assert sorted(x["why"] for x in skipped)[-1] == "the note's id belongs to another writer"
+    out["look-alike writer files"] = N.left_out_says(skipped)
+    for evil in ("w-5B21C0DE", "w-5b21-c0de", "w-5b21c0de0", "w-x5b21c0de"):
+        os.remove(os.path.join(folder, evil + ".frreview"))
+    # a colleague changes the links of my note in his own file: left out (only an answer reaches another's note)
+    jan = S.Store(folder, JAN)
+    jan.lines()
+    jan.append("links", mine["id"], {"links": []})
+    jan.append("answer", mine["id"], N.answer("later"))
+    states, skipped = fold()
+    st = states[mine["id"]]
+    assert [x["why"] for x in skipped] == ["the links of a note are changed by who wrote it"]
+    assert st["state"] == N.OPEN and N.state_words(st) == "open · Jan asks to keep it for later"
+    assert N.still_open(states)["open"] == 5
+    out["a colleague's 'keep for later' on my note"] = N.state_words(st)
+    # "in" is not a normal folder: nothing is written anywhere
+    shutil.rmtree(os.path.join(folder, "in"))
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    one = N.page_file(str(tmp_path / "one.frnotes"), "Petra", "tok", [{"text": "x"}])
+    for kind in ("a link to another folder", "a file"):
+        ind = os.path.join(folder, "in")
+        if kind == "a file":
+            open(ind, "w").close()
+        else:
+            os.symlink(str(outside), ind)
+        rep = N.take_in(folder, one, {})
+        assert not rep["ok"] and rep["says"] == "Could not take in: the folder 'in' is not a normal folder"
+        assert os.listdir(str(outside)) == []
+        os.remove(ind)
+        out[f"'in' is {kind}"] = rep["says"]
+    _save("c_repair.json", {"where": "4-core web machine, Python 3.13", "rules": out})

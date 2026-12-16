@@ -200,3 +200,41 @@ do not count.
   `resolve(write=False)`).
 - **Tour:** the crane's own animations break study 0596's speed rule by about three times (the boom's tip at
   1.7 m/s, the rule is 0.6): the app's remarks would speak on every one of them.
+
+## 11. The repair round (after the independent tester, rows C1–C11 of `break.md`)
+
+All 15 of the tester's `test_c_*` pass when run as plain tests (`--runxfail`); my own 11 tests pass (70 s).
+`c_repair.json` holds the new rules' words. What changed in the rules:
+
+- **A page note's id is made of the file too** (C1–C3): hash of the page's token, the save's own random stamp (the
+  page writes one on every line; a file without one: the hash of its bytes) and the note's id in the file. The writer
+  is the token AND the name. One page, three saves by two people: 4 notes, none replaced; the same save taken in
+  again: nothing new. Several notes with one id in one file: each kept (its row added), the count is what the list
+  shows. A copy of a save with other words cannot change the first file's words (left out, listed).
+  **Still open:** a page that saves everything again after one more note (a new stamp) brings its earlier notes in a
+  second time – the page must keep the stamp of each note's first save.
+- **A writer's file counts only under the exact name the app writes** (C4): `w-` + hex digits, lower case, nothing
+  else; a note id's writer part is no longer folded or cut (a 13-digit id could pass for a 12-digit one before, and
+  `w-x…` for an outside writer – both found while repairing). The list's foot says "3 files left out: its name is not
+  one the app writes · 1 line left out". Only an answer (and the steps fixing / fixed / close, which ask where they
+  must) reaches another writer's note; a `links` line by someone else is left out.
+- **"in" is checked by its real place** (C6 / C7): a link, a file, or a place outside the review folder gives
+  "Could not take in: the folder 'in' is not a normal folder" and nothing is written anywhere.
+- **"Keep for later" asks, like ignore and close** (C8), when it comes from someone who neither wrote the note nor
+  owns the project: "open · Jan asks to keep it for later"; the note stays in the open count.
+- **A note keeps its step's length and what the step moves** (C9): more than 10 % longer or shorter, or another
+  joint or target → state "look": "moved with its step – the step changed since (was 3.0 s, now 5.0 s)". In change 1
+  of section 1 five of the 18 right notes now say so (they stand at the right pose, and say the step is not the same).
+- **The film's print holds every step's joint ids and target** (C10); a page note beyond the end reads "after the
+  film's end (99.0 s of 14.5 s)", state "look" (C11).
+- A link found by its name only says so in the list ("The joint "Boom" was found by its name").
+
+**The model update, measured both ways** (section 1's rows 4a / 4b again; right / honestly lost / wrong):
+
+| | today (the app as it is) | ids carried through the update (the proposed app change, emulated) |
+| --- | --- | --- |
+| 4a links looked at right after the update, then built | 19 / 1 / 0 | 19 / 1 / 0 |
+| 4b built first, links looked at after | 10 / 10 / 0, 9 of them needlessly; 13 notes also say "the step now moves something else" (a false alarm: the joint's id is new) | 19 / 1 / 0, none needlessly, no false alarm |
+
+The one lost note in each is the bolt that the new revision took out. With the ids carried, the order "update, Build,
+look" no longer matters – the proposed app change (section 8.2) is worth making.

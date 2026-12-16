@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import math
 import os
 import sys
@@ -108,15 +109,27 @@ class Look:
 
 def _gone(lk: dict, says: str = "") -> dict:
     word = T.KIND_WORDS.get(lk["kind"], lk["kind"])
-    return {"state": T.GONE, "thing": None, "name": lk.get("name", ""), "was": "", "write_id": False,
+    return {"state": T.GONE, "thing": None, "name": lk.get("name", ""), "was": "", "write_id": False, "how": "",
             "says": says or f'The {word} "{lk.get("name", "")}" is no longer in the '
                             + ("model" if lk["kind"] in ("part", "assembly") else "project")}
 
 
-def _found(lk: dict, kind: str, ob, name: str) -> dict:
+def _found(lk: dict, kind: str, ob, name: str, how: str = "id") -> dict:
     same = name == lk.get("name", "")
     return {"state": T.FOUND if same else T.RENAMED, "thing": T.Thing(kind, lk.get("id", ""), name, ob),
-            "name": name, "was": "" if same else lk.get("name", ""), "says": "", "write_id": False}
+            "name": name, "was": "" if same else lk.get("name", ""), "says": "", "write_id": False, "how": how}
+
+
+def says_of(r: dict) -> str:
+    """The line the list shows under a note for one link's answer ('' = nothing to say)."""
+    if r["thing"] is None:
+        return r["says"]
+    word = T.KIND_WORDS.get(r["thing"].kind, r["thing"].kind)
+    if r["was"]:
+        return f'The {word} "{r["was"]}" is now called "{r["name"]}"'
+    if r.get("how") == "name":                             # version 2 (things.resolve's "how"): never a silent guess
+        return f'The {word} "{r["name"]}" was found by its name'
+    return ""
 
 
 def _resolve_part(scene, lk: dict, write: bool, look: Look | None) -> dict:
@@ -148,7 +161,7 @@ def _resolve_part(scene, lk: dict, write: bool, look: Look | None) -> dict:
         named = [o for obs in look.by_uid.values() for o in obs
                  if (o.get("fr_name") or o.name) == lk.get("name") and (o.type == "MESH") == (kind == "part")]
         if len(named) == 1:
-            return _found(lk, kind, named[0], lk["name"])
+            return _found(lk, kind, named[0], lk["name"], "name")
         if len(named) > 1:
             return _gone(lk, f'{len(named)} parts are called "{lk.get("name", "")}" – the link cannot tell which was '
                              "meant")
@@ -199,10 +212,24 @@ def film(scene, anim, give: bool = True) -> dict:
             continue
         f0 = A.frame_of(anim, t.start)
         f1 = max(A.frame_of(anim, t.start + t.duration), f0 + 1)
-        steps.append({"link": link(scene, "step", b, give, anim), "f0": f0, "f1": f1, "block": b, "index": i})
+        steps.append({"link": link(scene, "step", b, give, anim), "f0": f0, "f1": f1, "block": b, "index": i,
+                      "to": step_to(scene, b, give)})
     end = A.frame_of(anim, A.length_seconds(anim))
     return {"anim": anim, "link": link(scene, "animation", anim, give), "fps": A.fps_of(anim), "steps": steps,
-            "end": end, "stamp": N.film_stamp([(x["link"]["name"], x["f0"], x["f1"]) for x in steps], end)}
+            "end": end, "stamp": N.film_stamp([(x["link"]["name"], x["f0"], x["f1"], x["to"]) for x in steps], end)}
+
+
+def step_to(scene, b, give: bool = True) -> str:
+    """What a step moves and where to, as one short text (version 2, the tester's C9 / C10): the joints by their
+    lasting ids (a renamed joint is the same joint), the target as the step holds it. A note keeps it with its step,
+    the film's print holds it for every step."""
+    joints = _app()[3]
+    ids = []
+    for name in step_joints(scene, b):
+        j = joints.find(scene, name)
+        ids.append((link(scene, "joint", j, give)["id"] or name) if j is not None else "?" + name)
+    vals = [round(float(getattr(b, k, 0.0)), 4) for k in ("to_angle", "to_dist", "to_stroke", "lead_to")]
+    return json.dumps([b.kind, ids, vals, getattr(b, "target_uid", "")], separators=(",", ":"))
 
 
 def where_now(scene, note: dict, write: bool = True) -> dict:
@@ -215,11 +242,11 @@ def where_now(scene, note: dict, write: bool = True) -> dict:
     if r["thing"] is None:
         return N.where(note, None, 25.0)
     f = film(scene, r["thing"].ref, give=False)
-    win, names = {}, {}
+    win, names, tos = {}, {}, {}
     for s in f["steps"]:
         key = s["link"]["id"] or f'#{s["index"]}'
         s["key"] = key
-        win[key], names[key] = (float(s["f0"]), float(s["f1"])), s["link"]["name"]
+        win[key], names[key], tos[key] = (float(s["f0"]), float(s["f1"])), s["link"]["name"], s["to"]
     note = copy.deepcopy(note)
     for lk in N.step_links(note):
         if lk.get("id") in win:
@@ -229,7 +256,7 @@ def where_now(scene, note: dict, write: bool = True) -> dict:
             for s in f["steps"]:
                 if s["block"] == rr["thing"].ref:
                     lk["id"] = s["key"]
-    return N.where(note, win, float(f["fps"]), float(f["end"]), names, f["stamp"])
+    return N.where(note, win, float(f["fps"]), float(f["end"]), names, f["stamp"], tos)
 
 
 # ------------------------------------------------------------------------------------------------ proposed links
@@ -401,7 +428,7 @@ def make_note(scene, who: dict, text: str, anim=None, t0: float | None = None, t
     at = None
     if f is not None:
         cam = next((x["link"] for x in links if x["link"]["kind"] == "camera"), None)
-        at = N.make_at(f["link"], t0, t1, [{"link": x["link"], "f0": x["f0"], "f1": x["f1"]} for x in f["steps"]],
+        at = N.make_at(f["link"], t0, t1, [{"link": x["link"], "f0": x["f0"], "f1": x["f1"], "to": x["to"]} for x in f["steps"]],
                        f["fps"], f["end"], first, cam)
     spot = None
     if part is not None:
@@ -932,7 +959,7 @@ def remarks(scene, anim, who: dict, limit: int = 10, clash: bool = True, size=(6
     for r in found[:limit]:
         things = [lk for lk in r["things"] if lk]
         at = N.make_at(f["link"], r["t0"], r["t1"],
-                       [{"link": x["link"], "f0": x["f0"], "f1": x["f1"]} for x in f["steps"]], fps, end,
+                       [{"link": x["link"], "f0": x["f0"], "f1": x["f1"], "to": x["to"]} for x in f["steps"]], fps, end,
                        [lk["id"] for lk in things if lk["kind"] == "step"])
         check = {"id": r["rule"], "level": r["level"], "says": r["says"], "things": things, "numbers": r["numbers"],
                  "rule": RULE_WORDS[r["rule"]]}

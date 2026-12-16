@@ -46,11 +46,23 @@ ORIGINS = ("me", "colleague")              # + "app:<rule id>" and "ai:<model>"
 LINK_STATES = ("proposed", "kept", "dropped")
 
 
+WRITER = re.compile(r"w-[0-9a-f]{1,40}\Z")                 # a writer with the app: the form the app writes, exactly
+OUTSIDE = re.compile(r"x-[0-9a-f]{6,40}\Z")               # the writer the intake makes for a file sent back
+WRITER_FILE = re.compile(r"w-[0-9a-f]{1,40}\.frreview\Z")
+
+
 def writer_part(writer_id: str) -> str:
-    """The part of a writer id a note id carries: 'w-5b21c0de' -> '5b21c0de', 'x-91aa0f3c11' -> 'x91aa0f3c11'."""
-    kind, _, rest = str(writer_id).partition("-")
-    rest = re.sub(r"[^0-9a-z]", "", rest.lower())[:12]
-    return rest if kind == "w" else kind[:1] + rest
+    """The part of a writer id a note id carries: 'w-5b21c0de' -> '5b21c0de', 'x-91aa0f3c11' -> 'x91aa0f3c11'.
+
+    Version 2 (the independent tester, C4): nothing is stripped, folded or cut – an id that is not EXACTLY one of the
+    two forms has no part ('' – no note id can carry it), so 'w-5B21C0DE' and 'w-5b21-c0de' are nobody. 'x' is no hex
+    digit: an app writer's part can never read as an outside writer's."""
+    w = str(writer_id)
+    if WRITER.match(w):
+        return w[2:]
+    if OUTSIDE.match(w):
+        return "x" + w[2:]
+    return ""
 
 
 def note_id(who: dict) -> str:
@@ -59,7 +71,7 @@ def note_id(who: dict) -> str:
 
 def id_writer(nid: str) -> str:
     """The writer part of a note id ('' when it has none: an id of DESIGN version 1)."""
-    m = re.match(r"n-([0-9a-z]{1,13})-[0-9a-z]{4,40}\Z", str(nid))
+    m = re.match(r"n-(x?[0-9a-f]{1,40})-[0-9a-z]{4,40}\Z", str(nid))
     return m.group(1) if m else ""
 
 
@@ -114,7 +126,10 @@ def _anchor(t: float, steps: list, fps: float, end: float, first=()) -> dict:
     run = [s for s in steps if s["f0"] - 1e-6 <= fr <= s["f1"] + 1e-6]
     if run:
         run.sort(key=lambda s: 0 if s["link"].get("id") in first else 1)        # (stable: else the list's order)
-        out = {"in": run[0]["link"], "f": round(_share(fr, run[0]), 5)}
+        out = {"in": run[0]["link"], "f": round(_share(fr, run[0]), 5),
+               "len": round((float(run[0]["f1"]) - float(run[0]["f0"])) / fps, 4)}     # version 2 (tester C9)
+        if run[0].get("to"):
+            out["to"] = run[0]["to"]
         if len(run) > 1:
             out["also"] = [{"in": s["link"], "f": round(_share(fr, s), 5)} for s in run[1:]]
         return out
@@ -154,8 +169,9 @@ def make_at(anim: dict, t0: float, t1: float | None, steps: list, fps: float, en
     return at
 
 
-OK, MOVED, LOST, NONE = "ok", "moved", "lost", "none"
-_RANK = {OK: 0, MOVED: 1, LOST: 2, NONE: 3}
+OK, LOOK, MOVED, LOST, NONE = "ok", "look", "moved", "lost", "none"
+_RANK = {OK: 0, LOOK: 1, MOVED: 2, LOST: 3, NONE: 4}
+STEP_CHANGE = 0.10                             # a step more than this share longer or shorter: "look"
 TOL = 0.5                                      # frames
 
 
@@ -178,7 +194,20 @@ def _by_seconds(t: float, fps: float, end, why: str) -> dict:
     return {"frame": fr, "state": LOST, "says": says, "with": []}
 
 
-def _stand(a: dict, t: float, win: dict, fps: float, end, names) -> dict:
+def _changed(a: dict, w, fps: float, tos) -> str:
+    """What changed about the step itself since the note was written ('' = nothing the note knows of)."""
+    said = []
+    was = a.get("len")
+    if was:
+        now = (w[1] - w[0]) / fps
+        if abs(now - was) > STEP_CHANGE * was:
+            said.append(f"was {was:.1f} s, now {now:.1f} s")
+    if a.get("to") and tos is not None and tos.get(a["in"].get("id")) not in (None, a["to"]):
+        said.append("it now moves something else or to another value")
+    return ", ".join(said)
+
+
+def _stand(a: dict, t: float, win: dict, fps: float, end, names, tos=None) -> dict:
     """One anchor against the steps' windows now -> {"frame", "state", "says", "with": [step ids it stands in]}."""
     if "in" in a:
         lk = a["in"]
@@ -203,8 +232,14 @@ def _stand(a: dict, t: float, win: dict, fps: float, end, names) -> dict:
                 says.append(f"'{_nm(o['in'], names)}' no longer runs at this moment")
             else:
                 with_.append(o["in"]["id"])
-        return {"frame": fr, "state": state, "with": with_,
-                "says": "with its step" if state == OK else f"with its step '{_nm(lk, names)}' – " + "; ".join(says)}
+        out = {"frame": fr, "state": state, "with": with_,
+               "says": "with its step" if state == OK else f"with its step '{_nm(lk, names)}' – " + "; ".join(says)}
+        ch = _changed(a, w, fps, tos)
+        if ch:                                              # the same share of a step that is no longer the same step
+            out["says"] = (f"moved with its step – the step changed since ({ch})" if state == OK
+                           else out["says"] + f"; the step changed since ({ch})")
+            out["state"] = LOOK if state == OK else state
+        return out
     la, lb = a.get("after"), a.get("before")
     wa = win.get(la.get("id")) if la else None
     wb = win.get(lb.get("id")) if lb else None
@@ -255,14 +290,16 @@ def _stand(a: dict, t: float, win: dict, fps: float, end, names) -> dict:
 
 
 def film_stamp(steps: list, end: float) -> str:
-    """A print of a film's timing ([(step name, first frame, last frame)] and its last frame): what a page that
-    shows the film carries, so a note written there can say later whether the film is still the one it saw."""
-    data = json.dumps([[str(n), round(float(a), 2), round(float(b), 2)] for n, a, b in steps] + [round(float(end), 2)])
+    """A print of a film ([(step name, first frame, last frame, what it moves and where to)] and its last frame):
+    what a page that shows the film carries, so a note written there can say later whether the film is still the one
+    it saw. Version 2 (tester C10): the fourth item – a film whose steps point elsewhere is another film."""
+    data = json.dumps([[str(x[0]), round(float(x[1]), 2), round(float(x[2]), 2), str(x[3]) if len(x) > 3 else ""]
+                       for x in steps] + [round(float(end), 2)])
     return hashlib.sha256(data.encode("utf-8")).hexdigest()[:16]
 
 
 def where(note: dict, windows_now, fps: float, end: float | None = None, names: dict | None = None,
-          stamp_now: str = "") -> dict:
+          stamp_now: str = "", tos: dict | None = None) -> dict:
     """Where a note stands in the film **now**, and an honest state.
 
     ``windows_now``: {step id: (first frame, last frame)} of the film's switched-on steps with their times now –
@@ -271,6 +308,8 @@ def where(note: dict, windows_now, fps: float, end: float | None = None, names: 
         (seconds), "with": the ids of the steps it stands in}
 
     ok = it stands where it was written (the same share of the same step, or the same share of the same pause);
+    look = it moved with its step, but the step itself changed since (its length by more than 10 %, or what it moves
+    – ``tos``: {step id: what it moves and where to, now}), or a page note lies beyond the film's end;
     moved = it still holds on to a step but something round it changed, and ``says`` says what; lost = its step is
     gone, it kept its seconds; none = no animation any more (a note on the model)."""
     at = note.get("at")
@@ -284,13 +323,18 @@ def where(note: dict, windows_now, fps: float, end: float | None = None, names: 
         f0, f1 = (min(frame_at(t, fps), float(end)) if end is not None else frame_at(t, fps)
                   for t in (at["t0"], at["t1"]))
         same = bool(stamp_now) and at.get("stamp") == stamp_now
-        return {"state": OK if same else LOST, "f0": f0, "f1": f1, "t0": round(seconds_at(f0, fps), 3),
-                "t1": round(seconds_at(f1, fps), 3), "with": [],
-                "says": f"at {at['t0']:.1f} s of the film as it was sent out" if same else
-                        ("the film changed since this was written on the page" if at.get("stamp") else
-                         "written outside the app, which film it saw is not known") + f": still at {at['t0']:.1f} s"}
-    a = _stand(at["a"], at["t0"], windows_now, fps, end, names)
-    b = _stand(at["b"], at["t1"], windows_now, fps, end, names) if at.get("b") else None
+        state = OK if same else LOST
+        says = (f"at {at['t0']:.1f} s of the film as it was sent out" if same else
+                ("the film changed since it was sent out" if at.get("stamp") else
+                 "written outside the app, which film it saw is not known") + f": still at {at['t0']:.1f} s")
+        if end is not None and frame_at(at["t0"], fps) > float(end) + TOL:          # version 2 (tester C11)
+            state = LOOK if same else LOST
+            says = f"after the film's end ({at['t0']:.1f} s of {seconds_at(end, fps):.1f} s)" + (
+                "" if same else " – and " + says.split(":")[0])
+        return {"state": state, "f0": f0, "f1": f1, "t0": round(seconds_at(f0, fps), 3),
+                "t1": round(seconds_at(f1, fps), 3), "with": [], "says": says}
+    a = _stand(at["a"], at["t0"], windows_now, fps, end, names, tos)
+    b = _stand(at["b"], at["t1"], windows_now, fps, end, names, tos) if at.get("b") else None
     state, says = a["state"], a["says"]
     f0, f1 = a["frame"], (b or a)["frame"]
     if b is not None:
@@ -374,6 +418,9 @@ OPEN_STATES = (OPEN, TO_FIX, FIXING, FIXED)     # what "still open" counts; "lat
 STATE_TO = ("fixing", "fixed", "not_yet", "closed", "open")
 
 
+ASK_WORDS = {"later": "keep it for later"}
+
+
 def may_close(writer_id: str, st: dict, owner_id: str) -> bool:
     """Only who wrote the note, or the owner of the project, closes or ignores it (a rule of manners, not a lock)."""
     return bool(writer_id) and writer_id in (st["w"], owner_id)
@@ -386,8 +433,30 @@ def _file_ok(line: dict) -> bool:
     if f is None:
         return True                                         # (lines handed over without a file: tests)
     if f.endswith(".frreview"):
-        return f == w + ".frreview"
-    return f.endswith(".frnotes") and w.startswith("x-")
+        return bool(WRITER_FILE.match(f)) and f == w + ".frreview"
+    return f.endswith(".frnotes") and bool(OUTSIDE.match(w))
+
+
+def _file_why(line: dict) -> str:
+    f = line.get("_file") or ""
+    if f.endswith(".frreview") and not WRITER_FILE.match(f):
+        return NOT_A_NAME
+    return "written into a file that is not its writer's"
+
+
+NOT_A_NAME = "its name is not one the app writes"
+
+
+def left_out_says(skipped: list) -> str:
+    """One line for the list's foot: '1 file left out: its name is not one the app writes · 2 lines left out'."""
+    files = {x.get("file") for x in skipped if x["why"] == NOT_A_NAME}
+    rest = sum(1 for x in skipped if x["why"] != NOT_A_NAME)
+    out = []
+    if files:
+        out.append(f"{plural(len(files), 'file')} left out: {NOT_A_NAME}")
+    if rest:
+        out.append(f"{plural(rest, 'line')} left out")
+    return " · ".join(out)
 
 
 def fold_notes(lines: list, owner_id: str = "") -> tuple[dict, list]:
@@ -400,26 +469,31 @@ def fold_notes(lines: list, owner_id: str = "") -> tuple[dict, list]:
     skipped: list = []
 
     def skip(d, why):
-        skipped.append({"id": d.get("id"), "e": d.get("e"), "by": d.get("by", ""), "why": why})
+        skipped.append({"id": d.get("id"), "e": d.get("e"), "by": d.get("by", ""), "why": why,
+                        "file": d.get("_file", "")})
 
     rest = []
     for d in lines:
         if not _file_ok(d):
-            skip(d, "written into a file that is not its writer's")
+            skip(d, _file_why(d))
             continue
         if d["e"] != "note":
             rest.append(d)
             continue
         nid, w = d["id"], d["w"]
-        if id_writer(nid) != writer_part(w):
+        if not writer_part(w) or id_writer(nid) != writer_part(w):
             skip(d, "the note's id belongs to another writer")
+            continue
+        if nid in out and out[nid]["file"] != d.get("_file"):
+            skip(d, "the note was written in another file – words are changed only where they were written")
             continue
         if nid in out:                                      # the writer's own later line: he changed his words
             out[nid]["note"] = from_line(d)
             out[nid]["history"].append((d.get("t", ""), d.get("by", ""), "changed the words"))
             continue
         out[nid] = {"id": nid, "note": from_line(d), "w": w, "state": OPEN, "what": "", "who": "", "reason": "",
-                    "fixer": "", "asks": [], "words": "", "history": [(d.get("t", ""), d.get("by", ""), "wrote it")]}
+                    "fixer": "", "asks": [], "words": "", "file": d.get("_file"),
+                    "history": [(d.get("t", ""), d.get("by", ""), "wrote it")]}
     for d in rest:
         st = out.get(d["id"])
         if st is None:
@@ -428,8 +502,8 @@ def fold_notes(lines: list, owner_id: str = "") -> tuple[dict, list]:
         w, by, t = d["w"], d.get("by", ""), d.get("t", "")
         outside = w.startswith("x-") and w != st["w"]       # a file sent back: it may only suggest on others' notes
         if d["e"] == "links":
-            if outside or not isinstance(d.get("links"), list):
-                skip(d, "links of a note are changed in the app")
+            if w != st["w"] or not isinstance(d.get("links"), list):   # version 2 (C4): only an ANSWER reaches
+                skip(d, "the links of a note are changed by who wrote it")   # another writer's note
                 continue
             st["note"]["links"] = d["links"]
             st["history"].append((t, by, "changed the links"))
@@ -439,9 +513,10 @@ def fold_notes(lines: list, owner_id: str = "") -> tuple[dict, list]:
             except (ValueError, TypeError, AttributeError) as exc:
                 skip(d, str(exc))
                 continue
-            if outside or (a["what"] == "ignore" and not may_close(w, st, owner_id)):
+            if outside or (a["what"] in ("ignore", "later") and not may_close(w, st, owner_id)):
+                # version 2 (tester C8): "later" takes a note off the open count too, so it asks like ignore / close
                 st["asks"].append({"by": by, "to": a["what"], "reason": a.get("reason", "")})
-                st["history"].append((t, by, f"asks to {a['what']}"))
+                st["history"].append((t, by, f"asks to {ASK_WORDS.get(a['what'], a['what'])}"))
                 continue
             was = st["state"]
             st["what"], st["who"], st["reason"] = a["what"], a["who"], a.get("reason", "")
@@ -490,7 +565,7 @@ def state_words(st: dict) -> str:
     if st["state"] == TO_FIX and st["words"]:
         s += f" (not yet: {st['words']})"
     for a in st["asks"]:
-        s += f" · {a['by']} asks to {a['to']}" + (f": {a['reason']}" if a["reason"] else "")
+        s += f" · {a['by']} asks to {ASK_WORDS.get(a['to'], a['to'])}" + (f": {a['reason']}" if a["reason"] else "")
     return s
 
 
@@ -671,9 +746,18 @@ def take_in(folder: str, path: str, seen: dict | None = None) -> dict:
     except OSError:
         rep["says"] = "The notes file could not be read"
         return rep
+    # version 2 (tester C6 / C7): the real place of "in" – a link, a file, or a place outside the review folder is
+    # refused before anything is written
+    ind = os.path.join(folder, "in")
+    real, home = os.path.realpath(ind), os.path.realpath(folder)
+    if (os.path.islink(ind) or (os.path.lexists(ind) and not os.path.isdir(ind)) or not os.path.isdir(home)
+            or os.path.dirname(real) != home):
+        rep["says"] = "Could not take in: the folder 'in' is not a normal folder"
+        return rep
     now = S.now()
     seen = dict(seen or {})
     writer, own, lines = None, {}, []
+    file_stamp = ""                                       # the file's own print: its random stamp, else its bytes
     for i, row in enumerate(raw.split(b"\n")):
         if not row.strip():
             continue
@@ -697,9 +781,14 @@ def take_in(folder: str, path: str, seen: dict | None = None) -> dict:
             continue
         if writer is None:
             by = _text(d.get("by", ""), 60, [], "") or "Someone"
-            claimed = d.get("w") if isinstance(d.get("w"), str) and d.get("w") else by
-            writer = {"id": "x-" + hashlib.sha256(claimed.encode("utf-8", "replace")).hexdigest()[:10],
+            claimed = d.get("w") if isinstance(d.get("w"), str) and d.get("w") else ""
+            # version 2 (tester C1): the writer is the page's token AND the name – two people on one page are two
+            token = claimed
+            writer = {"id": "x-" + hashlib.sha256((claimed + "\n" + by).encode("utf-8", "replace")).hexdigest()[:10],
                       "name": f"{by} (file)"}
+            sv = d.get("sv")
+            file_stamp = sv if isinstance(sv, str) and re.match(r"[0-9a-f]{8,64}\Z", sv) else \
+                "b" + hashlib.sha256(raw).hexdigest()[:24]
         notes: list = []
         nid = d.get("id")
         if not isinstance(nid, str) or not nid or len(nid) > 200:
@@ -713,7 +802,10 @@ def take_in(folder: str, path: str, seen: dict | None = None) -> dict:
             if not text:
                 refuse("a note without words")
                 continue
-            new = f'n-{writer_part(writer["id"])}-{hashlib.sha256(nid.encode("utf-8", "replace")).hexdigest()[:10]}'
+            # version 2 (tester C1–C3): the id is made of the FILE too – two files never share one, the same file
+            # gives the same ids again, and a second note with one id inside a file keeps its own (its row added)
+            key = "\n".join((token, file_stamp, nid) + ((str(i),) if nid in own else ()))
+            new = f'n-{writer_part(writer["id"])}-{hashlib.sha256(key.encode("utf-8", "replace")).hexdigest()[:12]}'
             body = {"text": text, "from": "colleague", "who": writer, "when": _time(d.get("t"), now), "links": []}
             at = _at_in(d.get("at"), notes)
             if at is not None:
@@ -730,10 +822,10 @@ def take_in(folder: str, path: str, seen: dict | None = None) -> dict:
                 if lk is not None:
                     body["links"].append({"link": lk, "state": x.get("state") if x.get("state") in LINK_STATES
                                           else "kept"})
-            left = sorted(k for k in d if k not in NOTE_KEYS + ("e", "id", "n", "t", "w", "by"))
+            left = sorted(k for k in d if k not in NOTE_KEYS + ("e", "id", "n", "t", "w", "by", "sv"))
             if left:
                 notes.append("left out: " + ", ".join(S.clean(k, 20) for k in left[:6]))
-            own[nid] = new
+            own.setdefault(nid, new)                       # (an answer in the file means the first of them)
             n = seen.get(new, 0) + 1
             seen[new] = n
             lines.append({"e": "note", "id": new, "n": n, "t": body["when"], "w": writer["id"],
@@ -767,11 +859,16 @@ def take_in(folder: str, path: str, seen: dict | None = None) -> dict:
     # dropped in twice is known again
     same = [{k: v for k, v in ln.items() if k != "n" and not (k in ("t", "when") and v == now)} for ln in lines]
     digest = hashlib.sha256(json.dumps(same, sort_keys=True).encode("utf-8")).hexdigest()[:8]
-    ind = os.path.join(folder, "in")
-    os.makedirs(ind, exist_ok=True)
+    try:
+        os.makedirs(ind, exist_ok=True)
+    except OSError:
+        rep["says"] = "Could not take in: the folder 'in' is not a normal folder"
+        return rep
     name = f'{_safe_name(writer["name"].replace("(file)", ""))}-{now[:10]}-{digest}.frnotes'
     dst = os.path.join(ind, name)
-    assert os.path.dirname(os.path.abspath(dst)) == os.path.abspath(ind)
+    if os.path.islink(ind) or os.path.dirname(os.path.realpath(dst)) != os.path.join(home, "in"):
+        rep["says"] = "Could not take in: the folder 'in' is not a normal folder"
+        return rep
     who = writer["name"].replace(" (file)", "")
     if any(n.endswith(f"-{digest}.frnotes") for n in os.listdir(ind)):
         rep.update(ok=True, file=name, says=f"These notes of {who} were taken in before – nothing new")
@@ -791,9 +888,10 @@ def page_file(path: str, who_name: str, token: str, notes: list, answers=(), sta
 
     ``notes``: [{"id", "text", "anim" (name), "t0", "t1", "part" (name), "links": [(kind, name)]}]."""
     rows = []
-    for i, n in enumerate(notes):
+    sv = uuid.uuid4().hex[:16]              # this save's own random stamp (version 2): on every line, so two saves
+    for i, n in enumerate(notes):           # from one page – two people, or one person twice – never share an id
         d = {"e": "note", "id": n.get("id", f"p{i + 1}"), "n": 1, "t": S.now(), "w": token, "by": who_name,
-             "text": n["text"]}
+             "sv": sv, "text": n["text"]}
         if n.get("anim"):
             d["at"] = {"anim": {"kind": "animation", "id": "", "name": n["anim"]}, "t0": n.get("t0", 0.0),
                        "t1": n.get("t1", n.get("t0", 0.0))}
