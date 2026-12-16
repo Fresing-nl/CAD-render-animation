@@ -277,7 +277,7 @@ def import_composite(ctx):
     return f"8 parts, every body in its colour, inside-out patches turned; render {info['seconds']} s"
 
 
-@line("import.split_bodies", "Split a part into its bodies, the model update, One part again", "next",
+@line("import.split_bodies", "Split a part into its bodies, the model update, One part again", "0.2.594",
       what="The invented supplier's unit saved as ONE part of 11 bodies and a loose fin (twice): Split into its bodies "
            "makes each copy a sub-assembly with a part per body in the same place, its four bolts sorted as bolts; a "
            "joint on the arm; the next revision (a bolt less, a GUARD and a bracket more) finds the same bodies again – "

@@ -16,6 +16,11 @@
    "changed": "0.2.349",
    "fp": "b576886cebf9a215"
   },
+  "bodies": {
+   "added": "0.2.594",
+   "changed": "",
+   "fp": "81b82934b748def1"
+  },
   "cables": {
    "added": "0.2.80",
    "changed": "0.2.475",

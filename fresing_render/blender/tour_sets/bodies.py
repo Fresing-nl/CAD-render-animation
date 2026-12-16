@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import LOOK, Build, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("bodies", "Split a part into its bodies", "test_bodies_a.step", added="next", order=575)
+@tour_set("bodies", "Split a part into its bodies", "test_bodies_a.step", added="0.2.594", order=575)
 def build_bodies(b: Build):
     """The invented unit (one part of 11 bodies and a loose fin, twice on a frame) split by its right-click Split into
     its bodies, as the button does it."""
@@ -47,4 +47,4 @@ stop("bodies", LOOK, "bodies", "Split a part into its bodies",
      "four bolts (sorted as bolts) and \"SUPPLIER UNIT body 1\" / \"body 2\" for the bodies without a name – each in "
      "its own colour, in the same place. 2 Structure shows them; right-click a body > One part again… puts it back.",
      where="Right-click a part in the 3D view, or its row in 2 Structure: Split into its bodies… / One part again…",
-     since="next", check=_check_bodies, order=10)
+     since="0.2.594", check=_check_bodies, order=10)

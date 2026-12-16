@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.594 – 16 Dec 2026 – Split a part into its bodies (task 0760)
+
+- A supplier's part made of several bodies (a whole small machine saved as ONE part) can be split: one part per body,
+  in a sub-assembly of the same name at the same place. Tick **Split parts of several bodies into parts of their own**
+  in the Import settings, or later right-click the part > **Split into its bodies…** (also on its row in 2 Structure).
+- Bodies keep their own names from the file, else "NAME body 1, 2 …" (biggest first); colours, groups, hidden state and
+  place stay; bolts among the bodies are sorted as bolts. Joints, labels, decals and painted faces move along; what
+  cannot is named before you click OK.
+- **One part again…** puts the bodies back together. A model update keeps the split and finds the same bodies again,
+  also when the supplier added or removed one.
+
 ## 0.2.593 – 16 Dec 2026 – Supplier files: parts of several bodies keep their colours (task 0759)
 
 - **Import**: a part of several bodies – a multibody part, a whole small machine saved as one part, a solid with
