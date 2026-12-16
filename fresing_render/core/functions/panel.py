@@ -30,7 +30,7 @@ fn(id="panel.client_view", order=50, common=True, task_ws=('essentials', 'sales'
 fn(id="panel.client_unlock", short="Unlock", order=60, title="Unlock…: the one way out of the Client view, after \"Leave the customer view?\"",
    family="panel", panel="TOPBAR_MT_fresing", button="fresing.client_unlock", guide="client-unlock",
    pccheck=("panel.client_unlock",), workspaces=("client",), since="0.2.323", changed="0.2.439")   # task 0449 (owner's pick P1)
-fn(id="panel.client_pin", order=65, title="Client view with a PIN: Unlock… asks for four digits (kept while the app runs)",
+fn(id="panel.client_pin", short="Client PIN", order=65, title="Client view with a PIN: Unlock… asks for four digits (kept while the app runs)",
    family="panel", panel="FRESING_PT_workspace", button="fresing.client_pin_set", guide="client-pin",
    pccheck=("app.client_pin",), since="0.2.585")   # task 0733 – no tour stop: the real-app test and the PC check run it
 # task 0294: Essentials as the start, the task workspaces, favourites on top of the drop-down
