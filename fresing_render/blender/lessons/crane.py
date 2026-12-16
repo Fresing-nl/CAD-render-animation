@@ -180,6 +180,14 @@ def _anim_starts(scene) -> bool:
     return any(a.start_shot for a in scene.fresing.animations)
 
 
+def _pick_scene(scene):
+    """ready: the saved scene is the one in use, so the + starts the new animation from it (the + takes the scene in
+    use; saving a scene does not put it in use – the real-app lesson test found the + left Start scene empty)."""
+    s = scene.fresing
+    if s.shots.get(SCENE) is not None and s.active_shot not in s.shots:
+        s.active_shot = SCENE
+
+
 def _anim_why(scene) -> str:
     if len(scene.fresing.animations) and not _anim_starts(scene):
         return f"Not yet: its Start scene reads As the model is now – pick '{SCENE}' there"
@@ -436,10 +444,10 @@ CRANE = lesson(Lesson(
              more="A saved scene is a starting point for pictures and animations: Use scene puts it all back.",
              do=_save, done=lambda sc: len(sc.fresing.shots) > 0),
         Step("animation.add", "An animation",
-             f"The + in 6 Animation makes an empty animation; set its Start scene to '{SCENE}', the scene you "
-             "saved.",
+             f"The + in 6 Animation makes an empty animation that starts from '{SCENE}', the scene you saved: "
+             "its Start scene shows it.",
              more="An animation is a list of steps on a time line. Its start scene sets the camera and the look.",
-             do=_animation, done=_anim_starts, why=_anim_why),
+             do=_animation, done=_anim_starts, why=_anim_why, ready=_pick_scene),
         Step("animation.joint_step", "A step: the boom goes up",
              "Add a step to the animation: Move joint, the boom from 0° to 35° in 2 seconds.",
              more="Steps that overlap in time play together: add a Trolley step at 0 s and both move at once.",

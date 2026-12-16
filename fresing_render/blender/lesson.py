@@ -600,8 +600,8 @@ class Refused(Exception):
 
 def _rendering() -> bool:
     try:
-        from . import ops_main
-        return bool(bpy.app.is_job_running("RENDER") or ops_main.running())
+        from . import ops_main                          # its job dict only: reading it starts and changes nothing
+        return bool(bpy.app.is_job_running("RENDER") or ops_main._JOB)
     except Exception:  # noqa: BLE001
         return False
 
