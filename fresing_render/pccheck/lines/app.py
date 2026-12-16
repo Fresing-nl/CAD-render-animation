@@ -3351,7 +3351,7 @@ def app_switch(ctx):
             pass
 
 
-@line("app.client_pin", "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving", "next",
+@line("app.client_pin", "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving", "0.2.585",
       what="Locks the test crane in the Client view with a PIN (the dialog's own steps), tries Unlock… with a wrong PIN "
            "(it stays locked and says so; five wrong tries in a row make it wait), then with the right one (it leaves "
            "and the PIN is gone). The PIN keeps a visitor in the Client view; it protects no data", order=2600)

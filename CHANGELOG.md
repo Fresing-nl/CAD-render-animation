@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.585 – 16 Dec 2026 – A PIN on the Client view (task 0733)
+
+- **Workspace > Client view with a PIN…**: hand your laptop to a customer with four digits that Fresing > Unlock… asks for. A wrong PIN keeps the Client view; five wrong tries in a row wait 30 seconds. The PIN keeps a visitor in the Client view – it protects no data – and lives only while the app runs, so a forgotten PIN never locks you out of your own work. **Client view** from the list still locks with one click and asks nothing.
+
 ## 0.2.584 – 16 Dec 2026 – 3D page: big models turn smoothly (task 0734)
 
 - **Web 3D page**: a big model (600 parts and more) is drawn in a few hundred batches instead of one or two draw calls
