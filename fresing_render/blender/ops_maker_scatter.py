@@ -526,7 +526,7 @@ class FRESING_OT_plants_pick(bpy.types.Operator):
     """Picks this layer: its settings show under the list and the Plants brush paints it"""
     bl_idname = "fresing.plants_pick"
     bl_label = "Pick plant layer"
-    bl_options = set()                           # what the page shows – not a change of the project
+    bl_options = {"UNDO"}                        # task 0722's rule: reading the layers may rebuild the terrain after an undo
 
     layer: StringProperty(name="Layer", options={"SKIP_SAVE", "HIDDEN"})
 
