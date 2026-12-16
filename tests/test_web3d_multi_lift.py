@@ -102,7 +102,7 @@ def test_the_page_in_a_browser(made):
     from test_web_player import NODE, _browser_works, probe
     html = made["out"]["html"]
     if not NODE or not _browser_works(os.path.dirname(html)):
-        pytest.skip("no browser")
+        pytest.skip("no browser (GitHub's Linux runners)")
     k = [x["name"] for x in made["lead"]["motions"]].index(made["master"].name)
     o = probe(html, [{"eval": f"frPage.setMotion({k}, 75), frPage.leadState()"}, {"wait": 300},
                      {"eval": "JSON.parse(document.documentElement.dataset.frPlaces || 'null')"}], query="soft=0&places=1")

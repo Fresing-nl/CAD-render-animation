@@ -126,7 +126,7 @@ def test_the_twin_and_the_page_give_the_same_values(made):
     from test_web_player import NODE, _browser_works, probe
     html = made["out"]["html"]
     if not NODE or not _browser_works(os.path.dirname(html)):
-        pytest.skip("no browser")
+        pytest.skip("no browser (GitHub's Linux runners)")
     names = [x["name"] for x in made["lead"]["motions"]]
     k = names.index("Up and out")
     o = probe(html, [{"eval": f"frPage.setMotion({k}, 75), frPage.leadState()"}, {"wait": 300},
