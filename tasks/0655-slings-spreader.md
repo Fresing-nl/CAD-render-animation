@@ -262,7 +262,7 @@ model; Above the load leaves room); 9 nearby files 244 passed, 11 more 211 passe
 
 ## 0655d – W4 P3: visible
 
-**Who:** worker · **Status:** after 0655b and 0655c · **Branch:** `task/0655d-wrap-spreader-visible`
+**Who:** worker · **Status:** done (0.2.590, 16 Dec) · **Branch:** `claude/stoic-shannon-2kgxgu`
 **Model:** Sonnet · effort Medium · **Area:** `blender/tour_sets/lifting_wrap.py`, `pccheck/lines/lifting.py`,
 `core/functions/lifting.py`, `docs/guide/130-lifting.md` + `docs/img/`, `docs/SEARCH-WORDS.md`,
 `tests/data/guide_questions.json`, `tools/ui_test_wrap.py`, `tests/data/tour_versions.json`.
@@ -280,6 +280,19 @@ model; Above the load leaves room); 9 nearby files 244 passed, 11 more 211 passe
 - [ ] Tour stop, PC-check line, function entry, guide, real-app test green on GitHub; merged with a version
 - [ ] Report: what the owner should look at on his PC (the stop's picture: the beam level under the SB-10)
 
+
+
+### Report – 0655d (filled in by the worker)
+
+**Chat / date:** Claude Code on the web, 15–16 Dec 2026; merged as **0.2.590**.
+
+**What changed:** new tour set + stop `lifting_wrap_spreader` ("Lifting: slings from a spreader"; a set of its own, since a stop's camera belongs to its set's build – same model `test_wrap.step`, the box beam under SB-10 on the AT-40, 0 clashes); PC-check line `lifting.wrap_spreader` (Full, order 247, a CPU still); function entry `lifting.wrap_spreader`; guide section "Slings round a part from a spreader" (`lifting-wrap-spreader`, picture `docs/img/gear_wrap_spreader.png` made by `ui_test_wrap.py`; the spreader paragraph moved there from "lifting-wrap"); search words + one guide question; `ui_test_wrap.py` 15 → 20 checks (second load, the card, two clicks on the beam, Put on draws 2 slings + spreader/legs/link, Take off); frozen dumps rewritten.
+
+**Tested:** tour stop Go + check, `test_tour_clash`, PC-check line locally (OK, 6.7 s: card to Put on 0.84 s, hang 0.67 s), real-app wrap 20/20, user-guide and search tests, precheck.
+
+**Runs:** 2 full runs + the catch-up. Run 1 red: stop title longer than 32 characters (my local run had skipped that test – fixed). Run 2: real-app `switch` red once (known flaky), one re-run green. Catch-up green; the land merge conflicted only in the frozen dumps (regenerated). Main's run green.
+
+**Open points:** `tests/test_pccheck.py` two heavy tests fail under xdist on main too (circular import, order-dependent). **For the owner's PC:** open the test tour stop "Lifting: slings from a spreader": the beam should hang level under the SB-10, each sling straight down from a spreader padeye.
 
 ---
 
