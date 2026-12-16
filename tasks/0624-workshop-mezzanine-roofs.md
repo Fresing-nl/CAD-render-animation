@@ -236,7 +236,7 @@ stair, and adds / edits floor markings – every change shows at once.
 - Real-app screenshots of the rooms, step 7 and step 8 at UI scale 1 and 1.25 looked at (no cut labels after the
   Rails relabel; at 1.25 the page scrolls, as since 0623b).
 
-**Runs:** see below (one `[full run]`).
+**Runs:** 3 full runs + 1 catch-up-sized full run. Full run 1 red: the new page file was missing from `tools/colour_inventory.py`'s theme-alert list (fixed). Full run 2: `test_lead_dropdown` timing (5.3 ms vs 5, known flaky) – that job re-run, green. After the land step (0.2.578; conflicts with 0625a / 0631c in `props.py`, `fields.json`, `colour_inventory.py`, both sides kept) a full run: the `switch` real-app piece red (known flaky, nothing of this task), re-run, green.
 **Subagents:** none (the page is one file plus props; no Windows code).
 **Open:** tour stop, PC-check line, function entries, guide pictures – 0624d's. Picking an item in the view comes
 with 0624c.
