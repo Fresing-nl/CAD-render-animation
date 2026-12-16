@@ -149,6 +149,6 @@ the drop-down's at 201 positions). Existing lead-motion page tests, player, Film
 With every follower freed (the prototype) the stress model took 94 s (+54 %, measured while other tests ran) and the
 beam 6.8 s with 23 page joints – hence the rule above.
 
-**Runs:** see below. **Open:** the share bars on the page (0613b), the rope (0613c), the clip (0613d). The beam's load
+**Runs:** 4. Full run 1 red: two of my faults (a temp folder name read as a saved `fr_` field; one search-word line over the limit of 100) + the known 5 ms Lead motions drop-down clock check. Full run 2 green (108.7 min – GitHub short of runners). After the claim (0.2.575) the land step's merge stopped on `tests/data/tour_dump_0585d3.json` (written again) → full run 3 red: two browser skips in one piece (my two tests skipped with "no browser" instead of the reason the summary expects – fixed). Full run 4: one real-app piece (settings, lessonlay, units, importagain – all 31/31 passed) cancelled at its 15-min time-out on a slow runner; that job re-run alone → green. Main fast-forwarded to 873b87b8. **Open:** the share bars on the page (0613b), the rope (0613c), the clip (0613d). The beam's load
 box and sheaves are plain meshes; a gear-window set's gear (0735) not tried. Mechanisms / cylinders still follow inside
 their leader's clip (≤ 0.1 mm here, not proved in general).
