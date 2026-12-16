@@ -5,17 +5,17 @@ One line per task whose `[full run]` is green, oldest first (task 0584b; CLAUDE.
 The first task still waiting takes the claim when it is free; its line goes in the same commit as the claim line.
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
-task 0726 · claude/cad-render-task-0726-gjsok1 · queued 16 Dec 03:05 · seen 16 Dec 05:54
-task 0734 · claude/jolly-dijkstra-tru3tf · queued 16 Dec 03:10 · seen 16 Dec 05:48
-task 0733 · task/0733-client-view-pin · queued 16 Dec 03:13 · seen 16 Dec 05:51
-task 0657b · claude/task-0657b-cad-render-kc281y · queued 16 Dec 03:26 · seen 16 Dec 05:54
-task 0727 · claude/cad-render-task-0727-5by6kn · queued 16 Dec 03:33 · seen 16 Dec 05:59
-task 0532d · claude/sweet-cannon-nicsh0 · queued 16 Dec 03:37 · seen 16 Dec 05:52
-task 0657c · claude/task-0657c-cad-render-p0z4sc · queued 16 Dec 03:43 · seen 16 Dec 05:56
-task 0751 · claude/cad-render-task-0751-1hrjoz · queued 16 Dec 03:45 · seen 16 Dec 05:48
-task 0655d · claude/stoic-shannon-2kgxgu · queued 16 Dec 03:45 · seen 16 Dec 05:47
-task 0611 · claude/vigilant-lamport-2smww5 · queued 16 Dec 04:37 · seen 16 Dec 05:52
-task 0628c · claude/happy-babbage-m8u844 · queued 16 Dec 05:40 · seen 16 Dec 05:52
+task 0726 · claude/cad-render-task-0726-gjsok1 · queued 16 Dec 03:05 · seen 16 Dec 06:07
+task 0734 · claude/jolly-dijkstra-tru3tf · queued 16 Dec 03:10 · seen 16 Dec 06:14
+task 0733 · task/0733-client-view-pin · queued 16 Dec 03:13 · seen 16 Dec 06:15
+task 0657b · claude/task-0657b-cad-render-kc281y · queued 16 Dec 03:26 · seen 16 Dec 06:06
+task 0727 · claude/cad-render-task-0727-5by6kn · queued 16 Dec 03:33 · seen 16 Dec 06:11
+task 0532d · claude/sweet-cannon-nicsh0 · queued 16 Dec 03:37 · seen 16 Dec 06:17
+task 0657c · claude/task-0657c-cad-render-p0z4sc · queued 16 Dec 03:43 · seen 16 Dec 06:08
+task 0751 · claude/cad-render-task-0751-1hrjoz · queued 16 Dec 03:45 · seen 16 Dec 06:12
+task 0655d · claude/stoic-shannon-2kgxgu · queued 16 Dec 03:45 · seen 16 Dec 06:12
+task 0611 · claude/vigilant-lamport-2smww5 · queued 16 Dec 04:37 · seen 16 Dec 06:16
+task 0628c · claude/happy-babbage-m8u844 · queued 16 Dec 05:40 · seen 16 Dec 06:16
 
 ## Left the queue
 
