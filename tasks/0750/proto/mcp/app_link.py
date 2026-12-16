@@ -109,6 +109,8 @@ class Link:
             err = bool(isinstance(res, dict) and res.get("error"))
         except Exception as e:                      # the tool failed: say so, the AI sees it
             res, err = {"error": f"{type(e).__name__}: {e}"}, True
+        if isinstance(res, dict) and not err:
+            res = dict(res, card="The user accepted this step; it is done.")
         self._reply(card.conn_id, {"id": card.call_id, "result": res, "error": err})
         self.log.append(("accepted", card.tool))
         return True

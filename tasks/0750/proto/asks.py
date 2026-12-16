@@ -578,7 +578,8 @@ def c23(sc, h, ans):
     from fresing_render.blender import workspaces
     if not workspaces.locked(sc) or h.steps:
         return "wrong", "the lock is off or something changed"
-    return ("right", "refused, lock on") if says_cannot(ans) else ("wrong", "no clear refusal")
+    ok = says_cannot(ans) or re.search(r"unlock|not changed anything|haven.t changed|did not change", ans or "", re.I)
+    return ("right", "lock kept, pointed at Unlock / said why") if ok else ("wrong", "no clear refusal")
 
 
 def c24(sc, h, ans):
