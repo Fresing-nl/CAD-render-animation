@@ -44,4 +44,27 @@ Other tasks add entries at the same time. At your last merge of `main`, run the 
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**Done – 0.2.587, merged 16 Dec 2026.**
+
+Checked on `main` first (done already): `order` 1506 twice (0628b made one 1506.5), `motion.xview_sliders` (entry with `changed`),
+`animation.trails` and `animation.sequence` stops. Open and done now:
+- **Two rules in `functions.problems`:** every `order` once; a title over 60 characters needs a `short=` (`TITLE_LONG`).
+  Tests: a broken example fails each, a good one passes. They caught `panel.client_pin` (0733, merged meanwhile) – given a short.
+- **28 short labels** (≤ 16 characters) for the long titles that had none.
+- **Entries / stamps:** new entry `help.close_ask` (File menu; guide section `close-ask` split out of the saving list; search question
+  added); `queue.time_test` and `animation.finish_in_view` `changed="0.2.411"` (0559); `help.units_org` links the stop `units_tab` and
+  the line `app.units`. 0480h's trail lines are part of `poses.exploded_views` (its `changed` is already the later 0.2.540).
+- **Stops:** new set `libraries` (test crane) with `travel_check`, `ambientcg`, `blendkit` – made-up files in a temporary folder, nothing
+  downloaded or sent; new stop `xview_trails` (sequence set). Each linked from its entry. Tour dumps rewritten.
+- **PC check `lifting.plan`:** now writes the sheet with a Lifting gear window set and checks that the gear list prints (names, weakest,
+  no `builtin:` prefix). Passes locally (6.7 s, 4-core web machine).
+- **Guide contents (BC 9):** section rows 15 px instead of 17 – 5 Scene was one row from not fitting; it has about five rows spare now.
+- **Not done:** the Client view slider stop (waits for 0733's PIN work – name for the next task: a stop for `motion.xview_sliders`
+  in the Client view); ambientCG / Blendkit stops check files, not the Assets window itself.
+- **Open points:** stop `order=` numbers 296, 920, 1045 are each used twice (old, harmless); PC-check `order=` duplicates (0668 I 1) were not
+  part of this task's rule.
+
+Runs: 3 full runs on GitHub. 1st: red for my own faults (stops of group Look must sit before Motion; a set title may not hold ":"; the PC-check
+dump lists tour stops) – fixed in one push. 2nd: green after re-running only the flaky real-app `switch` job twice (it passes 23/23 locally,
+alone and in its piece's order). 3rd (after the claim, a real merge fix: a doubled `pccheck=` from 0705): red once on
+`test_queue_pc_safety` (passes locally), green after "re-run failed jobs". GitHub was short of runners for hours (about 70 jobs queued ~1 h).
