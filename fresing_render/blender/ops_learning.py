@@ -22,7 +22,7 @@ class FRESING_OT_learn_show(bpy.types.Operator):
 
     bl_idname = "fresing.learn_show"
     bl_label = "Show me"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     fid: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
     how: EnumProperty(items=[("GUIDE", "Show me in the guide", "Opens the user guide at this function's section"),
@@ -274,7 +274,7 @@ class FRESING_OT_learn_view(bpy.types.Operator):
 
     bl_idname = "fresing.learn_view"
     bl_label = "View"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     set: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
 

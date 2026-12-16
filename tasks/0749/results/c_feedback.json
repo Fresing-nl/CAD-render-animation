@@ -1,0 +1,204 @@
+{
+ "where": "4-core web machine, Blender 5.2.3 as a Python module",
+ "clips": {
+  "clip1": {
+   "planted": "a good clip",
+   "verdict": "nothing said",
+   "remarks": [],
+   "all_remarks": 0,
+   "seconds": 5.97,
+   "frames_looked_at": 231
+  },
+  "clip2": {
+   "planted": "a motion far too fast",
+   "verdict": "found",
+   "remarks": [
+    {
+     "rule": "A2",
+     "says": "Too fast: the far end of what 'The boom goes up' moves does 3.9 m/s – the rule is at most 0.6 m/s. About 10 s instead of 1.6 s would look right",
+     "numbers": {
+      "peak_m_s": 3.86,
+      "rule_m_s": 0.6,
+      "travel_m": 3.94,
+      "seconds": 1.6,
+      "seconds_by_rule": 10.5,
+      "part_size_m": 7.75
+     },
+     "links": [
+      "step The boom goes up",
+      "joint Boom"
+     ],
+     "counts_as": "the planted fault"
+    }
+   ],
+   "all_remarks": 1,
+   "seconds": 6.01,
+   "frames_looked_at": 96
+  },
+  "clip3": {
+   "planted": "the camera cuts the machine off at the end pose",
+   "verdict": "found",
+   "remarks": [
+    {
+     "rule": "end_pose_in_picture",
+     "says": "At the end the camera cuts the machine off: BOOM and 2 other parts are partly outside the picture (41 % of the machine's outline)",
+     "numbers": {
+      "outside_share": 0.412,
+      "parts_cut": 4
+     },
+     "links": [
+      "part TROLLEY",
+      "part WHEEL",
+      "camera Clip 3 camera",
+      "part BOOM"
+     ],
+     "counts_as": "the planted fault"
+    }
+   ],
+   "all_remarks": 1,
+   "seconds": 7.4,
+   "frames_looked_at": 319
+  },
+  "clip4": {
+   "planted": "a good clip",
+   "verdict": "nothing said",
+   "remarks": [],
+   "all_remarks": 0,
+   "seconds": 2.26,
+   "frames_looked_at": 216
+  },
+  "clip5": {
+   "planted": "a part left behind (a wheel of the trolley)",
+   "verdict": "found",
+   "remarks": [
+    {
+     "rule": "left_behind",
+     "says": "Left behind: WHEEL stays where it was when 'The trolley runs out' moves (0 mm apart before, 701 mm after)",
+     "numbers": {
+      "gap_before_mm": 0,
+      "gap_after_mm": 701,
+      "parts": 1
+     },
+     "links": [
+      "step The trolley runs out",
+      "joint Trolley",
+      "part WHEEL"
+     ],
+     "counts_as": "the planted fault"
+    }
+   ],
+   "all_remarks": 1,
+   "seconds": 2.68,
+   "frames_looked_at": 216
+  },
+  "clip6": {
+   "planted": "a clash on the way (the boom goes down through the base)",
+   "verdict": "found",
+   "remarks": [
+    {
+     "rule": "clash",
+     "says": "BASE runs into BOOM at 8.8 s (159 mm deep)",
+     "numbers": {
+      "depth_mm": 159.1,
+      "at_s": 8.76
+     },
+     "links": [
+      "part BOOM",
+      "part BASE"
+     ],
+     "counts_as": "the planted fault"
+    },
+    {
+     "rule": "clash",
+     "says": "HYDRAULIC CYLINDER.ROD runs into PEDESTAL.LUFF.PIN at 6.4 s (63 mm deep)",
+     "numbers": {
+      "depth_mm": 62.9,
+      "at_s": 6.4
+     },
+     "links": [
+      "part PEDESTAL.LUFF.PIN",
+      "step The boom moves",
+      "part HYDRAULIC CYLINDER.ROD"
+     ],
+     "counts_as": "the planted fault"
+    },
+    {
+     "rule": "clash",
+     "says": "HYDRAULIC CYLINDER.BARREL runs into HYDRAULIC CYLINDER.ROD at 5.1 s (55 mm deep)",
+     "numbers": {
+      "depth_mm": 54.6,
+      "at_s": 5.08
+     },
+     "links": [
+      "part HYDRAULIC CYLINDER.ROD",
+      "step The boom moves",
+      "part HYDRAULIC CYLINDER.BARREL"
+     ],
+     "counts_as": "the planted fault"
+    }
+   ],
+   "all_remarks": 3,
+   "seconds": 14.02,
+   "frames_looked_at": 297
+  },
+  "clip7": {
+   "planted": "a good clip",
+   "verdict": "nothing said",
+   "remarks": [],
+   "all_remarks": 0,
+   "seconds": 6.47,
+   "frames_looked_at": 328
+  },
+  "clip8": {
+   "planted": "a label on screen too short to read",
+   "verdict": "found",
+   "remarks": [
+    {
+     "rule": "text_time",
+     "says": "The label 'Under this cover: the slewing drive and …' is on screen for 0.6 s – reading it takes about 4.0 s",
+     "numbers": {
+      "on_screen_s": 0.6,
+      "needs_s": 4.0,
+      "characters": 60
+     },
+     "links": [
+      "label Under this cover: the slewing drive and its inspection hatch",
+      "step The cover turns see-through"
+     ],
+     "counts_as": "the planted fault"
+    }
+   ],
+   "all_remarks": 1,
+   "seconds": 6.67,
+   "frames_looked_at": 353
+  }
+ },
+ "truth": {
+  "clip1": "",
+  "clip2": "too_fast",
+  "clip3": "camera",
+  "clip4": "",
+  "clip5": "left_behind",
+  "clip6": "clash",
+  "clip7": "",
+  "clip8": "label_short"
+ },
+ "other_rules_on_two_films_of_their_own": {
+  "a step beyond its joint's limits": [
+   "'The boom goes up' asks the joint 'Boom' for 45° – its limits are -2° to 38°: Build holds it at the limit",
+   "At the end the camera cuts the machine off: BOOM and 2 other parts are partly outside the picture (40 % of the machine's outline)"
+  ],
+  "two steps on one joint at once": [
+   "'The boom goes up' and 'The boom comes down' both move the joint 'Boom' for 3.0 s at the same time – the later one wins",
+   "Too fast: the far end of what 'The boom goes up' moves does 1.0 m/s – the rule is at most 0.6 m/s. About 9 s instead of 7.0 s would look right"
+  ]
+ },
+ "sum": {
+  "clips": 8,
+  "with_a_planted_fault": 5,
+  "found": 5,
+  "missed": 0,
+  "invented_remarks": 0,
+  "note": "The rules' limits were set while looking at these same eight clips (the 'left behind' rule was narrowed after it spoke on the clash clip): this is no test on films the rules never saw."
+ }
+}

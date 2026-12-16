@@ -452,7 +452,7 @@ def stable(key, tries=8):
 
 
 # the pictures of the left panel (the 3D view's toolbar region, task 0260): their panel classes
-LEFT_SHOTS = {"panel_top_workspace"}
+LEFT_SHOTS = {"panel_top_workspace", "panel_update", "panel_update_done"}   # task 0728: the update notice sits in the left panel too
 
 
 def shoot_sidebar(name):
@@ -1208,6 +1208,110 @@ elif MODE == "window":
     step(w_help_menu)
     step(w_shot_help)
 
+elif MODE == "menus":
+    # task 0728: the quiet window's File / Render / Window / Help menus side by side (quiet_menus.png) and the Workspace
+    # list with two stars (workspace_stars.png). As "window", no model.
+    _M = {}
+
+    step(_start)
+
+    def _crop_new(name, before, seed, width=None, gap=4):
+        """The popup round the pixel ``seed`` (x, y from the top): the run of changed pixels along its row and column."""
+        import numpy as np
+        im = grab_screen()
+        diff = np.abs(im.astype(int) - before.astype(int)).max(axis=2) > 12
+
+        def run(line, at, gap=4):
+            lo = hi = at
+            miss = 0
+            i = at
+            while i > 0 and miss <= gap:
+                i -= 1
+                miss = 0 if line[i] else miss + 1
+                lo = i if line[i] else lo
+            miss = 0
+            i = at
+            while i < len(line) - 1 and miss <= gap:
+                i += 1
+                miss = 0 if line[i] else miss + 1
+                hi = i if line[i] else hi
+            return lo, hi
+        sx, sy = seed
+        x0, x1 = run(diff[sy], sx)
+        y0, y1 = run(diff[:, sx], sy, gap)
+        if width:
+            x1 = x0 + width
+        if x1 - x0 < 40 or y1 - y0 < 40:
+            log("no menu found", name, (x0, x1, y0, y1))
+            return None
+        return im[max(0, y0 - 4):y1 + 5, max(0, x0 - 4):x1 + 5]
+
+    def _open_top(label_x):
+        win = bpy.context.window_manager.windows[0]
+        scale = bpy.context.preferences.view.ui_scale
+        x, y = int(label_x * scale), win.height - int(13 * scale)
+        win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+        win.event_simulate(type="LEFTMOUSE", value="PRESS", x=x, y=y)
+        win.event_simulate(type="LEFTMOUSE", value="RELEASE", x=x, y=y)
+
+    def _close():
+        win = bpy.context.window_manager.windows[0]
+        win.event_simulate(type="ESC", value="PRESS", x=700, y=500)
+        win.event_simulate(type="ESC", value="RELEASE", x=700, y=500)
+
+    def _menu_steps(key, label_x):
+        label_x = label_x
+        def go():
+            _M["before"] = grab_screen()
+            _open_top(label_x)
+            return 2.0
+
+        def shot():
+            _M[key] = _crop_new(key, _M["before"], (int(label_x * bpy.context.preferences.view.ui_scale) + 8, 60))
+            _close()
+            return 1.0
+        go.__name__, shot.__name__ = f"m_go_{key}", f"m_shot_{key}"
+        step(go)
+        step(shot)
+
+    for _k, _x in (("file", 41), ("render", 125), ("window", 182), ("help", 235)):
+        _menu_steps(_k, _x)
+
+    @step
+    def m_join():
+        import numpy as np
+        parts = [_M[k] for k in ("file", "render", "window", "help") if _M.get(k) is not None]
+        hmax = max(p.shape[0] for p in parts)
+        pad = np.full((hmax, 8, 3), 36, dtype=np.uint8)
+        row = []
+        for p_ in parts:
+            full = np.full((hmax, p_.shape[1], 3), 36, dtype=np.uint8)
+            full[:p_.shape[0]] = p_[:, :, :3]
+            row += [full, pad]
+        save_png(np.hstack(row[:-1]), "quiet_menus")
+        return 0.3
+
+    @step
+    def m_stars():
+        ws = mod("blender.workspaces")
+        ws._set_stars(["Reviewer", "Sales"])
+        win, area, region, sb = areas()
+        _M["before"] = grab_screen()
+        left = next((r for r in area.regions if r.type == "TOOLS"), sb)
+        win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=left.x + 80, y=left.y + left.height - 60)
+        with override():
+            bpy.ops.wm.call_menu(name="FRESING_MT_workspaces")
+        return 0.6                                    # before a tooltip shows
+
+    @step
+    def m_shot_stars():
+        im = _crop_new("stars", _M["before"], (60, 300), width=335, gap=30)
+        if im is not None:
+            save_png(im, "workspace_stars")
+        _close()
+        mod("blender.workspaces")._set_stars([])
+        return 0.5
+
 elif MODE == "hover":
     # the hover highlight (task 0088): Add rotate joint, the mouse on the pedestal's bore (the boom and its pin
     # hidden), the bore lit up with its axis line
@@ -1327,7 +1431,7 @@ elif MODE == "update":
     @step
     def u_available():
         _update_state("available")
-        show_only([("FRESING_PT_update", False, True), ("FRESING_PT_import", True, True)])
+        show_only([("FRESING_PT_update", False, True)])
         wiggle()
         return 2.5
 
@@ -1339,7 +1443,7 @@ elif MODE == "update":
     @step
     def u_done():
         _update_state("done")
-        show_only([("FRESING_PT_update", False, True), ("FRESING_PT_import", True, True)])
+        show_only([("FRESING_PT_update", False, True)])
         wiggle()
         return 2.5
 
