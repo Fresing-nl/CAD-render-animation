@@ -2348,7 +2348,7 @@
   {
    "id": "web3d.multi_lift",
    "title": "Web 3D model: a multi-crane lift on the page – both cranes, the hooks, the load, the shares",
-   "since": "next",
+   "since": "0.2.575",
    "modes": [
     "full"
    ],
@@ -3406,7 +3406,7 @@
   {
    "id": "app.pick_list",
    "title": "Alt+click: Pick from list – the levels and the parts behind; a row's parts shown, a part behind picked alone",
-   "since": "next",
+   "since": "0.2.581",
    "modes": [
     "full"
    ],
@@ -3769,7 +3769,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_windows",
-   "code": "fa33e1323147029b"
+   "code": "1057b8f563bfad51"
   },
   {
    "id": "settings.kept",
@@ -4452,7 +4452,7 @@
   {
    "id": "app.view_heals",
    "title": "A lost 3D view heals itself: one wheel tick puts a view that went blank right again",
-   "since": "next",
+   "since": "0.2.579",
    "modes": [
     "full"
    ],
@@ -4628,7 +4628,7 @@
   {
    "id": "maker.without_model",
    "title": "Surroundings maker without a model: the place first, the machine later",
-   "since": "next",
+   "since": "0.2.577",
    "modes": [
     "full"
    ],
@@ -4788,7 +4788,7 @@
   {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
-   "since": "next",
+   "since": "0.2.585",
    "modes": [
     "full"
    ],
@@ -5208,7 +5208,7 @@
   {
    "id": "heavy.web3d_turn",
    "title": "Big machine: the web 3D page turns",
-   "since": "next",
+   "since": "0.2.584",
    "modes": [
     "heavy"
    ],
@@ -5534,7 +5534,7 @@
   {
    "id": "stress.pick_list",
    "title": "Stress model: Alt+click Pick from list – open and show a level, ms",
-   "since": "next",
+   "since": "0.2.581",
    "modes": [
     "stress"
    ],
