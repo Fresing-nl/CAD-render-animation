@@ -5,17 +5,18 @@ One line per task whose `[full run]` is green, oldest first (task 0584b; CLAUDE.
 The first task still waiting takes the claim when it is free; its line goes in the same commit as the claim line.
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
-task 0631c · claude/optimistic-brahmagupta-31t677 · queued 16 Dec 01:59 · seen 16 Dec 03:11
-task 0625c · claude/blissful-feynman-vptc8s · queued 16 Dec 02:03 · seen 16 Dec 03:15
+task 0631c · claude/optimistic-brahmagupta-31t677 · queued 16 Dec 01:59 · seen 16 Dec 03:23
+task 0625c · claude/blissful-feynman-vptc8s · queued 16 Dec 02:03 · seen 16 Dec 03:27
 task 0746 · claude/charming-clarke-nmw4k1 · queued 16 Dec 02:17 · seen 16 Dec 03:17
 task 0624b · claude/epic-lamport-ft6ar6 · queued 16 Dec 02:19 · seen 16 Dec 03:19
 task 0747 · claude/admiring-euler-czatek · queued 16 Dec 02:30 · seen 16 Dec 03:18
-task 0725 · claude/happy-gates-shq7tv · queued 16 Dec 02:44 · seen 16 Dec 03:08
-task 0553c · claude/serene-wright-47pnyf · queued 16 Dec 02:48 · seen 16 Dec 03:12
-task 0705 · task/0705-units-round-2 · queued 16 Dec 03:00 · seen 16 Dec 03:12
+task 0725 · claude/happy-gates-shq7tv · queued 16 Dec 02:44 · seen 16 Dec 03:20
+task 0553c · claude/serene-wright-47pnyf · queued 16 Dec 02:48 · seen 16 Dec 03:24
+task 0705 · task/0705-units-round-2 · queued 16 Dec 03:00 · seen 16 Dec 03:24
 task 0726 · claude/cad-render-task-0726-gjsok1 · queued 16 Dec 03:05 · seen 16 Dec 03:17
-task 0734 · claude/jolly-dijkstra-tru3tf · queued 16 Dec 03:10 · seen 16 Dec 03:10
-task 0733 · task/0733-client-view-pin · queued 16 Dec 03:13 · seen 16 Dec 03:13
+task 0734 · claude/jolly-dijkstra-tru3tf · queued 16 Dec 03:10 · seen 16 Dec 03:22
+task 0733 · task/0733-client-view-pin · queued 16 Dec 03:13 · seen 16 Dec 03:25
+task 0657b · claude/task-0657b-cad-render-kc281y · queued 16 Dec 03:26 · seen 16 Dec 03:26
 
 ## Left the queue
 
