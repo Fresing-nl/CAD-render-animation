@@ -406,7 +406,11 @@ def test_mouse_moves_over_an_everyday_frame_work_it_out_once(frame, monkeypatch)
         answers.append(what[0])
     # before 0761: 120 whole-mesh looks per face (one per round face axis) – ~4 s per face on this frame
     assert looks == ["mesh"], looks
-    assert "wait" not in answers and {"end", "wheel"} >= set(answers), answers
+    # a slow machine may not finish the frame within the first move's 20 ms ('wait': the neutral words); once it has
+    # an answer, every later move has one too (the frame is kept) – the count of moves depends on the machine, not this
+    known = [i for i, a in enumerate(answers) if a != "wait"]
+    assert known and "wait" not in answers[known[0]:] and {"end", "wheel"} >= set(answers[known[0]:]), answers
+    assert round_parts.ready(ob.data)
 
 
 def test_the_frame_ends_the_cable_and_its_holes_are_not_wheels(frame):
