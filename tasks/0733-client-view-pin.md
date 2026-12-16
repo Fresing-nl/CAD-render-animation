@@ -92,3 +92,5 @@ on the 4-core web machine); PC-check line `app.client_pin` OK (0.7 s, bpy module
 (`FROZEN_POPUPS` + client_pin_set, client_unlock), function / PC-check dumps rewritten, guide, search and ci-tools tests green locally.
 Not measured: the Windows machine (nothing Windows-only here).
 
+
+**Runs.** 5 full runs of the branch: 1 red (`panel.client_pin` shown in the Client view → added to `NO_CLIENT`), 2 red (colour inventory row, guide-search row cap), 3 green; after the claim (0.2.585) and `--land` the catch-up was red because adding my PC-check line moved `app.windows` into a real-app piece behind the milling lines, where a CNC step exists and `gcode_go_line` 7 finished instead of being refused (re-run gave the same: not a flake) – the line now asks for a line no program has; the frozen PC-check dump rewritten; last full run green. Main then got a docs run and release v0.2.585. Not tested on Windows by hand (GitHub's Windows jobs green); nothing graphics-card related.
