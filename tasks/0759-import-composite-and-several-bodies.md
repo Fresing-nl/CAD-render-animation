@@ -1,6 +1,6 @@
 # 0759 – Supplier files: composite parts, surfaces and parts of several bodies (test them, keep their colours)
 
-**Who:** worker · **Status:** running · **Branch:** `claude/wonderful-wright-hy3h4q`
+**Who:** worker · **Status:** done (16 Dec, 0.2.593) · **Branch:** `claude/wonderful-wright-hy3h4q`
 **Started by:** lead, 16 Dec 2026 (owner 13:09) · **Model:** Opus · effort High
 **Area:** `importer/step_reader.py` (colours, orientation), a new maker in `tools/` with small invented test files in `tests/data`, tests, the guide's import chapter, one PC check line.
 **Not:** splitting a part into its bodies (its own task when the owner says yes), weld splitting (0323), mesh import (0117).
@@ -115,7 +115,8 @@ reader swung 0.7 s between rounds).
   several bodies"); on a part already in the project in the **right-click menu** (`context_menu.py`, "Split into its
   bodies") and on its row in 2 Structure – it then needs a model update of that part only (the cache keeps the faces).
 
-**Runs:** see below. **Subagents:** none (the change is in one file; the tries ran here).
+**Runs:** 2 – the branch's `[full run]` (49810632592, 157 jobs, 13.8 min) green the first time, the catch-up after the
+claim (49813824695, 36 jobs, 6.8 min) green; merged as 0.2.593. **Subagents:** none (the change is in one file; the tries ran here).
 **Left open:** the open-surface cap colour in a section cut (above); a part whose loose patches touch only at a
 corner, not along an edge, stays as the CAD wrote it.
 
