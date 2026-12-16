@@ -1097,6 +1097,35 @@ def scene_views(ctx):
     return f"{len(cameras.STANDARD_VIEWS)} views"
 
 
+@line("scene.camera_names", "Cameras: a useful name, renamed in the list, every place follows", "next",
+      what="A camera aimed at the crane is called 'Camera N – <unit>'; renamed in the camera list, the render queue "
+           "and the restore camera follow", order=1525)
+def scene_camera_names(ctx):
+    import bpy
+
+    from ...blender import build, cameras
+    from mathutils import Matrix, Vector
+    scene = ctx.fresh(CRANE_A)
+    part = max(build.iter_parts(scene), key=lambda o: o.dimensions.length)
+    centre = part.matrix_world @ (sum((Vector(c) for c in part.bound_box), Vector()) / 8)
+    eye = centre + Vector((6.0, -8.0, 4.0))
+    rot = (centre - eye).normalized().to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    seen = cameras.looked_at(bpy.context, Matrix.Translation(eye) @ rot)
+    _check(seen, "a view straight at the crane named nothing")
+    name = cameras.new_name(scene, seen)
+    _check(name.startswith("Camera ") and name.endswith(cameras.NAME_DASH + seen), f"new camera called '{name}'")
+    cam = cameras.add_camera(scene, "SIDE", name=name)
+    s = scene.fresing
+    job = s.queue.add()
+    job.camera = cam.name
+    s.anim_restore_camera = cam.name
+    cam.fresing_camera_name = "Side for the brochure"
+    _check(cam.name == "Side for the brochure", f"the rename gave '{cam.name}'")
+    _check(job.camera == cam.name and s.anim_restore_camera == cam.name, "the queue or the restore camera kept the old name")
+    s.queue.remove(len(s.queue) - 1)
+    return f"'{name}' → '{cam.name}'"
+
+
 @line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.330",
       what="Social story 9:16 after a 16:9 camera view: the camera moves back so the whole crane is in the picture; "
            "a saved scene's Use says its picture size and weather", order=1530)

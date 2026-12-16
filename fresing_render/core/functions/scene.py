@@ -173,7 +173,7 @@ fn(id="scene.night", order=1640, task_ws=('animator', 'video', 'houses'), short=
    button="fresing.work_light_add", guide="weather", tour=("night",), since="0.2.88",
    workspaces=("offshore", "education"))
 fn(id="scene.camera", order=1650, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Camera views", family="scene", panel="FRESING_PT_camera", button="fresing.camera_add",
-   text="3/4 hero, high", guide="camera", tour=("blur",), pccheck=("scene.views",), lesson="crane:5", since="0.2.12")
+   text="3/4 hero, high", guide="camera", tour=("blur",), pccheck=("scene.views", "scene.camera_names"), lesson="crane:5", since="0.2.12", changed="next")
 fn(id="scene.blur", order=1660, task_ws=('sales', 'quick', 'animator', 'welding', 'video', 'houses'), short="Background blur", title="Background blur and sharp spot", family="scene", panel="FRESING_PT_camera",
    button="fresing.focus_pick", guide="camera", tour=("blur",), pccheck=("scene.blur",), since="0.2.17",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

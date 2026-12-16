@@ -95,8 +95,32 @@ def draw_motion(col, b) -> None:
 
 
 def add(context, a, b) -> None:
+    """Task 0767 (0757 point 8): the first camera step of an animation cuts to the camera you look through (a film
+    opens on a view); a later one flies on to the next camera – the one you look through when the step above did not
+    use it yet, else the next one in the camera list."""
     scene = context.scene
-    b.camera = scene.camera if scene.camera and not scene.camera.get("fr_anim_camera") else None
+    above = [x for x in a.blocks if x != b and x.kind == "CAMERA"]
+    cams = _cameras(scene)
+    now = scene.camera if scene.camera is not None and scene.camera in cams else None
+    if not above:
+        b.camera_mode = "CUT"
+        b.camera = now
+        return
+    b.camera_mode = "MOVE"
+    last = next((x.camera for x in reversed(above) if x.camera_mode in ("CUT", "MOVE") and x.camera is not None),
+                None)
+    if now is not None and now != last:
+        b.camera = now
+    elif last is not None and last in cams and len(cams) > 1:
+        b.camera = cams[(cams.index(last) + 1) % len(cams)]
+    else:
+        b.camera = now
+
+
+def _cameras(scene) -> list:
+    """The cameras a step may go to, in the camera list's order (not the animation's own camera)."""
+    from .. import cameras
+    return [c for c in cameras.fr_cameras(scene) if not c.get("fr_anim_camera")]
 
 
 def duplicate(context, a, src, nb) -> None:

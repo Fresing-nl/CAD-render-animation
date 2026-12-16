@@ -1666,6 +1666,26 @@ def _camera_mode_changed(self, context):
         self.easing = "LINEAR"
 
 
+def _typed_start_get(self):
+    return self.start
+
+
+def _typed_start_set(self, value):
+    if self.start_rule != "AT":
+        self.start_rule = "AT"
+    self.start = value
+
+
+def _typed_dur_get(self):
+    return self.duration
+
+
+def _typed_dur_set(self, value):
+    if self.length_rule != "OWN":
+        self.length_rule = "OWN"
+    self.duration = value
+
+
 class FRAnimBlock(bpy.types.PropertyGroup):
     name: StringProperty(name="Label", description="Shown in the list and as a marker on the timeline. Empty: a "
                                                    "name made from the step")
@@ -2124,6 +2144,16 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                           description="Where in the video it starts playing (m:ss)")
     scr_speed: FloatProperty(name="Speed", default=1.0, min=0.25, max=4.0, update=_screen_step_changed,
                              description="How fast the video plays (1 = its own speed)")
+    # task 0767 (0757 point 8): the times as the step's box shows them – a time typed while Starts or Lasts follows
+    # the step above switches that rule to "At a time" / "Own time" (no click on the rule first); nothing stored
+    start_typed: FloatProperty(name="Start (s)", min=0.0, soft_max=120.0, step=10, precision=2,
+                               get=_typed_start_get, set=_typed_start_set,
+                               description="When this step starts, in seconds from the beginning of the video. Type a "
+                                           "time to start it then: Starts changes to At a time by itself")
+    duration_typed: FloatProperty(name="Duration (s)", min=0.0, soft_max=60.0, step=10, precision=2,
+                                  get=_typed_dur_get, set=_typed_dur_set,
+                                  description="How long this step takes, in seconds. Type a time to make it last that "
+                                              "long: Lasts changes to Own time by itself")
 
 
 def _piece_switched(self, context):
@@ -7296,6 +7326,36 @@ class FRMaker(bpy.types.PropertyGroup):
                     "only the ground's own hollows inside the outline fill with water")
 
 
+def _camera_index_get(self):
+    """Task 0767: the camera list's row = the scene's camera (nothing stored: the scene keeps its camera)."""
+    from . import cameras
+    return cameras.list_index(self.id_data)
+
+
+def _camera_index_set(self, value):
+    from . import cameras
+    cameras.use_row(self.id_data, value)
+
+
+def _camera_name_get(self):
+    """Task 0767: a camera's name in the camera list (a double-click renames it; the places that name it follow)."""
+    return self.name
+
+
+def _camera_name_set(self, value):
+    from . import cameras
+    scene = bpy.context.scene
+    try:
+        from . import lock
+        if lock.scene_locked(bpy.context):            # the Client view shows the cameras, it does not rename them
+            return
+    except Exception:  # noqa: BLE001
+        pass
+    reason = cameras.rename(scene, self, value)
+    if reason and scene is not None:
+        scene.fresing.last_message = reason
+
+
 class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
@@ -7622,6 +7682,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         items=[("TIGHT", "Tight", "The machine just fits: almost no space around it", 0),
                ("NORMAL", "Normal", "A little space around the machine", 1),
                ("ROOMY", "Roomy", "Clear space around the machine, for text or a logo next to it", 2)])
+    cameras_index: IntProperty(name="Camera", get=_camera_index_get, set=_camera_index_set,
+                               description="Click a camera to look through it: Render image uses it. Double-click "
+                                           "its name to rename it")
     camera_lens: FloatProperty(
         name="Lens", min=8.0, max=600.0, soft_min=14.0, soft_max=300.0, step=100, precision=0,
         get=_lens_get, set=_lens_set,
@@ -8053,9 +8116,14 @@ def register():
     bpy.types.Scene.fresing = PointerProperty(type=FRSceneSettings)
     bpy.types.Object.fresing_person = PointerProperty(type=FRPersonSettings)     # task 0155
     bpy.types.Object.fresing_import = PointerProperty(type=FRImportSettings)     # task 0340
+    bpy.types.Object.fresing_camera_name = StringProperty(                    # task 0767: the camera list's names
+        name="Name", get=_camera_name_get, set=_camera_name_set,
+        description="The camera's name. Double-click to rename it: saved scenes, animation steps and the render "
+                    "queue keep using it under its new name")
 
 
 def unregister():
+    del bpy.types.Object.fresing_camera_name
     del bpy.types.Object.fresing_import
     del bpy.types.Object.fresing_person
     del bpy.types.Scene.fresing

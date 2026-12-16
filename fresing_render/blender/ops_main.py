@@ -915,7 +915,7 @@ class FRESING_OT_camera_add(bpy.types.Operator):
         s = scene.fresing
         render.apply_output(scene, s)
         if self.view == "VIEW":
-            ob = cameras.add_from_view(context, "My view")
+            ob = cameras.add_from_view(context)           # task 0767: "Camera 3 – Crane"
             if ob is None:
                 self.report({"ERROR"}, "No 3D view found")
                 return {"CANCELLED"}

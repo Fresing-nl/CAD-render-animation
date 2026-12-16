@@ -3543,7 +3543,7 @@
 ],
 "lesson": "",
 "since": "0.2.26",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3979,7 +3979,7 @@
 ],
 "lesson": "",
 "since": "0.2.180",
-"changed": "next",
+"changed": "0.2.595",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4313,7 +4313,7 @@
 ],
 "lesson": "",
 "since": "0.2.85",
-"changed": "0.2.321",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -6219,11 +6219,12 @@
 "blur"
 ],
 "pccheck": [
-"scene.views"
+"scene.views",
+"scene.camera_names"
 ],
 "lesson": "crane:5",
 "since": "0.2.12",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -7727,7 +7728,7 @@
 ],
 "lesson": "",
 "since": "0.2.375",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8288,7 +8289,7 @@
 ],
 "lesson": "",
 "since": "0.2.236",
-"changed": "0.2.328",
+"changed": "next",
 "workspaces": [
 "cnc",
 "offshore",

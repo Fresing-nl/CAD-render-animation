@@ -8,6 +8,9 @@ short list, set **To** (in %) and the **Duration**: "Boom up and out, 0 → 100 
 where the joints are at that moment of the animation (after the steps before it): the step finds the slider position
 their places fit, and starts there. Untick it to type **From**. The box lists the joints it moves, and the line under
 it says where the step starts – before you build: "Starts at 45 % – where the joints are".
+A new step from **+** goes **From 0 % To 100 %** when it is the first step of that lead motion in the animation, and
+the next one carries on **from where it is** back to the other end (100 → 0 %): a lead motion out and back needs no
+other click.
 
 - The quickest way: **+** next to a slider in the Lead motions drop-down adds the step (0 → 100 %, its seconds), and
   **Show every function** adds every lead motion out and back.

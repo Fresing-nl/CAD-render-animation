@@ -56,6 +56,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimBlock.duration_typed": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.easing": {
    "default": "SMOOTH",
    "file": "blender/props.py",
@@ -652,6 +658,12 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRAnimBlock.start_typed": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
   },
   "FRAnimBlock.target_name": {
    "default": "",
@@ -9012,6 +9024,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.cameras_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
   "FRSceneSettings.clash": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -13454,6 +13472,7 @@
     "blender/ops_paths.py",
     "blender/own_gear.py",
     "blender/paths.py",
+    "blender/round_parts.py",
     "blender/setup_crane.py",
     "blender/tools.py",
     "blender/tour_sets/cylinder.py",
@@ -13800,7 +13819,8 @@
     "blender/lessons/mill.py",
     "blender/sheet.py",
     "blender/tour.py",
-    "blender/tour_sets/basics.py"
+    "blender/tour_sets/basics.py",
+    "blender/ui.py"
    ],
    "kind": "derived"
   },
@@ -15989,6 +16009,7 @@
     "blender/lessons/crane.py",
     "blender/lessons/lay.py",
     "blender/models_listing.py",
+    "blender/ops_spool.py",
     "blender/tour_sets/crane.py",
     "blender/tour_sets/cutaway.py",
     "blender/tour_sets/productvideo.py",

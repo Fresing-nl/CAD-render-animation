@@ -369,13 +369,178 @@ def frame_points(scene, frame: str = "MODEL"):
     return (np.concatenate([pts, props]) if len(props) else pts), False
 
 
-def add_from_view(context, name: str = "View") -> bpy.types.Object | None:
-    """Camera at the current 3D viewport view."""
+# ---------------------------------------------------------------------------
+# task 0767 (0757 point 7): a useful name at once, renamed in the list, every place that names it follows
+# ---------------------------------------------------------------------------
+
+NAME_DASH = " \u2013 "              # "Camera 3 – Crane"
+WHAT_MAX = 40                       # characters of what it looks at (Blender names stop at 63 bytes)
+
+
+def _model_children(maps, ob) -> list:
+    """The parts and sub-assemblies right below ``ob`` in the CAD structure (through the empties a joint inserts)."""
+    out, todo = [], list(maps.children(ob))
+    while todo:
+        c = todo.pop()
+        kind = c.get(build.PROP_KIND)
+        if kind in build.MODEL_KINDS:
+            out.append(c)
+        elif kind in build.JOINT_KINDS:
+            todo.extend(maps.children(c))
+    return out
+
+
+def unit_of(part) -> str:
+    """The name of the unit of the model ``part`` belongs to: going down from its model's root along the part's own
+    chain, the first sub-assembly that has a neighbour (a level that holds only one thing says nothing). The part's own
+    name when it sits right at that level. '' for no part."""
+    if part is None or part.get(build.PROP_KIND) not in build.MODEL_KINDS:
+        return ""
+    chain = [part]
+    p = build.logical_parent(part)
+    while p is not None:
+        chain.append(p)
+        if p.get(build.PROP_ROOT):
+            break
+        p = build.logical_parent(p)
+    chain.reverse()                                  # the root (or the topmost) first, the part last
+    from . import tree_maps
+    maps = tree_maps.Maps()
+    pick = part
+    for k, node in enumerate(chain[:-1]):
+        below = _model_children(maps, node)
+        if len(below) > 1:
+            pick = chain[k + 1]
+            break
+    return str(pick.get(build.PROP_NAME, pick.name)).strip()
+
+
+def looked_at(context, matrix=None, ortho: bool = False) -> str:
+    """What the view (or a camera placed by ``matrix``) looks at in its middle: ``unit_of`` the part there, ''."""
+    from . import hover
+    scene = context.scene
+    if matrix is None:
+        return ""
+    m = Matrix(matrix)
+    direction = -(m.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized()
+    origin = m.translation.copy()
+    if ortho:
+        origin = origin - direction * 1.0e4
+    try:
+        part, _i, _loc, _n = hover.cast(scene, context.evaluated_depsgraph_get(), origin, direction)
+    except Exception as exc:                          # never stop adding a camera over its name
+        print("Fresing Render: no name from the view:", exc)
+        return ""
+    if part is None or part.get(build.PROP_KIND) != "part":
+        return ""
+    return unit_of(part)
+
+
+def new_name(scene, what: str = "") -> str:
+    """Task 0767: "Camera 3 – Crane" – the next number no camera of the scene has yet, then what it looks at."""
+    what = " ".join(str(what or "").split())
+    if len(what) > WHAT_MAX:
+        what = what[:WHAT_MAX - 1].rstrip() + "\u2026"
+    names = [ob.name for ob in fr_cameras(scene)]
+    taken = set(bpy.data.objects.keys())
+    n = len(names) + 1
+    while True:
+        base = f"Camera {n}"
+        name = base + NAME_DASH + what if what else base
+        used = any(x == base or x.startswith(base + " ") for x in names)
+        if not used and name not in taken:
+            return name
+        n += 1
+
+
+def renamed(scene, old: str, new: str) -> int:
+    """A camera was renamed from ``old`` to ``new``: the places that keep a camera by its name follow (saved scenes and
+    animation steps keep the camera itself and follow by themselves). Returns how many places changed."""
+    if not old or old == new:
+        return 0
+    n = 0
+    for sc in bpy.data.scenes:
+        s = getattr(sc, "fresing", None)
+        if s is None:
+            continue
+        for job in getattr(s, "queue", ()):
+            if job.camera == old:
+                job.camera = new
+                n += 1
+        ins = getattr(s, "instructions", None)
+        if ins is not None and ins.camera == old:
+            ins.camera = new
+            n += 1
+        if s.anim_restore_camera == old:
+            s.anim_restore_camera = new
+            n += 1
+    return n
+
+
+def list_index(scene) -> int:
+    """The row of the scene's camera in the camera list (the cameras' collection), -1 for none."""
+    col = bpy.data.collections.get(COLLECTION)
+    cam = getattr(scene, "camera", None)
+    if col is None or cam is None:
+        return -1
+    for i, ob in enumerate(col.objects):
+        if ob == cam:
+            return i
+    return -1
+
+
+def look_through(context, ob) -> None:
+    """``ob`` becomes the scene's camera and the 3D view looks through it (Use camera's work)."""
+    scene = context.scene
+    scene.camera = ob
+    screen = getattr(context, "screen", None)
+    area = next((a for a in screen.areas if a.type == "VIEW_3D"), None) if screen else None
+    if area is not None:
+        area.spaces.active.region_3d.view_perspective = "CAMERA"
+
+
+def use_row(scene, index: int) -> None:
+    """A click on a row of the camera list: that camera is used and looked through."""
+    col = bpy.data.collections.get(COLLECTION)
+    if col is None or not (0 <= index < len(col.objects)):
+        return
+    ob = col.objects[index]
+    if ob.type != "CAMERA" or not ob.get("fr_camera"):
+        return
+    try:
+        look_through(bpy.context, ob)
+    except Exception:  # noqa: BLE001                     (no window: the scene's camera only)
+        scene.camera = ob
+
+
+def rename(scene, ob, name: str) -> str:
+    """Renames camera ``ob`` to ``name`` (trimmed; another object of that name: refused) and makes the places that
+    name it follow. Returns '' or why not."""
+    name = " ".join(str(name).split())
+    if ob is None or not name or name == ob.name:
+        return ""
+    if len(name.encode("utf-8")) > 63:
+        return "That name is too long (63 letters at most)"
+    other = bpy.data.objects.get(name)
+    if other is not None and other is not ob:
+        return f"There is already something called '{name}'"
+    old = ob.name
+    ob.name = name
+    if ob.data is not None and ob.data.users == 1:
+        ob.data.name = name
+    renamed(scene, old, ob.name)
+    return ""
+
+
+def add_from_view(context, name: str = "") -> bpy.types.Object | None:
+    """Camera at the current 3D viewport view. No ``name``: "Camera 3 – <what it looks at>" (task 0767)."""
     area = next((a for a in context.screen.areas if a.type == "VIEW_3D"), None) if context.screen else None
     if area is None:
         return None
     r3d = area.spaces.active.region_3d
     scene = context.scene
+    if not name:
+        name = new_name(scene, looked_at(context, r3d.view_matrix.inverted(), ortho=r3d.view_perspective == "ORTHO"))
     cam_data = bpy.data.cameras.new(name)
     cam_data.display_size = display_size(scene)
     # the viewport's lens value assumes a 72 mm wide sensor; cameras use 36 mm

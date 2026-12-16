@@ -208,7 +208,7 @@ def test_build_gives_the_slider_values(scene):
     assert bpy.ops.fresing.block_add(kind="LEAD") == {"FINISHED"}
     b = a.blocks[-1]
     assert b.lead == lm.name and b.duration == pytest.approx(lm.seconds)
-    assert animation.block_label(b) == "Boom and trolley: where it is → 100 %"
+    assert animation.block_label(b) == "Boom and trolley: 0 % → 100 %"      # task 0767: the first one from 0 %
     assert bpy.ops.fresing.anim_build() == {"FINISHED"}
     f0, f1 = _step_frames(a, b)
     c = lead_motions.to_core(lm)
