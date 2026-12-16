@@ -227,6 +227,14 @@ def _anim_starts(scene) -> bool:
     return any(a.start_shot for a in scene.fresing.animations)
 
 
+def _pick_scene(scene):
+    """ready: the saved scene is the one in use, so the + starts the new animation from it (the + takes the scene in
+    use; saving a scene does not put it in use – the real-app lesson test found the + left Start scene empty)."""
+    s = scene.fresing
+    if s.shots.get(SCENE) is not None and s.active_shot not in s.shots:
+        s.active_shot = SCENE
+
+
 def _anim_why(scene) -> str:
     if len(scene.fresing.animations) and not _anim_starts(scene):
         return f"Not yet: its Start scene reads As the model is now – pick '{SCENE}' there"
@@ -453,9 +461,9 @@ MILL = lesson(Lesson(
              f"Save scene keeps the close-up, the look and what is hidden ('{SCENE}').",
              do=_save, done=lambda sc: len(sc.fresing.shots) > 0),
         Step("animation.add", "An animation",
-             f"The + in 6 Animation makes an empty animation; set its Start scene to '{SCENE}', the scene you "
-             "saved.",
-             do=_animation, done=_anim_starts, why=_anim_why),
+             f"The + in 6 Animation makes an empty animation that starts from '{SCENE}', the scene you saved: "
+             "its Start scene shows it.",
+             do=_animation, done=_anim_starts, why=_anim_why, ready=_pick_scene),
         Step("animation.joint_step", "The cut: two steps",
              "Two Move joint steps: Z down 25 mm in 0.8 s (the plunge), then X 60 mm along in 1.6 s (the slot) – "
              f"about {SPEED_UP} x faster than a real cut, so the video stays short. A real cut: "
