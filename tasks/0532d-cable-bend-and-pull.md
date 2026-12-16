@@ -114,21 +114,21 @@ interfaces of piece A, and commit it before any subagent starts.
 
 ## Done when
 
-- [ ] the tightest bend along the whole cable – spool, every contact, a grip's kink, the chute's end, the touch-down –
+- [x] the tightest bend along the whole cable – spool, every contact, a grip's kink, the chute's end, the touch-down –
       over every built frame, in the panel ("Tightest bend: R … at …, frame …") and as a red mark; every station under
       the MBR named (question 7); Build never refuses
-- [ ] today's three MBR checks read the stations; 0531's words and the 10 × Ø default's order kept
-- [ ] the pull at every station in the panel and as label fields; today's numbers unchanged (0693's exact top tension;
+- [x] today's three MBR checks read the stations; 0531's words and the 10 × Ø default's order kept
+- [x] the pull at every station in the panel and as label fields; today's numbers unchanged (0693's exact top tension;
       Lead's review, Q2); with 0532c's two grips and back tension 2 kN each grip's share shown
-- [ ] the cut-away fitted to the camera: the tour's camera and the prep's four test cameras see 100 % of the hanging
+- [x] the cut-away fitted to the camera: the tour's camera and the prep's four test cameras see 100 % of the hanging
       cable and the touch-down; a too-low camera says so
-- [ ] row 22: a cable drawn on the second model has its joint and arrow at its start on that model; its label in metres
-- [ ] the audit listed in the report; every `tests/test_paths*.py`, `test_cable*.py`, `test_spool*.py`, `test_sea*.py`,
+- [x] row 22: a cable drawn on the second model has its joint and arrow at its start on that model; its label in metres
+- [x] the audit listed in the report; every `tests/test_paths*.py`, `test_cable*.py`, `test_spool*.py`, `test_sea*.py`,
       `test_tracks*.py` green
-- [ ] lane runs; **one `[full run]`** green; version claim (`--claim --when-free`); merged; released; report with an
+- [x] lane runs; **one `[full run]`** green; version claim (`--claim --when-free`); merged; released; report with an
       **"Owner's check"** line (his PC: the PC check's `cables.along`; the lay line: type 3 m → the stations named; a
       camera from the side sees the touch-down; his private demo kit's cables still work – Help > Make demo project…)
-- [ ] TASKS.md: this row done; Cable-lay lane: **0532g can be briefed (lead)**; the lesson's new step in (Lead's review)
+- [x] TASKS.md: this row done; Cable-lay lane: **0532g can be briefed (lead)**; the lesson's new step in (Lead's review)
 
 ---
 
@@ -216,4 +216,8 @@ The study's stress run (`tasks/0532/run_big.py`) now stops on main too (the newe
 model in the cable's way at its CAD place): `RUN_BIG_SHIFT=500` sets the lay line 500 m aside for both runs.
 
 **Runs.** Full run 1 (74cda9d) red: 8 pieces – the lesson's step count, the tour stop's title (37 > 32 characters),
-the grip line's expected tension, the demo's crane wire (above), three frozen lists. Full run 2 (c349a2c): see below.
+the grip line's expected tension, the demo's crane wire (above), three frozen lists. Full run 2 (c349a2c) green after two "re-run failed jobs" of `test_lead_dropdown`'s 5 ms draw check (5.3 / 5.9 ms; clock-based, made steady on main in 0.2.573). Queued ~1 h, claimed 0.2.588; the land merge had two conflicts (guide questions: both kept; the tour dump: written again); its run (49747717403) green; main moved by queue notes only – merged, fast-forwarded to 7335a07.
+
+**Owner's check** (his PC, after Update now to 0.2.588): (1) Help > Fresing Render PC check… – the line `cables.along` OK; (2) the lay line (Help > Make test tour project, stop "Bend and pull along the cable"): type 3 m in Min. bend – the warning names the tightest station and "also at …" the others, 4 Motion > Cables and paths > Along the cable shows them red; (3) put a camera at the side of the stern and press Fit to the camera (5 Scene & Render) – the touch-down is seen; (4) Help > Make demo project… of the private kit – its cables still work (its crane wire may warn now: its drum's inner turns are under 10 × Ø until the kit types the wire's Min. bend).
+
+**Left open.** The private kit's crane wire MBR (above). No helper branches were pushed. The study script `tasks/0532/run_big.py` needs `RUN_BIG_SHIFT=500` since the cut check.
