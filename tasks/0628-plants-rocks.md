@@ -212,7 +212,7 @@ material; 0633 / the lead). The Outdoor tab's buttons, the Plants brush and the 
 
 # 0628c – The "Plants and rocks" step on the Outdoor tab
 
-**Who:** worker · **Status:** running · **Branch:** `claude/happy-babbage-m8u844` · **Model:** Opus · effort Medium (guide text
+**Who:** worker · **Status:** done (16 Dec, 0.2.592) · **Branch:** `claude/happy-babbage-m8u844` · **Model:** Opus · effort Medium (guide text
 and tooltips may go to a Sonnet subagent) · **Area:** `blender/ops_maker_scatter.py` (new), the new step in
 `blender/ui_maker_outdoor.py`, the plants' dots in `blender/maker_map.py`, `core/functions/scene.py`,
 `docs/USER-GUIDE.md` + pictures; merges after 0628b
@@ -274,6 +274,16 @@ missing, no new weak ones), precheck.
 
 **Open.** Erase takes a layer's painting away fully under the brush's middle (the core's `channel_dab(erase=True)` has
 no strength); Strength only shapes Paint. The guide page is 16.1 MB (warning above 15 MB; this picture adds 0.16 MB).
+`tests/test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (`undo_core`) fails on the web machine on
+`main` as it stands (0.2.591) too – not seen on GitHub; for 0631's lane.
+
+**Merge.** 0.2.592 (released from `main` @ f5d446f4). The land step met 0631c's new `STEPS` table on `main`: step 5 is
+now one of its entries (`draw_plants_step`), drawn in `LATER`'s order like 7 Water; without a terrain every later step is
+listed greyed (0631c's rule). **Runs: 5 on GitHub** – 3 full runs on the branch (1st red: the terrain page test still
+wanted "Plants and rocks – a later update", plus the real-app libraries test once at random – green here 48/48 and in
+later runs; 2nd red: `tools/colour_inventory.py` needed a row for the ring and dots), the catch-up after the claim (red:
+main's new undo rule test, task 0722 – `plants_pick` reads the layers, which may rebuild the terrain after an undo, so it
+now has `UNDO`), then one full run green (code changed after the merge).
 
 ---
 
