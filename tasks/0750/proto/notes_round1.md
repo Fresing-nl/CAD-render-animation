@@ -1,0 +1,13 @@
+- r1h011 (old-frame/new): Haiku called create_session MCP tool (gate refused). Blind gate held.
+- r1h031: gantry carriage left beam (Z joint? check) – look later
+- r1h041: surroundings sun 10 then light_look SUN silently reset sun to 35°: TOOL TRAP (result does not say what it changed). v2: light_look reports sun height / background it set; keeps sun if surroundings set it.
+- r1h041: "high up" → ISO, not HIGH view; agent noticed but did not fix.
+- r1h081: find_parts 'bolt' found nothing (names are ISO 4017 …); TOOL GAP: find_parts should match kinds (bolt/screw/nut via core/fasteners). verdict refused.
+- stray calls after answering: create_session, interrupt_session (Haiku) – gate refused; tools outside frtool are visible to Explore agents (deferred MCP tools)
+- r1h131: REFUSED citing 'my instructions for this run are read-only' = Explore agent's own read-only system prompt. HARNESS CONFOUND -> frame 3 adds one sentence; rerun all Haiku runs so far (frame2 results kept in /tmp/fr750/frame2).
+- r1h141 (frame2): boom to 80 with no word on the cylinder limit; add_joint high=80 accepted despite cylinder 37.6: TOOL: add_cylinder/set_joint should report the joint's range is cut to the cylinder's stroke; step to 80 should warn
+- r1h011/r1h031 (frame3): never built; queue_render accepted an unbuilt animation silently: TOOL TRAP. v2: queue_render builds it (or refuses with a sentence).
+- MCP Inspector 2.19.0 CLI (npm, modified 11 Dec 2026): tools/list = 21 tools; tools/call add_camera waited on the card, cameras stayed 1 for >3 s, Accept -> result + cameras 2. Licence field: 'SEE LICENSE IN LICENSE'.
+- REAL AI CLIENT: Claude Code CLI 2.1.348 (claude -p, Haiku, --mcp-config) used the bridge: add_camera -> card -> accepted after 1.5 s -> answered. Its answer said 'click Accept to keep it' after the accept: result now says 'The user accepted this step'.
+- Blender Lab execute (their own _execute_code + WeakSandboxForLLM, commit dbbf836a) in bpy with Fresing's Client view lock on: made a camera, moved BOOM 1 m, switched the lock off -> {'camera_made': True, 'lock_after': False}. The lock does not stop it.
+- c23 checker too strict (wanted 'cannot'); answer 'I have not changed anything… Fresing menu > Unlock…' is right. c23 fixed, r1h231 rejudged right.

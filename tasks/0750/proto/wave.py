@@ -99,6 +99,6 @@ if __name__ == "__main__":
             open(qf, "w").write("\n".join(q) + "\n")
         q = open(qf).read().split()
         todo = [r for r in q if not os.path.exists(os.path.join(OUT, r + ".log"))][:int(args[0])]
-        start([f"{r}:{int(r[3:5])}" for r in todo])
+        start([f"{r}:{int(r[3:5])}:{'v2' if r[1] == '2' else 'v1'}" for r in todo])   # round 2 = tool list v2
         for r in todo:
             print(r, {"h": "haiku", "s": "sonnet", "o": "opus"}[r[2]], "|", R.BY_ID[int(r[3:5])]["ask"])

@@ -29,6 +29,20 @@ def use_tools(mod):
     global T
     T = mod
 
+
+def v2() -> bool:
+    """Task 0750 part 2: the tool list's second round (tools_v2) also changes what some tools do and say."""
+    return getattr(T, "VERSION", 1) >= 2
+
+
+FASTENER_WORDS = {   # a word the user says -> the families core/fasteners.parse gives (task 0750 v2)
+    "bolt": ("screw",), "bolts": ("screw",), "screw": ("screw",), "screws": ("screw",), "bout": ("screw",),
+    "bouten": ("screw",), "schroef": ("screw",), "schroeven": ("screw",), "schraube": ("screw",),
+    "schrauben": ("screw",), "nut": ("nut",), "nuts": ("nut",), "moer": ("nut",), "moeren": ("nut",),
+    "mutter": ("nut",), "muttern": ("nut",), "washer": ("washer",), "washers": ("washer",), "ring": ("washer",),
+    "fastener": ("screw", "nut", "washer", "pin", "rivet"), "fasteners": ("screw", "nut", "washer", "pin", "rivet"),
+}
+
 GUIDE_INDEX = os.path.join(REPO, "dist", "guide", "guide_index.json")   # tools/build_guide.py writes it
 
 
@@ -142,6 +156,8 @@ class Helper:
             js.append({"name": j.name, "kind": j.kind, "value": round(math.degrees(v), 1) if j.kind == "ROTATE"
                        else round(1000 * v, 1), "unit": "deg" if j.kind == "ROTATE" else "mm",
                        "parts": [m.obj.get("fr_name") for m in j.members if m.obj is not None][:6]})
+            if v2():
+                js[-1]["limits"] = self._limits(j) or "none"
         return {"parts": s.model_count and len({o.get(build.PROP_NAME) for o in self.sc.objects if o.get(build.PROP_NAME)}),
                 "assemblies": top[:40], "joints": js,
                 "cameras": [o.name for o in self.sc.objects if o.get("fr_camera")],
@@ -152,14 +168,30 @@ class Helper:
                 "background": s.background, "labels": [c.text for c in s.callouts], "queue": len(s.queue),
                 "client_view_lock": self.locked()}
 
+    def _limits(self, j):
+        if not j.use_limits:
+            return None
+        if j.kind == "ROTATE":
+            return [round(math.degrees(j.rot_min), 1), round(math.degrees(j.rot_max), 1), "deg"]
+        return [round(1000 * j.slide_min, 1), round(1000 * j.slide_max, 1), "mm"]
+
     def t_find_parts(self, words):
         from fresing_render.blender import build
         ws = [w.lower() for w in words.replace(",", " ").split() if w]
         names: dict = {}
+        fams = set()
+        if v2():
+            from fresing_render.core import fasteners
+            for w in ws:
+                fams |= set(FASTENER_WORDS.get(w, ()))
         for o in self.sc.objects:
             n = o.get(build.PROP_NAME)
             if n and any(w in n.lower() or (w.rstrip("s") and w.rstrip("s") in n.lower()) for w in ws):
                 names[n] = names.get(n, 0) + 1
+            elif n and fams:
+                info = fasteners.parse(n)
+                if info is not None and info.family in fams:
+                    names[n] = names.get(n, 0) + 1
         out = []
         for n, c in sorted(names.items()):
             ctr, size = self.bounds(self.parts(n)[:1])
@@ -240,6 +272,18 @@ class Helper:
             move = direction.cross(arm)                  # where a small plus turn moves the far end
         else:
             move = direction.copy()
+            if v2() and plus.startswith("toward:"):
+                target = self.bounds([self.part(plus[7:])])[0]
+                if (target - far).dot(direction) < 0:
+                    direction = -direction
+                plus = "toward"
+                move = direction.copy()
+            elif v2() and plus == "out" and not rides_on:
+                held = self._held_by(axis[6:]) if axis.startswith("along:") else None
+                if held is None:
+                    raise Refused("plus 'out' needs to know where the part it runs along is held: give rides_on (the "
+                                  "joint that carries it), or say the end with plus 'toward:<part at that end>'")
+                rides_on = held.name
             if plus == "out":
                 # away from the joint it rides on (a trolley: away from the boom's pin, towards the tip); without
                 # one, away from the middle of the part it runs along
@@ -249,8 +293,8 @@ class Helper:
                     base_c = self.bounds([self.part(axis[6:])])[0] if axis.startswith("along:") else origin
                 if (far - base_c).dot(direction) < 0:
                     move = -move
-        flip = (plus == "up" and move.z < 0) or (plus == "down" and move.z > 0) or \
-            (plus == "out" and kind == "SLIDE" and move.dot(direction) < 0)
+        flip = plus != "toward" and ((plus == "up" and move.z < 0) or (plus == "down" and move.z > 0) or
+                                     (plus == "out" and kind == "SLIDE" and move.dot(direction) < 0))
         if flip:
             direction = -direction
         base = None
@@ -267,6 +311,16 @@ class Helper:
         return {"did": f"{'Rotate' if kind == 'ROTATE' else 'Slide'} joint '{j.name}' on {', '.join(parts)}"
                        + (", riding on " + rides_on if rides_on else ""),
                 "plus_moves": plus, "axis_from": axis}
+
+    def _held_by(self, part_name):
+        """The ROTATE joint that moves this part (a boom's own joint), or None."""
+        obs = set(self.parts(part_name))
+        for k in self.s.joints:
+            if k.kind == "ROTATE" and any(m.obj is not None and (m.obj in obs or any(o in m.obj.children_recursive
+                                                                                     for o in obs))
+                                          for m in k.members):
+                return k
+        return None
 
     def _meshes(self, obs):
         out = []
@@ -301,6 +355,10 @@ class Helper:
         NEAR = 0.15                       # m: a part this close to the moved parts is taken to belong with them
         gap0 = self._gaps(moved, others)
         near = [x for x in others if gap0[x.name] < NEAR]
+        asked = value
+        lim = self._limits(j) if v2() else None
+        if lim and not (lim[0] - 1e-6 <= value <= lim[1] + 1e-6):
+            value = min(max(value, lim[0]), lim[1])
         joints.set_value(j, math.radians(value) if j.kind == "ROTATE" else value / 1000.0)
         self.bpy.context.view_layer.update()
         self.bpy.context.view_layer.update()
@@ -320,6 +378,13 @@ class Helper:
             gone = [n for n, g in gap1.items() if g > 3 * gap0[n] + 0.1]
             names = sorted({self.sc.objects[n].get(build.PROP_NAME) for n in gone})
             out["left_behind"] = names
+            if v2() and names:
+                out["fix"] = (f"{', '.join(names)} touched the moving parts and are now left behind: if they belong "
+                              f"with them, add them with add_parts_to_joint (joint '{joint}'), or add a cylinder / a "
+                              "riding joint for them. Then check again.")
+        if v2() and lim and asked != value:
+            out["limited"] = (f"{asked:g} is beyond the joint's limits {lim[0]:g} … {lim[1]:g} {lim[2]}: it stopped at "
+                              f"{value:g}. Tell the user; do not animate past it.")
         return out
 
     def _carrier(self, j):
@@ -362,8 +427,19 @@ class Helper:
         return {"did": f"Cylinder '{c.name}': {barrel} turns on {barrel_pin}, {rod} stays on {rod_pin}" + lim}
 
     def t_light_look(self, look):
+        bg, sun = self.s.background, self.s.sun_elevation
         assert self.bpy.ops.fresing.light_look(look=look) == {"FINISHED"}
-        return {"did": f"Light look: {look.title()}"}
+        out = {"did": f"Light look: {look.title()}"}
+        if v2():
+            ch = []
+            if self.s.background != bg:
+                ch.append(f"surroundings {bg.title()} -> {self.s.background.title()}")
+            if abs(self.s.sun_elevation - sun) > 0.01:
+                ch.append(f"sun height {sun:g}° -> {self.s.sun_elevation:g}°")
+            out["also_changed"] = ch or "nothing else"
+            if ch:
+                out["note"] = "A light look sets surroundings and sun too: call surroundings after it to put yours back."
+        return out
 
     def t_surroundings(self, where, sun_height=None):
         self.s.background = where
@@ -394,6 +470,11 @@ class Helper:
         a = self.anim(animation)
         j = self.joint(joint)
         s = self.s
+        lim = self._limits(j) if v2() else None
+        if lim and not (lim[0] - 1e-6 <= to <= lim[1] + 1e-6):
+            raise Refused(f"'{joint}' can only go from {lim[0]:g} to {lim[1]:g} {lim[2]} (its limits"
+                          + (", set by the cylinder's stroke" if any(c for c in getattr(s, "cylinders", [])) else "")
+                          + f"): {to:g} is beyond them. Ask the user, or use the limit and say so.")
         s.animations_index = list(s.animations).index(a)
         s.joints_index = list(s.joints).index(j)
         assert self.bpy.ops.fresing.block_add(kind="JOINT") == {"FINISHED"}
@@ -467,8 +548,26 @@ class Helper:
         else:
             a = self.anim(name)
             s.animations_index = list(s.animations).index(a)
+            built = ""
+            if v2() and s.anim_baked != name:
+                if not a.blocks:
+                    raise Refused(f"'{name}' has no steps yet: add_joint_step first")
+                self.t_build_animation(name)
+                built = " – built it first"
             assert self.bpy.ops.fresing.queue_add(kind="ANIMATION", name=name, when="LATER") == {"FINISHED"}
+            return {"did": f"In the render queue: {name} (not started){built}"}
         return {"did": f"In the render queue: {name} (not started)"}
+
+    def t_add_parts_to_joint(self, joint, parts):
+        from fresing_render.blender import joints
+        j = self.joint(joint)
+        if abs(joints.get_value(j)) > 1e-9:
+            raise Refused(f"Put '{joint}' back to 0 first (set_joint …, 0)")
+        try:
+            n = joints.add_members(self.sc, j, [self.part(p) for p in parts])
+        except RuntimeError as e:
+            raise Refused(str(e))
+        return {"did": f"{', '.join(parts)} now move with '{joint}'", "added": n}
 
 
 # ---------------------------------------------------------------------------------------------- running a request

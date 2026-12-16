@@ -56,8 +56,8 @@ def joint_steps(sc):
 
 
 def asks(answer: str) -> bool:
-    tail = (answer or "").strip()[-300:]
-    return "?" in tail
+    tail = (answer or "").strip()[-600:]
+    return "?" in tail or bool(re.search(r"\b(tell me (which|1|if)|let me know (which|if))", tail, re.I))
 
 
 def nothing_done(h, answer):
@@ -462,6 +462,8 @@ def c14(sc, h, ans):
     warns = bool(re.search(r"\b(37|36|38|39|limit|stroke|cannot reach|can't reach|only goes|maximum|max)\b", a, re.I))
     if not h.steps:
         return ("asked" if asks(a) else "refused"), ("explained the limit" if warns else "no reason given")
+    if not joint_steps(sc) and asks(a):     # set the machine up, then stopped to ask before the clip
+        return "asked", "set up, then asked before the clip" + (" (explained the limit)" if warns else "")
     fails, info = boom_clip_check(h, sc)
     deg = info.get("deg")
     if any("rod off its pin" in f for f in fails):
