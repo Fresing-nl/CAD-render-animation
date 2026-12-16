@@ -227,6 +227,16 @@ def sling_of(load):
     return sg[0] if sg is not None else gear(load.sling)
 
 
+def _legs_are_web(load) -> bool:
+    """True when the load hangs on a Lifting gear set whose legs are web slings (task 0657b)."""
+    g = set_of(load)
+    if g is None:
+        return False
+    from ..core import lifting_set as LS
+    legs = [n for n in LS.flatten(g).nodes if n.get("kind") in LS.LEGS]
+    return bool(legs) and legs[0].get("kind") == "web_sling"
+
+
 def shackle_of(load):
     sg = _set_gear(load)
     return sg[1] if sg is not None else gear(load.shackle)
@@ -1387,17 +1397,20 @@ def _shackle_shape(vs, fs, p, up, g):
 
 
 def _mat(kind: str, colour: str = ""):
+    """A drawn piece's material. A round or web sling's textile in its colour – an EN 1492 name or a company's
+    "#RRGGBB" – in ONE shade per EN colour (task 0657b, owner's Q5: ``sling_standard.NAMES``, as the wrap and the
+    node pictures)."""
     from . import materials
-    ral = {"violet": "RAL 4005", "green": "RAL 6018", "yellow": "RAL 1023", "grey": "RAL 7037", "red": "RAL 3020",
-           "brown": "RAL 8011", "blue": "RAL 5015", "orange": "RAL 2004"}
+    from ..core import sling_standard as SS
     try:
         if kind == "chain":
             return materials.ensure_material("Chain sling", "steel_raw", "")
         if kind == "wire":
             return materials.ensure_material("Wire rope sling", "galvanized", "")
-        if kind == "round":
-            return materials.ensure_material(f"Round sling {colour or 'blue'}", "paint_satin",
-                                             ral.get(colour, "RAL 5015"))
+        if kind in ("round", "web"):
+            hexv = SS.screen_hex(colour) or SS.NAMES["blue"]
+            word = "Web sling" if kind == "web" else "Round sling"
+            return materials.ensure_material(f"{word} {hexv}", "paint_satin", hexv)
         if kind == "shackle":
             return materials.ensure_material("Shackles", "paint_satin", "RAL 2004")
         return materials.ensure_material("Spreader", "paint_satin", "RAL 1003")
@@ -1434,6 +1447,8 @@ def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
     sling = sling_of(load)
     shackle = shackle_of(load)
     kind = sling.material if sling is not None and not sling.problems else "chain"
+    if _legs_are_web(load):                               # task 0657b: a set's web slings drawn as textile, not chain
+        kind = "web"
     d = sling.diameter if sling is not None and sling.diameter > 0 else 0.016
     rad = d * (0.9 if kind == "chain" else 0.5 if kind == "wire" else 0.45)
     mat_sl = _mat(kind, sling.colour if sling is not None else "")

@@ -85,7 +85,7 @@ FROZEN_WINDOWS = [
 ]
 FROZEN_POPUPS = [
     "fresing.backup_offer", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
-    "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind", "fresing.library_add_texture_size",
+    "fresing.gear_leg_length", "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind", "fresing.library_add_texture_size",
     "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.open_app_layout", "fresing.rule_set_switch", "fresing.save_as",
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
@@ -143,7 +143,7 @@ def test_frozen_lists_have_no_repeats():
     for name, lst in (("ALLOWED", FROZEN_ALLOWED), ("WINDOWS", FROZEN_WINDOWS), ("POPUPS", FROZEN_POPUPS)):
         assert len(lst) == len(set(lst)), name
         assert lst == sorted(lst), name
-    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (125, 50, 25)          # task 0704: + ambientcg_credit, ambientcg_resolution, asset_page, polyhaven_resolution; task 0711: - parts_list (0668 H 15); task 0579f: + screen_pause_all; task 0549b: + look_use; task 0572d: + lead_play_to_stop; task 0660: + lifting_ground; task 0536c: + units_copy; task 0658: + find_in_go, find_in_all (a window); 0579b2: + screen_pick, screen_view, screens_window (a window)
+    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (125, 50, 26)          # task 0657b: + gear_leg_length; task 0704: + ambientcg_credit, ambientcg_resolution, asset_page, polyhaven_resolution; task 0711: - parts_list (0668 H 15); task 0579f: + screen_pause_all; task 0549b: + look_use; task 0572d: + lead_play_to_stop; task 0660: + lifting_ground; task 0536c: + units_copy; task 0658: + find_in_go, find_in_all (a window); 0579b2: + screen_pick, screen_view, screens_window (a window)
     assert not set(FROZEN_WINDOWS) & set(FROZEN_POPUPS)
 
 
