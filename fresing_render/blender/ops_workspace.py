@@ -216,6 +216,8 @@ class FRESING_MT_workspaces(bpy.types.Menu):
                 op = row.operator("fresing.workspace_pick", text=label,
                                   icon="CHECKMARK" if name == cur else workspaces.icon_of(name))
                 op.name = name
+                if name == W.NAMES["client"] and not locked:       # task 0733: the optional PIN, directly under Client view
+                    col.operator("fresing.client_pin_set", text="Client view with a PIN…", icon="LOCKED")
                 star = row.operator("fresing.workspace_star", text="",
                                     icon="SOLO_ON" if workspaces.starred(name) else "SOLO_OFF", emboss=False)
                 star.name = name
@@ -555,6 +557,10 @@ class FRESING_OT_workspace_theirs(bpy.types.Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
+        from . import client_pin
+        if client_pin.active() and workspaces.locked(context.scene):    # task 0733: only Unlock… asks for the PIN
+            self.report({"WARNING"}, "The Client view has a PIN: Fresing > Unlock… leaves it")
+            return {"CANCELLED"}
         if not workspaces.switch_to_theirs(context.scene):
             self.report({"INFO"}, "There is no other workspace to go back to")
             return {"CANCELLED"}

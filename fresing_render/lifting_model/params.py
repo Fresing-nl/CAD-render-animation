@@ -40,6 +40,21 @@ def unit_text(unit: str, x: float, decimals="g", word: bool = True, choice=None)
     kind, si = UNIT_KINDS[unit]
     return ut._like(x * si, kind, decimals, word=word, choice=choice)
 
+def unit_word(unit: str, choice=None) -> str:
+    """The word a list of numbers in ``unit`` ends with, in the user's units: "m", "ft", "°"; "" for feet + inches,
+    whose numbers carry their own marks (task 0705, review 0668 A 4: "118′ 1 5/16″ 3 3/8″")."""
+    if unit not in UNIT_KINDS:
+        return unit
+    kind, _si = UNIT_KINDS[unit]
+    ch = choice if choice is not None else ut.units.current()
+    u = ch.unit(kind)
+    if u.key == ut.units.METRIC_UNITS[kind] and unit in ("m", "mm", "t", "m/s", "t·m"):
+        return unit
+    if u.key == "ft_in":
+        return ""
+    return ch.knot_word if u.key == "kn" else u.word
+
+
 KINDS = ("AT", "CC", "KB")
 KIND_LABELS = {"AT": "Mobile telescopic crane", "CC": "Crawler crane", "KB": "Knuckle-boom crane"}
 FOLDS = {
@@ -90,8 +105,8 @@ class Field:
 
     def shown(self, v) -> str:
         if self.is_list:
-            return ", ".join(unit_text(self.unit, x / self.scale, word=False) for x in v) + (
-                " " + unit_text(self.unit, 1.0).split(" ", 1)[-1] if self.unit else "")
+            word = unit_word(self.unit)
+            return ", ".join(unit_text(self.unit, x / self.scale, word=False) for x in v) + (" " + word if word else "")
         return unit_text(self.unit, self.to_ui(v))
 
 

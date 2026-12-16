@@ -183,7 +183,7 @@ worker.
 
 ## 0624b – Workshop W4: the page (rows, mezzanines, markings)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0624b-workshop-w4-page`
+**Who:** worker · **Status:** done · **Branch:** `claude/epic-lamport-ft6ar6`
 **Model:** Opus · effort Medium · **Area:** `blender/ui_maker_workshop.py`, `props.py` (FRMaker get / set fields –
 additions only), tests. **Not:** the view tools (0624c's `ops_maker_mezz.py`).
 
@@ -202,9 +202,44 @@ stair, and adds / edits floor markings – every change shows at once.
 5. Tooltips (style guide), `tools/ui_screens.py` pictures checked, layout rules of `blender/ui.py`.
 
 ### Done when
-- [ ] Every new row changes the workshop through 0624a's calls, one undo step each (a test undoes them)
-- [ ] Tooltip check clean; screenshots looked at
-- [ ] Report filled in
+- [x] Every new row changes the workshop through 0624a's calls, one undo step each (a test undoes them)
+- [x] Tooltip check clean; screenshots looked at
+- [x] Report filled in
+
+### Report (0624b)
+
+**What changed**
+- `blender/ui_maker_mezz.py` (new): steps **7 Mezzanines** and **8 Floor markings** and the room rows of W4. The
+  Workshop tab's steps are now 1 … 10 (7 Mezzanines, 8 Floor markings, 9 The machine, 10 Building). Operators
+  `fresing.ws_mezz_add` / `_remove`, `ws_stair_show` / `_add` / `_remove`, `ws_mark_remove` (REGISTER + UNDO).
+  Step 7 calls `ops_maker_mezz.draw_row` above its list when 0624c is in (greyed buttons until then), as 0624c's
+  report asks.
+- `props.py`: Roof gets **Saw-tooth** (enum item 4, at the end); switching the roof clamps the pitch into the new
+  kind's range in the same change (pitched 6° → saw-tooth 10°). 22 new FRMaker fields, all get / set (no `update=`),
+  recorded in `tests/data/compat/fields.json` as derived: room Teeth / Glass angle / Glass faces the other way /
+  Roof steel; Add along a wall's room + side; the picked mezzanine's Length, Depth, Deck height, Turn (+ auto),
+  X, Y, Rails (Open / All / None); the picked stair's edge, place, width, run; the picked marking's kind, width, line
+  width, colour.
+- **Q2 ★ (a new workshop's roof steel):** `ui_maker_mezz.new_steel` gives rooms new in a change
+  `workshop_steel.default_steel` – used by Draw walls (`apply_chain`), From a drawing layer and the simple maker.
+  A room already there keeps its choice.
+- **Fix:** a problem with an angle printed degrees as radians ("the roof angle is 343°…"): `maker_workshop._show`
+  now takes degrees (0624a's convention); `core/workshop_doors.py` swing problems now give degrees too.
+- Guide: `docs/guide/100-scene/050/060/070/080` – renumbered steps, the new rows, steps 7 and 8. `changes/0624b.md`.
+
+**Tested**
+- `tests/test_ui_maker_mezz.py` (14 tests): every new row writes the workshop and is one undo step (rooms,
+  mezzanines, stairs, markings each undone), Q2 for new workshops (pitched → rafters, flat 30 × 20 → trusses,
+  12 × 10 flat → none), refused values said on the item's line, Client view lock changes nothing, steps draw with
+  and without a workshop. Locally with 0624c's branch merged in a worktree: 35 passed (its tool row draws there).
+- Local: workshop / maker / doors / cranes / compat tests 320 passed; `tooltip_report.py --strict` clean.
+- Real-app screenshots of the rooms, step 7 and step 8 at UI scale 1 and 1.25 looked at (no cut labels after the
+  Rails relabel; at 1.25 the page scrolls, as since 0623b).
+
+**Runs:** 3 full runs + 1 catch-up-sized full run. Full run 1 red: the new page file was missing from `tools/colour_inventory.py`'s theme-alert list (fixed). Full run 2: `test_lead_dropdown` timing (5.3 ms vs 5, known flaky) – that job re-run, green. After the land step (0.2.578; conflicts with 0625a / 0631c in `props.py`, `fields.json`, `colour_inventory.py`, both sides kept) a full run: the `switch` real-app piece red (known flaky, nothing of this task), re-run, green.
+**Subagents:** none (the page is one file plus props; no Windows code).
+**Open:** tour stop, PC-check line, function entries, guide pictures – 0624d's. Picking an item in the view comes
+with 0624c.
 
 ---
 

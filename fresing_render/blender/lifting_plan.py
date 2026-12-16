@@ -73,8 +73,8 @@ def stored_rows(scene, out) -> list:
     if U.same(src, out):
         return rows
     for row in rows:
-        row.value, row.limit, row.words = (UT.retext(row.value, src, out), UT.retext(row.limit, src, out),
-                                           UT.retext(row.words, src, out))
+        row.value, row.limit, row.words = (UT.retext(row.value, src, out, row.title),
+                                           UT.retext(row.limit, src, out, row.title), UT.retext(row.words, src, out))
     return rows
 
 
@@ -692,7 +692,7 @@ def sheet_rows(scene, crane, load, out, fresh: bool) -> list:
         return rows
     from ..core import lifting_path as P
     return [P.Row(**{**{k: getattr(x, k) for k in ("id", "title", "status", "use", "amber_at", "t", "measure")},
-                     "value": UT.retext(x.value, src, out), "limit": UT.retext(x.limit, src, out),
+                     "value": UT.retext(x.value, src, out, x.title), "limit": UT.retext(x.limit, src, out, x.title),
                      "words": UT.retext(x.words, src, out)}) for x in rows]
 
 

@@ -917,10 +917,26 @@ def _take_back() -> None:
         bpy.app.timers.register(_step_again(False), first_interval=0.0)
 
 
+def _names_a_load(t) -> bool:
+    """Task 0722: whether the load the canvas names is there. A canvas whose load is gone (the tour's lifting project:
+    its set's load was taken out after the canvas was made) can never match a text: it is not 'half done', and an undo
+    must not step on past it."""
+    kind, _, name = t.get(LOAD_KEY, "").partition(":")
+    if kind == "OB":
+        return bpy.data.objects.get(name) is not None
+    if kind == "SC":
+        return bpy.data.scenes.get(name) is not None
+    if kind == "LD":
+        sname, _, lname = name.partition("\t")
+        sc = bpy.data.scenes.get(sname)
+        return sc is not None and any(x.name == lname for x in sc.fresing.lifting.loads)
+    return True
+
+
 def _half_done(t) -> bool:
     """True when the canvas does not match the text: one of Blender's own steps inside a drop (Add node, Move,
     Delete) that our snap step follows. Such a step shows nothing the user made."""
-    if t is None:
+    if t is None or not _names_a_load(t):
         return False
     try:
         want = expected(graph(load_of(t)))

@@ -1,0 +1,12 @@
+{
+ "measured_on": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "where": "4-core web machine, bpy module (Blender 5.2.3), no graphics card",
+ "by_id": {
+  "rename_then_reset": 0.0
+ },
+ "says": {
+  "hand_edit_at_reset": "put back: Boom highest angle 37.6\u00b0 \u2013 the value was changed by hand to 79.96\u00b0 while the try was open",
+  "apply_after_hand_edit": "tried: 80\u00b0 \u2013 the value was changed by hand to 60\u00b0 while the try was open; the record holds what stands",
+  "limit_a_hair_too_small": "Limit too small: the step 'Boom goes up' of 'Boom up' takes 'Boom' to 35\u00b0, its limit stops it at 34.96\u00b0 \u2013 and 2 more remarks like it"
+ }
+}

@@ -134,6 +134,13 @@ or one of your own named sets. The choice is yours, on this PC: every project yo
 a project changes – a project sent to a colleague opens in the colleague's own units. Blender's own number fields (part
 sizes, places, the camera) follow your unit of sizes (millimetres, or inches with Imperial).
 
+**Imperial** shows sizes below 1 m in inches (0.531 in) and distances in **feet + inches** – a 1.61 m distance reads
+**5′ 3 3/8″** (to the nearest 1/16″; **Feet + inches to** below makes it finer). The older Imperial in plain feet with
+decimals ("5.3 ft") is one choice in **Per kind… > Distances** (ft), and so is plain **in** (63.4 in) – both can be kept
+in your own set. Very small masses, forces, speeds and volumes keep two digits that count ("0.012 kN", not "0.0 kN").
+When you type a mass, "t" is a tonne and "sh tn" a US short ton: a bare "ton" or "tons" is refused with a line that
+asks which one you mean.
+
 **Per kind…** opens Fresing Settings on its tab **Units**:
 
 - **In use** – the set and where it came from. Change one kind and it reads *Metric (changed)*: **Save** keeps the
@@ -148,6 +155,7 @@ sizes, places, the camera) follow your unit of sizes (millimetres, or inches wit
   Ground pressure, Speed, Sea speed, Feed, Turning speed, Angle, Volume and Acceleration.
 - **This project: Units for outputs** – *As my units* (whoever makes the output), or a set kept in the project: then
   the plan sheet, drawings, 3D page and video labels stay in it on every PC – a US client's plan stays in feet.
+  Changing it is one undo step (Ctrl+Z takes back only that change).
 
 **Which fields follow your units.** Two kinds of number field show your units:
 
@@ -179,7 +187,11 @@ units stay as they were – kept as your own preset "<name> (kept)", and the app
   texts that name a measured number (warnings, rows, lists, the Lifting plan's words, cable, sea and milling texts),
   and – in the project's **Units for outputs** – the plan sheet (PDF), the drawings (DXF: in inches for Imperial),
   the 3D page's measure tool and the video's labels. Tooltips of those fields name no unit: the label beside the field
-  does.
+  does. **The render queue renders in your units too:** a measurement label set to *As my units* in a queued picture or
+  video shows the units on your screen when you put it in the queue (before, a queued video's label read "1.61 m" while
+  your screen said 5′ 3 3/8″). A screen on a part shows its size in your units ("11.9 × 6.7 in"). The lifting plan's
+  forces in tonnes-force read "tf", the plan's "(x, y) m" places and "a × b m" sizes convert every number, and a pull
+  or a reaction is shown as a force, not a mass.
 - **Stays metric on purpose:** the **Learning hub** (lessons, test tour, "Show me", "Build it yourself" – their numbers
   are the same on every PC; the lesson cards say so), the **PC check** and the guide's pictures; a camera's **lens**
   (always mm); what a file format fixes (glTF is in metres, STL in mm by default); a model's own names (a chart's

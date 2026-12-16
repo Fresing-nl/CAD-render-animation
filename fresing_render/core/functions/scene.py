@@ -39,7 +39,7 @@ fn(id="scene.maker_looks", order=1491, title="Workshop looks: cladding, brick, c
    manual_estimate=("use", 2400, "make real-looking cladding, roof and floor materials for a machine hall"))  # task 0621f
 fn(id="scene.maker_weather", order=1492, title="Workshop weather: New, Used or Old – dirt, streaks and wear",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_weather", guide="workshop-looks",
-   tour=("maker_workshop_looks",), since="0.2.529", short="Workshop weather",
+   tour=("maker_workshop_looks",), since="0.2.529", changed="0.2.580", short="Workshop weather",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0621f
 fn(id="scene.screens", task_ws=("sales",), order=1495, title="Screens: a video playing on a flat face of the model", family="scene",
    panel="FRESING_PT_screens", button="fresing.screen_add", guide="screens", tour=("screen",),
@@ -70,9 +70,13 @@ fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan
    tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", changed="0.2.537", short="Floor plan",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
+fn(id="scene.surroundings_first", order=1500.5, title="Start with the place: a workshop or terrain without a model, the machine later",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-first",
+   pccheck=("maker.without_model",), since="0.2.577", short="Place first",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                               # task 0746
 fn(id="scene.maker_walls", order=1501, title="Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop",
-   tour=("maker_workshop",), pccheck=("maker.workshop",), since="0.2.486", short="Workshop walls",
+   tour=("maker_workshop",), pccheck=("maker.workshop",), since="0.2.486", changed="0.2.577", short="Workshop walls",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model the machine hall's walls, roof and floor round the machine"))   # task 0620
 fn(id="scene.maker_rooms", order=1502, title="Workshop: rooms, roofs, lamps and columns; Shell or Full",
@@ -85,11 +89,11 @@ fn(id="scene.maker_openings", order=1503, title="Workshop: doors and windows, al
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.maker_machine", order=1504, title="Workshop: place the machine in the hall",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-machine",
-   tour=("maker_workshop",), since="0.2.486", changed="0.2.568", short="Place machine",
+   tour=("maker_workshop",), since="0.2.486", changed="0.2.580", short="Place machine",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
-   tour=("outdoor_terrain", "roads"), pccheck=("maker.terrain", "scene.roads"), since="0.2.474", changed="0.2.537",
+   tour=("outdoor_terrain", "roads"), pccheck=("maker.terrain", "scene.roads"), since="0.2.474", changed="0.2.577",
    short="Terrain",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
@@ -123,8 +127,8 @@ fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, 
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", short="Plants and rocks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
-fn(id="scene.sea_more", order=1520, title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
-   panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
+fn(id="scene.sea_more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
 fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your company's", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",

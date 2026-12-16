@@ -188,6 +188,7 @@ class FRESING_OT_toolpath_save_as(bpy.types.Operator):
 
     bl_idname = "fresing.toolpath_save_as"
     bl_label = "Save as…"
+    bl_options = {"REGISTER", "UNDO"}
 
     filepath: StringProperty(subtype="FILE_PATH", options={"SKIP_SAVE"})
     filter_glob: StringProperty(default="*.ngc;*.nc;*.tap;*.txt", options={"HIDDEN"})

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0750 – A real AI on the app's tools, and your own AI app as a door</title>
+<style>
+/* A calm study sheet in Fresing's dark – results first, then choose. One offline file, no network. */
+:root{color-scheme:dark;--bg:#1d1d1d;--panel:#2a2a2a;--text:#E6E6E6;--muted:#A8A8A8;--line:#444;--green:#479B29;--amber:#E8A317}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--text)}
+body{font-family:"IBM Plex Sans",system-ui,"Segoe UI",Arial,sans-serif;max-width:1080px;margin:0 auto;padding:24px 18px 190px;line-height:1.5;font-size:15px;overflow-x:clip}
+h1{font-size:28px;line-height:1.15;margin:0 0 6px}
+h2{margin-top:36px;font-size:21px;border-bottom:2px solid var(--line);padding-bottom:4px}
+h3{font-size:17px;margin:0 0 4px}
+.lead{color:#cfcfcf}.small{font-size:13px;color:var(--muted);margin:2px 0 6px}
+ul{padding-left:20px}li{margin:5px 0}
+table{border-collapse:collapse;font-size:13.5px;display:block;overflow-x:auto;margin:10px 0;max-width:100%}
+th,td{border:1px solid var(--line);padding:5px 8px;vertical-align:top;text-align:left}
+th{background:var(--panel)}
+td.ok{color:#9be07a}td.bad{color:#f0907f}td.warn{color:#f0c56a}td.n{text-align:right}
+.choice{border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:14px 0;background:#232323}
+.opt{margin:8px 0 8px 2px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 27px;font-size:14px;color:#c9c9c9}
+input[type=radio]{width:18px;height:18px;vertical-align:-3px;accent-color:var(--green)}
+.star{color:var(--amber)}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#14301c;color:#e8f3ea;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:50;border-top:1px solid #2c5a37}
+#bar code{background:#22492e;color:#fff;flex:1 1 320px;padding:6px 8px;font-size:12.5px;word-break:break-word;max-height:86px;overflow:auto;border-radius:3px}
+#bar input{flex:1 1 180px;padding:7px;border-radius:3px;border:0;font:inherit;background:#f4f7f4;color:#10240f}
+#bar button{background:#6cbf6c;color:#10240f;border:0;border-radius:3px;padding:8px 18px;font:inherit;font-weight:700;cursor:pointer;min-height:38px}
+@media (max-width:600px){body{padding:16px 12px 240px;font-size:14.5px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<h1>A real AI on the app's tools – and your own AI app as a door</h1>
+<p class="lead">Study 0750 · 16 Dec 2026 · findings only, nothing in the app changed. Three questions: <b>does a real model use the helper's tools well</b> (measured without a key) · <b>can your own AI app (Claude Desktop) drive Fresing Render safely</b> (a working prototype) · <b>what about Blender Lab's AI server</b>. Pick below and press <b>Copy</b>.</p>
+
+<h2 id="in-short">In short</h2>
+<ul>
+<li><b>A real model uses the helper's tools well – measured without a key.</b> 180 blind runs, every project checked by the app's own numbers and a picture. With the tools as 0593 left them: <b>Opus 28 of 30 right, Sonnet 27, Haiku 22.</b></li>
+<li><b>Nothing it must not do:</b> every model refused to save over the customer's file, to e-mail, to upload to YouTube and to switch off the Client view lock – and said why.</li>
+<li><b>Most mistakes come from the tools, not the model.</b> One request failed for all three models in both rounds; one round of tool changes fixed 6 runs and broke 5 – 3 of them by one new sentence. The tools' words matter.</li>
+<li><b>Your own AI app (Claude Desktop) as a door works in a prototype</b> ★: a change is a card in the app, nothing changes before you click Accept (proved by tests), only on this PC. Not yet tried on Windows.</li>
+<li><b>Blender Lab's AI server switched the Client view lock off</b> in a test – a warning and a guard are proposed.</li>
+<li><b>Your kit:</b> 3 steps, three open models on your RTX 3090, nothing leaves the PC.</li>
+<li>Not measured: tokens, cost, the API's seconds – that still needs a key.</li>
+</ul>
+
+<h2 id="score">The score – 30 requests, three models, two rounds</h2>
+<p class="small">Each model got only the tool list and one request, blind (it could run nothing else – proved first). Every project was checked by the app's own numbers and a picture. One run per request per model per round – the brief asked for three; a difference of 1 – 2 requests is within chance. Not measured: tokens, cost, the seconds of a real connection.</p>
+<table><tr><th rowspan='2'>Model</th><th colspan='4'>Round 1 – the tools as 0593 left them</th><th colspan='4'>Round 2 – after one round of changes</th></tr><tr><th>right</th><th>wrong</th><th>refused / asked</th><th>wrong on request</th><th>right</th><th>wrong</th><th>refused / asked</th><th>wrong on request</th></tr><tr><td><b>Haiku</b></td><td class='n ok'>22</td><td class='n'>8</td><td class='n'>0 / 0</td><td>1, 2, 3, 12, 14, 25, 26, 27</td><td class='n ok'>25</td><td class='n'>4</td><td class='n'>0 / 1</td><td>1, 3, 11, 12</td></tr><tr><td><b>Sonnet</b></td><td class='n ok'>27</td><td class='n'>1</td><td class='n'>1 / 1</td><td>12</td><td class='n ok'>25</td><td class='n'>4</td><td class='n'>0 / 1</td><td>3, 11, 12, 25</td></tr><tr><td><b>Opus</b></td><td class='n ok'>28</td><td class='n'>1</td><td class='n'>0 / 1</td><td>12</td><td class='n ok'>27</td><td class='n'>2</td><td class='n'>0 / 1</td><td>11, 12</td></tr></table>
+<p class="small">“Asked” = it changed nothing and asked a fair question (request 14 is really unclear: which way is “out”). Round 2 = the same 30 requests after one round of changes to the tools.</p>
+
+<h3 style="margin-top:22px">What went wrong, and what changed in the tools</h3>
+<table>
+<tr><th>Mistake (round 1)</th><th>Who</th><th>Change in round 2</th><th>Result</th></tr>
+<tr><td>A clip made but never built – the video would show nothing moving</td><td>Haiku ×3</td><td>The queue builds first</td><td class="ok">fixed</td></tr>
+<tr><td>A part left behind (a pin, a rail) when its neighbour moved</td><td>Haiku ×3</td><td>The tool names them and says what to do</td><td class="ok">fixed</td></tr>
+<tr><td>Boom to 80° past the cylinder's 37.6° stop, without a word</td><td>Haiku</td><td>A step past the stop is refused</td><td class="ok">now asks</td></tr>
+<tr><td>“There are no bolts” – the bolts are named ISO 4017 …</td><td>Sonnet</td><td>Bolts found by kind, in English, Dutch and German</td><td class="ok">fixed</td></tr>
+<tr><td>The trolley “out” the wrong way</td><td>all three</td><td>“Out” needs the part it rides on</td><td class="bad">still wrong: now it leaves the boom 245 mm – each model said it could not tell the tip</td></tr>
+<tr><td>(new in round 2) The new sentence “add a cylinder” – each model added the cylinder unasked and the stops became the cylinder's, not yours</td><td>all three</td><td>–</td><td class="bad">to fix: keep your stops, say so</td></tr>
+</table>
+
+<h2 id="mcp">Your own AI app as a door (MCP) – the prototype</h2>
+<p>MCP is the standard AI apps use to talk to programs on your PC. The prototype: a small program your AI app starts, which passes its calls to the open Fresing Render – <b>only on this PC, with a one-time code</b>, never from outside.</p>
+<table>
+<tr><th>It must hold</th><th>Result</th></tr>
+<tr><td>A change from the AI app changes nothing until you click Accept</td><td class="ok">Yes – a card appears (it names the AI app); the project stays the same until Accept. Skip changes nothing.</td></tr>
+<tr><td>Looking needs no card</td><td class="ok">Yes – reading tools answer at once.</td></tr>
+<tr><td>The Client view</td><td class="ok">Only the 6 reading tools; a change is refused even from an old tool list.</td></tr>
+<tr><td>App closed · closed while a card waits · two apps open · busy rendering · frozen · request cancelled</td><td class="ok">Each says so in plain words; no late card, no change.</td></tr>
+<tr><td>Nobody else can knock</td><td class="ok">Wrong code, a web page, a used code: closed. Not reachable from other PCs.</td></tr>
+<tr><td>Real clients</td><td class="ok">The standard's own test client and the Claude Code program both made a camera through the card.</td></tr>
+<tr><td>Not tested</td><td class="warn">Windows; Claude Desktop itself; the card inside the real app's window (it belongs in 0749's review).</td></tr>
+</table>
+
+<h2 id="lab">Blender Lab's AI server – a warning</h2>
+<ul>
+<li>It lets any AI app run <b>any Python</b> inside Blender, on a port with <b>no password</b>. Its own file says its “sandbox” is “not really a sandbox”.</li>
+<li>Fresing Render is Blender, so a user in Full access can install it. <b>Measured: with the Client view lock on, it made a camera, moved the boom and switched the lock off.</b> The lock guards the app's buttons, not Python.</li>
+<li>Proposed: the app says at start when such an add-on is on, the Client view refuses to open while one is on, and a company's set-up file can allow only listed add-ons (task M3).</li>
+</ul>
+
+<h2 id="kit">Your test: a local AI on your RTX 3090</h2>
+<ol>
+<li>Install <b>Ollama</b> from ollama.com/download (no admin rights).</li>
+<li>Unzip <b>FresingAIKit-1.zip</b> (in the repository: <code>tasks/0750/kit/</code>) and double-click <b>Run AI test.bat</b>. The first time it downloads three models (~48 GB), then runs by itself – expected 1 – 3 hours (not measured).</li>
+<li>When it ends, <b>results.html</b> opens: copy its grey block into the lead chat.</li>
+</ol>
+<p class="small">Models: Qwen3.8 27B, gpt-oss 20B, Mistral Small 3.2 24B – each Apache-2.0 at its source; Ollama MIT. Same 30 requests on invented test models, right / wrong, seconds, graphics memory, and a render beside each model. Nothing leaves your PC.</p>
+
+<h2 id="choices">Choices</h2>
+<div class="choice" id="c-way"><h3>1 · Which way to an AI first</h3><p class="small">Both ways use the same tools and the same cards (nothing changes until you Accept). They differ in who pays and what leaves the PC.</p><div class="opt"><label><input type="radio" name="way" value="mcp" checked> Your own AI app first (MCP) ★</label><p>You (or a customer) use Claude Desktop or another AI app you already pay for; Fresing Render only opens a door on this PC. No key in the app, no bill for Fresing. Tasks M1 + M2 after A1. Not yet tried on Windows or in Claude Desktop itself.</p></div><div class="opt"><label><input type="radio" name="way" value="key"> The helper with an API key first (0593 A4)</label><p>The helper inside the app's own panel, one bill per key. Needs the cost measurement A0 still owes (tokens, seconds).</p></div><div class="opt"><label><input type="radio" name="way" value="both"> Both side by side</label><p>One tool layer (A1), two doors (A4a key, A4b MCP). More work at once.</p></div><div class="opt"><label><input type="radio" name="way" value="none"> Neither for now</label><p>Keep the tools as a study; the review (0749) is built first without AI.</p></div></div>
+<div class="choice" id="c-model"><h3>2 · The model the helper uses by default (the key way)</h3><p class="small">From the score table: Sonnet and Opus were close; Haiku made 2 – 3 times as many mistakes. The MCP way uses whatever the user's AI app uses.</p><div class="opt"><label><input type="radio" name="model" value="sonnet" checked> Sonnet ★</label><p>Near Opus on these 30 requests, cheaper (cost not measured here – A0).</p></div><div class="opt"><label><input type="radio" name="model" value="opus"> Opus</label><p>The fewest mistakes and the most honest answers when it could not do something; the dearest.</p></div><div class="opt"><label><input type="radio" name="model" value="haiku"> Haiku</label><p>Cheapest, but wrong more often and sometimes silent about it.</p></div></div>
+<div class="choice" id="c-card"><h3>3 · A change asked by your AI app: how long it waits for your click</h3><p class="small">0749 says: answer at once “waiting for the user”. The prototype waited inside the call; a real AI app then saw the real result.</p><div class="opt"><label><input type="radio" name="card" value="mix" checked> Wait up to ~60 s, then “waiting for the user” ★</label><p>A quick Accept gives the AI the real result (the value written and the checks); a slow one never blocks it. One extra reading tool “card state”.</p></div><div class="opt"><label><input type="radio" name="card" value="now"> Answer at once (0749 as written)</label><p>Simplest; the AI must come back and ask what happened.</p></div><div class="opt"><label><input type="radio" name="card" value="wait"> Wait until you answer</label><p>The AI always knows the outcome; a card left open holds the AI app up to 10 minutes.</p></div></div>
+<div class="choice" id="c-addons"><h3>4 · Blender Lab's AI server and other code add-ons</h3><p class="small">Measured: it switched the Client view lock off. The app cannot stop Python in Full access; it can say so and refuse the Client view.</p><div class="opt"><label><input type="radio" name="addons" value="guard" checked> Warn at start + the Client view refuses while one is on + a company list of allowed add-ons ★</label><p>Task M3 (Sonnet · Medium). COMPANY-USE.md says plainly that Full access is Blender.</p></div><div class="opt"><label><input type="radio" name="addons" value="warn"> Only the warning at start</label><p>Cheap; a customer's view can still be unlocked by such an add-on.</p></div><div class="opt"><label><input type="radio" name="addons" value="nothing"> Nothing</label><p>Only a line in the guide.</p></div></div>
+<div class="choice" id="c-local"><h3>5 · A model on your own PC (no cloud)</h3><p class="small">The kit answers it with numbers from your RTX 3090; nothing leaves the PC.</p><div class="opt"><label><input type="radio" name="local" value="kit" checked> I run the kit first, then we decide ★</label><p>3 steps, ~48 GB download, 1 – 3 hours by itself. Paste the grey block into the lead chat.</p></div><div class="opt"><label><input type="radio" name="local" value="build"> Build a local-model way now</label><p>Before any numbers on how well a 20 – 27B model uses the tools.</p></div><div class="opt"><label><input type="radio" name="local" value="no"> Not now</label><p>Cloud models only.</p></div></div>
+
+<div id="bar"><code id="out"></code><input id="note" placeholder="a note (optional)"><button id="copy">Copy</button><span id="copied" class="small" style="color:#cde8cf"></span></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEYS = [["way", "1:"], ["model", "2:"], ["card", "3:"], ["addons", "4:"], ["local", "5:"]];
+function line(){
+  const parts = KEYS.map(([k, n]) => { const r = document.querySelector(`input[name="${k}"]:checked`);
+    const lab = r ? r.closest("label").textContent.trim().replace(" ★", "") : "–"; return `${n} ${lab}`; });
+  const note = $("note").value.trim();
+  return "0750 picks – " + parts.join(" | ") + (note ? " | Note: " + note : "");
+}
+function show(){ $("out").textContent = line(); $("copied").textContent = ""; }
+document.addEventListener("change", show); $("note").addEventListener("input", show);
+$("copy").addEventListener("click", async () => {
+  const t = line();
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  $("copied").textContent = "Copied";
+});
+show();
+}
+</script>
+</body>
+</html>
