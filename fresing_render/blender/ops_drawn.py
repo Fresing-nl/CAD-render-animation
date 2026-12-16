@@ -28,11 +28,17 @@ import numpy as np
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
 from ..core.words import plural
-from . import build, drawn, flex, hover, logic, paths
+from . import build, drawn, flex, hover, logic, paths, round_parts
 from ..core import units_text as ut
 from .ops_motion import over_panel
 
 HELP = "Backspace: undo the last click.  Esc / right-click: stop.  Middle mouse / scroll: move the view"
+
+#: task 0761: a mouse move works at most this long on what a click would do (a big part's roundness: in steps on the
+#: pick's timer instead, the words come when it is known); a click this long before it says "Looking at …"
+HOVER_BUDGET = 0.02
+STEP_BUDGET = 0.025
+CLICK_BUDGET = 0.4
 
 
 #: the kind a drawn item starts with (task 0243; core/flex_kinds.py): the size is then the nearest standard one
@@ -387,10 +393,11 @@ class FRESING_OT_flex_draw(_Picker, bpy.types.Operator):
         return {"FINISHED"}
 
 
-def click_does(scene, clicks: list, ob, index, loc, normal) -> tuple:
+def click_does(scene, clicks: list, ob, index, loc, normal, budget=None) -> tuple:
     """What a click on ``ob`` does in a Draw cable route pick with ``clicks`` so far (task 0715, 0665 F1 rows 2, 3):
     ("start" | "side" | "grip" | "tensioner" | "wheel" | "end" | "refused", the words for the hover, extra: the
-    tensioner / the point on the rim)."""
+    tensioner / the point on the rim). ``budget`` (seconds, task 0761): ("wait", "", None) when the part's roundness
+    is not worked out within it (``round_parts``)."""
     from . import grips
     if not clicks:
         return "start", "", None
@@ -404,12 +411,14 @@ def click_does(scene, clicks: list, ob, index, loc, normal) -> tuple:
         sp = drawn.spot(ob, index, loc, normal)
     except drawn.DrawError as exc:
         return "refused", str(exc), None
-    round_ = sp["round"] and paths._axis_of(ob, loc) is not None
+    round_ = sp["round"] and round_parts.has_axis(ob)        # (``paths._axis_of`` is not None)
     if tens is not None and (not round_ or drawn._named_like_track(ob, tens)):
         return "tensioner", f"a click takes the cable rollers between the tracks of '{paths._bare(_name(tens))}'", tens
     if round_:
         return "wheel", "a click: the cable runs over it on this side", None
-    rim = drawn.end_cap_hit(ob, loc)
+    rim = drawn.end_cap_hit(ob, loc, budget)
+    if rim is round_parts.WAIT:
+        return "wait", "", None
     if rim is not None:
         return "wheel", f"a click: the cable runs over '{name}' on this side (its end is flat)", rim
     return "end", "Flat face – a click here ENDS the cable", None
@@ -435,7 +444,80 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         self._ended = False
         self._groups = []                       # task 0715: how many stops each click added (a tensioner: its rollers)
         self._words = {}                        # (part, face kind) -> what a click there does (the hover's words)
+        self._pending = ""                      # task 0761: a part whose roundness is worked out in steps (timer)
+        self._looking = None                    # … a click that waits for it: (part, polygon, location, normal)
+        self._timer = None
         return self._begin(context, self._next_prompt(context))
+
+    def _end(self, context) -> None:
+        self._stop_timer(context)
+        super()._end(context)
+
+    def _stop_timer(self, context) -> None:
+        if getattr(self, "_timer", None) is not None:
+            try:
+                context.window_manager.event_timer_remove(self._timer)
+            except (ValueError, RuntimeError, ReferenceError):
+                pass
+            self._timer = None
+
+    def _wait_for(self, context, ob) -> None:
+        """Work ``ob``'s roundness out in steps, on the pick's timer (task 0761)."""
+        self._pending = ob.name
+        self._keep_timer(context)
+
+    def _keep_timer(self, context) -> None:
+        """The pick's timer runs while something waits for it (an event without a window starts it at the next one)."""
+        if self._timer is None:
+            wm = context.window_manager
+            win = context.window or (wm.windows[0] if len(wm.windows) else None)
+            if win is not None:
+                self._timer = wm.event_timer_add(0.01, window=win)
+
+    def modal(self, context, event):
+        if self._pending and self._timer is None:
+            self._keep_timer(context)
+        if event.type == "TIMER":
+            if not hover.active():
+                return super().modal(context, event)
+            return self._tick(context) if self._pending else {"PASS_THROUGH"}
+        if self._looking is not None and event.value == "PRESS":
+            name = self._looking[0]
+            if event.type == "ESC":             # task 0761: Esc stops the looking (the pick goes on)
+                self._looking, self._pending = None, ""
+                self._stop_timer(context)
+                self._status(context, f"Stopped looking at '{name}': nothing taken. " + self._next_prompt(context))
+                return {"RUNNING_MODAL"}
+            if event.type in {"LEFTMOUSE", "RET", "NUMPAD_ENTER", "SPACE", "BACK_SPACE", "Z"} and (
+                    event.type != "LEFTMOUSE" or in_view(context, event)):
+                self._status(context, self._looking_words(name))
+                return {"RUNNING_MODAL"}
+        return super().modal(context, event)
+
+    @staticmethod
+    def _looking_words(name: str) -> str:
+        return f"Looking at '{name}' (a big part: is it round all the way?) …  Esc stops"
+
+    def _tick(self, context):
+        """A step of the waiting part's roundness; when it is known, the hover's words – or the waiting click."""
+        ob = context.scene.objects.get(self._pending)
+        if ob is None or ob.data is None:
+            self._pending, self._looking = "", None
+            self._stop_timer(context)
+            return {"RUNNING_MODAL"}
+        if not round_parts.advance(ob.data, STEP_BUDGET):
+            return {"RUNNING_MODAL"}
+        self._pending = ""
+        self._stop_timer(context)
+        self._words = {}
+        if self._looking is not None:
+            name, index, loc, normal = self._looking
+            self._looking = None
+            part = context.scene.objects.get(name)
+            if part is not None:
+                return self._click(context, part, index, loc, normal)
+        self._after_move(context)
+        return {"RUNNING_MODAL"}
 
     def _next_prompt(self, context) -> str:
         n = len(getattr(self, "_clicks", []))
@@ -458,22 +540,24 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         """Where the cable comes from before the next click: the last click."""
         return np.asarray(self._clicks[-1][2], dtype=float)
 
-    def _what(self, context, ob, index, loc, normal) -> tuple:
-        return click_does(context.scene, self._clicks, ob, index, loc, normal)
-
     def _after_move(self, context) -> None:
         """The hover's words say what a click does in this route (task 0715): a flat face ends the cable."""
         h = hover.current()
         if h is None or not h.part or h.refused or not getattr(self, "_clicks", None):
             return
-        key = (h.part, h.face, len(self._clicks))
+        key = (h.part, h.face, len(self._clicks), self._clicks[-1][0])
         words = self._words.get(key)
         if words is None:
             ob = context.scene.objects.get(h.part)
             if ob is None:
                 return
-            _what, words, _x = self._hover_what(context, ob, h)
-            self._words = {key: words}
+            what, words, _x = self._hover_what(context, ob, h)
+            if what == "wait":                  # task 0761: not known yet – the hover's own words; worked out in steps
+                self._wait_for(context, ob)
+                return
+            if len(self._words) > 256:
+                self._words = {}
+            self._words[key] = words            # (task 0761: kept for every face met – coming back costs nothing)
         name = h.text.split(":", 1)[0]
         text = f"{name}: {words}"
         if words and h.text != text:
@@ -481,7 +565,7 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
             _banner_redraw(context)
 
     def _hover_what(self, context, ob, h) -> tuple:
-        """``_what`` for the face under the mouse: the face's middle stands for the click."""
+        """``click_does`` for the face under the mouse: the face's middle stands for the click."""
         n, starts, tris, co = hover._mesh(ob.data)
         if h.face < 0 or h.face + 1 >= len(starts):
             return "", "", None
@@ -491,13 +575,19 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         a, b, c = (pts[:3] @ w[:3, :3].T) if len(pts) >= 3 else (np.zeros(3),) * 3
         nrm = np.cross(b - a, c - a)
         nrm = nrm / (np.linalg.norm(nrm) or 1.0)
-        return self._what(context, ob, int(starts[h.face]), tuple(loc), tuple(nrm))
+        return click_does(context.scene, self._clicks, ob, int(starts[h.face]), tuple(loc), tuple(nrm),
+                          budget=HOVER_BUDGET)
 
     def _click(self, context, ob, index, loc, normal):
         if not self._clicks:
             return super()._click(context, ob, index, loc, normal)
-        what, words, extra = click_does(context.scene, self._clicks, ob, index, loc, normal)
+        what, words, extra = click_does(context.scene, self._clicks, ob, index, loc, normal, budget=CLICK_BUDGET)
         name = _name(ob)
+        if what == "wait":                      # task 0761: a big part – said at the top of the view, Esc stops it
+            self._looking = (ob.name, index, loc, normal)
+            self._wait_for(context, ob)
+            self._status(context, self._looking_words(name))
+            return {"RUNNING_MODAL"}
         if what == "refused":
             self._status(context, words, alert=True)
             return {"RUNNING_MODAL"}

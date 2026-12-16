@@ -77,7 +77,7 @@ from ..core import catenary as C
 from ..core import paths as P
 from ..core import units_text as ut
 from ..core.words import plural
-from . import build, cable_looks, flex, idprops, joints
+from . import build, cable_looks, flex, idprops, joints, round_parts
 
 TAG = "fr_cable"                        # on the motion empty of a joint this module made: the cable's name
 PART = "fr_cable_part"                  # on a cable part, the shapes objects and meshes, the node trees
@@ -835,6 +835,11 @@ def _rounds(scene, part, pts: np.ndarray, radius: float, memo: dict, skip: set) 
         vw = _at(world[k], verts)
         near = pts[inside]
         axes = np.array(ob.data["fr_axes"], dtype=float).reshape(-1, 7)
+        # task 0761: round all the way and how far the part reaches, as its own mesh says (once per mesh, all axes)
+        e = round_parts.of(ob.data)
+        scale = round_parts.similar(world[k])
+        kept = dict(zip(e.rows.tolist(), e.full.tolist())) if scale > 0.0 else {}
+        reach_of = dict(zip(e.rows.tolist(), (round_parts.reaches(ob.data, verts) * scale).tolist())) if scale else {}
         for i, a in enumerate(axes):
             d = world[k][:3, :3] @ a[3:6]
             n = float(np.linalg.norm(d))
@@ -843,12 +848,14 @@ def _rounds(scene, part, pts: np.ndarray, radius: float, memo: dict, skip: set) 
             d = d / n
             o = _at(world[k], a[:3])
             rel = near - o
-            rho = np.linalg.norm(rel - np.outer(rel @ d, d), axis=1)
-            vrel = vw - o
-            far = float(np.linalg.norm(vrel - np.outer(vrel @ d, d), axis=1).max())
-            if float(rho.min()) > far + margin:
+            rho = float(np.linalg.norm(rel - np.outer(rel @ d, d), axis=1).min())
+            far = reach_of.get(i)
+            if far is None or abs(rho - (far + margin)) <= 1e-6 * (1.0 + far):
+                vrel = vw - o                   # (no kept reach, or the cable just at its edge: the plain sum)
+                far = float(np.linalg.norm(vrel - np.outer(vrel @ d, d), axis=1).max())
+            if rho > far + margin:
                 continue                        # the cable never comes near anything round about this axis
-            rounds.append(P.Round((ob.name, i), o, d, vw, tris))
+            rounds.append(P.Round((ob.name, i), o, d, vw, tris, kept.get(i)))
             obs[ob.name] = ob
     return rounds, obs
 
@@ -1379,9 +1386,11 @@ def _wheel_at(scene, ob, hit, cable_r: float) -> dict:
     name = _part_name(ob) or "Nothing"
     if ob is None or ob.type != "MESH" or ob.get(build.PROP_KIND) != "part" or ob.get("fr_drawn"):
         raise PathError(f"'{name}' is not a part the cable can run over.")
-    found = _axis_of(ob, hit)
-    if found is None:
+    got = _axis_k(ob, hit)
+    if got is None:
         raise PathError(f"'{name}' has no round face: the cable needs a roller, a sheave, a drum or a round chute.")
+    e, k = got
+    found = e.axes[k, :3], e.d[k]
     w = _world(ob)
     origin, axis = _at(w, found[0]), _unit(w[:3, :3] @ found[1])
     verts, tris = flex._mesh_arrays(ob.data)
@@ -1395,8 +1404,8 @@ def _wheel_at(scene, ob, hit, cable_r: float) -> dict:
     if seat <= 0.0 or seat > here + cable_r - max(0.0002, 0.02 * cable_r):
         place, seat = at, here + cable_r        # no groove there: the cable lies on the surface
     centre = origin + axis * float(place)
-    return {"part": ob, "centre": centre, "axis": axis, "radius": float(seat), "full": bool(P.is_round(vw, origin,
-            axis, tris)), "hit": hit, "flip": False}
+    return {"part": ob, "centre": centre, "axis": axis, "radius": float(seat),
+            "full": round_parts.full_about(ob, k, w, origin, axis), "hit": hit, "flip": False}
 
 
 def _turned(p, centre, axis, angle: float) -> np.ndarray:
@@ -1845,15 +1854,16 @@ def _coil_top(scene, ob, start: dict, cable_r: float):
     normal = np.asarray(start.get("dir", (0.0, 0.0, 0.0)), dtype=float)
     if float(np.linalg.norm(normal)) < 1e-9 or float(_unit(normal)[2]) < CAROUSEL_UP:
         return None
-    found = _axis_of(ob, None)
-    if found is None:
+    got = _axis_k(ob, None)
+    if got is None:
         return None
+    e, k = got
+    found = e.axes[k, :3], e.d[k]
     w = _world(ob)
     origin, axis = _at(w, found[0]), _unit(w[:3, :3] @ found[1])
     if abs(float(axis @ _unit(normal))) < CAROUSEL_UP:
         return None
-    verts, tris = flex._mesh_arrays(ob.data)
-    if not P.is_round(verts, found[0], found[1], tris):
+    if not e.full[k]:
         return None
     hit = np.asarray(start.get("hit", start["point"]), dtype=float)
     mid = hit - _unit(normal) * cable_r
@@ -4055,36 +4065,37 @@ def _guarded(scene, item, change, why: str) -> None:
         _STATE["busy"] -= 1
 
 
-def _axis_of(ob, hit):
+def _axis_of(ob, hit, budget=None):
     """The round face axis of ``ob`` that is meant, as (a point on it, its direction) in the part's own
     coordinates: an axis the part is round all the way about when it has one (a sheave: its bore, groove and
     flanges are one line, whatever was clicked), else the axis of the round face that was clicked (a chute's
-    trough); with nothing clicked the widest. None when the part has no round face."""
+    trough); with nothing clicked the widest. None when the part has no round face. ``budget`` (seconds): a mouse
+    move – ``round_parts.WAIT`` when the part's roundness is not worked out within it (task 0761)."""
+    got = _axis_k(ob, hit, budget)
+    if got is None or got is round_parts.WAIT:
+        return got
+    e, k = got
+    return e.axes[k, :3], e.d[k]
+
+
+def _axis_k(ob, hit, budget=None):
+    """``_axis_of`` as (the mesh's ``round_parts.Entry``, the axis' place in it); None, or WAIT (see there)."""
     me = ob.data
     if me is None or "fr_axes" not in me:
         return None
-    axes = np.array(me["fr_axes"], dtype=float).reshape(-1, 7)
-    axes = axes[np.linalg.norm(axes[:, 3:6], axis=1) > 1e-9]
-    if not len(axes):
+    e = round_parts.of(me, budget)               # task 0761: once per mesh (it took minutes on a big part)
+    if e is round_parts.WAIT:
+        return e
+    if not len(e.axes):
         return None
-    verts, tris = flex._mesh_arrays(me)
-    d = axes[:, 3:6] / np.linalg.norm(axes[:, 3:6], axis=1, keepdims=True)
-    full = np.array([bool(P.is_round(verts, a[:3], dk, tris)) for a, dk in zip(axes, d)])
-    pool = np.flatnonzero(full) if full.any() else np.arange(len(axes))
-
-    def reach(k):                               # how far the part reaches from this axis
-        rel = verts - axes[k, :3]
-        return float(np.linalg.norm(rel - np.outer(rel @ d[k], d[k]), axis=1).max())
-
-    size = np.array([axes[k, 6] if axes[k, 6] > 0.0 else reach(k) for k in pool])
+    pool, size = e.pool, e.size
     if hit is not None and len(pool) > 1:
+        d = e.d
         local = _at(np.linalg.inv(_world(ob)), np.array(hit, dtype=float))
-        rel = local - axes[pool, :3]
+        rel = local - e.axes[pool, :3]
         rho = np.linalg.norm(rel - d[pool] * np.einsum("ij,ij->i", rel, d[pool])[:, None], axis=1)
-        k = int(pool[int(np.argmin(np.abs(rho - size)))])
-    else:
-        k = int(pool[int(np.argmax(size))])
-    return axes[k, :3], d[k]
+        return e, int(pool[int(np.argmin(np.abs(rho - size)))])
+    return e, e.k0
 
 
 def add_contact(scene, item, ob, hit=None) -> int:
@@ -4097,15 +4108,17 @@ def add_contact(scene, item, ob, hit=None) -> int:
                         and not item.enabled) else "This cable has no path yet: use 'From CAD cable' first.")
     if ob is None or ob.type != "MESH" or ob.get(build.PROP_KIND) != "part" or ob == item.part:
         raise PathError(f"'{name}' is not a part the cable can run over.")
-    found = _axis_of(ob, hit)
-    if found is None:
+    got = _axis_k(ob, hit)
+    if got is None:
         raise PathError(f"'{name}' has no round face: the cable needs a roller, a sheave or a round chute.")
+    e, k = got
+    found = e.axes[k, :3], e.d[k]
     memo: dict = {}
     w = flex._cad_world(ob, memo)
     origin, axis = _at(w, found[0]), _unit(w[:3, :3] @ found[1])
     verts, tris = flex._mesh_arrays(ob.data)
     vw = _at(w, verts)
-    full = bool(P.is_round(vw, origin, axis, tris))
+    full = round_parts.full_about(ob, k, w, origin, axis)
     cable_r = 0.5 * float(item.cad_diameter or item.diameter)
     line, s_line, _res = _cad_path(scene, item, memo)    # the path as it is, in the CAD pose (world)
     if len(line) < 2:
@@ -5422,6 +5435,7 @@ def _on_frame(scene, _depsgraph=None):
 @persistent
 def _on_load(_dummy=None):
     forget()
+    round_parts.forget()                        # (task 0761: kept per mesh while a project is open)
     # task 0216 (bug hunt 7 row 7): a copy saved while a re-bake ran holds the new water or sea with the shapes of the
     # old one; it is worked out again when it opens (in the window once the app has settled)
     if bpy.app.background:

@@ -167,7 +167,7 @@
   {
    "id": "import.composite",
    "title": "Supplier files: parts of several bodies, surfaces, inside-out patches",
-   "since": "next",
+   "since": "0.2.593",
    "modes": [
     "full"
    ],
@@ -1272,6 +1272,22 @@
    "limit": 0.0,
    "fn": "cables_grip",
    "code": "cd1a4b3b2a345b2d"
+  },
+  {
+   "id": "cables.big_part",
+   "title": "Draw cable route on one very big part: the mouse never waits",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "An invented frame plate with ~2,300 bored holes and rounded edges – ONE part of ~400,000 triangles with 400 round face axes – and two sheaves over it are made and imported. Draw cable route: a click on the frame, then the mouse over a dozen of its faces (each move short: what a click there does is worked out in short steps, once for the frame), a click on each sheave, the end on the frame; the route is checked and drawn over the two sheaves. Before task 0761 the first mouse move after the first click took minutes (task 0761)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_big_part",
+   "code": "8e58df08203c3ff5"
   },
   {
    "id": "cables.along",
@@ -6178,6 +6194,7 @@
   "backups_after_a_crash",
   "backups_makes_one",
   "cables_along",
+  "cables_big_part",
   "cables_grip",
   "cables_lay_line",
   "cables_lay_route",
@@ -6515,6 +6532,7 @@
    "cables.lay_line",
    "cables.lay_route",
    "cables.grip",
+   "cables.big_part",
    "cables.along",
    "motion.moving_cable",
    "motion.swivel",
@@ -6985,6 +7003,7 @@
     "cables.lay_line",
     "cables.lay_route",
     "cables.grip",
+    "cables.big_part",
     "cables.along",
     "motion.moving_cable",
     "motion.swivel",
@@ -7544,6 +7563,7 @@
    "cables.lay_line",
    "cables.lay_route",
    "cables.grip",
+   "cables.big_part",
    "cables.along",
    "motion.moving_cable",
    "motion.swivel",

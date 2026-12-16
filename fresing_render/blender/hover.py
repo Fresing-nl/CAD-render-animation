@@ -534,9 +534,14 @@ def face_shape(me, face: int):
         return hit
     t = tris[int(starts[face]):int(starts[face + 1])]
     fill = co[t.reshape(-1)]
-    e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=1)
-    uniq, count = np.unique(e, axis=0, return_counts=True)
-    edge = uniq[count == 1]                                  # used by one triangle only: the face's border
+    e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=1).astype(np.int64)
+    m = int(e.max()) + 1 if len(e) else 1
+    ek = np.sort(e[:, 0] * m + e[:, 1])                      # (task 0761: one number per edge – a row-wise unique
+    first = np.r_[True, ek[1:] != ek[:-1]][:len(ek)]         #  took 0.33 s on a face of 300,000 triangles)
+    count = np.diff(np.r_[np.flatnonzero(first), len(ek)])
+    uniq = ek[first]
+    one = uniq[count == 1]                                   # used by one triangle only: the face's border
+    edge = np.stack([one // m, one % m], axis=1)
     outline = co[edge.reshape(-1)]
     if len(_FACE) > 400:
         _FACE.clear()

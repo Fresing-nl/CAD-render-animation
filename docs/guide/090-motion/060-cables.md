@@ -45,8 +45,13 @@ nearest 20 mm: change its kind, colour and size under the list (see **Cable kind
 rollers). A drawn cable can replace the CAD part of a simplified cable: see **Replace a simplified CAD hose, chain or
 cable** above.
 
-What to click next stays written at the top left of the 3D view while you pick. The navigation gizmo, the left panel,
-the side panel and the menus keep working during the pick: turn or zoom the view between clicks. **A route that would
+What to click next stays written at the top left of the 3D view while you pick. **A very big part** (a frame with
+hundreds of holes and rounded edges): the first time the mouse comes over it, the app works out in short steps which of
+its round faces it could turn about – the text beside the mouse says what a click does once that is known, a few
+seconds on a part of 600,000 triangles, and the view keeps answering meanwhile. A click that comes before it is known says
+so at the top of the view ("Looking at 'FRAME' (a big part: is it round all the way?) …  Esc stops") and is taken as
+soon as it is known; **Esc** stops the looking and the pick goes on. The answer is kept for the part (and its copies)
+until the file is closed. The navigation gizmo, the left panel, the side panel and the menus keep working during the pick: turn or zoom the view between clicks. **A route that would
 run through a part you did not click** – a tensioner skipped, so the cable would go through its track – **is not
 drawn**: the text says which part, between which two clicks, and what to do ("… 11 mm into 'TRACK PAD' (in
 'TENSIONER'), 4.6 m after 'GUIDE SHEAVE' … Go back to 'GUIDE SHEAVE' with Backspace, click the cable rollers between

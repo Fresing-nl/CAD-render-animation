@@ -2013,7 +2013,7 @@
 ],
 "lesson": "crane:1",
 "since": "0.1.0",
-"changed": "next",
+"changed": "0.2.593",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3943,11 +3943,12 @@
 ],
 "pccheck": [
 "motion.drawn",
-"cables.lay_route"
+"cables.lay_route",
+"cables.big_part"
 ],
 "lesson": "",
 "since": "0.2.180",
-"changed": "0.2.552",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [
 "use",
