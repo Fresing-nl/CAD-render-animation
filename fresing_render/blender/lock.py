@@ -867,7 +867,7 @@ class FRESING_OT_space_key(bpy.types.Operator):
     bl_idname = "fresing.space_key"
     fr_client_view = "Space plays the animation (task 0421)"
     bl_label = "Back to start and play"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     @classmethod
     def poll(cls, context):

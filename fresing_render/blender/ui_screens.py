@@ -86,12 +86,25 @@ def _video_text(item) -> str:
     return ""
 
 
+def size_text(w: float, h: float, choice=None) -> str:
+    """A screen's width × height (m) in the user's Sizes unit (task 0705, user tests 0663 S-b 11: it stayed
+    "302 × 170 mm" in Imperial): whole millimetres as before, inches with one decimal, feet + inches as marks."""
+    from ..core import units as U
+    ch = choice if choice is not None else U.current()
+    u = ch.unit("size")
+    if u.key == "ft_in":
+        return f"{U.show(w, 'size', choice=ch)} × {U.show(h, 'size', choice=ch)}"
+    d = 1 if u.key in U.IMPERIAL_KEYS else None
+    nums = [U.show(x, "size", choice=ch, word=False, mdec=0, decimals=d) for x in (w, h)]
+    return f"{nums[0]} × {nums[1]} {u.word}"
+
+
 def draw_row(layout, context, item, part) -> None:
     """The picked screen's settings (0579b2's window draws the same rows)."""
     box = layout.box()
     scope = "every copy" if screens.on_all_copies(item) else "this copy only"
     x0, y0, x1, y1 = item.rect
-    size = f"{abs(x1 - x0) * 1000:.0f} × {abs(y1 - y0) * 1000:.0f} mm"
+    size = size_text(abs(x1 - x0), abs(y1 - y0))
     wrap(box, context, f"{item.name} on {_part_name(part)}  ·  {size}  ·  {scope}", icon="WINDOW", inset=12)
     if item.lost:
         wrap(box, context, "Its face changed in a model update: press 'Place again' and click a flat face of its "

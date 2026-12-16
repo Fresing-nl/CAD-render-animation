@@ -38,7 +38,8 @@ def test_show_metric_as_the_app_writes_today():
 def test_show_imperial():
     assert U.show(0.0254, "size", choice=I) == "1.000 in"
     assert U.show(0.0135, "size", choice=I) == "0.531 in"                 # pick 5: decimal inches
-    assert U.show(124.0, "distance", choice=I) == "406.8 ft"
+    assert U.show(124.0, "distance", choice=I) == "406′ 9 7/8″"          # task 0705 (0663 pick 4): feet + inches
+    assert U.show(124.0, "distance", unit="ft", choice=I) == "406.8 ft"
     assert U.show(12.5, "mass", stored="t", choice=I) == f"27{SP}558 lb"
     assert U.show(0.6858, "size", unit="ft_in", choice=I) == "2′ 3″"
     assert U.show(0.6921, "size", unit="ft_in", choice=I) == "2′ 3 1/4″"
@@ -269,7 +270,7 @@ def test_knot_symbol_kn_or_kt():
     assert U.show(v, "sea_speed", choice=U.Choice(U.METRIC.copy(knot="kt"), knot="kn")) == "10.0 kn"
     assert U.show(v, "speed", unit="kn", choice=M.replace(knot="kt")) == "10.0 kt"
     assert U.show(5.0, "sea_speed", stored="knots", choice=I) == "5.0 kn"
-    assert U.show(12.0, "force", choice=M) == "0.0 kN"            # kN (force) is not kn (knots)
+    assert U.show(12.0, "force", choice=M) == "0.012 kN"          # kN (force) is not kn (knots); never "0.0" (0705)
     for t in ("10 kn", "10 kt", "10 knots"):
         assert U.read(t, "sea_speed", choice=M) == pytest.approx(v)
     assert U.read("10 kN", "force", choice=M) == pytest.approx(10000.0)

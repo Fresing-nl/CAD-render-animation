@@ -14,6 +14,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import catenary as C
 from fresing_render.core import paths as P
 
@@ -260,11 +262,10 @@ def test_4500_moments_of_a_flat_gutter_lowered_to_the_seabed_take_well_under_2_s
     g = gutter(F, np.linspace(6, 0.05, F), R=4.0)
     S = np.array([-60.0, 0.0, ZB])
     L0 = length0(g, S, np.full(F, 3.0))
-    t0 = time.perf_counter()
-    res = C.hang_off_steady(*g, math.pi, S, AFT, ZB, L0)
-    took = time.perf_counter() - t0
-    assert np.isfinite(res["T"]).all()
-    assert took < 1.2, took                              # (0.44 s here; 1.2 s before 0374)
+    got = {}
+    took, y = steady.best(lambda: got.update(res=C.hang_off_steady(*g, math.pi, S, AFT, ZB, L0)))
+    assert np.isfinite(got["res"]["T"]).all()
+    assert steady.scaled(took, y) < 1.2, (took, y)       # (0.44 s here; 1.2 s before 0374; task 0745b: steady)
 
 
 def test_4500_moments_of_a_tilted_gutter_beside_the_lay_are_fast_too():
@@ -272,9 +273,8 @@ def test_4500_moments_of_a_tilted_gutter_beside_the_lay_are_fast_too():
     g = gutter(F, np.linspace(6, 0.05, F), R=4.0, tilt=np.linspace(0.4, 0.0, F))
     S = np.array([-60.0, 2.5, ZB])
     L0 = length0(g, S, np.linspace(1, 8, F))
-    t0 = time.perf_counter()
-    C.hang_off_steady(*g, math.pi, S, AFT, ZB, L0)
-    assert time.perf_counter() - t0 < 1.2
+    took, y = steady.best(lambda: C.hang_off_steady(*g, math.pi, S, AFT, ZB, L0))
+    assert steady.scaled(took, y) < 1.2, (took, y)       # task 0745b: processor time, best of 3, on the yardstick
 
 
 # ---------------------------------------------------------------------------

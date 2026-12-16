@@ -10,7 +10,7 @@ from fresing_render.core import flex_kinds, paths as P, sea, sea_types, spool as
 from fresing_render.core import units_text as ut, vessel_motion as VM, vessel_work as VW, weather
 
 METRIC = units.METRIC_CHOICE
-IMPERIAL = units.IMPERIAL_CHOICE
+from units_feet import FEET as IMPERIAL  # noqa: E402  (task 0705: written for decimal feet)
 COMMA = units.Choice(units.METRIC, decimal=",")
 KT = units.Choice(units.METRIC, decimal=".", knot="kt")
 

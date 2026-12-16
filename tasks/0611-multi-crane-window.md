@@ -1,6 +1,6 @@
 # 0611 – Multi-crane lift M3: the "Multi-crane lift…" window
 
-**Who:** worker · **Status:** open – can start · **Branch:** your own (`task/0611-multi-crane-window` or the session's)
+**Who:** worker · **Status:** running (15 Dec, branch `claude/vigilant-lamport-2smww5`) · **Branch:** your own (`task/0611-multi-crane-window` or the session's)
 **Started by:** lead, 15 Dec 2026 (study 0573 picked 10 Dec 21:55, all ★; prep 0611 `tasks/0611_prep/`; its questions: owner 15 Dec 22:30, all as recommended) · **Model:** Opus ·
 effort High
 **Area:** new `fresing_render/blender/multi_window.py`, `ops_multi_window.py`, `multi_strip.py`,

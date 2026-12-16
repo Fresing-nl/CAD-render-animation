@@ -668,7 +668,8 @@ def enabled() -> bool:
 
 
 def _region_ray(context, event):
-    """(region, origin, direction) of the 3D view under the mouse, or None (side panel, header, another editor)."""
+    """(region, origin, direction) of the 3D view under the mouse, or None (side panel, header, another editor – or a
+    view whose numbers cannot be inverted: task 0747, the wheel then heals it in ``view_nav``, never an error box)."""
     from bpy_extras import view3d_utils
     from .ops_motion import _inside, over_panel
     area = context.area
@@ -678,8 +679,11 @@ def _region_ray(context, event):
     if region is None or region.data is None:
         return None
     co = (event.mouse_x - region.x, event.mouse_y - region.y)
-    return (region, view3d_utils.region_2d_to_origin_3d(region, region.data, co),
-            view3d_utils.region_2d_to_vector_3d(region, region.data, co))
+    try:
+        return (region, view3d_utils.region_2d_to_origin_3d(region, region.data, co),
+                view3d_utils.region_2d_to_vector_3d(region, region.data, co))
+    except ValueError:                      # "matrix does not have an inverse" (task 0747)
+        return None
 
 
 def pick(context, event):

@@ -7,6 +7,8 @@ import time
 
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 from fresing_render.core import gcode as G
 
 FAST = (60000.0, 60000.0, 60000.0)            # rapid speeds high enough not to limit the feeds
@@ -224,14 +226,14 @@ def big_program(n=40000):
 
 def test_timing_a_40000_line_program_stays_quick():
     text = big_program()
-    t0 = time.perf_counter()
-    plain = G.read(text, rapid=FAST)
-    t1 = time.perf_counter()
-    acc = G.read(text, rapid=FAST, accel=A)
-    t2 = time.perf_counter()
-    assert acc.duration > plain.duration
+    got = {}
+    read = acc_read = float("inf")                  # task 0745b: processor time, best of 3, the two interleaved
+    for _ in range(3):
+        read = min(read, steady.timed(lambda: got.update(plain=G.read(text, rapid=FAST))))
+        acc_read = min(acc_read, steady.timed(lambda: got.update(acc=G.read(text, rapid=FAST, accel=A))))
+    assert got["acc"].duration > got["plain"].duration
     # the planner (the difference) costs less than reading the program again
-    assert (t2 - t1) - (t1 - t0) < max(1.0, 1.0 * (t1 - t0)), (t1 - t0, t2 - t1)
+    assert acc_read - read < max(1.0, 1.0 * read), (read, acc_read)
 
 
 # ---- task 0433: spindle run-up in the cycle time ----------------------------------------------------------------

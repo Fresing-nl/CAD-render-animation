@@ -240,6 +240,8 @@ class Room:
     glazing: float = 70.0           # … its glazed faces' angle from level
     saw_flip: bool = False          # … the glazed faces look the other way
     steel: str = "none"             # roof steel: none, rafters (portal frames + purlins), trusses (lattice + purlins)
+    level: float = 0.0              # task 0630a: the floor's top, metres (a building outdoors on its terrain; every room
+                                    # of one building the same – ``check`` code "levels"; the biggest room's counts)
     more: dict = field(default_factory=dict)
 
 
@@ -280,6 +282,7 @@ class Workshop:
     mezzanines: list = field(default_factory=list)   # later tasks (0624)
     cranes: list = field(default_factory=list)       # later tasks (0623)
     markings: list = field(default_factory=list)     # later tasks (0624)
+    yards: list = field(default_factory=list)        # task 0630a: {"id", "points", "surface", "plane"} (YARD_SURFACES)
     plan: dict | None = None                         # the floor plan under it (0619)
     weather: str = "used"                            # task 0621a: WEATHERS – the looks' dirt, streaks and wear
     more: dict = field(default_factory=dict)         # what a newer version stored and this one does not know
@@ -478,14 +481,14 @@ _SETTINGS = {
              "light_width": "opt", "parapet": "opt", "overhang": "opt", "roof_material": "text", "floor": "text",
              "columns": COLUMN_LAYOUTS, "column_bay": "opt", "column_across": "opt", "column_section": "text",
              "lamps": LAMP_KINDS, "lamp_spacing": "opt", "lamp_drop": "opt",
-             "teeth": "int", "glazing": "num", "saw_flip": "bool", "steel": STEELS},
+             "teeth": "int", "glazing": "num", "saw_flip": "bool", "steel": STEELS, "level": "num"},
     "Opening": {"wall": "text", "at": "num", "width": "num", "height": "num", "sill": "num", "kind": tuple(OPENINGS),
                 "open": "num", "flip": "bool", "material": "text"},
     "Column": {"x": "num", "y": "num", "section": "text", "height": "opt", "turn": "num"},
 }
 _SAFE = {"eaves": 6.0, "pitch": 6.0, "thickness": 0.3, "bulge": 0.0, "roof": "flat", "ridge": "long", "columns": "none",
          "lamps": "none", "kind": "door", "flip": False, "teeth": 0, "glazing": 70.0, "saw_flip": False,
-         "steel": "none"}        # what building takes for a setting that does not fit
+         "steel": "none", "level": 0.0}        # what building takes for a setting that does not fit
 _SETTING_WORDS = {"eaves": "the eaves height", "pitch": "the roof angle", "thickness": "its thickness",
                   "bulge": "its curve", "height": "its height", "plinth": "the plinth's height",
                   "at": "its place along the wall", "width": "its width", "sill": "its sill height",
@@ -496,7 +499,7 @@ _SETTING_WORDS = {"eaves": "the eaves height", "pitch": "the roof angle", "thick
                   "lamp_spacing": "the distance between lamps", "lamp_drop": "how far the lamps hang down",
                   "roof": "the kind of roof", "ridge": "the ridge's direction",
                   "teeth": "the number of teeth", "glazing": "the glazing's angle", "saw_flip": "the glazing's side",
-                  "steel": "the roof steel", "columns": "the columns' layout",
+                  "steel": "the roof steel", "columns": "the columns' layout", "level": "the floor level",
                   "lamps": "the kind of lamp", "kind": "its kind", "flip": "its side"}
 _KIND_WORDS = {"num": "a number", "opt": "a number", "int": "a whole number", "text": "text", "bool": "yes or no",
                "ridge": "\"long\", \"short\" or an angle"}
@@ -609,6 +612,8 @@ def to_data(ws: Workshop) -> dict:
             "openings": [dump(o) for o in ws.openings], "columns": [dump(c) for c in ws.columns],
             "mezzanines": list(ws.mezzanines), "cranes": list(ws.cranes), "markings": list(ws.markings),
             "plan": ws.plan, "weather": ws.weather}
+    if isinstance(getattr(ws, "yards", None), list) and ws.yards:   # task 0630a: only when there are yards (older dicts stay as they were)
+        data["yards"] = [dict(y) if isinstance(y, dict) else y for y in ws.yards]
     data.update({k: v for k, v in ws.more.items() if k not in data})
     return data
 
@@ -720,10 +725,47 @@ def _from_data(data: dict) -> Workshop:
     if weather not in WEATHERS:
         raise WorkshopError(f"This workshop's weather is one of {', '.join(WEATHERS)}, not \"{weather}\".")
     ws.weather = weather
+    ws.yards = _load_yards(data.get("yards", []))     # task 0630a
     known = {"format", "name", "nodes", "walls", "rooms", "openings", "columns", "mezzanines", "cranes", "markings",
-             "plan", "weather"}
+             "plan", "weather", "yards"}
     ws.more = {k: v for k, v in data.items() if k not in known}
     return ws
+
+
+YARD_SURFACES = ("concrete", "asphalt", "gravel")     # task 0630a: a yard's surface (gravel = paint on the ground only)
+
+
+def _load_yards(raw) -> list:
+    """The yards of a dict (task 0630a), each a plain dict ``{"id", "points": [[x, y], …], "surface", "plane": [c, gx,
+    gy]}`` (its top z = c + gx·x + gy·y); refused in words when one cannot be read. Other keys of a yard are kept."""
+    if not isinstance(raw, list):
+        raise WorkshopError("This workshop's yards cannot be read.")
+    out, seen = [], set()
+    for d in raw:
+        if not isinstance(d, dict) or not isinstance(d.get("id"), str) or not d["id"]:
+            raise WorkshopError("Yard: an entry without an id.")
+        me = f"Yard \"{d['id']}\""
+        if d["id"] in seen:
+            raise WorkshopError(f"Two yards are called \"{d['id']}\".")
+        seen.add(d["id"])
+        pts = d.get("points")
+        if not isinstance(pts, (list, tuple)) or len(pts) < 3 or len(pts) > 10000:
+            raise WorkshopError(f"{me}: its corners cannot be read (it needs at least 3).")
+        clean = []
+        for p in pts:
+            if not isinstance(p, (list, tuple)) or len(p) != 2:
+                raise WorkshopError(f"{me}: its corners cannot be read.")
+            clean.append([_num(p[0], f"{me}: a corner"), _num(p[1], f"{me}: a corner")])
+        surface = d.get("surface", "concrete")
+        if surface not in YARD_SURFACES:
+            raise WorkshopError(f"{me}: its surface is one of {', '.join(YARD_SURFACES)}.")
+        plane = d.get("plane", [0.0, 0.0, 0.0])
+        if not isinstance(plane, (list, tuple)) or len(plane) != 3:
+            raise WorkshopError(f"{me}: its plane is three numbers (height, slope along x, slope along y).")
+        y = dict(d)
+        y.update(points=clean, surface=surface, plane=[_num(v, f"{me}: its plane") for v in plane])
+        out.append(y)
+    return out
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -741,6 +783,12 @@ class Part:
     def __init__(self, name: str = "", group: str = ""):
         self.name, self.group = name, group
         self.V, self.UV, self.N, self.K, self.M = [], [], [], [], []
+
+    def lift(self, dz: float) -> "Part":
+        """Every point ``dz`` higher (task 0630a: a building's floor level); the UVs stay – a look stands on its floor."""
+        if dz:
+            self.V = [(x, y, z + dz) for x, y, z in self.V]
+        return self
 
     # -- adding faces ----------------------------------------------------------------------------------------------
     def poly(self, pts, uvs, kind: str, m: str = "") -> None:
@@ -1337,6 +1385,7 @@ class _Topo:
         self.inc = inc
         self._faces()
         self._rooms()
+        self._levels()
         self._heights()
         self._corners()
 
@@ -1451,6 +1500,85 @@ class _Topo:
                 encl.holes.append([P[k] for k, _h in loop])
         for sh in shapes:
             sh.under = self._roofed(sh.inside) is not None
+
+    # -- task 0630a: buildings and their floor levels -------------------------------------------------------------
+    def _levels(self) -> None:
+        """Rooms that share a wall, and a room standing in another, are one building; its level is its biggest
+        room's ``level``. ``building`` = shape -> its building's key (its first room id, sorted), ``blevel`` = key ->
+        level, ``room_level`` / ``wall_level`` / ``node_level`` for the parts (a wall of no room, its corners: 0)."""
+        shapes = self.shapes
+        up = list(range(len(shapes)))
+        at = {id(sh): i for i, sh in enumerate(shapes)}
+
+        def find(i):
+            while up[i] != i:
+                up[i] = up[up[i]]
+                i = up[i]
+            return i
+
+        def join(a, b):
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                up[max(ra, rb)] = min(ra, rb)
+        for sh in shapes:
+            if sh.inside is not None and id(sh.inside) in at:
+                join(at[id(sh)], at[id(sh.inside)])
+        self.wall_level = {}
+        wall_rooms = {wid: self.rooms_at(wid) for wid in self.of_wall}
+        for wid, rs in wall_rooms.items():
+            for sh in rs[1:]:
+                join(at[id(rs[0])], at[id(sh)])
+        groups = {}
+        for i, sh in enumerate(shapes):
+            groups.setdefault(find(i), []).append(sh)
+        self.building, self.blevel, self.buildings = {}, {}, {}
+        for members in groups.values():
+            key = min(sh.r.id for sh in members)
+            big = max(members, key=lambda sh: (sh.area, -members.index(sh)))
+            lv = big.r.level if _is_num(big.r.level) else 0.0
+            self.blevel[key] = float(lv)
+            self.buildings[key] = members
+            for sh in members:
+                self.building[id(sh)] = key
+        self.room_level = {sh.r.id: self.blevel[self.building[id(sh)]] for sh in shapes}
+        for wid, rs in wall_rooms.items():
+            self.wall_level[wid] = self.blevel[self.building[id(rs[0])]] if rs else 0.0
+        self.node_level = {}
+        for v, lst in self.inc.items():
+            lv = [self.wall_level.get(self.segs[j].wall.id, 0.0) for _a, j, _o in lst]
+            self.node_level[v] = max(lv, key=abs) if lv else 0.0
+        self.any_level = any(v != 0.0 for v in self.blevel.values())
+
+    def level_at(self, x: float, y: float) -> float:
+        """The floor level of the building at (x, y): the innermost room holding it, else a room whose outline lies
+        within 1 m (a point in a wall), else 0 (the open air)."""
+        best = None
+        for sh in self.shapes:
+            if _point_in(sh.poly, x, y) and (best is None or sh.area < best.area):
+                best = sh
+        if best is None:
+            near = None
+            for sh in self.shapes:
+                n = len(sh.poly)
+                d = min(_seg_dist(x, y, *sh.poly[i], *sh.poly[(i + 1) % n]) for i in range(n))
+                if d <= 1.0 and (near is None or d < near[0]):
+                    near = (d, sh)
+            best = near[1] if near is not None else None
+        return self.blevel[self.building[id(best)]] if best is not None else 0.0
+
+    def lift_faces(self, part: Part) -> Part:
+        """Each face of ``part`` lifted to the level of the building under its middle (single columns, markings, a
+        mezzanine – parts that are not one room's)."""
+        if not self.any_level or not part.N:
+            return part
+        V, out, k = part.V, [], 0
+        for n in part.N:
+            face = V[k:k + n]
+            dz = self.level_at(sum(p[0] for p in face) / n, sum(p[1] for p in face) / n)
+            out.extend((x, y, z + dz) for x, y, z in face)
+            k += n
+        part.V = out
+        return part
 
     @staticmethod
     def _roofed(sh):
@@ -2567,7 +2695,7 @@ def _build_lamps(T: _Topo, sh: _Shape, pts: list) -> Part:
 
 def opening_spec(ws: Workshop, oid: str, topo: "_Topo | None" = None) -> dict:
     """Where an opening is, for whatever hangs a door in it: its ``centre`` on the wall's centre line at floor
-    level, the direction ``along`` the wall, ``inner`` (the unit normal to the side the leaf and its gear are on),
+    level (``level`` = that floor's height, task 0630a: a door's root stands at z = level), the direction ``along`` the wall, ``inner`` (the unit normal to the side the leaf and its gear are on),
     width / height / sill / kind / open, the wall's ``thickness`` and ``hinges`` (floor points, one per leaf)."""
     T = topo or _Topo(ws)
     o = ws.opening(oid)
@@ -2593,7 +2721,7 @@ def opening_spec(ws: Workshop, oid: str, topo: "_Topo | None" = None) -> dict:
                   (cx + s.dx * o.width / 2 + ix * off, cy + s.dy * o.width / 2 + iy * off)]
     return {"id": o.id, "kind": o.kind, "wall": o.wall, "centre": (cx, cy), "along": (s.dx, s.dy), "inner": (ix, iy),
             "width": o.width, "height": o.height, "sill": o.sill, "open": o.open, "thickness": t, "hinges": hinges,
-            "wall_height": T.H[o.wall]}
+            "wall_height": T.H[o.wall], "level": T.wall_level.get(o.wall, 0.0)}
 
 
 def _build_opening(T: _Topo, o: Opening):
@@ -2712,7 +2840,7 @@ def _build_opening(T: _Topo, o: Opening):
 # task 0624: what stands in a workshop besides walls, rooms, openings and columns comes from modules of its own; each
 # gives ``plan(T, detail) -> {name: fn}``, ``changes(T, rooms, **items) -> {name}``, ``check(ws, T) -> [Problem]`` and
 # may give ``ceiling_at(T, shape, v)`` (the lowest thing under a room's roof – the lamps hang under it)
-ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks")
+ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site")   # 0630a: aprons, yards, levels
 
 
 def _addons() -> list:
@@ -2776,9 +2904,48 @@ def _plan(T: _Topo, detail: str) -> dict:
             plan[f"opening {o.id} frame"] = lambda pair=pair: pair()[0]
             if o.kind != "window":
                 plan[f"opening {o.id} leaf"] = lambda pair=pair: pair()[1]
+    lifted = _lifted(T, plan)                        # task 0630a: every part at its building's floor level
     for mod in _addons():                            # task 0624
-        plan.update(mod.plan(T, detail))
-    return plan
+        more = mod.plan(T, detail)
+        if not getattr(mod, "ABSOLUTE", False):      # task 0630a: an add-on's parts are lifted too (its own heights:
+            more = {n: _lift_one(T, n, fn, T.room_level.get(n.partition(" ")[2]) if n.startswith("steel ")
+                                 else None) for n, fn in more.items()}           # ABSOLUTE = True, as the yards)
+        lifted.update(more)
+    return lifted
+
+
+def _lift_one(T: _Topo, name: str, fn, dz):
+    """``fn`` (a part's maker) with its part lifted by ``dz`` – or, ``dz`` None, each face by the level under it."""
+    if not T.any_level:
+        return fn
+    if dz is None:
+        return lambda fn=fn: T.lift_faces(fn())
+    return fn if not dz else (lambda fn=fn, dz=dz: fn().lift(dz))
+
+
+def _lifted(T: _Topo, plan: dict) -> dict:
+    """The plan's makers with their parts at their building's floor level (task 0630a): one place for every builder
+    of this file – a wall, its flashings and its openings at its wall's level, a corner at its walls', a room's parts
+    at its room's, the single columns face by face."""
+    if not T.any_level:
+        return plan
+    op_wall = {o.id: o.wall for o in T.openings}
+    nodes = {str(v): lv for v, lv in T.node_level.items() if not isinstance(v, tuple)}
+    out = {}
+    for name, fn in plan.items():
+        head, _sp, rest = name.partition(" ")
+        if head in ("wall", "flashings"):
+            dz = T.wall_level.get(rest, 0.0)
+        elif head == "node":
+            dz = nodes.get(rest, 0.0)
+        elif head in ("floor", "roof", "trim", "columns", "lamps") and rest in T.room_level:
+            dz = T.room_level[rest]
+        elif head == "opening":
+            dz = T.wall_level.get(op_wall.get(rest.rpartition(" ")[0], ""), 0.0)
+        else:
+            dz = None                                # "columns": the single columns, each in its own room
+        out[name] = _lift_one(T, name, fn, dz)
+    return out
 
 
 def _wall_holes_of(T: _Topo, w: Wall, o: Opening) -> list:
@@ -2856,13 +3023,15 @@ def topology(ws: Workshop) -> frozenset:
 
 
 def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail: str = "full", was=None,
-            **items) -> set:
+            level=None, **items) -> set:
     """The names of the parts a change touches – after the change was made to ``ws``. One of: a moved corner
     (``node``), a changed wall (its thickness, height, curve, material …), a changed room setting, a changed or
     moved opening. Never too few: a corner takes the walls at it, the rooms beside those and every wall round
     those rooms (their mitres and gables); an opening only its wall and itself. Parts that are new or gone show
     when ``part_names`` is compared before and after. ``was``: the ``topology`` from before the change – when the
-    rooms are no longer the same rooms, every part is named."""
+    rooms are no longer the same rooms, every part is named. ``level`` (task 0630a): a room id whose BUILDING's floor
+    level changed – every part of that building, its aprons and what stands in it. ``yard=`` names a yard's part. An
+    opening's apron goes with its frame."""
     T = _Topo(ws)
     plan = _plan(T, detail)
     if was is not None and was != topology(ws):
@@ -2890,6 +3059,14 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
     if wall is not None and wall in T.walls:
         door_walls.add(wall)
         add_wall(wall)
+    if level is not None and level in T.shape_of:   # task 0630a: a building's level – all of it
+        for sh in T.buildings.get(T.building[id(T.shape_of[level])], ()):
+            add_shape(sh)
+            door_walls |= set(T.loop_walls(sh))
+            for wid in T.loop_walls(sh):
+                add_wall(wid)
+            for j, _f in sh.spurs:
+                add_wall(T.segs[j].wall.id)
     if room is not None and room in T.shape_of:
         sh = T.shape_of[room]
         add_shape(sh)
@@ -2917,7 +3094,9 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
             ops.add(o.id)
     for o in T.ws.openings:
         if o.wall in door_walls or o.id in ops:
-            out.update((f"opening {o.id} frame", f"opening {o.id} leaf"))
+            out.update((f"opening {o.id} frame", f"opening {o.id} leaf", f"apron {o.id}"))
+        elif o.wall in walls:                        # task 0630a: a wall moved – its doors' aprons with it
+            out.add(f"apron {o.id}")
     for sh in shapes:
         rid = sh.r.id
         out.update((f"floor {rid}", f"roof {rid}", f"trim {rid}", f"columns {rid}", f"lamps {rid}"))
@@ -2926,6 +3105,8 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
     rooms = {sh.r.id for sh in shapes}               # task 0624: the add-ons' parts (``items``: mezzanine=, marking=)
     for mod in _addons():
         out |= mod.changes(T, rooms, **items)
+    if level is not None:                            # task 0630a: the markings on a floor that went up or down
+        out.add("markings")
     return {n for n in out if n in plan}
 
 
@@ -2963,17 +3144,25 @@ def wall_heights(ws: Workshop) -> dict:
 
 
 def lamp_points(ws: Workshop, rid: str) -> list:
-    """Where a room's lamps hang: (x, y, z) – for real lights at the same spots."""
+    """Where a room's lamps hang: (x, y, z) – for real lights at the same spots (z with its building's level)."""
     T = _Topo(ws)
     sh = T.shape_of.get(rid)
-    return [(x, y, z) for x, y, z, _top in _lamp_points(T, sh)] if sh is not None else []
+    lv = T.room_level.get(rid, 0.0)
+    return [(x, y, z + lv) for x, y, z, _top in _lamp_points(T, sh)] if sh is not None else []
 
 
 def column_points(ws: Workshop, rid: str) -> list:
-    """Where a room's columns stand: (x, y, height) – a crane's runway sits on them (0623)."""
+    """Where a room's columns stand: (x, y, z of the top) – a crane's runway sits on them (0623). The top is the
+    column's height over its floor plus the building's level (task 0630a; level 0: its height)."""
     T = _Topo(ws)
     sh = T.shape_of.get(rid)
-    return _column_points(T, sh) if sh is not None else []
+    lv = T.room_level.get(rid, 0.0)
+    return [(x, y, h + lv) for x, y, h in _column_points(T, sh)] if sh is not None else []
+
+
+def room_level(ws: Workshop, rid: str) -> float:
+    """The floor level a room is built at: its building's (task 0630a; 0 for a room that is not built)."""
+    return _Topo(ws).room_level.get(rid, 0.0)
 
 
 @dataclass
@@ -3004,6 +3193,7 @@ class RoomFrame:
     spurs: list                     # ((x0, y0), (x1, y1), half its thickness) of the wall pieces that end inside it
     inside: str | None              # the room it stands in
     _frame: object = field(default=None, repr=False)
+    level: float = 0.0              # task 0630a: its building's floor level – every z of this frame stands on it
 
     @property
     def vm(self) -> float:
@@ -3030,7 +3220,7 @@ def _room_frames(T: _Topo) -> dict:
         out[r.id] = RoomFrame(r.id, r.name, r.roof, r.eaves, fr.ux, fr.uy, fr.vx, fr.vy, fr.umin, fr.umax, fr.vmin,
                               fr.vmax, _wall_gap(T, sh), _column_points(T, sh), _section(r.column_section, r.eaves),
                               r.lamps, drop, r.lamp_drop, list(sh.poly), [list(h) for h in sh.holes], spurs,
-                              sh.inside.r.id if sh.inside is not None else None, fr)
+                              sh.inside.r.id if sh.inside is not None else None, fr, T.room_level.get(r.id, 0.0))
     return out
 
 
@@ -3119,6 +3309,40 @@ def check(ws: Workshop) -> list:
     if isinstance(getattr(ws, "cranes", None), list) and ws.cranes:
         from . import workshop_runway                    # task 0623a: the cranes on their runways (lazy: it imports us)
         out += workshop_runway.check(ws)
+    return out
+
+
+SAME_PLACE = 0.01      # m: two corners closer than this lie at one place (task 0625a)
+
+
+def _same_place(T) -> list:
+    """Task 0625a (prep P0625 finding F1): two corners of walls closer than ``SAME_PLACE`` – two workshops laid on one
+    spot, or a corner dropped on a corner without snapping – build two rooms on top of each other without a word. A
+    loose wall end near a corner is the "gap" problem's; here only corners with two or more walls each. Cells of
+    ``SAME_PLACE``: one pass, whatever the size."""
+    cells: dict = {}
+    for v, lst in T.inc.items():
+        if isinstance(v, tuple) or len(lst) < 2 or v not in T.P:
+            continue
+        x, y = T.P[v]
+        cells.setdefault((math.floor(x / SAME_PLACE), math.floor(y / SAME_PLACE)), []).append((v, x, y))
+    out, done = [], set()
+    for (i, j), here in sorted(cells.items(), key=lambda c: c[0]):
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                for v, x, y in here:
+                    for u, qx, qy in cells.get((i + di, j + dj), ()):
+                        if u == v or frozenset((u, v)) in done:
+                            continue
+                        d = math.hypot(qx - x, qy - y)
+                        if d < SAME_PLACE:
+                            done.add(frozenset((u, v)))
+                            a, b = sorted((str(u), str(v)))
+                            at = "at the same place" if d < 1e-4 else "{gap} apart"
+                            out.append(Problem("same_corner", f"Two corners at one place: {_q(a)} and {_q(b)} lie "
+                                                              f"{at}, so walls are drawn twice there. Remove one of "
+                                                              f"the rooms, or drag one corner onto the other.",
+                                               ("node", a), {"gap": (d, "size")}))
     return out
 
 
@@ -3219,6 +3443,7 @@ def _check(ws: Workshop) -> list:
                 text = (f"{_cap(_wall_words(ws, w))} ends on {best[1]} without a corner there. Put a corner "
                         f"where they meet.")
             out.append(Problem("gap", text, ("node", v), {"gap": (best[0], "distance")}))
+    out += _same_place(T)                            # task 0625a (finding F1 of prep P0625)
     seen = {}
     for w in T.all_walls:
         if w.id in T.of_wall and T.walls[w.id] is w and abs(w.bulge) < EPS:
@@ -3327,6 +3552,23 @@ def _check(ws: Workshop) -> list:
                     and getattr(r, what) != "none":
                 out.append(Problem(code, f"{name}: the {what} are set {{apart}} apart – use {{least}} or more.",
                                    ("room", r.id), {"apart": (v, "distance"), "least": (CLOSEST, "distance")}))
+    for sh in T.shapes:                              # task 0726: two changes made without a word before
+        r = sh.r
+        name = f"\"{_q(r.name)}\"" if isinstance(r.name, str) and r.name else f"Room \"{_q(r.id)}\""
+        sec = r.column_section
+        if isinstance(sec, str) and sec and sec not in SECTIONS:
+            out.append(Problem("section", f"{name}: the column section \"{_q(sec)}\" is not known – the columns "
+                                          f"are drawn as {_q(sizes(r.eaves).column)}.", ("room", r.id), stops=False))
+        lw = r.light_width
+        if r.roof in ("pitched", "mono") and int(r.roof_lights or 0) > 0 and isinstance(lw, (int, float)) and lw:
+            fr = sh.frame
+            span = abs(fr.vmax - fr.vm) if r.roof == "pitched" else abs(fr.vmax - fr.vmin)
+            use = min(lw, 0.7 * span / max(1, min(int(r.roof_lights), 6)))
+            if use < lw - EPS and use >= 0.2:
+                out.append(Problem("light_width", f"{name}: the roof lights are set {{typed}} wide, more than the "
+                                                  f"slope has room for – they are drawn {{used}} wide.",
+                                   ("room", r.id), {"typed": (lw, "distance"), "used": (use, "distance")},
+                                   stops=False))
     live = {id(sh.room) for sh in T.shapes}
     for r in ws.rooms:
         if id(r) not in live:

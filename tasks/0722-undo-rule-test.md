@@ -1,6 +1,6 @@
 # 0722 – The undo rule as a test, and the buttons that still break it
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0722-undo-rule` or the session's
+**Who:** worker · **Status:** done 16 Dec (0.2.574) · **Branch:** `task/0722-undo-rule` or the session's
 **Started by:** lead, 15 Dec 2026 (0670 choice 1 ★, owner 14 Dec; takes over what was left of **0723**) · **Model:** Opus · effort Medium
 **Area (files you own):** new `tests/test_undo_rule.py`; `bl_options` / the undo step of the operators named below, one class each, in
 `ops_learning.py`, `ui_lesson.py`, `ops_video.py`, `render_pace.py`, `ops_sea.py`, `ops_library_keep.py`, `ops_texture_folder.py`,
@@ -73,4 +73,63 @@ unseen.
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+_Branch `claude/sleepy-franklin-pzlk9i` (the session's). Measured on the 4-core web machine, Blender 5.2.3._
+
+**The test.** `tests/test_undo_rule.py` reads the code (ast, no Blender, ~8–15 s): every `fresing.*` operator, its
+`bl_options` (inherited too), what its methods call (functions, `bpy.ops.fresing.*` – a nested call has no step of its
+own –, timers it starts, callbacks it hands on), down to a change of data (a datablock new / removed / loaded / linked,
+objects linked or unlinked, keys / drivers / actions cleared, a data-changing Blender operator, an operator chosen at
+run time). On the old `main`: 902 operators, 392 without UNDO, **44 reach a change without a step** – every button of
+the brief except `gear_save` (it only reads: `canvas_tree(make=False)`) and `lesson_do` (it pushes after `do()`, but
+not when `do()` stops half way) (`tasks/0722/before.txt`). Now: 0 outside `EXCEPTIONS` (24 lines, each with its reason;
+a stale line fails `test_every_exception_is_still_needed`). `python3 tests/test_undo_rule.py` prints each path.
+
+**The 22 buttons** (proved by reading the code path the test prints; the picks and the lifting project in the real app):
+
+| Button | Changes the project? | Done |
+| --- | --- | --- |
+| `space_key` | yes (plays / sets keys) | `UNDO` |
+| `from_project_read` | no: a text and a library read, then removed | exception |
+| `gear_save` | no: writes a file, reads the canvas | nothing (the test agrees) |
+| `learn_lesson` | opens a new project from a timer (new undo history) | exception |
+| `learn_view` | yes (builds the set) | `UNDO` (and `learn_show`) |
+| `lesson_do` | yes; no step when the step stops half way | pushes "Lesson: the step stopped" |
+| `library_add_own`, `library_add_own_kind` | no: linked for a moment, link removed | exception |
+| `library_add_texture_size` | no: a material written to a file and removed | exception |
+| `lifting_plan_sheet` | no: pictures for the PDF made and removed | exception |
+| `liquid_bake` | yes (the bake) | `UNDO`; Ctrl+Z already swallowed while it runs |
+| `rebake` | yes (keys, shapes) | `UNDO` + a step when it is stopped (the Build is taken off); swallowed while it runs |
+| `render` | no: the finished picture's scene made and removed | exception |
+| `render_view` | no: the temporary camera made and removed | exception |
+| `sea_fine_make`, `sea_fine_delete` | yes | `UNDO`; make swallows Ctrl+Z while it runs |
+| `toolbox_start` | yes (a scene, a house import, a bake) | `UNDO` (not clicked in the real app) |
+| `toolpath_save_as` | yes (may make the program's text) | `UNDO` |
+| `make_estimate_start`, `make_estimate_start_paced` | yes (runs the make) | `UNDO` |
+| `web3d_export`, `save_copy` | no: `travel_check.apply` / `restore` in the same call | exception |
+
+Also given `UNDO` (the test found them): `usage_go`, `usage_import`, `usage_export`, `search_do`, `search_key`,
+`setup_in_view`, `remove_key`, `preview` (`world.apply` may make the world).
+
+**Gear canvas.** The tour's lifting project's canvas names the load "IBC", which is gone from the project (its loads
+are "Pump skid" and "Container"): `load_of` fell back to the scene's empty set, the canvas never matched, and every
+Ctrl+Z stepped on up to 6 times. `gear_nodes._names_a_load`: such a canvas is not half done. 0545's tests: 42 green;
+new `tests/test_gear_undo_0722.py` (fails without the fix). Real app: 0681's work-around (the canvas taken out) removed
+from `ui_test_modal_undo.py`; its 5 lifting cases x 3 pass with the canvas in – one Ctrl+Z = one step.
+
+**Picks.** `ui_test_modal_undo.py` + Add cylinder (a first pin clicked), Add person, a person's Pick point, the tool's
+"which part is this tool?", the double arm's hinge – each pick → Ctrl+Z → mouse → Ctrl+Shift+Z → clicks, 3 times.
+Locally 209/213 at first (the 4 failures were the test's: rounds 2–3 clicked the same value; fixed with a cleared value
+in each round's set-up), then 27/27 for those two cases. META checks 151 → 213.
+
+**Timer jobs.** `rebake`, `liquid_bake`, `sea_fine_make` keep `longjob.swallow_undo` (unchanged); the estimate and a
+lesson start their work at the top with a step of its own. Not clicked with Ctrl+Z in the real app in this task.
+
+**Open points.**
+- `key_render` (F12 in the Client view queues a render; its view camera is made nested) and `client_unlock` – `lock.py`
+  is task 0733's: listed as "Open – task 0733" in `EXCEPTIONS`.
+- `ctx_joint` (right-click Add joint calls `joint_add` nested: no step) – `context_menu.py` is task 0553c's: "Open".
+- The exceptions are proved by reading, not by counting datablocks in the real app.
+- `toolbox_start` was not clicked in the real app.
+
+**Runs:** one `[full run]` (49659921024), green after re-running one piece: `test_lead_dropdown`'s speed check (5.05 ms against 5 ms, a known flaky piece, nothing of this task); then the catch-up after the claim. GitHub was short of runners that evening: the full run took ~2 h of waiting.
+

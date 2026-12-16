@@ -1,6 +1,6 @@
 # 0553c – Click pick T3: Alt+click "Pick from list" – the levels and the parts behind, a row's parts on hover
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0553c-pick-from-list`
+**Who:** worker · **Status:** done (16 Dec, 0.2.581) · **Branch:** `claude/serene-wright-47pnyf`
 **Started by:** lead, 15 Dec 2026 (owner's answers 15 Dec 22:30: all as recommended; study 0553 pick **q5 altlist ★**, 7 Dec 15:37; prep `tasks/0553c_prep/`) · **Model:** Opus ·
 effort Medium (the modal list and the kept ray index touch `hover.py`, shared with 0553d – Sonnet if the lead splits off
 piece (a), DESIGN §5)
@@ -115,10 +115,66 @@ instead of a selection (0553bd Q1); scrolling a list taller than the view.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 15–16 Dec 2026 (branch `claude/serene-wright-47pnyf`).
 
 **What changed:**
+- **Alt+click "Pick from list"** (`core/pick_list.py`, `blender/pick_list.py`, from the prep branch, never merged): a
+  list drawn by the app by the pointer – the levels (the whole model … the part, a dot on what is picked now) and up to
+  8 parts behind, front to back, each "in <sub-assembly>". The front part is `hover.cast`'s (what a click picks); the
+  parts behind come from one pass over the hover box index in the click's tie order (0707: hits within `hover.TIE` –
+  the smaller box, then the name). Resting 0.12 s on a row shows its parts (`part_show.show`, kind `pick`, Tint + edges;
+  the top row nothing). A click / Return picks: a level by `pick.select_level` + `pick.set_row(id_of_depth(...))`, a part
+  behind **alone** (Q1, the header row stays). Esc, right button, a click outside close it; Ctrl+Z closes it and then
+  undoes (`hover.undo_asked` first in the modal); the wheel / middle mouse pass on. Client view: a row selects nothing,
+  `lock.LAST_PICK` (`fr_client_view` on the class, added to `test_client_view_frozen.py` on purpose: 125 → 126).
+- **The ray index**: nothing added – 0553d's `hover.own_selection` keeps it over the list's pick (`hover.py`, `pick.py`
+  untouched).
+- **Right-click menu**: "Pick from list…" under Zoom to it (also in the Client view); the right-click spot is kept in
+  `context_menu.HIT["ray"]`. **Settings > Keys**: a Select row "Pick from list … Alt+left mouse".
+- Function `structure.pick_list`, tour stop `pick_list` (crane, the boom's luff pin), PC-check `app.pick_list`, Stress
+  `stress.pick_list`, guide section `pick-from-list` under "What a click picks", SEARCH-WORDS line, a guide question,
+  `changes/0553c.md`. Nothing stored in projects.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card; models invented):
+- Tests: `tests/test_pick_list.py` (8, pure), `tests/test_pick_list_blender.py` (11: `along_ray` = the stepped ray on
+  50 rays and its first = the click's part, ties, rows, level / behind / Client view picks, index kept over 6 list picks
+  and made again after a move, hover + clear, the menu entry, a merged object's member named and nothing of it behind);
+  real app `tools/ui_test_pick_list.py` (key `picklist`) **31 / 31** on the crane (16 of the prep + Client view, Down /
+  Down / Return, Ctrl+Z, the right-click way in, the view's right edge, UI scale 1.25 (1.31 with xvfb's DPI), Shift+click
+  still 0553a's, Ctrl+click Blender's). Neighbours: click pick, hover (3 files), part show, keys, right-click menu, tour
+  (all stops), undo, CI tools – green (one tour build piece over its time box only under `-n 4`; alone 71 s, green).
+- **Crane, real app:** opening = ray 0.45–0.52 ms + rows 0.17–0.21 ms. PC check `app.pick_list` (bpy): open 0.46 ms,
+  level 1 shown 2.0 ms.
+- **Stress topside (11,542 objects, Normal), `tasks/0553c_prep/measure_list.py`, 24 openings:** the app's own work to
+  open **ray 1.05 / 4.1 ms + rows 2.4 / 4.7 ms (median / max)** – prep's prototype 0.7 + 1.2 ms (this one also asks
+  `hover.cast` for the front part and the merged member); before 0553d kept the index: 53 ms per opening. **Index made
+  again: 0 of 24.** Hover (first time): level 1 82 / 467 ms (1,002 / 3,604 parts), level 2 24 / 104, level 3 12 / 65,
+  the part 3.4, a part behind 1.3 ms; the top 0. Pick: level 1 3.8 / 55 ms, a part behind 3.7 / 7 ms (+ Blender's
+  update ~130 ms, as any click – `stress.click_level`). Stress line `stress.pick_list` (bpy): open **3.8 ms median / 5.5
+  max**, level 1 (3,604 parts) shown 215 ms first, 198 ms again, 0 rebuilds. The 100k ship was not made (not run here).
+- Runs: lane runs while building, then three full runs. **First `[full run]`** (49660164020) red in 3 pieces: the
+  colour inventory wanted the list's own box classified (now asks `ui_colours` – a light theme gets the theme's menu
+  greys), real-app `picklist` "resting on level 1 shows its parts" (a slow runner took over the step's fixed 1 s – the
+  hover steps now wait for the parts, up to ~10 s), and `test_lead_dropdown`'s draw check (slow runner). **Second
+  `[full run]`** (49679363775) green, 152 jobs, 106 min (GitHub gave ~9 runners). Claim 0.2.581; land merged `main`
+  (conflicts only in SEARCH-WORDS.md, guide_questions.json – both sides kept – and tour_dump_0585d3.json, written
+  again); `stamps.py --land` does not stamp `pccheck/stress.py`'s `since="next"`, so it was written by hand – that made
+  the land run full (49720237314), not a catch-up: real-app `switch` (0647, known flaky) red once, one "re-run failed
+  jobs" green. Fast-forward after a tasks-only merge; main's docs run 49722503522 published 0.2.581 and offered it.
+
+**Owner's check** (test crane, ~2 min):
+1. Help > Make test tour project, open the crane set; Alt+click the pin at the boom's foot (BOOM.LUFF.PIN). A small
+   list opens by the pointer: TEST.CRANE (the whole model) › BOOM.ASM › BOOM.LUFF.PIN, then "Behind it, front to back".
+2. Rest the pointer on BOOM.ASM: the boom lights up, a label says how many parts.
+3. Click the part behind (BOOM): it alone is selected.
+4. Alt+click again, press Esc: the list closes, nothing changes. Right-click the pin > Pick from list… opens it too.
+5. PC check / Stress: read the lines **app.pick_list** and **stress.pick_list** (the hover ms on your PC answers Q2).
 
 **Open points / follow-up tasks:**
+- A list taller than the view is cut (no scrolling) – as the brief says.
+- The 100k ship was not measured (0465's generator not run in this session); at 100k a level-1 hover falls under
+  0476a's box rule.
+- A merged object (0341): its members behind the front member are not listed (one object, one hit) – a test says so.
+- Not done here: `ctx_joint` (right-click Add joint, no undo step – 0722's test lists it "Open" for 0553c) was not in
+  this brief; it is a small change in `context_menu.py` for a follow-up.
+- `tools/stamps.py` does not know `stress_line(..., since="next")` (`pccheck/stress.py`): a lead / CI-tools follow-up.

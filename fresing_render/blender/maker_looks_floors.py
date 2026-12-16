@@ -22,6 +22,9 @@ from __future__ import annotations
 
 import time
 
+import bpy
+from bpy.app.handlers import persistent
+
 from ..core import floor_wear as FW
 from . import floor_looks as FL
 from .maker_looks import lin, powder  # noqa: F401  (powder: the slab's edge if ever wanted plain)
@@ -84,14 +87,94 @@ def floor_objects(scene) -> list:
     return [ob for name, ob in MW.objects(scene).items() if name.startswith("floor ") or name == "markings"]
 
 
-def make_map(ws, obs):
-    """The wear map of ``ws`` into its picture, and ``obs`` (the floor objects) told where it lies. None when the
-    workshop has no map (no corners)."""
-    wm = FW.wear_map(ws, seed=SEED)
+ROOT_BOX = "fr_wm_box"      # task 0725: on a machine's model root – its parts' box (x0, y0, x1, y1) in the root's frame
+WRITTEN: dict = {}          # task 0725: {scene name: the key of the workshop the picture shows} (``_on_undo``)
+
+
+def _local_box(root):
+    """The box (x0, y0, x1, y1) of ``root``'s parts in the root's own frame, metres; None without a mesh."""
+    import numpy as np
+    from . import own_chain
+    inv = root.matrix_world.inverted()
+    obs = [ob for ob in own_chain.parts_below([root]) if ob.type == "MESH" and ob.data is not None]
+    if not obs:
+        return None
+    lo_hi, mats, boxes = [], [], {}
+    for ob in obs:
+        me = ob.data
+        key = me.as_pointer() if not ob.modifiers else None      # within this one call only (never kept)
+        box = boxes.get(key) if key is not None else None
+        if box is None:
+            co = np.array(ob.bound_box, dtype=np.float64).reshape(-1, 3)
+            box = (co.min(axis=0), co.max(axis=0))
+            if key is not None:
+                boxes[key] = box
+        lo_hi.append(box)
+        mats.append(inv @ ob.matrix_world)
+    m = np.array(mats, dtype=np.float64).reshape(-1, 4, 4)
+    lo = np.array([b[0] for b in lo_hi])
+    hi = np.array([b[1] for b in lo_hi])
+    centre = np.einsum("nij,nj->ni", m[:, :3, :3], (lo + hi) / 2) + m[:, :3, 3]
+    half = np.einsum("nij,nj->ni", np.abs(m[:, :3, :3]), (hi - lo) / 2)
+    mins, maxs = (centre - half).min(axis=0), (centre + half).max(axis=0)
+    if not (np.isfinite(mins).all() and np.isfinite(maxs).all()):
+        return None
+    return (float(mins[0]), float(mins[1]), float(maxs[0]), float(maxs[1]))
+
+
+def footprints(scene, again: bool = False) -> list:
+    """The outlines (four (x, y) corners each, world metres) of every machine on the floor (``maker_workshop.
+    machine_roots``: the models, never a door or a crane). A root's box in its own frame is worked out once and kept
+    on it (``ROOT_BOX``); ``again`` works it out anew (Place the machine's click)."""
+    from mathutils import Vector
+    from . import maker_workshop as MW
+    out = []
+    for r in MW.machine_roots(scene):
+        box = None if again else r.get(ROOT_BOX)
+        if box is None or len(box) != 4:
+            box = _local_box(r)
+            if box is None:
+                continue
+            r[ROOT_BOX] = box
+        x0, y0, x1, y1 = (float(v) for v in box)
+        M = r.matrix_world
+        out.append([tuple((M @ Vector((x, y, 0.0)))[:2]) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))])
+    return out
+
+
+def _key(ws, machines) -> str:
+    import hashlib
+    import json
+    from ..core import workshop as W
+    text = json.dumps([W.to_data(ws), [[[round(c, 3) for c in p] for p in poly] for poly in machines]],
+                      sort_keys=True, default=str)
+    return hashlib.sha1(text.encode()).hexdigest()
+
+
+def make_map(ws, obs, machines=(), scene=None):
+    """The wear map of ``ws`` into its picture, and ``obs`` (the floor objects) told where it lies. ``machines``:
+    their footprints (``footprints``) – the truck lanes keep clear of them. None when the workshop has no map (no
+    corners)."""
+    if ws is None or not ws.nodes:
+        return None
+    xs = [p[0] for p in ws.nodes.values()]
+    ys = [p[1] for p in ws.nodes.values()]
+    m = FW.MAP_MARGIN
+    cell = FL.map_cell(min(xs) - m, min(ys) - m, max(xs) + m, max(ys) + m, FW.MAP_CELL)
+    wm = FW.wear_map(ws, cell=cell, seed=SEED, machines=machines)
     if wm is None:
         return None
     FL.set_map(wm, obs)
+    if scene is not None:
+        WRITTEN[scene.name] = _key(ws, machines)
     return wm
+
+
+def _remake(scene, ws, again: bool = False) -> None:
+    t0 = time.perf_counter()
+    make_map(ws, floor_objects(scene), footprints(scene, again=again), scene=scene)
+    TIMES.clear()
+    TIMES["map"] = time.perf_counter() - t0
 
 
 def after(scene, ws, names) -> None:
@@ -102,10 +185,19 @@ def after(scene, ws, names) -> None:
         if "markings" in names:                      # task 0624a: only the markings – they read the map that stands
             _tell_markings(scene)
         return
-    t0 = time.perf_counter()
-    make_map(ws, floor_objects(scene))
-    TIMES.clear()
-    TIMES["map"] = time.perf_counter() - t0
+    _remake(scene, ws)
+
+
+def machine_moved(scene) -> None:
+    """Task 0725: Place the machine put it down (its click, once – never while the mouse moves): the footprint is
+    measured again and the map made again, so the truck lanes keep clear of where it now stands. Called by the click
+    in ops_maker_machine.py; a script that calls maker_workshop.place_machine itself calls this after it (else the map
+    follows the machine at the next change of the workshop)."""
+    from . import maker_workshop as MW
+    ws = MW.get(scene)
+    if ws is None:
+        return
+    _remake(scene, ws, again=True)
 
 
 def _tell_markings(scene) -> None:
@@ -125,19 +217,62 @@ def walkways(scene, ws) -> None:
     """Task 0624a: a walkway marking was added, changed or removed – the map again (walkways are people lanes)."""
     if ws is None:
         return
-    t0 = time.perf_counter()
-    make_map(ws, floor_objects(scene))
-    TIMES.clear()
-    TIMES["map"] = time.perf_counter() - t0
+    _remake(scene, ws)
+
+
+@persistent
+def _on_save(*_args) -> None:
+    """Task 0725: the wear map's picture packed into the project (and a copy saved for a client) – once, at the save,
+    not at every change."""
+    try:
+        FL.pack_maps()
+    except Exception:  # noqa: BLE001 – a save never stops for the floor's picture
+        pass
+
+
+@persistent
+def _on_undo(*_args) -> None:
+    """Task 0725: after an undo or redo the picture may still show the map of the workshop before it (a picture's
+    pixels are not part of an undo step): written again when the stored workshop is not the one it shows. Nothing new
+    is made (CLAUDE.md 8, task 0682: the same picture, written in place)."""
+    try:
+        from . import maker_workshop as MW
+        scene = bpy.context.scene
+        if scene is None or scene.name not in WRITTEN:
+            return
+        ws = MW.get(scene)
+        if ws is None or not ws.nodes:
+            return
+        machines = footprints(scene)
+        if WRITTEN.get(scene.name) != _key(ws, machines):
+            make_map(ws, floor_objects(scene), machines, scene=scene)
+    except Exception:  # noqa: BLE001 – an undo never stops for the floor's picture
+        pass
+
+
+@persistent
+def _on_load(*_args) -> None:
+    WRITTEN.clear()                                  # a project's own (packed) picture shows its own workshop
+
+
+HANDLERS = (("save_pre", _on_save), ("undo_post", _on_undo), ("redo_post", _on_undo), ("load_post", _on_load))
 
 
 def hook() -> None:
     from . import maker_workshop as MW
     if after not in MW.AFTER:
         MW.AFTER.append(after)
+    for kind, fn in HANDLERS:
+        lst = getattr(bpy.app.handlers, kind)
+        if fn not in lst:
+            lst.append(fn)
 
 
 def unhook() -> None:
     from . import maker_workshop as MW
     while after in MW.AFTER:
         MW.AFTER.remove(after)
+    for kind, fn in HANDLERS:
+        lst = getattr(bpy.app.handlers, kind)
+        while fn in lst:
+            lst.remove(fn)

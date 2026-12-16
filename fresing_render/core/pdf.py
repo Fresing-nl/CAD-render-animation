@@ -40,7 +40,13 @@ FONTS = {"regular": "F1", "bold": "F2"}
 _OTHER_BOLD = {"µ": 611, "’": 278, "‘": 278, "“": 500, "”": 500}
 
 
+# task 0705: characters WinAnsi lacks that a text in the user's units holds – feet + inches marks (5′ 3 5/16″) and the
+# minus sign – written as the nearest it has (they printed as "?")
+_PLAIN = str.maketrans({"′": "'", "″": '"', "−": "-"})
+
+
 def _char_w(ch: str, bold: bool) -> int:
+    ch = ch.translate(_PLAIN)
     o = ord(ch)
     if 32 <= o <= 126:
         return (_WB if bold else _W)[o - 32]
@@ -76,7 +82,7 @@ def wrap(s: str, width: float, size: float, bold: bool = False) -> list[str]:
 
 def encode(s: str) -> bytes:
     """``s`` as a PDF string literal's bytes (WinAnsi; what it cannot hold becomes "?")."""
-    b = str(s).encode("cp1252", errors="replace")
+    b = str(s).translate(_PLAIN).encode("cp1252", errors="replace")
     return b.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)").replace(b"\r", b" ").replace(b"\n", b" ")
 
 

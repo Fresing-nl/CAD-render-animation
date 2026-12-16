@@ -135,7 +135,7 @@ def test_the_lists_own_rows_all_fit_a_section():
     entries, unused = build_guide.index_entries(body)
     assert unused == [], f"docs/SEARCH-WORDS.md: these meanings fit no section of the guide: {unused}"
     rows = GS.read_own_words(open(os.path.join(ROOT, "docs", "SEARCH-WORDS.md"), encoding="utf-8").read())
-    assert 30 <= len(rows) <= 110           # task 0579e: 80 was reached; task 0733: 100 was reached (a sanity bound, keep the list short)
+    assert 30 <= len(rows) <= 110           # task 0579e: 80 was reached (a sanity bound, keep the list short); 0628b: 101
 
 
 # ------------------------------------------------------------------------------------------- sections of a page

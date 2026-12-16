@@ -1415,7 +1415,8 @@ def keep_listing(path: str, got: dict) -> dict:
     else:
         out["error"] = _newer_note(path, got.get("format", 0), got.get("app", ""))
         if not out["error"]:
-            out["scenes"] = [sc for sc in got.get("scenes", ()) if sc.get("models")]
+            # (task 0625c: a scene with only a maker workshop is listed too – Add model from project… brings it)
+            out["scenes"] = [sc for sc in got.get("scenes", ()) if sc.get("models") or sc.get("workshop")]
             if not out["scenes"]:
                 out["error"] = (f"{os.path.basename(path)} has no models: it was not made with Fresing Render, or "
                                 "is empty")

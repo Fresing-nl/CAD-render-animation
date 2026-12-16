@@ -50,7 +50,7 @@ def test_imperial_switches_texts_and_blender_fields_and_is_kept(uc):
     assert sc.unit_settings.system == "IMPERIAL" and sc.unit_settings.length_unit == "INCHES"
     assert U.show(0.0135, "size") == "0.531 in"                 # units.current() follows
     data = json.load(open(uc.path(), encoding="utf-8"))
-    assert data["from"] == "Imperial" and data["working"]["units"]["distance"] == "ft"
+    assert data["from"] == "Imperial" and data["working"]["units"]["distance"] == "ft_in"     # task 0705
     uc._S["store"] = None                                         # a new start reads the file
     uc.refresh()
     assert uc.store().label() == "Imperial"
@@ -113,7 +113,7 @@ def test_a_project_follows_its_outputs_after_a_save(uc, tmp_path):
     bpy.ops.fresing.units_use(name="Imperial")
     bpy.ops.wm.open_mainfile(filepath=p)
     sc = bpy.context.scene
-    assert PL.units(sc).unit("distance").key == "ft"
+    assert PL.units(sc).unit("distance").key == "ft_in"              # task 0705: Imperial's distances
     bpy.ops.fresing.units_use(name="Metric")
     assert PL.units(sc).unit("distance").key == "m" and PL.units(sc).unit("mass").key == "t"
 

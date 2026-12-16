@@ -1343,7 +1343,8 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        from . import surroundings_first as SF        # task 0746
+        return SF.has(context.scene, SF.ANYTHING)
 
     def draw_header(self, context):
         self.layout.label(icon="SEQUENCE")
