@@ -29,7 +29,7 @@
   "gone": "joint \"Trolley\" is no longer in the project \u2013 its mark went with it"
  },
  "model_update": {
-  "update_s": 0.19,
+  "update_s": 0.15,
   "marks": {
    "Boom": [
     "fell",
