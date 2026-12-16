@@ -1466,8 +1466,8 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
 
 
 
-class FRESING_MT_block_add(bpy.types.Menu):
-    """The + of 6 Animation's steps: every kind of step, then the ready-made groups (task 0480e)."""
+class FRESING_MT_block_add(bpy.types.Menu):  # task 0480e; its docstring is the tooltip (task 0766: no task number)
+    """Adds a step to the animation: pick its kind, or a ready-made group of steps (apart, explode, turn, fly)."""
 
     bl_label = "Add step"
     bl_idname = "FRESING_MT_block_add"
@@ -1484,8 +1484,8 @@ class FRESING_MT_block_add(bpy.types.Menu):
         layout.operator("fresing.anim_ready", text=P.TITLES[P.FLY], icon="VIEW_CAMERA").preset = P.FLY
 
 
-class FRESING_MT_ready_explode(bpy.types.Menu):
-    """Explode · hold · back (task 0480e): the project's exploded views, or one made now."""
+class FRESING_MT_ready_explode(bpy.types.Menu):  # task 0480e
+    """Explode · hold · back: pick one of the project's exploded views, or make one now."""
 
     bl_label = "Explode · hold · back"
     bl_idname = "FRESING_MT_ready_explode"

@@ -493,6 +493,7 @@ def _point(scene) -> None:
     _S["failed"] = ""
     _S["hold"] = False
     _S["why"] = _S["told"] = ""
+    _S["repointed"] = None
     _S["part_names"] = part_names(scene, st.parts) if st is not None and st.parts else []
     try:
         scene[KEY_STEP] = _S["step"]
@@ -593,6 +594,18 @@ def set_mode(mode: str) -> None:
         _redraw()
 
 
+class Refused(Exception):
+    """A step's ``do`` that cannot run now, with the reason in plain words for the card (no error name)."""
+
+
+def _rendering() -> bool:
+    try:
+        from . import ops_main
+        return bool(bpy.app.is_job_running("RENDER") or ops_main.running())
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def do_step(scene) -> bool:
     """Show me / Do it for me: the step's own call, one undo step. False (and a note on the card) when it failed."""
     st = step()
@@ -605,6 +618,10 @@ def do_step(scene) -> bool:
     stop_playing()                                      # a step after Build & play: the animation stops first
     try:
         do(scene, st)                                   # (an explode under a playing animation was never seen)
+    except Refused as e:                                # a plain reason (task 0766: a render queue still running)
+        _S["failed"] = str(e)
+        _redraw()
+        return False
     except Exception as e:  # noqa: BLE001 - the card says what went wrong, the lesson stays on this step
         _S["failed"] = f"{type(e).__name__}: {e}"
         _redraw()
@@ -613,6 +630,11 @@ def do_step(scene) -> bool:
         bpy.ops.ed.undo_push(message=f"Lesson: {st.title}")
     except RuntimeError:
         pass
+    if not is_done(scene, st) and _rendering():
+        _S["hold"] = True                               # task 0766 (helper A): no "did not work" while it renders –
+        _S["told"] = "Rendering… the step counts once the picture is saved"   # the tick sees it done
+        _redraw()
+        return True
     if not is_done(scene, st):
         _S["failed"] = "The step was done, but the project does not show it yet"
         _redraw()
@@ -677,6 +699,43 @@ def _seen() -> bool:
     return bool(seen.get("button") or seen.get("header"))
 
 
+# A hint that names a button beside the step's own (task 0766: helper B found "click Flip" while the frame stayed on
+# Add slide joint, with Flip inside a closed fold): the frame moves to that button while the hint stands.
+WHY_POINTS = (
+    ("click Flip", {"panel": "FRESING_PT_joints", "button": "fresing.joint_flip", "fold": "fr_joint_setup"}),
+    ("the eyedropper beside Axis", {"panel": "FRESING_PT_joints", "button": "fresing.joint_pick_axis",
+                                    "fold": "fr_joint_setup"}),
+    ("set Background", {"panel": "FRESING_PT_scene", "prop": "background"}),
+    ("Now click Side", {"panel": "FRESING_PT_camera", "button": "fresing.camera_add", "text": "Side"}),
+)
+
+
+def why_target(why: str) -> dict | None:
+    """The button a step's hint names (``WHY_POINTS``), or None."""
+    for words, target in WHY_POINTS:
+        if words in (why or ""):
+            return target
+    return None
+
+
+def _repoint(scene, st, why: str) -> None:
+    """Point at the button the hint names, or back at the step's own target once the hint is gone."""
+    from . import highlight
+    target = why_target(why)
+    if target == _S.get("repointed"):
+        return
+    _S["repointed"] = target
+    try:
+        if target is not None:
+            highlight.point(parts=st.parts, open_panels=True, **target)
+        elif st.point:
+            highlight.point(parts=st.parts, open_panels=True, **st.point)
+        else:
+            highlight.point_function(st.function, parts=st.parts, open_panels=True)
+    except Exception as e:  # noqa: BLE001 - the lesson goes on without the pointer
+        _S["note"] = f"point: {e}"
+
+
 def tick(scene=None, now: float | None = None) -> None:
     """The lesson's look at the world, ``TICK`` s apart while it runs: Show me's timing, Build it yourself's check,
     the scrolling to the target. (Tests call it with ``now``.)"""
@@ -715,6 +774,7 @@ def tick(scene=None, now: float | None = None) -> None:
                 why = ""
             if why != _S["why"]:
                 _S["why"] = why
+                _repoint(scene, st, why)
                 _redraw()
         c = _S["stats"]["check"]
         c[0] += 1
@@ -1220,6 +1280,13 @@ def lessons_folder() -> str:
 
     from . import tour
     return os.path.join(tour.documents_dir(), "Fresing Render", "Lessons")
+
+
+def own_jobs(scene) -> list:
+    """The render-queue jobs of this project (task 0766): the queue is the PC's one list, so a picture an earlier
+    lesson queued in another project must not count as this lesson's step."""
+    from . import queue
+    return [j for j in scene.fresing.queue if queue.is_own(scene, j)]
 
 
 def new_project(lesson_id: str):

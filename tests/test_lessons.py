@@ -302,3 +302,31 @@ def test_the_fresing_menu_draws_with_learn_under_the_test_tour(blender):
     menu = type("M", (), {"layout": _Layout(out)})()
     ui_topbar.TOPBAR_MT_fresing.draw(menu, blender.context)
     assert out[:4] == ["fresing.tour_take", "fresing.learn_lessons", "fresing.search", "fresing.whats_new"], out   # 0537c
+
+
+def test_a_hint_that_names_flip_points_at_flip(blender):
+    """Task 0766 (helper B): "click Flip" while the frame stayed on Add slide joint – the frame follows the hint."""
+    from fresing_render.blender import lesson
+    t = lesson.why_target("'X' turns the boom down: click Flip (beside Axis, 4 Motion > Joints > Set-up)")
+    assert t["button"] == "fresing.joint_flip" and t["fold"] == "fr_joint_setup"
+    t = lesson.why_target("click its face (the eyedropper beside Axis, 4 Motion > Joints > Set-up)")
+    assert t["button"] == "fresing.joint_pick_axis"
+    assert lesson.why_target("Not yet: the slider is not at the stop") is None
+
+
+def test_a_job_of_another_project_is_not_this_lessons_picture(blender, tmp_path):
+    """Task 0766 (helper B): the render queue is the PC's one list – a picture another project queued made the
+    crane's and the mill's "add a picture to the queue" steps count as done before they were shown."""
+    from fresing_render.blender import lesson, queue
+    sc = lesson.new_project("crane")
+    queue.use_store(str(tmp_path / "queue.json"), pc=True)
+    try:
+        other = sc.fresing.queue.add()
+        other.project = str(tmp_path / "another project.blend")
+        assert lesson.own_jobs(sc) == []
+        mine = sc.fresing.queue.add()
+        mine.project = queue.project_ident(create=True)
+        assert len(lesson.own_jobs(sc)) == 1
+    finally:
+        sc.fresing.queue.clear()
+        queue.use_store("", pc=None)
