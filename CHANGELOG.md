@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.591 – 16 Dec 2026 – The Multi-crane lift window (task 0611)
+
+- **8 Lifting plan > Rigging > Multi-crane lift…** (also at the top of the Lifting gear window) opens a window of its own
+  for a lift with two or three cranes on one load: which crane holds which lift point (Nearest crane), the load's way
+  (Upend with a tailing crane, Tandem, or poses by hand with a pose handle and a see-through ghost of the load), the
+  limits entered with your name, Propose and Check. The recipe and the poses are kept in the project.
+- **The strip** at the bottom shows the whole lift: each crane's share as it plays (solid) and as planned (dashed), the
+  hand-over band, the events as chips (double-click to rename), and Now – drag it and the cranes and the load move.
+  Drag a crane's phase to touch the lift up by hand; Check runs again.
+- A fourth crane is refused in words; a crane that is in another lift is named when you Propose.
+
 ## 0.2.590 – 16 Dec 2026 – Slings round a part from a spreader: test tour, PC check and guide (task 0655d)
 
 - **8 Lifting plan**: the guide has a section **Slings round a part from a spreader** – the card *Beam + 2 slings round a part* (the spreader beam SB-10 with two web slings), Put on the load drawing the slings and the spreader, Hang on the hook; the test tour and the PC check show it.

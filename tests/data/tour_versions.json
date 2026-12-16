@@ -236,6 +236,11 @@
    "changed": "",
    "fp": "bd47b752ed7a1856"
   },
+  "multi_window": {
+   "added": "0.2.591",
+   "changed": "",
+   "fp": "12e1e83e6700fd7e"
+  },
   "operator": {
    "added": "0.2.132",
    "changed": "0.2.553",

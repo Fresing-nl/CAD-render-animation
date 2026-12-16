@@ -536,7 +536,7 @@ def lifting_multi_sheet(ctx):
             f"{got['seconds']:.1f} s")
 
 
-@line("lifting.multi_window", "Multi-crane lift window: the lift made, a recipe, Propose, Check, the strip", "next",
+@line("lifting.multi_window", "Multi-crane lift window: the lift made, a recipe, Propose, Check, the strip", "0.2.591",
       what="Task 0611, the window's steps without the window: two AT-100s and a 12 t beam, a lift made as New does "
            "(each lift point on its nearest crane), the tandem recipe (lift 1.5 m, travel 3 m, set down 0.5 m) into the "
            "lift's draft, Propose and Check; the strip's curves (played and planned) add up to the beam off the ground, "
