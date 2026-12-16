@@ -11,7 +11,7 @@ import os
 import shutil
 import time
 
-from ..checks import (COMPOSITE, CRANE_A, CRANE_B, DATA, F, line, MACHINE, MATERIALS, PAINTED, Q, SEQUENCE, _boom_joint, _check, _ob,
+from ..checks import (BODIES_A, BODIES_B, COMPOSITE, CRANE_A, CRANE_B, DATA, F, line, MACHINE, MATERIALS, PAINTED, Q, SEQUENCE, _boom_joint, _check, _ob,
                       _small_output, _tip, _update)  # noqa: F401
 
 
@@ -275,6 +275,61 @@ def import_composite(ctx):
     ctx.picture(path, "import_composite", "Supplier files: every body in its colour, no black or see-through patch "
                                           "(processor, draft)", model_check=False)
     return f"8 parts, every body in its colour, inside-out patches turned; render {info['seconds']} s"
+
+
+@line("import.split_bodies", "Split a part into its bodies, the model update, One part again", "next",
+      what="The invented supplier's unit saved as ONE part of 11 bodies and a loose fin (twice): Split into its bodies "
+           "makes each copy a sub-assembly with a part per body in the same place, its four bolts sorted as bolts; a "
+           "joint on the arm; the next revision (a bolt less, a GUARD and a bracket more) finds the same bodies again – "
+           "the joint stays on the arm, 2 new and 1 missing per copy; One part again puts the unit back as one part; a "
+           "small render after the split (processor, draft): judge that every body has its own colour", order=106)
+def import_split_bodies(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import bodies, build, cameras, joints, logic, render
+    scene = ctx.fresh(BODIES_A, read_again=True)
+    units = [o for o in build.iter_parts(scene) if o.get(build.PROP_NAME) == "SUPPLIER UNIT"]
+    _check(len(units) == 2 and all(bodies.body_count(o) == 12 for o in units),
+           f"the unit is not one part of 12 bodies: {[bodies.body_count(o) for o in units]}")
+    t0 = time.time()
+    res = bpy.ops.fresing.split_bodies("EXEC_DEFAULT", part=units[0].name)
+    ctx.metric("split", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"Split into its bodies: {scene.fresing.last_message}")
+    tree = logic.Tree(scene)
+    split = [o for o in scene.objects if bodies.is_split(o)]
+    _check(len(split) == 2 and all(len(bodies.body_parts(o, tree)) == 12 for o in split),
+           f"not two sub-assemblies of 12 parts: {[len(bodies.body_parts(o, tree)) for o in split]}")
+    bolts = [o for o in build.iter_parts(scene) if o.get(build.PROP_NAME) == "ISO 4017 - M10 x 30"]
+    _check(len(bolts) == 8 and all("astener" in str(o.get(build.PROP_GROUP, "")) for o in bolts),
+           f"the bolts among the bodies are not sorted as bolts: {sorted({o.get(build.PROP_GROUP) for o in bolts})}")
+    arm = next(o for o in build.iter_parts(scene) if o.get(build.PROP_NAME) == "ARM")
+    joints.create(scene, "ROTATE", [arm], Vector((0.15, 0.08, 0.232)), Vector((0, 1, 0)), name="Arm lift")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check bodies")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    path = os.path.join(ctx.work, "split_bodies.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "import_split_bodies", "Split into its bodies: every body its own colour (processor, draft)",
+                model_check=False)
+    root = build.model_roots(scene)[0]
+    res = bpy.ops.fresing.import_step(filepath=BODIES_B, quality="draft", update_root=root.name)
+    s = scene.fresing
+    _check(res == {"FINISHED"}, f"the model update: {s.last_message}")
+    new = sorted(t.text for t in s.report_new)
+    missing = sorted(t.text for t in s.report_missing)
+    _check(new.count("GUARD") == 2 and len(new) == 4 and missing == ["ISO 4017 - M10 x 30"] * 2,
+           f"the update did not find the same bodies again: new {new}, missing {missing}")
+    j = s.joints.get("Arm lift")
+    _check(j is not None and joints.is_valid(j) and [o.get(build.PROP_NAME) for o in joints.members(j)] == ["ARM"],
+           "the joint on the arm did not stay on the arm")
+    split = [o for o in scene.objects if bodies.is_split(o)]
+    res = bpy.ops.fresing.one_part_again("EXEC_DEFAULT", part=split[0].name)
+    _check(res == {"FINISHED"} and not any(bodies.is_split(o) for o in scene.objects),
+           f"One part again: {s.last_message}")
+    _check(sum(1 for o in build.iter_parts(scene) if o.get(build.PROP_NAME) == "SUPPLIER UNIT") == 2,
+           "the unit is not one part again")
+    return f"2 x 12 bodies, the update found them again, one part again; render {info['seconds']} s"
 
 
 @line("import.leave_out", "Import options: small parts, bolts and sub-assemblies left out, simple bolts, floor",

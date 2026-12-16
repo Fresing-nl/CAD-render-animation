@@ -90,6 +90,11 @@ fn(id="structure.copy", order=480, task_ws=('builder',), short="Copy", title="Co
    panel="FRESING_PT_place", button="fresing.paste", guide="copy-paste", tour=("copy",),
    pccheck=("place.copy", "place.copy_cable"),
    since="0.2.227", changed="0.2.271", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.split_bodies", order=485, task_ws=('builder',), short="Split bodies", title="Split a part of several "
+   "bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); "
+   "One part again puts it back", family="import",
+   panel="FRESING_PT_structure", button="fresing.split_bodies", guide="split-bodies", tour=("bodies",),
+   pccheck=("import.split_bodies",), since="next", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.paste_across", order=490, task_ws=('builder',), short="Paste elsewhere", title="Copy in one project, Paste (Ctrl+V) in "
    "another – or in a second app window: the model comes with its joints, cables, drums and looks, at its own "
    "coordinates", family="import",

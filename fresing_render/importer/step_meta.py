@@ -420,8 +420,8 @@ def scan(path: str) -> dict:
     their placed copies, colours (the body's, the faces'), material and appearance names, and the colours set on
     assembly occurrences. Unlike ``read`` it also reads files whose styles have no names (Inventor writes none).
 
-    Returns {"parts": [{"name", "count", "colour", "material", "appearance", "faces": {hex: faces},
-    "face_names": {hex: appearance}}], "occurrences": {hex: placed copies}, "occurrence_materials": {hex: {material:
+    Returns {"parts": [{"name", "count", "bodies" (its solids, a set of loose faces counting one; task 0760), "colour",
+    "material", "appearance", "faces": {hex: faces}, "face_names": {hex: appearance}}], "occurrences": {hex: placed copies}, "occurrence_materials": {hex: {material:
     copies}} (the placed parts' materials), "system": originating system, "schema",
     "seconds"}. Colours are "#RRGGBB"; counts are placed copies (a part used 4 times counts 4)."""
     t0 = time.time()
