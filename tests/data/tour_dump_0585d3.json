@@ -2764,7 +2764,7 @@
    "id": "lifting_wrap_spreader",
    "group": "Motion",
    "set": "lifting_wrap_spreader",
-   "title": "Lifting: slings round a part, from a spreader",
+   "title": "Lifting: slings from a spreader",
    "see": "A box beam (0.85 t – invented) lies on the yard. In 8 Lifting plan > Rigging > Lifting gear… the card 'Beam + 2 slings round a part' started its set (a crane hook, a master link, the built-in spreader beam SB-10 and under it two web slings of 1 t, 2 m, each ending in a node 'Round a part' with pads); each sling's spot was clicked on the beam, 2 m either side of its middle, and Put on the load drew both slings choked round the beam, the spreader above it and its two top legs to the master link. Hang on the hook hung it on the AT-40: the spreader hangs level under the hook and each sling runs straight down from one of its padeyes to the beam. Rigging lists a row per sling ('Sling A round BOX BEAM – choke …') and the C4 row, green; the beam hangs level.",
    "where": "8 Lifting plan > Rigging > Lifting gear…",
    "since": "next",
@@ -7291,7 +7291,7 @@
    }
   },
   "lifting_wrap_spreader": {
-   "fp": "1bcf088c07f07f87",
+   "fp": "2b2461a734dcb282",
    "added": "next",
    "changed": "next",
    "models": [
@@ -7303,7 +7303,7 @@
    ],
    "stops": {
     "lifting_wrap_spreader": {
-     "fp": "1eb8e78227119aec",
+     "fp": "4431d96670a03a1f",
      "since": "next",
      "changed": ""
     }

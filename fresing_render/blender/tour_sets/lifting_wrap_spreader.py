@@ -136,7 +136,7 @@ def _check_lifting_wrap_spreader(scene):
     return "; ".join(s["rows"]) + f"; {len(s['spreader'])} spreader pieces, tilt {s['tilt']:.1f}°, C4 {s['c4'][0]['status']}"
 
 
-stop("lifting_wrap_spreader", MOTION, "lifting_wrap_spreader", "Lifting: slings round a part, from a spreader",
+stop("lifting_wrap_spreader", MOTION, "lifting_wrap_spreader", "Lifting: slings from a spreader",
      "A box beam (0.85 t – invented) lies on the yard. In 8 Lifting plan > Rigging > Lifting gear… the card 'Beam + 2 "
      "slings round a part' started its set (a crane hook, a master link, the built-in spreader beam SB-10 and under it "
      "two web slings of 1 t, 2 m, each ending in a node 'Round a part' with pads); each sling's spot was clicked on the "
