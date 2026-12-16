@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.583 – 16 Dec 2026 – Clearer words for doors, the sea and the workshop check (task 0726)
+
+- The Hinges and Opens to tooltips of a door are right with Other side ticked and say where a wide-open leaf stops.
+- The workshop's problems line now says when a column section is not known or the roof lights are wider than their slope allows.
+
 ## 0.2.582 – 16 Dec 2026 – Units, round 2: queued renders, feet + inches (task 0705)
 
 - **Render queue**: a queued picture or video now uses your units – a measurement label set to *As my units* showed
