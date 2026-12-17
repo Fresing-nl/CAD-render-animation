@@ -13,11 +13,11 @@ from . import fn
 
 # ----- 4 Motion: cables, drums; the sea -----
 fn(id="offshore.cables", order=1050, title="Cables and paths", family="offshore", panel="FRESING_PT_cables",
-   button="fresing.cable_add", guide="cables", tour=("cables",), pccheck=("motion.paths",), since="0.2.80",
+   button="fresing.cable_add", guide="cables", tour=("cables",), pccheck=("motion.paths",), lesson="winch:9", since="0.2.80",
    changed="0.2.321",
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.draw_cable", order=1060, short="Draw a cable", title="Draw a cable route by clicking: drum, sheaves, end", family="offshore",
-   panel="FRESING_PT_cables", button="fresing.cable_draw", guide="draw-cable", tour=("drawn_cable",),
+   panel="FRESING_PT_cables", button="fresing.cable_draw", guide="draw-cable", tour=("drawn_cable", "winch"), lesson="winch:4",
    pccheck=("motion.drawn", "cables.lay_route", "cables.big_part"), since="0.2.180", changed="0.2.596",
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one cable: carousel, loading arm, tensioners, chute, sea",
@@ -57,12 +57,13 @@ fn(id="offshore.sea_current", order=1115, short="Cable current", title="A sea ca
    tour=("sea_cable",), pccheck=("motion.sea_cable_current",), since="0.2.479")
 fn(id="offshore.moving_cable", order=1120, short="Moving cable", title="A cable on a moving part", family="offshore", panel="FRESING_PT_cables",
    button="fresing.cable_let_go", guide="moving-cable", tour=("moving_cable",), pccheck=("motion.moving_cable",),
+   lesson="winch:6",
    since="0.2.95")
 fn(id="offshore.settle", order=1130, title="A let-go cable settles onto the seabed", family="offshore", panel="FRESING_PT_cables",
    fold="fr_cables_sea", prop="sea_settle", guide="settle", tour=("moving_cable",), pccheck=("motion.moving_cable",),
    since="0.2.103", changed="0.2.353")
 fn(id="offshore.swivel", order=1140, title="A sheave on a swivel turns to its wire", family="offshore", panel="FRESING_PT_cables",
-   prop="swivel", guide="swivel", tour=("swivel",), pccheck=("motion.swivel",), since="0.2.103")
+   prop="swivel", guide="swivel", tour=("swivel",), pccheck=("motion.swivel",), lesson="winch:10", since="0.2.103")
 fn(id="offshore.spool", order=1150, short="Drums", title="Drums and carousels", family="offshore", panel="FRESING_PT_spools",
    button="fresing.spool_add", guide="drums", tour=("spool",), pccheck=("motion.spool",), since="0.2.85", changed="0.2.597")
 fn(id="offshore.vessel_motion", order=1160, title="Vessel motion at sea", family="offshore", panel="FRESING_PT_vessel_motion",

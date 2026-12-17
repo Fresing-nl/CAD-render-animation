@@ -6,4 +6,4 @@ button's own call (or for a click on the model the function the click ends in), 
 ``core/functions.py``.
 """
 
-from . import basics, crane, lay, mill, weather, workspaces  # noqa: F401 - each registers its lesson (0304: Basics; 0535: lay)
+from . import basics, crane, film, lay, mill, weather, winch, workspaces  # noqa: F401 - each registers its lesson (0304: Basics; 0535: lay)

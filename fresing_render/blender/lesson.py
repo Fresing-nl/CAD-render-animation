@@ -104,6 +104,8 @@ class Lesson:
                                                    # several lessons can share one sample model
     chapter: str = ""                              # task 0304: the Learn window's chapter: "" (the sample projects),
                                                    # BASICS or WORKSPACES
+    arrange: Callable | None = None                # task 0766: arrange(scene) after the plain import of a set of
+                                                   # several models (the davit beside the winch); the set's build too
 
     def index_of(self, fid: str) -> int:
         """The first step that teaches the function ``fid`` (0-based), -1 when none does."""
@@ -536,7 +538,7 @@ def start(scene, lesson_id: str, mode: str = "SHOW", at: int | None = None) -> N
     if at is not None and at > 0:
         run(scene, lesson_id, until=at, all_steps=True)
     _S.update(lesson=lesson_id, mode=mode, note="", history=[], failed="", from_step=None, why="", told="",
-              framed=None)
+              framed=None, started=time.time(), finished=False)
     if at is not None:
         _S["step"] = place(scene, les, at)
     elif scene.get(KEY) == lesson_id and KEY_STEP in scene:     # going on in a project that followed it
@@ -655,7 +657,37 @@ def next_step(scene) -> None:
     if st is not None and st.show and _S["shown"] is False and _S["phase"] == "done":
         _finish_show(scene, st)
     _S["step"] = place(scene, les, _S["step"])
+    if _S["step"] >= len(les.steps) and not _S.get("finished"):
+        _S["finished"] = True
+        practice_finished(les.id, _S["mode"], time.time() - _S.get("started", time.time()))
     _point(scene)
+
+
+def practice_dir() -> str | None:
+    """Where the practice path's ticks are kept (task 0766): the settings folder; None in a background Blender (tests,
+    the PC check, the queue) unless FRESING_PRACTICE_DIR names a folder."""
+    import os
+    own = os.environ.get("FRESING_PRACTICE_DIR")
+    if own:
+        return own
+    if bpy.app.background:
+        return None
+    return bpy.utils.user_resource("CONFIG")
+
+
+def practice_finished(lesson_id: str, mode: str, seconds: float) -> None:
+    """A lesson reached its end: note it for the practice path (Build it yourself gives its tick)."""
+    import datetime
+    from ..core import practice
+    folder = practice_dir()
+    if folder is None:
+        return
+    try:
+        state = practice.finished(practice.read(folder), lesson_id, mode, seconds,
+                                  datetime.date.today().isoformat())
+        practice.write(folder, state)
+    except OSError as e:
+        _S["note"] = f"practice path: {e}"
 
 
 def back() -> None:
@@ -1299,6 +1331,8 @@ def new_project(lesson_id: str):
     stop()
     scene = tour._fresh(ts.models, os.path.join(lessons_folder(), "Renders"))
     les = LESSONS.get(lesson_id)
+    if les is not None and les.arrange is not None:
+        les.arrange(scene)
     if les is None or les.chapter != WORKSPACES:      # (a workspace lesson starts from All functions on purpose)
         from . import learning
         learning.keep_education(scene, lesson=True)     # task 0521 (P5): a teacher's Education stays Education

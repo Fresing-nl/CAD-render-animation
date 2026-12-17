@@ -1179,8 +1179,10 @@
 "inventor-export",
 "layout",
 "learn-basics",
+"learn-film",
 "learn-lay",
 "learn-samples",
+"learn-winch",
 "learn-workspaces",
 "lifting",
 "lifting-equipment",
@@ -1898,6 +1900,30 @@
 "manual_estimate": [],
 "headline": true,
 "short": "Learn"
+},
+{
+"id": "learn.practice",
+"title": "Practice path: the lessons to do in order before you set up a machine of your own, the minutes each takes and a tick when you finished it in Build it yourself",
+"family": "help",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.learn_lessons",
+"text": "",
+"prop": "",
+"guide": "learn-practice-path",
+"tour": [
+"lessons"
+],
+"pccheck": [
+"app.lesson_winch_film"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Practice path"
 },
 {
 "id": "learn.fresing_projects",
@@ -3727,7 +3753,7 @@
 "pccheck": [
 "motion.drawn"
 ],
-"lesson": "",
+"lesson": "winch:5",
 "since": "0.2.180",
 "changed": "",
 "workspaces": [],
@@ -3947,7 +3973,7 @@
 "pccheck": [
 "motion.paths"
 ],
-"lesson": "",
+"lesson": "winch:9",
 "since": "0.2.80",
 "changed": "0.2.321",
 "workspaces": [],
@@ -3970,14 +3996,15 @@
 "prop": "",
 "guide": "draw-cable",
 "tour": [
-"drawn_cable"
+"drawn_cable",
+"winch"
 ],
 "pccheck": [
 "motion.drawn",
 "cables.lay_route",
 "cables.big_part"
 ],
-"lesson": "",
+"lesson": "winch:4",
 "since": "0.2.180",
 "changed": "0.2.595",
 "workspaces": [],
@@ -4239,7 +4266,7 @@
 "pccheck": [
 "motion.moving_cable"
 ],
-"lesson": "",
+"lesson": "winch:6",
 "since": "0.2.95",
 "changed": "",
 "workspaces": [],
@@ -4287,7 +4314,7 @@
 "pccheck": [
 "motion.swivel"
 ],
-"lesson": "",
+"lesson": "winch:10",
 "since": "0.2.103",
 "changed": "",
 "workspaces": [],
@@ -7721,12 +7748,13 @@
 "prop": "start_rule",
 "guide": "steps-together",
 "tour": [
-"ride_whole"
+"ride_whole",
+"film"
 ],
 "pccheck": [
 "animation.together"
 ],
-"lesson": "",
+"lesson": "film:8",
 "since": "0.2.375",
 "changed": "next",
 "workspaces": [],
@@ -8287,7 +8315,7 @@
 "pccheck": [
 "motion.lead_motion"
 ],
-"lesson": "",
+"lesson": "winch:12",
 "since": "0.2.236",
 "changed": "next",
 "workspaces": [
@@ -8609,7 +8637,7 @@
 "queue.eevee",
 "queue.words"
 ],
-"lesson": "",
+"lesson": "film:12",
 "since": "0.2.0",
 "changed": "0.2.322",
 "workspaces": [],

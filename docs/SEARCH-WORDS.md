@@ -71,7 +71,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | autosave, recovery, recover, lost work, crash | #backups |
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
 | upgrade, new version, newer version | #updates |
-| tutorial, tutorials, lesson, course, training | #learn, #learn-basics |
+| tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
 | current, sea current, tide, tidal stream, drift, drifting, lean, leaning cable | #sea-current, #vessel-work-current |
