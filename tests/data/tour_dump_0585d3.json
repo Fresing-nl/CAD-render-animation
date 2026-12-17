@@ -2737,7 +2737,7 @@
    "id": "winch",
    "group": "Motion",
    "set": "winch",
-   "title": "A winch, two sheaves and a swivel in one slider",
+   "title": "Winch, sheaves and a swivel",
    "see": "On the left a deck winch: its grey wire runs from the drum up over the sheave at the top of a yellow A-frame, down under a second sheave between its legs and over the chute, hanging free. On the right a yellow davit with a wire over a sheave on a swivel head into an orange hook block. Playing: the A-frame tips forward and the drum turns to pay out, so the wire stays tight; then the davit slews round and the swivel head turns so its wire always runs straight into the sheave.",
    "where": "Lead motions (top bar) and 4 Motion > Cables and paths",
    "since": "next",
@@ -3594,7 +3594,7 @@
    "id": "film",
    "group": "Motion",
    "set": "film",
-   "title": "A short film: flight, boom up, cut, boom down",
+   "title": "A short film with three cameras",
    "see": "The camera flies past the yellow test crane through three cameras while the boom goes up beside it; when the flight ends the picture cuts to the front camera and the boom comes down again.",
    "where": "6 Animation: the steps of Film (Starts: With above / After above)",
    "since": "next",
@@ -6566,7 +6566,7 @@
    }
   },
   "winch": {
-   "fp": "8ea970ef9960c1d7",
+   "fp": "8a6d9c050f3cf172",
    "added": "next",
    "changed": "",
    "models": [
@@ -6578,7 +6578,7 @@
    ],
    "stops": {
     "winch": {
-     "fp": "30ac3804b3380240",
+     "fp": "2462f5973d787d01",
      "since": "next",
      "changed": ""
     }
@@ -7842,7 +7842,7 @@
    }
   },
   "film": {
-   "fp": "edfe08857c22ba7a",
+   "fp": "75b7d2f26795ec8f",
    "added": "next",
    "changed": "",
    "models": [
@@ -7853,7 +7853,7 @@
    ],
    "stops": {
     "film": {
-     "fp": "e96e79e38b64baa3",
+     "fp": "517997d6619900f7",
      "since": "next",
      "changed": ""
     }

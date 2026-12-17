@@ -2748,7 +2748,7 @@
   {
    "id": "scene.camera_names",
    "title": "Cameras: a useful name, renamed in the list, every place follows",
-   "since": "next",
+   "since": "0.2.597",
    "modes": [
     "full"
    ],
@@ -3994,6 +3994,22 @@
    "limit": 0.0,
    "fn": "app_lesson_lay",
    "code": "356cd73a601311bd"
+  },
+  {
+   "id": "app.lesson_winch_film",
+   "title": "Lessons Winch and A short film, and the practice path that ticks them",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The two lessons of task 0766 in Build it yourself, each step not done before Do it for me and done after it: Winch, sheaves and a moving end (a wire drawn from the drum over two sheaves to the chute, kept tight, a davit wire read with its swivel, one lead-motion slider, built) and A short film with three cameras (a flight, the boom up beside it, a cut, the boom down, built and queued); the practice path ticks each (a folder of its own, not your ticks)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_winch_film",
+   "code": "9af34c33ca55c7de"
   },
   {
    "id": "assets.small",
@@ -6199,6 +6215,7 @@
   "app_layout",
   "app_learning",
   "app_lesson_lay",
+  "app_lesson_winch_film",
   "app_lessons",
   "app_licences",
   "app_menus",
@@ -6736,6 +6753,7 @@
    "app.search",
    "app.lessons",
    "app.lesson_lay",
+   "app.lesson_winch_film",
    "assets.small",
    "assets.looks",
    "assets.use_new",
@@ -7209,6 +7227,7 @@
     "app.search",
     "app.lessons",
     "app.lesson_lay",
+    "app.lesson_winch_film",
     "assets.small",
     "assets.looks",
     "assets.use_new",
@@ -7393,6 +7412,7 @@
     "tour.moving_cable",
     "tour.sea_bends",
     "tour.swivel",
+    "tour.winch",
     "tour.copies",
     "tour.update",
     "tour.mesh_import",
@@ -7432,6 +7452,7 @@
     "tour.paste_across",
     "tour.basics_place",
     "tour.basics_flight",
+    "tour.film",
     "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_doors",
@@ -7772,6 +7793,7 @@
    "app.search",
    "app.lessons",
    "app.lesson_lay",
+   "app.lesson_winch_film",
    "assets.small",
    "assets.looks",
    "assets.use_new",

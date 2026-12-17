@@ -60,7 +60,7 @@ def _check_film(scene):
             f"camera after it, the boom {angles[3]:.1f}° at the end")
 
 
-stop("film", MOTION, "film", "A short film: flight, boom up, cut, boom down",
+stop("film", MOTION, "film", "A short film with three cameras",
      "The camera flies past the yellow test crane through three cameras while the boom goes up beside it; when the "
      "flight ends the picture cuts to the front camera and the boom comes down again.",
      where="6 Animation: the steps of Film (Starts: With above / After above)", animation=FILM_ANIM, play=True,

@@ -66,7 +66,7 @@ def _check_winch(scene):
             f"{math.degrees(d_head):.1f}°, winch {d_pay * 1000:+.0f} mm")
 
 
-stop("winch", MOTION, "winch", "A winch, two sheaves and a swivel in one slider",
+stop("winch", MOTION, "winch", "Winch, sheaves and a swivel",
      "On the left a deck winch: its grey wire runs from the drum up over the sheave at the top of a yellow A-frame, "
      "down under a second sheave between its legs and over the chute, hanging free. On the right a yellow davit with "
      "a wire over a sheave on a swivel head into an orange hook block. Playing: the A-frame tips forward and the drum "

@@ -13816,6 +13816,7 @@
     "blender/email_clip.py",
     "blender/lessons/basics.py",
     "blender/lessons/crane.py",
+    "blender/lessons/film.py",
     "blender/lessons/mill.py",
     "blender/sheet.py",
     "blender/tour.py",
@@ -15389,6 +15390,7 @@
   },
   "fr_joint_setup": {
    "files": [
+    "blender/lesson.py",
     "blender/ui_motion.py"
    ],
    "kind": "name"
@@ -15523,6 +15525,12 @@
     "blender/lesson.py"
    ],
    "kind": "choice"
+  },
+  "fr_lesson_placed": {
+   "files": [
+    "blender/lessons/winch.py"
+   ],
+   "kind": "stamp"
   },
   "fr_lesson_step": {
    "files": [
@@ -16007,7 +16015,9 @@
     "blender/kinds.py",
     "blender/lessons/basics.py",
     "blender/lessons/crane.py",
+    "blender/lessons/film.py",
     "blender/lessons/lay.py",
+    "blender/lessons/winch.py",
     "blender/models_listing.py",
     "blender/ops_spool.py",
     "blender/tour_sets/crane.py",

@@ -1958,7 +1958,7 @@ def app_lesson_winch_film(ctx):
 
     from ...blender import highlight, lesson
     from ...core import practice
-    folder = tempfile.mkdtemp(prefix="fr_practice_")
+    folder = tempfile.mkdtemp(prefix="frpractice_")
     os.environ["FRESING_PRACTICE_DIR"] = folder
     said = []
     try:
