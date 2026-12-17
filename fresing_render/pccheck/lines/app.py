@@ -1946,7 +1946,7 @@ def app_lesson_lay(ctx):
 
 
 @line("app.lesson_winch_film", "Lessons Winch and A short film, and the practice path that ticks them",
-      "next",
+      "0.2.599",
       what="The two lessons of task 0766 in Build it yourself, each step not done before Do it for me and done after "
            "it: Winch, sheaves and a moving end (a wire drawn from the drum over two sheaves to the chute, kept tight, a "
            "davit wire read with its swivel, one lead-motion slider, built) and A short film with three cameras (a "

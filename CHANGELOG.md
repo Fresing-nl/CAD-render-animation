@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.599 – 17 Dec 2026 – Practice path and two new lessons (task 0766)
+
+- **Fresing > Learn…**: a **Practice path** at the top – the lessons to do in order before you set up a machine of your
+  own (Animate a camera, Crane, A short film, Milling a slot, Winch, Lay vessel), about how long each takes, a tick when
+  you finished it in Build it yourself, and four samples to look at with View.
+- New lesson **Winch, sheaves and a moving end** (12 steps): the winch's A-frame and drum, a wire drawn over two sheaves
+  to the chute and kept tight, the davit's wire with its swivel, one lead-motion slider for both, built.
+- New lesson **A short film with three cameras** (12 steps): a camera flight through three cameras, the boom going up
+  beside it, a cut, the boom down again, built and put in the render queue.
+
 ## 0.2.598 – 17 Dec 2026 – Lessons: fixes found by following them (task 0766a)
 
 - **Lessons**: a picture another project put in the render queue no longer ticks the "picture in the queue" step of the

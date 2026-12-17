@@ -86,6 +86,11 @@
    "changed": "0.2.463",
    "fp": "159862630851524f"
   },
+  "film": {
+   "added": "0.2.599",
+   "changed": "",
+   "fp": "75b7d2f26795ec8f"
+  },
   "fine_sea": {
    "added": "0.2.397",
    "changed": "0.2.397",
@@ -380,6 +385,11 @@
    "added": "0.2.231",
    "changed": "0.2.370",
    "fp": "89115026febafdcf"
+  },
+  "winch": {
+   "added": "0.2.599",
+   "changed": "",
+   "fp": "8a6d9c050f3cf172"
   },
   "workshop_crane": {
    "added": "0.2.465",

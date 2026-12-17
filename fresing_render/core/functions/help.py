@@ -28,7 +28,7 @@ fn(id="learn.window", order=270, common=True, task_ws=('essentials', 'sales', 'q
 fn(id="learn.practice", order=275, short="Practice path", title="Practice path: the lessons to do in order before you set "
    "up a machine of your own, the minutes each takes and a tick when you finished it in Build it yourself", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.learn_lessons", guide="learn-practice-path", tour=("lessons",),
-   pccheck=("app.lesson_winch_film",), since="next")
+   pccheck=("app.lesson_winch_film",), since="0.2.599")
 fn(id="learn.fresing_projects", order=280, short="Fresing projects", title="Fresing projects: learning projects of the Fresing assets pack, opened as a copy",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.learn_project", text="Open a copy", guide="learn-fresing-projects",
    pccheck=("assets.small",), since="0.2.293")
