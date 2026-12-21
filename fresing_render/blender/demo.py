@@ -656,6 +656,8 @@ SLEW = "VESSEL: DECK CRANE: Slew"
 HOOK = "VESSEL: DECK CRANE: Hook lower"
 CRANE_SPOOL = "Crane hoist"
 CRANE_WIRE = "Crane hoist wire"
+CRANE_WIRE_MBR = 0.2                    # m: the hoist wire's smallest bend, as typed from a data sheet (task 0532d: the
+                                        # drum's inner turns, R 0.22 m, are tighter than the 10 x Ø default of 0.28 m)
 CRANE_TRAVEL = "DECK CRANE: Hoist wire travel"
 
 
@@ -716,6 +718,7 @@ def crane_hoist(d: Demo):
     item = paths.add_cable(sc, CRANE_WIRE, joint=CRANE_TRAVEL)
     with paths._quiet(item):
         item.look = "ROPE"
+        item.mbr = CRANE_WIRE_MBR           # task 0532d: its drum's inner turns (R 0.22 m) are checked too
     item["look_was"] = "ROPE"
     paths.read_cad(sc, item, wire_part)
     spool.add(sc, "DRUM", drum, CRANE_WIRE, coil=on_drum, name=CRANE_SPOOL)
@@ -972,6 +975,15 @@ def finish(d: Demo):
     sc.frame_set(sc.frame_start)
 
 
+def queue_films(d: Demo):
+    """A kit's last stage (task 0769): its animation as a film in the render queue. The build hands it to the PC's
+    queue with the project (``queue.films_of``): after Make it waits there, as a job the user added – once."""
+    from . import queue
+    if d.scene.fresing.animations.get(d.anim_name) is None:
+        raise RuntimeError(f"the animation '{d.anim_name}' was not made: no film for the render queue")
+    queue.add_job(d.scene, "ANIMATION", animation=d.anim_name)
+
+
 # ---------------------------------------------------------------------------
 # the whole build
 # ---------------------------------------------------------------------------
@@ -1041,6 +1053,11 @@ def build_project(folder: str, version: str = "", small: bool = False, progress=
             if kit is not None:
                 scene[KIT_TAG] = kit.id
             d.progress("Saving")
+            from . import queue                    # task 0769: the films the stages put in the queue go with it
+            films = queue.films_of(scene, out["path"], kit.id if kit is not None else "demo")
+            if films:
+                scene[queue.FILMS] = json.dumps(films)
+            out["films"] = films
             a = scene.fresing.animations.get(d.anim_name)
             _write_json(summary_path(folder, version), {
                 "version": version, "joints": len(scene.fresing.joints), "cylinders": len(scene.fresing.cylinders),
@@ -1213,7 +1230,7 @@ def build_main(folder: str = "", small: bool = False, kit: str = "") -> int:
     try:
         out = build_project(folder, __version__, small=small, progress=progress, kit=info)
         res.update(finished=True, path=out["path"], seconds=round(time.time() - t0, 1), stages=out["seconds"],
-                   timings=out["timings"], notes=out["notes"])
+                   timings=out["timings"], notes=out["notes"], films=out.get("films", []))
         code = 0
     except Cancelled:
         res.update(cancelled=True)

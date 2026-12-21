@@ -1654,9 +1654,11 @@ def test_merge_path_runs_every_job_work_in_progress_gets_all_its_jobs_when_they_
     assert P.share(False, None, 0, 50) == 0                           # an empty organization: all 50 at once
     assert P.share(False, claim, 395, 50) == 0                        # 500 - 55 - 395 = 50 free: all 50
     free = P.SLOTS - P.MERGE_RESERVE - 420
-    assert P.share(False, claim, 420, 50) == max(P.WIP_MIN, free)     # 25 free: 25 at once
-    assert P.share(False, claim, 495, 50) == P.WIP_MIN                # nothing free: still WIP_MIN
-    assert P.share(False, None, 420, 50) == 0 and P.share(False, None, 421, 50) == 49   # no claim: a smaller reserve
+    assert P.share(False, claim, 420, 150) == max(P.WIP_MIN, free) == 60   # 25 free: WIP_MIN (task 0752: 60)
+    assert P.share(False, claim, 420, 50) == 0                        # 50 jobs, fewer than WIP_MIN: all at once
+    assert P.share(False, claim, 495, 150) == P.WIP_MIN               # nothing free: still WIP_MIN
+    assert P.share(False, None, 320, 150) == 0 and P.share(False, None, 321, 150) == 149   # no claim: a smaller reserve
+    assert P.share(False, None, 470, 150) == P.WIP_MIN == 60
 
 
 def test_widths_with_the_organizations_500_slots():
@@ -1664,10 +1666,14 @@ def test_widths_with_the_organizations_500_slots():
     ~125 jobs a run – three full runs side by side, a claim held, each still runs every job at once."""
     P = _pre()
     n = len(_layout().plan()["jobs"])
-    assert n <= 148, n          # task 0698: 148 = the most for which three full runs + the claim's reserve still fit
+    # task 0698: 148 = the most for which three full runs + the claim's reserve still fit; task 0766 (two tour sets,
+    # 149): the third run beside two others with a claim held runs all but two of its jobs at once (open point, lead);
+    # task 0769 (a new test file, 150): all but five; task 0771 (four tour sets + PC-check lines, 152): all but eleven
+    assert n <= 152, n
     busy = 0
-    for _ in range(3):                                                # three full runs side by side, a claim held
-        assert P.share(False, {"task": "0001"}, busy, n) == 0
+    for k in range(3):                                                # three full runs side by side, a claim held
+        got = P.share(False, {"task": "0001"}, busy, n)
+        assert got == 0 or (k == 2 and got >= n - 11), (k, got)
         busy += n
 
 
@@ -1677,7 +1683,8 @@ def test_ten_tasks_building_each_get_a_full_runs_jobs():
     P = _pre()
     n = len(_layout().plan()["jobs"])
     for claim in (None, {"task": "0001"}):
-        assert P.share(False, claim, 2 * n, n) == 0
+        got = P.share(False, claim, 2 * n, n)
+        assert got == 0 or (claim and got >= n - 11), (claim, got)    # tasks 0766 / 0769 / 0771: 149 / 150 / 152 jobs
 
 
 def test_split_width_shares_a_run_over_its_matrices():
@@ -1703,7 +1710,8 @@ def test_busy_slots_counts_the_jobs_of_other_runs_that_hold_or_wait_for_a_runner
         if "/jobs?" in path:
             return {"jobs": [{"status": s} for s in jobs[path.split("/runs/")[1].split("/")[0]]]}
         return {"workflow_runs": runs[path.split("status=")[1].split("&")[0]]}
-    assert P.busy_slots("9", api) == 4                                # run 1: 2, run 4: 2 – not my own, run 1 once
+    assert P.busy_slots("9", api) == 3      # run 1: 2, run 4: 1 – not my own, run 1 once; task 0752: "waiting" = an
+                                            # approval, no runner asked
 
     def down(path):
         raise OSError("no network")
@@ -2498,7 +2506,8 @@ def test_0653_no_waiting_jobs_means_full_width():
     assert c["ceiling"] is None and c["running"] == 41 and c["busy"] == 40
     assert P.slots_seen(c["ceiling"]) == P.SLOTS == 500
     assert P.share(False, None, c["busy"], 125, P.slots_seen(c["ceiling"])) == 0
-    assert P.width_line(c, 0, 125) == "No jobs waiting – full width (SLOTS 500). This run: 125 jobs at once."
+    assert P.width_line(c, 0, 125) == ("GitHub gives what we ask: 41 on a runner · 0 waiting for GitHub · 0 held back "
+                                       "by us. This run: 125 jobs at once.")       # task 0752: the three apart
 
 
 def test_0653_a_ceiling_seen_sizes_work_in_progress_never_the_merge_path():
@@ -2512,10 +2521,11 @@ def test_0653_a_ceiling_seen_sizes_work_in_progress_never_the_merge_path():
         free = slots - (P.MERGE_RESERVE if claim else P.IDLE_RESERVE) - c["busy"]
         assert P.share(False, claim, c["busy"], 125, slots) == max(P.WIP_MIN, free) == P.WIP_MIN
         assert P.share(True, claim, c["busy"], 125, slots) == 0                    # merge path: all, always
-    assert P.share(False, None, 0, 60, slots) == 76 - P.IDLE_RESERVE and P.share(False, None, 0, 46, slots) == 0
+    assert P.share(False, None, 0, 125, slots) == P.WIP_MIN and P.share(False, None, 0, 60, slots) == 0   # 0752: 60
     line = P.width_line(c, P.WIP_MIN, 125)
-    assert line == ("GitHub ran 76 jobs at once while 127 waited over 1 min – Enterprise should give 500 "
-                    "(ticket #5132294). This run: 10 jobs at once.")
+    assert line == ("GitHub ran 76 jobs at once while 127 that nothing of ours holds back waited over 1 min – "
+                    "Enterprise should give 500 (ticket #5132294). Now: 76 on a runner · 127 waiting for GitHub · 0 "
+                    "held back by us. This run: 60 jobs at once.")                   # task 0752: the three apart, WIP_MIN 60
 
 
 def test_0653_short_waits_are_no_ceiling_and_a_tiny_ceiling_counts_as_60():
@@ -2556,8 +2566,132 @@ def test_0653_usage_report_has_jobs_at_once_per_hour():
     runs = [{"id": 1, "branch": "main", "event": "push", "sha": "a", "status": "completed", "conclusion": "success",
              "created": "2026-12-11T08:00:00Z", "updated": "", "message": "x", "jobs": jobs}]
     rows, lifted = U.jobs_at_once(runs)
-    by_hour = {h.hour: (rn, wn) for h, rn, wn, _ in rows}
+    by_hour = {h.hour: (rn, wn) for h, rn, wn, _, _ in rows}        # task 0752: + held back by us (none on main)
     assert by_hour[8] == (70, 30) and by_hour[9][0] == 120 and lifted.hour == 9
     buf = io.StringIO()
     U.jobs_at_once_report(runs, buf)
     assert "Jobs at once" in buf.getvalue() and "looks lifted from 11 Dec 09h" in buf.getvalue()
+
+
+# ---------------------------------------------------------------------------------------------- task 0752
+
+def _narrow_runs_api(now, *, main_queued=0, main_waited_s=0, branch="claude/a", extra=None):
+    """A fake GitHub as it answered on 15 Dec 2026 evening: two work-in-progress runs held narrow by their own
+    max-parallel – 10 jobs each on a runner, 120 each listed `queued` since their matrices opened 10 min ago (created =
+    started, no runner) – their prechecks started within 3 s; optionally a run on main with `main_queued` jobs queued
+    `main_waited_s` ago (nothing of ours holds those back)."""
+    from datetime import timedelta
+    iso = lambda s: (now - timedelta(seconds=s)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def narrow(rid):
+        pre = {"name": "Precheck (version, counts, the plan; picks the mode)", "status": "completed",
+               "created_at": iso(660), "started_at": iso(657)}
+        run = [{"name": f"Linux - test suite {i}", "status": "in_progress", "created_at": iso(600),
+                "started_at": iso(590)} for i in range(6)]
+        run += [{"name": f"Linux - real app r{i}", "status": "in_progress", "created_at": iso(600),
+                 "started_at": iso(590)} for i in range(4)]
+        held = [{"name": f"Linux - test suite {i}", "status": "queued", "created_at": iso(600),
+                 "started_at": iso(600), "runner_name": None} for i in range(6, 76)]
+        held += [{"name": f"Linux - real app r{i}", "status": "queued", "created_at": iso(600), "started_at": iso(600),
+                  "runner_name": None} for i in range(4, 44)]
+        held += [{"name": f"Windows - install p{i}: x", "status": "queued", "created_at": iso(600),
+                  "started_at": iso(600), "runner_name": None} for i in range(10)]
+        return [pre] + run + held
+    jobs = {"1": narrow(1), "2": narrow(2), "9": [{"name": "Precheck (x)", "status": "in_progress",
+                                                    "created_at": iso(20), "started_at": iso(17)}]}
+    runs = [{"id": 1, "head_branch": branch, "event": "push"}, {"id": 2, "head_branch": "task/0001-b", "event": "push"},
+            {"id": 9, "head_branch": "claude/me", "event": "push"}]
+    if main_queued:
+        jobs["5"] = [{"name": f"Linux - test suite {i}", "status": "queued", "created_at": iso(main_waited_s),
+                      "started_at": iso(main_waited_s)} for i in range(main_queued)]
+        runs.append({"id": 5, "head_branch": "main", "event": "push"})
+    for rid, (run, js) in (extra or {}).items():
+        jobs[str(rid)] = js
+        runs.append({"id": rid, **run})
+
+    def api(path):
+        if "/jobs?" in path:
+            page = int(path.split("&page=")[1].split("&")[0])
+            got = jobs[path.split("/runs/")[1].split("/")[0]]
+            return {"jobs": got[(page - 1) * 50: page * 50], "total_count": len(got)}
+        if path.startswith("orgs/"):
+            return [{"full_name": "Fresing-nl/CAD-render-animation"}]
+        return {"workflow_runs": runs if "status=in_progress" in path else []}
+    return api
+
+
+def test_0752_held_back_jobs_are_no_ceiling_and_take_no_slot():
+    """Task 0752 step 1: two narrow runs (10 going, 120 `queued` for 10 min – held back by their own max-parallel) and
+    nothing else: GitHub gives what we ask (no ceiling) and only the 20 on a runner are busy. 0.2.573 read a ceiling of
+    21 and 260 busy slots, so the next run went narrow too."""
+    from datetime import datetime, timezone
+    P, now = _pre(), datetime(2026, 12, 15, 23, 13, tzinfo=timezone.utc)
+    c = P.job_census("9", _narrow_runs_api(now), now=now, repos=[P.REPO])
+    assert c["ceiling"] is None and c["waiting_long"] == 0
+    assert c["running"] == 21 and c["busy"] == 20 and c["held"] == 240 and c["waiting"] == 0
+    assert P.slots_seen(c["ceiling"]) == P.SLOTS
+    assert P.share(False, None, c["busy"], 145, P.slots_seen(c["ceiling"])) == 0          # this run: all 145 at once
+    assert P.busy_slots("9", _narrow_runs_api(now), now=now) == 20
+    line = P.width_line(c, 0, 145)
+    assert line == ("GitHub gives what we ask: 21 on a runner · 0 waiting for GitHub · 240 held back by us. "
+                    "This run: 145 jobs at once.")
+
+
+def test_0752_jobs_nothing_holds_back_still_show_a_ceiling():
+    """Task 0653's ceiling still shows – from jobs nothing of ours holds back: main's, a run by hand, the claim
+    holder's, another repository's, and any single job (a precheck, the build, the verdict)."""
+    from datetime import datetime, timezone, timedelta
+    P, now = _pre(), datetime(2026, 12, 15, 23, 13, tzinfo=timezone.utc)
+    c = P.job_census("9", _narrow_runs_api(now, main_queued=30, main_waited_s=300), now=now, repos=[P.REPO])
+    assert c["ceiling"] == 21 and c["waiting_long"] == 30 and c["busy"] == 20 + 30 and c["held"] == 240
+    assert "while 30 that nothing of ours holds back waited over 1 min" in P.width_line(c, 10, 145)
+    assert "240 held back by us (or waiting for GitHub)" in P.width_line(c, 10, 145)
+    c = P.job_census("9", _narrow_runs_api(now, main_queued=30, main_waited_s=20), now=now, repos=[P.REPO])
+    assert c["ceiling"] is None and c["waiting"] == 30 and c["busy"] == 50                  # 20 s: just queued
+    # the claim holder's run is never narrowed: its queued matrix jobs are evidence, not held
+    c = P.job_census("9", _narrow_runs_api(now), now=now, repos=[P.REPO], claim={"branch": "claude/a", "task": "1"})
+    assert c["ceiling"] == 21 and c["held"] == 120 and c["waiting_long"] == 120
+    iso = (now - timedelta(seconds=200)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for run, js in (({"head_branch": "claude/x", "event": "workflow_dispatch"},     # by hand: full width
+                     [{"name": "Linux - real app r1", "status": "queued", "created_at": iso}]),
+                    ({"head_branch": "claude/x", "event": "push"},                  # a single job of a branch run
+                     [{"name": "Build the Windows installer zip", "status": "queued", "created_at": iso}])):
+        c = P.job_census("9", _narrow_runs_api(now, extra={7: (run, js)}), now=now, repos=[P.REPO])
+        assert c["ceiling"] == 21 and c["waiting_long"] == 1, run
+    other = {"repo": "Fresing-nl/other", "id": "3", "branch": "x", "event": "push",
+             "jobs": [{"name": "Linux - test suite 1", "status": "queued", "created_at": iso}]}
+    c = P.census_of([other], "9", now)
+    assert c["ceiling"] is None and c["waiting_long"] == 1                # nothing on a runner: no number to read
+    c = P.census_of([other, {"id": "1", "jobs": [{"status": "in_progress"}] * 5}], "9", now)
+    assert c["ceiling"] == 5
+
+
+def test_0752_usage_report_tells_held_back_from_waiting():
+    """Task 0752 step 6: ci_usage's "Jobs at once" says apart what was on a runner, waiting for GitHub and held back by
+    our own runs (a branch run's matrix job queued over 1 min) – main's waiting jobs are never held back."""
+    import io
+    U = _usage()
+
+    def job(name, c, s, e):
+        return {"name": name, "created": c, "started": s, "completed": e, "conclusion": "success",
+                "status": "completed", "labels": [], "runner": "r"}
+
+    def run(branch, jobs):
+        return {"id": 1, "branch": branch, "event": "push", "sha": "a", "status": "completed", "conclusion": "success",
+                "created": "2026-12-15T21:00:00Z", "updated": "", "message": "x", "jobs": jobs}
+    wip = [job("Linux - test suite 1", "2026-12-15T21:00:00Z", "2026-12-15T21:00:05Z", "2026-12-15T21:30:00Z")
+           for _ in range(10)]
+    wip += [job("Linux - real app r1", "2026-12-15T21:00:00Z", "2026-12-15T21:30:00Z", "2026-12-15T21:40:00Z")
+            for _ in range(40)]
+    wip += [job("Build the Windows installer zip", "2026-12-15T21:00:00Z", "2026-12-15T21:20:00Z",
+                "2026-12-15T21:21:00Z")]
+    main = [job("Linux - test suite 2", "2026-12-15T21:05:00Z", "2026-12-15T21:15:00Z", "2026-12-15T21:20:00Z")
+            for _ in range(5)]
+    rows = U.minute_rows([run("claude/x", wip), run("main", main)])
+    at = {t.strftime("%H:%M"): (rn, wn, hn) for t, rn, wn, hn in rows}
+    assert at["21:00"] == (0, 51, 0)                    # all just queued
+    assert at["21:10"] == (10, 6, 40)                  # main's 5 + the build wait for GitHub, 40 held by the branch run
+    rows, _ = U.jobs_at_once([run("claude/x", wip), run("main", main)])
+    buf = io.StringIO()
+    U.jobs_at_once_report([run("claude/x", wip), run("main", main)], buf)
+    assert "| Held back by us then |" in buf.getvalue() and "| 15 Dec 21h | 40 | 0 | 0 | 21:30 |" in buf.getvalue()

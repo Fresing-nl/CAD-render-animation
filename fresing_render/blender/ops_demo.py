@@ -301,7 +301,10 @@ def wrap_up(context, report) -> None:
     res = _read_result(folder)
     if res.get("finished") and demo.exists(folder, version, title):
         _ready_popup(context, demo.project_path(folder, version, title))
-        report({"INFO"}, f"Demo project ready ({res.get('seconds', 0):.0f} s): Help > Open demo project")
+        from . import queue                          # task 0769: a kit's films wait in this PC's render queue
+        n = queue.hand_in(res.get("films") or [])
+        report({"INFO"}, f"Demo project ready ({res.get('seconds', 0):.0f} s): Help > Open demo project"
+                         + (f". {queue.qs.films_in_words(n)}" if n else ""))
         return
     left = demo.remove(folder, version)              # a stopped build leaves nothing behind
     if cancelled or res.get("cancelled"):

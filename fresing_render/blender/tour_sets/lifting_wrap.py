@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 
 from ..tour import (  # noqa: F401
-    Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, _yard_crane, stop, tour_set)
+    ALL, Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, _yard_crane, stop, tour_set)
 
 WRAP_LOAD, WRAP_PART, WRAP_MASS = "Pipe", "PIPE", 1.15     # t: the invented pipe (an estimate)
 WRAP_SPOTS = (-0.8, 0.8)        # m along the pipe (world x) where the two slings are clicked, from above
@@ -92,7 +92,7 @@ def summary(scene) -> dict:
 
 
 @tour_set("lifting_wrap", "Lifting plan, slings round a part", "test_wrap.step", added="0.2.500",
-          changed="0.2.500", order=605)
+          changed="0.2.604", order=605)
 def build_lifting_wrap(b: Build):
     """Task 0604f: the pipe on a quayside yard, two round slings choked round it 0.8 m each side of its middle,
     hung on the hook of the AT-40 behind it; the camera looks from the beam's side, close on the pipe and the hook."""
@@ -152,4 +152,4 @@ stop("lifting_wrap", MOTION, "lifting_wrap", "Lifting: slings round a part",
      "1.60 t': the 2 t sling rated × 0.8 in a choke) and the C4 row 'Slings round a part', green; the pipe hangs "
      "level.",
      where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.500", check=_check_lifting_wrap,
-     setup=None, order=812)
+     setup=None, models=ALL, order=812)

@@ -35,6 +35,10 @@ CRANE_A = os.path.join(DATA, "test_crane_a.step")
 CRANE_B = os.path.join(DATA, "test_crane_b.step")
 FACES = os.path.join(DATA, "test_faces_a.step")
 PAINTED = os.path.join(DATA, "test_painted.step")     # task 0340: painted, bare and partly painted as Inventor writes them
+COMPOSITE = os.path.join(DATA, "test_composite.step")  # task 0759: supplier files – bodies, surfaces, loose patches
+BODIES_A = os.path.join(DATA, "test_bodies_a.step")    # task 0760: a supplier's unit as ONE part of many bodies
+BODIES_B = os.path.join(DATA, "test_bodies_b.step")    # (its next revision: a bolt less, two bodies more)
+SAME_PARTS = os.path.join(DATA, "test_same_parts.step")  # task 0769: 4 same winches (one odd), 6 same rollers
 MILL = os.path.join(DATA, "test_mill.step")
 DECALS = os.path.join(DATA, "test_decals_a.step")
 WELDMENT = os.path.join(DATA, "test_weldment.step")
@@ -265,6 +269,25 @@ def _top_of(scene, stock):
         _check(hit[0] is not None, f"nothing under ({x:.1f}, {y:.1f}) mm")
         return (zero.z - hit[0].z) * 1000.0
     return depth
+
+
+def _tandem_beam(ctx):
+    """0610's lift, shared by lifting.multi_slider, lifting.multi_sheet and web3d.multi_lift: two AT-100s "West" and
+    "East" and a 12 t beam 9 m long on two lift points, proposed (lift 1.5 m, travel 3 m, set down) – the test tour's
+    set-up of the set "multi_lift" (task 0613a: one set-up for both). Returns (scene, ld, it, seconds of Propose)."""
+    import bpy
+
+    from ..blender import workspaces
+    from ..blender.tour_sets import multi_lift
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
+    try:
+        ld, it, _pr, seconds = multi_lift.set_up_beam(scene, limit_by="PC check")
+    except ValueError as exc:
+        _check(False, str(exc))
+    return scene, ld, it, seconds
 
 
 def _load_lines() -> None:

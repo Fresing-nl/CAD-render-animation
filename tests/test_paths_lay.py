@@ -311,8 +311,12 @@ def test_row1_a_refused_read_back_names_the_clicks_around_it():
     why = paths._read_back_words("'a bend' and 'a bend' overlap, 12.0 m from its start", _Path, rows, "COIL")
     assert why.startswith("The route cannot be drawn 7.0 m after 'GUIDE SHEAVE', before 'STERN CHUTE':"), why
     assert "click each roller or sheave" in why and why.endswith("overlap, 12.0 m from its start)")
-    twice = paths._read_back_words("'STERN CHUTE' and 'STERN CHUTE' overlap", _Path, rows, "COIL")
+    flipped = [rows[0], {"part": _Ob("STERN CHUTE"), "flip": True}]
+    twice = paths._read_back_words("'STERN CHUTE' and 'STERN CHUTE' overlap", _Path, flipped, "COIL")
     assert "'STERN CHUTE' was clicked twice in a row" in twice
+    # task 0762: clicked once – it is not said that it was clicked twice
+    once = paths._read_back_words("'STERN CHUTE' and 'STERN CHUTE' overlap", _Path, rows, "COIL")
+    assert "clicked twice" not in once and "two pieces of 'STERN CHUTE'" in once, once
 
 
 def test_row2_one_click_on_the_tensioner_takes_its_cable_rollers(routes):

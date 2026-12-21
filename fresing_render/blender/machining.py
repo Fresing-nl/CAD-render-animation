@@ -37,6 +37,7 @@ from ..core import toolmarks
 from . import build, logic
 from .idprops import store_array
 from ..core import units
+from ..core import units_text as ut
 
 CUT_TAG = "fr_milled"                 # on the workpiece's own mesh
 SHARP_ANGLE = math.radians(30.0)      # edges sharper than this stay crisp; round faces look smooth
@@ -1340,7 +1341,7 @@ def audit_problems(a: dict) -> list:
         return [a["error"]]
     out = []
     if a.get("marks") and a["cut_mm2"] > 0 and a["bare_mm2"] > BARE_SHARE * a["cut_mm2"]:
-        out.append(f"{a['bare_mm2']:.0f} of {a['cut_mm2']:.0f} mm² of cut faces have no tool marks")
+        out.append(f"{ut.area(a['bare_mm2'], word=False)} of {ut.area(a['cut_mm2'])} of cut faces have no tool marks")
     if a.get("look"):
         out.append(a["look"])
     if a.get("left"):
@@ -1621,7 +1622,14 @@ def after_model_update(scene, mapping: dict, by_uid_new: dict) -> list[str]:
         if not uid:
             return None
         nu = mapping.get(uid, uid)
-        return by_uid_new.get(uid) or next((o for o in scene.objects if o.get(build.PROP_UID) == nu), None)
+        ob = by_uid_new.get(uid) or next((o for o in scene.objects if o.get(build.PROP_UID) == nu), None)
+        if ob is not None and ob.type != "MESH":      # task 0760: the part was split into its bodies
+            note = (f"Milling: {ob.get(build.PROP_NAME, ob.name)} is now a sub-assembly (split into its bodies) – "
+                    "pick one of its bodies again")
+            if note not in notes:
+                notes.append(note)
+            return None
+        return ob
 
     if s.workpiece_uid:
         ob = new(s.workpiece_uid)

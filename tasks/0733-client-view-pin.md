@@ -1,6 +1,6 @@
 # 0733 – A PIN on the Client view
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0733-client-view-pin` or the session's
+**Who:** worker · **Status:** done · **Branch:** `task/0733-client-view-pin` or the session's
 **Started by:** lead, 15 Dec 2026 (0663 choice 2 ★, owner 14 Dec; how long it holds: owner 15 Dec 22:30) · **Model:** Sonnet · effort Medium
 **Area (files you own):** new `fresing_render/core/client_pin.py`, new `fresing_render/blender/client_pin.py`; `blender/lock.py`
 (`FRESING_OT_client_unlock` and one call in `apply`); `blender/ops_workspace.py` (one row in the Workspace list, the `leave=True`
@@ -64,4 +64,33 @@ it**; you can.
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**What changed.** `core/client_pin.py` (the rules: exactly 4 digits, PBKDF2 salted hash, `Tries` = 5 wrong in a row → 30 s) and
+`blender/client_pin.py` (the state in memory only – nothing in the project, the settings or any saved field; the dialog
+`fresing.client_pin_set`; the check `verify`). Workspace list: row **Client view with a PIN…** directly under Client view
+(not in the Client view's own list). Different entries or fewer than 4 digits: a sentence and the dialog opens again. Unlock…
+(`lock.py`) shows the same question with a PIN field; wrong: "That is not the PIN." + the dialog again, Client view stays; the 5th
+wrong try shows the wait with the seconds left (the window is never blocked); the right PIN during the wait is not taken.
+`lock.apply(…, False)` clears the PIN (any leaving does). Digits: operator properties `SKIP_SAVE` + `HIDDEN`, operators without
+`REGISTER`, no message quotes them; the stored value is hash + salt. Guide: anchor `client-pin` in `docs/guide/010-layout.md`
+(says plainly: keeps a visitor in the Client view, protects no data; the window's X and a restart are not closed);
+function entry `panel.client_pin`, PC-check line `app.client_pin`, search words, question "pin code". No tour stop (the real-app
+test and the PC check run it). `tests/data/compat/fields.json` unchanged (`compat_fields.py`: OK).
+
+**Ways out, each with what happens now:**
+1. Fresing > Unlock… (top bar menu, File menu, bottom of the Workspace list – one operator `client_unlock`): asks for the PIN.
+2. Workspace list click (`workspace_pick` invoke): refused as before (task 0449); Show everything (`workspace_all`): refused as before.
+3. `workspace_pick` / `ops_workspace.pick(…, leave=True)` called by a script, test or the PC check: not asked (as the brief says), and leaving clears the PIN.
+4. "Switch to theirs" (a colleague's workspace): refused while a PIN is on and the project is locked.
+5. "Open with the app's layout" (restarts the app, which would forget the PIN): greyed while a PIN is on (poll says why).
+6. Show all of Blender, search's Go there / Learning hub / lessons / test tour / demo, New / Open / Recover / Quit, Ctrl+Z past the switch:
+   closed in the Client view already (task 0449, 0227) – unchanged. Opening another project stays impossible there.
+7. Not closable (said in the guide): closing the window with its X and starting the app again (the project opens in the Client view, without a PIN).
+
+**Tested.** `tests/test_client_pin.py` 8 pass (rules, flow, other ways out, no digits in history / stdout / scene); real app
+`tools/ui_test_client_pin.py` 24/24 (set dialog, mismatch reopens, wrong PIN, five tries wait, right PIN leaves, no PIN afterwards;
+on the 4-core web machine); PC-check line `app.client_pin` OK (0.7 s, bpy module). Existing Client view tests, frozen lists
+(`FROZEN_POPUPS` + client_pin_set, client_unlock), function / PC-check dumps rewritten, guide, search and ci-tools tests green locally.
+Not measured: the Windows machine (nothing Windows-only here).
+
+
+**Runs.** 5 full runs of the branch: 1 red (`panel.client_pin` shown in the Client view → added to `NO_CLIENT`), 2 red (colour inventory row, guide-search row cap), 3 green; after the claim (0.2.585) and `--land` the catch-up was red because adding my PC-check line moved `app.windows` into a real-app piece behind the milling lines, where a CNC step exists and `gcode_go_line` 7 finished instead of being refused (re-run gave the same: not a flake) – the line now asks for a line no program has; the frozen PC-check dump rewritten; last full run green. Main then got a docs run and release v0.2.585. Not tested on Windows by hand (GitHub's Windows jobs green); nothing graphics-card related.

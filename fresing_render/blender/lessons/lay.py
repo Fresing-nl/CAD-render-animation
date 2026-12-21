@@ -2,7 +2,7 @@
 (test_lay_lesson.step: a small carousel with a loading arm, an inlet chute, two tensioners, two deck rollers, the stern
 chute) ONE power
 cable is drawn from the carousel over every station into the sea, both tensioners grip it, a camera in the cut-away
-looks at the touch-down and a 10 s lay is built. 9 steps – the lay only (no pull-in, no quadrant: 0532g / 0532h).
+looks at the touch-down and a 10 s lay is built. 10 steps – the lay only (task 0532d: the bend and the pull along the cable last) (no pull-in, no quadrant: 0532g / 0532h).
 Task 0716: the lesson's model passes its own bend check (no red line at the end), steps 4 and 6 wait for their numbers,
 the camera comes before Build (Build keeps it) and shows ship, cable and seabed; a second camera "Whole lay".
 
@@ -18,7 +18,7 @@ import math
 
 import bpy
 
-from ..lesson import Lesson, Step, import_model, lesson
+from ..lesson import Lesson, Step, import_model, lesson, own_jobs
 
 ARM = "ARM.ASM"                   # the loading arm (its joint: "Arm slew", +Z through LAY_PIVOT)
 DEPTH = 20.0                      # m of water under the line (5 Scene & Render > Background: Open sea)
@@ -312,8 +312,8 @@ def _arm_why(scene) -> str:
     for j in scene.fresing.joints:
         if j.kind == "ROTATE" and any(m.obj is not None and m.obj.get("fr_name") == ARM for m in j.members):
             if abs(joints.axis_world(j)[1].normalized().z) <= 0.95:
-                return (f"'{j.name}' does not turn about a standing axis: click the arm's round slew post (Set axis in "
-                        "4 Motion > Joints) – or Do it for me")
+                return (f"'{j.name}' does not turn about a standing axis: click the arm's round slew post (the "
+                        "eyedropper beside Axis, 4 Motion > Joints > Set-up) – or Do it for me")
     return ""
 
 
@@ -406,16 +406,20 @@ def _motor(scene):
     """4 Motion > Cables and paths > Add a Run motor step (a new animation when there is none), then in 6 Animation:
     the animation named Lay, the step 12 m/min for 10 s."""
     s = scene.fresing
-    _active(scene, cable(scene))
-    res = bpy.ops.fresing.cable_motor_step()
-    if res != {"FINISHED"}:
-        raise RuntimeError(f"Add a Run motor step returned {res}")
-    a = s.animations[s.animations_index]
+    got = motor_step(scene)                     # task 0766 (helper C): a step the user added is set, not doubled
+    if got is None:
+        _active(scene, cable(scene))
+        res = bpy.ops.fresing.cable_motor_step()
+        if res != {"FINISHED"}:
+            raise RuntimeError(f"Add a Run motor step returned {res}")
+        a = s.animations[s.animations_index]
+        b = a.blocks[len(a.blocks) - 1]
+    else:
+        a, b = got
     if s.animations.get(ANIM) is None:
         a.name = ANIM
     a.tail, a.fps = 0.0, "25"
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
-    b = a.blocks[len(a.blocks) - 1]
     b.start, b.duration, b.easing, b.speed_mmin = 0.0, SECONDS, "LINEAR", SPEED
 
 
@@ -497,10 +501,38 @@ def _still(scene):
 
 
 def _queued(scene) -> bool:
-    return any(j.kind == "STILL" for j in scene.fresing.queue)
+    return any(j.kind == "STILL" for j in own_jobs(scene))
 
 
-NEXT = ("Next: the bend radius (MBR) along the whole cable and the tension at each station come with a later update.")
+TRY_MBR = 1.5                           # m: a larger Min. bend typed to see the warning name the stations (task 0532d)
+OWN_MBR = 1.2                           # m: the cable's own, from its data sheet (10 × Ø 120)
+
+
+def _along(scene):
+    """4 Motion > Cables and paths > Along the cable: Min. bend 1.5 m typed (the warning names the stations under it,
+    the tightest first), then the cable's own 1.2 m."""
+    _active(scene, cable(scene))
+    for mbr in (TRY_MBR, OWN_MBR):
+        it = cable(scene)
+        it.mbr = mbr
+        bpy.context.view_layer.update()
+
+
+def _along_done(scene) -> bool:
+    it = cable(scene)
+    return it is not None and abs(float(it.mbr) - OWN_MBR) < 0.005
+
+
+def _along_why(scene) -> str:
+    it = cable(scene)
+    if it is None or float(it.mbr) <= 0.0:
+        return f"type the cable's own Min. bend from its data sheet: {OWN_MBR:g} m"
+    if float(it.mbr) > OWN_MBR:
+        return f"now type the cable's own {OWN_MBR:g} m back: nothing is red then"
+    return f"type {OWN_MBR:g} m: the cable's own Min. bend"
+
+
+NEXT = ("Next: the tensioners' pull as a curve over the lay comes with a later update.")
 
 LAY = lesson(Lesson(
     "lay", "Lay vessel: a cable from the carousel into the sea",
@@ -524,17 +556,18 @@ LAY = lesson(Lesson(
              parts=(ARM,), select=(ARM,), do=_arm, done=lambda sc: arm_joint(sc) is not None, why=_arm_why),
         Step("paths.lay_line", "Draw the cable route",
              "Draw cable route (4 Motion > Cables and paths), then click the top of the carousel's coil, the arm's "
-             "guide sheave, the inlet chute, the four rollers inside the tensioners, the two deck rollers and the chute, and press "
-             "Enter: ONE cable, wound on the carousel. Under the list: a power cable, Ø 120 mm.",
+             "guide sheave, the inlet chute, each tensioner once (one click takes the rollers inside it), the two "
+             "deck rollers and the stern chute, and press Enter: ONE cable, wound on the carousel. Under the list: a "
+             "power cable, Ø 120 mm.",
              more="The carousel turns as a whole while the cable pays out, its top layer gets shorter and the arm "
-                  "follows. Zoom in between a tensioner's tracks until the hover names a roller, then click it. "
+                  "follows. The hover names what a click takes: on a tensioner, its cable rollers. "
                   "The sheave and the chutes are larger than the cable may bend (its MBR, the smallest bend "
                   "radius: 10 × Ø = 1.2 m here), so no bend warning shows.",
              parts=("CABLE COIL", "GUIDE SHEAVE", "INLET CHUTE", "CABLE ROLLER", "DECK ROLLER", "STERN CHUTE"),
              do=_draw, done=_drawn, why=_draw_why),
         Step("offshore.sea_cable", "Into the sea",
              f"In 5 Scene & Render pick Open sea: water level {DRAFT:g} m (the draft), water depth {DEPTH:g} m. Then "
-             f"in Cables and paths > Into the sea: type layback {LAYBACK:g} m, press Into the sea.",
+             f"in Cables and paths press Into the sea, then type {LAYBACK:g} m in the Layback field that shows.",
              more="The cable hangs from the chute in a curve down to the seabed and lies on it behind the touch-down "
                   "(where it first touches the seabed). The layback is how far behind the chute that is, measured "
                   "flat. The top tension (the pull at the chute) shows in the cable's panel.",
@@ -547,8 +580,8 @@ LAY = lesson(Lesson(
              parts=("DRIVE SPROCKET", "IDLER SPROCKET", "TRACK PAD"), do=_grip, done=_gripped, why=_grip_why,
              point={"panel": "FRESING_PT_tracks", "button": "fresing.track_add"}),
         Step("animation.motor", "The lay: a Run motor step",
-             f"Add a Run motor step (Cables and paths), then in 6 Animation name it {ANIM}: {SPEED:g} m/min for "
-             f"{SECONDS:g} s.",
+             f"Add a Run motor step (Cables and paths), then in 6 Animation set it to {SPEED:g} m/min for "
+             f"{SECONDS:g} s and name the animation {ANIM} (double-click its name in the list).",
              more=f"{SPEED:g} m/min for {SECONDS:g} s pays out {SPEED * SECONDS / 60.0:g} m: the carousel turns, the "
                   "tracks run, the arm swings.",
              do=_motor, done=lambda sc: lay_step(sc) is not None, why=_motor_why,
@@ -568,6 +601,17 @@ LAY = lesson(Lesson(
         Step("queue.still", "A Draft picture",
              "Picture quality Draft (Make), the playhead at the end, then Add > Current view (7 Render queue): a Draft "
              "picture of the stern and the touch-down waits in the queue.",
-             more=NEXT,
-             do=_still, done=_queued, told=lambda sc: NEXT),
+             do=_still, done=_queued),
+        Step("paths.along", "The bend and the pull along the cable",
+             "Open Along the cable (Cables and paths): every station from the carousel's inner turns to the "
+             f"touch-down, with its bend and its pull. Type Min. bend {TRY_MBR:g} m: the warning names the carousel's "
+             f"inner turns, the guide sheave and the inlet chute, the tightest first. Then type the cable's own "
+             f"{OWN_MBR:g} m.",
+             more="Min. bend is the cable's MBR from its data sheet; without it the app takes 10 × Ø. Every place "
+                  "the cable bends is checked over the whole lay – the turns still on the carousel too – and the "
+                  "eye shows the tightest in the view. The pull grows with the height the cable hangs from: it is "
+                  "largest at the top of the stern chute and falls to the pull at the touch-down. The tensioners "
+                  "hold the rest and share it evenly; friction is left out.",
+             parts=("CABLE COIL", "GUIDE SHEAVE", "INLET CHUTE"), do=_along, done=_along_done, why=_along_why,
+             told=lambda sc: NEXT),
     ]))

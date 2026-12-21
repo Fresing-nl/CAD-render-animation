@@ -588,6 +588,8 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
         row = layout.row(align=True)
         row.operator("fresing.lifting_set_down", text="Set down", icon="TRIA_DOWN")
         row.operator("fresing.lifting_rig_remove", text="Remove", icon="TRASH")
+        gap(layout)                                # task 0611: two or three cranes on one load
+        layout.operator("fresing.multi_window", text="Multi-crane lift…", icon="CON_TRACKTO").load = ld.name
         said(layout, context, "rig")
         _draw_hang(layout, context, scene, ld)
 

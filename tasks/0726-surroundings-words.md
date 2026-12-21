@@ -34,4 +34,11 @@ done. A row that is done: say so and leave it.
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+Done, 0.2.583. Rows 1, 2, 4, 5, 6 changed; rows 2 and 3 were mostly done by 0699 (checked on main).
+- 1 Hinges tooltip: "seen from the side the door opens to" (inside, or outside with Other side).
+- 2 Swing tooltip names the ~127° stop where the leaf meets the wall (0699's cap).
+- 3 Guide: the joint you move keeps its name also through a Kind change (read `maker_doors.door_joints`); true today.
+- 4 "Under a second" was not in the hall text; it said "also not on a big project": now says 3–4 s at 25,000 parts (0666's measurement, 4-core test machine).
+- 5 `scene.sea_more` now points at `fetch` with a title of what the fold holds.
+- 6 Two problem lines in `core/workshop.py` (unknown column section; roof lights wider than the slope, units-aware); test in `tests/test_workshop.py`.
+Runs: one `[full run]` (red only on real-app `switch`, known flaky; one re-run green), catch-up green, main green. Open: none.

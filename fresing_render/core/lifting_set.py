@@ -346,7 +346,7 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
         out.append("The set has no start: add a crane hook, a hoist's hook or a fixed point at the top.")
     elif len(starts) > 1 and solving:
         out.append(f"{len(starts)} starts (" + ", ".join(g.title(s['id']) for s in starts)
-                   + "): two hoists or cranes on one load. Multi-crane lifts: the window to set one up comes next.")
+                   + "): two hoists or cranes on one load. Set it up with Multi-crane lift… (8 Lifting plan > Rigging).")
     # loops (a way round back to a node)
     loop = _loop(g)
     if loop:

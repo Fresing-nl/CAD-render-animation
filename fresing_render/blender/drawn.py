@@ -219,9 +219,15 @@ def spot(ob, polygon: int, location, normal) -> dict:
     d = d / (np.linalg.norm(d) or 1.0)
     n, starts, tris, co = hover._mesh(ob.data)
     face = int(np.searchsorted(starts, polygon, side="right") - 1) if 0 <= polygon < n else -1
-    pts = co[tris[int(starts[face]):int(starts[face + 1])].reshape(-1)] if face >= 0 else np.zeros((0, 3))
-    pts = pts.astype(float) @ w[:3, :3].T + w[:3, 3]
     out = {"part": ob, "round": desc.startswith("round"), "diameter": 0.0, "hit": loc}
+    if not out["round"] and face >= 0 and _face_span(ob.data, starts, tris, co, face) * _least_scale(w) \
+            > SNAP * math.sqrt(3.0) * (1.0 + 1e-9):
+        pts = np.zeros((0, 3))                  # task 0761: a big flat face (its points are not needed: see below)
+        big = True
+    else:
+        pts = co[tris[int(starts[face]):int(starts[face + 1])].reshape(-1)] if face >= 0 else np.zeros((0, 3))
+        pts = pts.astype(float) @ w[:3, :3].T + w[:3, 3]
+        big = False
     if out["round"]:
         m = desc.split("Ø")
         try:
@@ -238,7 +244,7 @@ def spot(ob, polygon: int, location, normal) -> dict:
         out["point"], out["dir"] = o + d * end, d * sign
     else:
         size = float(np.linalg.norm(pts.max(axis=0) - pts.min(axis=0))) if len(pts) else 0.0
-        if len(pts) and size <= SNAP:
+        if not big and len(pts) and size <= SNAP:
             corners = pts.reshape(-1, 3, 3) if len(pts) % 3 == 0 else None
             if corners is not None:                         # the middle of the face, by area
                 cr = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
@@ -255,6 +261,30 @@ def spot(ob, polygon: int, location, normal) -> dict:
     ld = inv[:3, :3] @ out["dir"]
     out["local_dir"] = ld / (np.linalg.norm(ld) or 1.0)
     return out
+
+
+_SPANS: dict = {}                       # (mesh session id, polygons, CAD face) -> the face's box diagonal, own units
+
+
+def _face_span(me, starts, tris, co, face: int) -> float:
+    """The diagonal of a CAD face's box in the part's own coordinates, kept per mesh and face (task 0761: a supplier's
+    plate is one face of 300,000 triangles). In the world the face's box is at least this / √3 x the matrix's least
+    scale (both boxes hold the face, whose widest span lies between a box's diagonal / √3 and its diagonal)."""
+    key = (me.session_uid, len(starts), face)
+    got = _SPANS.get(key)
+    if got is None:
+        if len(_SPANS) > 4096:
+            _SPANS.clear()
+        idx = tris[int(starts[face]):int(starts[face + 1])].reshape(-1)
+        pts = co[idx] if len(idx) else np.zeros((0, 3), dtype=np.float32)
+        got = _SPANS[key] = float(np.linalg.norm(pts.max(axis=0).astype(float) - pts.min(axis=0))) if len(pts) \
+            else 0.0
+    return got
+
+
+def _least_scale(w) -> float:
+    """The smallest stretch of a 4 x 4 matrix (its least singular value)."""
+    return float(np.linalg.svd(np.asarray(w, dtype=float)[:3, :3], compute_uv=False).min())
 
 
 def spot_words(sp: dict, what: str) -> str:
@@ -294,15 +324,25 @@ def _named_like_track(ob, below) -> bool:
     return False
 
 
-def _round_about(ob):
+def _round_about(ob, budget=None):
     """(the axis' point at the part's middle along it, the axis (unit), the part's outer radius about it) in the world,
-    when ``ob`` is round all the way about its axis (a roller, a sheave, a drum); else None."""
+    when ``ob`` is round all the way about its axis (a roller, a sheave, a drum); else None. ``budget`` (seconds): a
+    mouse move – ``round_parts.WAIT`` when that is not worked out within it (task 0761: it is kept per mesh)."""
     from ..core import paths as P
-    from . import flex, paths
-    found = paths._axis_of(ob, None)
-    if found is None:
-        return None
+    from . import flex, paths, round_parts
+    got = paths._axis_k(ob, None, budget)
+    if got is None or got is round_parts.WAIT:
+        return got
+    e, k = got
     w = _np(ob.matrix_world)
+    scale = round_parts.similar(w)
+    if scale > 0.0:                             # the kept answer: the shape seen from the axis is the same here
+        if not e.full[k] or e.about is None:
+            return None
+        mid, reach = e.about
+        d = w[:3, :3] @ e.d[k]
+        return w[:3, :3] @ mid + w[:3, 3], d / (np.linalg.norm(d) or 1.0), reach * scale
+    found = e.axes[k, :3], e.d[k]               # a part stretched one way: looked at where it is
     verts, tris = flex._mesh_arrays(ob.data)
     if not len(verts):
         return None
@@ -402,13 +442,13 @@ def tensioner_rollers(scene, ob, before, cable_r: float) -> list:
     return [(f[0], f[1]) for f in sorted(keep, key=lambda f: float((f[2] - b0) @ u))]
 
 
-def end_cap_hit(ob, loc):
+def end_cap_hit(ob, loc, budget=None):
     """Task 0715 (0665 F1 row 3): a click on a flat face of a part round all the way (a roller's end cap, a sheave's
     side) means that roller or sheave: the point on its rim at its middle, on the side clicked (world) – or None
-    (no such part, or the click is on its axis: no side)."""
-    r = _round_about(ob)
-    if r is None:
-        return None
+    (no such part, or the click is on its axis: no side). ``budget``: see ``_round_about`` (WAIT)."""
+    r = _round_about(ob, budget)
+    if r is None or not isinstance(r, tuple):
+        return r
     c, d, reach = r
     rel = np.asarray(loc, dtype=float) - c
     rel = rel - d * float(rel @ d)

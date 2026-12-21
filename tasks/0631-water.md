@@ -264,18 +264,56 @@ The owner draws a pond or a river, fills a lake, picks and changes them on the O
 
 ## Done when
 
-- [ ] Draw a pond (clicks, Enter closes, Esc cancels), Draw a river (clicks along its way, Enter ends), Fill a lake
+- [x] Draw a pond (clicks, Enter closes, Esc cancels), Draw a river (clicks along its way, Enter ends), Fill a lake
       (click a hollow); each change ONE undo step (`ops_panels.undo_step`, no UNDO flag on the modal).
-- [ ] The list of bodies; the picked one's level, depth, width, banks; a lake's level by field and by dragging its edge
+- [x] The list of bodies; the picked one's level, depth, width, banks; a lake's level by field and by dragging its edge
       (owner question 1); warnings on a row that is always there (the panel stays still).
-- [ ] The page names where the sea is and opens Background & surroundings (L6).
-- [ ] Tooltips for every button and setting (`tools/tooltip_report.py`).
-- [ ] Real-app test: draw a pond and a river, fill a lake, undo, redo (simulated clicks).
-- [ ] Report filled in.
+- [x] The page names where the sea is and opens Background & surroundings (L6).
+- [x] Tooltips for every button and setting (`tools/tooltip_report.py`).
+- [x] Real-app test: draw a pond and a river, fill a lake, undo, redo (simulated clicks).
+- [x] Report filled in.
 
 ## Not in this task
 
 `maker_water.py` (0631b: call its names from `WATER-API.md`); the function list, tour, PC check, guide (0631d).
+
+## Report (0631c)
+
+**What changed** (no version – 0631d brings the version, CHANGELOG and release, as 0631a / 0631b did):
+- `blender/ops_maker_water.py` (new): plain functions `draw_pond`, `draw_river`, `fill_lake`, `set_level`, `change`,
+  `remove`, `dragged_level`, `field_set` on 0631b's `maker_water` (its file not changed); four operators – **Draw a pond**
+  (clicks, the line closes at Enter or a click on the first point, Backspace takes the last point back, Esc / right click
+  cancels), **Draw a river** (clicks downstream, Enter ends), **Fill a lake** (one click in a hollow: it fills to 75 % of
+  the hollow's spill height; a hill top is refused in words), **drag a lake's / pond's level** (mouse up / down, the spill
+  read once at the press, never per mouse move; Esc puts it back), pick and Remove. The modal tools have no UNDO flag and
+  push ONE `ops_panels.undo_step` per change ("Draw a pond", "Draw a river", "Fill a lake", "Water level"); Ctrl+Z while
+  points are pending is swallowed. A line + dots drawn while clicking.
+- `blender/ui_maker_water.py` (new): the Water step (step 7 of the Outdoor tab) – three tool buttons, the list of bodies
+  (name · level, a river its length and fall), the picked one's level (a river: "Level at its start", shifts all),
+  depth, width, More: bank, berm, dig; the sea row (always there: "Sea: yes / none" + a button that opens 5 Scene & Render
+  > Background & surroundings; More says where the sea stands); one message row that is always drawn (the last refusal,
+  else the first warning, else "No problems"; More lists the rest) – the panel stays still.
+- `ui_maker_outdoor.py`: `STEPS` + `draw_steps` – a built later step draws in its own box, the rest stay greyed.
+- `props.py` (additive): `FRMaker.water_pick` and six get / set fields of the picked body (`water_level`, `_depth`,
+  `_width`, `_bank`, `_berm`, `_dig`), unit twins for the lengths; `fields.json` recorded, the seven marked "derived".
+- Tests: `tests/test_maker_water_step.py` (22: the functions, refusals, the fields, the drag, the page drawn, the modal
+  driven with events, tooltips); real-app `tools/ui_test_maker_water.py` (14 checks: a pond by clicks + Backspace + Enter,
+  Ctrl+Z / Ctrl+Shift+Z in the view, a river by 3 clicks, a lake refused on a hill top then filled in a hollow, undo /
+  redo, a level typed).
+
+**Tested here (4-core web machine):** the new tests + `test_ops_maker_terrain`, `test_units_fields`, `test_compat_fields`
+(145 passed); the real-app test 14 / 14 (35 s), twice; `tooltip_report.py --strict` clean.
+**Runs:** 3. The first `[full run]` (49652960806) was red in one piece from this task: `test_colour_inventory`
+wanted the two new files classified (the click line has its own dark under-line; the page only the theme's alert) –
+rows added. The second `[full run]` (49671857748) green, ~2.5 h while GitHub was short of runners. The landing run after
+the claim (no version, 49702313503, lane) green; one conflict settled in `props.py` (0625a's `FRMaker.source` beside the
+water fields, both kept). Fast-forwarded to `main` at a89474a69 (with the queue lines that came in meanwhile).
+`test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (0631b's) fails on this web machine on plain
+`main` too (`undo_core`); it passed on GitHub – not touched here.
+
+**Not done / open:** the lake's level is dragged with its button next to the level field (press, move the mouse
+up / down, release), not by grabbing the shore line in the view. No independent tester (the brief did not ask; the change is UI on 0631b's tested core). The stamps'
+own settings in `fields.json` are 0631d's. The function list, tour stop, PC-check line and guide are 0631d's.
 
 ---
 
@@ -312,3 +350,33 @@ stop with "WAITING FOR YOU: pictures" showing 2–3 looks before the build part.
 height); the water falls over the edge and foams at the foot; a weir holds the level above it. **Done when:** a test
 site with a 2 m waterfall and a weir renders in both engines; save / open / undo keep it; pictures for the owner's OK
 before the claim; report.
+
+## 0631e – Round 2 (lead, 21 Dec 2026): it must look like real falling water
+
+**The owner on round 1's pictures (21 Dec):** he does not like them – "not realistic, and no particles etc." None of A / B / C is picked;
+**do not build any of them.** The formulas, the falls list and the test site of `tasks/0631e/FINDINGS.md` stay (branch
+`claude/water-animation-0631e-v5x12k`).
+
+**What is wrong in the pictures (lead):** one smooth curved sheet with straight sides, like a plastic slide; even streaks from side to side; a
+flat foam disc at the foot; the spray is one blurred ball; no drop anywhere; the lip is a ruler line; the rock is dry and there is not one stone in
+the water; a dark open slot between the sheet and the left bank.
+
+**Findings again, pictures before any app code. Try both routes on the same site, same camera and light:**
+
+- **R1 – made of points, worked out from the time (no simulation, no bake).** Geometry Nodes points on the thrown path: the sheet breaks into
+  strands and clumps that thin and tear on the way down; drops in several sizes round the strands; drops thrown up and out where the water
+  hits; fine mist drifting from the foot in many small soft puffs, never one ball; foam that boils at the foot, breaks into rafts and drifts off down the river.
+- **R2 – simulated once, played in a loop.** Blender's own liquid simulation with its spray, foam and bubble particles, made once by us, looped
+  and kept as a small file. Measure: file size, how far one simulation can be stretched to another height and width before it looks wrong, the loop's seam. A new file is Fresing's
+  own; how it ships (with the app or in the assets pack) is a question for the lead in the findings.
+- **Both:** an uneven lip (the flow splits round 2 – 4 stones, thick and thin places), stones at the foot that the water hits, dark wet rock beside and behind the
+  water, no gap at the banks. Real photos and clips are for looking at only: nothing of them goes in the repository.
+- **The weir** gets the same treatment: broken white water on the slope, a rolling foam band with drops at the toe.
+
+**Render time:** the 1.3 x limit of the first brief does not hold for this round – look first. Measure each route in Cycles against the picture without falls; if
+the good look costs more than about 2 x, show also a lighter level (Simple / Detailed). EEVEE needs a look that is not black at the lip; its speed counts on the owner's PC only.
+
+**Stop with "WAITING FOR YOU: pictures":** for R1 and R2 each: the whole fall, a close-up of the foot, the weir, 1600 px wide, Cycles; one EEVEE picture;
+and a **3-second clip** of the fall per route (small is fine) – water is judged in motion. Look at your own pictures first and say honestly in
+one line per route what still looks fake. Pushed to the branch under `tasks/0631e/round2/`, with `FINDINGS-2.md` (what, cost, limits, your pick).
+Then the owner picks; the build part of the brief above follows after that.

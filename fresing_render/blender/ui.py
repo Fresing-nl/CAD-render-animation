@@ -290,11 +290,10 @@ class FRESING_PT_import(_Panel, bpy.types.Panel):
         self.layout.label(icon="IMPORT")
 
     def draw_header_preset(self, context):
-        roots = panel_cache.model_roots(context.scene)            # task 0482: kept per file state
-        if roots:
-            from . import project_name
-            header_status(self.layout, project_name.label(roots[0], context.scene) if len(roots) == 1
-                          else f"{len(roots)} models")
+        from . import surroundings_first                          # task 0746: machines only, never doors / cranes
+        text = surroundings_first.import_status(context.scene)
+        if text:
+            header_status(self.layout, text)
 
     def draw(self, context):
         layout = self.layout
@@ -543,7 +542,8 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        from . import surroundings_first as SF        # task 0746
+        return SF.has(context.scene, SF.MACHINE)
 
     def draw_header(self, context):
         self.layout.label(icon="OUTLINER")
@@ -587,6 +587,12 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
             row = box.row(align=True)                   # task 0292: Remove… (a window lists what goes first)
             row.operator_context = "INVOKE_DEFAULT"
             row.operator("fresing.remove", text="Remove…", icon="TRASH").names = "" if it.is_part else it.obj.name
+            from . import bodies                         # task 0760: on the same row – the box never grows
+            if it.is_part and bodies.body_count(it.obj):
+                row.operator("fresing.split_bodies", text="Split into its bodies…", icon="MOD_EXPLODE").part = \
+                    it.obj.name
+            elif bodies.is_split(it.obj) or bodies.split_parent(it.obj) is not None:
+                row.operator("fresing.one_part_again", text="One part again…", icon="MESH_CUBE").part = it.obj.name
 
         if s.isolated:
             box = layout.box()
@@ -605,8 +611,10 @@ _REMOVED = {"key": None, "n": 0}
 
 
 def _removed_count(scene) -> int:
-    """How many parts Clean-up took out (counted once per change of the scene's object list, not per redraw)."""
-    key = (scene.name, len(scene.objects))
+    """How many parts Clean-up took out (counted once per change of the scene's object list, a Remove / Restore all
+    – task 0786: the header kept its old count after Restore all until the project was opened again – or an undo /
+    load, not per redraw)."""
+    key = (scene.name, len(scene.objects), logic.EXCLUDE_GEN[0], logic._TREE["gen"])
     if _REMOVED["key"] != key:
         _REMOVED.update(key=key, n=sum(1 for ob in scene.objects if ob.get(build.PROP_EXCLUDED)))
     return _REMOVED["n"]
@@ -823,7 +831,8 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        from . import surroundings_first as SF        # task 0746
+        return SF.has(context.scene, SF.MACHINE)
 
     def draw_header(self, context):
         self.layout.label(icon="MATERIAL")
@@ -1164,7 +1173,8 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        from . import surroundings_first as SF        # task 0746
+        return SF.has(context.scene, SF.ANYTHING)
 
     def draw_header(self, context):
         self.layout.label(icon="RENDER_STILL")
@@ -1323,6 +1333,23 @@ VIEW_ICONS = {"ISOMETRIC": "VIEW_ORTHO", "FRONT": "AXIS_FRONT", "SIDE": "AXIS_SI
               "LOW": "CON_CAMERASOLVER", "HIGH": "VIEW_CAMERA"}
 
 
+class FRESING_UL_cameras(bpy.types.UIList):
+    """Task 0767: the cameras of 5 Scene & Render > Camera – click one to look through it, double-click its name to
+    rename it, X removes it."""
+
+    def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
+        row = layout.row(align=True)
+        used = context.scene.camera == item
+        row.prop(item, "fresing_camera_name", text="", emboss=False,
+                 icon="RADIOBUT_ON" if used else "RADIOBUT_OFF")
+        row.operator("fresing.camera_remove", text="", icon="X", emboss=False).name = item.name
+
+    def filter_items(self, context, data, propname):
+        objs = getattr(data, propname)
+        flags = [self.bitflag_filter_item if (ob.type == "CAMERA" and ob.get("fr_camera")) else 0 for ob in objs]
+        return flags, []
+
+
 class FRESING_PT_camera(_Panel, bpy.types.Panel):
     bl_label = "Camera"
     bl_parent_id = "FRESING_PT_scene"
@@ -1339,17 +1366,12 @@ class FRESING_PT_camera(_Panel, bpy.types.Panel):
         scene = context.scene
         s = scene.fresing
         cams = cameras.fr_cameras(scene)
-        col = layout.column(align=True)
-        for cam in cams:
-            row = col.row(align=True)
-            active = scene.camera == cam
-            op = row.operator("fresing.camera_activate", text=cam.name,
-                              icon="RADIOBUT_ON" if active else "RADIOBUT_OFF", depress=active)
-            op.name = cam.name
-            op = row.operator("fresing.camera_remove", text="", icon="X")
-            op.name = cam.name
-        if not cams:
-            hint(col, context, "No camera yet: add one below")
+        coll = bpy.data.collections.get(cameras.COLLECTION)
+        if cams and coll is not None:                # task 0767: a list – click uses it, double-click renames it
+            layout.template_list("FRESING_UL_cameras", "", coll, "objects", s, "cameras_index",
+                                 rows=min(max(len(cams), 2), 8))
+        else:
+            hint(layout, context, "No camera yet: add one below")
 
         # -- a new camera: what it frames first, then the view buttons
         gap(layout)
@@ -1585,7 +1607,7 @@ class FRESING_PT_turntable(_Panel, bpy.types.Panel):
 
 CLASSES = (
     FRESING_UL_tree, FRESING_UL_groups, FRESING_UL_rules, FRESING_UL_schemes, FRESING_UL_visibility,
-    FRESING_UL_found,
+    FRESING_UL_found, FRESING_UL_cameras,
     FRESING_PT_import, FRESING_PT_structure, FRESING_PT_cleanup, FRESING_PT_visibility, FRESING_PT_looks,
     FRESING_PT_faces, FRESING_PT_find, FRESING_PT_rules, FRESING_PT_schemes, FRESING_PT_scene, FRESING_PT_camera,
     FRESING_PT_props, FRESING_PT_output, FRESING_PT_turntable,

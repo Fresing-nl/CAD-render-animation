@@ -222,6 +222,9 @@ def s_learn_window_shot():
             return (lambda *a, **k: Lay()) if name in ("row", "column", "box", "split", "grid_flow") else \
                 (lambda *a, **k: None)
     mod("blender.ops_learning").draw_lessons(Lay())
+    # task 0766: the Practice path (its lessons in order) sits above the chapters; Basics is still the first chapter
+    path = [p[0] for p in mod("core.practice").PATH]
+    order = order[len(path):] if order[:len(path)] == path else order
     order = list(dict.fromkeys(order))
     check("Basics is the first chapter", order[:2] == ["basics_app", "basics_view"], order[:8])
     fw.close("fresing.learn_lessons")

@@ -105,6 +105,9 @@ def draw_place(layout, context, window: bool = False) -> None:
     row = layout.row(align=True)                 # task 0293: Copy / Paste with joints and mechanisms
     row.operator("fresing.copy", text="Copy", icon="COPYDOWN")
     row.operator("fresing.paste", text="Paste", icon="PASTEDOWN")
+    row = layout.row()                           # task 0769: the set-up onto the same sub-assemblies (not a model)
+    row.enabled = not place.is_root(ob)
+    row.operator("fresing.use_setup_on", text="Use this set-up on…", icon="LINKED").source = ob.name
     if not window:
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
     note = copy_note(ob, short=window)

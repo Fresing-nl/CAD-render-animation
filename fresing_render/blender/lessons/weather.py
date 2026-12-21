@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import bpy
 
+from ...core import weather as core_weather
 from ..lesson import Lesson, Step, import_model, lesson
 
 PRESET = "GREY_NORTH_SEA"
@@ -24,6 +25,20 @@ def _on(scene):
     s.env_detail = "SIMPLE"
     s.background = "QUAY"
     s.weather.enabled = True
+
+
+def _weather_on(scene) -> bool:
+    """Weather & time ticked, outdoors (task 0766, helper B: ticked over a Solid colour background, nothing shows)."""
+    s = scene.fresing
+    return bool(s.weather.enabled) and s.background in core_weather.OUTDOOR
+
+
+def _weather_why(scene) -> str:
+    s = scene.fresing
+    if s.weather.enabled and s.background not in core_weather.OUTDOOR:
+        return ("Not yet: the weather shows only outdoors – set Background (5 Scene & Render > Background & "
+                "surroundings) to Quayside")
+    return ""
 
 
 def _preset(scene):
@@ -55,20 +70,21 @@ WEATHER = lesson(Lesson(
              more="The weather works outdoors: on the Open sea, the Vessel deck, the Quayside and Sky.",
              do=import_model("weather"), done=lambda sc: sc.fresing.model_count > 0),
         Step("scene.weather", "Weather & time on",
-             "Tick Weather & time (5 Scene & Render). The crane stands on the quay; the sky follows the clock.",
+             "Set Background to Quayside (5 Scene & Render > Background & surroundings), then tick Weather & time. "
+             "The crane stands on the quay; the sky follows the clock.",
              more="Unticked, everything looks exactly as without it. The first time it starts from your own sky, so "
                   "nothing jumps.",
-             do=_on, done=lambda sc: bool(sc.fresing.weather.enabled)),
+             do=_on, done=_weather_on, why=_weather_why),
         Step("scene.weather_presets", "Pick a weather",
-             "Click the picture Grey sea: overcast, a strong breeze, drizzle; the crane gets wet.",
+             "Under Presets, click Grey sea: overcast, a strong breeze, drizzle; the crane gets wet.",
              more="A preset sets every value below it (clock, clouds, rain, wind …). Change any of them afterwards: "
                   "the preset then reads Own settings.",
-             do=_preset, done=lambda sc: sc.fresing.weather.enabled and sc.fresing.weather.preset != "CUSTOM",
+             do=_preset, done=lambda sc: _weather_on(sc) and sc.fresing.weather.preset != "CUSTOM",
              # task 0446 (B1 "seen once"): the glow sat on Clear day, the first picture of the function's button
              point={"panel": "FRESING_PT_weather", "fold": "fr_weather_presets", "button": "fresing.weather_preset",
                     "text": PRESET_TEXT}),
         Step("animation.weather_change", "A storm rolls in, in a video",
-             f"With the playhead at the start: Change to Thunderstorm, over {CHANGE_SECONDS:g} s, then Add at "
+             f"With the playhead at the start: Change to Thunderstorm, Over {CHANGE_SECONDS:g} s, then Add at "
              "playhead. Build & play shows the storm coming, lightning flashing.",
              more="Add at playhead puts a Weather & time step in the animation (it makes one when there is none). "
                   "Move the playhead later and add another change: the storm can pass again.",

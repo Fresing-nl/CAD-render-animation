@@ -345,6 +345,14 @@ def in_band(s, length, width):
 
 # ---- task 0376 row D: a CAD rope keeps its measured diameter --------------------------------------------------
 ROPE_SHEAVE_RATIO = 20.0          # D/d at least (ISO 4308-1 / FEM 1.001 group M5): bend to the rope's middle 10 d
+ROPE_DRUM_RATIO = 18.0            # task 0768: D/d at least on a drum (the same table's h1; a sheave's is its h2)
+ROPE_RULE = "ISO 4308-1 / FEM 1.001, group M5 (now ISO 16625)"   # where the two ratios come from (tooltip, words)
+
+
+def rope_min_radius(diameter: float, drum: bool = False) -> float:
+    """m: the tightest a wire rope may bend by its D/d rule (task 0768) – D to the rope's middle, so R = D/d x d / 2:
+    10 d on a sheave or roller, 9 d on a drum."""
+    return 0.5 * (ROPE_DRUM_RATIO if drum else ROPE_SHEAVE_RATIO) * max(float(diameter), 0.0)
 CAD_SIZE = "CAD"                  # the size id of "As measured in the CAD file" (a CAD rope within the table)
 
 

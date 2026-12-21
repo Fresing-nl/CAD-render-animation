@@ -10,7 +10,7 @@ from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, 
 SEA_ANIM = "Cable into the sea"
 
 
-@tour_set("sea_cable", "Cable into the sea", "test_sea.step", added="0.2.91", changed="0.2.196", order=220)
+@tour_set("sea_cable", "Cable into the sea", "test_sea.step", added="0.2.91", changed="0.2.588", order=220)
 def build_sea(b: Build):
     from .. import paths, paths_sea
     sc = b.scene
@@ -32,6 +32,9 @@ def build_sea(b: Build):
     cam = _camera(b, "ISO", "Tour view", lens=30.0)
     cam.matrix_world = paths_sea.view_matrix(sc, paths.find(sc, made["cable"]))
     cam.data.lens = 22.0                    # task 0234: wider, so the hull shows with the cable
+    from .. import sea_cut                   # task 0532d: "Fit to the camera" – the touch-down seen through the box
+    sea_cut.fit_now(sc)
+    sea_cut.redraw(sc)
     shot = _shot(b, "Tour: into the sea")
     a = s.animations[made["animation"]]
     a.start_shot = shot.name
@@ -108,3 +111,43 @@ stop("sea_cable", MOTION, "sea_cable", "Cable into the sea",
      "at the touch-down: Lay data, the top tension, the layback and the speed (60 m/min while it pays out).",
      where="4 Motion > Cables and paths > Into the sea", animation=SEA_ANIM, play=True, since="0.2.91",
      check=_check_sea_cable, auto="clip", changed="0.2.196", order=680)
+
+
+def _check_along(scene):
+    """Task 0532d: the stations along the cable into the sea – from its start over the rollers and the horn to where it
+    leaves and the touch-down – each with its bend and pull; the pull at the hang-off is the top tension, the pull at
+    the touch-down the bottom tension."""
+    import math
+
+    from .. import lay_stations, paths, paths_sea
+    its = [it for it in paths.items(scene) if it.b_kind == "SEA"]
+    _check(len(its) == 1, "the cable into the sea is missing")
+    it = its[0]
+    _update()
+    row = lay_stations.now(scene, it)
+    _check(row is not None and len(row["stations"]) >= 4, "the cable has no stations along it")
+    rows = row["stations"]
+    kinds = [r["kind"] for r in rows]
+    _check(kinds[-2:] == ["HANG", "TDP"], f"the stations end with {kinds[-2:]}")
+    n = paths_sea.numbers(scene, it)
+    _check(n.get("top") is not None and abs(rows[-2]["pull"] - n["top"]) < 0.01,
+           f"the pull at the hang-off is {rows[-2]['pull']} kN, the top tension {n.get('top')} kN")
+    _check(abs(rows[-1]["pull"] - n["bottom"]) < 0.01,
+           f"the pull at the touch-down is {rows[-1]['pull']} kN, the bottom tension {n.get('bottom')} kN")
+    _check(all(r["pull"] is None or math.isfinite(r["pull"]) for r in rows), "a pull is not a number")
+    _check(not any(r["low"] for r in rows), f"a station is under the MBR: {[r['label'] for r in rows if r['low']]}")
+    from .. import sea_cut
+    seen = sea_cut.seen(scene)
+    _check(seen is not None and seen > 0.999, f"the camera sees {0.0 if seen is None else seen:.0%} of the cable "
+                                              "under water through the cut-away")
+    return (f"the touch-down seen through the cut-away; {len(rows)} stations; pull {rows[0]['pull']:.2f} kN at the start, {n['top']:.2f} kN at the hang-off, "
+            f"{n['bottom']:.2f} kN at the touch-down")
+
+
+stop("along", MOTION, "sea_cable", "Bend and pull along the cable",
+     "The cable's box in 4 Motion > Cables and paths, fold Along the cable: one row per place along the cable – its "
+     "start, each roller, the horn, where it leaves the horn and the touch-down – with its bend radius and its pull in "
+     "kN; nothing is red. The first row names the tightest bend. In the picture the touch-down is seen through the "
+     "cut-away behind the stern.",
+     where="4 Motion > Cables and paths > Along the cable", shot="Tour: into the sea", since="0.2.588",
+     check=_check_along, order=681)

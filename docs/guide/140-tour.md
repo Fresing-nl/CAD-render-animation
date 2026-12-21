@@ -54,7 +54,10 @@ these; Fresing > Open the Learning hub opens the same stops without them.
    stop (for a tester OK, Problem and Note… too).
 3. Click **Go**. The app opens the stop's project if needed, sets up its saved scene, builds and plays its
    animation, selects the part and looks through the camera. It also opens the side-panel section that holds
-   the function, so you see its settings straight away. **Stops about a look** (materials, decals, weather, the sea,
+   the function, so you see its settings straight away. Where a stop's project holds several models side by side
+   (a hose model, a gantry with its chain and an A-frame with its rope; two weldments), the stop shows **only the model it is about**: the others are
+   hidden in the view only and come back at the next stop – a saved project never keeps them hidden. Stops about
+   all of them together (two copies, a crane with its load, the mill in its workshop) show everything. **Stops about a look** (materials, decals, weather, the sea,
    props…) turn **Live preview** on, so the look shows rendered; the next stop that does not need it turns it off again
    (unless you had it on yourself). The list says "Go turns Live preview on" under such a stop. The **web 3D model**
    stops make their file when you press Go (5 to 40 seconds) and the bottom line says where it went: the Learning hub's

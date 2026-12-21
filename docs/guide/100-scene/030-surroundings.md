@@ -68,8 +68,8 @@ halls start with a floor that is worked on. Under **Background & surroundings**,
   grows, the hall and its lanes grow with it. It never repeats, also not in a hall of 60 m.
 - **Floor: Clean**: the spotless floor of before, for a showroom picture.
 
-Changing it swaps the floor's and the lines' looks in place – the hall is not built again, also not on a big
-project. A used floor renders a little slower than a clean one: 1.15 to
+Changing it swaps the floor's and the lines' looks in place – the hall is not built again. It is quick on a
+small project; on one with 25,000 parts it took 3–4 seconds (measured on a 4-core test machine). A used floor renders a little slower than a clean one: 1.15 to
 1.25 times as long for the test crane in each hall (measured on a 4-core test machine without a graphics card, 1280
 px, Preview). With the Fresing assets pack a hall whose floor comes from the pack keeps the pack's floor for both
 choices.
@@ -91,6 +91,8 @@ work), **Glassy swell** (no wind, a long smooth swell – beauty shots), **Lake*
 water) and **Shallow coast** (8 m of water: the waves feel the bottom – shorter, steeper, slower). **Custom** is the
 sea of projects made before the types: Calm, Rough or From the wind, exactly as before. A new project starts on
 **North Sea**; a project made before the types keeps Custom until you pick a type.
+
+**Learn it:** [The ship at sea](#learn-ship-at-sea) picks a type and changes it after Build.
 
 Under the type:
 

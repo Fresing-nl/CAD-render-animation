@@ -674,7 +674,8 @@ def motion_spool(ctx):
       what="A cable over rollers and a stern horn hangs into 15 m of water in a catenary to the seabed and lies on it; "
            "a Run motor step pays it out at 60 m/min: the touch-down stays 20 m behind the horn, the seabed and the "
            "cable's end on it move aft, the CPS set goes over the horn and down the catenary; seen through the "
-           "cut-away behind the stern; a label shows its top tension, layback and speed (task 0173)", order=660)
+           "cut-away behind the stern, the box grown at Build so the camera sees all of it under water (task 0532d); "
+           "a label shows its top tension, layback and speed (task 0173)", order=660)
 def motion_sea_cable(ctx):
     from ...blender import animation, paths, paths_sea, render, tour
     scene = ctx.fresh(SEA_CABLE)
@@ -698,6 +699,10 @@ def motion_sea_cable(ctx):
     info = animation.bake(scene, a)
     ctx.metric("build with the cable into the sea", time.time() - t0, "s")
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    from ...blender import sea_cut              # task 0532d: Build fitted the cut-away to the camera
+    seen = sea_cut.seen(scene)
+    _check(seen is not None and seen > 0.999, f"the camera sees {0.0 if seen is None else seen:.0%} of the cable "
+                                              "under water through the cut-away (Keep the touch-down in view)")
     note = tour._check_sea_cable(scene)
     times = []
     for f in range(scene.frame_start, scene.frame_end + 1, 4):
@@ -894,6 +899,126 @@ def cables_lay_route(ctx):
     return why[:120]
 
 
+@line("cables.big_part", "Draw cable route on one very big part: the mouse never waits", "0.2.595",
+      what="An invented frame plate with ~1,150 bored holes and rounded edges – ONE part of ~200,000 triangles with 400 "
+           "round face axes – and two sheaves over it are made and imported. Draw cable route: a click on the frame, "
+           "then the mouse over a dozen of its faces (each move short: what a click there does is worked out in short "
+           "steps, once for the frame), a click on each sheave, the end on the frame; the route is checked and drawn "
+           "over the two sheaves. Before task 0761 the first mouse move after the first click took minutes "
+           "(task 0761)", order=686)
+def cables_big_part(ctx):
+    import subprocess
+    import sys
+
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import drawn, hover, ops_drawn, paths, round_parts
+    from ...importer import runner as import_runner
+    step = os.path.join(ctx.work, "big_part.step")
+    env = dict(os.environ)
+    for var in ("PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE"):
+        env.pop(var, None)
+    env["PYTHONPATH"] = os.pathsep.join(p for p in sys.path if p and os.path.isdir(p))
+    t0 = time.time()
+    r = subprocess.run([import_runner.python_executable(), os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "big_part.py"), step, "34", "1"], capture_output=True, text=True,
+        encoding="utf-8", errors="replace", env=env, timeout=1800,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    _check(r.returncode == 0 and os.path.isfile(step),
+           "the big part could not be made: " + (r.stderr or r.stdout).strip()[-300:])
+    ctx.metric("make the big part", time.time() - t0, "s")
+    t0 = time.time()
+    scene = ctx.fresh(step, quality="normal")
+    ctx.metric("import it (normal)", time.time() - t0, "s")
+    from ...blender import build
+
+    def part(name):
+        got = [o for o in scene.objects if o.get(build.PROP_NAME) == name and o.type == "MESH"]
+        _check(len(got) == 1, f"the test model has {len(got)} parts '{name}'")
+        return got[0]
+
+    frame = part("BIG FRAME")
+    frame.data.calc_loop_triangles()
+    tris = len(frame.data.loop_triangles)
+    _check(tris > 150_000, f"the big part has only {tris} triangles")
+    ctx.metric("triangles of the big part", tris, "")
+    pts = [frame.matrix_world @ Vector(c) for c in frame.bound_box]
+    lo = Vector([min(p[i] for p in pts) for i in range(3)])
+    hi = Vector([max(p[i] for p in pts) for i in range(3)])
+    cell = (hi.x - lo.x) / 35.0                    # (34 holes along: a cell's middle lies between two)
+    dg = bpy.context.evaluated_depsgraph_get()
+
+    def cast(x, y, z):
+        got = hover.cast(scene, dg, Vector((x, y, z)), Vector((0.0, 0.0, -1.0)))
+        _check(got[1] >= 0, f"a click at ({x:.2f}, {y:.2f}) hits nothing")
+        return got
+
+    def on_frame(k, row=17.5):                     # the frame's top between its holes (17.5: on the sheaves' line)
+        return cast(lo.x + cell * (k + 0.5), lo.y + 1.5 * row / 35.0, hi.z + 1.0)
+
+    round_parts.forget()
+    first = on_frame(1)
+    _check(first[0] == frame, "the first click does not hit the frame")
+    clicks = [(frame.name, first[1], tuple(first[2]), tuple(first[3]))]
+    hover._mesh(frame.data)                        # (read by the hover's own look before any move in the app)
+    moves, answers = [], []
+    for k in range(3, 33, 3):                      # the mouse over other faces of the frame (beside the sheaves)
+        ob, i, loc, nrm = on_frame(k, 14.5)
+        t0 = time.perf_counter()
+        answers.append(ops_drawn.click_does(scene, clicks, ob, i, tuple(loc), tuple(nrm),
+                                            budget=ops_drawn.HOVER_BUDGET)[0])
+        moves.append(time.perf_counter() - t0)
+    steps = []
+    while True:                                    # the pick's timer: the frame worked out in short steps
+        t0 = time.perf_counter()
+        done = round_parts.advance(frame.data, ops_drawn.STEP_BUDGET)
+        steps.append(time.perf_counter() - t0)
+        if done or len(steps) > 5000:
+            break
+    _check(round_parts.ready(frame.data), "the frame was not worked out in steps")
+    after = []
+    for k in range(3, 33, 3):
+        ob, i, loc, nrm = on_frame(k, 14.5)
+        t0 = time.perf_counter()
+        answers.append(ops_drawn.click_does(scene, clicks, ob, i, tuple(loc), tuple(nrm),
+                                            budget=ops_drawn.HOVER_BUDGET)[0])
+        after.append(time.perf_counter() - t0)
+    ctx.metric("a mouse move, frame not known yet (longest)", max(moves), "s")
+    ctx.metric("a step of working the frame out (longest)", max(steps), "s")
+    ctx.metric("working the frame out (all steps)", sum(steps), "s")
+    ctx.metric("a mouse move, frame known (longest)", max(after), "s")
+    _check(max(moves + after) < 1.0, f"a mouse move took {max(moves + after):.2f} s (it took minutes before 0761)")
+    _check(max(steps) < 1.0, f"a step of working the frame out took {max(steps):.2f} s")
+    _check(set(answers[len(moves):]) == {"end"}, f"a click on the frame's top: {answers[len(moves):]} (it ends the cable)")
+    round_parts.forget()                           # a click with nothing known: it works out what it can …
+    ob, i, loc, nrm = on_frame(32)
+    t0 = time.perf_counter()
+    what = ops_drawn.click_does(scene, clicks, ob, i, tuple(loc), tuple(nrm), budget=ops_drawn.CLICK_BUDGET)[0]
+    ctx.metric("a click on the frame, nothing known", time.perf_counter() - t0, "s")
+    _check(what in ("end", "wait"), f"a click on the frame's top: {what}")
+    wheels = []
+    for name in ("SHEAVE 1", "SHEAVE 2"):
+        s = part(name)
+        sp = [s.matrix_world @ Vector(c) for c in s.bound_box]
+        got = cast(sum(p.x for p in sp) / 8.0, sum(p.y for p in sp) / 8.0, max(p.z for p in sp) + 1.0)
+        _check(got[0] == s, f"the click on '{name}' hits '{got[0].name}'")
+        wheels.append((s, np.asarray(got[2], dtype=float), False))
+    start, end = drawn.spot(*first), drawn.spot(*on_frame(33))
+    t0 = time.perf_counter()
+    why = paths.check_route(scene, start, wheels, end, paths.DRAWN_DIAMETER)
+    ctx.metric("check the route over two sheaves", time.perf_counter() - t0, "s")
+    _check(why == "", f"the route over the two sheaves is refused: {why}")
+    t0 = time.perf_counter()
+    item, _notes = paths.draw_cable(scene, start, wheels, end)
+    took = time.perf_counter() - t0
+    ctx.metric("finish: draw the route over two sheaves", took, "s")
+    _check(len(item.contacts) == 2, f"the drawn route reads {len(item.contacts)} contacts (two sheaves)")
+    return (f"{tris:,} triangles: a mouse move ≤ {max(moves + after) * 1000:.0f} ms, the frame worked out in "
+            f"{len(steps)} steps, the route drawn in {took:.1f} s")
+
+
 @line("cables.grip", "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",
       "0.2.477",
       what="The lay-line test model set up as in 'cables.lay_line' and its four tensioner tracks added (4 Motion > "
@@ -934,11 +1059,60 @@ def cables_grip(ctx):
         scene.frame_set(f)
         worst = max(worst, held(f"frame {f}"))
     steps = grips.tensions(scene, paths.find(scene, made["cable"]))
-    _check(len(steps) == 2 and abs(steps[0][1] - 2.0) < 1e-6
-           and steps[0][1] < steps[0][2] < steps[1][2],
+    _check(len(steps) == 2 and steps[0][1] >= 2.0 - 1e-6        # the back tension + the rise from the carousel
+           and steps[0][1] < steps[0][2] < steps[1][2] and abs(steps[0][3] - steps[1][3]) < 1e-6,
            f"the tension steps are {steps}")
     return (f"2 grips, pads 100.00 mm apart, the cable {worst * 1000:.3f} mm off the grip line at most; tension "
             + " → ".join(f"{a:.2f}" for a in [steps[0][1]] + [s[2] for s in steps]) + " kN")
+
+
+@line("cables.along", "The bend and the pull along the whole cable: every station, the tightest first", "0.2.588",
+      what="The lay-line test model set up as in 'cables.lay_line' (Ø 120 cable, no Min. bend typed: 10 × Ø = 1.2 m): "
+           "4 Motion > Cables and paths > Along the cable lists every station from the carousel's inner turns to the "
+           "touch-down with its bend and pull; the three under 1.2 m – the carousel's inner turns, the guide sheave and "
+           "the inlet roller – are named, the tightest (the roller, R 0.16 m) first and the others in one 'also' line "
+           "in order along the cable; the pulls at the start, the chute's top, the hang-off and the touch-down are "
+           "worked out; a 10 s lay is built; a Min. bend of 1.0 m typed leaves the guide sheave and the roller "
+           "(task 0532d)", order=687)
+def cables_along(ctx):
+    from ...blender import animation, lay_stations, paths
+    scene = ctx.fresh(LAY_LINE)
+    made = paths.set_up_lay_line(scene)
+    item = paths.find(scene, made["cable"])
+    t0 = time.time()
+    row = lay_stations.now(scene, item)
+    ctx.metric("read the stations along the cable", time.time() - t0, "s")
+    _check(row is not None, "the cable has no stations")
+    rows = row["stations"]
+    _check(rows[0]["kind"] == "SPOOL" and rows[-1]["kind"] == "TDP",
+           f"the stations run from '{rows[0]['label']}' to '{rows[-1]['label']}'")
+    low = [r["label"] for r in rows if r["low"]]
+    _check(low == ["the inner turns on 'Carousel'", "'GUIDE SHEAVE'", "'CABLE ROLLER'"],
+           f"the stations under the MBR are {low}")
+    _check("'CABLE ROLLER'" in item.problem, f"the cable's warning: '{item.problem}'")
+    v = lay_stations.values(scene, item)
+    hang = next(r for r in rows if r["kind"] == "HANG")
+    tdp = rows[-1]
+    for name, got, want in (("start", v["start"], 6.48), ("chute top", v["chute"], 6.83),
+                            ("hang-off", hang["pull"], 6.46), ("touch-down", tdp["pull"], 3.04)):
+        _check(got is not None and abs(got - want) < 0.05, f"the pull at the {name} is {got} kN ({want} expected)")
+    _check(abs(v["bend"] - 0.16) < 0.002 and v["bendat"] == "CABLE ROLLER", f"the label fields read {v}")
+    t0 = time.time()
+    info = animation.bake(scene, scene.fresing.animations[made["animation"]])
+    ctx.metric("build the 10 s lay with the stations checked", time.time() - t0, "s")
+    also = [w for w in info.get("warnings", []) if " also bends tighter" in w]
+    _check(len(also) == 1 and also[0].index("Carousel") < also[0].index("GUIDE SHEAVE"),
+           f"the 'also' line: {also}")
+    kept = lay_stations.along_info(paths.find(scene, made["cable"]))
+    _check(kept.get("tightest", {}).get("name") == "CABLE ROLLER" and kept["tightest"]["frame"] is not None,
+           f"the cable keeps {kept.get('tightest')}")
+    item = paths.find(scene, made["cable"])
+    item.mbr = 1.0
+    row = lay_stations.now(scene, paths.find(scene, made["cable"]))
+    low = [r["label"] for r in row["stations"] if r["low"]]
+    _check(low == ["'GUIDE SHEAVE'", "'CABLE ROLLER'"], f"with a Min. bend of 1.0 m: {low}")
+    return (f"{len(rows)} stations; tightest R {v['bend']:.2f} m at '{v['bendat']}'; pull start {v['start']:.2f}, "
+            f"chute top {v['chute']:.2f}, hang-off {hang['pull']:.2f}, touch-down {tdp['pull']:.2f} kN")
 
 
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",

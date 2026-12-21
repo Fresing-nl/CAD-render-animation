@@ -91,6 +91,7 @@ ITEM_TYPES = {
     "FRESING_UL_cnc_pockets": "FRCncPocket", "FRESING_UL_cuts": "FRCut", "FRESING_UL_vessel_still": "FRVesselStill",
     "FRESING_UL_flex": "FRFlex", "FRESING_UL_vessel_thrusters": "FRVesselThruster",
     "FRESING_UL_cables": "FRCable", "FRESING_UL_cable_contacts": "FRCableContact",
+    "FRESING_UL_cameras": "Object",                           # 5 Scene & Render > Camera (task 0767)
 }
 
 

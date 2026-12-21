@@ -8,6 +8,8 @@ rope comes off wrap by wrap and layer by layer in the groove. On a carousel the 
 while the carousel turns, and the loading arm swings along with the turn being paid out. The one cable speed of
 **Cables and paths** drives it all.
 
+**Learn it:** [step by step](#learn-drums) in Fresing > Learn….
+
 <img class="panel" src="img/panel_spools.png" alt="Drums and carousels: a drum and a carousel in the list, the drum chosen: how much is on it, the grooves, the level wind that follows the layer, the fold More open">
 
 <img class="wide" src="img/view_spools.jpg" alt="The test model: left the drum with the wire rope coming off its third layer over the level wind's sheave, right the carousel with its top layer partly paid out under the arm's guide sheave">
@@ -19,7 +21,12 @@ while the carousel turns, and the loading arm swings along with the turn being p
    from the round face you click in step 4.
 3. In 4 Motion > **Drums and carousels**, press **Add drum** (a winch or reel drum) or **Add carousel**.
 4. Click the drum (its barrel or a flange) or the carousel's turntable in the 3D view. The part under the mouse
-   lights up and its name shows ("Drum: WINCH DRUM"). **Esc** or a right click cancels.
+   lights up and its name shows ("Drum: WINCH DRUM"). **Esc** or a right click cancels. When the app makes the drum's
+   joint, **only the drum turns** – the barrel and the round parts on its axis (flanges, coil, shaft) –, never the
+   winch's frame or motor, also when the barrel sits in the winch with them (not a sub-assembly of its own). A click on
+   a flange or on the wound wire finds the barrel; a click on a wire with no drum under it says so ("… is the wire,
+   not the drum: click the drum's barrel"). **Remove** leaves the winch as it was.
+   The cable keeps its path and its end: no **From CAD cable again** is needed after **Add drum**.
 5. The drum or carousel gets a line in the list. The app reads its size from the model: the radius of the first
    layer and the width between the flanges (a drum), the inner and outer radius of the coil (a carousel). It reads
    how much cable is on it from where the CAD cable leaves it.

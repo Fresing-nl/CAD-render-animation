@@ -30,9 +30,12 @@ not fit (for example: an arm that is pinned to the base twice cannot move).
 
 - **Height** (scissor lift): the platform's pin above the base's fixed pin. Type it or drag it;
   **Lowest**, **CAD** and **Highest** jump there. The arms stop where they stand straight up, and at the
-  bottom before they lie flat (2 % of the highest height: flat arms could fold either way).
+  bottom before they lie flat (2 % of the highest height: flat arms could fold either way). When the app finds no
+  ends – the rollers run in **open slots** – the box says so and shows **Type the limits** instead of Lowest and
+  Highest: it opens 4 Motion > Joints at the drive joint; tick **Limits** and type its lowest and highest value.
 - **Drive angle**: the angle of the drive joint (0 = as in the CAD model). It is a normal joint in the
-  joint list above, named after the mechanism ("Scissor lift drive"): its limits are set to how far the
+  joint list above, named after the mechanism ("Scissor lift drive"; rename the mechanism and the joint follows –
+  "Lift A drive" –, unless you gave the joint a name of your own): its limits are set to how far the
   mechanism can go; a four-bar whose crank can turn all the way round has none. Poses, saved scenes and
   the animation steps Move joint and Run motor move it like any joint, and it can follow another joint
   (couplings) – the mechanism goes along.

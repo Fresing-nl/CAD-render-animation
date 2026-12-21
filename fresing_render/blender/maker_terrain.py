@@ -499,8 +499,9 @@ def update(scene) -> int:
 # ---------------------------------------------------------------------------------------------------- the models
 
 def _roots(scene) -> list:
-    from . import panel_cache
-    return list(panel_cache.model_roots(scene))
+    """The models the pad is for: the machines (task 0746: never the workshop's doors and cranes)."""
+    from . import surroundings_first
+    return list(surroundings_first.machines(scene))
 
 
 def _corners(mn, mx) -> np.ndarray:
@@ -526,9 +527,10 @@ def _measure(scene) -> dict:
     and the per-model boxes it keeps with them) – one pass over the parts only when nothing is kept for a project of
     several models (just opened)."""
     from . import build, logic
-    roots = build.model_roots(scene)
+    roots = _roots(scene)
     if not roots:
         return {}
+    alone = len(roots) == len(build.model_roots(scene))     # task 0746: the kept boxes hold the doors and cranes too
     TIMES["measure_walk"] = False
     try:
         mn, mx = logic.cached_bounds(scene)
@@ -548,7 +550,7 @@ def _measure(scene) -> dict:
                     out[r.name] = _local(r, *got)
             if out:
                 return out
-        if len(roots) == 1:
+        if len(roots) == 1 and alone:
             return {roots[0].name: _local(roots[0], mn, mx)}
     return _measure_walk(scene, roots)
 
@@ -706,8 +708,7 @@ def fit_pad(scene) -> bool:
     if t is None:
         return False
     coll = collection(scene)
-    from . import build
-    roots = build.model_roots(scene)
+    roots = _roots(scene)
     local = _measure_walk(scene, roots) if roots else {}      # (the button: measured afresh, whatever was kept)
     rect = _pad_rect(scene, local) if local else None
     if rect is None:

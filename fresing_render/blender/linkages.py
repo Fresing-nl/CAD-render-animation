@@ -550,7 +550,7 @@ def create(scene, kind: str, links, base=None, name: str = "", drive=None, joint
             j, sign = _reuse_joint(scene, in_objs, jkind, origin, direction)
         own = j is None
         if j is None:
-            j = joints.create(scene, jkind, in_objs, origin, direction, name=joint_name or f"{name} drive",
+            j = joints.create(scene, jkind, in_objs, origin, direction, name=joint_name or drive_name(name),
                               base=base, stack=False)
             sign = 1
         jmotion = j.motion
@@ -913,6 +913,13 @@ def set_height(scene, m, height: float) -> str:
     return reason
 
 
+def has_ends(scene, m) -> bool:
+    """Task 0767 (0757 point 1): the drive joint has limits, so Lowest / Highest have ends to go to. A scissor lift
+    whose rollers run in open slots has none the app can find: its limits are typed in Joints."""
+    j = input_joint(scene, m)
+    return j is not None and bool(j.use_limits) and not joints.is_motor(j)
+
+
 def height_range(scene, m) -> tuple[float, float]:
     """Lowest and highest platform height within the input joint's limits."""
     lk, h, sign = linkage_of(m)
@@ -1092,9 +1099,22 @@ def remove(scene, m) -> str:
             + (f" ('{jname}' still moves its first link)" if jname else ""))
 
 
+def drive_name(name: str) -> str:
+    """The name the app gives a mechanism's own drive joint."""
+    return f"{name} drive"
+
+
 def rename(scene, m, old: str) -> None:
     for e in empties(m):
         e[PROP] = m.name
+    # task 0767 (0757 point 6): the drive joint the app made follows the new name while it still has its made name
+    # ("Scissor lift drive", "Scissor lift drive 2"); a name the user typed for the joint stays
+    j = input_joint(scene, m)
+    made = drive_name(old)
+    if j is not None and (j.name == made or (j.name.startswith(made + " ") and j.name[len(made) + 1:].isdigit())):
+        want = drive_name(m.name)
+        if j.name != want:
+            j.name = joints.unique_name(scene, want)       # (the joint's own rename makes steps, poses … follow)
     cached = _SOLVERS.pop((scene.name, old), None)
     if cached is not None:
         _SOLVERS[(scene.name, m.name)] = cached
@@ -1127,7 +1147,11 @@ def to_spec(scene, m, root=None) -> dict:
         "links": [uids(link_objs(ln)) for k, ln in enumerate(m.links) if k > 0],
         "input_link": lk.input_link - 1,
         "joint": j.name if j is not None else "", "own_joint": bool(m.own_joint),
+        "id": m.get(ID_KEY) if isinstance(m.get(ID_KEY), str) else "",     # task 0776: its lasting id
     }
+
+
+ID_KEY = "fr_id"                 # task 0776: a mechanism's lasting id (review_things.FR_ID)
 
 
 def _belongs(m, root) -> bool:
@@ -1169,6 +1193,10 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
             m = create(scene, sp["kind"], links, base=base, name=sp["name"], drive=drive,
                        joint_name=sp.get("joint", ""))
             m.own_joint = sp.get("own_joint", False)
+            wanted = sp.get("id")                          # task 0776: built again, the same mechanism
+            if wanted and isinstance(wanted, str) and not any(x.get(ID_KEY) == wanted for x in scene.fresing.mechanisms
+                                                              if x != m):
+                m[ID_KEY] = wanted
         except RuntimeError as exc:
             notes.append(f"Mechanism '{sp['name']}' could not be rebuilt: {exc}")
     return notes

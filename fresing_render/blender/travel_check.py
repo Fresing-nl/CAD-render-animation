@@ -116,6 +116,11 @@ def items(scene, target: str) -> list:
     ws = maker_workshop.travel_item(scene)
     if ws is not None:
         out.append(ws)
+    if target == "project":                          # task 0776: the review folder stays beside the project
+        from . import review_things
+        rv = review_things.travel_item(scene)
+        if rv is not None:
+            out.append(rv)
     return out
 
 

@@ -17,7 +17,7 @@ The log goes to $UITEST_OUT (default ~/fresing_ui_test_demo_kits); the kits fold
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "demokits",
-    "checks": 30,
+    "checks": 33,
     "run": "app",
     "about": ("Real app: demo kits – the Make window's list, Add a demo kit…, a broken zip and an old kit refused, Add "
               '/ Remove off in the Client view, the list with no app demo, Make with the test kit in the background, '
@@ -313,7 +313,21 @@ def s_opened():
         check("the joint slides the box", abs(box.matrix_world.translation.x - x0 - 1.0) < 1e-3)
     check("the saved camera 'Box from the side' is there", any(s.name == "Box from the side" for s in sc.fresing.shots))
     check("the project is marked as the kit's demo", sc.get("fr_demo_kit") == "test-kit")
-    return 0.5
+    films = kit_films()
+    check("the kit's film waits in this PC's render queue, once (task 0769)",
+          len(films) == 1 and films[0].get("status") == "WAITING" and films[0].get("kind") == "ANIMATION", str(films))
+    S["film"] = films[0]["id"] if films else ""
+    with override():
+        bpy.ops.wm.revert_mainfile()                 # opened a second time
+    return 1.0
+
+
+@step
+def s_opened_again():
+    films = kit_films()
+    check("… opened a second time, still the one film (task 0769)",
+          [f["id"] for f in films] == [S.get("film")], str(films))
+    return 0.3
 
 
 @step
@@ -364,6 +378,9 @@ def s_made_again():
     folder = demo.kit_folder(DEMO, "test-kit")
     check("the demo is made again after Cancel, also with another project opened meanwhile",
           demo.exists(folder, ops_demo._version(), "Test kit box"), folder)
+    films = kit_films()
+    check("… made again: one film waiting, the new one (task 0769)",
+          len(films) == 1 and films[0]["id"] != S.get("film"), str(films))
     return 0.3
 
 
@@ -383,6 +400,12 @@ def s_remove():
         demo.default_folder = keep
     check("Help no longer offers it", not any("Test kit box" in t for _i, t in rows), str(rows))
     return 0.3
+
+
+def kit_films():
+    """The jobs the test kit handed to this PC's render queue (task 0769)."""
+    queue, qs = mod("blender.queue"), mod("core.queue_store")
+    return [j for j in qs.read(queue.store_path()).get("jobs", []) if j.get("handed") == "test-kit"]
 
 
 @step

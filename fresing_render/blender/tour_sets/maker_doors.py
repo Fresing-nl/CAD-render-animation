@@ -7,12 +7,12 @@ door, and a project holds one workshop. ``order=`` puts the set and its stop at 
 
 from __future__ import annotations
 
-from ..tour import Build, MOTION, _animation, _check, _shot, _update, stop, tour_set
+from ..tour import ALL, Build, MOTION, _animation, _check, _shot, _update, stop, tour_set
 
 DOORS_ANIM = "Open the doors"            # the animation that plays the lead motion of the same name
 
 
-@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.499", changed="0.2.499",
+@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.499", changed="0.2.604",
           order=496)
 def build_maker_doors(b: Build):
     """Task 0622d: the example workshop round the test mill (``maker_doors.set_up_test``, shared with the PC check's
@@ -55,4 +55,4 @@ stop("maker_doors", MOTION, "maker_doors", "Doors that open",
      "Doors and windows: pick a door and drag Open, change Hinges, Gate, Opens to or Roll; Open the doors makes the "
      "lead motion (top bar, Lead motions).",
      where="Fresing > Surroundings maker… (Workshop, More, 4 Doors and windows)", since="0.2.499",
-     animation=DOORS_ANIM, at=0.5, play=True, check=_check_maker_doors, auto="clip", order=1046)
+     animation=DOORS_ANIM, at=0.5, play=True, check=_check_maker_doors, auto="clip", models=ALL, order=1046)

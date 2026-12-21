@@ -12,6 +12,20 @@ projects** (the projects of the [Learning hub](#tour), each one small model with
 
 <img class="panel" src="img/learn_window.png" alt="The Learn window: Basics first with its seven lessons, then the sample projects, then the folded Workspaces chapter">
 
+<a id="learn-practice-path"></a>
+### Practice path – the lessons in order
+
+At the top of the window the **Practice path** lists the lessons to do, in this order, before you set up a machine of
+your own: **Animate a camera** (Basics), **Crane**, **A short film with three cameras** and **Milling a slot** (its steps
+1 to 5 are the slide axes – you may stop after them); then the part **Cable lay**: **Winch, sheaves and a moving end**,
+**Drums and carousels**, **Tensioners**, **Lay vessel**, **Cable into the sea** and **The ship at sea**. Each row
+says about how long it takes – the time a new user needed when the lessons were checked – and its button starts the
+lesson in **Build it yourself**; the line above the list says how many minutes are left. When you finish a lesson in
+Build it yourself its box gets a tick and its button says **Again**; Show me alone gives no tick. Under the lessons, **Then look at** opens four samples to look at with
+View: a mechanism, a CNC gantry and two samples with wires on drums and moving parts. The ticks are kept on this PC only
+(`fresing_practice.json` in Blender's settings folder). The Offshore workspace's Learning hub lists the Cable lay
+lessons too.
+
 <a id="learn-basics"></a>
 ### Basics – how the app works
 
@@ -48,15 +62,18 @@ or a project that is already in that workspace.
 **Crane** (12 steps: a light look, a rotate joint and a joint on it, a camera, a saved scene, an animation with a step,
 Build & play, an exploded view, a picture in the render queue and a lead motion), **Milling a slot** (13 steps: three
 slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of
-the cut), **Weather and time of day** and **Lay vessel** have a lesson now. The other samples have **View**; their
+the cut), **Weather and time of day**, **Lay vessel**, **Winch, sheaves and a moving end**, **A short film with
+three cameras** and the cable-lay lessons **Drums and carousels**, **Tensioners**, **Cable into the sea** and **The ship
+at sea** have a lesson now. The other samples have **View**; their
 lessons follow with later updates.
 
 <a id="learn-lay"></a>
-**Lay vessel** (9 steps) lays one power cable from a workboat: import the lay line, a turning joint for the loading
+**Lay vessel** (10 steps) lays one power cable from a workboat: import the lay line, a turning joint for the loading
 arm, the cable drawn from the carousel over the guide sheave and the inlet chute, through both tensioners and over the
 stern chute, the sea and the cable's end on the seabed (20 m deep, a 35 m layback you type), both tensioners gripping,
 a cable motor named Lay that pays out 2 m (12 m/min for 10 s), a camera under water that looks at the touch-down point
-with the sea cut away, Build & play and a Draft picture in the render queue. While it plays the carousel turns, the arm
+with the sea cut away, Build & play, a Draft picture in the render queue, and the tightest bend and the pull along the
+cable (a smallest bend typed from a data sheet names where the cable bends tighter). While it plays the carousel turns, the arm
 swings with the layers and the tensioners' tracks run with the cable. The model is the lay line alone (no quadrant):
 the import gives exactly what the lesson works on.
 
@@ -72,6 +89,58 @@ The camera comes before Build & play, so Build keeps it: after **Save** and **Op
 through **Touch-down**. Do it for me also leaves a second camera, **Whole lay**, above the cut-away: the workboat,
 carousel to chute, and the cable down to the seabed in one picture – click it in the camera list of 5 Scene & Render >
 Camera.
+
+<a id="learn-winch"></a>
+**Winch, sheaves and a moving end** (12 steps): this lesson works on two test models side by side: the winch with its A-frame and
+the small davit with its swivel head beside it. You turn the A-frame on its hinge pin (the moving end – the pin shows
+only its flat end, so click the middle of that disc) and the drum, draw
+the winch wire from the drum over the A-frame's two sheaves down to the chute, make it the wire part itself (the CAD
+rope is swapped for the drawn wire), keep it tight when the A-frame moves, turn the davit and its swivel head, read the
+davit's own wire as a cable, let its sheave swivel with the head, put the A-frame and the davit on one lead-motion
+slider (the A-frame first, then the davit, 20 % overlap) and build an animation of that slider. The wire is Ø 16 mm,
+so its bend check over the small sheave stays green.
+
+<a id="learn-film"></a>
+**A short film with three cameras** (12 steps): a lesson on the test crane – a joint that lifts the boom with its trolley, a hero
+camera and a saved opening scene, two more cameras (front and side), an animation that starts from that scene, a
+6-second camera flight through the three cameras, the boom going up beside the flight (a step that starts *with* the
+one before), a cut to the front camera *after* it, the boom going down again beside the cut, Build & play, and the
+film in the render queue.
+
+<a id="learn-drums"></a>
+**Drums and carousels** – lesson (12 steps) on the spooling test model – a winch whose wire rope runs from a grooved drum over a
+level-wind sheave down to a weight, and beside it a carousel whose power cable comes off its coil round a guide sheave on
+a slewing arm: a slide joint for the level wind, the wire read from CAD and given its kind **Wire rope**, **Add drum**
+on the drum's barrel (the app makes the drum's joint and warns that the fleet angle is too large), the level wind
+following the drum's layers (the fleet-angle warning goes), a nearly full drum (150 m on it at start), a turning joint for the arm, the
+power cable read with kind **Power cable** and the standard size Ø 40 mm, the **Served** look, **Add carousel** with the
+arm following the layers, and a Run motor step of the wire, built and played: the drum turns, the wire comes off wrap by
+wrap and the level wind goes along with it.
+
+<a id="learn-tensioner"></a>
+**Tensioners** – lesson (8 steps) on the lay line of Lay vessel: the cable drawn along the line to the stern chute, then the
+tensioners' four caterpillar tracks added one by one with **Add track** (four wheels, Enter, a chain link, a pad, Enter):
+each track runs with the cable's own joint, the second track of a pair makes the tensioner **grip** – its pads close on
+the cable's Ø 120 mm –, the second tensioner gives a second grip, the cable goes into the sea so the tensioners hold its
+pull, a **Back tension** of 5 kN shows what each tensioner holds, and a Run motor step built and played: all four tracks
+run with the cable.
+
+<a id="learn-into-sea"></a>
+**Cable into the sea** – lesson (8 steps) on the sea cable test model – a stern deck with three rollers and a horn: the cable
+read from CAD, the open sea as the **North Sea** (it brings 35 m of water and a current), **Into the sea** with the water
+depth (15 m) and the **Layback** (20 m) typed – the cable's box says how the current pushes the hanging cable –, its kind
+**Offshore power cable** Ø 120 mm, whose standard smallest bend (20 × Ø = 2.4 m) is larger than the horn's 2.0 m (the
+bend line turns red), a camera at the touch-down through the cut-away (**Keep the touch-down in view**, **Fit to the
+camera**), a Run motor step built and played, and **Along the cable**: the tightest bend found with **Go to frame**, then
+the cable's own smallest bend from its data sheet (1.8 m) typed – nothing is red.
+
+<a id="learn-ship-at-sea"></a>
+**The ship at sea** – lesson (8 steps) on the same stern, its cable already hanging into the sea when the lesson starts: Ocean type
+**Baltic**, **Vessel motion** on (the stern heaves, pitches and rolls; the cable hangs from the moving horn), **Vessel at
+work** Ahead at 4 knots (the wake), the lay built and played, then the sea changed after Build (**Shallow coast**): the
+built cable is worked out again as a job with a progress line and **Cancel** – Cancel takes the Build off, and Build &
+play makes it again for the new sea –, a Draft picture and the video **At sea** in the render queue. The stern has no
+thrusters: the Learning hub's workboat (Vessel at work) shows those.
 
 Show me and Build it yourself start a **new project** with the sample's plain model, as the import leaves it. Your open
 project is not changed – save it first. The new project is not saved until you save it.

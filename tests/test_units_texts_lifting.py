@@ -9,7 +9,7 @@ from fresing_render.core import units, units_text as ut
 from fresing_render.lifting_model import params as P
 
 METRIC = units.METRIC_CHOICE
-IMPERIAL = units.IMPERIAL_CHOICE
+from units_feet import FEET as IMPERIAL  # noqa: E402  (task 0705: written for decimal feet)
 COMMA = units.Choice(units.METRIC, decimal=",")
 
 

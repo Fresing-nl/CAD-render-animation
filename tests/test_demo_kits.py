@@ -57,7 +57,7 @@ def test_the_test_kit_is_a_good_kit():
     info, top = demo_kits.check_zip(SHIPPED)
     assert (info.id, info.title, top) == ("test-kit", "Test kit box", "demo_kit_test")
     assert info.stage_module == "fr_test_kit.stages" and info.maker == "fr_test_kit.make"
-    assert info.stages == ["box", "finish"]
+    assert info.stages == ["box", "finish", "films"]
     assert demo_kits.version_message(info, "0.2.175") == ""
 
 
@@ -249,7 +249,7 @@ def test_build_with_the_test_kit(app, tmp_path):
     out = demo.build_project(folder, "9.9.9", small=True, kit=info,
                              progress=lambda st, text, done, total: seen.append(st))
     assert [(s.id, s.fn) for s in demo.STAGES] == before, "the app's own stages are back, unchanged"
-    assert list(out["seconds"]) == ["kit_model", "box", "finish"], "only the kit's maker and stages ran"
+    assert list(out["seconds"]) == ["kit_model", "box", "finish", "films"], "only the kit's maker and stages ran"
     assert out["path"] == demo.project_path(folder, "9.9.9", info.title)
     assert os.path.basename(out["path"]) == "Test kit box 9.9.9.blend"
     assert demo.exists(folder, "9.9.9", info.title) and not demo.exists(folder, "9.9.9")

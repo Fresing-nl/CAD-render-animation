@@ -250,17 +250,24 @@ def test_study_numbers_at_120_and_the_tension_steps(lay):
     assert item.back_tension == pytest.approx(2.0)                   # the default (owner's answer 2)
     got = grips.tensions(sc, item)
     assert [g[0] for g in got] == [c.name for c in grip_rows(item)]
-    step = (n["top"] - 2.0) / 2
+    # task 0532d: the pulls of the stations along the cable – with the height term (the grips stand 1.5 m over the
+    # hang-off: the last grip's sea side is the pull at the chute's top, not the top tension at the hang-off)
+    from fresing_render.blender import lay_stations
+    v = lay_stations.values(sc, item)
+    c0 = got[0][1]                      # the back tension + the cable's weight over the rise from the carousel
+    assert 2.0 < c0 < 2.0 + 1.0, c0
+    step = (v["chute"] - c0) / 2
     for i, (_name, carousel, sea, held) in enumerate(got):
-        assert carousel == pytest.approx(2.0 + i * step, abs=1e-6)
-        assert sea == pytest.approx(2.0 + (i + 1) * step, abs=1e-6)
-        assert held == pytest.approx(step, abs=1e-6)
-    assert got[-1][2] == pytest.approx(n["top"], abs=1e-6)           # the last grip's sea side = the top tension
+        assert carousel == pytest.approx(c0 + i * step, abs=1e-3)
+        assert sea == pytest.approx(c0 + (i + 1) * step, abs=1e-3)
+        assert held == pytest.approx(step, abs=1e-3)
+    assert got[-1][2] == pytest.approx(v["chute"], abs=1e-3) and got[-1][2] > n["top"]
     # a different back tension changes the steps, not the hang
     item.back_tension = 3.0
     got3 = grips.tensions(sc, item)
-    assert got3[0][1] == pytest.approx(3.0) and got3[-1][2] == pytest.approx(n["top"], abs=1e-6)
-    assert got3[0][3] == pytest.approx((n["top"] - 3.0) / 2, abs=1e-6)
+    rise = c0 - 2.0                     # the same rise from the carousel, read at once (no new solve)
+    assert got3[0][1] == pytest.approx(3.0 + rise, abs=1e-3) and got3[-1][2] == pytest.approx(v["chute"], abs=1e-3)
+    assert got3[0][3] == pytest.approx((v["chute"] - 3.0 - rise) / 2, abs=1e-3)
     item.back_tension = 2.0
 
 

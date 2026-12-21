@@ -104,6 +104,8 @@ class Lesson:
                                                    # several lessons can share one sample model
     chapter: str = ""                              # task 0304: the Learn window's chapter: "" (the sample projects),
                                                    # BASICS or WORKSPACES
+    arrange: Callable | None = None                # task 0766: arrange(scene) after the plain import of a set of
+                                                   # several models (the davit beside the winch); the set's build too
 
     def index_of(self, fid: str) -> int:
         """The first step that teaches the function ``fid`` (0-based), -1 when none does."""
@@ -493,6 +495,7 @@ def _point(scene) -> None:
     _S["failed"] = ""
     _S["hold"] = False
     _S["why"] = _S["told"] = ""
+    _S["repointed"] = None
     _S["part_names"] = part_names(scene, st.parts) if st is not None and st.parts else []
     try:
         scene[KEY_STEP] = _S["step"]
@@ -535,7 +538,7 @@ def start(scene, lesson_id: str, mode: str = "SHOW", at: int | None = None) -> N
     if at is not None and at > 0:
         run(scene, lesson_id, until=at, all_steps=True)
     _S.update(lesson=lesson_id, mode=mode, note="", history=[], failed="", from_step=None, why="", told="",
-              framed=None)
+              framed=None, started=time.time(), finished=False)
     if at is not None:
         _S["step"] = place(scene, les, at)
     elif scene.get(KEY) == lesson_id and KEY_STEP in scene:     # going on in a project that followed it
@@ -593,6 +596,18 @@ def set_mode(mode: str) -> None:
         _redraw()
 
 
+class Refused(Exception):
+    """A step's ``do`` that cannot run now, with the reason in plain words for the card (no error name)."""
+
+
+def _rendering() -> bool:
+    try:
+        from . import ops_main                          # its job dict only: reading it starts and changes nothing
+        return bool(bpy.app.is_job_running("RENDER") or ops_main._JOB)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def do_step(scene) -> bool:
     """Show me / Do it for me: the step's own call, one undo step. False (and a note on the card) when it failed."""
     st = step()
@@ -605,6 +620,10 @@ def do_step(scene) -> bool:
     stop_playing()                                      # a step after Build & play: the animation stops first
     try:
         do(scene, st)                                   # (an explode under a playing animation was never seen)
+    except Refused as e:                                # a plain reason (task 0766: a render queue still running)
+        _S["failed"] = str(e)
+        _redraw()
+        return False
     except Exception as e:  # noqa: BLE001 - the card says what went wrong, the lesson stays on this step
         _S["failed"] = f"{type(e).__name__}: {e}"
         _redraw()
@@ -613,6 +632,11 @@ def do_step(scene) -> bool:
         bpy.ops.ed.undo_push(message=f"Lesson: {st.title}")
     except RuntimeError:
         pass
+    if not is_done(scene, st) and _rendering():
+        _S["hold"] = True                               # task 0766 (helper A): no "did not work" while it renders –
+        _S["told"] = "Rendering… the step counts once the picture is saved"   # the tick sees it done
+        _redraw()
+        return True
     if not is_done(scene, st):
         _S["failed"] = "The step was done, but the project does not show it yet"
         _redraw()
@@ -633,7 +657,37 @@ def next_step(scene) -> None:
     if st is not None and st.show and _S["shown"] is False and _S["phase"] == "done":
         _finish_show(scene, st)
     _S["step"] = place(scene, les, _S["step"])
+    if _S["step"] >= len(les.steps) and not _S.get("finished"):
+        _S["finished"] = True
+        practice_finished(les.id, _S["mode"], time.time() - _S.get("started", time.time()))
     _point(scene)
+
+
+def practice_dir() -> str | None:
+    """Where the practice path's ticks are kept (task 0766): the settings folder; None in a background Blender (tests,
+    the PC check, the queue) unless FRESING_PRACTICE_DIR names a folder."""
+    import os
+    own = os.environ.get("FRESING_PRACTICE_DIR")
+    if own:
+        return own
+    if bpy.app.background:
+        return None
+    return bpy.utils.user_resource("CONFIG")
+
+
+def practice_finished(lesson_id: str, mode: str, seconds: float) -> None:
+    """A lesson reached its end: note it for the practice path (Build it yourself gives its tick)."""
+    import datetime
+    from ..core import practice
+    folder = practice_dir()
+    if folder is None:
+        return
+    try:
+        state = practice.finished(practice.read(folder), lesson_id, mode, seconds,
+                                  datetime.date.today().isoformat())
+        practice.write(folder, state)
+    except OSError as e:
+        _S["note"] = f"practice path: {e}"
 
 
 def back() -> None:
@@ -677,6 +731,43 @@ def _seen() -> bool:
     return bool(seen.get("button") or seen.get("header"))
 
 
+# A hint that names a button beside the step's own (task 0766: helper B found "click Flip" while the frame stayed on
+# Add slide joint, with Flip inside a closed fold): the frame moves to that button while the hint stands.
+WHY_POINTS = (
+    ("click Flip", {"panel": "FRESING_PT_joints", "button": "fresing.joint_flip", "fold": "fr_joint_setup"}),
+    ("the eyedropper beside Axis", {"panel": "FRESING_PT_joints", "button": "fresing.joint_pick_axis",
+                                    "fold": "fr_joint_setup"}),
+    ("set Background", {"panel": "FRESING_PT_scene", "prop": "background"}),
+    ("Now click Side", {"panel": "FRESING_PT_camera", "button": "fresing.camera_add", "text": "Side"}),
+)
+
+
+def why_target(why: str) -> dict | None:
+    """The button a step's hint names (``WHY_POINTS``), or None."""
+    for words, target in WHY_POINTS:
+        if words in (why or ""):
+            return target
+    return None
+
+
+def _repoint(scene, st, why: str) -> None:
+    """Point at the button the hint names, or back at the step's own target once the hint is gone."""
+    from . import highlight
+    target = why_target(why)
+    if target == _S.get("repointed"):
+        return
+    _S["repointed"] = target
+    try:
+        if target is not None:
+            highlight.point(parts=st.parts, open_panels=True, **target)
+        elif st.point:
+            highlight.point(parts=st.parts, open_panels=True, **st.point)
+        else:
+            highlight.point_function(st.function, parts=st.parts, open_panels=True)
+    except Exception as e:  # noqa: BLE001 - the lesson goes on without the pointer
+        _S["note"] = f"point: {e}"
+
+
 def tick(scene=None, now: float | None = None) -> None:
     """The lesson's look at the world, ``TICK`` s apart while it runs: Show me's timing, Build it yourself's check,
     the scrolling to the target. (Tests call it with ``now``.)"""
@@ -715,6 +806,7 @@ def tick(scene=None, now: float | None = None) -> None:
                 why = ""
             if why != _S["why"]:
                 _S["why"] = why
+                _repoint(scene, st, why)
                 _redraw()
         c = _S["stats"]["check"]
         c[0] += 1
@@ -1222,6 +1314,13 @@ def lessons_folder() -> str:
     return os.path.join(tour.documents_dir(), "Fresing Render", "Lessons")
 
 
+def own_jobs(scene) -> list:
+    """The render-queue jobs of this project (task 0766): the queue is the PC's one list, so a picture an earlier
+    lesson queued in another project must not count as this lesson's step."""
+    from . import queue
+    return [j for j in scene.fresing.queue if queue.is_own(scene, j)]
+
+
 def new_project(lesson_id: str):
     """A new project with the learning set's plain import (its model, its environment): where Show me and Build it
     yourself start. Returns the scene."""
@@ -1232,6 +1331,8 @@ def new_project(lesson_id: str):
     stop()
     scene = tour._fresh(ts.models, os.path.join(lessons_folder(), "Renders"))
     les = LESSONS.get(lesson_id)
+    if les is not None and les.arrange is not None:
+        les.arrange(scene)
     if les is None or les.chapter != WORKSPACES:      # (a workspace lesson starts from All functions on purpose)
         from . import learning
         learning.keep_education(scene, lesson=True)     # task 0521 (P5): a teacher's Education stays Education

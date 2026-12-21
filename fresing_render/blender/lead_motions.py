@@ -470,16 +470,52 @@ def add(scene, name: str = "", rows=(), seconds: float = core.SECONDS, descripti
         lm.description = description
         set_rows(lm, rows)
     s.lead_index = len(s.lead_motions) - 1
+    settle_windows()
     return lm
+
+
+WINDOWS = ("fresing.lead_edit", "fresing.lead_keep_open")   # the windows whose page holds a button per lead motion
+SETTLED = {"count": 0}                                       # how often the windows were drawn again at once (tests)
+
+
+def settle_windows() -> None:
+    """Task 0786 (0764's gap 1): the windows that show a lead motion's sliders draw their page again AT ONCE after the
+    list grew or shrank. Blender keeps the lead motions in one block of memory and moves it when the list grows: every
+    button drawn before points into the old block until the window is drawn again. Blender handles the events that come
+    before that drawing (the mouse moving on after the +, a ▶ ticking) against those buttons – the Now slider's getter
+    then read a freed lead motion and the app stopped (reproduced in tools/ui_test_lead_plus.py: + while a lead motion
+    that runs others plays, the mouse over the page). Drawn again here, no button points into the old block."""
+    if bpy.app.background:
+        return
+    try:
+        from . import form_window
+        wins = [w for k in WINDOWS for w in form_window.windows(k)]
+    except Exception:  # noqa: BLE001
+        return
+    for win in wins:
+        try:
+            with bpy.context.temp_override(window=win, screen=win.screen):
+                bpy.ops.wm.redraw_timer(type="DRAW_WIN", iterations=1)
+            SETTLED["count"] += 1
+        except Exception as exc:  # noqa: BLE001 – never break the + for a drawing
+            print("Fresing Render: lead motions: redraw:", exc)
 
 
 def set_rows(lm, rows) -> None:
     """Replace the rows (core.Row items, or core.ChildRow for a row that runs a lead motion) without moving the
     model."""
     with quiet():
+        ids: dict = {}                                 # task 0776: a row on the same joint (or lead motion) keeps its id
+        for old in lm.rows:
+            v = old.get("fr_id")
+            if isinstance(v, str) and v:
+                ids.setdefault((old.kind, old.child if old.kind == "LEAD" else old.joint), []).append(v)
         lm.rows.clear()
         for r in rows:
             x = lm.rows.add()
+            got = ids.get(("LEAD", str(r.child)) if core.is_child(r) else ("JOINT", r.joint))
+            if got:
+                x["fr_id"] = got.pop(0)
             if core.is_child(r):
                 x.kind = "LEAD"
                 x.child = str(r.child)
@@ -488,6 +524,8 @@ def set_rows(lm, rows) -> None:
                 x.joint = r.joint
                 x["v0"], x["v1"] = float(r.v0), float(r.v1)
             x.start, x.end, x.easing, x.stage = float(r.start), float(r.end), r.easing, int(r.stage)
+    if not _QUIET[0]:
+        settle_windows()
 
 
 def set_stops(lm, stops) -> None:
@@ -497,6 +535,8 @@ def set_stops(lm, stops) -> None:
         x = lm.stops.add()
         x["_old_name"] = x.name = str(st.name)
         x.at = float(st.at)
+    if not _QUIET[0]:
+        settle_windows()
 
 
 def add_child_row(scene, lm, child: str, start: float = 0.0, end: float = 100.0, p_from: float = 0.0,
@@ -518,6 +558,7 @@ def add_child_row(scene, lm, child: str, start: float = 0.0, end: float = 100.0,
         r.easing = "LINEAR"
     lm.rows_index = len(lm.rows) - 1
     row_changed(r)
+    settle_windows()
     return r
 
 
@@ -599,6 +640,7 @@ def add_row(scene, lm, joint_name: str):
         r.joint = j.name
         r["v0"], r["v1"] = float(v0), float(v1)
     lm.rows_index = len(lm.rows) - 1
+    settle_windows()
     return r
 
 
@@ -663,6 +705,28 @@ def stop_item_renamed(stop) -> None:
         stop_renamed(scene, lms[i].name, old, new)
 
 
+def rows_words(lm) -> str:
+    """The list's count of a lead motion's rows (task 0786, 0764 gap 3): "2 joints", "2 lead motions", "1 joint, 1 lead
+    motion" – a row that runs another lead motion is no joint."""
+    from ..core.words import plural
+    kids = sum(1 for r in lm.rows if is_child(r))
+    js = len(lm.rows) - kids
+    if kids and js:
+        return f"{plural(js, 'joint')}, {plural(kids, 'lead motion')}"
+    return plural(kids, "lead motion") if kids else plural(js, "joint")
+
+
+def child_choices(scene, lm) -> list:
+    """The lead motions ``lm`` may run, in list order (task 0786, 0764 gap 3: the picker offered the lead motion itself):
+    not itself, none that runs it already (a loop), none that would make it too deep – ``core.can_hold``'s rules."""
+    if lm is None:
+        return []
+    lib = all_core(scene)
+    lib[lm.name] = to_core(lm)
+    return [m.name for m in scene.fresing.lead_motions
+            if m.name != lm.name and core.can_hold(lm.name, m.name, lib)[0]]
+
+
 def used_in(scene, name: str) -> list:
     """The lead motions that run ``name`` (directly or deeper), in list order – the Delete question names them."""
     return core.used_in(name, all_core(scene))
@@ -689,6 +753,7 @@ def remove(scene, index: int) -> list:
                 changed.append(lm.name)
     s.lead_motions.remove(index)
     s.lead_index = min(s.lead_index, len(s.lead_motions) - 1)
+    settle_windows()
     return changed
 
 

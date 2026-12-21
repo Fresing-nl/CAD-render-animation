@@ -3,7 +3,9 @@
 
 <img class="panel" src="img/panel_5_camera.png" alt="Camera">
 
-Each camera is a button: click it to look through it and render from it. × removes it.
+The cameras are a list: click one to look through it and render from it. **Double-click its name to rename it**
+(type, then Return): saved scenes, animation steps ("To camera"), the render queue and the assembly instructions keep
+using it under its new name. × removes it.
 
 **Add a camera** in one click:
 
@@ -12,7 +14,9 @@ Each camera is a button: click it to look through it and render from it. × remo
 2. Click a view: **Isometric** (the technical view without perspective: parallel edges stay parallel),
    **Front**, **Side**, **Top**, **3/4 hero, low** (low from the front right: the machine looks big)
    or **3/4 hero, high**. **More** has Iso front-right, Iso front-left, Iso back-right and Back.
-3. Or turn the view until it looks right and click **Where I look now**.
+3. Or turn the view until it looks right and click **Where I look now**. Its name says what it looks at: the
+   unit of the model in the middle of the view, after a number – "Camera 3 – Crane". (Before 0767 it was called
+   "My view".)
 
 The new camera becomes the active one and the view looks through it.
 

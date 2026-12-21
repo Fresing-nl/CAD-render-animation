@@ -212,7 +212,7 @@ material; 0633 / the lead). The Outdoor tab's buttons, the Plants brush and the 
 
 # 0628c – The "Plants and rocks" step on the Outdoor tab
 
-**Who:** worker · **Status:** open · **Branch:** `task/0628c-plants-tab` · **Model:** Opus · effort Medium (guide text
+**Who:** worker · **Status:** done (16 Dec, 0.2.592) · **Branch:** `claude/happy-babbage-m8u844` · **Model:** Opus · effort Medium (guide text
 and tooltips may go to a Sonnet subagent) · **Area:** `blender/ops_maker_scatter.py` (new), the new step in
 `blender/ui_maker_outdoor.py`, the plants' dots in `blender/maker_map.py`, `core/functions/scene.py`,
 `docs/USER-GUIDE.md` + pictures; merges after 0628b
@@ -224,14 +224,66 @@ grow with the terrain's brush; erase, density, size, a new seed ("shuffle"), and
 
 ## Done when
 
-- [ ] Step "Plants and rocks" after the ground layers: list of layers (name, kind icon, count), Add ▾ (the kinds +
+- [x] Step "Plants and rocks" after the ground layers: list of layers (name, kind icon, count), Add ▾ (the kinds +
       "A prop from the picker…"), Remove; the picked layer's settings under the list (density, size, shuffle,
       show in view); one blue button per section rule kept.
-- [ ] The Plants brush: paint / erase on the picked layer, radius and strength as the terrain's brushes, one undo step
+- [x] The Plants brush: paint / erase on the picked layer, radius and strength as the terrain's brushes, one undo step
       per stroke (CLAUDE.md §8, task 0565: a modal that passes keys pushes a step after each change).
-- [ ] Map view: plants as dots in the layer's colour (≤ 2,000 dots a layer, thinned evenly).
-- [ ] Tooltips, function entries (`since=`), guide chapter with pictures, a lesson step if the Outdoor set has a lesson,
+- [x] Map view: plants as dots in the layer's colour (≤ 2,000 dots a layer, thinned evenly).
+- [x] Tooltips, function entries (`since=`), guide chapter with pictures, a lesson step if the Outdoor set has a lesson,
       the panel stays still.
+
+## Report – 0628c (15–16 Dec 2026, Claude Code on the web, branch `claude/happy-babbage-m8u844`)
+
+**What changed.** Step **5 Plants and rocks** on the Outdoor tab (`ui_maker_outdoor.draw_plants`; the later steps now
+6 Roads · 7 Water · 8 Buildings): the layers as a list (a swatch in the layer's colour, "Name · count" – grass "near
+the camera" –, an eye), **Add ▾** (`FRESING_MT_plants_add`: the six kinds + "A prop from the picker…"), **Remove** (the
+picked layer); under it, always drawn and greyed with no layer (the panel stays still), the picked layer's **Density**,
+**Size** (× the kind's own sizes), **Shuffle** (seed + 1), **Show in the view** (the layer modifier's viewport switch);
+More: **Grows like** (for a prop) and the view's two ticks (0628b's Full in view / Cull in view); then the **Plants
+brush** Paint / Erase with Size and Strength (the terrain brushes' own settings). No blue button added.
+`ops_maker_scatter.py` (0628b's file, extended): the picked layer in memory per scene (`picked` / `pick`), the settings
+as get / set fields on `FRMakerOutdoor` (`plants_density`, `_size`, `_show`, `_grows`, `_full_view`, `_cull_view` – added
+at the end, nothing stored: `fields.json` "derived"), operators `plants_pick`, `plants_shuffle`, `plants_view`,
+`plants_add_prop` (a search list of the picker's library / own props on this PC; with none it opens the Assets window on
+Props; the kind guessed from the name – pine → conifer, oak → broadleaf, rock → boulder), and **`plants_brush`**, a modal
+made like the terrain brush (ring on the ground, `T.Stroke` dabs Spacing × radius apart, each dab
+`Terrain.channel_dab` of the picked layer towards Strength × pen pressure – never lower –, Erase towards 0, Ctrl the
+opposite, [ ] size, one undo step "Plants stroke" per stroke, no UNDO flag; starting either brush ends the other).
+`plants_stroke(scene, lid, points, …)` = one stroke as the mouse makes it (tests, PC check). **Map:** `dots` / `draw_dots`
+– each shown layer's plants as dots in its colour, ≤ 2,000 a layer (every k-th in the core's tile order), kept until
+the plants change; `maker_map.draw_view` draws them over its picture. Function entry `scene.plants_brush` (order 1516;
+`scene.plants` changed), guide section `#plants-brush` with the picture `docs/img/maker_plants.png`, SEARCH-WORDS row
+names it, two guide questions. Tour: stop `outdoor_plants_tab` (shot of `outdoor_plants`, its check: the six rows and
+every layer's dots); `outdoor_plants`' text no longer says "a later update". PC check Full `scene.plants_brush` (order
+2589). No lesson: the Outdoor set has none.
+
+**Tests.** `tests/test_plants_tab.py` 12 (bpy module, ~7 s): add picks the new layer, remove the picked one; a stroke
+paints only the picked layer, Erase leaves nothing where it went; Strength = how thick, a weaker stroke never thins; a
+path cut into 3 or 40 points gives the same plants bit for bit; refusals in words; Density / Size / Shuffle / Show
+through the page's fields; the two view ticks reach every layer; quiet defaults with no layer; Grows like on a prop;
+the kind guessed from names; the Map's dots (≤ 2,000, a quarter of the dots in each quarter of a painted disc, kept
+while the plants stand, none for grass or a hidden layer); the page drawn with and without layers – the same rows under
+the list. **Real app** `tools/ui_test_maker_plants.py` (new, META 11 checks, ~30 s here): Add Bushes, the Plants brush
+dragged with the simulated mouse (37 bushes, only along the drag), Esc, Ctrl+Z takes the stroke back (layer kept, 0
+bushes), a Ctrl drag erases (26 → 13, none left there), Shuffle, View: Map with the dots – 11/11. PC check line
+`scene.plants_brush` OK locally (a mouse move with its plants 6 ms mean, 10 ms at most, web machine, 4 cores). Locally
+also: test_tour (outdoor stops, every set builds), test_functions, test_user_guide, test_guide_search, the three split
+dumps (rewritten with `--write`), test_compat_fields, test_ci_tools (the plan: 144 jobs ≤ 148), tooltip report (0
+missing, no new weak ones), precheck.
+
+**Open.** Erase takes a layer's painting away fully under the brush's middle (the core's `channel_dab(erase=True)` has
+no strength); Strength only shapes Paint. The guide page is 16.1 MB (warning above 15 MB; this picture adds 0.16 MB).
+`tests/test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (`undo_core`) fails on the web machine on
+`main` as it stands (0.2.591) too – not seen on GitHub; for 0631's lane.
+
+**Merge.** 0.2.592 (released from `main` @ f5d446f4). The land step met 0631c's new `STEPS` table on `main`: step 5 is
+now one of its entries (`draw_plants_step`), drawn in `LATER`'s order like 7 Water; without a terrain every later step is
+listed greyed (0631c's rule). **Runs: 5 on GitHub** – 3 full runs on the branch (1st red: the terrain page test still
+wanted "Plants and rocks – a later update", plus the real-app libraries test once at random – green here 48/48 and in
+later runs; 2nd red: `tools/colour_inventory.py` needed a row for the ring and dots), the catch-up after the claim (red:
+main's new undo rule test, task 0722 – `plants_pick` reads the layers, which may rebuild the terrain after an undo, so it
+now has `UNDO`), then one full run green (code changed after the merge).
 
 ---
 

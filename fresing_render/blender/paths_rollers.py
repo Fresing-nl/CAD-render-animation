@@ -29,6 +29,7 @@ is per frame comes from its own slot (its joint's arrow: a sheave on a swivel he
 from __future__ import annotations
 
 import json
+import math
 import warnings
 
 import numpy as np
@@ -36,6 +37,7 @@ import numpy as np
 WAS = "fr_roller_was"          # on a joint's motion empty: its coupling put aside at Build (JSON)
 STILL = "fr_roller_still"      # on a joint's motion empty: its keys are this module's (the cables it was tested on)
 TOL = (0.005, 0.02)            # touching: 5 mm + 2 % of the cable's diameter (m) beyond the seat and the width
+SLIDE_EPS = 1e-3              # rad: a cable sliding over a wheel less than this over a Build is left to the coupling
 KINDS = ("ROLLER", "SHEAVE")   # the contacts that stand still where the cable has left them (sheaves: task 0172)
 
 
@@ -88,9 +90,10 @@ def _half_width(c, centre_w, axis_w, memo: dict) -> tuple:
     return float(along.min()), float(along.max())
 
 
-def _places(scene, item, c, rel, slots, memo: dict):
+def _places(scene, item, c, rel, slots, memo: dict, with_frame: bool = False):
     """The roller as the cable part sees it: (centre (F_r, 3), axis (F_r, 3)) in the cable part's units, F_r 1 or
-    rel's frames; None when its carrier moves by something the cable's places do not show."""
+    rel's frames; None when its carrier moves by something the cable's places do not show. ``with_frame`` (task 0768):
+    and a third array (F_r, 3), a direction square to the axis that turns with the roller's carrier."""
     paths = _paths()
     from . import flex
     carrier = c.carrier
@@ -115,6 +118,10 @@ def _places(scene, item, c, rel, slots, memo: dict):
     centre = np.einsum("fij,j->fi", m, local_c)[:, :3]
     axis = np.einsum("fij,j->fi", m[:, :3, :3], local_a)
     axis /= np.maximum(np.linalg.norm(axis, axis=1, keepdims=True), 1e-300)
+    if with_frame:                              # (task 0768: a direction square to the axis that turns with the carrier)
+        e = np.cross(local_a, (1.0, 0.0, 0.0) if abs(local_a[0]) < 0.9 else (0.0, 1.0, 0.0))
+        e = np.einsum("fij,j->fi", m[:, :3, :3], e / max(float(np.linalg.norm(e)), 1e-300))
+        return centre, axis, e
     return centre, axis
 
 
@@ -236,6 +243,170 @@ def _touched_by(scene, item, drawn_item, contacts: list, frames: int, memo: dict
 
 
 # ---------------------------------------------------------------------------
+# the cable sliding over a wheel (task 0768)
+# ---------------------------------------------------------------------------
+
+def slides(points, s, ok, centres, axes, refs, at, from_b=None, on=None) -> tuple:
+    """Task 0768 (0757 gap 4): how far the cable slides over each wheel, beyond what its payout says – for a cable a
+    moving part carries (its own speed 0, dragged over the deck rollers) or whose wheels move along it.
+
+    A point x of the drawn cable on the wheel (``at[r]``: a point index – the middle of a sheave's arc –, or None:
+    the point nearest the wheel's centre, where a roller is touched) has the length ``s_x`` along the cable and the
+    angle ``phi_x`` about the wheel's axis, measured from a direction that turns with the wheel's carrier. The cable's
+    material at x is s_x − paid out; a material point that lies on the wheel stays at one place of the wheel's rim.
+    So the wheel turns (against its carrier) by   d(paid out) − d(s_x) + sigma R d(phi_x)   of rim, sigma = which way
+    the cable runs round the axis there. The same for any point of an arc (s and phi change together along it), so a
+    sheave whose arc grows or shrinks at one end does not turn by it.
+
+    ``points`` (F, n, 3), ``s`` (F, n) the drawn cable (one unit); ``ok`` (F,); ``centres`` / ``axes`` / ``refs`` (R,
+    F_r, 3) per wheel (F_r 1 or F; ``refs`` square to the axis, turning with the carrier). Returns (ds, turn), both
+    (F, R) and 0 at the first moment: ds = the sum of the steps of s_x (the cable's unit), turn = the sum of
+    sigma x d(phi_x) (rad). A moment without a path keeps the moment before's."""
+    pts = np.asarray(points, dtype=float)
+    sv = np.asarray(s, dtype=float)
+    F, n = pts.shape[0], pts.shape[1]
+    R = len(centres)
+    ds, turn = np.zeros((F, R)), np.zeros((F, R))
+    if n < 2 or F < 2 or not R:
+        return ds, turn
+    okv = np.asarray(ok, dtype=bool).reshape(-1)
+    if okv.shape[0] != F:
+        okv = np.ones(F, dtype=bool)
+    fr = np.arange(F)
+    for r in range(R):
+        c = np.broadcast_to(np.asarray(centres[r], dtype=float), (F, 3))
+        a = np.broadcast_to(np.asarray(axes[r], dtype=float), (F, 3))
+        e1 = np.broadcast_to(np.asarray(refs[r], dtype=float), (F, 3))
+        k = at[r]
+        if k is not None and 0 <= int(k) < n:
+            i = int(k)
+            x, s_x = pts[:, i], sv[:, i].copy()
+            lo, hi = max(i - 1, 0), min(i + 1, n - 1)
+            t = pts[:, hi] - pts[:, lo]
+        else:
+            A, B = pts[:, :-1], pts[:, 1:]
+            AB = B - A
+            L2 = np.maximum((AB * AB).sum(axis=2), 1e-30)
+            tt = np.clip(((c[:, None] - A) * AB).sum(axis=2) / L2, 0.0, 1.0)
+            foot = A + AB * tt[:, :, None]
+            d2 = ((foot - c[:, None]) ** 2).sum(axis=2)
+            d2 = np.where(np.isfinite(d2), d2, np.inf)
+            i = np.argmin(d2, axis=1)
+            x = foot[fr, i]
+            s_x = sv[fr, i] + tt[fr, i] * (sv[fr, i + 1] - sv[fr, i])
+            t = AB[fr, i]
+        if from_b is not None and bool(from_b[r]):
+            s_x = s_x - sv[:, -1]               # (from the far end: grows as the cable grows at its near end)
+        v = x - c
+        e2 = np.cross(a, e1)
+        phi = np.arctan2((v * e2).sum(axis=1), (v * e1).sum(axis=1))
+        sigma = np.sign((np.cross(v, t) * a).sum(axis=1))
+        good = okv & np.isfinite(s_x) & np.isfinite(phi)
+        if on is not None:
+            good &= np.asarray(on, dtype=bool)[:, r]
+        # a step counts only between two moments that both read the wheel (a moment lifted off it: no slide)
+        step = good[1:] & good[:-1]
+        dphi = (np.diff(phi) + math.pi) % (2.0 * math.pi) - math.pi
+        sg = np.where(sigma[1:] != 0, sigma[1:], sigma[:-1])
+        dsx = np.where(step, np.diff(np.where(good, s_x, 0.0)), 0.0)
+        dtn = np.where(step, sg * np.where(np.isfinite(dphi), dphi, 0.0), 0.0)
+        ds[1:, r] = np.cumsum(dsx)
+        turn[1:, r] = np.cumsum(dtn)
+    return ds, turn
+
+
+def _slides_of(scene, item, drawn_item, contacts: list, frames: int, memo: dict, still_pay: bool = False):
+    """(ds (frames, R) m, turn (frames, R) rad) of ``slides`` for these contacts of a drawn cable; None when one of
+    them cannot be placed or the shapes do not fit the frames (then nothing is added)."""
+    paths = _paths()
+    rel, _first, res = drawn_item
+    pts = np.asarray(res.get("points"))
+    sv = np.asarray(res.get("s"))
+    ok = np.asarray(res.get("ok"), dtype=bool).reshape(-1)
+    if pts.ndim != 3 or pts.shape[0] != frames or sv.shape != pts.shape[:2] or frames < 2:
+        return None
+    scale = float(res.get("scale", 1.0)) or 1.0
+    _w, slots, _ws, _a, _b = paths._inputs_of(item)
+    wheels = paths._wheels(item)
+    first, counts = res.get("first"), res.get("counts")
+    rel = np.asarray(rel, dtype=float)
+    centres, axes, refs, at = [], [], [], []
+    for c in contacts:
+        got = _places(scene, item, c, rel, slots, memo, with_frame=True)
+        if got is None:
+            return None
+        centres.append(got[0])
+        axes.append(got[1])
+        refs.append(got[2])
+        k = next((n for n, w in enumerate(wheels) if w == c), None) if c.kind != "ROLLER" else None
+        if k is not None and first is not None and counts is not None and k < len(first) and int(counts[k]) > 0:
+            at.append(int(first[k]) + int(counts[k]) // 2)
+        else:
+            at.append(None)
+    near, far = end_moves(pts, ok, centres)
+    # only an end a part holds drags the cable: a spool's leave point moves as it pays out and a sea end's touch-down
+    # moves as the cable is laid – neither pulls the cable over the wheels beyond its payout
+    near &= item.a_kind in ("FIXED", "WHEEL")
+    far &= item.b_kind in ("FIXED", "WHEEL")
+    dragged = near | far                        # only a wheel the cable is dragged over: a wheel that moves under
+    if not dragged.any():                       # a cable whose ends stand keeps its coupling (tasks 0125, 0172)
+        return None
+    from_b = (far & ~near) if still_pay else None
+    wrap = res.get("wrap")
+    on = np.ones((frames, len(contacts)), dtype=bool)
+    if wrap is not None:
+        wrap = np.asarray(wrap, dtype=float)
+        for r, c in enumerate(contacts):
+            k = next((n for n, w in enumerate(wheels) if w == c), None) if c.kind != "ROLLER" else None
+            if k is not None and wrap.ndim == 2 and wrap.shape[0] == frames and k < wrap.shape[1]:
+                on[:, r] = wrap[:, k] > 1e-6
+    ds, turn = slides(pts, sv, ok, centres, axes, refs, at, from_b, on)
+    ds[:, ~dragged] = 0.0
+    turn[:, ~dragged] = 0.0
+    return ds * scale, turn
+
+
+def end_moves(points, ok, centres, tol: float = 1e-6) -> tuple:
+    """((R,) bool, (R,) bool): does the cable's near end (its first point), and its far end, move over the Build – as
+    the cable part sees it – and not along with each wheel? (a part carries that end: the cable is dragged over the
+    wheel; a wheel that moves while the ends stand, or rides along with the moving end, is not dragged over)."""
+    pts = np.asarray(points, dtype=float)
+    okv = np.asarray(ok, dtype=bool).reshape(-1)
+    if okv.shape[0] != pts.shape[0]:
+        okv = np.ones(pts.shape[0], dtype=bool)
+    near = np.zeros(len(centres), dtype=bool)
+    far = np.zeros(len(centres), dtype=bool)
+    if not okv.any():
+        return near, far
+    lim = tol * max(1.0, float(np.abs(pts[okv]).max()))
+    a_moves = float(np.ptp(pts[okv, 0], axis=0).max()) > lim
+    b_moves = float(np.ptp(pts[okv, -1], axis=0).max()) > lim
+    for r, c in enumerate(centres):             # (an end that moves, and not with the wheel)
+        cc = np.broadcast_to(np.asarray(c, dtype=float), (pts.shape[0], 3))[okv]
+        near[r] = a_moves and float(np.ptp(pts[okv, 0] - cc, axis=0).max()) > lim
+        far[r] = b_moves and float(np.ptp(pts[okv, -1] - cc, axis=0).max()) > lim
+    return near, far
+
+
+def anchors(points, ok, centres, tol: float = 1e-6) -> np.ndarray:
+    """(R,) bool: for a cable whose own speed stands (nothing paid out: it lies still where a moving part holds it),
+    is its material held at its far end (True) or its near end for each wheel? The end that moves against the wheel
+    over the Build holds it – the cable lies still on what carries it and slides over the wheel; neither or both:
+    the near end (the app's rule for a cable paid out)."""
+    near, far = end_moves(points, ok, centres, tol)
+    return far & ~near
+    for r, c in enumerate(centres):
+        cc = np.broadcast_to(np.asarray(c, dtype=float), (pts.shape[0], 3))[okv]
+        da = np.linalg.norm(pts[okv, 0] - cc, axis=1)
+        db = np.linalg.norm(pts[okv, -1] - cc, axis=1)
+        moved_a = float(np.ptp(da)) if len(da) else 0.0
+        moved_b = float(np.ptp(db)) if len(db) else 0.0
+        scale = max(1.0, float(np.abs(pts[okv]).max()))
+        out[r] = moved_b > tol * scale and moved_a <= tol * scale
+    return out
+
+
+# ---------------------------------------------------------------------------
 # the leader's values
 # ---------------------------------------------------------------------------
 
@@ -340,26 +511,84 @@ def after_bake(scene, first: int, frames: int, drawn: dict) -> list[str]:
                 touched[name] = got[:, k].copy()
             elif touched[name] is not None:
                 touched[name] |= got[:, k]
-    # 3. keys for those left at some frame
+    # 2b. how far each cable slides over its wheels beyond its payout (task 0768: a carried cable, a moving wheel)
+    slid: dict = {}                             # joint name -> (cable, (frames,) m, (frames,) rad)
+    for cname, (it, rows) in per_cable.items():
+        mine = [(n, c) for n, c in rows if n not in slid and _top_name(scene, it.joint) is not None
+                and _top_name(scene, it.joint) == _top_name(scene, n)]
+        if not mine:
+            continue
+        cj = J.find(scene, it.joint) if it.joint else None
+        ctop = J.driver_of(scene, cj) if cj is not None else None
+        if ctop is not None and ctop.name not in leaders:
+            leaders[ctop.name] = _values_of(ctop, first, frames)
+        lead = leaders.get(ctop.name) if ctop is not None else None
+        still_pay = _paths().carried(scene, it) or lead is None or float(np.ptp(lead)) == 0.0
+        try:
+            got = _slides_of(scene, it, drawn[cname], [c for _n, c in mine], frames, memo, still_pay)
+        except Exception as exc:                # a Build never fails over a roller
+            print("Fresing Render: rollers of cable", cname, ":", exc)
+            got = None
+        if got is None:
+            continue
+        for k, (name, _c) in enumerate(mine):
+            slid[name] = (it, got[0][:, k].copy(), got[1][:, k].copy())
+    # 3. keys for those left at some frame, or that the cable slides over beyond its payout
+    paths = _paths()
     for name, j, top, uses in todo:
         t = touched.get(name)
-        if t is None or bool(t.all()):
+        if t is None:
             continue
         if top.name not in leaders:
             leaders[top.name] = _values_of(top, first, frames)
         lead = leaders[top.name]
-        if lead is None:
-            continue                            # its leader stands: the roller does not turn anyway
         top_, fmap = J.chain_map(scene, j)
         if top_ is None:
             continue
+        if lead is None:                        # its leader stands: the coupling alone turns nothing
+            lead = np.full(frames, float(top.motion.get(J.VALUE, 0.0)) if top.motion is not None else 0.0)
         coupled = np.asarray(fmap(lead), dtype=float).reshape(-1)
-        if float(np.ptp(coupled)) == 0.0:
-            continue
+        extra = np.zeros(frames)
+        carried = any(paths.carried(scene, it) for it, _c in uses if _top_name(scene, it.joint) == top.name)
+        if carried:                             # its own speed pays nothing out: only the slide turns it
+            coupled = np.full(frames, coupled[0])
+        got = slid.get(name)
+        if got is not None:
+            it, ds, turn = got
+            k_roll = roll_rate(scene, j, it)
+            if k_roll:
+                extra = -k_roll * ds + math.copysign(1.0, k_roll) * turn
+        if not np.all(np.isfinite(extra)):
+            extra = np.zeros(frames)
+        tt = np.asarray(t, dtype=bool)
+        if len(extra) > 1:                      # (a step from a frame it was lifted off at: no slide)
+            extra = np.concatenate([[0.0], np.cumsum(np.diff(extra) * (tt[1:] & tt[:-1]))])
+        slides_much = float(np.ptp(extra)) > SLIDE_EPS
+        if bool(t.all()) and not slides_much and not carried:
+            continue                            # touched all along, turning as its coupling says: keep it
         values = held_values(coupled, t)
+        if slides_much:
+            values = values + extra
+        if float(np.ptp(values)) == 0.0 and float(np.ptp(coupled)) == 0.0 and not carried:
+            continue                            # it never turns, nor would its coupling turn it
         _put_aside(scene, j, sorted({it.name for it, _c in uses}))
         _write_keys(j, values, first)
     return []
+
+
+def roll_rate(scene, j, item) -> float:
+    """The roller's value (rad) per metre of the cable paid out, as its coupling says (task 0768); 0 when its chain
+    and the cable's speed joint do not share a top or the cable's speed moves nothing."""
+    J = _joints()
+    cj = J.find(scene, item.joint) if item.joint else None
+    if cj is None:
+        return 0.0
+    top_r, k_r, _c = J.chain_affine(scene, j)
+    top_c, k_c, _c = J.chain_affine(scene, cj)
+    if top_r is None or top_c is None or top_r.name != top_c.name or not k_c:
+        return 0.0
+    sign = -1.0 if item.reverse else 1.0
+    return float(k_r) / (sign * float(k_c))
 
 
 def after_clear(scene) -> None:

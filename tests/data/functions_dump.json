@@ -876,7 +876,9 @@
 "structure.paste_across",
 "structure.place",
 "structure.remove",
+"structure.split_bodies",
 "structure.tree",
+"structure.use_setup_on",
 "structure.visibility",
 "usage.declutter",
 "usage.favourites",
@@ -1110,7 +1112,8 @@
 "help.demo",
 "help.start_here",
 "help.windows",
-"make.parts_list"
+"make.parts_list",
+"panel.client_pin"
 ],
 "always": [
 "import",
@@ -1177,8 +1180,14 @@
 "inventor-export",
 "layout",
 "learn-basics",
+"learn-drums",
+"learn-film",
+"learn-into-sea",
 "learn-lay",
 "learn-samples",
+"learn-ship-at-sea",
+"learn-tensioner",
+"learn-winch",
 "learn-workspaces",
 "lifting",
 "lifting-equipment",
@@ -1250,7 +1259,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Colleague's file"
 },
 {
 "id": "panel.families",
@@ -1344,7 +1353,29 @@
 ],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Unlock"
+},
+{
+"id": "panel.client_pin",
+"title": "Client view with a PIN: Unlock… asks for four digits (kept while the app runs)",
+"family": "panel",
+"panel": "FRESING_PT_workspace",
+"fold": "",
+"button": "fresing.client_pin_set",
+"text": "",
+"prop": "",
+"guide": "client-pin",
+"tour": [],
+"pccheck": [
+"app.client_pin"
+],
+"lesson": "",
+"since": "0.2.585",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Client PIN"
 },
 {
 "id": "panel.essentials",
@@ -1368,7 +1399,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
-"short": ""
+"short": "Essentials"
 },
 {
 "id": "panel.task_workspaces",
@@ -1392,7 +1423,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Job workspaces"
 },
 {
 "id": "panel.more_workspaces",
@@ -1416,7 +1447,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "More workspaces"
 },
 {
 "id": "panel.workspace_stars",
@@ -1504,7 +1535,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Make window"
 },
 {
 "id": "scene.render_view",
@@ -1755,7 +1786,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
-"short": ""
+"short": "Left panel"
 },
 {
 "id": "learn.hub",
@@ -1801,7 +1832,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Learn question"
 },
 {
 "id": "learn.list",
@@ -1825,7 +1856,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Learning list"
 },
 {
 "id": "learn.next",
@@ -1849,7 +1880,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Next to learn"
 },
 {
 "id": "learn.window",
@@ -1874,6 +1905,30 @@
 "manual_estimate": [],
 "headline": true,
 "short": "Learn"
+},
+{
+"id": "learn.practice",
+"title": "Practice path: the lessons to do in order before you set up a machine of your own, the minutes each takes and a tick when you finished it in Build it yourself",
+"family": "help",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.learn_lessons",
+"text": "",
+"prop": "",
+"guide": "learn-practice-path",
+"tour": [
+"lessons"
+],
+"pccheck": [
+"app.lesson_winch_film"
+],
+"lesson": "",
+"since": "0.2.599",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Practice path"
 },
 {
 "id": "learn.fresing_projects",
@@ -1985,11 +2040,12 @@
 "import.machine",
 "import.materials",
 "import.shapes",
+"import.composite",
 "project.reopen"
 ],
 "lesson": "crane:1",
 "since": "0.1.0",
-"changed": "0.2.305",
+"changed": "0.2.593",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -2304,6 +2360,36 @@
 "short": "Click picks"
 },
 {
+"id": "structure.pick_list",
+"title": "Alt+click a part: a list of its levels, from the whole model down to the part, and the parts behind it – rest on a row to see its parts, click to pick it",
+"family": "import",
+"panel": "VIEW3D_HT_header",
+"fold": "",
+"button": "fresing.pick_from_list",
+"text": "",
+"prop": "",
+"guide": "pick-from-list",
+"tour": [
+"pick_list"
+],
+"pccheck": [
+"app.pick_list"
+],
+"lesson": "",
+"since": "0.2.581",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pick from list"
+},
+{
 "id": "structure.move",
 "title": "Move and turn a model, subassembly or part with G / R; a locked one opens a small Unlock popup by the mouse (then Lock it again); a line in the status bar when it cannot move",
 "family": "import",
@@ -2423,6 +2509,64 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Copy"
+},
+{
+"id": "structure.use_setup_on",
+"title": "Use this set-up on… – one winch or roller set up by hand, its joints, mechanisms, cables, drums and rollers put on every one that is the same (right-click > Use this set-up on…, 2 Structure > Place)",
+"family": "import",
+"panel": "FRESING_PT_place",
+"fold": "",
+"button": "fresing.use_setup_on",
+"text": "",
+"prop": "",
+"guide": "use-setup-on",
+"tour": [],
+"pccheck": [
+"place.use_setup_on"
+],
+"lesson": "",
+"since": "0.2.601",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Same set-up"
+},
+{
+"id": "structure.split_bodies",
+"title": "Split a part of several bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); One part again puts it back",
+"family": "import",
+"panel": "FRESING_PT_structure",
+"fold": "",
+"button": "fresing.split_bodies",
+"text": "",
+"prop": "",
+"guide": "split-bodies",
+"tour": [
+"bodies"
+],
+"pccheck": [
+"import.split_bodies"
+],
+"lesson": "",
+"since": "0.2.594",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Split bodies"
 },
 {
 "id": "structure.paste_across",
@@ -2702,7 +2846,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Own materials"
 },
 {
 "id": "looks.adjust",
@@ -3123,7 +3267,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Sits on"
 },
 {
 "id": "joints.hover",
@@ -3211,7 +3355,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Move a joint"
 },
 {
 "id": "joints.hand_keys",
@@ -3329,7 +3473,8 @@
 "guide": "exploded-views",
 "tour": [
 "exploded_views",
-"exploded_stack"
+"exploded_stack",
+"xview_trails"
 ],
 "pccheck": [
 "motion.exploded_views"
@@ -3457,7 +3602,7 @@
 ],
 "lesson": "",
 "since": "0.2.26",
-"changed": "",
+"changed": "0.2.597",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3641,13 +3786,13 @@
 "pccheck": [
 "motion.drawn"
 ],
-"lesson": "",
+"lesson": "winch:5",
 "since": "0.2.180",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Drawn hose"
 },
 {
 "id": "flex.avoid",
@@ -3675,7 +3820,7 @@
 "reshape the hose by hand at every key frame where it would go through a part"
 ],
 "headline": false,
-"short": ""
+"short": "Hose avoids"
 },
 {
 "id": "flex.route",
@@ -3808,12 +3953,14 @@
 "prop": "",
 "guide": "tracks",
 "tour": [
-"tracks"
+"tracks",
+"tensioner"
 ],
 "pccheck": [
-"motion.tracks"
+"motion.tracks",
+"app.lesson_tensioner"
 ],
-"lesson": "",
+"lesson": "tensioner:3",
 "since": "0.2.87",
 "changed": "0.2.338",
 "workspaces": [],
@@ -3861,7 +4008,7 @@
 "pccheck": [
 "motion.paths"
 ],
-"lesson": "",
+"lesson": "winch:9",
 "since": "0.2.80",
 "changed": "0.2.321",
 "workspaces": [],
@@ -3884,15 +4031,17 @@
 "prop": "",
 "guide": "draw-cable",
 "tour": [
-"drawn_cable"
+"drawn_cable",
+"winch"
 ],
 "pccheck": [
 "motion.drawn",
-"cables.lay_route"
+"cables.lay_route",
+"cables.big_part"
 ],
-"lesson": "",
+"lesson": "winch:4",
 "since": "0.2.180",
-"changed": "0.2.552",
+"changed": "0.2.600",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -3950,7 +4099,7 @@
 ],
 "lesson": "lay:5",
 "since": "0.2.477",
-"changed": "",
+"changed": "0.2.600",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -3959,6 +4108,61 @@
 ],
 "headline": false,
 "short": "Tensioner grip"
+},
+{
+"id": "paths.along",
+"title": "The bend and the pull along the whole cable: every station, the tightest first",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "fr_cables_along",
+"button": "fresing.cable_tightest_frame",
+"text": "",
+"prop": "",
+"guide": "along",
+"tour": [
+"along"
+],
+"pccheck": [
+"cables.along"
+],
+"lesson": "lay:10",
+"since": "0.2.588",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+2400,
+"work out the bend radius at every sheave, roller, tensioner and the touch-down and the pull at each station along the lay, frame by frame, and find the tightest"
+],
+"headline": false,
+"short": "Bend and pull"
+},
+{
+"id": "surroundings.cut_camera",
+"title": "The sea cut-away grows so the camera sees the touch-down",
+"family": "offshore",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.sea_cut_fit",
+"text": "",
+"prop": "sea_cut_camera",
+"guide": "cut-camera",
+"tour": [
+"along"
+],
+"pccheck": [
+"motion.sea_cable"
+],
+"lesson": "into_sea:6",
+"since": "0.2.588",
+"changed": "",
+"workspaces": [
+"offshore",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Touch-down seen"
 },
 {
 "id": "paths.cable_kinds",
@@ -3976,13 +4180,13 @@
 "pccheck": [
 "motion.flex_kinds"
 ],
-"lesson": "",
+"lesson": "drums:4",
 "since": "0.2.182",
 "changed": "0.2.288",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Cable kinds"
 },
 {
 "id": "offshore.served_cable",
@@ -4000,7 +4204,7 @@
 "pccheck": [
 "looks.served_cable"
 ],
-"lesson": "",
+"lesson": "drums:10",
 "since": "0.2.116",
 "changed": "",
 "workspaces": [],
@@ -4020,10 +4224,12 @@
 "guide": "into-the-sea",
 "tour": [
 "sea_cable",
-"lay_touchdown"
+"lay_touchdown",
+"into_sea"
 ],
 "pccheck": [
-"motion.sea_cable"
+"motion.sea_cable",
+"app.lesson_into_sea"
 ],
 "lesson": "ws_offshore:2",
 "since": "0.2.91",
@@ -4049,13 +4255,13 @@
 "pccheck": [
 "motion.sea_bends"
 ],
-"lesson": "",
+"lesson": "into_sea:5",
 "since": "0.2.381",
 "changed": "0.2.554",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Sea cable units"
 },
 {
 "id": "offshore.sea_current",
@@ -4073,7 +4279,7 @@
 "pccheck": [
 "motion.sea_cable_current"
 ],
-"lesson": "",
+"lesson": "into_sea:3",
 "since": "0.2.479",
 "changed": "",
 "workspaces": [],
@@ -4097,7 +4303,7 @@
 "pccheck": [
 "motion.moving_cable"
 ],
-"lesson": "",
+"lesson": "winch:6",
 "since": "0.2.95",
 "changed": "",
 "workspaces": [],
@@ -4145,7 +4351,7 @@
 "pccheck": [
 "motion.swivel"
 ],
-"lesson": "",
+"lesson": "winch:10",
 "since": "0.2.103",
 "changed": "",
 "workspaces": [],
@@ -4164,14 +4370,16 @@
 "prop": "",
 "guide": "drums",
 "tour": [
-"spool"
+"spool",
+"drums"
 ],
 "pccheck": [
-"motion.spool"
+"motion.spool",
+"app.lesson_drums"
 ],
-"lesson": "",
+"lesson": "drums:5",
 "since": "0.2.85",
-"changed": "0.2.321",
+"changed": "0.2.597",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4189,13 +4397,15 @@
 "guide": "vessel-motion",
 "tour": [
 "vessel",
-"vessel_type"
+"vessel_type",
+"ship_at_sea"
 ],
 "pccheck": [
 "scene.vessel_motion",
-"scene.vessel_on_type"
+"scene.vessel_on_type",
+"app.lesson_ship_at_sea"
 ],
-"lesson": "",
+"lesson": "ship_at_sea:3",
 "since": "0.2.65",
 "changed": "0.2.479",
 "workspaces": [],
@@ -4219,7 +4429,7 @@
 "pccheck": [
 "scene.vessel_work"
 ],
-"lesson": "",
+"lesson": "ship_at_sea:4",
 "since": "0.2.127",
 "changed": "",
 "workspaces": [],
@@ -5078,7 +5288,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.529",
-"changed": "",
+"changed": "0.2.580",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5291,6 +5501,34 @@
 "short": "Floor plan"
 },
 {
+"id": "scene.surroundings_first",
+"title": "Start with the place: a workshop or terrain without a model, the machine later",
+"family": "scene",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "surroundings-first",
+"tour": [],
+"pccheck": [
+"maker.without_model"
+],
+"lesson": "",
+"since": "0.2.577",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Place first"
+},
+{
 "id": "scene.maker_walls",
 "title": "Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
 "family": "scene",
@@ -5308,7 +5546,7 @@
 ],
 "lesson": "",
 "since": "0.2.486",
-"changed": "",
+"changed": "0.2.577",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5398,7 +5636,7 @@
 "pccheck": [],
 "lesson": "",
 "since": "0.2.486",
-"changed": "0.2.568",
+"changed": "0.2.580",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5430,7 +5668,7 @@
 ],
 "lesson": "",
 "since": "0.2.474",
-"changed": "0.2.537",
+"changed": "0.2.577",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5607,7 +5845,7 @@
 "scene.ocean_types",
 "scene.sea_horizon"
 ],
-"lesson": "",
+"lesson": "ship_at_sea:2",
 "since": "0.2.360",
 "changed": "0.2.551",
 "workspaces": [
@@ -5617,7 +5855,7 @@
 ],
 "manual_estimate": [],
 "headline": true,
-"short": ""
+"short": "Ocean types"
 },
 {
 "id": "scene.plants",
@@ -5637,7 +5875,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "",
+"changed": "0.2.592",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5654,14 +5892,48 @@
 "short": "Plants and rocks"
 },
 {
+"id": "scene.plants_brush",
+"title": "Plants and rocks step: add layers, the Plants brush, density, size, shuffle, dots on the map",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.plants_brush",
+"text": "",
+"prop": "",
+"guide": "plants-brush",
+"tour": [
+"outdoor_plants_tab"
+],
+"pccheck": [
+"scene.plants_brush"
+],
+"lesson": "",
+"since": "0.2.592",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"scatter trees and rocks by hand and move them one by one where they should stand"
+],
+"headline": false,
+"short": "Plants brush"
+},
+{
 "id": "scene.sea_more",
-"title": "Sea: wave height and period, swells, current, crest length, foam (More)",
+"title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",
 "panel": "FRESING_PT_scene",
 "fold": "fr_sea_more",
 "button": "",
 "text": "",
-"prop": "hs",
+"prop": "fetch",
 "guide": "ocean-types",
 "tour": [],
 "pccheck": [
@@ -5676,7 +5948,7 @@
 ],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Sea: more"
 },
 {
 "id": "scene.sea_presets",
@@ -5727,7 +5999,7 @@
 ],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Fine sea"
 },
 {
 "id": "scene.sea_ground",
@@ -6015,11 +6287,12 @@
 "blur"
 ],
 "pccheck": [
-"scene.views"
+"scene.views",
+"scene.camera_names"
 ],
 "lesson": "crane:5",
 "since": "0.2.12",
-"changed": "",
+"changed": "0.2.597",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -6498,6 +6771,32 @@
 "short": "Round a part"
 },
 {
+"id": "lifting.wrap_spreader",
+"title": "Slings round a part, hung from a spreader: Put on the load, then hung on the hook",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-wrap-spreader",
+"tour": [
+"lifting_wrap_spreader"
+],
+"pccheck": [
+"lifting.wrap_spreader"
+],
+"lesson": "",
+"since": "0.2.590",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "From a spreader"
+},
+{
 "id": "lifting.own_gear",
 "title": "Make lifting gear: your own spreader, frame or yoke from its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
 "family": "lifting",
@@ -6523,6 +6822,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "My lifting gear"
+},
+{
+"id": "lifting.multi",
+"title": "Multi-crane lift window: two or three cranes on one load – hooks, the load's way (upend with a tailing crane, tandem, or poses by hand), Propose, each crane's share along the whole lift",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.multi_window",
+"text": "",
+"prop": "",
+"guide": "multi-crane-lift",
+"tour": [
+"lifting_multi_window"
+],
+"pccheck": [
+"lifting.multi_window"
+],
+"lesson": "",
+"since": "0.2.591",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Multi-crane lift"
 },
 {
 "id": "lifting.path",
@@ -7101,7 +7426,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Moving 3D page"
 },
 {
 "id": "web.under",
@@ -7123,7 +7448,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "3D under sea"
 },
 {
 "id": "web.welds",
@@ -7165,7 +7490,7 @@
 ],
 "lesson": "",
 "since": "0.2.112",
-"changed": "",
+"changed": "0.2.584",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -7217,7 +7542,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "3D page views"
 },
 {
 "id": "web.phone",
@@ -7292,6 +7617,30 @@
 "short": "Web 3D Motions"
 },
 {
+"id": "web.multi_lift",
+"title": "Web 3D page: a multi-crane lift – one slider moves the cranes, the hooks and the load; each crane's share for the bars",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "lead_sliders",
+"guide": "web3d-multi-lift",
+"tour": [
+"multi_lift_page"
+],
+"pccheck": [
+"web3d.multi_lift"
+],
+"lesson": "",
+"since": "0.2.575",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Web 3D lift"
+},
+{
 "id": "web.exploded_views",
 "title": "Web 3D page: the exploded views as sliders (Motions)",
 "family": "web",
@@ -7336,7 +7685,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "3D page tools"
 },
 {
 "id": "animation.add",
@@ -7440,14 +7789,15 @@
 "prop": "start_rule",
 "guide": "steps-together",
 "tour": [
-"ride_whole"
+"ride_whole",
+"film"
 ],
 "pccheck": [
 "animation.together"
 ],
-"lesson": "",
+"lesson": "film:8",
 "since": "0.2.375",
-"changed": "",
+"changed": "0.2.597",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8006,9 +8356,9 @@
 "pccheck": [
 "motion.lead_motion"
 ],
-"lesson": "",
+"lesson": "winch:12",
 "since": "0.2.236",
-"changed": "0.2.328",
+"changed": "0.2.597",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8328,7 +8678,7 @@
 "queue.eevee",
 "queue.words"
 ],
-"lesson": "",
+"lesson": "film:12",
 "since": "0.2.0",
 "changed": "0.2.322",
 "workspaces": [],
@@ -8352,7 +8702,7 @@
 ],
 "lesson": "",
 "since": "0.2.4",
-"changed": "0.2.371",
+"changed": "0.2.411",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8422,7 +8772,7 @@
 ],
 "lesson": "",
 "since": "0.2.384",
-"changed": "",
+"changed": "0.2.411",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -8561,7 +8911,7 @@
 ],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Job cards"
 },
 {
 "id": "queue.time_first",
@@ -8883,6 +9233,34 @@
 "short": ""
 },
 {
+"id": "help.demo_kit_films",
+"title": "Demo kits: the kit's films wait in this PC's render queue after Make",
+"family": "help",
+"panel": "TOPBAR_MT_help",
+"fold": "",
+"button": "fresing.demo_project",
+"text": "",
+"prop": "",
+"guide": "kit-films",
+"tour": [],
+"pccheck": [
+"demo.kit"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Kit films queued"
+},
+{
 "id": "help.start_here",
 "title": "Fresing menu: Learning hub, What's new, guide, checks in one place",
 "family": "help",
@@ -8904,7 +9282,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
-"short": ""
+"short": "Start here"
 },
 {
 "id": "help.welcome",
@@ -9056,11 +9434,12 @@
 "whole_model"
 ],
 "pccheck": [
-"app.view_nav"
+"app.view_nav",
+"app.view_heals"
 ],
 "lesson": "",
 "since": "0.2.426",
-"changed": "0.2.539",
+"changed": "0.2.579",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9401,7 +9780,7 @@
 ],
 "lesson": "",
 "since": "0.2.480",
-"changed": "",
+"changed": "0.2.582",
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
@@ -9417,8 +9796,12 @@
 "text": "",
 "prop": "",
 "guide": "units-organisation",
-"tour": [],
-"pccheck": [],
+"tour": [
+"units_tab"
+],
+"pccheck": [
+"app.units"
+],
 "lesson": "",
 "since": "0.2.506",
 "changed": "",
@@ -9449,7 +9832,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "My usage"
 },
 {
 "id": "help.settings",
@@ -9804,7 +10187,9 @@
 "text": "",
 "prop": "",
 "guide": "travel-check",
-"tour": [],
+"tour": [
+"travel_check"
+],
 "pccheck": [
 "libraries.travel_check"
 ],
@@ -9821,6 +10206,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Travel check"
+},
+{
+"id": "help.close_ask",
+"title": "Save changes before closing?: asked before New project, Open or Quit with unsaved work",
+"family": "help",
+"panel": "TOPBAR_MT_file",
+"fold": "",
+"button": "fresing.close_ask",
+"text": "",
+"prop": "",
+"guide": "close-ask",
+"tour": [],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.587",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Save first?"
 },
 {
 "id": "scene.assets",
@@ -9946,7 +10357,9 @@
 "text": "",
 "prop": "",
 "guide": "ambientcg",
-"tour": [],
+"tour": [
+"ambientcg"
+],
 "pccheck": [
 "assets.ambientcg"
 ],
@@ -9974,7 +10387,9 @@
 "text": "",
 "prop": "",
 "guide": "blendkit",
-"tour": [],
+"tour": [
+"blendkit"
+],
 "pccheck": [
 "libraries.blendkit"
 ],
@@ -10088,7 +10503,7 @@
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
-"short": ""
+"short": "Profiles"
 },
 {
 "id": "help.backups",

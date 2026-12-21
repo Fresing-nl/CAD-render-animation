@@ -5,6 +5,373 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.607 – 21 Dec 2026 – Cable rollers and drums: carried cables, Speed from, wire-rope D/d, Add drum (task 0768)
+
+- **4 Motion > Cables and paths**: the rollers and sheaves under a cable that a moving part carries (a carriage, a
+  handler, a quadrant) now turn at the speed the cable is dragged over them; before they stood still.
+- **Speed from** a slide joint that moves the part the cable is fixed on counts that travel once – also on a ship that
+  sails (before, the layback of such a cable fell to 0).
+- A **wire rope** without a typed Min. bend is judged by **D/d**: at least 20 on a sheave, 18 on its drum (ISO 4308-1 /
+  FEM 1.001, group M5; now ISO 16625). The warning and the panel say D/d; a typed Min. bend still wins.
+- **4 Motion > Drums and carousels**: **Add drum** turns only the drum – barrel, flanges, shaft – never the winch's
+  frame or motor, and asks nothing. A click on a flange or on the wound wire finds the barrel (or says it is the wire),
+  and the wire keeps its path and end with no second **From CAD cable**.
+- A wire wound on a drum or sheave at one end is read from that end, whichever end the CAD solid starts at: its sheaves
+  turn the right way from the start, with no "turns the other way" note after Add drum.
+- **Only when the cable reaches it** bends the cable round the side that faces its straight run (a pulley under the
+  cable: over its top), without Flip side first.
+- A drawn cable's notes no longer speak of "the CAD cable".
+
+## 0.2.606 – 21 Dec 2026 – Lasting ids and the review folder (groundwork) (task 0776)
+
+- **Groundwork for reviews**: every joint, cylinder, mechanism, lead motion and its rows, camera and part can now carry
+  an id that stays the same when you rename it, update the model or undo. A copy gets its own. Older projects open
+  unchanged and get their ids the first time they are saved. Nothing new to click yet.
+- **Review folder**: a project's review notes will live in a folder `<project>_review` beside the project, one file per
+  person, so two people never write over each other. The travel check says so when you send a copy of the project:
+  that folder stays here.
+
+## 0.2.605 – 21 Dec 2026 – Lead motions: no stop at +, the strip after a stop, the window's small faults (task 0786)
+
+- **Lead motions window**: pressing **+** again and again never stops the app any more – also while a lead motion that
+  runs others plays and the mouse moves on over the window (it stopped there before: the window still pointed at the
+  list as it was before the +). Save before each + is no longer needed.
+- **Lead motions window**: a lead motion with a stop keeps its ruler numbers (0 % … 100 %) and its bars' names in the
+  strip.
+- **Lead motions window**: the list says "2 lead motions" (or "1 joint, 2 lead motions") for a lead motion that runs
+  others, not "2 joints"; the line beside Seconds for ▶ now reads "With each lead motion it runs at its own pace: 8.0 s";
+  Add's list never offers the lead motion itself or one that already runs it; Return no longer closes the window and
+  Space over it no longer plays the animation.
+- **2 Structure > Clean-up**: its header count follows Restore all at once (it kept the old count until the project was
+  opened again).
+
+## 0.2.604 – 21 Dec 2026 – A Learning hub stop shows only its own model (task 0773)
+
+- **Learning hub**: in a project with several models, Go (and Next) now shows only the model the stop is about – "A drawn cable route" shows the A-frame with its wire, not the gantry and the hoses beside it. The others are hidden in the view only and come back at the next stop; a saved project never keeps them hidden. The 3D view's own eye is put on that model too, so turning the view from the camera stays on it.
+- Stops about all the models together (two copies, a crane with its load, the mill in its workshop, "Replaced CAD parts are hidden") still show everything.
+- The automatic test run's pictures leave the other models out as well.
+
+## 0.2.603 – 21 Dec 2026 – Four cable-lay lessons (task 0771)
+
+- **Fresing > Learn…**: four new lessons, each with View, Show me and Build it yourself – **Drums and carousels** (a
+  wire rope wound on a drum, a cable on a carousel, the served look), **Tensioners** (four tracks that grip the cable
+  and hold the back tension), **Cable into the sea** (the North Sea's current, the bend radius against the cable's MBR,
+  a cut-away camera at the touch-down) and **The ship at sea** (an ocean type, vessel motion, sailing ahead, a sea
+  changed after Build, a still and a video in the render queue). All on the app's own test models.
+- **Practice path**: a new part **Cable lay** – Winch, Drums and carousels, Tensioners, Lay vessel, Cable into the sea,
+  The ship at sea. In the Offshore & cable laying workspace the Learn window says that part is yours.
+- **User guide**: a section per lesson under Learn, and a "Learn it" link in the sections of the functions they teach.
+
+## 0.2.602 – 21 Dec 2026 – A demo kit's films wait in the render queue (task 0769)
+
+- A demo kit can put its films in the render queue: after Make demo project… they wait in 7 Render queue, as jobs you added yourself. Opening the demo again does not add them twice; a kit without films adds nothing.
+
+## 0.2.601 – 21 Dec 2026 – Use this set-up on the same winches and rollers (task 0769)
+
+- **Right-click > Use this set-up on…** (also in 2 Structure > Place): set one winch, roller or cradle up by hand, and
+  its joints, couplings, cylinders, mechanisms, cables with their drums and rollers go onto every one in the model that
+  is the same – each where it stands, however it is turned. A window lists them, all ticked; one that differs is named
+  with the part that differs. One Ctrl+Z takes it away; a model update keeps it.
+- **Copy** keeps the joint of a cable roller or sheave when its cable stays behind (it was left out).
+
+## 0.2.600 – 21 Dec 2026 – A wheel the cable reaches later; grips in route order (task 0762)
+
+- **4 Motion > Cables and paths**, under **What it touches**: a sheave or chute has the tick **Only when the cable
+  reaches it**. For a pulley on a frame that tilts up into the cable later: the cable runs straight past it until the
+  pulley meets its line, then bends over it on the side it meets it – no more wire through the frame, and Build no
+  longer warns that the cable does not touch it.
+- A tensioner without inlet rollers: its grip's place in the cable's list follows the route, so two tensioners in a
+  row stay in order and the cable no longer loops back over them. A list that got out of order is put right.
+- Laying a drawn route again keeps a side you set by hand (Flip side, or the new tick): before, the cable could be
+  read from its other end and go round that wheel's other side.
+
+## 0.2.599 – 17 Dec 2026 – Practice path and two new lessons (task 0766)
+
+- **Fresing > Learn…**: a **Practice path** at the top – the lessons to do in order before you set up a machine of your
+  own (Animate a camera, Crane, A short film, Milling a slot, Winch, Lay vessel), about how long each takes, a tick when
+  you finished it in Build it yourself, and four samples to look at with View.
+- New lesson **Winch, sheaves and a moving end** (12 steps): the winch's A-frame and drum, a wire drawn over two sheaves
+  to the chute and kept tight, the davit's wire with its swivel, one lead-motion slider for both, built.
+- New lesson **A short film with three cameras** (12 steps): a camera flight through three cameras, the boom going up
+  beside it, a cut, the boom down again, built and put in the render queue.
+
+## 0.2.598 – 17 Dec 2026 – Lessons: fixes found by following them (task 0766a)
+
+- **Lessons**: a picture another project put in the render queue no longer ticks the "picture in the queue" step of the
+  crane and mill lessons – the step now waits for this project's own picture.
+- **Crane lesson**: the lead-motion steps name today's buttons (Make one…, Add stop at Now, the chip Out under the
+  slider) and say what is still missing; the stop's name counts in any case; Do it for me works on step 13 again, and
+  Show me keeps the animation built.
+- **Crane and mill lessons**: a hint that says "click Flip" or "the eyedropper beside Axis" now makes that button glow
+  in 4 Motion > Joints > Set-up, and opens the fold it sits in.
+- **Mill lesson**: the cut's two steps count only near the card's numbers (Z −25 mm, X 60 mm); a step left at its
+  default To says so.
+- **Crane and mill lessons**: the new animation's Start scene must be the scene you saved – the card says where.
+- **Weather lesson**: Weather & time counts only outdoors; on a plain background the card says to pick Quayside and
+  Background glows.
+- The tooltip of 6 Animation's + no longer ends with a task number.
+- **Basics lessons**: the cards name today's places (5 Scene & Render > Camera, the + of Saved scenes, Use, sections
+  1 to 8); "Two more cameras" makes Front glow, then Side; the camera step counts only with Look at the model, so the
+  crane stays in the picture; the turntable no longer sends the lesson back to Build & play.
+- **Render a picture**: when the render queue is still busy (a turntable of the lesson before), the card says so in
+  plain words, and no "did not work" shows while the picture is rendering.
+- **Workspace lessons**: the cards name the real places – 6 Animation > Labels, 8 Lifting plan, 5 Scene & Render >
+  House from House Planner, Music once there is an animation – and say that Find the axes needs the slide joints
+  first.
+- **Lay vessel lesson**: one click on each tensioner, as the app's own hint says; Into the sea first, then the
+  Layback field; how to name the animation; Do it for me sets your Run motor step instead of adding a second one; the
+  Draft picture step is no longer skipped when another project's picture waits in the queue.
+- Crane and Milling lessons: the + in 6 Animation now starts the new animation from the scene you saved (the lesson
+  puts that scene in use first), as the card says.
+
+## 0.2.597 – 17 Dec 2026 – Fewer clicks: camera names, new animation steps, mechanism names (task 0767)
+
+- **5 Scene & Render > Camera**: your cameras are a list now. Click a row to look through that camera; double-click its name to rename it – the render queue, the instructions and the animation's camera follow the new name.
+- **Where I look now** names the new camera after what it looks at and counts on: "Camera 3 – Crane" instead of "My view.001".
+- **6 Animation**: a grey Start or Length can be typed in – the step then starts at that time (or keeps that length) by itself, no menu first.
+- **6 Animation**: the first Camera step cuts to the camera you look through; the next one moves to your next camera. A new Lead motion step goes from 0 % to 100 %, the next one of the same motion carries on back.
+- **4 Motion > Mechanisms**: renaming a mechanism renames its drive joint too ("Scissor lift drive").
+- **4 Motion > Mechanisms**: a scissor lift whose rollers run in open slots has no lowest or highest – the panel says so and **Type the limits** takes you to the drive joint's limits.
+- **4 Motion > Drums**: when the part you click sits in a sub-assembly with a frame or motor, Add drum asks "What turns with the drum?" – **Only the drum's parts** keeps the frame still.
+
+## 0.2.596 – 17 Dec 2026 – A drawn cable's free end goes on the way the cable runs (task 0762)
+
+- **Draw cable route**, Enter for a free end: the cable goes on from the last thing you clicked the way it runs there.
+  Off a chute whose curve is less than a quarter turn it follows the chute to its end and runs straight on from there
+  (before, it went on round in the air and the route was refused: "'CHUTE' and 'CHUTE' overlap"). Off a roller or a
+  tensioner it runs straight on in the line of the cable (before, it bent 90° down round the last roller). After a
+  tensioner whose grip has no rollers of its own the free end now works too (before: "Click where the cable ends").
+  Off a sheave or a drum it hangs straight down, as before. The same holds when the chute sits on a frame that moves.
+- A refused route only says a part "was clicked twice" when you did click it twice.
+
+## 0.2.595 – 16 Dec 2026 – Drawing a cable route over a very big part no longer hangs (task 0761)
+
+- **4 Motion > Cables and paths > Draw cable route**: on a very big part (a frame with hundreds of holes and rounded
+  edges) the app no longer stops answering for minutes after the first click. Whether the part is round all the way
+  about each of its round faces is now worked out once per part, in short steps between your mouse moves, and kept
+  until the file is closed. Measured in the app on the web machine: on a part of 600,000 triangles a mouse move takes
+  0.02 – 0.04 s and finishing a route over two sheaves 1 s (each took minutes); on an everyday part of 18,600 triangles
+  a mouse move took up to 15 s and the finish 16 s – now a few thousandths of a second and 0.5 s.
+- A click on the big part before that is known says so at the top of the view ("Looking at 'FRAME' …  Esc stops"),
+  and is taken as soon as it is known; **Esc** stops the looking, the pick goes on.
+- The first hover over a big flat face draws its outline about 7 x faster.
+- The answers are the same as before for every test model: only the time changed.
+
+## 0.2.594 – 16 Dec 2026 – Split a part into its bodies (task 0760)
+
+- A supplier's part made of several bodies (a whole small machine saved as ONE part) can be split: one part per body,
+  in a sub-assembly of the same name at the same place. Tick **Split parts of several bodies into parts of their own**
+  in the Import settings, or later right-click the part > **Split into its bodies…** (also on its row in 2 Structure).
+- Bodies keep their own names from the file, else "NAME body 1, 2 …" (biggest first); colours, groups, hidden state and
+  place stay; bolts among the bodies are sorted as bolts. Joints, labels, decals and painted faces move along; what
+  cannot is named before you click OK.
+- **One part again…** puts the bodies back together. A model update keeps the split and finds the same bodies again,
+  also when the supplier added or removed one.
+
+## 0.2.593 – 16 Dec 2026 – Supplier files: parts of several bodies keep their colours (task 0759)
+
+- **Import**: a part of several bodies – a multibody part, a whole small machine saved as one part, a solid with
+  surfaces – now keeps each body's colour. Before, such a part came in without colour (or all in the colour of one
+  painted face). A face's own colour still wins over its body's, a body's over the part's, and paint set in the
+  assembly over all of them; a part whose bodies all have one colour is one coloured part.
+- **Import**: loose surface patches of which some were inside out (black or see-through in the picture) are turned one
+  way: a closed set outwards, an open sheet the way most of it points. Solids and sheets that point one way are left as
+  they are.
+- **Import**: a part with only lines or points (no faces) is left out, and the import report says how many and which.
+- **Import settings**: the colour list counts the colours of each body too.
+- Models already in a project keep their look; **Update to new revision…** (the same file is fine) brings the colours.
+
+## 0.2.592 – 16 Dec 2026 – Plants and rocks: add layers and paint them (task 0628c)
+
+- **Surroundings maker, Outdoor – 5 Plants and rocks**: Add ▾ a layer of broadleaf trees, conifers, bushes, boulders, stones or grass (or a prop from the picker), click it in the list, then **Paint** with the Plants brush where it should grow – Size and Strength as the ground's brushes, Erase (or Ctrl) takes plants away, one Ctrl+Z step per stroke.
+- The picked layer's **Density**, **Size**, **Shuffle** (the same plants in new places) and an eye to hide it in the view; with More, **Grows like** for a prop and the view's two ticks (full plants, only what the camera sees).
+- **View: Map** shows the plants as dots in their layer's colour.
+
+## 0.2.591 – 16 Dec 2026 – The Multi-crane lift window (task 0611)
+
+- **8 Lifting plan > Rigging > Multi-crane lift…** (also at the top of the Lifting gear window) opens a window of its own
+  for a lift with two or three cranes on one load: which crane holds which lift point (Nearest crane), the load's way
+  (Upend with a tailing crane, Tandem, or poses by hand with a pose handle and a see-through ghost of the load), the
+  limits entered with your name, Propose and Check. The recipe and the poses are kept in the project.
+- **The strip** at the bottom shows the whole lift: each crane's share as it plays (solid) and as planned (dashed), the
+  hand-over band, the events as chips (double-click to rename), and Now – drag it and the cranes and the load move.
+  Drag a crane's phase to touch the lift up by hand; Check runs again.
+- A fourth crane is refused in words; a crane that is in another lift is named when you Propose.
+
+## 0.2.590 – 16 Dec 2026 – Slings round a part from a spreader: test tour, PC check and guide (task 0655d)
+
+- **8 Lifting plan**: the guide has a section **Slings round a part from a spreader** – the card *Beam + 2 slings round a part* (the spreader beam SB-10 with two web slings), Put on the load drawing the slings and the spreader, Hang on the hook; the test tour and the PC check show it.
+
+## 0.2.589 – 16 Dec 2026 – Your own sling colours and sizes – the table window (task 0657c)
+
+- **Fresing Settings > General > Sling colours and sizes**: pick which sling table is in use (Automatic = your company's, then your department's, then your own, else the EN 1492 colour code) and press **Edit…**.
+- **Sling colours and sizes…** is a window where you make the table: per round and web sling the WLL, colour (an EN name, a #RRGGBB code or the colour wheel), width, thickness, eye and tracer stripes, a **Default** row for new slings, and the lengths you keep. **Start from EN 1492** gives you a copy to change. A wrong row is marked and says why; a colour that is not EN's for that WLL gets a warning.
+- **Save to** Company, Department or Mine writes the table as a file in your Lifting equipment folder (every save raises its version); a folder you cannot write to says so. Slings already in a project keep the colours they were given.
+
+## 0.2.588 – 16 Dec 2026 – The bend and the pull along the whole cable (task 0532d)
+
+- **4 Motion > Cables and paths, fold Along the cable**: every place along a cable in order – the turns still on its
+  carousel or drum, each sheave, roller and chute, each tensioner, where it leaves the chute and the touch-down – with
+  the bend radius there and, for a cable into the sea, the pull in kN (a tensioner also says what it holds). A bend
+  under the cable's Min. bend (MBR) turns its row red.
+- The first row names the tightest bend over the whole built animation; **Go to frame** jumps to it and the eye draws
+  a red ring round that place in the 3D view.
+- The warning names the tightest bend first, then the others under the MBR in one "also at …" line, in order along
+  the cable. The carousel's or drum's inner turns are checked too. Build is never refused.
+- **Labels** can show the pull and the bend while the video plays: {start}, {grip1} … {grip4}, {held1} … {held4},
+  {chute}, {bend}, {bendat} – in your units.
+- **5 Scene & Render, the cut-away behind the stern: Keep the touch-down in view** (on by itself) grows the box
+  sideways and aft until the camera sees the hanging cable and the touch-down – at Build for the animation's camera,
+  with **Fit to the camera** for the camera now. A camera too low to look through it is said in a line under the tick.
+- A new cable's own joint sits on the model the cable starts on, at the cable's start, and its arrow reads the metres
+  paid out.
+- The Lay vessel lesson has a last step: the bend and the pull along the cable, with a larger Min. bend tried out.
+
+## 0.2.587 – 16 Dec 2026 – Missing entries and tour stops filled in (task 0727)
+
+- Fresing > Learn: the travel check, ambientCG, Blendkit and the trail lines of an exploded view now have their own test-tour stops, and "Save changes before closing?" is in the function list and the user guide.
+- The function list keeps its order and short titles in step by itself; the user guide's contents list fits one screen again.
+
+## 0.2.586 – 16 Dec 2026 – Your company's sling sizes in the Lifting gear window (task 0657b)
+
+- **Lifting gear window**: a selected round or web sling has a **Size** and a **Length** row – the sizes and lengths of
+  your company's sling table (a table in your Lifting equipment folders; else the EN 1492 colour code). The sling takes
+  the table's colour, width and thickness; a length that is not in your list can be typed and is marked "not in your
+  list". A grey line says where the sling's colour comes from.
+- A round or web sling from the gear strip or a card starts at your table's Default row (2 t when it marks none).
+- The project keeps each sling's colour and size: it looks the same on a PC without your company folder. When your
+  company saves a newer version of its table, the window says what changed – **Use the new one** takes it (Ctrl+Z
+  takes it back).
+- The printed plan's gear list names the table of a sling from it ("Round sling, blue – Example Lifting Ltd slings").
+- A web sling hung straight on a load is drawn in its colour as a textile sling (it was drawn as a steel chain); round
+  slings hung straight use the same shade of their colour as everywhere else.
+- **8 Lifting plan**: sling tables are listed under "Sling colours and sizes", not under "Your own equipment".
+
+## 0.2.585 – 16 Dec 2026 – A PIN on the Client view (task 0733)
+
+- **Workspace > Client view with a PIN…**: hand your laptop to a customer with four digits that Fresing > Unlock… asks for. A wrong PIN keeps the Client view; five wrong tries in a row wait 30 seconds. The PIN keeps a visitor in the Client view – it protects no data – and lives only while the app runs, so a forgotten PIN never locks you out of your own work. **Client view** from the list still locks with one click and asks nothing.
+
+## 0.2.584 – 16 Dec 2026 – 3D page: big models turn smoothly (task 0734)
+
+- **Web 3D page**: a big model (600 parts and more) is drawn in a few hundred batches instead of one or two draw calls
+  per part. The invented 25,000-part test ship: **278 draw calls a picture instead of 47,680**, and the processor's
+  time for one picture 143 → 91 ms on the 4-core test machine without a graphics card (its turning speed there is set
+  by drawing the triangles in software; on a PC with a graphics card the draw calls were the cost). Chrome's memory on
+  that page stays the same (1.17–1.21 GB, was 1.24 GB); the page file does not grow. Small pages (below 600 parts) and
+  pages drawn without a graphics card are drawn as before.
+- Clicking a part and its card, hover, Measure, Slice and its cut faces, Fade the rest, Motions sliders, exploded views,
+  the Film, baked light, shadows and every quality level work as before and look the same (compared pixel by pixel).
+- **PC check > Heavy**: new line "Big machine: the web 3D page turns" – the big machine's page turned for 8 s in Edge
+  or Chrome with your graphics card, merged and with every part by itself: pictures a second, draw calls and the
+  processor's time for one picture.
+
+## 0.2.583 – 16 Dec 2026 – Clearer words for doors, the sea and the workshop check (task 0726)
+
+- The Hinges and Opens to tooltips of a door are right with Other side ticked and say where a wide-open leaf stops.
+- The workshop's problems line now says when a column section is not known or the roof lights are wider than their slope allows.
+
+## 0.2.582 – 16 Dec 2026 – Units, round 2: queued renders, feet + inches (task 0705)
+
+- **Render queue**: a queued picture or video now uses your units – a measurement label set to *As my units* showed
+  "1.61 m" in a queued video while your screen said 5′ 3 3/8″.
+- **Imperial**: distances are shown in feet + inches (5′ 3 3/8″); plain feet with decimals and plain inches are both
+  choices under Fresing Settings > Units > Distances. A saved Imperial choice moves to feet + inches by itself.
+- **Typing a mass**: "ton" and "tons" are refused with a line asking for t (tonne) or sh tn (US short ton).
+- **Small numbers** of mass, force, speed, volume … keep two digits that count ("0.012 kN" instead of "0.0 kN").
+- **Lifting plan**: tonnes-force read "tf", every number of an "(x, y)" place and an "a × b" size is converted, a pull
+  or a reaction shows as a force; its rows in feet + inches no longer read "ft" twice. The make dialog's lists in feet
+  + inches read back exactly.
+- **3D page**: the unit buttons are named m, ft and ft+in.
+- **Screens**: a screen's size follows your units ("11.9 × 6.7 in").
+- **Units for outputs** is one undo step. The plan sheet (PDF) and drawings (DXF) print the feet and inch marks
+  (they printed "?").
+- Two sea tooltips name feet beside metres.
+
+## 0.2.581 – 16 Dec 2026 – Pick from list (Alt+click) (task 0553c)
+
+- **3D view**: Alt+click a part opens a small list by the pointer – its levels, from the whole model down to the part,
+  and the parts behind it, front to back. Rest the pointer on a row to see its parts light up; click a row to pick it
+  (a part behind is picked alone). Esc or a click outside closes it. Also in the right-click menu: **Pick from list…**.
+
+## 0.2.580 – 16 Dec 2026 – Workshop: the doors age with the hall, no truck lane under the machine, a corner moved faster (task 0725)
+
+- **Surroundings maker – Workshop, 8 Building – Weather**: New, Used and Old now reach the doors too – roller and
+  sectional doors, gates and steel doors (leaves, frames, slats, panels) –, also a door you add later. Before, the doors
+  stayed as new whatever the hall's weather.
+- **7 The machine – Place the machine**: the floor's worn truck lanes keep clear of where the machine stands. When you
+  put it down, the aisle moves beside the machine where the room has space, and ends before it where not; no tyre marks
+  run under it. The floor follows once, at the click – not while the machine follows the mouse.
+- **Moving a corner of the workshop is quicker on big projects**: the floor's wear picture is now one picture written in
+  place, packed into the project when you save it. Measured on the 4-core web machine: 1.5 → 0.6 s with a 25,000-part
+  model, 6.4 → 2.2 s with a 100,000-part model. The floor looks exactly as sharp as before.
+
+## 0.2.579 – 16 Dec 2026 – The 3D view no longer goes blank (task 0747)
+
+- **The 3D view went blank and every wheel tick showed an error** ("matrix does not have an inverse"): zooming back
+  out from very close to a wall set the view's near clip to 0.01 mm, and some 240 m out the view could no longer be
+  worked out. The near clip now grows with the distance you look from (at 500 m about 2 mm), so this does not happen.
+- **A lost view puts itself right**: one wheel tick, a middle-mouse drag or Home brings it back – the line at the
+  bottom says "The view was lost: …". When even its place was lost, the view shows everything again.
+- **Show the whole model without a model** shows the workshop or terrain you made (with no model it showed one door).
+- Never an error box from the mouse over a 3D view: a view that cannot give a ray is left to Blender.
+
+## 0.2.578 – 16 Dec 2026 – Workshop: saw-tooth roof, roof steel, mezzanines and floor markings on the page (task 0624b)
+
+- **Surroundings maker > Workshop > More, 3 Rooms**: a room's roof can be **Saw-tooth** – its **Teeth**, **Glass
+  angle** and **Glass faces the other way**; clear glass lets the daylight in. **Roof steel**: none, **Rafters** or
+  **Trusses** under the roof (Full detail). A new workshop starts with rafters under a sloped roof and trusses under a
+  flat roof wider than 15 m.
+- **7 Mezzanines** (new step): **Add along a wall** puts a mezzanine with a stair against the room's back or front wall,
+  as high as the roof leaves head room for. Pick one to change its length, depth, deck height, turn, place and rails;
+  its stairs are listed under it – edge, place, width, which way it runs, **Add stair**, **Remove stair**. A line under
+  it says whether it fits or what is wrong.
+- **8 Floor markings** (new step): every walkway, line, zone or hatched area on the floor is listed; pick one to change
+  its kind, widths and colour (yellow or white), or remove it.
+- The steps after them are now **9 The machine** and **10 Building**. Every change is one Ctrl+Z.
+- A wrong roof angle was said in the wrong unit ("343.8°" for 6°); it is said in degrees again.
+
+## 0.2.577 – 16 Dec 2026 – Surroundings first, the machine later (task 0746)
+
+- **Surroundings maker without a model**: a workshop made in an empty project now stands round the middle of the
+  world, so a model imported later lands inside it. After that first import the message says which room it stands in,
+  or to use **Place the machine** when it is outside.
+- **A terrain without a model** has no pad yet; the first machine you import gets its level pad by itself (one Ctrl+Z
+  takes the machine and the pad away). The pad line says what is true: no pad yet, on its pad, or moved off it.
+- **The side panel agrees with itself**: **1 Import** counts machines only ("no model yet" – the workshop's doors and
+  cranes are not counted). The doors and cranes light up **4 Motion** and **6 Animation**; any place lights up
+  **5 Scene & Render** and **7 Render queue**; **2 Structure**, **3 Looks** and **8 Lifting plan** wait for a machine.
+- **Make > Picture**, **Animation** and **Queue** render the place alone, the camera framing the workshop or the ground.
+  Product video, turntable, 3D page, instructions and exploded views still need a machine.
+
+## 0.2.576 – 16 Dec 2026 – Workshops in Add model from project (task 0625c)
+
+- **1 Import > Add model from project…**: **Saved workshops** – the workshops saved in your Surroundings folders, each
+  with a small picture from above and its badge (Mine, Department, Company) – are listed under the recent projects;
+  tick one and click **Add**.
+- A picked project that has a workshop shows a row **Workshop · 2 rooms · 40.0 × 22.0 m …** under its models. Tick it
+  alone or with a model: both come in together, in one Ctrl+Z step. A project with only a workshop is listed too.
+- **Beside what is there** puts a workshop round the machine; off, it keeps its own place. When this project has a
+  workshop already, choose **Replace it** or **Add to it** above Add. The machine never moves.
+
+## 0.2.575 – 16 Dec 2026 – A multi-crane lift on the web 3D page (task 0613a)
+
+- **Web 3D page – a multi-crane lift**: the lift's one slider in Motions now moves both cranes, both hook blocks and
+  the load exactly as in the app (every part within 0.5 mm). The load (a load box), the head and block sheaves and the
+  hoist drums are on the page now, and the page holds each crane's share of the load for the share bars (the bars
+  themselves follow in the next update).
+- **Web 3D page – every library crane**: a joint that follows another (the hook swing that keeps the hook plumb while
+  the boom luffs) is now worked out on the page from its leader, as in the app. Before, a hook block could hang up to
+  0.33 m off on the page when the boom was luffed and telescoped at once.
+
+## 0.2.574 – 16 Dec 2026 – Ctrl+Z after every button that changes the project (task 0722)
+
+- **Undo**: 19 buttons that changed the project without an undo step now have one – among them Re-bake, Bake coolant,
+  Make / Delete the fine sea, Start the time estimate, Learn's View and Show me, Save the toolpath as…, the Toolbox's Start, Export / Use a profile and the Search window's buttons; a lesson that stops half way and a stopped re-bake push a step too.
+  Ctrl+Z after them goes back one step and Blender keeps running.
+- **Lifting gear**: in a project whose gear canvas names a load that is no longer there, one Ctrl+Z is one step again
+  (it took up to 6).
+- A new automatic check reads every button and fails when one changes the project without an undo step.
+
 ## 0.2.573 – 16 Dec 2026 – Company sling tables – the groundwork (task 0657a)
 
 - **Lifting gear**: a sling between two colour steps (for example 2.5 t) is drawn in its step's colour – green – in the

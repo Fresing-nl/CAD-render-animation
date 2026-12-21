@@ -76,6 +76,9 @@ t0 = time.perf_counter()
 assert bpy.ops.fresing.import_step(filepath=lay, quality="draft") == {"FINISHED"}
 res["import_lay_s"] = round(time.perf_counter() - t0, 1)
 root = next(o for o in sc.objects if o.parent is None and o.name not in roots_before and o.get(build.PROP_NAME) == "LAY LINE")
+shift = float(os.environ.get("RUN_BIG_SHIFT", "0") or 0)   # task 0532d: the lay line set aside (m along x) – the
+if shift:                                                 # cut check (newer than the study) finds the big model's
+    root.location.x += shift                              # columns in the cable's way where it lands at its CAD place
 L.update()
 prs0 = cProfile.Profile()
 if PROFILE:

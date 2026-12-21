@@ -401,11 +401,94 @@ def apply(ob, part_name: str, part: "W.Part", ctx: "WL.Context", age: str = "use
     return bool(new)
 
 
+def door_pieces(scene) -> list:
+    """Task 0725: the mesh objects of the workshop's doors (``maker_doors``: models of their own – leaves, frames,
+    slats, curtains), found through the doors' own collection."""
+    from . import maker_doors
+    col = maker_doors.collection(scene, make=False)
+    if col is None:
+        return []
+    return [ob for ob in col.objects if ob.type == "MESH" and ob.data is not None and maker_doors.KEY_TAG in ob]
+
+
+def _keys_of(me) -> list:
+    import json
+    from . import maker_workshop as MW
+    try:
+        return [tuple(k) for k in json.loads(me.get(MW.FACE_KEYS, "") or "[]")]
+    except (TypeError, ValueError):
+        return []
+
+
+def dress(ob, age: str) -> bool:
+    """Task 0725 (0666 B 0621a-1 / -2): a door piece in the weather ``age`` – each face the look of its (kind, choice)
+    as ``maker_workshop.write_mesh`` stored them (``FACE_KEYS``, ``FACE_KEY``), at this weather. A face the user gave
+    a material of their own keeps it. True when a slot had to be added."""
+    from . import maker_workshop as MW
+    me = ob.data
+    n = len(me.polygons)
+    keys = _keys_of(me)
+    att = me.attributes.get(MW.FACE_KEY)
+    if not n or not keys or att is None or att.domain != "FACE":
+        return False
+    k = np.empty(n, np.int32)
+    att.data.foreach_get("value", k)
+    if k.min() < 0 or k.max() >= len(keys):
+        return False
+    want = [material(WL.resolve(kind, choice), age) if kind in W.KIND_INDEX and ours(choice) else None
+            for kind, choice in keys]
+    have = list(me.materials)
+    new = [m for m in dict.fromkeys(w for w in want if w is not None) if m not in have]
+    for m in new:
+        me.materials.append(m)
+    index = {}
+    for i, m in enumerate(me.materials):
+        index.setdefault(m, i)
+    cur = np.empty(n, np.int32)
+    me.polygons.foreach_get("material_index", cur)
+    mats = list(me.materials)
+    foreign = np.asarray([not _ours_or_stand_in(m) for m in mats] or [False], bool)
+    target = np.asarray([index[w] if w is not None else -1 for w in want], np.int32)[k]
+    target = np.where((target < 0) | foreign[np.clip(cur, 0, max(len(mats) - 1, 0))], cur, target)
+    if not np.array_equal(cur, target):
+        me.polygons.foreach_set("material_index", target)
+        me.update()
+    return bool(new)
+
+
+def _worn(ob, age: str) -> bool:
+    """True when a face of ``ob`` wears a look of ours in another weather than ``age``."""
+    me = ob.data
+    mats = list(me.materials)
+    if not mats:
+        return False
+    if not any(m is not None and "fr_ws_key" in m and m.get("fr_ws_age") != age for m in mats):
+        return False
+    mi = np.empty(len(me.polygons), np.int32)
+    me.polygons.foreach_get("material_index", mi)
+    used = set(np.clip(mi, 0, len(mats) - 1).tolist())
+    return any(mats[i] is not None and "fr_ws_key" in mats[i] and mats[i].get("fr_ws_age") != age for i in used)
+
+
+def doors_follow(scene, age: str) -> int:
+    """Task 0725: every door of the workshop in its weather – also a door made later (the hook runs after every
+    build). Only a piece that wears another weather is touched. Returns how many pieces changed."""
+    n = 0
+    for ob in door_pieces(scene):
+        if _worn(ob, age):
+            dress(ob, age)
+            n += 1
+    return n
+
+
 def after(scene, ws, names) -> None:
-    """``maker_workshop.AFTER``'s hook: the parts just made get the looks of their places (and the weather)."""
+    """``maker_workshop.AFTER``'s hook: the parts just made get the looks of their places (and the weather); the
+    doors follow the weather (task 0725)."""
     import time
     from . import maker_workshop as MW
     t0 = time.perf_counter()
+    if ws is not None:
+        doors_follow(scene, ws.weather if ws.weather in AGE else "used")
     obs = MW.objects(scene)
     names = set(names) & set(obs)
     if not names or ws is None:

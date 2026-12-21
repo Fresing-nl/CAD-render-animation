@@ -76,7 +76,7 @@ FACETS = {
     "fine": {"cap_mm": 0.2, "small_mm": 200.0, "small_gap": 0.1, "small_ang": 0.39, "tube_gap": 0.08},
 }
 
-CACHE_VERSION = 11         # 3: axes of round faces (joint picking), instance names; 4: CAD material names;
+CACHE_VERSION = 13         # 3: axes of round faces (joint picking), instance names; 4: CAD material names;
                            # 5: triangle range of every face (f<mesh>), appearance names of face colours;
                            # 6: facets by size (FACETS): capped in mm for big parts, fewer for small ones;
                            # 7: spheres have an axis too (task 0318: domed caps, carbon on a cup);
@@ -85,6 +85,10 @@ CACHE_VERSION = 11         # 3: axes of round faces (joint picking), instance na
                            # 9: long cables and hoses meshed by their own rule (task 0325, tube_mesh.py)
                            # 10: a colour set on an assembly occurrence wins over the parts' own inside it (task 0340)
                            # 11: every round face keeps its own radius (``axis_radii``, task 0608)
+                           # 12: a body's colour reaches its faces, inside-out patches turned one way, parts without
+                           #     faces left out (task 0759)
+                           # 13: the body of every meshed face of a part of several bodies (``b<mesh>``) and the
+                           #     bodies' names (task 0760: a part split into its bodies, core/bodies.py)
 MM_TO_M = 0.001
 
 
@@ -112,7 +116,8 @@ def _occ():
     from OCP.BRep import BRep_Tool
     from OCP.BRepLib import BRepLib_ToolTriangulatedShape
     from OCP.TopExp import TopExp_Explorer
-    from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED, TopAbs_SOLID, TopAbs_EDGE
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
     from OCP.TopoDS import TopoDS
     from OCP.TopLoc import TopLoc_Location
     from OCP.Quantity import Quantity_Color, Quantity_TOC_sRGB
@@ -296,17 +301,45 @@ def _face_colour_list(occ, shape, face_cols):
     """Colour per face (by position in _faces order), None for faces without their own colour.
 
     Returns None when the part has no individually coloured faces (the usual case)."""
+    return _face_colours_of(occ, shape, face_cols)[0]
+
+
+def _face_colours_of(occ, shape, face_cols):
+    """(colour per face or None, the body colour every face has or None) – task 0759.
+
+    ``face_cols``: (sub-shape, colour) from ``_face_colors`` – single faces, and bodies: a solid, a shell, a compound
+    of a part of several bodies (one STYLED_ITEM per body; SolidWorks, Creo, Inventor write them so). A body's colour
+    goes to its faces, a face's own colour wins over its body's, a smaller body's over the one round it (a shell's over
+    its solid's). When every face has the SAME colour and all of it came from bodies, the part is one coloured part:
+    (None, that colour) – no face list. Bodies of different colours: (the list, ``BODIES``); faces painted on a part
+    whose bodies have no colour: (the list, None) as before; no such colours at all: (None, None)."""
     if not face_cols:
-        return None
-    out = []
-    for face in _faces(occ, shape):
-        colr = None
-        for sub_shape, c in face_cols:
-            if sub_shape.IsSame(face):
-                colr = c
-                break
-        out.append(colr)
-    return out if any(c is not None for c in out) else None
+        return None, None
+    flist = list(_faces(occ, shape))
+    where: dict = {}
+    for i, f in enumerate(flist):
+        where.setdefault(hash(f), []).append(i)
+    out: list = [None] * len(flist)
+    rank = [-1] * len(flist)
+    face_rank = int(occ["TopAbs_FACE"])
+    for sub_shape, c in face_cols:
+        try:
+            r = int(sub_shape.ShapeType())          # COMPOUND 0 … SOLID 2, SHELL 3, FACE 4: the smaller, the later
+        except Exception:
+            continue
+        targets = (sub_shape,) if r == face_rank else _faces(occ, sub_shape)
+        for f in targets:
+            for i in where.get(hash(f), ()):
+                if r > rank[i] and flist[i].IsSame(f):      # equal rank: the first one stays (as before)
+                    out[i], rank[i] = c, r
+    if not any(c is not None for c in out):
+        return None, None
+    if face_rank not in rank and all(c is not None for c in out) and len(set(out)) == 1:
+        return None, out[0]
+    return out, (BODIES if any(0 <= r < face_rank for r in rank) else None)
+
+
+BODIES = "bodies"            # task 0759: ``_face_colours_of``'s second answer for a part coloured body by body
 
 
 def _trsf_arrays(trsf):
@@ -449,9 +482,130 @@ def mesh_params(lin_rel: float, ang: float, size_mm: float, facets: dict | None,
     return lin_rel, True, ang
 
 
+EDGE_ROUND_MM = 0.01      # task 0759: two faces' edges meet where their points agree to this
+
+
+def _open_sides(occ, shape):
+    """Task 0759: how the faces outside any solid (loose patches, open and closed shells) lie against each other.
+
+    Returns None when every face is in a solid (the usual case: nothing to look at). Else {face number: (group, side)}:
+    faces that meet along an edge are one group; a face whose edge runs the SAME way as its neighbour's on that edge
+    points the other way (side 1 against its group's side 0). Edges are matched by their points (``EDGE_ROUND_MM``),
+    so patches that only touch (each with its own edges – a converted file) count as meeting. An edge used by more than
+    two faces, or a group that cannot be put one way (a Moebius strip) is left as it is. Also returns {group: closed}."""
+    if not occ["TopExp_Explorer"](shape, occ["TopAbs_FACE"], occ["TopAbs_SOLID"]).More():
+        return None
+    flist = list(_faces(occ, shape))
+    where: dict = {}
+    for i, f in enumerate(flist):
+        where.setdefault(hash(f), []).append(i)
+    open_no = []
+    exp = occ["TopExp_Explorer"](shape, occ["TopAbs_FACE"], occ["TopAbs_SOLID"])
+    to_face = getattr(occ["TopoDS"], "Face", None) or getattr(occ["TopoDS"], "Face_s")
+    to_edge = getattr(occ["TopoDS"], "Edge", None) or getattr(occ["TopoDS"], "Edge_s")
+    while exp.More():
+        f = to_face(exp.Current())
+        exp.Next()
+        for i in where.get(hash(f), ()):
+            if flist[i].IsSame(f) and flist[i].Orientation() == f.Orientation():
+                open_no.append(i)
+                break
+    BRep_Tool = occ["BRep_Tool"]
+    REVERSED = occ["TopAbs_REVERSED"]
+
+    def key_of(p):
+        return (round(p.X() / EDGE_ROUND_MM), round(p.Y() / EDGE_ROUND_MM), round(p.Z() / EDGE_ROUND_MM))
+    uses: dict = {}                                     # edge key -> [(face number, runs forward)]
+    for i in dict.fromkeys(open_no):
+        ex = occ["TopExp_Explorer"](flist[i], occ["TopAbs_EDGE"])
+        seen = set()
+        while ex.More():
+            e = to_edge(ex.Current())
+            ex.Next()
+            try:
+                if BRep_Tool.Degenerated_s(e):
+                    continue
+                c = occ["BRepAdaptor_Curve"](e)
+                u0, u1 = c.FirstParameter(), c.LastParameter()
+                a, b = key_of(c.Value(u0 + (u1 - u0) / 3.0)), key_of(c.Value(u0 + 2.0 * (u1 - u0) / 3.0))
+            except Exception:
+                continue
+            if a == b:
+                continue
+            if e.Orientation() == REVERSED:
+                a, b = b, a
+            k = (a, b) if a < b else (b, a)
+            if (k, a < b) in seen:                     # a seam: the face's own edge twice
+                continue
+            seen.add((k, a < b))
+            uses.setdefault(k, []).append((i, a < b))
+    links: dict = {}
+    open_edge: set = set()
+    for k, us in uses.items():
+        faces_ = {u[0] for u in us}
+        if len(us) == 2 and len(faces_) == 2:
+            (f1, d1), (f2, d2) = us
+            flip = 1 if d1 == d2 else 0              # the same way along their edge: they point opposite ways
+            links.setdefault(f1, []).append((f2, flip))
+            links.setdefault(f2, []).append((f1, flip))
+        elif len(us) == 1:
+            open_edge.add(us[0][0])
+    side: dict = {}
+    closed: dict = {}
+    group = 0
+    for start in dict.fromkeys(open_no):
+        if start in side:
+            continue
+        side[start] = (group, 0)
+        stack, ok, members = [start], True, [start]
+        while stack:
+            f = stack.pop()
+            for g, flip in links.get(f, ()):
+                want = side[f][1] ^ flip
+                if g not in side:
+                    side[g] = (group, want)
+                    members.append(g)
+                    stack.append(g)
+                elif side[g][1] != want:
+                    ok = False
+        if not ok:                                      # cannot be put one way: leave it as it is
+            for f in members:
+                side[f] = (group, 0)
+        closed[group] = ok and not any(f in open_edge for f in members)
+        group += 1
+    return side, closed
+
+
+def _turn_faces(sides, closed, face_k: dict, pts_mm: list, tris_local: list) -> set:
+    """Task 0759: which faces to turn so each group of loose faces points one way – a closed group outwards (its
+    volume positive), an open sheet the way most of its area points already (a sheet that is one way stays as it is).
+    ``face_k``: face number -> index into ``pts_mm`` / ``tris_local`` (that face's points in mm, its triangles)."""
+    area: dict = {}
+    vol: dict = {}
+    for f, (g, s) in sides.items():
+        k = face_k.get(f)
+        if k is None:
+            continue
+        p, t = pts_mm[k], tris_local[k]
+        if not len(t):
+            continue
+        v0, v1, v2 = p[t[:, 0]], p[t[:, 1]], p[t[:, 2]]
+        cr = np.cross(v1 - v0, v2 - v0)
+        area[(g, s)] = area.get((g, s), 0.0) + float(np.linalg.norm(cr, axis=1).sum()) * 0.5
+        vol[(g, s)] = vol.get((g, s), 0.0) + float(np.einsum("ij,ij->i", v0, cr).sum()) / 6.0
+    turn_side: dict = {}
+    for g, is_closed in closed.items():
+        if is_closed:
+            v = vol.get((g, 0), 0.0) - vol.get((g, 1), 0.0)     # side 1 turned
+            turn_side[g] = 1 if v >= 0 else 0
+        elif area.get((g, 1), 0.0) > 0.0:
+            turn_side[g] = 1 if area.get((g, 1), 0.0) <= area.get((g, 0), 0.0) else 0
+    return {f for f, (g, s) in sides.items() if turn_side.get(g) == s}
+
+
 def _mesh_shape(occ, shape, lin_rel, ang, face_colours=None, already_meshed=False, axes: _Axes | None = None,
                 bulk: bool = True, face_starts: list | None = None, facets: dict | None = None,
-                standard: bool = False):
+                standard: bool = False, turned: list | None = None, face_nos: list | None = None):
     """Tessellate one part. Returns (positions, normals, triangles, tri_color_idx, colours).
 
     ``face_colours``: from _face_colour_list (a colour or None per face), or None.
@@ -459,7 +613,10 @@ def _mesh_shape(occ, shape, lin_rel, ang, face_colours=None, already_meshed=Fals
     ``face_starts``: filled with the first triangle of every meshed face, plus the total at the
     end (the triangles of a face are one block): picking a whole CAD face with a click.
     ``facets``: FACETS[quality] – deflection by the part's size (task 0074); None: relative only.
-    ``standard``: a bolt, nut, washer … (``is_standard_part``): fewer segments when small."""
+    ``standard``: a bolt, nut, washer … (``is_standard_part``): fewer segments when small.
+    ``turned``: filled with the face numbers turned round (task 0759: loose patches put one way, ``_open_sides``).
+    ``face_nos``: filled with the face number (``_faces`` order) of every meshed face, in the order of ``face_starts``
+    (task 0760: a face's body)."""
     pre = None                                             # task 0325: a long cable / hose, meshed by its own rule
     if not already_meshed and facets and facets.get("tube_gap"):
         pre = tube_mesh.plan(shape, facets["tube_gap"])
@@ -491,6 +648,14 @@ def _mesh_shape(occ, shape, lin_rel, ang, face_colours=None, already_meshed=Fals
                 pass
         faces.append((face_no, face, loc, tri))
     records = _bulk_triangulations(occ, [(f, t) for _n, f, _l, t in faces]) if bulk and pre is None else None
+    loose = None
+    if pre is None:
+        try:
+            loose = _open_sides(occ, shape)            # task 0759: loose patches – which point which way
+        except Exception:
+            loose = None
+    face_k: dict = {}
+    local_t: list = []
     for k, (face_no, face, loc, tri) in enumerate(faces):
         reversed_ = face.Orientation() == REVERSED
         if tri is None:                                    # meshed by tube_mesh (points and normals the surface's own)
@@ -549,6 +714,11 @@ def _mesh_shape(occ, shape, lin_rel, ang, face_colours=None, already_meshed=Fals
                 axes.add(fa[0], fa[1], fa[2], tri_offset, n_tris)
         if face_starts is not None:
             face_starts.append(tri_offset)
+        if face_nos is not None:
+            face_nos.append(face_no)
+        if loose is not None:
+            face_k[face_no] = len(positions)
+            local_t.append(t)
         positions.append(pts)
         normals.append(nrm)
         tris.append(t + offset)
@@ -557,6 +727,14 @@ def _mesh_shape(occ, shape, lin_rel, ang, face_colours=None, already_meshed=Fals
         tri_offset += n_tris
     if face_starts is not None:
         face_starts.append(tri_offset)
+    if loose is not None and positions:
+        for f in _turn_faces(loose[0], loose[1], face_k, positions, local_t):
+            k = face_k.get(f)
+            if k is not None:                          # turned: its triangles the other way round, its normals too
+                tris[k] = tris[k][:, (0, 2, 1)]
+                normals[k] = -normals[k]
+                if turned is not None:
+                    turned.append(f)
     if not positions:
         return None
     pos = np.concatenate(positions) * MM_TO_M
@@ -691,7 +869,7 @@ def _exit_with_parent(parent_pid: int) -> None:
 def _mesh_job(occ, mid: int, blob: bytes, face_colours, lin_rel: float, ang: float, facets: dict | None = None,
               standard: bool = False, simple=None):
     """Mesh one part sent as binary BRep. Returns (mid, result, axes, axis_faces, error, face starts, seconds,
-    axis radii).
+    axis radii, face numbers of the meshed faces).
     ``simple``: (kind, d mm) of a fastener the import settings make simple (task 0342), else None."""
     t0 = time.perf_counter()
     if os.environ.get("FRESING_TEST_CRASH_PART") == str(mid):
@@ -703,12 +881,13 @@ def _mesh_job(occ, mid: int, blob: bytes, face_colours, lin_rel: float, ang: flo
         occ["BinTools"].Read_s(shape, io.BytesIO(blob))
         axes = _Axes()
         starts: list = []
+        nos: list = []
         res = _mesh_shape(occ, shape, lin_rel, ang, face_colours, axes=axes, face_starts=starts, facets=facets,
-                          standard=standard)
+                          standard=standard, face_nos=nos)
         res, ax, af, starts, ar = simplify(res, axes.axes, axes.faces, starts, simple, axes.radii)
     except Exception as exc:
-        return mid, None, [], [], str(exc) or exc.__class__.__name__, [], time.perf_counter() - t0, []
-    return mid, res, ax, af, None, starts, time.perf_counter() - t0, ar
+        return mid, None, [], [], str(exc) or exc.__class__.__name__, [], time.perf_counter() - t0, [], []
+    return mid, res, ax, af, None, starts, time.perf_counter() - t0, ar, nos
 
 
 def simplify(res, axes: list, axis_faces: list, starts: list, simple, radii: list | None = None):
@@ -1002,7 +1181,12 @@ def _take_old(old, key: str):
         ar = [float(v) for v in meta.get("axis_radii") or []]
         if len(ar) != len(af) // 3:
             return None
-        return (pos, nrm, tri, tcol, palette), list(meta.get("axes") or []), af, starts, ar
+        bodies = None                                # task 0760: the body of each meshed face
+        if f"b{omid}" in arrays.files:
+            bodies = [int(v) for v in arrays[f"b{omid}"]]
+            if len(bodies) != len(starts) - 1:
+                return None
+        return (pos, nrm, tri, tcol, palette), list(meta.get("axes") or []), af, starts, ar, bodies
     except Exception:
         return None
 
@@ -1048,10 +1232,90 @@ def _simple_info(name: str):
     return info.kind, simple_fasteners.size_of(info.size)
 
 
-def _leave_out(occ, nodes: list, mesh_labels: list, mesh_names: list, leave: dict):
+def _most_area(arrays: dict, mid: int, n: int) -> int:
+    """The palette entry (0 … n - 1) that covers the most surface of mesh ``mid`` (task 0759)."""
+    p, t, c = arrays[f"p{mid}"], arrays[f"t{mid}"], arrays[f"c{mid}"]
+    a = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1)
+    keep = c >= 0
+    return int(np.bincount(c[keep], weights=a[keep], minlength=n).argmax())
+
+
+def _bodies_of(occ, shape):
+    """Task 0760: (body number per face in ``_faces`` order, solids) of a part of several bodies – each solid a body,
+    the faces outside every solid (loose surfaces) together one more body numbered ``solids`` – or None for a part of
+    one body (one solid alone, or no solid at all: a surface model stays one part)."""
+    try:
+        exp = occ["TopExp_Explorer"](shape, occ["TopAbs_SOLID"])
+        solids = []
+        while exp.More():
+            solids.append(exp.Current())
+            exp.Next()
+        if not solids:
+            return None
+        loose = occ["TopExp_Explorer"](shape, occ["TopAbs_FACE"], occ["TopAbs_SOLID"]).More()
+        if len(solids) < 2 and not loose:
+            return None
+        flist = list(_faces(occ, shape))
+        where: dict = {}
+        for i, f in enumerate(flist):
+            where.setdefault(hash(f), []).append(i)
+        body = [len(solids)] * len(flist)            # loose until a solid claims it
+        for k, solid in enumerate(solids):
+            for f in _faces(occ, solid):
+                for i in where.get(hash(f), ()):
+                    if body[i] == len(solids) and flist[i].IsSame(f):
+                        body[i] = k
+        return body, solids
+    except Exception:                                # never let the count stop an import
+        return None
+
+
+def _body_names(occ, reader, shape, info) -> list:
+    """Task 0760: the name of each body in the file ('' where it has none – most writers leave a solid unnamed;
+    SolidWorks names it after its feature), then '' for the loose surfaces when there are any. Read from the reader's
+    own record of which STEP entity made which solid (only parts of several bodies, a few calls each)."""
+    body, solids = info
+    names = []
+    try:
+        tr = reader.Reader().WS().TransferReader()
+    except Exception:
+        tr = None
+    for solid in solids:
+        name = ""
+        if tr is not None:
+            for mode in (1, -1):
+                try:
+                    ent = tr.EntityFromShapeResult(solid, mode)
+                    if ent is not None and hasattr(ent, "Name"):
+                        name = (ent.Name().ToCString() or "").strip()
+                        break
+                except Exception:
+                    continue
+        names.append(name if name and name.lower() not in ("none", "nonamed") else "")
+    if any(b == len(solids) for b in body):
+        names.append("")
+    return names
+
+
+def _faceless(occ, mesh_labels: list) -> set:
+    """Task 0759: the unique parts whose shape has no face at all (only lines or points – a supplier's sketch, a
+    centre line): nothing to mesh or show."""
+    out = set()
+    for mid, label in enumerate(mesh_labels):
+        try:
+            shape = occ["XCAFDoc_ShapeTool"].GetShape_s(label)
+            if shape.IsNull() or not occ["TopExp_Explorer"](shape, occ["TopAbs_FACE"]).More():
+                out.add(mid)
+        except Exception:
+            continue
+    return out
+
+
+def _leave_out(occ, nodes: list, mesh_labels: list, mesh_names: list, leave: dict, faceless: set = frozenset()):
     """Drop what the import settings leave out, before meshing (task 0342). Reasons in order: an unticked
-    sub-assembly, a fastener (Leave out), a part smaller than ``min_mm`` (its own box's largest side). An assembly
-    with no part left is not made (one that had none in the file stays); uids stay the file's own.
+    sub-assembly, a fastener (Leave out), a part smaller than ``min_mm`` (its own box's largest side); task 0759: a
+    part with no faces (``faceless``: mesh numbers), whatever the settings. An assembly with no part left is not made
+    (one that had none in the file stays); uids stay the file's own.
 
     Returns (nodes, mesh labels, mesh names, left out [{uid, name, reason, size_mm}], unticked uids not in the file).
     Raises when nothing would be left."""
@@ -1068,6 +1332,9 @@ def _leave_out(occ, nodes: list, mesh_labels: list, mesh_names: list, leave: dic
             reason[i] = "subassembly"
             continue
         if n["kind"] != "part":
+            continue
+        if n["mesh"] in faceless:
+            reason[i] = "no_faces"
             continue
         if drop_fasteners:
             name = n["name"]
@@ -1099,6 +1366,8 @@ def _leave_out(occ, nodes: list, mesh_labels: list, mesh_names: list, leave: dic
     keep = [reason[i] is None and (keeps[i] or not has_part[i]) for i in range(len(nodes))]
     if not any(keeps[i] for i in range(len(nodes)) if nodes[i]["kind"] == "part") and \
             any(n["kind"] == "part" for n in nodes):
+        if all(reason[i] == "no_faces" for i in range(len(nodes)) if nodes[i]["kind"] == "part"):
+            raise RuntimeError("Nothing to show: every part in this file has only lines or points, no faces")
         raise RuntimeError("Every part was left out by the import settings: import it with fewer parts left out")
     new_index: dict = {}
     mesh_map: dict = {}
@@ -1299,12 +1568,17 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     left_out: list = []
     skip_not_found: list = []
     t_leave = time.time()
-    if leave:                                  # task 0342: dropped before anything is meshed
+    faceless = _faceless(occ, mesh_labels)     # task 0759: a part of only lines or points has nothing to show
+    if leave or faceless:                      # task 0342: dropped before anything is meshed
         nodes, mesh_labels, mesh_names, left_out, skip_not_found = _leave_out(occ, nodes, mesh_labels, mesh_names,
-                                                                             leave)
-        if left_out:
-            emit("structure", 29, f"{len(left_out)} part{'s' if len(left_out) != 1 else ''} left out by the import "
+                                                                             leave, faceless)
+        by_settings = sum(1 for r in left_out if r["reason"] != "no_faces")
+        if by_settings:
+            emit("structure", 29, f"{by_settings} part{'s' if by_settings != 1 else ''} left out by the import "
                                   "settings")
+        if len(left_out) > by_settings:
+            n = len(left_out) - by_settings
+            emit("warning", 29, f"{n} part{'s' if n != 1 else ''} with only lines or points (no faces) left out")
     t_leave = time.time() - t_leave
     n_parts = sum(1 for n in nodes if n["kind"] == "part")
     n_unique = len(mesh_labels)
@@ -1321,9 +1595,16 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     # so small parts (bolts) stay smooth next to big frames. With helper processes every
     # core meshes its own part; OpenCascade also uses all cores within a big part.
     shapes = [occ["XCAFDoc_ShapeTool"].GetShape_s(label) for label in mesh_labels]
-    face_colours = [_face_colour_list(occ, shapes[mid], _face_colors(occ, stool, ctool, label))
-                    for mid, label in enumerate(mesh_labels)]
+    face_colours, body_colour = [], []             # task 0759: bodies' colours reach their faces
+    for mid, label in enumerate(mesh_labels):
+        fc, bc = _face_colours_of(occ, shapes[mid], _face_colors(occ, stool, ctool, label))
+        face_colours.append(fc)
+        body_colour.append(bc)
     standard = [is_standard_part(mesh_names[mid]) for mid in range(len(mesh_labels))]
+    tb = time.time()
+    body_info = [_bodies_of(occ, shape) for shape in shapes]      # task 0760: parts of several bodies
+    face_body: list = [None] * len(mesh_labels)                    # the body of each meshed face (when several)
+    t_bodies = time.time() - tb
     simple = [_simple_info(mesh_names[mid]) if leave.get("fasteners") == "simple" and standard[mid] else None
               for mid in range(len(mesh_labels))]     # task 0342: fasteners made simple (meshed coarse first)
     simple_lin, simple_ang = QUALITY["draft"]
@@ -1360,8 +1641,10 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         for mid, key in enumerate(keys):
             got = _take_old(old, key) if key else None
             if got is not None:
-                res, ax, af, starts, ar = got
+                res, ax, af, starts, ar, old_bodies = got
                 results[mid] = (res, ax, af, None, starts, ar)
+                if old_bodies is not None and body_info[mid] is not None:
+                    face_body[mid] = old_bodies          # task 0760: already per meshed face
                 reused.add(mid)
                 blobs[mid] = None
         try:
@@ -1377,6 +1660,9 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     def store(reply) -> None:
         mid, res, ax, af, err = reply[:5]
         results[mid] = (res, ax, af, err, reply[5] if len(reply) > 5 else [], reply[7] if len(reply) > 7 else [])
+        if len(reply) > 8 and body_info[mid] is not None and not simple[mid]:     # task 0760: meshed faces' bodies
+            per_face = body_info[mid][0]
+            face_body[mid] = [per_face[f] if 0 <= f < len(per_face) else -1 for f in reply[8]]
         if len(reply) > 6:
             part_seconds.append(float(reply[6]))
         counter[0] += 1
@@ -1426,13 +1712,14 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
     for mid in pending:
         axes = _Axes()
         starts: list = []
+        nos: list = []
         tp = time.perf_counter()
         try:
             p_lin, p_ang, p_facets = params(mid)
             res = _mesh_shape(occ, shapes[mid], p_lin, p_ang, face_colours[mid], axes=axes, face_starts=starts,
-                              facets=p_facets, standard=standard[mid])
+                              facets=p_facets, standard=standard[mid], face_nos=nos)
             res, ax, af, starts, ar = simplify(res, axes.axes, axes.faces, starts, simple[mid], axes.radii)
-            store((mid, res, ax, af, None, starts, time.perf_counter() - tp, ar))
+            store((mid, res, ax, af, None, starts, time.perf_counter() - tp, ar, nos))
         except Exception as exc:  # keep going, report the part
             store((mid, None, [], [], str(exc), [], time.perf_counter() - tp))
 
@@ -1459,6 +1746,13 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
                     meta["palette_names"] = names        # appearance name of a face colour (Autodesk)
             if len(starts) >= 2 and starts[-1] == len(tri):
                 arrays[f"f{mid}"] = np.asarray(starts, dtype=np.int32)
+                fb = face_body[mid]
+                if fb is not None and len(fb) == len(starts) - 1 and len(set(fb)) >= 2 and min(fb) >= 0 \
+                        and not simple[mid]:             # task 0760: which body each face is on, and their names
+                    arrays[f"b{mid}"] = np.asarray(fb, dtype=np.int32)
+                    meta["bodies"] = _body_names(occ, reader, shapes[mid], body_info[mid])
+                    if len(meta["bodies"]) > len(body_info[mid][1]):
+                        meta["loose"] = len(body_info[mid][1])     # the loose surfaces: the last one
             meta["tris"] = int(len(tri))
             meta["palette"] = palette
             meta["bbox"] = [pos.min(axis=0).tolist(), pos.max(axis=0).tolist()]
@@ -1466,13 +1760,20 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         mesh_meta.append(meta)
     t_mesh = time.time() - t1
 
-    # part colour: own colour > dominant face colour > colour of an enclosing assembly
+    # part colour: a colour set on its occurrence > the colour all its bodies have (task 0759: a body's colour wins over
+    # the part's) > own colour > dominant face colour > colour of an enclosing assembly
     for node in nodes:
+        bc = body_colour[node["mesh"]] if node["kind"] == "part" else None
+        if bc is not None and bc != BODIES and node.get("occ_color") is None:
+            node["color"] = bc
         if node["kind"] == "part" and node["color"] is None:
             pal = mesh_meta[node["mesh"]]["palette"]
             key = f"c{node['mesh']}"
             if pal and key in arrays:
                 idx = arrays[key]
+                if bc == BODIES:                       # task 0759: the colour most of its surface has (not of its
+                    node["color"] = pal[_most_area(arrays, node["mesh"], len(pal))]   # triangles: round bolts)
+                    continue
                 idx = idx[idx >= 0]
                 if len(idx):
                     node["color"] = pal[int(np.bincount(idx).argmax())]
@@ -1530,6 +1831,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             "seconds_leave_out": round(t_leave, 2),
             "hidden_candidates": len(candidates),           # task 0341: the grid's; the app confirms them
             "seconds_hidden_grid": round(t_hidden, 2),
+            "seconds_bodies": round(t_bodies, 3),           # task 0760: counting each part's bodies
+            "parts_with_bodies": sum(1 for m in mesh_meta if m.get("bodies")),
             "hidden_cell_mm": hidden_numbers.get("cell_mm", 0.0),
             "seconds_total": round(time.time() - t0, 1),
         },

@@ -150,10 +150,13 @@ def _build_to_the_end(scene, lesson):
         assert lesson.state()["step"] > k or lesson.step() is None
 
 
-@pytest.mark.parametrize("lesson_id", ["crane", "mill", "weather", "lay"])
-def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesson_id):
+@pytest.mark.parametrize("lesson_id", ["crane", "mill", "weather", "lay", "winch", "film",
+                                       "drums", "tensioner", "into_sea", "ship_at_sea"])
+def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesson_id, tmp_path, monkeypatch):
     bpy = blender
     from fresing_render.blender import highlight, lesson
+    from fresing_render.core import practice
+    monkeypatch.setenv("FRESING_PRACTICE_DIR", str(tmp_path))     # task 0766: the practice path's ticks
     les = lesson.LESSONS[lesson_id]
     assert lesson.handlers_left() == [] and highlight.handlers_left() == []
     # View: the tour's recipe; every step's done is false before its do and true after
@@ -176,12 +179,15 @@ def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesso
     _show_me_to_the_end(bpy, sc, lesson)
     show = fingerprint(sc)
     lesson.stop(forget=True)
+    kept = practice.read(str(tmp_path))["done"]
+    assert kept[lesson_id]["mode"] == "SHOW" and not practice.ticked({"done": kept}, lesson_id)
     # Build it yourself with Do it for me
     sc = lesson.new_project(lesson_id)
     lesson.start(sc, lesson_id, "BUILD")
     _build_to_the_end(sc, lesson)
     build = fingerprint(sc)
     lesson.stop(forget=True)
+    assert practice.ticked(practice.read(str(tmp_path)), lesson_id), "the end of Build it yourself gives the tick"
     assert show == build
     if only_yours:                                             # the mill: View has no queued picture
         assert view["queue"] == [] and show["queue"] == [("STILL", "draft")]
@@ -302,3 +308,31 @@ def test_the_fresing_menu_draws_with_learn_under_the_test_tour(blender):
     menu = type("M", (), {"layout": _Layout(out)})()
     ui_topbar.TOPBAR_MT_fresing.draw(menu, blender.context)
     assert out[:4] == ["fresing.tour_take", "fresing.learn_lessons", "fresing.search", "fresing.whats_new"], out   # 0537c
+
+
+def test_a_hint_that_names_flip_points_at_flip(blender):
+    """Task 0766 (helper B): "click Flip" while the frame stayed on Add slide joint – the frame follows the hint."""
+    from fresing_render.blender import lesson
+    t = lesson.why_target("'X' turns the boom down: click Flip (beside Axis, 4 Motion > Joints > Set-up)")
+    assert t["button"] == "fresing.joint_flip" and t["fold"] == "fr_joint_setup"
+    t = lesson.why_target("click its face (the eyedropper beside Axis, 4 Motion > Joints > Set-up)")
+    assert t["button"] == "fresing.joint_pick_axis"
+    assert lesson.why_target("Not yet: the slider is not at the stop") is None
+
+
+def test_a_job_of_another_project_is_not_this_lessons_picture(blender, tmp_path):
+    """Task 0766 (helper B): the render queue is the PC's one list – a picture another project queued made the
+    crane's and the mill's "add a picture to the queue" steps count as done before they were shown."""
+    from fresing_render.blender import lesson, queue
+    sc = lesson.new_project("crane")
+    queue.use_store(str(tmp_path / "queue.json"), pc=True)
+    try:
+        other = sc.fresing.queue.add()
+        other.project = str(tmp_path / "another project.blend")
+        assert lesson.own_jobs(sc) == []
+        mine = sc.fresing.queue.add()
+        mine.project = queue.project_ident(create=True)
+        assert len(lesson.own_jobs(sc)) == 1
+    finally:
+        sc.fresing.queue.clear()
+        queue.use_store("", pc=None)

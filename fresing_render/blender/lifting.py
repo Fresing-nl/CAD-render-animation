@@ -127,7 +127,10 @@ def by_kind(items) -> list:
     other = [i for i in items if i.builtin and i.kind not in kinds]
     if other:
         out.append(("Other built-ins", other))
-    own = [i for i in items if not i.builtin]
+    tables = [i for i in items if not i.builtin and i.kind == "sling_standard"]     # task 0657b: never own equipment
+    own = [i for i in items if not i.builtin and i.kind != "sling_standard"]
+    if tables:
+        out.append(("Sling colours and sizes", tables))
     if own:
         out.append(("Your own equipment", own))
     return out

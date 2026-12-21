@@ -86,7 +86,8 @@ def _xy(x: float, y: float) -> str:
     """A point "(1.20, −0.40) m": both numbers in the Distances unit, its word once."""
     ch = units.current()
     sep = "; " if ch.sign == "," else ", "                  # "(1,20; −0,40) m": the comma is the decimal sign
-    return f"({ut.number(x, 'distance', 2)}{sep}{ut.number(y, 'distance', 2)}) {ch.unit('distance').word}"
+    u = ch.unit("distance")                                 # feet + inches carry their own marks (task 0705)
+    return f"({ut.number(x, 'distance', 2)}{sep}{ut.number(y, 'distance', 2)})" + ("" if u.key == "ft_in" else f" {u.word}")
 
 
 def _pct(use: float | None) -> str:

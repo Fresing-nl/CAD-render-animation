@@ -1097,6 +1097,35 @@ def scene_views(ctx):
     return f"{len(cameras.STANDARD_VIEWS)} views"
 
 
+@line("scene.camera_names", "Cameras: a useful name, renamed in the list, every place follows", "0.2.597",
+      what="A camera aimed at the crane is called 'Camera N – <unit>'; renamed in the camera list, the render queue "
+           "and the restore camera follow", order=1525)
+def scene_camera_names(ctx):
+    import bpy
+
+    from ...blender import build, cameras
+    from mathutils import Matrix, Vector
+    scene = ctx.fresh(CRANE_A)
+    part = max(build.iter_parts(scene), key=lambda o: o.dimensions.length)
+    centre = part.matrix_world @ (sum((Vector(c) for c in part.bound_box), Vector()) / 8)
+    eye = centre + Vector((6.0, -8.0, 4.0))
+    rot = (centre - eye).normalized().to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    seen = cameras.looked_at(bpy.context, Matrix.Translation(eye) @ rot)
+    _check(seen, "a view straight at the crane named nothing")
+    name = cameras.new_name(scene, seen)
+    _check(name.startswith("Camera ") and name.endswith(cameras.NAME_DASH + seen), f"new camera called '{name}'")
+    cam = cameras.add_camera(scene, "SIDE", name=name)
+    s = scene.fresing
+    job = s.queue.add()
+    job.camera = cam.name
+    s.anim_restore_camera = cam.name
+    cam.fresing_camera_name = "Side for the brochure"
+    _check(cam.name == "Side for the brochure", f"the rename gave '{cam.name}'")
+    _check(job.camera == cam.name and s.anim_restore_camera == cam.name, "the queue or the restore camera kept the old name")
+    s.queue.remove(len(s.queue) - 1)
+    return f"'{name}' → '{cam.name}'"
+
+
 @line("scene.format_fit", "A new picture shape keeps the model in the picture", "0.2.330",
       what="Social story 9:16 after a 16:9 camera view: the camera moves back so the whole crane is in the picture; "
            "a saved scene's Use says its picture size and weather", order=1530)
@@ -2111,6 +2140,57 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
+@line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
+      what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
+           "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "
+           "(processor, draft), then a 60 m terrain with a hill in the middle and the test crane imported: it stands "
+           "inside the hall on a level pad made by the import; judge the empty hall in the picture", order=2582)
+def maker_without_model(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import build, cameras, maker_simple as MS, maker_terrain as M, maker_workshop as MW, \
+        surroundings_first as SF, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
+    MS.make(scene, 30.0, 20.0, 7.0, "pitched", 10.0, doors=2)
+    xs = [p[0] for p in MW.get(scene).nodes.values()]
+    ys = [p[1] for p in MW.get(scene).nodes.values()]
+    _check(abs(min(xs) + max(xs)) < 1e-6 and abs(min(ys) + max(ys)) < 1e-6,
+           "the workshop made without a model is not round the origin")
+    _check(SF.machine_count(scene) == 0 and SF.import_status(scene) == "no model yet",
+           f"1 Import says '{SF.import_status(scene)}' with only the workshop – it counts the doors")
+    _check(SF.section_ok(scene, "FRESING_PT_scene") and not SF.section_ok(scene, "FRESING_PT_structure"),
+           "the side panel's sections do not follow the workshop alone (5 should light up, 2 stay grey)")
+    _check(SF.output_ok(scene, "still"), "Make > Picture refuses the workshop alone")
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check workshop alone")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_without_model", "The workshop alone, no machine yet (processor, draft)",
+                      model_check=False)
+    M.make(scene, 60.0, 60.0, 0.5)
+    M.current(scene).dab("raise", 0.0, 0.0, 12.0, 3.0)
+    M.update(scene)
+    _check(M.pad_settings(scene) == {}, "the terrain made without a machine has a pad")
+    res = bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft")
+    _check(res == {"FINISHED"}, f"the import into the place failed: {res}")
+    from ...blender import panel_cache
+    panel_cache.drop()
+    _check(SF.machine_count(scene) == 1, "the crane did not come in as one machine")
+    pad = M.pad_settings(scene)
+    _check(bool(pad), "the first machine imported into the terrain got no level pad")
+    want, memo = set(SF.machines(scene)), {}
+    mn, mx = build.world_bounds([ob for ob in build.iter_parts(scene) if build.model_root_of(ob, memo) in want])
+    x0, y0, x1, y1 = pad["rect"]
+    _check(x0 <= mn[0] and mx[0] <= x1 and y0 <= mn[1] and mx[1] <= y1, "the pad does not lie under the crane")
+    xs, ys = np.meshgrid(np.linspace(mn[0], mx[0], 5), np.linspace(mn[1], mx[1], 5))
+    _check(float(np.abs(M.current(scene).height(xs, ys)).max()) < 1e-6, "the crane does not stand level on its pad")
+    _check(-15.0 < mn[0] and mx[0] < 15.0 and -10.0 < mn[1] and mx[1] < 10.0,
+           "the crane imported later does not stand inside the workshop")
+    return f"workshop alone rendered in {info['seconds']} s; crane inside the hall on its new pad"
+
+
 @line("maker.terrain_photo", "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)", "0.2.567",
       what="Fresing > Surroundings maker…, Outdoor, 3 Ground, More: Look · Pick…. A made-up texture of Mine (colour, "
            "roughness and height pictures with grain, 2 m across, written in a test folder – nothing is downloaded) is "
@@ -2250,6 +2330,66 @@ def maker_plants(ctx):
     ctx.picture(pic_path, "maker_plants", "Trees, bushes, rocks and grass round the test crane (processor, draft)",
                 model_check=False)
     return f"{note}; a bush touch {dab:.0f} ms; project {size:.1f} MB; render {info['seconds']} s"
+
+
+@line("scene.plants_brush", "Surroundings maker: the Plants and rocks step – add a layer, paint it with the Plants brush",
+      "0.2.592",
+      what="Fresing > Surroundings maker…, Outdoor, 5 Plants and rocks on the test ground round the crane: Add ▾ Bushes "
+           "and Boulders (the new layer is picked), the Plants brush dragged in a row along the pad as a mouse does it, "
+           "one point at a time (the time of each mouse move with its plants), Erase over half of it, Density 0.5, "
+           "Size 1.5, Shuffle, the eye off and on, and the Map's dots of every layer (at most 2,000 a layer); a stroke "
+           "on the boulders changes no bush", order=2589)
+def maker_plants_brush(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import maker_scatter as MS, maker_terrain as M, ops_maker_scatter as P
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    _check(bpy.ops.fresing.plants_add(kind="bush") == {"FINISHED"}, "Add Bushes did not add a layer")
+    bush = P.picked(scene)
+    _check(bpy.ops.fresing.plants_add(kind="boulder") == {"FINISHED"}, "Add Boulders did not add a layer")
+    rock = P.picked(scene)
+    _check(rock != bush and len(MS.layers(scene)) == 2, "the new layer is not the picked one")
+    P.pick(scene, bush)
+    o = scene.fresing.maker.outdoor
+    o.radius, o.strength = 4.0, 1.0
+    pts = [(cx - 24.0 + 0.5 * k, cy - 24.0) for k in range(97)]
+    per = []
+    d = P._dabber(scene, t, bush, False)
+    for x, y in pts:                                   # as the brush tool: one mouse point, its dabs, its plants
+        t0 = _time.perf_counter()
+        if d.stroke.to(x, y, 1.0):
+            M.update(scene)
+            per.append((_time.perf_counter() - t0) * 1000.0)
+    _check(d.dabs > 10, f"the stroke made only {d.dabs} dabs")
+    ctx.metric("plants.brush_move", float(np.mean(per)), "ms")
+    ctx.metric("plants.brush_move_max", float(np.max(per)), "ms")
+    full = MS.count(scene, bush)
+    _check(full > 10, f"the painted row has only {full} bushes")
+    before = MS.layer_points(scene, bush)["x"].copy()
+    P.plants_stroke(scene, rock, [(cx + 24.0, cy + 14.0)], radius=8.0)
+    _check(np.array_equal(before, MS.layer_points(scene, bush)["x"]), "a stroke on the boulders moved the bushes")
+    P.plants_stroke(scene, bush, pts[:48], erase=True)
+    half = MS.count(scene, bush)
+    _check(0 < half < full, f"Erase over half the row left {half} of {full} bushes")
+    o.plants_density = 0.5
+    o.plants_size = 1.5
+    ly = MS.live(scene).layer(bush)
+    _check(abs(ly.density - 0.5) < 1e-6 and ly.size is not None, "Density / Size did not reach the layer")
+    _check(bpy.ops.fresing.plants_shuffle() == {"FINISHED"}, "Shuffle did nothing")
+    o.plants_show = False
+    _check(not P.shown(scene, bush), "the eye did not hide the layer in the view")
+    o.plants_show = True
+    dots = {lid: len(xy) for lid, _c, xy in P.dots(scene)}
+    _check(set(dots) == {bush, rock} and max(dots.values()) <= P.DOTS, f"the Map's dots are wrong: {dots}")
+    rows = "; ".join(P.row_text(r) for r in P.tab_rows(scene))
+    return (f"{rows}; a mouse move {np.mean(per):.0f} ms (at most {np.max(per):.0f}); after Erase {half} of {full} "
+            f"bushes; Map dots {sum(dots.values())}")
 
 
 @line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",
@@ -2613,3 +2753,46 @@ def screens_ready_line(ctx):
     ctx.picture(out, "screens_ready", "The ready-made HMI and 2 x 2 video wall at frame 26 (processor, 480 px)",
                 model_check=False)
     return said
+
+
+@line("place.use_setup_on", "Use this set-up on…: one winch and one roller set up by hand, the others get the same",
+      "0.2.601",
+      what="The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum "
+           "and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits "
+           "on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the "
+           "cable, one Ctrl+Z takes it away", order=2005)
+def place_use_setup_on(ctx):
+    from mathutils import Vector
+
+    from ...blender import joints, same_setup
+    from ..checks import SAME_PARTS
+    scene = ctx.fresh(SAME_PARTS)
+    st = same_setup.set_up_test_model(scene)
+    f = same_setup.find(scene, st["winch"])
+    ctx.metric("find the same winches", f["seconds"], "s")
+    _check([d["label"] for d in f["same"]] == ["WINCH 2", "WINCH 3", "WINCH 4"],
+           f"the same winches found: {[d['label'] for d in f['same']]}")
+    _check([n for n, _w in f["not_same"]] == ["WINCH 5"], f"not the same: {f['not_same']}")
+    r = same_setup.apply(scene, st["winch"], [d["name"] for d in f["same"]])
+    fr = same_setup.find(scene, st["roller"])
+    rr = same_setup.apply(scene, st["roller"], [d["name"] for d in fr["same"]])
+    _check(r["joints"] == 6 and rr["joints"] == 5, f"joints put on: {r['joints']} on winches, {rr['joints']} on rollers")
+    _update()
+    far = []
+    for d in f["same"]:
+        top = scene.objects[d["name"]]
+        j = joints.find(scene, f"Drum ({d['label']})")
+        want = top.matrix_world.translation.copy()
+        want.z = 0.6
+        if (j.frame.matrix_world.translation - want).length > 1e-4:
+            far.append(d["label"])
+    _check(not far, f"the drum joint is not on the drum of {', '.join(far)}")
+    cable = joints.find(scene, st["cable"])
+    spin = []
+    for k in range(1, 7):
+        j = joints.find(scene, st["roller_joint"] if k == 1 else f"Roller (ROLLER {k})")
+        spin.append((j.frame.matrix_world.to_3x3() @ Vector((0, 0, 1))) * j.couple_ratio)
+        _check(j.follows == cable.name, f"{j.name} does not turn with the deck cable")
+    _check(all((v - spin[0]).length < 1e-3 for v in spin), "a roller turns the other way round with the cable")
+    return f"3 winches and 5 rollers set up from one each ({f['seconds'] * 1000:.0f} ms to find them)"
+

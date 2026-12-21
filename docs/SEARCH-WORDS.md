@@ -30,7 +30,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
-| tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants |
+| tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
@@ -49,6 +49,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | winch, reel, spool, hoist drum | #drums |
 | conveyor, crawler, caterpillar, sprocket | #tracks |
 | tensioner, tensioners, caterpillar, squeeze, pads, grip, grips | #grip |
+| mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station | #along |
+| touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
@@ -64,11 +66,12 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | slow, speed, quick, quicker, render time | #faster-renders |
 | solidworks, inventor, fusion 360, creo, catia | #inventor-export |
 | stp, step file, iges | #import |
+| supplier file, composite, multibody, multi-body, several bodies, surfaces, quilt, inside out, black faces | #import-options, #split-bodies |
 | shortcut, shortcuts, hotkey, hotkeys, keyboard | #keys |
 | autosave, recovery, recover, lost work, crash | #backups |
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
 | upgrade, new version, newer version | #updates |
-| tutorial, tutorials, lesson, course, training | #learn, #learn-basics |
+| tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
 | current, sea current, tide, tidal stream, drift, drifting, lean, leaning cable | #sea-current, #vessel-work-current |
@@ -84,6 +87,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | lift plan, rigging plan, lifting plan, kraan, hijsplan, kran, hebeplan | #lifting |
 | capacity, load chart, swl, wll | #lifting-hook |
 | sling, slings, shackle, shackles, spreader bar | #lifting-rigging |
+| make my own spreader, make my own spreader beam, my own spreader | #lifting-own-gear |
+| beam with slings round it, slings round a part from a spreader, sling round a beam hung from a spreader | #lifting-wrap-spreader |
 | new revision, new model version, changed model, reimport | #update-model |
 | undo, back to start | #back-to-cad |
 | centre of gravity, cog, center of gravity | #lifting-cog |
@@ -115,4 +120,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
 | draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
+| password, passcode, pin code, code for the client view, lock the laptop, hand over the laptop, customer cannot leave, lock with a pin | #client-pin |
 | person for size, person next to the machine, show a person next to the machine for size, human for scale | #props |
+| select other, part behind, behind another part, hidden part, part behind another, alt click, select menu, select the part behind | #pick-from-list |
+| without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
+| door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |

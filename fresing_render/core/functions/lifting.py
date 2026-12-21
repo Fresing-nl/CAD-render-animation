@@ -59,12 +59,22 @@ fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a pa
    pccheck=("lifting.wrap",), since="0.2.500", changed="0.2.557",
    workspaces=_LIFT)   # tasks 0604a–f; task 0689: rounded corners, the basket's use
 
+fn(id="lifting.wrap_spreader", order=1823, short="From a spreader", title="Slings round a part, hung from a spreader: Put on the load, then hung on the hook",
+   family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-spreader",
+   tour=("lifting_wrap_spreader",), pccheck=("lifting.wrap_spreader",), since="0.2.590",
+   workspaces=_LIFT)   # tasks 0655a–d
+
 fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
    "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.own_gear_open", guide="lifting-own-gear",
    tour=("lifting_own_gear",), pccheck=("lifting.own_gear", "lifting.own_gear_use"), since="0.2.466", changed="0.2.471",
    workspaces=_LIFT)   # task 0606; task 0607: used in a plan – its own model on the hook, its own checks
 
+fn(id="lifting.multi", order=1827, short="Multi-crane lift", title="Multi-crane lift window: two or three cranes on one "
+   "load – hooks, the load's way (upend with a tailing crane, tandem, or poses by hand), Propose, each crane's share "
+   "along the whole lift", family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.multi_window",
+   guide="multi-crane-lift", tour=("lifting_multi_window",), pccheck=("lifting.multi_window",), since="0.2.591",
+   workspaces=_LIFT)
 fn(id="lifting.path", order=1830, short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
    button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),

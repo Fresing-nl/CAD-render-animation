@@ -306,8 +306,8 @@ def grip_lines(scene, cb, ct) -> dict:
     why = "Tension: only for a cable into the sea"
     for name, a, b, h in grips.tensions(scene, cb):
         if name == ct.name:
-            held = (f"Holds {ut.like(h * 1000.0, 'force', 1)}: {ut.like(a * 1000.0, 'force', 1)} on the sea side, "
-                    f"{ut.like(b * 1000.0, 'force', 1)} after it")
+            held = (f"Holds {ut.like(h * 1000.0, 'force', 1)}: {ut.like(a * 1000.0, 'force', 1)} on the carousel "
+                    f"side, {ut.like(b * 1000.0, 'force', 1)} on the sea side")
     if not ct.grips and cb.b_kind == "SEA":
         why = "Tension: this grip does not grip the cable"
     return {"tracks": " and ".join(names) if names else "no tracks", "closes": closes, "pads": pads,
@@ -346,7 +346,8 @@ def _contact_details(layout, context, cb, index: int) -> None:
     col = box.column(align=True)
     col.label(text=f"{diameter_text(cb, ct, word=True)} at the cable's middle")
     if ct.kind in paths.SHAPING:
-        col.label(text=f"Wrap {wrap_text(ct)}")
+        later = paths.reaches_later(ct) and ct.wrap < 1e-6
+        col.label(text=f"Wrap {wrap_text(ct)}" + (" – the cable does not reach it here" if later else ""))
     ratio = ratio_text(scene, cb, ct)
     if ct.kind in paths.TURNING and ct.joint:
         col.label(text=f"Turns {ratio}" if ratio and ct.turns else "Stands still")
@@ -356,6 +357,10 @@ def _contact_details(layout, context, cb, index: int) -> None:
         col.label(text="Has no joint: it does not turn")
     else:
         col.label(text="Does not turn")
+    if ct.kind in paths.LATER_KINDS:            # (task 0762: a wheel the cable reaches only later)
+        on = paths.reaches_later(ct)
+        box.operator("fresing.cable_contact_later", text="Only when the cable reaches it",
+                     icon="CHECKBOX_HLT" if on else "CHECKBOX_DEHLT", emboss=False)
     if ct.kind == "SHEAVE":                     # (task 0125: a sheave head that turns to its wire)
         split_props(box).prop_search(ct, "swivel", scene.fresing, "joints", text="Swivel")
     if ct.note:
@@ -381,7 +386,11 @@ def bend_lines(b: dict) -> list:
     tdp = (f"Bend at the touch-down: R {U.show('bend', b['tdp_r'])}" if b.get("tdp_r") is not None
            else "Bend at the touch-down: –")
     mbr = f"Smallest bend (MBR) {U.show('bend', b['mbr'])}"
-    if b.get("default"):
+    if b.get("default") and b.get("rope"):      # (task 0768: a wire rope is judged by D/d)
+        from ..core import flex_kinds as K
+        mbr = (f"Smallest bend {U.show('bend', b['mbr'])} = sheave D/d {K.ROPE_SHEAVE_RATIO:.0f} (a wire rope; "
+               f"{K.ROPE_DRUM_RATIO:.0f} on its drum): type the data sheet's")
+    elif b.get("default"):
         mbr += f" = {MBR_DIAMETERS:.0f} × Ø, from the diameter: type the data sheet's"
     return [(wheel, bool(b.get("wheel_low"))), (tdp, bool(b.get("tdp_low"))), (mbr, False)]
 
@@ -404,7 +413,80 @@ def mbr_row(col, cb, text: str) -> None:
     if paths_sea.mbr_default(cb):
         sub = row.row(align=True)
         sub.active = False
-        sub.label(text="(default)")
+        sub.label(text=mbr_default_text(cb))
+
+
+def mbr_default_text(cb) -> str:
+    """The quiet words beside Min. bend 0: '(default)', or a wire rope's '(D/d 20, drum 18)' (task 0768)."""
+    from . import paths_sea
+    from ..core import flex_kinds as K
+    if paths_sea.wire_rope(cb):
+        return f"(D/d {K.ROPE_SHEAVE_RATIO:.0f}, drum {K.ROPE_DRUM_RATIO:.0f})"
+    return "(default)"
+
+def along_view(scene, cb) -> dict:
+    """What the fold "Along the cable" shows (task 0532d), as plain data so a test can read it: {"first": (text, low),
+    "rows": [(label, bend text, pull text, low)], "pulls": whether the pull column is there, "state": header text}.
+    The same rows at every frame of a cable: a station without a number says "–" (the panel stays still)."""
+    from . import lay_stations
+    info = lay_stations.along_info(cb)
+    t = info.get("tightest")
+    from ..core import lay_line as _L
+    low_now = bool(t) and t.get("r") is not None and bool(_L.under(float(t["r"]),
+                                                                   float(t.get("limit") or info.get("mbr") or 0.0)))
+    if t and t.get("r") is not None:
+        first = (f"Tightest bend: R {U.show('bend', t['r'])} at {t['label']}"
+                 + (f", frame {t['frame']}" if t.get("frame") is not None else ""), low_now)
+    else:
+        first = ("Tightest bend: – (Build & play to find it)", False)
+    row = lay_stations.now(scene, cb)
+    pulls = cb.b_kind == "SEA"
+    rows = []
+    for r in (row["stations"] if row else []):
+        bend = U.show("bend", r["r"]) if r["r"] is not None else "–"
+        pull = U.show("tension", r["pull"]) if r["pull"] is not None else "–"
+        if r["held"] is not None:
+            pull += f" (holds {U.show('tension', r['held'])})"
+        rows.append((r["label"], bend, pull, bool(r["low"])))
+    n = len(info.get("low") or [])
+    return {"first": first, "rows": rows, "pulls": pulls, "stations": row["stations"] if row else [],
+            "state": along_state(cb)}
+
+
+def along_state(cb) -> str:
+    """The fold's grey header text: how many places are under the MBR ('' when none or not known yet)."""
+    from . import lay_stations
+    n = len(lay_stations.along_info(cb).get("low") or [])
+    return f"{n} under the MBR" if n else ""
+
+
+def _along_fold(layout, context, cb) -> None:
+    """The fold "Along the cable": the tightest bend with its eye and Go to frame, then a row for every place the
+    cable bends or is held – bend radius, and the pull when it goes into the sea."""
+    from . import cable_mark
+    scene = context.scene
+    cable_mark.ensure()
+    body = fold(layout, "fr_cables_along", "Along the cable", "CURVE_PATH", state=along_state(cb))
+    if not body:
+        return
+    v = along_view(scene, cb)               # (the stations are read only while the fold is open)
+    cable_mark.note(cb, v["stations"])
+    text, low = v["first"]
+    row = body.row(align=True)
+    row.prop(cb, "show_tightest", text="", icon="HIDE_OFF" if cb.show_tightest else "HIDE_ON")
+    row.operator("fresing.cable_tightest_frame", text="Go to frame", icon="TIME")
+    wrap(body, context, text, icon="ERROR" if low else "MOD_CURVE", alert=low)
+    col = body.column(align=True)
+    for label, bend, pull, red in v["rows"]:
+        r = col.row(align=True)
+        r.alert = red
+        r.label(text=label)
+        r.label(text=bend)
+        if v["pulls"]:
+            r.label(text=pull)
+    hint(body, context, "Pulls without friction; the tensioners share the drop evenly." if v["pulls"]
+         else "Bends as drawn along the cable; a bend in red is tighter than its smallest bend (MBR).")
+
 
 def _sea_fold(layout, context, cb) -> None:
     """The fold "Into the sea": the sea end's settings and numbers, then the things fitted on the cable."""
@@ -627,6 +709,8 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         # -- into the sea, things on the cable (task 0081)
         gap(layout)
         _sea_fold(layout, context, cb)
+        gap(layout)
+        _along_fold(layout, context, cb)
 
         # -- rarely changed
         body = fold(layout, "fr_cables_more", "More", "PREFERENCES")

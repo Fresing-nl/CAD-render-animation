@@ -212,7 +212,7 @@ lift points and the gear stay. When you change the mass, the gear or the lift po
 it, at its size.
 Closing it leaves the side panel of the main window as it was. Sizes and loads in its words, tooltips and hover texts
 follow your units (Fresing Settings > Units); a set's name keeps the size it was given, in mm. A second hook or crane
-beside the first is drawn as a tandem lift; **multi-crane lifts: the window to set one up comes next.**
+beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…** ([Multi-crane lift](#multi-crane-lift)).
 
 1. **Start from a card** at the top: *1 leg*, *2 legs*, *4 legs*, *Spreader + 4*, *Hoist + 2 legs* or *Frame on 2
    legs*. A card replaces the set on the canvas (Ctrl+Z brings the old one back). Your own saved sets stand next to
@@ -291,13 +291,27 @@ A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** i
 
 After a model update the slings are made again round the same spots by themselves; a spot whose part changed under it
 is amber ("pick the spot again"), a part that left the model red. For now a set has either lifting points or slings
-round a part (not both). Slings round a part may hang from a spreader's padeyes – every one of them, from one
-spreader (the words say so otherwise): Put on the load draws the spreader, its top legs and the link too, the
-spreader's node shows how much of its WLL is used (red above it), and a choke hanging more than 5° off the plumb from
-its padeye is amber on its end's node. **Hang on the hook** hangs such a set on the crane as well: the spreader (your
-own lifting tool with its own model), its top legs and the link ride on the hook, and Rigging adds the spreader's C4 row
-(the load and the slings under it against its WLL) and the top legs' row. **Above the load** now leaves room for slings
-round a part and the spreader over them.
+round a part (not both). Slings round a part may also hang from a spreader's padeyes (next section).
+
+<a id="lifting-wrap-spreader"></a>
+#### Slings round a part from a spreader
+
+<img src="img/gear_wrap_spreader.png" alt="The Lifting gear window with the card Beam + 2 slings round a part: the set on the canvas runs from the crane hook through the spreader to two web slings ending in 'A · choke' and 'B · choke'; on the right the box beam with both slings choked round it, hanging from the spreader's two padeyes">
+
+A long beam hung by two slings round it from a spreader beam hangs level and is not squeezed. In the Lifting gear window:
+
+1. **Start from the card** *Beam + 2 slings round a part*: the built-in spreader beam SB-10 (4 m, 10 t) with two web
+   slings (1 t, 2 m, choked, with pads), each ending in a node **Round a part**. Or put a **Round a part** end under a sling
+   that hangs from a spreader's padeye.
+2. **Click the beam** in the load's view, once for each sling – as for any sling round a part (the section before).
+   Click near the spreader's padeyes (2 m either side of the middle for the card's SB-10): a sling more than 5° off the
+   plumb is amber on its end's node.
+3. **Put on the load** draws the slings round the beam *and* the spreader above them, its two top legs and the link;
+   the spreader's node shows how much of its WLL is used (the load and the slings under it; red above it). A set
+   may use one spreader only, and all of its slings must hang from it (the words say so otherwise).
+4. In 8 Lifting plan > Rigging, **Hang on the hook** hangs the beam on the crane by the spreader: the spreader, its top legs and the link ride on the hook, and Rigging adds the
+   spreader's C4 row (the load and the slings under it against its WLL) and the top legs' row. **Above the load**
+   leaves room for the slings and the spreader over them.
 
 <a id="lifting-own-gear"></a>
 ### Make your own lifting gear
@@ -366,6 +380,48 @@ Your own gear is used like the built-in gear:
   Equipment (and its node in the Lifting gear window) says *A newer <name> is in your library* with **Use the new one**:
   one click takes the library's numbers and model into this project; **Ctrl+Z** puts the old one back. Nothing changes
   by itself – not when the project opens, not when the library changes. Hang the loads that use it again afterwards.
+
+<a id="multi-crane-lift"></a>
+### Multi-crane lift: two or three cranes on one load
+
+<img src="img/multi_window.png" alt="The Multi-crane lift window: the page on the left, the two cranes and the beam with its pose handle on the right, the strip with each crane's share at the bottom">
+
+**Multi-crane lift…** (8 Lifting plan > Rigging, or at the top of the Lifting gear window) opens a window of its own for
+the load: a **tandem lift** (two cranes lift it level, it travels and comes down) or an **upend** (a main crane lifts
+one end, a tailing crane holds the foot until the load hangs upright, then lets go). Two or three cranes; a fourth is
+refused in words – with four hooks statics cannot say who carries what. The window opens again where you left it, at its
+size, and fits a 1080p screen.
+
+1. **Lift.** *New multi-crane lift* takes the load and the cranes placed under Equipment. A crane can be in one lift at
+   a time: Propose says which other lift has it.
+2. **Hooks.** Which crane holds which lift point – one button per crane on each point's row. *Nearest crane* gives each
+   point to the crane that stands nearest to it.
+3. **The load's way.** Pick a recipe and its numbers – *Upend with a tailing crane* (main and tailing crane, lift off,
+   how far the top moves, set down) or *Tandem* (lift by, travel x / y, turn, set down) – and press **Use the recipe**:
+   its poses show below (Lift, Travel, Set down …). Or move the **pose handle** (the arrows on the load in the lift's
+   view; G and R work too; a see-through ghost of the load shows where it would be) and press **Add pose**. Each pose's
+   row has **Go** (the handle to it), **Set** (the pose becomes where the handle stands) and **Remove**. The recipe, its
+   numbers and the poses are kept in the project: close the window, open it again and they are back.
+4. **Limits.** The tandem limit of each crane, how far a rope may pull off plumb and how far the cranes must stay apart
+   – **entered by you**, each with your name. *Enter the offered limits* writes 75 % and 2° with the name you type;
+   change them to what your lift plan says. The app never decides a limit.
+5. **Propose** works out each crane's lead motions (in its own group in the Lead motions menu) and the lift's one
+   slider. **Check** runs along the whole slider and finds the **events** – lift-off, hand-overs, a rope going slack –
+   and the stretches where a few centimetres of hook move tonnes.
+6. **Events** (folded): each event's place; **Go** puts the slider there, the pencil renames it.
+
+**The strip** at the bottom of the window shows the whole lift at once:
+
+- **Each crane's share** of the load along the slider 0–100 %: **solid as it plays** (the hang worked out with the
+  cranes where their motions put them), **dashed as planned** (from the lift-off on). Where the two part, the cranes do
+  not move as the plan says.
+- **The hand-over band** shaded orange: there 10 cm of hook moves tonnes – lift slowly.
+- **The events as chips** on the ruler with their names. Click a chip to go there; **double-click** it to rename it.
+- **Now** (the red line): drag it, or click the ruler, and the cranes and the load move. Left of 0 % the share of each
+  crane at Now, its use of the chart and its rope angle; when the mouse rests the hint line gives the exact numbers of
+  the 3D hang. Before the shares are worked out it says *working out…*.
+- **One lane per crane** with its phases as bars. Drag a bar or its ends to touch the lift up by hand: Check runs again
+  and the lift says it was **touched by hand**. Esc while dragging puts it back; every change is one Ctrl+Z.
 
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls

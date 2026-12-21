@@ -48,6 +48,24 @@ shows, never one beside it or behind it, also when you click the same spot many 
 While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
 to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
 
+<a id="pick-from-list"></a>
+#### Pick from list (Alt+click)
+
+For a part hidden behind another one, or a level in between: **Alt+click** the spot.
+
+1. A small list opens by the pointer. At the top: the **levels** of the part under the pointer, from the whole model
+   down to that part (a dot shows what is picked now). Below **Behind it, front to back**: the parts behind it on the
+   same line of sight, each with the sub-assembly it is in.
+2. **Rest the pointer on a row**: its parts light up in the view, with a label that says how many. The top row (the
+   whole model) shows nothing – everything would light up.
+3. **Click a row** to pick it: a level is selected as a click selects it (the part under the pointer active, the row
+   **Pick** follows); a part behind is selected **alone**. **Up / Down** and **Return** work too.
+4. **Esc**, a right-click or a click outside the list closes it; nothing changes. **Ctrl+Z** closes it and undoes.
+
+No Alt+click (Blender's "Emulate 3 Button Mouse" uses it to turn the view, or on a touchpad)? **Right-click** the part
+and choose **Pick from list…** – the same list opens at that spot. On a very big model a whole deck can take a moment
+(up to about half a second) to light up. In the Client view a row selects nothing; Measure takes that part.
+
 <a id="pick-row"></a>
 ### The level row, the breadcrumb and Page Up / Page Down
 
@@ -191,7 +209,7 @@ copy, a cylinder, mechanism, hose, way cover or weld with a piece outside, and a
 copied joint then moves on its own). A joint that sat on something outside sits on the copy. A **cable read from
 CAD** comes along with its **drum or carousel** when the cable, every part it runs over and both its ends are in the
 copy: it is read again on the copied parts, with its own speed joint "Cable <name> (2)", and the copy's sheaves turn
-with it. **Drawn cables, cables into the sea, tracks**, trail lines, animation steps and cameras stay with the
+with it. A roller or sheave whose cable stays behind keeps its joint on the copy (it turns by itself). **Drawn cables, cables into the sea, tracks**, trail lines, animation steps and cameras stay with the
 original – the window names them: add them on the copy where you need them.
 
 **Model updates:**
@@ -202,6 +220,32 @@ original – the window names them: add them on the copy where you need them.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
+
+<a id="use-setup-on"></a>
+### Use this set-up on… – the same winch, roller or cradle set up once
+
+A ship often has several of the **same** winch, deck roller or cradle in its CAD. Set **one** of them up by hand – its
+joints, couplings, cylinders, mechanisms, its cable rollers –, then put that set-up on all the others at once:
+
+1. Right-click the one you set up (a click picks its sub-assembly) and choose **Use this set-up on…** – or select it
+   and click **Use this set-up on…** in 2 Structure > Place.
+2. A window lists every sub-assembly in the project that is **the same**: the same parts, as many of each, in the same
+   places inside it – wherever it stands and however it is turned. All are ticked; untick the ones that must stay as
+   they are. The window also names one of the same name that **is not the same** and the part that differs ("WINCH 5
+   – 'WINCH MOTOR' has another shape or size there"), and one that **already has a set-up** (left alone).
+3. Click **Make**. Each one gets the source's **joints** (with their limits and couplings), **cylinders**,
+   **mechanisms**, **way covers**, **hoses and drag chains** and the **cables read from CAD with their drums** – each
+   where it sits on its own parts. One **Ctrl+Z** takes it all away again.
+
+**Names:** a name with the source's name in it gets the other's ("WINCH 1 drum" → "WINCH 2 drum"), any other gets the
+other's in brackets: "Drum (WINCH 2)".
+
+**What reaches outside it:** a roller that turns with a cable (it follows the cable's joint) keeps following **the
+same** cable – a roller that stands turned round turns the right way all the same (its ratio changes sign). A joint
+that sits on the deck sits on the deck. A joint, cylinder or hose that also moves or ends on parts outside it is not
+put on (the window says which). Labels, logos and welds stay on the one you set up.
+
+**Model updates** keep it: the joints sit on the other winches' own parts, as if you had made them by hand.
 
 <a id="paste-across"></a>
 ### Paste in another project
@@ -243,6 +287,12 @@ the deck machine, the hull – in projects of their own and put them together he
 4. Click **Add**. The models are selected and **Move / turn** opens: type where they go, or use **Move by**. The
    window's last line says what came along and what was left out. **Ctrl+Z** takes it all away again in one step.
 
+- **Workshops** (made in the Surroundings maker): under the recent projects, **Saved workshops** lists the workshops
+  saved in your Surroundings folders (Mine, Department, Company) with a small picture from above; and a picked project
+  that has a workshop shows a row **Workshop · 2 rooms · 40.0 × 22.0 m …** under its models. Tick it like a model.
+  **Beside what is there** ticked puts the workshop round the machine; off, it keeps its own place. When this project
+  has a workshop already, choose **Replace it** or **Add to it** (a hall built onto the side shares its wall) just above
+  **Add**. Models and workshop come in together, in one Ctrl+Z step; the machine never moves.
 - **Only what you ticked comes in.** The other project's other models never enter this one, so bringing one module
   into a big ship takes seconds, not minutes.
 - **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The

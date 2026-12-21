@@ -158,3 +158,61 @@ def test_the_halls_formula_is_untouched():
     got = [round(F.traffic(x, y, hall), 6) for x, y in ((0, 0), (-13, 2), (5, 4.5), (-6, -3))]
     assert got == [0.45, 1.0, 0.137013, 0.7]
     assert round(F.stains(0, 7.5, hall), 6) == 0.85
+
+
+# ---------------------------------------------------------------------------- task 0725: the machine on the floor
+
+def _hall_middle_machine(ws, w=3.0, d=2.5, turn=0.0):
+    room = next(r for r in W.layout(ws) if r.room.id == "hall")
+    xs = [p[0] for p in room.outline]
+    ys = [p[1] for p in room.outline]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    c, s = math.cos(turn), math.sin(turn)
+    return (cx, cy), [(cx + c * x - s * y, cy + s * x + c * y)
+                      for x, y in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))]
+
+
+def _most_under(m, poly):
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    pts = [(x, y) for x in np.linspace(min(xs), max(xs), 13) for y in np.linspace(min(ys), max(ys), 11)
+           if F._inside(poly, np.array(x), np.array(y))]
+    return max(m.at(x, y)[0] for x, y in pts)
+
+
+def test_the_truck_aisle_keeps_clear_of_the_machine():
+    """0666 B 0621e-2: the truck aisle ran under the machine (traffic 0.66 there, the room's mean 0.15)."""
+    ws = W.example()
+    (cx, cy), poly = _hall_middle_machine(ws)
+    bare = F.wear_map(ws)
+    assert _most_under(bare, poly) > 0.6, "the example's aisle runs through the hall's middle"
+    m = F.wear_map(ws, machines=[poly])
+    assert _most_under(m, poly) < 0.05
+    # within KEEP_CLEAR of the footprint no truck lane either
+    assert max(m.at(cx + dx, cy + dy)[0] for dx in (-2.4, 0.0, 2.4) for dy in (-2.1, 0.0, 2.1)) < 0.1
+    # the aisle is still there – beside the machine, as busy as before
+    row = [max(m.at(x, y)[0] for y in np.arange(0.5, 21.5, 0.25)) for x in (4.0, 8.0, 18.0, 22.0)]
+    assert min(row) >= 0.6, row
+    # no tyre marks under the machine
+    assert abs(m.across_m(cx, cy)) >= F.ACROSS - 1e-3
+
+
+def test_a_turned_machine_and_no_machine():
+    ws = W.example()
+    _c, poly = _hall_middle_machine(ws, 6.0, 2.0, math.radians(35.0))
+    m = F.wear_map(ws, machines=[poly])
+    assert _most_under(m, poly) < 0.05
+    bare = F.wear_map(ws)
+    assert np.array_equal(F.wear_map(ws, machines=[]).px, bare.px)
+    assert np.array_equal(F.wear_map(ws, machines=None).px, bare.px)
+
+
+def test_a_machine_filling_the_room_ends_the_aisle_before_it():
+    """No room beside it: the aisle ends before the machine (it never runs under it)."""
+    ws = W.example()
+    room = next(r for r in W.layout(ws) if r.room.id == "hall")
+    ys = [p[1] for p in room.outline]
+    poly = [(11.0, min(ys) + 0.3), (15.0, min(ys) + 0.3), (15.0, max(ys) - 0.3), (11.0, max(ys) - 0.3)]
+    m = F.wear_map(ws, machines=[poly])
+    assert _most_under(m, poly) < 0.05
+    assert max(m.at(5.0, y)[0] for y in np.arange(0.5, 21.5, 0.25)) > 0.6      # the aisle up to it
