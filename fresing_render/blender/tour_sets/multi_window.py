@@ -57,7 +57,7 @@ def set_up(scene, limit_by: str = "Test tour", at=(0.0, 0.0)):
     return ld, it, pr
 
 
-@tour_set("multi_window", "Multi-crane lift window", "test_loads.step", added="0.2.591", order=608)
+@tour_set("multi_window", "Multi-crane lift window", "test_loads.step", added="0.2.591", changed="0.2.604", order=608)
 def build_multi_window(b: Build):
     """Task 0611: the tandem beam on the quayside yard made with the window's steps; its slider at the lift-off event
     (the strip's first chip); the camera from the beam's side with both cranes in the picture."""

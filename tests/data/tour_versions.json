@@ -43,13 +43,13 @@
   },
   "copies": {
    "added": "0.2.47",
-   "changed": "0.2.382",
-   "fp": "6897e8fdb9e6fc78"
+   "changed": "0.2.604",
+   "fp": "4fb4a2d6dfe53bde"
   },
   "copy": {
    "added": "0.2.227",
-   "changed": "0.2.227",
-   "fp": "3e57aeff72e84eec"
+   "changed": "0.2.604",
+   "fp": "99c346c30251cd10"
   },
   "crane": {
    "added": "0.2.47",
@@ -113,13 +113,13 @@
   },
   "flex_drawn": {
    "added": "0.2.180",
-   "changed": "0.2.370",
-   "fp": "f705a897df0d915e"
+   "changed": "0.2.604",
+   "fp": "d9e97234cf90c1af"
   },
   "from_project": {
    "added": "0.2.382",
-   "changed": "0.2.382",
-   "fp": "5140753ffbe32e15"
+   "changed": "0.2.604",
+   "fp": "3e51a693b884efee"
   },
   "gantry": {
    "added": "0.2.47",
@@ -138,8 +138,8 @@
   },
   "import": {
    "added": "0.2.218",
-   "changed": "0.2.382",
-   "fp": "e554256309ef09ca"
+   "changed": "0.2.604",
+   "fp": "400240981e9dc91c"
   },
   "into_sea": {
    "added": "0.2.603",
@@ -163,23 +163,23 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.548",
-   "fp": "2944d36565ec3362"
+   "changed": "0.2.604",
+   "fp": "ae8d4aa10762ad96"
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.369",
-   "fp": "8b96a21876dd7837"
+   "changed": "0.2.604",
+   "fp": "d0500ea242ad3db7"
   },
   "lifting_wrap": {
    "added": "0.2.500",
-   "changed": "0.2.590",
-   "fp": "04eacc0ad395d6dd"
+   "changed": "0.2.604",
+   "fp": "719143ff752144ad"
   },
   "lifting_wrap_spreader": {
    "added": "0.2.590",
-   "changed": "0.2.590",
-   "fp": "2b2461a734dcb282"
+   "changed": "0.2.604",
+   "fp": "bd75b354bfddb928"
   },
   "linkage": {
    "added": "0.2.47",
@@ -213,13 +213,13 @@
   },
   "maker": {
    "added": "0.2.458",
-   "changed": "0.2.529",
-   "fp": "7fc4e27fc04210d2"
+   "changed": "0.2.604",
+   "fp": "50f0f86fd9c8aed0"
   },
   "maker_doors": {
    "added": "0.2.499",
-   "changed": "0.2.499",
-   "fp": "e0151d75168cac02"
+   "changed": "0.2.604",
+   "fp": "b9fc29895d7d6ca1"
   },
   "marine": {
    "added": "0.2.94",
@@ -253,13 +253,13 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "",
-   "fp": "bd47b752ed7a1856"
+   "changed": "0.2.604",
+   "fp": "1a62af9bde8f5b6e"
   },
   "multi_window": {
    "added": "0.2.591",
-   "changed": "",
-   "fp": "12e1e83e6700fd7e"
+   "changed": "0.2.604",
+   "fp": "8ade7569946cb014"
   },
   "operator": {
    "added": "0.2.132",
@@ -278,8 +278,8 @@
   },
   "paste_across": {
    "added": "0.2.391",
-   "changed": "0.2.391",
-   "fp": "08a9842e54322315"
+   "changed": "0.2.604",
+   "fp": "921d35e2dddf181e"
   },
   "people": {
    "added": "0.2.128",
@@ -403,18 +403,18 @@
   },
   "welds": {
    "added": "0.2.231",
-   "changed": "0.2.370",
-   "fp": "89115026febafdcf"
+   "changed": "0.2.604",
+   "fp": "b4eab37edcdd99a7"
   },
   "winch": {
    "added": "0.2.599",
-   "changed": "",
-   "fp": "8a6d9c050f3cf172"
+   "changed": "0.2.604",
+   "fp": "b96f92f24fb602a1"
   },
   "workshop_crane": {
    "added": "0.2.465",
-   "changed": "0.2.465",
-   "fp": "03dd7731344bdac8"
+   "changed": "0.2.604",
+   "fp": "28d6d11fdc770d7d"
   }
  }
 }

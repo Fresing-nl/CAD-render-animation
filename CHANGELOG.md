@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.604 – 21 Dec 2026 – A Learning hub stop shows only its own model (task 0773)
+
+- **Learning hub**: in a project with several models, Go (and Next) now shows only the model the stop is about – "A drawn cable route" shows the A-frame with its wire, not the gantry and the hoses beside it. The others are hidden in the view only and come back at the next stop; a saved project never keeps them hidden. The 3D view's own eye is put on that model too, so turning the view from the camera stays on it.
+- Stops about all the models together (two copies, a crane with its load, the mill in its workshop, "Replaced CAD parts are hidden") still show everything.
+- The automatic test run's pictures leave the other models out as well.
+
 ## 0.2.603 – 21 Dec 2026 – Four cable-lay lessons (task 0771)
 
 - **Fresing > Learn…**: four new lessons, each with View, Show me and Build it yourself – **Drums and carousels** (a

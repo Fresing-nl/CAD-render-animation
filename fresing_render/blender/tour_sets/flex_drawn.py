@@ -152,7 +152,7 @@ def drawn_motion(a, cable_joint: str) -> None:
 
 
 @tour_set("flex_drawn", "Hoses drawn by clicking", "test_flex_hoses_a.step",
-          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.370", order=190)
+          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.604", order=190)
 def build_flex_drawn(b: Build):
     from mathutils import Vector
 
@@ -458,14 +458,14 @@ stop("drawn_hose", MOTION, "flex_drawn", "A drawn hose through two clips",
      "A hydraulic hose that was drawn with four clicks – the valve block's fitting, two clips on the base, the "
      "arm's fitting. The arm goes up and down: the hose bends along, stays in its two clips on the base and on both "
      "fittings, and keeps its length.", where="4 Motion > Hoses and drag chains > Draw hose", animation=DRAWN_ANIM,
-     play=True, since="0.2.180", changed="next", check=check_drawn_hose, auto="clip", setup=_close_view("drawn_hose"),
+     play=True, since="0.2.180", changed="0.2.604", check=check_drawn_hose, auto="clip", setup=_close_view("drawn_hose"),
      models=("hoses",), order=590)
 
 stop("drawn_chain", MOTION, "flex_drawn", "A drawn drag chain",
      "The gantry's X chain was drawn with two clicks on its brackets; the app draws its links. X travels out "
      "and back: the chain rolls over its bend, link by link, and its moving end stays on its bracket.",
      where="4 Motion > Hoses and drag chains > Draw drag chain", animation=DRAWN_ANIM, play=True, at=0.5,
-     since="0.2.180", changed="next", check=check_drawn_chain, auto="clip", setup=_close_view("drawn_chain"),
+     since="0.2.180", changed="0.2.604", check=check_drawn_chain, auto="clip", setup=_close_view("drawn_chain"),
      models=("chains",), order=600)
 
 stop("drawn_cable", MOTION, "flex_drawn", "A drawn cable route",
@@ -473,7 +473,7 @@ stop("drawn_cable", MOTION, "flex_drawn", "A drawn cable route",
      "at 10 m/min: the drum, the sheaves and the V rollers turn with it, and it stays in its grooves while the A-frame "
      "leans.",
      where="4 Motion > Cables and paths > Draw cable route", animation=DRAWN_ANIM, play=True, at=0.6,
-     since="0.2.180", check=check_drawn_cable, auto="clip", changed="next", setup=_close_view("drawn_cable"),
+     since="0.2.180", check=check_drawn_cable, auto="clip", changed="0.2.604", setup=_close_view("drawn_cable"),
      models=("cable",), order=610)
 
 stop("drawn_replace", MOTION, "flex_drawn", "Replaced CAD parts are hidden",
@@ -488,7 +488,7 @@ stop("flex_kinds", MOTION, "flex_drawn", "Hose and cable kinds and sizes",
      "machine cable and a black power cable. The hydraulic hose has a red ID band near each end. (The drawn rope "
      "of the stop 'A drawn cable route' is a galvanised 16 mm wire rope, duller than bright steel.)",
      where="4 Motion > Hoses and drag chains > Kind · Colour · Size · ID band", shot="Tour: drawn hose, chain and cable",
-     since="0.2.182", changed="next", check=check_flex_kinds, setup=_close_view("flex_kinds"), models=("hoses",),
+     since="0.2.182", changed="0.2.604", check=check_flex_kinds, setup=_close_view("flex_kinds"), models=("hoses",),
      order=630)
 
 stop("chain_types", MOTION, "flex_drawn", "Drag chain types",
@@ -496,5 +496,5 @@ stop("chain_types", MOTION, "flex_drawn", "Drag chain types",
      "open, closed, half-open (a lid on the outside of the bend) or steel; each rolls with X as before. Open, "
      "half-open and steel show a row of dark cables inside (Cables inside).",
      where="4 Motion > Hoses and drag chains > Type", animation=DRAWN_ANIM, play=True, at=0.5,
-     since="0.2.182", changed="next", check=check_chain_types, auto="clip", setup=_close_view("chain_types"),
+     since="0.2.182", changed="0.2.604", check=check_chain_types, auto="clip", setup=_close_view("chain_types"),
      models=("chains",), order=640)

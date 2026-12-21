@@ -10,7 +10,7 @@ from ..tour import ALL, Build, MOTION, _animation, _camera, _check, _shot, _stud
 OVERHEAD_ANIM = "Lift and move"          # task 0617: the overhead crane's lead motion as an animation
 
 
-@tour_set("workshop_crane", "Overhead crane", "test_mill.step", added="0.2.465", changed="0.2.465", order=645)
+@tour_set("workshop_crane", "Overhead crane", "test_mill.step", added="0.2.465", changed="0.2.604", order=645)
 def build_workshop_crane(b: Build):
     """Task 0617: an overhead crane made by the app (``workshop_crane.set_up_example``: 10 t, double girder, 8 m
     span, on its own columns) over the test mill, its lead motion "Lift and move", and an animation that plays it."""

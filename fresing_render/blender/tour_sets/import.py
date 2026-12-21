@@ -10,7 +10,7 @@ import os
 from ..tour import ALL, Build, LOOK, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.382", order=550)
+@tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.604", order=550)
 def build_import(b: Build):
     """Task 0289: the crane imported, then a second copy from 1 Import > Imported models > Import again (the stored
     copy, nothing read) – it lands beside the first by itself (task 0523) – turned to Y up on its line: it lies on its

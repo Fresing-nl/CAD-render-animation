@@ -11,7 +11,7 @@ from ..tour import ALL, Build, MOTION, _camera, _check, _shot, _studio, _update,
 FROM_PROJECT = "winch project.blend"
 
 
-@tour_set("from_project", "Add model from project", "test_paths_a.step", added="0.2.382", changed="0.2.382", order=630)
+@tour_set("from_project", "Add model from project", "test_paths_a.step", added="0.2.382", changed="0.2.604", order=630)
 def build_from_project(b: Build):
     """The cable paths model with its wire rope read from CAD and the winch drum is saved as a project of its own
     ("winch project.blend", next to the tour), then brought into this project with 1 Import > Add model from

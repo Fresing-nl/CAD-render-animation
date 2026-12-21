@@ -11,7 +11,7 @@ from ..tour import ALL, Build, MOTION, _camera, _check, _shot, _studio, _update,
 PASTE_CLIP = "paste clipboard"                 # the tour's own clipboard folder (never the user's)
 
 
-@tour_set("paste_across", "Paste in another project", "test_paths_a.step", added="0.2.391", changed="0.2.391",
+@tour_set("paste_across", "Paste in another project", "test_paths_a.step", added="0.2.391", changed="0.2.604",
           order=640)
 def build_paste_across(b: Build):
     """The cable paths model with its wire rope read from CAD and the winch drum, copied with Copy as in the project

@@ -10,7 +10,7 @@ import os
 from ..tour import Build, DATA, LOOK, _camera, _check, _look, _points_of, _shot, _update, stop, tour_set
 
 
-@tour_set("welds", "Welds", "test_weldment.step", added="0.2.231", changed="0.2.370", order=50)
+@tour_set("welds", "Welds", "test_weldment.step", added="0.2.231", changed="0.2.604", order=50)
 def build_welds(b: Build):
     import bpy
 

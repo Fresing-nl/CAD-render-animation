@@ -92,7 +92,7 @@ def summary(scene) -> dict:
 
 
 @tour_set("lifting_wrap", "Lifting plan, slings round a part", "test_wrap.step", added="0.2.500",
-          changed="0.2.590", order=605)
+          changed="0.2.604", order=605)
 def build_lifting_wrap(b: Build):
     """Task 0604f: the pipe on a quayside yard, two round slings choked round it 0.8 m each side of its middle,
     hung on the hook of the AT-40 behind it; the camera looks from the beam's side, close on the pipe and the hook."""

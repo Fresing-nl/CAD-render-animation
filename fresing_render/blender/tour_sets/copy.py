@@ -11,7 +11,7 @@ from ...core import places
 from ..tour import ALL, Build, MOTION, _camera, _check, _ob, _shot, _studio, _update, stop, tour_set
 
 
-@tour_set("copy", "Copy and paste", "test_crane_a.step", added="0.2.227", changed="0.2.227", order=620)
+@tour_set("copy", "Copy and paste", "test_crane_a.step", added="0.2.227", changed="0.2.604", order=620)
 def build_copy(b: Build):
     """The crane with the crane lesson's joints, cylinder and animation, copied with Copy / Paste: a second crane
     beside it with its own joints "Boom (2)" and "Trolley (2)" and its own cylinder; the copy's boom is up 25°, the

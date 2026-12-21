@@ -16,7 +16,7 @@ from ..tour import ALL, Build, MOTION, _camera, _check, _look, _shot, _surround,
 WINCH_ANIM = "Winch at work"            # = lessons/winch.ANIM
 
 
-@tour_set("winch", "Winch, sheaves and a moving end", "test_paths_a.step", "test_swivel.step", added="0.2.599",
+@tour_set("winch", "Winch, sheaves and a moving end", "test_paths_a.step", "test_swivel.step", added="0.2.599", changed="0.2.604",
           order=255)
 def build_winch(b: Build):
     """The winch lesson's 12 steps (the davit put beside the winch, the A-frame's luff, the drum's turn, the wire drawn
