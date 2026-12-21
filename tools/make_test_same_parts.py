@@ -24,6 +24,14 @@ times (as a CAD program writes copies of a sub-assembly), so the copies share th
     DECK ROLLER     a cylinder Ø300 x 600 along Y, its axis at (0, 0, 400), steel
   WINCH.ASM (odd)   instance WINCH 5 at (22500, 7000), turned 90°: the same name and parts but its motor is 500 long
                     (``WINCH MOTOR``, another shape): "not the same"
+  CAROUSEL.ASM      task 0787: a turntable at (30000, 5000) on the deck's extension (x 24000..36000):
+    TURNTABLE       a disc Ø8000 x 100 (z 550..650), its axis Z through the centre, grey
+  SUPPORT.ASM (6 x) task 0787: identical support rollers under the turntable, NO instance names (each is named
+                    "SUPPORT.ASM", as a supplier's copies are) – three at radius 2000 (0°, 120°, 240°), three at 3500
+                    (60°, 180°, 300°); each turned so its roller's axis points out from the centre, the one at 180°
+                    turned round (its axis points in):
+    SUPPORT STAND   a foot 500 x 300 x 30 with two cheeks (x ±220..±250, z 30..450), grey
+    SUPPORT ROLLER  a cylinder Ø240 x 400 along X, its axis at (0, 0, 430): its top touches the turntable, steel
 """
 
 from __future__ import annotations
@@ -50,9 +58,15 @@ ROLLER_R = 150.0
 WINCHES = {"WINCH 1": (2000.0, 2000.0, 0.0), "WINCH 2": (7000.0, 2500.0, 90.0), "WINCH 3": (12000.0, 2000.0, 180.0),
            "WINCH 4": (17500.0, 3000.0, 33.0)}
 ODD = {"WINCH 5": (22500.0, 7000.0, 90.0)}
+CAROUSEL = (30000.0, 5000.0)                  # task 0787: the turntable's centre
+SUPPORT_R = 120.0                             # the support roller's radius
+SUPPORT_AXIS = (0.0, 0.0, 430.0)              # in the support's coordinates, along X
+SUPPORTS = [(2000.0, 0.0, False), (2000.0, 120.0, False), (2000.0, 240.0, False), (3500.0, 60.0, False),
+            (3500.0, 180.0, True), (3500.0, 300.0, False)]   # radius, angle, turned round
 ROLLERS = {f"ROLLER {k + 1}": (2000.0 + 3000.0 * k, 7000.0, 180.0 if k == 3 else 0.0) for k in range(6)}
 NUMBERS = {"root": ROOT, "drum_axis": DRUM_AXIS, "lever_pin": LEVER_PIN, "roller_axis": ROLLER_AXIS,
-           "roller_r": ROLLER_R, "winches": WINCHES, "odd": ODD, "rollers": ROLLERS}
+           "roller_r": ROLLER_R, "winches": WINCHES, "odd": ODD, "rollers": ROLLERS, "carousel": CAROUSEL,
+           "support_r": SUPPORT_R, "support_axis": SUPPORT_AXIS, "supports": SUPPORTS}
 
 
 def winch(motor_len: float = 300.0) -> G.Asm:
@@ -81,9 +95,24 @@ def roller() -> G.Asm:
     return a
 
 
+def support() -> G.Asm:
+    a = G.Asm("SUPPORT.ASM")
+    stand = G.fuse(G.box(-250, -150, 0, 500, 300, 30), G.box(-250, -60, 30, 30, 120, 420),
+                   G.box(220, -60, 30, 30, 120, 420))
+    a.add(G.Part("SUPPORT STAND", stand, GREY))
+    a.add(G.Part("SUPPORT ROLLER", G.cyl(SUPPORT_R, 400.0, (-200.0, 0.0, SUPPORT_AXIS[2]), (1, 0, 0)), STEEL))
+    return a
+
+
+def carousel() -> G.Asm:
+    a = G.Asm("CAROUSEL.ASM")
+    a.add(G.Part("TURNTABLE", G.cyl(4000.0, 100.0, (0.0, 0.0, SUPPORT_AXIS[2] + SUPPORT_R)), GREY))
+    return a
+
+
 def model() -> G.Asm:
     root = G.Asm(ROOT)
-    root.add(G.Part("DECK", G.box(0, 0, -200, 24000, 10000, 200), GREY))
+    root.add(G.Part("DECK", G.box(0, 0, -200, 36000, 10000, 200), GREY))
     w = winch()
     for name, (x, y, turn) in WINCHES.items():
         root.add(w, G.T(x, y, 0.0) @ G.Rot((0, 0, 1), turn), instance=name)
@@ -93,6 +122,12 @@ def model() -> G.Asm:
     odd = winch(motor_len=500.0)
     for name, (x, y, turn) in ODD.items():
         root.add(odd, G.T(x, y, 0.0) @ G.Rot((0, 0, 1), turn), instance=name)
+    root.add(carousel(), G.T(CAROUSEL[0], CAROUSEL[1], 0.0), instance="CAROUSEL")
+    sp = support()
+    for rad, ang, back in SUPPORTS:
+        a = np.radians(ang)
+        root.add(sp, G.T(CAROUSEL[0] + rad * np.cos(a), CAROUSEL[1] + rad * np.sin(a), 0.0)
+                 @ G.Rot((0, 0, 1), ang + (180.0 if back else 0.0)))
     return root
 
 

@@ -335,6 +335,7 @@ PLACES = {
     B + "own_gear_view.py": row("Own lifting item's view: point discs with a dark ring, white labels and the grey / red message "
         "without a backing (l.~370-390)", "on the 3D view", "partly", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The discs have their dark ring; the texts need palette().under."),
+    B + "ops_maker_presets.py": row("A ready-made hall's picture from above (preview) + alert", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "maker_plan.py": row("The workshop's plan picture (image pixels)", "icon/picture", "no", OUT_, "Content: a picture of the plan."),
     B + "own_gear.py": row("Previews of an own lifting item (icon_pixels_float)", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "workshop_crane.py": row("Workshop crane picture (image pixels)", "icon/picture", "no", OUT_, "Content."),
@@ -378,6 +379,7 @@ GROUPS = {
 # Content colours of models, materials, renders, videos, the web 3D page and documents: out of scope for the theme,
 # but check that nothing of the mode leaks in (a light theme must not change a render, a video, a web page or a picture).
 OUT_OF_SCOPE = [
+    ("fresing_render/core/shot_rules.py", "backgrounds of proposed pictures (hex)"),
     ("fresing_render/core/ral.py", "RAL table (216 hex): paint colours of renders"),
     ("fresing_render/update_window.py", "task 0662: the update's own window – its own program while Blender is closed "
      "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
@@ -386,6 +388,7 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),
     ("fresing_render/core/cad_materials.py", "CAD material colours"),
     ("fresing_render/core/colour_words.py", "colour words -> hex for sorting rules"),
+    ("fresing_render/core/helper_tools.py", "an example hex colour in the helper's set_look description (task 0774)"),
     ("fresing_render/core/import_options.py", "CAD metal colours (Inventor / Fusion) for the importer"),
     ("fresing_render/core/material_files.py", "material file defaults"),
     ("fresing_render/core/part_types_data.py", "part-library default colours"),

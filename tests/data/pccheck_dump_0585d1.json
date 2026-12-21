@@ -2449,13 +2449,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "what": "Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the beam and the reeving's sheaves and drums as parts, each crane's hoist rope (task 0613c: its points within 1 mm of the app's rope), every follower (the hook swing that keeps each hook plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_multi_lift",
-   "code": "14baf3795a6e2a88"
+   "code": "c9112e6b41bf16a7"
   },
   {
    "id": "web3d.explode",
@@ -2760,6 +2760,22 @@
    "limit": 0.0,
    "fn": "scene_camera_names",
    "code": "6efdf2e8f316fc50"
+  },
+  {
+   "id": "scene.shots",
+   "title": "Propose three shots: rules kept over the whole motion",
+   "since": "0.2.615",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Propose three shots on the test crane with its boom going up in an animation: three cameras in the list, every rule of a good picture kept, the whole motion inside the first two pictures, no two alike; Three others changes them, a renamed one stays; the first one rendered with the boom up",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_shots",
+   "code": "a1dbd9aecd3b8610"
   },
   {
    "id": "scene.format_fit",
@@ -3651,13 +3667,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the cable, one Ctrl+Z takes it away",
+   "what": "The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the cable, one Ctrl+Z takes it away. Task 0787: six support rollers all called SUPPORT.ASM under a carousel, at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "place_use_setup_on",
-   "code": "747daecafd7f2122"
+   "code": "f44732d82f9b4168"
   },
   {
    "id": "place.from_project",
@@ -4346,6 +4362,22 @@
    "limit": 0.0,
    "fn": "demo_kit",
    "code": "df74a45d109a8b20"
+  },
+  {
+   "id": "panel.addon_guard",
+   "title": "A program that lets others in: the app warns and the Client view stays off",
+   "since": "0.2.613",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "With nothing extra on, this app must listen on no network port (else it would warn you for no reason). Then a port is opened inside the app as a code add-on would: the warning names it, Client view stays off, and opens again when the port is closed",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "panel_addon_guard",
+   "code": "7cd567de54066669"
   },
   {
    "id": "demo.cancel",
@@ -5040,6 +5072,22 @@
    "limit": 0.0,
    "fn": "app_client_pin",
    "code": "29a72b95b72df896"
+  },
+  {
+   "id": "looks.words",
+   "title": "Looks from words: the parts get the looks typed",
+   "since": "0.2.614",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the test crane the words 'frame RAL 5010, cylinders chrome, gratings galvanised' are read: boom and pedestal turn blue, the cylinder chrome, and 'gratings' is listed as not understood (the crane has none)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_words",
+   "code": "df9e461f469ca4d4"
   },
   {
    "id": "heavy.scene",
@@ -6432,6 +6480,7 @@
   "looks_weld_gap",
   "looks_weld_symbols",
   "looks_welds",
+  "looks_words",
   "machining_waycover",
   "machining_waycover_two",
   "make_instructions",
@@ -6490,6 +6539,7 @@
   "own_import",
   "own_time_eevee",
   "own_time_preview",
+  "panel_addon_guard",
   "panel_app_layout",
   "panel_client_unlock",
   "panel_folds",
@@ -6542,6 +6592,7 @@
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
+  "scene_shots",
   "scene_turntable",
   "scene_vessel_motion",
   "scene_vessel_on_type",
@@ -6782,6 +6833,7 @@
    "scene.render_view_window",
    "scene.views",
    "scene.camera_names",
+   "scene.shots",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -6879,6 +6931,7 @@
    "tour.make_6",
    "tour.go_shows",
    "demo.kit",
+   "panel.addon_guard",
    "demo.cancel",
    "updates.check",
    "updates.window",
@@ -6917,7 +6970,8 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin"
+   "app.client_pin",
+   "looks.words"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7262,6 +7316,7 @@
     "scene.render_view_window",
     "scene.views",
     "scene.camera_names",
+    "scene.shots",
     "scene.format_fit",
     "scene.blur",
     "scene.turntable",
@@ -7359,6 +7414,7 @@
     "tour.make_6",
     "tour.go_shows",
     "demo.kit",
+    "panel.addon_guard",
     "demo.cancel",
     "updates.check",
     "updates.window",
@@ -7397,7 +7453,8 @@
     "scene.screens_pause",
     "scene.screens_shape",
     "scene.screens_ready",
-    "app.client_pin"
+    "app.client_pin",
+    "looks.words"
    ],
    "heavy": [
     "heavy.scene",
@@ -7442,6 +7499,7 @@
     "tour.look_adjust",
     "tour.group_parts",
     "tour.faces",
+    "tour.look_words",
     "tour.decals",
     "tour.welds",
     "tour.welds_cad",
@@ -7610,6 +7668,7 @@
     "tour.setup",
     "tour.still",
     "tour.blur",
+    "tour.shots",
     "tour.turntable",
     "tour.finishing",
     "tour.labels",
@@ -7839,6 +7898,7 @@
    "scene.render_view_window",
    "scene.views",
    "scene.camera_names",
+   "scene.shots",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -7936,6 +7996,7 @@
    "tour.make_6",
    "tour.go_shows",
    "demo.kit",
+   "panel.addon_guard",
    "demo.cancel",
    "updates.check",
    "updates.window",
@@ -7974,7 +8035,8 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin"
+   "app.client_pin",
+   "looks.words"
   ]
  }
 }

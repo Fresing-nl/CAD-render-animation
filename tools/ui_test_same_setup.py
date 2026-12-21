@@ -18,11 +18,12 @@ Pictures in <out>/ (the window, the menu, the deck with the joints).
 # of checks this script reports.
 META = {
     "key": "samesetup",
-    "checks": 10,
+    "checks": 13,
     "run": "app",
     "about": ("Real app: Use this set-up on… – the right-click menu, its window with the same winches ticked and the "
               "odd one named, Return puts the drum and brake joints on each, one Ctrl+Z, redo, the rollers too and a "
-              "model update that keeps them (ui_test_same_setup.py)"),
+              "model update that keeps them; task 0787: six support rollers all called SUPPORT.ASM under a carousel at two "
+              "radii – the window names them by place, each gets its own ratio (ui_test_same_setup.py)"),
 }
 
 import importlib
@@ -379,6 +380,45 @@ def s_updated():
         return "again"
     check("a model update keeps every joint put on, on its own parts", ok and names() == S["joints"], str(names()))
     shot_view("view_after_update.png")
+    S["support"], S["carousel"], S["support_joint"] = S["st"]["support"], S["st"]["carousel"], S["st"]["support_joint"]
+    with override():
+        res = bpy.ops.fresing.use_setup_on("INVOKE_DEFAULT", True, source=S["support"])
+    log("invoke supports:", res)
+    S["t"] = time.time()
+    return 1.5
+
+
+@step
+def s_support_window():
+    """Task 0787: the copies all called SUPPORT.ASM – the window names each by its place."""
+    win = one_window(OP)
+    if win is None and time.time() - S["t"] < 20:
+        wiggle()
+        return "again"
+    labels = [r.label for r in bpy.context.window_manager.fresing_same]
+    check("SUPPORT.ASM ×6: the window names the five others by place", win is not None and len(labels) == 5
+          and len(set(labels)) == 5 and all(x.startswith("SUPPORT.ASM – ") for x in labels), str(labels))
+    if win is None:
+        return 0.5
+    form_shots.crop(shot_root("whole_window_supports.png"), win, os.path.join(OUT, "window_supports_by_place.png"))
+    form_shots.key(win, "RET")
+    S["t"] = time.time()
+    return 2.0
+
+
+@step
+def s_support_made():
+    joints = mod("blender.joints")
+    made = [j for j in scene().fresing.joints if j.follows == S["carousel"] and j.name != S["support_joint"]]
+    if len(made) < 5 and time.time() - S["t"] < 30:
+        wiggle()
+        return "again"
+    check("Return: five support joints named by place ('Support – row …, no. …')",
+          len(made) == 5 and all(j.name.startswith("Support – ") for j in made), str([j.name for j in made]))
+    ratios = sorted(round(abs(joints.find(scene(), j.name).couple_ratio), 2) for j in made)
+    check("... the two at 2 m keep 16.67, the three at 3.5 m get 29.17", ratios == [16.67, 16.67, 29.17, 29.17, 29.17],
+          str(ratios))
+    log("support joints:", [(j.name, round(j.couple_ratio, 3)) for j in made])
     bpy.context.preferences.system.use_region_overlap = S.get("overlap", True)
     return 0.5
 

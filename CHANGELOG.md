@@ -5,6 +5,66 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.615 – 22 Dec 2026 – Propose three shots (task 0784)
+
+- **5 Scene & Render > Camera > Propose three shots**: three cameras for your machine in one click – three-quarter, the
+  other side, and a close-up. They follow the app's own rules of a good picture; no AI, no internet.
+- The first two keep the whole motion in the picture (a built animation, or your lead motions from 0 to 100 %): nothing is
+  cut off at the end pose.
+- **Three others** gives new ones; a shot you renamed, moved or use stays. **More like this** and **Less like this** teach
+  the app your taste. It is remembered on your PC, not in the project.
+- Your light and background stay as they are. **Use its light and background** takes the ones that go with the shot.
+
+## 0.2.614 – 21 Dec 2026 – Looks from words (task 0785)
+
+- **3 Looks > Describe the looks**: type which part gets which colour or material, for example "frame RAL 5010,
+  cylinders chrome, gratings galvanised" (English, Dutch or German). A list shows what each piece would paint; press
+  Apply. What was not understood is listed. No AI, nothing leaves the PC.
+- The same line is in the import settings window, with **Use last words**.
+
+## 0.2.613 – 21 Dec 2026 – A warning when an add-on lets other programs into the app (task 0783)
+
+- An add-on that opens a way into the app (Blender Lab's AI server, or anything listening on a network port) now gets a line under **Live preview**: **Others can reach your project!** with its name.
+- The **Client view** stays off while it is on, so a customer's model is not open to other programs on the PC.
+- Turn it off with **Fresing > Show all of Blender**, then **Edit > Preferences > Add-ons**.
+
+## 0.2.612 – 21 Dec 2026 – Ready-made halls and your own saved workshops (task 0625b)
+
+- **Surroundings maker, Simple page: Start from > A preset.** Pick one of four ready-made halls (clean factory, CNC,
+  assembly, warehouse) or a workshop you saved. A ready-made hall is as big as your machine needs; type a width, depth
+  or eaves to choose the size yourself, and tick the overhead crane on or off. Then **Make the workshop**.
+- **More page: Save as my workshop…** (10 Building) keeps your workshop – walls, rooms, doors, cranes and, if you want,
+  its floor plan – to use in any project. Save it in your own folder or in the company's or department's.
+- **Use a saved workshop** beside it brings one in: **Replace it**, or **Add to it** to put it to the right of the
+  workshop you have.
+- A saved workshop now takes its mezzanines, floor markings and cranes along when it is moved to the machine or added.
+
+## 0.2.611 – 21 Dec 2026 – The hoist rope on the web 3D page (task 0613c)
+
+- **5 Scene & Render > Web 3D model**: a library crane's hoist rope is now on the page, reeved in its falls from the drum over the boom head to the hook block. Before, the hook hung under the boom with no rope.
+- It follows the sliders of Motions, the animation and the Film: the falls get shorter as the hook goes up. For one crane and for a multi-crane lift. Export a page again to get it.
+
+## 0.2.610 – 21 Dec 2026 – 3D page: each crane's share of a lift (task 0613b)
+
+- **Web 3D page of a multi-crane lift**: under the lift's slider (Motions) each crane now has a bar with its share of
+  the load (tonnes and %), its use and its rope angle, as in the app. They follow the slider; amber and red as in the app.
+
+## 0.2.609 – 21 Dec 2026 – Find joints: names and bought parts (task 0753)
+
+- **Find joints (behind the scenes, its button comes with task 0754)**: the joint finder now also reads part names, in
+  English, Dutch and German and supplier codes: a carriage slides on its rail, a piston rod in its barrel, a shaft turns
+  in its bearings – also when they are drawn with no play. Hinges, slewing bearings, rotary actuators, swivels and
+  cylinders drawn as one solid now give a joint on their own axis: the bigger side stays, the other side moves. Each
+  such proposal says it came from a name; where the shapes say something else, both are given. Names like "Part12" add
+  nothing.
+
+## 0.2.608 – 21 Dec 2026 – Use this set-up on…: copies named by place, each its own ratio (task 0787)
+
+- **2 Structure > Use this set-up on…**: when the copies all have the same name (a supplier's "PART"), the window and
+  the joints name each one by where it stands – "Support – row 2, no. 3" – instead of "(PART) (2)".
+- A roller that turns with a turning joint (a support roller under a carousel) now gets the ratio of its own place: the
+  ones further out turn faster. A copy whose ratio cannot be worked out keeps the source's and the message names it.
+
 ## 0.2.607 – 21 Dec 2026 – Cable rollers and drums: carried cables, Speed from, wire-rope D/d, Add drum (task 0768)
 
 - **4 Motion > Cables and paths**: the rollers and sheaves under a cable that a moving part carries (a carriage, a

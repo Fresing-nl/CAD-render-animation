@@ -208,8 +208,8 @@
   },
   "looks": {
    "added": "0.2.47",
-   "changed": "0.2.425",
-   "fp": "e825762029469eb3"
+   "changed": "0.2.614",
+   "fp": "36774e1524345a90"
   },
   "maker": {
    "added": "0.2.458",
@@ -253,8 +253,8 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "0.2.604",
-   "fp": "1a62af9bde8f5b6e"
+   "changed": "0.2.611",
+   "fp": "d88fa440581d74a0"
   },
   "multi_window": {
    "added": "0.2.591",
@@ -335,6 +335,11 @@
    "added": "0.2.603",
    "changed": "",
    "fp": "b226bc18cfafb615"
+  },
+  "shots": {
+   "added": "0.2.615",
+   "changed": "",
+   "fp": "1a7fa97e0e6858e7"
   },
   "sits_on": {
    "added": "0.2.543",
