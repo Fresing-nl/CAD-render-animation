@@ -412,12 +412,13 @@ def lift_points(scene, cid: str) -> tuple:
         raise MW.WorkshopError(f"There is no crane \"{cid}\" standing in this workshop.")
     ws = MW.get(scene)
     door = _largest_door(ws, p.room) if ws is not None else None
+    floor = W.room_level(ws, p.room) if ws is not None else 0.0      # task 0630b: its building's floor
     if door is not None:
-        pick = Vector((door[1][0], door[1][1], 0.0))
+        pick = Vector((door[1][0], door[1][1], floor))
         said = ["from the largest door"]
     else:
         a = p.area
-        pick = Vector(((a[0][0] + a[3][0]) / 2.0, (a[0][1] + a[3][1]) / 2.0, 0.0))
+        pick = Vector(((a[0][0] + a[3][0]) / 2.0, (a[0][1] + a[3][1]) / 2.0, floor))
         said = ["from the runway's near end (the room has no door)"]
     box = _machine_box(scene)
     if box is not None:
@@ -426,7 +427,7 @@ def lift_points(scene, cid: str) -> tuple:
         said.append("to over the machine")
     else:
         a = p.area
-        place = Vector((sum(x for x, _ in a) / 4.0, sum(y for _, y in a) / 4.0, 0.0))
+        place = Vector((sum(x for x, _ in a) / 4.0, sum(y for _, y in a) / 4.0, floor))
         said.append("to the middle of the hall (no machine in the project)")
     return pick, place, " ".join(said)
 

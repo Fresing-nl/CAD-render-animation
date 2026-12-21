@@ -41,6 +41,7 @@ from bpy.app.handlers import persistent
 from ..core import ground_looks as G
 from ..core import terrain as T
 from ..core import water as _water  # noqa: F401 – task 0631b: its stamp kinds known before a store is read
+from ..core import workshop_site as _site  # noqa: F401 – task 0630b: the buildings' and yards' stamps too
 
 COLL = "FR terrain"
 TAG = "fr_terrain_tile"          # on each tile: (tx, ty)
@@ -647,6 +648,7 @@ def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -
     TIMES["make_core"] = t1 - t0
     TIMES["make"] = time.perf_counter() - t0
     _after(scene, t.tile_ids())
+    _buildings(scene)
     return t
 
 
@@ -720,7 +722,27 @@ def fit_pad(scene) -> bool:
         t.move_stamp(PAD, rect=rect)
     _put_meta(coll, t)
     update(scene)
+    _buildings(scene)                                     # (the machine may stand in another building now)
     return True
+
+
+def pad_follows(scene) -> bool:
+    """Task 0630b: the machine moved with its building – the pad (when there is one) goes where the models' boxes, as
+    measured before, now lie (nothing is measured again). False: nothing to do."""
+    t = current(scene)
+    if t is None or t.stamp(PAD) is None or not pad_off(scene):
+        return False
+    rect = _pad_rect(scene, _stored_boxes(collection(scene)))
+    return set_pad(scene, rect=rect) if rect is not None else False
+
+
+def _buildings(scene) -> None:
+    """Task 0630b: the workshop's buildings and yards put on this terrain (``maker_site.sync``)."""
+    try:
+        from . import maker_site
+        maker_site.sync(scene)
+    except Exception as e:  # noqa: BLE001 – the terrain stands, whatever the workshop holds
+        print(f"Fresing Render: the buildings did not come onto the terrain ({e})")
 
 
 def pad_off(scene) -> bool:

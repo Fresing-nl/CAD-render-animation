@@ -126,6 +126,12 @@ FIXED = {
     "deck": Look("deck", "Galvanised chequer plate", (), "chequer", "galvanised", {"pitch": 0.03}),
 }
 
+# task 0630b: what lies outside (the core's parts "apron …" and "yard …"): their surfaces, no choice for a room's floor
+YARD = {
+    "concrete": Look("yard_concrete", "Concrete slabs outdoors", (), "yard", "#a5a199", {"joint": 4.0}),
+    "asphalt": Look("yard_asphalt", "Asphalt", (), "yard", "#424345", {}),
+}
+
 BRICK_TONES = {            # sRGB of the middle brick, the spread is the recipe's
     "red": (0.44, 0.21, 0.15), "brown": (0.33, 0.20, 0.14), "yellow": (0.72, 0.58, 0.38), "grey": (0.42, 0.41, 0.40),
     "dark": (0.20, 0.15, 0.13),
@@ -261,6 +267,13 @@ def resolve(kind: str, choice: str = "", eaves: float | None = None, roof: str =
     return Resolved(kind, lk, colour, _key(lk, colour), note)
 
 
+def outside(kind: str, choice: str) -> Resolved:
+    """Task 0630b: the look of a face of an apron or a yard – its surface (``W.YARD_SURFACES``), top and edges alike."""
+    lk = YARD.get(choice, YARD["concrete"])
+    c = colour_of("", lk)
+    return Resolved(kind, lk, c, _key(lk, c))
+
+
 def _follow(kind: str, lk: Look, colour, fld: str):
     """The faces that follow a look: a wall's plinth / reveal / top, the roof's inside / edge / gutter / trim, the
     dado, a slab edge."""
@@ -334,6 +347,8 @@ class Context:
     def face(self, part_name: str, kind: str, choice: str) -> Resolved:
         """The look of one face of the part ``part_name`` (``core/workshop.part_names``)."""
         head, _, ident = part_name.partition(" ")
+        if head in ("yard", "apron"):
+            return outside(kind, choice)
         if head == "wall" and ident in self.walls:
             w = self.walls[ident]
             eaves = self.wall_eaves(ident)

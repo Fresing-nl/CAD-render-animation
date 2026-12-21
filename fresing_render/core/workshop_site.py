@@ -51,6 +51,7 @@ SURFACES = {"concrete": 4, "asphalt": 3, "gravel": 1}     # a yard's surface -> 
 SLAB_SURFACES = ("concrete", "asphalt")
 LEVEL_MOST = 1000.0       # m: a level beyond this is a typing slip
 ORDER_YARD, ORDER_BUILDING = 70, 80                       # road 30 (0629) < yard < building < the machine's pad 90
+ORDER_OVER_PAD = 95                                       # … the building the machine stands in: after the pad
 
 ABSOLUTE = True           # workshop.ADDONS: the aprons and yards stand at their own heights (never lifted)
 
@@ -337,7 +338,13 @@ class BuildingStamp(T.Stamp):
     slot: int = 1
     aprons: tuple = ()
     id: str = "bld"
-    order = ORDER_BUILDING             # after roads and yards, before the machine's pad (90)
+    over_pad: bool = False             # task 0630b: the machine stands inside: applied after its pad, so the ground
+    #                                    stays under the floor (the pad's top is the floor's own height)
+
+    @property
+    def order(self) -> int:
+        """After roads and yards, before the machine's pad (90) – the building the machine stands in after it."""
+        return ORDER_OVER_PAD if self.over_pad else ORDER_BUILDING
 
     def bounds(self):
         r = max(self.reach + self.slope, self.strip + 0.6, self.reach + 1.0)
@@ -386,6 +393,7 @@ class BuildingStamp(T.Stamp):
             if T._number(getattr(self, k), f"A building's {what}") < 0:
                 raise T.TerrainError(f"A building's {what} cannot be below 0")
         self.slot = int(T._number(self.slot, "A building's paint"))
+        self.over_pad = bool(self.over_pad)
         aps = []
         for a in self.aprons:
             if len(a) != 9:
@@ -492,7 +500,7 @@ def fit_level(t: T.Terrain, b: Building, own: str | None = None) -> Fit:
         raise SiteError("This building has no outline.")
     reach = b.wall_half + max(MARGIN, 2 * t.step)
     X, Y = _samples(b.polys, t.step, reach)
-    G = _ground(t, X, Y, skip=(own,) if own else ())
+    G = _ground(t, X, Y, skip=(own,) if isinstance(own, str) and own else (own or ()))
     if not np.all(np.isfinite(G)):
         raise SiteError("The ground under this building cannot be read.")
     zg = float(np.mean(G))
@@ -530,7 +538,8 @@ def meets(ws: W.Workshop, poly) -> tuple | None:
 def fit_yard(t: T.Terrain, poly, grade: float = YARD_GRADE, at=None, own: str | None = None, ws=None) -> tuple:
     """A yard's plane (c, gx, gy): the best plane through the ground under it, its slope cut back to ``grade``;
     ``at`` = (x, y, z) a point it must pass (given, or with ``ws`` where it ``meets`` a building: its apron's far edge
-    – a yard runs into the apron without a step). ``own``: the yard's stamp id, left out of the ground read."""
+    – a yard runs into the apron without a step). ``own``: the yard's stamp id (or several ids), left out of the ground
+    read."""
     try:
         poly = [(float(x), float(y)) for x, y in poly]
     except (TypeError, ValueError):
@@ -542,7 +551,7 @@ def fit_yard(t: T.Terrain, poly, grade: float = YARD_GRADE, at=None, own: str | 
     if at is None and ws is not None:
         at = meets(ws, poly)
     X, Y = _samples([poly], t.step, 0.0)
-    G = _ground(t, X, Y, skip=(own,) if own else ())
+    G = _ground(t, X, Y, skip=(own,) if isinstance(own, str) and own else (own or ()))
     mx, my = float(X.mean()), float(Y.mean())
     A = np.stack([np.ones_like(X), X - mx, Y - my], 1)
     c, gx, gy = np.linalg.lstsq(A, G, rcond=None)[0]
@@ -735,13 +744,13 @@ def check(ws, T_) -> list:
 
 # --------------------------------------------------------------------------------------------- what goes on the ground
 
-def building_stamp(b: Building, step: float = 0.5) -> BuildingStamp:
+def building_stamp(b: Building, step: float = 0.5, over_pad: bool = False) -> BuildingStamp:
     """The building's stamp; its flat margin is at least 2 grid steps (R1: no grid cell between a flat and a blended
     point lies under a wall)."""
     margin = max(MARGIN, 2 * step)
     return BuildingStamp(polys=tuple(tuple(map(tuple, p)) for p in b.polys), z=b.level - STEP_DOWN,
                          reach=b.wall_half + margin, strip=b.wall_half + GRAVEL,
-                         aprons=tuple(a.as_tuple() for a in aprons(b)), id=b.stamp_id)
+                         aprons=tuple(a.as_tuple() for a in aprons(b)), id=b.stamp_id, over_pad=over_pad)
 
 
 def yard_stamp(y: dict) -> YardStamp:
@@ -750,13 +759,13 @@ def yard_stamp(y: dict) -> YardStamp:
                      slot=SURFACES.get(s, 4), slab=s in SLAB_SURFACES, id=f"yard {y['id']}")
 
 
-def site_stamps(ws: W.Workshop, step: float = 0.5) -> dict:
+def site_stamps(ws: W.Workshop, step: float = 0.5, machine=()) -> dict:
     """{stamp id: stamp} – one ``BuildingStamp`` per building (``bld <id>``), one ``YardStamp`` per yard
-    (``yard <id>``)."""
+    (``yard <id>``). ``machine``: the ids of the buildings the machine stands in (``over_pad``)."""
     out = {}
     for b in buildings(ws):
         if b.polys:
-            st = building_stamp(b, step)
+            st = building_stamp(b, step, b.id in machine)
             out[st.id] = st
     for y in yards(ws):
         st = yard_stamp(y)
@@ -766,10 +775,10 @@ def site_stamps(ws: W.Workshop, step: float = 0.5) -> dict:
     return out
 
 
-def sync(t: T.Terrain, ws: W.Workshop) -> dict:
+def sync(t: T.Terrain, ws: W.Workshop, machine=()) -> dict:
     """Put the workshop's stamps on the terrain: add the new ones, move the changed ones, remove the gone ones –
     nothing else (an unchanged building's ground is not worked out again). Returns {"added", "moved", "removed"}."""
-    want = site_stamps(ws, t.step)
+    want = site_stamps(ws, t.step, machine)
     have = {s.id: s for s in t.stamps if s.KIND in ("building", "yard")}
     done = {"added": [], "moved": [], "removed": []}
     for sid in sorted(set(have) - set(want)):

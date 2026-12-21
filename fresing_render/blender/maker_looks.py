@@ -46,7 +46,8 @@ PREFIX = "FR_ws "
 VERSION = 1                         # the recipes' version, stored on each material as a record (never a trigger)
 AGE = WL.AGE
 FAMILIES = ("maker_looks_walls", "maker_looks_roofs", "maker_looks_openings", "maker_looks_floors",
-            "maker_looks_steel")      # task 0624a: the chequer plate of mezzanines and stairs
+            "maker_looks_steel",      # task 0624a: the chequer plate of mezzanines and stairs
+            "maker_looks_yards")      # task 0630b: aprons and yards
 GATE = True                         # the camera-ray gate (DESIGN §5)
 UNGATED = ("glass", "glass_opal", "rooflight", "glow", "marking")
 NO_SAMPLING = ("glow",)             # looks bright, lights nothing (0620's lamps light the room)
@@ -356,9 +357,18 @@ def ours(choice: str) -> bool:
 def look(kind: str, choice: str):
     """``maker_workshop.LOOKS``'s hook: the material of a (kind, choice) slot as in a hall (``after`` then gives each
     face the look of its place). None for a choice that names no look of ours."""
+    if kind in ("floor", "slab") and choice in WL.YARD and choice not in WL.LOOK:   # task 0630b: an asphalt yard
+        return material(WL.outside(kind, choice), _weather_now())
     if kind not in W.KIND_INDEX or not ours(choice):
         return None
     return material(WL.resolve(kind, choice), _weather_now())
+
+
+def part_look(name: str, kind: str, choice: str):
+    """``maker_workshop.PART_LOOKS``'s hook (task 0630b): the look of an apron or a yard – what ``after`` would give."""
+    if name.startswith(("yard ", "apron ")):
+        return material(WL.outside(kind, choice), _weather_now())
+    return None
 
 
 def _ours_or_stand_in(m) -> bool:
@@ -376,7 +386,8 @@ def apply(ob, part_name: str, part: "W.Part", ctx: "WL.Context", age: str = "use
         return False
     pairs = list(zip(part.K, part.M))
     slots = list(dict.fromkeys(pairs))
-    want = [material(ctx.face(part_name, k, m), age) if ours(m) else None for k, m in slots]
+    out = part_name.startswith(("yard ", "apron "))      # task 0630b: their surfaces are no floor's choice
+    want = [material(ctx.face(part_name, k, m), age) if out or ours(m) else None for k, m in slots]
     have = list(me.materials)
     new = [m for m in dict.fromkeys(w for w in want if w is not None) if m not in have]
     for m in new:                                     # a slot of its own: Blender rebuilds relations once
@@ -530,6 +541,8 @@ def hook() -> None:
     from . import maker_workshop as MW
     if look not in MW.LOOKS:
         MW.LOOKS.append(look)
+    if part_look not in MW.PART_LOOKS:
+        MW.PART_LOOKS.append(part_look)
     if after not in MW.AFTER:
         MW.AFTER.append(after)
     from . import maker_looks_floors                     # task 0621e: the floors' wear map at every build
@@ -542,7 +555,7 @@ def register():
 
 def unregister():
     from . import maker_workshop as MW
-    for lst, fn in ((MW.LOOKS, look), (MW.AFTER, after)):
+    for lst, fn in ((MW.LOOKS, look), (MW.PART_LOOKS, part_look), (MW.AFTER, after)):
         while fn in lst:
             lst.remove(fn)
     from . import maker_looks_floors
