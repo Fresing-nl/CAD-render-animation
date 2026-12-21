@@ -1,6 +1,6 @@
 # 0774 – The helper's tool layer (0593 A1 in 0749's shape, from 0750's tool list v2)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0774-helper-tool-layer`
+**Who:** worker · **Status:** done 21 Dec · **Branch:** `claude/focused-bardeen-et1uxq`
 **Started by:** lead, 21 Dec 2026 (owner's AI and review picks, `tasks/ai_review_picks/PICKS.md`: 1, 2, 7, 8)
 · **Model:** Opus · effort Medium
 **Area:** new `core/helper_tools.py`, new `tests/test_helper_tools.py`, new `tests/data/helper/` (the requests and the
@@ -47,10 +47,10 @@ never changes the project itself. Pure Python, tested without Blender and withou
 
 ## Done when
 
-- [ ] `core/helper_tools.py` with tool list v2 + 0749's tools, the gate, the proposal hand-over; no `bpy` import
-- [ ] the 30 recorded requests pass; a test per refusal (No AI, Text only + picture tool, Client view + changing tool)
-- [ ] `tasks/0774/TOOLS.md`
-- [ ] merged after a green run (lane run is enough – no app files change; say so); report below filled in, with the
+- [x] `core/helper_tools.py` with tool list v2 + 0749's tools, the gate, the proposal hand-over; no `bpy` import
+- [x] the 30 recorded requests pass; a test per refusal (No AI, Text only + picture tool, Client view + changing tool)
+- [x] `tasks/0774/TOOLS.md`
+- [x] merged after a green run (lane run is enough – no app files change; say so); report below filled in, with the
       model and effort used and whether that was right
 
 ## Not in this task
@@ -61,3 +61,55 @@ meter (that is the key way – parked).
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Done 21 Dec 2026** (branch `claude/focused-bardeen-et1uxq` – the session's own branch; no version: nothing the owner
+sees changes).
+
+**What changed**
+- `fresing_render/core/helper_tools.py` (new, no `bpy`, no network): **30 tools** – 12 reading (0593's six, 0749's
+  `list_changes`, `list_notes`, `note`, `card_state`, and two picture tools `view_picture` / `film_still` that need
+  "Text and pictures"), 1 test move (`set_joint`: measures and puts back, no record – 0749 §9), 17 changing (0750's
+  v2 list + `propose_fix`, `answer_note`). Each has its description, a strict schema, its kind and level.
+- **Study 0750's four fixes:** (1) `set_joint` gives ONE fix sentence per left-behind part by its kind – cylinder part
+  → `add_cylinder` (and `add_parts_to_joint` refuses it), sub-assembly → its own joint with `rides_on`, other part →
+  `add_parts_to_joint`; it also words `off_rail` ("left BOOM by 245 mm"). (2) `plus 'away:<part>'`; `'out'` without
+  anything that holds the part is refused with a sentence that names `away:BOOM.PIN`, and with the boom's joint there
+  it rides on it and says so. (3) `add_cylinder` proposes the stroke's end only where it is tighter than the user's
+  stop and says which it kept (-2 … 37° + stroke -1.5 … 37.6° → -1.5 … 37°). (4) "X.ASM sits on Y.ASM, which no joint
+  moves yet" as a note on the card.
+- **Hand-over:** a changing tool ends in `ProposalSink.propose(run, [proposal…])` and answers `{"card", "state":
+  "waiting for the user"}`; a proposal holds exactly `title / thing / field / value / why` (values in the app's units,
+  a make = a dict with `"make"`). `MemorySink` is the tests' sink; 0780 plugs in the real one. `Run` carries `helper`
+  (`mcp:<client>` …) and the level.
+- **Gate:** `allowed(tool, ai_level, client_view)` – No AI refuses every call with one sentence; Text only refuses the
+  picture tools; the Client view gets the reading tools only (no test move either). `offered()` = what an AI app is
+  listed. `NEVER` / `refusal_for`: a call to a tool that does not exist gets the refusal list's sentence (delete, save,
+  send / upload, open, scripts, settings / lock, starting a render). Run levels "Every step" / "Stops when in doubt" and
+  `waits()` = 0749 §3 A6 as data.
+- `tests/test_helper_tools.py` (70 tests, 0.2 s), `tests/helper_fake.py` (a fake project of the test crane and gantry –
+  their part trees from the import –, applying accepted proposals), `tests/data/helper/` (the parts, `asks.json`);
+  `tasks/0774/TOOLS.md` (one line per tool; a test keeps it complete); one row in `tools/colour_inventory.py` (the
+  example `#13447C` in `set_look`'s text).
+
+**Not recorded – reconstructed (say this to the lead).** The brief asked for the recorded tool calls of 0750's runs.
+They do not exist: the study wrote them to `<out>/<run>.calls.jsonl` on its own machine and committed only one row per
+run (`tasks/0750/runs.md`: verdict, what the project held, the number of calls) – not on its branch, not in its history.
+`asks.json` therefore holds **reconstructed** conversations, each following the run named in `recorded_from` (Opus,
+tools v2, right, unless said) with only the calls that matter, and where that run hit a trap, the failing call and the
+fixed one (11: the user's stops kept; 12: `out` refused, `away:BOOM.PIN`; 14: the step to 80° refused at 37.6°).
+They test the tool layer against what the models did, not the models' exact words; a real recording waits for 0781's
+link (it can log `tools/call`).
+
+**Tested:** `pytest tests/test_helper_tools.py` 70 passed on the 4-core web machine; the colour inventory and the
+precheck locally; the whole suite locally before merging (below); GitHub: lane run of the branch.
+
+**Model · effort:** Opus · Medium – right: one new pure module along a worked-out design; no going in circles.
+Subagents: none (no Windows code, no saved data; the second AI's review after the merge is the independent check).
+
+**Open for 0780 / 0781:** the real `Project` (`try_joint` with a left-behind rule relative to the move and `off_rail`
+from the rail; `cylinder_stroke`; the guide / function / PC-check readers), the real sink (cards in the review list),
+the 60-s wait at the link, and logging real calls to replace the reconstructed ones.
+
+**Runs:** 2 lane runs, both green (50885121140 the code, 50887742708 after the land step's merge of `main`); no
+`[full run]` (no app file changes – only a new `core/` module, its tests and a colour-inventory row). Merged to `main`
+21 Dec at 0bb77e5cb (fast-forward, no version: a no-version claim); `main`'s full run 50889928246 green (161 jobs, 14.2 min).

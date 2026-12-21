@@ -1,6 +1,6 @@
 # 0777 – Review RV1: a try and its gate
 
-**Who:** worker · **Status:** open – waits for 0776 · **Branch:** `task/0777-review-try-and-gate`
+**Who:** worker · **Status:** running · **Branch:** `claude/gallant-dijkstra-bg5jz2`
 **Started by:** lead, 21 Dec 2026 (study 0749's RV1) · **Model:** Opus · effort High (a tried value must never reach a
 saved project)
 **Area:** new `blender/review_try.py` and tests; shared: `handlers.py`, `animation.py`, `render.py`, `queue.py`, the

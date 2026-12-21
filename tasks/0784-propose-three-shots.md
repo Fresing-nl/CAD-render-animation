@@ -1,6 +1,6 @@
 # 0784 – "Propose three shots" without AI (0596's H0)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0784-propose-three-shots`
+**Who:** worker · **Status:** running · **Branch:** `claude/ecstatic-fermat-yh47q0`
 **Started by:** lead, 21 Dec 2026 (study 0596's H0; owner's picks 11, 12) · **Model:** Opus · effort Medium (rules ready
 in the prototype; new files plus one button in an existing list)
 **Area:** new `core/shot_rules.py`, `blender/shot_proposals.py`, `tests/test_shot_rules.py`; additive: a button under
