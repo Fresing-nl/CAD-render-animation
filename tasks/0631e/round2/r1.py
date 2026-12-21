@@ -2,6 +2,7 @@
 the lip, its speed, what it hits, what splashes off); ``lib2.play_tree`` plays them from the clock. No simulation, no
 bake."""
 import math
+import os
 
 import numpy as np
 
@@ -360,18 +361,24 @@ def weir(gr, wn, drops, mist_mat, sheet_mat, pool_mat, bub, scale=1.0):
 
 
 def build(sc, bvh, wn, scale=1.0, parts=("fall", "weir")):
+    lite = os.environ.get("FR2_LEVEL") == "simple"                       # Simple: a third of the drops, a little bigger; less mist
+    if lite:
+        scale *= 0.33
+    big = 1.5 if lite else 1.0
     white = L.mat_drops("FR2 drops")
-    spl = L.mat_drops("FR2 splash", 0.92, 0.25)
+    spl = L.mat_drops("FR2 splash", 0.92, 0.0 if lite else 0.25)
     bub = L.mat_drops("FR2 bubbles", 0.86)
     ms, sh, pl = L.mat_mist(), L.mat_sheet(0.45 if "weir" in parts else 1.0), L.mat_pool()
     count = {}
     if "fall" in parts:
         gr = Ground(bvh, X0 - 0.8, X0 + 6.0, -3.6, 3.6)
         d, e, rock, hit = fall_drops(gr, int(1_250_000 * scale))
+        d["rad"] = d["rad"] * big
         L.points("FR2 fall drops", d, white)
         s = splash(gr, d, e, rock, hit, FOOT, int(620_000 * scale))
+        s["rad"] = s["rad"] * big
         L.points("FR2 splash", s, spl)
-        L.points("FR2 mist", mist(e, hit), ms, card=True)
+        L.points("FR2 mist", mist(e, hit, 180 if lite else 800, size=1.3 if lite else 1.0), ms, card=True)
         L.points("FR2 foam", bubbles(e, hit, FOOT + 0.02, 0, int(260_000 * scale)), bub)
         sheet(sh)
         pool(pl, e, hit, FOOT, X0 - 0.3, X0 + 9.0, 4.2, "FR2 pool")
