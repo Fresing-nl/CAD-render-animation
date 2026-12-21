@@ -1,6 +1,6 @@
 # 0787 – "Use this set-up on…": copies named by place, each its own ratio
 
-**Who:** worker · **Status:** running · **Branch:** `task/0787-same-setup-names-and-ratios`
+**Who:** worker · **Status:** done (0.2.608) · **Branch:** `task/0787-same-setup-names-and-ratios`
 **Started by:** lead, 21 Dec 2026 (0764's app gap 5, after 0769) · **Model:** Opus · effort Medium
 **Area:** `blender/same_setup.py`, its tests. **Not:** the drums (0768), lead motions (0786).
 **Independent check:** the second AI's review after merge.
@@ -65,5 +65,7 @@ Window (real app, Linux): "SUPPORT.ASM – row 1, no. 1 … row 3, no. 3", all t
 right but not "inner / outer"; a "ring" wording could follow if the owner wants it. Rollers that follow a turning
 joint with an axis neither along the radius nor parallel to the leader are named "check its ratio" only when the
 radius differs.
+
+**Runs:** 2 – the `[full run]` (green) and the catch-up after the claim (green); no re-runs.
 
 **Model and effort:** Opus · Medium – right (one design pass, no circles).
