@@ -1,6 +1,6 @@
 # 0783 – Code add-ons: a warning at start, and the Client view refuses while one is on (M3)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0783-addon-guard`
+**Who:** worker · **Status:** running · **Branch:** `claude/youthful-brahmagupta-8l1v8m`
 **Started by:** lead, 21 Dec 2026 (study 0750's M3; owner's pick 6 – without a company list)
 · **Model:** Sonnet · effort Medium (one check along an existing pattern)
 **Area:** new `blender/addon_guard.py`, its test; edits `core/locations.py`, `lock.py` (the Client view's refusal),
