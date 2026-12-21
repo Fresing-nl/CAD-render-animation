@@ -495,5 +495,5 @@ SECOND_END = lesson(Lesson(
         Step("animation.build", "Build & play",
              "Build & play: the trolley goes aft, the end goes over the stern and down, is let go and lies on the "
              "seabed. Beside it the frame tilts and the pulley lifts the guide wire.",
-             parts=(MOVING_ROOT, LATER_ROOT), do=_build, done=_built, play=True),
+             parts=("GANTRY", "PULLEY", "START POST", "END POST"), do=_build, done=_built, play=True),
     ], arrange=arrange))
