@@ -1382,6 +1382,8 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             op.name = a.name
         from . import ui_locations
         ui_locations.draw_save_to(layout, context, scene)            # task 0272
+        from . import server_link
+        server_link.draw(layout)                                     # study 0789 (prototype)
         _draw_every_scheme(layout, context, scene)
         gap(layout)
         row = layout.row()

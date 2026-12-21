@@ -1385,7 +1385,7 @@ def start(context, only=None) -> str:
         json.dump({"blend": blend, "project": bpy.data.filepath, "host": _host(), "started": time.time(),
                    "jobs": jobs, "when_done": when_done(), "alone": only is not None,
                    "apps_dir": apps_dir(),
-                   "app_pid": app_pid()}, fh, indent=1)
+                   "app_pid": app_pid(), **_server_keys()}, fh, indent=1)
     proc = _spawn(qdir)
     s.queue_pid = proc.pid
     _RUNS[qdir] = {"pid": proc.pid, "dir": qdir, "killed": False, "project": _project_key(),
@@ -1409,6 +1409,8 @@ def save_copy(scene, blend: str) -> None:
         if old is not None and old != "NONE":
             fp.file_preview_type = "NONE"
         bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
+        from . import server_link                 # study 0789: the outside files it needs, while it is open
+        server_link.write_outside(blend)
     finally:
         units_choice.unstamp_job(units_undo)
         for owner, key, value in undo:
@@ -1421,8 +1423,12 @@ def save_copy(scene, blend: str) -> None:
 def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
     """Start the background renderer on ``qdir``: its own process group, so it keeps going when the app closes."""
     env = dict(os.environ)
-    cmd = runner_command(qdir, exe)
-    if cmd[0] == sys.executable:
+    if _on_server(qdir):                          # study 0789: the sender takes the runner's place
+        from . import server_link
+        cmd = server_link.command(qdir)
+    else:
+        cmd = runner_command(qdir, exe)
+    if cmd[0] == sys.executable and cmd[1] == RUNNER:
         # Blender as a Python module: only the folder that holds this package (Blender's own
         # script folders on sys.path would shadow the real bpy module)
         env["PYTHONPATH"] = os.path.dirname(PACKAGE_DIR)
@@ -1437,6 +1443,23 @@ def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
         proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, cwd=qdir, **kwargs)
     _PROCS[proc.pid] = proc
     return proc
+
+
+def _on_server(qdir: str) -> bool:
+    """Study 0789: this run's queue.json says it goes to the server."""
+    try:
+        with open(os.path.join(qdir, "queue.json"), encoding="utf-8") as fh:
+            return bool(json.load(fh).get("server"))
+    except (OSError, ValueError):
+        return False
+
+
+def _server_keys() -> dict:
+    try:
+        from . import server_link
+        return dict(server_link.versions(), server=True) if server_link.is_on() else {}
+    except Exception:  # noqa: BLE001 - Python ends (at_exit): this PC renders
+        return {}
 
 
 _RUN_KEYS = ("id", "kind", "shot", "animation", "camera", "quality", "out_dir", "finished_dir", "label", "watermark",
@@ -1537,7 +1560,7 @@ def _launch(qdir: str, jobs: list[dict], blend: str, start_at: float = 0.0, scen
         json.dump({"blend": blend, "project": "", "host": _host(), "started": time.time(), "jobs": run_jobs,
                    "store": path, "start_at": float(start_at or 0.0), "after": after or {},
                    "when_done": when_done(), "alone": bool(alone), "apps_dir": apps_dir(),
-                   "app_pid": app_pid()}, fh, indent=1)
+                   "app_pid": app_pid(), **_server_keys()}, fh, indent=1)
     ids = {j["id"] for j in jobs}
     msg = "Waiting" if not start_at else f"Waits for the start at {time.strftime('%H:%M', time.localtime(start_at))}"
     me = os.getpid()
@@ -2230,6 +2253,13 @@ def kill(scene) -> None:
     apid = int(after.get("pid", 0) or 0)
     # independent review: only while its own status still names it – Windows hands out a number again quickly
     alive_after = bool(apid) and _pid_alive(apid, after.get("dir", ""))
+    if _qdir and _on_server(_qdir):               # study 0789: the server must hear it; the sender ends by itself
+        try:
+            open(os.path.join(_qdir, "stop_now"), "w").close()
+        except OSError:
+            pass
+        stop(scene)
+        return
     stop(scene)
     _kill_pid(pid)
     if alive_after:
@@ -2660,8 +2690,17 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
     size = setup["size"]
     folder = os.path.join(job["out_dir"], f"{setup['name']}_{job['id']}")
     os.makedirs(folder, exist_ok=True)
-    keep_frames(folder, fingerprint(scene, setup), f_end, progress)
+    share = job.get("share")                      # study 0789: other cards render this film too
+    print_ = fingerprint(scene, setup)
+    while share is not None and not share.take("keep"):      # one at a time: it may throw old frames away
+        if should_stop():
+            raise Stopped()
+        time.sleep(0.1)
+    keep_frames(folder, print_, f_end, progress)
     p0, p1 = job_piece(job, f_end)                # task 0513 (V2): only the From – to piece
+    if share is not None:
+        share.frames(folder, p0, p1)
+        share.give("keep")
     n = p1 - p0 + 1
     done, busy = 0, 0.0
     pacer = pacer_for(job, progress, should_stop)     # task 0567: rests after a frame, the temperature, quiet hours
@@ -2672,6 +2711,8 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
         final = os.path.join(folder, f"frame_{f:04d}.png")
         if os.path.exists(final):              # resume after a stop (a piece reuses the film's frames too)
             continue
+        if share is not None and (not share.take(f) or os.path.exists(final)):
+            continue                              # another card has it (or finished it just now)
         if pacer is not None:
             pacer.guard()
         r_s, w_s = _render_frame(scene, setup, f, final)
@@ -2679,6 +2720,9 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
         busy += r_s + w_s
         per = busy / done                       # rendering only: the rests are counted by the limits below
         left = paced_left(per * (len(todo) - done), pacer)
+        if share is not None:
+            share.per = per
+            share.give(f)
         pct = 95.0 * (f - p0 + 1) / n
         msg = (f"Frame {f - p0 + 1} of {n} on {device} ({per:.1f} s per frame, about {_duration(left)} left)")
         progress(pct, msg)
@@ -2689,6 +2733,9 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
                 print(f"frame {f}: rest {rest:.1f} s ({_rest_reason(pacer)})", flush=True)
     if pacer is not None and pacer.summary():
         print(pacer.summary(), flush=True)
+    if share is not None and (any(not os.path.exists(os.path.join(folder, f"frame_{f:04d}.png"))
+                                  for f in range(p0, p1 + 1)) or not share.take("video")):
+        return None                               # the card with the last frame makes the video
     if anim.video == "MP4":
         from . import video
         for w in video.warnings_for(scene, anim):
@@ -2728,6 +2775,56 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
 
 
 FINGERPRINT = "fingerprint.txt"
+PATHS_BACK: dict = {}                         # study 0789, on the server: a file's place there -> as the project says it
+
+
+class Share:
+    """Study 0789: several Blenders, one per graphics card, render one film into one folder. A frame is taken by
+    creating its claim file (only one can); the server frees the claims of a Blender that died."""
+
+    def __init__(self, folder: str, job_id: str, card: int):
+        self.folder, self.job, self.card, self.per, self.mine = folder, job_id, card, 0.0, set()
+
+    def _path(self, what) -> str:
+        return os.path.join(self.folder, f"{self.job}.{what}.claim")
+
+    def take(self, what) -> bool:
+        try:
+            fd = os.open(self._path(what), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            return False
+        os.write(fd, str(self.card).encode())
+        os.close(fd)
+        self.mine.add(what)
+        return True
+
+    def give(self, what) -> None:
+        self.mine.discard(what)
+        try:
+            os.remove(self._path(what))
+        except OSError:
+            pass
+
+    def free(self) -> None:
+        for what in list(self.mine):
+            self.give(what)
+
+    def frames(self, folder: str, first: int, last: int) -> None:
+        path = os.path.join(self.folder, f"frames_{self.job}.json")
+        with open(f"{path}.{self.card}.tmp", "w", encoding="utf-8") as fh:
+            json.dump({"folder": os.path.basename(folder), "first": first, "last": last}, fh)
+        os.replace(f"{path}.{self.card}.tmp", path)
+
+    def all_there(self, out_dir: str) -> bool:
+        """Every frame is there and another card is making the video: nothing left for this one."""
+        try:
+            with open(os.path.join(self.folder, f"frames_{self.job}.json"), encoding="utf-8") as fh:
+                d = json.load(fh)
+        except (OSError, ValueError):
+            return False
+        return os.path.exists(self._path("video")) and all(
+            os.path.exists(os.path.join(out_dir, d["folder"], f"frame_{f:04d}.png"))
+            for f in range(d["first"], d["last"] + 1))
 
 
 def paced_left(seconds: float, pacer) -> float:
@@ -2752,12 +2849,14 @@ def fingerprint(scene, setup: dict) -> str:
     h = hashlib.sha256()
 
     def add(*vals):
-        h.update(repr(vals).encode("utf-8", "replace"))
+        if PATHS_BACK:                            # on the server: the same print as on the work PC
+            vals = [PATHS_BACK.get(v, v) if isinstance(v, str) else v for v in vals]
+        h.update(repr(tuple(vals)).encode("utf-8", "replace"))
 
     r = scene.render
     add("v1", setup["frames"], setup["quality"], r.resolution_x, r.resolution_y, r.engine, r.fps,
         r.film_transparent, setup.get("composite"), tuple(round(c, 4) for c in setup.get("color", ())))
-    add(sorted((k, str(v)) for k, v in _scene_settings(scene.fresing)))
+    add(sorted((k, PATHS_BACK.get(str(v), str(v))) for k, v in _scene_settings(scene.fresing)))
     for act in sorted((a for a in bpy.data.actions if a.get(animation.TAG) and a.users), key=lambda a: a.name):
         for slot_bag in _fcurves(act):
             for fc in slot_bag:
