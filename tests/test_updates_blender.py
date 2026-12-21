@@ -268,6 +268,48 @@ def test_update_now_stops_on_a_damaged_download(monkeypatch, tmp_path):
     assert not updates._dl["active"]
 
 
+def test_try_again_after_a_newer_version_took_the_place(monkeypatch, tmp_path):
+    """Task 0790: the offered zip is gone (the folder holds a newer version now): refused in plain words, nothing
+    closes; Try again reads the list first and takes the newer one."""
+    url = _repo(tmp_path, "9.9.8")
+    monkeypatch.setenv(core.URL_ENV, url)
+    monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
+    finished = []
+    monkeypatch.setattr(updates, "finish_update", lambda context=None: finished.append(updates._dl["path"]) or "")
+    bpy.ops.wm.read_homefile(use_empty=True)
+    updates.check_now()
+    import shutil
+    shutil.rmtree(tmp_path / "repo")
+    assert _repo(tmp_path, "9.9.9") == url
+    with pytest.raises(RuntimeError, match="version 9.9.8 is not at the update address any more"):
+        bpy.ops.fresing.update_install()
+    assert updates.notice_kind() == "download" and not finished
+    errors = []
+    _draw_panel(errors)
+    assert not errors
+    assert bpy.ops.fresing.update_install() == {"FINISHED"}
+    assert finished and finished[0].endswith("fresing_render-9.9.9.zip")
+
+
+def test_try_again_when_nothing_newer_is_left(monkeypatch, tmp_path):
+    url = _repo(tmp_path, "9.9.8")
+    monkeypatch.setenv(core.URL_ENV, url)
+    monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
+    bpy.ops.wm.read_homefile(use_empty=True)
+    updates.check_now()
+    import shutil
+    shutil.rmtree(tmp_path / "repo")
+    with pytest.raises(RuntimeError, match="any more"):               # the whole folder away: the offer stays
+        bpy.ops.fresing.update_install()
+    with pytest.raises(RuntimeError, match="any more"):
+        bpy.ops.fresing.update_install()
+    assert updates._check["version"] == "9.9.8"
+    _repo(tmp_path, __version__)                                       # the company went back to an earlier version
+    with pytest.raises(RuntimeError, match="nothing newer than your version"):
+        bpy.ops.fresing.update_install()
+    assert updates.notice_kind() == "" and not bpy.ops.fresing.update_install.poll()
+
+
 def test_restart_command_reopens_the_project(monkeypatch, tmp_path):
     monkeypatch.delenv(updates.RESTART_ENV, raising=False)
     assert updates.restart_command(bpy.context) == []                  # background: nothing to start again

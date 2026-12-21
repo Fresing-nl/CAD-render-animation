@@ -483,10 +483,33 @@ def _download_worker(info: dict, dest: str) -> None:
         core.download(info["url"], dest, size=info.get("size", 0), sha256=info.get("sha256", ""),
                       version=INSTALLED, progress=progress, should_stop=lambda: _dl.get("stop"))
         _dl["path"] = dest
-    except core.DownloadError as exc:
-        _dl["error"] = "" if str(exc) == "stopped" else f"Download failed: {exc}"
     except Exception as exc:  # noqa: BLE001
-        _dl["error"] = "Download failed: " + core.describe_error(exc)
+        stopped = isinstance(exc, core.DownloadError) and str(exc) == "stopped"
+        _dl["error"] = "" if stopped else "Download failed: " + core.describe_download_error(exc, info["version"])
+
+
+RETRY_TIMEOUT = 6.0
+
+
+def look_again() -> str:
+    """Try again after a failed update: read the update listing again first (task 0790) – a newer version may have taken
+    the place of the one that was offered, and that one cannot be downloaded any more. '' = go on with what is offered
+    now, otherwise why there is nothing to download. When the listing cannot be read the earlier offer stays: its
+    download says what is wrong."""
+    global _check
+    if not _dl.get("error") or not bpy.app.online_access:
+        return ""
+    fresh = core.check(index_url()[0], INSTALLED, tuple(bpy.app.version), timeout=RETRY_TIMEOUT)
+    if fresh.get("state") == "error":
+        return ""
+    _check = dict(fresh, checked_at=time.time())
+    _dl.pop("error", None)
+    _redraw()
+    if fresh["state"] == "available":
+        return ""
+    if fresh["state"] == "needs_installer":
+        return f"Version {fresh.get('version')} needs a new installer: see the update notice"
+    return f"The update address has nothing newer than your version {INSTALLED} any more"
 
 
 def start_download(info: dict, blocking: bool = False, save: str = "SAVE") -> None:
@@ -931,7 +954,7 @@ class FRESING_OT_update_install(bpy.types.Operator):
                 "project (about a minute)")
 
     def invoke(self, context, event):
-        problem = preflight(context)
+        problem = preflight(context) or look_again()
         if problem:
             self.report({"ERROR"}, problem)
             return {"CANCELLED"}
@@ -966,7 +989,7 @@ class FRESING_OT_update_install(bpy.types.Operator):
         row.operator("fresing.update_box_cancel", text="Cancel")
 
     def execute(self, context):
-        problem = preflight(context)
+        problem = preflight(context) or look_again()
         if problem:
             self.report({"ERROR"}, problem)
             return {"CANCELLED"}

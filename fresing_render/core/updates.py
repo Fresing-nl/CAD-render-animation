@@ -1,4 +1,4 @@
-"""Updates from GitHub, without Blender: versions, the update listing, the changelog, downloads.
+"""Updates without Blender: versions, the update listing, the changelog, downloads – from GitHub, a folder or a server.
 
 How updates reach a PC (task 0020):
 * GitHub publishes every new version on ``main`` as a release (``.github/workflows/tests.yml``,
@@ -7,6 +7,8 @@ How updates reach a PC (task 0020):
   every version, from ``CHANGELOG.md``).
 * ``https://github.com/<repo>/releases/latest/download/index.json`` always points at the newest
   release, so the app only needs that one address.
+* ``index.json`` names the zip relative to itself (``./fresing_render-<version>.zip``, task 0790): the same files work
+  from a folder, a network share or a server of one's own (``package_url``).
 * The app reads it at start-up (``blender/updates.py``), downloads the extension zip when the
   user presses Update and checks it against the size and SHA-256 in ``index.json``; then
   ``update_helper.py`` installs it while Blender is closed and starts the app again.
@@ -104,6 +106,33 @@ def archive_url(index_url: str, url: str) -> str:
 def sibling_url(index_url: str, name: str) -> str:
     """Another file next to index.json (changelog.json)."""
     return archive_url(index_url, "./" + name)
+
+
+# the address of the newest release on GitHub: it points at another release as soon as the next one is published
+_LATEST_RE = re.compile(r"^(https?://github\.com/[^/]+/[^/]+/releases/)latest/download/", re.I)
+
+
+def on_github(url: str) -> bool:
+    return bool(re.match(r"^https?://(www\.)?github\.com/", url or "", re.I))
+
+
+def package_url(index_url: str, url: str, version: str) -> str:
+    """Where to fetch the zip that the listing at ``index_url`` names ``url`` (task 0790): the place the app was told
+    to look in, whatever that place is.
+
+    * A folder or share: beside the listing, never the internet – also with the listing of a release published before
+      0790, which names the zip on GitHub.
+    * A server of one's own: the same, unless the listing names a zip on another server than GitHub.
+    * GitHub's "latest" address: the release of that version. "latest" may point at a newer release by the time the
+      user presses Update now; that one does not have this version's zip."""
+    if not url.startswith("./"):
+        if on_github(url) and not on_github(index_url) or (local_path(index_url) and not local_path(url)):
+            return sibling_url(index_url, urllib.parse.unquote(urllib.parse.urlsplit(url).path).rsplit("/", 1)[-1])
+        return url
+    m = _LATEST_RE.match(index_url)
+    if m and is_ours(index_url):
+        return f"{m.group(1)}download/v{version}/{url[2:]}"
+    return archive_url(index_url, url)
 
 
 def pick_package(index: dict, *, pkg_id: str = PKG_ID, platform_name: str | None = None,
@@ -294,6 +323,10 @@ def describe_error(exc: BaseException) -> str:
         return f"the update server answered with an error (HTTP {exc.code})"
     if isinstance(exc, urllib.error.URLError):
         reason = exc.reason
+        if isinstance(reason, OSError) and getattr(reason, "filename", None):       # a folder or share (_LocalFile)
+            why = ("it is not there" if isinstance(reason, FileNotFoundError) else
+                   "this PC may not read it" if isinstance(reason, PermissionError) else reason.strerror or str(reason))
+            return f"could not reach {reason.filename} ({why}): check the folder or network drive"
         if isinstance(reason, (socket.timeout, TimeoutError)):
             return "no answer from the update server (time-out): check the internet connection"
         return f"could not reach the update server ({reason}): check the internet connection or firewall"
@@ -306,6 +339,22 @@ def describe_error(exc: BaseException) -> str:
 
 class DownloadError(Exception):
     pass
+
+
+LOOKS_AGAIN = "Try again looks up the newest version first"
+
+
+def describe_download_error(exc: BaseException, version: str) -> str:
+    """Why version ``version`` could not be downloaded, in plain words. Its zip is gone or another one when a newer
+    version took its place after the listing was read: the next try reads the listing again (task 0790)."""
+    gone = (isinstance(exc, urllib.error.HTTPError) and exc.code in (404, 410)) or \
+        isinstance(getattr(exc, "reason", None), FileNotFoundError)
+    if gone:
+        return (f"version {version} is not at the update address any more (a newer one may have taken its place). "
+                + LOOKS_AGAIN)
+    if isinstance(exc, DownloadError):
+        return f"{exc}. {LOOKS_AGAIN}"
+    return describe_error(exc)
 
 
 def download(url: str, dest: str, *, size: int = 0, sha256: str = "", version: str = "",
@@ -332,8 +381,10 @@ def download(url: str, dest: str, *, size: int = 0, sha256: str = "", version: s
                 done += len(chunk)
                 if progress:
                     progress(done, total)
-        if size and done != size:
+        if size and done < size:
             raise DownloadError(f"the download is incomplete ({done} of {size} bytes)")
+        if size and done > size:
+            raise DownloadError(f"the file is not the one the update list names ({done} bytes instead of {size})")
         if sha256 and digest.hexdigest().lower() != sha256.lower():
             raise DownloadError("the download is damaged (its checksum does not match)")
         os.replace(part, dest)
@@ -369,7 +420,7 @@ def check(index_url: str, installed: str, blender_version: tuple[int, int, int] 
             return dict(res, state="needs_installer", version=newest["version"],
                         release_page=release_page(newest["version"], index_url))
         return dict(res, state="none", version=(best or newest)["version"])
-    res.update(state="available", version=best["version"], url=archive_url(index_url, best.get("archive_url", "")),
+    res.update(state="available", version=best["version"], url=package_url(index_url, str(best.get("archive_url") or ""), best["version"]),
                size=int(best.get("archive_size") or 0), sha256=sha256_of(best), changes=[], date="",
                release_page=release_page(best["version"], index_url))
     try:
