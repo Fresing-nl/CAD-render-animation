@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.611 – 21 Dec 2026 – The hoist rope on the web 3D page (task 0613c)
+
+- **5 Scene & Render > Web 3D model**: a library crane's hoist rope is now on the page, reeved in its falls from the drum over the boom head to the hook block. Before, the hook hung under the boom with no rope.
+- It follows the sliders of Motions, the animation and the Film: the falls get shorter as the hook goes up. For one crane and for a multi-crane lift. Export a page again to get it.
+
 ## 0.2.610 – 21 Dec 2026 – 3D page: each crane's share of a lift (task 0613b)
 
 - **Web 3D page of a multi-crane lift**: under the lift's slider (Motions) each crane now has a bar with its share of

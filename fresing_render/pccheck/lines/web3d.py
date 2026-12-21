@@ -368,7 +368,8 @@ def web3d_lead_motions(ctx):
 @line("web3d.multi_lift", "Web 3D model: a multi-crane lift on the page – both cranes, the hooks, the load, the shares",
       "0.2.575", what="Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D "
            "model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the "
-           "beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook "
+           "beam and the reeving's sheaves and drums as parts, each crane's hoist rope (task 0613c: its points within "
+           "1 mm of the app's rope), every follower (the hook swing that keeps each hook "
            "plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % "
            "the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, "
            "within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome "
@@ -377,10 +378,11 @@ def web3d_multi_lift(ctx):
     import bpy
     import numpy as np
 
-    from ...blender import lead_motions, ui_lifting_multi, web3d
+    from ...blender import lead_motions, ui_lifting_multi, web3d, web3d_rope
     from ...core import web3d as core
     from ...core import web3d_env as env
     from ...core import web3d_lead as lead
+    from ...core import web3d_rope as rope_core
     scene, ld, it, _t = _tandem_beam(ctx)
     master = lead_motions.find(scene, it.master)
     for x in scene.fresing.lead_motions:
@@ -410,8 +412,11 @@ def web3d_multi_lift(ctx):
     _check(len(fol) >= 2, f"{len(fol)} followers on the page (want the two hook swings at least)")
     lifts = block.get("lifts") or []
     _check(len(lifts) == 1 and lifts[0]["m"] == k, "the page holds no share bars for the lift")
+    ropes = st.get("ropes") or []
+    lines = web3d_rope.ropes(scene)
+    _check(len(ropes) == len(lines) == 2, f"{len(ropes)} hoist ropes on the page, {len(lines)} in the app (want 2)")
     ids = [n for _ob, n in nodes]
-    worst, worst_drum = 0.0, 0.0
+    worst, worst_drum, worst_rope = 0.0, 0.0, 0.0
     for p in (25.0, 50.0, 100.0):
         master.position = p
         bpy.context.view_layer.update()
@@ -425,6 +430,11 @@ def web3d_multi_lift(ctx):
             else:
                 worst = max(worst, float(e))
                 _check(e <= 5e-4, f"at {p:.0f} % the page's {ob.name} is {e * 1000:.2f} mm off the app's")
+        place = dict(zip(ids, got))
+        for e, ob in zip(ropes, lines):
+            off = np.linalg.norm(rope_core.points(e, [place[n] for n in e["nodes"]]) - web3d_rope.line(ob)[0], axis=1)
+            worst_rope = max(worst_rope, float(off.max()))
+            _check(off.max() <= 1e-3, f"at {p:.0f} % the page's {ob.name} is {off.max() * 1000:.2f} mm off the app's")
         for (c, t, _s, _u, _g, _st), (c2, t2, _s2, _u2, _g2, _st2) in zip(lead.lift_at(lifts[0], p),
                                                                           ui_lifting_multi.rows(scene, it, p)):
             _check(c == c2 and abs(t - t2) <= 0.05, f"at {p:.0f} % the page's bar for {c} shows {t:.2f} t, the "
@@ -432,7 +442,7 @@ def web3d_multi_lift(ctx):
     ctx.metric("export", seconds, "s")
     ctx.metric("page", round(os.path.getsize(out["html"]) / 1e6, 2), "MB")
     text = (f"{len(block['joints'])} joints ({len(fol)} followers), worst {worst * 1000:.2f} mm (drums "
-            f"{worst_drum * 1000:.1f} mm), share table {len(str(lifts[0]))} characters; export {seconds:.1f} s")
+            f"{worst_drum * 1000:.1f} mm, hoist ropes {worst_rope * 1000:.2f} mm), share table {len(str(lifts[0]))} characters; export {seconds:.1f} s")
     browser = env.find_browser()
     if not browser:
         master.position = 0.0

@@ -2465,13 +2465,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "what": "Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the beam and the reeving's sheaves and drums as parts, each crane's hoist rope (task 0613c: its points within 1 mm of the app's rope), every follower (the hook swing that keeps each hook plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "web3d_multi_lift",
-   "code": "14baf3795a6e2a88"
+   "code": "c9112e6b41bf16a7"
   },
   {
    "id": "web3d.explode",

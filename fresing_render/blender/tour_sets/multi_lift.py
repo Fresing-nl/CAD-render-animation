@@ -66,7 +66,7 @@ def _master(scene):
     return it, m
 
 
-@tour_set("multi_lift", "Multi-crane lift on the web 3D page", added="0.2.575", changed="0.2.610", order=607)
+@tour_set("multi_lift", "Multi-crane lift on the web 3D page", added="0.2.575", changed="0.2.611", order=607)
 def build_multi_lift(b: Build):
     """Task 0613a: 0610's tandem lift on the quayside yard, its slider at 50 % (the beam half way); the camera from
     the beam's side with both cranes in the picture."""
@@ -93,16 +93,17 @@ def build_multi_lift(b: Build):
 def _check_multi_lift_page(scene):
     """The page made as Export… makes it (Texture size 256 to keep it short, live light) in a folder of its own: the
     lift's slider on it, the beam and the hook blocks' sheaves, each crane's share; at 50 % every part within 0.5 mm of
-    the app (a hoist drum 10 mm), the shares within 0.05 t of the drop-down's bars."""
+    the app (a hoist drum 10 mm), both hoist ropes within 1 mm, the shares within 0.05 t of the drop-down's bars."""
     import tempfile
 
     import bpy
     import numpy as np
 
-    from .. import ui_lifting_multi, web3d
+    from .. import ui_lifting_multi, web3d, web3d_rope
     from ...core import web3d as core
     from ...core import web3d_env as env
     from ...core import web3d_lead as lead
+    from ...core import web3d_rope as rope_core
     it, m = _master(scene)
     m.position = PAGE_PCT
     _update()
@@ -111,7 +112,8 @@ def _check_multi_lift_page(scene):
     out = job.run()
     doc, binary = core.read_glb(open(out["path"], "rb").read())
     with open(out["html"], encoding="utf-8") as fh:
-        block = env.page_settings(fh.read()).get("lead") or {}
+        st = env.page_settings(fh.read())
+    block = st.get("lead") or {}
     names = [x["name"] for x in block.get("motions", [])]
     _check(m.name in names, f"the lift's slider is not on the page ({names})")
     k = names.index(m.name)
@@ -131,6 +133,13 @@ def _check_multi_lift_page(scene):
         _check(e <= lim, f"the page's {ob.name} is {e * 1000:.2f} mm off the app's")
         if not ob.name.startswith("FR drum"):
             worst = max(worst, float(e))
+    ropes, lines = st.get("ropes") or [], web3d_rope.ropes(scene)
+    _check(len(ropes) == len(lines) == 2, f"{len(ropes)} hoist ropes on the page (want 2)")
+    place = {n: g for (_o, n), g in zip(nodes, got)}
+    for e, ob in zip(ropes, lines):
+        d = float(np.linalg.norm(rope_core.points(e, [place[n] for n in e["nodes"]]) - web3d_rope.line(ob)[0],
+                                 axis=1).max())
+        _check(d <= 1e-3, f"the page's {ob.name} is {d * 1000:.2f} mm off the app's")
     bars = lead.lift_at(lifts[0], PAGE_PCT)
     for (c, t, _s, _u, _g, _st), (c2, t2, *_r) in zip(bars, ui_lifting_multi.rows(scene, it, PAGE_PCT)):
         _check(c == c2 and abs(t - t2) <= 0.05, f"the page's bar for {c} shows {t:.2f} t, the app's {t2:.2f} t")
@@ -144,7 +153,8 @@ stop("multi_lift_page", MOTION, "multi_lift", "Multi-crane lift on the 3D page",
      "bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks "
      "plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' "
      "moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); "
-     "the beam, the head and block sheaves and the drums are on the page; under it each crane's share of the load "
-     "(a bar: 6.0 t · 50 % each with the beam level), its use and its rope angle.",
-     where="5 Scene & Render > Web 3D model", since="0.2.575", changed="0.2.610", check=_check_multi_lift_page, setup=None,
+      "the beam, the head and block sheaves, the drums and both hoist ropes in their falls are on the page – the falls "
+      "get shorter as the hooks go up; under it each crane's share of the load "
+      "(a bar: 6.0 t · 50 % each with the beam level), its use and its rope angle.",
+      where="5 Scene & Render > Web 3D model", since="0.2.575", changed="0.2.611", check=_check_multi_lift_page, setup=None,
      models=ALL, order=813)
