@@ -2036,7 +2036,7 @@ def _lesson_built(ctx, lid: str, steps: tuple, check: str) -> str:
     return f"Build it yourself: {len(les.steps)} steps in {took:.1f} s, ticked; {said}"
 
 
-@line("app.lesson_drums", "Lesson Drums and carousels in Build it yourself", "next",
+@line("app.lesson_drums", "Lesson Drums and carousels in Build it yourself", "0.2.603",
       what="The lesson of task 0771 step by step with Do it for me: the level wind's slide joint, the wire read and made "
            "a Wire rope, Add drum (a fleet-angle warning) and the level wind following it, a full drum, the arm's joint, "
            "the power cable Ø 40 with the served look, Add carousel with the arm following, the wire paid out and built; "
@@ -2045,7 +2045,7 @@ def app_lesson_drums(ctx):
     return _lesson_built(ctx, "drums", (10, 14), "drums")
 
 
-@line("app.lesson_tensioner", "Lesson Tensioners in Build it yourself", "next",
+@line("app.lesson_tensioner", "Lesson Tensioners in Build it yourself", "0.2.603",
       what="The lesson of task 0771 step by step with Do it for me: the lay line's cable drawn, four tracks added from "
            "their wheels, a link and a pad, two grips closing on the cable, the cable into the sea, a Back tension and "
            "what each tensioner holds, the lay built; the practice path ticks it", order=2219)
@@ -2053,7 +2053,7 @@ def app_lesson_tensioner(ctx):
     return _lesson_built(ctx, "tensioner", (6, 10), "tensioner")
 
 
-@line("app.lesson_into_sea", "Lesson Cable into the sea in Build it yourself", "next",
+@line("app.lesson_into_sea", "Lesson Cable into the sea in Build it yourself", "0.2.603",
       what="The lesson of task 0771 step by step with Do it for me: the cable read, into the sea with its layback, an "
            "Offshore power cable whose standard MBR the horn bends under, the North Sea's current, a camera at the "
            "touch-down through the cut-away, the lay built, the data sheet's MBR; the practice path ticks it",
@@ -2062,7 +2062,7 @@ def app_lesson_into_sea(ctx):
     return _lesson_built(ctx, "into_sea", (6, 10), "into_sea")
 
 
-@line("app.lesson_ship_at_sea", "Lesson The ship at sea in Build it yourself", "next",
+@line("app.lesson_ship_at_sea", "Lesson The ship at sea in Build it yourself", "0.2.603",
       what="The lesson of task 0771 step by step with Do it for me: Baltic, vessel motion, Ahead at 4 knots (the wake), "
            "the lay built, the sea changed to Shallow coast after Build (the cable worked out again), a picture and the "
            "video queued; the practice path ticks it", order=2222)

@@ -16,7 +16,7 @@ from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, 
 TENSIONER_ANIM = "Tensioners"           # = lessons/tensioner.ANIM
 
 
-@tour_set("tensioner", "Tensioners", "test_lay_lesson.step", added="next", order=227)
+@tour_set("tensioner", "Tensioners", "test_lay_lesson.step", added="0.2.603", order=227)
 def build_tensioner(b: Build):
     """The tensioner lesson's 8 steps (the cable drawn, four tracks added – two per tensioner –, the first one following
     the cable, the cable into the sea, a Back tension, the lay built), then a scene for the tour."""
@@ -69,5 +69,5 @@ stop("tensioner", MOTION, "tensioner", "Tensioners: the tracks run",
      "straight through two tensioners – each a lower and an upper caterpillar track whose pads close on the cable – "
      "over the deck rollers and the stern chute into the sea. Playing: all four tracks run with the cable, the pads "
      "carrying it towards the stern.",
-     where="4 Motion > Tracks and belts", animation=TENSIONER_ANIM, play=True, since="next", check=_check_tensioner,
+     where="4 Motion > Tracks and belts", animation=TENSIONER_ANIM, play=True, since="0.2.603", check=_check_tensioner,
      auto="clip", order=727)

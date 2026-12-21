@@ -14,7 +14,7 @@ from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, 
 SHIP_ANIM = "At sea"                    # = lessons/ship_at_sea.ANIM
 
 
-@tour_set("ship_at_sea", "The ship at sea", "test_sea.step", added="next", order=229)
+@tour_set("ship_at_sea", "The ship at sea", "test_sea.step", added="0.2.603", order=229)
 def build_ship_at_sea(b: Build):
     """The cable put into the sea (the lesson's arrange), then the lesson's 8 steps: Baltic, vessel motion, Ahead at
     4 kn, the lay built, Shallow coast after Build (the cable worked out again), a picture and the video queued."""
@@ -75,5 +75,5 @@ stop("ship_at_sea", MOTION, "ship_at_sea", "Ship at sea: the lay in waves",
      "The stern deck rides on a shallow coastal sea: it heaves, pitches and rolls, a white wake trails behind it, and "
      "the black cable hangs from the moving horn down to the seabed, leaning a little in the current. Playing: the "
      "cable pays out while the ship moves; in 7 Render queue a picture and the video At sea wait.",
-     where="5 Scene & Render > Vessel motion", animation=SHIP_ANIM, play=True, since="next",
+     where="5 Scene & Render > Vessel motion", animation=SHIP_ANIM, play=True, since="0.2.603",
      check=_check_ship_at_sea, auto="clip", order=729)

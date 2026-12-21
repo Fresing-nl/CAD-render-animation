@@ -16,7 +16,7 @@ from ..tour import Build, MOTION, _camera, _check, _look, _shot, _update, stop, 
 DRUMS_ANIM = "Drum pays out"            # = lessons/drums.ANIM
 
 
-@tour_set("drums", "Drums and carousels", "test_spool.step", added="next", order=226)
+@tour_set("drums", "Drums and carousels", "test_spool.step", added="0.2.603", order=226)
 def build_drums(b: Build):
     """The drums lesson's 12 steps (the level wind's and the arm's joints, the wire and the power cable read with
     their kinds, the served look, the drum and the carousel with their followers, the drum full, the wire paid out and
@@ -73,5 +73,5 @@ stop("drums", MOTION, "drums", "Drums: the drum pays out",
      "flanges, and the wire runs over the level wind's sheave down to the weight. On the right the carousel: a black "
      "served power cable with yellow marker spirals comes off its coil round the guide sheave on the arm. Playing: the "
      "drum turns, the wire comes off wrap by wrap and the level wind goes along the drum with it.",
-     where="4 Motion > Drums and carousels", animation=DRUMS_ANIM, play=True, since="next", check=_check_drums,
+     where="4 Motion > Drums and carousels", animation=DRUMS_ANIM, play=True, since="0.2.603", check=_check_drums,
      auto="clip", order=726)

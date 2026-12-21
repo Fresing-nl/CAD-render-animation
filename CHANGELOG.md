@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.603 – 21 Dec 2026 – Four cable-lay lessons (task 0771)
+
+- **Fresing > Learn…**: four new lessons, each with View, Show me and Build it yourself – **Drums and carousels** (a
+  wire rope wound on a drum, a cable on a carousel, the served look), **Tensioners** (four tracks that grip the cable
+  and hold the back tension), **Cable into the sea** (the North Sea's current, the bend radius against the cable's MBR,
+  a cut-away camera at the touch-down) and **The ship at sea** (an ocean type, vessel motion, sailing ahead, a sea
+  changed after Build, a still and a video in the render queue). All on the app's own test models.
+- **Practice path**: a new part **Cable lay** – Winch, Drums and carousels, Tensioners, Lay vessel, Cable into the sea,
+  The ship at sea. In the Offshore & cable laying workspace the Learn window says that part is yours.
+- **User guide**: a section per lesson under Learn, and a "Learn it" link in the sections of the functions they teach.
+
 ## 0.2.602 – 21 Dec 2026 – A demo kit's films wait in the render queue (task 0769)
 
 - A demo kit can put its films in the render queue: after Make demo project… they wait in 7 Render queue, as jobs you added yourself. Opening the demo again does not add them twice; a kit without films adds nothing.
