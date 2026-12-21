@@ -808,6 +808,11 @@ fresing_render/            the Blender extension (Python package)
                            set-up (``set_up_test_model``, test_toolpath.step from tools/make_test_toolpath.py);
                            ops_toolpath.py (Make toolpath: progress + Cancel); panel 4 Motion > Milling > Make a toolpath
                            in ui_machining.py
+    auto_joints.py         task 0754: **Find joints…** – ``core/find_joints.py`` = rows, ticks, alternatives, what is there
+    ops_auto_joints.py     already, arrow lines (no Blender); ``blender/auto_joints.py`` = the model read for the finder
+    ui_auto_joints.py      (``core/auto_joints.find``, in a thread with Stop; a built animation is never taken off by looking),
+                           arrows (draw handlers), ``make`` = joints / cylinders / mechanisms through their own create
+                           functions in one undo step + a review run "app:find joints"; nothing is saved for the proposals
     hover.py               hover highlight while picking an axis (task 0088): ``look`` = the work of one mouse move
                            (``scene.ray_cast`` + ``decals.through`` = ``cast``, the CAD face from ``fr_face_starts``,
                            ``joints.axis_from_hit``), ``start``/``on_event``/``prompt``/``pick``/``end`` for a click

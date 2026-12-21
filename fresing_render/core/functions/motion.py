@@ -12,15 +12,18 @@ from __future__ import annotations
 from . import _WORK, fn
 
 # ----- 4 Motion: joints, poses -----
+fn(id="joints.find", short="Find joints", order=735, task_ws=('animator', 'builder'), title="Find joints: the app looks for what "
+   "can move", family="motion", panel="FRESING_PT_joints", button="fresing.find_joints", text="Find joints…",
+   guide="find-joints", tour=("find_joints",), pccheck=("joints.find",), lesson="crane:3", since="next")     # task 0754
 fn(id="joints.rotate", order=740, task_ws=('essentials', 'animator', 'builder'), title="Rotate joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", tour=("joint",),
-   pccheck=("joints.rotate",), lesson="crane:3", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value
+   pccheck=("joints.rotate",), lesson="crane:4", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value
 fn(id="joints.slide", order=750, task_ws=('essentials', 'animator', 'builder'), title="Slide joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add slide joint", guide="motion", lesson="mill:3", since="0.2.0",
    changed="0.2.543")                                         # task 0694: "+ = to +X" by the value
 fn(id="joints.stack", order=760, task_ws=('animator', 'builder'), title="Joint on a joint (stacked)", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add slide joint", guide="motion", tour=("stack",),
-   pccheck=("joints.stack", "joints.show"), lesson="crane:4", since="0.2.10", changed="0.2.224")
+   pccheck=("joints.stack", "joints.show"), lesson="crane:5", since="0.2.10", changed="0.2.224")
 fn(id="joints.sits_on", short="Sits on", order=765, task_ws=('animator', 'builder'), title="Sits on: a new joint offered to ride on the "
    "joint whose parts it rests on", family="motion", panel="FRESING_PT_joints", button="fresing.joint_sits_on",
    guide="motion", tour=("sits_on",), pccheck=("joints.sits_on",), since="0.2.543")     # task 0694 (0558's hint, one click)
@@ -52,7 +55,7 @@ fn(id="poses.explode", order=840, task_ws=('animator', 'reviewer'), short="View 
    manual_estimate=("part", 20, "move each part out along its own direction and key it"))
 fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
-   tour=("exploded_views", "exploded_stack", "xview_trails"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
+   tour=("exploded_views", "exploded_stack", "xview_trails"), pccheck=("motion.exploded_views",), lesson="crane:11", since="0.2.380",
    changed="0.2.540",     # task 0696: Duplicate copies every choice (trail lines, Unscrew)
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
@@ -68,7 +71,7 @@ fn(id="poses.unscrew", order=870, short="Unscrew", title="Screws and nuts unscre
 # task 0309: lead motions – one slider per function, on the top bar in every workspace and in the Client view
 fn(id="motion.lead_motions", order=2310, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Lead motions", title="Lead motions: one slider per function of the machine",
    family="motion", panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="lead-motions",
-   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:12", since="0.2.236", changed="0.2.544",
+   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:13", since="0.2.236", changed="0.2.544",
    headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))

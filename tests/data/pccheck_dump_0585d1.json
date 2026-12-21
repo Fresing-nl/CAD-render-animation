@@ -954,6 +954,22 @@
    "code": "acfca369c1dfee2f"
   },
   {
+   "id": "joints.find",
+   "title": "Find joints: the app looks for what can move",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, made in one go, move right (the boom goes up, the cylinder follows) and are not proposed twice",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_find",
+   "code": "108c463b64b7b0f0"
+  },
+  {
    "id": "joints.stack",
    "title": "Joints: slide riding on a rotate (stack)",
    "since": "0.2.10",
@@ -4030,7 +4046,7 @@
   {
    "id": "app.lesson_drums",
    "title": "Lesson Drums and carousels in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4046,7 +4062,7 @@
   {
    "id": "app.lesson_tensioner",
    "title": "Lesson Tensioners in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4078,7 +4094,7 @@
   {
    "id": "app.lesson_into_sea",
    "title": "Lesson Cable into the sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4094,7 +4110,7 @@
   {
    "id": "app.lesson_ship_at_sea",
    "title": "Lesson The ship at sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -6369,6 +6385,7 @@
   "import_up_axis",
   "joint_arrows",
   "joints_cylinder",
+  "joints_find",
   "joints_mechanism",
   "joints_rotate",
   "joints_show",
@@ -6652,6 +6669,7 @@
    "workspace.essentials",
    "workspace.round3",
    "joints.rotate",
+   "joints.find",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -7131,6 +7149,7 @@
     "workspace.essentials",
     "workspace.round3",
     "joints.rotate",
+    "joints.find",
     "joints.stack",
     "joints.sits_on",
     "joints.show",
@@ -7557,6 +7576,7 @@
     "tour.sits_on",
     "tour.overhead_crane",
     "tour.maker_doors",
+    "tour.find_joints",
     "tour.operator",
     "tour.screen",
     "tour.screen_pause",
@@ -7706,6 +7726,7 @@
    "workspace.essentials",
    "workspace.round3",
    "joints.rotate",
+   "joints.find",
    "joints.stack",
    "joints.sits_on",
    "joints.show",

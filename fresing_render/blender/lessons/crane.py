@@ -1,5 +1,5 @@
-"""The crane lesson (task 0230; written out in study 0123): the test crane from the plain import to a video, 11 steps;
-step 12 (task 0309) makes a lead motion.
+"""The crane lesson (task 0230; written out in study 0123): the test crane from the plain import to a video;
+task 0309 added a lead motion, task 0754 Find joints….
 
 Each step's ``do`` is the button's own call (``bpy.ops.fresing.…``), or for a click on the model the function the
 click ends in (the boom's pin → ``tour._boom_joint``). The test tour's crane set (the hub) runs these steps first
@@ -24,6 +24,28 @@ EXPLODED_VIEW = "Crane taken apart"   # the exploded view the lesson makes (= to
 def _tour():
     from .. import tour
     return tour
+
+
+def _find(scene) -> None:
+    """Find joints… as its button does it, without the window: look, then show the arrows. Nothing is made."""
+    from .. import auto_joints
+    auto_joints.look(scene)
+    if bpy.app.background:
+        auto_joints.forget()
+    else:
+        auto_joints.show()
+
+
+def _found(scene) -> bool:
+    """It has looked at this project; also done once there are joints (a project opened again)."""
+    from .. import auto_joints
+    return auto_joints.looked(scene) or len(scene.fresing.joints) > 0
+
+
+def _show_found(scene, t: float) -> None:
+    from .. import auto_joints
+    if t >= 1.0:
+        auto_joints.forget()
 
 
 def joint_on(scene, part: str, kind: str):
@@ -419,6 +441,12 @@ CRANE = lesson(Lesson(
              more="The looks are starting points: every setting below them can still be changed. The look you picked "
                   "stays pressed while the settings match it.",
              do=lambda sc: _tour()._look("PRODUCT"), done=lambda sc: _look_is(sc, "PRODUCT")),
+        Step("joints.find", "Let the app look for joints",
+             "Find joints… reads the shapes of the parts and shows as arrows what can move: the boom's pin and the "
+             "cylinder under it. Look at the list, then press Cancel.",
+             more="Green arrow = ticked, yellow = ticked with a doubt, red = not ticked. Make the ticked would make them "
+                  "in one go. In the next steps you make the joints by hand, so you know what a joint is.",
+             parts=("BOOM.ASM", "BOOM.LUFF.PIN"), do=_find, done=_found, show=_show_found),
         Step("joints.rotate", "The boom turns: a rotate joint",
              "The boom is selected. Add rotate joint, then click the boom's pin: the boom turns about it.",
              more="A click on a hole or a shaft gives the axis through its centre. The boom must go up with a plus "

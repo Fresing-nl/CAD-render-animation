@@ -68,6 +68,14 @@ def joints_stack(ctx):
     return "boom 30° + trolley 1000 mm"
 
 
+@line("joints.find", "Find joints: the app looks for what can move", "next",
+      what="The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, made in one "
+           "go, move right (the boom goes up, the cylinder follows) and are not proposed twice", order=525)
+def joints_find(ctx):
+    from ...blender.tour_sets.findjoints import check_crane
+    return check_crane(ctx.fresh(CRANE_A))
+
+
 @line("joints.sits_on", "Joints: a new trolley joint is offered to sit on the boom", "0.2.543",
       what="A trolley slide joint made on its own says it rests on the boom; its Sits on button makes it ride the boom",
       order=535)
