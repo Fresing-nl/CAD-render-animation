@@ -521,18 +521,34 @@ class FRESING_OT_form_key(bpy.types.Operator):
     bl_options = {"INTERNAL"}
 
     ok: bpy.props.BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
+    space: bpy.props.BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def poll(cls, context):
         return bool(key_of(getattr(context, "window", None)))      # elsewhere the key is Blender's own
 
+    def invoke(self, context, event):
+        return self.execute(context)
+
     def execute(self, context):
         idname = key_of(context.window)
         form = _FORMS.get(idname)
+        page = is_page(idname)
+        if self.space:                     # task 0786: Space over a work window never plays the animation
+            return {"FINISHED"} if page else {"PASS_THROUGH"}
         if self.ok and form is not None and form.get("confirm"):
             return press_ok(idname, context)
+        if self.ok and page:               # task 0786: Return in a work window does nothing – the window stays
+            return {"FINISHED"}
         close(idname, context)
         return {"FINISHED"}
+
+
+def is_page(idname: str) -> bool:
+    """A work window (task 0786): its operator says ``fr_page = "<why>"`` – a window one works in for a while, with only
+    Close (Edit lead motions…). Return there does nothing (it closed the window after a name was typed) and Space does
+    not play the animation behind it."""
+    return bool(getattr(op_class(idname), "fr_page", ""))
 
 
 def cancelled(idname: str, context=None) -> None:
@@ -641,6 +657,7 @@ class FRESING_PT_form_window(bpy.types.Panel):
 # so the add-on's Esc sits in that keymap (an add-on's item comes before Blender's own of the same keymap); Return in
 # "Window". Elsewhere their poll is False and the key goes on to Blender as before.
 KEYS = (("Frames", "ESC", False), ("Window", "RET", True), ("Window", "NUMPAD_ENTER", True))
+PAGE_KEYS = (("Frames", "SPACE"),)          # task 0786: kept from Blender over a work window (``is_page``)
 _KEYMAPS: list = []
 
 
@@ -654,6 +671,11 @@ def add_keys() -> None:
         km = kc.keymaps.new(name=name, space_type="EMPTY")
         kmi = km.keymap_items.new(FRESING_OT_form_key.bl_idname, key, "PRESS", head=True)
         kmi.properties.ok = is_ok
+        _KEYMAPS.append((km, kmi))
+    for name, key in PAGE_KEYS:
+        km = kc.keymaps.new(name=name, space_type="EMPTY")
+        kmi = km.keymap_items.new(FRESING_OT_form_key.bl_idname, key, "PRESS", head=True)
+        kmi.properties.space = True
         _KEYMAPS.append((km, kmi))
 
 

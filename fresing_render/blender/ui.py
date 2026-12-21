@@ -611,8 +611,10 @@ _REMOVED = {"key": None, "n": 0}
 
 
 def _removed_count(scene) -> int:
-    """How many parts Clean-up took out (counted once per change of the scene's object list, not per redraw)."""
-    key = (scene.name, len(scene.objects))
+    """How many parts Clean-up took out (counted once per change of the scene's object list, a Remove / Restore all
+    – task 0786: the header kept its old count after Restore all until the project was opened again – or an undo /
+    load, not per redraw)."""
+    key = (scene.name, len(scene.objects), logic.EXCLUDE_GEN[0], logic._TREE["gen"])
     if _REMOVED["key"] != key:
         _REMOVED.update(key=key, n=sum(1 for ob in scene.objects if ob.get(build.PROP_EXCLUDED)))
     return _REMOVED["n"]

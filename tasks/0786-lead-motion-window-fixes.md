@@ -1,6 +1,6 @@
 # 0786 – Lead motions: the crash at +, the strip after a stop, the window's small faults
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0786-lead-motion-window-fixes`
+**Who:** worker · **Status:** running · **Branch:** `task/0786-lead-motion-window-fixes`
 **Started by:** lead, 21 Dec 2026 (0764's app gaps 1, 2, 3, 6 – found while the owner's ship guide was made)
 · **Model:** Opus · effort Medium (a crash on a freed lead motion; the rest small fixes along the pattern)
 **Area:** `blender/lead_motions.py`, `ui_lead_motions.py`, `ops_lead_motions.py`, `lead_strip.py`, the Clean-up header;

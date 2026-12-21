@@ -913,7 +913,11 @@ def is_hidden(ob) -> bool:
     return bool(ob.get("fr_hidden", False))
 
 
+EXCLUDE_GEN = [0]   # task 0786: + 1 at every Remove / Restore – Clean-up's header count follows it
+
+
 def exclude(objs, excluded: bool = True) -> int:
+    EXCLUDE_GEN[0] += 1
     n = 0
     tree = Tree()
     seen = set()
@@ -938,6 +942,7 @@ def restore_excluded(scene) -> int:
         ob[build.PROP_EXCLUDED] = False
         ob.hide_select = False
         set_visible_flags(ob, False)
+    EXCLUDE_GEN[0] += 1
     return len(objs)
 
 
