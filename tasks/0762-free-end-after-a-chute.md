@@ -1,6 +1,6 @@
 # 0762 – Draw cable route: a free end after a stern chute is refused
 
-**Who:** worker · **Status:** 1 – 5 done (0.2.596, 17 Dec); 6 and 7 open – continue in a new session · **Branch:** `claude/brave-clarke-azocuf`
+**Who:** worker · **Status:** 1 – 5 done (0.2.596, 17 Dec); 6 and 7 running (21 Dec) · **Branch:** `claude/brave-clarke-azocuf` (1 – 5), `claude/jolly-noether-ihki3c` (6, 7)
 **Started by:** lead, 16 Dec 2026 (found by the worker of 0758, passed on by the owner 15:14) · **Model:** Opus · effort High
 **Area:** `blender/paths.py` (`_free_end`, its place in `_route` / `check_route`, `_read_back_words`), the free end in `core/paths.py` only if needed; tests; the guide's cable chapter.
 **Not:** the cable into the sea (0532 lane), speed of the pick (0761). **Waits for:** nothing
