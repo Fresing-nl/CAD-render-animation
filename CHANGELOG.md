@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.616 – 22 Dec 2026 – Each crane's share over a video (task 0613d)
+
+- **A video of a multi-crane lift now shows who carries what:** a panel at the bottom left with one line per crane – its
+  share of the load (*West 6.0 t · 50 %*), the use of its limit, its rope off plumb – and a bar. The numbers are the ones
+  under the lift's slider in **Lead motions**.
+- It appears by itself when a **Lead motion** step plays such a lift, from the moment the lift starts. To leave it out:
+  6 Animation > **Finishing** > untick **Each crane's share (multi-crane lift)**.
+- The camera view (**Show in the camera view**) and the **Time test** picture show it too. PNG frames do not have it.
+
 ## 0.2.615 – 22 Dec 2026 – Propose three shots (task 0784)
 
 - **5 Scene & Render > Camera > Propose three shots**: three cameras for your machine in one click – three-quarter, the

@@ -15,7 +15,7 @@ fn(id="animation.finishing", order=2370, task_ws=('sales', 'animator', 'video'),
    panel="FRESING_PT_finishing", prop="fin_title_on", guide="finishing", tour=("finishing",), since="0.2.23")
 fn(id="animation.lift_shares", order=2375, task_ws=('animator', 'video'), short="Crane shares", title="Each crane's share over a video", family="video",
    panel="FRESING_PT_finishing", prop="fin_lift", guide="lift-shares", tour=("multi_lift_film",), pccheck=("video.multi_lift",),
-   since="next")   # task 0613d
+   since="0.2.616")   # task 0613d
 fn(id="animation.cards", order=2380, task_ws=('animator', 'video'), short="Picture cards", title="Picture cards in a video", family="video", panel="FRESING_PT_cards",
    button="fresing.card_add", guide="pictures-music", tour=("finishing",), since="0.2.27")
 fn(id="animation.music", order=2390, task_ws=('sales', 'animator', 'video'), title="Music under a video", family="video", panel="FRESING_PT_music",

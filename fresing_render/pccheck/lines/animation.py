@@ -778,7 +778,7 @@ def video_labels(ctx):
     return f"label drawn; video with music: {frames} frames, sound {seconds:.2f} s"
 
 
-@line("video.multi_lift", "Each crane's share over a video of a multi-crane lift", "next",
+@line("video.multi_lift", "Each crane's share over a video of a multi-crane lift", "0.2.616",
       what="Two cranes lift a 12 t beam in a 10 s animation; two frames half way go through the background queue as an "
            "MP4: a panel at the bottom left says 6.0 t · 50 % for each crane", order=1765)
 def video_multi_lift(ctx):

@@ -95,7 +95,7 @@ def _master(scene):
     return it, m
 
 
-@tour_set("multi_lift", "Multi-crane lift on the web 3D page", added="0.2.575", changed="0.2.611", order=607)
+@tour_set("multi_lift", "Multi-crane lift on the web 3D page", added="0.2.575", changed="0.2.616", order=607)
 def build_multi_lift(b: Build):
     """Task 0613a: 0610's tandem lift on the quayside yard, its slider at 50 % (the beam half way); the camera from
     the beam's side with both cranes in the picture."""
@@ -227,5 +227,5 @@ stop("multi_lift_film", MOTION, "multi_lift", "Each crane's share over a video",
      "from the moment the lift starts a panel at the bottom left shows each crane's share of the beam, the use of its "
      "limit and its rope off plumb, with a bar; half way both say 6.0 t · 50 %. The finished MP4 has the same panel. "
      "6 Animation > Finishing > 'Each crane's share (multi-crane lift)' switches it off.",
-     where="6 Animation > Finishing", since="next", animation=FILM, at=0.45, check=_check_multi_lift_film,
+     where="6 Animation > Finishing", since="0.2.616", animation=FILM, at=0.45, check=_check_multi_lift_film,
      setup=_film_in_view, models=ALL, order=813.5)
