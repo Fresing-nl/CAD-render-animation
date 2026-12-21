@@ -1,11 +1,11 @@
 # 0754 – Find joints, part 3: the "Find joints…" button (0590's AJ3)
 
-**Who:** worker · **Status:** open – after 0776 (RV0) merges · **Branch:** `task/0754-find-joints-button`
+**Who:** worker · **Status:** open – can start (0776 merged 21 Dec, 0.2.606) · **Branch:** `task/0754-find-joints-button`
 **Started by:** lead, 21 Dec 2026 (study 0590 picks 1, 3, 4; study 0749 "What changes in the other studies' plans")
 · **Model:** Opus · effort Medium (UI and the app's own make functions on 0751's finished finder)
 **Area:** new `blender/auto_joints.py`, `ops_auto_joints.py`, `ui_auto_joints.py`; additive: `ui_motion.py` (one
 button in 4 Motion > Joints), `core/places.py`, `core/functions.py`, `blender/tour.py`, `pccheck/checks.py`,
-`docs/USER-GUIDE.md`. **`joints.py`, `cylinders.py`, `linkages.py`: no change.**
+`docs/guide/` (4 Motion). **`joints.py`, `cylinders.py`, `linkages.py`: no change.**
 **Not:** the finder's rules (0751 done; names are 0753 – may run beside), the review list in the app (0779), a question
 after an import (pick 4: only in 4 Motion > Joints for now).
 **Waits for:** 0776 merged – the joints it makes are written as records of a run "by the app" in the review folder.
