@@ -171,6 +171,27 @@ The owner's AI usage is limited; every chat works economically:
   for risky changes; say in the report when one was skipped.
 - **Update your branch to `main` once**, right before merging – not after every other release.
 
+**Round 2 (owner, 21 Dec 2026): the weekly limit of his plan ran out days before the week's end. He pays for plans, not
+for usage credits, so the week's work must fit the plan – without lowering the quality of the work.** Rules:
+- **The lead holds to the model table below.** In December most tasks got Opus · High by habit; that is the biggest
+  waste. Opus · High only for the kinds named there; when unsure, Medium.
+- **At most 3 code tasks running at once** (was about four). A fourth waits for a merge.
+- **Fable only for a study the owner asks Fable for.** It draws from a separate weekly limit and costs the most.
+- **The independent check stays, but cheaper:** by default it is the **second AI's review after the merge**
+  (`AGENTS.md`, `tasks/NNNN/REVIEW-2nd.md`) – a model of another company, so even more independent, and on another
+  subscription. A Claude subagent that tries to break the work is used only where a wrong result is expensive and hard
+  to see afterwards: new geometry or solvers, Windows-only code, anything that touches the owner's saved projects
+  (formats, model update, backups), merge and release tooling. The brief says which.
+- **Subagents only when they do work the session cannot do as well alone** (the independent test above, or a split of
+  a big task into parts that really run side by side). Not for reading or mapping code the session will read anyway.
+- **Read narrow:** a worker reads its brief, the files it changes and the reports its brief names – not whole
+  `TASKS.md` tables, old addenda or other tasks' reports. The lead reads only the rows and reports of tasks that
+  changed since its last check.
+- **A worker whose session grows long stops early** (push, state in the report, "continue task NNNN from its branch"):
+  a fresh session is cheaper than a very long one.
+- **Say in the report** the model and effort used and whether that was right (too low = went in circles; too high =
+  easy work). The lead adjusts the table from it.
+
 ### Working efficiently with the automatic tests (owner's request, 6 Nov 2026)
 
 GitHub's minutes are free (public repository); the owner's *waiting time* and AI usage are not. **Since task 0583d
@@ -353,6 +374,19 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
     guide, data and word lists. Extra high and Max are not used by default.
   - **Stuck** (the same tests failing again and again, going in circles): first one step more
     effort; still stuck: switch Sonnet to Opus. When unsure at the start: the lower choice.
+  - **The table by kind of task (21 Dec 2026, held to strictly):**
+
+    | Kind of task | Model · effort |
+    | --- | --- |
+    | Guide text, tooltips, word lists, changes/ texts, guide pictures | Sonnet · Low |
+    | Lessons and tour sets on functions that exist; practice paths | Sonnet · Medium |
+    | Small fixes, extra tests, one panel along an existing pattern, CI-tool tweaks | Sonnet · Medium |
+    | Features along an existing pattern, several files | Opus · Medium |
+    | Private kit work, guides with the real app, demo stages | Opus · Medium |
+    | Studies (findings only) | Opus · Medium; Opus · High only when the study designs a new algorithm |
+    | New geometry, solvers, joints, cables, mechanisms; performance work | Opus · High |
+    | Windows-only code, installer, update, project format, merge and release tooling | Opus · High |
+    | The lead | Opus · Medium (High only while writing the brief of a hard task) |
 
 ## 3. Repository layout
 
