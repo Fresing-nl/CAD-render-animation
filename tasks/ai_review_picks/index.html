@@ -53,7 +53,7 @@ header{padding-top:40px;padding-bottom:28px;display:grid;gap:22px;grid-template-
 <section class="short">
   <main>
     <div><h3>No key, no bill in the app</h3><p>Your own AI app (Claude Desktop, on the company's account) works the app through MCP. Every change it asks for is a card; nothing happens before you click Accept.</p></div>
-    <div><h3>Customers' models stay private</h3><p>A project marked "Customer's model" gets no AI at all: the link refuses, nothing is read out. The words table and the shot rules work without AI.</p></div>
+    <div><h3>Each customer decides about AI</h3><p>Per project you set what the customer allowed: no AI, text only, or text and pictures. The app holds to it. The words table and the shot rules work without AI.</p></div>
     <div><h3>Review first, AI after</h3><p>Checking every motion and taking film notes helps every customer job from day one, AI or not. The customer reviews a film on one page and sends a small notes file back.</p></div>
   </main>
 </section>
@@ -116,16 +116,16 @@ textarea{width:100%;min-height:96px;font:16px/1.5 "Red Hat Text",sans-serif;back
 {
 const G=[
  {t:"A · The way to an AI",d:"Who pays, what leaves the PC, and what stays protected on a customer's model.",c:[
-  {n:1,s:"0593 · 0750",q:"Which way to an AI first",w:"Both ways use the same tools and cards. Only Fresing uses the app, so the company's AI app is enough – no key to store, no bill in the app.",o:[
+  {n:1,s:"0593 · 0750",q:"Which way to an AI first",w:"Both ways use the same tools and cards. Only Fresing uses the app, so the company's AI app is enough – no key to store, no bill in the app. Use it on a company plan (Claude Team): Anthropic does not train on a commercial plan's data unless you opt in.",o:[
    ["mcp","Your own AI app first (MCP: Claude Desktop on the company's account)","Tasks M1 + M2 after the tool layer. Not yet tried on Windows or in Claude Desktop itself.",1],
    ["key","The helper with an API key first","The helper in the app's own panel, one bill per key; needs the cost test A0."],
    ["both","Both side by side","One tool layer, two doors; more work at once."],
    ["none","Neither for now – review mode only","The tools stay a study; 0749 is built without AI."]]},
-  {n:2,s:"new",chg:1,q:"A customer's model",w:"New for the services work: your customers' models must not reach an AI unless you decide so per project.",o:[
-   ["off","A tick \"Customer's model\" on the project: then no AI at all (the link refuses, the AI film look is blocked), until you untick it","Shown in the title bar; on for every project you mark; the review mode and the shot rules still work.",1],
-   ["text","Customer's models like any other (text only, as choice 3)","Part names and sizes go to the AI app."],
-   ["none","No switch","Decide by not opening the AI app."]]},
-  {n:3,s:"0593 #5",q:"What may leave the PC (your own models)",w:"For Fresing's own and invented models.",o:[
+  {n:2,s:"new",chg:1,q:"A customer's model: may AI be used on it?",w:"New for the services work: some customers will allow AI, some will not. You set it per project from the customer's written answer; the app holds to it.",o:[
+   ["levels","Per project: No AI (the default for a customer's model) · Text only · Text and pictures – shown in the title bar, with the date of the customer's answer","No AI: the link refuses every call. Text only: names and sizes, never a picture. The review mode and the shot rules work at every level.",1],
+   ["onoff","Only on / off per project","Simpler; no difference between text and pictures."],
+   ["none","No switch","You decide by not opening the AI app."]]},
+  {n:3,s:"0593 #5",q:"What may leave the PC",w:"For Fresing's own and invented models, and for a customer who allows \"Text only\" (choice 2).",o:[
    ["text","Text only: the request, names, sizes, guide text","Never the STEP, a render or a path.",1],
    ["pic","Also a small picture of the view when you tick it","The helper sees what you see; a picture of the machine leaves the PC."],
    ["nothing","Nothing: a model on your own PC only","Then choice 1 becomes \"local\"."]]},
@@ -154,9 +154,9 @@ const G=[
    ["window","Only a Helper window","Room for everything; one more window."],
    ["beside","Cards in the left panel, marks on the model","Most visual; the left panel is narrow."]]}]},
  {t:"C · Looks and shots",d:"Most of this works without any AI – on customers' models too.",c:[
-  {n:9,s:"0596 #2",chg:1,q:"Looks from your words",w:"A words table needs no AI, so it works on every customer's model; your own RAL codes and paint words go in once.",o:[
-   ["table","Rules only: a words table (RAL codes, colour and material words, part words) and the STEP's paint","Measured 86 % / 95 % of placed parts right, only for words the table knows.",1],
-   ["rules","Rules first; the AI reads your words for the rest","The study's ★: 94 – 98 %; needs the AI (not on customer's models)."],
+  {n:9,s:"0596 #2",q:"Looks from your words",w:"The words table is built first either way and works on every model; the AI only adds where the project allows it (choice 2).",o:[
+   ["rules","Rules first (a words table: your RAL codes, paint words, part words, and the STEP's paint); the AI reads your words for the rest where the project allows AI","Measured 94 – 98 % of placed parts right after one answer; without AI 86 % / 95 %.",1],
+   ["table","Rules only: the words table, never the AI","Only words the table knows."],
    ["ai","The AI decides every look","Ignores what the app knows for sure."]]},
   {n:10,s:"0596 #3",chg:1,q:"A photo of the real machine",w:"Customers' photos are theirs; you type their RAL codes anyway.",o:[
    ["not","Not now","Nothing but text ever leaves the PC.",1],
@@ -193,8 +193,8 @@ const G=[
    ["warn","Make says \"3 notes still open\" and lets you go on","\"Kept for later\" does not count.",1],
    ["block","Make refuses until every note has an answer",""],
    ["say","Say nothing",""]]},
-  {n:19,s:"0749 #8",q:"The AI looking at the film",w:"Sonnet found 5 of 5 planted faults; ~US$0.07 – 0.16 for a film of 8 clips. Never on a customer's model (choice 2).",o:[
-   ["click","Off; per click, the cost shown first; never on a project marked \"Customer's model\"","Its remarks come in as notes \"by the AI\".",1],
+  {n:19,s:"0749 #8",q:"The AI looking at the film",w:"Sonnet found 5 of 5 planted faults; ~US$0.07 – 0.16 for a film of 8 clips. Pictures leave the PC, so only where choice 2 allows them.",o:[
+   ["click","Off; per click, the cost shown first; only where the project allows \"Text and pictures\"","Its remarks come in as notes \"by the AI\".",1],
    ["never","Never – only the app's own rules","Nothing leaves the PC."],
    ["auto","By itself after every Quick look","Pictures leave the PC without a click."]]},
   {n:20,s:"0749 #9",q:"The review in the Client view (in front of a customer)",w:"Other people's notes hold names and reasons a customer must never see.",o:[
