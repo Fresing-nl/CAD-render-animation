@@ -18,7 +18,7 @@ fn(id="offshore.cables", order=1050, title="Cables and paths", family="offshore"
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.draw_cable", order=1060, short="Draw a cable", title="Draw a cable route by clicking: drum, sheaves, end", family="offshore",
    panel="FRESING_PT_cables", button="fresing.cable_draw", guide="draw-cable", tour=("drawn_cable", "winch"), lesson="winch:4",
-   pccheck=("motion.drawn", "cables.lay_route", "cables.big_part"), since="0.2.180", changed="0.2.596",
+   pccheck=("motion.drawn", "cables.lay_route", "cables.big_part"), since="0.2.180", changed="next",
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one cable: carousel, loading arm, tensioners, chute, sea",
    family="offshore", panel="FRESING_PT_cables", button="fresing.cable_draw", guide="lay-line",
@@ -27,7 +27,7 @@ fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one
                                  "and keep the carousel, the arm and the cable in step through the lay"))
 fn(id="paths.grip", order=1075, short="Tensioner grip", title="A tensioner that grips the cable: pads closed on its Ø, tension steps",
    family="offshore", panel="FRESING_PT_cables", prop="grips", text="Grips the cable", guide="grip",
-   tour=("lay_line",), pccheck=("cables.grip",), lesson="lay:5", since="0.2.477",
+   tour=("lay_line",), pccheck=("cables.grip",), lesson="lay:5", since="0.2.477", changed="next",
    manual_estimate=("use", 1800, "close each tensioner's pads on the cable, keep the cable straight between them "
                                  "through the lay and work out the tension each tensioner holds"))
 fn(id="paths.along", order=1077, short="Bend and pull", title="The bend and the pull along the whole cable: every station, the tightest first",

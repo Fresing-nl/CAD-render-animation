@@ -104,6 +104,8 @@ MOVE_TOL = 5e-6                         # a carrier moved against the cable part
 RATIO_TOL = 0.005                       # a sheave's own coupling this far off the app's ratio is reported …
 RATIO_ROLLER = 0.02                     # … a roller's from here on (a roller's distance is read from two meshes'
 #                                         facets: 1 % at Draft); between the two, rollers are only counted
+NOT_KNOWN = math.pi                     # task 0762: a known wrap that tells the solver nothing (it lifts a wheel only
+#                                         when its wrap would come out more than half a turn above the known one)
 LOOP = math.radians(120.0)              # a wrap this much wider than in the CAD pose: the cable loops round a wheel
 GAP_NOTE = 0.001                        # a cable drawn this far off a surface is reported
 HUGE = 400_000                          # triangles: a part bigger than this is not looked at as a roller or sheave
@@ -117,7 +119,7 @@ _INPUTS = (("Shapes", "NodeSocketObject"), ("First", "NodeSocketInt"), ("Frames"
            ("Radius", "NodeSocketFloat"))
 
 # runtime only: nothing here outlives undo, redo or a file load, and no Blender object is kept
-_STATE = {"busy": 0, "last": {}, "arrays": {}, "inputs": {}, "rest": {}, "solves": 0, "steps": 0}
+_STATE = {"busy": 0, "last": {}, "arrays": {}, "inputs": {}, "rest": {}, "solves": 0, "steps": 0, "no_grips": 0}
 
 
 class PathError(RuntimeError):
@@ -371,6 +373,8 @@ def grip_contacts(scene, item) -> list:
     """[(k, contact)]: each GRIP that grips the cable (its standing track's carrier still there), with the number of
     wheels before it (task 0532c)."""
     out, k = [], 0
+    if _STATE["no_grips"]:
+        return out                              # (task 0762: the route without its grips, ``route_order``)
     for c in item.contacts:
         if c.kind in SHAPING:
             k += 1
@@ -1020,11 +1024,14 @@ def _named(text: str, names: list) -> str:
 
 def _direction(scene, item, geo: dict) -> None:
     """Which end is the start. Rollers that already follow the cable's joint know: when most of them turn the
-    other way than the path as read would turn them, the path is read from its other end."""
+    other way than the path as read would turn them, the path is read from its other end. A wheel whose side was set
+    by hand (Flip, "Only when the cable reaches it") has no vote: its joint turns for the side set, not the side read
+    (task 0762: laid again, the cable was read from its other end and went round the pulley's other side)."""
     names = _joint_names(scene)
+    users = {c.part for c in item.contacts if c.user and c.part is not None}
     votes = 0
     for d in geo["rows"]:
-        if d["kind"] not in TURNING or d["part"] is None:
+        if d["kind"] not in TURNING or d["part"] is None or d["part"] in users:
             continue
         own = _own_joint(scene, d["part"], d["centre"], d["axis"], d["radius"], geo["memo"], names)
         j = joints.find(scene, own) if own else None
@@ -2797,6 +2804,10 @@ def _solve_parts(scene, item, rel: np.ndarray, _slots=None, known: bool = True, 
     wraps0 = None
     if known and W and all(c.wrap_cad >= 0.0 for c in wheels):
         wraps0 = [float(c.wrap_cad) for c in wheels] if ref is None or len(ref) != W else [float(w) for w in ref]
+    elif W and (ref is None or len(ref) != W) and any(c.wrap_user and c.wrap_cad >= 0.0 for c in wheels):
+        # task 0762: a CAD-pose wrap set by hand ("Only when the cable reaches it") is known also to the solves that
+        # read the others' (``known`` off) – the cable then passes such a wheel straight where it does not reach it
+        wraps0 = [float(c.wrap_cad) if c.wrap_cad >= 0.0 and (known or c.wrap_user) else NOT_KNOWN for c in wheels]
     return starts, centres, axes, radii, sides, on0, wraps0, scale
 
 
@@ -4076,6 +4087,61 @@ def _cad_path(scene, item, memo: dict) -> tuple:
     return _at(_cad(item.part, memo), res["points"][0]), res["s"][0] * res["scale"], res
 
 
+ROUTE_ALONG = math.cos(math.radians(30.0))   # task 0762: a grip is placed on a piece of the route running this close
+#                                               to its line (else on the nearest piece)
+
+
+def route_order(scene, item, memo: dict):
+    """Task 0762 (item 7): where each contact lies along the cable's ROUTE – the path in the CAD pose with its grips
+    left out, the path its wheels and ends give. One number per contact of ``item`` (m along that path): a wheel the
+    middle of its arc, a roller and a grip where the path passes nearest it. With ``at(point, along)`` (the place of
+    a point, and the way the route runs there) for a grip that is not in the list yet. None when the route has no
+    path in the CAD pose.
+
+    The grips are placed in the list by these numbers, never by ``s`` of different draws (a wheel's ``s`` is written
+    at the last draw, in whatever pose it was – one 50 m off put the first grip before the guide sheave, and the cable
+    then looped back over the tensioner), and never by a path that runs through the grips as they are (a grip out of
+    order makes that path loop, which then kept it out of order)."""
+    _STATE["no_grips"] += 1
+    try:
+        pts, s_line, res = _cad_path(scene, item, memo)
+    finally:
+        _STATE["no_grips"] -= 1
+    if len(pts) < 2:
+        return None
+    a, ab = pts[:-1], pts[1:] - pts[:-1]
+    ll = np.einsum("ij,ij->i", ab, ab)
+    heads = ab / np.sqrt(np.maximum(ll, 1e-300))[:, None]
+
+    def at(p, along=None):
+        p = np.asarray(p, dtype=float)
+        f = np.clip(np.einsum("ij,ij->i", p - a, ab) / np.maximum(ll, 1e-300), 0.0, 1.0)
+        dist = np.linalg.norm(a + ab * f[:, None] - p, axis=1)
+        dist = np.where(ll > 0.0, dist, np.inf)
+        if along is not None:
+            u = _unit(np.asarray(along, dtype=float))
+            lined = np.abs(heads @ u) >= ROUTE_ALONG
+            if lined.any():
+                dist = np.where(lined, dist, np.inf)
+        k = int(np.argmin(dist))
+        return float(s_line[k] + f[k] * (s_line[k + 1] - s_line[k])), heads[k]
+
+    out, w = [], 0
+    for c in item.contacts:
+        if c.kind in SHAPING and w < len(res["first"]):
+            lo, n = int(res["first"][w]), int(res["counts"][w])
+            out.append(0.5 * float(s_line[lo] + s_line[lo + n - 1]))
+            w += 1
+            continue
+        d = _row_of(c, memo)
+        if c.kind == "GRIP":
+            mid = np.asarray(d["centre"], float) + np.asarray(d["normal"], float) * (0.5 * float(item.diameter))
+            out.append(at(mid, d["axis"])[0])
+        else:
+            out.append(at(d["centre"])[0])
+    return out, at
+
+
 def _free_ends(scene, item) -> None:
     """A free end runs straight on for the length typed (0 = as drawn in CAD): its point moves along the line on
     which the cable leaves its last bend."""
@@ -4554,6 +4620,74 @@ def flip_contact(scene, item, index: int) -> None:
     item = _cable(scene, iname)
     _couple(scene, item)
     _rebuild(scene, _cable(scene, iname))
+
+
+LATER_KINDS = ("SHEAVE", "CHUTE")       # task 0762: the contacts that can be reached only later
+
+
+def reaches_later(c) -> bool:
+    """Task 0762 (item 6): "Only when the cable reaches it" – the contact's wrap in the CAD pose is 0, set by hand: the
+    cable runs straight past it until the straight meets it (a pulley on a frame that tilts up into the cable)."""
+    return c.kind in LATER_KINDS and bool(c.wrap_user) and 0.0 <= float(c.wrap_cad) < 1e-6
+
+
+def _lifted_in_cad(scene, item, index: int):
+    """(path, lifted): does the cable have a path in the CAD pose, and does it pass the wheel at contact ``index``
+    straight (lifted) there – as the contacts are set now."""
+    wheels = _wheels(item)
+    c = item.contacts[index]
+    i = next((k for k, w in enumerate(wheels) if w == c), -1)
+    res = _solve_item(scene, item, _cad_rel(item, {}), known=False, let_go=False)
+    ok = bool(res["ok"].all())
+    lifted = np.asarray(res.get("lifted", np.zeros((1, len(wheels)), dtype=bool)), dtype=bool)
+    return ok, ok and i >= 0 and bool(lifted[0, i]), float(res["wrap"][0, i]) if ok and i >= 0 else 0.0
+
+
+def set_reaches_later(scene, item, index: int, on: bool) -> str:
+    """Task 0762 (item 6): tick (``on``) or untick "Only when the cable reaches it" on a sheave or chute. Ticked: its
+    wrap in the CAD pose is 0 (``wrap_cad``, kept by every reading as set by hand, ``wrap_user``) and the cable goes
+    round the side where it comes onto it – the side on which, in the CAD pose, the cable passes it without touching
+    (the solver lifts it there) –, so the cable runs straight past it until the straight meets it and then bends round
+    it, with no warning at Build. Unticked: it is a wheel the cable goes round from the start again (its side the one
+    it can be drawn round in the CAD pose). Returns a sentence for the user. Raises PathError (nothing changed)."""
+    if not 0 <= index < len(item.contacts):
+        raise PathError("Pick a contact in the list first.")
+    c0 = item.contacts[index]
+    cname = c0.name
+    if c0.kind not in LATER_KINDS:
+        raise PathError(f"'{cname}' is not a sheave or a chute: only a wheel the cable bends round can be reached "
+                        "later.")
+    if reaches_later(c0) == bool(on):
+        return ""
+    iname = index_of(scene, item)
+
+    def change():
+        it = _cable(scene, iname)
+        c = it.contacts[index]
+        was = (int(c.side), float(c.wrap_cad), bool(c.wrap_user), bool(c.user))
+        for side in (was[0], -was[0]):
+            with _quiet(c):
+                c.side, c.user = side, True
+                c.wrap_cad, c.wrap_user = (0.0, True) if on else (-1.0, False)
+            ok, lifted, wrap = _lifted_in_cad(scene, _cable(scene, iname), index)
+            c = _cable(scene, iname).contacts[index]
+            if ok and (lifted if on else (not lifted and wrap > math.radians(0.5))):
+                return
+        with _quiet(c):                         # (neither side does: as it was)
+            c.side, c.wrap_cad, c.wrap_user, c.user = was
+        if on:
+            raise PathError(f"The cable touches '{cname}' already in the CAD pose, on either side: it goes round it "
+                            "from the start. Tick this for a wheel the cable does not reach yet")
+        raise PathError(f"The cable cannot be drawn round '{cname}' in the CAD pose")
+
+    _guarded(scene, item, change, f"'{cname}' cannot be set that way")
+    item = _cable(scene, iname)
+    _couple(scene, item)
+    _rebuild(scene, _cable(scene, iname))
+    if on:
+        return (f"Cable '{label(item)}' runs straight past '{cname}' until it reaches it, then bends round it on that "
+                "side")
+    return f"Cable '{label(item)}' goes round '{cname}' from the start again"
 
 
 def set_end(scene, item, end: str, ob=None) -> None:
