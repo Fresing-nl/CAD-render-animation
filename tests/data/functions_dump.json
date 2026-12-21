@@ -454,6 +454,7 @@
 "animation.joint_step",
 "animation.labels",
 "animation.lead_motion_step",
+"animation.lift_shares",
 "animation.motor",
 "animation.music",
 "animation.people",
