@@ -453,7 +453,7 @@ def _program_travel(scene, a, b, j) -> list:
     names = [x.name for x in mach.joints]
     if j.name not in names:
         return []
-    path = str(b.get("fr_program_abs", "")) or bpy.path.abspath(b.gcode_file)
+    path = bpy.path.abspath(b.gcode_file)
     try:
         st = os.stat(path)
         stamp = (st.st_size, st.st_mtime_ns)
