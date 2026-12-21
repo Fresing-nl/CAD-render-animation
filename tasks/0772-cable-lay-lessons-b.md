@@ -1,7 +1,7 @@
 # 0772 – Cable-lay lessons, part B: the second end over a quadrant, and a whole lay as a client film
 
 **Who:** worker · **Status:** open – after 0762, 0768 and 0771 · **Branch:** `task/0772-cable-lay-lessons-b`
-**Started by:** lead, 21 Dec 2026 (owner 11:15, with 0771) · **Model:** Opus · effort Medium
+**Started by:** lead, 21 Dec 2026 (owner 11:15, with 0771) · **Model:** Sonnet · effort Medium (21 Dec table: lessons on functions that exist)
 **Area:** new `blender/lessons/second_end.py`, `lay_film.py` and their tour sets, `lessons/__init__.py` (one line),
 `core/practice.py` (the cable-lay part), `lesson=` entries, PC-check lines, guide; a test model's maker only if needed.
 **Not:** the cable code itself (`paths.py`, `spool.py`, `tracks.py`) – faults go in the report. Anything private.
