@@ -142,6 +142,7 @@ class FRESING_OT_house_bake(bpy.types.Operator):
     The project itself does not change; Cancel stops it without writing a file"""
 
     bl_idname = "fresing.house_bake"
+    fr_try_gate = "writes the model out to a file"  # task 0777
     bl_label = "Bake and export"
     bl_options = {"REGISTER"}
 

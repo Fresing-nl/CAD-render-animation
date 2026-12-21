@@ -1011,6 +1011,7 @@ class FRESING_OT_report_select_changed(bpy.types.Operator):
     looks. Their work was kept"""
 
     bl_idname = "fresing.report_select_changed"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select changed parts"
     bl_options = {"REGISTER", "UNDO"}
 

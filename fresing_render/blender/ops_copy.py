@@ -95,6 +95,7 @@ class FRESING_OT_copy(bpy.types.Operator):
     it is left out"""
 
     bl_idname = "fresing.copy"
+    fr_try_gate = "copies what is selected"  # task 0777
     bl_label = "Copy"
 
     names: StringProperty(options={"SKIP_SAVE", "HIDDEN"})          # object names, one per line (else the selection)
@@ -153,6 +154,7 @@ class FRESING_OT_copy_key(bpy.types.Operator):
     """Ctrl+C in the 3D view outside Full access: Copy what is selected (in Full access the key is Blender's own)"""
 
     bl_idname = "fresing.copy_key"
+    fr_try_gate = "copies what is selected"  # task 0777
     bl_label = "Copy (Ctrl+C)"
     bl_options = {"INTERNAL"}
 

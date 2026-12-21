@@ -16030,7 +16030,6 @@
     "blender/lessons/lay.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
-    "blender/ops_spool.py",
     "blender/review_things.py",
     "blender/tour_sets/crane.py",
     "blender/tour_sets/cutaway.py",
@@ -16177,6 +16176,7 @@
   },
   "fr_page": {
    "files": [
+    "blender/form_window.py",
     "blender/house_bake.py"
    ],
    "kind": "derived"
@@ -16562,12 +16562,14 @@
   },
   "fr_roller_still": {
    "files": [
+    "blender/paths.py",
     "blender/paths_rollers.py"
    ],
    "kind": "derived"
   },
   "fr_roller_was": {
    "files": [
+    "blender/paths.py",
     "blender/paths_rollers.py"
    ],
    "json": true,
@@ -17478,6 +17480,19 @@
    ],
    "kind": "derived"
   },
+  "fr_try": {
+   "files": [
+    "core/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "an open try (task 0777): never meant to stay – taken out at every save, put right when a file still carries one"
+  },
+  "fr_try_gate": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tube": {
    "files": [
     "blender/web3d.py",
@@ -18024,6 +18039,12 @@
   "fr_window_key": {
    "files": [
     "blender/spool.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_with_try": {
+   "files": [
+    "blender/review_try.py"
    ],
    "kind": "derived"
   },
