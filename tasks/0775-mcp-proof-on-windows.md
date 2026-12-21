@@ -1,6 +1,6 @@
 # 0775 – Prove the link early: Claude Desktop on the owner's Windows PC talks to Fresing Render (M0)
 
-**Who:** worker + owner · **Status:** open – can start · **Branch:** `task/0775-mcp-proof-on-windows`
+**Who:** worker + owner · **Status:** running (21 Dec) · **Branch:** `task/0775-mcp-proof-on-windows`
 **Started by:** lead, 21 Dec 2026 (owner's pick 1: his own AI app through MCP first; 0750 never ran it on Windows or in
 Claude Desktop – "prove it early" before 0781 / 0782 fix the design)
 · **Model:** Opus · effort Medium (a throw-away kit from 0750's prototype, no app code; the shipped Windows code is 0782
