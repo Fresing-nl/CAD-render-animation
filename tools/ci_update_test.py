@@ -184,6 +184,8 @@ def main(argv=None) -> int:
     ap.add_argument("--timeout-min", type=float, default=12)
     ap.add_argument("--old-zip", default="", help="a real earlier version's extension zip for this computer instead of "
                                                   "this code as 0.0.1 (its version comes from the file name)")
+    ap.add_argument("--from-folder", action="store_true", help="every case takes the files from the folder, with no "
+                    "network (a version before 0316 only knows the case save)")
     ap.add_argument("--case", choices=CASES, action="append",
                     help="only these cases (default: both with --gui, 'save' in the background)")
     args = ap.parse_args(argv)
@@ -231,7 +233,7 @@ def main(argv=None) -> int:
         for case in cases:
             print(f"== case {case}", flush=True)
             case_env = dict(env)
-            if case == "dont_save":                       # task 0790: from the folder, no network
+            if case == "dont_save" or args.from_folder:   # task 0790: from the folder, no network
                 case_env.update(without_network(), FRESING_UPDATE_URL=os.path.join(pub, "index.json"))
             run_case(case, blender, case_env, args, out, work, old_zip)
     finally:

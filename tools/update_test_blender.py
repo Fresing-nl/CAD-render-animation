@@ -315,7 +315,9 @@ def gui_driver():
             win = bpy.context.window_manager.windows[0]
             with bpy.context.temp_override(window=win, screen=win.screen):
                 # what the box's button does ("Save and update" / "Update without saving")
-                bpy.ops.fresing.update_install("EXEC_DEFAULT", save=save_choice)
+                known = bpy.ops.fresing.update_install.get_rna_type().properties
+                choice = {"save": save_choice} if "save" in known else {}    # a version before task 0316 always saves (0790)
+                bpy.ops.fresing.update_install("EXEC_DEFAULT", **choice)
             save()
             _state.update(step="downloading", t1=time.time())
             return 0.5

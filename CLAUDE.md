@@ -1149,7 +1149,7 @@ tools/                     merge_train.py (task 0584a: the counts merge driver; 
                            stamps.py (task 0584c: `stamp` = what the train writes; `--land` = the same after a claim
                            (the claim path, the fallback) – merge main, write every version number,
                            `"next"` stamps, tour sets' `changed=`, changes/ → CHANGELOG, one commit + push; `--check`,
-                           `--to-next`), build_release.py, release_tools.py (release job), test-model makers (task 0122: details from
+                           `--to-next`), build_release.py, release_tools.py (release job), release_folder.py (task 0790: one release's files into a folder for `-UpdateUrl`), test-model makers (task 0122: details from
                            model_details.py – chamfers, outlines, ISO bolts/screws/nuts – and machine_parts.py – rails,
                            guide blocks, servo motors, clamps; task 0249: rails/blocks in any direction, way-cover
                            sections, sliding doors, a BT40 holder – each part one solid; the test mill is a VMC since
@@ -1355,10 +1355,10 @@ When the precheck fails, nothing else starts. On `main` with a new version, thre
 | Windows - install u / i / p1…pN / b1…bN (task 0583a; `-Part` of `tools/ci_windows_install.ps1`) | Each part starts with the precheck, prepares (checkout, Python, Blender's zip from the cache) while the build runs, then waits for the build (`tools/ci_wait_build.py`) and takes its artifacts: every part tests the one zip the build made. **u:** the old build installed with `Install.bat -UpdateUrl` (local listing in a folder with a space and an accent) updates itself in the app (`update_test_blender.py`: check, Update now, helper, restart). **i:** the current zip unzipped into a folder with a space and an accent, `LOCALAPPDATA` with a space and an accent, `Install.bat` unattended (install, then repair), files, shortcuts, icons, the toolbox, the self-test from its Start-menu shortcut, then `Uninstall.bat`. **p1…:** install once + the pack, then a piece of the Windows lines of the PC check Full from its shortcut (`-PcCheckOnly`). **b1…:** install once, a piece of the PC check Heavy (scaled down). Parts a / b / all of the script still work by hand.
 **Which PC-check lines run where (task 0063):** Linux runs all Full lines (in pieces); Windows runs all Full lines except `video.labels`, `queue.time_test`, `queue.video`, `scene.turntable`, `tour.make_1` … `tour.make_6` (task 0583d: the Learning hub's line in six), `looks.materials`, `milling.coolant`, `milling.toolpath`, `motion.fade` (task 0108) (long renders of the app's own code, `WINDOWS_SKIPS` in `tools/ci_pccheck_lines.py`) – the Windows-specific parts (install, start, import, CPU render, the queue's background Blender, update check, the launch from the shortcut, the report) stay | u ~2, i ~5, p / b ≤ ~5 planned each (task 0583a: ~7–12; before it A and B ~12 min each, after the build) |
 | Tests - verdict | sums up: full = every job above green, docs = build green, reuse = precheck green, lane / catchup = every planned job green (catchup: and the build); stale fails; the release jobs need it. Its summary lists every piece (task 0583a) | < 0.1 min |
-| Publish the release (only `main` with a new version, all tests green) | `tools/release_tools.py`: tag `v<version>`, installer, extension, `index.json` (full download addresses), `changelog.json`, CHANGELOG section as text; not "latest" yet | < 1 min |
-| Windows - an installed old version updates itself from the release | the old build, update address = the release's own `index.json`, must find and install it | 2-3 min |
-| Offer the release to the apps | only after that check: marks it "latest", the address every installed app asks | < 1 min |
-| Delete the rehearsal pre-release | only after a `[release rehearsal]` branch push (docs/UPDATES.md) | < 1 min |
+| Publish the release (only `main` with a new version, all tests green) | `tools/release_tools.py`: tag `v<version>`, installer, extension, `index.json` (names the zip beside it, task 0790), `changelog.json`, CHANGELOG section as text; not "latest" yet; fetches the published files back with the key for the next job | < 1 min |
+| Windows - an installed old version updates itself from the release | the old build, update address = a folder with the release's own files (fetched back with the key), must find and install it | 2-3 min |
+| Offer the release to the apps | only after that check: marks it "latest", the address every installed app asks; `release_tools.py offered` checks it with the key | < 1 min |
+| Delete the rehearsal draft | only after a `[release rehearsal]` branch push (docs/UPDATES.md) | < 1 min |
 | Landing page (GitHub Pages) | after "Offer the release": `.github/workflows/pages.yml` builds `site/` with `tools/build_site.py` (newest release, its What's new, the guide) and publishes it; the same workflow runs on a push to `main` that changes `site/` or `tools/build_site.py`, and by hand (Actions → Landing page → Run workflow) | ~1 min |
 | Site kit (`.github/workflows/site-kit.yml`, task 0112) | on a push to `main` that changes `site/render_kit/`, `tools/site_projects/` or `tools/make_site_projects.py`, and by hand: clones Thor and the CEB press, writes their STEP files, checks the shipped joint sheets still match the sources, packs the render kit and puts it on the **draft** release `site-kit` (replacing only the kit zip; the owner's uploads stay). Drafts are invisible to the apps and the version checks | ~2 min |
 
@@ -1689,8 +1689,8 @@ GitHub publishes the release itself (task 0020, `docs/UPDATES.md`): the merge tr
 nothing is kept.
 
 To try the release path before merging (only when the release machinery itself changed): push the
-branch with `[release rehearsal]` in the newest commit message; GitHub makes a pre-release, checks it
-and deletes it again. A release that went wrong: the owner can delete it on github.com (Releases →
+branch with `[release rehearsal]` in the newest commit message; GitHub makes a draft release (404 without a
+key, task 0790), checks it and deletes it again. A release that went wrong: the owner can delete it on github.com (Releases →
 the release → Delete); the next run on `main` publishes it again.
 
 ## 8. Things learned the hard way
@@ -1769,7 +1769,8 @@ the release → Delete); the next run on `main` publishes it again.
 - An extension that reaches the network declares `network` under `[permissions]` in its manifest and
   checks `bpy.app.online_access` first.
 - Blender resolves a relative `archive_url` in index.json against the address it asked (not the one
-  GitHub redirected to); the release job writes full addresses so the listing stays right.
+  GitHub redirected to): after "latest" moved on, that zip is gone (404). Since task 0790 the list is relative all the
+  same (it works from any folder or server) and the app asks for the version's own release (`updates.package_url`).
 - manifold3d only accepts writable NumPy arrays: arrays read back from a Manifold (`to_mesh()`) are
   read-only, so copy them (`np.array(x)`) before building a new `Mesh`.
 - Milling keeps everything it needs in the project, but writes the workpiece mesh on every frame

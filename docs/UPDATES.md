@@ -20,17 +20,24 @@ merged into `main` is published by GitHub, and every installed app offers it at 
    section as text, and the files
    - `FresingRender-<version>-windows.zip` – the installer, for new PCs (and PCs before 0.2.16)
    - `fresing_render-<version>.zip` – the extension, which the app downloads
-   - `index.json` – Blender's standard extension listing, with the full download address of the zip,
-     its size and SHA-256
+   - `index.json` – Blender's standard extension listing: the zip **beside it** (`./fresing_render-<version>.zip`,
+     task 0790), its size and SHA-256. So the same files work from GitHub, a folder, a share or any web server
    - `changelog.json` – every version's changes, for "What's new" in the app
 3. The job **Windows - an installed old version updates itself from the release** then installs an old
-   build on a GitHub Windows machine, lets it find the new release (its own address) and update
-   itself, and checks the result (version, app template, update log, the project reopened). Only when
-   that passes, **Offer the release to the apps** makes it the newest ("latest") release.
+   build on a GitHub Windows machine, lets it find the new release and update
+   itself, and checks the result (version, app template, update log, the project reopened). It takes the files from a
+   folder: the publish job fetched them back **from the release** with the workflow's own key (task 0790), so the check
+   does not need the release to be readable without a key. Only when that passes, **Offer the release to the apps**
+   makes it the newest ("latest") release and asks GitHub, with the key, whether it is and whether its list names the zip
+   it holds (`release_tools.py offered`).
 4. On the PCs: a few seconds after the app starts, it reads
    `https://github.com/Fresing-nl/CAD-render-animation/releases/latest/download/index.json` (GitHub sends
    that address to the newest release). Newer than the installed version → **Update available** at
    the top of the Fresing tab, with what's new from `changelog.json`.
+   **When "latest" moves on between reading the list and Update now** (a newer release came): the app asks for the zip of
+   the version it read about at that version's own release address, so it still gets it. An app from before 0790 asks
+   beside "latest", where that zip is gone: it says the download failed (HTTP 404) and installs nothing; **Help > Check for
+   Fresing Render updates** (or the next start) finds the newer version. **Try again** in newer apps reads the list first.
 5. **Update now**: with unsaved changes the app first asks (task 0316): **Save and update** (a project never
    saved: **Save as… and update** – Blender's Save As, the update goes on once the file is saved) or **Update
    without saving** (with automatic backups on: one backup copy, marked as dealt with so the next start does not
@@ -57,7 +64,8 @@ The release page also shows the commit, so `CHANGELOG.md` needs no "Commit" line
 | `fresing_render/update_helper.py` | installs while Blender is closed, starts the app again; plain Python |
 | `fresing_render/blender/prefs.py` | "Check for updates at start-up" and the Updates box in the preferences |
 | `tools/build_release.py` | puts the app template and `changelog.json` inside the extension; writes `dist/update-repo/` |
-| `tools/release_tools.py` | the release job's plan (publish or not), full download addresses, release text |
+| `tools/release_tools.py` | the release job's plan (publish or not), the release's files, release text, is it offered |
+| `tools/release_folder.py` | one release's files into a folder, ready for `-UpdateUrl` (task 0790) |
 | `.github/workflows/tests.yml` | jobs "Publish the release", the release check and the rehearsal clean-up |
 
 The app template (`app_template/fresing_render/`) ships inside the extension. Besides the helper, the
@@ -74,6 +82,14 @@ Install.bat keep it; `-UpdateUrl default` goes back to GitHub. An install that u
 update repository keeps that address. For tests the environment variable `FRESING_UPDATE_URL` does
 the same.
 
+**Which zip the app takes** (`core/updates.package_url`): the one **beside the list** for a folder, a share and a web server
+of your own – also when the list, from a release before 0790, names the zip on GitHub. A list on your own server that
+names another server's address is followed.
+
+**Fill such a folder** with `python tools/release_folder.py <version> <folder>`: it fetches the version's files (with the
+assets pack the release names; `--no-pack` leaves it out), checks them, writes the zips first and `index.json` last, and
+can be run again on a folder PCs already use. With a key in `GH_TOKEN` it also reads a release nobody else can see.
+
 Company proxies: the app uses the Windows proxy setting (Internet Options). A proxy that needs a
 Windows login, or one set by a script (PAC/WPAD), may block the check; the self-test line "Update
 check" says so. Then IT can allow github.com and its download servers, or the PC gets new versions
@@ -83,15 +99,16 @@ by running the installer.
 
 | Test | Where |
 | --- | --- |
-| versions, listing, changelog, download, helper with a stand-in Blender | `tests/test_updates.py` |
+| versions, listing, changelog, download, helper with a stand-in Blender; the real release files in a folder with no network, "latest" moving on, wrong and half files, `release_folder.py` against a stand-in GitHub that wants a key (task 0790) | `tests/test_updates.py` |
 | check, panel in every state, Update now (download, save, helper plan, close), save or not (task 0316: Update without saving leaves the file, one backup not offered again, the restart with or without the file, Save as… and update after the save / on Cancel), template refresh, Help menu | `tests/test_updates_blender.py` |
-| real Blender, real window: old version (0.0.1 with the 0.2.10 app template) finds the update on a GitHub-like local server, Update now, closes, is updated, starts again; new template and Help menu checked; a second run (task 0316): a new project never saved, **Update without saving** – closes without a question, opens empty, one backup kept and not offered | `tools/ci_update_test.py --gui` (real-app job, "update") |
-| Windows: old build installed with Install.bat, updates itself from a local copy of the listing (folder with a space and an accent), then Install.bat over it, self-test | `tools/ci_windows_install.ps1 -OldReleaseZip … -UpdateRepo …` (Windows job) |
-| Windows: old build updates itself from the published release on GitHub | release check job (`-UpdateFrom github -OnlyUpdate`) |
+| real Blender, real window: old version (0.0.1 with the 0.2.10 app template) finds the update on a GitHub-like local server, Update now, closes, is updated, starts again; new template and Help menu checked; a second run (task 0316): a new project never saved, **Update without saving** – closes without a question, opens empty, one backup kept and not offered; it takes the files from a folder with every web address cut off (task 0790). By hand with a real old version: `--old-zip <zip> --case save [--from-folder]` | `tools/ci_update_test.py --gui` (real-app job, "update") |
+| Windows: old build installed with Install.bat, updates itself from the release's files in a folder with a space and an accent, addressed as a share (`\\localhost\C$\…`), the app without network (task 0790), then Install.bat over it, self-test | `tools/ci_windows_install.ps1 -OldReleaseZip … -UpdateRepo …` (Windows job) |
+| Windows: old build updates itself from the published release's own files, fetched back with the key | release check job (`-UpdateRepo … -OnlyUpdate`) |
 | the real GitHub address from Linux: check and download of the newest release | `tools/ci_update_test.py --github --expect <version>` |
 
 **Rehearsal:** a branch push whose newest commit message contains `[release rehearsal]` runs the release
-jobs as a pre-release `v<version>-rehearsal.<run>`, checks it on Windows and deletes it again.
+jobs with a **draft** release `v<version>-rehearsal.<run>`, checks it on Windows and deletes it again. A draft answers
+404 without a key, so every rehearsal proves that the release jobs need no public access (task 0790).
 
 ## Blender version changes
 

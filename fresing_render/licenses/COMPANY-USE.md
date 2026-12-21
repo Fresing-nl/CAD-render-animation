@@ -125,7 +125,7 @@ Locations). A company or department hands out its folders, export places and set
 | # | What | When | Where to | In the code |
 | --- | --- | --- | --- | --- |
 | 1 | **Update check**: reads one small file, `index.json` (the newest version's number, size and checksum), and `changelog.json` | a few seconds after the app starts, if **Fresing > Settings… > Updates > "Check for updates at start-up"** is on (it is by default) and Blender's online access is on; also when the user clicks **Check now** / Help > Check for Fresing Render updates | `https://github.com/Fresing-nl/CAD-render-animation/releases/latest/download/index.json` (GitHub redirects to its download servers), **or** the address in `fresing_update.json`, **or** a network folder (below) | `core/updates.py` lines 271–278 (`urlopen`), 281 (`fetch_json`), 349 (`check`), 389 (`index_url_from`); `blender/updates.py` 125 (`check_now`), 143 (`check_in_background`), 178 (`_startup_check`); `blender/prefs.py` 31 |
-| 2 | **Update download**: the extension zip of the new version, checked against the size and SHA-256 in `index.json` | only when the user clicks **Update now** | the address in `index.json` (a GitHub release file) | `core/updates.py` 311 (`download`); `blender/updates.py` 350 (`start_download`) |
+| 2 | **Update download**: the extension zip of the new version, checked against the size and SHA-256 in `index.json` | only when the user clicks **Update now** | the zip that lies beside the list the app read (row 1): with a network folder or your own web server that folder or server, **not GitHub**; else GitHub's file of that version | `core/updates.py` 311 (`download`); `blender/updates.py` 350 (`start_download`) |
 | 3 | **The same check, once**, inside the self-test and the PC-check line "Update check" | when the user runs them | as 1 | `selftest.py` 238–258; `pccheck/lines/app.py` 2091 |
 | 4 | **Links that open the web browser** | only when the user clicks one: "What's new" release page, "How to get free 360° photos" | `github.com/Fresing-nl/CAD-render-animation` pages | `blender/updates.py` 886; `blender/welcome.py` 556; `blender/ui.py` 38 and 1125 |
 | 5 | **The installer downloads Blender** | at install time, unless `blender-5.2.3-windows-x64.zip` is put next to `Install.bat` | `https://download.blender.org/release/Blender5.2/` (an old PowerShell may use BITS) | `installer/Install-FresingRender.ps1` 56 (address), 132 and 137 (transfer) |
@@ -217,17 +217,26 @@ server at all. New versions then come by running the new installer.
 
 IT can keep all PCs on one tested version and update them by its own schedule:
 
-1. Download the three release files of the approved version from the GitHub release page
-   (`https://github.com/Fresing-nl/CAD-render-animation/releases`): `index.json`, `changelog.json` and
-   `fresing_render-<version>.zip`. Put them in one folder, for example `\\SERVER\share\fresing\`. A release that
-   names a Fresing assets pack has a fourth file, `assets.json`: put it there too, with the pack's
-   `FresingAssets-<version>.zip` from the pack's own release (`assets-<version>`, the address in `assets.json`) – the
-   PCs then offer exactly that pack and take it from that folder.
+1. Put the three release files of the approved version in one folder, for example `\\SERVER\share\fresing\`:
+   `index.json` (the list), `changelog.json` and `fresing_render-<version>.zip`. By hand: download them from the GitHub
+   release page (`https://github.com/Fresing-nl/CAD-render-animation/releases`). Or with Python and a copy of the
+   repository: `python tools/release_folder.py <version> "\\SERVER\share\fresing"` – it fetches them, checks size and
+   SHA-256, and also takes the assets pack. A release that names a Fresing assets pack has a fourth file, `assets.json`:
+   put it there too, with the pack's `FresingAssets-<version>.zip` from the pack's own release (`assets-<version>`, the
+   address in `assets.json`) – the PCs then offer exactly that pack and take it from that folder.
 2. On each PC, once: `Install.bat -UpdateUrl "\\SERVER\share\fresing\index.json"` (keep the quotes). The app then looks
-   in that folder, never on GitHub; a file address `file://SERVER/share/…` works too.
-3. For the next approved version, put its three files in the folder (replace the old ones). The PCs offer it at their
-   next start.
+   in that folder, never on GitHub, and takes the update from it – the PC needs no internet access for this. A file
+   address `file://SERVER/share/…` works too, and so do the same files on your own web server
+   (`https://server.company/fresing/index.json`).
+3. For the next approved version, put its files in the folder, **the zip first and `index.json` last** (the tool does it
+   in that order): a PC that looks meanwhile then never reads about a zip that is not there yet. The PCs offer it at
+   their next start. A zip that is missing, incomplete or not the one the list names is refused with a sentence that says
+   so; nothing is installed.
 4. To go back to GitHub: `Install.bat -UpdateUrl default`.
+
+**Older versions:** the list of a release made before task 0790 (Dec 2026) names the zip on GitHub. A PC with a version from
+before that task follows such a list to GitHub even when the list lies in your folder. The tool above writes the list
+so that every version from 0.2.16 on takes the zip from the folder; newer releases have such a list from the start.
 
 The installer itself (`FresingRender-<version>-windows.zip`) can come from the same place; a PC without internet access
 puts `blender-5.2.3-windows-x64.zip` and `FresingAssets-<version>.zip` (the version `assets_pin.json` names) next to
