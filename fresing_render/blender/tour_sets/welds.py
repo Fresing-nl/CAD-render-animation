@@ -132,7 +132,7 @@ stop("welds", LOOK, "welds", "Welds",
      "the three all-round welds, the process number (135, 141, 131) in the tail. They show in the view only. (The "
      "second weldment, of the next stop, is hidden here.)",
      where="3 Looks > Welds (Weld symbols, Weld list…)", check=_check_welds, since="0.2.231", changed="0.2.370",
-     order=70)
+     models=("TEST.WELDMENT",), order=70)
 
 stop("welds_cad", LOOK, "welds", "Welds from the CAD file",
      "A second invented weldment, exported as Inventor does (all its solid welds one part 'Welds'), seen close up. Its "
@@ -142,7 +142,8 @@ stop("welds_cad", LOOK, "welds", "Welds from the CAD file",
      "and has the app's looks: painted blue like the plate, ripples showing through, a narrow tint strip beside it. "
      "In the list they have the import icon; open one: 'From the CAD file (by its name) · fillet a4 · legs 10 × 6 mm'. "
      "Their symbols carry the numbers 8 to 13 (the first weldment's welds are 1 to 7; it is hidden here).",
-     where="3 Looks > Welds (From the CAD file)", check=_check_welds_cad, since="0.2.251", changed="0.2.370", order=80)
+     where="3 Looks > Welds (From the CAD file)", check=_check_welds_cad, since="0.2.251", changed="0.2.370",
+     models=("TEST.WELDMENT.CAD",), order=80)
 
 stop("workspace_welding", LOOK, "welds", "The workspace Welding",
      "The same weldment, the Workspace row on the left panel now says 'Welding' (its small arrow open). The side "
@@ -151,4 +152,4 @@ stop("workspace_welding", LOOK, "welds", "The workspace Welding",
      "there, with their symbols. Open the Workspace list: Welding, Machine builder, Video producer and Houses are new, each with its own "
      "icon and a star. Pick All functions to have everything back.",
      where="The Workspace row on the left panel", since="0.2.242", shot="Welds", setup=_welding_open,
-     check=_check_workspace_welding, auto=lambda ctx, scene, st: "", order=90)
+     check=_check_workspace_welding, auto=lambda ctx, scene, st: "", models=("TEST.WELDMENT",), order=90)

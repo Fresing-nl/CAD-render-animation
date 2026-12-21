@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 
-from ..tour import Build, MOTION, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
+from ..tour import ALL, Build, MOTION, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 WINCH_ANIM = "Winch at work"            # = lessons/winch.ANIM
 
@@ -73,4 +73,4 @@ stop("winch", MOTION, "winch", "Winch, sheaves and a swivel",
      "turns to pay out, so the wire stays tight; then the davit slews round and the swivel head turns so its wire "
      "always runs straight into the sheave.",
      where="Lead motions (top bar) and 4 Motion > Cables and paths", animation=WINCH_ANIM, play=True,
-     since="0.2.599", check=_check_winch, auto="clip", order=725)
+     since="0.2.599", check=_check_winch, auto="clip", models=ALL, order=725)     # task 0773: about both models

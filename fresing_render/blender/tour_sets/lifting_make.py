@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 
 from ..tour import (  # noqa: F401
-    Build, LIFT_VIEW, MOTION, _camera, _lifting_points, _shot, _update, _yard, _yard_crane, stop, tour_set)
+    ALL, Build, LIFT_VIEW, MOTION, _camera, _lifting_points, _shot, _update, _yard, _yard_crane, stop, tour_set)
 
 
 @tour_set("lifting_make", "Lifting plan, crane from numbers", "test_loads.step", added="0.2.159",
@@ -71,4 +71,4 @@ stop("lifting_make", MOTION, "lifting_make", "Lifting: a crane from numbers",
      "of the words, Counterweight the tail swing radius, Masses the line 'without the counterweight'. Under the crane "
      "Equipment offers Save an empty chart (CSV for Excel)….",
      where="8 Lifting plan > Equipment > Make a crane…", since="0.2.159", changed="0.2.369",
-     check=_check_lifting_make, order=860)
+     check=_check_lifting_make, models=ALL, order=860)

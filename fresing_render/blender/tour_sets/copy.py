@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 
 from ...core import places
-from ..tour import Build, MOTION, _camera, _check, _ob, _shot, _studio, _update, stop, tour_set
+from ..tour import ALL, Build, MOTION, _camera, _check, _ob, _shot, _studio, _update, stop, tour_set
 
 
 @tour_set("copy", "Copy and paste", "test_crane_a.step", added="0.2.227", changed="0.2.227", order=620)
@@ -70,4 +70,4 @@ stop("copy", MOTION, "copy", "Copy: crane and its own joints",
      "Motion): its boom is up 25°, the original's is down – they move by themselves. 2 Structure shows two models, "
      "'TEST.CRANE' and 'TEST.CRANE (2)'. Its parts share their shapes with the original.",
      where=places.where("FRESING_PT_place") + " > Copy / Paste", since="0.2.227", select=("TEST.CRANE (2)",),
-     check=_check_copy, setup=_copy_setup, order=1000)
+     check=_check_copy, setup=_copy_setup, models=ALL, order=1000)       # task 0773: the crane and its copy

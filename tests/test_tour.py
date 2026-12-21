@@ -229,7 +229,70 @@ def test_go_sets_the_stop_up_and_its_check_passes(built, stop_id):
         assert bpy.context.view_layer.objects.active is not None
         assert bpy.context.view_layer.objects.active.get("fr_name") in st.select
     assert sc.camera is not None
+    _only_its_models(sc, st)
     assert st.check(sc)
+
+
+def _only_its_models(sc, st):
+    """Task 0773: in a project of several models a stop names what it shows; Go hides the others in the view only."""
+    from fresing_render.blender import build
+    roots = build.model_roots(sc)
+    if len(roots) < 2:
+        return
+    assert st.models, f"'{st.id}': its set has {len(roots)} models – name the one(s) it shows (models=…, or ALL)"
+    if tuple(st.models) == tour.ALL:
+        assert not any(tour.TOUR_HIDE in o for o in sc.objects)
+        return
+    keep, missing = tour.stop_roots(sc, st)
+    assert keep and not missing, (st.id, missing)
+    others = [r for r in roots if r not in keep]
+    hidden = [o for o in tour.objects_of_models(sc, others) if o.type == "MESH"]
+    assert hidden and not any(o.visible_get() for o in hidden), f"'{st.id}': another model still shows"
+    shown = [o for o in tour.objects_of_models(sc, keep) if o.type == "MESH" and o.visible_get()]
+    assert shown, f"'{st.id}': its own model does not show"
+    s = sc.fresing                                       # a drawn hose / chain / cable goes with the model it is on
+    for it in list(s.flex) + list(s.cables):
+        if it.part is not None and it.part.get("fr_drawn"):
+            assert it.part.visible_get() == (it.part.name in {o.name for o in tour.objects_of_models(sc, keep)}), \
+                (st.id, it.name)
+
+
+def test_a_stop_shows_only_its_model_and_the_others_come_back(built, tmp_path):
+    """Task 0773 (owner, stop 77): "A drawn cable route" shows only the A-frame with its wire; the next stop shows
+    its own model, a stop about all of them shows all; a save never keeps a model hidden; the automatic run's picture
+    leaves the hidden ones out and puts hide_render back."""
+    bpy, folder, _out = built
+    from fresing_render.blender import build
+    tour.open_set(folder, "9.9.9", "flex_drawn")
+    sc = bpy.context.scene
+    roots = {r.get(tour.MODEL_KEY): r for r in build.model_roots(sc)}
+    assert set(roots) == {"hoses", "chains", "cable"}
+
+    def shows(name):
+        return any(o.visible_get() for o in tour.objects_of_models(sc, [roots[name]]) if o.type == "MESH")
+
+    assert tour.apply(tour.find("drawn_cable"), sc) == []
+    assert shows("cable") and not shows("hoses") and not shows("chains")
+    drawn = {it.name: it.part for it in list(sc.fresing.flex) + list(sc.fresing.cables)}
+    assert drawn["Drawn rope"].visible_get() and not drawn["Hose 1"].visible_get()       # the drawn ones go along
+    assert not drawn["Drag chain 1"].visible_get() and not drawn["Power cable"].visible_get()
+    marked = [o.name for o in sc.objects if tour.TOUR_HIDE in o]
+    assert marked and all(not bpy.data.objects[n].hide_render for n in marked)
+    with tour.render_without_hidden(sc):
+        assert all(bpy.data.objects[n].hide_render for n in marked)
+    assert all(not bpy.data.objects[n].hide_render for n in marked)
+    path = str(tmp_path / "saved.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    assert not shows("hoses") and all(tour.TOUR_HIDE in bpy.data.objects[n] for n in marked)   # hidden again after
+    assert tour.apply(tour.find("drawn_chain"), sc) == []
+    assert shows("chains") and not shows("cable") and not shows("hoses")
+    assert tour.apply(tour.find("drawn_replace"), sc) == []                  # about all three
+    assert shows("hoses") and shows("chains") and shows("cable")
+    assert not any(tour.TOUR_HIDE in o for o in sc.objects)
+    bpy.ops.wm.open_mainfile(filepath=path)                                   # the saved copy: nothing hidden
+    sc = bpy.context.scene
+    roots = {r.get(tour.MODEL_KEY): r for r in build.model_roots(sc)}
+    assert shows("hoses") and shows("chains") and not any(tour.TOUR_HIDE in o for o in sc.objects)
 
 
 def test_go_mark_note_and_copy_buttons(built, tmp_path):

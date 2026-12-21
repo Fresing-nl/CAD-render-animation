@@ -270,7 +270,7 @@
     "test_swivel.step"
    ],
    "build": "build_winch",
-   "added": "next",
+   "added": "0.2.599",
    "changed": ""
   },
   {
@@ -767,7 +767,7 @@
     "test_crane_a.step"
    ],
    "build": "build_film",
-   "added": "next",
+   "added": "0.2.599",
    "changed": ""
   },
   {
@@ -2360,10 +2360,10 @@
    "group": "Motion",
    "set": "flex_drawn",
    "title": "A drawn hose through two clips",
-   "see": "Front: a hydraulic hose that was drawn with four clicks – the valve block's fitting, two clips on the base, the arm's fitting. The arm goes up and down: the hose bends along, stays in its two clips on the base and on both fittings, and keeps its length.",
+   "see": "A hydraulic hose that was drawn with four clicks – the valve block's fitting, two clips on the base, the arm's fitting. The arm goes up and down: the hose bends along, stays in its two clips on the base and on both fittings, and keeps its length.",
    "where": "4 Motion > Hoses and drag chains > Draw hose",
    "since": "0.2.180",
-   "changed": "0.2.370",
+   "changed": "next",
    "shot": "",
    "animation": "Drawn hose, chain and cable",
    "at": 0.0,
@@ -2381,10 +2381,10 @@
    "group": "Motion",
    "set": "flex_drawn",
    "title": "A drawn drag chain",
-   "see": "Left: the gantry's X chain was drawn with two clicks on its brackets; the app draws its links. X travels out and back: the chain rolls over its bend, link by link, and its moving end stays on its bracket.",
+   "see": "The gantry's X chain was drawn with two clicks on its brackets; the app draws its links. X travels out and back: the chain rolls over its bend, link by link, and its moving end stays on its bracket.",
    "where": "4 Motion > Hoses and drag chains > Draw drag chain",
    "since": "0.2.180",
-   "changed": "0.2.370",
+   "changed": "next",
    "shot": "",
    "animation": "Drawn hose, chain and cable",
    "at": 0.5,
@@ -2402,10 +2402,10 @@
    "group": "Motion",
    "set": "flex_drawn",
    "title": "A drawn cable route",
-   "see": "Right: the wire rope was drawn by clicking the drum, the two sheaves and the chute. It runs at 10 m/min: the drum, the sheaves and the V rollers turn with it, and it stays in its grooves while the A-frame leans.",
+   "see": "The A-frame on its base: its wire rope was drawn by clicking the drum, the two sheaves and the chute. It runs at 10 m/min: the drum, the sheaves and the V rollers turn with it, and it stays in its grooves while the A-frame leans.",
    "where": "4 Motion > Cables and paths > Draw cable route",
    "since": "0.2.180",
-   "changed": "0.2.370",
+   "changed": "next",
    "shot": "",
    "animation": "Drawn hose, chain and cable",
    "at": 0.6,
@@ -2444,10 +2444,10 @@
    "group": "Motion",
    "set": "flex_drawn",
    "title": "Hose and cable kinds and sizes",
-   "see": "Behind the arm on the base, six drawn arches in three rows, one per kind: a black hydraulic hose with a white printed line, a steel-braided hose (a woven steel look), a blue pneumatic tube, a black spiral sleeve over a hose, a grey machine cable and a black power cable. The hydraulic hose has a red ID band near each end. The drawn rope on the right is a galvanised 16 mm wire rope (duller than bright steel).",
+   "see": "Behind the arm on the base, six drawn arches in three rows, one per kind: a black hydraulic hose with a white printed line, a steel-braided hose (a woven steel look), a blue pneumatic tube, a black spiral sleeve over a hose, a grey machine cable and a black power cable. The hydraulic hose has a red ID band near each end. (The drawn rope of the stop 'A drawn cable route' is a galvanised 16 mm wire rope, duller than bright steel.)",
    "where": "4 Motion > Hoses and drag chains > Kind · Colour · Size · ID band",
    "since": "0.2.182",
-   "changed": "0.2.370",
+   "changed": "next",
    "shot": "Tour: drawn hose, chain and cable",
    "animation": "",
    "at": 0.0,
@@ -2468,7 +2468,7 @@
    "see": "The drawn chain on the gantry is a closed chain now: lids top and bottom, a closed tube. Its Type can be open, closed, half-open (a lid on the outside of the bend) or steel; each rolls with X as before. Open, half-open and steel show a row of dark cables inside (Cables inside).",
    "where": "4 Motion > Hoses and drag chains > Type",
    "since": "0.2.182",
-   "changed": "0.2.370",
+   "changed": "next",
    "shot": "",
    "animation": "Drawn hose, chain and cable",
    "at": 0.5,
@@ -2740,7 +2740,7 @@
    "title": "Winch, sheaves and a swivel",
    "see": "On the left a deck winch: its grey wire runs from the drum up over the sheave at the top of a yellow A-frame, down under a second sheave between its legs and over the chute, hanging free. On the right a yellow davit with a wire over a sheave on a swivel head into an orange hook block. Playing: the A-frame tips forward and the drum turns to pay out, so the wire stays tight; then the davit slews round and the swivel head turns so its wire always runs straight into the sheave.",
    "where": "Lead motions (top bar) and 4 Motion > Cables and paths",
-   "since": "next",
+   "since": "0.2.599",
    "changed": "",
    "shot": "",
    "animation": "Winch at work",
@@ -3597,7 +3597,7 @@
    "title": "A short film with three cameras",
    "see": "The camera flies past the yellow test crane through three cameras while the boom goes up beside it; when the flight ends the picture cuts to the front camera and the boom comes down again.",
    "where": "6 Animation: the steps of Film (Starts: With above / After above)",
-   "since": "next",
+   "since": "0.2.599",
    "changed": "",
    "shot": "",
    "animation": "Film",
@@ -6033,7 +6033,7 @@
    }
   },
   "welds": {
-   "fp": "89115026febafdcf",
+   "fp": "b4eab37edcdd99a7",
    "added": "0.2.231",
    "changed": "0.2.370",
    "models": [
@@ -6047,17 +6047,17 @@
    ],
    "stops": {
     "welds": {
-     "fp": "c85e0b5b2e8bfb95",
+     "fp": "12b9c9fd89e5d42d",
      "since": "0.2.231",
      "changed": "0.2.370"
     },
     "welds_cad": {
-     "fp": "42492ba6404ee8bc",
+     "fp": "27aaf1fd89e151e3",
      "since": "0.2.251",
      "changed": "0.2.370"
     },
     "workspace_welding": {
-     "fp": "811457b116034d87",
+     "fp": "15c4d00ed7b53bb0",
      "since": "0.2.242",
      "changed": ""
     }
@@ -6347,7 +6347,7 @@
    }
   },
   "flex_drawn": {
-   "fp": "f705a897df0d915e",
+   "fp": "d9e97234cf90c1af",
    "added": "0.2.180",
    "changed": "0.2.370",
    "models": [
@@ -6371,38 +6371,39 @@
     "drawn_chain_setup",
     "drawn_hose_setup",
     "drawn_motion",
-    "kind_row_setup"
+    "kind_row_setup",
+    "name_models"
    ],
    "stops": {
     "drawn_hose": {
-     "fp": "7f85fdf77318bd1a",
+     "fp": "937e7369371f3e97",
      "since": "0.2.180",
-     "changed": "0.2.370"
+     "changed": "next"
     },
     "drawn_chain": {
-     "fp": "0c71d6bfbae753b0",
+     "fp": "c8367ea596f501c8",
      "since": "0.2.180",
-     "changed": "0.2.370"
+     "changed": "next"
     },
     "drawn_cable": {
-     "fp": "e2764d1107bdeaf6",
+     "fp": "45df5a766e7c5dcf",
      "since": "0.2.180",
-     "changed": "0.2.370"
+     "changed": "next"
     },
     "drawn_replace": {
-     "fp": "bb08cd0a07ec7a27",
+     "fp": "f9961ae6aaa63f0e",
      "since": "0.2.180",
      "changed": "0.2.215"
     },
     "flex_kinds": {
-     "fp": "9f85f2cdd2550105",
+     "fp": "621586329b67434c",
      "since": "0.2.182",
-     "changed": "0.2.370"
+     "changed": "next"
     },
     "chain_types": {
-     "fp": "e031fb3bcc041528",
+     "fp": "86cfc0bb54a325e5",
      "since": "0.2.182",
-     "changed": "0.2.370"
+     "changed": "next"
     }
    }
   },
@@ -6566,8 +6567,8 @@
    }
   },
   "winch": {
-   "fp": "8a6d9c050f3cf172",
-   "added": "next",
+   "fp": "b96f92f24fb602a1",
+   "added": "0.2.599",
    "changed": "",
    "models": [
     "test_paths_a.step",
@@ -6578,8 +6579,8 @@
    ],
    "stops": {
     "winch": {
-     "fp": "2462f5973d787d01",
-     "since": "next",
+     "fp": "b9ba29b0670c2618",
+     "since": "0.2.599",
      "changed": ""
     }
    }
@@ -6612,7 +6613,7 @@
    }
   },
   "copies": {
-   "fp": "6897e8fdb9e6fc78",
+   "fp": "4fb4a2d6dfe53bde",
    "added": "0.2.47",
    "changed": "0.2.382",
    "models": [
@@ -6623,7 +6624,7 @@
    ],
    "stops": {
     "copies": {
-     "fp": "2426fe51f7fb6d90",
+     "fp": "12a36180796b8aa7",
      "since": "0.2.47",
      "changed": ""
     }
@@ -7152,7 +7153,7 @@
    }
   },
   "maker": {
-   "fp": "7fc4e27fc04210d2",
+   "fp": "50f0f86fd9c8aed0",
    "added": "0.2.458",
    "changed": "0.2.529",
    "models": [
@@ -7168,29 +7169,29 @@
    ],
    "stops": {
     "maker_plan": {
-     "fp": "cd8ff13891393931",
+     "fp": "899cc39c1292bbc5",
      "since": "0.2.458",
      "changed": ""
     },
     "maker_workshop": {
-     "fp": "65146b472736b73f",
+     "fp": "7246224c6fe7a700",
      "since": "0.2.486",
      "changed": ""
     },
     "maker_workshop_inside": {
-     "fp": "f279dca9f9183312",
+     "fp": "448a478818216323",
      "since": "0.2.486",
      "changed": ""
     },
     "maker_workshop_looks": {
-     "fp": "d8029e941d1941ff",
+     "fp": "3e8b6779607e456d",
      "since": "0.2.529",
      "changed": ""
     }
    }
   },
   "maker_doors": {
-   "fp": "e0151d75168cac02",
+   "fp": "b9fc29895d7d6ca1",
    "added": "0.2.499",
    "changed": "0.2.499",
    "models": [
@@ -7201,7 +7202,7 @@
    ],
    "stops": {
     "maker_doors": {
-     "fp": "5f84feb3b6a30b10",
+     "fp": "ac0dc08ccd176568",
      "since": "0.2.499",
      "changed": ""
     }
@@ -7439,7 +7440,7 @@
    }
   },
   "import": {
-   "fp": "e554256309ef09ca",
+   "fp": "400240981e9dc91c",
    "added": "0.2.218",
    "changed": "0.2.382",
    "models": [
@@ -7452,12 +7453,12 @@
    ],
    "stops": {
     "import_again": {
-     "fp": "a47e6935b0659425",
+     "fp": "08d22c4161c7e7a2",
      "since": "0.2.218",
      "changed": "0.2.382"
     },
     "model_name": {
-     "fp": "0e379f8ead2d5a3d",
+     "fp": "cb4bffcaf76f823e",
      "since": "0.2.373",
      "changed": ""
     }
@@ -7518,7 +7519,7 @@
    }
   },
   "lifting": {
-   "fp": "2944d36565ec3362",
+   "fp": "ae8d4aa10762ad96",
    "added": "0.2.156",
    "changed": "0.2.548",
    "models": [
@@ -7556,52 +7557,52 @@
    ],
    "stops": {
     "lifting_place": {
-     "fp": "1afae15006e12abe",
+     "fp": "e05454c8776b2987",
      "since": "0.2.156",
      "changed": ""
     },
     "lifting_cog": {
-     "fp": "0a709728f3dd8e23",
+     "fp": "b203892b29cda96b",
      "since": "0.2.156",
      "changed": ""
     },
     "lifting_hook": {
-     "fp": "b5527f986c5acc93",
+     "fp": "a4a1de8245a0d2a0",
      "since": "0.2.156",
      "changed": "0.2.369"
     },
     "lifting_rig": {
-     "fp": "33befd292f9420e3",
+     "fp": "0778db7e737fec81",
      "since": "0.2.192",
      "changed": ""
     },
     "lifting_spreader": {
-     "fp": "9356863acd362e5a",
+     "fp": "034d74728cce2e83",
      "since": "0.2.192",
      "changed": ""
     },
     "lifting_gear": {
-     "fp": "370cfc5eb67b8746",
+     "fp": "20df079059a3d0a7",
      "since": "0.2.419",
      "changed": ""
     },
     "lifting_own_gear": {
-     "fp": "233a814a1d21bee1",
+     "fp": "5abcc3af1c65669f",
      "since": "0.2.466",
      "changed": ""
     },
     "lifting_path": {
-     "fp": "292eba6daff114ab",
+     "fp": "a1ba33725551f061",
      "since": "0.2.269",
      "changed": ""
     },
     "lifting_zones": {
-     "fp": "2fc56f9a65570035",
+     "fp": "7491b6d3b8e1fb9b",
      "since": "0.2.275",
      "changed": "0.2.508"
     },
     "lifting_plan": {
-     "fp": "1d34bb123250d5e1",
+     "fp": "26af8a5340f20d45",
      "since": "0.2.309",
      "changed": "0.2.369"
     }
@@ -7627,7 +7628,7 @@
    }
   },
   "lifting_make": {
-   "fp": "8b96a21876dd7837",
+   "fp": "d0500ea242ad3db7",
    "added": "0.2.159",
    "changed": "0.2.369",
    "models": [
@@ -7638,14 +7639,14 @@
    ],
    "stops": {
     "lifting_make": {
-     "fp": "9c9206d141996675",
+     "fp": "74baf379eefcb961",
      "since": "0.2.159",
      "changed": "0.2.369"
     }
    }
   },
   "lifting_wrap": {
-   "fp": "04eacc0ad395d6dd",
+   "fp": "719143ff752144ad",
    "added": "0.2.500",
    "changed": "0.2.590",
    "models": [
@@ -7657,14 +7658,14 @@
    ],
    "stops": {
     "lifting_wrap": {
-     "fp": "59bb2a8cd5ee72ff",
+     "fp": "d7475e4d6bd40f29",
      "since": "0.2.500",
      "changed": ""
     }
    }
   },
   "lifting_wrap_spreader": {
-   "fp": "2b2461a734dcb282",
+   "fp": "bd75b354bfddb928",
    "added": "0.2.590",
    "changed": "0.2.590",
    "models": [
@@ -7676,14 +7677,14 @@
    ],
    "stops": {
     "lifting_wrap_spreader": {
-     "fp": "4431d96670a03a1f",
+     "fp": "59131753ad20f419",
      "since": "0.2.590",
      "changed": ""
     }
    }
   },
   "multi_lift": {
-   "fp": "bd47b752ed7a1856",
+   "fp": "1a62af9bde8f5b6e",
    "added": "0.2.575",
    "changed": "",
    "models": [],
@@ -7694,14 +7695,14 @@
    ],
    "stops": {
     "multi_lift_page": {
-     "fp": "32e9d6b31bdfbdd4",
+     "fp": "f81b5c7cb450f5a2",
      "since": "0.2.575",
      "changed": ""
     }
    }
   },
   "multi_window": {
-   "fp": "12e1e83e6700fd7e",
+   "fp": "8ade7569946cb014",
    "added": "0.2.591",
    "changed": "",
    "models": [
@@ -7713,7 +7714,7 @@
    ],
    "stops": {
     "lifting_multi_window": {
-     "fp": "723627d2b14f66d7",
+     "fp": "536d3ea217b21829",
      "since": "0.2.591",
      "changed": ""
     }
@@ -7744,7 +7745,7 @@
    }
   },
   "copy": {
-   "fp": "3e57aeff72e84eec",
+   "fp": "99c346c30251cd10",
    "added": "0.2.227",
    "changed": "0.2.227",
    "models": [
@@ -7756,14 +7757,14 @@
    ],
    "stops": {
     "copy": {
-     "fp": "fafeea6c28505624",
+     "fp": "811aeaa25781e792",
      "since": "0.2.227",
      "changed": ""
     }
    }
   },
   "from_project": {
-   "fp": "5140753ffbe32e15",
+   "fp": "3e51a693b884efee",
    "added": "0.2.382",
    "changed": "0.2.382",
    "models": [
@@ -7774,14 +7775,14 @@
    ],
    "stops": {
     "from_project": {
-     "fp": "bba44c8b18ff11e3",
+     "fp": "d8ad8ca9c92efcf4",
      "since": "0.2.382",
      "changed": ""
     }
    }
   },
   "paste_across": {
-   "fp": "08a9842e54322315",
+   "fp": "921d35e2dddf181e",
    "added": "0.2.391",
    "changed": "0.2.391",
    "models": [
@@ -7793,14 +7794,14 @@
    ],
    "stops": {
     "paste_across": {
-     "fp": "37de43a2d1b80c6e",
+     "fp": "bed9c6e03a197a55",
      "since": "0.2.391",
      "changed": ""
     }
    }
   },
   "workshop_crane": {
-   "fp": "03dd7731344bdac8",
+   "fp": "28d6d11fdc770d7d",
    "added": "0.2.465",
    "changed": "0.2.465",
    "models": [
@@ -7811,7 +7812,7 @@
    ],
    "stops": {
     "overhead_crane": {
-     "fp": "58716ecbf6bfaeff",
+     "fp": "524847502bf3e2bb",
      "since": "0.2.465",
      "changed": ""
     }
@@ -7843,7 +7844,7 @@
   },
   "film": {
    "fp": "75b7d2f26795ec8f",
-   "added": "next",
+   "added": "0.2.599",
    "changed": "",
    "models": [
     "test_crane_a.step"
@@ -7854,7 +7855,7 @@
    "stops": {
     "film": {
      "fp": "517997d6619900f7",
-     "since": "next",
+     "since": "0.2.599",
      "changed": ""
     }
    }

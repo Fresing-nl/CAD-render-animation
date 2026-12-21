@@ -14,7 +14,7 @@ import os
 import time
 
 from ..tour import (  # noqa: F401
-    Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, stop, tour_set)
+    ALL, Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, stop, tour_set)
 
 BEAM_LIFT = "Beam in tandem"
 PAGE_PCT = 50.0                 # the slider's place in the stop (the beam half way along its travel)
@@ -146,4 +146,5 @@ stop("multi_lift_page", MOTION, "multi_lift", "Multi-crane lift on the 3D page",
      "moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); "
      "the beam, the head and block sheaves and the drums are on the page; the page holds each crane's share of the "
      "load for the bars (6.0 t each with the beam level).",
-     where="5 Scene & Render > Web 3D model", since="0.2.575", check=_check_multi_lift_page, setup=None, order=813)
+     where="5 Scene & Render > Web 3D model", since="0.2.575", check=_check_multi_lift_page, setup=None,
+     models=ALL, order=813)

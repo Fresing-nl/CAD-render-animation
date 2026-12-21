@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import os
 
-from ..tour import DATA, LIFT_VIEW, MOTION, Build, _camera, _check, _shot, _update, _yard, _yard_crane, stop, tour_set
+from ..tour import (
+    ALL, DATA, LIFT_VIEW, MOTION, Build, _camera, _check, _shot, _update, _yard, _yard_crane, stop, tour_set)
 from .lifting_wrap import WRAP_CRANE, WRAP_CRANE_AT
 
 SP_LOAD, SP_PART, SP_MASS = "Beam", "BOX BEAM", 0.85      # t: the invented box beam (an estimate)
@@ -145,4 +146,4 @@ stop("lifting_wrap_spreader", MOTION, "lifting_wrap_spreader", "Lifting: slings 
      "under the hook and each sling runs straight down from one of its padeyes to the beam. Rigging lists a row per "
      "sling ('Sling A round BOX BEAM – choke …') and the C4 row, green; the beam hangs level.",
      where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.590", check=_check_lifting_wrap_spreader,
-     setup=None, order=813)
+     setup=None, models=ALL, order=813)

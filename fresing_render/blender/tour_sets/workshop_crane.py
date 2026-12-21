@@ -5,7 +5,7 @@ each stop at their place in the tour."""
 
 from __future__ import annotations
 
-from ..tour import Build, MOTION, _animation, _camera, _check, _shot, _studio, _update, stop, tour_set
+from ..tour import ALL, Build, MOTION, _animation, _camera, _check, _shot, _studio, _update, stop, tour_set
 
 OVERHEAD_ANIM = "Lift and move"          # task 0617: the overhead crane's lead motion as an animation
 
@@ -66,4 +66,4 @@ stop("overhead_crane", MOTION, "workshop_crane", "Overhead crane",
      "On the top bar, Lead motions > Lift and move is the same as one slider; the crane's three joints are in "
      "4 Motion > Joints (bridge, trolley, hoist – each stops at its end).",
      where="Top bar > Lead motions > Lift and move; 4 Motion > Joints", since="0.2.465", animation=OVERHEAD_ANIM,
-     play=True, check=_check_overhead_crane, auto="clip", order=1045)
+     play=True, check=_check_overhead_crane, auto="clip", models=ALL, order=1045)

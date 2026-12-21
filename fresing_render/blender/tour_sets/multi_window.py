@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 
 from ..tour import (  # noqa: F401
-    Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, stop, tour_set)
+    ALL, Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, stop, tour_set)
 
 LIFT = "Beam in tandem"
 YARD_AT = (0.0, -25.0)         # a clear part of the quay: the yard's skid (test_loads.step) stands at the origin
@@ -122,4 +122,5 @@ stop("lifting_multi_window", MOTION, "multi_window", "Multi-crane lift window",
      "over the whole slider (solid as played, dashed as planned), the chip 'Off the ground', the red Now line; under "
      "them one lane per crane with its phases. Drag Now: the cranes and the beam move. Drag a phase's end: the lift "
      "says it was touched by hand and Check runs again. Double-click a chip to rename it.",
-     where="8 Lifting plan > Rigging > Multi-crane lift…", since="0.2.591", check=_check_multi_window, order=814)
+     where="8 Lifting plan > Rigging > Multi-crane lift…", since="0.2.591", check=_check_multi_window,
+     models=ALL, order=814)

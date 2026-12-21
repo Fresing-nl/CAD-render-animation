@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 
-from ..tour import Build, LOOK, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
+from ..tour import ALL, Build, LOOK, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
 @tour_set("import", "Import a model again", "test_crane_a.step", added="0.2.218", changed="0.2.382", order=550)
@@ -92,11 +92,11 @@ stop("import_again", LOOK, "import", "Import again and Up axis",
      "lies on its side, as a model drawn Y up in its CAD would stand. Imported models lists the crane with its parts, "
      "date and size; Z up / Y up on each model's line turns it back.",
      where="1 Import: the model's line (Up axis), Imported models", since="0.2.218", changed="0.2.382", check=_check_import,
-     order=320)
+     models=ALL, order=320)
 
 stop("model_name", LOOK, "import", "A model named after its file",
      "1 Import shows each model under the name of its file: the left crane \"test_crane_a\" with the line \"from "
      "test_crane_a.step · imported <today>\" under it; the right one was given its own name with Rename… beside the "
      "name: \"Crane rev B\". 2 Structure's top rows say the same; the parts below keep the names from the CAD file.",
      where="1 Import: the model's name, its line and Rename…", since="0.2.373",
-     shot="Import again and Up axis", check=_check_model_name, order=330)
+     shot="Import again and Up axis", check=_check_model_name, models=ALL, order=330)
