@@ -1117,6 +1117,7 @@
 "help.start_here",
 "help.windows",
 "make.parts_list",
+"scene.shots",
 "panel.client_pin"
 ],
 "always": [
@@ -2530,7 +2531,7 @@
 ],
 "lesson": "",
 "since": "0.2.601",
-"changed": "next",
+"changed": "0.2.608",
 "workspaces": [
 "cnc",
 "offshore",
