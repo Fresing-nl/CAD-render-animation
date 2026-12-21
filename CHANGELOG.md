@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.602 – 21 Dec 2026 – A demo kit's films wait in the render queue (task 0769)
+
+- A demo kit can put its films in the render queue: after Make demo project… they wait in 7 Render queue, as jobs you added yourself. Opening the demo again does not add them twice; a kit without films adds nothing.
+
 ## 0.2.601 – 21 Dec 2026 – Use this set-up on the same winches and rollers (task 0769)
 
 - **Right-click > Use this set-up on…** (also in 2 Structure > Place): set one winch, roller or cradle up by hand, and
