@@ -905,7 +905,7 @@ def weather_heat(ctx):
     return f"rendered in {info['seconds']} s"
 
 
-@line("looks.words", "Looks from words: the parts get the looks typed", "next",
+@line("looks.words", "Looks from words: the parts get the looks typed", "0.2.614",
       what="On the test crane the words 'frame RAL 5010, cylinders chrome, gratings galvanised' are read: boom and "
            "pedestal turn blue, the cylinder chrome, and 'gratings' is listed as not understood (the crane has none)",
       order=2610)

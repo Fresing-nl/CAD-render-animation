@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _camera, _check, _shot, _studio, stop, tour_set
 
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.425", order=20)
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.614", order=20)
 def build_materials(b: Build):
     from .. import logic
     sc, s = b.scene, b.s
@@ -186,4 +186,4 @@ stop("look_words", LOOK, "looks", "Describe the looks",
      "parts – RAL 5010 Gentian blue' (boom and pedestal) and 'cylinders – 2 parts – Chrome', then the button Apply these "
      "looks. Press it: boom and pedestal turn blue, the cylinder chrome; Ctrl+Z takes it back.",
      where="3 Looks > Describe the looks", check=_check_look_words, setup=_set_up_look_words,
-     shot="Ready-made materials and Wear", since="next", order=50)
+     shot="Ready-made materials and Wear", since="0.2.614", order=50)

@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.614 – 21 Dec 2026 – Looks from words (task 0785)
+
+- **3 Looks > Describe the looks**: type which part gets which colour or material, for example "frame RAL 5010,
+  cylinders chrome, gratings galvanised" (English, Dutch or German). A list shows what each piece would paint; press
+  Apply. What was not understood is listed. No AI, nothing leaves the PC.
+- The same line is in the import settings window, with **Use last words**.
+
 ## 0.2.613 – 21 Dec 2026 – A warning when an add-on lets other programs into the app (task 0783)
 
 - An add-on that opens a way into the app (Blender Lab's AI server, or anything listening on a network port) now gets a line under **Live preview**: **Others can reach your project!** with its name.
