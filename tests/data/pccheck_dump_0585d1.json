@@ -3998,7 +3998,7 @@
   {
    "id": "app.lesson_winch_film",
    "title": "Lessons Winch and A short film, and the practice path that ticks them",
-   "since": "next",
+   "since": "0.2.599",
    "modes": [
     "full"
    ],
@@ -4010,6 +4010,38 @@
    "limit": 0.0,
    "fn": "app_lesson_winch_film",
    "code": "9af34c33ca55c7de"
+  },
+  {
+   "id": "app.lesson_drums",
+   "title": "Lesson Drums and carousels in Build it yourself",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0771 step by step with Do it for me: the level wind's slide joint, the wire read and made a Wire rope, Add drum (a fleet-angle warning) and the level wind following it, a full drum, the arm's joint, the power cable Ø 40 with the served look, Add carousel with the arm following, the wire paid out and built; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_drums",
+   "code": "2848bea90b21842e"
+  },
+  {
+   "id": "app.lesson_tensioner",
+   "title": "Lesson Tensioners in Build it yourself",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0771 step by step with Do it for me: the lay line's cable drawn, four tracks added from their wheels, a link and a pad, two grips closing on the cable, the cable into the sea, a Back tension and what each tensioner holds, the lay built; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_tensioner",
+   "code": "97688446587e9a0e"
   },
   {
    "id": "assets.small",
@@ -4026,6 +4058,38 @@
    "limit": 0.0,
    "fn": "assets_small",
    "code": "04331af31ef9907e"
+  },
+  {
+   "id": "app.lesson_into_sea",
+   "title": "Lesson Cable into the sea in Build it yourself",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0771 step by step with Do it for me: the cable read, into the sea with its layback, an Offshore power cable whose standard MBR the horn bends under, the North Sea's current, a camera at the touch-down through the cut-away, the lay built, the data sheet's MBR; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_into_sea",
+   "code": "9dedb5dc15eb1690"
+  },
+  {
+   "id": "app.lesson_ship_at_sea",
+   "title": "Lesson The ship at sea in Build it yourself",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0771 step by step with Do it for me: Baltic, vessel motion, Ahead at 4 knots (the wake), the lay built, the sea changed to Shallow coast after Build (the cable worked out again), a picture and the video queued; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_ship_at_sea",
+   "code": "4bdda6204bba6ba0"
   },
   {
    "id": "assets.looks",
@@ -6167,6 +6231,7 @@
   "_gcode_fusion_g43",
   "_gltf_triangles",
   "_inverts",
+  "_lesson_built",
   "_load_lines",
   "_lost_views",
   "_mean_light",
@@ -6214,7 +6279,11 @@
   "app_keys",
   "app_layout",
   "app_learning",
+  "app_lesson_drums",
+  "app_lesson_into_sea",
   "app_lesson_lay",
+  "app_lesson_ship_at_sea",
+  "app_lesson_tensioner",
   "app_lesson_winch_film",
   "app_lessons",
   "app_licences",
@@ -6754,7 +6823,11 @@
    "app.lessons",
    "app.lesson_lay",
    "app.lesson_winch_film",
+   "app.lesson_drums",
+   "app.lesson_tensioner",
    "assets.small",
+   "app.lesson_into_sea",
+   "app.lesson_ship_at_sea",
    "assets.looks",
    "assets.use_new",
    "panel.two",
@@ -7228,7 +7301,11 @@
     "app.lessons",
     "app.lesson_lay",
     "app.lesson_winch_film",
+    "app.lesson_drums",
+    "app.lesson_tensioner",
     "assets.small",
+    "app.lesson_into_sea",
+    "app.lesson_ship_at_sea",
     "assets.looks",
     "assets.use_new",
     "panel.two",
@@ -7413,6 +7490,10 @@
     "tour.sea_bends",
     "tour.swivel",
     "tour.winch",
+    "tour.drums",
+    "tour.tensioner",
+    "tour.into_sea",
+    "tour.ship_at_sea",
     "tour.copies",
     "tour.update",
     "tour.mesh_import",
@@ -7794,7 +7875,11 @@
    "app.lessons",
    "app.lesson_lay",
    "app.lesson_winch_film",
+   "app.lesson_drums",
+   "app.lesson_tensioner",
    "assets.small",
+   "app.lesson_into_sea",
+   "app.lesson_ship_at_sea",
    "assets.looks",
    "assets.use_new",
    "panel.two",

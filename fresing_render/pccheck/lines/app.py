@@ -1994,6 +1994,82 @@ def app_lesson_winch_film(ctx):
     return "Build it yourself: " + "; ".join(said) + "; both ticked on the practice path"
 
 
+def _lesson_built(ctx, lid: str, steps: tuple, check: str) -> str:
+    """Task 0771: one cable-lay lesson in Build it yourself – every step not done before Do it for me and done after it,
+    the tour stop's check on the end, the practice path's tick (a folder of its own, not your ticks)."""
+    import tempfile
+    import time
+
+    from ...blender import highlight, lesson, tour
+    from ...core import practice
+    folder = tempfile.mkdtemp(prefix="frpractice_")
+    os.environ["FRESING_PRACTICE_DIR"] = folder
+    try:
+        les = lesson.LESSONS.get(lid)
+        _check(les is not None and steps[0] <= len(les.steps) <= steps[1],
+               f"the lesson '{lid}' is missing or not {steps[0]}–{steps[1]} steps")
+        t0 = time.time()
+        scene = lesson.new_project(lid)
+        lesson.start(scene, lid, "BUILD")
+        try:
+            k = 1
+            while lesson.step() is not None:
+                st = lesson.step()
+                _check(not lesson.is_done(scene, st), f"{lid}: step {k + 1} '{st.title}' counts as done before")
+                _check(lesson.do_step(scene),
+                       f"{lid}: Do it for me failed at step {k + 1} '{st.title}': {lesson.state()['failed']}")
+                lesson.tick(scene, now=time.time() + lesson.DONE_PAUSE + 0.1)
+                k += 1
+                _check(lesson.state()["step"] == k or lesson.step() is None,
+                       f"{lid}: the lesson did not go on after step {k}")
+        finally:
+            lesson.stop(forget=True)
+        took = time.time() - t0
+        ctx.metric(f"{lid} lesson, every step", took, "s")
+        stop = next(s for s in tour.STOPS if s.id == check)
+        said = stop.check(scene)
+        _check(practice.ticked(practice.read(folder), lid), f"the practice path did not tick '{lid}'")
+    finally:
+        os.environ.pop("FRESING_PRACTICE_DIR", None)
+    _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],
+           f"left running after Stop: {lesson.handlers_left() + highlight.handlers_left()}")
+    return f"Build it yourself: {len(les.steps)} steps in {took:.1f} s, ticked; {said}"
+
+
+@line("app.lesson_drums", "Lesson Drums and carousels in Build it yourself", "next",
+      what="The lesson of task 0771 step by step with Do it for me: the level wind's slide joint, the wire read and made "
+           "a Wire rope, Add drum (a fleet-angle warning) and the level wind following it, a full drum, the arm's joint, "
+           "the power cable Ø 40 with the served look, Add carousel with the arm following, the wire paid out and built; "
+           "the practice path ticks it", order=2218)
+def app_lesson_drums(ctx):
+    return _lesson_built(ctx, "drums", (10, 14), "drums")
+
+
+@line("app.lesson_tensioner", "Lesson Tensioners in Build it yourself", "next",
+      what="The lesson of task 0771 step by step with Do it for me: the lay line's cable drawn, four tracks added from "
+           "their wheels, a link and a pad, two grips closing on the cable, the cable into the sea, a Back tension and "
+           "what each tensioner holds, the lay built; the practice path ticks it", order=2219)
+def app_lesson_tensioner(ctx):
+    return _lesson_built(ctx, "tensioner", (6, 10), "tensioner")
+
+
+@line("app.lesson_into_sea", "Lesson Cable into the sea in Build it yourself", "next",
+      what="The lesson of task 0771 step by step with Do it for me: the cable read, into the sea with its layback, an "
+           "Offshore power cable whose standard MBR the horn bends under, the North Sea's current, a camera at the "
+           "touch-down through the cut-away, the lay built, the data sheet's MBR; the practice path ticks it",
+      order=2221)
+def app_lesson_into_sea(ctx):
+    return _lesson_built(ctx, "into_sea", (6, 10), "into_sea")
+
+
+@line("app.lesson_ship_at_sea", "Lesson The ship at sea in Build it yourself", "next",
+      what="The lesson of task 0771 step by step with Do it for me: Baltic, vessel motion, Ahead at 4 knots (the wake), "
+           "the lay built, the sea changed to Shallow coast after Build (the cable worked out again), a picture and the "
+           "video queued; the practice path ticks it", order=2222)
+def app_lesson_ship_at_sea(ctx):
+    return _lesson_built(ctx, "ship_at_sea", (6, 10), "ship_at_sea")
+
+
 @line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.293",
       what="The test pack's tool marks, marine growth, weld, chip and sticker looks are used when the project takes the "
            "pack's looks and the code looks are built when it does not (same nodes as before); the Learn window lists "

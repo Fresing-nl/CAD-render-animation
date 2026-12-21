@@ -5,6 +5,9 @@ takes and a tick once it is done. No Blender, no network library.
 not seen the lessons needed in Build it yourself in the real app on the 4-core web machine, rounded up (task 0766's
 check, ``tasks/0766-practice-path.md``): Animate a camera ~2 min, A short film 5.3, Winch 11.6, Lay vessel 11.5.
 Crane and Milling were followed but not timed: 15 is an estimate from their 13–14 steps against Winch and Lay.
+Task 0771 added the part "Cable lay" (``PARTS``): Winch, Drums, Tensioners, Lay vessel, Cable into the sea, The ship
+at sea - the new lessons' minutes measured the same way: a follower in the real app, Build it yourself (task
+0771's report: drums 10.6, tensioner 16.1, into_sea 10.7, ship_at_sea ~11).
 ``LOOK`` = sample projects only to look at (View).
 
 What is kept: ``<config>/fresing_practice.json`` = {"done": {lesson id: {"mode": "BUILD" | "SHOW", "minutes": n,
@@ -25,8 +28,19 @@ PATH = (
     ("crane", "BUILD", 15, "joints, looks, an animation, a lead motion"),
     ("film", "BUILD", 6, "three cameras, steps after and beside each other"),
     ("mill", "BUILD", 15, "steps 1–5 are the slide axes; the rest is milling"),
+    # ----- Cable lay (task 0771) -----
     ("winch", "BUILD", 12, "a drawn wire over sheaves, kept tight, a swivel"),
+    ("drums", "BUILD", 11, "a winch drum with its level wind, a carousel with its arm"),
+    ("tensioner", "BUILD", 16, "tracks from their wheels, the pads closing on the cable"),
     ("lay", "BUILD", 12, "a cable from a carousel into the sea"),
+    ("into_sea", "BUILD", 11, "layback, MBR, the current, the touch-down in view"),
+    ("ship_at_sea", "BUILD", 11, "ocean type, vessel motion, the wake, the sea changed after Build"),
+)
+
+#: the path's parts (task 0771): (title, the first lesson of the part) - the Learn window puts the title above it
+PARTS = (
+    ("", "basics_animate"),
+    ("Cable lay", "winch"),
 )
 
 #: sample projects to look at with View (tour sets): (set id, what it shows)
@@ -36,6 +50,12 @@ LOOK = (
     ("moving_cable", "a cable on a moving part"),
     ("spool", "drums and carousels"),
 )
+
+
+def part_starting(lesson_id: str) -> str | None:
+    """The title of the path's part that starts with ``lesson_id`` ("" for the first, unnamed part), None when no part
+    starts there."""
+    return next((title for title, first in PARTS if first == lesson_id), None)
 
 
 def path_file(config_dir: str) -> str:
@@ -100,4 +120,6 @@ def problems(lesson_ids, set_ids) -> list:
     """What the path names that is not there (a test asks it): lessons and View sets."""
     out = [f"practice path: no lesson '{lid}'" for lid, _how, _m, _n in PATH if lid not in lesson_ids]
     out += [f"practice path: no sample project '{sid}'" for sid, _n in LOOK if sid not in set_ids]
+    ids = [lid for lid, *_ in PATH]
+    out += [f"practice path: part '{t}' starts at '{lid}', not on the path" for t, lid in PARTS if lid not in ids]
     return out

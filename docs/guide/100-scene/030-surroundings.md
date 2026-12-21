@@ -92,6 +92,8 @@ water) and **Shallow coast** (8 m of water: the waves feel the bottom – shorte
 sea of projects made before the types: Calm, Rough or From the wind, exactly as before. A new project starts on
 **North Sea**; a project made before the types keeps Custom until you pick a type.
 
+**Learn it:** [The ship at sea](#learn-ship-at-sea) picks a type and changes it after Build.
+
 Under the type:
 
 - the type's name, and **(changed)** once you change one of its numbers; the arrow button next to it puts the type's

@@ -38,23 +38,23 @@ fn(id="paths.along", order=1077, short="Bend and pull", title="The bend and the 
 fn(id="surroundings.cut_camera", order=1078, short="Touch-down seen",
    title="The sea cut-away grows so the camera sees the touch-down", family="offshore", panel="FRESING_PT_scene",
    prop="sea_cut_camera", button="fresing.sea_cut_fit", guide="cut-camera", tour=("along",),
-   pccheck=("motion.sea_cable",), since="0.2.588", workspaces=("offshore", "education"))
+   pccheck=("motion.sea_cable",), lesson="into_sea:6", since="0.2.588", workspaces=("offshore", "education"))
 
 fn(id="paths.cable_kinds", short="Cable kinds", order=1080, title="Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
    family="offshore", panel="FRESING_PT_cables", prop="cable_kind", text="Kind", guide="cable-kinds",
-   tour=("flex_kinds",), pccheck=("motion.flex_kinds",), since="0.2.182", changed="0.2.288")
+   tour=("flex_kinds",), pccheck=("motion.flex_kinds",), lesson="drums:4", since="0.2.182", changed="0.2.288")
 fn(id="offshore.served_cable", order=1090, title="Served cable look: yarn and marker spirals", family="offshore",
    panel="FRESING_PT_cables", prop="look", guide="served-cable", tour=("served",),
-   pccheck=("looks.served_cable",), since="0.2.116")
+   pccheck=("looks.served_cable",), lesson="drums:10", since="0.2.116")
 fn(id="offshore.sea_cable", order=1100, short="Cable to sea", title="Cable into the sea", family="offshore", panel="FRESING_PT_cables",
-   fold="fr_cables_sea", button="fresing.cable_sea_add", guide="into-the-sea", tour=("sea_cable", "lay_touchdown"),
-   pccheck=("motion.sea_cable",), lesson="ws_offshore:2", since="0.2.91", changed="0.2.554")
+   fold="fr_cables_sea", button="fresing.cable_sea_add", guide="into-the-sea", tour=("sea_cable", "lay_touchdown", "into_sea"),
+   pccheck=("motion.sea_cable", "app.lesson_into_sea"), lesson="ws_offshore:2", since="0.2.91", changed="0.2.554")
 fn(id="offshore.sea_bends", short="Sea cable units", order=1110, title="Sea cable in offshore units: metres, the sea state's Hs and Tp, bend radii and the MBR",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_sea", prop="mbr", text="Min. bend",
-   guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.381", changed="0.2.554")
+   guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), lesson="into_sea:5", since="0.2.381", changed="0.2.554")
 fn(id="offshore.sea_current", order=1115, short="Cable current", title="A sea cable leans in the ocean type's current", family="offshore",
    panel="FRESING_PT_cables", fold="fr_cables_sea", button="fresing.cable_sea_add", guide="sea-current",
-   tour=("sea_cable",), pccheck=("motion.sea_cable_current",), since="0.2.479")
+   tour=("sea_cable",), pccheck=("motion.sea_cable_current",), lesson="into_sea:3", since="0.2.479")
 fn(id="offshore.moving_cable", order=1120, short="Moving cable", title="A cable on a moving part", family="offshore", panel="FRESING_PT_cables",
    button="fresing.cable_let_go", guide="moving-cable", tour=("moving_cable",), pccheck=("motion.moving_cable",),
    lesson="winch:6",
@@ -65,13 +65,13 @@ fn(id="offshore.settle", order=1130, title="A let-go cable settles onto the seab
 fn(id="offshore.swivel", order=1140, title="A sheave on a swivel turns to its wire", family="offshore", panel="FRESING_PT_cables",
    prop="swivel", guide="swivel", tour=("swivel",), pccheck=("motion.swivel",), lesson="winch:10", since="0.2.103")
 fn(id="offshore.spool", order=1150, short="Drums", title="Drums and carousels", family="offshore", panel="FRESING_PT_spools",
-   button="fresing.spool_add", guide="drums", tour=("spool",), pccheck=("motion.spool",), since="0.2.85", changed="0.2.597")
+   button="fresing.spool_add", guide="drums", tour=("spool", "drums"), pccheck=("motion.spool", "app.lesson_drums"), lesson="drums:5", since="0.2.85", changed="0.2.597")
 fn(id="offshore.vessel_motion", order=1160, title="Vessel motion at sea", family="offshore", panel="FRESING_PT_vessel_motion",
-   prop="enabled", guide="vessel-motion", tour=("vessel", "vessel_type"),
-   pccheck=("scene.vessel_motion", "scene.vessel_on_type"), since="0.2.65", changed="0.2.479")
+   prop="enabled", guide="vessel-motion", tour=("vessel", "vessel_type", "ship_at_sea"),
+   pccheck=("scene.vessel_motion", "scene.vessel_on_type", "app.lesson_ship_at_sea"), lesson="ship_at_sea:3", since="0.2.65", changed="0.2.479")
 fn(id="offshore.vessel_work", order=1170, title="Vessel at work: wake, waves, thruster jets", family="offshore",
    panel="FRESING_PT_vessel_work", prop="mode", guide="vessel-work", tour=("vessel_work",),
-   pccheck=("scene.vessel_work",), since="0.2.127")
+   pccheck=("scene.vessel_work",), lesson="ship_at_sea:4", since="0.2.127")
 fn(id="offshore.thrusters", order=1180, short="Thrusters", title="The vessel's thrusters", family="offshore", panel="FRESING_PT_vessel_work",
    fold="fr_vessel_thrusters", button="fresing.vessel_thrusters_find", guide="vessel-work", tour=("vessel_work",),
    since="0.2.127")

@@ -182,7 +182,8 @@ SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine"
                "mesh": 2.4, "import": 2.1, "painted": 2.7, "leave_out": 3.0, "lifting": 8.8, "crane_setup": 5.3,
                "lifting_make": 9.1, "place": 2.0, "copy": 2.0, "from_project": 3.7, "paste_across": 3.5,
                "basics": 0.7, "crane": 2.8, "sits_on": 1.0, "multi_lift": 7.0,
-               "winch": 3.6, "film": 1.4}       # task 0766: measured 17 Dec 2026, web machine
+               "winch": 3.6, "film": 1.4,       # task 0766: measured 17 Dec 2026, web machine
+               "drums": 4.6, "tensioner": 7.5, "into_sea": 22.9, "ship_at_sea": 21.8}   # task 0771: 21 Dec 2026
 
 
 def _piece(i):

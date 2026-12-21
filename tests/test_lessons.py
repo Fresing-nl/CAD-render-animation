@@ -150,7 +150,8 @@ def _build_to_the_end(scene, lesson):
         assert lesson.state()["step"] > k or lesson.step() is None
 
 
-@pytest.mark.parametrize("lesson_id", ["crane", "mill", "weather", "lay", "winch", "film"])
+@pytest.mark.parametrize("lesson_id", ["crane", "mill", "weather", "lay", "winch", "film",
+                                       "drums", "tensioner", "into_sea", "ship_at_sea"])
 def test_view_show_me_and_build_it_yourself_make_the_same_project(blender, lesson_id, tmp_path, monkeypatch):
     bpy = blender
     from fresing_render.blender import highlight, lesson
