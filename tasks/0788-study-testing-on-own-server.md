@@ -1,6 +1,6 @@
 # 0788 – Study: a new way of testing on our own server
 
-**Who:** worker · **Model:** Opus · effort High (test and release tooling) · **Status:** open – can start
+**Who:** worker · **Model:** Opus · effort High (test and release tooling) · **Status:** running (claude/keen-pascal-cnlr1p)
 **Area:** findings only: `tasks/0788-*.md`, `tasks/0788/`; prototype on its own branch only. No app code on `main`, no workflow changed, nothing bought.
 Reads 0770's branch `claude/laughing-darwin-pji4cc` (`SIZING.md`, `tools/local_run.py`) and 0659.
 
