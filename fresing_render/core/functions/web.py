@@ -51,7 +51,7 @@ fn(id="web.lead_motions", order=2110, short="Web 3D Motions", title="Web 3D page
    pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")
 fn(id="web.multi_lift", order=2115, short="Web 3D lift", title="Web 3D page: a multi-crane lift – one slider moves the cranes, the hooks and the load; each crane's share for the bars",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-multi-lift", tour=("multi_lift_page",),
-   pccheck=("web3d.multi_lift",), since="0.2.575")      # task 0613a
+   pccheck=("web3d.multi_lift",), since="0.2.575", changed="next")      # task 0613a; bars 0613b
 fn(id="web.exploded_views", order=2120, short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
