@@ -1,0 +1,27 @@
+{
+ "model": "names_control",
+ "step": "names_control.step",
+ "made_by": "tests/names_models.py (written at test time)",
+ "held_out": true,
+ "control": "names_en",
+ "links": {
+  "LEAF": "/Assembly3#1/",
+  "TOP": "/Assembly5#1/",
+  "CARRIAGE": "/Assembly7#1/",
+  "ARM": "/Assembly9#1/",
+  "PLATE": "/Assembly11#1/",
+  "ROTOR": "/Assembly13#1/"
+ },
+ "either": "^(Part4|Onderdeel6|Onderdeel12|Onderdeel15|Onderdeel18)$",
+ "joints": [
+  {"a": "base", "b": "LEAF", "kind": "turn", "point_mm": [5.0, -872.0, 300.0], "direction": [0.0, 0.0, 1.0], "needs_name": true, "note": "as names_en: the door leaf (Onderdeel3) on the hinges (Part4)"},
+  {"a": "base", "b": "TOP", "kind": "turn", "point_mm": [2500.0, -800.0, 540.0], "direction": [0.0, 0.0, 1.0], "needs_name": true, "note": "as names_en: the turntable (Part7) on the slewing ring (Onderdeel6)"},
+  {"a": "base", "b": "CARRIAGE", "kind": "slide", "point_mm": [3795.0, -800.0, 18.0], "direction": [1.0, 0.0, 0.0], "needs_name": true, "note": "as names_en: the block (Onderdeel9) on the rail (Teil8)"},
+  {"a": "base", "b": "ARM", "kind": "turn", "point_mm": [0.0, 800.0, 200.0], "direction": [0.0, 1.0, 0.0], "needs_name": true, "note": "as names_en: the arm (Part13) on the rotary actuator (Onderdeel12)"},
+  {"a": "base", "b": "PLATE", "kind": "slide", "point_mm": [1500.0, 800.0, 300.0], "direction": [1.0, 0.0, 0.0], "needs_name": false, "note": "as names_en: the guided plate (Part16)"},
+  {"a": "base", "b": "ROTOR", "kind": "turn", "point_mm": [3000.0, 800.0, 150.0], "direction": [1.0, 0.0, 0.0], "needs_name": false, "note": "as names_en: the shaft (Part19)"}
+ ],
+ "cylinders": 0,
+ "mechanisms": 0,
+ "source": "tests/names_models.py model_en(control=True): names_en part for part, names from CONTROL_NAMES (Part<n> / Teil<n> / Onderdeel<n>, sub-assemblies Assembly<n>); the ISO 4017 / ISO 4032 fastener names kept (0751's shape rule). The joints needing a name are not expected here: the control is checked against names_en's shape proposals, not scored for a floor."
+}
