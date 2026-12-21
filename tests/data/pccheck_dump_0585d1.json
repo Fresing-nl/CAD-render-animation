@@ -5058,6 +5058,22 @@
    "code": "29a72b95b72df896"
   },
   {
+   "id": "looks.words",
+   "title": "Looks from words: the parts get the looks typed",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the test crane the words 'frame RAL 5010, cylinders chrome, gratings galvanised' are read: boom and pedestal turn blue, the cylinder chrome, and 'gratings' is listed as not understood (the crane has none)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_words",
+   "code": "df9e461f469ca4d4"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -6449,6 +6465,7 @@
   "looks_weld_gap",
   "looks_weld_symbols",
   "looks_welds",
+  "looks_words",
   "machining_waycover",
   "machining_waycover_two",
   "make_instructions",
@@ -6935,7 +6952,8 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin"
+   "app.client_pin",
+   "looks.words"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7416,7 +7434,8 @@
     "scene.screens_pause",
     "scene.screens_shape",
     "scene.screens_ready",
-    "app.client_pin"
+    "app.client_pin",
+    "looks.words"
    ],
    "heavy": [
     "heavy.scene",
@@ -7461,6 +7480,7 @@
     "tour.look_adjust",
     "tour.group_parts",
     "tour.faces",
+    "tour.look_words",
     "tour.decals",
     "tour.welds",
     "tour.welds_cad",
@@ -7994,7 +8014,8 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin"
+   "app.client_pin",
+   "looks.words"
   ]
  }
 }

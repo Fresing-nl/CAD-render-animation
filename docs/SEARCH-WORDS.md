@@ -20,7 +20,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | arrow, arrows, pointer, callout, callouts, leader line, annotation, text arrows, text arrows pointing at parts, pointing at parts, text on the parts | #labels |
 | label with a line, label with a line to a part, a line from a label to a part | #how-labels |
 | preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |
-| colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces |
+| colour, color, recolour, change colour, colour of a part, paint, repaint, type the colours, colours in words | #looks, #material-picker, #faces, #looks-words |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |

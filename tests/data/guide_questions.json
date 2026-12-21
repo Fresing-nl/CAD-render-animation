@@ -226,5 +226,7 @@
  ["add-on warning", ["client-addons"]],
  ["others can reach your project", ["client-addons"]],
  ["split a multibody part into parts", ["split-bodies"]],
- ["put the same joints on the other winches", ["use-setup-on"]]
+ ["put the same joints on the other winches", ["use-setup-on"]],
+ ["describe the looks", ["looks-words"]],
+ ["type the colours", ["looks-words"]]
 ]
