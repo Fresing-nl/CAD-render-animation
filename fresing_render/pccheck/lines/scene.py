@@ -2756,7 +2756,7 @@ def screens_ready_line(ctx):
 
 
 @line("place.use_setup_on", "Use this set-up on…: one winch and one roller set up by hand, the others get the same",
-      "next",
+      "0.2.600",
       what="The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum "
            "and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits "
            "on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the "
