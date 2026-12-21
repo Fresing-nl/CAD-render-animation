@@ -728,7 +728,7 @@
    "models": [],
    "build": "build_multi_lift",
    "added": "0.2.575",
-   "changed": "0.2.604"
+   "changed": "0.2.610"
   },
   {
    "id": "multi_window",
@@ -3116,7 +3116,7 @@
    "group": "Motion",
    "set": "multi_lift",
    "title": "Multi-crane lift on the 3D page",
-   "see": "Two AT-100s lift a 12 t beam together (8 Lifting plan > Multi-crane lift, 'Beam in tandem', proposed); the top bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); the beam, the head and block sheaves, the drums and both hoist ropes in their falls are on the page – the falls get shorter as the hooks go up; the page holds each crane's share of the load for the bars (6.0 t each with the beam level).",
+   "see": "Two AT-100s lift a 12 t beam together (8 Lifting plan > Multi-crane lift, 'Beam in tandem', proposed); the top bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); the beam, the head and block sheaves, the drums and both hoist ropes in their falls are on the page – the falls get shorter as the hooks go up; under it each crane's share of the load (a bar: 6.0 t · 50 % each with the beam level), its use and its rope angle.",
    "where": "5 Scene & Render > Web 3D model",
    "since": "0.2.575",
    "changed": "next",
@@ -7880,9 +7880,9 @@
    }
   },
   "multi_lift": {
-   "fp": "6514a1ffd7e8870d",
+   "fp": "d88fa440581d74a0",
    "added": "0.2.575",
-   "changed": "0.2.604",
+   "changed": "0.2.610",
    "models": [],
    "helpers": [
     "_check_multi_lift_page",
@@ -7891,7 +7891,7 @@
    ],
    "stops": {
     "multi_lift_page": {
-     "fp": "b119fc70d50439af",
+     "fp": "94141e5fad2219be",
      "since": "0.2.575",
      "changed": "next"
     }

@@ -253,8 +253,8 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "0.2.604",
-   "fp": "1a62af9bde8f5b6e"
+   "changed": "0.2.610",
+   "fp": "a3dbdc00ced2bab4"
   },
   "multi_window": {
    "added": "0.2.591",

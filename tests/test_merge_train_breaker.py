@@ -516,7 +516,7 @@ def test_held_a_code_conflict_goes_back_a_docs_conflict_is_settled(repo):
                                    "TASKS.md": TASKS.replace("| 0602 | B | open |", "| 0602 | B | done |")})
     main = git(repo, "rev-parse", "origin/main")
     got = mt.build(main, [entry("0601", a), entry("0602", b), entry("0603", c)], lambda: "0.2.545", DAY, repo)
-    assert got["merged"] == ["0601", "0603"] and "0602" in got["back"]
+    assert got["merged"] == ["0601", "0603"] and "0602" in got["wait"]      # 0584e: a passenger's conflict waits
     rows = show(repo, got["head"], "TASKS.md")
     assert "| 0601 | A | done |" in rows and "| 0602 | B | done |" in rows
 

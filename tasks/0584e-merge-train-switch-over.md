@@ -79,6 +79,72 @@ full run is green, push your report to your branch, queue for the merge train an
 
 ## Report (filled in by the chat that did the task)
 
+**Done 15 Dec 2026 – no version (the merge train lands it).** Branch `task/0584e-train-switch-over`.
+
+**What changed**
+- **M1 – report first, then queue.** CLAUDE.md §2 step 2 – 4: the report push to your own branch, then
+  `merge_train.py --queue`, then end the turn. `--queue`'s last line now says "nothing pushed after this rides along";
+  when the branch's head IS its green commit (no report push yet) it adds a note that the report push comes before
+  `--queue`. Tests: report push → queue → the landed tree holds the report; the note.
+- **M2 – the train watches `main`'s own run.** Before every new train `step` reads the Tests run of `main`'s newest
+  commit that has one – walking back over task-list-only commits by git (up to 300) and asking GitHub once
+  (`Env.run_among`). Red → its failed jobs re-run once; still red → no new train, ONE line under "Left the train" and a
+  `main red: run … · since …` line in `tasks/TRAIN.md` (`--queued` says "NO NEW TRAIN … the fix goes in by the claim
+  path"); the mark stays until `main` has a run again and it is green ("main green again"). A train already riding
+  finishes. The workflow now also wakes at the end of `main`'s own run (21 Dec: of any branch's run).
+  The claim path stays open for the fix (the train only reads `tasks/MERGING.md` / `QUEUE.md` as before).
+- **M3 – the rest of CLAUDE.md** (one commit range with the code): the 0584c bullet, `[full run]` basis, "One merge at a
+  time" (now "the merge train", steps 1 – 6, with the sentence "A brief that still says `--claim --when-free` /
+  `stamps.py --land` means the merge train."), the lead's paragraph, the claim path as "the fallback" (old steps
+  a – d, "On the claim path, a worker never ends its turn …"), "No installer per task", the saved-field line, the tour-set
+  version line, §3's tools list (`changes/`, `merge_train.py`, `stamps.py`), §5's commands (the train first), §7
+  ("Release procedure (the merge train; the worker chat queues)"). `tasks/TEMPLATE.md`'s report line says the train.
+  `tasks/0584d/SWITCH-OVER-DRAFT.md` is marked superseded. Old briefs untouched.
+- **M4 – the start sentence** in §2 is the brief's new sentence; the permission line stays in every sentence.
+- **M6 – the claim holder's merge.** `ci_precheck.decide_plan`: when a push's catch-up must be full and the branch holds
+  the version claim (a session's `task/…` or the train's `train/<version>`), the run is **full** (main can reuse it),
+  never lane. Test failed before (3 cases red), passes now; a claim holder whose catch-up need not be full stays a
+  catch-up, other branches stay lane.
+- **Small points.** A task that conflicts only with a fellow passenger (`git merge-tree` of it and `main` is clean, or
+  only documents) waits for the next train at the front – a line "task X waits for the next train: …"; one that
+  conflicts with `main` goes back ("a conflict with main in …"). A modify/delete of a `TASKS.md` / `tasks/` file is
+  settled for the task. §2: "While a train rides, push only `TASKS.md` / `tasks/` to `main`". A dry step with nothing
+  given ends green ("the App's key and the checkout worked").
+
+**Independent tester** (a subagent that did not write the change; M1, M2, the passenger rule): 21 tests in
+`tests/test_merge_train_breaker_0584e.py`. It found **3 faults**, all fixed and now held by its tests: (1) / (2) `main`'s
+red run under 6 or more task-list commits was not seen, and a missing run cleared the red mark (the walk was 5 deep) →
+the 300-deep walk with one ask, the mark kept while `main` has no run; (3) a task-list file one side deleted was not
+settled. One observation left as it is: when GitHub refuses the re-run, the next step asks again (harmless, one call).
+Local: `test_merge_train*.py`, `test_ci_tools.py`, `test_claim_queue.py`, `test_stamps.py`, merge driver – 319 passed.
+
+**Runs:** one `[full run]`, run 49644169948 on cdb914f (merge of `main`): **green first time**, 10.6 min, 151 jobs.
+
+**The App** (owner's "Fresing merge train"): the first dispatch (run 49640223155) failed at the token – "Not Found":
+the App was not installed on the repository; after the owner installed it, the token works (run 49640786999: only
+"no task ready" with an empty list – now a green end, see above).
+**Dry on GitHub:** dispatch run 49647050061 (`branches` = this branch): green in 47 s, pushed `train/dry-15-Dec-2205`
+(main merged in, `[full run]`, no version) – its Tests run 49647203542 (full, the train's `[full run]`) **green: 12.2 min from start to end, 151 jobs, 697 job-minutes**. Its end woke the train once more by `workflow_run` (run 49649662172, green, nothing to do).
+A dry with this branch + `claude/task-0628b-plants-rocks-setoof` (run 49646307649) crashed in the code on `main`
+(0584d's): 0628b conflicts with `main` in `tour_sets/outdoor.py`, `pccheck/lines/scene.py` and two dump files, and
+0584d's `_merge` tried to commit the half-merged tree. The branch's code builds the same pair locally right: 0584e on
+the train, 0628b "a conflict with main in …" (sent back). It is in force once this branch lands.
+
+**M5 – the 15-minute timer (corrected 21 Dec):** it runs, but rarely. From 16 Dec 09:28 UTC to 21 Dec 19:29 UTC
+it ran **26 times, every one green, as the owner's account**, 2.5 – 10 h apart (run 50880970449 the newest seen by the
+lead) – GitHub drops most slots of a busy repository. The workflow reached `main` on 14 Dec 23:36 UTC; the first run
+came ~34 h later. On 15 Dec this session had seen none and blamed the account "claude" that the cron line's commit is
+credited to – **that was wrong**: the owner did not have to change anything, and that text is gone from CLAUDE.md. What
+makes the train come soon is now an event: the end of **any** branch's Tests run (see "Lead's addition – done").
+
+**Leftover branches** (delete on github.com when you like): `train/dry-15-Dec-0036`, `train/dry-15-Dec-0301` (0584d),
+`train/dry-15-Dec-2205` (this task). Not this task's: `train/0464-batch-1 … 6`, `train/0473-batch-1`.
+
+**For sessions already open before the switch** (paste into such a session):
+> The merge train is in force (task 0584e). When your `[full run]` is green: push your report to your own branch
+> (`tasks/` and `TASKS.md` only), then run `python3 tools/merge_train.py --queue --task NNNN` (add `--no-version` if
+> your task raises no version) and end your turn – no `--claim --when-free`, no `stamps.py --land`.
+
 ## Lead's addition (21 Dec 2026, 20:1x UTC): the timer runs – finish the switch-over
 
 - **Seen (GitHub's API):** the workflow "Merge train" has had **26 runs by `schedule`** since 16 Dec 09:28 UTC, all green, as `smholte`; the newest 21 Dec 19:29 UTC (run

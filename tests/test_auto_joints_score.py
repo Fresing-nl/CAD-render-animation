@@ -59,13 +59,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 TRUTH_DIR = os.path.join(DATA, "auto_joints")
 STRESS_MAKER = os.path.join(os.path.dirname(HERE), "fresing_render", "pccheck", "stress_scene.py")
+# the stress model's joints the finder cannot see (task 0753), each with why: drawing gaps no name can bridge
+STRESS_EXPLAINED = {
+    "Boom luff": "the boom foot pin lies wholly inside the solid crane house (no bore drawn round it): nothing says "
+                 "which side turns",
+    "Hoist": "the hook block hangs 2.5 m under the boom tip with no rope drawn: it touches nothing",
+    "Davit slew": "the davit post stands on its base tube's hole, 10 mm clear of the rim: it touches nothing, and no "
+                  "bearing or slewing word is in its names",
+}
+
+
+def stress_missed_explained(s) -> list:
+    """The stress model's missed joints that are not in ``STRESS_EXPLAINED``."""
+    return [m for m in s["missed_list"] if not any(f": {k})" in m for k in STRESS_EXPLAINED)]
 
 SCORED = ("gantry", "mill", "cylinder_a", "linkage_a", "sequence", "sequence_frame")
 HELD_OUT = ("crane", "4axis", "atc")          # HELD OUT: scored once, before any tuning (task 0751)
 
-FOUND_MIN = 40          # of the six models' 43 known joints (the brief asks 36; 41 at the end of task 0751)
-WRONG_MAX = 3           # wrong + wrong kind + axis off + duplicate, the six together (the brief: 5; 2 at the end of 0751)
-HELD_OUT_MIN = {"crane": 4, "4axis": 4, "atc": 29}     # found at the end of 0751 (scored once before tuning: the same)
+FOUND_MIN = 41          # of the six models' 43 known joints (the brief asks 36; 41 at the end of task 0751, 42 of 0753)
+WRONG_MAX = 2           # wrong + wrong kind + axis off + duplicate, the six together (the brief: 5; 2 at the end of 0751,
+                        # 1 of 0753: the mill's ball cutter is clamped in its holder by its name)
+HELD_OUT_MIN = {"crane": 5, "4axis": 4, "atc": 29}     # found at the end of 0751 (scored once before tuning: the same);
+                                                        # the crane's trolley by its name since 0753
 ANGLE_MATCH = 3.0       # degrees: a proposal this close to a known axis is about that joint
 OFFSET_MATCH = 15.0     # mm: a turn's origin this close to the known axis line
 ANGLE_EXACT = 0.1       # degrees: every found joint's axis must be this exact ...
