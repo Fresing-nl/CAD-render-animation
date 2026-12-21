@@ -1,6 +1,6 @@
 # 0791 – Tests that fail at random
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** `task/0791-tests-that-fail-at-random`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/eloquent-gates-210qid`
 **Area:** the tests named below and the code they test. Not `tests/test_tour.py` (0655e and 0772 change it), not the merge train and `tests/test_ci_tools.py` (0792).
 
 ## Goal
