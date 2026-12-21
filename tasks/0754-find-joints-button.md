@@ -1,6 +1,6 @@
 # 0754 – Find joints, part 3: the "Find joints…" button (0590's AJ3)
 
-**Who:** worker · **Status:** open – can start (0776 merged 21 Dec, 0.2.606) · **Branch:** `task/0754-find-joints-button`
+**Who:** worker · **Status:** running · **Branch:** `claude/charming-planck-c9adcl`
 **Started by:** lead, 21 Dec 2026 (study 0590 picks 1, 3, 4; study 0749 "What changes in the other studies' plans")
 · **Model:** Opus · effort Medium (UI and the app's own make functions on 0751's finished finder)
 **Area:** new `blender/auto_joints.py`, `ops_auto_joints.py`, `ui_auto_joints.py`; additive: `ui_motion.py` (one
