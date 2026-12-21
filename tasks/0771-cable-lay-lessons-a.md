@@ -1,6 +1,6 @@
 # 0771 – Cable-lay lessons, part A: drums, tensioners, the cable into the sea, the ship at sea
 
-**Who:** worker · **Status:** running · **Branch:** `claude/affectionate-fermi-khh43c` (the web session's branch)
+**Who:** worker · **Status:** done – 0.2.603 · **Branch:** `claude/affectionate-fermi-khh43c` (the web session's branch)
 **Started by:** lead, 21 Dec 2026 (owner 11:15: "Show me and Build it yourself for the different tasks that have something to
 do with cable laying in the learning hub") · **Model:** Opus · effort Medium
 **Area:** new `blender/lessons/drums.py`, `tensioner.py`, `sea_cable.py`, `ship_at_sea.py`, their tour sets
@@ -126,6 +126,8 @@ in the guide's search test.
    to Cables and paths once (drums step 12); queue jobs of an earlier lesson's project show in the new project's queue
    ("At sea · test_sea Stopped").
 5. Tensioners step 4: the panel says "pads closed 100 mm" for a 120 mm cable (the card no longer gives a number).
+
+**Runs.** Three: a `[full run]` red (stop titles over 32, the tour build's 360 s box, and main's 0769 fixes not yet merged – toolbox dates, 150 jobs), a second `[full run]` green after merging main (job cap raised to 152: the third run beside two others with a claim held runs all but eleven at once – an open point for the lead, as 0766 / 0769), the catch-up of 0.2.603 green.
 
 **Tests.** Locally: `test_lessons.py` (all lessons' View = Show me = Build it yourself), `test_lessons_basics.py`
 (the Learn window's order: new sets 226–229 after Lay vessel), `test_lessons_independent.py`, `test_lessons_check.py`,
