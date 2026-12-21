@@ -344,6 +344,10 @@ def _slides_of(scene, item, drawn_item, contacts: list, frames: int, memo: dict,
         else:
             at.append(None)
     near, far = end_moves(pts, ok, centres)
+    # only an end a part holds drags the cable: a spool's leave point moves as it pays out and a sea end's touch-down
+    # moves as the cable is laid – neither pulls the cable over the wheels beyond its payout
+    near &= item.a_kind in ("FIXED", "WHEEL")
+    far &= item.b_kind in ("FIXED", "WHEEL")
     dragged = near | far                        # only a wheel the cable is dragged over: a wheel that moves under
     if not dragged.any():                       # a cable whose ends stand keeps its coupling (tasks 0125, 0172)
         return None
