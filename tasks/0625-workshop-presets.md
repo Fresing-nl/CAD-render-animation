@@ -218,3 +218,34 @@ shared files; green, 12.8 min, 152 jobs), and a docs run for the fast-forward (o
 - 0625d: tour stop, PC check line, function entries and the guide section with pictures.
 
 **Runs:** 2 – the `[full run]` 49671162524 (one job, r26, red on the known flaky "Blender switch pill is drawn" check 21/23; that job re-run: green) and the catch-up 49703570922 after `--land` (ran full, green, 12.4 min). Main had only task-list commits after it: merged, fast-forwarded.
+
+---
+## Report – 0625b (21 Dec 2026, Claude Code web, Opus · Medium) – done, **0.2.612**
+
+**What changed** (new `blender/ops_maker_presets.py`; `maker_simple.py`, `ui_maker_workshop.py`, `maker_presets.py`,
+`core/workshop_presets.py`)
+- **Simple:** Start from ▾ **A preset** – the four halls and the saved workshops with picture, name and badge, one line
+  on the picked one, width / depth / eaves (a ready-made hall: "Size by the machine" or typed; a saved one greyed with
+  its line), **Make the workshop** = replace, round the machine. Its line under the button is always drawn: it says that
+  Make replaces the workshop there, then "Assembly hall made."
+- The CNC and assembly halls tick **Overhead crane** (nothing read 0625a's `wants_crane` before).
+- **More, 10 Building** (and 2 Walls while there is no workshop): **Save as my workshop…** (a window: Name, Save in,
+  Keep the floor plan in it), **Use a saved workshop ▾** with Replace it / Add to it. Add to it puts the workshop to the
+  right of the one there, sharing the wall when that gives no new problem, else 2 m apart.
+- **Gaps of 0625a closed:** mezzanines and floor markings move along when a workshop is placed (`PLACE_HOOKS`, was left
+  for 0624d); adding a workshop gives its cranes, mezzanines and markings new ids and keeps each crane in its room;
+  placing or adding no longer changes the stored workshop (it shared its inner lists).
+
+**Tested**
+- `tests/test_ops_maker_presets.py` (13 new); the workshop, from-project, undo, window and list tests around it
+  (380 passed in three groups).
+- Real app `ui_test_maker_presets.py` 11/11 (Linux): make, save, use in a new project, badge and pictures in the list.
+  Both pages looked at: Simple at UI scale 1 and 1.25, More at scale 1; both fit in 1080p.
+- GitHub: 1 full run (50893445437, green, 15.4 min), 1 catch-up (50904191944). Not tried on Windows by hand.
+
+**Open**
+- For the lead: 0625c's **Add model from project** with "Beside what is there" on and "Add to it" still places a second
+  workshop round the machine, so on top of the one there. `maker_presets.use(..., where="beside")` is ready for it.
+- The first name offered for a workshop made from "Assembly hall" is "Assembly hall 2": built-in names count as taken.
+- Tour stop, PC-check line, function entries, guide, Save as environment…: 0625d.
+- Model and effort: Opus · Medium was right. No subagents.
