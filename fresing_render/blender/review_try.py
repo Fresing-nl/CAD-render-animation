@@ -44,8 +44,8 @@ from . import review_things as RT
 STAMP = C.STAMP
 SAID: list = []                      # the lines said to the user (load_post's "put back", resets) – read by tests
 TIMES: dict = {}                     # the last measured times (ms), by what
-_HELD: dict = {}                     # scene name -> the try taken out of the project for the moment a file is written
-                                     # (between save_pre and save_post / save_post_fail only – never to a later save)
+_FRAMES: list = []                   # one per save in progress (a save inside another's handlers: two): the tries taken
+                                     # out of the project for the moment its file is written – never to a later save
 JOINT_FIELDS = ("use_limits", "rot_min", "rot_max", "slide_min", "slide_max", "couple_ratio", "couple_offset_angle",
                 "couple_offset_dist")
 CYL_FIELDS = ("closed_length", "full_stroke")
@@ -471,14 +471,22 @@ def _name_now(scene, t: dict) -> str:
 
 
 def _open_one(scene) -> dict | None:
-    """The open try – also in the moment a file is written, when its stamp is out of the project (``_HELD``). A pure
-    question: reads only."""
-    h = _HELD.get(scene.name)
-    if h is not None:
-        return h["t"]
+    """The open try – also in the moment a file is written, when its stamp is out of the project (``_FRAMES``). A
+    pure question: reads only."""
+    for f in reversed(_FRAMES):
+        h = _live(f, scene.name)
+        if h is not None:
+            return h["t"]
     if STAMP not in scene:
         return None
     return read_try(scene)
+
+
+def _no_save_running(scene) -> None:
+    """A try is never opened, applied or reset while its project is being written (another add-on's save handler)."""
+    _drop_stale()
+    if any(_live(f, scene.name) for f in _FRAMES):
+        raise TryRefused("The project is being saved – try again in a moment")
 
 
 def _drop_stamp(scene) -> None:
@@ -524,8 +532,7 @@ def open_try(scene, kind: str, ref, field: str, value, inside=None, show: bool =
     finite number, the film is built (its keys hold the joints), the thing is gone or the field cannot be tried; and,
     with every change undone, when the app keeps its own value."""
     animation = _app()[0]
-    if _HELD:
-        _after_save()
+    _no_save_running(scene)
     t0 = time.perf_counter()
     if ref is None:
         raise TryRefused(f"The {C.KIND_WORDS.get(kind, kind)} is no longer in the project")
@@ -540,7 +547,15 @@ def open_try(scene, kind: str, ref, field: str, value, inside=None, show: bool =
     if animation.has_keys(scene):
         raise TryRefused(f"The animation '{scene.fresing.anim_baked}' is built: its keys hold the joints. Stop it "
                          "first (a try works on the model as it stands)")
+    if field in ("flip", "axis"):
+        from . import xviews
+        if xviews.shown_now(scene):
+            raise TryRefused("An exploded view is shown: its places would go into the joint's axis. Take the view off "
+                             "first (6 Animation > Exploded views)")
     said = reset_try(scene) if STAMP in scene else ""
+    for other in _scenes_with_try():                 # one open try in the whole project, not one per scene
+        if other != scene:
+            said = "; ".join(x for x in (said, f"{other.name}: {reset_try(other)}") if x)
     if kind in C.KINDS and kind in ("step", "lead_row") and inside is None:
         inside = _inside_of(scene, kind, ref)
     thing = RT.link_to(scene, kind, ref, inside, give=RT.may_write())
@@ -553,11 +568,23 @@ def open_try(scene, kind: str, ref, field: str, value, inside=None, show: bool =
         raise TryRefused(f"'{field}' of {name} cannot be read back – nothing was tried")
     words = C.line({"thing": thing, "at": at, "field": field, "field_words": f["words"], "unit": f["unit"],
                     "value": value})
+    places = _places() if field in ("flip", "axis") else None
     try:
-        _write(scene, kind, ref, field, value)
-    except Exception as exc:  # noqa: BLE001 - the app's own refusal: everything put back, said
+        return _open(scene, kind, ref, field, value, f, name, thing, at, key, s0, words, show, opened, said, t0)
+    except TryRefused:
+        raise
+    except Exception as exc:  # noqa: BLE001 - the app's own refusal or a value that cannot be kept: all put back
         _restore(scene, s0)
+        if places is not None:
+            _put_places(places)
+            settle(scene)
+        if STAMP in scene:
+            del scene[STAMP]
         raise TryRefused(f"Nothing was tried: {exc}") from None
+
+
+def _open(scene, kind, ref, field, value, f, name, thing, at, key, s0, words, show, opened, said, t0) -> dict:
+    _write(scene, kind, ref, field, value)
     settle(scene)
     s_mid = state(scene)
     if key not in s_mid or C.same(s_mid[key][1], s0[key][1]):         # the app kept its own value (a rule, a clamp)
@@ -638,8 +665,7 @@ def reset_try(scene) -> str:
     """Reset: every old value back, the stamp off. Returns the one line ("put back: Boom highest angle 75°"). The
     thing gone: "The joint is gone – there is nothing to put back" (the try closes; what else it moved is put back).
     A value changed by hand under the open try is said – the old value still goes back."""
-    if _HELD:
-        _after_save()
+    _no_save_running(scene)
     t = read_try(scene)
     if t is None:
         return ""
@@ -655,8 +681,12 @@ def reset_try(scene) -> str:
         there = True
     except KeyError:
         hand, there = "", False
+    raw = scene.get(STAMP)
     _gone, errors = _put_back(scene, t)
     _drop_stamp(scene)
+    for other in _scenes_with_try():                 # the same try on a Linked Copy of the scene: closed with it
+        if other.get(STAMP) == raw:
+            del other[STAMP]
     if not there:
         line = C.gone_line(t)
     else:
@@ -678,8 +708,7 @@ def apply_try(scene, store=None) -> dict:
     title says the written one). What was only shown (a pose) is put back; the stamp goes; the record and its
     ``record.set`` line with the value read back go into the review folder (``store``, or the project's own – a
     project never saved has none yet: said in ``rec["says"]``). The thing gone: the try closes, in words."""
-    if _HELD:
-        _after_save()
+    _no_save_running(scene)
     t = read_try(scene)
     if t is None:
         raise TryRefused("No try is open")
@@ -763,35 +792,95 @@ def _scenes_with_try():
     return [sc for sc in bpy.data.scenes if getattr(sc, "library", None) is None and STAMP in sc]
 
 
+SAVING = "fr_try_saving"             # on a scene for the moment its file is written: which save took its try out
+
+
+def _has_frame(t: dict) -> bool:
+    return t["at"]["field"] == "frame" or any(a["at"]["field"] == "frame" for a in t.get("also", []))
+
+
+def _places() -> dict:
+    """Every object's own place and rest place, exactly (an axis put back and tried again by its setter lands a
+    fraction of a micrometre off, and that added up save after save – the independent tester of 0777)."""
+    from . import build
+    out = {}
+    for ob in bpy.data.objects:
+        if getattr(ob, "library", None) is not None:
+            continue
+        rest = ob.get(build.PROP_REST_BASIS)
+        out[ob.name] = (ob.matrix_basis.copy(), list(rest) if rest is not None else None)
+    return out
+
+
+def _put_places(places: dict) -> None:
+    from . import build
+    for name, (basis, rest) in places.items():
+        ob = bpy.data.objects.get(name)
+        if ob is None or getattr(ob, "library", None) is not None:
+            continue
+        if ob.matrix_basis != basis:
+            ob.matrix_basis = basis
+        if rest is not None and list(ob.get(build.PROP_REST_BASIS) or []) != rest:
+            ob[build.PROP_REST_BASIS] = rest                # (the same length: as build.set_mat writes it)
+
+
+def _live(frame: dict, name: str):
+    """The frame's held try of scene ``name`` while that scene still carries the frame's mark (a save in progress);
+    None for a save whose end Blender never told and whose scene has since been undone or opened anew."""
+    h = frame["scenes"].get(name)
+    sc = bpy.data.scenes.get(name)
+    if h is None or sc is None or sc.get(SAVING) != frame["token"]:
+        return None
+    return h
+
+
+def _drop_stale() -> None:
+    _FRAMES[:] = [f for f in _FRAMES if not f["scenes"] or any(_live(f, n) for n in f["scenes"])]
+
+
 @persistent
 def _on_save_pre(*_args):
-    _after_save()                                           # a save whose end was never told: its try first
-    for sc in _scenes_with_try():
-        try:
+    """Every try out of the project for the moment the file is written. All tried states are read FIRST (two scenes
+    may share objects: a Linked Copy), then each try is put back. A save started inside another save's handlers finds
+    the stamps already out: its own frame holds nothing."""
+    _drop_stale()
+    frame = {"token": S.new_id("s"), "scenes": {}, "places": None}
+    _FRAMES.append(frame)
+    try:
+        found = []
+        for sc in _scenes_with_try():
             t = read_try(sc)
-            raw = sc[STAMP]
             if t is None or t.get("broken"):
                 continue                                    # cannot be put back: the file carries the mark
-            tried = state(sc)
+            found.append((sc, t, sc[STAMP], state(sc)))
+        if not found:
+            return
+        if any(_has_frame(t) for _sc, t, _r, _s in found):
+            frame["places"] = _places()
+        for sc, t, raw, tried in found:
             _gone, errors = _put_back(sc, t)
-            if errors:                                      # the old value cannot go in: leave everything as it was –
+            if errors:                                      # the old value cannot go in: leave it all as it was –
                 _restore(sc, tried)                         # the file carries the stamp, opening it puts it right
                 _say(f"This save holds a try ({t['words']}): the old value could not be put into the file "
                      f"({errors[0]}). The file carries the try's mark – the old value is put back when it is opened")
                 continue
             del sc[STAMP]
-            _HELD[sc.name] = {"raw": raw, "state": tried, "t": t}
-        except Exception as exc:  # noqa: BLE001 - never stop a save; the file then carries the mark
-            print(f"Fresing Render (try): the try was not taken out of the file: {exc}")
+            sc[SAVING] = frame["token"]
+            frame["scenes"][sc.name] = {"raw": raw, "state": tried, "t": t}
+    except Exception as exc:  # noqa: BLE001 - never stop a save; the file then carries the mark
+        print(f"Fresing Render (try): the try was not taken out of the file: {exc}")
 
 
-def _after_save(*_args):
-    """After the file was written – or could NOT be written: the try stands again exactly as it stood."""
-    for name, h in list(_HELD.items()):
-        _HELD.pop(name, None)
-        sc = bpy.data.scenes.get(name)
-        if sc is None:
-            continue
+def _after_save(failed: bool = False) -> None:
+    """After the file was written – or could NOT be written: the tries of THIS save stand again exactly as they
+    stood (the last frame: a save inside another save ends first)."""
+    if not _FRAMES:
+        return
+    frame = _FRAMES.pop()
+    live = [(n, h) for n, h in frame["scenes"].items() if _live(frame, n) is not None]
+    for name, h in reversed(live):
+        sc = bpy.data.scenes[name]
+        del sc[SAVING]
         try:
             errors = _restore(sc, h["state"])
         except Exception as exc:  # noqa: BLE001
@@ -801,6 +890,12 @@ def _after_save(*_args):
             _say(f"The try ({h['t']['words']}) was closed by this save – the old value stands ({errors[0]})")
             continue
         sc[STAMP] = h["raw"]
+    if live and frame["places"] is not None:
+        _put_places(frame["places"])
+        for name, _h in live:
+            settle(bpy.data.scenes[name])
+    if live and failed:
+        _say("The file could not be written – the open try stands as it was")
 
 
 @persistent
@@ -810,19 +905,20 @@ def _on_save_post(*_args):
 
 @persistent
 def _on_save_fail(*_args):
-    if _HELD:
-        _after_save()
-        _say("The file could not be written – the open try stands as it was")
+    _after_save(failed=True)
 
 
 @persistent
 def _on_load_pre(*_args):
-    _HELD.clear()                                           # another file: nothing of the last one is held
+    _FRAMES.clear()                                         # another file: nothing of the last one is held
 
 
 @persistent
 def _on_load_post(*_args):
-    _HELD.clear()
+    _FRAMES.clear()
+    for sc in bpy.data.scenes:
+        if getattr(sc, "library", None) is None and SAVING in sc:
+            del sc[SAVING]                                  # (a mark a crash during a save left in the file)
     for sc in _scenes_with_try():
         try:
             repair(sc)
@@ -875,7 +971,7 @@ def unregister_handlers() -> None:
         lst = getattr(bpy.app.handlers, where)
         while fn in lst:
             lst.remove(fn)
-    _HELD.clear()
+    _FRAMES.clear()
 
 
 # ------------------------------------------------------------------------------------------------ the gate on buttons
@@ -900,7 +996,7 @@ def _what(op) -> str:
 def refuse(op, context) -> bool:
     """True (said, with Apply / Reset offered) when a try is open – the call the app's own buttons make first."""
     scene = getattr(context, "scene", None)
-    if scene is None or (STAMP not in scene and not _HELD):
+    if scene is None or (STAMP not in scene and not _FRAMES):
         return False
     line = blocked(scene)
     if not line:
@@ -1054,7 +1150,11 @@ class FRESING_OT_review_try_reset(bpy.types.Operator):
         return context.scene is not None and STAMP in context.scene
 
     def execute(self, context):
-        line = reset_try(context.scene)
+        try:
+            line = reset_try(context.scene)
+        except TryRefused as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
         self.report({"INFO"}, line[:1].upper() + line[1:] if line else "No try was open")
         _undo_step(f"Reset: {line[10:]}" if line.startswith("put back: ") else "Reset the try")
         return {"FINISHED"}

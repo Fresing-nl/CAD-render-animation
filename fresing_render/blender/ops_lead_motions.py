@@ -326,7 +326,6 @@ class FRESING_OT_lead_show_all(bpy.types.Operator):
     function in one click. With Captions on (6 Animation > Finishing) each one shows its name"""
 
     bl_idname = "fresing.lead_show_all"
-    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     bl_label = "Show every function"
     bl_options = {"REGISTER", "UNDO"}
 

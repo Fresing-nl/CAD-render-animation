@@ -17493,6 +17493,13 @@
    ],
    "kind": "derived"
   },
+  "fr_try_saving": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "the moment a save holds a try out of the project (task 0777); taken off at open"
+  },
   "fr_tube": {
    "files": [
     "blender/web3d.py",

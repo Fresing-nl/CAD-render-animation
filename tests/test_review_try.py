@@ -43,7 +43,7 @@ def _clean():
     for sc in bpy.data.scenes:
         if RT.STAMP in sc:
             del sc[RT.STAMP]
-    RT._HELD.clear()
+    RT._FRAMES.clear()
 
 
 def _make(set_id, folder):
@@ -169,7 +169,7 @@ def test_a_save_copy_and_a_failed_save_leave_the_try_as_it_is(tmp_path):
     with pytest.raises(RuntimeError):
         bpy.ops.wm.save_as_mainfile(filepath=bad)
     assert scene[RT.STAMP] == raw and apart(during, snap(scene)) < 1e-6
-    assert not RT._HELD
+    assert not RT._FRAMES
 
 
 def test_a_file_that_carries_a_try_is_put_right_when_opened(tmp_path):
@@ -600,3 +600,12 @@ def test_the_apply_and_reset_buttons_are_one_undo_step_each(tmp_path):
     assert bpy.ops.fresing.review_try_reset() == {"FINISHED"} and not RT.blocked(scene)
     assert scene.fresing.joints["Boom"].rot_max == pytest.approx(rad(80), abs=1e-6)
     assert bpy.ops.fresing.review_try(thing=json.dumps(lk), field="rot_max", value="NaN") == {"CANCELLED"}
+
+
+def test_every_value_a_try_reads_is_one_its_stamp_may_name(tmp_path):
+    """The stamp's reader refuses any field outside core/review_try.STORED (a file must never rename or couple a thing
+    when it opens): every value the Blender side reads must be in that list, or a real try would read as broken."""
+    for name in ("crane", "linkage"):
+        scene = _make(name, tmp_path / name)
+        for at, _v in RT.state(scene).values():
+            assert at["field"] in C.STORED[at["kind"]], at

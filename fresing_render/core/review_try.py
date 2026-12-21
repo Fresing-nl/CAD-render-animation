@@ -146,9 +146,12 @@ def same(a, b, tol: float = 1e-7) -> bool:
     if isinstance(a, (bool, str)) or isinstance(b, (bool, str)) or a is None or b is None:
         return a == b
     try:
-        return abs(float(a) - float(b)) <= tol
+        x, y = float(a), float(b)
     except (TypeError, ValueError):
         return False
+    if math.isnan(x) or math.isnan(y):
+        return math.isnan(x) and math.isnan(y)          # a NaN somewhere in a project is not a change a try made
+    return abs(x - y) <= tol
 
 
 def remarks(unit: str, words: str, value, written) -> list:
@@ -179,10 +182,25 @@ def address(kind: str, id: str, name: str, field: str, inside: dict | None = Non
     return out
 
 
+# The stored fields a try may write back, per kind – a stamp naming any other (a name, who a joint follows …) is read
+# as broken: a file must never rename or couple a thing when it opens (the independent tester of 0777).
+STORED = {
+    "joint": {"value", "frame", "use_limits", "rot_min", "rot_max", "slide_min", "slide_max", "couple_ratio",
+              "couple_offset_angle", "couple_offset_dist"},
+    "cylinder": {"closed_length", "full_stroke"},
+    "lead": {"seconds", "position"},
+    "lead_row": {"v0", "v1", "start", "end", "easing"},
+    "step": {"enabled", "start", "duration", "easing", "use_from", "from_angle", "to_angle", "from_dist", "to_dist",
+             "from_height", "to_height"},
+}
+
+
 def _is_address(at) -> bool:
     if not isinstance(at, dict):
         return False
     if not all(isinstance(at.get(k), str) for k in ("kind", "id", "name", "field")):
+        return False
+    if at["field"] not in STORED.get(at["kind"], ()):
         return False
     ins = at.get("in")
     if ins is not None and not (isinstance(ins, dict) and all(isinstance(ins.get(k), str) for k in ("kind", "id",
@@ -218,6 +236,8 @@ def read(raw) -> dict | None:
     for k in ("field", "words", "field_words", "unit", "sort", "opened"):
         if not isinstance(t.get(k), str):
             return {"broken": True}
+    if not any(t["field"] in FIELDS.get(k, {}) for k in KINDS):
+        return {"broken": True}
     if t["sort"] not in SORTS or not finite(t.get("before")) or not finite(t.get("value")) \
             or not finite(t.get("written")):
         return {"broken": True}
