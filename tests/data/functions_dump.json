@@ -4010,7 +4010,7 @@
 ],
 "lesson": "winch:9",
 "since": "0.2.80",
-"changed": "0.2.321",
+"changed": "0.2.607",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4182,7 +4182,7 @@
 ],
 "lesson": "drums:4",
 "since": "0.2.182",
-"changed": "0.2.288",
+"changed": "0.2.607",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4379,7 +4379,7 @@
 ],
 "lesson": "drums:5",
 "since": "0.2.85",
-"changed": "0.2.597",
+"changed": "0.2.607",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -5299,6 +5299,40 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Workshop weather"
+},
+{
+"id": "scene.maker_cranes",
+"title": "Workshop: an overhead crane that follows the hall – size, rail, colours; Lift and move",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_crane_add",
+"text": "",
+"prop": "",
+"guide": "maker-cranes",
+"tour": [
+"maker_crane"
+],
+"pccheck": [
+"maker.crane"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model an overhead crane with its runway to the hall's size and rig it to move"
+],
+"headline": false,
+"short": "Workshop cranes"
 },
 {
 "id": "scene.screens",
@@ -9247,7 +9281,7 @@
 "demo.kit"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.602",
 "changed": "",
 "workspaces": [
 "cnc",

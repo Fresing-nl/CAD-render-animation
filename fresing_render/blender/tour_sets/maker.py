@@ -1,14 +1,17 @@
 """Test tour set "maker": Your floor plan under the mill – its build and its stops.
 
 Task 0619 (one file per set, task 0585d3): the Surroundings maker's Plan step; task 0620e: the Workshop tab – the hall
-built from the plan's layers round the mill, seen from outside and inside; task 0621f: its looks close up at a corner.
+built from the plan's layers round the mill, seen from outside and inside; task 0621f: its looks close up at a corner;
+task 0623d: an overhead crane on a runway in the hall, its Lift and move played.
 ``order=`` puts the set and its stops at their place in the tour."""
 
 from __future__ import annotations
 
 import os
 
-from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
+from ..tour import ALL, Build, LOOK, MOTION, _animation, _check, _shot, _update, stop, tour_set
+
+CRANE_ANIM = "Crane: lift and move"      # task 0623d: the animation that plays the workshop crane's lead motion
 
 
 @tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.604",
@@ -38,6 +41,15 @@ def build_maker(b: Build):
     from .. import ui_maker_looks
     b.scene.camera = ui_maker_looks.corner_camera(b.scene)
     _shot(b, "@maker_workshop_looks")
+    # task 0623d: a crane by the hall's size, Lift and move from the roller door to over the mill, an animation of it
+    from .. import lead_motions, maker_cranes
+    r = maker_cranes.set_up_test(b.scene, folder)
+    b.scene.camera = maker_cranes.test_camera(b.scene, "Tour workshop crane")
+    shot = _shot(b, "@maker_crane")
+    a = _animation(b, CRANE_ANIM, shot.name)
+    lm = r["lead_motion"]
+    lead_motions.add_step(b.scene, a, lm, 0.0, 100.0, start=0.0, seconds=lm.seconds, label="Lift and move")
+    maker_cranes.show_test(b.scene, False)
     _workshop_shown(b.scene, False)              # the plan's stop (and the set's start) without the hall
 
 
@@ -51,11 +63,21 @@ def _workshop_shown(scene, on: bool) -> None:
 
 
 def _plan_only(scene):
+    _with_crane(scene, False)
     _workshop_shown(scene, False)
 
 
 def _with_workshop(scene):
+    _with_crane(scene, False)
     _workshop_shown(scene, True)
+
+
+def _with_crane(scene, on: bool = True):
+    """The crane shows on its own stop only (the hall's other stops are about the building)."""
+    from .. import maker_cranes
+    maker_cranes.show_test(scene, on)
+    if on:
+        _workshop_shown(scene, True)
 
 
 def _check_workshop(scene):
@@ -66,6 +88,30 @@ def _check_workshop(scene):
 def _check_ws_looks(scene):
     from .. import maker_workshop, ui_maker_looks
     return maker_workshop.check_test(scene) + "; " + ui_maker_looks.check_test(scene)
+
+
+def _check_maker_crane(scene):
+    from .. import maker_cranes, workshop_crane
+    a = scene.fresing.animations.get(CRANE_ANIM)
+    _check(a is not None and any(blk.kind == "LEAD" for blk in a.blocks),
+           f"no animation '{CRANE_ANIM}' with a Lead motion step")
+    root = next(iter(maker_cranes.roots(scene).values()), None)
+    _check(root is not None, "there is no crane in the workshop")
+    was, track = scene.frame_current, []
+    for f in (scene.frame_start, (scene.frame_start + scene.frame_end) // 2, scene.frame_end):
+        scene.frame_set(f)
+        _update()
+        track.append(workshop_crane.hook_point(scene, root))
+    _pick, place, _words = maker_cranes.lift_points(scene, "k1")
+    scene.frame_set(was)
+    _update()
+    _check((track[-1] - place).length < 0.02, f"at the last frame the hook is {(track[-1] - place).length:.2f} m from "
+                                              "its place over the mill")
+    _check(track[1].z > max(track[0].z, track[-1].z) + 1.0, "the hook does not travel high between door and mill")
+    p = maker_cranes.placed(scene)[0]
+    _check(p.made and not p.problems, "the crane does not fit in the hall")
+    return (f"{p.crane.capacity_t:g} t, {p.crane.girders} girders, span {p.crane.span:.2f} m, rail {p.crane.rail_z:.2f} "
+            f"m; the hook goes {(track[-1] - track[0]).length:.1f} m from the door to over the mill")
 
 
 def _check_maker(scene):
@@ -106,3 +152,13 @@ stop("maker_workshop_looks", LOOK, "maker", "The workshop's looks close up",
      "7 Building the Weather New · Used · Old. A look change rebuilds nothing: only the faces change.",
      where="Fresing > Surroundings maker… (Workshop, More, 2 Walls)", since="0.2.529", check=_check_ws_looks,
      setup=_with_workshop, models=ALL, order=298)
+
+stop("maker_crane", MOTION, "maker", "An overhead crane in your workshop",
+     "A yellow 10 t overhead crane with two girders runs along the hall on rails that stand on steel brackets on the "
+     "walls, as wide and as high as the hall lets it be; the lamps hang above it. Playing: the hook goes up at the "
+     "roller door, the bridge and the trolley take it to the mill, it comes down half a metre over the mill's top. "
+     "Open Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes: Add crane puts one in a room; pick it to "
+     "change its capacity, girders, rail height or colours; Lift and move makes this motion. Change the hall (step 3, "
+     "the eaves) and the crane follows.",
+     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="next", animation=CRANE_ANIM, at=1.0,
+     play=True, check=_check_maker_crane, setup=_with_crane, auto="clip", models=ALL, order=299)

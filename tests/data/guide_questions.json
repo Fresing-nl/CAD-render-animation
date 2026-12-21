@@ -123,6 +123,8 @@
  ["a roller door in the wall", ["workshop-doors"]],
  ["open the garage door in the animation", ["maker-doors"]],
  ["place the machine in the workshop", ["workshop-machine"]],
+ ["add an overhead crane to my workshop", ["maker-cranes"]],
+ ["crane runway rail height", ["maker-cranes", "overhead-crane"]],
  ["where is this part used", ["find-in"]],
  ["step sheets for the fitter", ["assembly-instructions"]],
  ["assembly instructions", ["assembly-instructions"]],
