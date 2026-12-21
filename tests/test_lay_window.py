@@ -118,7 +118,7 @@ def test_0715s_routes_mark_the_two_rows(scene, gone, marks, into, add):
     drop(scene, *gone)
     v = UW.view(scene)
     if not gone:
-        assert v["state"] == "ok" and not any(r[6] for r in v["rows"])
+        assert v["state"] == "tight" and not any(r[6] for r in v["rows"])
         return
     fault = W.check(scene, p).fault
     assert tuple(fault.rows) == marks
@@ -227,7 +227,7 @@ def test_the_list_of_a_made_cable_and_of_a_clicked_one(scene):
     want = WHOLE + [("SEA", "Into the sea")]
     assert W.shown(scene) == "Lay cable" and kinds(scene) == want
     v = UW.view(scene)
-    assert v["state"] == "ok" and not v["changed"] and "119.5 m" in v["lengths"]
+    assert v["state"] == "tight" and not v["changed"] and "119.5 m" in v["lengths"]
     assert v["rows"][0][5] and v["rows"][7][3].startswith("R 22")          # 0532d's pull and bend
     assert not O.lay_make.poll()                                 # it is as the list says
 
@@ -398,6 +398,19 @@ def test_the_windows_fields_are_the_lists_numbers(scene):
     assert W.shown(scene) == "Export" and kinds(scene) == WHOLE
 
 
+def test_a_warning_sign_when_it_bends_tighter_than_allowed(scene, monkeypatch):
+    """The owner, 21 Dec 2026: the tick only when nothing is under the smallest bend."""
+    p = W.plan(scene)
+    p.rows = W.find(scene, 0.12).rows
+    v = UW.view(scene)
+    assert v["state"] == "tight" and "tighter" in v["sentence"] and any(r[4] for r in v["rows"])
+    assert O.lay_make.poll()                                     # (a warning: the cable can still be made)
+    monkeypatch.setattr(W, "_min_bend", lambda *_a: 0.1)
+    W.touched(p)
+    v = UW.view(scene)
+    assert v["state"] == "ok" and "nothing in the way" in v["sentence"] and not any(r[4] for r in v["rows"])
+
+
 def test_the_boxes_read_in_one_go_leave_out_no_part(scene):
     """``paths._parts_near`` before ``cuts_into``'s own tests: every part whose box reaches the box asked for, in the
     scene's order (a part moved and turned by its assembly too)."""
@@ -441,6 +454,6 @@ def test_a_cable_read_from_the_cad_file_is_only_shown(scene):
     p = W.plan(scene)
     assert not p.drawn and [k for k, _n in kinds(scene)][1:] == [k for k, _n in WHOLE][1:]
     assert not O.lay_find.poll() and not O.lay_make.poll()
-    assert UW.view(scene)["state"] == "ok"
+    assert UW.view(scene)["state"] in ("ok", "tight")
     assert len(scene.fresing.joints) > 0 and joints.find(scene, item.joint) is not None
     assert len(scene.fresing.tracks) == 0 and tracks is not None

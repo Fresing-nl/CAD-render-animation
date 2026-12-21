@@ -288,7 +288,7 @@ wait_until("a click on Into the sea adds the sea as the last row", lambda: rows(
 def s_whole():
     v = page()
     S["total"] = W().check(bpy.context.scene).total
-    check("the whole line fits, its lengths beside each other", v["state"] == "ok" and "on the reel 228 m" in v["lengths"],
+    check("the whole line fits but bends too tight: a warning sign; its lengths beside each other", v["state"] == "tight" and "on the reel 228 m" in v["lengths"],
           v["sentence"] + " | " + v["lengths"])
     check("nothing of the project changed", len(bpy.context.scene.fresing.cables) == 0)
     redraw()
@@ -333,7 +333,7 @@ def s_second():
         with override(wins()[0]):
             bpy.ops.fresing.lay_find("EXEC_DEFAULT", True)
             bpy.ops.fresing.lay_sea("EXEC_DEFAULT", True)
-    check("the line fits again", page()["state"] == "ok" and len(rows()) == 8, str(rows()))
+    check("the line fits again", page()["state"] == "tight" and len(rows()) == 8, str(rows()))
     return 0.5
 
 

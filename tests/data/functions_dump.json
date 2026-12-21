@@ -1392,7 +1392,7 @@
 "panel.addon_guard"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.613",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -4102,6 +4102,34 @@
 ],
 "headline": false,
 "short": "Lay line"
+},
+{
+"id": "paths.lay_window",
+"title": "The Lay line window: name the stations in order, the cable follows",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "",
+"button": "fresing.lay_window",
+"text": "",
+"prop": "",
+"guide": "lay-window",
+"tour": [
+"lay_window"
+],
+"pccheck": [
+"motion.lay_window"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"find every station of the lay line, draw the cable over them in order and look for where it would run into the machine"
+],
+"headline": false,
+"short": "Lay line window"
 },
 {
 "id": "paths.grip",
@@ -7679,7 +7707,7 @@
 "web3d.multi_lift"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.611",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
