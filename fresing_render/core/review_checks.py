@@ -277,7 +277,7 @@ OUT_ROLES = ("telescope", "extension", "outrigger")   # where "out" in a name or
 ROLE_WAYS = {"luff": UP, "jib": UP, "knuckle": UP, "telescope": OUT, "extension": OUT, "outrigger": OUT,
              "hoist": DOWN, "jack": DOWN}          # the crane roles' own "+ = …" (props.FRJoint.role)
 _WORDS = ((UP, ("up", "lifts", "raise", "raises", "rises", "higher")),   # never "luff": it goes both ways
-          (DOWN, ("down", "lower", "lowers")),
+          (DOWN, ("down", "lowers")),          # never "lower": "the lower boom" names a place
           (OUT, ("out", "extend", "extends", "outwards")),
           (IN, ("in", "retract", "retracts", "inwards")))
 
@@ -286,7 +286,7 @@ def way_in_words(text: str) -> str:
     """What a name or a step's label promises about "+": 'Boom goes up' -> up, 'Trolley out' -> out. Two promises
     that disagree ('up and down') promise nothing."""
     t = (text or "").strip().lower()
-    words = [w.strip(".,:;()'\"!?") for w in t.replace("-", " ").replace("_", " ").replace("/", " ").split()]
+    words = [w.strip(".,:;()'\"!?") for w in t.replace("_", " ").replace("/", " ").split()]   # "set-up" is no "up"
     found = {way for way, keys in _WORDS if any(w in keys for w in words)}
     return found.pop() if len(found) == 1 else ""
 
@@ -592,11 +592,13 @@ def about(thing: dict, prefix: str = "c") -> str:
 
 # ---------------------------------------------------------------------------------------------- the mark's print
 
-PRINT_PARTS = ("axis", "limits", "follows", "parts", "places", "below", "values")
+PRINT_PARTS = ("axis", "limits", "follows", "parts", "places", "below", "values", "on")
 PART_WORDS = {"axis": "its axis or pivot changed", "limits": "its limits changed",
               "follows": "what it follows, or the ratio, changed", "parts": "the parts it moves changed",
               "places": "one of its parts was moved or replaced in the model",
-              "below": "what it sits on changed its axis", "values": "its values changed"}
+              "below": "what it sits on changed its axis", "values": "its values changed",
+              "on": "what it works on changed (the axis or limits of the joint it moves or follows, or a cylinder's "
+                    "stroke)"}
 
 
 def rounded(x, step: float = 1e-5):

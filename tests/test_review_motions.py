@@ -232,7 +232,7 @@ def test_two_motions_against_each_other(tmp_path):
     assert not says_of(scene, M.find_step(scene, "lead", "Boom up"), "against")
     lead_motions.add_row(scene, lm, "Boom")
     said = says_of(scene, M.find_step(scene, "lead", "Boom up"), "against")
-    assert said and "Two rows work against each other" in said[0], said
+    assert said and "Two rows of 'Boom up' work against each other" in said[0], said
     lm.rows.remove(len(lm.rows) - 1)
     joints.set_follows(scene, scene.fresing.joints["Trolley"], "Boom", ratio=500.0)
     M.settle(scene)
@@ -352,7 +352,9 @@ def test_a_mark_stands_and_falls_off_by_itself(tmp_path):
     old = boom.rot_max
     boom.rot_max = rad(30)
     m = fell("Boom", "its limits changed")
-    assert m["Trolley"][0] == "stands" and m["Luffing cylinder"][0] == "stands"
+    assert m["Trolley"][0] == "stands"
+    # the cylinder's rod is checked over the boom's limits: its mark falls with them (breaker finding 15)
+    assert m["Luffing cylinder"][0] == "fell" and "what it works on changed" in m["Luffing cylinder"][1]
     boom.rot_max = old
     assert _all_stand(_marks(scene, store))                # exactly as it was when checked: the mark is back
     joints.flip(scene, scene.fresing.joints["Boom"])
