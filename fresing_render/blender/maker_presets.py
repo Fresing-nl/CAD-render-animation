@@ -6,7 +6,7 @@
 * ``use(scene, saved, how, where)`` – a saved one, a built-in hall or another project's workshop into this project:
   ``how`` = "replace" (the workshop there goes) or "add" (merged into it, ids renamed, corners within 5 cm joined);
   ``where`` = "model" (its biggest room's middle under the models' middle – only the WORKSHOP moves, never the
-  machine: 0468) or "own" (its own coordinates – a company's real hall where the machines are placed by hand). It
+  machine: 0468), "beside" (with "add": to the right of the one there, 0625b) or "own" (its own coordinates – a company's real hall where the machines are placed by hand). It
   pushes no undo step of its own: the button that calls it is the one step (a text property + new objects, as every
   maker change).
 * ``presets()`` – the four built-in halls, then every ``.frsurr`` of the Surroundings folders with its level badge.
@@ -220,7 +220,7 @@ def use(scene, saved: P.Saved | W.Workshop, how: str = "replace", where: str = "
     """Put a saved workshop (or a plain one: a built-in hall) into the project. Returns the line to show."""
     t0 = time.perf_counter()
     ws = saved.workshop if isinstance(saved, P.Saved) else saved
-    ws = W.from_data(W.to_data(ws))                     # (never the caller's: it may be used again)
+    ws = P._copy(ws)                                    # (never the caller's: it may be used again)
     move = (0.0, 0.0, 0.0)
     if where == "model":
         mid = models_middle(scene)
@@ -230,6 +230,8 @@ def use(scene, saved: P.Saved | W.Workshop, how: str = "replace", where: str = "
             move = (mid[0] - a[0], mid[1] - a[1], 0.0)
     notes = []
     adding = how == "add" and MW.get(scene) is not None
+    if where == "beside" and adding:                    # task 0625b: to the right of the workshop there
+        ws = P.placed(ws, to=P.beside(MW.get(scene), ws), about=(0.0, 0.0))
     if adding:
         ws, _ren = P.merge(MW.get(scene), ws, tag="b")
         stops = [p for p in W.check(ws) if p.stops]

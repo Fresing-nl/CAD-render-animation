@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import bpy
 from bpy.app.handlers import persistent
-from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty, StringProperty
 
 from . import units_fields as UF
 from ..core import surroundings as S
 from ..core import workshop as W
 from . import maker_workshop as MW
+from . import ops_maker_presets as OMP
 
 SAID: dict = {"line": "", "text": ""}   # the line under the button (the panel stays still: its row is always there)
 #                                         and the workshop's stored text it was said for (task 0700: shown only while
@@ -25,10 +26,16 @@ SAID: dict = {"line": "", "text": ""}   # the line under the button (the panel s
 
 START = [("RECT", "A rectangle", "A one-room workshop with the width, depth and eaves you give"),
          ("PLAN", "My plan", "Draw the walls over your floor plan (More: step 2 Walls)"),
-         ("PRESET", "A preset", "Ready-made workshops – they come with a later update")]
+         ("PRESET", "A preset", "A ready-made hall sized round the machine, or a workshop you, your department or "
+                                "your company saved")]
 ROOFS = [("pitched", "Pitched", "Two slopes with a ridge"), ("flat", "Flat", "A flat roof with a parapet"),
          ("mono", "One slope", "One sloping roof")]
 MAX_DOORS = 8
+
+
+def _hall(i: int) -> dict:
+    """Task 0625b: a ready-made hall's width / depth / eaves – the number the machine gives until one is typed."""
+    return {"get": lambda self: OMP.size_of(self)[i], "set": lambda self, v: OMP.set_size(self, i, v)}
 
 
 class FRMakerSimple(bpy.types.PropertyGroup):
@@ -51,6 +58,28 @@ class FRMakerSimple(bpy.types.PropertyGroup):
                         description="An overhead crane on a runway along the hall, made with the workshop. Its size "
                                     "follows the hall: 5 t with one girder up to 12 m span, else 10 t with two – "
                                     "change it in More, step 6 Cranes")
+    # ---- task 0625b: Start from A preset (ops_maker_presets.py) and More's Replace / Add ----
+    preset: StringProperty(name="Workshop", default="builtin:FACTORY",
+                           description="The picked ready-made hall or saved workshop")
+    hall_auto: BoolProperty(name="Size by the machine", default=True,
+                            description="The hall is as big as the machine needs. Type a width, depth or eaves above "
+                                        "to choose it yourself; tick this to go back")
+    hall_own: FloatVectorProperty(size=3, default=(36.0, 24.0, 7.0), options={"HIDDEN"},
+                                  description="The width, depth and eaves typed for a ready-made hall")
+    hall_width: FloatProperty(name="Width", min=8.0, max=500.0, precision=2, subtype="DISTANCE", unit="LENGTH",
+                              description="The hall's length along the front (x). It follows the machine until you "
+                                          "type one", **_hall(0))
+    hall_depth: FloatProperty(name="Depth", min=8.0, max=500.0, precision=2, subtype="DISTANCE", unit="LENGTH",
+                              description="The hall's length from front to back (y). It follows the machine until you "
+                                          "type one", **_hall(1))
+    hall_eaves: FloatProperty(name="Eaves", min=4.0, max=40.0, precision=2, subtype="DISTANCE", unit="LENGTH",
+                              description="The height of the hall's walls under the roof. It follows the machine "
+                                          "until you type one", **_hall(2))
+    hall_crane: BoolProperty(name="Overhead crane", default=False,
+                             description="An overhead crane on a runway along the hall, sized by the hall. On for the "
+                                         "CNC and the assembly hall; change it in More, step 6 Cranes")
+    how: EnumProperty(name="The workshop here", default="REPLACE", items=OMP.HOW,
+                      description="What Use a saved workshop does with the workshop this project has")
 
 
 def register_props() -> None:
@@ -246,8 +275,8 @@ def _round_the_model(scene, ws, width: float, depth: float) -> None:
 
 
 class FRESING_OT_ws_make(bpy.types.Operator):
-    """Makes the workshop from the numbers above: four walls, the roof, the floor, columns and lamps that go with its
-    size, and the doors. It replaces the workshop you have. Ctrl+Z takes it away again"""
+    """Makes the workshop from the numbers above (or the preset picked): four walls, the roof, the floor, columns and
+    lamps that go with its size, and the doors. It replaces the workshop you have. Ctrl+Z takes it away again"""
 
     bl_idname = "fresing.ws_make"
     bl_label = "Make the workshop"
@@ -255,14 +284,18 @@ class FRESING_OT_ws_make(bpy.types.Operator):
 
     def execute(self, context):
         f = form(context)
+        said = ""
         try:
-            line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors, f.crane)
-        except W.WorkshopError as exc:
+            if f.start == "PRESET":                        # task 0625b: a ready-made hall or a saved workshop
+                said, line = OMP.make(context.scene, f)
+            else:
+                line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors, f.crane)
+        except (W.WorkshopError, OMP.P.PresetError, OSError) as exc:
             SAID["line"] = " ".join(str(exc).split())
             SAID["text"] = MW.state(context.scene).workshop
             self.report({"ERROR"}, SAID["line"])
             return {"CANCELLED"}
-        SAID.update(line=line, text=MW.state(context.scene).workshop)
+        SAID.update(line=said or line, text=MW.state(context.scene).workshop)
         self.report({"INFO"}, line)
         from . import maker_window
         if maker_window.window() is not None:
@@ -289,7 +322,7 @@ def draw(layout, context) -> None:
     if f.start == "PLAN":
         _hint(col, context, "Draw the walls over your floor plan: switch to More, step 2 Walls.")
     elif f.start == "PRESET":
-        _hint(col, context, "Ready-made workshops come with a later update.")
+        OMP.draw_simple(col, context, f)
     else:
         c = col.column(align=True)
         UF.prop(c, f, "width")
@@ -306,7 +339,8 @@ def draw(layout, context) -> None:
     # one line that is always there: the panel stays still
     have = MW.has_workshop(scene)
     said = SAID["line"] if SAID["text"] == MW.state(scene).workshop else ""
-    col.label(text=said or ("A workshop stands in the scene." if have else "No workshop yet."),
+    stands = "Make replaces the workshop you have." if f.start == "PRESET" else "A workshop stands in the scene."
+    col.label(text=said or (stands if have else "No workshop yet."),
               icon="INFO" if said else "NONE")
     col.separator()
     row = col.row(align=True)
@@ -320,7 +354,7 @@ def draw(layout, context) -> None:
 
 
 # task 0536d: the building's sizes in the user's Distances unit, the roof's pitch in his angle unit
-UF.twins(FRMakerSimple, "distance", None, "width", "depth", "eaves")
+UF.twins(FRMakerSimple, "distance", None, "width", "depth", "eaves", "hall_width", "hall_depth", "hall_eaves")
 UF.twin(FRMakerSimple, "pitch", "angle", "°")
 
 CLASSES = (FRMakerSimple, FRESING_OT_ws_make)

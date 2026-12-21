@@ -286,6 +286,7 @@
 "looks.picker",
 "looks.scheme_from_ral",
 "looks.schemes",
+"looks.words",
 "make.instructions",
 "make.parts_list",
 "motion.lead_motions",
@@ -398,6 +399,7 @@
 "looks.light_look",
 "looks.materials",
 "looks.picker",
+"looks.words",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -721,6 +723,7 @@
 "looks.weld_list",
 "looks.weld_symbols",
 "looks.welds",
+"looks.words",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -1381,6 +1384,28 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Client PIN"
+},
+{
+"id": "panel.addon_guard",
+"title": "A code add-on on: a warning at start, and the Client view stays off",
+"family": "panel",
+"panel": "FRESING_PT_workspace",
+"fold": "",
+"button": "fresing.workspace_pick",
+"text": "",
+"prop": "",
+"guide": "client-addons",
+"tour": [],
+"pccheck": [
+"panel.addon_guard"
+],
+"lesson": "",
+"since": "0.2.613",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Add-on warning"
 },
 {
 "id": "panel.essentials",
@@ -2898,6 +2923,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "looks.words",
+"title": "Describe the looks: type which part gets which colour or material, in English, Dutch or German",
+"family": "looks",
+"panel": "FRESING_PT_looks",
+"fold": "",
+"button": "fresing.looks_words_apply",
+"text": "",
+"prop": "",
+"guide": "looks-words",
+"tour": [
+"look_words"
+],
+"pccheck": [
+"looks.words"
+],
+"lesson": "",
+"since": "0.2.614",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Looks from words"
 },
 {
 "id": "looks.faces",
@@ -7667,11 +7716,35 @@
 ],
 "lesson": "",
 "since": "0.2.575",
-"changed": "",
+"changed": "0.2.610",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Web 3D lift"
+},
+{
+"id": "web.hoist_rope",
+"title": "Web 3D page: a crane's hoist rope in its falls – it follows the sliders, the animation and the Film",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "fresing.web3d_export",
+"text": "",
+"prop": "",
+"guide": "web3d-hoist-rope",
+"tour": [
+"multi_lift_page"
+],
+"pccheck": [
+"web3d.multi_lift"
+],
+"lesson": "",
+"since": "0.2.611",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Page hoist rope"
 },
 {
 "id": "web.exploded_views",
