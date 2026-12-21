@@ -281,6 +281,7 @@
   "tests/test_lead_motions_core.py": 0.1,
   "tests/test_lifting_rigging.py": 70.2,
   "tests/test_locations.py": 0.7,
+  "tests/test_local_run.py": 5.0,
   "tests/test_mesh_update_changed_group.py": 24.3,
   "tests/test_quiet.py": 0.4,
   "tests/test_settings_blender.py": 0.8,
