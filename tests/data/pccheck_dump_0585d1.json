@@ -3635,13 +3635,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the cable, one Ctrl+Z takes it away",
+   "what": "The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the cable, one Ctrl+Z takes it away. Task 0787: six support rollers all called SUPPORT.ASM under a carousel, at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "place_use_setup_on",
-   "code": "747daecafd7f2122"
+   "code": "f44732d82f9b4168"
   },
   {
    "id": "place.from_project",
@@ -4030,7 +4030,7 @@
   {
    "id": "app.lesson_drums",
    "title": "Lesson Drums and carousels in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4046,7 +4046,7 @@
   {
    "id": "app.lesson_tensioner",
    "title": "Lesson Tensioners in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4078,7 +4078,7 @@
   {
    "id": "app.lesson_into_sea",
    "title": "Lesson Cable into the sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4094,7 +4094,7 @@
   {
    "id": "app.lesson_ship_at_sea",
    "title": "Lesson The ship at sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
