@@ -13619,6 +13619,7 @@
     "blender/copy.py",
     "blender/joints.py",
     "blender/paths.py",
+    "blender/same_setup.py",
     "blender/setup_crane.py"
    ],
    "kind": "derived"
@@ -16358,6 +16359,13 @@
    ],
    "kind": "choice"
   },
+  "fr_queue_films": {
+   "files": [
+    "blender/queue.py"
+   ],
+   "kind": "derived",
+   "why": "task 0769: a demo kit's films, handed to this PC's render queue once at open; made again with the kit"
+  },
   "fr_queue_only": {
    "files": [
     "blender/props.py",
@@ -17402,6 +17410,7 @@
    "files": [
     "blender/copy.py",
     "blender/joints.py",
+    "blender/same_setup.py",
     "blender/tracks.py"
    ],
    "kind": "derived"

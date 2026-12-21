@@ -6,7 +6,7 @@
   "app_max": "",
   "stage_module": "fr_test_kit.stages",
   "maker": "fr_test_kit.make",
-  "stages": ["box", "finish"],
-  "uses": ["blender.demo.Demo", "blender.demo.stage", "blender.demo.finish", "blender.joints.create",
+  "stages": ["box", "finish", "films"],
+  "uses": ["blender.demo.Demo", "blender.demo.stage", "blender.demo.finish", "blender.demo.queue_films", "blender.joints.create",
            "demo_model.geom.write_step"]
 }

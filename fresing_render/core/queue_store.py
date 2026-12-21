@@ -473,6 +473,27 @@ def move_in(data: dict, rows: list[dict], project: str, name: str) -> int:
     return n
 
 
+def hand_in(data: dict, rows: list[dict]) -> int:
+    """A demo kit's films into the PC's queue (task 0769): each job once – a job id handed in before is never added again
+    (opening the project twice adds nothing), and a kit's films of the same project still waiting from an earlier make
+    give way to the new ones (the project was made again). ``rows`` carry ``handed`` (the kit) and ``project``.
+    Returns how many came in."""
+    ids = {r.get("id") for r in rows}
+    made = {(r.get("handed", ""), project_key(r.get("project", ""))) for r in rows}
+    data["jobs"] = [j for j in data["jobs"]
+                    if not (j.get("handed") and j.get("status") == "WAITING" and j["id"] not in ids
+                            and (j.get("handed"), project_key(j.get("project", ""))) in made)]
+    n = 0
+    for row in rows:
+        jid = row.get("id")
+        if not jid or jid in data["moved"] or find(data, jid) is not None:
+            continue
+        add(data, dict(row))
+        data["moved"].append(jid)
+        n += 1
+    return n
+
+
 def rekey(data: dict, old: str, new: str, name: str) -> int:
     """A project saved under a file name for the first time, or under another one (Save As): its jobs follow it."""
     n = 0
@@ -533,3 +554,12 @@ def memory_words(need_mb: float, free_mb: float | None) -> str:
 def moved_in_words(n: int) -> str:
     jobs = "1 render job" if n == 1 else f"{n} render jobs"
     return f"{jobs} of this project moved into the PC's one render queue (7 Render queue)"
+
+
+def films_in_words(n: int) -> str:
+    """Task 0769: what a demo kit's films handed to the PC's queue say."""
+    from .words import plural
+    return (f"{plural(n, 'film')} of the demo {'is' if n == 1 else 'are'} waiting in the render queue: "
+            "7 Render queue > Start queue renders "
+            f"{'it' if n == 1 else 'them'}, as any job")
+

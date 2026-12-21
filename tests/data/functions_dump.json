@@ -2521,7 +2521,7 @@
 "place.use_setup_on"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.601",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -4035,7 +4035,7 @@
 ],
 "lesson": "winch:4",
 "since": "0.2.180",
-"changed": "0.2.596",
+"changed": "0.2.600",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4093,7 +4093,7 @@
 ],
 "lesson": "lay:5",
 "since": "0.2.477",
-"changed": "",
+"changed": "0.2.600",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -9219,6 +9219,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "help.demo_kit_films",
+"title": "Demo kits: the kit's films wait in this PC's render queue after Make",
+"family": "help",
+"panel": "TOPBAR_MT_help",
+"fold": "",
+"button": "fresing.demo_project",
+"text": "",
+"prop": "",
+"guide": "kit-films",
+"tour": [],
+"pccheck": [
+"demo.kit"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Kit films queued"
 },
 {
 "id": "help.start_here",
