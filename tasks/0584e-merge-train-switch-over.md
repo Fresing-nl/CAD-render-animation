@@ -79,7 +79,7 @@ full run is green, push your report to your branch, queue for the merge train an
 
 ## Report (filled in by the chat that did the task)
 
-**Done 15 Dec 2026 – no version (the merge train lands it).** Branch `task/0584e-train-switch-over`.
+**Done 21 Dec 2026 – no version, landed by the claim path (main efb5b4e).** Branch `task/0584e-train-switch-over`.
 
 **What changed**
 - **M1 – report first, then queue.** CLAUDE.md §2 step 2 – 4: the report push to your own branch, then
@@ -157,3 +157,34 @@ makes the train come soon is now an event: the end of **any** branch's Tests run
 - **Then:** one `[full run]`, land it. About 18 tasks run now and most have read the claim path: prove once more that both ways work side by side, and do not let the train wait for
   hours behind `tasks/QUEUE.md` without saying so in `--queued`. Land this branch by the claim path if the train would wait behind other tasks.
 - **At the end** give the owner the line for sessions that were open before the switch, as in your report.
+
+## Lead's addition – done (21 Dec 2026)
+
+- **Main merged in** (6 days): only `CLAUDE.md` conflicted – one line of §8 (this branch's wrong "the timer runs as the
+  account that last changed it" lesson against 0745b's speed-check text): `main`'s text kept, the wrong lesson dropped.
+  `main`'s "Saving usage" Round 2, the start-sentence rule and 0752's width paragraphs are in as they are on `main`.
+  `ci_precheck.py` / `test_ci_tools.py` merged cleanly; their tests and the train's re-run: 299 passed locally
+  (`test_merge_train*.py`, `test_ci_tools.py`, `test_claim_queue.py`, `test_stamps.py`, `test_merge_driver.py`).
+- **The wake-up that comes often:** `merge-train.yml` `workflow_run` has no `branches:` filter any more – the end of ANY
+  branch's Tests run starts a step (a step with nothing to do reads `tasks/TRAIN.md` and ends; no GitHub ask). Measured 20 – 21 Dec
+  21:00 UTC: 36 Tests runs ended in 24 h, half of them within 6.7 min of the one before, 90 % within 18 min (the
+  longest gap 3.6 h, at night). The push trigger on `tasks/TRAIN.md` stays (a queue line wakes it at
+  once; it has never fired yet only because nobody has queued – `tasks/TRAIN.md` was never written on `main`), the timer
+  stays as a last net. Test `test_the_train_wakes_at_the_end_of_any_branchs_tests_run` (failed on `main`'s file).
+- **The train never waits unsaid:** `--queued` reads `tasks/MERGING.md` and `tasks/QUEUE.md` too and, when tasks wait for
+  the train but cannot go, says **"THE TRAIN WAITS: the version claim is held by task … (claimed …, N min ago)"** or
+  **"… N task(s) of the claim path wait in tasks/QUEUE.md (task … first, queued …, h min ago)"** – no line once a queue
+  line goes stale (30 min). Three tests. Both ways side by side were already held by the tests of 0584d / 0584e (the step
+  waits for a held claim and for a live queue line; a start is refused when a session queues during the build; a queue
+  line written during a landing is kept) – all green again after the merge.
+- **CLAUDE.md:** §2 step 5 (when the train wakes, the timer's real rate), the lead's paragraph ("THE TRAIN WAITS", how
+  to start a step by hand: Actions → Merge train → Run workflow → untick "Dry run"; or the `gh api` line), §8 a lesson
+  "GitHub's `schedule` is no clock". Workflow comments corrected.
+- **Runs (21 Dec):** `[full run]` 50890206799 on 7afc1df (merge of `main`): one red piece, the known flaky real-app
+  `switch` ("the pill is drawn", 21/23); "re-run failed jobs" green (11.2 + 5.5 min, 161 jobs). **Landed by the claim
+  path** (task 0787 and several others waited in `tasks/QUEUE.md`, so the train would have waited behind them): queued
+  21:59, claimed 22:02 ("no version"), `stamps.py --land` → catch-up run on bbec083 green (12.3 min, 60 jobs); `main` had
+  moved by queue lines and 0613b's report only – merged once more, `main` fast-forwarded to efb5b4e, the claim given back.
+  Both ways side by side, seen live: the train's `--queued` said "Nothing waits for the train" the whole time.
+- **Model · effort:** Opus · High (the brief's). Right for the train code and its review; the lead's addition alone
+  (a workflow line, `--queued`, texts) would have done at Medium.
