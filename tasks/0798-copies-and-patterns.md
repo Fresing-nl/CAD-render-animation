@@ -1,6 +1,6 @@
 # 0798 – Copies in a row, a grid, a circle or along a line
 
-**Who:** worker · **Model:** Opus · effort Medium (on 0293's copy code) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium (on 0293's copy code) · **Status:** running · **Branch:** claude/optimistic-cerf-ptulso
 **Started by:** lead, 22 Dec 2026 (owner: "maybe the possibility to easily copy and pattern objects / machines across the project")
 **Area:** new `core/pattern.py` (no Blender), `blender/pattern.py`, `ops_pattern.py`, `ui_pattern.py`; `blender/copy.py` (calls only, a batch way in); one row in `ui_place.py` and the right-click menu; additive: `props.py`, `core/places.py`, functions, tour, PC check, guide
 **Not:** dragging over the ground (0797 owns `place.py` / `ops_place.py`); plants and rocks (0628's scatter); "Use this set-up on…" (0769)
