@@ -1,6 +1,6 @@
 # 0774 – The helper's tool layer (0593 A1 in 0749's shape, from 0750's tool list v2)
 
-**Who:** worker · **Status:** running · **Branch:** `claude/focused-bardeen-et1uxq`
+**Who:** worker · **Status:** done 21 Dec · **Branch:** `claude/focused-bardeen-et1uxq`
 **Started by:** lead, 21 Dec 2026 (owner's AI and review picks, `tasks/ai_review_picks/PICKS.md`: 1, 2, 7, 8)
 · **Model:** Opus · effort Medium
 **Area:** new `core/helper_tools.py`, new `tests/test_helper_tools.py`, new `tests/data/helper/` (the requests and the
@@ -50,7 +50,7 @@ never changes the project itself. Pure Python, tested without Blender and withou
 - [x] `core/helper_tools.py` with tool list v2 + 0749's tools, the gate, the proposal hand-over; no `bpy` import
 - [x] the 30 recorded requests pass; a test per refusal (No AI, Text only + picture tool, Client view + changing tool)
 - [x] `tasks/0774/TOOLS.md`
-- [ ] merged after a green run (lane run is enough – no app files change; say so); report below filled in, with the
+- [x] merged after a green run (lane run is enough – no app files change; say so); report below filled in, with the
       model and effort used and whether that was right
 
 ## Not in this task
@@ -109,3 +109,7 @@ Subagents: none (no Windows code, no saved data; the second AI's review after th
 **Open for 0780 / 0781:** the real `Project` (`try_joint` with a left-behind rule relative to the move and `off_rail`
 from the rail; `cylinder_stroke`; the guide / function / PC-check readers), the real sink (cards in the review list),
 the 60-s wait at the link, and logging real calls to replace the reconstructed ones.
+
+**Runs:** 2 lane runs, both green (50885121140 the code, 50887742708 after the land step's merge of `main`); no
+`[full run]` (no app file changes – only a new `core/` module, its tests and a colour-inventory row). Merged to `main`
+21 Dec at 0bb77e5cb (fast-forward, no version: a no-version claim); `main`'s full run 50889928246 green (161 jobs, 14.2 min).
