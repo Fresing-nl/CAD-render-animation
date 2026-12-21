@@ -851,10 +851,17 @@ def _draw_mechanism(context, layout, scene, mech) -> None:
         row.prop(mech, "height", text="Height")
         row = box.row(align=True)
         row.enabled = not j.follows
-        for t, text in (("LOW", "Lowest"), ("CAD", "CAD"), ("HIGH", "Highest")):
-            row.operator("fresing.mechanism_height", text=text).target = t
-        lo, hi = linkages.height_range(scene, mech)
-        wrap(box, context, f"Height {_mm(lo)} … {_mm(hi)} (pin to pin, within the drive joint's limits)", inset=12)
+        if linkages.has_ends(scene, mech):
+            for t, text in (("LOW", "Lowest"), ("CAD", "CAD"), ("HIGH", "Highest")):
+                row.operator("fresing.mechanism_height", text=text).target = t
+            lo, hi = linkages.height_range(scene, mech)
+            wrap(box, context, f"Height {_mm(lo)} … {_mm(hi)} (pin to pin, within the drive joint's limits)", inset=12)
+        else:                       # task 0767 (0757 point 1): open slots – no ends found; the same two rows
+            row.operator("fresing.mechanism_height", text="CAD").target = "CAD"
+            op = row.operator("fresing.mechanism_drive_joint", text="Type the limits", icon="DRIVER_DISTANCE")
+            op.limits = True
+            wrap(box, context, "No lowest or highest found (the rollers run in open slots?): type the drive "
+                               "joint's limits", icon="INFO", inset=12)
         gap(box, size=0.5)
     row = box.row(align=True)
     _value_row(row, j, "Drive angle" if j.kind == "ROTATE" else "Drive")
@@ -1049,12 +1056,13 @@ def _secs(t: float) -> str:
 
 def _time_row(col, by_rule: bool, alert: bool = False):
     """Task 0480b: one row "Starts [After above] [2.00]" – the rule, then the time; the time is greyed when the rule
-    sets it (it shows the worked-out number). Returns (row for the rule, row for the time)."""
+    sets it (it shows the worked-out number; task 0767: a time typed there switches the rule to At a time / Own time).
+    Returns (row for the rule, row for the time)."""
     row = col.row(align=True)
     row.alert = alert
     rule = row.row(align=True)
     sub = row.row(align=True)
-    sub.enabled = not by_rule
+    sub.active = not by_rule                   # task 0767: greyed, yet a time typed there switches the rule
     sub.ui_units_x = 2.6                       # (the rule's words get the rest of the width)
     return rule, sub
 
@@ -1181,7 +1189,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
             problem = animation.time_problem(a, b)
             rule, time = _time_row(col, by_start)
             rule.prop(b, "start_rule", text="Starts")
-            time.prop(b, "start", text="")
+            time.prop(b, "start_typed", text="")
             length = kind.length if kind is not None else step_kinds.LASTS
             if length == step_kinds.PROGRAM:
                 pass                                # its length follows from the program (shown above)
@@ -1190,7 +1198,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
             elif not animation.is_instant(b):
                 rule, time = _time_row(col, by_length, alert=bool(problem))
                 rule.prop(b, "length_rule", text="Lasts")
-                time.prop(b, "duration", text="")
+                time.prop(b, "duration_typed", text="")
                 if kind is not None and kind.draw_motion is not None:
                     kind.draw_motion(col, b)        # (a camera's path ticks and blend, a motor's ramp)
                 else:
@@ -1343,7 +1351,8 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _has_model(context)
+        from . import surroundings_first as SF        # task 0746
+        return SF.has(context.scene, SF.ANYTHING)
 
     def draw_header(self, context):
         self.layout.label(icon="SEQUENCE")
@@ -1465,8 +1474,8 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
 
 
 
-class FRESING_MT_block_add(bpy.types.Menu):
-    """The + of 6 Animation's steps: every kind of step, then the ready-made groups (task 0480e)."""
+class FRESING_MT_block_add(bpy.types.Menu):  # task 0480e; its docstring is the tooltip (task 0766: no task number)
+    """Adds a step to the animation: pick its kind, or a ready-made group of steps (apart, explode, turn, fly)."""
 
     bl_label = "Add step"
     bl_idname = "FRESING_MT_block_add"
@@ -1483,8 +1492,8 @@ class FRESING_MT_block_add(bpy.types.Menu):
         layout.operator("fresing.anim_ready", text=P.TITLES[P.FLY], icon="VIEW_CAMERA").preset = P.FLY
 
 
-class FRESING_MT_ready_explode(bpy.types.Menu):
-    """Explode · hold · back (task 0480e): the project's exploded views, or one made now."""
+class FRESING_MT_ready_explode(bpy.types.Menu):  # task 0480e
+    """Explode · hold · back: pick one of the project's exploded views, or make one now."""
 
     bl_label = "Explode · hold · back"
     bl_idname = "FRESING_MT_ready_explode"

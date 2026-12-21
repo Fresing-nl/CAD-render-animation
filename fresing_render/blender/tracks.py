@@ -218,13 +218,14 @@ def wheel_round(ob) -> bool:
     """Task 0453 (row 13): is the part round all the way about its wheel axis (as cables use ``is_round``)? A click
     through a pulley's hole lands on the plate behind it: it has a round face (the hole) but is no wheel, so
     Add track refuses it with a plain reason."""
-    from ..core import paths as P
-    from . import flex
+    from . import round_parts
     ax = wheel_axis(ob)
     if ax is None:
         return False
-    verts, tris = flex._mesh_arrays(ob.data)
-    return bool(P.is_round(verts, ax[0], ax[1], tris))
+    e = round_parts.of(ob.data)                     # task 0761: kept per mesh (the same axis, moved along itself)
+    k = int(np.argmin(np.linalg.norm(e.d - ax[1], axis=1) + np.linalg.norm(np.cross(e.axes[:, :3] - ax[0], ax[1]),
+                                                                        axis=1)))
+    return bool(e.full[k])
 
 
 def link_hinges(ob, normal=None):

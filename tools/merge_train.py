@@ -1398,7 +1398,44 @@ def task_for_branch(env, branch: str) -> str:
     return known.get(branch) or env.cs.task_of_branch(branch) or (m.group(0) if m else branch)
 
 
-def describe_train(text: str) -> list[str]:
+def train_waits(state: dict, merging: str, queue_text: str, now=None) -> str:
+    """Task 0584e (lead's addition): why the next train cannot start, read from main's files alone (no GitHub ask):
+    a version claim held (by a session of the claim path, or a train claim with no train), or tasks of the claim path
+    still waiting in tasks/QUEUE.md (lines renewed within ci_status.QUEUE_STALE_MIN). '' = nothing holds it back, or no
+    task waits for the train. ``--queued`` shows it, so the train never waits for hours without saying so."""
+    if state["train"] or not state["waiting"]:
+        return ""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import datetime as dt
+    import ci_status as cs
+    now = now or dt.datetime.now(dt.timezone.utc)
+
+    def since(when):
+        t = cs.claim_time(when, now)
+        if t is None:
+            return when
+        mins = int((now - t).total_seconds() // 60)
+        return f"{when}, {mins // 60} h {mins % 60:02d} min ago" if mins >= 60 else f"{when}, {mins} min ago"
+
+    held = []
+    for _line, c, _ in cs.claim_blocks(merging or ""):
+        if c.get("unreadable"):
+            held.append(f"an unreadable claim line («{c['unreadable']}»)")
+        else:
+            held.append(f"task {c['task']} ({c['branch']}, {c['version']}, claimed {since(c['when'])})")
+    if held:
+        return ("THE TRAIN WAITS: the version claim is held by " + "; ".join(held) + " – the claim path goes first; "
+                "a claim quiet for 45 min, or whose task merged, is freed by the next train step.")
+    waiting = [e for e in cs.read_queue(queue_text or "") if not cs.entry_gone(e, now)]
+    if waiting:
+        first = waiting[0]
+        return (f"THE TRAIN WAITS: {len(waiting)} task(s) of the claim path wait in {cs.QUEUE} (task {first['task']} "
+                f"first, queued {since(first['when'])}, seen {first['seen']}) – they go first; a line not renewed for "
+                f"{cs.QUEUE_STALE_MIN} min stops counting.")
+    return ""
+
+
+def describe_train(text: str, merging: str = "", queue_text: str = "", now=None) -> list[str]:
     st = read_train(text)
     out = []
     if st["train"]:
@@ -1410,6 +1447,10 @@ def describe_train(text: str) -> list[str]:
                    "fix goes in by the claim path; the train starts again when main's run is green.")
     if st["hold"]:
         out.append(f"The next train takes at most {st['hold']} (a red train named no task).")
+    if not st["main_red"]:
+        why = train_waits(st, merging, queue_text, now)
+        if why:
+            out.append(why)
     out.append(f"Waiting ({len(st['waiting'])}):" if st["waiting"] else "Nothing waits for the train.")
     for i, e in enumerate(st["waiting"], 1):
         out.append(f"  {i}. task {e['task']} · {e['branch']} · {e['sha'][:7]} · run {e['run']} · queued {e['when']}"
@@ -1447,7 +1488,8 @@ def main(argv=None) -> int:
         return 0
     if a.queued:
         git("fetch", "-q", "origin", "main:refs/remotes/origin/main", check=False)
-        print("\n".join(describe_train(git("show", f"origin/main:{TRAIN}", check=False).stdout)))
+        show = lambda f: git("show", f"origin/main:{f}", check=False).stdout
+        print("\n".join(describe_train(show(TRAIN), show(MERGING), show("tasks/QUEUE.md"))))
         return 0
     if a.queue:
         sys.path.insert(0, os.path.join(ROOT, "tools"))

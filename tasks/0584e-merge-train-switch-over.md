@@ -91,7 +91,7 @@ full run is green, push your report to your branch, queue for the merge train an
   (`Env.run_among`). Red → its failed jobs re-run once; still red → no new train, ONE line under "Left the train" and a
   `main red: run … · since …` line in `tasks/TRAIN.md` (`--queued` says "NO NEW TRAIN … the fix goes in by the claim
   path"); the mark stays until `main` has a run again and it is green ("main green again"). A train already riding
-  finishes. The workflow now also wakes at the end of `main`'s own run (`workflow_run` branches `train/**`, `main`).
+  finishes. The workflow now also wakes at the end of `main`'s own run (21 Dec: of any branch's run).
   The claim path stays open for the fix (the train only reads `tasks/MERGING.md` / `QUEUE.md` as before).
 - **M3 – the rest of CLAUDE.md** (one commit range with the code): the 0584c bullet, `[full run]` basis, "One merge at a
   time" (now "the merge train", steps 1 – 6, with the sentence "A brief that still says `--claim --when-free` /
@@ -130,17 +130,12 @@ A dry with this branch + `claude/task-0628b-plants-rocks-setoof` (run 4964630764
 0584d's `_merge` tried to commit the half-merged tree. The branch's code builds the same pair locally right: 0584e on
 the train, 0628b "a conflict with main in …" (sent back). It is in force once this branch lands.
 
-**M5 – the 15-minute timer:** **not seen yet – it has never run in this repository.** Since the workflow reached `main`
-(0584d, 15 Dec 14:36) its timer (`4,19,34,49 * * * *`) has fired 0 times in over 7 hours (~30 slots); the repository has
-never had a `schedule` run of any workflow. The workflow is active; switching it off and on through the API (20:55)
-changed nothing. GitHub's rules (docs, "Events that trigger workflows – schedule"): a timer runs only from the default
-branch, is delayed or dropped under load (never ~30 in a row), and runs as **the user who last changed the cron line**.
-That commit (1f707a8) is credited on GitHub to the account **"claude"** (the e-mail of the web sessions' commits) – an
-account that has no access to this repository. So GitHub has no one with write access to run the timer as. **What
-makes it run:** a commit that changes the cron line, made by someone with write access – the owner on github.com
-(steps in the WAITING line of this session). The line `5,20,35,50 * * * *` merges cleanly with this branch (tried
-with `git merge-file`). Every web session's commit is credited to "claude": a later session that edits the cron line
-stops the timer again – CLAUDE.md §8 says so.
+**M5 – the 15-minute timer (corrected 21 Dec):** it runs, but rarely. From 16 Dec 09:28 UTC to 21 Dec 19:29 UTC
+it ran **26 times, every one green, as the owner's account**, 2.5 – 10 h apart (run 50880970449 the newest seen by the
+lead) – GitHub drops most slots of a busy repository. The workflow reached `main` on 14 Dec 23:36 UTC; the first run
+came ~34 h later. On 15 Dec this session had seen none and blamed the account "claude" that the cron line's commit is
+credited to – **that was wrong**: the owner did not have to change anything, and that text is gone from CLAUDE.md. What
+makes the train come soon is now an event: the end of **any** branch's Tests run (see "Lead's addition – done").
 
 **Leftover branches** (delete on github.com when you like): `train/dry-15-Dec-0036`, `train/dry-15-Dec-0301` (0584d),
 `train/dry-15-Dec-2205` (this task). Not this task's: `train/0464-batch-1 … 6`, `train/0473-batch-1`.
@@ -149,3 +144,16 @@ stops the timer again – CLAUDE.md §8 says so.
 > The merge train is in force (task 0584e). When your `[full run]` is green: push your report to your own branch
 > (`tasks/` and `TASKS.md` only), then run `python3 tools/merge_train.py --queue --task NNNN` (add `--no-version` if
 > your task raises no version) and end your turn – no `--claim --when-free`, no `stamps.py --land`.
+
+## Lead's addition (21 Dec 2026, 20:1x UTC): the timer runs – finish the switch-over
+
+- **Seen (GitHub's API):** the workflow "Merge train" has had **26 runs by `schedule`** since 16 Dec 09:28 UTC, all green, as `smholte`; the newest 21 Dec 19:29 UTC (run
+  50880970449). The cron line is unchanged, so **the owner does not have to edit it** and the brief's condition ("one timer run seen") is met.
+- **But they come 2.5 – 10 hours apart, not every 15 minutes** (GitHub drops most slots). The timer is no 15-minute safety net. Correct the report, the workflow's comment and CLAUDE.md (§2 / §8:
+  also the text that the timer never runs because of the account "claude"). Give the train one more wake-up that does come often – proposed: the end of **any** branch's
+  Tests run, not only `train/**` and `main` (a step with nothing to do ends in ~30 s) – with a test, and say in §2 how the lead starts a step by hand.
+- **The branch is 6 days behind `main`.** Lead's trial merge, file by file: only `CLAUDE.md` conflicts. Keep `main`'s text of "Saving usage" Round 2, the start-sentence rule and
+  the width paragraphs of 0752; put your train text on top. `ci_precheck.py` and `test_ci_tools.py` changed on `main` too (they merge cleanly – re-run their tests).
+- **Then:** one `[full run]`, land it. About 18 tasks run now and most have read the claim path: prove once more that both ways work side by side, and do not let the train wait for
+  hours behind `tasks/QUEUE.md` without saying so in `--queued`. Land this branch by the claim path if the train would wait behind other tasks.
+- **At the end** give the owner the line for sessions that were open before the switch, as in your report.

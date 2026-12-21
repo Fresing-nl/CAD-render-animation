@@ -915,7 +915,7 @@ class FRESING_OT_camera_add(bpy.types.Operator):
         s = scene.fresing
         render.apply_output(scene, s)
         if self.view == "VIEW":
-            ob = cameras.add_from_view(context, "My view")
+            ob = cameras.add_from_view(context)           # task 0767: "Camera 3 – Crane"
             if ob is None:
                 self.report({"ERROR"}, "No 3D view found")
                 return {"CANCELLED"}
@@ -1019,6 +1019,7 @@ class FRESING_OT_preview(bpy.types.Operator):
     bl_idname = "fresing.preview"
     fr_client_view = "renders a picture or a video – changes nothing in the model"
     bl_label = "Live preview"
+    bl_options = {"UNDO"}             # task 0722: world.apply may make the world (a datablock)
 
     def execute(self, context):
         scene = context.scene

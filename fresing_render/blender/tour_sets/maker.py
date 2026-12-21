@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import os
 
-from ..tour import Build, LOOK, _shot, stop, tour_set
+from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.529",
+@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.604",
           order=495)
 def build_maker(b: Build):
     """Task 0619: the Surroundings maker's Plan step – a made-up hall of 40.3 x 22.3 m (a DXF) loaded under the test
@@ -79,7 +79,7 @@ stop("maker_plan", LOOK, "maker", "Your floor plan under the floor",
      "Surroundings maker…: the window shows the plan from above, the Workshop tab's Plan step lists the DXF's layers "
      "(untick one and its lines go), Fade makes it lighter, Move and Turn drag it; Set the scale – two clicks on a "
      "wall's ends, type 40.3 m – keeps it to scale.", where="Fresing > Surroundings maker… (Workshop, Plan)",
-     since="0.2.458", check=_check_maker, setup=_plan_only, order=295)
+     since="0.2.458", check=_check_maker, setup=_plan_only, models=ALL, order=295)
 
 stop("maker_workshop", LOOK, "maker", "A workshop from the plan",
      "The made-up hall stands round the test mill: four walls 300 mm thick drawn from the plan's layer A-WALL, a "
@@ -88,14 +88,14 @@ stop("maker_workshop", LOOK, "maker", "A workshop from the plan",
      "Walls has Walls from layer…, step 3 Rooms the room's eaves and roof, step 4 Doors and windows the door, step 6 "
      "The machine Place the machine; the line under step 1 says No problems.",
      where="Fresing > Surroundings maker… (Workshop, More)", since="0.2.486", check=_check_workshop,
-     setup=_with_workshop, order=296)
+     setup=_with_workshop, models=ALL, order=296)
 
 stop("maker_workshop_inside", LOOK, "maker", "Inside the workshop",
      "Inside the hall at eye height from a corner: the mill in the middle of the floor, the walls and the roof "
      "over it, rows of lamps under the roof (Detail Full) lighting the hall, the roller door's opening in the front "
      "wall. Step 7 Building switches Shell (walls, roofs, floor) and Full (also columns and lamps).",
      where="Fresing > Surroundings maker… (Workshop, More, 7 Building)", since="0.2.486", check=_check_workshop,
-     setup=_with_workshop, order=297)
+     setup=_with_workshop, models=ALL, order=297)
 
 stop("maker_workshop_looks", LOOK, "maker", "The workshop's looks close up",
      "A corner of the hall from a few metres at eye height: grey-white sandwich panels (RAL 9002) laid flat with a "
@@ -105,4 +105,4 @@ stop("maker_workshop_looks", LOOK, "maker", "The workshop's looks close up",
      "Same for every wall copies them; 3 Rooms has Roof and Floor, 4 Doors and windows the door's or glass's look, "
      "7 Building the Weather New · Used · Old. A look change rebuilds nothing: only the faces change.",
      where="Fresing > Surroundings maker… (Workshop, More, 2 Walls)", since="0.2.529", check=_check_ws_looks,
-     setup=_with_workshop, order=298)
+     setup=_with_workshop, models=ALL, order=298)

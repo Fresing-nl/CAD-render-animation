@@ -13,7 +13,7 @@ import math
 import bpy
 
 from .. import lead_motions
-from ..lesson import Lesson, Step, import_model, lesson
+from ..lesson import Lesson, Step, import_model, lesson, own_jobs
 
 BOOM_UP = math.radians(35)
 SCENE = "Hero view"               # the saved scene the lesson makes (the tour adds its own "Tour view")
@@ -89,8 +89,8 @@ def boom_up(scene) -> bool:
 def _boom_why(scene) -> str:
     j = joint_on(scene, "BOOM.ASM", "ROTATE")
     if j is not None and lift(scene, j) <= 1e-3:
-        return (f"'{j.name}' turns the boom down with a plus angle: click Flip (4 Motion > Joints) to turn its arrow "
-                "round – or Do it for me")
+        return (f"'{j.name}' turns the boom down with a plus angle: click Flip (beside Axis, 4 Motion > Joints > "
+                "Set-up) to turn its arrow round – or Do it for me")
     return ""
 
 
@@ -140,10 +140,11 @@ def _trolley_why(scene) -> str:
         return ""
     a = along_boom(scene, j)
     if a < -0.98:
-        return f"'{j.name}' runs in towards the pin: click Flip (4 Motion > Joints) – or Do it for me"
+        return (f"'{j.name}' runs in towards the pin: click Flip (beside Axis, 4 Motion > Joints > Set-up) – or Do "
+                "it for me")
     if a <= 0.98:
-        return (f"'{j.name}' does not run along the boom: click the boom's flat end, at its tip (Set axis in "
-                "4 Motion > Joints) – or Do it for me")
+        return (f"'{j.name}' does not run along the boom: click the boom's flat end, at its tip (the eyedropper "
+                "beside Axis, 4 Motion > Joints > Set-up) – or Do it for me")
     return ""
 
 
@@ -171,6 +172,26 @@ def _save(scene):
     res = bpy.ops.fresing.shot_save(name=SCENE)
     if res != {"FINISHED"}:
         raise RuntimeError(f"Save scene returned {res}")
+
+
+def _anim_starts(scene) -> bool:
+    """An animation that starts from a saved scene (task 0766, helper B: the + left Start scene "As the model is
+    now" while the card said it starts from the saved scene)."""
+    return any(a.start_shot for a in scene.fresing.animations)
+
+
+def _pick_scene(scene):
+    """ready: the saved scene is the one in use, so the + starts the new animation from it (the + takes the scene in
+    use; saving a scene does not put it in use – the real-app lesson test found the + left Start scene empty)."""
+    s = scene.fresing
+    if s.shots.get(SCENE) is not None and s.active_shot not in s.shots:
+        s.active_shot = SCENE
+
+
+def _anim_why(scene) -> str:
+    if len(scene.fresing.animations) and not _anim_starts(scene):
+        return f"Not yet: its Start scene reads As the model is now – pick '{SCENE}' there"
+    return ""
 
 
 def _animation(scene):
@@ -309,17 +330,41 @@ def _lead(scene):
         raise RuntimeError(f"Order by stages returned {res}")
 
 
+def _lead_of(scene):
+    """The lesson's lead motion: by its name, else the first one (Build it yourself: the user may name it otherwise)."""
+    lms = scene.fresing.lead_motions
+    return lms.get(LEAD) or (lms[0] if len(lms) else None)
+
+
 def _has_lead(scene) -> bool:
-    lm = scene.fresing.lead_motions.get(LEAD) or (scene.fresing.lead_motions[0]
-                                                   if len(scene.fresing.lead_motions) else None)
-    return lm is not None and len(lm.rows) >= 2
+    """Two rows in two stages (task 0766: both rows on stage 1 counted, the card says two stages)."""
+    lm = _lead_of(scene)
+    return lm is not None and len(lm.rows) >= 2 and len({r.stage for r in lm.rows}) >= 2
+
+
+def _lead_why(scene) -> str:
+    lm = _lead_of(scene)
+    if lm is None or not len(lm.rows):
+        return ""
+    if len(lm.rows) < 2:
+        return f"Not yet: the lead motion has {len(lm.rows)} of its 2 joints – add the boom's and the trolley's."
+    if len({r.stage for r in lm.rows}) < 2:
+        return "Not yet: both joints are in stage 1 – give the trolley's row stage 2 (its Stage field)."
+    return ""
 
 
 def _slide_lead(scene, t):
-    """Show me: the new slider goes to 100 % and back once."""
-    lm = scene.fresing.lead_motions.get(LEAD)
-    if lm is not None:
-        lm.position = 0.0 if t >= 1.0 else 100.0 * math.sin(math.pi * max(0.0, t))
+    """Show me: the new slider goes to 100 % and back once. Moving the model takes a built animation off (the app's
+    rule): the step builds it again afterwards, so Show me leaves the same project as View (task 0766)."""
+    lm = _lead_of(scene)
+    if lm is None:
+        return
+    if t < 1.0 and "lead_built" not in _SHOWN:
+        _SHOWN["lead_built"] = bool(scene.fresing.anim_baked)
+    lm.position = 0.0 if t >= 1.0 else 100.0 * math.sin(math.pi * max(0.0, t))
+    if t >= 1.0 and _SHOWN.pop("lead_built", False) and not scene.fresing.anim_baked:
+        _build(scene)
+        scene.fresing.last_message = ""
 
 
 STOP = "Out"                     # the stop the lesson puts on its lead motion (task 0572d)
@@ -328,10 +373,9 @@ STOP_AT = 60.0
 
 def _stop(scene):
     """The stop chip: a stop "Out" on the lesson's lead motion and the slider on it."""
-    s = scene.fresing
-    lm = s.lead_motions.get(LEAD)
+    lm = _lead_of(scene)
     if lm is None:
-        raise RuntimeError("The lesson's lead motion is not there")
+        raise RuntimeError("Make the lead motion first (the step before)")
     if lm.stops.get(STOP) is None:
         st = lm.stops.add()
         st.name, st.at = STOP, STOP_AT
@@ -340,10 +384,24 @@ def _stop(scene):
     lead_motions.set_position(lm, STOP_AT, move=False)
 
 
+def _stop_of(lm):
+    """The stop named Out (any case: the user types the name)."""
+    return next((st for st in lm.stops if st.name.strip().lower() == STOP.lower()), None) if lm is not None else None
+
+
 def _at_stop(scene) -> bool:
-    lm = scene.fresing.lead_motions.get(LEAD)
-    st = lm.stops.get(STOP) if lm is not None else None
+    lm = _lead_of(scene)
+    st = _stop_of(lm)
     return st is not None and abs(lm.position - st.at) < 0.05
+
+
+def _stop_why(scene) -> str:
+    lm = _lead_of(scene)
+    if lm is None or not len(lm.stops):
+        return ""
+    if _stop_of(lm) is None:
+        return f"Not yet: no stop is named {STOP} – type {STOP} as the name of the stop you added."
+    return f"Not yet: the slider is not at the stop – click the chip {STOP} under the slider in the Lead motions menu."
 
 
 CRANE = lesson(Lesson(
@@ -386,9 +444,10 @@ CRANE = lesson(Lesson(
              more="A saved scene is a starting point for pictures and animations: Use scene puts it all back.",
              do=_save, done=lambda sc: len(sc.fresing.shots) > 0),
         Step("animation.add", "An animation",
-             "The + in 6 Animation makes an empty animation that starts from your saved scene.",
+             f"The + in 6 Animation makes an empty animation that starts from '{SCENE}', the scene you saved: "
+             "its Start scene shows it.",
              more="An animation is a list of steps on a time line. Its start scene sets the camera and the look.",
-             do=_animation, done=lambda sc: len(sc.fresing.animations) > 0),
+             do=_animation, done=_anim_starts, why=_anim_why, ready=_pick_scene),
         Step("animation.joint_step", "A step: the boom goes up",
              "Add a step to the animation: Move joint, the boom from 0° to 35° in 2 seconds.",
              more="Steps that overlap in time play together: add a Trolley step at 0 s and both move at once.",
@@ -407,18 +466,20 @@ CRANE = lesson(Lesson(
         Step("queue.still", "Render it",
              f"Add a picture of the saved scene '{SCENE}' to the render queue; Start queue renders it.",
              more="The queue renders in the background: you can go on working. Start later renders tonight.",
-             do=_queue, done=lambda sc: len(sc.fresing.queue) > 0,
+             do=_queue, done=lambda sc: len(own_jobs(sc)) > 0,
              point={"panel": "FRESING_PT_shots", "button": "fresing.queue_add", "text": "Queue this"}),
         Step("motion.lead_motions", "Lead motions: one slider per function",
-             "Lead motions on the top bar > Edit lead motions…: a new one, the boom and the trolley as its joints, "
-             "in two stages. Its slider moves the boom up, then runs the trolley out.",
+             "Lead motions on the top bar > Make one… (or Edit lead motions… once there is one): a new one, the boom "
+             "and the trolley as its joints, the trolley's row in stage 2. Its slider moves the boom up, then runs "
+             "the trolley out.",
              more="Anyone can then open Lead motions on the top bar and drag the slider – also in the Client view. "
                   "The + next to it adds the motion to the animation.",
-             parts=("BOOM.ASM", "TROLLEY.ASM"), do=_lead, done=_has_lead, show=_slide_lead),
-        Step("motion.lead_motions", "Click the stop chip \u201cOut\u201d in the Lead motions menu",
-             "A lead motion can have named stops (Edit lead motions… > Stops): in the Lead motions menu each is a "
-             "small button under the slider. Click the chip \u201cOut\u201d: the slider plays there.",
+             parts=("BOOM.ASM", "TROLLEY.ASM"), do=_lead, done=_has_lead, why=_lead_why, show=_slide_lead),
+        Step("motion.lead_motions", "A stop \u201cOut\u201d and its chip",
+             "Move the slider to about 60 %. In Edit lead motions…, Stops: Add stop at Now and type its name Out. "
+             "In the Lead motions menu it is a small button under the slider: click the chip Out – the slider "
+             "plays there.",
              more="Stops are also chips in the Client view and on the 3D page: one click plays the whole machine to "
                   "that place.",
-             parts=("BOOM.ASM", "TROLLEY.ASM"), do=_stop, done=_at_stop),
+             parts=("BOOM.ASM", "TROLLEY.ASM"), do=_stop, done=_at_stop, why=_stop_why),
     ]))

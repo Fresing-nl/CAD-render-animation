@@ -113,9 +113,10 @@ def test_no_workshop_more_and_simple():
     seen = _draw_window()
     assert "No workshop yet" in seen["labels"]
     assert "2  Walls" not in seen["labels"]              # the step titles are fold buttons, not labels
-    titles = [t for _i, t, _e in seen["ops"] if t.startswith(("1 ", "2 ", "3 ", "4 ", "5 ", "6 ", "7 ", "8 "))]
+    titles = [t for _i, t, _e in seen["ops"] if t.split(" ")[0].isdigit()]
     assert titles == ["1  Floor plan", "2  Walls", "3  Rooms", "4  Doors and windows", "5  Columns", "6  Cranes",
-                      "7  The machine", "8  Building"], titles           # task 0623b: 6 Cranes
+                      "7  Mezzanines", "8  Floor markings", "9  The machine", "10  Building"], titles
+    # task 0623b: 6 Cranes; task 0624b: 7 Mezzanines, 8 Floor markings
     steps = _P().open_steps(sc)
     assert steps["plan"] and sum(steps.values()) == 1          # no workshop yet: 1 Floor plan is the open step
     sc.fresing.maker.mode = "SIMPLE"

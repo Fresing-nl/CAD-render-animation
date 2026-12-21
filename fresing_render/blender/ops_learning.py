@@ -22,7 +22,7 @@ class FRESING_OT_learn_show(bpy.types.Operator):
 
     bl_idname = "fresing.learn_show"
     bl_label = "Show me"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     fid: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
     how: EnumProperty(items=[("GUIDE", "Show me in the guide", "Opens the user guide at this function's section"),
@@ -274,7 +274,7 @@ class FRESING_OT_learn_view(bpy.types.Operator):
 
     bl_idname = "fresing.learn_view"
     bl_label = "View"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     set: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
 
@@ -404,6 +404,11 @@ def draw_lessons(layout) -> None:
         row = col.row()
         row.active = False
         row.label(text=line)
+    if offshore_now():                                 # task 0771: the offshore workspace's hub points at its part
+        row = layout.row()
+        row.label(text="Offshore & cable laying: the practice path's part Cable lay is yours – six lessons below",
+                  icon="MOD_CURVE")
+    draw_practice(layout, chosen)                      # task 0766: the path to take, in order
     # task 0304: Basics first (how the app works), then the sample projects' lessons, then one per workspace
     layout.separator()
     layout.label(text="Basics – how the app works, on the test crane", icon="HOME")
@@ -446,6 +451,53 @@ def draw_lessons(layout) -> None:
             cell = flow.row(align=True).split(factor=0.76, align=True)
             cell.label(text=_clip(ts.title, 44))
             cell.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = set_id
+
+
+def offshore_now() -> bool:
+    """Task 0771: the open project is in the Offshore & cable laying workspace (or one made from it)."""
+    try:
+        from . import workspaces
+        w = workspaces.current(bpy.context.scene)
+        return "offshore" in (w.key, w.based_on)
+    except Exception:  # noqa: BLE001 - no scene, a broken own workspace: no line
+        return False
+
+
+def draw_practice(layout, chosen: str = "") -> None:
+    """Task 0766: the practice path – the lessons to do in order (Build it yourself), the minutes each took a new user,
+    a tick when done; then the sample projects only to look at."""
+    from . import lesson, tour
+    from ..core import practice
+    folder = lesson.practice_dir()
+    state = practice.read(folder) if folder else {"done": {}}
+    path = [(lesson.LESSONS[lid], how, m, note) for lid, how, m, note in practice.PATH if lid in lesson.LESSONS]
+    done = sum(practice.ticked(state, les.id) for les, *_ in path)
+    layout.separator()
+    left = practice.minutes_left(state)
+    layout.label(text=f"Practice path – {done} of {len(path)} done" + (f", about {left} min left" if left else ""),
+                 icon="SORTSIZE")
+    box = layout.box()
+    for n, (les, how, minutes, note) in enumerate(path, 1):
+        part = practice.part_starting(les.id)
+        if part:                                            # task 0771: "Cable lay" above its first lesson
+            box.label(text=part, icon="MOD_CURVE")
+        row = box.row(align=True)
+        split = row.split(factor=0.62, align=True)
+        tick = practice.ticked(state, les.id)
+        split.label(text=_clip(f"{n}. {les.title} – about {minutes} min", 48),     # short: the note goes under it
+                    icon="CHECKBOX_HLT" if tick else "CHECKBOX_DEHLT")
+        op = split.operator("fresing.learn_start", text="Build it yourself" if not tick else "Again",
+                            icon="TOOL_SETTINGS", depress=chosen == "BUILD")
+        op.lesson, op.mode = les.id, how
+        sub = box.row()
+        sub.active = _light_ground()
+        sub.label(text="      " + _clip(note, 70))
+    looks = [(sid, what) for sid, what in practice.LOOK if sid in tour.SETS]
+    if looks:
+        row = box.row(align=True)
+        row.label(text="Then look at:")
+        for sid, what in looks:
+            row.operator("fresing.learn_view", text=what.capitalize(), icon="HIDE_OFF").set = sid
 
 
 def _light_ground() -> bool:

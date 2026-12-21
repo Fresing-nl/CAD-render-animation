@@ -6,12 +6,12 @@ each stop at their place in the tour."""
 from __future__ import annotations
 
 from ...core import places
-from ..tour import Build, MOTION, _camera, _check, _shot, _studio, _update, stop, tour_set
+from ..tour import ALL, Build, MOTION, _camera, _check, _shot, _studio, _update, stop, tour_set
 
 PASTE_CLIP = "paste clipboard"                 # the tour's own clipboard folder (never the user's)
 
 
-@tour_set("paste_across", "Paste in another project", "test_paths_a.step", added="0.2.391", changed="0.2.391",
+@tour_set("paste_across", "Paste in another project", "test_paths_a.step", added="0.2.391", changed="0.2.604",
           order=640)
 def build_paste_across(b: Build):
     """The cable paths model with its wire rope read from CAD and the winch drum, copied with Copy as in the project
@@ -70,4 +70,4 @@ stop("paste_across", MOTION, "paste_across", "Paste in another project",
      "carousels): drag its Pay out and only its rope moves. A plain Paste puts it where it stood in its own project. "
      "The copy lasts until the next Copy or until the app closes – also for a second app window.",
      where=places.where("FRESING_PT_place") + " > Copy / Paste", since="0.2.391",
-     select=("TEST.PATHS (2)",), check=_check_paste_across, setup=_paste_setup, order=1020)
+     select=("TEST.PATHS (2)",), check=_check_paste_across, setup=_paste_setup, models=ALL, order=1020)

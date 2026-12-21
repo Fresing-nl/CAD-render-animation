@@ -2381,8 +2381,28 @@ def to_specs(scene, values: dict | None = None, only=None, root=None) -> list[di
             "table": [float(v) for v in j.motion[TABLE]] if j.couple_table and j.motion is not None and
             TABLE in j.motion else None,
             "tags": {k: j.motion[k] for k in SPEC_TAGS if j.motion is not None and k in j.motion},
+            # task 0776: the joint's lasting id (review links, hand keys) – a model update builds it again with it
+            "id": _id_of(j),
         })
     return out
+
+
+ID_KEY = "fr_joint_id"           # = animation.JOINT_ID / review_things.JOINT_ID (task 0776; a test holds them equal)
+
+
+def _id_of(j) -> str:
+    v = j.motion.get(ID_KEY) if j.motion is not None else None
+    return v if isinstance(v, str) else ""
+
+
+def _carry_id(scene, j, wanted) -> None:
+    """Task 0776: a joint built again from its spec takes its old id – unless another joint holds it now (a copy:
+    Paste and Use this set-up on… drop the id first; this keeps a copy made some other way from sharing one)."""
+    if not wanted or not isinstance(wanted, str) or j.motion is None:
+        return
+    if any(x.motion is not None and x.motion.get(ID_KEY) == wanted for x in scene.fresing.joints if x != j):
+        return
+    j.motion[ID_KEY] = wanted
 
 
 def _root(ob):
@@ -2470,8 +2490,12 @@ def _find_last(scene, name: str):
     return None
 
 
-def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
-    """Re-create joints on a new model revision (stacks in the right order). Returns warnings."""
+def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> list[str]:
+    """Re-create joints on a new model revision (stacks in the right order). Returns warnings.
+
+    ``objs`` (task 0769, Use this set-up on…): the parts the new joints sit on and move, when the rest of the project
+    stays as it is – the batch then poses only their chains (``_batch(objs=)``) and only the new joints' couplings are
+    written again. None: the whole model, as a model update needs."""
     warnings = []
     values: dict[str, float] = {}
     built: list[str] = []
@@ -2494,7 +2518,7 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
             out += stack_objs(r, seen)
         return out
 
-    with _batch(scene):                             # one CAD pose for all of them (task 0052)
+    with _batch(scene, objs):                       # one CAD pose for all of them (task 0052)
         for sp in _stack_order(specs):
             objs = present(sp)
             missing = len(sp["members"]) - len(objs)
@@ -2544,6 +2568,7 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
             _set_raw(j, is_motor=bool(sp.get("motor", False)) and sp["kind"] == "ROTATE")
             for k, v in (sp.get("tags") or {}).items():         # (bug hunt 0068 row 14)
                 j.motion[k] = v
+            _carry_id(scene, j, sp.get("id"))               # task 0776
             apply_limits(j, _model_size(scene))
             values[j.name] = sp["value"]                # (a follower's driver overrides it while its leader is there)
             built.append(sp["name"])
@@ -2578,7 +2603,7 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
         if jj is not None:
             set_value(jj, v, use_limits=not jj.follows)
     # every coupling driver again: also those of other models whose leader was just rebuilt
-    warnings += refresh_couplings(scene)
+    warnings += refresh_couplings(scene, names=None if objs is None else [sp["name"] for sp in specs])
     return warnings
 
 

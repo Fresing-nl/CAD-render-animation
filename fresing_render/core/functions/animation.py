@@ -31,8 +31,8 @@ fn(id="animation.graph_keys", order=2170, short="Edit keys", title="Edit keys in
    family="animation", panel="FRESING_PT_animation", button="fresing.anim_graph", guide="own-keys",
    pccheck=("animation.user_keys", "animation.edits_kept"), since="0.2.284", changed="0.2.315")     # task 0387 (0380 row 17); 0422
 fn(id="animation.starts_with", order=2180, short="Starts / Lasts", title="Steps that start together and last to the end",
-   family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole",),
-   pccheck=("animation.together",), since="0.2.375")     # task 0480b (study 0480 pick A)
+   family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole", "film"),
+   pccheck=("animation.together",), lesson="film:8", since="0.2.375", changed="0.2.597")     # task 0480b (study 0480 pick A)
 fn(id="animation.bars", order=2190, short="Step bars", title="Steps on the time line", family="animation",
    panel="FRESING_PT_animation", prop="anim_bars", guide="steps-on-the-time-line", tour=("step_bars",),
    pccheck=("anim.bars",), since="0.2.401")     # task 0480d (study 0480 picks D + E)
@@ -75,7 +75,7 @@ fn(id="animation.screen_step", order=2305, task_ws=('animator', 'video'), short=
    manual_estimate=("use", 300, "key a screen's video to play, hold and go off at the right moments"))   # task 0579d
 fn(id="animation.lead_motion_step", order=2360, task_ws=('sales', 'animator', 'video'), short="Lead motion step", title="Lead motion step", family="animation",
    panel="FRESING_PT_animation", prop="lead", guide="lead-motion-step", tour=("lead_motions",),
-   pccheck=("motion.lead_motion",), since="0.2.236", changed="0.2.328", workspaces=_WORK + ("lifting",))
+   pccheck=("motion.lead_motion",), lesson="winch:12", since="0.2.236", changed="0.2.597", workspaces=_WORK + ("lifting",))
 fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder'), title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
    lesson="ws_reviewer:2", since="0.2.53", changed="0.2.331",

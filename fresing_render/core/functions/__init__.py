@@ -93,7 +93,8 @@ _COMMON: tuple = ()
 # task 0449 (B2 row 3): no Learning hub, test tour or demo either – each opens another project; the customer stays in
 # the customer's project
 NO_CLIENT = ("import.", "learn.", "help.tour", "help.demo", "help.start_here", "help.windows",
-             "make.parts_list")      # task 0711: the full list with masses is not for a customer at the PC
+             "make.parts_list",      # task 0711: the full list with masses is not for a customer at the PC
+             "panel.client_pin")     # task 0733: the row that LOCKS the Client view is not offered inside it
 # Families the side panel always shows (no tick): without them there is nothing to work on.
 ALWAYS = ("import", "looks", "scene", "help", "panel")
 
@@ -128,6 +129,8 @@ READING = {
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)
     "own-gear-use",       # task 0607: own gear used in a plan (reading, part of lifting.own_gear)
     "learn-lay",          # task 0535: the Lay vessel sample's lesson (reading; its functions have their own sections)
+    "learn-winch", "learn-film",   # task 0766: the Winch and A short film lessons (reading, as learn-lay)
+    "learn-drums", "learn-tensioner", "learn-into-sea", "learn-ship-at-sea",   # task 0771: the Cable lay lessons
     # task 0537d: the "How do I …" chapter – every answer links to the reference sections (reading, no function of its own)
     "how-do-i", "how-sales", "how-picture-for-quote", "how-customer-colour", "how-customer-logo",
     "how-turntable-for-client", "how-web-page-for-customer", "how-brochure-picture", "how-email-clip",
@@ -182,6 +185,7 @@ class Function:
 
 
 SHORT_MAX = 16
+TITLE_LONG = 60     # task 0727: a longer title needs a short= (What's new and the favourites bar cut it)
 FUNCTIONS: dict[str, Function] = {}
 
 
@@ -273,6 +277,9 @@ def problems(functions=None, *, anchors=None, stops=None, lines=None, panels=Non
             out.append(f"{f.id}: changed '{f.changed}' is not a version like 0.2.47")
         if len(f.short) > SHORT_MAX:
             out.append(f"{f.id}: short '{f.short}' is longer than {SHORT_MAX} characters (the favourites bar cuts it)")
+        if len(f.title) > TITLE_LONG and not f.short:
+            out.append(f"{f.id}: the title is {len(f.title)} characters (over {TITLE_LONG}): give it a short= label of "
+                       f"at most {SHORT_MAX} characters in plain words (the favourites bar and What's new use it)")
         if f.headline and not f.since:
             out.append(f"{f.id}: headline=True needs a since= version")
         est = f.manual_estimate
@@ -310,6 +317,13 @@ def problems(functions=None, *, anchors=None, stops=None, lines=None, panels=Non
             elif lesson_steps is not None and name in lesson_steps and lesson_steps[name][int(k) - 1] != f.id:
                 out.append(f"{f.id}: lesson step '{f.lesson}' teaches '{lesson_steps[name][int(k) - 1]}', not this "
                            "function: link the step that teaches it (lesson=\"<lesson>:<step>\")")
+    by_order = {}
+    for f in items:                                   # task 0727: every order= once (the list's order must be clear)
+        by_order.setdefault(f.order, []).append(f.id)
+    for o, ids in sorted(by_order.items()):
+        if len(ids) > 1:
+            out.append(f"order={o:g} is used by {', '.join(ids)}: give each entry its own number between its "
+                       "neighbours in its family's file (fresing_render/core/functions/)")
     if lesson_steps is not None:
         ids = {f.id for f in items}
         for name, fids in lesson_steps.items():

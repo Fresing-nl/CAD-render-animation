@@ -47,7 +47,7 @@ one button: click its arrow, its icon, its name or the empty space after the nam
   PC: the steps are then plain boxes and an open function a frame, with the same green arrows. The app does the same
   by itself if the drawing ever fails (one line in the System Console says why) – the panel keeps working.
 - The left panel stays quiet: only its arrows are green. The colours follow your app colour (Fresing > Settings… >
-  Colours) and the shades follow the Blender theme in use.
+  Look) and the shades follow the Blender theme in use.
 
 The same word always means the same thing: **Remove** takes something out of the project, **Clear**
 empties a list or a result, **Delete** deletes a file in the library, **Show in folder** opens the folder
@@ -183,7 +183,7 @@ The weld symbols and the weld list show in Welding too; 2D drawings come later. 
 the list, above a line, in the order you starred them; click it again to take the star away. The workspace for new
 projects ("· new projects") is always on top too. The stars are kept for you, also after a restart.
 
-<img class="panel" src="img/workspace_stars.png" alt="The Workspace list: Essentials for new projects, Reviewer and Sales starred on top, a line, then the others – each with its icon, Welding, Machine builder, Video producer and Houses among them">
+<img class="panel" src="img/workspace_stars.png" alt="The Workspace list: All functions for new projects, Reviewer and Sales starred on top, a line, then the others – each with its icon, Welding, Machine builder, Video producer and Houses among them">
 
 **Hiding never deletes or switches off anything.** What is set up stays in the project and keeps working
 in renders, in the queue and after a model update; only the panels go away. Pick another workspace, or
@@ -299,7 +299,23 @@ It asks **"Leave the customer view?"**; **Leave it** switches the project back t
 for a project opened in the Client view, or when that workspace is gone, it is All functions), which undoes the lock
 completely. The Workspace list in the Client view shows only workspaces that keep the lock (the Client view and your
 own workspaces made from it) – no Full access, no other workspace. Pick **Workspace > Client view** to lock it again.
-There is no password: it stops accidents, not people.
+Without a PIN there is no password: it stops accidents, not people.
+
+<a id="client-pin"></a>
+**A PIN on the Client view (optional).** Handing your laptop to a customer? Open the Workspace list and pick
+**Client view with a PIN…** (the row under **Client view**; it is not there inside the Client view). Type four digits twice
+(shown as dots; the two entries must match, otherwise the window opens again and says so) and press **Lock with this PIN**.
+The project is then in the Client view as always, and **Fresing > Unlock…** asks for the PIN in the same window. A wrong PIN says
+"That is not the PIN." and the Client view stays; after five wrong tries in a row Unlock… waits 30 seconds and says how long
+is left (nothing else is blocked meanwhile). Leaving the Client view takes the PIN away. **Client view** from the list still
+locks with one click and no PIN.
+
+What the PIN is: **it keeps a visitor in the Client view – it protects no data.** The PIN lives in the running app only: nothing
+is saved in the project or in your settings, and it is kept as a scrambled value, not as the digits. So a forgotten PIN never locks you out of your own work – close
+the app and start it again, and there is no PIN. That is also what a visitor can do: closing the window with its **X** and starting
+the app again takes him out of the PIN (the project opens again in the Client view, without a PIN), and he can open the
+file in another program. Do not use it to hide anything. **Open with the app's layout** is greyed while a PIN is on, because it
+starts the app again. The Workspace list, Show everything and "Switch to theirs" never leave the Client view, with or without a PIN.
 
 <a id="whats-next"></a>
 ### The What's next card

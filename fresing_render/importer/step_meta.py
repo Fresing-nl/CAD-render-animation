@@ -420,8 +420,8 @@ def scan(path: str) -> dict:
     their placed copies, colours (the body's, the faces'), material and appearance names, and the colours set on
     assembly occurrences. Unlike ``read`` it also reads files whose styles have no names (Inventor writes none).
 
-    Returns {"parts": [{"name", "count", "colour", "material", "appearance", "faces": {hex: faces},
-    "face_names": {hex: appearance}}], "occurrences": {hex: placed copies}, "occurrence_materials": {hex: {material:
+    Returns {"parts": [{"name", "count", "bodies" (its solids, a set of loose faces counting one; task 0760), "colour",
+    "material", "appearance", "faces": {hex: faces}, "face_names": {hex: appearance}}], "occurrences": {hex: placed copies}, "occurrence_materials": {hex: {material:
     copies}} (the placed parts' materials), "system": originating system, "schema",
     "seconds"}. Colours are "#RRGGBB"; counts are placed copies (a part used 4 times counts 4)."""
     t0 = time.time()
@@ -459,6 +459,7 @@ def scan_text(text: str) -> dict:
     nauo_name: dict[int, str] = {}            # occurrence -> its own name (task 0342: a part without a product name)
     shell_faces: dict[int, list] = {}
     solid_shells: dict[int, list] = {}
+    surface_models: set = set()               # task 0760: SHELL_BASED_SURFACE_MODELs (loose surfaces, one body)
 
     for m in _SCAN_ENTITY.finditer(text):
         etype = m.group(2)
@@ -530,6 +531,7 @@ def scan_text(text: str) -> dict:
                 solid_shells[eid] = _refs(a[1]) + _refs(a[2])
             elif etype == "SHELL_BASED_SURFACE_MODEL":
                 solid_shells[eid] = _refs(a[1])
+                surface_models.add(eid)
         except (IndexError, TypeError):
             continue
 
@@ -655,6 +657,7 @@ def scan_text(text: str) -> dict:
         return memo[pd]
 
     body: dict[int, dict] = {}
+    body_faces: dict[int, dict] = {}           # PD -> {colour of a body: that body's faces} (task 0759)
     appearance: dict[int, dict] = {}
     faces: dict[int, dict] = {}
     face_names: dict[int, dict] = {}
@@ -685,6 +688,10 @@ def scan_text(text: str) -> dict:
         if pd is not None:
             body.setdefault(pd, {})
             body[pd][hexv] = body[pd].get(hexv, 0) + 1
+            if item in solid_shells:                   # task 0759: how many faces this body's colour covers
+                n_f = sum(len(shell_faces.get(sh, ())) for sh in solid_shells[item])
+                got = body_faces.setdefault(pd, {})
+                got[hexv] = got.get(hexv, 0) + n_f
             if name:
                 appearance.setdefault(pd, {})[name] = appearance.get(pd, {}).get(name, 0) + 1
             continue
@@ -723,11 +730,23 @@ def scan_text(text: str) -> dict:
                 got[mat] = got.get(mat, 0) + k
 
     item_pds = set(pd_of_item.values())
-    solids: dict[int, int] = {}                # PD -> its solids: a part of several solids (a multi-body part, an
-    for solid in solid_shells:                 # Inventor weldment's "Welds") loses its colour in the STEP reader,
-        pd = pd_of_item.get(solid)             # which puts it on each solid – so it has no row here either
+    solids: dict[int, int] = {}                # PD -> its bodies: a part of several bodies (a multi-body part, an
+    true_solids: dict[int, int] = {}           # Inventor weldment's "Welds") – task 0759: each body's colour on its
+    surfaced: set = set()                      # own faces, as the STEP reader now reads it
+    for solid in solid_shells:
+        pd = pd_of_item.get(solid)
         if pd is not None:
             solids[pd] = solids.get(pd, 0) + 1
+            if solid in surface_models:
+                surfaced.add(pd)
+            else:
+                true_solids[pd] = true_solids.get(pd, 0) + 1
+
+    def bodies_of(pd) -> int:
+        """Task 0760: the bodies a split would make, as the reader counts them – each solid, and the loose surfaces
+        together as one more (a part of surfaces only is one body)."""
+        n = true_solids.get(pd, 0)
+        return n + 1 if n and pd in surfaced else n
     parts = []
     for pd in pdef:
         if pd in children:                     # an assembly
@@ -735,13 +754,21 @@ def scan_text(text: str) -> dict:
         if pd not in body and pd not in faces and pd not in materials and pd not in item_pds:
             continue
         n = placed(pd)
-        colour = max(body[pd].items(), key=lambda kv: kv[1])[0] if pd in body and solids.get(pd, 0) <= 1 else ""
-        if not colour and faces.get(pd):       # no body colour: the face colour most faces have (as the reader)
-            colour = max(faces[pd].items(), key=lambda kv: kv[1])[0]
+        part_faces = dict(faces.get(pd, {}))
+        if solids.get(pd, 0) > 1 and body_faces.get(pd):
+            bf = body_faces[pd]                # the colour of the most faces is the part's, the others its faces'
+            colour = max(bf.items(), key=lambda kv: kv[1])[0]
+            for hexv, k in bf.items():
+                if hexv != colour:
+                    part_faces[hexv] = part_faces.get(hexv, 0) + k
+        else:
+            colour = max(body[pd].items(), key=lambda kv: kv[1])[0] if pd in body and solids.get(pd, 0) <= 1 else ""
+        if not colour and part_faces:          # no body colour: the face colour most faces have (as the reader)
+            colour = max(part_faces.items(), key=lambda kv: kv[1])[0]
         app = max(appearance[pd].items(), key=lambda kv: kv[1])[0] if pd in appearance else ""
         parts.append({"name": name_of_pd(pd), "count": max(0, n - overridden.get(pd, 0)), "copies": n,
                       "colour": colour, "material": materials.get(pd, ""), "appearance": app,
-                      "faces": faces.get(pd, {}), "face_names": face_names.get(pd, {})})
+                      "faces": part_faces, "face_names": face_names.get(pd, {}), "bodies": bodies_of(pd)})
     return {"parts": parts, "occurrences": occurrences, "occurrence_materials": occ_materials,
             "tree": assembly_tree(pdef, nauo, nauo_name, name_of_pd),
             "system": originating_system(text[:20000]),

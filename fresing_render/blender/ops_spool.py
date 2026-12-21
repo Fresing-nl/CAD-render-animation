@@ -9,7 +9,7 @@ axis when the app must make the turning joint. The same buttons run without a mo
 from __future__ import annotations
 
 import bpy
-from bpy.props import EnumProperty, IntProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatVectorProperty, IntProperty, StringProperty
 
 from . import hover, joints, paths, spool
 from .ops_flex import _say, _select
@@ -61,6 +61,9 @@ class FRESING_OT_spool_add(_Op, bpy.types.Operator):
                          description="The barrel or turntable (the name of its object). Empty: a click in the 3D view")
     cable: StringProperty(name="Cable", options={"SKIP_SAVE", "HIDDEN"},
                           description="The cable that comes off it. Empty: the one chosen in Cables and paths")
+    has_axis: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
+    axis_o: FloatVectorProperty(size=3, options={"SKIP_SAVE", "HIDDEN"})
+    axis_d: FloatVectorProperty(size=3, options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, props):
@@ -70,7 +73,8 @@ class FRESING_OT_spool_add(_Op, bpy.types.Operator):
                     "smaller turn by turn")
         return ("Makes the cable chosen in Cables and paths come off a winch or reel drum: click the drum's barrel. "
                 "The app reads the drum and how much cable is on it, makes it turn with the cable speed and draws "
-                "the wraps coming off layer by layer")
+                "the wraps coming off layer by layer. Only the drum turns – barrel, flanges, shaft –, never the winch's "
+                "frame or motor")
 
     def _cable(self, context) -> str:
         return self.cable or cable_for(context)
@@ -127,7 +131,8 @@ class FRESING_OT_spool_add(_Op, bpy.types.Operator):
             _say(context, self, f"There is no part '{self.part}'" if self.part else
                  f"Click the {WHAT[self.kind]} in the 3D view after pressing this", "WARNING")
             return {"CANCELLED"}
-        return self.picked(context, ob, None)
+        axis = (tuple(self.axis_o), tuple(self.axis_d)) if self.has_axis else None
+        return self.picked(context, ob, axis)
 
     def picked(self, context, ob, axis):
         cable = self._cable(context)

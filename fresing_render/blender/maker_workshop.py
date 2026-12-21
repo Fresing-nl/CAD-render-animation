@@ -168,9 +168,11 @@ def unregister():
 # ------------------------------------------------------------------------------------------------------ problems
 
 def _show(value: float, kind: str) -> str:
+    """A Problem's number in the user's units. Its angles are degrees (``core/workshop.Problem``), the unit table's
+    radians (task 0624b: a saw-tooth's 6° read "343.8°")."""
     from ..core import units
     try:
-        return units.show(value, kind)
+        return units.show(math.radians(value) if kind == "angle" else value, kind)
     except Exception:  # noqa: BLE001 – an odd unit choice never hides a problem
         return W._plain(value, kind)
 
@@ -233,11 +235,48 @@ def collection(scene, make: bool = True):
 
 
 def objects(scene) -> dict:
-    """{part name: object} of the workshop – from its own collection, never the scene."""
+    """{part name: object} of the workshop – from its own collection, never the scene. Two objects with one part's tag
+    (a Shift+D copy of a workshop part): the one named for the part is the part (task 0700, review 0666 A 9); the copy
+    leaves the workshop at the next change (``_copies_out``)."""
     coll = collection(scene, make=False)
     if coll is None:
         return {}
-    return {ob[TAG]: ob for ob in coll.objects if TAG in ob}
+    out = {}
+    for ob in coll.objects:
+        name = ob.get(TAG)
+        if name is None:
+            continue
+        had = out.get(name)
+        if had is None or (had.name != PREFIX + name and ob.name == PREFIX + name):
+            out[name] = ob
+    return out
+
+
+def copies(scene) -> list:
+    """The workshop's objects that carry a part's tag but are not that part (Shift+D / Alt+D copies)."""
+    coll = collection(scene, make=False)
+    if coll is None:
+        return []
+    real = set(objects(scene).values())
+    return [ob for ob in coll.objects if TAG in ob and ob not in real]
+
+
+def _copies_out(scene) -> int:
+    """Task 0700 (review 0666 A 9): a copy of a workshop part the user made is the user's own object – it leaves the
+    workshop's collection (into the scene's), loses the tag and gets a mesh of its own, so it stays as it is and no
+    change of the workshop or Remove the workshop touches it."""
+    gone = copies(scene)
+    if not gone:
+        return 0
+    coll = collection(scene, make=False)
+    for ob in gone:
+        del ob[TAG]
+        if ob.data is not None and ob.data.users > 1:
+            ob.data = ob.data.copy()
+        if ob.name not in scene.collection.objects:
+            scene.collection.objects.link(ob)
+        coll.objects.unlink(ob)
+    return len(gone)
 
 
 def lamp_object(scene):
@@ -279,9 +318,64 @@ def _look_for(kind: str, choice: str):
 material = _look_for                 # the prototype's name
 
 
+HAND = "fr_ws_hand"                 # on a part's mesh: {"kind\tchoice": material name} – the user's own materials
+FACE_KEYS = "fr_ws_keys"            # on a part's mesh: the (kind, choice) keys its faces were written with (JSON)
+FACE_KEY = "fr_ws_k"                # FACE attribute: each face's index into FACE_KEYS
+
+
+def ours(m) -> bool:
+    """A material the workshop put there (a stand-in, or a look of 0621) – not one the user put on by hand."""
+    return m is None or KIND_TAG in m or "fr_ws_key" in m
+
+
+def hand_materials(me) -> dict:
+    """Task 0700 (owner's pick 0666-2 ★: a material you put on a workshop wall by hand is kept through every later
+    change). ``{(kind, choice): Material}`` read from the mesh as it stands, before it is written again: a surface
+    whose faces mostly carry one material that is not the workshop's own (put in a slot, or on faces in Edit Mode) is
+    the user's. A surface with no faces this time keeps what was stored for it."""
+    out = {}
+    try:
+        stored = json.loads(me.get(HAND, "") or "{}")
+    except (TypeError, ValueError):
+        stored = {}
+    for key, name in stored.items():
+        m = bpy.data.materials.get(name)
+        if m is not None and "\t" in key:
+            out[tuple(key.split("\t", 1))] = m
+    try:
+        keys = [tuple(k) for k in json.loads(me.get(FACE_KEYS, "") or "[]")]
+    except (TypeError, ValueError):
+        keys = []
+    att = me.attributes.get(FACE_KEY)
+    n = len(me.polygons)
+    mats = list(me.materials)
+    if att is None or att.domain != "FACE" or not keys or n == 0 or not mats:
+        return out
+    k = np.empty(n, np.int32)
+    att.data.foreach_get("value", k)
+    mi = np.empty(n, np.int32)
+    me.polygons.foreach_get("material_index", mi)
+    mi = np.clip(mi, 0, len(mats) - 1)
+    own = np.asarray([not ours(m) for m in mats], bool)
+    for j, key in enumerate(keys):
+        sel = k == j
+        total = int(sel.sum())
+        if not total:
+            continue
+        idx = mi[sel][own[mi[sel]]]
+        if len(idx) * 2 > total:
+            top = int(np.bincount(idx).argmax())
+            out[key] = mats[top]
+        else:
+            out.pop(key, None)               # the workshop's own look again (the user put it back, or picked one)
+    return out
+
+
 def write_mesh(me, part: W.Part) -> None:
     """A part into a mesh with foreach_set (CLAUDE.md 8: fast enough while the mouse moves). The slots are kept: only
-    a material the mesh has no slot for yet (a new choice) rewrites them."""
+    a material the mesh has no slot for yet (a new choice) rewrites them. A material the user put on a surface by hand
+    stays on it (``hand_materials``, task 0700)."""
+    hand = hand_materials(me) if len(me.polygons) else {}
     a = part.arrays()
     n = len(a["co"])
     me.clear_geometry()
@@ -293,7 +387,7 @@ def write_mesh(me, part: W.Part) -> None:
     me.polygons.foreach_set("loop_start", a["loop_start"])
     uv = me.uv_layers.new(name="metres")
     uv.data.foreach_set("uv", a["uv"].ravel())
-    want = [_look_for(kind, choice) for kind, choice in a["slots"]]
+    want = [hand.get((kind, choice)) or _look_for(kind, choice) for kind, choice in a["slots"]]
     have = list(me.materials)
     if set(want) - set(have):                    # a new material: Blender rebuilds relations (~1.5 s at 25k objects)
         if have:                                 # so every mesh holds a slot for every kind's default from the start
@@ -307,11 +401,23 @@ def write_mesh(me, part: W.Part) -> None:
     where = {m: i for i, m in enumerate(have)}   # the same materials in another order: renumber the faces only
     remap = np.asarray([where[m] for m in want], np.int32)
     me.polygons.foreach_set("material_index", remap[a["slot"]] if len(a["slot"]) else a["slot"])
+    att = me.attributes.new(FACE_KEY, "INT", "FACE")    # clear_geometry took the old one
+    att.data.foreach_set("value", np.asarray(a["slot"], np.int32))
+    keys = json.dumps([list(km) for km in a["slots"]])
+    if me.get(FACE_KEYS) != keys:
+        me[FACE_KEYS] = keys
+    names = json.dumps({f"{k}\t{c}": m.name for (k, c), m in sorted(hand.items())}) if hand else ""
+    if me.get(HAND, "") != names:
+        me[HAND] = names
     me.update(calc_edges=True)
     me.validate(clean_customdata=False)
 
 
+MADE_OR_DROPPED = [0]               # task 0700: goes up whenever a part's object is made or removed (a drag asks it)
+
+
 def _new_object(coll, name: str, part: W.Part):
+    MADE_OR_DROPPED[0] += 1
     me = bpy.data.meshes.new(PREFIX + name)
     write_mesh(me, part)
     ob = bpy.data.objects.new(PREFIX + name, me)
@@ -403,9 +509,12 @@ def build(scene, problems: list | None = None, was_claims: dict | None = None) -
     for name in _leaf_names(claims):
         built.pop(name, None)
     t1 = time.perf_counter()
+    _copies_out(scene)
     have = objects(scene)
     for name in set(have) - set(built):
         _drop(have.pop(name))
+    for ob in have.values():                          # task 0700 (0666 A 8): a part moved by hand goes back
+        _put_back(ob)
     made, changed = _put_parts(scene, built, have)
     t2 = time.perf_counter()
     n_lamps = lamps(scene, ws)
@@ -430,6 +539,7 @@ def rebuild(scene, ws: W.Workshop, names: set, was_names: set | None = None) -> 
     det = detail(scene)
     claims = _claims(ws)
     now = set(W.part_names(ws, detail=det)) - _leaf_names(claims)
+    _copies_out(scene)
     have = objects(scene)
     names = set(names) & now
     names |= now - (set(was_names) if was_names is not None else set(have))
@@ -453,7 +563,26 @@ def rebuild(scene, ws: W.Workshop, names: set, was_names: set | None = None) -> 
     return built
 
 
+_IDENTITY = None
+
+
+def _put_back(ob) -> None:
+    """The workshop stands where its settings say (at the world's origin): a part moved, turned or parented by hand is
+    put back (Rebuild all, Detail – task 0700). Only written when it differs (a write tags the object)."""
+    global _IDENTITY
+    if _IDENTITY is None:
+        from mathutils import Matrix
+        _IDENTITY = Matrix.Identity(4)
+    if ob.parent is not None:
+        ob.parent = None
+    if ob.matrix_basis != _IDENTITY:
+        ob.matrix_basis = _IDENTITY
+    if ob.matrix_parent_inverse != _IDENTITY:
+        ob.matrix_parent_inverse = _IDENTITY
+
+
 def _drop(ob) -> None:
+    MADE_OR_DROPPED[0] += 1
     data = ob.data
     bpy.data.objects.remove(ob)
     if data is not None and data.users == 0:
@@ -565,7 +694,10 @@ def lamps(scene, ws: W.Workshop) -> int:
 def _change(scene, edit, extra=(), **which):
     """One change: ``edit(ws)`` on a copy of the stored settings (it returns ``(result, changes' keywords)`` or just a
     result), then the parts ``changes`` names (+ ``extra``) remade in place. ``WorkshopError`` from the edit (a
-    sentence) leaves everything as it was."""
+    sentence) leaves everything as it was. Under the Client view's lock nothing changes (task 0700: the page's door
+    choices and the cranes' fields come here too)."""
+    if locked(scene):
+        return None
     ws = copy(scene)
     det = detail(scene)
     was = W.topology(ws)
@@ -923,6 +1055,8 @@ def apply_chain(scene, chain) -> list:
     was_names = set(W.part_names(before, detail=det)) if before is not None else set()
     was = W.topology(before) if before is not None else None
     made, touched = chain.finish()
+    from . import ui_maker_mezz                        # task 0624b: a new room starts with its roof steel (Q2)
+    ui_maker_mezz.new_steel(ws, [r.id for r in before.rooms] if before is not None else ())
     if before is None:
         put(scene, ws)
         build(scene)
@@ -946,6 +1080,8 @@ def set_detail(scene, value: str) -> None:
     """Shell or Full: stored, and the workshop built again (parts appear / go)."""
     if value not in DETAIL:
         raise WorkshopError(f"The detail is \"SHELL\" or \"FULL\", not \"{value}\".")
+    if locked(scene):                                 # task 0700: the page's field under the Client view's lock
+        return
     st = state(scene)
     if st.get("detail") == list(DETAIL).index(value) and value == st.detail:
         return
@@ -954,9 +1090,11 @@ def set_detail(scene, value: str) -> None:
         build(scene)
 
 
-def from_layer(scene, layer, replace: bool = True, eaves: float = 6.0, roof: str = "pitched") -> str:
+def from_layer(scene, layer, replace: bool = True, eaves: float = 6.0, roof: str = "pitched",
+               steel: bool = False) -> str:
     """Walls (with the gaps in them as openings) from a layer of the floor plan (``maker_plan.floor_lines``):
-    ``replace`` = they become the workshop, else they are added to it (corners within 5 cm are joined). Returns the
+    ``replace`` = they become the workshop, else they are added to it (corners within 5 cm are joined). ``steel``
+    (task 0624b, the page's button): the rooms of a new workshop start with their roof steel (Q2). Returns the
     line the page shows."""
     from ..core import workshop_trace as T
     from . import maker_plan
@@ -965,6 +1103,9 @@ def from_layer(scene, layer, replace: bool = True, eaves: float = 6.0, roof: str
         return traced.words()
     tw = traced.to_workshop(eaves=eaves, roof=roof, name="Workshop")
     if replace or not has_workshop(scene):
+        if steel:
+            from . import ui_maker_mezz
+            ui_maker_mezz.new_steel(tw)
         new_from(scene, tw)
         return traced.words()
 
@@ -993,14 +1134,44 @@ def _merge(ws: W.Workshop, tw: W.Workshop) -> None:
             ws.add_opening(walls[o.wall], o.at, o.kind, width=o.width, height=o.height, sill=o.sill)
 
 
-def doors_from_layer(scene, layer) -> str:
+def picked_kind(found, kind: str) -> str:
+    """Task 0700 (0665 row 18): the doors a layer gave take the Kind picked on the page – a roller door, a sectional
+    door, a gate – where their width suits it (``core/workshop.OPENINGS[kind].widths``); the others keep the kind
+    their width gives (a personnel door or double door picked: the width decides, as before). Returns words for what was
+    not taken as picked ('' = all, or the page's Kind is a window – a door layer gives doors)."""
+    if kind not in W.OPENINGS or not found.found or kind in ("door", "double"):
+        return ""                                     # a personnel or double door: the width decides, as before
+    spec = W.OPENINGS[kind]
+    if kind == "window":
+        return "A door layer gives doors: the picked Window was not used."
+    lo, hi = spec.widths
+    rows, off = [], 0
+    for wid, at, width, k in found.found:
+        if lo - W.EPS <= width <= hi + W.EPS:
+            k = kind
+        elif k != kind:
+            off += 1
+        rows.append((wid, at, width, k))
+    found.found = rows
+    if not off:
+        return ""
+    from ..core import words
+    return (f"{words.plural(off, 'door')} not {spec.words.lower()}s by their width (a {spec.words.lower()} is "
+            f"{_show(lo, 'size')}–{_show(hi, 'size')} wide).")
+
+
+def doors_from_layer(scene, layer, kind: str | None = None) -> str:
     """Openings from a door layer of the plan (owner's Q6): a door line along a wall or across it (an open leaf) →
-    an opening of its length. Returns the line the page shows."""
+    an opening of its length, of the Kind picked on the page (``kind``; None = the page's) where its width suits it
+    (task 0700). Returns the line the page shows."""
     from ..core import workshop_draw as D
     from . import maker_plan
     if get(scene) is None:
         copy(scene)                                    # raises: no workshop yet
     found = D.doors_from_layer(get(scene), maker_plan.floor_lines(scene), layer=layer)
+    if kind is None:
+        kind = state(scene).opening_kind.lower()
+    note = picked_kind(found, kind)
     if found.found:
         ws = copy(scene)
         det = detail(scene)
@@ -1011,7 +1182,8 @@ def doors_from_layer(scene, layer) -> str:
             names |= W.changes(ws, opening=oid, detail=det)
         if made:
             rebuild(scene, ws, names, was_names)
-    return found.words()
+    text = found.words()
+    return f"{text} {note}" if note and found.found else text
 
 
 # ------------------------------------------------------------------------------------------------ Place the machine
@@ -1022,6 +1194,51 @@ NOT_MACHINE = ["fr_ws_doors", "fr_wcrane"]   # 0622a: the workshop's own app-mad
 def machine_roots(scene) -> list:
     from . import panel_cache
     return [r for r in panel_cache.model_roots(scene) if not any(t in r for t in NOT_MACHINE)]
+
+
+def _model_root_of(ob, roots: set):
+    """The model root ``ob`` hangs below (itself when it is one), or None."""
+    seen = 0
+    while ob is not None and seen < 64:
+        if ob in roots:
+            return ob
+        ob, seen = ob.parent, seen + 1
+    return None
+
+
+PLACE_QUICK = 300                   # a page draw looks at no more selected objects than this (the words only)
+
+
+def place_targets(scene, selected=None, quick: bool = False) -> tuple:
+    """Task 0700 (0664 row 23): what Place the machine moves – ``(objects, words)``. A part or sub-assembly of a model
+    selected in the main window: only that (the top ones of the selection; a free move, which Build keeps – 0093);
+    else every model's root together (owner's Q4). Never a workshop object, a door or a crane."""
+    roots = machine_roots(scene)
+    if not roots:
+        return [], "No model in the project yet"
+    if selected is None:
+        try:
+            selected = list(bpy.context.selected_objects)
+        except AttributeError:
+            selected = []
+    rootset = set(roots)
+    if quick and len(selected) > PLACE_QUICK:          # a redraw never walks a big selection (the click does)
+        return [], f"Places the {len(selected)} selected objects"
+    picked = [o for o in selected if _model_root_of(o, rootset) is not None]
+    if picked and not any(o in rootset for o in picked):
+        chosen = set(picked)
+        top = []
+        for o in picked:
+            p, up = o.parent, 0
+            while p is not None and up < 64 and p not in chosen:
+                p, up = p.parent, up + 1
+            if p is None or p not in chosen:
+                top.append(o)
+        name = top[0].name if len(top) == 1 else ""
+        return top, (f"Places the selected \"{name}\"" if name else f"Places the {len(top)} selected parts")
+    if len(roots) > 1:
+        return roots, f"Places every model together ({len(roots)}) – select a part in the main window to place only it"
+    return roots, "Places the whole model – select a part or sub-assembly in the main window to place only it"
 
 
 def place_machine(scene, x: float, y: float, turn_deg: float | None = None) -> int:
@@ -1101,8 +1318,24 @@ def heights(scene) -> dict:
     return kept[1]
 
 
+def locked(scene) -> bool:
+    """Task 0700 (review 0666 A 10): the Client view's lock is on for this project – the page's fields are get / set
+    properties, not operators (the lock's ``poll`` never sees them), so they ask this and change nothing."""
+    from . import lock
+    if not lock.ON[0]:
+        return False
+    try:
+        from . import workspaces
+        return workspaces.locked(scene)
+    except Exception:  # noqa: BLE001 - when unsure, locked
+        return True
+
+
 def set_picked(scene, **settings) -> None:
-    """Change the picked item's settings (the page's get / set fields call this)."""
+    """Change the picked item's settings (the page's get / set fields call this). Nothing under the Client view's
+    lock (task 0700)."""
+    if locked(scene):
+        return
     kind, ident, item = picked(scene)
     if item is None:
         return
@@ -1160,8 +1393,17 @@ def travel_item(scene):
     if not has_workshop(scene):
         return None
     ws = get(scene)
-    return core.Item(name=(ws.name if ws is not None and getattr(ws, "name", "") else "Workshop"), kind="workshop",
-                     source="own", ref=("collections", COLLECTION, ""))
+    name = ws.name if ws is not None and getattr(ws, "name", "") else "Workshop"
+    try:                                              # task 0625a: a company's / department's saved workshop says so
+        from . import maker_presets
+        src = maker_presets.source_of(scene) or {}
+    except Exception:  # noqa: BLE001 - the check lists the workshop whatever its source
+        src = {}
+    level = src.get("level")
+    if level in ("company", "department"):
+        name = f"{name} (your {level}'s saved workshop{' ' + src['file'] if src.get('file') else ''})"
+    return core.Item(name=name, kind="workshop", source="own",
+                     ref=("collections", COLLECTION, ""))
 
 
 # ------------------------------------------------------------------------------------------- the tour and the PC check

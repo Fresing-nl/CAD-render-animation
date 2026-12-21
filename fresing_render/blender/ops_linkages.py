@@ -4,7 +4,7 @@ select its parts, remove it."""
 from __future__ import annotations
 
 import bpy
-from bpy.props import EnumProperty
+from bpy.props import BoolProperty, EnumProperty
 
 from ..core.words import plural
 from . import build, joints, linkages, own_chain
@@ -174,6 +174,10 @@ class FRESING_OT_mechanism_height(bpy.types.Operator):
         scene = context.scene
         m = _active(context)
         j = linkages.input_joint(scene, m)
+        if self.target != "CAD" and not linkages.has_ends(scene, m):     # task 0767: never "nothing happened"
+            self.report({"WARNING"}, f"'{j.name}' has no limits, so the lift has no lowest or highest: type them in "
+                                     "4 Motion > Joints > Limits (Type the limits)")
+            return {"CANCELLED"}
         if self.target == "CAD":
             joints.set_value(j, 0.0)
         else:
@@ -227,6 +231,15 @@ class FRESING_OT_mechanism_drive_joint(bpy.types.Operator):
     bl_label = "Show drive joint"
     bl_options = {"REGISTER"}
 
+    limits: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0767: open Joints at its Limits
+
+    @classmethod
+    def description(cls, context, properties):
+        if getattr(properties, "limits", False):
+            return ("Opens 4 Motion > Joints at the mechanism's drive joint: tick Limits and type its lowest and "
+                    "highest value there. Then Lowest and Highest work")
+        return cls.__doc__
+
     @classmethod
     def poll(cls, context):
         return _valid(context)
@@ -235,6 +248,9 @@ class FRESING_OT_mechanism_drive_joint(bpy.types.Operator):
         s = context.scene.fresing
         j = linkages.input_joint(context.scene, _active(context))
         s.joints_index = next(i for i, x in enumerate(s.joints) if x.name == j.name)
+        if self.limits:
+            from . import panels
+            panels.open_to("FRESING_PT_joints")
         return {"FINISHED"}
 
 

@@ -400,6 +400,7 @@ def repin(scene, c, barrel_click, rod_click):
         s.cylinders_index = idx
         raise RuntimeError(f"{exc} The cylinder keeps its old pins") from exc
     c["closed_length"], c["full_stroke"], c["measured"] = lengths
+    cylinders._carry_id(scene, c, spec.get("id"))                   # task 0776: the same cylinder, new pins
     s.cylinders.move(len(s.cylinders) - 1, idx)
     s.cylinders_index = idx
     c = s.cylinders[idx]

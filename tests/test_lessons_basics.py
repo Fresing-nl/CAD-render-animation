@@ -219,11 +219,18 @@ def test_the_learn_window_lists_basics_first_then_the_samples_then_the_workspace
             return lambda *a, **k: None
 
     ops_learning.draw_lessons(Lay())
+    from fresing_render.core import practice
     started = [v for op, v in rows if op == "fresing.learn_start"]
-    order = list(dict.fromkeys(started))
+    path = [lid for lid, *_ in practice.PATH]                    # task 0766: the practice path on top
+    assert started[:len(path)] == path
+    order = list(dict.fromkeys(started[len(path):]))
     assert order[:7] == BASICS
-    assert order[7:11] == ["crane", "mill", "lay", "weather"]    # 0535: Lay vessel (set order 225)
-    assert order[11:] == [f"ws_{k}" for k in WORKSPACE_KEYS]
+    # 0535: Lay vessel (set order 225); 0766: Winch (255) and A short film (652); 0771: sets 226 - 229
+    assert order[7:17] == ["crane", "mill", "lay", "drums", "tensioner", "into_sea", "ship_at_sea", "winch", "weather",
+                           "film"]
+    assert order[17:] == [f"ws_{k}" for k in WORKSPACE_KEYS]
     views = [v for op, v in rows if op == "fresing.learn_view"]
+    assert views[:len(practice.LOOK)] == [sid for sid, _w in practice.LOOK]
+    views = views[len(practice.LOOK):]
     assert views[:7] == ["basics"] * 7 and "" in views                       # a workspace lesson has nothing to View
     assert lesson.set_of("basics_view") == "basics" and lesson.set_of("crane") == "crane"

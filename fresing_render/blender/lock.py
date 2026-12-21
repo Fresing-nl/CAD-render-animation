@@ -696,11 +696,17 @@ LEFT = [0]                   # task 0449: times Unlock… left the Client view (
 
 class FRESING_OT_client_unlock(bpy.types.Operator):
     """Leaves the customer view: asks first, then switches this project back to the workspace you came from (the
-    default one when there is none) – the model can be changed again. Workspace > Client view locks it again"""
+    default one when there is none) – the model can be changed again. Workspace > Client view locks it again. With a
+    PIN set (Workspace > Client view with a PIN…) it asks for the PIN"""
 
     bl_idname = "fresing.client_unlock"
     fr_client_view = "Fresing > Unlock… asks, then leaves the lock (task 0449)"
     bl_label = "Unlock…"
+    fr_form = "popup"     # the question "Leave the customer view?" (with a PIN field since task 0733)
+
+    # task 0733: the PIN (kept out of the operator history: no REGISTER, SKIP_SAVE + HIDDEN) and a note for a wrong try
+    pin: StringProperty(subtype="PASSWORD", maxlen=4, options={"SKIP_SAVE", "HIDDEN"})
+    note: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def poll(cls, context):
@@ -710,17 +716,43 @@ class FRESING_OT_client_unlock(bpy.types.Operator):
             return False
         return True
 
-    def invoke(self, context, event):
+    def _message(self, context) -> str:
         from . import workspaces
         scene = context.scene
         gone = " (The workspace you came from is gone.)" if workspaces.came_from_gone(scene) else ""
+        return (f"The project goes back to Workspace {workspaces.came_from(scene)}: the model can be changed "
+                f"again. Workspace > Client view locks it again.{gone}")
+
+    def invoke(self, context, event):
+        from . import client_pin
+        self.pin = ""
+        if client_pin.active():                  # task 0733: the same question, with the PIN to type
+            return context.window_manager.invoke_props_dialog(
+                self, width=420, title="Leave the customer view?", confirm_text="Leave it")
         return context.window_manager.invoke_confirm(
             self, event, title="Leave the customer view?", confirm_text="Leave it",
-            message=f"The project goes back to Workspace {workspaces.came_from(scene)}: the model can be changed "
-                    f"again. Workspace > Client view locks it again.{gone}", icon="WARNING")
+            message=self._message(context), icon="WARNING")
+
+    def draw(self, context):
+        from . import client_pin
+        if not client_pin.active():
+            return
+        from . import workspaces
+        col = self.layout.column(align=True)
+        col.label(text=f"The project goes back to Workspace {workspaces.came_from(context.scene)}:")
+        col.label(text="the model can be changed again. Workspace > Client view locks it again.")
+        col.separator()
+        client_pin.ask_in(col, self)
 
     def execute(self, context):
-        from . import ops_workspace, workspaces
+        from . import client_pin, ops_workspace, workspaces
+        if client_pin.active():
+            why = client_pin.verify(self.pin)
+            self.pin = ""
+            if why:
+                self.report({"WARNING"}, why)
+                client_pin.reopen_unlock(why)
+                return {"CANCELLED"}
         res = ops_workspace.pick(self, context, workspaces.came_from(context.scene), leave=True)
         if "FINISHED" in res:
             LEFT[0] += 1
@@ -835,7 +867,7 @@ class FRESING_OT_space_key(bpy.types.Operator):
     bl_idname = "fresing.space_key"
     fr_client_view = "Space plays the animation (task 0421)"
     bl_label = "Back to start and play"
-    bl_options = {"INTERNAL"}
+    bl_options = {"UNDO", "INTERNAL"}
 
     @classmethod
     def poll(cls, context):
@@ -1128,6 +1160,14 @@ def _xview_hook(scene, on: bool) -> None:
         print("Fresing Render: exploded views under the lock:", exc)
 
 
+def _maker_hook(scene) -> None:
+    try:
+        from . import maker_window
+        maker_window.lock_on(scene)
+    except Exception as exc:  # noqa: BLE001 - never stop the lock over the maker
+        print("Fresing Render: the Surroundings maker under the lock:", exc)
+
+
 _CLEAN = [None]   # task 0647: the object count at which no object carried a lock mark or a Client-view hide (None:
 #                   not known). Leaving a lock that is off already then walks no object – the Blender switch calls
 #                   apply at every switch (10 ms of 11.6 on the 11,228-part Stress model). Forgotten when the lock goes
@@ -1155,8 +1195,14 @@ def apply(scene, on: bool) -> None:
             if not bpy.app.background:
                 _add_keys()                  # task 0227: the keys, also when the add-on keymap was not there at start
             _xview_hook(scene, True)         # task 0480g: the Exploded views window closes, its fields refuse
+            _maker_hook(scene)               # task 0700: the Surroundings maker closes, its fields refuse
         else:
             ON[0] = False
+            try:                             # task 0733: the Client view's PIN goes with the Client view
+                from . import client_pin
+                client_pin.clear()
+            except Exception as exc:  # noqa: BLE001 - never stop the unlock over it
+                print("Fresing Render: the Client view's PIN not cleared:", exc)
             for sc in list(bpy.data.scenes):   # task 0518: leaving the Client view puts the project's own look back
                 if sc.name in _OWN and getattr(sc, "fresing", None) is not None:
                     try:

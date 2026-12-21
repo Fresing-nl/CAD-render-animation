@@ -644,6 +644,9 @@ def register_handlers() -> None:
         description="Type a stop's number to pick it: its text and buttons show above the list; then press Go"))
     if _after_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_after_load)
+    if tour.save_pre not in bpy.app.handlers.save_pre:      # task 0773: a save never keeps a stop's hidden models
+        bpy.app.handlers.save_pre.append(persistent(tour.save_pre))
+        bpy.app.handlers.save_post.append(persistent(tour.save_post))
 
 
 def unregister_handlers() -> None:
@@ -653,3 +656,7 @@ def unregister_handlers() -> None:
         delattr(bpy.types.WindowManager, FIND)
     while _after_load in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_after_load)
+    while tour.save_pre in bpy.app.handlers.save_pre:
+        bpy.app.handlers.save_pre.remove(tour.save_pre)
+    while tour.save_post in bpy.app.handlers.save_post:
+        bpy.app.handlers.save_post.remove(tour.save_post)

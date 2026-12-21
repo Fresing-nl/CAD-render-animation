@@ -151,12 +151,11 @@ class FRESING_UL_lead_motions(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
         row.prop(item, "name", text="", emboss=False, icon="CON_ACTION")
-        n = len(item.rows)
         bad = sum(1 for r in item.rows if lead_motions.row_problem(context.scene, r, item))
         sub = row.row()
         sub.alignment = "RIGHT"
         sub.alert = bad > 0
-        sub.label(text=plural(n, "joint") + (f", {bad} left out" if bad else ""))
+        sub.label(text=lead_motions.rows_words(item) + (f", {bad} left out" if bad else ""))
 
 
 class FRESING_UL_lead_rows(bpy.types.UIList):
@@ -268,18 +267,24 @@ def _strip_follows(scene, lm) -> None:
 
 
 def _pace_row(box, scene, lm) -> None:
-    """ "At each one's own pace: 20 s [Use]" – always there (the panel stays still), greyed without a child bar."""
+    """ "With each lead motion it runs at its own pace: 20.0 s [Use]" – always there (the panel stays still), greyed
+    without a child bar. Task 0786 (0764 gap 3): the line says what the seconds are – how long ▶ would take if no lead
+    motion it runs went faster than its own Seconds for ▶ (Use puts them into Seconds for ▶)."""
     r = box.row(align=True)
     kids = any(lead_motions.is_child(x) for x in lm.rows)
-    if kids:
-        secs = core.natural_seconds(lead_motions.to_core(lm), lead_motions.lib_of(scene))
-        text = f"At each one's own pace: {secs:.1f} s"
-    else:
-        text = "At each one's own pace: – (no lead motion on its slider)"
+    text = pace_text(scene, lm) if kids else PACE_NONE
     lab = r.row()
     lab.active = kids
     lab.label(text=text, icon="TIME")
     r.operator("fresing.lead_use_pace", text="Use")
+
+
+PACE_NONE = "With each lead motion it runs at its own pace: – (it runs none)"
+
+
+def pace_text(scene, lm) -> str:
+    secs = core.natural_seconds(lead_motions.to_core(lm), lead_motions.lib_of(scene))
+    return f"With each lead motion it runs at its own pace: {secs:.1f} s"
 
 
 def warning_line(scene, lm) -> tuple[str, bool, str, tuple]:
@@ -323,8 +328,8 @@ def draw_bars(col, context, scene, lm) -> None:
     if d is not None:
         r.prop(d, "pause", text="")
     r = box.row(align=True)
-    if d is not None:
-        r.prop_search(d, "child", scene.fresing, "lead_motions", text="", icon="CON_ACTION")
+    if d is not None:                      # task 0786: its search lists only what Add takes (never this one itself)
+        r.prop(d, "child", text="", icon="CON_ACTION")
     r.operator("fresing.lead_add_child", text="Add", icon="ADD").child = getattr(d, "child", "")
     r = box.row(align=True)
     if lead_strip.recording() == lm.name:

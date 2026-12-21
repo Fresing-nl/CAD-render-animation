@@ -38,7 +38,7 @@ def test_every_stop_is_complete():
     assert groups == sorted(groups, key=tour.GROUPS.index)
     assert set(groups) == set(tour.GROUPS)
     for ts in tour.SETS.values():
-        assert ts.models or ts.id == "liquid_lab", ts.id             # (task 0347: rigs of its own, no model)
+        assert ts.models or ts.id in ("liquid_lab", "multi_lift"), ts.id   # (0347: rigs of its own; 0613a: the lifting library)
         assert all(os.path.isfile(m) for m in ts.models), ts.id
         # the title names its project file: nothing Windows (or GitHub's artifacts) refuses in a file name
         assert not set(ts.title) & set(':\\/*?"<>|'), ts.title
@@ -181,7 +181,12 @@ SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine"
                "fine_sea": 13.0, "props": 3.3, "operator": 4.0, "people": 4.0, "weather": 8.4, "house": 2.0,
                "mesh": 2.4, "import": 2.1, "painted": 2.7, "leave_out": 3.0, "lifting": 8.8, "crane_setup": 5.3,
                "lifting_make": 9.1, "place": 2.0, "copy": 2.0, "from_project": 3.7, "paste_across": 3.5,
-               "basics": 0.7, "crane": 2.8, "sits_on": 1.0}
+               "basics": 0.7, "crane": 2.8, "sits_on": 1.0, "multi_lift": 7.0,
+               "winch": 3.6, "film": 1.4,       # task 0766: measured 17 Dec 2026, web machine
+               "drums": 4.6, "tensioner": 7.5, "into_sea": 22.9, "ship_at_sea": 21.8}   # task 0771: 21 Dec 2026
+
+
+WHOLE_BUILD_S = 420.0      # task 0583c: 360; task 0771: + its four lesson sets (sum of SET_SECONDS ~381 s)
 
 
 def _piece(i):
@@ -207,7 +212,8 @@ def test_the_tour_builds_every_project(built, piece):
     # on the 4-core web machine and 206 s / 277 s on GitHub (28 Nov 2026). The box catches a set that gets much
     # slower, not the runner's speed of the day; making the sets lighter is the tour lane's (open point in 0371).
     # Task 0583c: the build in pieces – each piece's share of the 360 s.
-    assert sum(out["seconds"].values()) < 360 * _share(sets), out["seconds"]
+    # Task 0771: the four cable-lay lesson sets add ~57 s (their lessons build twice) – the whole build 420 s.
+    assert sum(out["seconds"].values()) < WHOLE_BUILD_S * _share(sets), out["seconds"]
 
 
 @pytest.mark.parametrize("stop_id", [s.id for s in tour.STOPS])
@@ -228,7 +234,70 @@ def test_go_sets_the_stop_up_and_its_check_passes(built, stop_id):
         assert bpy.context.view_layer.objects.active is not None
         assert bpy.context.view_layer.objects.active.get("fr_name") in st.select
     assert sc.camera is not None
+    _only_its_models(sc, st)
     assert st.check(sc)
+
+
+def _only_its_models(sc, st):
+    """Task 0773: in a project of several models a stop names what it shows; Go hides the others in the view only."""
+    from fresing_render.blender import build
+    roots = build.model_roots(sc)
+    if len(roots) < 2:
+        return
+    assert st.models, f"'{st.id}': its set has {len(roots)} models – name the one(s) it shows (models=…, or ALL)"
+    if tuple(st.models) == tour.ALL:
+        assert not any(tour.TOUR_HIDE in o for o in sc.objects)
+        return
+    keep, missing = tour.stop_roots(sc, st)
+    assert keep and not missing, (st.id, missing)
+    others = [r for r in roots if r not in keep]
+    hidden = [o for o in tour.objects_of_models(sc, others) if o.type == "MESH"]
+    assert hidden and not any(o.visible_get() for o in hidden), f"'{st.id}': another model still shows"
+    shown = [o for o in tour.objects_of_models(sc, keep) if o.type == "MESH" and o.visible_get()]
+    assert shown, f"'{st.id}': its own model does not show"
+    s = sc.fresing                                       # a drawn hose / chain / cable goes with the model it is on
+    for it in list(s.flex) + list(s.cables):
+        if it.part is not None and it.part.get("fr_drawn"):
+            assert it.part.visible_get() == (it.part.name in {o.name for o in tour.objects_of_models(sc, keep)}), \
+                (st.id, it.name)
+
+
+def test_a_stop_shows_only_its_model_and_the_others_come_back(built, tmp_path):
+    """Task 0773 (owner, stop 77): "A drawn cable route" shows only the A-frame with its wire; the next stop shows
+    its own model, a stop about all of them shows all; a save never keeps a model hidden; the automatic run's picture
+    leaves the hidden ones out and puts hide_render back."""
+    bpy, folder, _out = built
+    from fresing_render.blender import build
+    tour.open_set(folder, "9.9.9", "flex_drawn")
+    sc = bpy.context.scene
+    roots = {r.get(tour.MODEL_KEY): r for r in build.model_roots(sc)}
+    assert set(roots) == {"hoses", "chains", "cable"}
+
+    def shows(name):
+        return any(o.visible_get() for o in tour.objects_of_models(sc, [roots[name]]) if o.type == "MESH")
+
+    assert tour.apply(tour.find("drawn_cable"), sc) == []
+    assert shows("cable") and not shows("hoses") and not shows("chains")
+    drawn = {it.name: it.part for it in list(sc.fresing.flex) + list(sc.fresing.cables)}
+    assert drawn["Drawn rope"].visible_get() and not drawn["Hose 1"].visible_get()       # the drawn ones go along
+    assert not drawn["Drag chain 1"].visible_get() and not drawn["Power cable"].visible_get()
+    marked = [o.name for o in sc.objects if tour.TOUR_HIDE in o]
+    assert marked and all(not bpy.data.objects[n].hide_render for n in marked)
+    with tour.render_without_hidden(sc):
+        assert all(bpy.data.objects[n].hide_render for n in marked)
+    assert all(not bpy.data.objects[n].hide_render for n in marked)
+    path = str(tmp_path / "saved.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    assert not shows("hoses") and all(tour.TOUR_HIDE in bpy.data.objects[n] for n in marked)   # hidden again after
+    assert tour.apply(tour.find("drawn_chain"), sc) == []
+    assert shows("chains") and not shows("cable") and not shows("hoses")
+    assert tour.apply(tour.find("drawn_replace"), sc) == []                  # about all three
+    assert shows("hoses") and shows("chains") and shows("cable")
+    assert not any(tour.TOUR_HIDE in o for o in sc.objects)
+    bpy.ops.wm.open_mainfile(filepath=path)                                   # the saved copy: nothing hidden
+    sc = bpy.context.scene
+    roots = {r.get(tour.MODEL_KEY): r for r in build.model_roots(sc)}
+    assert shows("hoses") and shows("chains") and not any(tour.TOUR_HIDE in o for o in sc.objects)
 
 
 def test_go_mark_note_and_copy_buttons(built, tmp_path):

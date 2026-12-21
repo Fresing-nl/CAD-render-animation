@@ -514,14 +514,16 @@ def test_the_page_draws_with_and_without_a_terrain(mt, mode):
     text = " | ".join(out)
     assert "none yet" in text and "Make terrain" in text and "Make the terrain first" in text, text
     assert "op:terrain_brush" not in out and "op:terrain_hills" not in out
-    assert "Plants and rocks – a later update" in text and "Buildings – a later update" in text
+    assert "Roads – a later update" in text and "Buildings – a later update" in text
+    assert "Plants and rocks – a later update" in text      # task 0631c: without a terrain every step after 4 is listed
     assert "million points" in text
     mt.make(sc, 120.0, 120.0, 0.5)
     out = _draw(sc)
     text = " | ".join(out)
-    assert "none yet" not in text and "Make it again (replaces it)" in text
+    assert "none yet" not in text.split("5  Plants")[0] and "Make it again (replaces it)" in text  # 0628c: 5 has its own
+    assert "5  Plants and rocks" in text and "op:plants_brush" in out, text    # task 0628c
     for want in ("op:terrain_hills", "op:terrain_fit_pad", "prop:radius", "prop:strength", "prop:view", "Paint",
-                 "Erase", "Grass", "Snow", "The machine stands on its level pad"):
+                 "Erase", "Grass", "Snow", "A level pad, no machine on it yet"):     # task 0746: no model here
         assert want in out or want in text, (want, text)
     assert out.count("op:terrain_slot") == 8
     more = mode == "MORE"

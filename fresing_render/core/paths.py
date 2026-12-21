@@ -1340,20 +1340,27 @@ ROUND_SLICES_SHARE = 0.9        # … in this share of the slices
 WALL = 4.0                      # the outline between two of its points is a straight piece up to this slope
 
 
-def _edges_of(verts, tris, centre, axis):
-    """A mesh seen from an axis: every corner's place along it and its offset from it, and the edges (i, j)."""
+def _edges_of(verts, tris, centre, axis, edges=None):
+    """A mesh seen from an axis: every corner's place along it and its offset from it, and the edges (i, j).
+    ``edges``: the mesh's ``_edge_pairs`` when known (they do not depend on the axis)."""
     v = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
-    t = np.asarray(tris).reshape(-1, 3).astype(np.int64)
     a = _unit(np.asarray(axis, dtype=np.float64).reshape(3))
     rel = v - np.asarray(centre, dtype=np.float64).reshape(3)
     z = rel @ a
     flat = rel - np.outer(z, a)
-    if not len(v) or not len(t):
-        return z, flat, np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
+    i, j = _edge_pairs(len(v), tris) if edges is None else edges
+    return z, flat, i, j
+
+
+def _edge_pairs(nverts: int, tris):
+    """A mesh's edges (i, j), each once."""
+    t = np.asarray(tris).reshape(-1, 3).astype(np.int64)
+    if not nverts or not len(t):
+        return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
     pair = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [0, 2]]])
-    m = len(v)
+    m = nverts
     key = np.unique(pair.min(axis=1) * m + pair.max(axis=1))
-    return z, flat, key // m, key % m
+    return key // m, key % m
 
 
 def _outline(mesh, lo: float, hi: float, dz: float):
@@ -1498,6 +1505,26 @@ def is_round(verts, centre, axis, tris=None) -> bool:
     Without them only the corners are there: in every slice the corners furthest from the axis (within 2 %) must
     go all the way round without a gap wider than 65°; a slice with a few corners that do not stand out beyond
     the round slices (the rim of a hole) does not count against the part."""
+    return _drain(_round_steps(verts, centre, axis, tris))
+
+
+ROUND_BINS = 72                 # with the triangles: the turn is looked at in this many bins
+ROUND_BLOCK = 20000             # … facets at a time (one step of ``RoundAxes``: ~10 – 25 ms on the web machine)
+ROUND_GRID = 24                 # ``RoundAxes``' quick look: the part's points in boxes, this many along its longest side
+
+
+def _drain(steps):
+    """Run a generator of steps to its end and give its return value."""
+    while True:
+        try:
+            next(steps)
+        except StopIteration as done:
+            return done.value
+
+
+def _round_steps(verts, centre, axis, tris=None):
+    """``is_round`` as a generator: yields between pieces of work (none longer than a block of facets), returns the
+    answer. The same arithmetic, piece for piece, as one go (task 0761)."""
     v = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
     if len(v) < 6:
         return False
@@ -1517,7 +1544,8 @@ def is_round(verts, centre, axis, tris=None) -> bool:
     edge = 1e-6 * (z1 - z0) + 1e-9 * big                # a ring of corners on a slice's edge counts in both
     t = None if tris is None else np.asarray(tris).reshape(-1, 3).astype(np.int64)
     if t is not None and len(t):
-        return _round_outside(t, np.stack([x, y], axis=1), z, rho, phi, z0, thick, slices, edge)
+        yield
+        return (yield from _round_outside(t, np.stack([x, y], axis=1), z, rho, phi, z0, thick, slices, edge))
     far, whole = np.zeros(slices), np.zeros(slices, dtype=bool)
     for k in range(slices):
         here = (z >= z0 + k * thick - edge) & (z <= z0 + (k + 1) * thick + edge)
@@ -1534,33 +1562,257 @@ def is_round(verts, centre, axis, tris=None) -> bool:
     return bool((whole | (far <= far[whole].max() * (1.0 + ROUND_TOL))).all())
 
 
-def _round_outside(t, flat, z, rho, phi, z0: float, thick: float, slices: int, edge: float) -> bool:
-    """``is_round`` by the triangles: per slice, how much of the turn the facets at the slice's outer radius cover."""
-    corners = rho[t]
-    mids = np.stack([np.linalg.norm(0.5 * (flat[t[:, k]] + flat[t[:, (k + 1) % 3]]), axis=1) for k in range(3)], axis=1)
-    low = np.minimum(corners.min(axis=1), mids.min(axis=1))          # a facet's own lowest radius (about)
-    high = corners.max(axis=1)
+def _round_outside(t, flat, z, rho, phi, z0: float, thick: float, slices: int, edge: float):
+    """``is_round`` by the triangles: per slice, how much of the turn the facets at the slice's outer radius cover.
+    A generator (a step per block of facets). Task 0761: a bin counts as covered exactly when the old facets x bins
+    product said so, but only the few bins round each facet are looked at (that product took seconds a part)."""
     turn = 2.0 * np.pi
-    d = np.mod(phi[t] - phi[t[:, :1]] + np.pi, turn) - np.pi         # the corners' angles from the first one's
-    start, wide = phi[t[:, 0]] + d.min(axis=1), d.max(axis=1) - d.min(axis=1)
-    bins = 72
+    bins = ROUND_BINS
     pad = 0.5 * turn / bins
     mid = (np.arange(bins) + 0.5) * turn / bins
     lo = z0 + thick * np.arange(slices)
-    zt = z[t]
-    over = (zt.min(axis=1)[:, None] <= lo[None, :] + thick + edge) & (zt.max(axis=1)[:, None] >= lo[None, :] - edge)
-    outer = np.where(over, high[:, None], 0.0).max(axis=0)           # each slice's outer radius
-    reach = over & (low[:, None] >= ROUND_BAND * outer[None, :]) & (wide[:, None] < np.pi)
-    cover = np.zeros((slices, bins))
-    for k in range(0, len(t), 20000):                    # in blocks: facets x bins
-        part = slice(k, k + 20000)
-        inside = np.mod(mid[None, :] - start[part, None] + pad, turn) <= wide[part, None] + 2.0 * pad
-        cover += reach[part].T.astype(np.float32) @ inside.astype(np.float32)
+    blocks = []
+    outer = np.zeros(slices)
+    for k in range(0, len(t), ROUND_BLOCK):              # 1: each facet's radii, angles and place along the axis
+        tb = t[k:k + ROUND_BLOCK]
+        corners = rho[tb]
+        mids = np.stack([np.linalg.norm(0.5 * (flat[tb[:, j]] + flat[tb[:, (j + 1) % 3]]), axis=1) for j in range(3)],
+                        axis=1)
+        low = np.minimum(corners.min(axis=1), mids.min(axis=1))      # a facet's own lowest radius (about)
+        high = corners.max(axis=1)
+        d = np.mod(phi[tb] - phi[tb[:, :1]] + np.pi, turn) - np.pi  # the corners' angles from the first one's
+        start, wide = phi[tb[:, 0]] + d.min(axis=1), d.max(axis=1) - d.min(axis=1)
+        zt = z[tb]
+        over = (zt.min(axis=1)[:, None] <= lo[None, :] + thick + edge) & (zt.max(axis=1)[:, None] >= lo[None, :] - edge)
+        outer = np.maximum(outer, np.where(over, high[:, None], 0.0).max(axis=0))   # each slice's outer radius
+        blocks.append((over, low, start, wide))
+        yield
+    covered = np.zeros((slices, bins), dtype=bool)
+    step = turn / bins
+    for over, low, start, wide in blocks:                # 2: the bins the outside facets cover
+        reach = over & (low[:, None] >= ROUND_BAND * outer[None, :]) & (wide[:, None] < np.pi)
+        f = np.flatnonzero(reach.any(axis=1))
+        if len(f):
+            st, wd = start[f], wide[f]
+            n = min(bins, int(math.ceil((float(wd.max()) + 2.0 * pad) / step)) + 4)
+            first = np.floor((st - pad) / step - 0.5).astype(np.int64) - 1
+            b = np.mod(first[:, None] + np.arange(n)[None, :], bins) if n < bins else \
+                np.broadcast_to(np.arange(bins)[None, :], (len(f), bins))
+            inside = np.mod(mid[b] - st[:, None] + pad, turn) <= wd[:, None] + 2.0 * pad
+            rf = reach[f]
+            for s in range(slices):
+                sel = rf[:, s]
+                if sel.any():
+                    covered[s, b[sel][inside[sel]]] = True
+        yield
     there = outer > 0.0
     if not there.any():
         return False
-    good = (cover > 0.0).mean(axis=1) >= ROUND_SHARE
+    good = covered.mean(axis=1) >= ROUND_SHARE
     return bool(good[there].mean() >= ROUND_SLICES_SHARE)
+
+
+class RoundAxes:
+    """``is_round`` for every axis of one mesh (its ``fr_axes``), in steps (task 0761: a supplier's frame with 400
+    holes took 10 – 25 minutes, one axis after the other, each looking at every facet).
+
+    The quick look first: a part round all the way about an axis has that axis in the middle of its outline. In a
+    slice that counts as round, the outside facets (corners and edge middles at 85 % or more of the slice's outer
+    radius R: no facet spans more than 2·acos(0.85) = 63.6° of the turn) cover 90 % of the 72 bins, so in EVERY
+    direction square to the axis a corner lies within 20° (half the widest gap) + 31.8° (half a facet) at 0.85 R or
+    more: the part reaches at least 0.85·cos(51.8°)·R = 0.525 R that way. At most one slice of 12 may fail, so of two
+    points further apart along the axis than a slice is thick, one lies in a round slice, whose R is at least its
+    distance from the axis. An axis is dropped when, for such a pair, the part reaches less than that in one of 8
+    directions – read from boxes of its points (more than it reaches: never too little) and a point per box (never
+    too much). The axes left go through ``is_round`` itself, so every answer is ``is_round``'s."""
+
+    DIRECTIONS = 8
+
+    def __init__(self, verts, tris, centres, dirs):
+        self.v = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
+        self.t = None if tris is None else np.asarray(tris).reshape(-1, 3).astype(np.int64)
+        self.c = np.asarray(centres, dtype=np.float64).reshape(-1, 3)
+        self.a = np.asarray(dirs, dtype=np.float64).reshape(-1, 3)     # (as given: ``is_round`` makes them unit)
+        self.full = np.zeros(len(self.c), dtype=bool)
+        self.left = None                                # the axes the quick look kept (None: not looked yet)
+        self.dropped = 0
+        self.done = len(self.c) == 0
+        self._work = self._steps()
+
+    def step(self, budget: float = 0.025) -> bool:
+        """Work for about ``budget`` seconds (at least one piece); True when every axis has its answer."""
+        import time
+        end = time.perf_counter() + float(budget)
+        while not self.done:
+            try:
+                next(self._work)
+            except StopIteration:
+                self.done = True
+                break
+            if time.perf_counter() >= end:
+                break
+        return self.done
+
+    def run(self) -> np.ndarray:
+        while not self.step(1e9):
+            pass
+        return self.full
+
+    def _steps(self):
+        keep = np.ones(len(self.c), dtype=bool)
+        if self.t is not None and len(self.t) and len(self.v) >= 6:
+            keep = yield from self._quick()
+            yield
+        self.left = np.flatnonzero(keep)
+        self.dropped = int(len(keep) - len(self.left))
+        for k in self.left:
+            self.full[k] = bool((yield from _round_steps(self.v, self.c[k], self.a[k], self.t)))
+            yield
+
+    def _quick(self):
+        """A generator (steps of a block of points) that returns True for the axes that may be round all the way (the
+        rest certainly are not)."""
+        v, n = self.v, len(self.c)
+        used = np.zeros(len(v), dtype=bool)
+        for k in range(0, len(self.t), ROUND_BLOCK * 4):
+            used[self.t[k:k + ROUND_BLOCK * 4].reshape(-1)] = True    # (a point of no facet is on no slice's outside)
+            yield
+        p = v[used]
+        yield
+        if not len(p) or not np.isfinite(p).all():
+            return np.ones(n, dtype=bool)
+        yield
+        bins_ = ROUND_BINS
+        gaps = bins_ - math.ceil(ROUND_SHARE * bins_ - 1e-9)                  # bins a round slice may leave open
+        bad = max(m - math.ceil(ROUND_SLICES_SHARE * m - 1e-9) for m in range(1, ROUND_SLICES + 1))
+        if bad > 1 or gaps < 0:
+            return np.ones(n, dtype=bool)                # (the reasoning holds for one slice that is not round)
+        step = 2.0 * math.pi / bins_
+        reach_share = ROUND_BAND * math.cos((0.5 * gaps + 0.5) * step + max(0.5 * step, math.acos(ROUND_BAND)))
+        reach_share *= 1.0 - 1e-6
+        lo_, hi_ = p.min(axis=0), p.max(axis=0)
+        size = float((hi_ - lo_).max())
+        if not size > 0.0:
+            return np.ones(n, dtype=bool)
+        cell = size / ROUND_GRID
+        yield
+        keys, boxes_lo, boxes_hi, reps = [], [], [], []
+        for k in range(0, len(p), ROUND_BLOCK):           # boxes of points, a block of points at a time
+            pb = p[k:k + ROUND_BLOCK]
+            ijk = np.minimum(((pb - lo_) / cell).astype(np.int64), ROUND_GRID - 1)
+            key = (ijk[:, 0] * (ROUND_GRID + 1) + ijk[:, 1]) * (ROUND_GRID + 1) + ijk[:, 2]
+            order = np.argsort(key, kind="stable")
+            ks = key[order]
+            first = np.flatnonzero(np.r_[True, ks[1:] != ks[:-1]])
+            ps = pb[order]
+            keys.append(ks[first])
+            boxes_lo.append(np.minimum.reduceat(ps, first, axis=0))
+            boxes_hi.append(np.maximum.reduceat(ps, first, axis=0))
+            reps.append(_box_points(ps, first))
+            yield
+        keys = np.concatenate(keys)
+        order = np.argsort(keys, kind="stable")
+        ks = keys[order]
+        first = np.flatnonzero(np.r_[True, ks[1:] != ks[:-1]])
+        bmin = np.minimum.reduceat(np.concatenate(boxes_lo)[order], first, axis=0)     # each box of points
+        bmax = np.maximum.reduceat(np.concatenate(boxes_hi)[order], first, axis=0)
+        reps = np.concatenate(reps)
+        c, a = self.c, _unit(self.a)
+        ca = np.einsum("ij,ij->i", c, a)
+        zr = reps @ a.T - ca[None, :]                     # the points per box, along each axis
+        r2 = (reps * reps).sum(axis=1)[:, None] - 2.0 * (reps @ c.T) + (c * c).sum(axis=1)[None, :] - zr ** 2
+        rr = np.sqrt(np.maximum(r2, 0.0))                 # … and their distances from it (true points: never too much)
+        yield
+
+        def support(dirs):                                # the boxes' furthest along each direction (never too little)
+            out = np.full(dirs.shape[0], -np.inf)
+            for k in range(0, len(bmin), 4096):
+                m0, m1 = bmin[k:k + 4096], bmax[k:k + 4096]
+                h = np.maximum(m0[:, None, :] * dirs[None, :, :], m1[:, None, :] * dirs[None, :, :]).sum(axis=2)
+                out = np.maximum(out, h.max(axis=0))
+            return out
+
+        top, bottom = support(a), support(-a)
+        yield
+        span = top + bottom                               # at least as long as the part along each axis
+        thick = span / ROUND_SLICES * (1.0 + 1e-9) + 1e-12 * size
+        zmid = 0.5 * (top - bottom) - ca
+        best = np.zeros(n)
+        for f in (0.25, 0.5, 0.75):                       # two groups of points, further apart than a slice
+            cut = zmid + (f - 0.5) * span
+            low = np.where(zr < (cut - 0.5 * thick)[None, :], rr, -np.inf).max(axis=0)
+            high = np.where(zr > (cut + 0.5 * thick)[None, :], rr, -np.inf).max(axis=0)
+            best = np.maximum(best, np.minimum(low, high))
+        u, w = _square(a)
+        keep = np.ones(n, dtype=bool)
+        for j in range(self.DIRECTIONS):
+            ang = 2.0 * math.pi * j / self.DIRECTIONS
+            dj = math.cos(ang) * u + math.sin(ang) * w
+            e = support(dj) - np.einsum("ij,ij->i", c, dj)
+            keep &= ~((best > 0.0) & (e < reach_share * best))
+            if j % 2:
+                yield
+        return keep
+
+
+def axis_reaches(verts, centres, dirs, grid: int = 24) -> np.ndarray:
+    """How far the points reach from each axis (a point ``centres[k]``, a unit direction ``dirs[k]``): the largest
+    distance of a point from the axis line, for every axis (task 0761: one pass per axis over a mesh of 400,000
+    points, 400 times, took 8 s). The points are put in boxes of a ``grid`` x ``grid`` x ``grid`` net; the distance
+    from a line is convex, so a box reaches no further than its farthest corner. Per axis only the boxes whose corners
+    reach as far as some box's own point are measured point by point – the same sum as measuring every point."""
+    v = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
+    c = np.asarray(centres, dtype=np.float64).reshape(-1, 3)
+    d = np.asarray(dirs, dtype=np.float64).reshape(-1, 3)
+    out = np.zeros(len(c))
+    if not len(v) or not len(c):
+        return out
+    lo, hi = v.min(axis=0), v.max(axis=0)
+    cell = np.floor((v - lo) / np.maximum(hi - lo, 1e-300) * grid).clip(0, grid - 1).astype(np.int64)
+    ids = (cell[:, 0] * grid + cell[:, 1]) * grid + cell[:, 2]
+    order = np.argsort(ids, kind="stable")
+    sid = ids[order]
+    first = np.flatnonzero(np.r_[True, sid[1:] != sid[:-1]])
+    pts = v[order]
+    blo, bhi = np.minimum.reduceat(pts, first, axis=0), np.maximum.reduceat(pts, first, axis=0)
+    ends = np.r_[first[1:], len(pts)]
+    corners = np.stack([np.where(np.array(m) == 1, bhi, blo) for m in (
+        (0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 1), (1, 0, 1), (0, 1, 1), (1, 1, 1))], axis=1)   # (boxes, 8, 3)
+    reps = pts[first]
+
+    def far2(p, cc, dd):                         # squared distance of points p (..., 3) from the line (cc, dd)
+        rel = p - cc
+        along = rel @ dd
+        return np.einsum("...i,...i->...", rel, rel) - along * along
+
+    for k in range(len(c)):
+        ub = far2(corners, c[k], d[k]).max(axis=1)              # (boxes,)
+        lb = float(far2(reps, c[k], d[k]).max())
+        boxes = np.flatnonzero(ub >= lb * (1.0 - 1e-9) - 1e-18)
+        idx = np.concatenate([np.arange(first[b], ends[b]) for b in boxes]) if len(boxes) else np.zeros(0, np.int64)
+        rel = pts[idx] - c[k]
+        out[k] = float(np.linalg.norm(rel - np.outer(rel @ d[k], d[k]), axis=1).max()) if len(idx) else 0.0
+    return out
+
+
+def _box_points(ps, first) -> np.ndarray:
+    """A few true points of each box (the lowest and highest along x, y and z): sorted by box, ``first`` = each box's
+    first row."""
+    counts = np.diff(np.r_[first, len(ps)])
+    box = np.repeat(np.arange(len(first)), counts)
+    take = []
+    for j in range(3):
+        for red in (np.minimum, np.maximum):
+            ext = red.reduceat(ps[:, j], first)
+            rows = np.flatnonzero(ps[:, j] == ext[box])
+            _b, at = np.unique(box[rows], return_index=True)     # (the first such row of each box)
+            take.append(rows[at])
+    return ps[np.unique(np.concatenate(take))]
+
+
+def round_axes(verts, tris, centres, dirs) -> np.ndarray:
+    """``[is_round(verts, c, a, tris) for c, a in zip(centres, dirs)]`` the quick way (``RoundAxes``)."""
+    return RoundAxes(verts, tris, centres, dirs).run()
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -1922,6 +2174,7 @@ class _Parts:
         self._seat = {}
         self._full = {}
         self._mesh = {}
+        self._edges = {}                # (the arrays are kept with their edges: an id is not reused meanwhile)
         self._far = {}
 
     def __len__(self):
@@ -1937,7 +2190,10 @@ class _Parts:
     def mesh(self, k: int):
         if k not in self._mesh:
             r = self.rounds[k]
-            self._mesh[k] = _edges_of(r.verts, r.tris, self.c[k], self.a[k])
+            key = (id(r.verts), id(r.tris))     # (task 0761: a part's axes share its edges – one list, not one per axis)
+            if key not in self._edges:
+                self._edges[key] = (r.verts, r.tris, _edge_pairs(len(np.asarray(r.verts).reshape(-1, 3)), r.tris))
+            self._mesh[k] = _edges_of(r.verts, r.tris, self.c[k], self.a[k], self._edges[key][2])
         return self._mesh[k]
 
     def reach(self, k: int, at: float | None = None) -> float:
@@ -2681,8 +2937,12 @@ def _touches(parts: _Parts, pts, along, wheels, touch_tol) -> list:
 
     wrapped = [(w["part"], along[w["lo"]] - room(w["r"]), along[w["hi"]] + room(w["r"])) for w in wheels if w["part"] >= 0]
     found = {}
+    turns = np.array([r.full is None or bool(r.full) for r in parts.rounds], dtype=bool)
     for k0 in range(0, len(parts), 64):                  # in blocks: parts x points
         ks = np.arange(k0, min(k0 + 64, len(parts)))
+        ks = ks[turns[ks]]                               # (task 0761: a part known not to turn never counts – its
+        if not len(ks):                                  #  outline is not needed: a plate's 400 holes took 10 s)
+            continue
         rho, _ = parts.polar(ks, pts[None, :, :])
         d2 = rho * rho
         low = np.zeros_like(d2, dtype=bool)

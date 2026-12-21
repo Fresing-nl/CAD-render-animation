@@ -2,10 +2,11 @@
 ### Workshop: doors and windows
 
 **4 Doors and windows.** Pick the **Kind** (personnel door, double door, roller door, sectional door, gate, window) and
-press **Add a …**, then click the wall in the view: it goes where you click, its middle on whole 10 cm, kept clear of the end
+press **Add a …**, then click the wall in the view – seen from above, or turned so you see the wall's face: it goes where you click, its middle on whole 10 cm, kept clear of the end
 walls and under the eaves (if it does not fit, it says why at the click). **Doors from layer…** reads the doors of a
 door layer of your DXF: a door line along a wall, or a door leaf drawn across it (with its swing arc), becomes an
-opening of its width. The openings are listed; a click on one shows its place along the wall, width, height, sill and
+opening of its width. A roller door, sectional door or gate picked as **Kind** is what they become where their width fits
+that kind (a sectional door 2–8 m); the others keep the kind their width gives, and the line says how many. The openings are listed; a click on one shows its place along the wall, width, height, sill and
 side. Every door opens (below); a window stands still.
 
 <a id="maker-doors"></a>
@@ -31,7 +32,7 @@ In **4 Doors and windows**, pick a door; its rows:
 - **Roll** – a roller door's roll shows at the top, or sits in a box.
 
 A row that is not used by the picked door is greyed. Changing the **Kind** (a roller door into a sectional door), the
-hinges or the gate makes the door again; its joint keeps its name, so an animation step, a joint that follows it and a
+hinges or the gate makes the door again; the joint you move keeps its name (also when the Kind changes, and a pair's second leaf keeps its own), so an animation step, a joint that follows it and a
 lead motion that opened it still do. A door taken away by hand comes back at the next change of the workshop, and
 every scene of the project has its own doors.
 
@@ -60,8 +61,9 @@ Pick the thing in the view or in its list, then:
 - **3 Rooms – Roof**: trapezoid sheet, roof sandwich panels, corrugated sheet, bitumen, corrugated fibre cement;
   **Floor**: power-floated concrete, grey or green epoxy.
 - **4 Doors and windows – Door** (roller slats, sectional panels, steel door) or **Glass** (clear, opal).
-- **8 Building – Weather**: **New** (clean, as built), **Used** (a few years: dirt at the foot, faint streaks, worn floor
-  lanes – the standard) or **Old** (rain streaks, faded paint, rust at the edges, moss on the roof).
+- **10 Building – Weather**: **New** (clean, as built), **Used** (a few years: dirt at the foot, faint streaks, worn floor
+  lanes – the standard) or **Old** (rain streaks, faded paint, rust at the edges, moss on the roof). The doors age with
+  the hall – leaves, frames, slats and panels –, also a door you add later.
 
 The button beside a look is its **colour**: type a RAL number or name (7016, anthracite) in its list, or pick
 **Standard colour of the look**; brick has five tones instead (red, brown, yellow, grey, dark). Concrete, bitumen, fibre

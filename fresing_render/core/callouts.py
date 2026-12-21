@@ -35,8 +35,14 @@ FIELDS = {"top": ("top", "{:.1f}"), "bottom": ("bottom", "{:.1f}"), "layback": (
           "laid": ("laid", "{:.0f}"), "hanging": ("hanging", "{:.1f}"), "weight": ("weight", "{:.0f}"),
           # task 0348: the lift data box (a label on a crane's hook block)
           "load": ("load", "{:.2f}"), "radius": ("radius", "{:.1f}"), "use": ("use", "{:.0f}"),
-          "worst": ("worst", "{}"), "hook": ("hook", "{:.1f}")}
-_FIELD = __import__("re").compile(r"\{([a-z]+)\}")
+          "worst": ("worst", "{}"), "hook": ("hook", "{:.1f}"),
+          # task 0532d: the pull along a cable (the start, each tensioner's pull on the sea side and its held share,
+          # the chute top) and its tightest bend (radius, where)
+          "start": ("start", "{:.1f}"), "chute": ("chute", "{:.1f}"), "bend": ("bend", "{:.2f}"),
+          "bendat": ("bendat", "{}"),
+          **{f"grip{i}": (f"grip{i}", "{:.1f}") for i in range(1, 5)},
+          **{f"held{i}": (f"held{i}", "{:.1f}") for i in range(1, 5)}}
+_FIELD = __import__("re").compile(r"\{([a-z]+[0-9]?)\}")
 MISSING = "–"                          # a field the cable has no number for (yet)
 
 
@@ -52,7 +58,10 @@ FIELD_UNITS = {"top": ("force", "kN", ("kN",)), "bottom": ("force", "kN", ("kN",
                "laid": ("distance", "m", ("m",)), "hanging": ("distance", "m", ("m",)),
                "radius": ("distance", "m", ("m",)), "hook": ("distance", "m", ("m",)),
                "angle": ("angle", "deg", ("°", "deg")), "speed": ("speed", "m/min", ("m/min",)),
-               "load": ("mass", "t", ("t",))}
+               "load": ("mass", "t", ("t",)),
+               "start": ("force", "kN", ("kN",)), "chute": ("force", "kN", ("kN",)),
+               "bend": ("distance", "m", ("m",)),
+               **{f"{w}{i}": ("force", "kN", ("kN",)) for w in ("grip", "held") for i in range(1, 5)}}
 
 IMPERIAL_FIELD = {"speed": "ft_min"}    # a cable paid out: ft/min, not the wind's mph
 

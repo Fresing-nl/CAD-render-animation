@@ -18,7 +18,7 @@ fn(id="machines.cylinder", order=880, task_ws=('animator', 'builder'), title="Cy
    manual_estimate=("use", 600, "barrel and rod pivots, constraints and limits"), changed="0.2.352")
 fn(id="machines.mechanism", order=890, task_ws=('animator', 'builder'), title="Mechanisms: scissor lift, crank", family="machines",
    panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),
-   pccheck=("joints.mechanism",), since="0.2.26")
+   pccheck=("joints.mechanism",), since="0.2.26", changed="0.2.597")
 fn(id="machines.waycover", order=900, task_ws=('builder',), title="Way covers", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),
    since="0.2.28", changed="0.2.338", workspaces=("cnc", "education"),
@@ -38,10 +38,10 @@ fn(id="flex.draw_hose", order=940, task_ws=('builder',), title="Draw a hose or c
 fn(id="flex.draw_chain", order=950, task_ws=('builder',), title="Draw a drag chain between two brackets", family="machines", panel="FRESING_PT_flex",
    button="fresing.flex_draw", text="Draw drag chain", guide="draw-chain", tour=("drawn_chain",),
    pccheck=("motion.drawn",), since="0.2.180")
-fn(id="flex.replace_cad", order=960, task_ws=('builder',), title="A drawn hose, chain or cable replaces the simplified CAD part", family="machines",
+fn(id="flex.replace_cad", short="Drawn hose", order=960, task_ws=('builder',), title="A drawn hose, chain or cable replaces the simplified CAD part", family="machines",
    panel="FRESING_PT_flex", button="fresing.drawn_replace", guide="replace-cad", tour=("drawn_replace",),
-   pccheck=("motion.drawn",), since="0.2.180")
-fn(id="flex.avoid", order=970, task_ws=('builder',), title="Hoses and cables avoid other parts: they lie on them instead of going through",
+   pccheck=("motion.drawn",), lesson="winch:5", since="0.2.180")
+fn(id="flex.avoid", short="Hose avoids", order=970, task_ws=('builder',), title="Hoses and cables avoid other parts: they lie on them instead of going through",
    family="machines", panel="FRESING_PT_flex", prop="avoid", text="Avoid other parts", guide="flex-avoid",
    tour=("flex_avoid",), pccheck=("motion.flex_avoid",), since="0.2.225",
    manual_estimate=("use", 1800, "reshape the hose by hand at every key frame where it would go through a part"))
@@ -61,7 +61,7 @@ fn(id="flex.chain_fill", order=1020, task_ws=('builder',), title="Cables drawn i
    prop="fill_cables", text="Cables inside", guide="chain-fill", tour=("chain_types",),
    pccheck=("motion.flex_kinds",), since="0.2.288")
 fn(id="machines.tracks", order=1030, task_ws=('builder',), title="Tracks and belts", family="machines", panel="FRESING_PT_tracks",
-   button="fresing.track_add", guide="tracks", tour=("tracks",), pccheck=("motion.tracks",), since="0.2.87",
+   button="fresing.track_add", guide="tracks", tour=("tracks", "tensioner"), pccheck=("motion.tracks", "app.lesson_tensioner"), lesson="tensioner:3", since="0.2.87",
    changed="0.2.338")
 fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
    panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),

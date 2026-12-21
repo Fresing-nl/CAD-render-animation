@@ -123,7 +123,7 @@ def test_the_measure_tool_follows_the_units():
     assert got[:3] == ["13.5 mm", "1\u2009234.5 mm", "45.0°"]
     assert got[3:7] == [core.mine(0.0135, choice=imp), core.mine(1.2345, choice=imp), core.mine(-0.5, choice=imp),
                         U.show(math.radians(45), "angle", choice=imp)]
-    assert got[3:5] == ["0.531 in", "4.1 ft"]
+    assert got[3:5] == ["0.531 in", "4′ 5/8″"]                  # task 0705: Imperial's distances in feet + inches
     assert got[7:10] == [core.mine(0.0135, choice=com), core.mine(1.2345, choice=com),
                          U.show(math.radians(45.25), "angle", choice=com)]
     assert got[10] == "13.5 mm"
@@ -167,10 +167,10 @@ def test_label_fields_in_imperial_and_with_a_comma():
     t = "Load {load} t\nRadius {radius} m\nAngle {angle}°\nSpeed {speed} m/min\nTop {top} kN, {use} %"
     v = dict(load=12.5, radius=23.456, angle=12.0, speed=3.25, top=1234.5, use=55.2)
     got = C.fill(t, v, CHOICES["imperial_comma_kt"])
-    assert got == ("Load 27 558 lb\nRadius 77,0 ft\nAngle 12°\nSpeed 11 ft/min\nTop 277,53 kip, 55 %"), got
-    assert C.fill("Radius {radius}", {"radius": 2.0}, CHOICES["imperial"]) == "Radius 6.6 ft"   # no word typed
+    assert got == ("Load 27 558 lb\nRadius 76′ 11 7/16″\nAngle 12°\nSpeed 11 ft/min\nTop 277,53 kip, 55 %"), got
+    assert C.fill("Radius {radius}", {"radius": 2.0}, CHOICES["imperial"]) == "Radius 6′ 6 3/4″"   # no word typed (0705: feet + inches)
     assert C.fill("Radius {radius}", {"radius": 2.0}, CHOICES["metric"]) == "Radius 2.0"
-    assert C.fill("L {layback}m/x", {"layback": 2.0}, CHOICES["imperial"]) == "L 6.6 ftm/x"  # "m/x" is no "m"
+    assert C.fill("L {layback}m/x", {"layback": 2.0}, CHOICES["imperial"]) == "L 6′ 6 3/4″m/x"  # "m/x" is no "m"
     assert C.fill("{radius} m", {"radius": 1234.5}, CHOICES["comma"]) == "1234,5 m"     # four digits stay whole
     assert C.fill("{radius} m", {"radius": 12345.5}, CHOICES["comma"]) == "12\u00a0345,5 m"
 
@@ -207,6 +207,6 @@ def test_the_measure_tool_and_its_unit_button_in_the_page(tmp_path):
     assert out["ok"], out
     o = out["out"]
     assert o[4]["result"]["lines"][0] == "Between the planes 1.969 in" and o[4]["units"] == "exported", o[4]
-    assert o[5] == ["exported:Imperial", "metric:Metric"], o[5]
+    assert o[5] == ["metric:m", "feet:ft", "exported:ft+in"], o[5]        # task 0705: named for what they show
     assert o[6]["result"]["lines"][0] == "Between the planes 50.0 mm" and o[6]["units"] == "metric"
     assert o[7]["result"]["lines"][0] == "Between the planes 1.969 in"

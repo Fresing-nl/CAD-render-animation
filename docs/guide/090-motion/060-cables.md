@@ -31,8 +31,11 @@ you see it move. (A hose that hangs and bends is the other panel: **Hoses and dr
    the barrel; the flat end of a roller or sheave counts as that roller, on the side you click). Click the same part
    again and the cable passes on its other side. A **tensioner** (a part named like one, its tracks not added yet):
    **one click** on it – its frame, a track – takes the cable rollers between its tracks, in the cable's order.
-4. Click a **flat face** where the cable ends – it is drawn at once – or press **Enter** for a free end that hangs
-   down from the last wheel. While you move the mouse, the text beside it says what a click there does ("Flat face – a
+4. Click a **flat face** where the cable ends – it is drawn at once – or press **Enter** for a **free end**: the cable
+   goes on from the last thing you clicked the way it runs there – off a **sheave** or a **drum** it hangs straight
+   down; off a **chute** it follows the chute as far as its curve goes (at most a quarter turn) and runs straight on
+   from where the chute ends; off a **roller** or a **tensioner** (its rollers, or its grip when it has none) it runs
+   straight on in the line of the cable. While you move the mouse, the text beside it says what a click there does ("Flat face – a
    click here ENDS the cable", "a click takes the cable rollers between the tracks of 'TENSIONER'").
 
 <img class="wide" src="img/view_drawn_cable.jpg" alt="A wire rope drawn by clicking the drum, two sheaves and the chute">
@@ -45,8 +48,13 @@ nearest 20 mm: change its kind, colour and size under the list (see **Cable kind
 rollers). A drawn cable can replace the CAD part of a simplified cable: see **Replace a simplified CAD hose, chain or
 cable** above.
 
-What to click next stays written at the top left of the 3D view while you pick. The navigation gizmo, the left panel,
-the side panel and the menus keep working during the pick: turn or zoom the view between clicks. **A route that would
+What to click next stays written at the top left of the 3D view while you pick. **A very big part** (a frame with
+hundreds of holes and rounded edges): the first time the mouse comes over it, the app works out in short steps which of
+its round faces it could turn about – the text beside the mouse says what a click does once that is known, a few
+seconds on a part of 600,000 triangles, and the view keeps answering meanwhile. A click that comes before it is known says
+so at the top of the view ("Looking at 'FRAME' (a big part: is it round all the way?) …  Esc stops") and is taken as
+soon as it is known; **Esc** stops the looking and the pick goes on. The answer is kept for the part (and its copies)
+until the file is closed. The navigation gizmo, the left panel, the side panel and the menus keep working during the pick: turn or zoom the view between clicks. **A route that would
 run through a part you did not click** – a tensioner skipped, so the cable would go through its track – **is not
 drawn**: the text says which part, between which two clicks, and what to do ("… 11 mm into 'TRACK PAD' (in
 'TENSIONER'), 4.6 m after 'GUIDE SHEAVE' … Go back to 'GUIDE SHEAVE' with Backspace, click the cable rollers between
@@ -56,7 +64,14 @@ cable near that sheave, and the free end's drop is not looked at.
 
 Above **Add cable** is **Speed from**. Leave it empty and the app makes a new joint "Cable <name>" for the cable.
 Pick a slide joint you already have there (for example the speed of a winch) and that joint becomes the speed of
-the new cable: no extra joint is made, and everything that follows it follows the cable.
+the new cable: no extra joint is made, and everything that follows it follows the cable. When that joint moves the
+part the cable is fixed on (a carriage, a handler that carries the cable's end), the cable pays out nothing: it is
+**carried**, and its own motion – also on a ship that sails (Vessel at work) – is counted once.
+
+**A cable carried by a moving part.** A cable clamped on a carriage, a handler or a quadrant that moves lies still on
+it, but it is dragged over the rollers and sheaves it passes on the deck: they turn at the speed the cable slides over
+them (Build & play writes their turn frame by frame). A roller that rides along with the carriage, under a cable that
+does not slide on it, stands still. **Stop** (Clear keys) puts the rollers back on the cable's speed.
 
 The app reads the middle line of the cable and its diameter, finds where the cable bends, the sheaves it goes
 round, the rollers it rests on (a pair of V rollers too) and the chutes it slides over. A stretch that is neither
@@ -66,7 +81,8 @@ exported with some noise, a cable part imported at **Draft** – is read again f
 (before 0.2.NEXT it was read some mm off, or refused); when even that does not read, the message says to import the
 part at **Normal**. It makes a joint
 "Cable <name>" whose value is the metres of cable paid out, and lets every roller and sheave follow it. A roller or
-sheave that already has a joint of your own keeps it. **Two cables over one sheave:** the sheave keeps one joint and
+sheave that already has a joint of your own keeps it. A wire wound on a drum or a sheave at one end only is read from
+that end, whichever end the CAD solid starts at: paying out moves it off the drum, and the sheaves turn that way. **Two cables over one sheave:** the sheave keeps one joint and
 turns with the cable added first; the second cable's row under **What it touches** says so ("It also carries cable …
 and turns with it"), and says in red when the two lie in one groove – give each cable its own groove or sheave.
 Removing the first cable hands the sheave to the second (it then turns with that one). **From CAD cable again** reads everything again, for when
@@ -114,7 +130,9 @@ touch-down moves aft.
 A tensioner holds the cable between two caterpillar tracks. Once both tracks of a tensioner are made (4 Motion >
 **Tracks and belts**, **Add track** for the bottom and for the top track) and the cable runs between their pads, the
 tensioner **grips** the cable: it gets a line in the cable's list, **Tensioner 1**, **Tensioner 2** … in the order
-the cable runs.
+the cable runs. The grip's place in the list follows the cable's route, also for a tensioner without inlet rollers:
+two tensioners in a row stay in their order, and a list that got out of order is put right when the grips are found
+again.
 
 - The cable lies **straight** between the pads, over the whole length where the pads stand level, while you pose and
   at every frame of a built animation.
@@ -139,15 +157,49 @@ When the cable bends into a tensioner (its inlet roller is not in the route), th
 'Tensioner 1' at its first pads – its inlet roller is not in the route". Such a kink counts as a bend of radius 0
 for the cable's smallest bend (**Min. bend (MBR)**).
 
+<a id="along"></a>
+**The bend and the pull along the cable**
+
+Open the fold **Along the cable** in a cable's box (4 Motion > Cables and paths). It lists every place along the
+cable, in the order the cable runs, always the same rows for one cable:
+
+- **the inner turns** on its drum or carousel (the tightest turn still wound on it), every sheave, roller and chute,
+  each tensioner (and its mouth when the cable kinks into it), and for a cable into the sea **where it leaves** the
+  chute and **the touch-down**;
+- **Bend**: the radius it bends round there (– where it runs straight, over a roller or between a tensioner's pads);
+- **Pull** (a cable into the sea): the tension there, in kN. A tensioner's row also says what it **holds**.
+
+A bend tighter than the cable's **Min. bend (MBR)** turns its row red. The first row names the **tightest bend** over
+the whole built animation ("Tightest bend: R 0.16 m at 'CABLE ROLLER', frame 1"); **Go to frame** moves the playhead
+there, and the eye beside it draws a red ring round that place in the 3D view. The cable warns with the tightest
+first – "bends tighter than its smallest bend at 'CABLE ROLLER': 0.16 m – MBR 1.2 m" – and names the others in one
+line, in order along the cable: "also bends tighter than its smallest bend at the inner turns on 'Carousel' (R 1.06 m)
+and 'GUIDE SHEAVE' (R 0.8 m)". Build is never refused: the warnings say where to look.
+
+How the pull is worked out: the pull at the touch-down and at the hang-off come from the hanging curve (see
+**Into the sea**); along the deck the pull changes only with the height (the cable's weight in air times the height
+it climbs) – friction is left out. The tensioners take the drop from the pull on their sea side down to the **Back
+tension** on the carousel's side and share it evenly. So the pull is largest at the top of the stern chute.
+
+Labels can show these numbers while a video plays (6 Animation > Labels, the label's words): **{start}** (the pull
+where the line starts), **{grip1}** … **{grip4}** (each tensioner's pull on its sea side), **{held1}** … **{held4}**
+(what each holds), **{chute}** (at the top of the chute it hangs from), **{bend}** (the tightest bend now, m) and
+**{bendat}** (where). They are written in your units (Settings > Units).
+
+A new cable's own joint – the slide joint whose value is the metres paid out – sits on the model the cable starts on,
+at the cable's start: its arrow stands where the cable begins and reads "Cable … · 2.00 m paid out".
+
 <a id="cable-kinds"></a>
 **Cable kinds** (Kind · Colour · Size, above the look)
+
+**Learn it:** [step by step](#learn-drums) in Fresing > Learn….
 
 | Kind | Colours | Sizes |
 | --- | --- | --- |
 | **Machine cable** (PUR) | grey, orange, black, green | 6 … 28 mm, smallest bend 7.5 × Ø |
 | **Power cable** | black, grey | 10 … 60 mm, smallest bend 10 × Ø |
 | **Offshore power cable** | black with yellow stripes, or served yarn with yellow spirals (the looks below) | 100 … 300 mm, smallest bend 20 × Ø |
-| **Wire rope** | bright, galvanised | 6 … 64 mm (the series makers list under EN 12385-4); smallest bend 10 × Ø – a sheave at least 20 × the rope's Ø (ISO 4308-1, class M5) |
+| **Wire rope** | bright, galvanised | 6 … 64 mm (the series makers list under EN 12385-4); judged by **D/d** (the sheave's or drum's diameter at the rope's middle over the rope's Ø): a sheave at least D/d 20, its drum at least 18 (ISO 4308-1 / FEM 1.001, group M5; now ISO 16625) |
 
 A size sets the **Diameter** and the **Min. bend (MBR)** (in **More**); change one by hand and the size reads
 **Custom**. **Min. bend (MBR)** is one field for every cable, in the unit shown beside it. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
@@ -155,8 +207,8 @@ of the colour). **Own look** (every cable from before this version) keeps the lo
 
 <a id="cable-cad-rope"></a>
 **A wire rope read from CAD** keeps the diameter the CAD part has (when it lies within the table, 6 … 64 mm): its
-Size reads **As measured in the CAD file**, and the smallest bend follows the rope rule (10 × Ø: a sheave at least
-20 × the rope's Ø). The sheaves the CAD model itself wraps the rope round are its designer's choice: they are not
+Size reads **As measured in the CAD file**, and the smallest bend follows the rope rule (D/d 20 on a sheave, 18 on
+its drum; the panel shows "(D/d 20, drum 18)" beside **Min. bend** while nothing is typed there). The sheaves the CAD model itself wraps the rope round are its designer's choice: they are not
 judged by that rule, so a new rope kind brings no warning there. A smallest bend you type yourself, a drawn cable
 and sheaves the rope only reaches in the motion are checked, and the warning says which rope and sheave it checked:
 "bends tighter than its smallest bend (MBR 240 mm) at 'SHEAVE 2': 180 mm (Ø 24.0 mm rope, sheave D/d 15.0; the rule
@@ -177,6 +229,8 @@ into the group "Power cables", "Served cables" or "Wire ropes" for it.
 
 <a id="served-cable"></a>
 **Served cable (yarn)**
+
+**Learn it:** [step by step](#learn-drums) in Fresing > Learn….
 
 Large export and array cables have an outer layer of black polypropylene yarn wound almost straight round the
 cable, with two yellow marker lines painted on it. The lines run side by side as one spiral round the whole cable,
@@ -211,6 +265,12 @@ beside it.
 
 - **Flip side** lays the cable round the other side of the chosen sheave or chute. Use it when the app chose the
   wrong side.
+- **Only when the cable reaches it** (a sheave or a chute): for a wheel the cable does not touch yet – a pulley on a
+  frame that tilts up into the cable later. Tick it and the cable runs straight past the wheel until the wheel meets
+  its line, then bends over it on the side it meets it – the side that faces the cable's straight run, whatever side
+  the row had (a pulley under the cable: over its top); Build does not warn that the cable no longer touches it.
+  Untick it and the cable goes round the wheel from the start again. A wheel the cable already goes round in the
+  model's own pose is refused, with why.
 - **Remove** takes the chosen part off the cable's list. It no longer turns with the cable.
 - **Add**: press it, then click a roller, sheave or chute in the 3D view that the app did not find.
 - **Turns with the cable**: on for a roller or sheave that turns as fast as the cable runs over it. Switch it off
@@ -271,6 +331,8 @@ exact length: as the cable pays out, more lies on the seabed; the cable leaves t
 direction is the horn's, without a kink. Under **4 Motion > Cables and paths**, choose the cable and open the fold
 **Into the sea**.
 
+**Learn it:** [step by step](#learn-into-sea) in Fresing > Learn….
+
 <img class="panel" src="img/panel_cable_sea.png" alt="The fold Into the sea: touch-down by layback, water depth, cable on the seabed, vessel speed, the numbers of the curve and the things on the cable">
 
 1. In 5 Scene & Render > Background & surroundings, pick **Open sea** and set the **Water depth** (and the **Water level**, so the
@@ -318,6 +380,8 @@ its chute or horn, the cable's problem line warns: "is pulled off the side of 'S
 in reality it would ride on the chute's side or jump it. A change of the current, the ocean type or Waves from hangs
 the cables again; Calm, Rough and From the wind have no current: the cable hangs as before.
 
+**Learn it:** [step by step](#learn-into-sea) in Fresing > Learn….
+
 <a id="sea-bends"></a>
 **Sea state and bend radii.** The fold's first line names the sea with its wave height and period ("Sea: Rough –
 Hs 2.5–4 m, Tp 8 s"). Under the numbers a second box shows the cable's two bend radii and what they are checked
@@ -327,6 +391,8 @@ against:
 - **Smallest bend (MBR)**: the cable's minimum bend radius. Type it from the cable's data sheet in **Min. bend
   (m)**; at 0 the app takes 10 × the cable's diameter and says so ("= 10 × Ø, from the diameter", and "(default)"
   beside the field) – the same on deck.
+
+**Learn it:** [step by step](#learn-into-sea) in Fresing > Learn….
 
 A bend below the MBR turns its line red ("– under the MBR") and the cable warns at once, in the list and above the
 fold: **"bends tighter than its smallest bend at 'SHEAVE': 0.5 m – MBR 1.2 m"**. Use a bigger sheave or chute, or
@@ -360,6 +426,17 @@ its foam and (with the ground) the seabed and its stones are let down out of sig
 edge (only in the view; a render is made as before). It follows the box when you change its numbers, and with the
 ground cut the plain seabed round the rippled patch (Detailed) stays open over the box however far the seabed slides
 by under a sailing vessel.
+
+<a id="cut-camera"></a>
+**Keep the touch-down in view.** A camera above the water sees the touch-down only through the box. With **Keep the
+touch-down in view** ticked (on by itself) the box grows sideways and aft – never forward under the hull – until
+the camera sees the whole hanging cable and the touch-down through it: at **Build** for the animation's camera over
+all its frames, and with **Fit to the camera** for the scene's camera now. The box grows to at most 4 × its width
+and length; a camera almost at the water's surface cannot look down through it, and the line under the tick says
+"The camera is too low to see the touch-down through the cut-away – raise it". Untick it and the box is placed as
+before.
+
+**Learn it:** [step by step](#learn-into-sea) in Fresing > Learn….
 
 <img class="wide" src="img/view_sea_cutaway.jpg" alt="The cable from the stern horn down to the seabed, seen from above the stern quarter through the cut-away">
 

@@ -300,6 +300,10 @@ the front when you then zoom in.
   as in Blender.
 - On a big model (tens of thousands of parts) the first zoom after a change (a part hidden, a joint moved) zooms the
   way Blender does; once the view has stood still for a moment, it goes to the pointer again.
+- **The view is empty or the wheel does nothing?** One wheel tick, a middle-mouse drag or <kbd>Home</kbd> puts a lost
+  view right by itself: the line at the bottom says **The view was lost: …** and the view shows the model again (with
+  no model: the workshop or the terrain you made). Zooming far out from very close to a wall used to leave the view
+  blank with an error at every tick.
 
 <a id="panel-gone"></a>
 ### The side panel or the Fresing tab is gone

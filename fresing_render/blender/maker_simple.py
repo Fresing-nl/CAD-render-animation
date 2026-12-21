@@ -11,6 +11,7 @@ background (5 Scene & Render > Background & surroundings) is switched to the pla
 from __future__ import annotations
 
 import bpy
+from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
 
 from . import units_fields as UF
@@ -18,7 +19,9 @@ from ..core import surroundings as S
 from ..core import workshop as W
 from . import maker_workshop as MW
 
-SAID: dict = {"line": ""}           # the line under the button (the panel stays still: its row is always there)
+SAID: dict = {"line": "", "text": ""}   # the line under the button (the panel stays still: its row is always there)
+#                                         and the workshop's stored text it was said for (task 0700: shown only while
+#                                         that workshop still stands – not after an undo, another project, a change)
 
 START = [("RECT", "A rectangle", "A one-room workshop with the width, depth and eaves you give"),
          ("PLAN", "My plan", "Draw the walls over your floor plan (More: step 2 Walls)"),
@@ -52,11 +55,69 @@ class FRMakerSimple(bpy.types.PropertyGroup):
 
 def register_props() -> None:
     bpy.types.WindowManager.fresing_maker_simple = bpy.props.PointerProperty(type=FRMakerSimple)
+    for lst in (bpy.app.handlers.load_post, bpy.app.handlers.undo_post, bpy.app.handlers.redo_post):
+        if _after_load not in lst:
+            lst.append(_after_load)
 
 
 def unregister_props() -> None:
+    for lst in (bpy.app.handlers.load_post, bpy.app.handlers.undo_post, bpy.app.handlers.redo_post):
+        while _after_load in lst:
+            lst.remove(_after_load)
     if hasattr(bpy.types.WindowManager, "fresing_maker_simple"):
         del bpy.types.WindowManager.fresing_maker_simple
+
+
+def rectangle_of(ws) -> dict | None:
+    """Task 0700 (0664 row 14): the Simple page's numbers of a workshop that is one rectangular room with its walls
+    along x and y (what Make the workshop makes) – ``{width, depth, eaves, roof, pitch, doors}`` – else None."""
+    if ws is None or len(ws.rooms) != 1 or len(ws.nodes) != 4 or len(ws.walls) != 4:
+        return None
+    pts = list(ws.nodes.values())
+    xs = sorted({round(p[0], 6) for p in pts})
+    ys = sorted({round(p[1], 6) for p in pts})
+    if len(xs) != 2 or len(ys) != 2:
+        return None
+    r = ws.rooms[0]
+    rollers = sum(1 for o in ws.openings if o.kind == "roller")
+    doors = rollers or sum(1 for o in ws.openings if o.kind == "door")
+    out = {"width": xs[1] - xs[0], "depth": ys[1] - ys[0], "eaves": r.eaves, "doors": min(doors, MAX_DOORS)}
+    if r.roof in {k for k, _n, _d in ROOFS}:
+        out["roof"] = r.roof
+    if isinstance(r.pitch, (int, float)) and 1.0 <= r.pitch <= 45.0:
+        out["pitch"] = float(r.pitch)
+    return out
+
+
+def fill_form(scene, f=None) -> bool:
+    """The form shows the workshop that stands (when it is a rectangle the page can make). True when it was filled."""
+    try:
+        got = rectangle_of(MW.get(scene))
+    except Exception:  # noqa: BLE001 - a workshop whose text cannot be read: the form stays
+        return False
+    if got is None:
+        return False
+    f = f or form()
+    for k, v in got.items():
+        if getattr(f, k) != v:
+            setattr(f, k, v)
+    return True
+
+
+@persistent
+def _after_load(*_args):
+    """Another project, an undo or a redo: the page's line belongs to the workshop it was said for, and the form shows
+    the workshop that stands now (the form is not saved with a project – it came back at its defaults)."""
+    try:
+        scene = bpy.context.scene
+        if scene is None:
+            return
+        if SAID["text"] != MW.state(scene).workshop:
+            SAID.update(line="", text="")
+        if bpy.context.window_manager is not None and MW.has_workshop(scene):
+            fill_form(scene)
+    except Exception as exc:  # noqa: BLE001 - a handler never stops a load
+        print("Fresing Render: the Simple page's form not filled:", exc)
 
 
 def form(context=None) -> FRMakerSimple:
@@ -133,6 +194,8 @@ def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched",
     stops = [p for p in W.check(ws) if p.stops]
     if stops:
         raise MW.WorkshopError(stops[0].sentence(MW._show))
+    from . import ui_maker_mezz
+    ui_maker_mezz.new_steel(ws)                       # task 0624b: a new workshop starts with its roof steel (Q2)
     MW.new_from(scene, ws)
     off = hall_background_off(scene)
     from ..core import units
@@ -167,12 +230,14 @@ def _crane(scene) -> str:
 
 def _round_the_model(scene, ws, width: float, depth: float) -> None:
     """Task 0620e: the rectangle's middle on the models' middle (their roots), so the machine stands inside the new
-    workshop, not in its corner at the origin; without a model it stays where ``rectangle`` put it."""
+    workshop, not in its corner at the origin; task 0746: without a model its middle on the origin, where a model
+    imported later lands ("on the floor, centred")."""
     roots = MW.machine_roots(scene)
-    if not roots:
-        return
-    cx = sum(r.matrix_world.translation.x for r in roots) / len(roots)
-    cy = sum(r.matrix_world.translation.y for r in roots) / len(roots)
+    if roots:
+        cx = sum(r.matrix_world.translation.x for r in roots) / len(roots)
+        cy = sum(r.matrix_world.translation.y for r in roots) / len(roots)
+    else:
+        cx = cy = 0.0
     dx, dy = cx - width / 2, cy - depth / 2
     for k, (x, y) in list(ws.nodes.items()):
         ws.nodes[k] = (x + dx, y + dy)
@@ -194,9 +259,10 @@ class FRESING_OT_ws_make(bpy.types.Operator):
             line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors, f.crane)
         except W.WorkshopError as exc:
             SAID["line"] = " ".join(str(exc).split())
+            SAID["text"] = MW.state(context.scene).workshop
             self.report({"ERROR"}, SAID["line"])
             return {"CANCELLED"}
-        SAID["line"] = line
+        SAID.update(line=line, text=MW.state(context.scene).workshop)
         self.report({"INFO"}, line)
         from . import maker_window
         if maker_window.window() is not None:
@@ -239,8 +305,9 @@ def draw(layout, context) -> None:
         row.operator("fresing.ws_make", icon="HOME", depress=True)
     # one line that is always there: the panel stays still
     have = MW.has_workshop(scene)
-    col.label(text=SAID["line"] or ("A workshop stands in the scene." if have else "No workshop yet."),
-              icon="INFO" if SAID["line"] else "NONE")
+    said = SAID["line"] if SAID["text"] == MW.state(scene).workshop else ""
+    col.label(text=said or ("A workshop stands in the scene." if have else "No workshop yet."),
+              icon="INFO" if said else "NONE")
     col.separator()
     row = col.row(align=True)
     row.prop(scene.fresing.maker, "detail", expand=True)
@@ -248,6 +315,8 @@ def draw(layout, context) -> None:
     row.scale_y = 1.2
     row.enabled = bool(have) and bool(MW.machine_roots(scene))
     row.operator("fresing.ws_machine", icon="ORIENTATION_GLOBAL")
+    if MW.machine_roots(scene):                       # task 0700 (0664 row 23): what Place the machine moves
+        _hint(col, context, MW.place_targets(scene, quick=True)[1] + ".")
 
 
 # task 0536d: the building's sizes in the user's Distances unit, the roof's pitch in his angle unit

@@ -188,3 +188,20 @@ def test_a_branch_that_never_touched_the_guide_only_drops_the_old_file(repo):
     _git(repo, "commit", "-qm", "other work")
     assert _git(repo, "merge", "-q", "--no-edit", "main").returncode == 0        # git removes it by itself
     assert guide_carry.carry(repo, say=lambda s: None) == 0
+
+
+def test_6_animation_is_a_folder_of_sections():
+    """Task 0721: 6 Animation is cut into one file per section (no 800-line first block), each named after its anchor
+    and starting with a heading, so a link and the search land on the exact section."""
+    keys = G.keys_of(ROOT)
+    folder = os.path.join(G.root_dir(ROOT), "110-animation")
+    files = sorted(os.listdir(folder))
+    assert files[0] == "000-animation.md" and len(files) >= 20
+    assert not os.path.exists(os.path.join(G.root_dir(ROOT), "110-animation.md"))
+    for name in files[1:]:
+        key = name[4:-3]
+        assert key in keys and os.path.dirname(keys[key]) == folder
+        first = open(os.path.join(folder, name), encoding="utf-8").read().splitlines()[:2]
+        assert first[0] == f'<a id="{key}"></a>' and first[1].startswith("### "), name
+    biggest = max(os.path.getsize(os.path.join(folder, n)) for n in files)
+    assert biggest < 20000, "a section of 6 Animation grew past 20 kB: cut it"

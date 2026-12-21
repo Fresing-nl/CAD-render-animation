@@ -14,6 +14,8 @@ import time
 import numpy as np
 import pytest
 
+import steady  # noqa: E402  (tests/steady.py, tasks 0745 / 0745b)
+
 bpy = pytest.importorskip("bpy")
 
 import fresing_render  # noqa: E402
@@ -402,17 +404,17 @@ def test_crowded_scene_costs():
         coll.objects.link(bpy.data.objects.new(f"o{i}", me))
     sc.collection.children.link(coll)
     bpy.context.view_layer.update()
-    t0 = time.perf_counter()
+    t0 = steady.start(steady.own_cpu)                     # task 0745b: this thread's processor time, on the yardstick (the three that are checked)
     MC.add(sc, "r1")
-    NUMBERS["crowd_add_s"] = round(time.perf_counter() - t0, 3)
+    NUMBERS["crowd_add_s"] = round(steady.since(t0), 3)
     bpy.context.view_layer.update()
-    t0 = time.perf_counter()
+    t0 = steady.start(steady.own_cpu)
     MW.set_room(sc, "r1", eaves=9.0)
-    NUMBERS["crowd_eaves_s"] = round(time.perf_counter() - t0, 3)
+    NUMBERS["crowd_eaves_s"] = round(steady.since(t0), 3)
     NUMBERS["crowd_eaves_sync"] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in MC.TIMES.items()}
-    t0 = time.perf_counter()
+    t0 = steady.start(steady.own_cpu)
     MW.set_room(sc, "r1", roof_lights=2)               # a change that does not touch the crane
-    NUMBERS["crowd_untouched_s"] = round(time.perf_counter() - t0, 3)
+    NUMBERS["crowd_untouched_s"] = round(steady.since(t0), 3)
     NUMBERS["crowd_untouched_sync"] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in MC.TIMES.items()}
     assert MC.TIMES["remade"] == MC.TIMES["moved"] == 0
     t0 = time.perf_counter()

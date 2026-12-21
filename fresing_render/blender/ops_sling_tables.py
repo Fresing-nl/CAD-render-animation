@@ -1,0 +1,449 @@
+"""The table window "Sling colours and sizes…" (task 0657c; designed in ``tasks/0657_prep/DESIGN.md`` §2.2, §2.6).
+
+A company (or a user) makes its sling table here: per kind – round sling, web sling – the rows (WLL, colour, width,
+thickness, eye, stripes, a Default tick), the lengths it keeps, Save to Company / Department / Mine. The table is a
+Lifting equipment library item of kind ``sling_standard`` (``core/sling_standard.py``, task 0657a); the window writes
+**only that file** – it never changes a project (a sling picked in the Lifting gear window keeps the look it was
+stamped with; a newer table is taken there with its own button, task 0657b).
+
+* **One draft** (``core/sling_draft.py``) lives while the window is open (``_S``); the window's values are the
+  operator's properties, each one ``get`` / ``set`` onto the draft, so nothing is copied back and forth. ``invoke``
+  starts the draft: the table in use (a table of the company is opened to be changed), or – when that is the built-in
+  EN 1492 code – a new table started from it.
+* **Buttons** (their own operators, they change the draft only): pick a row, Add row, Remove row, Open a table, New
+  table (from EN 1492), Save, Use this table.
+* **Settings > General > Sling colours and sizes**: which table is in use (``sling_table`` – Automatic = the first
+  Company table, then Department, then Mine, else EN 1492; or one table; or EN 1492 itself) and Edit…
+* A refused row is marked in the list and its reason stands under it; **Save** is refused with every reason in words;
+  a folder that cannot be written to (Company on a read-only share) is said so, not tried silently.
+
+Client view: not on ``lock.ALLOWED`` – the buttons are refused there, as the library's other editors.
+"""
+
+from __future__ import annotations
+
+import bpy
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty, StringProperty
+
+from ..core import sling_draft as SD
+from ..core import sling_standard as SS
+from ..core.settings_pages import Section
+
+KEY = "sling_table"           # the setting, declared in sling_tables.py (task 0657b)
+_S: dict = {"draft": None, "message": "", "folder": "", "folders": [], "tables": None, "src": None}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the tables of the library
+
+def tables(force: bool = False) -> list:
+    from . import sling_tables
+    return sling_tables.tables(force)
+
+
+def chosen() -> str:
+    from . import sling_tables
+    return sling_tables.chosen()
+
+
+def in_use() -> SS.Standard:
+    from . import sling_tables
+    return sling_tables.in_use()
+
+
+def table_by_id(sid: str) -> SS.Standard | None:
+    if sid == SS.BUILTIN_ID:
+        return SS.the_builtin()
+    hit = [t for t in tables() if t.id == sid]
+    return max(hit, key=lambda t: t.version) if hit else None
+
+
+def label_of(std: SS.Standard) -> str:
+    if std.builtin:
+        return SS.BUILTIN_NAME
+    badge = {"company": "Company", "department": "Department", "mine": "Mine"}.get(std.level, "")
+    return f"{std.name} v{std.version}" + (f" ({badge})" if badge else "")
+
+
+def in_use_label() -> str:
+    c = chosen()
+    if not c:
+        return "Automatic"
+    std = table_by_id(c)
+    return label_of(std) if std is not None else "A table that is not here now"
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the draft
+
+def draft() -> SD.Draft:
+    if _S["draft"] is None:
+        start(None)
+    return _S["draft"]
+
+
+def start(table_id: str | None) -> SD.Draft:
+    """The draft for a window: the table asked for, else the one in use – a table of the library is opened to be
+    changed, the built-in EN 1492 code gives a new table started from it."""
+    std = table_by_id(table_id) if table_id else in_use()
+    if std is None or std.builtin:
+        d = SD.new_draft("My slings", SS.the_builtin())
+    else:
+        d = SD.from_standard(std)
+    _S.update(draft=d, message="", folder="")
+    return d
+
+
+def new_table() -> SD.Draft:
+    d = SD.new_draft("My slings", SS.the_builtin())
+    _S.update(draft=d, message="")
+    return d
+
+
+def save_folders() -> list:
+    """[(path, "Mine: path", writable)] of the Lifting equipment folders the table can go into: the ones that can be
+    written to first (Mine first), then the others marked read-only – picking one of those says so when saved."""
+    from . import locations
+    from ..core import locations as L
+    out, seen = [], []
+    try:
+        locs = locations.folders("lifting")
+    except Exception:  # noqa: BLE001
+        locs = []
+    for loc in sorted(locs, key=lambda x: 0 if x.level == "mine" else 1):
+        if not loc.reach or any(L.same_path(loc.path, s) for s in seen):
+            continue
+        seen.append(loc.path)
+        ok = L.writable(loc.path)
+        out.append((loc.path, f"{loc.badge}: {loc.path}" + ("" if ok else " (read-only)"), ok))
+    out.sort(key=lambda o: 0 if o[2] else 1)
+    return out
+
+
+def folder() -> str:
+    """The folder the next Save goes into: the one picked, else the first that can be written to."""
+    fl = save_folders()
+    _S["folders"] = fl
+    if _S["folder"] and any(f[0] == _S["folder"] for f in fl):
+        return _S["folder"]
+    return fl[0][0] if fl else ""
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the window's values: get / set onto the draft (defined above the class, as Blender reads them while the file loads)
+
+def _g_name(_s):
+    return draft().std.name
+
+
+def _s_name(_s, v):
+    draft().std.name = str(v)
+
+
+KIND_ITEMS = [("round_sling", "Round slings", "Round slings (EN 1492-2): the sizes your company keeps"),
+              ("web_sling", "Web slings", "Web slings (EN 1492-1, flat woven): the sizes your company keeps")]
+
+
+def _g_kind(_s):
+    return SD.KINDS.index(draft().kind)
+
+
+def _s_kind(_s, v):
+    draft().select(kind=SD.KINDS[int(v)])
+
+
+def _field(name: str):
+    def get(_s):
+        return draft().field(name)
+
+    def set_(_s, v):
+        draft().set_field(name, v)
+    return get, set_
+
+
+_g_wll, _s_wll = _field("wll")
+_g_colour, _s_colour = _field("colour")
+_g_width, _s_width = _field("width")
+_g_thickness, _s_thickness = _field("thickness")
+_g_eye, _s_eye = _field("eye")
+_g_stripes, _s_stripes = _field("stripes")
+_g_label, _s_label = _field("label")
+_g_default, _s_default = _field("default")
+
+
+def _g_swatch(_s):
+    c = SS.screen(draft().field("colour"))
+    return tuple(c) if c else (0.5, 0.5, 0.5)
+
+
+def _s_swatch(_s, v):
+    draft().set_field("colour", "#%02X%02X%02X" % tuple(max(0, min(255, round(float(x) * 255))) for x in v[:3]))
+
+
+def _g_lengths(_s):
+    return draft().lengths_text()
+
+
+def _s_lengths(_s, v):
+    draft().set_lengths_text(v)
+
+
+_FOLDER_KEEP: list = []
+
+
+def _folder_items(_s, _ctx):
+    fl = save_folders()
+    _S["folders"] = fl
+    _FOLDER_KEEP[:] = [(f[0], f[1], "Save the table into this Lifting equipment folder") for f in fl] \
+        or [("", "No folder to save into", "Add a Lifting equipment folder in Fresing Settings > Locations")]
+    return _FOLDER_KEEP
+
+
+def _g_folder(_s):
+    cur = folder()
+    keys = [i[0] for i in _FOLDER_KEEP] if _FOLDER_KEEP else []
+    if not keys:
+        _folder_items(None, None)
+        keys = [i[0] for i in _FOLDER_KEEP]
+    return keys.index(cur) if cur in keys else 0
+
+
+def _s_folder(_s, v):
+    keys = [i[0] for i in _FOLDER_KEEP]
+    if 0 <= int(v) < len(keys):
+        _S["folder"] = keys[int(v)]
+
+
+class FRESING_OT_sling_tables(bpy.types.Operator):
+    """Make your own sling colours and sizes: the WLL, colour, width and thickness of each round and web sling your company keeps, and the lengths. It is saved as a file in your Lifting equipment folder; a Fresing Settings choice says which table the Lifting gear window uses"""
+    bl_idname = "fresing.sling_tables"
+    bl_label = "Sling colours and sizes…"
+    bl_options = {"INTERNAL"}
+    fr_form = "window"
+
+    start: StringProperty(
+        name="Table", default="", options={"HIDDEN", "SKIP_SAVE"},
+        description="The id of the table to open (empty: the table in use)")
+    name: StringProperty(
+        name="Name", get=_g_name, set=_s_name, maxlen=100,
+        description="The table's name, as your company calls it (it names the file and is shown in the Lifting gear "
+                    "window: 'From: <name> v3'). Change it to save a separate table")
+    kind: EnumProperty(
+        name="Kind", items=KIND_ITEMS, get=_g_kind, set=_s_kind,
+        description="Which sling the list below holds: round slings or web slings")
+    row_wll: FloatProperty(
+        name="WLL", get=_g_wll, set=_s_wll, min=0.0, soft_max=100.0, precision=2,
+        description="The working load limit of the picked row, in tonnes for a straight lift. Two rows cannot have "
+                    "the same WLL")
+    row_colour: StringProperty(
+        name="Colour", get=_g_colour, set=_s_colour, maxlen=20,
+        description="The row's colour: an EN 1492 name (violet, green, yellow, grey, red, brown, blue, orange) or a "
+                    "#RRGGBB code. A colour that is not EN's colour for that WLL gets a warning, so check that "
+                    "everyone on site knows your code")
+    row_swatch: FloatVectorProperty(
+        name="Colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, get=_g_swatch, set=_s_swatch,
+        description="Pick the row's colour on the colour wheel (it is written as a #RRGGBB code)")
+    row_width: FloatProperty(
+        name="Width", get=_g_width, set=_s_width, min=0.0, soft_max=500.0, precision=1,
+        description="The sling's width in mm: a round sling's one strand flattened, a web sling's band (5 to 1000)")
+    row_thickness: FloatProperty(
+        name="Thickness", get=_g_thickness, set=_s_thickness, min=0.0, soft_max=100.0, precision=1,
+        description="The sling's thickness in mm when it carries a load (1 to 100)")
+    row_eye: FloatProperty(
+        name="Eye", get=_g_eye, set=_s_eye, min=0.0, soft_max=1000.0, precision=0,
+        description="A web sling's sewn eye in mm; 0 = the app's rule for that size")
+    row_stripes: IntProperty(
+        name="Stripes", get=_g_stripes, set=_s_stripes, min=-1, soft_max=20,
+        description="A web sling's tracer stripes along its length: -1 = one per tonne of WLL (the app's rule), "
+                    "0 = none")
+    row_label: StringProperty(
+        name="Label", get=_g_label, set=_s_label, maxlen=40,
+        description="An optional name for the row, shown in the Size list of the Lifting gear window instead of the "
+                    "colour ('3.2 t blue')")
+    row_default: BoolProperty(
+        name="Default", get=_g_default, set=_s_default,
+        description="Make this the size a new sling of this kind gets when it is dropped in the Lifting gear window. "
+                    "Without a Default row the 2 t row (or the nearest) is used")
+    lengths: StringProperty(
+        name="Lengths", get=_g_lengths, set=_s_lengths, maxlen=400,
+        description="The lengths in metres your company keeps for this kind, like 1, 1.5, 2, 3, 4, 6. A sling can "
+                    "still be given another length in the Lifting gear window; it is then marked 'not in your list'")
+    save_to: EnumProperty(
+        name="Save to", items=_folder_items, get=_g_folder, set=_s_folder,
+        description="Which Lifting equipment folder the table is saved into: Company (shared, if you may write "
+                    "there), Department or Mine. Folders you cannot write to are marked read-only")
+
+    @classmethod
+    def poll(cls, context):
+        return True
+
+    def invoke(self, context, event):
+        from . import form_window
+        start(self.start or None)
+        return form_window.open(self, context, width=820, height=860, title="Sling colours and sizes", confirm=None)
+
+    def execute(self, context):
+        return {"FINISHED"}
+
+    def draw(self, context):
+        from . import ui_sling_tables
+        ui_sling_tables.draw(self, context)
+
+
+def _form_changed(context) -> None:
+    for win in context.window_manager.windows:
+        for area in win.screen.areas:
+            area.tag_redraw()
+
+
+class _Button:
+    """What the window's small buttons share (a mixin: a registered operator is never subclassed)."""
+    bl_options = {"INTERNAL"}
+
+    def _done(self, context, message: str = ""):
+        _S["message"] = message
+        _form_changed(context)
+        return {"FINISHED"}
+
+
+class FRESING_OT_sling_table_pick(_Button, bpy.types.Operator):
+    """Pick this row to change it: its WLL, colour, size and eye are edited under the list"""
+    bl_idname = "fresing.sling_table_pick"
+    bl_label = "Pick row"
+    index: IntProperty(default=0, options={"HIDDEN"}, description="The row's place in the list")
+
+    def execute(self, context):
+        draft().select(index=self.index)
+        return self._done(context)
+
+
+class FRESING_OT_sling_table_add(_Button, bpy.types.Operator):
+    """Add a row after the picked one: the next free tonne, EN's colour for it and the picked row's size – then change what is different"""
+    bl_idname = "fresing.sling_table_add"
+    bl_label = "Add row"
+
+    def execute(self, context):
+        try:
+            draft().add_row()
+        except SD.DraftError as exc:
+            return self._done(context, str(exc))
+        return self._done(context)
+
+
+class FRESING_OT_sling_table_remove(_Button, bpy.types.Operator):
+    """Remove the picked row from the table (the file only changes when you press Save)"""
+    bl_idname = "fresing.sling_table_remove"
+    bl_label = "Remove row"
+
+    def execute(self, context):
+        try:
+            draft().remove_row()
+        except SD.DraftError as exc:
+            return self._done(context, str(exc))
+        return self._done(context)
+
+
+class FRESING_OT_sling_table_open(_Button, bpy.types.Operator):
+    """Open this table in the window to change it. Nothing is saved until you press Save; a table of the company is saved as a new version"""
+    bl_idname = "fresing.sling_table_open"
+    bl_label = "Open table"
+    table_id: StringProperty(default="", options={"HIDDEN"}, description="The id of the table to open")
+
+    def execute(self, context):
+        std = table_by_id(self.table_id)
+        if std is None:
+            return self._done(context, "That table is not here now: look again in Fresing Settings > Locations.")
+        start(self.table_id)
+        return self._done(context)
+
+
+class FRESING_OT_sling_table_new(_Button, bpy.types.Operator):
+    """Start a new table from the EN 1492 colour code: the same colours and sizes, under a name of your own. Change what your company does differently, then Save"""
+    bl_idname = "fresing.sling_table_new"
+    bl_label = "Start from EN 1492"
+
+    def execute(self, context):
+        new_table()
+        return self._done(context)
+
+
+class FRESING_OT_sling_table_save(_Button, bpy.types.Operator):
+    """Save the table as a file in the folder picked under Save to, with its version raised by one. Slings already in a project keep the colours they were given until you take the newer table there"""
+    bl_idname = "fresing.sling_table_save"
+    bl_label = "Save"
+
+    def execute(self, context):
+        d = draft()
+        try:
+            path = d.save(folder())
+        except SD.DraftError as exc:
+            return self._done(context, str(exc))
+        from . import lifting
+        lifting.library(force=True)
+        tables(force=True)
+        return self._done(context, f"Saved {d.std.name} v{d.std.version}: {path}")
+
+
+class FRESING_OT_sling_table_use(_Button, bpy.types.Operator):
+    """Use this table for the colours and sizes of new slings in the Lifting gear window. Slings already in a project keep their look"""
+    bl_idname = "fresing.sling_table_use"
+    bl_label = "Use this table"
+    table_id: StringProperty(default="", options={"HIDDEN"},
+                             description="The id of the table; empty = Automatic")
+
+    def execute(self, context):
+        from . import prefs
+        p = prefs.get()
+        if p is None:
+            return self._done(context, "The settings are not ready.")
+        setattr(p, KEY, self.table_id)
+        return self._done(context)
+
+
+class FRESING_MT_sling_in_use(bpy.types.Menu):
+    bl_label = "Sling colours and sizes in use"
+    bl_description = "Which sling table the Lifting gear window uses"
+
+    def draw(self, context):
+        lay = self.layout
+        now = chosen()
+        for tid, text in [("", "Automatic (Company, then Department, then Mine, else EN 1492)")] + \
+                [(t.id, label_of(t)) for t in tables()] + [(SS.BUILTIN_ID, SS.BUILTIN_NAME)]:
+            op = lay.operator("fresing.sling_table_use", text=text,
+                              icon="CHECKBOX_HLT" if tid == now else "CHECKBOX_DEHLT")
+            op.table_id = tid
+
+
+class FRESING_MT_sling_open(bpy.types.Menu):
+    bl_label = "Open a table"
+    bl_description = "Open one of your sling tables in the window to change it"
+
+    def draw(self, context):
+        lay = self.layout
+        ts = tables()
+        if not ts:
+            lay.label(text="No table of yours yet: Start from EN 1492.")
+        for t in ts:
+            lay.operator("fresing.sling_table_open", text=label_of(t)).table_id = t.id
+
+
+CLASSES = (FRESING_OT_sling_tables, FRESING_OT_sling_table_pick, FRESING_OT_sling_table_add,
+           FRESING_OT_sling_table_remove, FRESING_OT_sling_table_open, FRESING_OT_sling_table_new,
+           FRESING_OT_sling_table_save, FRESING_OT_sling_table_use, FRESING_MT_sling_in_use, FRESING_MT_sling_open)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Fresing Settings > General > Sling colours and sizes (task 0585f: a section in its own module)
+
+# the setting ``sling_table`` itself is declared by sling_tables.py (task 0657b)
+
+
+def draw_settings(layout, context, p) -> None:
+    col = layout.column()
+    col.label(text="Sling colours and sizes", icon="OUTLINER_OB_ARMATURE")
+    row = col.row(align=True)
+    row.menu("FRESING_MT_sling_in_use", text=in_use_label())
+    row.operator("fresing.sling_tables", text="Edit…")
+
+
+SETTINGS_SECTIONS = (Section("general", "sling_tables", 80, draw_settings),)

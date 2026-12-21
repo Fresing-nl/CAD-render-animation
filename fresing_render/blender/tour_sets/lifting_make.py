@@ -8,11 +8,11 @@ from __future__ import annotations
 import os
 
 from ..tour import (  # noqa: F401
-    Build, LIFT_VIEW, MOTION, _camera, _lifting_points, _shot, _update, _yard, _yard_crane, stop, tour_set)
+    ALL, Build, LIFT_VIEW, MOTION, _camera, _lifting_points, _shot, _update, _yard, _yard_crane, stop, tour_set)
 
 
 @tour_set("lifting_make", "Lifting plan, crane from numbers", "test_loads.step", added="0.2.159",
-          changed="0.2.369", order=600)
+          changed="0.2.604", order=600)
 def build_lifting_make(b: Build):
     """Task 0204 / 0231: Make a crane… – the AT-100's numbers with 5 sections and a 50 m boom, made into a library next
     to the tour, placed on mats beside the yard's container and set up; its boom stands out, slewed over the yard (pose 'Working' + slew 90°) and
@@ -71,4 +71,4 @@ stop("lifting_make", MOTION, "lifting_make", "Lifting: a crane from numbers",
      "of the words, Counterweight the tail swing radius, Masses the line 'without the counterweight'. Under the crane "
      "Equipment offers Save an empty chart (CSV for Excel)….",
      where="8 Lifting plan > Equipment > Make a crane…", since="0.2.159", changed="0.2.369",
-     check=_check_lifting_make, order=860)
+     check=_check_lifting_make, models=ALL, order=860)

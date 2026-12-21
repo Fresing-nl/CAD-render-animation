@@ -21,10 +21,18 @@ stands level on a flat **pad** in the middle.
 4. **View** – **3D**, **Map** (see [the map](#terrain-map)) or **Camera** (through the scene's camera, as the picture will show it).
    The painted ground kinds show in the plain (solid) 3D view too, each in its swatch's colour.
 
-**The pad.** When the terrain is made, a flat concrete pad is laid under every model, reaching **Pad margin**
+**The pad.** When the terrain is made, a flat concrete pad is laid under every machine, reaching **Pad margin**
 (2 m) beyond it and blending back into your own ground over **Pad slope** (6 m) – both in **More**. Brushes never
-tilt the machine: next to the pad your ground blends into it. If you move the machine later, the tab says "The
-machine has moved off its pad": press **Fit the pad to the machine**.
+tilt the machine: next to the pad your ground blends into it. What the workshop makes itself never gets one. The
+line above **Fit the pad to the machine** says what is true: "No level pad yet", "The machine stands on its level pad"
+or "The machine has moved off its pad" – then press **Fit the pad to the machine**.
+
+**Start with the place** ([more](#surroundings-first)). You can make the ground before there is a machine: **Fresing** > **Surroundings maker…**
+works in an empty project. The ground then has no pad ("No level pad yet – the first machine you import gets one").
+Shape it, paint it, render it (Make > **Picture** frames the ground). The first machine you import gets its level pad
+by itself, cut into whatever hill stands there, and the import's message says so; one **Ctrl+Z** takes the machine and
+the pad away together. A pad you already have is left alone – the message tells you to **Fit the pad** when the machine
+is not on it.
 
 **Small projects.** The project keeps only what you did – the heights you made and the paint, about 1.5 MB for a
 250 m ground – and makes the ground's shape again when the project opens (about half a second). A project with a
@@ -92,3 +100,54 @@ shows in a picture. **View: 3D** puts the view back as it was.
 
 <img src="img/maker_terrain_map.png" alt="View: Map – the ground from straight above in green, a patch painted with gravel beside the crane, and the crane's pad">
 
+
+<a id="terrain-plants"></a>
+#### Trees, bushes, rocks and grass
+
+The ground can carry **plant layers**: broadleaf trees, conifers, bushes, boulders, stones and grass, up to eight
+layers. A new layer is empty – you paint where it grows, and the plants stand where you painted: each kind keeps its own
+spacing, grows only on the ground kinds it likes (trees on grass, not on concrete; stones on gravel) and not on steep
+slopes, and nothing grows on the machine's pad. Painting again moves only the plants under the brush; the others stay
+exactly where they were, also after saving and opening the project.
+
+The view stays quick with many trees: plants are worked out only where the camera looks (and a ring round it, for
+their shadows), far trees are drawn as simple shapes in the 3D view, and grass is made only near the camera – it thins
+out from about 15 m and is gone beyond about 45 m, so a far meadow is the ground's own grass colour. A picture always
+renders the full plants. A plant layer may also scatter one of your own props from the asset picker; the travel check
+lists it like any other picked item.
+
+The shapes are simple for now – more realistic trees follow. The test tour's stop "Trees, bushes, rocks and grass"
+shows a painted example.
+
+<a id="plants-brush"></a>
+#### The Plants and rocks step: add a layer and paint it
+
+Step **5 Plants and rocks** of the **Outdoor** tab:
+
+<img src="img/maker_plants.png" alt="Step 5 Plants and rocks: the list of layers, each with its colour, name, number of plants and an eye; Add and Remove; Density, Size, Shuffle, Show in the view; the Plants brush's Paint and Erase with Size and Strength">
+
+1. **Add ▾** – pick **Broadleaf trees**, **Conifers**, **Bushes**, **Boulders**, **Stones** or **Grass**. The new layer
+   shows in the list with its colour, its name and how many plants it has (grass says "near the camera": it has no
+   count). Click a layer in the list to pick it; the eye beside it hides it in the window's view (a picture always
+   shows it). **Remove** takes the picked layer away with everything painted for it – Ctrl+Z brings it back.
+2. **Paint** – the **Plants brush**: drag over the ground in the window's view where the picked layer should grow.
+   **Size** is the brush's radius, **Strength** how thickly they grow there (1 = as close as the kind grows, 0.5 = half
+   as many; painting again with a weaker brush never thins what is there). **Erase** takes them away again; Ctrl does
+   the opposite while you drag, [ and ] make the brush smaller or larger, the wheel zooms, Esc or a right click ends
+   the brush. Each stroke is one step for Ctrl+Z. Only the picked layer's plants under the brush change.
+3. **Density**, **Size** and **Shuffle** under the list change the picked layer: Density is how thickly it grows
+   everywhere it is painted, Size makes its plants larger or smaller than their kind (1 = the kind's own), and
+   **Shuffle** puts them somewhere else in the same painted places – as many as before, a new arrangement.
+   **Show in the view** is the same as the eye.
+
+**Add ▾ › A prop from the picker…** scatters a prop you have from a library or your own folders (a rock scan, a tree)
+instead of the app's own shapes: pick it in the list that opens and paint it like any layer. Its colour in the list is
+orange. With **More**, **Grows like** says whose spacing and ground it follows – its name decides it at first (a "pine"
+grows like Conifers, a "rock" like Boulders). With no such prop on this PC the button opens the Assets window on Props.
+
+With **More** also: **Full plants in the view** draws every plant in the view as it renders (off: far plants are
+simple shapes, so a forest still turns smoothly) and **Only what the camera sees** leaves out of the view what the
+scene's camera cannot see.
+
+**View: Map** shows each layer's plants as dots in the layer's colour – at most 2,000 a layer, spread evenly, so a
+large forest still shows where it stands. Grass has no dots: its painted place shows in the ground's own colour.

@@ -50,12 +50,17 @@ waiting jobs in about the order they were queued, with no priority. A run on the
 full run of the task that holds the version claim (tasks/MERGING.md on main), a run started by hand – runs every job at
 once. Every other run (work in progress: lane runs, a branch's [full run], a pull request) also gets all its jobs at
 once when that many slots are free beyond the reserve (MERGE_RESERVE while a claim is held, IDLE_RESERVE when none);
-else what is free, at least WIP_MIN (output `par`, the matrices' `max-parallel`). Busy = the jobs running or queued in
-the organization's other runs now. Task 0653: the slots are measured at every precheck – when jobs have waited over
-WAIT_SEEN_S for a runner, the number running is the ceiling GitHub gives now (at least CEILING_FLOOR) and work in
-progress is sized against it; no waiting jobs = SLOTS. Nothing is stored: the day GitHub lifts its limit, the next run
-goes full width. The merge path is never narrowed. Every run's summary says it ("Jobs at once"). Jobs held back by max-parallel are not queued at GitHub, so a merge run's jobs find a
-runner at once. (Task 0466's helper runs, which widened a narrow run later, are gone since task 0583a: with 500 slots a
+else what is free, at least WIP_MIN (output `par`, the matrices' `max-parallel`). Busy = the jobs on a runner in the
+organization's other runs now, plus the jobs that will take one next. Task 0653: the slots are measured at every
+precheck – when jobs that nothing of ours holds back (a precheck, a build, a verdict, a job of main, of a run started by
+hand, of the claim holder's run or of another repository) have waited over WAIT_SEEN_S for a runner, the number running
+is the ceiling GitHub gives now (at least CEILING_FLOOR) and work in progress is sized against it; none waiting = SLOTS.
+Task 0752: GitHub lists a matrix job held back by its run's max-parallel as `queued` from the moment the matrix opened
+(created = started, no runner) – such a job (a work-in-progress run's matrix job queued over WAIT_SEEN_S) is "held back
+by us": never evidence of a ceiling and not busy (it takes a runner only when one of its own run's jobs ends). Counting
+them made each narrow run make the next one narrow (15 Dec evening: branch runs 75 – 110 min). Nothing is stored: the
+day GitHub lifts its limit, the next run goes full width. The merge path is never narrowed. Every run's summary says it
+("Jobs at once": on a runner · waiting for GitHub · held back by us). (Task 0466's helper runs, which widened a narrow run later, are gone since task 0583a: with 500 slots a
 run starts wide.)
 
 Warnings (task 0400; in the run summary and as annotations, never a failure):
@@ -815,7 +820,10 @@ SLOTS = 500                # GitHub Enterprise, organization Fresing-nl since 10
 MERGE_RESERVE = 55         # kept free while a claim is held: one merge run of the layout (~45 jobs with precheck, build,
                            # verdict) + main's chain of single jobs (precheck, build, verdict, release ×3, pages)
 IDLE_RESERVE = 30          # kept free with no claim: a main run's start, prechecks, the owner's other projects
-WIP_MIN = 10               # a work-in-progress run always gets this many jobs at once
+WIP_MIN = 60               # a work-in-progress run always gets this many jobs at once (task 0752: chosen by replaying
+                           # 15 Dec 17–24 UTC at 360 and 500 slots, tasks/0752/replay.py – a run's width is fixed when it
+                           # starts, and at 10 one narrow start crawled 108 min; at 60 a full run takes ≤ ~19 min that
+                           # evening, ≤ ~27 min at twice its runs, while a merge run's jobs wait less than at full width)
 MERGING = "tasks/MERGING.md"
 
 
@@ -840,33 +848,24 @@ def on_merge_path(event: str, ref: str, mode: str, claim: dict | None) -> tuple[
     return False, "work in progress"
 
 
-def busy_slots(own_run: str, api=gh_api) -> int:
-    """Task 0583a: the jobs of this workflow's other runs that hold or wait for a runner now (running or queued). A job
-    held back by max-parallel does not exist yet at GitHub and is not counted. GitHub not reachable: 0."""
-    seen, n = {str(own_run)}, 0
-    for status in ("in_progress", "queued"):
-        try:
-            runs = api(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?status={status}&per_page=100")["workflow_runs"]
-        except Exception:
-            continue
-        for r in runs:
-            rid = str(r.get("id"))
-            if rid in seen:
-                continue
-            seen.add(rid)
-            try:
-                jobs = run_jobs(api, rid, latest=True)
-            except Exception:
-                continue
-            n += sum(1 for j in jobs if j.get("status") in ("in_progress", "queued", "waiting", "pending"))
-    return n
+def busy_slots(own_run: str, api=gh_api, now=None) -> int:
+    """The jobs of this workflow's other runs that hold or will take a runner next (task 0752: ``census_of``'s
+    ``busy`` – a job a run's own max-parallel holds back is listed as ``queued`` by GitHub, but takes no runner until one
+    of its run's own jobs ends, so it is not counted). GitHub not reachable: 0."""
+    return job_census(own_run, api, now=now, repos=[REPO])["busy"]
 
 
 # Task 0653: the ceiling GitHub really gives, measured at every precheck and never stored (owner 11 Dec 20:43: a fixed
 # lower number would hide the day GitHub lifts its limit). Seen 11 Dec 16:34 UTC: 76 jobs running, 127 waiting.
+# Task 0752: only a job NOTHING OF OURS holds back is evidence of that ceiling – GitHub lists a matrix job held back by
+# its run's max-parallel as `queued` (created when the matrix opened, `started_at` = `created_at`, no runner). Counting
+# those as "waiting for GitHub" made every narrow run's held-back jobs a ceiling and busy slots for the next run
+# (15 Dec evening: ceilings of 46 – 110, branch runs 75 – 110 min while main's 145 jobs all started within seconds).
 WAIT_SEEN_S = 60           # a job queued longer than this while others run: GitHub is holding it back
 CEILING_FLOOR = 60         # a ceiling seen below this counts as this (GitHub short of runners for everyone, 10 Dec evening)
 TICKET = "#5132294"        # the owner's ticket with GitHub about the limit
+MATRIX_JOBS = ("Linux - test suite", "Linux - real app", "Windows - install")   # jobs a run's max-parallel can hold back
+WAITING = ("queued", "pending")   # task 0752: not "waiting" – that is GitHub's "waiting for an approval", no runner asked
 
 
 def _org_repos(api) -> tuple[list[str], str]:
@@ -883,18 +882,15 @@ def _org_repos(api) -> tuple[list[str], str]:
     return names, f"{len(names)} repositories of {org} (private ones the token cannot read are not counted)"
 
 
-def job_census(own_run: str, api=gh_api, now=None, repos: list[str] | None = None) -> dict:
-    """Task 0653: the organization's jobs at this moment. ``running`` = every job on a runner (this run's precheck too),
-    ``waiting`` = every job queued, ``waiting_long`` = queued over WAIT_SEEN_S, ``busy`` = running + queued outside this
-    run (what share() counts as taken). ``ceiling`` = ``running`` when jobs waited over WAIT_SEEN_S, else None (GitHub
-    gives what we ask). A job held back by max-parallel does not exist yet at GitHub and is not counted. GitHub not
-    reachable: all 0, no ceiling."""
-    from datetime import datetime, timezone
-    now = now or datetime.now(timezone.utc)
+def open_runs(api=gh_api, repos: list[str] | None = None) -> tuple[list[dict], str]:
+    """Task 0752: the open runs of the organization's repositories (``repos``: the ones the token reads) with their jobs:
+    ``[{"repo", "id", "branch", "event", "jobs"}]``, and the note of ``_org_repos``. A list or job page GitHub does not
+    answer (a 502, no network) leaves that run or repository out; a run with no jobs (a ghost "queued" for days) adds
+    nothing."""
     seen_note = ""
     if repos is None:
         repos, seen_note = _org_repos(api)
-    out = {"running": 0, "waiting": 0, "waiting_long": 0, "busy": 0, "ceiling": None, "seen": seen_note}
+    out = []
     for repo in repos:
         seen = set()
         for status in ("in_progress", "queued"):
@@ -902,7 +898,7 @@ def job_census(own_run: str, api=gh_api, now=None, repos: list[str] | None = Non
                 runs = api(f"repos/{repo}/actions/runs?status={status}&per_page=100")["workflow_runs"]
             except Exception:
                 continue
-            for r in runs:
+            for r in runs or []:
                 rid = str(r.get("id"))
                 if rid in seen:
                     continue
@@ -911,25 +907,69 @@ def job_census(own_run: str, api=gh_api, now=None, repos: list[str] | None = Non
                     jobs = run_jobs(api, rid, latest=True, repo=repo)
                 except Exception:
                     continue
-                own = repo == REPO and rid == str(own_run)
-                for j in jobs:
-                    st = j.get("status")
-                    if st == "in_progress":
-                        out["running"] += 1
-                    elif st in ("queued", "waiting", "pending"):
-                        out["waiting"] += 1
-                        c = j.get("created_at") or j.get("started_at")
-                        try:
-                            waited = (now - datetime.fromisoformat(c.replace("Z", "+00:00"))).total_seconds()
-                        except Exception:
-                            waited = 0
-                        out["waiting_long"] += waited > WAIT_SEEN_S
-                    else:
-                        continue
-                    out["busy"] += not own
+                out.append({"repo": repo, "id": rid, "branch": r.get("head_branch") or "", "event": r.get("event") or "",
+                            "jobs": jobs})
+    return out, seen_note
+
+
+def never_held(run: dict, claim: dict | None = None) -> bool:
+    """Task 0752: a run none of whose jobs our width rule holds back – another repository's, one on main, one started by
+    hand, and the push run of the branch holding the version claim (all at full width, ``on_merge_path``; a pull
+    request of that branch is work in progress)."""
+    if run.get("repo", REPO) != REPO or run.get("event") == "workflow_dispatch" or run.get("branch") == "main":
+        return True
+    return bool(claim and claim.get("branch") and run.get("branch") == claim["branch"]
+                and run.get("event") != "pull_request")
+
+
+def census_of(runs: list[dict], own_run: str, now, claim: dict | None = None, seen: str = "") -> dict:
+    """Task 0653 / 0752: the organization's jobs at this moment, from ``open_runs``' list.
+
+    ``running``  every job on a runner (this run's precheck too);
+    ``waiting``  jobs queued that GitHub has not given a runner yet – every queued job nothing of ours holds back, and a
+                 work-in-progress run's queued matrix job for its first WAIT_SEEN_S (a full-width run's jobs start in
+                 seconds);
+    ``waiting_long`` of those, the ones nothing of ours holds back queued over WAIT_SEEN_S – the evidence of a ceiling;
+    ``held``     a work-in-progress run's matrix jobs queued over WAIT_SEEN_S: held back by that run's own max-parallel
+                 (while a ceiling is seen, some of them may be waiting for GitHub too – GitHub does not say which);
+    ``busy``     running + waiting outside this run: what takes a runner before a new run's jobs (``share``). A held job
+                 takes a runner only when one of its own run's jobs ends: not busy;
+    ``ceiling``  ``running`` when ``waiting_long`` > 0, else None (GitHub gives what we ask)."""
+    from datetime import datetime
+    out = {"running": 0, "waiting": 0, "waiting_long": 0, "held": 0, "busy": 0, "ceiling": None, "seen": seen}
+    for r in runs:
+        own = r.get("repo", REPO) == REPO and str(r.get("id")) == str(own_run)
+        free = never_held(r, claim)
+        for j in r.get("jobs") or []:
+            st = j.get("status")
+            if st == "in_progress":
+                out["running"] += 1
+                out["busy"] += not own
+                continue
+            if st not in WAITING:
+                continue
+            c = j.get("created_at") or j.get("started_at")
+            try:
+                waited = (now - datetime.fromisoformat(c.replace("Z", "+00:00"))).total_seconds()
+            except Exception:
+                waited = 0
+            if waited > WAIT_SEEN_S and not free and str(j.get("name") or "").startswith(MATRIX_JOBS):
+                out["held"] += 1
+                continue
+            out["waiting"] += 1
+            out["waiting_long"] += waited > WAIT_SEEN_S
+            out["busy"] += not own
     if out["waiting_long"] and out["running"]:
         out["ceiling"] = out["running"]
     return out
+
+
+def job_census(own_run: str, api=gh_api, now=None, repos: list[str] | None = None, claim: dict | None = None) -> dict:
+    """Task 0653 / 0752: ``census_of`` the organization's open runs now. GitHub not reachable: all 0, no ceiling."""
+    from datetime import datetime, timezone
+    now = now or datetime.now(timezone.utc)
+    runs, seen = open_runs(api, repos)
+    return census_of(runs, own_run, now, claim, seen)
 
 
 def slots_seen(ceiling: int | None) -> int:
@@ -938,15 +978,20 @@ def slots_seen(ceiling: int | None) -> int:
 
 
 def width_line(census: dict, width: int, n_jobs: int) -> str:
-    """Task 0653: the run summary's line on what GitHub gives (also a notice when a ceiling is seen)."""
+    """Task 0653 / 0752: the run summary's line on what GitHub gives (also a notice when a ceiling is seen) – the jobs on
+    a runner, waiting for GitHub and held back by our own runs' max-parallel, each apart."""
     this = f"This run: {width if width else n_jobs} jobs at once."
+    held = census.get("held", 0)
+    now = (f"{census.get('running', 0)} on a runner · {census.get('waiting', 0)} waiting for GitHub · {held} held back "
+           f"by us")
     c = census.get("ceiling")
     if not c:
-        return f"No jobs waiting – full width (SLOTS {SLOTS}). {this}"
+        return f"GitHub gives what we ask: {now}. {this}"
     floor = (f" (counted as {CEILING_FLOOR}: below that GitHub is likely short of runners for everyone)"
              if c < CEILING_FLOOR else "")
-    return (f"GitHub ran {c} jobs at once while {census['waiting_long']} waited over 1 min – Enterprise should give "
-            f"{SLOTS} (ticket {TICKET}){floor}. {this}")
+    return (f"GitHub ran {c} jobs at once while {census['waiting_long']} that nothing of ours holds back waited over "
+            f"1 min – Enterprise should give {SLOTS} (ticket {TICKET}){floor}. Now: {now}"
+            + (" (or waiting for GitHub)" if held else "") + f". {this}")
 
 
 def share(merge: bool, claim: dict | None, busy: int, n_jobs: int, slots: int = SLOTS) -> int:
@@ -957,9 +1002,8 @@ def share(merge: bool, claim: dict | None, busy: int, n_jobs: int, slots: int = 
     if merge:
         return 0
     free = slots - (MERGE_RESERVE if claim else IDLE_RESERVE) - busy
-    if n_jobs <= free:
-        return 0
-    return max(WIP_MIN, free)
+    width = max(WIP_MIN, free)
+    return 0 if n_jobs <= width else width
 
 
 def split_width(width: int, counts: dict[str, int]) -> dict[str, int]:
@@ -1149,9 +1193,9 @@ def main(argv=None) -> int:
             notes.append(f"could not read the version claim ({exc})")
         merge, merge_why = on_merge_path(args.event, ref, mode, claim)
         try:                                          # task 0653: measured at every run, never stored
-            census = job_census(args.run)
+            census = job_census(args.run, claim=claim)
         except Exception as exc:
-            census = {"running": 0, "waiting": 0, "waiting_long": 0, "busy": 0, "ceiling": None, "seen": ""}
+            census = {"running": 0, "waiting": 0, "waiting_long": 0, "held": 0, "busy": 0, "ceiling": None, "seen": ""}
             notes.append(f"could not count GitHub's jobs ({str(exc)[:120]})")
         busy, slots = census["busy"], slots_seen(census["ceiling"])
         width = share(merge, claim, busy, n_jobs, slots)

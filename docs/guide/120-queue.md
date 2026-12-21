@@ -17,6 +17,12 @@ you close the project or keep working on it (the project you have open when the 
 that moment, as before). A project moved or deleted before its job's turn: that job shows **Failed** with one line
 ("The project 'crane' was moved or deleted before its turn …") and the other jobs go on. A project made with an older
 version brings its own queue into the PC's queue once, when you open it (one line says so).
+<a id="kit-films"></a>
+**A demo kit's films.** A [demo kit](#demo-kits) may end with its films for the queue. When **Make it** is done they
+wait in this PC's queue like jobs you added ("1 film of the demo is waiting in the render queue …"): **Start queue**
+renders them from the kit's project file, as any job. They come in **once** – opening the demo project again adds
+nothing, and a job you removed or rendered does not come back. Making the demo again replaces its films that were
+still waiting. A kit without films adds nothing.
 A project you have not saved yet keeps its own jobs (two unsaved projects never mix them up), and **Save As** takes
 the project's jobs along to its new name. In the **Client view** the queue's buttons change only the open project's
 own jobs: other projects' rows are grey, and **Stop now** stops only this project's jobs while the others go on.

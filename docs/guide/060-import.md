@@ -144,11 +144,58 @@ is", so a file comes in as before unless you change one.
 
 **What is left out is not imported at all**: it is not read past the file's structure and not meshed, which is what
 makes the import faster. The **import report** in 1 Import lists it by reason – sub-assemblies you unticked, bolts,
-nuts and washers, parts smaller than the size, parts hidden inside other parts, weld bodies (Welds off) – with the most
-common names. A sub-assembly
+nuts and washers, parts smaller than the size, parts hidden inside other parts, weld bodies (Welds off), and parts
+with only lines or points (no faces – nothing to show, whatever the settings) – with the most common names. A sub-assembly
 that loses all its parts is not made. The choices are stored with the model: **Update to new revision…** or **Import
 again** open the window with them, and changing them there brings the parts back – they come in as **new** in the
 update report, not as missing (and parts the new choices leave out are listed as left out, not missing).
+
+**Supplier files: parts of several bodies, surfaces, loose patches.** A file from a supplier often has parts that
+are not one closed solid: a part of several bodies (a multibody part, or a whole small machine saved as ONE part), a
+composite of surfaces (a quilt, a surface body), or loose patches from a converted file. They come in like any part:
+- **Each body keeps its colour**, as each face does: a face's own colour wins over its body's, a body's over the
+  part's, and a colour set on the part in the assembly over all of them. A part whose bodies all have one colour is
+  one coloured part (in the Import settings, in 3 Looks and in its group); a part whose bodies have different colours
+  goes into the group of the colour most of its surface has, the other bodies' faces keep their own colours (as
+  painted faces do – 3 Looks shows them under the part).
+- **Patches that point different ways** (some inside out – they would show black or see-through) are turned one way:
+  a closed set of patches outwards, an open sheet the way most of it points already. A sheet that points one way, and
+  every solid, is left exactly as it is.
+- **A part with only lines or points** (a sketch, a centre line) has nothing to show: it is left out, and the import
+  report says how many and which.
+- A part of several bodies is **one part** unless you split it (below): then its bodies cannot move on their own
+  (it gets one joint, one look per colour).
+
+<a id="split-bodies"></a>
+**Split a part into its bodies.** When the bodies of such a part should move or look different (a supplier's whole
+small machine saved as ONE part), split it:
+- **At the import:** tick **Split parts of several bodies into parts of their own** in the Import settings (it says
+  how many parts have several bodies; off at first, remembered like the other choices).
+- **Later, on one part:** right-click it in the view > **Split into its bodies…**, or select it and click
+  **Split…** on its row in 2 Structure. The window lists what happens before you click OK.
+
+The part becomes a **sub-assembly of the same name at the same place**, with one part per body: a body keeps its own
+name from the file where it has one, else it is called "NAME body 1", "NAME body 2" … (biggest first). Colours,
+material groups, hidden state and place stay as they were; loose surfaces stay together as one part "NAME surfaces".
+Every copy of the part splits the same way. Bolts, nuts and washers among the bodies are found and sorted like any
+other part. A part of more than 1,000 bodies asks first: the 1,000 biggest become parts, the rest stay together as
+"NAME small pieces".
+
+What hangs on the part moves with it: its **joint, cylinder, cable, pose and animation steps** stay on the new
+sub-assembly; **labels, decals and painted faces** go to the body they sit on. What cannot be carried (a weld bead on
+the part; a part that is a milling bit, the workpiece or a CNC tool – pick one of its bodies again) is named in the
+window **before** you click OK, for every copy. **One part again…** (same places) puts the bodies back together; what
+hangs on one body alone – a joint, a cylinder, a pose's move of a body, a camera step aiming at it – is named first, as
+it cannot stay.
+
+A **model update** to a new revision keeps the split and finds the same bodies again – also when the supplier added or
+removed a body (they show as new or missing in the update report): a body with its own name in the file by that name,
+a body without one (or with a name several bodies share, such as four "ISO 4017 - M10 x 30" bolts) by its shape and
+the place of its middle (5 mm). A body whose shape **and** place both changed is not found again: it shows as missing
+and a new one comes in, and its joint is removed (the report says so) – it never goes to another body. The choice is
+kept per part name: parts with the same name split together; a part the supplier renamed stays split when its bodies
+are the same (the report says "… is now called …"). The split needs the model's import cache (1 Import); without it
+the window says to import again.
 
 <a id="drop-a-file"></a>
 **Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the

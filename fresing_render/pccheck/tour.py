@@ -59,14 +59,15 @@ def run_stop(ctx, st):
     runner.check_cancel()
     note = st.check(scene) if st.check else ""
     runner.check_cancel()
-    if callable(st.auto):
-        extra = st.auto(ctx, scene, st)
-    elif st.auto == "clip":
-        extra = clip(ctx, scene, st)
-    elif st.auto == "still":
-        extra = still(ctx, scene, st)
-    else:
-        extra = ""
+    with tour.render_without_hidden(scene):          # task 0773: the picture shows the stop's own model only
+        if callable(st.auto):
+            extra = st.auto(ctx, scene, st)
+        elif st.auto == "clip":
+            extra = clip(ctx, scene, st)
+        elif st.auto == "still":
+            extra = still(ctx, scene, st)
+        else:
+            extra = ""
     return "; ".join(x for x in (note, extra) if x)
 
 

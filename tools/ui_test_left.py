@@ -94,7 +94,7 @@ def shot(name):
     return path
 
 
-def guide_crop(path, name, height=330):
+def guide_crop(path, name, height=330, skip=0):
     """Task 0260: the left panel's top as a user guide picture (GUIDE_OUT set: docs/img), cut from a screenshot."""
     out = os.environ.get("GUIDE_OUT")
     if not out:
@@ -102,8 +102,9 @@ def guide_crop(path, name, height=330):
     win, area, _r = view()
     reg = mod("blender.ui_left").tools_region(area)
     top = win.height - (reg.y + reg.height)
-    h = min(int(height * (bpy.context.preferences.system.ui_scale or 1.0)), reg.height)
-    subprocess.run(["convert", path, "-crop", f"{reg.width}x{h}+{reg.x}+{top}", "+repage",
+    k = int(skip * (bpy.context.preferences.system.ui_scale or 1.0))     # task 0730: start this far down the panel
+    h = min(int(height * (bpy.context.preferences.system.ui_scale or 1.0)), reg.height - k)
+    subprocess.run(["convert", path, "-crop", f"{reg.width}x{h}+{reg.x}+{top + k}", "+repage",
                     os.path.join(out, name + ".png")], check=False)
 
 
@@ -190,6 +191,7 @@ def s_left_parts():
                                     "FRESING_PT_make_strip",         # task 0308: only in an output window
                                     "FRESING_PT_maker_window",       # task 0619: only in the Surroundings maker
                                     "FRESING_PT_own_gear_page",      # task 0606: only in the Make lifting gear window
+                                    "FRESING_PT_multi_page",         # task 0611: only in the Multi-crane lift window
                                     "FRESING_PT_materials_window")]  # task 0273: only in the Materials window
     check("the left panel's parts in order", order[:4] == ["FRESING_PT_left_quick", "FRESING_PT_app_layout",   # task 0563   # (task 0713: the Lesson panel above Workspace)
                                                            "FRESING_PT_update", "FRESING_PT_lesson"] and order[-1] == "FRESING_PT_next",
@@ -577,7 +579,7 @@ def s_hub_build():
 
 @step
 def s_hub_shot():
-    guide_crop(shot("08_hub_lesson"), "left_hub", 400)
+    guide_crop(shot("08_hub_lesson"), "left_hub", 122, skip=500)     # task 0730: the Lesson now sits above the hub
     les = mod("blender.lesson")
     S["build_at"] = next(i for i, st in enumerate(les.LESSONS["crane"].steps) if st.function == "animation.build")
     with override():
@@ -642,7 +644,7 @@ def s_fav_pin():
 
 @step
 def s_fav_fold():
-    guide_crop(shot("11_favourites_open"), "usage_bar", 330)
+    guide_crop(shot("11_favourites_open"), "usage_bar", 460)       # task 0730: the Favourites bar sits below the hub now
     panels = mod("blender.panels")
     with override():
         for n in LEFT_FOLDS:                      # as the arrow in each title row: fold what is open, open the rest

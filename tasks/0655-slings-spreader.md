@@ -212,7 +212,7 @@ commit and the fast-forward (7f9ff28).
 
 ## 0655c – W4 P2: Hang on the hook with a spreader
 
-**Who:** worker · **Status:** can start (lead, 15 Dec: what it waited for has merged; who runs beside you: TASKS.md, "Wave 15 Dec") · **Branch:** `task/0655c-wrap-spreader-rigging`
+**Who:** worker · **Status:** done (0.2.571) · **Branch:** `claude/epic-cray-icv9pw`
 **Model:** Opus · effort Medium · **Area:** `blender/lifting_rig.py`, `tests/test_lifting_wrap_rigging.py`.
 
 ### Do
@@ -223,15 +223,46 @@ commit and the fast-forward (7f9ff28).
    names it.
 
 ### Done when
-- [ ] `test_lifting_wrap_rigging.py`: the box beam under SB-10 HUNG, 2 wraps + spreader drawn, both slings < 1° off the
+- [x] `test_lifting_wrap_rigging.py`: the box beam under SB-10 HUNG, 2 wraps + spreader drawn, both slings < 1° off the
       plumb, C4 rows green, Set down / Remove take the spreader off; an own spreader (0607) is drawn with its model
-- [ ] `WRAPS_MULTI` still refused; merged with a version
+- [x] `WRAPS_MULTI` still refused; merged with a version
+
+### Report – 0655c (filled in by the worker)
+
+**Chat / date:** Claude Code on the web, 15 Dec 2026, branch `claude/epic-cray-icv9pw`; merged as **0.2.571**.
+
+**What changed:**
+- `blender/lifting_rig.py`: `WRAPS_SPREADER` gone; `wrap_refusal` asks `core/lifting_wrap.spreader_plan` (two
+  spreaders etc. still refused, `WRAPS_MULTI` / wraps + lift points unchanged). `_solve_wraps` with a spreader uses
+  `LW.spreader_args` + `from_spreader` and keeps `used["spreader"]`, `used["spreader_rest"]`, `used["plan"]`.
+  `_draw`: the spreader, master link and top legs on the hook object (an own spreader with its model, 0607's
+  `_draw_own_model`). `_wrap_results`: the spreader's C4 row (load it carries vs its WLL), the top legs' rows (1 leg /
+  2-leg / 3–4-leg as the lift-point path), the own-gear rows; the plan's gear list has the spreader's row.
+- `rigging_height` counts the slings round a part (before: 0 → "Above the load" left no room for the rigging, the beam
+  hung 2.1 m into the ground); `ops_lifting.py`'s Above-the-load words follow.
+- `lifting_wrap._setup` and `core/lifting_set.wrap_refusals` pass the project's `lookup` (an own spreader copied into
+  the project was refused: "no bottom padeye 1").
+- Guide 130-lifting: two sentences; `changes/0655c.md`.
+
+**Tested:** `test_lifting_wrap_rigging.py` 12 (5 new: beam under SB-10 – tilt 0.24°, slings 0°, spreader use 8.5 %,
+follows the hoist, gear list, Set down, Remove –; top legs rated + a sling off the plumb amber; own yoke drawn with its
+model; Above the load leaves room); 9 nearby files 244 passed, 11 more 211 passed. Hang ~0.75–0.85 s on 4 cores.
+**Runs:** 1 `[full run]` green first time (49643840730), the catch-up ran full and green (49661091369), no re-runs.
+**Subagents:** none (small change, one file).
+
+**Open points:**
+- `gear_layout.decide` / `GP.refusal` still call `wrap_refusals` without `lookup`: an own spreader copied into the
+  project may still be refused in the window's canvas (not in Rigging).
+- The gear list calls the spreader "Spreader" (WLL, mass), not its item name (SB-10 / own name).
+- "Leans along the part … or use a spreader" can be said under a spreader (0655b's open point).
+- Above the load now also lifts the pipe tour set / PC check `lifting.wrap` by the slings' height (the pipe hangs
+  at the clearance): 0655d should look at its picture.
 
 ---
 
 ## 0655d – W4 P3: visible
 
-**Who:** worker · **Status:** after 0655b and 0655c · **Branch:** `task/0655d-wrap-spreader-visible`
+**Who:** worker · **Status:** done (0.2.590, 16 Dec) · **Branch:** `claude/stoic-shannon-2kgxgu`
 **Model:** Sonnet · effort Medium · **Area:** `blender/tour_sets/lifting_wrap.py`, `pccheck/lines/lifting.py`,
 `core/functions/lifting.py`, `docs/guide/130-lifting.md` + `docs/img/`, `docs/SEARCH-WORDS.md`,
 `tests/data/guide_questions.json`, `tools/ui_test_wrap.py`, `tests/data/tour_versions.json`.
@@ -249,6 +280,19 @@ commit and the fast-forward (7f9ff28).
 - [ ] Tour stop, PC-check line, function entry, guide, real-app test green on GitHub; merged with a version
 - [ ] Report: what the owner should look at on his PC (the stop's picture: the beam level under the SB-10)
 
+
+
+### Report – 0655d (filled in by the worker)
+
+**Chat / date:** Claude Code on the web, 15–16 Dec 2026; merged as **0.2.590**.
+
+**What changed:** new tour set + stop `lifting_wrap_spreader` ("Lifting: slings from a spreader"; a set of its own, since a stop's camera belongs to its set's build – same model `test_wrap.step`, the box beam under SB-10 on the AT-40, 0 clashes); PC-check line `lifting.wrap_spreader` (Full, order 247, a CPU still); function entry `lifting.wrap_spreader`; guide section "Slings round a part from a spreader" (`lifting-wrap-spreader`, picture `docs/img/gear_wrap_spreader.png` made by `ui_test_wrap.py`; the spreader paragraph moved there from "lifting-wrap"); search words + one guide question; `ui_test_wrap.py` 15 → 20 checks (second load, the card, two clicks on the beam, Put on draws 2 slings + spreader/legs/link, Take off); frozen dumps rewritten.
+
+**Tested:** tour stop Go + check, `test_tour_clash`, PC-check line locally (OK, 6.7 s: card to Put on 0.84 s, hang 0.67 s), real-app wrap 20/20, user-guide and search tests, precheck.
+
+**Runs:** 2 full runs + the catch-up. Run 1 red: stop title longer than 32 characters (my local run had skipped that test – fixed). Run 2: real-app `switch` red once (known flaky), one re-run green. Catch-up green; the land merge conflicted only in the frozen dumps (regenerated). Main's run green.
+
+**Open points:** `tests/test_pccheck.py` two heavy tests fail under xdist on main too (circular import, order-dependent). **For the owner's PC:** open the test tour stop "Lifting: slings from a spreader": the beam should hang level under the SB-10, each sling straight down from a spreader padeye.
 
 ---
 

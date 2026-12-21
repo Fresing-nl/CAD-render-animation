@@ -14,8 +14,9 @@ from . import _WORK, fn
 # ----- 1 Import, 2 Structure -----
 fn(id="import.step", order=320, task_ws=('essentials', 'quick', 'animator', 'welding', 'builder'), short="Import STEP", title="Import a STEP file", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import",
-   pccheck=("import.crane", "import.machine", "import.materials", "import.shapes", "project.reopen"), lesson="crane:1", since="0.1.0",
-   changed="0.2.305")                               # task 0340: the import settings window after the file is picked
+   pccheck=("import.crane", "import.machine", "import.materials", "import.shapes", "import.composite", "project.reopen"),
+   lesson="crane:1", since="0.1.0",
+   changed="0.2.593")                                  # task 0340: the import settings window; 0759: supplier files
 fn(id="import.mesh", order=330, task_ws=('essentials', 'quick', 'welding', 'builder'), short="Import mesh", title="Import a mesh model (glTF, OBJ, FBX)", family="import", panel="FRESING_PT_import",
    button="fresing.import_mesh", text="Import mesh model…", guide="mesh-models", tour=("mesh_import",),
    pccheck=("import.mesh", "import.mesh_fbx"), since="0.2.99")
@@ -61,6 +62,12 @@ fn(id="structure.click_pick", order=440, short="Click picks", title="A click in 
    "sub-assembly; click it again to go one level deeper", family="import", panel="VIEW3D_HT_header",
    button="fresing.click_pick", guide="click-pick", tour=("click_pick",), pccheck=("app.click_pick",), since="0.2.423",
    changed="0.2.481", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0553c: Alt+click a part – a list of its levels and the parts behind it; a row's parts shown on hover
+fn(id="structure.pick_list", order=445, short="Pick from list", title="Alt+click a part: a list of its levels, from the "
+   "whole model down to the part, and the parts behind it – rest on a row to see its parts, click to pick it",
+   family="import", panel="VIEW3D_HT_header", button="fresing.pick_from_list", guide="pick-from-list",
+   tour=("pick_list",), pccheck=("app.pick_list",), since="0.2.581",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left
 fn(id="structure.move", order=450, task_ws=('builder',), short="Move / turn", title="Move and turn a model, subassembly or part with G / R; a locked one "
@@ -83,6 +90,16 @@ fn(id="structure.copy", order=480, task_ws=('builder',), short="Copy", title="Co
    panel="FRESING_PT_place", button="fresing.paste", guide="copy-paste", tour=("copy",),
    pccheck=("place.copy", "place.copy_cable"),
    since="0.2.227", changed="0.2.271", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.use_setup_on", order=482, task_ws=('builder',), short="Same set-up",
+   title="Use this set-up on… – one winch or roller set up by hand, its joints, mechanisms, cables, drums and rollers "
+   "put on every one that is the same (right-click > Use this set-up on…, 2 Structure > Place)", family="import",
+   panel="FRESING_PT_place", button="fresing.use_setup_on", guide="use-setup-on",
+   pccheck=("place.use_setup_on",), since="0.2.601", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.split_bodies", order=485, task_ws=('builder',), short="Split bodies", title="Split a part of several "
+   "bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); "
+   "One part again puts it back", family="import",
+   panel="FRESING_PT_structure", button="fresing.split_bodies", guide="split-bodies", tour=("bodies",),
+   pccheck=("import.split_bodies",), since="0.2.594", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.paste_across", order=490, task_ws=('builder',), short="Paste elsewhere", title="Copy in one project, Paste (Ctrl+V) in "
    "another – or in a second app window: the model comes with its joints, cables, drums and looks, at its own "
    "coordinates", family="import",

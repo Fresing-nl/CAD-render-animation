@@ -688,3 +688,63 @@ def test_env_run_among_asks_github_once_and_takes_the_newest_listed_commit(monke
     monkeypatch.setattr(env.cs, "gh", down)
     with pytest.raises(mt.Later):
         env.run_among(["a" * 40], "main")
+
+
+# ---- task 0584e, the lead's addition: a wake-up that comes often, and the train never waits unsaid ---------------
+
+def test_the_train_wakes_at_the_end_of_any_branchs_tests_run():
+    """GitHub's 15-minute timer ran 26 times in 5 days (16 – 21 Dec, 2.5 – 10 h apart): it cannot be the train's clock.
+    The step also runs when ANY branch's Tests run ends – no ``branches:`` filter under ``workflow_run``."""
+    wf = open(os.path.join(ROOT, ".github", "workflows", "merge-train.yml"), encoding="utf-8").read()
+    on = wf[wf.index("\non:"):wf.index("\nconcurrency:")]
+    run = on[on.index("  workflow_run:"):on.index("  schedule:")]
+    assert "workflows: [Tests]" in run and "types: [completed]" in run
+    assert "branches" not in run.split("#")[0] and not any(
+        ln.strip().startswith("branches") for ln in run.splitlines()), run
+    assert "  push:" in on and "tasks/TRAIN.md" in on          # a queue line still wakes it at once
+    assert "  schedule:" in on and "never the train's clock" in on
+    job = wf[wf.index("\njobs:"):]
+    assert "if: vars.TRAIN_APP_ID != ''" in job and "event_name ==" not in job.split("steps:")[0]
+
+
+def _waiting_state():
+    st = mt.read_train("")
+    st["waiting"] = [{"task": "0801", "branch": "task/0801-x", "sha": "a" * 40, "run": "1", "no_version": False,
+                      "when": "21 Dec 20:00"}]
+    return st
+
+
+NOW = dt.datetime(2026, 12, 21, 21, 30, tzinfo=dt.timezone.utc)      # 22:30 in Amsterdam
+
+
+def test_queued_says_when_a_held_claim_keeps_the_train_waiting():
+    merging = "# Version claim\n\nno version · task 0774 · claude/focused-bardeen-et1uxq · claimed 21 Dec 21:04\n"
+    why = mt.train_waits(_waiting_state(), merging, "", now=NOW)
+    assert why.startswith("THE TRAIN WAITS: the version claim is held by task 0774"), why
+    assert "1 h 26 min ago" in why
+    st = _waiting_state()
+    text = mt.write_train(st)
+    shown = mt.describe_train(text, merging, "", now=NOW)
+    assert any(x.startswith("THE TRAIN WAITS") for x in shown)
+    assert shown.index(next(x for x in shown if x.startswith("THE TRAIN WAITS"))) < shown.index(
+        next(x for x in shown if x.startswith("Waiting")))
+
+
+def test_queued_says_when_claim_path_tasks_keep_the_train_waiting():
+    queue = ("# Merge queue\n\ntask 0790 · task/0790-y · queued 21 Dec 20:10 · seen 21 Dec 22:20\n"
+             "task 0791 · task/0791-z · queued 21 Dec 20:30 · seen 21 Dec 22:25\n")
+    why = mt.train_waits(_waiting_state(), "", queue, now=NOW)
+    assert why.startswith("THE TRAIN WAITS: 2 task(s) of the claim path wait in tasks/QUEUE.md (task 0790 first"), why
+    assert "2 h 20 min ago" in why
+    stale = "task 0790 · task/0790-y · queued 21 Dec 20:10 · seen 21 Dec 21:50\n"   # 40 min unrenewed: gone
+    assert mt.train_waits(_waiting_state(), "", stale, now=NOW) == ""
+
+
+def test_queued_says_nothing_extra_when_the_train_can_go():
+    merging = "no version · task 0774 · claude/focused-bardeen-et1uxq · claimed 21 Dec 21:04\n"
+    nobody = mt.read_train("")
+    assert mt.train_waits(nobody, merging, "", now=NOW) == ""          # nothing waits for the train
+    riding = _waiting_state()
+    riding["train"] = {"version": "0.2.500", "tasks": ["0801"]}
+    assert mt.train_waits(riding, merging, "", now=NOW) == ""           # a train rides: it holds the claim itself
+    assert mt.train_waits(_waiting_state(), "# Version claim\n\nfree\n", "", now=NOW) == ""
