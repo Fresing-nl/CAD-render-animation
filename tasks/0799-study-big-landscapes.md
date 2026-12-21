@@ -1,6 +1,6 @@
 # 0799 – Study: big, dense landscapes that stay fast – what "Chlorophyll Engine" and others do
 
-**Who:** worker + the owner's PC · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker + the owner's PC · **Model:** Opus · effort Medium · **Status:** running · **Branch:** claude/cool-newton-illkzk
 **Started by:** lead, 22 Dec 2026 (owner: "'Chlorophyll Engine' and projects like this is something to look into for improvements on background generations and performance. and live preview")
 **Area:** findings only: `tasks/0799-*.md`, `tasks/0799/`; prototype on its own branch only. No app code on `main`.
 **Beside it:** 0793 (engine as live preview) – hand over what belongs there. 0795 / 0796 leave alone.
