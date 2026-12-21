@@ -16,7 +16,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
 def one(file, opts, rec="", keep_home=False):
-    """(file, exit code, seconds, output, junit root or None)"""
+    """(file, exit code, seconds, output, junit root or None, processor seconds)"""
     work = tempfile.mkdtemp(prefix="fr_each_")
     try:
         env = dict(os.environ, FR_EACH="1", TMPDIR=os.path.join(work, "tmp"), HOME=os.path.join(work, "home"),
@@ -29,11 +29,17 @@ def one(file, opts, rec="", keep_home=False):
             env.update(FR_DEPS_OUT=rec, FR_DEPS_ROOT=ROOT, FR_DEPS_TEST="T:" + file)
         x = os.path.join(work, "junit.xml")
         t0 = time.time()
-        r = subprocess.run([sys.executable, "-m", "pytest", file, "-q", "-rfE", "--disable-warnings", "-p", "no:cacheprovider",
-                            "--junitxml=" + x, *opts], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                           text=True, errors="replace")
+        out = os.path.join(work, "out.txt")
+        with open(out, "wb") as fh:
+            p = subprocess.Popen([sys.executable, "-m", "pytest", file, "-q", "-rfE", "--disable-warnings", "-p",
+                                  "no:cacheprovider", "--junitxml=" + x, *opts], cwd=ROOT, env=env, stdout=fh,
+                                 stderr=subprocess.STDOUT)
+            _pid, st, ru = os.wait4(p.pid, 0)            # processor time of the file with every program it waited for
+            p.returncode = os.waitstatus_to_exitcode(st)
         root = ET.parse(x).getroot() if os.path.isfile(x) else None
-        return file, r.returncode, time.time() - t0, r.stdout, root
+        with open(out, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        return file, p.returncode, time.time() - t0, text, root, ru.ru_utime + ru.ru_stime
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -42,8 +48,8 @@ def run(files, n=4, junit="", rec="", opts=()):
     """The files, ``n`` at a time in the order given; 0 = all green."""
     bad, suites = [], ET.Element("testsuites")
     with ThreadPoolExecutor(n) as ex:
-        for f, code, secs, text, root in ex.map(lambda f: one(f, list(opts), rec), files):
-            print(f"FREACH {f} {'ok' if code in (0, 5) else 'FAILED'} {secs:.1f}", flush=True)
+        for f, code, secs, text, root, cpu in ex.map(lambda f: one(f, list(opts), rec), files):
+            print(f"FREACH {f} {'ok' if code in (0, 5) else 'FAILED'} {secs:.1f} {cpu:.1f}", flush=True)
             if code not in (0, 5):
                 bad.append(f)
                 print(text[-6000:], flush=True)

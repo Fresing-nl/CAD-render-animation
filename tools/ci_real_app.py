@@ -410,7 +410,12 @@ def main(argv=None) -> int:
             if os.path.isfile(cf):
                 os.remove(cf)
         minutes = args.timeout_min if piece else max(args.timeout_min, LONG_MIN.get(key, 0))
+        import resource                                 # task 0788 (prototype branch only)
+        _c0 = resource.getrusage(resource.RUSAGE_CHILDREN)
         code, secs, text = run(cmd, env, os.path.join(folder, "blender_output.log"), minutes * 60)
+        _c1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+        print(f"FREACH R:{part} {'ok' if code == 0 else 'code ' + str(code)} {secs:.1f} "
+              f"{_c1.ru_utime + _c1.ru_stime - _c0.ru_utime - _c0.ru_stime:.1f} {','.join(run_ids)}", flush=True)
         if code not in (0, 1):                       # Blender itself stopped (139 = it crashed): show where
             import glob
             for cf in sorted(set(crash_files + glob.glob(os.path.join(tempfile.gettempdir(), "*.crash.txt")))):

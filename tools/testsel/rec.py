@@ -11,8 +11,9 @@ Two sources, both built into Python:
 
 Every process appends lines to its own file at once (a process that is killed loses nothing):
     T <test>            what follows belongs to this test
-    F <file>:<line>     a function that ran (repository path, first line)
+    F <file>:<line>     a function that ran (repository path, first line; 0 = the module's own top-level code)
     O <file>            a file opened for reading       L <folder>   a folder listed
+    D / E               the same, by one of the app's finders at the start (see _FINDERS)
     X <argument>        a repository path on the command line of a program it started   G   it started git
 """
 import os
@@ -23,8 +24,27 @@ ROOT = os.environ.get("FR_DEPS_ROOT", "")
 TOOL = 4
 _fd, _pid, _cur, _seen = None, None, None, set()
 _paths: dict = {}
+# finders: they read source files at the start only to see what is declared there (which modules register classes, which
+# tour sets and asset ids there are) – kept apart (D a file, E a folder), unless a test calls them itself
+_FINDERS = ("/blender/registry.py", "/core/tour_files.py", "/core/assets_registry.py", "/tour_sets/__init__.py",
+            "/steps/__init__.py", "/lessons/__init__.py", "/pkgutil.py")
 # readers that open source files only to find or load modules: covered by the module's own body
-_LOADERS = ("<frozen importlib", "/_pytest/assertion/rewrite.py", "/blender/registry.py", "/importlib/", "<frozen zipimport")
+_LOADERS = ("<frozen importlib", "/_pytest/", "/importlib/", "/warnings.py", "/traceback.py", "<frozen zipimport")
+
+
+def _reader():
+    """'' = a loader (does not count), 'find' = a finder of the app, 'read' = anything else."""
+    f, n, kind = sys._getframe(2), 0, "read"
+    while f is not None and n < 6:
+        fn = f.f_code.co_filename
+        if any(x in fn for x in _LOADERS):
+            return ""
+        if n < 4 and "/tests/" in fn:
+            return "read"
+        if any(x in fn for x in _FINDERS):
+            kind = "find"
+        f, n = f.f_back, n + 1
+    return kind
 
 
 def rel(path):
@@ -60,8 +80,8 @@ def put(line):
 
 def _start(code, _off):
     r = rel(code.co_filename)
-    if r and code.co_name != "<module>":
-        put(f"F {r}:{code.co_firstlineno}")
+    if r:
+        put(f"F {r}:{0 if code.co_name == '<module>' else code.co_firstlineno}")     # line 0: the module's own body ran
     return sys.monitoring.DISABLE
 
 
@@ -77,24 +97,19 @@ def _audit(event, args):
             r = rel(path if path.startswith("/") else os.path.abspath(path))
             if not r:
                 return
-            f, n = sys._getframe(1), 0
-            while f is not None and n < 6:
-                fn = f.f_code.co_filename
-                if any(x in fn for x in _LOADERS):
-                    return
-                f, n = f.f_back, n + 1
-            put("O " + r)
+            kind = _reader()
+            if not kind:
+                return
+            put(("D " if kind == "find" else "O ") + r)
         elif event in ("os.listdir", "os.scandir"):
             path = args[0]
             path = os.getcwd() if path is None else path
             if isinstance(path, (str, bytes)):
                 path = os.path.abspath(os.fsdecode(path))
-                if path == ROOT:
-                    put("L .")
-                elif rel(path):
-                    f = sys._getframe(1)
-                    if not any(x in f.f_code.co_filename for x in _LOADERS):
-                        put("L " + rel(path))
+                r = "." if path == ROOT else rel(path)
+                kind = _reader() if r else ""
+                if kind:
+                    put(("E " if kind == "find" else "L ") + r)
         elif event in ("subprocess.Popen", "os.posix_spawn", "os.exec"):
             argv = args[1] if len(args) > 1 else ()
             argv = [argv] if isinstance(argv, (str, bytes)) else list(argv or ())
@@ -138,7 +153,7 @@ def begin():
 def install_pth(site_packages):
     """Put the start line into a Python's site-packages (does nothing in processes without FR_DEPS_OUT)."""
     here = os.path.dirname(os.path.abspath(__file__))
-    line = (f"import os, sys; os.environ.get('FR_DEPS_OUT') and 'fr_deps_rec' not in sys.modules and "
+    line = (f"import os, sys; os.environ.get('FR_DEPS_OUT') and 'testsel_rec' not in sys.modules and "
             f"(sys.path.append({here!r}), __import__('rec_start'), sys.path.remove({here!r}))\n")
     p = os.path.join(site_packages, "fr_deps.pth")
     if not os.path.isfile(p) or open(p).read() != line:

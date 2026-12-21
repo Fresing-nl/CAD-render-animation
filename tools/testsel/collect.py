@@ -22,7 +22,7 @@ def pack(folder):
                 if k == "T":
                     cur = v
                     continue
-                t = out.setdefault(cur, {"F": {}, "O": set(), "L": set(), "X": set(), "G": 0})
+                t = out.setdefault(cur, {"F": {}, "O": set(), "L": set(), "X": set(), "D": set(), "E": set(), "G": 0})
                 if k == "F":
                     f, _, n = v.rpartition(":")
                     t["F"].setdefault(f, set()).add(int(n))
@@ -35,10 +35,10 @@ def pack(folder):
 
 def merge(a, b):
     for t, d in b.items():
-        x = a.setdefault(t, {"F": {}, "O": set(), "L": set(), "X": set(), "G": 0})
+        x = a.setdefault(t, {"F": {}, "O": set(), "L": set(), "X": set(), "D": set(), "E": set(), "G": 0})
         for f, ls in d["F"].items():
             x["F"].setdefault(f, set()).update(ls)
-        for k in "OLX":
+        for k in "OLXDE":
             x[k].update(d[k])
         x["G"] |= d["G"]
     return a
@@ -55,7 +55,8 @@ def _small(d):
             last = n
         return out
     return {"files": files, "tests": {t: {"F": [[no[f]] + deltas(x["F"][f]) for f in sorted(x["F"])], "O": sorted(x["O"]),
-                                         "L": sorted(x["L"]), "X": sorted(x["X"]), "G": x["G"]} for t, x in d.items()}}
+                                         "L": sorted(x["L"]), "X": sorted(x["X"]), "D": sorted(x["D"]), "E": sorted(x["E"]),
+                                         "G": x["G"]} for t, x in d.items()}}
 
 
 def dumps(d):
@@ -73,7 +74,8 @@ def loads(s):
                 n += dlt
                 ls.add(n)
             F[j["files"][row[0]]] = ls
-        out[t] = {"F": F, "O": set(x["O"]), "L": set(x["L"]), "X": set(x["X"]), "G": x["G"]}
+        out[t] = {"F": F, "O": set(x["O"]), "L": set(x["L"]), "X": set(x["X"]), "D": set(x.get("D", ())),
+                  "E": set(x.get("E", ())), "G": x["G"]}
     return out
 
 
@@ -82,6 +84,11 @@ def show(folder):
     n = 6000
     parts = [s[i:i + n] for i in range(0, len(s), n)]
     print()
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as fh:
+            print("FRCPU " + next(ln.split(":", 1)[1].strip() for ln in fh if ln.startswith("model name")))
+    except (OSError, StopIteration):
+        pass
     for i, p in enumerate(parts, 1):
         print(f"FRDEPS {i}/{len(parts)} {p}", flush=True)
 
