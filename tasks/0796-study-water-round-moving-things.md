@@ -1,6 +1,6 @@
 # 0796 – Study: water that moves round things – hull, rocks, tyres in a river, live in the 3D view
 
-**Who:** worker + the owner's PC · **Model:** Opus · effort High (a new solver, live) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker + the owner's PC · **Model:** Opus · effort High (a new solver, live) · **Status:** running · **Branch:** `claude/intelligent-allen-plxbz0`
 **Started by:** lead, 22 Dec 2026 (owner: "And water moving around objects? like ship hull, rocks, tires of vehicle driving through river etc.")
 **Area:** findings + prototype: `tasks/0796-*.md`, `tasks/0796/`; prototype on its own branch only. No app code on `main`.
 **Beside it:** 0795 (sand) owns the helper program's interface: read `tasks/0795/HELPER-API.md` as soon as it is on `main`; until then keep the solver a plain module without a program round it. **0631e** (waterfalls) runs: leave its files alone, reuse its drops and mist later.

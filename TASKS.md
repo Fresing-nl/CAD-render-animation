@@ -714,7 +714,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0793 | **Study: a game engine as live preview** (owner 22 Dec) – Unreal 5.9 and Godot 4.8 on the owner's PC against today's live view, then a joint slider that moves the engine's model; a stop rule; findings only | worker + owner | Opus · Medium | running (branch claude/busy-thompson-kifdmg, 22 Dec) | tasks/0793-study-engine-live-preview.md |
 | 0794 | Private study (owner 22 Dec) – brief and report in a private repository, not here | worker | Opus · High | open – can start (private) | private |
 | 0795 | **Study: sand and soil that move, live in the 3D view** (owner 22 Dec) – trenching, digging, tracks; three levels (Live · Live + grains · Final), first numbers from the owner's graphics card, easy set-up; owns the shared helper's interface; findings + prototype | worker + owner | Opus · High | running (branch claude/festive-galileo-n1bzhb, 22 Dec) | tasks/0795-study-sand-and-soil.md |
-| 0796 | **Study: water that moves round things, live in the 3D view** (owner 22 Dec) – rocks and tyres in a river, a hull near a quay, tools into the water; builds on 0597 / 0646 / 0598 / 0631; findings + prototype | worker + owner | Opus · High | open – can start | tasks/0796-study-water-round-moving-things.md |
+| 0796 | **Study: water that moves round things, live in the 3D view** (owner 22 Dec) – rocks and tyres in a river, a hull near a quay, tools into the water; builds on 0597 / 0646 / 0598 / 0631; findings + prototype | worker + owner | Opus · High | running (branch `claude/intelligent-allen-plxbz0`) | tasks/0796-study-water-round-moving-things.md |
 
 ## Done
 
