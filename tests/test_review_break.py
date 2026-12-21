@@ -1,7 +1,7 @@
 """Task 0776 – the independent tester's attacks on lasting ids and the review folder (review RV0).
 
-Written by an agent that did not write the code, to break it. A test marked ``xfail(strict=True)`` shows a fault that
-stands (its reason says what goes wrong); a plain test is an attack that held. Pure-Python attacks first, then the
+Written by an agent that did not write the code, to break it. Its 17 faults (19 cases) were fixed in the same task;
+each such test says so in the comment above it. The others are attacks that held. Pure-Python attacks first, then the
 ones on a real project (Blender as a module; the test tour's crane, mechanisms, gantry and the split-bodies model)."""
 
 import json
@@ -49,10 +49,9 @@ def test_two_processes_append_at_once_every_line_whole(tmp_path):
     assert {d["w"] for d in r.lines} == {ME["id"], OTHER["id"]}
 
 
-@pytest.mark.xfail(strict=True, reason="a writer that stopped half-way through a line (crash, full disk) leaves no "
-                                       "line end: the NEXT whole line it appends is glued to the half one and lost "
-                                       "(counted as 1 line 'not readable') – append never checks the file ends in a "
-                                       "line break")
+# Found by the independent tester (task 0776), fixed: a writer that stopped half-way through a line (crash, full
+# disk) leaves no line end: the NEXT whole line it appends is glued to the half one and lost (counted as 1 line 'not
+# readable') – append never checks the file ends in a line break
 def test_a_half_last_line_does_not_swallow_the_next_line(tmp_path):
     f = _folder(tmp_path)
     st = S.Store(f, ME)
@@ -171,8 +170,8 @@ def test_in_as_a_link_is_never_read(tmp_path):
     assert S.Store(f, ME).read().lines == []
 
 
-@pytest.mark.xfail(strict=True, reason="'in' (or 'pictures') is a FILE and project.json is not there yet: append "
-                                       "raises FileExistsError – a crash, not a refusal in words")
+# Found by the independent tester (task 0776), fixed: 'in' (or 'pictures') is a FILE and project.json is not there
+# yet: append raises FileExistsError – a crash, not a refusal in words
 def test_in_taken_by_a_file_is_refused_in_words(tmp_path):
     f = _folder(tmp_path)
     os.makedirs(f)
@@ -183,8 +182,8 @@ def test_in_taken_by_a_file_is_refused_in_words(tmp_path):
         pass
 
 
-@pytest.mark.xfail(strict=True, reason="project.json is a FOLDER: append raises IsADirectoryError (a crash, not a "
-                                       "refusal in words) and leaves 'project.json.w-….part' behind")
+# Found by the independent tester (task 0776), fixed: project.json is a FOLDER: append raises IsADirectoryError (a
+# crash, not a refusal in words) and leaves 'project.json.w-….part' behind
 def test_project_json_as_a_folder_is_refused_in_words(tmp_path):
     f = _folder(tmp_path)
     os.makedirs(os.path.join(f, "project.json"))
@@ -214,21 +213,21 @@ def test_a_half_written_project_json(tmp_path):
         S.Store(f, ME).owner()
 
 
-@pytest.mark.xfail(strict=True, reason="two writers making the folder at the same moment: both see no project.json, "
-                                       "the second's os.replace overwrites the first's – the first writer was told "
-                                       "(and stamps its project with) a project id the folder no longer has")
+# Found by the independent tester (task 0776), fixed: two writers making the folder at the same moment: both see no
+# project.json, the second's os.replace overwrites the first's – the first writer was told (and stamps its project
+# with) a project id the folder no longer has
 def test_two_writers_make_the_folder_at_once_agree_on_its_project(tmp_path, monkeypatch):
     f = _folder(tmp_path)
     a, b = S.Store(f, ME), S.Store(f, OTHER)
-    real_replace = S.os.replace
+    real_place = S._place_new
     state = {"inside": False}
 
-    def replace(src, dst):                   # B runs its whole make() while A is between its check and its rename
+    def place(src, dst):                     # B runs its whole make() while A is between its check and its placing
         if not state["inside"] and dst.endswith("project.json"):
             state["inside"] = True
             state["b"] = b.make()["project"]
-        return real_replace(src, dst)
-    monkeypatch.setattr(S.os, "replace", replace)
+        return real_place(src, dst)
+    monkeypatch.setattr(S, "_place_new", place)
     got_a = a.make()["project"]
     monkeypatch.undo()
     final = S.Store(f, ME).head()["project"]
@@ -253,17 +252,17 @@ def test_nan_infinity_objects_in_a_body_refused_nothing_written(tmp_path):
         S.number(True)
 
 
-@pytest.mark.xfail(strict=True, reason="an int too long to print (more than 4,300 digits) passes plain(): append "
-                                       "raises ValueError from json.dumps – a crash, not a refusal in words")
+# Found by the independent tester (task 0776), fixed: an int too long to print (more than 4,300 digits) passes
+# plain(): append raises ValueError from json.dumps – a crash, not a refusal in words
 def test_a_huge_whole_number_is_refused_in_words(tmp_path):
     st = S.Store(_folder(tmp_path), ME)
     with pytest.raises(S.Refused):
         st.append("note", "n-1", {"x": 10 ** 5000})
 
 
-@pytest.mark.xfail(strict=True, reason="ONE line in a colleague's file whose counter has 4,300 digits (readable) "
-                                       "makes every later line of mine about that note crash (n + 1 cannot be "
-                                       "printed) – a foreign line stops my writing")
+# Found by the independent tester (task 0776), fixed: ONE line in a colleague's file whose counter has 4,300 digits
+# (readable) makes every later line of mine about that note crash (n + 1 cannot be printed) – a foreign line stops
+# my writing
 def test_a_colleagues_huge_counter_does_not_stop_my_answers(tmp_path):
     f = _folder(tmp_path)
     S.Store(f, ME).make()
@@ -272,23 +271,23 @@ def test_a_colleagues_huge_counter_does_not_stop_my_answers(tmp_path):
     S.Store(f, ME).append("answer", "n-1", {"text": "my answer"})
 
 
-@pytest.mark.xfail(strict=True, reason="record_body's parts count is int()-ed unchecked: NaN, infinity or a text "
-                                       "raise ValueError / OverflowError instead of a refusal in words")
+# Found by the independent tester (task 0776), fixed: record_body's parts count is int()-ed unchecked: NaN, infinity
+# or a text raise ValueError / OverflowError instead of a refusal in words
 @pytest.mark.parametrize("n", [float("nan"), float("inf"), "x"])
 def test_a_records_parts_count_is_refused_in_words(n):
     with pytest.raises(S.Refused):
         S.record_body("r-1", 1, "t", T.link("joint", "abc123", "Boom"), field="rot_max", parts={"n": n})
 
 
-@pytest.mark.xfail(strict=True, reason="'needs' given as one text ('c-41aa') is kept as its letters "
-                                       "['c', '-', '4', …] without a word – a wrong record")
+# Found by the independent tester (task 0776), fixed: 'needs' given as one text ('c-41aa') is kept as its letters
+# ['c', '-', '4', …] without a word – a wrong record
 def test_needs_as_one_text_is_not_split_into_letters():
     body = S.record_body("r-1", 1, "t", T.link("joint", "abc123", "Boom"), field="rot_max", needs="c-41aa")
     assert body["needs"] == ["c-41aa"]
 
 
-@pytest.mark.xfail(strict=True, reason="two keys of a body that differ only by a control character or spaces are "
-                                       "folded into ONE by clean(): one value is dropped without a word")
+# Found by the independent tester (task 0776), fixed: two keys of a body that differ only by a control character or
+# spaces are folded into ONE by clean(): one value is dropped without a word
 def test_two_keys_are_never_merged_silently():
     try:
         out = S.plain({"limit\n": 1.0, "limit": 2.0})
@@ -545,10 +544,10 @@ def test_a_duplicated_part_then_a_model_update_before_any_save(crane):
     assert r["how"] == "id" and r["thing"].ref.get(build.PROP_UID) == lk["id"]
 
 
-@pytest.mark.xfail(strict=True, reason="undo puts a remembered id back by the lead motion's NAME and PLACE: a lead "
-                                       "motion removed and made again under the same name (no undo between the save "
-                                       "and the remove), then Ctrl+Z – the REMOVED one comes back with the new one's "
-                                       "id; a link to the new one finds the old one by id (writable)")
+# Found by the independent tester (task 0776), fixed: undo puts a remembered id back by the lead motion's NAME and
+# PLACE: a lead motion removed and made again under the same name (no undo between the save and the remove), then
+# Ctrl+Z – the REMOVED one comes back with the new one's id; a link to the new one finds the old one by id
+# (writable)
 def test_undo_never_gives_a_new_things_id_to_the_old_one(crane):
     sc = crane
     s = sc.fresing
@@ -570,10 +569,9 @@ def test_undo_never_gives_a_new_things_id_to_the_old_one(crane):
     assert not (r["how"] == "id" and len(r["thing"].ref.rows) == rows)
 
 
-@pytest.mark.xfail(strict=True, reason="rename (its own undo step), save, link, Ctrl+Z: the lead motion is back under "
-                                       "its earlier name and its id is not put back (undo keys list items by name) – "
-                                       "the link says 'no longer in the project' and the next save gives it a NEW "
-                                       "id, so every link made since the save is lost for good")
+# Found by the independent tester (task 0776), fixed: rename (its own undo step), save, link, Ctrl+Z: the lead
+# motion is back under its earlier name and its id is not put back (undo keys list items by name) – the link says
+# 'no longer in the project' and the next save gives it a NEW id, so every link made since the save is lost for good
 def test_undo_past_a_rename_keeps_the_id(crane, tmp_path):
     sc = crane
     bpy.ops.ed.undo_push(message="start")
@@ -603,9 +601,9 @@ def test_undo_after_a_link_outside_a_button_and_redo(crane):
         assert r["how"] == "id", link
 
 
-@pytest.mark.xfail(strict=True, reason="'Use these poses' / Record rebuild a lead motion's rows (lead_motions.set_rows "
-                                       "clears and adds): every row loses its id – a row link is found by its joint's "
-                                       "name only (shown, never written)")
+# Found by the independent tester (task 0776), fixed: 'Use these poses' / Record rebuild a lead motion's rows
+# (lead_motions.set_rows clears and adds): every row loses its id – a row link is found by its joint's name only
+# (shown, never written)
 def test_a_lead_motions_rows_keep_their_ids_when_the_rows_are_set_again(crane):
     from fresing_render.blender import lead_motions
     sc = crane
@@ -615,9 +613,9 @@ def test_a_lead_motions_rows_keep_their_ids_when_the_rows_are_set_again(crane):
     assert R.resolve(sc, lk)["how"] == "id"
 
 
-@pytest.mark.xfail(strict=True, reason="'New pins' (ops_cylinders.repin) removes the cylinder and makes it with "
-                                       "create_local – its id is not carried as cylinders.rebuild carries it: the "
-                                       "cylinder is found by its name only")
+# Found by the independent tester (task 0776), fixed: 'New pins' (ops_cylinders.repin) removes the cylinder and
+# makes it with create_local – its id is not carried as cylinders.rebuild carries it: the cylinder is found by its
+# name only
 def test_a_cylinder_given_new_pins_keeps_its_id(crane):
     from fresing_render.blender import cylinders, ops_cylinders
     sc = crane
@@ -630,10 +628,10 @@ def test_a_cylinder_given_new_pins_keeps_its_id(crane):
     assert R.resolve(sc, lk)["how"] == "id"
 
 
-@pytest.mark.xfail(strict=True, reason="a lead motion row copied whole (its fr_id with it) and moved ABOVE the "
-                                       "original takes the id: unique() keeps it for the earlier in the list, not the "
-                                       "first holder – a link to the original finds the copy by id (writable). No "
-                                       "button copies a row whole today (a script or a later duplicate button can)")
+# Found by the independent tester (task 0776), fixed: a lead motion row copied whole (its fr_id with it) and moved
+# ABOVE the original takes the id: unique() keeps it for the earlier in the list, not the first holder – a link to
+# the original finds the copy by id (writable). No button copies a row whole today (a script or a later duplicate
+# button can)
 def test_a_copy_moved_above_its_original_never_takes_the_id(crane):
     from fresing_render.blender import copy
     sc = crane
@@ -648,10 +646,9 @@ def test_a_copy_moved_above_its_original_never_takes_the_id(crane):
     assert r["how"] != "id" or abs(r["thing"].ref.v1 - original[1]) < 1e-6
 
 
-@pytest.mark.xfail(strict=True, reason="Blender's New Scene > Full Copy copies every camera, lead motion, cylinder "
-                                       "with its id; give_all / part_copies look inside one scene only, so after a "
-                                       "save the file holds every id twice – a link resolved in the other scene "
-                                       "lands on the copy by id")
+# Found by the independent tester (task 0776), fixed: Blender's New Scene > Full Copy copies every camera, lead
+# motion, cylinder with its id; give_all / part_copies look inside one scene only, so after a save the file holds
+# every id twice – a link resolved in the other scene lands on the copy by id
 def test_a_full_copy_of_the_scene_gets_ids_of_its_own_at_save(crane, tmp_path):
     sc = crane
     R.give_all(sc)
@@ -685,9 +682,8 @@ def test_a_project_from_a_newer_app_gets_no_ids_by_the_real_switch(crane):
         compat.STATE["newer"] = None
 
 
-@pytest.mark.xfail(strict=True, reason="confirm() onto a thing that already holds its OWN id replaces it with the "
-                                       "link's: every other link to that thing (by its id) now says 'no longer in "
-                                       "the project'")
+# Found by the independent tester (task 0776), fixed: confirm() onto a thing that already holds its OWN id replaces
+# it with the link's: every other link to that thing (by its id) now says 'no longer in the project'
 def test_confirm_never_takes_a_things_own_id_away(crane):
     sc = crane
     b = sc.fresing.lead_motions[3]
@@ -714,9 +710,9 @@ def test_resolve_with_odd_links_on_a_project(crane):
     assert r["state"] == T.GONE
 
 
-@pytest.mark.xfail(strict=True, reason="a part split into its bodies: its id goes to the new sub-assembly, so a "
-                                       "PART link says 'no longer in the model' – while the part is still there, as "
-                                       "a sub-assembly of bodies (the words are wrong)")
+# Found by the independent tester (task 0776), fixed: a part split into its bodies: its id goes to the new sub-
+# assembly, so a PART link says 'no longer in the model' – while the part is still there, as a sub-assembly of
+# bodies (the words are wrong)
 def test_a_part_split_into_its_bodies(tmp_path):
     from fresing_render.blender import import_settings as IS, ops_import
     ops_import.use_cache_root(str(tmp_path / "cache"))

@@ -42,6 +42,7 @@ WRITER_FILE = re.compile(r"w-[0-9a-f]{8,16}\.frreview")
 TAKEN_IN = re.compile(r"x-[0-9a-f]{8,16}")
 MAX_TEXT = 2000                            # characters of any one text
 MAX_LINE = 262_144                         # bytes of one line (a longer one is left out)
+BIG = 2 ** 53                              # the largest whole number a line keeps (a counter, a count)
 MAX_FILE = 64_000_000                      # bytes of one file read (a bigger one is left out whole)
 OPS = ("set", "make", "remove")
 SORTS = ("setting", "pose", "bookkeeping", "derived")
@@ -66,6 +67,36 @@ def new_id(prefix: str) -> str:
 
 def new_writer() -> dict:
     return {"id": new_id("w"), "name": ""}
+
+
+def _place_new(tmp: str, dst: str) -> None:
+    """Put the whole file ``tmp`` at ``dst`` only when nothing is there yet (two writers making the folder at once:
+    the first that lands counts, the other keeps it – never a rename over it)."""
+    try:
+        os.link(tmp, dst)                          # fails when dst exists: never overwrites
+        return
+    except FileExistsError:
+        return
+    except (OSError, NotImplementedError, AttributeError):
+        pass                                       # a disk without hard links: open "x" (fails when it exists)
+    try:
+        with open(tmp, "rb") as src, open(dst, "xb") as out:
+            out.write(src.read())
+    except FileExistsError:
+        return
+
+
+def _ends_half(path: str) -> bool:
+    """True when the file's last byte is not a line end (a half line)."""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            if fh.tell() == 0:
+                return False
+            fh.seek(-1, os.SEEK_END)
+            return fh.read(1) != b"\n"
+    except OSError:
+        return False
 
 
 def folder_of(project_path: str) -> str:
@@ -101,6 +132,8 @@ def plain(v, what: str = "the value", depth: int = 0):
     if v is None or isinstance(v, bool):
         return v
     if isinstance(v, int):
+        if abs(v) > BIG:
+            raise Refused(f"{what} is too large a number to keep – nothing was written")
         return v
     if isinstance(v, float):
         if not math.isfinite(v):
@@ -115,8 +148,26 @@ def plain(v, what: str = "the value", depth: int = 0):
     if isinstance(v, dict):
         if len(v) > 64:
             raise Refused(f"{what} has too many items to keep")
-        return {clean(k, 64): plain(x, what, depth + 1) for k, x in v.items()}
+        out = {}
+        for k, x in v.items():
+            ck = clean(k, 64)
+            if ck in out:
+                raise Refused(f"{what} names {ck!r} twice (two keys that differ only by spaces or hidden characters) "
+                              "– nothing was written")
+            out[ck] = plain(x, what, depth + 1)
+        return out
     raise Refused(f"{what} is not a plain value ({type(v).__name__}) – nothing was written")
+
+
+def _items(v) -> list:
+    """A list argument; one text is one item (never its letters)."""
+    if v is None:
+        return []
+    if isinstance(v, str):
+        return [v]
+    if isinstance(v, (list, tuple)):
+        return list(v)
+    raise Refused(f"a list was expected, not {type(v).__name__} – nothing was written")
 
 
 def number(v, what: str = "the value") -> float:
@@ -166,16 +217,22 @@ def record_body(run: str, step: int, title: str, thing: dict, op: str = "set", f
             "function": clean(function, 128), "op": op, "thing": plain(thing, "the thing"), "field": clean(field, 64),
             "unit": unit, "axis": clean(axis, 200), "sort": sort, "why": clean(why), "state": state,
             "proposed": plain(proposed, "the proposed value"), "before": plain(before, "the value before"),
-            "needs": [clean(x, 64) for x in needs], "checks": plain(list(checks), "the checks")}
+            "needs": [clean(x, 64) for x in _items(needs)], "checks": plain(_items(checks), "the checks")}
     p = parts or {}
-    uids = [clean(u, 512) for u in (p.get("uids") or [])][:MAX_UIDS]
-    body["parts"] = {"n": int(p.get("n", len(uids)) or 0), "uids": uids}
+    if not isinstance(p, dict):
+        raise Refused("the parts are not plain – nothing was written")
+    uids = [clean(u, 512) for u in _items(p.get("uids"))][:MAX_UIDS]
+    n = p.get("n", len(uids))
+    if isinstance(n, bool) or not isinstance(n, (int, float)) or not math.isfinite(n) or n < 0 or n != int(n) \
+            or n > BIG:
+        raise Refused(f"the number of parts must be a whole number, not {n!r} – nothing was written")
+    body["parts"] = {"n": int(n), "uids": uids}
     if how:
         body["how"] = plain(how, "how it is made")
     if spec:
         body["spec"] = plain(spec, "its description")
     if candidates:
-        body["candidates"] = plain(list(candidates), "the candidates")
+        body["candidates"] = plain(_items(candidates), "the candidates")
     return body
 
 
@@ -247,7 +304,7 @@ def read_lines(path: str, only=EVENTS, writer: str | None = None, left_out: list
             lo.append((name, i, "of a newer version"))
             continue
         if (d.get("e") not in only or not isinstance(d.get("id"), str) or not d["id"]
-                or not isinstance(d.get("n"), int) or isinstance(d.get("n"), bool) or d["n"] < 1
+                or not isinstance(d.get("n"), int) or isinstance(d.get("n"), bool) or not 1 <= d["n"] <= BIG
                 or not isinstance(d.get("w"), str) or not isinstance(d.get("t", ""), str)):
             lo.append((name, i, "of an unknown kind" if d.get("e") not in only else "missing what it is about"))
             continue
@@ -316,18 +373,28 @@ class Store:
         why = self.problem()
         if why:
             raise Refused(why)
-        os.makedirs(os.path.join(self.folder, "in"), exist_ok=True)
-        os.makedirs(os.path.join(self.folder, "pictures"), exist_ok=True)
         p = self.head_file
-        if not os.path.isfile(p):
-            pid = self.project_id or uuid.uuid4().hex[:16]
-            tmp = f"{p}.{self.who['id']}.part"
-            with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump({"review": FORMAT, "project": pid, "owner": self.who, "made": now()}, fh)
-            if os.path.isfile(p):
-                os.remove(tmp)
-            else:
-                os.replace(tmp, p)
+        for sub, what in ((os.path.join(self.folder, "in"), "\"in\""), (os.path.join(self.folder, "pictures"),
+                                                                         "\"pictures\"")):
+            if os.path.lexists(sub) and (os.path.islink(sub) or not os.path.isdir(sub)):
+                raise Refused(f"Not written: {what} in the review folder is not a normal folder")
+        if os.path.lexists(p) and (os.path.islink(p) or not os.path.isfile(p)):
+            raise Refused("Not written: the review folder's own file \"project.json\" is not a normal file")
+        try:
+            os.makedirs(os.path.join(self.folder, "in"), exist_ok=True)
+            os.makedirs(os.path.join(self.folder, "pictures"), exist_ok=True)
+            if not os.path.isfile(p):
+                pid = self.project_id or uuid.uuid4().hex[:16]
+                tmp = f"{p}.{self.who['id']}.part"
+                with open(tmp, "w", encoding="utf-8") as fh:
+                    json.dump({"review": FORMAT, "project": pid, "owner": self.who, "made": now()}, fh)
+                try:
+                    _place_new(tmp, p)
+                finally:
+                    if os.path.lexists(tmp):
+                        os.remove(tmp)
+        except OSError as exc:
+            raise Refused(f"Not written: the review folder could not be made ({exc.strerror or exc})") from exc
         return self.head()
 
     def head(self) -> dict:
@@ -372,6 +439,8 @@ class Store:
         data = (json.dumps(line, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
         if len(data) > MAX_LINE:
             raise Refused("the line is too long to keep")
+        if _ends_half(self.my_file):               # a line left half (the app stopped while writing it): end it, so
+            data = b"\n" + data                    # this line stands whole on its own (the half one stays left out)
         fd = os.open(self.my_file, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o644)
         try:
             done = 0

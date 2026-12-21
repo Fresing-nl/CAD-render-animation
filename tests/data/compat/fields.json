@@ -15296,6 +15296,7 @@
    "files": [
     "blender/copy.py",
     "blender/cylinders.py",
+    "blender/lead_motions.py",
     "blender/lightbake.py",
     "blender/linkages.py",
     "blender/reimport.py",

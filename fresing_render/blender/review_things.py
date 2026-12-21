@@ -124,12 +124,30 @@ def _rows(scene, kind: str, inside=None) -> list:
     return [(x, None, i) for i, x in enumerate(getattr(s, LISTS[kind]))]
 
 
-def things(scene, kind: str, inside=None) -> list:
-    """Every thing of ``kind`` as ``core/review_things.Thing`` (a copy's id taken as none: ``T.unique``)."""
+OBJECT_KINDS = ("joint", "camera") + T.PART_KINDS
+
+
+def things(scene, kind: str, inside=None, sure: bool = True) -> list:
+    """Every thing of ``kind`` as ``core/review_things.Thing`` – a copy's id taken as none (``T.unique``): of two
+    objects the one made first in this session keeps it; of two list items the one it was written on this session
+    (same content), else the earlier in the list. ``sure=False`` (finding a link): two list items holding one id both
+    keep it, so the link says it cannot tell (a list item copied whole carries nothing that tells the original)."""
     if kind == "function":
         from ..core import functions
         return [T.Thing("function", f.id, f.title, f) for f in functions.FUNCTIONS.values()]
-    out = [T.Thing(kind, id_of(kind, r), _name(kind, r), r, ins, order) for r, ins, order in _rows(scene, kind, inside)]
+    rows = _rows(scene, kind, inside)
+    if kind in OBJECT_KINDS:
+        return T.unique([T.Thing(kind, id_of(kind, r), _name(kind, r), r, ins, order) for r, ins, order in rows])
+    out = []
+    for r, ins, order in rows:
+        tid = id_of(kind, r)
+        mine = 1
+        if tid and kind not in ("cylinder", "mechanism"):
+            k = _key(scene, kind, r, ins)
+            mine = 0 if k is not None and REMEMBER.get((kind,) + k) == tid else 1
+        out.append(T.Thing(kind, tid, _name(kind, r), r, ins, (mine, order)))
+    if not sure:
+        return out
     return T.unique(out)
 
 
@@ -152,24 +170,56 @@ def _key(scene, kind: str, ref, inside=None):
             return ("ob", ref.session_uid)
         if kind in ("cylinder", "mechanism") and getattr(ref, "frame", None) is not None:
             return ("ob", ref.frame.session_uid, kind)
-        sc = scene.session_uid
-        if kind == "lead_row":
-            lm = inside if inside is not None else next(x for x in scene.fresing.lead_motions
-                                                        if any(r == ref for r in x.rows))
-            k = next(i for i, x in enumerate(scene.fresing.lead_motions) if x == lm)
-            i = next(i for i, r in enumerate(lm.rows) if r == ref)
-            return ("row", sc, lm.name, k, i, ref.joint)
-        if kind == "step":
-            a = inside if inside is not None else next(x for x in scene.fresing.animations
-                                                       if any(b == ref for b in x.blocks))
-            k = next(i for i, x in enumerate(scene.fresing.animations) if x == a)
-            i = next(i for i, b in enumerate(a.blocks) if b == ref)
-            return ("step", sc, a.name, k, i, ref.name)
-        lst = getattr(scene.fresing, LISTS[kind])
-        i = next(i for i, x in enumerate(lst) if x == ref)
-        return ("item", sc, kind, ref.name if kind != "label" else ref.text, i)
+        return ("item", scene.session_uid, _container(scene, kind, ref, inside), _name(kind, ref), _fp(ref))
     except (StopIteration, AttributeError, KeyError, ReferenceError):
         return None
+
+
+def _container(scene, kind: str, ref, inside=None):
+    """Which list a list item is in: the kind's own list, or (rows, steps) the place of its lead motion / animation."""
+    if kind not in T.INSIDE:
+        return (kind,)
+    lst = scene.fresing.lead_motions if kind == "lead_row" else scene.fresing.animations
+    attr = "rows" if kind == "lead_row" else "blocks"
+    if inside is None:
+        inside = next(x for x in lst if any(r == ref for r in getattr(x, attr)))
+    return (kind, next(i for i, x in enumerate(lst) if x == inside))
+
+
+_SKIP = {"rna_type", FR_ID, STEP_ID, JOINT_ID}
+
+
+def _fp(item, depth: int = 0):
+    """What a list item holds, apart from its name and its id: two items with the same name and content are the same
+    as far as undo can tell (a list item has no identity of its own across an undo)."""
+    out = []
+    for p in item.bl_rna.properties:
+        k = p.identifier
+        if k in _SKIP or "name" in k or k.startswith("_"):
+            continue
+        try:
+            v = getattr(item, k)
+        except (AttributeError, TypeError):
+            continue
+        if p.type == "COLLECTION":
+            if depth == 0:
+                out.append((k, tuple(_fp(x, 1) for x in v)))
+            continue
+        if p.type == "POINTER":
+            out.append((k, v.name if isinstance(v, bpy.types.ID) else None))
+            continue
+        if getattr(p, "is_array", False) or getattr(p, "array_length", 0):
+            v = tuple(round(x, 5) if isinstance(x, float) else x for x in v)
+        elif isinstance(v, float):
+            v = round(v, 5)
+        out.append((k, v))
+    for k in item.keys():
+        if k in _SKIP or "name" in k or k.startswith("_"):
+            continue
+        v = item.get(k)
+        if isinstance(v, (int, float, str, bool)):
+            out.append(("[" + k, round(v, 5) if isinstance(v, float) else v))
+    return hash(tuple(out))
 
 
 def _write(scene, kind: str, ref, value: str, inside=None) -> None:
@@ -185,15 +235,13 @@ def give_id(scene, kind: str, ref, inside=None, wanted: str = "") -> str:
     the id a link already holds for it (the user said "yes, this one") – used when nothing else holds it."""
     scene = _scene_of(scene)
     own = _own_id(scene, kind, ref, inside)
-    if own and (not wanted or own == wanted):
+    if own:                                   # its own id is never replaced: its other links go by it
         return own
     if kind in ("function",) or _holder(kind, ref)[0] is None:
         return own
     if wanted and T.is_id(wanted) and not any(t.id == wanted for t in things(scene, kind, None if kind not in T.INSIDE
-                                                                                         else inside)):
+                                                                                         else inside, sure=False)):
         value = wanted
-    elif own:
-        return own
     else:
         value = T.new_id()
     _write(scene, kind, ref, value, inside)
@@ -283,7 +331,10 @@ def resolve(scene, lk: dict, write: bool = True, look: Look | None = None) -> di
                       "The link cannot be read")
     kind = lk["kind"]
     if kind in T.PART_KINDS:
-        r = T.resolve_part(_parts_for(look or Look(scene), lk), lk)
+        look = look or Look(scene)
+        r = T.resolve_part(_parts_for(look, lk), lk)
+        if r["thing"] is None and lk.get("pid"):
+            r = _split(look, lk) or r
         if write and r["how"] == "uid" and lk.get("pid") and may_write():
             ob = r["thing"].ref
             if not T.is_id(ob.get(FR_ID)):
@@ -306,11 +357,29 @@ def resolve(scene, lk: dict, write: bool = True, look: Look | None = None) -> di
             return T.gone(lk, r["says"])
         inside = r["thing"].ref
         if r["how"] == "name":                        # found inside a thing found by its name: shown, not written
-            ans = T.resolve(things(scene, kind, inside), lk)
+            ans = T.resolve(things(scene, kind, inside, sure=False), lk)
             if ans["thing"] is not None:
                 ans["how"] = "name"
             return ans
-    return T.resolve(things(scene, kind, inside), lk)
+    return T.resolve(things(scene, kind, inside, sure=False), lk)
+
+
+def _split(look: Look, lk: dict):
+    """A part split into its bodies (or a sub-assembly made one part again): its late id went to the sub-assembly
+    (or the part) that took its place – found, and said."""
+    obs = look.by_pid.get(lk["pid"], [])
+    if len(obs) != 1:
+        return None
+    o = obs[0]
+    kind = "part" if o.type == "MESH" else "assembly"
+    if kind == lk["kind"]:
+        return None
+    name = str(o.get(PART_NAME) or o.name)
+    p = T.Part(kind, lk["pid"], str(o.get(PART_UID, "")), cad_place(o), name, o, o.session_uid)
+    r = T._found(lk, p, name, "id")
+    r["says"] = (f'"{name}" is now a sub-assembly of its bodies' if kind == "assembly"
+                 else f'"{name}" is one part again')
+    return r
 
 
 def confirm(scene, lk: dict, ref, inside=None) -> str:
@@ -370,6 +439,31 @@ def part_copies(scene) -> int:
     return n
 
 
+def scene_copies(scenes) -> int:
+    """Blender's New Scene > Full Copy copies every camera, part and list item with its id: the scene made first keeps
+    them, a later one gets its own (an object two scenes share – a linked copy – keeps its one id). Joints' ids are
+    their hand keys' (task 0422) and stay. Returns how many were made new."""
+    seen: dict = {}
+    seen_obs: set = set()
+    n = 0
+    for sc in sorted(scenes, key=lambda x: x.session_uid):
+        for kind in ("cylinder", "mechanism", "lead", "lead_row", "camera") + T.PART_KINDS:
+            ids = seen.setdefault("part" if kind in T.PART_KINDS else kind, set())
+            for t in things(sc, kind):
+                if kind in OBJECT_KINDS:
+                    if t.ref.session_uid in seen_obs:
+                        continue
+                    seen_obs.add(t.ref.session_uid)
+                if not t.id:
+                    continue
+                if t.id in ids:
+                    _write(sc, kind, t.ref, T.new_id(), t.inside)
+                    n += 1
+                else:
+                    ids.add(t.id)
+    return n
+
+
 def _local_scenes():
     return [sc for sc in bpy.data.scenes if getattr(sc, "library", None) is None and hasattr(sc, "fresing")]
 
@@ -379,62 +473,130 @@ def _before_save(*_args):
     if not may_write():
         return
     try:
-        for sc in _local_scenes():
+        scenes = _local_scenes()
+        for sc in scenes:
             give_all(sc)
             part_copies(sc)
+        if len(scenes) > 1:
+            scene_copies(scenes)
     except Exception as exc:  # noqa: BLE001 - never stop a save
         print(f"Fresing Render: review ids not given: {exc}")
 
 
-def _all_keys(scene) -> dict:
-    """(kind, undo key) -> (ref, inside) for every thing that can be remembered."""
-    out = {}
-    for kind in AT_SAVE + tuple(LISTS) + ("step",):
+LIST_KINDS = tuple(k for k in ("cylinder", "mechanism", "lead", "lead_row", "step") + tuple(LISTS)
+                   if k not in ("cylinder", "mechanism")) + ("cylinder", "mechanism")
+_PRE: dict = {}                          # scene session id -> the list items as they were before an undo / redo
+
+
+def _lists(scene) -> dict:
+    """(kind, container) -> [(name, content, id, ref)] of every list item in its list's order."""
+    out: dict = {}
+    for kind in dict.fromkeys(LIST_KINDS):
         for ref, ins, _o in _rows(scene, kind):
-            k = _key(scene, kind, ref, ins)
-            if k is not None:
-                out[(kind,) + k] = (ref, ins)
+            try:
+                c = _container(scene, kind, ref, ins)
+                out.setdefault((kind, c), []).append((_name(kind, ref), _fp(ref), id_of(kind, ref), ref))
+            except (StopIteration, AttributeError, ReferenceError):
+                continue
+    return out
+
+
+def _snapshot() -> None:
+    _PRE.clear()
+    for sc in _local_scenes():
+        try:
+            _PRE[sc.session_uid] = {k: [(n, f, i) for n, f, i, _r in v] for k, v in _lists(sc).items()}
+        except Exception:  # noqa: BLE001
+            continue
+
+
+def _match(before: list, after: list) -> dict:
+    """index in ``after`` -> the id its item had in ``before``: the same name and content (only one such), else the
+    same place with the same name or the same content (a rename or an edit undone)."""
+    out = {}
+    taken = set()
+    for i, (n, f, tid, _r) in enumerate(after):
+        if tid:
+            continue
+        same = [j for j, b in enumerate(before) if b[0] == n and b[1] == f and b[2]]
+        if len(same) == 1 and same[0] not in taken:
+            out[i] = before[same[0]][2]
+            taken.add(same[0])
+    for i, (n, f, tid, _r) in enumerate(after):
+        if tid or i in out or i >= len(before) or i in taken:
+            continue
+        b = before[i]
+        if b[2] and (b[0] == n or b[1] == f):
+            out[i] = b[2]
+            taken.add(i)
     return out
 
 
 def restore(scene=None) -> int:
     """After an undo / redo: ids written this session that the thing lost again are put back (never where another
-    thing holds that id now). Returns how many."""
-    if not REMEMBER:
-        return 0
+    thing holds that id now). Objects (joints' helpers, cameras, parts, cylinders' and mechanisms' frames) by what
+    undo keeps of them (their session id); list items by their content: as they were just before the undo (a rename
+    or an edit undone keeps its id), else as they were when the id was written. Returns how many."""
     n = 0
     for sc in ([scene] if scene is not None else _local_scenes()):
-        keys = _all_keys(sc)
-        parts = {o.session_uid: o for o in sc.objects if o.get(PART_UID) and T.is_id(o.get(FR_ID)) is False}
         held: dict = {}
-        for kind in set(k[0] for k in REMEMBER):
-            held[kind] = {t.id for t in things(sc, kind)} if kind not in T.PART_KINDS else None
-        part_ids = None
-        for k, value in list(REMEMBER.items()):
-            kind = k[0]
-            hit = keys.get(k)
-            if hit is None and kind in T.PART_KINDS and k[1] == "ob":
-                ob = parts.get(k[2])
-                hit = (ob, None) if ob is not None else None
-            if hit is None:
-                continue
-            ref, ins = hit
-            if id_of(kind, ref):
-                continue
-            if kind in T.PART_KINDS:
-                if part_ids is None:
-                    part_ids = {o.get(FR_ID) for o in sc.objects if T.is_id(o.get(FR_ID))}
-                if value in part_ids:
-                    continue
-                part_ids.add(value)
-            else:
-                if value in held[kind]:
-                    continue
-                held[kind].add(value)
+
+        def free(kind, value):
+            if kind not in held:
+                held[kind] = ({o.get(FR_ID) for o in sc.objects if T.is_id(o.get(FR_ID))} if kind in T.PART_KINDS
+                              else {t.id for t in things(sc, kind, sure=False)})
+            if value in held[kind]:
+                return False
+            held[kind].add(value)
+            return True
+
+        def put(kind, ref, value):
+            nonlocal n
+            if id_of(kind, ref) or not free(kind, value):
+                return
             h, key = _holder(kind, ref)
             h[key] = value
             n += 1
+
+        # objects
+        obs = {o.session_uid: o for o in sc.objects}
+        for k, value in list(REMEMBER.items()):
+            if len(k) < 3 or k[1] != "ob":
+                continue
+            kind = k[0]
+            if kind in ("cylinder", "mechanism"):
+                lst = getattr(sc.fresing, LISTS[kind])
+                ref = next((x for x in lst if getattr(x, "frame", None) is not None
+                            and x.frame.session_uid == k[2]), None)
+            elif kind == "joint":
+                ref = next((j for j in sc.fresing.joints if j.motion is not None and j.motion.session_uid == k[2]), None)
+            else:
+                ref = obs.get(k[2])
+            if ref is not None:
+                put(kind, ref, value)
+        # list items
+        now = _lists(sc)
+        before = _PRE.get(sc.session_uid, {})
+        for ck, after in now.items():
+            kind = ck[0]
+            if kind in ("cylinder", "mechanism"):
+                continue
+            for i, value in _match(before.get(ck, []), after).items():
+                put(kind, after[i][3], value)
+            for name, f, tid, ref in after:
+                if not tid:
+                    value = REMEMBER.get((kind, "item", sc.session_uid, ck[1], name, f))
+                    if value:
+                        put(kind, ref, value)
     return n
+
+
+@persistent
+def _before_undo(*_args):
+    try:
+        _snapshot()
+    except Exception as exc:  # noqa: BLE001
+        print(f"Fresing Render: review ids not read before undo: {exc}")
 
 
 @persistent
@@ -445,6 +607,8 @@ def _after_undo(*_args):
         restore()
     except Exception as exc:  # noqa: BLE001 - never stop an undo
         print(f"Fresing Render: review ids not put back after undo: {exc}")
+    finally:
+        _PRE.clear()
 
 
 @persistent
@@ -452,8 +616,8 @@ def _on_load(*_args):
     REMEMBER.clear()
 
 
-_HANDLERS = (("save_pre", _before_save), ("undo_post", _after_undo), ("redo_post", _after_undo),
-             ("load_post", _on_load))
+_HANDLERS = (("save_pre", _before_save), ("undo_pre", _before_undo), ("redo_pre", _before_undo),
+             ("undo_post", _after_undo), ("redo_post", _after_undo), ("load_post", _on_load))
 
 
 def register():

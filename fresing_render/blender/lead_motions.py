@@ -477,9 +477,17 @@ def set_rows(lm, rows) -> None:
     """Replace the rows (core.Row items, or core.ChildRow for a row that runs a lead motion) without moving the
     model."""
     with quiet():
+        ids: dict = {}                                 # task 0776: a row on the same joint (or lead motion) keeps its id
+        for old in lm.rows:
+            v = old.get("fr_id")
+            if isinstance(v, str) and v:
+                ids.setdefault((old.kind, old.child if old.kind == "LEAD" else old.joint), []).append(v)
         lm.rows.clear()
         for r in rows:
             x = lm.rows.add()
+            got = ids.get(("LEAD", str(r.child)) if core.is_child(r) else ("JOINT", r.joint))
+            if got:
+                x["fr_id"] = got.pop(0)
             if core.is_child(r):
                 x.kind = "LEAD"
                 x.child = str(r.child)
