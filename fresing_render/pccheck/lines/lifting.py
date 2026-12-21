@@ -373,6 +373,38 @@ def lifting_wrap_spreader(ctx):
     return msg
 
 
+@line("lifting.wrap_across", "One sling across two padeyes: a basket under a box beam, one end up to each padeye of the SB-10", "next",
+      what="Task 0655e: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without "
+           "the window – the card 'Beam + 2 slings round a part', sling B taken off, sling A made 6 m long and set to Hitch > "
+           "2 padeyes, its spot clicked on the beam's middle, Put on the load – then hung on the AT-40's hook: the beam "
+           "level (< 0.5°), the sling's two legs within 2 % of each other, no C4 row red; a small picture of it "
+           "(processor, draft)", order=248)
+def lifting_wrap_across(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting
+    from ...blender.tour_sets import lifting_wrap as TW
+    from ...blender.tour_sets import lifting_wrap_across as TA
+    from ...blender.tour_sets import lifting_wrap_spreader as TS
+    from ..checks import _cpu_still, _small_output
+    scene = ctx.fresh(os.path.join(DATA, "test_wrap.step"))
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TW.WRAP_CRANE), (*TW.WRAP_CRANE_AT, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    lifting._update()
+    t0 = time.time()
+    _ld, put = TA.set_up_example(scene, c)
+    t_all = time.time() - t0
+    _check(put.rating.rating > 0, "Put on the load gave no rating")
+    msg = TA._check_lifting_wrap_across(scene)
+    _small_output(scene.fresing)
+    cam = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check wrap across", points=TS._points(scene))
+    scene.camera = cam
+    _cpu_still(ctx, scene, "lifting_wrap_across",
+               "A box beam in one sling across the SB-10's two padeyes, on the AT-40's hook (processor, draft)")
+    ctx.metric("card to hung on the hook (1 click, across)", round(t_all, 2), "s")
+    return msg
+
+
 @line("lifting.gear_fold", "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold", "0.2.450",
       what="The pump skid of test_loads.step as a load on the card '4 legs' (task 0548): the canvas draws one leg with "
            "\"× 4\", a swivel added to the drawn leg's shackle goes to all four legs in one change, the badge unfolds "

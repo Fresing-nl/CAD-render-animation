@@ -455,6 +455,22 @@
    "code": "b0b87f5f2e8d5766"
   },
   {
+   "id": "lifting.wrap_across",
+   "title": "One sling across two padeyes: a basket under a box beam, one end up to each padeye of the SB-10",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0655e: the invented box beam of test_wrap.step (0.85 t) as a load; the Lifting gear window's steps without the window – the card 'Beam + 2 slings round a part', sling B taken off, sling A made 6 m long and set to Hitch > 2 padeyes, its spot clicked on the beam's middle, Put on the load – then hung on the AT-40's hook: the beam level (< 0.5°), the sling's two legs within 2 % of each other, no C4 row red; a small picture of it (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_wrap_across",
+   "code": "7d7c3668e24d38e9"
+  },
+  {
    "id": "lifting.gear_fold",
    "title": "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold",
    "since": "0.2.450",
@@ -4030,7 +4046,7 @@
   {
    "id": "app.lesson_drums",
    "title": "Lesson Drums and carousels in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4046,7 +4062,7 @@
   {
    "id": "app.lesson_tensioner",
    "title": "Lesson Tensioners in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4078,7 +4094,7 @@
   {
    "id": "app.lesson_into_sea",
    "title": "Lesson Cable into the sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4094,7 +4110,7 @@
   {
    "id": "app.lesson_ship_at_sea",
    "title": "Lesson The ship at sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -6398,6 +6414,7 @@
   "lifting_setup",
   "lifting_user_tests",
   "lifting_wrap",
+  "lifting_wrap_across",
   "lifting_wrap_spreader",
   "lifting_zones",
   "line",
@@ -6621,6 +6638,7 @@
    "lifting.gear_window",
    "lifting.wrap",
    "lifting.wrap_spreader",
+   "lifting.wrap_across",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",
@@ -7100,6 +7118,7 @@
     "lifting.gear_window",
     "lifting.wrap",
     "lifting.wrap_spreader",
+    "lifting.wrap_across",
     "lifting.gear_fold",
     "lifting.multi_slider",
     "lifting.multi_sheet",
@@ -7526,6 +7545,7 @@
     "tour.lifting_wrap",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
+    "tour.lifting_wrap_across",
     "tour.lifting_multi_window",
     "tour.lifting_own_gear",
     "tour.lifting_path",
@@ -7675,6 +7695,7 @@
    "lifting.gear_window",
    "lifting.wrap",
    "lifting.wrap_spreader",
+   "lifting.wrap_across",
    "lifting.gear_fold",
    "lifting.multi_slider",
    "lifting.multi_sheet",

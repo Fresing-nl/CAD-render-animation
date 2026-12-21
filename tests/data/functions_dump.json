@@ -4010,7 +4010,7 @@
 ],
 "lesson": "winch:9",
 "since": "0.2.80",
-"changed": "0.2.321",
+"changed": "0.2.607",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4182,7 +4182,7 @@
 ],
 "lesson": "drums:4",
 "since": "0.2.182",
-"changed": "0.2.288",
+"changed": "0.2.607",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4379,7 +4379,7 @@
 ],
 "lesson": "drums:5",
 "since": "0.2.85",
-"changed": "0.2.597",
+"changed": "0.2.607",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -6795,6 +6795,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "From a spreader"
+},
+{
+"id": "lifting.wrap_across",
+"title": "One sling under a part, its two ends on two padeyes of a spreader: a basket across two padeyes, level when both ends pull alike",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-wrap-across",
+"tour": [
+"lifting_wrap_across"
+],
+"pccheck": [
+"lifting.wrap_across"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Two padeyes"
 },
 {
 "id": "lifting.own_gear",
@@ -9247,7 +9273,7 @@
 "demo.kit"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.602",
 "changed": "",
 "workspaces": [
 "cnc",

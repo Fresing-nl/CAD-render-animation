@@ -270,7 +270,7 @@ A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** i
    PIPE, choke – Put on the load to see it"). Each click is one undo step. Only parts of the load can be clicked: a
    click on the saddles under it says "Not the load …".
 3. **The end's settings** under the canvas (select its node): **Choke** or **Basket**, **Once** or **Twice** round the
-   part, **Turn the plane** ‹ 15° › (the sling square to the part is 0°), the **Choke point** towards the hook or where
+   part, **2 padeyes** (under a spreader: [the section after next](#lifting-wrap-across)), **Turn the plane** ‹ 15° › (the sling square to the part is 0°), the **Choke point** towards the hook or where
    you put it, **Pads on the edges**, **Over the balance point** (moves the spot along the part until the load hangs
    level) and **Pick the spot again**.
 4. **Put on the load** draws the slings round the part as they would lie – the choke's eye pulled tight, the sling
@@ -312,6 +312,37 @@ A long beam hung by two slings round it from a spreader beam hangs level and is 
 4. In 8 Lifting plan > Rigging, **Hang on the hook** hangs the beam on the crane by the spreader: the spreader, its top legs and the link ride on the hook, and Rigging adds the
    spreader's C4 row (the load and the slings under it against its WLL) and the top legs' row. **Above the load**
    leaves room for the slings and the spreader over them.
+
+<a id="lifting-wrap-across"></a>
+#### One sling across two padeyes
+
+<img src="img/gear_wrap_across.png" alt="The Lifting gear window with one web sling on both padeyes of the spreader: two lines run up from the sling to the spreader on the canvas, the end's Hitch is on 2 padeyes, and on the right the box beam hangs in the sling, one end up to each padeye">
+
+One sling can carry a part like a cradle: under the part, one end up to each of two padeyes of the spreader. In the Lifting
+gear window:
+
+1. Hang a **round sling** or a **web sling** from a padeye of a spreader and end it in **Round a part** – for example the
+   card *Beam + 2 slings round a part* with sling B taken off (select the sling and its end B on the canvas, X).
+2. Select the end **A** and press **Hitch > 2 padeyes** under the canvas. The sling's other end goes up to the nearest free
+   padeye, with a shackle of its own when the first end has one: the canvas shows **two lines** up from the sling.
+   **Choke** or **Basket** brings it back to one padeye. The button is grey without a spreader above the sling, without a
+   free padeye, or for a chain or wire sling.
+3. Give the sling the **length** to go under the part and up to both padeyes. Too short is said with the length it needs
+   ("… it needs at least 4.06 m").
+4. **Click the part** under its centre of gravity (or press **Over the balance point**) and **Put on the load**. The
+   spreader is turned so that its padeyes lie either side of the part, and the sling starts with the part level.
+   Friction holds the sling where it lies; when the two ends pull more unlike than that, the sling **slides round the part** until
+   it holds, and the words say how far.
+
+What the words may say:
+
+- **Off the plumb** (amber): an end leans more than 5° from its padeye. Padeyes about as far apart as the part is wide
+  pull straight up; the further apart, the lower the sling's rating (1.4 × up to 45°, 1 × up to 60°, above that not
+  rated: red).
+- **At one place along the part** (amber): one sling alone holds a long part level only by its own width. Use two
+  slings round the part, or tag lines.
+- **The load would roll over** (red): the sling holds the part from below, so its centre of gravity must lie right between the two
+  ends. Far-apart padeyes hold it less well – above all a wide frame that hangs on only two padeyes in line itself.
 
 <a id="lifting-own-gear"></a>
 ### Make your own lifting gear
