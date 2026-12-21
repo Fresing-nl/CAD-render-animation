@@ -259,8 +259,11 @@ def _draw() -> None:
     t0 = time.perf_counter()
     try:
         _draw_strip(ctx.region, ctx.scene)
+        STATE["error"] = ""
     except Exception as exc:  # noqa: BLE001 - a drawing never stops the window
-        print("Fresing Render: lead strip:", exc)
+        if STATE.get("error") != str(exc):               # (task 0786: once, not at every draw)
+            print("Fresing Render: lead strip:", exc)
+        STATE["error"] = str(exc)
     ms = STATE["draw_ms"]
     ms.append((time.perf_counter() - t0) * 1000.0)
     del ms[:-50]
@@ -326,9 +329,9 @@ def _draw_strip(region, scene) -> None:
     _boxes(boxes)
     _lines(lines, k["outline"])
     ticks = []                                                                  # stops: ticks on the ruler
-    for k, at in lay.stops:
+    for si, at in lay.stops:                    # (task 0786: was ``k`` – the palette's name, lost for the rest)
         x = lay.x_of(at)
-        w = 2.5 if (STATE["part"] == S.STOP and STATE["hover"] == k) or STATE["busy"] == ("stop", k) else 1.5
+        w = 2.5 if (STATE["part"] == S.STOP and STATE["hover"] == si) or STATE["busy"] == ("stop", si) else 1.5
         ticks.append(((x - w * sc, r0, x + w * sc, r0 + S.STOP_H * sc), (*base, 1.0)))
     _boxes(ticks)
     x = lay.x_of(lm.position)                                                   # "Now": the slider

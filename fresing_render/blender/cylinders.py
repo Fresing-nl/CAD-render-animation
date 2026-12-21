@@ -811,7 +811,20 @@ def to_spec(c, root=None) -> dict:
         "pin_local": build.mat_to_list(c.pin.matrix_basis),
         "frame_world": build.mat_to_list(c.frame.matrix_world),
         "pin_world": build.mat_to_list(c.pin.matrix_world),
+        "id": c.get(ID_KEY) if isinstance(c.get(ID_KEY), str) else "",     # task 0776: its lasting id
     }
+
+
+ID_KEY = "fr_id"                 # task 0776: a cylinder's lasting id (review_things.FR_ID)
+
+
+def _carry_id(scene, c, wanted) -> None:
+    """Task 0776: a cylinder built again (a model update, ``rebuild``) keeps its id – unless another holds it now."""
+    if not wanted or not isinstance(wanted, str):
+        return
+    if any(x.get(ID_KEY) == wanted for x in scene.fresing.cylinders if x != c):
+        return
+    c[ID_KEY] = wanted
 
 
 def _dissolve(scene, c) -> None:
@@ -900,6 +913,7 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
                 c["closed_length"] = sp["closed"]
                 c["full_stroke"] = sp["full"]
                 c["measured"] = sp.get("measured", False)
+                _carry_id(scene, c, sp.get("id"))         # task 0776
         except RuntimeError as exc:
             notes.append(f"Cylinder '{sp['name']}' could not be rebuilt: {exc}")
             continue
@@ -941,6 +955,7 @@ def rebuild(scene, c, **changes) -> object:
         c["closed_length"] = sp["closed"]
         c["full_stroke"] = sp["full"]
         c["measured"] = sp["measured"]
+        _carry_id(scene, c, sp.get("id"))                 # task 0776: built again, the same cylinder
         n = len(scene.fresing.cylinders)
         scene.fresing.cylinders.move(n - 1, idx)
         scene.fresing.cylinders_index = idx

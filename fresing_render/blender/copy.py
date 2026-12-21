@@ -58,7 +58,7 @@ _NUM = re.compile(r"^(.*?) \((\d+)\)$")
 
 # object properties that tie an object to the original's set-up: never on a copy (made again where it comes along)
 _STRIP = (build.PROP_CAD_PARENT, "fr_cable", "fr_track", "fr_spool", "fr_mill_hid", "fr_cnc_carry", "fr_cv_hide",
-          "fr_place_frame")
+          "fr_place_frame", "fr_id")       # task 0776: a copy is another thing – it gets its own lasting id later
 _FLEX_TAGS = ("fr_flex", "fr_flex_local", "fr_flex_guide_a", "fr_flex_guide_b")   # kept where the hose comes along
 _ROOT_STRIP = ("fr_lift_groups", "fr_lifting")
 
@@ -714,6 +714,8 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                     one["_cspecs"] = [cylinders.to_spec(cylinders.find(src, n)) for n in one["_cylinders"]]
                     one["_mspecs"] = [linkages.to_spec(src, linkages.find(src, n)) for n in one["_mechanisms"]]
                     one["_jspecs"] = joints.to_specs(src, values, only=set(one["_joints"]))
+                    for sp in one["_cspecs"] + one["_mspecs"] + one["_jspecs"]:
+                        sp.pop("id", None)      # task 0776: a pasted joint / cylinder / mechanism is another one
         if src is not scene:
             logic.drop_tree_cache()         # (a part tree kept while reading was the other project's)
         used = build.used_uids(None if src is scene else _own_objects())
@@ -1049,6 +1051,8 @@ def _labels(scene, one, copies, from_scene=None) -> None:
         dst = s.callouts.add()                  # (an item held across add() is no longer valid: CLAUDE.md 8)
         src = ss.callouts[i]
         _copy_raw(src, dst)
+        if "fr_id" in dst:                      # task 0776: a pasted label is another label – its own id later
+            del dst["fr_id"]
         dst.part = copies[src.part.name]
 
 

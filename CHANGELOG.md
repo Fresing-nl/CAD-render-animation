@@ -5,6 +5,29 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.606 – 21 Dec 2026 – Lasting ids and the review folder (groundwork) (task 0776)
+
+- **Groundwork for reviews**: every joint, cylinder, mechanism, lead motion and its rows, camera and part can now carry
+  an id that stays the same when you rename it, update the model or undo. A copy gets its own. Older projects open
+  unchanged and get their ids the first time they are saved. Nothing new to click yet.
+- **Review folder**: a project's review notes will live in a folder `<project>_review` beside the project, one file per
+  person, so two people never write over each other. The travel check says so when you send a copy of the project:
+  that folder stays here.
+
+## 0.2.605 – 21 Dec 2026 – Lead motions: no stop at +, the strip after a stop, the window's small faults (task 0786)
+
+- **Lead motions window**: pressing **+** again and again never stops the app any more – also while a lead motion that
+  runs others plays and the mouse moves on over the window (it stopped there before: the window still pointed at the
+  list as it was before the +). Save before each + is no longer needed.
+- **Lead motions window**: a lead motion with a stop keeps its ruler numbers (0 % … 100 %) and its bars' names in the
+  strip.
+- **Lead motions window**: the list says "2 lead motions" (or "1 joint, 2 lead motions") for a lead motion that runs
+  others, not "2 joints"; the line beside Seconds for ▶ now reads "With each lead motion it runs at its own pace: 8.0 s";
+  Add's list never offers the lead motion itself or one that already runs it; Return no longer closes the window and
+  Space over it no longer plays the animation.
+- **2 Structure > Clean-up**: its header count follows Restore all at once (it kept the old count until the project was
+  opened again).
+
 ## 0.2.604 – 21 Dec 2026 – A Learning hub stop shows only its own model (task 0773)
 
 - **Learning hub**: in a project with several models, Go (and Next) now shows only the model the stop is about – "A drawn cable route" shows the A-frame with its wire, not the gantry and the hoses beside it. The others are hidden in the view only and come back at the next stop; a saved project never keeps them hidden. The 3D view's own eye is put on that model too, so turning the view from the camera stays on it.

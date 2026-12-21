@@ -383,6 +383,8 @@ def apply(scene, source, targets) -> dict:
                 bases[n] = j.frame.parent if j is not None and j.frame is not None else None
             cspecs = [cylinders.to_spec(cylinders.find(scene, n)) for n in one["_cylinders"]]
             mspecs = [linkages.to_spec(scene, linkages.find(scene, n)) for n in one["_mechanisms"]]
+            for sp in jspecs + cspecs + mspecs:
+                sp.pop("id", None)              # task 0776: the set-up used on another is another joint / cylinder
             per = []
             for d, m in tgt:
                 top = m[source.name]

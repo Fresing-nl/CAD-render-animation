@@ -32,6 +32,7 @@ KIND_WORDS = {
     "floor_plan": ("floor plan", "floor plans"),          # task 0619: your own drawing under the floor
     "workshop": ("workshop", "workshops"),                # task 0620e: the building of the Surroundings maker
     "video": ("video", "videos"),                         # task 0579b3: a screen's video kept beside the project
+    "review": ("review folder", "review folders"),        # task 0776: the review folder beside the project
 }
 PLAN_WHY = "your company's own drawing – leave it out unless the receiver may see your floor plan"
 WORKSHOP_WHY = ("the building you made in the Surroundings maker goes along (it is a building, not your drawing) – "
@@ -103,6 +104,8 @@ def verdict(item: Item, target: str) -> tuple[str, str]:
         return "info", WORKSHOP_WHY
     if item.kind == "video":                             # task 0579b3: never a licence question – what to do
         return "info", item.note
+    if item.kind == "review":                            # task 0776: never in a copy or a page – said for a copy
+        return ("info", item.note) if target == "project" else ("fine", "")
     if item.kind == "library" and target == "project":
         return "info", "a linked file: it is not inside the copy – send it along only if its licence allows"
     if item.pass_on == "no":
@@ -183,6 +186,13 @@ def item_of_video(screen: str, name: str, folder: str, missing: bool) -> Item:
     else:
         note = f"its video {name} is kept beside the project – send the folder \"{folder}\" along with the copy"
     return Item(name=screen, kind="video", source=UNKNOWN, note=note)
+
+
+def review_note(folder: str, lines: int, writers: int) -> str:
+    """Task 0776 (DESIGN 0749 §8): what a project copy never takes along – the review folder beside the project."""
+    held = f" ({plural(lines, 'line')} from {plural(writers, 'writer')})" if lines else ""
+    return (f"the review notes stay here: the folder \"{folder}\"{held} is not in the copy – if you send the whole "
+            "folder, leave it out (it holds the changes, checks and your colleagues' notes)")
 
 
 def item_of_sidecar(name: str, kind: str, side: dict, ref: tuple = ()) -> Item:

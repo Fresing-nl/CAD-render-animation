@@ -1,6 +1,6 @@
 # 0776 – Review RV0: ids that last and the review folder
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0776-review-ids-and-folder`
+**Who:** worker · **Status:** running (21 Dec 2026) · **Branch:** `claude/stoic-meitner-cudoia`
 **Started by:** lead, 21 Dec 2026 (study 0749's RV0; owner's picks 13, 14 – review in the main window, motions first)
 · **Model:** Opus · effort High (touches what a saved project holds and the model update)
 **Area:** new `core/review_things.py`, `core/review_store.py`, `blender/review_things.py`, their tests; edits:
