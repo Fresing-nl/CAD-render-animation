@@ -917,6 +917,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimation.fin_lift": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimation.fin_logo": {
    "default": "NONE",
    "file": "blender/props.py",
@@ -16030,7 +16036,6 @@
     "blender/lessons/lay.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
-    "blender/ops_spool.py",
     "blender/review_things.py",
     "blender/tour_sets/crane.py",
     "blender/tour_sets/cutaway.py",
@@ -16177,6 +16182,7 @@
   },
   "fr_page": {
    "files": [
+    "blender/form_window.py",
     "blender/house_bake.py"
    ],
    "kind": "derived"
@@ -16562,12 +16568,14 @@
   },
   "fr_roller_still": {
    "files": [
+    "blender/paths.py",
     "blender/paths_rollers.py"
    ],
    "kind": "derived"
   },
   "fr_roller_was": {
    "files": [
+    "blender/paths.py",
     "blender/paths_rollers.py"
    ],
    "json": true,

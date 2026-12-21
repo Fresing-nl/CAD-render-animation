@@ -11,7 +11,7 @@ import os
 import time
 
 from ..checks import (CRANE_A, DATA, F, line, Q, SEQUENCE, _boom_joint, _check, _ob, _per_frame, _queue_job,
-                      _small_output, _update, _wait_queue)  # noqa: F401
+                      _small_output, _tandem_beam, _update, _wait_queue)  # noqa: F401
 
 
 CLASH = os.path.join(DATA, "test_clash.step")
@@ -776,6 +776,46 @@ def video_labels(ctx):
     frames = len([f for f in os.listdir(job.output[:-4]) if f.endswith(".png")])
     _check(abs(seconds - frames / 24.0) < 0.15, f"the music is {seconds:.2f} s long, the video {frames / 24.0:.2f} s")
     return f"label drawn; video with music: {frames} frames, sound {seconds:.2f} s"
+
+
+@line("video.multi_lift", "Each crane's share over a video of a multi-crane lift", "next",
+      what="Two cranes lift a 12 t beam in a 10 s animation; two frames half way go through the background queue as an "
+           "MP4: a panel at the bottom left says 6.0 t · 50 % for each crane", order=1765)
+def video_multi_lift(ctx):
+    import numpy as np
+
+    from ...blender import animation, queue
+    from ...blender.tour_sets import multi_lift
+    from .. import runner
+    from ..tour import _movie_frames
+    scene, _ld, it, _t = _tandem_beam(ctx)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    a = multi_lift.film(scene, it, "PC check beam film")
+    animation.bake(scene, a)
+    mid = animation.frame_of(a, 4.5)
+    got = multi_lift.film_shares(scene, a, mid)
+    _check(len(got) == 2 and all(abs(t - 6.0) <= 0.1 and abs(p - 50) <= 1 for t, p in got),
+           f"half way the panel says {got}, not 6.0 t · 50 % for each crane")
+    a.piece_on = True
+    a.piece_from, a.piece_to = 4.5, 4.54
+    job = _queue_job(ctx, scene, "ANIMATION", animation=a.name, minutes=10)
+    _check(job.output.endswith(".mp4") and os.path.getsize(job.output) > 1000, "no MP4 video was made")
+    # the same frames made into a video without anything on it
+    # (a piece's video is named like the film's folder of frames + "_<from>-<to>s")
+    folder, plain = job.output[:-4].rsplit("_", 1)[0], os.path.join(ctx.work, "beam film plain.mp4")
+    h, w = runner.read_pixels(os.path.join(folder, f"frame_{job.piece_first:04d}.png")).shape[:2]
+    queue.encode_mp4(folder, plain, w, h, 25, first=job.piece_first, last=job.piece_last)
+    pics = [_movie_frames(p, [1], ctx.work) for p in (job.output, plain)]
+    if not all(pics):
+        raise RuntimeError("the finished MP4 could not be read back")
+    on, off = (p[0][..., :3] for p in pics)
+    d = np.abs(on - off).max(axis=2) > 0.12
+    h, w = d.shape
+    _check(d[h // 2:, :w // 2].mean() > 0.08, "the panel is not at the bottom left of the video")
+    _check(d[:h // 2].mean() < 0.01, "the video changed away from the panel too")
+    ctx.picture_pixels(on, "multi_lift_film", "Each crane's share over the video, half way", model_check=False)
+    return "half way: " + ", ".join(f"{t:.1f} t · {p} %" for t, p in got)
 
 
 @line("queue.frame_shown", "Queued picture of an animation frame = the view", "0.2.46", requires=("import.crane",),

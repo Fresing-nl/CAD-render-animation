@@ -3157,6 +3157,22 @@
    "code": "550ba807ed994737"
   },
   {
+   "id": "video.multi_lift",
+   "title": "Each crane's share over a video of a multi-crane lift",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Two cranes lift a 12 t beam in a 10 s animation; two frames half way go through the background queue as an MP4: a panel at the bottom left says 6.0 t · 50 % for each crane",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "video_multi_lift",
+   "code": "59df9473b064db90"
+  },
+  {
    "id": "queue.frame_shown",
    "title": "Queued picture of an animation frame = the view",
    "since": "0.2.46",
@@ -4030,7 +4046,7 @@
   {
    "id": "app.lesson_drums",
    "title": "Lesson Drums and carousels in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4046,7 +4062,7 @@
   {
    "id": "app.lesson_tensioner",
    "title": "Lesson Tensioners in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4078,7 +4094,7 @@
   {
    "id": "app.lesson_into_sea",
    "title": "Lesson Cable into the sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4094,7 +4110,7 @@
   {
    "id": "app.lesson_ship_at_sea",
    "title": "Lesson The ship at sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -6560,6 +6576,7 @@
   "video_email_clip",
   "video_finishing",
   "video_labels",
+  "video_multi_lift",
   "video_quick_look",
   "view_measure",
   "view_size_export",
@@ -6789,6 +6806,7 @@
    "render.eevee",
    "queue.video",
    "video.labels",
+   "video.multi_lift",
    "queue.frame_shown",
    "queue.schemes",
    "queue.eevee",
@@ -7268,6 +7286,7 @@
     "render.eevee",
     "queue.video",
     "video.labels",
+    "video.multi_lift",
     "queue.frame_shown",
     "queue.schemes",
     "queue.eevee",
@@ -7526,6 +7545,7 @@
     "tour.lifting_wrap",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
+    "tour.multi_lift_film",
     "tour.lifting_multi_window",
     "tour.lifting_own_gear",
     "tour.lifting_path",
@@ -7843,6 +7863,7 @@
    "render.eevee",
    "queue.video",
    "video.labels",
+   "video.multi_lift",
    "queue.frame_shown",
    "queue.schemes",
    "queue.eevee",
