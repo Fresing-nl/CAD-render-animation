@@ -23,11 +23,15 @@ META = {
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_wait  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_names"))
 os.makedirs(OUT, exist_ok=True)
@@ -191,6 +195,8 @@ def s_ctrl_s_browser():
 
 @step
 def s_blender_save():
+    if ui_wait.more("the browser closed", lambda: browser()[0] is None):
+        return "again"
     check("the browser closed again", browser()[0] is None)
     pn = mod("blender.project_name")
     STATE["filled"] = pn.FILLED[0]
@@ -201,6 +207,8 @@ def s_blender_save():
 
 @step
 def s_blender_save_browser():
+    if ui_wait.more("Blender's Save browser", lambda: browser()[0] is not None):
+        return "again"
     pn = mod("blender.project_name")
     params, _op = browser()
     check("Blender's own Save gets the same name", params is not None and params.filename == STATE["name"] + ".blend",
@@ -220,6 +228,8 @@ def s_leave_empty():
 
 @step
 def s_leave_empty_browser():
+    if ui_wait.more("the browser with the setting off", lambda: browser()[0] is not None):
+        return "again"
     params, _op = browser()
     check("Leave empty: the browser opens with no name", params is not None and params.filename == "",
           params.filename if params else "no browser")

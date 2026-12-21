@@ -28,10 +28,14 @@ META = {
 
 import os
 import subprocess
+import sys
 import tempfile
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_wait  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_quiet"))
 os.makedirs(OUT, exist_ok=True)
@@ -169,6 +173,11 @@ def workspace(name):
 def show_all():
     with override():
         return bpy.ops.fresing.blender_all("EXEC_DEFAULT", True)
+
+
+def layout_set():
+    """The app's own timer that sets the tool header row and the redo panel after a switch has done its work."""
+    return not bpy.app.timers.is_registered(mod("blender.quiet")._tool_header_tick)
 
 
 def quiet_ok(tag, quiet=True):
@@ -804,6 +813,9 @@ _i = [0]
 def driver():
     if _i[0] >= len(STEPS):
         return None
+    # task 0791: "the redo panel back" was asked before the app's timer had run (a slow runner, 8 runs in 10 days)
+    if _i[0] and ui_wait.more("the view's rows set after a switch", layout_set):
+        return ui_wait.AGAIN
     fn = STEPS[_i[0]]
     try:
         r = fn()
