@@ -1126,7 +1126,7 @@ def scene_camera_names(ctx):
     return f"'{name}' → '{cam.name}'"
 
 
-@line("scene.shots", "Propose three shots: rules kept over the whole motion", "next",
+@line("scene.shots", "Propose three shots: rules kept over the whole motion", "0.2.615",
       what="Propose three shots on the test crane with its boom going up in an animation: three cameras in the list, "
            "every rule of a good picture kept, the whole motion inside the first two pictures, no two alike; Three "
            "others changes them, a renamed one stays; the first one rendered with the boom up", order=1527)

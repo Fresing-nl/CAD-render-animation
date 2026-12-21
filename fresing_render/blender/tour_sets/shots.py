@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..tour import Build, OUT, _check, _look, _shot, _update, stop, tour_set
 
 
-@tour_set("shots", "Three shots", "test_gantry.step", added="next", order=654)
+@tour_set("shots", "Three shots", "test_gantry.step", added="0.2.615", order=654)
 def build_shots(b: Build):
     from .. import shot_proposals as SP
     sc = b.scene
@@ -54,4 +54,4 @@ def _check_shots(scene):
 stop("shots", OUT, "shots", "Three shots proposed",
      "The gantry from three cameras the app chose by its own rules: a three-quarter view (you look through it now), the "
      "other side, and a close-up. Click each in the camera list: the whole machine stays inside the picture in the "
-     "first two.", where="5 Scene & Render > Camera > Propose three shots", check=_check_shots, since="next", order=1325)
+     "first two.", where="5 Scene & Render > Camera > Propose three shots", check=_check_shots, since="0.2.615", order=1325)

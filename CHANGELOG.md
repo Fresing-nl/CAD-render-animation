@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.615 – 22 Dec 2026 – Propose three shots (task 0784)
+
+- **5 Scene & Render > Camera > Propose three shots**: three cameras for your machine in one click – three-quarter, the
+  other side, and a close-up. They follow the app's own rules of a good picture; no AI, no internet.
+- The first two keep the whole motion in the picture (a built animation, or your lead motions from 0 to 100 %): nothing is
+  cut off at the end pose.
+- **Three others** gives new ones; a shot you renamed, moved or use stays. **More like this** and **Less like this** teach
+  the app your taste. It is remembered on your PC, not in the project.
+- Your light and background stay as they are. **Use its light and background** takes the ones that go with the shot.
+
 ## 0.2.614 – 21 Dec 2026 – Looks from words (task 0785)
 
 - **3 Looks > Describe the looks**: type which part gets which colour or material, for example "frame RAL 5010,
