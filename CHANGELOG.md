@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.609 – 21 Dec 2026 – Find joints: names and bought parts (task 0753)
+
+- **Find joints (behind the scenes, its button comes with task 0754)**: the joint finder now also reads part names, in
+  English, Dutch and German and supplier codes: a carriage slides on its rail, a piston rod in its barrel, a shaft turns
+  in its bearings – also when they are drawn with no play. Hinges, slewing bearings, rotary actuators, swivels and
+  cylinders drawn as one solid now give a joint on their own axis: the bigger side stays, the other side moves. Each
+  such proposal says it came from a name; where the shapes say something else, both are given. Names like "Part12" add
+  nothing.
+
 ## 0.2.608 – 21 Dec 2026 – Use this set-up on…: copies named by place, each its own ratio (task 0787)
 
 - **2 Structure > Use this set-up on…**: when the copies all have the same name (a supplier's "PART"), the window and
