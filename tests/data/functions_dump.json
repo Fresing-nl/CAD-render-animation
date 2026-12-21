@@ -1395,7 +1395,7 @@
 "panel.addon_guard"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.613",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -2936,7 +2936,7 @@
 "looks.words"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.614",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -6846,6 +6846,32 @@
 "short": "From a spreader"
 },
 {
+"id": "lifting.sling_table",
+"title": "A company's own sling colours and sizes: a table of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.sling_tables",
+"text": "",
+"prop": "",
+"guide": "lifting-sling-table",
+"tour": [
+"lifting_sling_table"
+],
+"pccheck": [
+"lifting.sling_table"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Sling colours"
+},
+{
 "id": "lifting.own_gear",
 "title": "Make lifting gear: your own spreader, frame or yoke from its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
 "family": "lifting",
@@ -7706,7 +7732,7 @@
 "web3d.multi_lift"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.611",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

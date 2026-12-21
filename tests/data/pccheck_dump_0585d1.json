@@ -4334,7 +4334,7 @@
   {
    "id": "panel.addon_guard",
    "title": "A program that lets others in: the app warns and the Client view stays off",
-   "since": "next",
+   "since": "0.2.613",
    "modes": [
     "full"
    ],
@@ -5042,9 +5042,25 @@
    "code": "29a72b95b72df896"
   },
   {
+   "id": "lifting.sling_table",
+   "title": "A company's own sling colours: a table saved to a folder, a sling given its size, the look kept without the folder",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0657d: the invented table 'Example Lifting Ltd slings' saved as the table window saves it into a temporary Lifting equipment folder; the pipe of test_wrap.step on two slings round it, sling A given the table's 3.2 t blue row, Put on the load – drawn blue and 62 mm wide, sling B the EN 1492 green 2 t; the project saved, the folder gone, the project opened again: the same colours and drawn slings",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_sling_table",
+   "code": "5d01e96aff4e4b9f"
+  },
+  {
    "id": "looks.words",
    "title": "Looks from words: the parts get the looks typed",
-   "since": "next",
+   "since": "0.2.614",
    "modes": [
     "full"
    ],
@@ -6428,6 +6444,7 @@
   "lifting_plan",
   "lifting_reeve",
   "lifting_setup",
+  "lifting_sling_table",
   "lifting_user_tests",
   "lifting_wrap",
   "lifting_wrap_spreader",
@@ -6935,6 +6952,7 @@
    "scene.screens_shape",
    "scene.screens_ready",
    "app.client_pin",
+   "lifting.sling_table",
    "looks.words"
   ],
   "ci_layout.lines.H": [
@@ -7416,6 +7434,7 @@
     "scene.screens_shape",
     "scene.screens_ready",
     "app.client_pin",
+    "lifting.sling_table",
     "looks.words"
    ],
    "heavy": [
@@ -7563,6 +7582,7 @@
     "tour.lifting_spreader",
     "tour.lifting_gear",
     "tour.lifting_wrap",
+    "tour.lifting_sling_table",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
     "tour.lifting_multi_window",
@@ -7994,6 +8014,7 @@
    "scene.screens_shape",
    "scene.screens_ready",
    "app.client_pin",
+   "lifting.sling_table",
    "looks.words"
   ]
  }

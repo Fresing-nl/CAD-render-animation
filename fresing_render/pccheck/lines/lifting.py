@@ -1022,3 +1022,47 @@ def lifting_own_gear_use(ctx):
     _check("own WLL" in refused, f"Hang on the hook was not refused for the overloaded lug ({refused or 'it hung'})")
     return (f"yoke hung with its own model, lugs {worst * 1000:.1f} mm from the legs, shares "
             + " / ".join(f"{x:.2f} t" for x in shares) + f"; off-centre refused: {refused[:60]}")
+
+
+@line("lifting.sling_table", "A company's own sling colours: a table saved to a folder, a sling given its size, the "
+      "look kept without the folder", "next",
+      what="Task 0657d: the invented table 'Example Lifting Ltd slings' saved as the table window saves it into a "
+           "temporary Lifting equipment folder; the pipe of test_wrap.step on two slings round it, sling A given the "
+           "table's 3.2 t blue row, Put on the load – drawn blue and 62 mm wide, sling B the EN 1492 green 2 t; the "
+           "project saved, the folder gone, the project opened again: the same colours and drawn slings", order=2600)
+def lifting_sling_table(ctx):
+    import bpy
+
+    from ...blender import lifting, lifting_wrap, sling_tables
+    from ...blender.tour_sets import lifting_wrap as TW
+    from ...core import sling_draft as SD
+    lib = os.path.join(ctx.work, "Company slings", "Lifting equipment")
+    os.makedirs(lib, exist_ok=True)
+    SD.from_standard(TW.example_table()).save(lib)
+    old = lifting.user_folders, sling_tables.chosen
+    try:
+        lifting.user_folders = lambda: [lib]
+        sling_tables.chosen = lambda: ""
+        lifting.library(force=True)
+        table = sling_tables.in_use()
+        _check(table.name == TW.EXAMPLE_TABLE["name"], f"the table in use is '{table.name}'")
+        scene = ctx.fresh(os.path.join(DATA, "test_wrap.step"))
+        ld, put = TW.set_up_example(scene, hang=False, table=table)
+        _check(not put.blocked and len(put.objects) == 2, "Put on the load did not draw two slings")
+        look = TW.company_slings(scene)
+        TW._check_sling_table(scene)
+        path = os.path.join(ctx.work, "company slings.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        lifting.user_folders = lambda: []
+        lifting.library(force=True)
+        _check(sling_tables.in_use().builtin, "the table is still listed without its folder")
+        bpy.ops.wm.open_mainfile(filepath=path)
+        scene = bpy.context.scene
+        _check(TW.company_slings(scene) == look, "the slings lost their colour without the company's folder")
+        drawn = lifting_wrap.drawn(TW.summary(scene)["load"])
+        names = [m.name for o in drawn for m in o.data.materials if m is not None]
+        _check(any(TW.COMPANY_COLOUR in n for n in names), f"no drawn sling has the company's blue ({names[:4]})")
+        return TW._check_sling_table(scene)
+    finally:
+        lifting.user_folders, sling_tables.chosen = old
+        lifting.library(force=True)
