@@ -5,6 +5,25 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.601 – 21 Dec 2026 – Use this set-up on the same winches and rollers (task 0769)
+
+- **Right-click > Use this set-up on…** (also in 2 Structure > Place): set one winch, roller or cradle up by hand, and
+  its joints, couplings, cylinders, mechanisms, cables with their drums and rollers go onto every one in the model that
+  is the same – each where it stands, however it is turned. A window lists them, all ticked; one that differs is named
+  with the part that differs. One Ctrl+Z takes it away; a model update keeps it.
+- **Copy** keeps the joint of a cable roller or sheave when its cable stays behind (it was left out).
+
+## 0.2.600 – 21 Dec 2026 – A wheel the cable reaches later; grips in route order (task 0762)
+
+- **4 Motion > Cables and paths**, under **What it touches**: a sheave or chute has the tick **Only when the cable
+  reaches it**. For a pulley on a frame that tilts up into the cable later: the cable runs straight past it until the
+  pulley meets its line, then bends over it on the side it meets it – no more wire through the frame, and Build no
+  longer warns that the cable does not touch it.
+- A tensioner without inlet rollers: its grip's place in the cable's list follows the route, so two tensioners in a
+  row stay in order and the cable no longer loops back over them. A list that got out of order is put right.
+- Laying a drawn route again keeps a side you set by hand (Flip side, or the new tick): before, the cable could be
+  read from its other end and go round that wheel's other side.
+
 ## 0.2.599 – 17 Dec 2026 – Practice path and two new lessons (task 0766)
 
 - **Fresing > Learn…**: a **Practice path** at the top – the lessons to do in order before you set up a machine of your

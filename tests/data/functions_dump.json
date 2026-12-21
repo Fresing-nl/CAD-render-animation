@@ -878,6 +878,7 @@
 "structure.remove",
 "structure.split_bodies",
 "structure.tree",
+"structure.use_setup_on",
 "structure.visibility",
 "usage.declutter",
 "usage.favourites",
@@ -2508,6 +2509,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Copy"
+},
+{
+"id": "structure.use_setup_on",
+"title": "Use this set-up on… – one winch or roller set up by hand, its joints, mechanisms, cables, drums and rollers put on every one that is the same (right-click > Use this set-up on…, 2 Structure > Place)",
+"family": "import",
+"panel": "FRESING_PT_place",
+"fold": "",
+"button": "fresing.use_setup_on",
+"text": "",
+"prop": "",
+"guide": "use-setup-on",
+"tour": [],
+"pccheck": [
+"place.use_setup_on"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Same set-up"
 },
 {
 "id": "structure.split_bodies",

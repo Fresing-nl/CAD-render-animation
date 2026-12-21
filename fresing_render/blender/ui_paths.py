@@ -346,7 +346,8 @@ def _contact_details(layout, context, cb, index: int) -> None:
     col = box.column(align=True)
     col.label(text=f"{diameter_text(cb, ct, word=True)} at the cable's middle")
     if ct.kind in paths.SHAPING:
-        col.label(text=f"Wrap {wrap_text(ct)}")
+        later = paths.reaches_later(ct) and ct.wrap < 1e-6
+        col.label(text=f"Wrap {wrap_text(ct)}" + (" – the cable does not reach it here" if later else ""))
     ratio = ratio_text(scene, cb, ct)
     if ct.kind in paths.TURNING and ct.joint:
         col.label(text=f"Turns {ratio}" if ratio and ct.turns else "Stands still")
@@ -356,6 +357,10 @@ def _contact_details(layout, context, cb, index: int) -> None:
         col.label(text="Has no joint: it does not turn")
     else:
         col.label(text="Does not turn")
+    if ct.kind in paths.LATER_KINDS:            # (task 0762: a wheel the cable reaches only later)
+        on = paths.reaches_later(ct)
+        box.operator("fresing.cable_contact_later", text="Only when the cable reaches it",
+                     icon="CHECKBOX_HLT" if on else "CHECKBOX_DEHLT", emboss=False)
     if ct.kind == "SHEAVE":                     # (task 0125: a sheave head that turns to its wire)
         split_props(box).prop_search(ct, "swivel", scene.fresing, "joints", text="Swivel")
     if ct.note:
