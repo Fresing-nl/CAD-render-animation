@@ -209,7 +209,7 @@ copy, a cylinder, mechanism, hose, way cover or weld with a piece outside, and a
 copied joint then moves on its own). A joint that sat on something outside sits on the copy. A **cable read from
 CAD** comes along with its **drum or carousel** when the cable, every part it runs over and both its ends are in the
 copy: it is read again on the copied parts, with its own speed joint "Cable <name> (2)", and the copy's sheaves turn
-with it. **Drawn cables, cables into the sea, tracks**, trail lines, animation steps and cameras stay with the
+with it. A roller or sheave whose cable stays behind keeps its joint on the copy (it turns by itself). **Drawn cables, cables into the sea, tracks**, trail lines, animation steps and cameras stay with the
 original – the window names them: add them on the copy where you need them.
 
 **Model updates:**
@@ -220,6 +220,32 @@ original – the window names them: add them on the copy where you need them.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
+
+<a id="use-setup-on"></a>
+### Use this set-up on… – the same winch, roller or cradle set up once
+
+A ship often has several of the **same** winch, deck roller or cradle in its CAD. Set **one** of them up by hand – its
+joints, couplings, cylinders, mechanisms, its cable rollers –, then put that set-up on all the others at once:
+
+1. Right-click the one you set up (a click picks its sub-assembly) and choose **Use this set-up on…** – or select it
+   and click **Use this set-up on…** in 2 Structure > Place.
+2. A window lists every sub-assembly in the project that is **the same**: the same parts, as many of each, in the same
+   places inside it – wherever it stands and however it is turned. All are ticked; untick the ones that must stay as
+   they are. The window also names one of the same name that **is not the same** and the part that differs ("WINCH 5
+   – 'WINCH MOTOR' has another shape or size there"), and one that **already has a set-up** (left alone).
+3. Click **Make**. Each one gets the source's **joints** (with their limits and couplings), **cylinders**,
+   **mechanisms**, **way covers**, **hoses and drag chains** and the **cables read from CAD with their drums** – each
+   where it sits on its own parts. One **Ctrl+Z** takes it all away again.
+
+**Names:** a name with the source's name in it gets the other's ("WINCH 1 drum" → "WINCH 2 drum"), any other gets the
+other's in brackets: "Drum (WINCH 2)".
+
+**What reaches outside it:** a roller that turns with a cable (it follows the cable's joint) keeps following **the
+same** cable – a roller that stands turned round turns the right way all the same (its ratio changes sign). A joint
+that sits on the deck sits on the deck. A joint, cylinder or hose that also moves or ends on parts outside it is not
+put on (the window says which). Labels, logos and welds stay on the one you set up.
+
+**Model updates** keep it: the joints sit on the other winches' own parts, as if you had made them by hand.
 
 <a id="paste-across"></a>
 ### Paste in another project

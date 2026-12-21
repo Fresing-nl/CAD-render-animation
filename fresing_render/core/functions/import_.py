@@ -90,6 +90,11 @@ fn(id="structure.copy", order=480, task_ws=('builder',), short="Copy", title="Co
    panel="FRESING_PT_place", button="fresing.paste", guide="copy-paste", tour=("copy",),
    pccheck=("place.copy", "place.copy_cable"),
    since="0.2.227", changed="0.2.271", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.use_setup_on", order=482, task_ws=('builder',), short="Same set-up",
+   title="Use this set-up on… – one winch or roller set up by hand, its joints, mechanisms, cables, drums and rollers "
+   "put on every one that is the same (right-click > Use this set-up on…, 2 Structure > Place)", family="import",
+   panel="FRESING_PT_place", button="fresing.use_setup_on", guide="use-setup-on",
+   pccheck=("place.use_setup_on",), since="0.2.601", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.split_bodies", order=485, task_ws=('builder',), short="Split bodies", title="Split a part of several "
    "bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); "
    "One part again puts it back", family="import",

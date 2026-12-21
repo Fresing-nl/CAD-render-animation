@@ -38,6 +38,7 @@ PAINTED = os.path.join(DATA, "test_painted.step")     # task 0340: painted, bare
 COMPOSITE = os.path.join(DATA, "test_composite.step")  # task 0759: supplier files – bodies, surfaces, loose patches
 BODIES_A = os.path.join(DATA, "test_bodies_a.step")    # task 0760: a supplier's unit as ONE part of many bodies
 BODIES_B = os.path.join(DATA, "test_bodies_b.step")    # (its next revision: a bolt less, two bodies more)
+SAME_PARTS = os.path.join(DATA, "test_same_parts.step")  # task 0769: 4 same winches (one odd), 6 same rollers
 MILL = os.path.join(DATA, "test_mill.step")
 DECALS = os.path.join(DATA, "test_decals_a.step")
 WELDMENT = os.path.join(DATA, "test_weldment.step")

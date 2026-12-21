@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.601 – 21 Dec 2026 – Use this set-up on the same winches and rollers (task 0769)
+
+- **Right-click > Use this set-up on…** (also in 2 Structure > Place): set one winch, roller or cradle up by hand, and
+  its joints, couplings, cylinders, mechanisms, cables with their drums and rollers go onto every one in the model that
+  is the same – each where it stands, however it is turned. A window lists them, all ticked; one that differs is named
+  with the part that differs. One Ctrl+Z takes it away; a model update keeps it.
+- **Copy** keeps the joint of a cable roller or sheave when its cable stays behind (it was left out).
+
 ## 0.2.600 – 21 Dec 2026 – A wheel the cable reaches later; grips in route order (task 0762)
 
 - **4 Motion > Cables and paths**, under **What it touches**: a sheave or chute has the tick **Only when the cable
