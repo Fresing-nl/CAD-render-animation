@@ -386,7 +386,11 @@ def bend_lines(b: dict) -> list:
     tdp = (f"Bend at the touch-down: R {U.show('bend', b['tdp_r'])}" if b.get("tdp_r") is not None
            else "Bend at the touch-down: –")
     mbr = f"Smallest bend (MBR) {U.show('bend', b['mbr'])}"
-    if b.get("default"):
+    if b.get("default") and b.get("rope"):      # (task 0768: a wire rope is judged by D/d)
+        from ..core import flex_kinds as K
+        mbr = (f"Smallest bend {U.show('bend', b['mbr'])} = sheave D/d {K.ROPE_SHEAVE_RATIO:.0f} (a wire rope; "
+               f"{K.ROPE_DRUM_RATIO:.0f} on its drum): type the data sheet's")
+    elif b.get("default"):
         mbr += f" = {MBR_DIAMETERS:.0f} × Ø, from the diameter: type the data sheet's"
     return [(wheel, bool(b.get("wheel_low"))), (tdp, bool(b.get("tdp_low"))), (mbr, False)]
 
@@ -409,7 +413,16 @@ def mbr_row(col, cb, text: str) -> None:
     if paths_sea.mbr_default(cb):
         sub = row.row(align=True)
         sub.active = False
-        sub.label(text="(default)")
+        sub.label(text=mbr_default_text(cb))
+
+
+def mbr_default_text(cb) -> str:
+    """The quiet words beside Min. bend 0: '(default)', or a wire rope's '(D/d 20, drum 18)' (task 0768)."""
+    from . import paths_sea
+    from ..core import flex_kinds as K
+    if paths_sea.wire_rope(cb):
+        return f"(D/d {K.ROPE_SHEAVE_RATIO:.0f}, drum {K.ROPE_DRUM_RATIO:.0f})"
+    return "(default)"
 
 def along_view(scene, cb) -> dict:
     """What the fold "Along the cable" shows (task 0532d), as plain data so a test can read it: {"first": (text, low),
@@ -419,7 +432,8 @@ def along_view(scene, cb) -> dict:
     info = lay_stations.along_info(cb)
     t = info.get("tightest")
     from ..core import lay_line as _L
-    low_now = bool(t) and t.get("r") is not None and bool(_L.under(float(t["r"]), float(info.get("mbr") or 0.0)))
+    low_now = bool(t) and t.get("r") is not None and bool(_L.under(float(t["r"]),
+                                                                   float(t.get("limit") or info.get("mbr") or 0.0)))
     if t and t.get("r") is not None:
         first = (f"Tightest bend: R {U.show('bend', t['r'])} at {t['label']}"
                  + (f", frame {t['frame']}" if t.get("frame") is not None else ""), low_now)

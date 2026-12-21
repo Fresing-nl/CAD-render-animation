@@ -98,7 +98,9 @@ def stations(scene, item, res: dict) -> list:
         except Exception as exc:                        # noqa: BLE001 - the stations never stop a draw
             print("Fresing Render: the spool's inner turns not read:", exc)
             r = np.full(F, math.inf)
-        out.append(L.Station(spool.label(sp), L.SPOOL, s=0.0, radius=np.asarray(r, float), z=z0, checked=not rule))
+        drum = _sea().min_bend(item, drum=True)      # (task 0768: a wire rope's drum by its own D/d, 18)
+        out.append(L.Station(spool.label(sp), L.SPOOL, s=0.0, radius=np.asarray(r, float), z=z0, checked=not rule,
+                             limit=drum if abs(drum - _sea().min_bend(item)) > 1e-12 else 0.0))
     else:
         out.append(L.Station("Start", L.START, s=0.0, z=z0))
     lifted = np.asarray(res.get("lifted", np.zeros((F, len(wheels)), dtype=bool)), dtype=bool)
@@ -257,7 +259,8 @@ def notes(item, tab: dict, when) -> dict:
         first = min(mine, key=lambda b: (b.radius, b.station))
         x = st[first.station]
         name = L.label(x)[1:-1] if L.label(x).startswith("'") else L.label(x)
-        text = kinds.mbr_words(item, name, first.radius, _paths()._mmu, limit=tab["mbr"])
+        text = kinds.mbr_words(item, name, first.radius, _paths()._mmu, limit=L.limit_of(x, tab["mbr"]),
+                               drum=x.kind == L.SPOOL)
         if x.kind == L.SPOOL or x.kind == L.KINK:      # (kinds.mbr_words quotes the name it is given)
             text = text.replace(f"'{name}'", name, 1)
         main = (text, first.moment)
@@ -304,7 +307,7 @@ def _row(tab: dict, k: int) -> dict:
             x = _at_name(x, x.extra["names"][k] if k < len(x.extra["names"]) else x.name)
         rows.append({"name": x.name, "label": L.label(x), "kind": x.kind, "r": r if math.isfinite(r) else None,
                      "pull": pull, "held": held, "checked": bool(x.checked),
-                     "low": bool(x.checked and x.kind not in L.NOT_BENT and L.under(r, tab["mbr"])),
+                     "low": bool(x.checked and x.kind not in L.NOT_BENT and L.under(r, L.limit_of(x, tab["mbr"]))),
                      "z": float(x.arr("z", F)[k]), "s": float(x.arr("s", F)[k]),
                      "pull_in": _num(x.extra.get("pull_in"), k)})
     now = L.tightest(st, tab["mbr"], ok=np.arange(F) == k) if F else L.Bend(-1, math.inf, 0, False)
@@ -380,8 +383,11 @@ def info_of(tab: dict) -> dict:
         x = st[b.station]
         if "names" in x.extra and b.moment < len(x.extra["names"]):
             x = _at_name(x, x.extra["names"][b.moment])
-        return {"label": L.label(x), "name": x.name, "kind": x.kind,
-                "r": round(float(b.radius), 5) if math.isfinite(b.radius) else None, "frame": frame(b.moment)}
+        out = {"label": L.label(x), "name": x.name, "kind": x.kind,
+               "r": round(float(b.radius), 5) if math.isfinite(b.radius) else None, "frame": frame(b.moment)}
+        if float(x.limit or 0.0) > 0.0:         # (task 0768: a wire rope's drum by its own D/d)
+            out["limit"] = round(float(x.limit), 5)
+        return out
     t = tab["tightest"]
     return {"mbr": round(float(tab["mbr"]), 5), "default": bool(tab.get("default")),
             "tightest": one(t) if t.station >= 0 and math.isfinite(t.radius) else None,

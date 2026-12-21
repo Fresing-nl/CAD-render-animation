@@ -3785,7 +3785,9 @@ class FRCable(bpy.types.PropertyGroup):
         description="The tightest bend the cable may make (its minimum bend radius, MBR), measured to the middle of "
                     "the cable; stored in metres – type it in the field 'Smallest bend', in the unit shown there. You "
                     "get a warning naming the sheave or bend that is tighter. 0 = the default, 10 times the cable's "
-                    "diameter (a usual figure; type the data sheet's), on deck and in the sea alike")
+                    "diameter (a usual figure; type the data sheet's), on deck and in the sea alike. A wire rope is judged "
+                    "by D/d instead – the sheave or drum diameter over the rope's: at least 20 on a sheave, 18 on its "
+                    "drum (ISO 4308-1 / FEM 1.001, group M5, now ISO 16625)")
     still: BoolProperty(
         name="Stays as drawn", default=False, update=_cable_changed,
         description="Off: the cable follows the sheaves and chutes it lies on when they move against each other "

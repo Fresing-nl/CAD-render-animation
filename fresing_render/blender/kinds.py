@@ -348,12 +348,22 @@ def mbr_checked(item, wheels) -> list:
     return [not (rule and float(getattr(c, "wrap_cad", -1.0)) > 1e-6) for c in wheels]
 
 
-def mbr_words(item, wheel_name: str, radius: float, mm, limit: float | None = None) -> str:
+def mbr_words(item, wheel_name: str, radius: float, mm, limit: float | None = None, drum: bool = False) -> str:
     """The warning of a bend tighter than the smallest bend, saying which Ø and which sheave it checked; ``mm`` = a
     length with its unit (task 0536f: the user's Sizes unit). ``limit``
-    (task 0531): a cable into the sea without a typed MBR is checked against 10 x Ø – in metres, said as such."""
+    (task 0531): a cable into the sea without a typed MBR is checked against 10 x Ø – in metres, said as such. Task
+    0768: a wire rope without a typed MBR is checked by its D/d rule – said as D/d (``drum``: its drum, 18)."""
+    from . import paths_sea
     if limit is not None and not float(item.mbr) > 0.0:
         from ..core import offshore_units as U
+        if paths_sea.wire_rope(item):
+            d = float(item.diameter)
+            got = 2.0 * float(radius) / d if d > 0.0 else 0.0
+            need = K.ROPE_DRUM_RATIO if drum else K.ROPE_SHEAVE_RATIO
+            what = "drum" if drum else "sheave"
+            return (f"bends tighter than its smallest bend at '{wheel_name}': {what} D/d {got:.1f} – a wire rope asks "
+                    f"at least D/d {need:.0f} on a {what} ({paths_sea.ROPE_MARK}, {K.ROPE_RULE}: type the data "
+                    "sheet's in Min. bend)")
         from ..core.catenary import MBR_DIAMETERS
         return (f"bends tighter than its smallest bend at '{wheel_name}': {U.show('bend', radius)} – MBR "
                 f"{U.show('bend', limit)} ({MBR_DIAMETERS:.0f} × Ø, from the diameter: type the data sheet's in "
