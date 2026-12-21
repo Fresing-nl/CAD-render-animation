@@ -1,6 +1,6 @@
 # 0778 – Review RV2: the motion checks
 
-**Who:** worker · **Status:** open – waits for 0776 · **Branch:** `task/0778-review-motion-checks`
+**Who:** worker · **Status:** running · **Branch:** `claude/determined-hopper-e15lso`
 **Started by:** lead, 21 Dec 2026 (study 0749's RV2; owner's pick 14: motions first)
 · **Model:** Opus · effort High (geometry over every pose; big models)
 **Area:** new `core/review_checks.py`, `blender/review_motions.py`, their tests. No shared file but a read of the clash

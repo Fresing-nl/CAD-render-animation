@@ -1,6 +1,6 @@
 # 0787 – "Use this set-up on…": copies named by place, each its own ratio
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0787-same-setup-names-and-ratios`
+**Who:** worker · **Status:** running · **Branch:** `task/0787-same-setup-names-and-ratios`
 **Started by:** lead, 21 Dec 2026 (0764's app gap 5, after 0769) · **Model:** Opus · effort Medium
 **Area:** `blender/same_setup.py`, its tests. **Not:** the drums (0768), lead motions (0786).
 **Independent check:** the second AI's review after merge.
