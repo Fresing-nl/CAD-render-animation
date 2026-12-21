@@ -87,7 +87,10 @@ def make_job(root, jid="20261118-120000-abcdef", files=(("sample-house.hpscene",
     for name, src in files:
         shutil.copyfile(src, d / name)
         listed.append({"name": name, "type": "hpscene", "size": os.path.getsize(src)})
-    doc = {"format": "toolbox-job", "version": tb.VERSION, "job": jid, "created": "2026-11-18T12:00:00+01:00", "from": HP,
+    # created a minute ago, not on a fixed day: the inbox's clean-up reads the real time and takes a job 30 days after
+    # it was created – a fixed 18 Nov 2026 made a test fail from 18 Dec on (task 0769)
+    created = (datetime.now().astimezone() - timedelta(minutes=1)).isoformat(timespec="seconds")
+    doc = {"format": "toolbox-job", "version": tb.VERSION, "job": jid, "created": created, "from": HP,
            "to": tb.ME, "action": "bake-house", "files": listed, "return": "import-bake", "title": "A house"}
     doc.update(over)
     (d / "job.json").write_text(json.dumps({k: v for k, v in doc.items() if v is not None}), "utf-8")

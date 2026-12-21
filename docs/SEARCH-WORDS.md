@@ -125,4 +125,3 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | select other, part behind, behind another part, hidden part, part behind another, alt click, select menu, select the part behind | #pick-from-list |
 | without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
-| same set-up, identical winches, identical rollers, the same winch, all the same, set up once, copy joints to the others, repeat set-up | #use-setup-on |

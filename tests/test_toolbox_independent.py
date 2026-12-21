@@ -14,6 +14,7 @@ import os
 import shutil
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -100,7 +101,10 @@ def make_job(root: Path, files=(("sample-house.hpscene", FILES / "sample-house.h
         data = src if isinstance(src, bytes) else Path(src).read_bytes()
         (d / name).write_bytes(data)
         listed.append({"name": name, "type": typ, "size": len(data)})
-    doc = {"format": "toolbox-job", "version": "0.2", "job": jid, "created": "2026-11-18T19:51:00+01:00",
+    # created a minute ago, not on a fixed day: the inbox's clean-up reads the real time and takes a job 30 days
+    # after it was created – a fixed 18 Nov 2026 made two tests fail from 18 Dec on (task 0769)
+    created = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(timespec="seconds")
+    doc = {"format": "toolbox-job", "version": "0.2", "job": jid, "created": created,
            "from": HP, "to": ME, "action": action, "files": listed, "return": "import-bake", "title": "A house"}
     if action != "bake-house":
         doc.pop("return")
