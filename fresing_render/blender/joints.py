@@ -2470,8 +2470,12 @@ def _find_last(scene, name: str):
     return None
 
 
-def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
-    """Re-create joints on a new model revision (stacks in the right order). Returns warnings."""
+def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> list[str]:
+    """Re-create joints on a new model revision (stacks in the right order). Returns warnings.
+
+    ``objs`` (task 0769, Use this set-up on…): the parts the new joints sit on and move, when the rest of the project
+    stays as it is – the batch then poses only their chains (``_batch(objs=)``) and only the new joints' couplings are
+    written again. None: the whole model, as a model update needs."""
     warnings = []
     values: dict[str, float] = {}
     built: list[str] = []
@@ -2494,7 +2498,7 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
             out += stack_objs(r, seen)
         return out
 
-    with _batch(scene):                             # one CAD pose for all of them (task 0052)
+    with _batch(scene, objs):                       # one CAD pose for all of them (task 0052)
         for sp in _stack_order(specs):
             objs = present(sp)
             missing = len(sp["members"]) - len(objs)
@@ -2578,7 +2582,7 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
         if jj is not None:
             set_value(jj, v, use_limits=not jj.follows)
     # every coupling driver again: also those of other models whose leader was just rebuilt
-    warnings += refresh_couplings(scene)
+    warnings += refresh_couplings(scene, names=None if objs is None else [sp["name"] for sp in specs])
     return warnings
 
 

@@ -3628,6 +3628,22 @@
    "code": "3ffa06cec33ede1a"
   },
   {
+   "id": "place.use_setup_on",
+   "title": "Use this set-up on…: one winch and one roller set up by hand, the others get the same",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the cable, one Ctrl+Z takes it away",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "place_use_setup_on",
+   "code": "747daecafd7f2122"
+  },
+  {
    "id": "place.from_project",
    "title": "Add model from project: the winch with its wire rope and drum brought from another project",
    "since": "0.2.382",
@@ -3998,7 +4014,7 @@
   {
    "id": "app.lesson_winch_film",
    "title": "Lessons Winch and A short film, and the practice path that ticks them",
-   "since": "next",
+   "since": "0.2.599",
    "modes": [
     "full"
    ],
@@ -6135,6 +6151,7 @@
   "PAINTED",
   "PATHS",
   "Q",
+  "SAME_PARTS",
   "SEA_CABLE",
   "SEQUENCE",
   "SEQUENCE_FRAME",
@@ -6404,6 +6421,7 @@
   "place_move",
   "place_paste_across",
   "place_remove",
+  "place_use_setup_on",
   "project_in_use_save",
   "project_newer",
   "project_read_only",
@@ -6730,6 +6748,7 @@
    "place.move",
    "place.copy",
    "place.copy_cable",
+   "place.use_setup_on",
    "place.from_project",
    "place.paste_across",
    "place.remove",
@@ -7204,6 +7223,7 @@
     "place.move",
     "place.copy",
     "place.copy_cable",
+    "place.use_setup_on",
     "place.from_project",
     "place.paste_across",
     "place.remove",
@@ -7770,6 +7790,7 @@
    "place.move",
    "place.copy",
    "place.copy_cable",
+   "place.use_setup_on",
    "place.from_project",
    "place.paste_across",
    "place.remove",

@@ -50,10 +50,11 @@ ON_PART = ("Find in", "Zoom to it",
            "Unlock so it can move",                              # "Lock in place" once unlocked (task 0307)
            "Move / turn…",                                        # task 0292
            "Copy", "Paste here",                                  # task 0293 (Paste here once something was copied)
+           "Use this set-up on…",                                 # task 0769 (on a sub-assembly or part, not a model)
            "Remove…")                                             # task 0292
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
 CLIENT_DROPS = ("Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
-                "Remove…", "Copy", "Paste here", "Paste")
+                "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…")
 
 
 def _quiet() -> bool:
@@ -238,6 +239,8 @@ def _draw(self, context):
             op = layout.operator("fresing.paste", text="Paste here", icon="PASTEDOWN")
             op.here, op.point = True, HIT["point"]
     layout.operator_context = "INVOKE_DEFAULT"
+    if _shows(sc, "structure.use_setup_on") and build.logical_parent(ob) is not None:     # task 0769
+        layout.operator("fresing.use_setup_on", text="Use this set-up on…", icon="LINKED").source = ob.name
     if _shows(sc, "structure.split_bodies"):     # task 0760: a part of several bodies, and the way back
         from . import bodies
         part = ref(1, HIT["part"]) if HIT["part"] else ob

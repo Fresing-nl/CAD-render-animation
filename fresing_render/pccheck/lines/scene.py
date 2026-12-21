@@ -2753,3 +2753,46 @@ def screens_ready_line(ctx):
     ctx.picture(out, "screens_ready", "The ready-made HMI and 2 x 2 video wall at frame 26 (processor, 480 px)",
                 model_check=False)
     return said
+
+
+@line("place.use_setup_on", "Use this set-up on…: one winch and one roller set up by hand, the others get the same",
+      "next",
+      what="The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum "
+           "and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits "
+           "on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the "
+           "cable, one Ctrl+Z takes it away", order=2005)
+def place_use_setup_on(ctx):
+    from mathutils import Vector
+
+    from ...blender import joints, same_setup
+    from ..checks import SAME_PARTS
+    scene = ctx.fresh(SAME_PARTS)
+    st = same_setup.set_up_test_model(scene)
+    f = same_setup.find(scene, st["winch"])
+    ctx.metric("find the same winches", f["seconds"], "s")
+    _check([d["label"] for d in f["same"]] == ["WINCH 2", "WINCH 3", "WINCH 4"],
+           f"the same winches found: {[d['label'] for d in f['same']]}")
+    _check([n for n, _w in f["not_same"]] == ["WINCH 5"], f"not the same: {f['not_same']}")
+    r = same_setup.apply(scene, st["winch"], [d["name"] for d in f["same"]])
+    fr = same_setup.find(scene, st["roller"])
+    rr = same_setup.apply(scene, st["roller"], [d["name"] for d in fr["same"]])
+    _check(r["joints"] == 6 and rr["joints"] == 5, f"joints put on: {r['joints']} on winches, {rr['joints']} on rollers")
+    _update()
+    far = []
+    for d in f["same"]:
+        top = scene.objects[d["name"]]
+        j = joints.find(scene, f"Drum ({d['label']})")
+        want = top.matrix_world.translation.copy()
+        want.z = 0.6
+        if (j.frame.matrix_world.translation - want).length > 1e-4:
+            far.append(d["label"])
+    _check(not far, f"the drum joint is not on the drum of {', '.join(far)}")
+    cable = joints.find(scene, st["cable"])
+    spin = []
+    for k in range(1, 7):
+        j = joints.find(scene, st["roller_joint"] if k == 1 else f"Roller (ROLLER {k})")
+        spin.append((j.frame.matrix_world.to_3x3() @ Vector((0, 0, 1))) * j.couple_ratio)
+        _check(j.follows == cable.name, f"{j.name} does not turn with the deck cable")
+    _check(all((v - spin[0]).length < 1e-3 for v in spin), "a roller turns the other way round with the cable")
+    return f"3 winches and 5 rollers set up from one each ({f['seconds'] * 1000:.0f} ms to find them)"
+

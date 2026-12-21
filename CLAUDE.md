@@ -838,6 +838,12 @@ fresing_render/            the Blender extension (Python package)
                            ``carry_over`` moves painted faces, decals and labels to the body they sit on (or back),
                            ``losses`` = what cannot come along, named in the window before OK; test model
                            test_bodies_a/_b.step from tools/make_test_bodies.py
+    same_setup.py          task 0769: Use this set-up on… – ``find`` = the sub-assemblies the same as one (shapes by mesh
+                           points / faces / size to 0.1 mm, places by the CAD matrices; the odd one named), ``apply`` =
+                           the source's joints, cylinders, mechanisms, way covers, hoses, cables + drums onto each, placed
+                           by T = target @ source⁻¹ (a follower of a joint outside keeps its leader, its ratio's sign
+                           turned when its axis points back); the window ``fresing.use_setup_on`` in ops_copy.py;
+                           test model test_same_parts.step from tools/make_test_same_parts.py (``set_up_test_model``)
     sequence.py            Assembly sequence step (task 0100): the parts of a subassembly (hoses, chain links left
                            out; parts a joint puts on another part ride along), their places at the step's start
                            (``_WorldAt`` sets the earlier steps' joints and moves for a moment), keys as Go to pose writes

@@ -84,6 +84,8 @@ def register():
         bpy.app.handlers.save_pre.append(_before_save)
     from . import clip_file
     clip_file.register()                    # task 0708: a waiting Copy is written when another project opens
+    from . import ops_copy                  # task 0769: the rows of "Use this set-up on…" (never saved)
+    bpy.types.WindowManager.fresing_same = bpy.props.CollectionProperty(type=ops_copy.FRSameRow)
 
 
 def unregister():
@@ -93,6 +95,8 @@ def unregister():
         bpy.app.handlers.save_pre.remove(_before_save)
     from . import clip_file
     clip_file.unregister()
+    if hasattr(bpy.types.WindowManager, "fresing_same"):
+        del bpy.types.WindowManager.fresing_same
 
 
 def _name(ob) -> str:
@@ -165,15 +169,19 @@ def _inside(ob, names) -> bool:
     return ob is not None and ob.name in names
 
 
-def _select(scene, objs_in, names, out: dict) -> None:
-    """Which items of the set-up come along (their names / indices in ``out``) and the lines of what is left out."""
+def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
+    """Which items of the set-up come along (their names / indices in ``out``) and the lines of what is left out.
+    ``onto`` (task 0769, "Use this set-up on…"): the set-up goes onto identical parts of the same project – a coupling
+    to a joint outside them stays (they turn with the same cable or drive)."""
     from . import cylinders, linkages
     s = scene.fresing
     left = out["left"]
     uids_in = {_uid(o) for o in objs_in if _uid(o)}
     remade = {it.name for it in s.cables if _cable_stays(it, uids_in) is None}       # (task 0374: read again)
     remade_j = {it.joint for it in s.cables if it.name in remade and it.joint}
-    # joints: every moving part in the copy; a joint made by a cable or track belongs to it (not copied with it)
+    # joints: every moving part in the copy; a joint made by a track belongs to it (not copied with it). A cable's
+    # roller or sheave joint comes along as a joint of its own (task 0769, 0757 gap 5) – unless the cable is read
+    # again on the copy, which makes its own
     j_in = []
     for j in s.joints:
         if not joints.is_valid(j):
@@ -183,10 +191,11 @@ def _select(scene, objs_in, names, out: dict) -> None:
             continue
         inside = [m for m in mem if m.name in names]
         if len(inside) == len(mem):
-            if j.motion is not None and (j.motion.get("fr_cable") or j.motion.get("fr_track")):
-                if j.motion.get("fr_cable") not in remade:          # (a cable read again makes its own)
-                    left.append(f"Joint '{j.name}' belongs to a cable or track, which is not copied")
+            if j.motion is not None and j.motion.get("fr_track"):
+                left.append(f"Joint '{j.name}' belongs to a track, which is not copied")
                 continue
+            if j.motion is not None and j.motion.get("fr_cable") and j.motion.get("fr_cable") in remade:
+                continue                                            # (a cable read again makes its own)
             j_in.append(j.name)
         elif inside:
             left.append(f"Joint '{j.name}' also moves parts outside the copy: not copied (the copied "
@@ -204,7 +213,8 @@ def _select(scene, objs_in, names, out: dict) -> None:
     out["_joints"] = [j.name for j in s.joints if j.name in j_in]          # in the list's order
     for name in out["_joints"]:
         j = joints.find(scene, name)
-        if j.follows and j.follows not in j_in and j.follows not in remade_j:   # (a cable read again couples it)
+        # (a cable read again couples it; "onto" keeps the coupling to the same leader)
+        if j.follows and j.follows not in j_in and j.follows not in remade_j and not onto:
             left.append(f"Joint '{name}' follows '{j.follows}', which is not in the copy: its copy moves by itself")
     # cylinders: barrel, rod, stages and both pins' parts in the copy
     cyl = []
@@ -504,7 +514,11 @@ def place_file() -> str:
 
 
 def _free_name(one, base: str, taken) -> str:
-    """A copy's name: "<base> (2)" … – or, brought from another project (task 0523), ``base`` itself when it is free."""
+    """A copy's name: "<base> (2)" … – or, brought from another project (task 0523), ``base`` itself when it is free;
+    ``one["_rename"](base, taken)`` when the caller names them itself (task 0769: "Drum (WINCH 2)")."""
+    rename = one.get("_rename")
+    if rename is not None:
+        return rename(base, taken)
     return base if one.get("_fresh") and base and base not in taken else next_name(base, taken)
 
 
@@ -900,7 +914,7 @@ def _covers(scene, one, names_j, copies, uids, from_scene=None) -> list:
     return []
 
 
-def _flex(scene, one, copies, uids, by_uid, from_scene=None, build_now: bool = True) -> list:
+def _flex(scene, one, copies, uids, by_uid, from_scene=None, build_now: bool = True, strip: bool = True) -> list:
     """Hoses and drag chains: a copy of the item on the copied parts. The parts' shapes and the ends' places in their
     parts are the original's (shared meshes), so what was read stays true: only the parts change; the shapes are
     worked out again (``build_now`` False: by the caller, once for every copy – task 0551c). A copied part whose hose
@@ -929,7 +943,7 @@ def _flex(scene, one, copies, uids, by_uid, from_scene=None, build_now: bool = T
             if r.obj is not None and r.obj.name in copies:
                 r.obj = copies[r.obj.name]
         keep.update(o.name for o in flex.parts_of(scene, dst))
-    for c in copies.values():
+    for c in (copies.values() if strip else ()):      # (task 0769: parts already there keep what they have)
         if c.name not in keep and any(k in c for k in _FLEX_TAGS):
             flex._strip(c)
     if one["_flex"] and build_now:
