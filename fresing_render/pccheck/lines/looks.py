@@ -903,3 +903,24 @@ def weather_heat(ctx):
     ng = scene.compositing_node_group
     _check(ng is not None and ng.name == weather_sky.FOG_GROUP, "no heat shimmer over the picture")
     return f"rendered in {info['seconds']} s"
+
+
+@line("looks.words", "Looks from words: the parts get the looks typed", "next",
+      what="On the test crane the words 'frame RAL 5010, cylinders chrome, gratings galvanised' are read: boom and "
+           "pedestal turn blue, the cylinder chrome, and 'gratings' is listed as not understood (the crane has none)",
+      order=2610)
+def looks_words(ctx):
+    from ...blender import build, ops_looks_words
+
+    scene = ctx.fresh(CRANE_A)
+    res = ops_looks_words.apply_words(scene, "frame RAL 5010, cylinders chrome, gratings galvanised")
+    looks = {}
+    for ob in build.iter_parts(scene):
+        g = scene.fresing.groups.get(ob.get(build.PROP_GROUP, ""))
+        if g is not None:
+            looks[ob.get(build.PROP_NAME, ob.name)] = (g.material, g.color)
+    _check(looks.get("BOOM") == ("paint_satin", "RAL 5010"), f"the boom is {looks.get('BOOM')}")
+    _check(looks.get("HYDRAULIC CYLINDER.ROD", ("", ""))[0] == "chrome",
+           f"the rod is {looks.get('HYDRAULIC CYLINDER.ROD')}")
+    _check(any("gratings" in p for p in res["problems"]), "the missing gratings are not listed")
+    return f"{res['parts']} parts got their look"

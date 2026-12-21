@@ -107,6 +107,27 @@ material and colour.
 - **Sort parts into groups** sorts everything again with the rules. Parts you put in a group yourself
   stay there.
 
+<a id="looks-words"></a>
+### Describe the looks
+
+Type which part gets which look in the line **Describe the looks** of 3 Looks, for example
+`frame RAL 5010, cylinders chrome, guards RAL 1023, gratings galvanised`, and press Enter. English, Dutch and German
+work; a customer's words can be pasted in. No AI reads them and nothing leaves the PC.
+
+- **Looks**: a RAL code or the RAL name of a colour ("traffic yellow"), a colour word (yellow, anthracite, gelb …), a
+  material (galvanised, stainless, chrome, aluminium, anodised, rubber, powder coated, gloss, matt …).
+- **Parts**: a part word (frame, boom, cylinder, rods, guard, cover, grating, handrail, hose, pipe, motor, wheel,
+  bolts …), any word that is in a part's or sub-assembly's name, "blue parts" (the parts the CAD file painted blue) or
+  "everything".
+- Put a **comma** between two looks. The list under the line shows what each piece would paint and how many parts;
+  **Apply these looks** does it (Ctrl+Z takes it back).
+- **Not understood** lists what was not used: an unknown word, a part that does not exist, "not" or "except", two looks
+  in one piece. Read it before you press Apply.
+- A colour for "cylinders" leaves the piston rods chrome; write "rods …" to change them. Bolts and nuts change only
+  when you write "bolts".
+- The button with the arrow puts your **last words** back. The same line is in the import settings window: its words are
+  used after the CAD paint, on that import.
+
 <a id="own-material"></a>
 **Your own material stays** (a material you made yourself in Blender): a part that has one is left alone by
 **Sort parts into groups**, by a new look of its group and by **Use the new Fresing looks**. Sort parts says so

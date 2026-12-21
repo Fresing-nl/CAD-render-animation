@@ -161,3 +161,29 @@ stop("group_parts", LOOK, "looks", "A paint group shows its parts",
      where="3 Looks > a group (Settings > Colours > Show a row's parts: Paint & look groups)",
      check=_check_group_parts, setup=_set_up_group_parts, shot="Ready-made materials and Wear", since="0.2.416",
      order=40)
+
+
+LOOK_WORDS = "frame RAL 5010, cylinders chrome"
+
+
+def _set_up_look_words(scene):
+    """Task 0785: the words typed in the line of 3 Looks; the list shows, nothing changes until Apply."""
+    import bpy
+    wm = bpy.context.window_manager
+    wm.fresing_look_words = LOOK_WORDS
+
+
+def _check_look_words(scene):
+    from .. import ops_looks_words as W
+    W.preview(scene, LOOK_WORDS)
+    lines = W.STATE.get("lines") or []
+    _check(len(lines) == 2, f"{len(lines)} lines for the words, 2 expected: {W.STATE.get('problems')}")
+    return f"{len(lines)} looks listed"
+
+
+stop("look_words", LOOK, "looks", "Describe the looks",
+     "3 Looks, the line 'Describe the looks' holds 'frame RAL 5010, cylinders chrome'. Below it a list: 'frame – 2 "
+     "parts – RAL 5010 Gentian blue' (boom and pedestal) and 'cylinders – 2 parts – Chrome', then the button Apply these "
+     "looks. Press it: boom and pedestal turn blue, the cylinder chrome; Ctrl+Z takes it back.",
+     where="3 Looks > Describe the looks", check=_check_look_words, setup=_set_up_look_words,
+     shot="Ready-made materials and Wear", since="next", order=50)
