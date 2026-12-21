@@ -1,6 +1,6 @@
 # 0773 – A test tour stop shows only the model it is about
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0773-stop-shows-its-model`
+**Who:** worker · **Status:** running · **Branch:** `claude/confident-ritchie-sqm1ri`
 **Started by:** lead, 21 Dec 2026 (owner 11:18, screenshot of stop 77 "A drawn cable route": the gantry with its hoses
 and chain, the A-frame with the wire and the third model all show, "when only 1 should be") · **Model:** Opus · effort Medium
 **Area:** `blender/tour.py` (`Stop`, `stop(...)`, `apply` – Go, Next, Back, the automatic run), the stops of the sets that
