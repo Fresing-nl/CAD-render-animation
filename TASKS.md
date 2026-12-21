@@ -711,7 +711,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0789 | **Study: a render server** (owner 21 Dec) – press Render on the work PC, the server renders, the frames come back; also from another place; findings only, prototype on its branch | worker | Opus · High | running (claude/friendly-euler-1lknrc) | tasks/0789-study-render-server.md |
 | 0790 | **Updates from any address** – release files that work from a folder or our own server; the release check without public access | worker | Opus · High | running (claude/compassionate-planck-mj8214) | tasks/0790-updates-from-any-address.md |
 | 0791 | **Tests that fail at random** – five seen 16 – 21 Dec, the ToolBox status file among them (could be a fault in the app) | worker | Opus · Medium | open – can start | tasks/0791-tests-that-fail-at-random.md |
-| 0792 | **The merge train settles the lists every task writes again** – 7 of 10 finished branches clash in the tour dump; the job limit as a rule | worker | Opus · High | open – can start; lands after the claim queue of 21 Dec is empty | tasks/0792-train-settles-written-again-lists.md |
+| 0792 | **The merge train settles the lists every task writes again** – 7 of 10 finished branches clash in the tour dump; the job limit as a rule | worker | Opus · High | running (claude/relaxed-davinci-3asqzo) | tasks/0792-train-settles-written-again-lists.md |
 
 ## Done
 
