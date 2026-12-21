@@ -48,7 +48,7 @@
    ],
    "build": "build_welds",
    "added": "0.2.231",
-   "changed": "0.2.370"
+   "changed": "0.2.604"
   },
   {
    "id": "marine",
@@ -190,7 +190,7 @@
    ],
    "build": "build_flex_drawn",
    "added": "0.2.180",
-   "changed": "0.2.370"
+   "changed": "0.2.604"
   },
   {
    "id": "spool",
@@ -311,7 +311,7 @@
    ],
    "build": "build_winch",
    "added": "0.2.599",
-   "changed": ""
+   "changed": "0.2.604"
   },
   {
    "id": "tracks",
@@ -332,7 +332,7 @@
    ],
    "build": "build_copies",
    "added": "0.2.47",
-   "changed": "0.2.382"
+   "changed": "0.2.604"
   },
   {
    "id": "update",
@@ -560,7 +560,7 @@
    ],
    "build": "build_maker",
    "added": "0.2.458",
-   "changed": "0.2.529"
+   "changed": "0.2.604"
   },
   {
    "id": "maker_doors",
@@ -570,7 +570,7 @@
    ],
    "build": "build_maker_doors",
    "added": "0.2.499",
-   "changed": "0.2.499"
+   "changed": "0.2.604"
   },
   {
    "id": "outdoor",
@@ -640,7 +640,7 @@
    ],
    "build": "build_import",
    "added": "0.2.218",
-   "changed": "0.2.382"
+   "changed": "0.2.604"
   },
   {
    "id": "painted",
@@ -680,7 +680,7 @@
    ],
    "build": "build_lifting",
    "added": "0.2.156",
-   "changed": "0.2.548"
+   "changed": "0.2.604"
   },
   {
    "id": "crane_setup",
@@ -700,7 +700,7 @@
    ],
    "build": "build_lifting_make",
    "added": "0.2.159",
-   "changed": "0.2.369"
+   "changed": "0.2.604"
   },
   {
    "id": "lifting_wrap",
@@ -710,7 +710,7 @@
    ],
    "build": "build_lifting_wrap",
    "added": "0.2.500",
-   "changed": "0.2.590"
+   "changed": "0.2.604"
   },
   {
    "id": "lifting_wrap_spreader",
@@ -720,7 +720,7 @@
    ],
    "build": "build_lifting_wrap_spreader",
    "added": "0.2.590",
-   "changed": "0.2.590"
+   "changed": "0.2.604"
   },
   {
    "id": "multi_lift",
@@ -728,7 +728,7 @@
    "models": [],
    "build": "build_multi_lift",
    "added": "0.2.575",
-   "changed": ""
+   "changed": "0.2.610"
   },
   {
    "id": "multi_window",
@@ -738,7 +738,7 @@
    ],
    "build": "build_multi_window",
    "added": "0.2.591",
-   "changed": ""
+   "changed": "0.2.604"
   },
   {
    "id": "place",
@@ -758,7 +758,7 @@
    ],
    "build": "build_copy",
    "added": "0.2.227",
-   "changed": "0.2.227"
+   "changed": "0.2.604"
   },
   {
    "id": "from_project",
@@ -768,7 +768,7 @@
    ],
    "build": "build_from_project",
    "added": "0.2.382",
-   "changed": "0.2.382"
+   "changed": "0.2.604"
   },
   {
    "id": "paste_across",
@@ -778,7 +778,7 @@
    ],
    "build": "build_paste_across",
    "added": "0.2.391",
-   "changed": "0.2.391"
+   "changed": "0.2.604"
   },
   {
    "id": "workshop_crane",
@@ -788,7 +788,7 @@
    ],
    "build": "build_workshop_crane",
    "added": "0.2.465",
-   "changed": "0.2.465"
+   "changed": "0.2.604"
   },
   {
    "id": "basics",
@@ -2403,7 +2403,7 @@
    "see": "A hydraulic hose that was drawn with four clicks – the valve block's fitting, two clips on the base, the arm's fitting. The arm goes up and down: the hose bends along, stays in its two clips on the base and on both fittings, and keeps its length.",
    "where": "4 Motion > Hoses and drag chains > Draw hose",
    "since": "0.2.180",
-   "changed": "next",
+   "changed": "0.2.604",
    "shot": "",
    "animation": "Drawn hose, chain and cable",
    "at": 0.0,
@@ -2424,7 +2424,7 @@
    "see": "The gantry's X chain was drawn with two clicks on its brackets; the app draws its links. X travels out and back: the chain rolls over its bend, link by link, and its moving end stays on its bracket.",
    "where": "4 Motion > Hoses and drag chains > Draw drag chain",
    "since": "0.2.180",
-   "changed": "next",
+   "changed": "0.2.604",
    "shot": "",
    "animation": "Drawn hose, chain and cable",
    "at": 0.5,
@@ -2445,7 +2445,7 @@
    "see": "The A-frame on its base: its wire rope was drawn by clicking the drum, the two sheaves and the chute. It runs at 10 m/min: the drum, the sheaves and the V rollers turn with it, and it stays in its grooves while the A-frame leans.",
    "where": "4 Motion > Cables and paths > Draw cable route",
    "since": "0.2.180",
-   "changed": "next",
+   "changed": "0.2.604",
    "shot": "",
    "animation": "Drawn hose, chain and cable",
    "at": 0.6,
@@ -2487,7 +2487,7 @@
    "see": "Behind the arm on the base, six drawn arches in three rows, one per kind: a black hydraulic hose with a white printed line, a steel-braided hose (a woven steel look), a blue pneumatic tube, a black spiral sleeve over a hose, a grey machine cable and a black power cable. The hydraulic hose has a red ID band near each end. (The drawn rope of the stop 'A drawn cable route' is a galvanised 16 mm wire rope, duller than bright steel.)",
    "where": "4 Motion > Hoses and drag chains > Kind · Colour · Size · ID band",
    "since": "0.2.182",
-   "changed": "next",
+   "changed": "0.2.604",
    "shot": "Tour: drawn hose, chain and cable",
    "animation": "",
    "at": 0.0,
@@ -2508,7 +2508,7 @@
    "see": "The drawn chain on the gantry is a closed chain now: lids top and bottom, a closed tube. Its Type can be open, closed, half-open (a lid on the outside of the bend) or steel; each rolls with X as before. Open, half-open and steel show a row of dark cables inside (Cables inside).",
    "where": "4 Motion > Hoses and drag chains > Type",
    "since": "0.2.182",
-   "changed": "next",
+   "changed": "0.2.604",
    "shot": "",
    "animation": "Drawn hose, chain and cable",
    "at": 0.5,
@@ -3116,10 +3116,10 @@
    "group": "Motion",
    "set": "multi_lift",
    "title": "Multi-crane lift on the 3D page",
-   "see": "Two AT-100s lift a 12 t beam together (8 Lifting plan > Multi-crane lift, 'Beam in tandem', proposed); the top bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); the beam, the head and block sheaves and the drums are on the page; the page holds each crane's share of the load for the bars (6.0 t each with the beam level).",
+   "see": "Two AT-100s lift a 12 t beam together (8 Lifting plan > Multi-crane lift, 'Beam in tandem', proposed); the top bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); the beam, the head and block sheaves, the drums and both hoist ropes in their falls are on the page – the falls get shorter as the hooks go up; under it each crane's share of the load (a bar: 6.0 t · 50 % each with the beam level), its use and its rope angle.",
    "where": "5 Scene & Render > Web 3D model",
    "since": "0.2.575",
-   "changed": "",
+   "changed": "next",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -6159,7 +6159,7 @@
   "welds": {
    "fp": "b4eab37edcdd99a7",
    "added": "0.2.231",
-   "changed": "0.2.370",
+   "changed": "0.2.604",
    "models": [
     "test_weldment.step"
    ],
@@ -6473,7 +6473,7 @@
   "flex_drawn": {
    "fp": "d9e97234cf90c1af",
    "added": "0.2.180",
-   "changed": "0.2.370",
+   "changed": "0.2.604",
    "models": [
     "test_flex_chains_a.step",
     "test_flex_hoses_a.step",
@@ -6502,17 +6502,17 @@
     "drawn_hose": {
      "fp": "937e7369371f3e97",
      "since": "0.2.180",
-     "changed": "next"
+     "changed": "0.2.604"
     },
     "drawn_chain": {
      "fp": "c8367ea596f501c8",
      "since": "0.2.180",
-     "changed": "next"
+     "changed": "0.2.604"
     },
     "drawn_cable": {
      "fp": "45df5a766e7c5dcf",
      "since": "0.2.180",
-     "changed": "next"
+     "changed": "0.2.604"
     },
     "drawn_replace": {
      "fp": "f9961ae6aaa63f0e",
@@ -6522,12 +6522,12 @@
     "flex_kinds": {
      "fp": "621586329b67434c",
      "since": "0.2.182",
-     "changed": "next"
+     "changed": "0.2.604"
     },
     "chain_types": {
      "fp": "86cfc0bb54a325e5",
      "since": "0.2.182",
-     "changed": "next"
+     "changed": "0.2.604"
     }
    }
   },
@@ -6765,7 +6765,7 @@
   "winch": {
    "fp": "b96f92f24fb602a1",
    "added": "0.2.599",
-   "changed": "",
+   "changed": "0.2.604",
    "models": [
     "test_paths_a.step",
     "test_swivel.step"
@@ -6811,7 +6811,7 @@
   "copies": {
    "fp": "4fb4a2d6dfe53bde",
    "added": "0.2.47",
-   "changed": "0.2.382",
+   "changed": "0.2.604",
    "models": [
     "test_crane_a.step"
    ],
@@ -7351,7 +7351,7 @@
   "maker": {
    "fp": "50f0f86fd9c8aed0",
    "added": "0.2.458",
-   "changed": "0.2.529",
+   "changed": "0.2.604",
    "models": [
     "test_mill.step"
    ],
@@ -7389,7 +7389,7 @@
   "maker_doors": {
    "fp": "b9fc29895d7d6ca1",
    "added": "0.2.499",
-   "changed": "0.2.499",
+   "changed": "0.2.604",
    "models": [
     "test_mill.step"
    ],
@@ -7638,7 +7638,7 @@
   "import": {
    "fp": "400240981e9dc91c",
    "added": "0.2.218",
-   "changed": "0.2.382",
+   "changed": "0.2.604",
    "models": [
     "test_crane_a.step"
    ],
@@ -7717,7 +7717,7 @@
   "lifting": {
    "fp": "ae8d4aa10762ad96",
    "added": "0.2.156",
-   "changed": "0.2.548",
+   "changed": "0.2.604",
    "models": [
     "test_loads.step"
    ],
@@ -7826,7 +7826,7 @@
   "lifting_make": {
    "fp": "d0500ea242ad3db7",
    "added": "0.2.159",
-   "changed": "0.2.369",
+   "changed": "0.2.604",
    "models": [
     "test_loads.step"
    ],
@@ -7844,7 +7844,7 @@
   "lifting_wrap": {
    "fp": "719143ff752144ad",
    "added": "0.2.500",
-   "changed": "0.2.590",
+   "changed": "0.2.604",
    "models": [
     "test_wrap.step"
    ],
@@ -7863,7 +7863,7 @@
   "lifting_wrap_spreader": {
    "fp": "bd75b354bfddb928",
    "added": "0.2.590",
-   "changed": "0.2.590",
+   "changed": "0.2.604",
    "models": [
     "test_wrap.step"
    ],
@@ -7880,9 +7880,9 @@
    }
   },
   "multi_lift": {
-   "fp": "1a62af9bde8f5b6e",
+   "fp": "d88fa440581d74a0",
    "added": "0.2.575",
-   "changed": "",
+   "changed": "0.2.610",
    "models": [],
    "helpers": [
     "_check_multi_lift_page",
@@ -7891,16 +7891,16 @@
    ],
    "stops": {
     "multi_lift_page": {
-     "fp": "f81b5c7cb450f5a2",
+     "fp": "94141e5fad2219be",
      "since": "0.2.575",
-     "changed": ""
+     "changed": "next"
     }
    }
   },
   "multi_window": {
    "fp": "8ade7569946cb014",
    "added": "0.2.591",
-   "changed": "",
+   "changed": "0.2.604",
    "models": [
     "test_loads.step"
    ],
@@ -7943,7 +7943,7 @@
   "copy": {
    "fp": "99c346c30251cd10",
    "added": "0.2.227",
-   "changed": "0.2.227",
+   "changed": "0.2.604",
    "models": [
     "test_crane_a.step"
    ],
@@ -7962,7 +7962,7 @@
   "from_project": {
    "fp": "3e51a693b884efee",
    "added": "0.2.382",
-   "changed": "0.2.382",
+   "changed": "0.2.604",
    "models": [
     "test_paths_a.step"
    ],
@@ -7980,7 +7980,7 @@
   "paste_across": {
    "fp": "921d35e2dddf181e",
    "added": "0.2.391",
-   "changed": "0.2.391",
+   "changed": "0.2.604",
    "models": [
     "test_paths_a.step"
    ],
@@ -7999,7 +7999,7 @@
   "workshop_crane": {
    "fp": "28d6d11fdc770d7d",
    "added": "0.2.465",
-   "changed": "0.2.465",
+   "changed": "0.2.604",
    "models": [
     "test_mill.step"
    ],

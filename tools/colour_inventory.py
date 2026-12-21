@@ -385,6 +385,7 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),
     ("fresing_render/core/cad_materials.py", "CAD material colours"),
     ("fresing_render/core/colour_words.py", "colour words -> hex for sorting rules"),
+    ("fresing_render/core/helper_tools.py", "an example hex colour in the helper's set_look description (task 0774)"),
     ("fresing_render/core/import_options.py", "CAD metal colours (Inventor / Fusion) for the importer"),
     ("fresing_render/core/material_files.py", "material file defaults"),
     ("fresing_render/core/part_types_data.py", "part-library default colours"),
