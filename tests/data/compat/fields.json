@@ -17338,6 +17338,18 @@
    ],
    "kind": "derived"
   },
+  "fr_tour_hide": {
+   "files": [
+    "blender/tour.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tour_model": {
+   "files": [
+    "blender/tour.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tour_own": {
    "files": [
     "blender/tour.py"

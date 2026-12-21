@@ -42,3 +42,45 @@ and its chain as well.
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**What changed**
+- `tour.py`: `stop(..., models=…)` – the model root(s) a stop is about, by the name the set's build gives
+  (`name_models(hoses=…)` → `fr_tour_model` on the root), the root's STEP name or its object name; `models=ALL` = a stop
+  about every model. `apply` (Go, Next, the automatic run) first shows again what the last stop hid, then hides the set's
+  other models with the eye only (`hide_set`, marked `fr_tour_hide`; never deleted, `hide_render` and the project's own
+  hides untouched). What belongs to a model: its CAD tree, every object below it (joint empties, decals, a spool's rope)
+  and the drawn hoses / chains / ropes, which are top-level objects – they go with the part their ends sit on
+  (`_drawn_anchors`). A save shows them for the save and hides them again after it (`save_pre` / `save_post`, registered
+  persistent in `ops_tour.py`), so no saved file keeps a model hidden; opening another project drops the marks with it.
+- `show_in_ui`: Go also puts the 3D view's own eye on the stop's model (`context_menu.frame`), then looks through the
+  camera as before – orbiting out of the camera view stays on the model.
+- `pccheck/tour.py`: the automatic run's still / clip / own pictures are rendered inside `render_without_hidden` (the
+  hidden models' `hide_render` on for the picture, put back after it).
+- Stops: `flex_drawn` – drawn_hose, flex_kinds → hoses; drawn_chain, chain_types → the gantry; drawn_cable → the A-frame
+  (their "see" texts no longer say Front / Left / Right; flex_kinds no longer describes the rope, which is not in its
+  view; those five `changed="next"`); drawn_replace = ALL ("Replaced CAD parts are hidden" is about all three).
+  `welds` – welds and workspace_welding → TEST.WELDMENT, welds_cad → TEST.WELDMENT.CAD (their saved scenes already hid
+  the other one; nothing visible changes).
+- **Sets with several models found by building all 79 sets** (more than the brief's four): welds 2, flex_drawn 3, winch 2,
+  copies 2, copy 2, import 2, from_project 2, paste_across 2, maker 2 and maker_doors 2 (the mill + "Workshop doors"),
+  workshop_crane 2 (mill + overhead crane), lifting / lifting_make / lifting_wrap / lifting_wrap_spreader 2 (load + crane),
+  multi_lift 2, multi_window 3. **Kept on ALL** (25 stops), because each is about the models together: two copies or a
+  copy beside its original (copies, copy, import ×2, from_project, paste_across), the winch with the davit (one film of
+  both), the mill in its workshop / doors / under its crane (maker ×4, maker_doors, workshop_crane), every lifting stop (a
+  crane lifting its load, ×14 incl. multi-crane), drawn_replace.
+- `test_tour.py`: every stop's Go test now also checks that in a project of several models the stop names its model(s)
+  or ALL, the others' meshes (drawn tubes included) do not show and its own does; a new test goes 77 → 76 → 78 on
+  flex_drawn (hidden / back / all shown), `render_without_hidden` puts `hide_render` back, and a saved copy opens with
+  nothing hidden. `tests/data/tour_dump_0585d3.json` rewritten (`--write`). Guide `140-tour.md` step 3 one paragraph;
+  `changes/0773.md`.
+
+**Tested (web machine, 4 cores):** `test_tour.py` Go + check of all 224 stops and the new test green (9 min); the named
+stops again after the drawn-item fix (10 passed); `test_tour_split`, `test_pccheck`, `test_user_guide`,
+`test_tour_versions` green. The guide search test failed once on my first wording ("drawn" ranked a wall question
+lower) – reworded. Picture `tasks/0773/stops_75_77_before_after.png`: stops 75–77 through their close cameras, plain
+solid render (hall walls left out of the picture only), before = what main showed, after = this task – 77 shows only
+the A-frame with its wire.
+
+**Open:** the owner's own F12 render of a stop still shows the hidden models (only the automatic run leaves them out);
+Blender's autosave does not call the save handlers, so an autosave file may hold a stop's hidden models (shown again by
+the next Go or Show all).
