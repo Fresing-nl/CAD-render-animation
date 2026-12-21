@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.613 – 21 Dec 2026 – A warning when an add-on lets other programs into the app (task 0783)
+
+- An add-on that opens a way into the app (Blender Lab's AI server, or anything listening on a network port) now gets a line under **Live preview**: **Others can reach your project!** with its name.
+- The **Client view** stays off while it is on, so a customer's model is not open to other programs on the PC.
+- Turn it off with **Fresing > Show all of Blender**, then **Edit > Preferences > Add-ons**.
+
 ## 0.2.612 – 21 Dec 2026 – Ready-made halls and your own saved workshops (task 0625b)
 
 - **Surroundings maker, Simple page: Start from > A preset.** Pick one of four ready-made halls (clean factory, CNC,

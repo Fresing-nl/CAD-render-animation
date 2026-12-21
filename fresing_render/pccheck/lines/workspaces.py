@@ -574,7 +574,7 @@ def tour_go_shows(ctx):
     return f"web 3D file in {time.time() - t1:.0f} s, {len(live)} look stops with Live preview, all in {time.time() - t0:.0f} s"
 
 
-@line("panel.addon_guard", "A program that lets others in: the app warns and the Client view stays off", "next",
+@line("panel.addon_guard", "A program that lets others in: the app warns and the Client view stays off", "0.2.613",
       what="With nothing extra on, this app must listen on no network port (else it would warn you for no reason). Then "
            "a port is opened inside the app as a code add-on would: the warning names it, Client view stays off, and "
            "opens again when the port is closed", order=2360)
