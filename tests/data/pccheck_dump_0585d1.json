@@ -4348,6 +4348,22 @@
    "code": "df74a45d109a8b20"
   },
   {
+   "id": "panel.addon_guard",
+   "title": "A program that lets others in: the app warns and the Client view stays off",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "With nothing extra on, this app must listen on no network port (else it would warn you for no reason). Then a port is opened inside the app as a code add-on would: the warning names it, Client view stays off, and opens again when the port is closed",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "panel_addon_guard",
+   "code": "7cd567de54066669"
+  },
+  {
    "id": "demo.cancel",
    "title": "Demo project: Cancel stops every program of the build",
    "since": "0.2.277",
@@ -6491,6 +6507,7 @@
   "own_import",
   "own_time_eevee",
   "own_time_preview",
+  "panel_addon_guard",
   "panel_app_layout",
   "panel_client_unlock",
   "panel_folds",
@@ -6879,6 +6896,7 @@
    "tour.make_6",
    "tour.go_shows",
    "demo.kit",
+   "panel.addon_guard",
    "demo.cancel",
    "updates.check",
    "updates.window",
@@ -7359,6 +7377,7 @@
     "tour.make_6",
     "tour.go_shows",
     "demo.kit",
+    "panel.addon_guard",
     "demo.cancel",
     "updates.check",
     "updates.window",
@@ -7936,6 +7955,7 @@
    "tour.make_6",
    "tour.go_shows",
    "demo.kit",
+   "panel.addon_guard",
    "demo.cancel",
    "updates.check",
    "updates.window",
