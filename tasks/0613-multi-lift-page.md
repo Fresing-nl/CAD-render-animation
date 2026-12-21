@@ -168,3 +168,29 @@ without bars.
 
 **Runs:** 3 (full 11.3 min, catch-up 9.5 min, docs run on `main` with the release). **Released:** 0.2.610.
 **Model:** brief Sonnet · Medium – fits.
+
+## Report – 0613c (21 Dec 2026, Claude Code on the web, 4 cores; nothing measured on the owner's PC)
+
+**What changed**
+- New `blender/web3d_rope.py` + `core/web3d_rope.py`: "FR rope <crane>"'s line is split by its vertex groups (drum /
+  head / block) and each point stored in the coordinates of a page node that rides on the same joint -> `ST.ropes`
+  (radius, sides, colour, nodes, points). Any crane with a reeved rope, single or in a multi-crane lift.
+- `web/fr_page.js`: `setupRopes` / `updateRope` draw the tube again after every pose (sliders, animation, Film), only
+  when a node moved; `drawTube` taken out of `setupTubes` (hoses and cables draw through it as before).
+- `blender/web3d.py`: a small hook; the result line says when a rope could not go along.
+- PC-check line `web3d.multi_lift` and tour stop `multi_lift_page` now check the two ropes; function `web.hoist_rope`;
+  guide section "web3d-hoist-rope" and a search question.
+
+**Tested and measured** (`tests/test_web3d_rope.py`, 12 tests)
+- Within 1 mm of Blender's evaluated rope at 10 / 30 / 50 / 75 / 100 % of the slider for both cranes, at two slider
+  positions of a single crane and at three Film frames – in the Python twin and in a real browser (Chromium).
+- 2,972 and 3,302 bytes for the two cranes (limit 5 KB). The two-crane page: 1.84 MB, export 5–7 s.
+
+**Open points**
+- The rope wound **on** the drum keeps the thickness it had at the export; only the falls and the run to the drum move.
+- A rope is left out when the crane's superstructure or sheaves are hidden (the export's result says so).
+- Exploded views of a crane with its rope were not tried. The rope is drawn by our page only: other viewers of the
+  `.glb` do not show it.
+- For the lead: 0735 waited for this – the rope is on the page now.
+
+**Model / effort:** Opus · Medium was right. **GitHub runs:** 2 full runs, both green (11.5 and 11.2 min): the `[full run]`, and the landing, which ran full because 0613b had edited the same tour text (a conflict settled by hand). Landed by the claim path: the task was already queued when 0584e switched to the merge train.
