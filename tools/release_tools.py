@@ -23,6 +23,7 @@ also shows that the release jobs need no public access.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -111,29 +112,31 @@ def offered(tag: str, rehearsal: bool = False, *, tries: int = 6, wait: float = 
     """Is ``tag`` what the apps are offered: GitHub's newest release, with a list that names a zip lying beside it?"""
     import release_folder as rf
     repo = repo or os.environ.get("GITHUB_REPOSITORY") or rf.REPO
-    newest = ""
+    newest = why = ""
     for left in range(tries - 1, -1, -1):                  # GitHub follows within seconds
         try:
-            newest = rf.ask(f"repos/{repo}/releases/latest")["tag_name"]
-        except OSError as exc:
-            newest = f"? ({exc})"
-        if rehearsal or newest == tag or not left:
+            newest, why = rf.ask(f"repos/{repo}/releases/latest")["tag_name"], ""
+        except (OSError, ValueError, http.client.HTTPException) as exc:
+            newest, why = "", str(exc)
+        if newest and (rehearsal or newest == tag) or not left:
             break
         time.sleep(wait)
+    if not newest:
+        return False, f"GitHub did not say which release is the newest ({why})"
     if (newest == tag) == rehearsal:
         return False, f"GitHub's newest release is {newest}, " + ("a rehearsal must not be" if rehearsal else f"not {tag}")
     try:
         rel = rf.find_release(tag, repo)
         item, name = rf.package_of(json.loads(rf.read_file(rel, updates.INDEX_NAME).decode("utf-8-sig")))
         asset = rf._asset(rel, name)
-    except (rf.ReleaseError, OSError, ValueError) as exc:
+    except (rf.ReleaseError, OSError, ValueError, http.client.HTTPException) as exc:
         return False, str(exc)
     want = tag[1:].split("-rehearsal", 1)[0]
     if item["version"] != want:
         return False, f"index.json of {tag} lists version {item['version']}"
     if not str(item["archive_url"]).startswith("./"):
         return False, f"index.json of {tag} names {item['archive_url']}, not the zip beside it"
-    if asset["size"] != item["archive_size"] or asset.get("digest", item["archive_hash"]) != item["archive_hash"]:
+    if asset["size"] != item["archive_size"] or (asset.get("digest") or item["archive_hash"]) != item["archive_hash"]:
         return False, f"{name} in {tag} is not the file its index.json names"
     return True, f"{tag} lists {name} ({asset['size']} bytes, checksum right); newest release: {newest}"
 

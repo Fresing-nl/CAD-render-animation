@@ -26,8 +26,9 @@ merged into `main` is published by GitHub, and every installed app offers it at 
 3. The job **Windows - an installed old version updates itself from the release** then installs an old
    build on a GitHub Windows machine, lets it find the new release and update
    itself, and checks the result (version, app template, update log, the project reopened). It takes the files from a
-   folder: the publish job fetched them back **from the release** with the workflow's own key (task 0790), so the check
-   does not need the release to be readable without a key. Only when that passes, **Offer the release to the apps**
+   folder: the job **Fetch the published files back into a folder** read them **from the release** with the workflow's
+   own key (task 0790), so the check does not need the release to be readable without a key. (A job of its own, so that
+   "Re-run failed jobs" repeats only that: the publish job run again finds its release there and publishes nothing.) Only when that passes, **Offer the release to the apps**
    makes it the newest ("latest") release and asks GitHub, with the key, whether it is and whether its list names the zip
    it holds (`release_tools.py offered`).
 4. On the PCs: a few seconds after the app starts, it reads
@@ -37,7 +38,9 @@ merged into `main` is published by GitHub, and every installed app offers it at 
    **When "latest" moves on between reading the list and Update now** (a newer release came): the app asks for the zip of
    the version it read about at that version's own release address, so it still gets it. An app from before 0790 asks
    beside "latest", where that zip is gone: it says the download failed (HTTP 404) and installs nothing; **Help > Check for
-   Fresing Render updates** (or the next start) finds the newer version. **Try again** in newer apps reads the list first.
+   Fresing Render updates** (or the next start) finds the newer version. In a newer app a download that
+   fails reads the list once more by itself: the message says what happened (a newer version took its place, the folder
+   cannot be reached, the file is missing or damaged) and **Try again** takes what is offered now.
 5. **Update now**: with unsaved changes the app first asks (task 0316): **Save and update** (a project never
    saved: **Save as… and update** – Blender's Save As, the update goes on once the file is saved) or **Update
    without saving** (with automatic backups on: one backup copy, marked as dealt with so the next start does not
@@ -88,7 +91,7 @@ names another server's address is followed.
 
 **Fill such a folder** with `python tools/release_folder.py <version> <folder>`: it fetches the version's files (with the
 assets pack the release names; `--no-pack` leaves it out), checks them, writes the zips first and `index.json` last, and
-can be run again on a folder PCs already use. With a key in `GH_TOKEN` it also reads a release nobody else can see.
+can be run again on a folder PCs already use (also by two people at once). With a key in `GH_TOKEN` it also reads a release nobody else can see.
 
 Company proxies: the app uses the Windows proxy setting (Internet Options). A proxy that needs a
 Windows login, or one set by a script (PAC/WPAD), may block the check; the self-test line "Update

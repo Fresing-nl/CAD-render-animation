@@ -857,36 +857,53 @@ jobs:
           echo "⏱️ since the commit was made: $(( ($(date +%s) - $(date -d "$RUN_STARTED" +%s)) / 60 )) min" >> "$GITHUB_STEP_SUMMARY"
           echo "Release: $url"
 
-      # Task 0790: the files as GitHub holds them now, fetched with this job's key (no public access needed), for the
-      # Windows check below
-      - name: Fetch the published files back into a folder
-        if: steps.plan.outputs.publish == 'true'
-        env:
-          TAG: ${{ steps.plan.outputs.tag }}
-          PRERELEASE: ${{ steps.plan.outputs.prerelease }}
+  # Task 0790: the files as GitHub holds them now, fetched with this job's key (no public access needed), for the
+  # Windows check. A job of its own: when it fails, "Re-run failed jobs" repeats only this – running the job above again
+  # would find the release already there, publish nothing and leave it unoffered
+  release-files:
+    name: Fetch the published files back into a folder
+    needs: [release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.publish == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write                # a rehearsal's draft is shown only to a key that may write; nothing is written
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release.outputs.tag }}
+      PRERELEASE: ${{ needs.release.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch them with the key
         run: |
-          python tools/release_folder.py "$TAG" release-files --no-pack
-          if [ "$PRERELEASE" = "true" ]; then            # the rehearsal shows that the key was needed
-            url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/index.json"
-            code=$(curl -sL -o /dev/null -w '%{http_code}' "$url")
-            echo "without a key $url answers $code" | tee -a "$GITHUB_STEP_SUMMARY"
-            test "$code" = 404
-          fi
+          for i in 1 2 3 4; do
+            if python3 tools/release_folder.py "$TAG" release-files --no-pack; then break; fi
+            test "$i" != 4 && sleep 15
+          done
+
+      - name: Rehearsal - without the key the same address answers 404
+        if: needs.release.outputs.prerelease == 'true'
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/index.json"
+          code=$(curl -sL -o /dev/null -w '%{http_code}' "$url")
+          echo "without a key $url answers $code" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$code" = 404
 
       - uses: actions/upload-artifact@v7
-        if: steps.plan.outputs.publish == 'true'
         with:
           name: release-files
           path: release-files/
-          retention-days: 3
+          retention-days: 7
           compression-level: 0          # a zip already
+          overwrite: true               # a re-run of this job
 
   release-check:
     name: Windows - an installed old version updates itself from the release
-    needs: [release]
+    needs: [release, release-files]
     # !cancelled() and the explicit results: without them GitHub skips this job whenever a job further up the
     # chain was skipped (the test jobs in mode docs or reuse), even though the release itself ran
-    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.publish == 'true' }}
+    if: ${{ !cancelled() && needs.release-files.result == 'success' && needs.release.outputs.publish == 'true' }}
     runs-on: windows-2025
     timeout-minutes: 40
     defaults:
@@ -975,7 +992,7 @@ jobs:
 
   release-rehearsal-cleanup:
     name: Delete the rehearsal draft
-    needs: [release, release-check, release-latest]
+    needs: [release, release-files, release-check, release-latest]
     if: ${{ always() && needs.release.outputs.publish == 'true' && needs.release.outputs.prerelease == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

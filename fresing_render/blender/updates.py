@@ -475,6 +475,8 @@ def _failed(text: str, changed: bool = False) -> None:
 
 
 def _download_worker(info: dict, dest: str) -> None:
+    global _check
+
     def progress(done, total):
         _dl["done"], _dl["total"] = done, total
         window_stage("download", done=done, total=total)
@@ -484,32 +486,15 @@ def _download_worker(info: dict, dest: str) -> None:
                       version=INSTALLED, progress=progress, should_stop=lambda: _dl.get("stop"))
         _dl["path"] = dest
     except Exception as exc:  # noqa: BLE001
-        stopped = isinstance(exc, core.DownloadError) and str(exc) == "stopped"
-        _dl["error"] = "" if stopped else "Download failed: " + core.describe_download_error(exc, info["version"])
-
-
-RETRY_TIMEOUT = 6.0
-
-
-def look_again() -> str:
-    """Try again after a failed update: read the update listing again first (task 0790) – a newer version may have taken
-    the place of the one that was offered, and that one cannot be downloaded any more. '' = go on with what is offered
-    now, otherwise why there is nothing to download. When the listing cannot be read the earlier offer stays: its
-    download says what is wrong."""
-    global _check
-    if not _dl.get("error") or not bpy.app.online_access:
-        return ""
-    fresh = core.check(index_url()[0], INSTALLED, tuple(bpy.app.version), timeout=RETRY_TIMEOUT)
-    if fresh.get("state") == "error":
-        return ""
-    _check = dict(fresh, checked_at=time.time())
-    _dl.pop("error", None)
-    _redraw()
-    if fresh["state"] == "available":
-        return ""
-    if fresh["state"] == "needs_installer":
-        return f"Version {fresh.get('version')} needs a new installer: see the update notice"
-    return f"The update address has nothing newer than your version {INSTALLED} any more"
+        if isinstance(exc, core.DownloadError) and str(exc) == "stopped":
+            _dl["error"] = ""
+            return
+        # task 0790: the update address asked again here, in the download's own thread (the window stays free): Try again
+        # then takes what is offered now. While the address cannot be reached the earlier offer stays.
+        fresh = core.check(info["index_url"], INSTALLED, info.get("app"))
+        if fresh["state"] != "error":
+            _check = dict(fresh, checked_at=time.time())
+        _dl["error"] = "" if _dl.get("stop") else "Download failed: " + core.describe_download_error(exc, info, fresh)
 
 
 def start_download(info: dict, blocking: bool = False, save: str = "SAVE") -> None:
@@ -524,6 +509,7 @@ def start_download(info: dict, blocking: bool = False, save: str = "SAVE") -> No
     _dl.clear()
     _dl.update(active=True, version=info["version"], done=0, total=info.get("size", 0), error="", path="",
                stop=False, save=save)
+    info = dict(info, app=tuple(bpy.app.version))             # read here: the download runs in a thread of its own
     _dl["window"] = start_window(info["version"], info.get("size", 0), save=save or "")
     if blocking:
         _download_worker(info, dest)
@@ -954,7 +940,7 @@ class FRESING_OT_update_install(bpy.types.Operator):
                 "project (about a minute)")
 
     def invoke(self, context, event):
-        problem = preflight(context) or look_again()
+        problem = preflight(context)
         if problem:
             self.report({"ERROR"}, problem)
             return {"CANCELLED"}
@@ -989,7 +975,7 @@ class FRESING_OT_update_install(bpy.types.Operator):
         row.operator("fresing.update_box_cancel", text="Cancel")
 
     def execute(self, context):
-        problem = preflight(context) or look_again()
+        problem = preflight(context)
         if problem:
             self.report({"ERROR"}, problem)
             return {"CANCELLED"}

@@ -92,15 +92,19 @@ def platform_tag() -> str:
 
 def archive_url(index_url: str, url: str) -> str:
     """Where a package's zip is: relative names ('./x.zip') sit next to index.json (as Blender
-    reads them); full addresses are kept."""
+    reads them); full addresses are kept. A web address may end on a query ("…/index.json?key=1"): it goes along."""
     if not url.startswith("./"):
         return url
-    base = index_url
-    if base.rstrip("/").endswith(INDEX_NAME):
-        base = base.rstrip("/")[: -len(INDEX_NAME)]
+    base, query = index_url, ""
+    if not local_path(index_url):
+        base, mark, query = index_url.partition("?")
+        query = mark + query
+    stripped = base.rstrip("/\\")
+    if stripped.lower().endswith(INDEX_NAME):           # Windows opens Index.json too
+        base = stripped[: -len(INDEX_NAME)]
     elif not base.endswith("/"):
         base += "/"
-    return base + url[2:]
+    return base + url[2:] + query
 
 
 def sibling_url(index_url: str, name: str) -> str:
@@ -341,19 +345,30 @@ class DownloadError(Exception):
     pass
 
 
-LOOKS_AGAIN = "Try again looks up the newest version first"
-
-
-def describe_download_error(exc: BaseException, version: str) -> str:
-    """Why version ``version`` could not be downloaded, in plain words. Its zip is gone or another one when a newer
-    version took its place after the listing was read: the next try reads the listing again (task 0790)."""
-    gone = (isinstance(exc, urllib.error.HTTPError) and exc.code in (404, 410)) or \
+def is_gone(exc: BaseException) -> bool:
+    """The file is not at its address (a folder, a share or a server)."""
+    return (isinstance(exc, urllib.error.HTTPError) and exc.code in (404, 410)) or \
         isinstance(getattr(exc, "reason", None), FileNotFoundError)
-    if gone:
-        return (f"version {version} is not at the update address any more (a newer one may have taken its place). "
-                + LOOKS_AGAIN)
+
+
+def describe_download_error(exc: BaseException, info: dict, fresh: dict) -> str:
+    """Why the version of ``info`` (a ``check()`` answer) could not be downloaded, in plain words (task 0790).
+    ``fresh``: the update address asked once more right after the failure – it tells a newer version that took this
+    one's place, a folder or server that is away, and a broken file in the folder apart."""
+    version, state = info["version"], fresh.get("state")
+    if state == "error":
+        return fresh.get("message") or describe_error(exc)
+    if state == "needs_installer":
+        return f"version {version} is not offered any more, and version {fresh['version']} needs a new installer"
+    if state == "none":
+        return f"the update address has nothing newer than your version {fresh.get('installed')} any more"
+    if fresh.get("version") != version:
+        return f"version {fresh.get('version')} has taken the place of {version}. Try again downloads {fresh.get('version')}"
+    tell = "Try again later; if it stays, tell whoever looks after the update address"
+    if is_gone(exc):
+        return f"the file of version {version} is missing at the update address. {tell}"
     if isinstance(exc, DownloadError):
-        return f"{exc}. {LOOKS_AGAIN}"
+        return f"{exc}. {tell}"
     return describe_error(exc)
 
 
@@ -407,22 +422,32 @@ def check(index_url: str, installed: str, blender_version: tuple[int, int, int] 
       "none"             nothing newer (``version`` = newest published)
       "error"            ``message`` says why in plain words
     """
+    path = local_path(index_url)
+    if path and os.path.isdir(path):                   # the folder's address instead of its index.json
+        index_url = sibling_url(index_url, INDEX_NAME)
     res = {"index_url": index_url, "installed": installed, "release_page": release_page("", index_url)}
     try:
         index = fetch_json(index_url, installed, timeout)
     except Exception as exc:  # noqa: BLE001 - any network or format problem is reported, never raised
         return dict(res, state="error", message=describe_error(exc))
-    best, newest = pick_package(index, platform_name=platform_name, blender_version=blender_version)
-    if newest is None:
-        return dict(res, state="error", message="the update listing has no Fresing Render in it")
-    if best is None or not is_newer(best["version"], installed):
-        if is_newer(newest["version"], installed):
-            return dict(res, state="needs_installer", version=newest["version"],
-                        release_page=release_page(newest["version"], index_url))
-        return dict(res, state="none", version=(best or newest)["version"])
-    res.update(state="available", version=best["version"], url=package_url(index_url, str(best.get("archive_url") or ""), best["version"]),
-               size=int(best.get("archive_size") or 0), sha256=sha256_of(best), changes=[], date="",
-               release_page=release_page(best["version"], index_url))
+    try:
+        best, newest = pick_package(index, platform_name=platform_name, blender_version=blender_version)
+        if newest is None:
+            return dict(res, state="error", message="the update listing has no Fresing Render in it")
+        if best is None or not is_newer(best["version"], installed):
+            if is_newer(newest["version"], installed):
+                return dict(res, state="needs_installer", version=newest["version"],
+                            release_page=release_page(newest["version"], index_url))
+            return dict(res, state="none", version=(best or newest)["version"])
+        version = best["version"]
+        offer = dict(version=version, url=package_url(index_url, str(best.get("archive_url") or ""), version),
+                     size=int(best.get("archive_size") or 0), sha256=sha256_of(best),
+                     release_page=release_page(version, index_url))
+    except (TypeError, ValueError, AttributeError, KeyError):      # a listing with something odd in it
+        return dict(res, state="error", message="the update listing could not be read")
+    if not offer["sha256"]:                            # a half or wrong file could not be told from the right one
+        return dict(res, state="error", message=f"the update listing has no checksum for version {version}")
+    res.update(offer, state="available", changes=[], date="")
     try:
         log = fetch_json(sibling_url(index_url, CHANGELOG_NAME), installed, timeout)
         entries = changes_between(log.get("versions", []), installed, best["version"])

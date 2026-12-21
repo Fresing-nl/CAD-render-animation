@@ -5,7 +5,7 @@
 
 What ends up there: ``fresing_render-<version>.zip``, ``changelog.json``, ``index.json`` (it names the zip beside it, also
 for a release published before 0790, whose own list names GitHub) and, when the release names a Fresing assets pack,
-``assets.json`` with the pack's zip (``--no-pack``: without these two). Then, on every PC once:
+``assets.json`` with the pack's zip (``--no-pack``: these two are not touched). Then, on every PC once:
 ``Install.bat -UpdateUrl "<folder>\\index.json"``; the same files on a web server work too (its address of index.json).
 
 Every download is checked against the size and SHA-256 in the release's list. A folder PCs already use can be filled
@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
+import secrets
 import sys
 import time
 import urllib.error
@@ -97,6 +99,11 @@ def _sha256(path: str) -> str:
     return h.hexdigest()
 
 
+def _part(path: str) -> str:
+    """A name of this run's own for a file on its way: two people filling the same folder never share one."""
+    return f"{path}.{os.getpid()}-{secrets.token_hex(4)}.part"
+
+
 def _put(part: str, path: str) -> None:
     """``part`` becomes ``path``. Windows refuses that while a PC reads the old file: tried again for some seconds."""
     for left in range(20, -1, -1):
@@ -110,10 +117,15 @@ def _put(part: str, path: str) -> None:
 
 
 def save(folder: str, name: str, data: bytes) -> None:
-    part = os.path.join(folder, name + ".part")
-    with open(part, "wb") as fh:
-        fh.write(data)
-    _put(part, os.path.join(folder, name))
+    path = os.path.join(folder, name)
+    part = _part(path)
+    try:
+        with open(part, "wb") as fh:
+            fh.write(data)
+        _put(part, path)
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
 
 
 def save_zip(rel: dict, folder: str, name: str, size: int, sha256: str) -> str:
@@ -121,7 +133,7 @@ def save_zip(rel: dict, folder: str, name: str, size: int, sha256: str) -> str:
     path = os.path.join(folder, name)
     if os.path.isfile(path) and os.path.getsize(path) == size and _sha256(path) == sha256:
         return "already there"
-    part = path + ".part"
+    part = _part(path)
     try:
         with open_api(_asset(rel, name)["url"], binary=True) as r, open(part, "wb") as fh:
             for chunk in iter(lambda: r.read(1 << 20), b""):
@@ -157,6 +169,7 @@ def fill(version: str, folder: str, *, repo: str = REPO, pack: bool = True) -> l
     item, name = package_of(index)
     if item["version"] != m.group(1):
         raise ReleaseError(f"release {rel['tag_name']} lists version {item['version']}")
+    changelog = read_file(rel, updates.CHANGELOG_NAME)             # everything small first: a release without it stops here
     os.makedirs(folder, exist_ok=True)
     said = [f"{name}: {save_zip(rel, folder, name, item['archive_size'], updates.sha256_of(item))}"]
     if pack and any(a.get("name") == assets_install.LISTING for a in rel.get("assets", [])):
@@ -167,7 +180,9 @@ def fill(version: str, folder: str, *, repo: str = REPO, pack: bool = True) -> l
         state = save_zip(find_release(f"assets-{lst['version']}", repo), folder, lst["file"], lst["bytes"], lst["sha256"])
         save(folder, assets_install.LISTING, raw)
         said += [f"{lst['file']}: {state}", f"{assets_install.LISTING}: written"]
-    save(folder, updates.CHANGELOG_NAME, read_file(rel, updates.CHANGELOG_NAME))
+    elif os.path.exists(os.path.join(folder, assets_install.LISTING)):
+        said.append(f"{assets_install.LISTING}: left as it was (the pack offered from this folder does not change)")
+    save(folder, updates.CHANGELOG_NAME, changelog)
     item["archive_url"] = "./" + name
     index["data"] = [item]
     save(folder, updates.INDEX_NAME, json.dumps(index, indent=2).encode("utf-8"))       # last: now the PCs see it
@@ -183,7 +198,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     try:
         said = fill(args.version, args.folder, repo=args.repository, pack=not args.no_pack)
-    except (ReleaseError, OSError, ValueError) as exc:          # OSError: the network, the folder
+    except (ReleaseError, OSError, ValueError, http.client.HTTPException) as exc:      # the network, the folder
         print(f"FAILED: {exc}", file=sys.stderr)
         return 1
     print("\n".join(said))

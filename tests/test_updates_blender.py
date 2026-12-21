@@ -270,7 +270,7 @@ def test_update_now_stops_on_a_damaged_download(monkeypatch, tmp_path):
 
 def test_try_again_after_a_newer_version_took_the_place(monkeypatch, tmp_path):
     """Task 0790: the offered zip is gone (the folder holds a newer version now): refused in plain words, nothing
-    closes; Try again reads the list first and takes the newer one."""
+    closes; the newer one is offered at once and Try again takes it."""
     url = _repo(tmp_path, "9.9.8")
     monkeypatch.setenv(core.URL_ENV, url)
     monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
@@ -281,9 +281,9 @@ def test_try_again_after_a_newer_version_took_the_place(monkeypatch, tmp_path):
     import shutil
     shutil.rmtree(tmp_path / "repo")
     assert _repo(tmp_path, "9.9.9") == url
-    with pytest.raises(RuntimeError, match="version 9.9.8 is not at the update address any more"):
+    with pytest.raises(RuntimeError, match="9.9.9 has taken the place of 9.9.8"):
         bpy.ops.fresing.update_install()
-    assert updates.notice_kind() == "download" and not finished
+    assert updates.notice_kind() == "download" and not finished and updates._check["version"] == "9.9.9"
     errors = []
     _draw_panel(errors)
     assert not errors
@@ -299,15 +299,33 @@ def test_try_again_when_nothing_newer_is_left(monkeypatch, tmp_path):
     updates.check_now()
     import shutil
     shutil.rmtree(tmp_path / "repo")
-    with pytest.raises(RuntimeError, match="any more"):               # the whole folder away: the offer stays
-        bpy.ops.fresing.update_install()
-    with pytest.raises(RuntimeError, match="any more"):
-        bpy.ops.fresing.update_install()
-    assert updates._check["version"] == "9.9.8"
+    for _ in range(2):                                                 # the whole folder away: said so, the offer stays
+        with pytest.raises(RuntimeError, match="could not reach .*check the folder or network drive"):
+            bpy.ops.fresing.update_install()
+    assert updates._check["version"] == "9.9.8" and updates._check["state"] == "available"
     _repo(tmp_path, __version__)                                       # the company went back to an earlier version
     with pytest.raises(RuntimeError, match="nothing newer than your version"):
         bpy.ops.fresing.update_install()
-    assert updates.notice_kind() == "" and not bpy.ops.fresing.update_install.poll()
+    assert updates.notice_kind() == "download" and not bpy.ops.fresing.update_install.poll()
+    errors = []
+    _draw_panel(errors)
+    assert not errors and bpy.ops.fresing.update_later() == {"FINISHED"} and updates.notice_kind() == ""
+
+
+def test_try_again_with_an_odd_list_never_shows_a_traceback(monkeypatch, tmp_path):
+    """The independent check of 0790: a list with something odd in it, read when the download has failed."""
+    import json
+    monkeypatch.setenv(core.URL_ENV, _repo(tmp_path, "9.9.8"))
+    url = tmp_path / "repo" / "index.json"
+    monkeypatch.setattr(updates, "extension_repo", lambda: "user_default")
+    bpy.ops.wm.read_homefile(use_empty=True)
+    updates.check_now()
+    index = json.loads(url.read_text(encoding="utf-8"))
+    index["data"][0]["archive_size"] = "abc"
+    url.write_text(json.dumps(index), encoding="utf-8")
+    (url.parent / "fresing_render-9.9.8.zip").unlink()
+    with pytest.raises(RuntimeError, match="the update listing could not be read"):
+        bpy.ops.fresing.update_install()
 
 
 def test_restart_command_reopens_the_project(monkeypatch, tmp_path):
