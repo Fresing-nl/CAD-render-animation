@@ -697,6 +697,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0763 | **The owner's private demo project, brought up to date** (owner 16 Dec 22:58) – Private vessel: yes | worker | Opus · High | done | tasks/0763-private-demo-up-to-date.md |
 | 0764 | **Its guide, part A** – Private vessel: yes | worker | Opus · High | running (16 Dec 23:10) | tasks/0764-private-guide-part-a.md |
 | 0765 | **Its guide, part B** – Private vessel: yes | worker | Opus · High | running (16 Dec 23:15) | tasks/0765-private-guide-part-b.md |
+| 0768 | **Cable rollers and drums** (0757 gaps 4, 9, 10) – rollers under a carried cable turn, "Speed from" a slide joint counted once on a sailing ship, a wire rope's bend on its drum by D/d, Add drum turns the drum only | worker | Opus · High | open – after 0762 (items 6, 7; same `paths.py`) | tasks/0768-cable-rollers-and-drums.md |
+| 0769 | **One set-up onto identical sub-assemblies + a demo kit's films in the render queue** (0757 gaps 5, 3) – right-click > Use this set-up on…, Copy with joints keeps the rollers' joints; a kit adds its films to this PC's queue once | worker | Opus · High | open – can start | tasks/0769-copy-onto-same-parts-and-kit-films.md |
+| 0770 | **The tests on our own PC, and what test machine to build** (owner 21 Dec) – the minutes and the cost of tests in a private repository, `tools/local_run.py` (also in WSL2), the owner's numbers, a sizing page with a self-hosted runner option | worker + owner | Opus · High | open – can start (new tools only; does not touch the CI files 0584e owns) | tasks/0770-local-tests-and-test-machine.md |
 
 ## Done
 
