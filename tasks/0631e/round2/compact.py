@@ -1,5 +1,5 @@
 """Route 2, step 2: the simulation's points -> ONE small file that loops: ``compact.py <points folder> <out.npz> <points a
-frame> <water level below>``. 75 frames (3 s). Places to 0.6 mm, speeds to 0.3 m/s; the water below as a height
+frame> <water level below> <x of the lip>``. 75 frames (3 s). Places to 0.6 mm, speeds to 0.3 m/s; the water below as a height
 field (4 cm); how much foam lies where as 8 bits. The loop: the first 25 frames go over from the simulation's frames 76-100
 to its frames 1-25, place by place (soft noise decides which place goes when)."""
 import json
@@ -105,6 +105,19 @@ def main():
     parts = {"drop": [], "foam": []}
     surf, lay = np.zeros((LOOPF, nx, ny), np.float32), np.zeros((LOOPF, nx, ny), np.float32)
     share = None
+    out_x, lip = hi[0] - 0.45, float(sys.argv[5])                        # the simulation's pool stands higher: laid on the river's
+    off = np.median([np.percentile(q[q[:, 0] > out_x - 0.6][:, 2], 90) for q in (z[f"flip_{first + 7 * i}"] for i in range(12))]) - level
+    print("pool in the simulation stands", round(float(off), 3), "m higher")
+
+    def sstep(a, b, x):
+        t = np.clip((x - a) / (b - a), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    def lay_on(a, seed):
+        a = a.copy()
+        a[:, 2] -= off * sstep(level + off + 0.9, level + off + 0.15, a[:, 2])
+        a = a[(a[:, 0] > lip - 0.05)]
+        return a[np.random.default_rng(seed).uniform(size=len(a)) < sstep(out_x, out_x - 1.3, a[:, 0])]
     for k in range(LOOPF):
         got = {"drop": [], "foam": []}
         for src_k, new in ((first + k, True), (first + k + LOOPF, False)):
@@ -114,20 +127,28 @@ def main():
             wa = f if new else 1 - f
             for kind in ("flip", "spray", "foam", "bubble"):
                 a = z[f"{kind}_{src_k}"]
+                if kind == "flip":
+                    raw = a.copy()
+                    raw[:, 2] -= off * sstep(level + off + 0.9, level + off + 0.15, raw[:, 2])
+                a = lay_on(a, src_k)
                 if k < OVER:
                     g = smooth_noise(a[:, :3] * (1, 1, 0.5), 3, 0.35)
                     m = (g < f) if new else (g >= f)
                     a = a[m]
+                if kind == "flip":
+                    near = raw[:, 2] < level + 0.16
+                    i = np.clip(((raw[near, 0] - lo[0]) / CELL).astype(int), 0, nx - 1)
+                    j = np.clip(((raw[near, 1] - lo[1]) / CELL).astype(int), 0, ny - 1)
+                    h = np.full((nx, ny), level - 0.12, np.float32)
+                    np.maximum.at(h, (i, j), raw[near, 2])
+                    surf[k] += wa * h
                 near = a[:, 2] < level + 0.16
                 i = np.clip(((a[near, 0] - lo[0]) / CELL).astype(int), 0, nx - 1)
                 j = np.clip(((a[near, 1] - lo[1]) / CELL).astype(int), 0, ny - 1)
                 if kind == "flip":
-                    h = np.full((nx, ny), level - 0.12, np.float32)
-                    np.maximum.at(h, (i, j), a[near, 2])
-                    surf[k] += wa * h
-                    # the falling water itself: each liquid point becomes several drops
-                    w = a[(a[:, 2] > level + 0.10) & (np.linalg.norm(a[:, 3:], axis=1) * sc > 1.2)]
-                    got["drop"].append(np.concatenate([np.repeat(w, 6, 0), np.ones((len(w) * 6, 1))], 1))
+                    # the falling water itself: the liquid points stand for drops
+                    w = a[(a[:, 2] > level + 0.10) & (np.linalg.norm(a[:, 3:], axis=1) * sc > 1.9)]
+                    got["drop"].append(np.concatenate([w, np.ones((len(w), 1))], 1))
                 elif kind == "spray":
                     got["drop"].append(np.concatenate([a, np.zeros((len(a), 1))], 1))
                 else:
@@ -140,8 +161,9 @@ def main():
             if share is None:
                 share = {}
             if key not in share:
-                share[key] = min(1.0, want * (0.75 if key == "drop" else 0.25) / len(a))
-            parts[key].append(a if key == "foam" else a[np.random.default_rng(11 + k).uniform(size=len(a)) < share[key]])
+                loose = int((a[:, 6] == 0).sum()) if key == "drop" else 0           # spray: all of it
+                share[key] = min(1.0, max(want * (0.75 if key == "drop" else 0.25) - loose, 0) / max(len(a) - loose, 1))
+            parts[key].append(a if key == "foam" else a[(a[:, 6] == 0) | (np.random.default_rng(11 + k).uniform(size=len(a)) < share[key])])
     if share["foam"] < 1:
         parts["foam"] = thin(parts["foam"], share["foam"], sc)
     out = dict(lo=lo.astype(np.float32), hi=hi.astype(np.float32), vscale=np.float32(12.0 / 40), level=np.float32(level))

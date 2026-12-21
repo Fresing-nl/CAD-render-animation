@@ -56,7 +56,7 @@ class Player:
             a, b = at[k], at[k + 1]
             p = self.place(P[a:b].astype(float))
             v = (V[a:b] * self.vs * self.st).astype(np.float32)
-            med, lo, hi = ((0.0040, 0.0015, 0.013) if key == "drop" else (0.0024, 0.001, 0.007))
+            med, lo, hi = ((0.0034, 0.0013, 0.011) if key == "drop" else (0.0016, 0.0008, 0.005))
             r = np.clip(rng.lognormal(np.log(med), 0.5, b - a), lo, hi).astype(np.float32)
             me = self.ob[key].data
             me.clear_geometry()
@@ -77,7 +77,7 @@ def blur(u, k):
     return u
 
 
-def water(pl, mat, x0, x1, half, level, name):
+def water(pl, mat, x0, x1, half, level, name, low=-0.10, white=1.25):
     """The water below: route 1's grid, its heights and foam cover from the simulation, going over into the river."""
     st = 0.035
     xs, ys = np.arange(x0, x1, st), np.arange(-half, half, st)
@@ -104,9 +104,9 @@ def water(pl, mat, x0, x1, half, level, name):
         base = np.median(h[-40:-16])
         c = blur(pl.lay[k].astype(float) / 255, 1)
         V = V0.copy()
-        V[:, 2] += np.clip((pick(h) - base) * inside, -0.10, 0.16).ravel()
+        V[:, 2] += np.clip((pick(h) - base) * inside, low, 0.16).ravel()
         ob.data.vertices.foreach_set("co", V.astype(np.float32).ravel())
-        b = np.clip(pick(c) * 1.25 * trail, 0, 1.1)
+        b = np.clip(pick(c) * white * trail, 0, 1.1)
         ob.data.attributes["boil"].data.foreach_set("value", b.astype(np.float32).ravel())
         ob.data.update()
     pl.pool = put
@@ -118,7 +118,7 @@ def build(sc, bvh, wn, view):
     mats = {"drop": L.mat_drops("FR2 drops"), "foam": L.mat_drops("FR2 bubbles", 0.86)}
     what = "weir" if view == "weir" else "fall"
     st = tuple(float(v) for v in os.environ.get("FR2_STRETCH", "1,1,1").split(","))
-    pl = Player(os.environ.get("FR2_FILE") or os.path.join(HERE, "sim", f"r2_{what}.npz"), mats, stretch=st)
+    pl = Player(os.path.join(os.environ.get("FR2_SIM") or os.path.join(HERE, "sim"), f"r2_{what}.npz"), mats, stretch=st)
     pool, skin, mist = L.mat_pool(), L.mat_sheet(0.45 if view == "weir" else 1.0), L.mat_mist()
     at, P, V = pl.d["drop"]
     low = pl.level + 0.10
@@ -131,9 +131,9 @@ def build(sc, bvh, wn, view):
         L.points("FR2 mist", r1.mist(e, np.ones(len(e), bool)), mist, card=True)
     else:
         r1.weir_skin(wn, skin, pool)
-        end = L.WX + wn["run"] * 0.75
+        end = L.WX + (wn["crest"] - wn["down"]) / ((wn["crest"] - wn["toe"]) / wn["run"])        # where the slope meets the water
         e = e[(e[:, 0] > end - 0.4) & (e[:, 0] < end + 0.8)]
-        water(pl, pool, end - 0.3, L.WX + 8.5, 3.3, wn["down"], "FR2 weir pool")
+        water(pl, pool, end - 0.5, L.WX + 8.5, 3.3, wn["down"], "FR2 weir pool", -0.02, 1.4)
         L.points("FR2 mist", r1.mist(e, np.ones(len(e), bool), 260, 25, 0.8, 0.8), mist, card=True)
 
     def on(scene, *_a):

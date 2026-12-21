@@ -26,7 +26,7 @@ else:
     for name, st, mv in (("as made", (1, 1, 1), 0), ("moved 0.1 m along the lip", (1, 1, 1), 0.1), ("moved 0.25 m", (1, 1, 1), 0.25),
                          ("moved 0.5 m", (1, 1, 1), 0.5), ("mirrored", (1, -1, 1), 0),
                          ("0.8 x as wide", (1, 0.8, 1), 0), ("1.25 x as wide", (1, 1.25, 1), 0)):
-        pl = r2.Player(os.path.join(r2.HERE, "sim", "r2_fall.npz"), mats, (0, mv, 0), st)
+        pl = r2.Player(os.path.join(os.environ.get("FR2_SIM") or os.path.join(r2.HERE, "sim"), "r2_fall.npz"), mats, (0, mv, 0), st)
         at, P, V = pl.d["drop"]
         p = pl.place(P[::11].astype(float))
         p = p[(p[:, 2] > L.FOOT + 0.15) & (p[:, 2] < L.TOP - 0.1) & (np.abs(p[:, 1]) < 3.2)]
