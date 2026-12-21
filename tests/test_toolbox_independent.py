@@ -14,6 +14,7 @@ import os
 import shutil
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,18 @@ import pytest
 from fresing_render.core import toolbox as tb
 
 PIN = Path(__file__).resolve().parent / "data" / "toolbox" / "tbf-v0.2"
+
+
+# The test jobs are dated 18 Nov 2026 (their ids and ``created``), and the inbox deletes any job 30 days after it was
+# made (FORMAT.md 7.4): from 18 Dec 2026 the jobs vanished under the tests (found by task 0762 on 21 Dec). Clean up as on
+# the evening they are dated, unless a test gives its own moment (task 0227 did the same for the sample folder's test).
+_JOBS_DATED = datetime.fromisoformat("2026-11-18T21:00:00+01:00").timestamp()
+
+
+@pytest.fixture(autouse=True)
+def _clean_as_on_the_jobs_day(monkeypatch):
+    clean = tb.Inbox.clean
+    monkeypatch.setattr(tb.Inbox, "clean", lambda self, at=None: clean(self, _JOBS_DATED if at is None else at))
 SAMPLES = PIN / "samples"
 FILES = SAMPLES / "files"
 ME = "nl.fresing.render"
