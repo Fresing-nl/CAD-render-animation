@@ -29,6 +29,9 @@ on its drum is judged by wire-rope rules, and Add drum turns only the drum.
 6. **(from 0758) After Add drum on a wire read from CAD, "From CAD cable again" is still needed:** without it a short
    wire lost its path (0.2.599) or its drum shows a fleet angle of 90° (0.2.601).
 7. **(from 0758) A drawn cable's note says "the CAD cable does not lie exactly on …"** although there is no CAD cable.
+8. **(from 0764) A drum wire read from its far end** couples its lower sheave with a negative ratio and says it "turns
+   the other way … left as it is"; typing the ratio at a pose other than 0 adds an offset.
+9. **(from 0764) A click on a drum's flange or on its wound wire** quietly makes a wrong drum.
 
 ## Do
 
@@ -46,15 +49,16 @@ on its drum is judged by wire-rope rules, and Add drum turns only the drum.
 5. **Add drum turns the drum only:** the joint goes on the barrel part(s) the user picked – a new sub-assembly made for
    them if needed, as the app already does for other joints – never on the winch above. The way back (undo, Remove)
    leaves the model as it was.
-6. **Items 5 – 7:** a contact added by a click takes the side the click was on (top of a wheel = over it); Add drum on a
+6. **Items 5 – 9:** a contact added by a click takes the side the click was on (top of a wheel = over it); Add drum on a
    CAD wire keeps the wire's path and fleet angle with no second click; the note names a CAD cable only when there is
-   one. Each a test that fails today.
+   one. Items 8 – 9: the wire's direction is found from its path, not from which end was read; a typed ratio is the
+   ratio at every pose; a click on a flange or wound wire finds the barrel (or says it cannot). Each a test that fails today.
 7. Every route and drum in `tests/data`, the lessons and the tour keeps its motion where it was right (say in the report
    which changed and why).
 
 ## Done when
 
-- [ ] the four cases and items 5 – 7 in the real app, a picture each (`tasks/0768/`)
+- [ ] the four cases and items 5 – 9 in the real app, a picture each (`tasks/0768/`)
 - [ ] old projects open with the same motion where it was right; cable, spool and lesson tests green
 - [ ] tooltips for the D/d check; guide 4 Motion > Cables and paths; `changes/0768.md`; function list stamps
 - [ ] merged after a green run; report below filled in
