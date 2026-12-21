@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.613"
+__version__ = "0.2.614"
 
 _modules = []
 
@@ -78,6 +78,8 @@ def register():
     props.register()
     from .blender import import_settings
     import_settings.register()               # task 0340: the import settings window's rows
+    from .blender import ops_looks_words
+    ops_looks_words.register()               # task 0785: the words lines (3 Looks, the import window)
     decals.register()
     from .blender import screens
     screens.register()                       # task 0579b0: the screens' settings and their own handlers
@@ -501,6 +503,8 @@ def unregister():
     ops_settings.unregister()
     from .blender import keys
     keys.unregister()
+    from .blender import ops_looks_words
+    ops_looks_words.unregister()
     from .blender import ui_material_picker
     ui_material_picker.unregister()          # task 0273
     from .blender import ops_usage

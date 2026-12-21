@@ -286,6 +286,7 @@
 "looks.picker",
 "looks.scheme_from_ral",
 "looks.schemes",
+"looks.words",
 "make.instructions",
 "make.parts_list",
 "motion.lead_motions",
@@ -397,6 +398,7 @@
 "looks.light_look",
 "looks.materials",
 "looks.picker",
+"looks.words",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -718,6 +720,7 @@
 "looks.weld_list",
 "looks.weld_symbols",
 "looks.welds",
+"looks.words",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -2915,6 +2918,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "looks.words",
+"title": "Describe the looks: type which part gets which colour or material, in English, Dutch or German",
+"family": "looks",
+"panel": "FRESING_PT_looks",
+"fold": "",
+"button": "fresing.looks_words_apply",
+"text": "",
+"prop": "",
+"guide": "looks-words",
+"tour": [
+"look_words"
+],
+"pccheck": [
+"looks.words"
+],
+"lesson": "",
+"since": "0.2.614",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Looks from words"
 },
 {
 "id": "looks.faces",

@@ -858,6 +858,9 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
             layout.operator("fresing.show_only_group", text="Show only the unsorted parts",
                             icon="HIDE_OFF").group = ""
         gap(layout)
+        from . import ops_looks_words                         # task 0785
+        ops_looks_words.draw(layout, context)
+        gap(layout)
         wrap(layout, context, "Material groups: pick one, then set its material", icon="MATERIAL")
         row = layout.row()
         row.template_list("FRESING_UL_groups", "", s, "groups", s, "groups_index",
