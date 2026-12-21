@@ -1227,6 +1227,41 @@ def test_no_catchup_when_main_and_the_branch_changed_the_same_lines(repo):
     assert mode == "full" and "conflict" in why, why
 
 
+def _questions(*names):
+    return "[\n" + ",\n".join(f' ["{n}", ["x"]]' for n in names) + "\n]\n"
+
+
+def _list_repo(r, settled):
+    """Task 0792: both sides add a guide question at the end of the list; the merge leaves ``settled``."""
+    Q = "tests/data/guide_questions.json"
+    r.commit("M0", {Q: _questions("a", "b"), "tests/test_guide_search.py": f"Q = '{Q}'\n",
+                    "fresing_render/clash.py": "c = 1\n", "tests/test_clash.py": "from fresing_render import clash\n"})
+    r.git("checkout", "-q", "-b", "task")
+    r.commit("G", {Q: _questions("a", "b", "ours"), "fresing_render/clash.py": "c = 2\n"})
+    r.git("checkout", "-q", "main")
+    r.commit("M2", {Q: _questions("a", "b", "theirs"), "fresing_render/web3d.py": "w = 2\n",
+                    "tests/test_web3d.py": "from fresing_render import web3d\n"})
+    r.git("checkout", "-q", "task")
+    with pytest.raises(Exception):
+        r.merge("C", "main")                                                         # git alone stops there
+    r.commit("C", {Q: settled})
+
+
+def test_a_settled_list_stays_a_catch_up_and_brings_its_own_tests(repo):
+    _list_repo(repo, _questions("a", "b", "theirs", "ours"))
+    mode, _, why, plan = _plan(repo, _Runs({repo.sha["G"]: "green"}), "C", "G")
+    assert mode == "catchup", why
+    assert "tests/test_guide_search.py" in _plan_files(plan)
+
+
+def test_a_settled_list_that_lost_a_row_is_no_catch_up(repo):
+    _list_repo(repo, _questions("a", "b", "theirs"))
+    runs = _Runs({repo.sha["G"]: "green"})
+    assert _plan(repo, runs, "C", "G")[0] == "lane"                      # proves nothing: main would run every test
+    plan, why, _ = _pre().catchup_decision("push", "refs/heads/task", repo.sha["C"], "Task", runs)
+    assert plan is None and "'ours' is lost" in why, why
+
+
 def test_a_green_catchup_proves_its_tree_and_can_be_the_next_basis(repo):
     """Row C: a green catch-up is a proven run (a fast-forward of main to it is a reuse) and the basis of the next
     catch-up when main moves once more."""

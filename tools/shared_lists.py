@@ -314,10 +314,12 @@ def _merged_list(b, o, t):
     return ("names", sorted({json.dumps(x, sort_keys=True) for x in keep}))
 
 
-def expected_records(base: dict, ours: dict, theirs: dict, strict: bool = False) -> dict:
+def expected_records(base: dict, ours: dict, theirs: dict, strict: bool = False, person: bool = False) -> dict:
     """What the merge of three ``records`` has to list. ``ours`` may be an earlier answer of this function (a train's
     third task). A row one side took out and the other changed: Conflict. A field both sides changed: ``EITHER``
-    (a written file: the merged code says), ``strict`` (a rows file: a person has to say) Conflict."""
+    (a written file: the merged code says), ``strict`` (a rows file: a person has to say) Conflict. ``person``: a
+    person has said – what both sides changed may be anything, a row one side took out and the other changed may be
+    there or not (``EITHER`` in place of the row)."""
     out = {}
     for name in list(ours) + [n for n in theirs if n not in ours]:
         b, o, t = base.get(name), ours.get(name), theirs.get(name)
@@ -327,6 +329,8 @@ def expected_records(base: dict, ours: dict, theirs: dict, strict: bool = False)
                 out[name] = side                                     # new on one side
             elif _rows_eq(b, side):
                 continue                                             # taken out on the other side
+            elif person:
+                out[name] = EITHER
             else:
                 raise Conflict(f"one side took out {name}, the other changed it")
             continue
@@ -342,6 +346,8 @@ def expected_records(base: dict, ours: dict, theirs: dict, strict: bool = False)
                 row[k] = vo
             elif _eq(vb, vo):
                 row[k] = vt
+            elif person:
+                row[k] = EITHER
             elif all(isinstance(x, list) for x in (vb, vo, vt)):
                 row[k] = _merged_list(vb, vo, vt)
             elif strict:
@@ -358,10 +364,10 @@ def _rows_eq(a: dict, b: dict) -> bool:
 
 def compare(want: dict, have: dict) -> list[str]:
     """What the merged list lost, gained or changed against ``want`` (``expected_records``), in plain lines."""
-    out = [f"{n} is lost" for n in want if n not in have]
+    out = [f"{n} is lost" for n, row in want.items() if n not in have and row is not EITHER]
     out += [f"{n} is there, but neither side has it" for n in have if n not in want]
     for n, row in want.items():
-        if n not in have:
+        if n not in have or row is EITHER:
             continue
         for k in sorted(set(row) | set(have[n])):
             w, h = row.get(k, _GONE), have[n].get(k, _GONE)
@@ -500,22 +506,22 @@ class Expected:
                 elif x.path in self.want and t is None:
                     self.want.pop(x.path)
                 continue
+            self._own(x, b, ((o, ours_task), (t, task)))
             if o == t or t == b:
                 continue
             if o == b and x.path not in self.want:
                 continue                                # only their side changed it: git took theirs
             try:
                 rb, ro, rt = (x.records(v) if v is not None else {} for v in (b, o, t))
-                want = expected_records(rb, self.want.get(x.path, ro), rt, strict=x.kind == "rows")
+                if keep:
+                    want = self._settled_by_hand(x, (b if b is not None else _empty(x), o, t), (rb, ro, rt))
+                else:
+                    want = expected_records(rb, self.want.get(x.path, ro), rt, strict=x.kind == "rows")
                 text = None if keep else o if x.kind == "written" else x.merge(b if b is not None else _empty(x), o, t)
             except (ValueError, KeyError, TypeError, AttributeError, StopIteration) as exc:
                 self.settled.append(f"{x.path}: a real conflict – {exc}")
                 left.append(x.path)
                 continue
-            for rows, who in ((ro, ours_task), (rt, task)):
-                for name in rows if who else ():
-                    if name not in rb:
-                        self.owner.setdefault((x.path, name), who)
             self.want[x.path] = want
             if x.blender and not self.can_write:
                 if x.path in stopped:
@@ -528,6 +534,36 @@ class Expected:
                 _write(self.cwd, x.path, text)
                 _git(self.cwd, "add", "--", x.path)
         return left
+
+    def _own(self, x: Shared, base: str | None, sides: tuple) -> None:
+        """Whose the new rows are – also of a file only one side changed: the next task may lose them."""
+        for text, who in sides:
+            if who and text != base:
+                try:
+                    old = x.records(base) if base is not None else {}
+                    for name in x.records(text):
+                        if name not in old:
+                            self.owner.setdefault((x.path, name), who)
+                except (Conflict, ValueError, KeyError, TypeError, AttributeError, StopIteration):
+                    pass                                # a file that cannot be read is said where it is merged
+
+    def own(self, base: str, head: str, task: str) -> None:
+        """``head`` holds ``base`` already (no merge): the rows it adds are ``task``'s."""
+        for x in LISTS:
+            b, h = blob(self.cwd, base, x.path), blob(self.cwd, head, x.path)
+            if h is not None:
+                self._own(x, b, ((h, task),))
+
+    @staticmethod
+    def _settled_by_hand(x: Shared, texts: tuple, rows: tuple) -> dict:
+        """What a merge a person settled has to list: all of both sides, as ever – only where they really conflict
+        (one question, two answers) is the person's choice taken, whatever it is."""
+        try:
+            if x.merge:
+                x.merge(*texts)
+            return expected_records(*rows, strict=x.kind == "rows")
+        except Conflict:
+            return expected_records(*rows, person=True)
 
     def write_again(self) -> list[str]:
         """Run the commands of the written files both sides changed (side by side: ~20 s each with Blender). [] or why

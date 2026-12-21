@@ -474,6 +474,8 @@ def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=No
     the merge clean; ``tasks`` = whose rows (HEAD's, ``sha``'s) are new."""
     head = git("rev-parse", "HEAD", cwd=cwd).stdout.strip()
     if git("merge-base", "--is-ancestor", sha, head, cwd=cwd, check=False).returncode == 0:
+        if lists:
+            lists.own(sha, head, tasks[0])
         return []                                                  # nothing new (main already in a task's commit)
     base = git("merge-base", head, sha, cwd=cwd).stdout.strip()
     r = git("merge", "--no-ff", "--no-edit", "-m", message, sha, cwd=cwd, check=False)
