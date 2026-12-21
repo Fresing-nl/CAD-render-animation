@@ -1,6 +1,6 @@
 # 0768 – Cable rollers and drums: carried cables, Speed from, a wire rope's bend, Add drum
 
-**Who:** worker · **Status:** running (21 Dec 2026) · **Branch:** `claude/relaxed-curie-l12puh`
+**Who:** worker · **Status:** done (21 Dec 2026, 0.2.607) · **Branch:** `claude/relaxed-curie-l12puh`
 **Started by:** lead, 21 Dec 2026 (0757's report, app gaps 4, 9 and 10 – found while the owner built a quadrant set-up)
 · **Model:** Opus · effort High
 **Area:** `blender/paths.py` (roller turning, the cable's speed), `blender/ui_paths.py` (`_speed_from`), `blender/spool.py`
@@ -58,10 +58,10 @@ on its drum is judged by wire-rope rules, and Add drum turns only the drum.
 
 ## Done when
 
-- [ ] the four cases and items 5 – 9 in the real app, a picture each (`tasks/0768/`)
-- [ ] old projects open with the same motion where it was right; cable, spool and lesson tests green
-- [ ] tooltips for the D/d check; guide 4 Motion > Cables and paths; `changes/0768.md`; function list stamps
-- [ ] merged after a green run; report below filled in
+- [x] the four cases and items 5 – 9 in the real app, a picture each (`tasks/0768/`)
+- [x] old projects open with the same motion where it was right; cable, spool and lesson tests green
+- [x] tooltips for the D/d check; guide 4 Motion > Cables and paths; `changes/0768.md`; function list stamps
+- [x] merged after a green run; report below filled in
 
 ## Not in this task
 
@@ -122,6 +122,8 @@ was added; a cable read before keeps its direction (the new first-read rule runs
 `test_cable_items_0768.py` (3); locally 1,259 of the cable / spool / drum / lesson / lay / sea-bend tests green and the
 lay lesson again after its fix. No new PC-check line or tour stop: no new function – fixes of existing ones (their
 lines and stops run on GitHub).
+
+**Runs:** 3 – a full run red (test_sea_after_build: a cable change after Build re-coupled the keyed rollers; fixed), a full run green, the catch-up (full) green; the release run on main (docs) green.
 
 **Open:** the offset of item 8 (not reproduced – the lead may ask the guide's author for the exact steps); a wire
 rope's D/d is checked against the drum's barrel radius only (the layers above are not judged separately).
