@@ -1,5 +1,5 @@
 """Route 2, step 1: Blender's own liquid simulation (FLIP + spray / foam / bubble particles) on round 2's rocks:
-``sim.py <fall|weir> <resolution> <frames> <cache folder>`` then ``-> <cache>/points.npz`` (every frame's liquid and
+``sim.py <fall|weir> <resolution> <frames> <cache folder>`` then ``<cache>/points/*.npy`` (every frame's liquid and
 spray points with their speeds)."""
 import os
 import sys
@@ -95,14 +95,16 @@ d.particle_scale = 1
 d.sndparticle_potential_max_wavecrest, d.sndparticle_potential_max_trappedair = 6.0, 12.0
 d.sndparticle_potential_min_trappedair, d.sndparticle_potential_min_wavecrest = 2.0, 1.5
 d.sndparticle_potential_min_energy, d.sndparticle_potential_max_energy = 0.4, 5.0
-d.sndparticle_sampling_wavecrest, d.sndparticle_sampling_trappedair = 60, 25
+d.sndparticle_sampling_wavecrest, d.sndparticle_sampling_trappedair = 45, 9
 d.sndparticle_life_min, d.sndparticle_life_max = 1.0, 3.0
 bpy.context.view_layer.objects.active = dm
 dm.select_set(True)
 t = time.time()
 print("bake", bpy.ops.fluid.bake_all(), flush=True)
 bake_s = time.time() - t
-fr = {}
+ptdir = os.path.join(out, "points")                   # a file a frame: all in memory at once was 13 GB
+os.makedirs(ptdir, exist_ok=True)
+count = {}
 first = int(argv[4]) if len(argv) > 4 else 1
 for k in range(1, frames + 1):
     sc.frame_set(k)
@@ -118,6 +120,9 @@ for k in range(1, frames + 1):
         ps.particles.foreach_get("velocity", v)
         a = np.concatenate([c.reshape(-1, 3), v.reshape(-1, 3)], 1)      # what can be seen: not the depth of the pool
         a = a[(a[:, 2] > level_out - 0.12) & (a[:, 0] < hi[0] - 0.45)]
-        fr[f"{ps.settings.type.lower()}_{k}"] = a
-np.savez(os.path.join(out, "points.npz"), bake_s=bake_s, lo=lo, hi=hi, first=first, frames=frames, res=res, **fr)
-print("RESULT", what, res, "bake s", round(bake_s, 1), {k: len(v) for k, v in fr.items() if k.endswith(f"_{frames}")})
+        if ps.settings.type == "BUBBLE":                      # only counted (how white the water is): a quarter will do
+            a = a[::4]
+        np.save(os.path.join(ptdir, f"{ps.settings.type.lower()}_{k}.npy"), a)
+        count[ps.settings.type.lower()] = len(a)
+np.savez(os.path.join(ptdir, "info.npz"), bake_s=bake_s, lo=lo, hi=hi, first=first, frames=frames, res=res)
+print("RESULT", what, res, "bake s", round(bake_s, 1), count)

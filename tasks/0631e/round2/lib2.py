@@ -590,7 +590,7 @@ def light2(sc, engine="CYCLES", size=(1600, 900), samples=64):
     sc.cycles.adaptive_threshold = 0.03
     sc.cycles.max_bounces = 8
     sc.cycles.diffuse_bounces = 4
-    sc.cycles.transparent_max_bounces = 40
+    sc.cycles.transparent_max_bounces = 256
     sc.render.use_motion_blur = True
     sc.render.motion_blur_shutter = 0.45
     sc.render.fps = 25

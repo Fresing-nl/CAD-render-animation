@@ -33,7 +33,10 @@ class Player:
         ng = show_tree()
         for key in ("drop", "foam"):
             n = z[key + "_n"]
-            self.d[key] = (np.concatenate([[0], np.cumsum(n)]), z[key + "_p"], z[key + "_v"])
+            c, dim = np.cumsum(z[key + "_c"].astype(np.int64)), z["dim"]
+            q = np.stack([c // (dim[1] * dim[2]), c // dim[2] % dim[1], c % dim[2]], 1)
+            p = self.lo + (q + (z[key + "_p"].T + 0.5) / 256) * 0.16
+            self.d[key] = (np.concatenate([[0], np.cumsum(n)]), p.astype(np.float32), z[key + "_v"].T)
             ob = bpy.data.objects.new("FR2 sim " + key, bpy.data.meshes.new("FR2 sim " + key))
             bpy.context.scene.collection.objects.link(ob)
             ob.data.materials.append(mats[key])
@@ -51,8 +54,8 @@ class Player:
         rng = np.random.default_rng(1)
         for key, (at, P, V) in self.d.items():
             a, b = at[k], at[k + 1]
-            p = self.place(self.lo + P[a:b].astype(float) / 65535 * (self.hi - self.lo))
-            v = V[a:b].astype(np.float32) * self.vs * self.st
+            p = self.place(P[a:b].astype(float))
+            v = (V[a:b] * self.vs * self.st).astype(np.float32)
             med, lo, hi = ((0.0040, 0.0015, 0.013) if key == "drop" else (0.0024, 0.001, 0.007))
             r = np.clip(rng.lognormal(np.log(med), 0.5, b - a), lo, hi).astype(np.float32)
             me = self.ob[key].data
@@ -119,11 +122,11 @@ def build(sc, bvh, wn, view):
     pool, skin, mist = L.mat_pool(), L.mat_sheet(0.45 if view == "weir" else 1.0), L.mat_mist()
     at, P, V = pl.d["drop"]
     low = pl.level + 0.10
-    p = pl.lo + P[::7].astype(float) / 65535 * (pl.hi - pl.lo)
+    p = P[::7].astype(float)
     e = p[(p[:, 2] < low) & (p[:, 2] > pl.level)]
     if what == "fall":
         e = e[(e[:, 0] > X0 + 0.5) & (e[:, 0] < X0 + 2.8)]
-        r1.sheet(skin)
+        r1.sheet(skin, 0.16)
         water(pl, pool, X0 - 0.3, X0 + 9.0, 4.2, FOOT, "FR2 pool")
         L.points("FR2 mist", r1.mist(e, np.ones(len(e), bool)), mist, card=True)
     else:

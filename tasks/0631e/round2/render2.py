@@ -31,6 +31,7 @@ L.look_at(sc, view)
 sc.render.image_settings.file_format = "PNG" if out.endswith(("png", "/")) else "JPEG"
 sc.render.image_settings.quality = 90
 if frame == "clip":
+    sc.render.use_persistent_data = True
     first, last = (int(v) for v in os.environ.get("FR2_FRAMES", "1-75").split("-"))
     for f in range(first, last + 1):
         sc.frame_set(f)

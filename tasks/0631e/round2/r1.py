@@ -141,7 +141,7 @@ def splash(gr, d, e, rock, hit, water, n=420_000, seed=9, up=1.0):
     return dict(p=p, v=v, t0=(d["t0"][i] + d["life"][i]) % LOOP, life=life, rad=r)
 
 
-def mist(e, hit, n=1100, seed=3, lift=1.0, size=1.0):
+def mist(e, hit, n=800, seed=3, lift=1.0, size=1.0):
     """Fine mist: many small puffs that leave the landing places, slow down and thin out."""
     rng = np.random.default_rng(seed)
     i = rng.choice(np.flatnonzero(hit), n)
@@ -173,7 +173,7 @@ def bubbles(e, hit, level, height, n=230_000, seed=4, flow=0.75, reach=1.0):
 
 # ---------------------------------------------------------------------------------------- the skins
 
-def sheet(mat):
+def sheet(mat, tmax=0.44):
     """The unbroken water: from the river over the lip and the first part of the fall, on the same thrown paths."""
     a = np.linspace(-2.55, 2.55, 420)
     vs, va = speeds(a)
@@ -188,9 +188,9 @@ def sheet(mat):
         rows.append(np.stack([X0 + s + ls * f + 0.10 * f, a, z], 1))
         S.append(np.stack([a, np.full_like(a, s / 2.2), np.where(s < -0.5, 1.0, np.maximum(q, sstep(-0.05, -0.5, s)))], 1))
     x1 = rows[-1]
-    for tau in np.linspace(0, 0.44, 110)[1:]:
+    for tau in np.linspace(0, tmax, 110)[1:]:
         rows.append(np.stack([x1[:, 0] + vs * tau, a + va * tau, x1[:, 2] + 0.10 * tau - 0.5 * G * tau ** 2], 1))
-        S.append(np.stack([a, np.full_like(a, tau), q * (1 - 0.25 * tau / 0.44)], 1))
+        S.append(np.stack([a, np.full_like(a, tau), q * (1 - 0.25 * tau / 0.44) * (sstep(tmax, tmax * 0.4, tau) if tmax < 0.4 else 1)], 1))
     V = np.concatenate(rows)
     S = np.concatenate(S)
     ob = L.obj("FR2 sheet", V, L.P1.grid_faces(len(rows), len(a)), {"fr_s": S}, mat)
