@@ -206,3 +206,18 @@ def test_speed_from_a_slide_joint_on_a_sailing_ship(tmp_path, monkeypatch):
     assert min(own[:3]) > 5.0
     twice = _sailing(tmp_path / "twice", "Travel", False, monkeypatch)          # the old rule, for the report
     assert twice[2] < 0.5
+
+
+def test_a_cable_change_after_build_keeps_the_built_rollers(tmp_path):
+    """The rollers' keys from Build stay when a setting of the cable changes afterwards (before: the change coupled
+    them again and took the built animation off)."""
+    assert paths._ROLLER_WAS == paths_rollers.WAS and paths._ROLLER_STILL == paths_rollers.STILL
+    sc = load(tmp_path)
+    carried(sc)
+    animation.bake(sc, sc.fresing.animations[0])
+    assert sc.fresing.anim_baked
+    paths.find(sc, "Carried").mbr = 0.9
+    update()
+    assert sc.fresing.anim_baked
+    want = TRAVEL / (M.ROLLER_R * MM)
+    assert values_at(sc, sc.frame_end) == pytest.approx([want, want], rel=2e-3)

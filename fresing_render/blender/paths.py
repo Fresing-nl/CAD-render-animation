@@ -764,6 +764,9 @@ def _own_ratio(scene, item, j):
     return math.degrees(k) / 1000.0
 
 
+_ROLLER_WAS, _ROLLER_STILL = "fr_roller_was", "fr_roller_still"     # = paths_rollers.WAS / STILL (a test says so)
+
+
 def _couple(scene, item) -> None:
     """The couplings the app made, as the settings are now: a contact that turns follows the cable's joint at its
     ratio; one switched off (or a cable switched off) moves by itself. Couplings the user made stay."""
@@ -781,6 +784,9 @@ def _couple(scene, item) -> None:
                 c.ratio = ratio
         if not (c.coupled or c.made_joint):
             continue
+        if j.motion is not None and (_ROLLER_WAS in j.motion or _ROLLER_STILL in j.motion):
+            continue                            # task 0768: Build keys it (its coupling put aside); Clear keys puts
+            #                                     it back – re-coupling it here took the built animation off
         want = bool(item.enabled and c.turns and lead is not None and ratio != 0.0)
         if want:
             if j.follows != item.joint or joints.offset(j) != 0.0:
