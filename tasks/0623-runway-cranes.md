@@ -297,3 +297,21 @@ then **"WAITING FOR YOU:"** with them. Version, CHANGELOG ("Cranes in the Worksh
 - 0621d: give the hall's columns and the crane's runway one look? (DESIGN R7)
 - 0624: `ceiling(ws, rid, v)` for trusses under the roof; a mezzanine under a runway is a problem sentence.
 - The swing wish (owner 11 Dec) stays its own task.
+
+### Report 0623d (branch `claude/lucid-cannon-0dttno`) – built and green, waiting for the owner's OK on the pictures
+
+- **State:** full run 50901608667 green on 918fe31ce (21 Dec). Not claimed, not landed. Next: the owner's OK (quote his
+  words here), then claim → land → merge → report done, TASKS.md waits lifted (0624d, 0626, 0639, 0748).
+- **Made:** tour stop `maker_crane` (0 clashes), PC check `maker.crane`, Heavy `heavy.maker_crane`, function
+  `scene.maker_cranes`, guide section `maker-cranes` with two pictures, real-app test `maker_cranes` (12 checks).
+- **Measured** (4-core web machine): 10 t, 2 girders, span 21.02 m, rail 4.61 m; crane added in 0.80 s, eaves change
+  0.18 s; Heavy scaled down (369 objects): added 0.98 s, eaves change 0.22 s.
+- **Example fixed:** the test mill stood 0.9 m deep in the hall's floor; its feet are on it now (picture
+  `maker_workshop_inside.jpg` made again). Only the example: the maker's floor is always at z = 0 (still open, 0639).
+- **Compatibility project "maker":** it takes the set's own crane, made small (2 t, one girder), no longer an extra
+  free-standing one; 1.47 MB, limit 1.5 MB – the next thing added to this set will pass the limit.
+- **Search words list:** its sanity bound raised 110 → 130 (111 rows now).
+- **For the lead:** dragging a corner of a 40 m wall sticks at the right angle for about 2 m (hold Ctrl to pass).
+- **Runs:** 3 full runs. The first: four small faults (title length, stop order, guide file name, project size); the
+  second: one frozen list not rewritten after the stop moved. Both could have been found locally.
+- **Model:** Opus · Medium, right for the work. No subagents.
