@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.612 – 21 Dec 2026 – Ready-made halls and your own saved workshops (task 0625b)
+
+- **Surroundings maker, Simple page: Start from > A preset.** Pick one of four ready-made halls (clean factory, CNC,
+  assembly, warehouse) or a workshop you saved. A ready-made hall is as big as your machine needs; type a width, depth
+  or eaves to choose the size yourself, and tick the overhead crane on or off. Then **Make the workshop**.
+- **More page: Save as my workshop…** (10 Building) keeps your workshop – walls, rooms, doors, cranes and, if you want,
+  its floor plan – to use in any project. Save it in your own folder or in the company's or department's.
+- **Use a saved workshop** beside it brings one in: **Replace it**, or **Add to it** to put it to the right of the
+  workshop you have.
+- A saved workshop now takes its mezzanines, floor markings and cranes along when it is moved to the machine or added.
+
 ## 0.2.611 – 21 Dec 2026 – The hoist rope on the web 3D page (task 0613c)
 
 - **5 Scene & Render > Web 3D model**: a library crane's hoist rope is now on the page, reeved in its falls from the drum over the boom head to the hook block. Before, the hook hung under the boom with no rope.
