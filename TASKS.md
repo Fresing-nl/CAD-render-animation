@@ -707,7 +707,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0782 | **The bridge + "Add to Claude Desktop…"** (M2) – in the install folder, self-test, Windows firewall / scanner; breaker subagent + owner's run | worker + owner | Opus · High | open – after 0781 | tasks/0782-ai-bridge-claude-desktop.md |
 | 0783 | **Code add-ons: warning at start, Client view refuses while one is on** (M3, no company list) | worker | Sonnet · Medium | open – can start | tasks/0783-addon-guard.md |
 | 0784 | **"Propose three shots" without AI** (0596 H0) – the shot rules, three cameras under 5 Scene & Render's camera list (the Cameras window is not built yet), Three others, More like this / Less | worker | Opus · Medium | open – can start | tasks/0784-propose-three-shots.md |
-| 0785 | **Looks from words, without AI** (0596 H2, rules only) – RAL codes, paint, material and part words EN / NL / DE → looks; "Describe the looks" in 3 Looks and at the import | worker | Sonnet · Medium | open – can start | tasks/0785-looks-from-words.md |
+| 0785 | **Looks from words, without AI** (0596 H2, rules only) – RAL codes, paint, material and part words EN / NL / DE → looks; "Describe the looks" in 3 Looks and at the import | worker | Sonnet · Medium | running | tasks/0785-looks-from-words.md |
 | 0787 | **"Use this set-up on…": copies named by place, each its own ratio** (0764's gap 5) | worker | Opus · Medium | running | tasks/0787-same-setup-names-and-ratios.md |
 
 ## Done
