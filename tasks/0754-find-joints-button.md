@@ -94,4 +94,6 @@ alive (9.7 s without a screen), all 5 made. Make took 11.2 s without a screen, 2
 - Nothing was tried on Windows by hand or on a graphics card. No subagent; the independent check is the second AI's review.
 - `tests/test_ci_tools.py`: a full run is now 153 jobs (was 152).
 
-**GitHub runs.** RUNS
+**GitHub runs.** Two full runs, then the merge train's own. The first (46cbf44) was red: the crane lesson got two steps, and the PC
+check's lesson line, two real-app tests, the tour's dump and the run's job bound still had the old numbers. 0753's names finder
+landed on `main` meanwhile and was merged in with the fix. The second (1de5b6f) was green: 12.7 min, 162 jobs.
