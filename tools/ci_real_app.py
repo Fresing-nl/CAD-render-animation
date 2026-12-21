@@ -304,6 +304,15 @@ def main(argv=None) -> int:
 
     base_env = dict(os.environ, BLENDER_USER_RESOURCES=user_res, PYTHONUNBUFFERED="1",
                     TOOLBOX_HOME=os.path.join(work, "Toolbox é"))   # task 0217: never the runner's own home folder
+    rec = ""                                          # task 0788 (prototype branch only): record what every test uses
+    if os.environ.get("FR_DEPS_OUT") or os.environ.get("GITHUB_ACTIONS"):
+        import glob as _g
+        sys.path.insert(0, os.path.join(ROOT, "tools", "testsel"))
+        import rec as _rec
+        rec = os.environ.get("FR_DEPS_OUT") or tempfile.mkdtemp(prefix="frdeps_")
+        for sp in _g.glob(os.path.join(os.path.dirname(blender), "*", "python", "lib", "python3*", "site-packages")):
+            _rec.install_pth(sp)
+        base_env.update(FR_DEPS_OUT=rec, FR_DEPS_ROOT=ROOT)
     rows = []
     keys = [k.strip() for k in args.only.split(",") if k.strip()]
     pieces = {}                                      # task 0583a: "pccheck#3" -> {"pcc", "ids", "with", "sets"}
@@ -322,6 +331,7 @@ def main(argv=None) -> int:
         folder = os.path.join(out, part)
         os.makedirs(folder, exist_ok=True)
         env = dict(base_env, UITEST_OUT=folder)
+        env["FR_DEPS_TEST"] = "R:" + key + ("/start" if piece else "")
         # task 0515: the PC's one render queue lives in the settings folder – each test gets an empty one of its own
         # (the tests before it in the same job would otherwise leave their jobs in its list)
         env["FRESING_QUEUE_STORE"] = os.path.join(folder, "pc_queue", "queue.json")
@@ -446,6 +456,9 @@ def main(argv=None) -> int:
         if not ok:
             print(f"::error title={title}::{detail}" + (f" - first failure: {fails[0][:200]}" if fails else ""))
     shutil.rmtree(work, ignore_errors=True)
+    if rec and os.environ.get("GITHUB_ACTIONS"):
+        import collect
+        collect.show(rec)
     return 0 if rows and all(r[1] for r in rows) else 1
 
 

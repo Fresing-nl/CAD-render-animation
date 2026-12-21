@@ -580,6 +580,8 @@ def run(mode: str = "quick", desktop: str = "", model: str = "", open_report: bo
         threading.Thread(target=heartbeat, daemon=True).start()
 
     for i, ln in enumerate(todo):
+        if "fr_deps_rec" in sys.modules and os.environ.get("FR_DEPS_TEST", "")[:2] in ("R:", "P:"):                 # task 0788 (prototype branch only)
+            sys.modules["fr_deps_rec"].mark("P:" + ln.id)
         res = core.Result(ln.id, ln.title, ln.since, own=is_own(ln), what=ln.what, expected=ln.expected,
                           started=time.time(), shows=ln.shows, not_shown=ln.not_shown, limit=ln.limit)
         run.results.append(res)

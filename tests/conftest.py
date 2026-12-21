@@ -29,3 +29,23 @@ def _pick_row_back_to_one():
                 p.pick_level = "L1"
         except Exception:  # noqa: BLE001 – no bpy context left
             pass
+
+
+# ---- task 0788 (prototype branch only): on GitHub every file in a process of its own, with what it uses recorded
+def pytest_cmdline_main(config):
+    if os.environ.get("FR_EACH") or not os.environ.get("GITHUB_ACTIONS") or os.environ.get("FRESING_DEMO_MADE") \
+            or os.environ.get("PYTEST_XDIST_WORKER") or os.environ.get("FR_DEPS") == "0":
+        return None
+    import sysconfig
+    import tempfile
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "testsel"))
+    import collect
+    import each
+    import rec
+    rec.install_pth(sysconfig.get_paths()["purelib"])
+    out = tempfile.mkdtemp(prefix="frdeps_")
+    shards = ["-p", "ci_shard"] if os.environ.get("FR_SHARDS") is not None else []
+    code = each.run([a for a in config.args], n=4 if getattr(config.option, "numprocesses", None) else 1,
+                    junit=config.option.xmlpath or "", rec=out, opts=shards)
+    collect.show(out)
+    return code
