@@ -1,6 +1,6 @@
 # 0770 – The tests on our own PC, and what test machine to build
 
-**Who:** worker (+ the owner, who runs it on his PCs) · **Status:** open – can start · **Branch:** `task/0770-local-tests`
+**Who:** worker (+ the owner, who runs it on his PCs) · **Status:** running · **Branch:** `claude/laughing-darwin-pji4cc` (the web session's branch)
 **Started by:** lead, 21 Dec 2026 (owner 21 Dec 10:22: move away from a public repository; test locally; size the test
 machine) · **Model:** Opus · effort High
 **Area:** new files only: `tools/local_run.py`, `tools/local_sizing.py`, `tasks/0770/` (the sizing page and the
