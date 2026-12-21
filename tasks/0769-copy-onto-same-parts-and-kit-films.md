@@ -1,6 +1,6 @@
 # 0769 – One set-up onto identical sub-assemblies, and a demo kit's films in the render queue
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0769-copy-onto-same-parts`
+**Who:** worker · **Status:** running · **Branch:** `claude/busy-gauss-7tzvd3` (the session's branch)
 **Started by:** lead, 21 Dec 2026 (0757's report, app gaps 3 and 5) · **Model:** Opus · effort High
 **Area:** part A `blender/copy.py`, `blender/ops_copy.py`, `blender/ui_place.py` (one row), `context_menu.py` (one item) ·
 part B `blender/queue.py` (adding jobs from a kit), `queue_store.py`, `core/demo_kit_run.py`, `core/demo_kits.py`; tests;
