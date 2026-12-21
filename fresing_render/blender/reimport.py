@@ -1631,10 +1631,16 @@ def _carry_over(context, st) -> dict:
     pairs_ob = [(o["ob"], n["ob"]) for o, n in pairs] + [(old_root, new_root)]
     uids_was = [o["uid"] for o, _n in pairs] + [_uid_was(old_root, st)]
     to_hide, to_exclude = [], []
+    rids_carried = set()                        # task 0776: one old part's id goes to ONE new part (a split: the first)
     for (ob_old, ob_new), uid_was in zip(pairs_ob, uids_was):
         manual = ob_old.get("fr_group_manual")
         if manual:
             ob_new["fr_group_manual"] = manual
+        rid = ob_old.get("fr_id")               # task 0776: a part's lasting id (review links) goes with its work
+        if isinstance(rid, str) and rid and ob_new is not ob_old and rid not in rids_carried:
+            ob_new["fr_id"] = rid
+        if isinstance(rid, str) and rid:
+            rids_carried.add(rid)
         if ob_old.get(build.PROP_EXCLUDED):
             to_exclude.append(ob_new)
         elif logic.is_hidden(ob_old):

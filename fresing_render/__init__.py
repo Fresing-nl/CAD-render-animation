@@ -263,6 +263,8 @@ def register():
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
+    from .blender import review_things
+    review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -391,6 +393,8 @@ def unregister():
     from .blender import maker_water
     maker_water.unregister()
     from .blender import maker_terrain, maker_map, maker_scatter
+    from .blender import review_things
+    review_things.unregister()               # task 0776
     from .blender import maker_roads
     maker_roads.unregister()
     maker_scatter.unregister()
