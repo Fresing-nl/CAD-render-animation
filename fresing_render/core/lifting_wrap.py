@@ -27,8 +27,8 @@ turn, the hitch, the wraps, where the choke was put, pads), the wrap is worked o
    load's new frame until the points move less than 1 mm (2–3 rounds); a choke keeps the place it took in the first
    round (friction holds it).
    **Across two padeyes** (task 0655e): a basket whose two ends hang from two padeyes of a spreader. Each leg leaves
-   the part where its own padeye pulls it; the sling's length is shared between the two legs (equal at first: the
-   sling hung by its middle). Friction round the part holds a difference of up to e^(μα) between them (0602's capstan
+   the part where its own padeye pulls it; the sling's middle is put where the part hangs level, and friction holds it
+   there – a leg that leaves the part at its other corner is no slip. Friction round the part holds a difference of up to e^(μα) between them (0602's capstan
    rule); past that the sling slides round the part towards the harder pulling side until it holds. One such basket
    alone holds the load by the width of its band only: each leg is then handed to the hang as its two edges.
 7. ``rate_wrap`` – the sling's WLL in its hitch and every check, red or amber (the owner's pick 4: only red stops "Put
@@ -991,6 +991,9 @@ class End:
     swapped: bool | None = None     # the second padeye is on the plane's e1-negative side (kept from the first round)
     mark: float | None = None       # m along the outline: where the sling's middle lies on the part (first round; held)
     split: float = 0.0              # m: slid from there – the e1-negative leg longer by half of it, the other shorter
+    run: list = field(default_factory=list)         # m along the outline from each leg's bottom to ``mark`` (relaxed)
+    ease: list = field(default_factory=list)        # per leg: how much of the way to its new place it takes a round
+    turned: list = field(default_factory=list)      # per leg: its last move, m (to see it swing between two corners)
     edge_legs: bool = False         # each leg handed to the hang as the band's two edges (the only sling of the load)
 
     @property
@@ -1117,27 +1120,52 @@ def _place_across(e: End, tops_rest) -> None:
         else:
             lo = D
     if got is None or abs(got[0] - want) > 0.002:
-        need = (least or want) - sum(extras) + 0.05
-        raise WrapError(f"Sling {e.name} is too short for a basket across the two padeyes: it needs at least "
-                        f"{ut.m(need, 2)}.")
+        raise WrapError(_too_short(e, (least or want) - sum(extras)))
     e.wrap = got[1]
     both = s.length - e.wrap.contact_length - more
     if both <= 2 * SHORT_MARGIN:
-        raise WrapError(f"Sling {e.name} is too short for a basket across the two padeyes: it needs at least "
-                        f"{ut.m(s.length - both + 2 * SHORT_MARGIN, 2)}.")
+        raise WrapError(_too_short(e, s.length - both))
     half, at = 0.5 * (s.length - more), float(cur.s[e.wrap.idx[0]])
     if e.mark is None:
         e.mark = at + half - (got[2] - extras[0])
     under = 0.5 * e.wrap.contact_length
     under += (e.mark - at - under + 0.5 * cur.length) % cur.length - 0.5 * cur.length    # first leg's end to the mark
-    one, two = half - under, both - half + under
+    e.points = _ease(e, [under, e.wrap.contact_length - under])
+    one, two = half - e.run[0], half - e.run[1]
     e.split = max(-2 * (one - SHORT_MARGIN), min(2 * (two - SHORT_MARGIN), e.split))
-    e.points = [sec.to3(q)[0] for q in e.wrap.legs]
     e.lengths = [one + 0.5 * e.split, two - 0.5 * e.split]
     if min(e.lengths) < 0.5 * SHORT_MARGIN:
         raise WrapError(f"Sling {e.name} slides out round the part: one of its legs has no length left – move the spot, or "
                         "hang it from padeyes over the part.")
     e.leg_names = [f"{e.name}1", f"{e.name}2"]
+
+
+def _too_short(e: End, least: float) -> str:
+    """The words for a sling shorter than ``least`` m + a bit of leg on both sides, rounded up (a sling of the length
+    said is long enough)."""
+    need = math.ceil((least + 4 * SHORT_MARGIN) * 20.0 - 1e-6) / 20.0
+    return (f"Sling {e.name} is too short for a basket across the two padeyes: it needs at least {ut.m(need, 2)}.")
+
+
+def _ease(e: End, run) -> list:
+    """The legs' bottoms (rest, 3D) of a basket across two padeyes, ``run`` = the outline's length from each to the
+    sling's middle. A leg that lies flat on a side of the part leaves it at the one corner in one round and at the other
+    in the next, for ever: such a leg takes a half, a quarter … of the way, so it comes to rest between the two, where the
+    leg runs along the side."""
+    if not e.run:
+        e.run, e.ease, e.turned = list(run), [1.0, 1.0], [0.0, 0.0]
+    cur, out = e.curve, []
+    for i, new in enumerate(run):
+        d = new - e.run[i]
+        if d * e.turned[i] < 0.0 and abs(d) > 0.5 * SETTLE:
+            e.ease[i] *= 0.5
+        e.turned[i] = d
+        e.run[i] = new if e.ease[i] == 1.0 else e.run[i] + e.ease[i] * d
+        s = (e.mark + (e.run[i] if i else -e.run[i])) % cur.length
+        k = min(int(np.searchsorted(cur.s, s, side="right")) - 1, len(cur.P) - 1)
+        a, b = cur.P[k], cur.P[(k + 1) % len(cur.P)]
+        out.append(e.sec.to3(a + (b - a) * (s - cur.s[k]) / max(1e-12, cur.s[k + 1] - cur.s[k]))[0])
+    return out
 
 
 def place(e: End, top_rest) -> None:
@@ -1241,17 +1269,15 @@ def solve(ends, mass: float, cog, hook, legs=(), max_rounds: int = MAX_ROUNDS, t
     for e in ends:                                      # the only sling of the load: its band's width holds it level
         e.edge_legs = e.across and len(ends) == 1 and not any(lg.bottom[0] == 0 for lg in legs)
     poses, rnd = [np.eye(4)] * (1 + len(bodies)), 0
-    slid = {}
+    slid: dict = {}
     try:
         h, poses, owner, rnd = _settle(ends, mass, cog, hook, legs, bodies, poses, max_rounds, tol)
-        for e in both * min(2, len(both)):              # task 0655e: the sling slides until friction holds the rest
-            got = _slide(e, h, owner, lambda: _settle(ends, mass, cog, hook, legs, bodies, poses, max_rounds, tol, True))
-            if got is not None:
-                (h, poses, owner, more), far = got
-                slid[id(e)] = slid.get(id(e), 0.0) + far
-                rnd += more
+        if both:                                        # task 0655e: the slings slide until friction holds the rest
+            h, poses, owner, rnd = _slide(both, (h, poses, owner, rnd), lambda at: _settle(
+                ends, mass, cog, hook, legs, bodies, at, max_rounds, tol, True))
+            slid = {id(e): 0.5 * abs(e.split) for e in both if e.split}
     except WrapError as err:
-        return Result(None, [], rnd, time.perf_counter() - t0, [str(err)])
+        return Result(None, [], rnd or getattr(err, "rounds", 0), time.perf_counter() - t0, [str(err)])
     pose = poses[0]
     paths = []
     R = pose[:3, :3]
@@ -1342,13 +1368,19 @@ def _settle(ends, mass, cog, hook, legs, bodies, poses, max_rounds, tol, warm: b
     """The rounds of ``solve``: wraps placed, load hung, until the wraps' points stand still. (hang, poses, the end each
     of its legs belongs to, rounds). A basket across two padeyes goes on from the round before (``warm``: also the first
     round from ``poses``) – near the end of a round only a few steps instead of ~50."""
-    prev, h, owner, rnd = None, None, [], 0
+    prev, h, owner, rnd, still = None, None, [], 0, False
     on = any(e.across for e in ends)
-    for rnd in range(1, max_rounds + 1):
+    for e in ends:
+        e.ease, e.turned = [min(1.0, 8.0 * x) for x in e.ease], [0.0] * len(e.turned)
+    for rnd in range(1, (max(max_rounds, ACROSS_ROUNDS) if on else max_rounds) + 1):
         Pi = np.linalg.inv(poses[0])
         for e in ends:
             tops = [(Pi @ np.r_[t, 1.0])[:3] for t in _tops_world(e, hook, poses)]
-            place(e, tops if e.across else tops[0])
+            try:
+                place(e, tops if e.across else tops[0])
+            except WrapError as err:
+                err.rounds = rnd
+                raise
         pts = np.array([q for e in ends for q in e.points])
         hl, owner = list(legs), [None] * len(legs)
         for e in ends:
@@ -1362,13 +1394,14 @@ def _settle(ends, mass, cog, hook, legs, bodies, poses, max_rounds, tol, warm: b
             break
         poses = [np.asarray(P, float) for P in h.poses]
         if prev is not None and float(np.max(np.linalg.norm(pts - prev, axis=1))) < tol:
+            still = True
             break
         prev = pts
     if on and not h.problems:
-        if h.iterations >= ACROSS_ITER:
+        if h.iterations >= ACROSS_ITER or not still:
             h.problems.append("The load does not come to rest in the basket across the two padeyes: use two slings, or "
                               "padeyes about as far apart as the part is wide.")
-        elif h.tilts[0] > ACROSS_TILT:                   # held from below: past this it is on its way over
+        elif max(_roll(poses[0], e) for e in ends if e.across) > ACROSS_TILT:      # held from below: on its way over
             h.problems.append(ACROSS_ROLLS)
     h, owner = _joined(h, owner)
     return h, poses, owner, rnd
@@ -1376,8 +1409,24 @@ def _settle(ends, mass, cog, hook, legs, bodies, poses, max_rounds, tol, warm: b
 
 ACROSS_ITER = 150              # steps of the hang per round with a basket across two padeyes (~5 when level, 131 the most
                                # seen for one that came to rest; a load on its way over takes any number)
-ACROSS_TILT = 30.0             # degrees (planning): a load tilted further in such a basket counts as rolling over
-SLIDE_TRIES = 14               # how often a basket across two padeyes is hung again while it slides (task 0655e)
+ACROSS_ROUNDS = 24             # rounds with such a basket (2–4 when plain; a leg lying flat on a side takes ~10)
+ACROSS_TILT = 30.0             # degrees (planning): a load turned further in such a basket counts as rolling over
+SLIDE_STEP, SLIDE_MOST = 0.01, 0.04      # m: the first and the longest step of ``End.split`` while a sling slides
+SLIDE_TRIES = 60               # how often the load is hung again while its slings slide (task 0655e)
+
+
+def _roll(pose, e: End) -> float:
+    """Degrees the load is turned in the sling ``e``: round the part's length – or, when the sling is all that holds
+    it (``edge_legs``), any way. A slope along a part held by more slings is no rolling over."""
+    up = np.asarray(pose, float)[:3, :3].T @ np.array([0.0, 0.0, 1.0])     # the world's up, seen in the load at rest
+    if e.edge_legs:
+        return math.degrees(math.acos(max(-1.0, min(1.0, float(up[2])))))
+    n = np.asarray(e.sec.n, float)
+    u = np.array([0.0, 0.0, 1.0]) - n * n[2]
+    if float(np.linalg.norm(u)) < 0.2:                   # a part standing on its end
+        return 0.0
+    u = _unit(u)
+    return abs(math.degrees(math.atan2(float(up @ np.cross(n, u)), float(up @ u))))
 
 
 def _pull(e: End, h, owner) -> float:
@@ -1386,49 +1435,45 @@ def _pull(e: End, h, owner) -> float:
     return max(-7.0, min(7.0, math.log(a / b)))
 
 
-def _slide(e: End, h, owner, again):
-    """A basket across two padeyes whose legs pull more unlike than friction round the part holds (e^(μα), 0602's
-    capstan rule) slides round the part towards the harder pulling leg – that leg grows, the other shortens – until it
-    holds. ``again()`` settles the load with the end's new ``split``. None when it holds as it is, else (what
-    ``again`` gave, m it slid)."""
-    hold = e.sling.mu * math.radians(e.wrap.wrap_angle + 360.0 * (e.wraps - 1))
-    x0, y0 = e.split, _pull(e, h, owner)
-    if abs(y0) <= hold + 1e-6 or h.problems:
-        return None
-    sgn = 1.0 if y0 > 0 else -1.0
-    start, want, got = x0, sgn * hold * 0.98, None
-    step = sgn * max(0.01, 0.02 * e.sling.length)
-    lo, hi = x0, None                                    # lo: still slides, hi: holds
-    x = x0
-    out = WrapError(f"Sling {e.name} slides out round the part: its two legs cannot share the load – move the spot, or "
-                    "hang it from padeyes over the part.")
+def _slide(both, got, again):
+    """Baskets across two padeyes whose legs pull more unlike than friction round the part holds (e^(μα), 0602's capstan
+    rule) slide round the part towards the harder pulling leg – that leg grows, the other shortens – until friction holds
+    every one of them. In small steps from where they lie, all of them together (one that slides loads the others anew),
+    so that each stops where it first holds. ``got`` / ``again(poses)``: the load settled as it is / from these poses
+    with the ends' new ``split``. A load that rolls over on the way comes back with that problem."""
+    last = {}
     for _ in range(SLIDE_TRIES):
-        x = lo + step if hi is None else 0.5 * (lo + hi)
-        e.split = x
+        h, poses, owner, _rnd = got
+        if h.problems:
+            return got
+        want = {}
+        for e in both:
+            hold = e.sling.mu * math.radians(e.wrap.wrap_angle + 360.0 * (e.wraps - 1))
+            y, x = _pull(e, h, owner), e.split
+            if abs(y) <= hold + 1e-6:
+                continue
+            sgn, step = (1.0 if y > 0 else -1.0), SLIDE_STEP
+            if id(e) in last and abs(x - last[id(e)][0]) > 1e-9:
+                k = (y - last[id(e)][1]) / (x - last[id(e)][0])
+                step = (0.95 * hold - abs(y)) / k if k < -1e-6 else SLIDE_MOST
+            last[id(e)] = (x, y)
+            e.split = want[id(e)] = x + sgn * max(0.2 * SLIDE_STEP, min(SLIDE_MOST, step))
+        if not want:
+            return got
+        out = next(e for e in both if id(e) in want)
         try:
-            got = again()
+            got = again(poses)
         except WrapError:                                # tilted so far that nothing goes round it any more
-            raise out from None
-        if e.split != x:                                 # the sling has no more to give: one leg is all used up
-            raise out
-        if got[0].problems and hi is None:               # it rolls over while it slides: said as that
-            return got, 0.5 * abs(e.split - start)
-        y = sgn * _pull(e, got[0], got[2])
-        if y > hold:
-            lo = x
-            step *= 2.0 if hi is None else 1.0
-        else:
-            hi = x
-            if y > 0.8 * sgn * want or abs(hi - lo) < 0.002:
-                break
-    if hi is None or sgn * _pull(e, got[0], got[2]) > hold + 1e-6:
-        raise out
-    return got, 0.5 * abs(e.split - start)
+            break
+        if any(e.split != want.get(id(e), e.split) for e in both):       # one leg is all used up
+            break
+    raise WrapError(f"Sling {out.name} slides out round the part: its two legs cannot share the load – move the spot, or "
+                    "hang it from padeyes over the part.")
 
 
 ACROSS_ROLLS = ("The load would roll over: a basket across two padeyes holds it from below, so its CoG has to lie right "
                 "between the two legs, and legs far apart at the top hold it less well. Move the spot (Over the balance "
-                "point), use padeyes about as far apart as the part is wide, or use two slings.")
+                "point), use padeyes about as far apart as the part is wide, or hold it with more slings.")
 
 
 def _sling_words(problems, ends) -> list:
@@ -1698,7 +1743,7 @@ def _fresh(e: End, spot=None) -> End:
     import dataclasses
     return dataclasses.replace(e, spot=np.asarray(e.spot if spot is None else spot, float), held=None, sec=None,
                                curve=None, wrap=None, points=[], lengths=[], leg_names=[], edges=[], overhang=0.0,
-                               timings={}, swapped=None, mark=None, split=0.0)
+                               timings={}, swapped=None, mark=None, split=0.0, run=[], ease=[], turned=[])
 
 
 def pitch_of(pose, axis) -> float:

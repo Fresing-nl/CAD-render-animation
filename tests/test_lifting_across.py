@@ -5,6 +5,7 @@ the sling slides round the part until friction holds it; ``core/lifting_set.py``
 
 import json
 import math
+import re
 
 import numpy as np
 import pytest
@@ -326,3 +327,88 @@ def test_the_canvas_lays_it_out_and_a_removed_shackle_moves_the_rest_up():
     assert not d.ok or GL.apply(g2, d, moving=leg)                             # a drag never raises
     GL.remove(g, leg)
     assert end not in [n["id"] for n in g.nodes]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# what the independent tester found (each failed before its fix)
+
+def _two(cog, lengths=(5.0, 5.0), at=(-1.5, 1.5), half=2.0):
+    """The box beam in two baskets, their padeyes ``half`` m along the spreader and 0.2 m either side of it."""
+    V, T, _m, _c = box_beam()
+    ends = [W.End(n, V, T, np.array([x, 0.0, 0.3]), W.web_sling(3.0, ln), "basket", pads=True, node=n)
+            for n, x, ln in zip("AB", at, lengths)]
+    top = [p[:3] for p in LS.default_lookup("builtin:LF-20")["rigging"]["top"]]
+    B = [[-half, -0.2, -0.2], [-half, 0.2, -0.2], [half, -0.2, -0.2], [half, 0.2, -0.2]]
+    (res, sh), ends, _m = _hang(cog=cog, ends=ends, ports=(0, 2), ports2=(1, 3), bottom=B, top=top)
+    return res, sh, ends
+
+
+def _ratios(res, sh, ends):
+    """Per sling (its harder leg / its softer leg, what friction holds)."""
+    out = []
+    for e in ends:
+        f = [lg.force for lg in _legs(res, sh) if lg.name in e.leg_names]
+        out.append((max(f) / min(f), math.exp(e.sling.mu * math.radians(e.wrap.wrap_angle))))
+    return out
+
+
+def test_two_slings_never_differ_more_than_friction_holds():
+    """Both slid in turn and undid each other: 5.0 times was accepted where friction holds 2.2."""
+    res, sh, ends = _two((0.0, 0.10, 0.0))
+    assert res.problems == [] and ends[0].split != 0.0
+    assert all(r <= hold * (1 + 2e-3) for r, hold in _ratios(res, sh, ends))
+    res, _sh, _e = _two((0.0, 0.12, 0.0))                                      # a little further: refused in words
+    assert res.blocked and res.problems == [W.ACROSS_ROLLS]
+
+
+def test_the_slide_stops_where_friction_first_holds():
+    """A slide that went too far in one step called a load that hangs "would roll over"."""
+    (res, sh), ends, _m = _hang(cog=(0.0, 0.08, 0.0), bottom=PLUMB)
+    ((ratio, hold),) = _ratios(res, sh, ends)
+    assert res.problems == [] and 0.0 < abs(ends[0].split) < 0.1 and res.hang.tilts[0] < 10
+    assert hold * 0.9 < ratio <= hold * (1 + 1e-6)                             # just held, not far past it
+
+
+def test_a_load_that_is_still_moving_is_never_drawn_as_fine(monkeypatch):
+    """Stopped after two rounds the sling's place is not known yet: said, where it was drawn as a good hang."""
+    monkeypatch.setattr(W, "ACROSS_ROUNDS", 2)
+    (res, _sh), _e, _m = _hang(cog=(0.0, 0.05, 0.0), bottom=PLUMB, max_rounds=1)
+    assert res.blocked and any("does not come to rest" in p for p in res.problems)
+    monkeypatch.setattr(W, "ACROSS_ROUNDS", 24)
+    (res, _sh), _e, _m = _hang(cog=(0.0, 0.05, 0.0), bottom=PLUMB, max_rounds=1)
+    assert res.problems == [] and res.rounds > 2
+
+
+def test_a_slope_along_the_part_is_not_a_roll():
+    """Slings of 4 and 7 m: the beam slopes 40 degrees along itself, held by two slings - it does not roll."""
+    res, _sh, _e = _two((0.0, 0.0, 0.0), (4.0, 7.0), (-1.0, 1.0), 1.0)
+    assert W.ACROSS_ROLLS not in res.problems and res.hang.tilts[0] > 30
+
+
+@pytest.mark.parametrize("bottom", (PLUMB, SB_BOTTOM))
+def test_the_length_it_asks_for_is_long_enough(bottom):
+    """"It needs at least 1.11 m" was said to a sling of 1.11 m."""
+    (res, _sh), _e, _m = _hang(length=1.1, bottom=bottom)
+    need = float(re.search(r"at least ([\d.]+) m", res.problems[0]).group(1))
+    (res, _sh), _e, _m = _hang(length=need, bottom=bottom)
+    assert res.hang is not None and not any("at least" in p for p in res.problems)
+
+
+@pytest.mark.parametrize("others", (1, 2))
+def test_the_shackles_of_one_leg_carry_what_two_drops_carry(others):
+    """With three drops or more two of them carry: the sling counted so, its shackles only a third."""
+    g = LS.Graph()
+    sp = g.add("spreader", ref="builtin:LF-20")
+    g.link(g.add("crane_hook"), sp)
+    legs, ends = [], []
+    for i in range(1 + others):
+        s, leg = g.add("shackle", wll=2.0), g.add("web_sling", wll=3.0, length=5.0)
+        g.link(sp, s, i)
+        g.link(s, leg)
+        ends.append(g.add(LS.ROUND_PART, name="ABC"[i], hitch="basket"))
+        g.link(leg, ends[-1])
+        legs.append(leg)
+    GL.put_across(g, ends[0])
+    r = LS.rate(g, angles={legs[0]: 40.0}, hitch={e: 1.4 if i == 0 else 2.0 for i, e in enumerate(ends)}, load=4000.0)
+    use = [x.use for x in r.rows if x.title == "shackle A"]
+    assert len(use) == 2 and use == pytest.approx([4000 / 2 / 2 / math.cos(math.radians(40.0)) / 2000] * 2)

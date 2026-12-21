@@ -328,7 +328,7 @@ gear window:
    **Choke** or **Basket** brings it back to one padeye. The button is grey without a spreader above the sling, without a
    free padeye, or for a chain or wire sling.
 3. Give the sling the **length** to go under the part and up to both padeyes. Too short is said with the length it needs
-   ("… it needs at least 4.06 m").
+   ("… it needs at least 4.25 m").
 4. **Click the part** under its centre of gravity (or press **Over the balance point**) and **Put on the load**. The
    spreader is turned so that its padeyes lie either side of the part, and the sling starts with the part level.
    Friction holds the sling where it lies; when the two ends pull more unlike than that, the sling **slides round the part** until

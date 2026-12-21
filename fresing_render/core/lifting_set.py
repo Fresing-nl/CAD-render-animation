@@ -1003,6 +1003,11 @@ def _shares(g: Graph) -> dict:
     return sh
 
 
+def _p_of(g: Graph, sling: str) -> str:
+    """The spreader a basket across two padeyes hangs from ('' when none)."""
+    return next((w[0] for w in sling_ways(g, sling) if w[0]), "")
+
+
 def _sling_below(g: Graph, nid: str) -> str | None:
     """The sling hanging from two padeyes that the connector ``nid`` holds one end of (task 0655e), or None."""
     x, seen = nid, set()
@@ -1160,6 +1165,9 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             mult[nid] = shares.get(nid, 1.0)
             sl = _sling_below(g, nid)
             if sl is not None:                      # at one end of a basket across two padeyes: its leg's pull
+                part = next((q for _p, legs, q in groups_ if legs == [sl]), None)
+                if part is not None:                # as the sling itself is counted (3 or more drops: two carry)
+                    mult[nid] = shares.get(_p_of(g, sl), 1.0) * part / 2.0
                 mult[nid] /= max(0.1, math.cos(math.radians(beta(sl))))
     rows = []
     worst, weakest = 0.0, None

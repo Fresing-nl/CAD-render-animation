@@ -106,7 +106,7 @@ def _check_lifting_wrap_across(scene):
     return f"{s['rows'][0]}; legs {f[0] / 1000:.2f} and {f[1] / 1000:.2f} kN, tilt {s['tilt']:.1f}°"
 
 
-stop("lifting_wrap_across", MOTION, "lifting_wrap_across", "Lifting: one sling across two padeyes",
+stop("lifting_wrap_across", MOTION, "lifting_wrap_across", "Lifting: a sling on two padeyes",
      "A box beam (0.85 t – invented) hangs on the AT-40 in one web sling: the sling goes under the beam's middle and its "
      "two ends run up to the two padeyes of the spreader beam SB-10. In 8 Lifting plan > Rigging > Lifting gear… the end "
      "'A' is set to Hitch > 2 padeyes, so two lines go from the sling up to the spreader on the canvas. The beam hangs level "

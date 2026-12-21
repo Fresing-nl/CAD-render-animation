@@ -308,3 +308,50 @@ sling slides round the part until both legs share the load – friction rule fro
 **Goal:** under a spreader (or two hooks of one block) one sling round a part with a leg up to each of two padeyes;
 Put on the load and Hang on the hook draw and rate it. **Done when:** the box beam under SB-10 in one basket across two
 padeyes hangs level, both legs within 2 % of each other; an old set opens unchanged; a real-app test; report.
+
+### Findings and design (0655e)
+
+- **Format:** a second link into the sling's node, both links with `in` 0 / 1 (which end of the sling). `in` existed
+  already (a spreader's top padeyes), so there is no new field and the version stays 1.0; a set without it is read,
+  written, rated and hung as before. An older app says "Two ways meet again …" for such a set and does not hang it.
+- **Canvas:** drew two lines up without a change; the node rule is in `lifting_set._sling_across_problems` (two ways
+  at most, round / web sling, only a basket round a part under it, two different bottom padeyes of ONE spreader).
+- **Solve:** each leg leaves the part where its own padeye pulls it. The sling's middle is put where the part hangs
+  level (`End.mark`) and stays there; the legs may differ by e^(μα) (0602), past that the sling slides (`_slide`,
+  `End.split`) until friction holds – or it is said that it slides out / the load would roll over. When it is the
+  load's only sling, each leg goes to the hang as its band's two edges, so the band's width holds the part level.
+- **"Two hooks of one block"** (the goal's other case): no crane block with two hook points exists in the app; both ends
+  on one hook is today's basket. Not built, refused in words.
+
+### Report – 0655e (filled in by the worker)
+
+**What the owner can do now** (8 Lifting plan > Rigging > Lifting gear…): one round or web sling round a part, one end up
+to each of two padeyes of the spreader – select the part's end on the canvas, Hitch > **2 padeyes** (Choke / Basket
+bring it back). Put on the load and Hang on the hook draw and rate it. From the card "Beam + 2 slings": Remove the
+second end and its sling first, then 2 padeyes. Own card: not made (not asked).
+
+**Measured on the web machine (4 cores), the 5 m box beam under SB-10, 6 m web sling:** hangs level (tilt 0.0°), legs
+5.45 / 5.45 kN (0 % apart; the brief: 2 %), 0.2 s; rated as a basket at the legs' ~40° (1.4). SB-10's padeyes are 4 m
+apart: the words say amber (legs > 5° off the plumb, one place holds the part). Old sets: 145 results the same bit for
+bit as on `main` (the tester's comparison), and a test.
+
+**Independent tester** (one subagent, did not write the code; brief: break it). Six faults, all fixed, each with a test
+in `tests/test_lifting_across.py`: two slings accepted 5.0 : 1 where friction holds 2.2; a slide that went too far called
+a hanging load "would roll over"; a hang taken before it had come to rest; a slope along the part read as a roll; the
+shackles of such a sling counted too low with three drops or more (0.44 instead of 0.65); "needs at least 1.11 m" said to
+a 1.11 m sling. What held: its own statics solver, ~2,300 random edits of a set, the rating of single slings.
+
+**Tests:** 38 new ones in two files (the core; Blender with the buttons, save + reopen, gear list), the real-app test
+`wrap` goes on with the button and Put on the load (28 checks), PC-check line `lifting.wrap_across`, tour set and stop
+"Lifting: a sling on two padeyes" (0 clashes), guide section with a picture from the real app.
+
+**Left open / known**
+- A single sling holding a part on padeyes much wider apart than the part is touchy: a CoG 1–3 cm beside the middle
+  tilts or rolls it. That is so in the model (balance checked by the tester), and the words say it.
+- An awkward case (an L-shaped part, two slings of unlike length) can take 5–11 s; a plain one 0.2 s.
+- Older than this task, not changed: with three or more **shackled** drops a normal drop's shackle and sling count a
+  third of the load, while the words say two carry – a point for the lead (it reads milder than the unshackled set);
+  a sling wound twice round a part is drawn 0.12–0.17 m too long.
+- Two hooks of one crane block: no such block in the app, not built. Lift points + round parts in one set: 0656.
+
+**Model:** Opus · High was right (statics with friction; the author's tests passed while six faults were still in).

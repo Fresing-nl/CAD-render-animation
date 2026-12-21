@@ -3146,7 +3146,7 @@
    "id": "lifting_wrap_across",
    "group": "Motion",
    "set": "lifting_wrap_across",
-   "title": "Lifting: one sling across two padeyes",
+   "title": "Lifting: a sling on two padeyes",
    "see": "A box beam (0.85 t – invented) hangs on the AT-40 in one web sling: the sling goes under the beam's middle and its two ends run up to the two padeyes of the spreader beam SB-10. In 8 Lifting plan > Rigging > Lifting gear… the end 'A' is set to Hitch > 2 padeyes, so two lines go from the sling up to the spreader on the canvas. The beam hangs level across the spreader and both ends of the sling pull alike. Rigging says 'Sling A round BOX BEAM – basket across two padeyes'; the C4 row is amber: the sling's ends run far off the plumb, and one sling holds the beam level on its width alone (two slings, or tag lines).",
    "where": "8 Lifting plan > Rigging > Lifting gear…",
    "since": "next",
@@ -7929,7 +7929,7 @@
    }
   },
   "lifting_wrap_across": {
-   "fp": "8b445a39bb5f1a82",
+   "fp": "ad46965cf80e0999",
    "added": "next",
    "changed": "",
    "models": [
@@ -7940,7 +7940,7 @@
    ],
    "stops": {
     "lifting_wrap_across": {
-     "fp": "1b73a442ebb7a4a2",
+     "fp": "df721e0a798096b3",
      "since": "next",
      "changed": ""
     }
