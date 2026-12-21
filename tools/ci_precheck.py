@@ -691,7 +691,7 @@ def catchup_decision(event: str, ref: str, sha: str, message: str | None = None,
             continue
         # task 0792: the lists every task writes again may differ from git's merge – when they hold what both sides have
         beyond = beyond_merge(tree, sha, version)
-        lists = shared_lists.check_commits(ROOT, base, c, main, sha)
+        lists = shared_lists.check_commits(ROOT, shared_lists.bases(ROOT, c, main), c, main, sha)
         lost = [x for v in lists.values() for x in v]
         if lost:
             notes.append(f"{c[:7]}: " + "; ".join(lost[:3]) + (" …" if len(lost) > 3 else ""))

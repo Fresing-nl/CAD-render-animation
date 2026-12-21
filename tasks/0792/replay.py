@@ -13,11 +13,11 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAIN = "263847ab"
-TEN = [("0785", "eb5dbc95"), ("0784", "19fec709"), ("0613d", "origin/claude/busy-turing-yctvbz"),
-       ("0778", "origin/claude/determined-hopper-e15lso"), ("0777", "origin/claude/gallant-dijkstra-bg5jz2"),
-       ("0631d", "origin/claude/happy-lamport-bh1jn7"), ("0655e", "origin/claude/compassionate-maxwell-xuw94r"),
-       ("0772", "origin/claude/exciting-ride-oxesxn"), ("0754", "28be6d71"),
-       ("0623d", "origin/claude/lucid-cannon-0dttno")]
+TEN = [("0785", "eb5dbc95"), ("0784", "19fec709"), ("0613d", "6810b919"),
+       ("0778", "6372b1d4"), ("0777", "44abf8ba"),
+       ("0631d", "566553ae"), ("0655e", "aec01a91"),
+       ("0772", "2cea7d85"), ("0754", "28be6d71"),
+       ("0623d", "5ac6f6f1")]
 
 
 LIMITS = ("tests/test_tour.py", "tests/test_guide_search.py", "tests/test_ci_tools.py")

@@ -153,11 +153,10 @@ def test_a_lost_stop_a_lost_set_and_a_changed_title_are_named():
     said = " / ".join(sl.check_merge(T, base, ours, theirs, bad))
     assert "tour stop o is lost" in said and "tour stop a: title is not what" in said
     assert "tour set pond is lost" in " / ".join(sl.check_merge(T, base, ours, theirs, ours))
-    # a set both sides changed: the merged code has a third fingerprint, any is right; one side only: that one
+    # a set's fingerprint is worked out from its models and helpers too: a third value is right
     both = tour(["crane", "pond"], [("t", "pond", "T"), ("a", "crane", "Better A")], {"crane": "theirs"})
     third = good.replace('"ours"', '"third"')
-    assert sl.check_merge(T, base, ours, both, third) == []
-    assert "code of tour set crane: fp" in sl.check_merge(T, base, ours, theirs, third)[0]
+    assert sl.check_merge(T, base, ours, both, third) == sl.check_merge(T, base, ours, theirs, third) == []
 
 
 def test_a_stop_listed_twice_or_a_broken_file_never_passes():

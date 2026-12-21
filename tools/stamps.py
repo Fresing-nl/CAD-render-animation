@@ -600,6 +600,9 @@ def written_problems(root: str) -> list[str]:
     return out
 
 
+LOST = ("Put it back in – or, when it was taken out on purpose, run it again with --as-merged and say why in the report.")
+
+
 def land(args, root: str = ROOT) -> int:
     import merge_train
     import shared_lists
@@ -633,15 +636,22 @@ def land(args, root: str = ROOT) -> int:
         return 2
     main_sha = git("rev-parse", "origin/main", cwd=root).strip()
     lists = shared_lists.Expected(root)                    # task 0792: the lists every task writes again
+    as_merged = getattr(args, "as_merged", False)
+    lost = shared_lists.lost_by_hand(root, "HEAD", "origin/main")         # in merges of main this branch made before
+    if lost:
+        print(("Left out on purpose (--as-merged):\n" if as_merged else
+               "Not landed – a merge of main on this branch lost (nothing was written):\n") + "\n".join(lost[:12])
+              + ("" if as_merged else "\n" + LOST))
+        if not as_merged:
+            return 2
     if subprocess.run(["git", "merge-base", "--is-ancestor", "origin/main", "HEAD"], cwd=root).returncode:
         merge_train.install_driver(root)
         head = git("rev-parse", "HEAD", cwd=root).strip()
-        base = git("merge-base", head, main_sha, cwd=root).strip()
         r = subprocess.run(["git", "merge", "--no-edit", "origin/main"], cwd=root, capture_output=True, text=True)
         if r.returncode and not conflicts(root):
             print("git merge failed:\n" + (r.stderr or r.stdout)[-800:])
             return 2
-        clash = lists.add(base, head, main_sha)
+        clash = lists.add(shared_lists.bases(root, head, main_sha), head, main_sha)
         files = conflicts(root)
         if files:
             print("\n".join(lists.settled + [_conflict_message(files)]))
@@ -655,9 +665,10 @@ def land(args, root: str = ROOT) -> int:
             git("commit", "-q", "--no-edit", cwd=root)
         elif git("diff", "--cached", "--name-only", cwd=root).strip():
             git("commit", "-q", "--amend", "--no-edit", cwd=root)
-    elif git("rev-parse", "-q", "--verify", "HEAD^2", cwd=root, check=False).strip() == main_sha:
-        ours = git("rev-parse", "HEAD^1", cwd=root).strip()       # a merge a person settled: only compared, not redone
-        lists.add(git("merge-base", ours, main_sha, cwd=root).strip(), ours, main_sha, keep=True)
+    else:                                  # main is in already: the newest merge of it is only compared, not redone
+        made = shared_lists.merges_of(root, "HEAD", "origin/main")[:1]
+        for lists.made, ours, theirs in made:
+            lists.add(shared_lists.bases(root, ours, theirs), ours, theirs, person=True)
     recounted = []
     if git("rev-parse", "-q", "--verify", "HEAD^2", cwd=root, check=False).strip() == main_sha:
         recounted = merge_train.recount_merge(root)        # the counts of a merge git called clean (task 0584a)
@@ -670,7 +681,9 @@ def land(args, root: str = ROOT) -> int:
         print(f"Not landed:\n{exc}" + ("\n(The merge of main is committed on this branch, not pushed.)"
                                        if git("rev-parse", "HEAD^2", cwd=root, check=False).strip() == main_sha else ""))
         return 2
-    after = lists.write_again() or [x for x, _ in lists.problems()]
+    after = lists.write_again()
+    lost = [] if after or as_merged else [x for x, _ in lists.problems()]
+    after += lost + [LOST] * bool(lost)
     after += written_problems(root)         # breaker, task 0584c: never commit a "next" left or a file that breaks
     if after:
         git("checkout", "--", ".", cwd=root, check=False)
@@ -749,6 +762,8 @@ def main(argv=None) -> int:
     ap.add_argument("--version", default="")
     ap.add_argument("--task", default="")
     ap.add_argument("--trailer", action="append", default=[])
+    ap.add_argument("--as-merged", action="store_true", help="--land: what a merge of main on this branch left out of "
+                    "the lists (tools/shared_lists.py) was left out on purpose")
     ap.add_argument("--no-push", action="store_true", help="--land: commit, but do not push")
     a = ap.parse_args(argv)
     if a.land:

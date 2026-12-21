@@ -251,6 +251,10 @@ def recount_merge(cwd: str = ROOT) -> list[str]:
     return [f for f, t in before.items() if open(os.path.join(cwd, f), encoding="utf-8", newline="").read() != t]
 
 
+MEANT = ("(Taken out on purpose in this merge? Commit it as it is, and say so later with --as-merged – at "
+         "merge_train.py --queue or stamps.py --land.)")
+
+
 def settle(cwd: str = ROOT, log=print) -> int:
     """``--settle`` (task 0792): in a merge a session made itself and git stopped – the listed files of
     ``tools/shared_lists.py`` are settled and staged. 0 = nothing left to settle (commit the merge), 1 = the files
@@ -262,15 +266,16 @@ def settle(cwd: str = ROOT, log=print) -> int:
         return 1
     ours, theirs = git("rev-parse", "HEAD", "MERGE_HEAD", cwd=cwd).stdout.split()[:2]
     lists = shared_lists.Expected(cwd)
-    lists.add(git("merge-base", ours, theirs, cwd=cwd).stdout.strip(), ours, theirs)
+    lists.add(shared_lists.bases(cwd, ours, theirs), ours, theirs, person=True)
     left = _unmerged(cwd)
     if left:
         log("\n".join(lists.settled + ["For you to settle: " + ", ".join(left)
                                        + " – then git add, and --settle once more."]))
         return 1
     bad = lists.write_again() or [x for x, _ in lists.problems()]
-    git("add", "-u", "--", *[p for p in lists.want], cwd=cwd, check=False)
-    log("\n".join(lists.settled + (["NOT settled: " + x for x in bad] or
+    if lists.want:
+        git("add", "-u", "--", *lists.want, cwd=cwd, check=False)
+    log("\n".join(lists.settled + (["NOT settled: " + x for x in bad] + [MEANT] * bool(bad) or
                                    ["Settled: " + (", ".join(lists.want) or "nothing to do") + " – commit the merge."])))
     return 1 if bad else 0
 
@@ -478,9 +483,11 @@ def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=No
             lists.own(sha, head, tasks[0])
         return []                                                  # nothing new (main already in a task's commit)
     base = git("merge-base", head, sha, cwd=cwd).stdout.strip()
+    if lists:
+        from shared_lists import bases
     r = git("merge", "--no-ff", "--no-edit", "-m", message, sha, cwd=cwd, check=False)
     before = lists.copy() if lists else None
-    clash = lists.add(base, head, sha, task=tasks[1], ours_task=tasks[0]) if lists else []
+    clash = lists.add(bases(cwd, head, sha), head, sha, task=tasks[1], ours_task=tasks[0]) if lists else []
     left = _settle_docs(cwd, task_side) if r.returncode else []
     left += [f for f in clash if f not in left]
     if left or _unmerged(cwd) or (r.returncode and not os.path.exists(_git_path(cwd, "MERGE_HEAD"))):
@@ -578,7 +585,7 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
                 alone = git("merge-tree", "--write-tree", "--name-only", "--no-messages", main, sha, cwd=cwd,
                             check=False)
                 conflicts = [f for f in alone.stdout.splitlines()[1:] if f.strip()] if alone.returncode == 1 else []
-                fork = git("merge-base", main, sha, cwd=cwd, check=False).stdout.strip()
+                fork = shared_lists.bases(cwd, main, sha)
                 conflicts = [f for f in conflicts if not shared_lists.can_settle(cwd, fork, main, sha, f)]
                 if alone.returncode == 0 or (alone.returncode == 1 and all(
                         f == DOC_PATHS[0] or f.startswith(DOC_PATHS[1]) for f in conflicts)):
@@ -1391,7 +1398,7 @@ def no_version_problem(env, sha: str, main_sha: str) -> str:
     return ""
 
 
-def queue(task: str, branch: str, no_version: bool, env=None, log=print) -> int:
+def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merged: bool = False) -> int:
     """``--queue``: this branch's head must have a green run that proves it; then one line in tasks/TRAIN.md on
     main. 0 = queued (end the turn), 1 = not (it says why)."""
     env = env or Env()
@@ -1429,6 +1436,14 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print) -> int:
         bad = fragment_problem(env, sha, task)
         if bad:
             log(f"Not queued: {bad}.")
+            return 1
+    import shared_lists
+    lost = shared_lists.lost_by_hand(env.cwd, head, main_sha)       # task 0792: the merges of main made on the branch
+    if lost:
+        log(("Left out on purpose (--as-merged):" if as_merged else "Not queued: a merge of main on this branch lost")
+            + "\n  " + "\n  ".join(lost[:12]) + ("" if as_merged else "\nPut it back in and run [full run] again – or, when it "
+                                               "was taken out on purpose, queue with --as-merged and say why in the report."))
+        if not as_merged:
             return 1
     entry = {"task": task, "branch": branch, "sha": sha, "run": str(run["id"]), "no_version": no_version,
              "when": env.now()}
@@ -1552,6 +1567,8 @@ def main(argv=None) -> int:
     ap.add_argument("--k", type=int, default=K, help=f"tasks per train at most (default {K})")
     ap.add_argument("--task", default="", help="--queue on a branch not named task/NNNN-…")
     ap.add_argument("--no-version", action="store_true", help="--queue: nothing the owner sees changed")
+    ap.add_argument("--as-merged", action="store_true", help="--queue: what a merge of main on this branch left out of "
+                    "the lists (tools/shared_lists.py) was left out on purpose")
     ap.add_argument("--trailer", action="append", default=[], help="a line for the train's commit message")
     a = ap.parse_args(argv)
     if a.merge_driver:
@@ -1583,7 +1600,7 @@ def main(argv=None) -> int:
         if not task:
             print("On a branch not named task/NNNN-…: give --task NNNN.")
             return 1
-        return queue(task, branch, a.no_version)
+        return queue(task, branch, a.no_version, as_merged=a.as_merged)
     if a.step:
         env = Env()
         entries = None
