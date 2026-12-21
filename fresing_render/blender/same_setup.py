@@ -21,18 +21,33 @@ reaches outside the source:
 * labels, logos and welds stay on the source (they are looks, not the set-up).
 
 **Names**: a name that holds the source's name gets the target's ("WINCH 1 drum" → "WINCH 2 drum"), any other gets the
-target's in brackets ("Drum (WINCH 2)"). The results are ordinary joints on the target's part IDs: a model update keeps
+target's in brackets ("Drum (WINCH 2)"). When the names do not tell them apart (a supplier's copies all called "PART",
+task 0787) each is named by its place instead, as 0767 names a camera ("Camera 2 – BASE"): "Roller – left, row 2,
+no. 3" (``places``). The place is read in the model's own coordinates (its top, Z up): the copies run along the model's
+X or Y, whichever they spread over more, numbered from the model's origin outwards ("no. 1" nearest); copies on both
+sides of that line are "left" / "right" (looking outwards); several rows on one side are "row 1" (nearest the line),
+"row 2" … Only the words that are needed are used ("no. 3" when there is one row on one side).
+
+**Ratios** (task 0787): a joint that follows a TURNING joint outside (a support roller under a carousel) gets the
+ratio its own place needs: the turning part's surface moves at the leader's angle times the radius where the roller
+touches it, so the source's ratio gives that radius (ratio x the roller's own radius, read from its mesh) and a twin
+further out or in gets it moved by as much as its roller's centre is (``_ratio_on``); a twin turned round about the
+leader turns the other way. The source's ratio is kept where the radius is the same, and for a leader that slides (a
+cable's speed: metres over the roller's own radius – the same roller, the same ratio). A twin whose ratio cannot be
+worked out (the source's ratio is no roller on that leader, or it stands another way to the leader) keeps the
+source's ratio and is named in the result ("check its ratio"). The results are ordinary joints on the target's part IDs: a model update keeps
 them as it keeps a hand set-up.
 """
 
 from __future__ import annotations
 
+import math
 import time
 from collections import Counter
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from ..core.words import plural
 from . import build, joints, logic, own_chain
@@ -261,6 +276,14 @@ def find(scene, source) -> dict:
             continue
         out["same"].append({"name": c.name, "label": label(c), "map": {a: b.name for a, b in pairs.items()}})
     out["same"].sort(key=lambda d: d["label"])
+    labels = [out["label"]] + [d["label"] for d in out["same"]]
+    if len(set(labels)) < len(labels):
+        tops = [source] + [bpy.data.objects[d["name"]] for d in out["same"]]
+        where = places(tops)
+        out["source_place"] = where.get(source.name, "")
+        for d in out["same"]:
+            d["place"] = where.get(d["name"], "")
+        out["same"].sort(key=lambda d: _place_order(where, d["name"]))
     out["seconds"] = round(time.perf_counter() - t0, 3)
     LAST.clear()
     LAST.update(find=out)
@@ -268,15 +291,89 @@ def find(scene, source) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# names by place (task 0787)
+# ---------------------------------------------------------------------------------------------------------------------
+
+ROW_GAP = 0.25                        # m: copies further apart than this across the run stand in another row
+SIDE_TOL = 0.05                       # m: a copy this near the model's line stands on neither side
+_ORDER: dict = {}                     # {object name: sort key} of the last ``places``
+
+
+def _root_of(ob):
+    while build.logical_parent(ob) is not None:
+        ob = build.logical_parent(ob)
+    return ob
+
+
+def _cad_place(ob, root) -> Vector:
+    """Where ``ob``'s CAD origin stands in ``root``'s coordinates (the CAD matrices from the root down)."""
+    m = Matrix.Identity(4)
+    o = ob
+    while o is not None and o is not root:
+        m = build.cad_basis(o) @ m
+        o = build.logical_parent(o)
+    return m.translation.copy()
+
+
+def places(tops) -> dict:
+    """{object name: its place in words} for sub-assemblies (or parts) that are the same – see the module's text."""
+    _ORDER.clear()
+    if not tops:
+        return {}
+    root = _root_of(tops[0])
+    pts = {o.name: _cad_place(o, root) for o in tops}
+    xs = [p.x for p in pts.values()]
+    ys = [p.y for p in pts.values()]
+    along = 0 if (max(xs) - min(xs)) >= (max(ys) - min(ys)) else 1
+    across = 1 - along
+    mean = sum(p[along] for p in pts.values()) / len(pts)
+    d = 1.0 if mean >= 0.0 else -1.0                  # outwards from the model's origin
+    left_sign = d if along == 0 else -d               # Z x (outwards): +Y looking along +X, -X looking along +Y
+    side = {}
+    for n, p in pts.items():
+        c = p[across] * left_sign
+        side[n] = "left" if c > SIDE_TOL else ("right" if c < -SIDE_TOL else "")
+    two_sides = len({v for v in side.values() if v}) == 2
+    out = {}
+    groups: dict = {}
+    for n in pts:
+        groups.setdefault(side[n] if two_sides else "", []).append(n)
+    for g, names in groups.items():
+        # rows: the copies' distances from the line, cut where they jump by more than ROW_GAP (nearest = row 1)
+        names.sort(key=lambda n: abs(pts[n][across]))
+        rows, last = [], None
+        for n in names:
+            a = abs(pts[n][across])
+            if last is None or a - last > ROW_GAP:
+                rows.append([])
+            rows[-1].append(n)
+            last = a
+        for ri, row in enumerate(rows, 1):
+            row.sort(key=lambda n: pts[n][along] * d)
+            for k, n in enumerate(row, 1):
+                words = ([g] if two_sides and g else []) + ([f"row {ri}"] if len(rows) > 1 else []) + [f"no. {k}"]
+                out[n] = ", ".join(words)
+                _ORDER[n] = ({"left": 0, "": 1, "right": 2}[g], ri, k)
+    return out
+
+
+def _place_order(where: dict, name: str):
+    return _ORDER.get(name, (9, 0, 0))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # putting it on
 # ---------------------------------------------------------------------------------------------------------------------
 
-def namer(src_label: str, tgt_label: str):
-    """The name of a joint (cylinder, …) on the target: the source's name with the target's in it."""
+def namer(src_label: str, tgt_label: str, place: str = ""):
+    """The name of a joint (cylinder, …) on the target: the source's name with the target's in it – or, when the names
+    do not tell the copies apart, with its place ("Roller – left, no. 3", task 0787)."""
     from . import copy
 
     def rename(base: str, taken) -> str:
-        if src_label and src_label in base:
+        if place:
+            new = f"{base} – {place}"
+        elif src_label and src_label in base:
             new = base.replace(src_label, tgt_label)
         else:
             new = f"{base} ({tgt_label})"
@@ -294,6 +391,11 @@ def what(scene, source) -> dict:
     one["_labels"], one["_welds"] = [], []           # looks stay on the source
     one["_obs"] = objs_in
     return one
+
+
+def _shown(d: dict) -> str:
+    """A twin as the window and the result name it: its label, with its place when the labels repeat."""
+    return f"{d['label']} – {d['place']}" if d.get("place") else d["label"]
 
 
 def _count(one) -> int:
@@ -331,9 +433,86 @@ def summary(r: dict) -> list:
     left = list(dict.fromkeys(r.get("left", ())))
     if left:
         lines.append("Not put on: " + "; ".join(left))
+    unsure = list(dict.fromkeys(r.get("unsure", ())))
+    if unsure:
+        lines.append("Ratio not worked out – the source's kept, check it: " + ", ".join(unsure[:6])
+                     + (f" and {len(unsure) - 6} more" if len(unsure) > 6 else ""))
     if r.get("built"):
         lines.append("The built animation was taken off: Build again")
     return lines
+
+
+def _roller(objs, point: Vector, axis: Vector):
+    """The members' centre (their mesh's middle along and round the axis), radius about the axis and reach from the
+    centre – world, metres; None without a mesh."""
+    pts = []
+    for o in objs:
+        me = o.data if o.type == "MESH" else None
+        if me is None or not len(me.vertices):
+            continue
+        co = np.empty(len(me.vertices) * 3, dtype=np.float64)
+        me.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        M = np.array(o.matrix_world, dtype=np.float64)
+        pts.append(co @ M[:3, :3].T + M[:3, 3])
+    if not pts:
+        return None
+    P = np.concatenate(pts)
+    p0, a = np.array(point[:]), np.array(axis.normalized()[:])
+    rel = P - p0
+    radial = rel - np.outer(rel @ a, a)
+    r = float(np.sqrt((radial ** 2).sum(axis=1)).max())
+    # the centre on the axis: the middle of the members along it
+    t = rel @ a
+    c = point + axis.normalized() * float((t.min() + t.max()) / 2.0)
+    reach = float(np.sqrt(((P - np.array(c[:])) ** 2).sum(axis=1)).max())
+    return c, r, reach
+
+
+def _cyl(q: Vector, a: Vector, p_l: Vector, a_l: Vector):
+    """``q``'s distance from the leader's axis and ``a``'s parts (out, round, along) about it."""
+    v = q - p_l
+    rad = v - a_l * v.dot(a_l)
+    dist = rad.length
+    if dist < 1e-6:
+        return dist, None
+    e_r = rad / dist
+    e_t = a_l.cross(e_r)
+    return dist, Vector((a.dot(e_r), a.dot(e_t), a.dot(a_l)))
+
+
+def _ratio_on(k_s: float, roller, src_axis, tgt_axis, leader) -> float | None:
+    """The ratio a twin needs on a turning leader (see the module's text), None when it cannot be worked out.
+    ``roller`` = (centre, radius, reach) of the source's members; ``*_axis`` = (point, direction) of the follower's
+    axis; ``leader`` = (point, direction) of the leader's axis – all world."""
+    if roller is None or abs(k_s) < 1e-9:
+        return None
+    c_s, r, reach = roller
+    p_l, a_l = leader
+    a_l = a_l.normalized()
+    (p_s, a_s), (p_t, a_t) = src_axis, tgt_axis
+    # the twin's centre: the same point on its own axis
+    off = (c_s - p_s).dot(a_s.normalized())
+    c_t = p_t + a_t.normalized() * off
+    d_s, comp_s = _cyl(c_s, a_s.normalized(), p_l, a_l)
+    d_t, comp_t = _cyl(c_t, a_t.normalized(), p_l, a_l)
+    if comp_s is None or comp_t is None:
+        return k_s if comp_s is None and comp_t is None else None
+    if (comp_t - comp_s).length < 0.02:
+        sign = 1.0
+    elif (comp_t + comp_s).length < 0.02:
+        sign = -1.0
+    else:
+        return None
+    if abs(d_t - d_s) < 0.001:
+        return sign * k_s
+    touch = abs(k_s) * r                       # where the source touches the turning part, from its ratio
+    if r < 1e-6 or abs(touch - d_s) > reach + 0.001:
+        return None                            # the source's ratio is no roller on that leader
+    new = touch + (d_t - d_s)
+    if new <= 1e-6:
+        return None
+    return sign * math.copysign(new / r, k_s)
 
 
 def apply(scene, source, targets) -> dict:
@@ -352,7 +531,8 @@ def apply(scene, source, targets) -> dict:
     if not _count(one):
         raise RuntimeError(f"{label(source)} has nothing to put on: give it its joints (cylinders, mechanisms, "
                            "cables …) first")
-    r = {"label": label(source), "targets": [d["label"] for d in chosen], "left": list(one["left"]), "notes": [],
+    r = {"label": label(source), "targets": [_shown(d) for d in chosen], "left": list(one["left"]), "notes": [],
+         "unsure": [],
          "joints": 0, "cylinders": 0, "mechanisms": 0, "way_covers": 0, "hoses": 0, "cables": 0, "drums": 0}
     sequence.end_preview(scene)
     r["built"] = animation.has_keys(scene)
@@ -385,6 +565,19 @@ def apply(scene, source, targets) -> dict:
             mspecs = [linkages.to_spec(scene, linkages.find(scene, n)) for n in one["_mechanisms"]]
             for sp in jspecs + cspecs + mspecs:
                 sp.pop("id", None)              # task 0776: the set-up used on another is another joint / cylinder
+            # task 0787: a follower of a turning joint outside – its roller and the leader's axis, for its own ratio
+            turning = {}
+            for sp in jspecs:
+                lead = sp.get("follows")
+                if not lead or lead in one["_joints"] or sp.get("table") or sp.get("kind") != "ROTATE":
+                    continue
+                lj, sj = joints.find(scene, lead), joints.find(scene, sp["name"])
+                if lj is None or sj is None or lj.kind != "ROTATE" or lj.frame is None:
+                    continue
+                Wf, Wl = build.list_to_mat(sp["world"]), lj.frame.matrix_world
+                ax = (Wf.translation.copy(), (Wf.to_3x3() @ Vector((0, 0, 1))).normalized())
+                turning[sp["name"]] = (_roller(joints.members(sj), *ax), ax,
+                                       (Wl.translation.copy(), (Wl.to_3x3() @ Vector((0, 0, 1))).normalized()))
             per = []
             for d, m in tgt:
                 top = m[source.name]
@@ -404,7 +597,7 @@ def apply(scene, source, targets) -> dict:
         all_specs, by_uid = [], joints.PartLookup()
         made = []
         for d, m, top, T, worlds in per:
-            rename = namer(label(source), d["label"])
+            rename = namer(label(source), d["label"], d.get("place", ""))
             uids = {copy._uid(o): copy._uid(m[o.name]) for o in src_objs if copy._uid(o) and o.name in m}
             for o in m.values():
                 if copy._uid(o):
@@ -435,6 +628,18 @@ def apply(scene, source, targets) -> dict:
                     sp["base"] = None
                 if sp.get("follows") and sp["follows"] in names_j:
                     sp["follows"] = names_j[sp["follows"]]
+                elif sp.get("follows") and old in turning:
+                    # task 0787: on a turning leader each twin's ratio from its own place
+                    roll, (p_s, a_s), lead_ax = turning[old]
+                    W = build.list_to_mat(sp["world"])
+                    k = _ratio_on(float(sp.get("ratio", 1.0)), roll, (p_s, a_s),
+                                  (W.translation.copy(), (W.to_3x3() @ Vector((0, 0, 1))).normalized()), lead_ax)
+                    if k is None:
+                        r["unsure"].append(sp["name"])
+                    else:
+                        if k * float(sp.get("ratio", 1.0)) < 0:
+                            sp["offset_angle"] = -float(sp.get("offset_angle", 0.0) or 0.0)
+                        sp["ratio"] = k
                 elif sp.get("follows") and not sp.get("table"):
                     # the same leader outside (a cable's speed): a twin turned the other way round (its axis
                     # points back) must still move with it in the world – the ratio and offset change sign
@@ -573,5 +778,36 @@ def set_up_test_model(scene) -> dict:
     joints.set_follows(scene, jb, jd_name, ratio=0.1)
     joints.set_follows(scene, joints.find(scene, jr_name), cable_name, ratio=1.0 / 0.150)
     logic.drop_tree_cache()
-    return {"winch": winch, "roller": roller, "drum": jd_name, "brake": jb_name, "roller_joint": jr_name,
-            "cable": cable_name}
+    out = {"winch": winch, "roller": roller, "drum": jd_name, "brake": jb_name, "roller_joint": jr_name,
+           "cable": cable_name}
+    out.update(_set_up_supports(scene))
+    return out
+
+
+def _set_up_supports(scene) -> dict:
+    """Task 0787: the carousel's turn ("Carousel", about Z through its centre) and ONE support roller at radius 2 m
+    (the one at 0°) turning with it as the owner would type it: ratio −2000 / 120 (its axis points out, so it turns the
+    other way). Returns {"support", "support_joint", "carousel"}; nothing when the model has no carousel."""
+    from mathutils import Vector
+    table = _named(scene, "TURNTABLE")
+    sups = [o for o in scene.objects if o.get(build.PROP_NAME) == "SUPPORT.ASM" and o.get(build.PROP_KIND) == "assembly"]
+    if table is None or not sups:
+        return {}
+    root = _root_of(table)
+    centre = _cad_place(build.logical_parent(table), root)
+    want = centre + Vector((2.0, 0.0, 0.0))
+    support = min(sups, key=lambda o: (_cad_place(o, root) - want).length)
+    with own_chain.cad_pose(scene, None):
+        bpy.context.view_layer.update()
+        C = build.logical_parent(table).matrix_world.copy()
+        S = support.matrix_world.copy()
+        jc = joints.create(scene, "ROTATE", [table], C.translation, (C.to_3x3() @ Vector((0, 0, 1))).normalized(),
+                           name="Carousel")
+        jc_name = jc.name
+        roll = _child(scene, support, "SUPPORT ROLLER")
+        js = joints.create(scene, "ROTATE", [roll], S @ Vector((0.0, 0.0, 0.430)),
+                           (S.to_3x3() @ Vector((1.0, 0.0, 0.0))).normalized(), name="Support")
+        js_name = js.name
+    joints.set_follows(scene, joints.find(scene, js_name), jc_name, ratio=-2000.0 / 120.0)
+    logic.drop_tree_cache()
+    return {"support": support, "support_joint": js_name, "carousel": jc_name}
