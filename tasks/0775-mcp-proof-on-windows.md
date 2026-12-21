@@ -1,6 +1,6 @@
 # 0775 – Prove the link early: Claude Desktop on the owner's Windows PC talks to Fresing Render (M0)
 
-**Who:** worker + owner · **Status:** open – can start · **Branch:** `task/0775-mcp-proof-on-windows`
+**Who:** worker + owner · **Status:** running – waiting for the owner's run (21 Dec) · **Branch:** `task/0775-mcp-proof-on-windows`
 **Started by:** lead, 21 Dec 2026 (owner's pick 1: his own AI app through MCP first; 0750 never ran it on Windows or in
 Claude Desktop – "prove it early" before 0781 / 0782 fix the design)
 · **Model:** Opus · effort Medium (a throw-away kit from 0750's prototype, no app code; the shipped Windows code is 0782
@@ -38,7 +38,7 @@ the app. We learn what Windows does to it (firewall, `%APPDATA%`, virus scanner,
 
 ## Done when
 
-- [ ] kit tested on Linux; owner's steps in plain words; "WAITING FOR YOU" pushed
+- [x] kit tested on Linux; owner's steps in plain words; "WAITING FOR YOU" pushed
 - [ ] his results in `tasks/0775/RESULTS.md`, with the changes for 0781 / 0782
 - [ ] pushes to `main` only `tasks/0775/` and this task's row, `[skip ci]`; report below filled in (model and effort
       used and whether that was right)
@@ -51,3 +51,43 @@ App code on `main`; an API key; anything that leaves the PC except what Claude D
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Part 1 done 21 Dec 2026 – the kit; waiting for the owner's run.** (Opus · Medium; right so far – a port of 0750's
+prototype, no new design.)
+
+**The kit** `tasks/0775/kit/FresingM0Kit-1.zip` (26 kB; made by `tasks/0775/kit_src/make_kit.py`), his steps
+`tasks/0775/kit/OWNER-STEPS.md` (6 steps, ~15 min):
+- `m0_link.py` – the app side, loaded by **"Start Fresing Render with the M0 test link.bat"** (`blender.exe
+  --app-template fresing_render --python m0_link.py`), not installed: CLAUDE.md §8 says an add-on's enabled state and
+  preferences do not survive a restart with the app template on. Off until **Fresing > M0 test link: off – switch on**
+  (also a small **M0** menu in the top bar). 0750's `app_link.Link` cut down: 127.0.0.1 only, one-time code, link file
+  in `%APPDATA%\Fresing Render\m0_link\<pid>.json`, web requests and wrong codes closed. Tools: `describe_project`,
+  `list_parts`, `list_joints`, `card_state` (reading) and `set_joint_limit` (a card; checked before the card – an unknown
+  joint or lower ≥ upper is an error, no card). The card is Blender's own dialog (`invoke_props_dialog`, Accept /
+  Skip / Cancel = answer later from the Fresing menu), opened from a timer. **M0: copy the report** = both sides' logs
+  with times (the app's in memory, the bridge's `bridge-log.txt`) to the clipboard.
+- `fresing-render-m0.mcpb` – the bridge as a Claude Desktop extension, **type node** (Claude Desktop ships Node; no
+  Python needed on his PC), Node standard library only, 0750's messages (2026-07-28 and the older handshake).
+  Validated with Anthropic's `@anthropic-ai/mcpb` 2.1.2 (`mcpb validate`: passes; not signed). The pick-3 mix is in:
+  a call waits **50 s** on the card, then answers "waiting for the user" with the card id; the card stays up
+  (`detach`) and `card_state` reads it later.
+- `fallback/` – the Python bridge with Fresing Render's own Python and the `claude_desktop_config.json` lines, only if
+  extensions are off.
+
+**Tested on Linux** (`tasks/0775/kit_src/test_m0.py`, **18 passed**, 15–45 s; the app side in Blender 5.2.3 as a module
+on the Learning hub's crane, both bridges): tools listed, reading answered, **the project unchanged before Accept**,
+Accept / Skip, refused before a card, the 50 s wait → "waiting for the user" → `card_state` accepted, the AI app's
+cancel takes the card down, Client view = 4 reading tools and a change refused, web request / wrong code closed, link
+file 0600, link off → a plain sentence, the report holds both logs. Paths with a space and an accent. **Real app**
+(Blender 5.2.3 with the template and the installed extension 0.2.604, under xvfb, `--python m0_link.py`): the menu entry
+is there, the link opens, the card window comes up over the 3D view, Accept set Boom to −2 … 37°, the Node bridge's
+client got the answer 3.5 s after the call.
+
+**Found for 0781 / 0782 already:** 0750's `bridge.py` checks the app with `os.kill(pid, 0)` – on Windows Python's
+`os.kill` calls TerminateProcess: **it would have closed Fresing Render.** The kit's Python bridge uses OpenProcess /
+GetExitCodeProcess; Node's `process.kill(pid, 0)` is a real test on Windows. The real bridge must never use `os.kill`.
+
+**Not tested (needs his PC):** Windows itself, Claude Desktop, the `.mcpb` install, SmartScreen / firewall / scanner,
+his plan's extension setting, Claude Desktop's own time limit on a tool call.
+
+**Next:** his run → `tasks/0775/RESULTS.md`.

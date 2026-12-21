@@ -46,7 +46,7 @@ chat and gives the exact sentence to paste, with where, which model and which ef
 
 **A start sentence only when the task can start now** (owner, 20 Nov 2026): the lead gives a task's sentence only
 when the owner can start it at that moment – its brief is on `main`, every task it waits for is merged, its lane is free
-and fewer than about four code tasks are running – **and the task has not started yet**: no branch of it on GitHub (`git fetch --depth=1 origin '+refs/heads/*:refs/remotes/origin/*'`, then `git for-each-ref --sort=-committerdate` and the branches' last commit messages), TASKS.md not "running" or "done"; when a previous lead chat gave its sentence near its end, ask the owner before giving it again (owner, 20 Nov 2026, after 0244 got a second sentence). A task that still waits gets one plain line ("0241: after 0221 and
+and the advised number of code tasks (section "Saving usage", Round 2: about 5) is not passed without a reason – **and the task has not started yet**: no branch of it on GitHub (`git fetch --depth=1 origin '+refs/heads/*:refs/remotes/origin/*'`, then `git for-each-ref --sort=-committerdate` and the branches' last commit messages), TASKS.md not "running" or "done"; when a previous lead chat gave its sentence near its end, ask the owner before giving it again (owner, 20 Nov 2026, after 0244 got a second sentence). A task that still waits gets one plain line ("0241: after 0221 and
 0236 are merged") and **no** sentence; the lead gives the sentence in the status check where it becomes startable.
 
 **The permission to push to `main` is in the start sentence** (owner, 16 Nov 2026): a web session may push only to its
@@ -175,7 +175,11 @@ The owner's AI usage is limited; every chat works economically:
 for usage credits, so the week's work must fit the plan – without lowering the quality of the work.** Rules:
 - **The lead holds to the model table below.** In December most tasks got Opus · High by habit; that is the biggest
   waste. Opus · High only for the kinds named there; when unsure, Medium.
-- **At most 3 code tasks running at once** (was about four). A fourth waits for a merge.
+- **About 5 code tasks running at once – advice, not a rule** (owner, 21 Dec 2026: 3 as a strict rule was too low).
+  Tasks waiting for the owner (kits, measurements) do not count. The lead may go above it when the tasks touch
+  different files and the week's usage is on plan, and stays below it when the week is short or two tasks share a
+  lane; it says why in the status. More at once spends the week sooner, not more per task: the model table is what
+  saves usage.
 - **Fable only for a study the owner asks Fable for.** It draws from a separate weekly limit and costs the most.
 - **The independent check stays, but cheaper:** by default it is the **second AI's review after the merge**
   (`AGENTS.md`, `tasks/NNNN/REVIEW-2nd.md`) – a model of another company, so even more independent, and on another
