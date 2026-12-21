@@ -1020,6 +1020,10 @@ fresing_render/            the Blender extension (Python package)
                            end card -> the page's `ST.films[0]`; core/web3d_film.py = pose in three's world, thinning
                            between cuts, delta-int JSON, `sample` = what fr_page.js plays; the Film button and the
                            overlays in fr_player.js; `set_up_test` (crane: ride, path, cut, aim) for tests + PC check
+                           web3d_rope.py (task 0613c): the **hoist rope** – "FR rope <crane>"'s line split by its vertex groups
+                           (drum / head / block), each point in the coordinates of a page node that rides on the same joint (`_best`;
+                           none shown = left out, the result says so) -> `ST.ropes`; core/web3d_rope.py = the entry + `points`, the
+                           twin of fr_page.js `updateRope` (the tube is drawn again after every `leadPose`, also in the Film)
     demo.py                task 0228: **demo kits** – `build_project(kit=…)` sets the app's own stages aside and runs only
                            the kit's maker (stage `kit_model`, `core/demo_kit_run.py`) and the stages its module registers;
                            `core/demo_kits.py` checks / unpacks / lists kit zips (kit.json), the app is `fresing_app` inside
