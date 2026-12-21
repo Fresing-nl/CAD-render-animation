@@ -1,6 +1,6 @@
 # 0785 – Looks from words, without AI: the words table (0596's H2, rules only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0785-looks-from-words`
+**Who:** worker · **Status:** running · **Branch:** `task/0785-looks-from-words`
 **Started by:** lead, 21 Dec 2026 (study 0596's H2; owner's pick 9: rules first – RAL codes, paint and part words, the
 STEP's paint; the AI reads the rest later where a project's AI level allows)
 · **Model:** Sonnet · effort Medium (a word table and one line in a panel, on `core/ral.py` and `colour_words.py`)
