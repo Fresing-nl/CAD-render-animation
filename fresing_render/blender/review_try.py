@@ -996,7 +996,7 @@ def _what(op) -> str:
 def refuse(op, context) -> bool:
     """True (said, with Apply / Reset offered) when a try is open – the call the app's own buttons make first."""
     scene = getattr(context, "scene", None)
-    if scene is None or (STAMP not in scene and not _FRAMES):
+    if not isinstance(scene, bpy.types.Scene) or (STAMP not in scene and not _FRAMES):
         return False
     line = blocked(scene)
     if not line:
