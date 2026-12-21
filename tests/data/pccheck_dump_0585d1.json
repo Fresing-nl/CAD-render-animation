@@ -4914,22 +4914,6 @@
    "code": "37a54118a31d8032"
   },
   {
-   "id": "scene.water",
-   "title": "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them",
-   "since": "next",
-   "modes": [
-    "full"
-   ],
-   "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge water in dug banks and a river that follows the ground, nothing pink, black or floating",
-   "expected": 0,
-   "shows": "",
-   "not_shown": "",
-   "limit": 0.0,
-   "fn": "maker_water_line",
-   "code": "94c290b7d834c7c9"
-  },
-  {
    "id": "app.switch",
    "title": "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth",
    "since": "0.2.472",
@@ -5024,6 +5008,22 @@
    "limit": 0.0,
    "fn": "screens_ready_line",
    "code": "96031c53221a2505"
+  },
+  {
+   "id": "scene.water",
+   "title": "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge water in dug banks and a river that follows the ground, nothing pink, black or floating",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_water_line",
+   "code": "94c290b7d834c7c9"
   },
   {
    "id": "app.client_pin",
@@ -6916,8 +6916,8 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin",
-   "scene.water"
+   "scene.water",
+   "app.client_pin"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7396,8 +7396,8 @@
     "scene.screens_pause",
     "scene.screens_shape",
     "scene.screens_ready",
-    "app.client_pin",
-    "scene.water"
+    "scene.water",
+    "app.client_pin"
    ],
    "heavy": [
     "heavy.scene",
@@ -7974,8 +7974,8 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin",
-   "scene.water"
+   "scene.water",
+   "app.client_pin"
   ]
  }
 }

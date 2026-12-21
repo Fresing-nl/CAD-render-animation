@@ -2396,7 +2396,7 @@ def maker_plants_brush(ctx):
       what="Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and "
            "a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge "
            "on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge "
-           "water in dug banks and a river that follows the ground, nothing pink, black or floating", order=2589.5)
+           "water in dug banks and a river that follows the ground, nothing pink, black or floating", order=2596)
 def maker_water_line(ctx):
     import time as _time
 

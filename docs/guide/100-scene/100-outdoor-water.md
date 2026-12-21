@@ -1,5 +1,5 @@
 <a id="water-pond"></a>
-#### Water: ponds, rivers and lakes
+#### Water: ponds (dig one), rivers and lakes
 
 <img src="img/maker_water.png" alt="Step 7 Water: the buttons Pond, River and Lake, the line about the sea, the list with a pond, a river and a lake, the picked lake's level and Remove, and the message row">
 
