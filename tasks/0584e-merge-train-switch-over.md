@@ -78,3 +78,16 @@ full run is green, push your report to your branch, queue for the merge train an
 - [ ] the report below, and one paste line for sessions that were already open before the switch
 
 ## Report (filled in by the chat that did the task)
+
+## Lead's addition (21 Dec 2026, 20:1x UTC): the timer runs – finish the switch-over
+
+- **Seen (GitHub's API):** the workflow "Merge train" has had **26 runs by `schedule`** since 16 Dec 09:28 UTC, all green, as `smholte`; the newest 21 Dec 19:29 UTC (run
+  50880970449). The cron line is unchanged, so **the owner does not have to edit it** and the brief's condition ("one timer run seen") is met.
+- **But they come 2.5 – 10 hours apart, not every 15 minutes** (GitHub drops most slots). The timer is no 15-minute safety net. Correct the report, the workflow's comment and CLAUDE.md (§2 / §8:
+  also the text that the timer never runs because of the account "claude"). Give the train one more wake-up that does come often – proposed: the end of **any** branch's
+  Tests run, not only `train/**` and `main` (a step with nothing to do ends in ~30 s) – with a test, and say in §2 how the lead starts a step by hand.
+- **The branch is 6 days behind `main`.** Lead's trial merge, file by file: only `CLAUDE.md` conflicts. Keep `main`'s text of "Saving usage" Round 2, the start-sentence rule and
+  the width paragraphs of 0752; put your train text on top. `ci_precheck.py` and `test_ci_tools.py` changed on `main` too (they merge cleanly – re-run their tests).
+- **Then:** one `[full run]`, land it. About 18 tasks run now and most have read the claim path: prove once more that both ways work side by side, and do not let the train wait for
+  hours behind `tasks/QUEUE.md` without saying so in `--queued`. Land this branch by the claim path if the train would wait behind other tasks.
+- **At the end** give the owner the line for sessions that were open before the switch, as in your report.

@@ -2760,7 +2760,8 @@ def screens_ready_line(ctx):
       what="The same-parts deck (4 winches – one with another motor –, 6 deck rollers, one turned round): WINCH 1's drum "
            "and brake and ROLLER 1's joint on the deck cable are put on the others that are the same; each joint sits "
            "on its own winch / roller where it stands, the odd winch is named, the turned roller still turns with the "
-           "cable, one Ctrl+Z takes it away", order=2005)
+           "cable, one Ctrl+Z takes it away. Task 0787: six support rollers all called SUPPORT.ASM under a carousel, "
+           "at 2 m and 3.5 m – the copies are named by place and the outer ones get their own ratio", order=2005)
 def place_use_setup_on(ctx):
     from mathutils import Vector
 
@@ -2794,5 +2795,14 @@ def place_use_setup_on(ctx):
         spin.append((j.frame.matrix_world.to_3x3() @ Vector((0, 0, 1))) * j.couple_ratio)
         _check(j.follows == cable.name, f"{j.name} does not turn with the deck cable")
     _check(all((v - spin[0]).length < 1e-3 for v in spin), "a roller turns the other way round with the cable")
-    return f"3 winches and 5 rollers set up from one each ({f['seconds'] * 1000:.0f} ms to find them)"
+    fs = same_setup.find(scene, st["support"])
+    rs = same_setup.apply(scene, st["support"], [d["name"] for d in fs["same"]])
+    names = sorted(j.name for j in scene.fresing.joints if j.follows == st["carousel"] and j.name != st["support_joint"])
+    _check(len(names) == 5 and all(n.startswith("Support – no.") or n.startswith("Support – row") for n in names),
+           f"the support rollers' joints are not named by place: {names}")
+    ratios = sorted(round(abs(joints.find(scene, n).couple_ratio), 2) for n in names)
+    _check(ratios == [16.67, 16.67, 29.17, 29.17, 29.17] and not rs["unsure"],
+           f"the support rollers' ratios (2 m: 16.67, 3.5 m: 29.17): {ratios}")
+    return (f"3 winches and 5 rollers set up from one each ({f['seconds'] * 1000:.0f} ms to find them); 5 support "
+            f"rollers named by place, ratios {', '.join(str(x) for x in ratios)}")
 
