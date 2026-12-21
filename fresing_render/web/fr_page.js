@@ -1438,6 +1438,31 @@
       uFrPaintRough: { value: L0.paint_rough != null ? +L0.paint_rough : 0.6 } };
   }
 
+  // a drawn tube put under ``o``: its rings' texture, its triangles, its look on a copy of ``src``
+  function drawTube(tb, spec, src, o) {
+    var w = Math.min(tb.rings * 3, 2048), h = Math.ceil(tb.rings * 3 / w);
+    var buf = new Float32Array(w * h * 4);
+    var tex = new T.DataTexture(buf, w, h, T.RGBAFormat, T.FloatType);
+    tex.minFilter = tex.magFilter = T.NearestFilter;
+    tex.generateMipmaps = false;
+    tb.texture = tex;
+    tb.buffer = buf;
+    tb.uniforms = Object.assign({ uFrTube: { value: tex }, uFrW: { value: w }, uFrR: { value: +spec.r || 0.01 },
+                                  uFrSides: { value: +spec.sides || 12 }, uFrLast: { value: tb.rings - 1 } },
+                                lookUniforms(spec.look));
+    var mesh = new T.Mesh(tubeGeometry(tb.rings, +spec.sides || 12), tubeMaterial(src, tb));
+    mesh.userData.frTube = true;
+    mesh.frustumCulled = false;
+    mesh.castShadow = mesh.receiveShadow = !!ST.shadows;
+    mesh.customDepthMaterial = depthMaterial(tb);
+    mesh.name = (o.name || 'tube') + ' (drawn)';
+    o.add(mesh);
+    tb.mesh = mesh;
+    tb.node = o;
+    tb.last = null;
+    tubes.push(tb);
+  }
+
   // the parts with extras.fr_tube: their arrays read from the file, then the drawn tube put in place of the mesh
   function setupTubes(gltf) {
     var holders = [];
@@ -1452,16 +1477,6 @@
         var a = {};
         keys.forEach(function (k, i) { a[k] = got[i].array; });
         var tb = window.FRTubes.make(spec, a);
-        var w = Math.min(tb.rings * 3, 2048), h = Math.ceil(tb.rings * 3 / w);
-        var buf = new Float32Array(w * h * 4);
-        var tex = new T.DataTexture(buf, w, h, T.RGBAFormat, T.FloatType);
-        tex.minFilter = tex.magFilter = T.NearestFilter;
-        tex.generateMipmaps = false;
-        tb.texture = tex;
-        tb.buffer = buf;
-        tb.uniforms = Object.assign({ uFrTube: { value: tex }, uFrW: { value: w }, uFrR: { value: +spec.r || 0.01 },
-                                      uFrSides: { value: +spec.sides || 12 }, uFrLast: { value: tb.rings - 1 } },
-                                    lookUniforms(spec.look));
         var src = null;
         o.traverse(function (c) {
           if (c.isMesh && !c.userData.frTube) {
@@ -1470,18 +1485,7 @@
             c.castShadow = false;
           }
         });
-        var mesh = new T.Mesh(tubeGeometry(tb.rings, +spec.sides || 12),
-                              tubeMaterial(src || new T.MeshStandardMaterial({ color: 0x222222 }), tb));
-        mesh.userData.frTube = true;
-        mesh.frustumCulled = false;
-        mesh.castShadow = mesh.receiveShadow = !!ST.shadows;
-        mesh.customDepthMaterial = depthMaterial(tb);
-        mesh.name = (o.name || 'tube') + ' (drawn)';
-        o.add(mesh);
-        tb.mesh = mesh;
-        tb.node = o;
-        tb.last = null;
-        tubes.push(tb);
+        drawTube(tb, spec, src || new T.MeshStandardMaterial({ color: 0x222222 }), o);
       });
     })).then(function () {
       page.info.tubes = tubes.length;
@@ -1491,9 +1495,69 @@
     });
   }
 
+  // task 0613c: a crane's reeved hoist rope (ST.ropes, core/web3d_rope.py): each point of its line rides on one of a few
+  // parts of the crane (drum, boom head, hook block), in that part's coordinates. Wherever the sliders, the animation
+  // or the Film put those parts, the line is joined again and drawn as a tube – the falls get longer and shorter. The
+  // line is in the coordinates of the parts' parent (Blender's world); core.web3d_rope.points is its twin.
+  function setupRopes() {
+    if (!ST.ropes || !window.FRTubes) return;
+    ST.ropes.forEach(function (rd) {
+      var on = rd.nodes.map(function (n) { return page.nodes[n]; }), n = rd.p.length / 3, at = [];
+      if (on.some(function (o) { return !o; })) { page.errors.push('ropes: a part the rope rides on is missing'); mark(); return; }
+      rd.runs.forEach(function (r) { for (var i = 0; i < r[1]; i++) at.push(r[0]); });
+      var spec = { n: n, k: 1, r: +rd.r, sides: +rd.sides || 8, unit: 1 };
+      var tb = window.FRTubes.make(spec, { lo: new Float64Array(n * 3), n0: [0, 0, 1], s0: [0] });
+      tb.rope = { on: on, at: at, p: rd.p, m: on.map(function () { return new T.Matrix4(); }), key: null };
+      var src = new T.MeshStandardMaterial({ metalness: +rd.metal, roughness: +rd.rough });
+      src.color.setRGB(rd.color[0], rd.color[1], rd.color[2]);
+      if (ST.rain) {                       // as prepare() makes the file's own looks wet
+        src.userData.frWet = true;
+        src.userData.frDry = { roughness: src.roughness, color: src.color.clone() };
+        src.roughness *= 1 - 0.45 * ST.rain.strength;
+        src.color.multiplyScalar(1 - 0.25 * ST.rain.strength);
+      }
+      var holder = new T.Group();
+      holder.name = 'Hoist rope';
+      holder.userData.frPart = true;       // a click picks it, the menu hides it like a part
+      holder.userData.fr_tube = {};        // (never drawn together with the still parts: fr_merge.js)
+      on[0].parent.add(holder);
+      drawTube(tb, spec, src, holder);
+    });
+    page.info.tubes = tubes.length;
+    page.info.ropes = tubes.filter(function (tb) { return tb.rope; }).length;
+    updateTubes(0);
+  }
+  var ropeInv = new T.Matrix4();
+  function updateRope(tb) {
+    var R0 = tb.rope, lo = tb.a.lo, key = [], gone = false, i, c;
+    tb.node.parent.updateWorldMatrix(true, false);
+    ropeInv.copy(tb.node.parent.matrixWorld).invert();
+    for (i = 0; i < R0.on.length; i++) {
+      R0.on[i].updateWorldMatrix(true, false);
+      R0.m[i].multiplyMatrices(ropeInv, R0.on[i].matrixWorld);
+      if (Math.abs(R0.m[i].determinant()) < 1e-12) gone = true;     // the animation hides that part (scale 0)
+      for (c = 0; c < 16; c++) key.push(R0.m[i].elements[c]);
+    }
+    if (R0.key && key.every(function (v, j) { return v === R0.key[j]; })) return;
+    R0.key = key;
+    tb.mesh.visible = !gone;
+    if (gone) return;
+    for (i = 0; i < R0.at.length; i++) {
+      var e = R0.m[R0.at[i]].elements, x = R0.p[i * 3], y = R0.p[i * 3 + 1], z = R0.p[i * 3 + 2];
+      for (c = 0; c < 3; c++) lo[i * 3 + c] = e[c] * x + e[4 + c] * y + e[8 + c] * z + e[12 + c];
+    }
+    var d = [Math.abs(lo[3] - lo[0]), Math.abs(lo[4] - lo[1]), Math.abs(lo[5] - lo[2])];   // the first ring's turn:
+    var k = d[0] <= d[1] && d[0] <= d[2] ? 0 : d[1] <= d[2] ? 1 : 2;                       // the axis most across it
+    tb.a.n0 = [+(k === 0), +(k === 1), +(k === 2)];
+    tb.at(0);
+    tb.buffer.set(tb.fill());
+    tb.texture.needsUpdate = true;
+  }
+
   function updateTubes(t) {
     for (var i = 0; i < tubes.length; i++) {
       var tb = tubes[i];
+      if (tb.rope) { updateRope(tb); continue; }
       if (tb.last !== null && (!tb.moves || tb.last === t)) continue;
       tb.at(t);
       var d = tb.fill();
@@ -3213,7 +3277,8 @@
           try {
             judgeModel(gltf);
             prepare(gltf);
-            setupTubes(gltf).then(function () { return setupStock(gltf); })   // tasks 0142, 0575
+            setupTubes(gltf).then(setupRopes)                                 // tasks 0142, 0613c
+              .then(function () { return setupStock(gltf); })                 // task 0575
               .then(function () { batchParts(gltf); resize(); oneLess(); }, bad);
           } catch (e) { bad(e); }
         }, bad);

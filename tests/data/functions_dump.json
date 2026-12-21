@@ -2548,7 +2548,7 @@
 ],
 "lesson": "",
 "since": "0.2.601",
-"changed": "next",
+"changed": "0.2.608",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7656,11 +7656,35 @@
 ],
 "lesson": "",
 "since": "0.2.575",
-"changed": "",
+"changed": "0.2.610",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Web 3D lift"
+},
+{
+"id": "web.hoist_rope",
+"title": "Web 3D page: a crane's hoist rope in its falls – it follows the sliders, the animation and the Film",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "fresing.web3d_export",
+"text": "",
+"prop": "",
+"guide": "web3d-hoist-rope",
+"tour": [
+"multi_lift_page"
+],
+"pccheck": [
+"web3d.multi_lift"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Page hoist rope"
 },
 {
 "id": "web.exploded_views",
