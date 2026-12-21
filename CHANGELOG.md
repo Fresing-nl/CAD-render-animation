@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.606 – 21 Dec 2026 – Lasting ids and the review folder (groundwork) (task 0776)
+
+- **Groundwork for reviews**: every joint, cylinder, mechanism, lead motion and its rows, camera and part can now carry
+  an id that stays the same when you rename it, update the model or undo. A copy gets its own. Older projects open
+  unchanged and get their ids the first time they are saved. Nothing new to click yet.
+- **Review folder**: a project's review notes will live in a folder `<project>_review` beside the project, one file per
+  person, so two people never write over each other. The travel check says so when you send a copy of the project:
+  that folder stays here.
+
 ## 0.2.605 – 21 Dec 2026 – Lead motions: no stop at +, the strip after a stop, the window's small faults (task 0786)
 
 - **Lead motions window**: pressing **+** again and again never stops the app any more – also while a lead motion that
