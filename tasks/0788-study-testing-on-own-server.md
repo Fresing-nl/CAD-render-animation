@@ -41,6 +41,13 @@ In short · a table per idea (hours saved, risk, work) · the recommended way ·
 - [ ] server requirement as numbers: cores, memory, disk, cards
 - [ ] report below, this row "done – findings", pushed to `main` `[skip ci]`
 
+## Lead's addition (22 Dec) – not the smallest server, the best value
+
+- **Owner, 22 Dec:** the machine "does not need to be as small as possible, it needs to be affordable, while giving good performance": €3,000 – 8,000 at the start, later more memory, graphics cards and a second processor. DDR4 generation (AMD EPYC 7002 / 7003).
+- Replace "the smallest server that carries it" by: **what the tests gain** from 32, 64 and 2 × 64 cores, from fast cores against many cores, from 64 / 128 / 256 GB (and from 2, 4 or 8 filled memory places), and **the point where more money stops helping**.
+- Before anything is bought: a plan for one day on a rented machine of the recommended kind with `tools/local_run.py` (price first; the owner decides).
+- 0789 owns the shopping list; this task gives it the numbers.
+
 ---
 
 ## Report (filled in by the chat that did the task)

@@ -37,6 +37,18 @@ In short · the route recommended · the machine in three steps (start, second c
 - [ ] hardware page with dated prices
 - [ ] report below, this row "done – findings", pushed to `main` `[skip ci]`
 
+## Lead's addition (22 Dec) – budget, prices in the Netherlands, free time for the workers
+
+- **Point 7 becomes:** three complete part lists at about €3,500, €5,500 and €8,000, **in euro without VAT, from sellers that deliver in the Netherlands**, used and new, each price dated and linked. DDR4 generation (AMD EPYC 7002 / 7003, a board with two processor places). For each list the price of every later step: memory, 2nd and 3rd card, 2nd processor.
+- **All at once or in steps?** Work out whether two processors and more memory bought together are cheaper than one now and one later (sets, quantity discount, **a complete refurbished two-processor server** against loose parts, and what a used part may cost in a year). Say from which point the bigger first purchase wins.
+- Name what is dead until the second processor is in (part of the slots, half the memory places), what processors locked to one brand of server mean (Dell, Lenovo, HPE), whether an RTX 3090 with its own fans fits and stays cool, and noise and power supply for the full set-up. Fill enough memory places: the processor reads eight at once.
+- **Prices the lead saw on 22 Dec (without VAT unless said):** EPYC 7763 (64 cores) refurbished €1,519 (renewtech.nl), used from China ~€1,120 – 1,150 (ebay.nl) · 64 GB DDR4-3200 used €539.95, 32 GB €329.95 (serverzaak.nl) · RTX 3090 used €1,350 – 1,600 (Marktplaats, private sellers) · board Supermicro H12DSi-N6 $1,103 (eBay, from China; no Dutch price found).
+- **New point 8 – the machine in its free time** (owner, 22 Dec: "AI workers could also render on the local test machine to make their tasks even faster, when the machine is free for it"):
+  - Compare (a) a render job through GitHub to the machine's own runner, pictures back as the job's result, with (b) sessions that run on the machine itself. GitHub advises own runners only for private repositories.
+  - Order: the owner's renders, the merge train's tests, other tests, then workers' renders. A worker's job stops at once when something above it comes and starts again later. Limits per job: minutes, memory, one card.
+  - Such jobs only see public test models, never a private one (point 6).
+  - Measure: the pictures of three finished tasks made again on a graphics card against the web machine – minutes saved per task.
+
 ---
 
 ## Report (filled in by the chat that did the task)
