@@ -17,6 +17,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | --- | --- |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
+| good camera, best camera, best angle, camera angle, suggest a camera, camera suggestion, composition, automatic camera | #propose-shots |
 | arrow, arrows, pointer, callout, callouts, leader line, annotation, text arrows, text arrows pointing at parts, pointing at parts, text on the parts | #labels |
 | label with a line, label with a line to a part, a line from a label to a part | #how-labels |
 | preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |

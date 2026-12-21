@@ -2762,6 +2762,22 @@
    "code": "6efdf2e8f316fc50"
   },
   {
+   "id": "scene.shots",
+   "title": "Propose three shots: rules kept over the whole motion",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Propose three shots on the test crane with its boom going up in an animation: three cameras in the list, every rule of a good picture kept, the whole motion inside the first two pictures, no two alike; Three others changes them, a renamed one stays; the first one rendered with the boom up",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_shots",
+   "code": "a1dbd9aecd3b8610"
+  },
+  {
    "id": "scene.format_fit",
    "title": "A new picture shape keeps the model in the picture",
    "since": "0.2.330",
@@ -4030,7 +4046,7 @@
   {
    "id": "app.lesson_drums",
    "title": "Lesson Drums and carousels in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4046,7 +4062,7 @@
   {
    "id": "app.lesson_tensioner",
    "title": "Lesson Tensioners in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4078,7 +4094,7 @@
   {
    "id": "app.lesson_into_sea",
    "title": "Lesson Cable into the sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4094,7 +4110,7 @@
   {
    "id": "app.lesson_ship_at_sea",
    "title": "Lesson The ship at sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -6526,6 +6542,7 @@
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
+  "scene_shots",
   "scene_turntable",
   "scene_vessel_motion",
   "scene_vessel_on_type",
@@ -6765,6 +6782,7 @@
    "scene.render_view_window",
    "scene.views",
    "scene.camera_names",
+   "scene.shots",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",
@@ -7244,6 +7262,7 @@
     "scene.render_view_window",
     "scene.views",
     "scene.camera_names",
+    "scene.shots",
     "scene.format_fit",
     "scene.blur",
     "scene.turntable",
@@ -7590,6 +7609,7 @@
     "tour.setup",
     "tour.still",
     "tour.blur",
+    "tour.shots",
     "tour.turntable",
     "tour.finishing",
     "tour.labels",
@@ -7819,6 +7839,7 @@
    "scene.render_view_window",
    "scene.views",
    "scene.camera_names",
+   "scene.shots",
    "scene.format_fit",
    "scene.blur",
    "scene.turntable",

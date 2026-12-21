@@ -322,6 +322,7 @@
 "scene.screens_shape",
 "scene.screens_window",
 "scene.shapes",
+"scene.shots",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -418,6 +419,7 @@
 "scene.camera",
 "scene.light",
 "scene.shapes",
+"scene.shots",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -553,6 +555,7 @@
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
+"scene.shots",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -986,6 +989,7 @@
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
+"scene.shots",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -4010,7 +4014,7 @@
 ],
 "lesson": "winch:9",
 "since": "0.2.80",
-"changed": "0.2.321",
+"changed": "0.2.607",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4182,7 +4186,7 @@
 ],
 "lesson": "drums:4",
 "since": "0.2.182",
-"changed": "0.2.288",
+"changed": "0.2.607",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4379,7 +4383,7 @@
 ],
 "lesson": "drums:5",
 "since": "0.2.85",
-"changed": "0.2.597",
+"changed": "0.2.607",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -6297,6 +6301,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.shots",
+"title": "Propose three shots by the rules of a good picture",
+"family": "scene",
+"panel": "FRESING_PT_camera",
+"fold": "",
+"button": "fresing.propose_shots",
+"text": "",
+"prop": "",
+"guide": "propose-shots",
+"tour": [
+"shots"
+],
+"pccheck": [
+"scene.shots"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+600,
+"three cameras placed, aimed and fitted to the whole motion by hand"
+],
+"headline": false,
+"short": "Three shots"
 },
 {
 "id": "scene.blur",
@@ -9247,7 +9279,7 @@
 "demo.kit"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.602",
 "changed": "",
 "workspaces": [
 "cnc",

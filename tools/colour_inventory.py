@@ -376,6 +376,7 @@ GROUPS = {
 # Content colours of models, materials, renders, videos, the web 3D page and documents: out of scope for the theme,
 # but check that nothing of the mode leaks in (a light theme must not change a render, a video, a web page or a picture).
 OUT_OF_SCOPE = [
+    ("fresing_render/core/shot_rules.py", "backgrounds of proposed pictures (hex)"),
     ("fresing_render/core/ral.py", "RAL table (216 hex): paint colours of renders"),
     ("fresing_render/update_window.py", "task 0662: the update's own window – its own program while Blender is closed "
      "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
