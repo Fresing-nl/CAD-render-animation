@@ -27,7 +27,8 @@ LIST = 0.60                             # the station's share of a row; bend and
 
 def view(scene) -> dict:
     """What the page shows, as plain data (a test reads it): {"rows": [(number, icon, text, bend, bend low, pull, marked,
-    picked)], "sentence", "state" ("ok" | "wrong" | "wait"), "add": a fix button's text or "", "lengths", "short",
+    picked)], "sentence", "state" ("ok" | "tight": it can be made but bends tighter than
+    allowed somewhere | "wrong" | "wait"), "add": a fix button's text or "", "lengths", "short",
     "sea": the line ends there, "drawn", "changed", "note"}."""
     p = W.plan(scene)
     got = W.check(scene, p)
@@ -48,7 +49,7 @@ def view(scene) -> dict:
                      i == p.picked))
     lengths, short = L.reel_words(got.total, got.reel) if fault is None else ("Route  –", False)
     if fault is None:
-        sentence, state = L.ok_words(p.rows, got.low), "ok"
+        sentence, state = L.ok_words(p.rows, got.low), "tight" if got.low else "ok"
     else:
         sentence, state = fault.text, "wait" if fault.wait else "wrong"
     return {"rows": rows, "sentence": sentence, "state": state, "add": f"Add '{fault.add[1]}' there" if fault is not None
@@ -104,7 +105,7 @@ def draw(layout, context, form) -> None:
 
     # -- is it right
     box = layout.box()
-    icon = {"ok": "CHECKMARK", "wrong": "ERROR", "wait": "INFO"}[v["state"]]
+    icon = {"ok": "CHECKMARK", "tight": "ERROR", "wrong": "ERROR", "wait": "INFO"}[v["state"]]
     col = wrap(box, context, v["sentence"], icon=icon, alert=v["state"] == "wrong", inset=16)
     for _ in range(SAYS - len(textwrap.wrap(v["sentence"], _chars_per_line(context, 16 + 22)))):
         col.label(text="")
