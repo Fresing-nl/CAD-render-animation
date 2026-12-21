@@ -1,6 +1,6 @@
 # 0762 – Draw cable route: a free end after a stern chute is refused
 
-**Who:** worker · **Status:** 1 – 5 done (0.2.596, 17 Dec); 6 and 7 running (21 Dec) · **Branch:** `claude/brave-clarke-azocuf` (1 – 5), `claude/jolly-noether-ihki3c` (6, 7)
+**Who:** worker · **Status:** done – 1 – 5 in 0.2.596 (17 Dec), 6 and 7 in 0.2.600 (21 Dec) · **Branch:** `claude/brave-clarke-azocuf` (1 – 5), `claude/jolly-noether-ihki3c` (6, 7)
 **Started by:** lead, 16 Dec 2026 (found by the worker of 0758, passed on by the owner 15:14) · **Model:** Opus · effort High
 **Area:** `blender/paths.py` (`_free_end`, its place in `_route` / `check_route`, `_read_back_words`), the free end in `core/paths.py` only if needed; tests; the guide's cable chapter.
 **Not:** the cable into the sea (0532 lane), speed of the pick (0761). **Waits for:** nothing
@@ -152,4 +152,9 @@ evening (an autouse fixture, as task 0227 did for one test). Other tasks running
 this lands. The other two red pieces of the first full run (the test tour's piece 1 time box, 90.6 s against 89.0 s, and
 a real-app piece cut off at 15 min) went green on "re-run failed jobs"; the cable and lay sets' builds spend 0.03 s in the
 new route order (measured).
+
+**Merged as 0.2.600 (21 Dec 2026).** Runs: 3 – the first `[full run]` red (50780774046: the toolbox date bomb, a tour
+time box and a real-app piece cut off on slow runners; "re-run failed jobs" turned the last two green), the second
+`[full run]` with the toolbox fix green (50785703617, 158 jobs, 10.9 min), the catch-up after the claim green
+(50789173322, 36 jobs, 7.2 min). No subagents (no Windows code; the tests of items 6 and 7 were written by the author).
 
