@@ -56,3 +56,40 @@ Finder rules; a question after import; the review UI.
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**Done** (21 Dec 2026). Opus · Medium: right – the work was a panel along existing patterns; the naming of what moves and the
+mechanisms' loose pins took the most time.
+
+**What there is now.** 4 Motion > Joints > **Find joints…** opens a function window: the finder of 0751 reads the whole model
+(or the selection and what touches it) in a thread with progress and Stop, then shows arrows on the model (ring = turn, double
+arrow = slide; green ticked, yellow a doubt, red not ticked; a dark under-line, so they read on dark and light) and a tick list
+(id, kind, what moves, why, doubts, alternatives as one choice). A click on a row shows its parts. **Make the ticked** makes joints,
+cylinders and mechanisms through their own create functions in walk order. New: `core/find_joints.py`, `blender/auto_joints.py`,
+`ops_auto_joints.py`, `ui_auto_joints.py`; `joints.py`, `cylinders.py`, `linkages.py` and the finder are not changed.
+
+- One undo step; Ctrl+Z leaves every part where it was, redo brings all back. Joints already there are not proposed again.
+- + turns a boom up. A sub-assembly that moves as a whole is made and named as that sub-assembly (BOOM.ASM, X.ASM).
+- Looking never changes the project: a posed model is read in its CAD pose; a built animation stays (places worked out).
+  Make takes a built animation off and says so.
+- With a selection, the selected parts are the side that moves.
+- Records: one run "app:find joints" with one record per made thing; nothing saved for the proposals; an unsaved project
+  has no review folder and the window says so.
+- Lesson step 3 on the crane (now 14 steps), tour set "Find joints", PC-check line `joints.find`, guide section, search words.
+
+**Measured (web machine, 4 cores, no graphics card).** Look + Make + look again on 13 test models: crane, mill, both cylinder models,
+linkage, gantry, sequence, spool, moving, swivel, 4-axis, 5-axis, tool changer – all rows made, none failed, none proposed again;
+0.02 – 0.4 s to look. Real app: crane 2 of 2, mill 5 of 5, Ctrl+Z back to 0, pictures dark and light looked at. **Stress model
+(11,228 parts): 16 s in the real app under a software-drawn screen (0751 measured ~7 s for the finder alone); the click itself 0.4 s,
+the app stays usable; nothing found** – as 0751 reported (0 of its 8 joints from shapes alone; they come with 0753). So arrows and
+Make on the stress model could not be shown: only "Nothing found that can move".
+
+**Open.**
+- For 0753: on `test_tracks` the finder sees three "mechanisms" in the 24 track links; Make refuses them in words and makes the
+  other 6 of 9. Its answer there also varies a little with rounding.
+- A cylinder whose rod already moves with a joint made earlier (Make with only the boom ticked) is refused with the reason: take the rod
+  off that joint first. The app never changes a joint that is there.
+- Travel limits are not found (as briefed): type each Min and Max.
+- Nothing was tried on Windows by hand or on a graphics card. No subagent; the independent check is the second AI's review.
+- `tests/test_ci_tools.py`: a full run is now 153 jobs (was 152).
+
+**GitHub runs.** RUNS

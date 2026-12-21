@@ -1668,12 +1668,13 @@ def test_widths_with_the_organizations_500_slots():
     n = len(_layout().plan()["jobs"])
     # task 0698: 148 = the most for which three full runs + the claim's reserve still fit; task 0766 (two tour sets,
     # 149): the third run beside two others with a claim held runs all but two of its jobs at once (open point, lead);
-    # task 0769 (a new test file, 150): all but five; task 0771 (four tour sets + PC-check lines, 152): all but eleven
-    assert n <= 152, n
+    # task 0769 (a new test file, 150): all but five; task 0771 (four tour sets + PC-check lines, 152): all but eleven;
+    # task 0754 (Find joints: a tour set, a PC-check line, a real-app test, 153): all but fourteen
+    assert n <= 153, n
     busy = 0
     for k in range(3):                                                # three full runs side by side, a claim held
         got = P.share(False, {"task": "0001"}, busy, n)
-        assert got == 0 or (k == 2 and got >= n - 11), (k, got)
+        assert got == 0 or (k == 2 and got >= n - 14), (k, got)
         busy += n
 
 
@@ -1684,7 +1685,7 @@ def test_ten_tasks_building_each_get_a_full_runs_jobs():
     n = len(_layout().plan()["jobs"])
     for claim in (None, {"task": "0001"}):
         got = P.share(False, claim, 2 * n, n)
-        assert got == 0 or (claim and got >= n - 11), (claim, got)    # tasks 0766 / 0769 / 0771: 149 / 150 / 152 jobs
+        assert got == 0 or (claim and got >= n - 14), (claim, got)    # tasks 0766 / 0769 / 0771 / 0754: 149 / 150 / 152 / 153 jobs
 
 
 def test_split_width_shares_a_run_over_its_matrices():
