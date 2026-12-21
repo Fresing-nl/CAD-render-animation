@@ -601,7 +601,10 @@ def written_problems(root: str) -> list[str]:
 
 
 def land(args, root: str = ROOT) -> int:
+    import merge_train
+    import shared_lists
     if os.path.exists(os.path.join(root, git("rev-parse", "--git-dir", cwd=root).strip(), "MERGE_HEAD")):
+        merge_train.settle(root)                           # task 0792: the lists every task writes again
         print(_conflict_message(conflicts(root)))
         return 4
     if git("status", "--porcelain", "--untracked-files=no", cwd=root).strip():
@@ -629,17 +632,32 @@ def land(args, root: str = ROOT) -> int:
         print("Not landed – nothing was written:\n" + "\n".join(refused))
         return 2
     main_sha = git("rev-parse", "origin/main", cwd=root).strip()
-    import merge_train
+    lists = shared_lists.Expected(root)                    # task 0792: the lists every task writes again
     if subprocess.run(["git", "merge-base", "--is-ancestor", "origin/main", "HEAD"], cwd=root).returncode:
         merge_train.install_driver(root)
+        head = git("rev-parse", "HEAD", cwd=root).strip()
+        base = git("merge-base", head, main_sha, cwd=root).strip()
         r = subprocess.run(["git", "merge", "--no-edit", "origin/main"], cwd=root, capture_output=True, text=True)
-        if r.returncode:
-            files = conflicts(root)
-            if not files:
-                print("git merge failed:\n" + (r.stderr or r.stdout)[-800:])
-                return 2
-            print(_conflict_message(files))
+        if r.returncode and not conflicts(root):
+            print("git merge failed:\n" + (r.stderr or r.stdout)[-800:])
+            return 2
+        clash = lists.add(base, head, main_sha)
+        files = conflicts(root)
+        if files:
+            print("\n".join(lists.settled + [_conflict_message(files)]))
             return 4
+        if clash:                          # git called it clean, a list did not: the merge is undone, a person makes it
+            git("reset", "-q", "--hard", head, cwd=root)
+            print("Not landed – git merged these without a conflict, but both sides changed the same row:\n"
+                  + "\n".join(lists.settled) + "\nMerge origin/main yourself, settle the row, commit, then --land again.")
+            return 4
+        if r.returncode:
+            git("commit", "-q", "--no-edit", cwd=root)
+        elif git("diff", "--cached", "--name-only", cwd=root).strip():
+            git("commit", "-q", "--amend", "--no-edit", cwd=root)
+    elif git("rev-parse", "-q", "--verify", "HEAD^2", cwd=root, check=False).strip() == main_sha:
+        ours = git("rev-parse", "HEAD^1", cwd=root).strip()       # a merge a person settled: only compared, not redone
+        lists.add(git("merge-base", ours, main_sha, cwd=root).strip(), ours, main_sha, keep=True)
     recounted = []
     if git("rev-parse", "-q", "--verify", "HEAD^2", cwd=root, check=False).strip() == main_sha:
         recounted = merge_train.recount_merge(root)        # the counts of a merge git called clean (task 0584a)
@@ -652,7 +670,8 @@ def land(args, root: str = ROOT) -> int:
         print(f"Not landed:\n{exc}" + ("\n(The merge of main is committed on this branch, not pushed.)"
                                        if git("rev-parse", "HEAD^2", cwd=root, check=False).strip() == main_sha else ""))
         return 2
-    after = written_problems(root)          # breaker, task 0584c: never commit a "next" left or a file that breaks
+    after = lists.write_again() or [x for x, _ in lists.problems()]
+    after += written_problems(root)         # breaker, task 0584c: never commit a "next" left or a file that breaks
     if after:
         git("checkout", "--", ".", cwd=root, check=False)
         print("Not landed – the numbers were written but would leave this (nothing committed):\n"

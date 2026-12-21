@@ -50,7 +50,7 @@ jobs:
   step:
     name: Merge train - one step
     if: vars.TRAIN_APP_ID != ''
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04                # as tests.yml: its stored venv is used here
     timeout-minutes: 20
     steps:
       - name: The train's key (GitHub App "Fresing merge train")
@@ -68,8 +68,36 @@ jobs:
           token: ${{ steps.app.outputs.token }}
 
       - uses: actions/setup-python@v7
+        id: py
         with:
           python-version: "3.13"
+
+      # Task 0792: where main or a second task changed them too, the train writes the tour's and the PC check's lists
+      # again from the merged code (tools/shared_lists.py); their commands need Blender as a Python module. Only when
+      # a task waits (or in a dry run); if it cannot be had, those files conflict as git says – the train still runs.
+      - name: Does this step build a train?
+        id: builds
+        env:
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry && '1' || '' }}
+        run: |
+          if [ -n "$DRY" ] || python3 tools/merge_train.py --waits; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Python packages from the cache (the same venv as tests.yml)
+        id: cache-venv
+        if: ${{ steps.builds.outputs.yes }}
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+
+      - name: Install packages (only when not cached)
+        if: ${{ steps.builds.outputs.yes && steps.cache-venv.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
 
       - name: One train step
         env:
@@ -77,12 +105,14 @@ jobs:
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry && '1' || '' }}
           BRANCHES: ${{ inputs.branches }}
           K: ${{ inputs.k || '6' }}
+          BUILDS: ${{ steps.builds.outputs.yes }}
           TRIGGER: ${{ github.event_name }}
         run: |
           git config user.name "${{ steps.app.outputs.app-slug }}[bot]"
           git config user.email "${{ steps.app.outputs.app-slug }}[bot]@users.noreply.github.com"
           set -o pipefail
           args=(--step --k "$K" --trailer "Merge train run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}")
+          if [ -z "$BUILDS" ]; then args+=(--no-start); fi
           if [ -n "$DRY" ]; then args+=(--dry); [ -n "$BRANCHES" ] && args+=(--branches "$BRANCHES"); fi
           echo "### Merge train ($TRIGGER${DRY:+, dry run})" >> "$GITHUB_STEP_SUMMARY"
           python3 tools/merge_train.py "${args[@]}" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

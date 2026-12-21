@@ -1710,15 +1710,24 @@ def test_widths_with_the_organizations_500_slots():
     ~125 jobs a run – three full runs side by side, a claim held, each still runs every job at once."""
     P = _pre()
     n = len(_layout().plan()["jobs"])
-    # task 0698: 148 = the most for which three full runs + the claim's reserve still fit; task 0766 (two tour sets,
-    # 149): the third run beside two others with a claim held runs all but two of its jobs at once (open point, lead);
-    # task 0769 (a new test file, 150): all but five; task 0771 (four tour sets + PC-check lines, 152): all but eleven
-    assert n <= 152, n
+    assert P.layout_too_big(n) == ""                    # task 0792: a rule, no number to raise with every new test file
     busy = 0
     for k in range(3):                                                # three full runs side by side, a claim held
         got = P.share(False, {"task": "0001"}, busy, n)
-        assert got == 0 or (k == 2 and got >= n - 11), (k, got)
+        assert got == 0 or (k == 2 and n - got <= got), (k, got)      # the third: at most one more round
         busy += n
+
+
+def test_when_a_layout_has_too_many_jobs():
+    """Task 0792: too many = the third full run beside two others (a claim held) needs more than one extra round."""
+    P = _pre()
+    assert P.beside_two(148) == (148, 0)                 # all three run every job at once (task 0698's 148)
+    assert P.beside_two(152) == (141, 11)                # task 0771: all but eleven – one short round more
+    most = max(n for n in range(100, 400) if not P.layout_too_big(n))
+    assert most == 178 and P.beside_two(178) == (89, 89)
+    assert all(P.layout_too_big(n) for n in range(179, 400))
+    assert "179 jobs" in P.layout_too_big(179) and "TARGET_MIN" in P.layout_too_big(179)
+    assert 178 == 2 * (P.SLOTS - P.MERGE_RESERVE) // 5    # n = 2 x (slots - reserve - 2 n): from the two numbers alone
 
 
 def test_ten_tasks_building_each_get_a_full_runs_jobs():
@@ -1728,7 +1737,7 @@ def test_ten_tasks_building_each_get_a_full_runs_jobs():
     n = len(_layout().plan()["jobs"])
     for claim in (None, {"task": "0001"}):
         got = P.share(False, claim, 2 * n, n)
-        assert got == 0 or (claim and got >= n - 11), (claim, got)    # tasks 0766 / 0769 / 0771: 149 / 150 / 152 jobs
+        assert got == 0 or (claim and n - got <= got), (claim, got)   # task 0792: at most one more round
 
 
 def test_split_width_shares_a_run_over_its_matrices():

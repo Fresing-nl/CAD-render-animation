@@ -39,7 +39,10 @@ VERSION_FILES = ("fresing_render/__init__.py", "fresing_render/blender_manifest.
 VERSION_LINE = re.compile(r'^(__version__ = "|version = ")(\d+\.\d+\.\d+)(")\s*$')
 #: the files .gitattributes gives ``merge=frcounts`` (tests/test_merge_driver.py compares the two lists)
 DRIVER_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py", "fresing_render/__init__.py",
-                "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions/*.py")
+                "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions/*.py",
+                # task 0792: the lists every task adds rows to (tools/shared_lists.py ROWS)
+                "tests/data/guide_questions.json", "docs/SEARCH-WORDS.md", "tests/data/tour_set_seconds.json",
+                "tests/data/compat/fields.json", "tools/ci_times.json", "tools/ci_layout_times.json")
 #: the files ``recount`` looks at (counts, not version lines)
 COUNT_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py")
 
@@ -190,8 +193,17 @@ def merge_driver(o: str, a: str, b: str, path: str = "") -> int:
     read = lambda p: open(p, encoding="utf-8", newline="").read()
     base, ours, theirs = read(o), read(a), read(b)
     text, left = None, 0
-    if path.replace("\\", "/") in COUNT_FILES:
+    path = path.replace("\\", "/")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import shared_lists
+    if path in COUNT_FILES:
         text = merge_lines(base, ours, theirs, add_same=True)
+    elif path in shared_lists.BY_PATH and shared_lists.BY_PATH[path].kind == "rows":     # task 0792: row by row
+        text = shared_lists.settle_rows(path, base, ours, theirs)
+        if text is None:                       # both changed one row: git's conflict, also where the lines do not meet
+            with open(a, "w", encoding="utf-8", newline="") as fh:
+                fh.write(merge_files(base, ours, theirs)[0])
+            return 1
     if text is None:
         text, left = merge_files(base, ours, theirs)
     with open(a, "w", encoding="utf-8", newline="") as fh:
@@ -237,6 +249,30 @@ def recount_merge(cwd: str = ROOT) -> list[str]:
               if os.path.exists(os.path.join(cwd, f))}
     recount(cwd, base, ours, theirs)
     return [f for f, t in before.items() if open(os.path.join(cwd, f), encoding="utf-8", newline="").read() != t]
+
+
+def settle(cwd: str = ROOT, log=print) -> int:
+    """``--settle`` (task 0792): in a merge a session made itself and git stopped – the listed files of
+    ``tools/shared_lists.py`` are settled and staged. 0 = nothing left to settle (commit the merge), 1 = the files
+    named stay for a person (settle them, ``git add``, run it again: the written files need the merged code)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import shared_lists
+    if not os.path.exists(_git_path(cwd, "MERGE_HEAD")):
+        log("No merge is going on here: git merge origin/main first.")
+        return 1
+    ours, theirs = git("rev-parse", "HEAD", "MERGE_HEAD", cwd=cwd).stdout.split()[:2]
+    lists = shared_lists.Expected(cwd)
+    lists.add(git("merge-base", ours, theirs, cwd=cwd).stdout.strip(), ours, theirs)
+    left = _unmerged(cwd)
+    if left:
+        log("\n".join(lists.settled + ["For you to settle: " + ", ".join(left)
+                                       + " – then git add, and --settle once more."]))
+        return 1
+    bad = lists.write_again() or [x for x, _ in lists.problems()]
+    git("add", "-u", "--", *[p for p in lists.want], cwd=cwd, check=False)
+    log("\n".join(lists.settled + (["NOT settled: " + x for x in bad] or
+                                   ["Settled: " + (", ".join(lists.want) or "nothing to do") + " – commit the merge."])))
+    return 1 if bad else 0
 
 
 # ------------------------------------------------------------------------------------------ task 0584d: the train
@@ -423,20 +459,38 @@ def _settle_docs(cwd: str, task_side: str = "theirs") -> list[str]:
     return left
 
 
-def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs") -> list[str]:
+def _git_path(cwd: str, name: str) -> str:
+    return os.path.join(cwd, git("rev-parse", "--git-path", name, cwd=cwd).stdout.strip())
+
+
+def _unmerged(cwd: str) -> list[str]:
+    return git("diff", "--name-only", "--diff-filter=U", cwd=cwd).stdout.split()
+
+
+def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=None, tasks=("", "")) -> list[str]:
     """Merge ``sha`` into the worktree's HEAD (counts driver, counts summed again); [] = merged and committed, else the
-    files left in conflict (the merge is aborted). ``task_side``: which side's words a task-list row takes."""
+    files left in conflict (the merge is undone). ``task_side``: which side's words a task-list row takes. ``lists``
+    (task 0792, ``shared_lists.Expected``): the lists every task writes again are settled there – also when git called
+    the merge clean; ``tasks`` = whose rows (HEAD's, ``sha``'s) are new."""
     head = git("rev-parse", "HEAD", cwd=cwd).stdout.strip()
     if git("merge-base", "--is-ancestor", sha, head, cwd=cwd, check=False).returncode == 0:
         return []                                                  # nothing new (main already in a task's commit)
     base = git("merge-base", head, sha, cwd=cwd).stdout.strip()
     r = git("merge", "--no-ff", "--no-edit", "-m", message, sha, cwd=cwd, check=False)
+    before = lists.copy() if lists else None
+    clash = lists.add(base, head, sha, task=tasks[1], ours_task=tasks[0]) if lists else []
+    left = _settle_docs(cwd, task_side) if r.returncode else []
+    left += [f for f in clash if f not in left]
+    if left or _unmerged(cwd) or (r.returncode and not os.path.exists(_git_path(cwd, "MERGE_HEAD"))):
+        git("merge", "--abort", cwd=cwd, check=False)
+        git("reset", "-q", "--hard", head, cwd=cwd)              # git called it clean, a list did not
+        if lists:
+            lists.back_to(before)
+        return left or ["(git named none)"]
     if r.returncode:
-        left = _settle_docs(cwd, task_side)
-        if left or git("diff", "--name-only", "--diff-filter=U", cwd=cwd).stdout.strip():
-            git("merge", "--abort", cwd=cwd, check=False)
-            return left or ["(git named none)"]
         git("commit", "-q", "--no-edit", "-m", message, cwd=cwd)
+    elif git("diff", "--cached", "--quiet", cwd=cwd, check=False).returncode:
+        git("commit", "-q", "--amend", "--no-edit", cwd=cwd)
     if recount(cwd, base, head, sha):
         git("commit", "-q", "-a", "--amend", "--no-edit", cwd=cwd)
     return []
@@ -499,26 +553,31 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
     so merging main helps nothing – it waits again at the front (``wait``) and meets only main on a later train (task
     0584e). -> {merged, back: {task: why}, wait: {task: why}, head, version ('' = none), message}."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import shared_lists
     import stamps
     install_driver(cwd)
+    lists = shared_lists.Expected(cwd)           # task 0792: the lists every task writes again
     merged, back, wait = [], {}, {}
     started = False
     for e in entries:
         sha = e.get("head") or e["sha"]          # the branch's head: the green commit plus its report push, if any
         if not started:
             git("checkout", "-q", "--detach", sha, cwd=cwd)
-            left = _merge(cwd, main, f"Train: main into task {e['task']} ({e['branch']})", task_side="ours")
+            left = _merge(cwd, main, f"Train: main into task {e['task']} ({e['branch']})", task_side="ours",
+                          lists=lists, tasks=(e["task"], ""))
             if left:
                 back[e["task"]] = "a conflict with main in " + ", ".join(left[:3])
                 continue
             started = True
         else:
-            left = _merge(cwd, sha, f"Train: task {e['task']} ({e['branch']})")
+            left = _merge(cwd, sha, f"Train: task {e['task']} ({e['branch']})", lists=lists, tasks=("", e["task"]))
             if left:
                 # with main alone it merges? Then the conflict is with a passenger: it waits, it is not sent back
                 alone = git("merge-tree", "--write-tree", "--name-only", "--no-messages", main, sha, cwd=cwd,
                             check=False)
                 conflicts = [f for f in alone.stdout.splitlines()[1:] if f.strip()] if alone.returncode == 1 else []
+                fork = git("merge-base", main, sha, cwd=cwd, check=False).stdout.strip()
+                conflicts = [f for f in conflicts if not shared_lists.can_settle(cwd, fork, main, sha, f)]
                 if alone.returncode == 0 or (alone.returncode == 1 and all(
                         f == DOC_PATHS[0] or f.startswith(DOC_PATHS[1]) for f in conflicts)):
                     wait[e["task"]] = ("a conflict with task(s) " + ", ".join(merged) + " in " + ", ".join(left[:3])
@@ -528,7 +587,8 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
                 continue
         merged.append(e["task"])
     if not merged:
-        return {"merged": [], "back": back, "wait": wait, "head": "", "version": "", "message": ""}
+        return {"merged": [], "back": back, "wait": wait, "head": "", "version": "", "message": "",
+                "settled": lists.settled}
     # where the tasks first left main: a number a branch guessed (or a claim it lost) above that is moved to the new
     # version, as stamps.py --land does with its own fork point – the oldest fork of the batch covers every task's
     forks = [stamps.fork_version(e.get("head") or e["sha"], main, cwd) for e in entries if e["task"] in merged]
@@ -549,6 +609,12 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
         if bad:
             git("checkout", "--", ".", cwd=cwd, check=False)
             raise TrainError("the numbers would leave: " + "; ".join(bad[:5]), _named(" ".join(bad), merged))
+    bad = [(x, "") for x in lists.write_again()] or lists.problems()       # after the numbers: they stand in them too
+    if bad:
+        git("checkout", "--", ".", cwd=cwd, check=False)
+        raise TrainError("the lists every task writes again: " + "; ".join(x for x, _ in bad[:5])
+                         + (f" (and {len(bad) - 5} more)" if len(bad) > 5 else ""),
+                         sorted({t for _, t in bad if t in merged}))
     git("add", "-u", "--", ".", cwd=cwd)
     tasks = ", ".join(merged)
     if version:
@@ -561,7 +627,8 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
         msg += "\n\n" + trailer
     git("commit", "-q", "--allow-empty", "-m", msg, cwd=cwd)
     head = git("rev-parse", "HEAD", cwd=cwd).stdout.strip()
-    return {"merged": merged, "back": back, "wait": wait, "head": head, "version": version, "message": msg}
+    return {"merged": merged, "back": back, "wait": wait, "head": head, "version": version, "message": msg,
+            "settled": lists.settled}
 
 
 # ------------------------------------------------------------------------------------------- after a red train
@@ -887,8 +954,9 @@ def _drop_claim(env, branch: str):
 
 
 def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, trailer: str = "",
-         log=print) -> int:
-    """One step of the train. 0 = done (whatever it did, it says), 1 = could not (it says why)."""
+         log=print, start: bool = True) -> int:
+    """One step of the train. 0 = done (whatever it did, it says), 1 = could not (it says why). ``start`` False (task
+    0792): no new train in this step – the workflow found nobody waiting and prepared no Blender for it."""
     try:
         main_sha = env.fetch_main()
         state = read_train(env.main_text(TRAIN))
@@ -913,6 +981,9 @@ def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, 
         why, drop, note = _claim_free(env, env.main_text(MERGING), env.main_text(env.cs.QUEUE), now)
         if why:
             log(f"The train waits: {why}.")
+            return 0
+        if not start:
+            log("A task queued while this step was starting: the step its queue line woke builds the train.")
             return 0
         return _start(env, state, main_sha, now, k, trailer, log, drop, note)
     except Later as exc:
@@ -1466,9 +1537,14 @@ def main(argv=None) -> int:
     ap.add_argument("--merge-driver", nargs="+", metavar="O A B [P]")
     ap.add_argument("--install-driver", action="store_true")
     ap.add_argument("--recount", action="store_true", help="after a clean git merge: add up equal raises")
+    ap.add_argument("--settle", action="store_true",
+                    help="in a merge git stopped: settle the lists every task writes again (tools/shared_lists.py)")
     ap.add_argument("--queue", action="store_true", help="queue this branch for the merge train (after a green run)")
     ap.add_argument("--queued", action="store_true", help="show tasks/TRAIN.md on main")
+    ap.add_argument("--waits", action="store_true", help="exit 0 when a task waits for the train in this checkout's "
+                    "tasks/TRAIN.md (the workflow: does this step build one?)")
     ap.add_argument("--step", action="store_true", help="one train step (the workflow runs it)")
+    ap.add_argument("--no-start", action="store_true", help="with --step: look after a riding train, start no new one")
     ap.add_argument("--dry", action="store_true", help="with --step: build + push train/dry-<time>, never main")
     ap.add_argument("--branches", default="", help="with --dry: these branches (their heads) instead of the queue")
     ap.add_argument("--k", type=int, default=K, help=f"tasks per train at most (default {K})")
@@ -1482,6 +1558,12 @@ def main(argv=None) -> int:
         install_driver()
         print("merge driver 'frcounts' installed in this clone's .git/config")
         return 0
+    if a.waits:
+        p = os.path.join(ROOT, TRAIN)
+        state = read_train(open(p, encoding="utf-8").read() if os.path.exists(p) else "")
+        return 0 if state["waiting"] and not state["train"] else 1
+    if a.settle:
+        return settle(os.getcwd() if os.path.exists(os.path.join(os.getcwd(), ".git")) else ROOT)
     if a.recount:
         files = recount_merge()
         print("recount changed: " + ", ".join(files) if files else "recount: nothing to change")
