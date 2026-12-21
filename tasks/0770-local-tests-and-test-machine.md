@@ -58,3 +58,27 @@ repository is private. He gets one page with a recommendation and two or three o
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**State 21 Dec 2026 (waiting for the owner's numbers).** Done so far, on the branch `claude/laughing-darwin-pji4cc`:
+
+- **Minutes** (`tasks/0770/minutes.py`, every run of `tests.yml` 1–17 Dec and its jobs; billed = each job rounded up
+  to a minute): since 11 Dec a full run is 650 Linux + 92 Windows billed min (146 jobs), $9.82 at GitHub's 4-core
+  prices; lane 20 min $0.24, catch-up 172 + 5 min $2.17, docs 6 + 7 min $0.23. 11–16 Dec: 136 runs a day, ~87 of them
+  full (485 on branches, 39 on `main` in 6 days), $1,142 a day; full runs are 98 % of the minutes. Prices and included
+  amounts from GitHub's docs repository read 21 Dec 2026 (sources in `SIZING.md`).
+- **`tools/local_run.py`** and **`tools/local_sizing.py`** + `tests/test_local_run.py` (13 tests, 4.6 s). `--setup`
+  tried on a bare machine (only Python 3.12, empty home): Blender, a venv made from Blender's own Python 3.13 and the
+  wheels, "ready" – it found and fixed a venv made through a link (no pip). `--sample` on the web machine: 7 pieces,
+  31 min, each 3.1–7.2 min (GitHub plan 4.8–7.5), 1.1–3.2 cores, ≤ 3.3 GB; kept in `tasks/0770/results/`.
+  Sizing on it: a full run's Linux part ≈ 19 processor-hours (web machine speed), ~82 min at 12 cores / 24 threads.
+- **`tasks/0770/OWNER-STEPS.md`** (WSL2, one set-up command, one run command, result.json back into the lead chat) and
+  a draft **`tasks/0770/SIZING.md`** with the GitHub side final and the box side from the web machine.
+- `tools/ci_times.json`: one line added for the new test file (5.0 s). Without it the plan counted the new file as 30 s
+  and made 150 jobs, above `test_ci_tools`'s ceiling of 149 – `main`'s plan sits exactly at that ceiling (lead: the
+  next new test file of any task hits it).
+- Runs so far: 1 (lane, green, 50786722437). Subagents: none.
+
+**To continue (a new session: "… and continue task 0770 from its branch"):** read the owner's `result.json` files
+into `tasks/0770/results/` (name them after the PC), run `~/venv/bin/python tools/local_sizing.py <files> --markdown`
+(and `--gpu-run <the -gpu file>`), finish sections 2 and 3 of `SIZING.md` with his numbers and the recommendation,
+then the merge path of CLAUDE.md section 2 with `--no-version` (no version: tools and task files only).
