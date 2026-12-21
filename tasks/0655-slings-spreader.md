@@ -345,6 +345,12 @@ a 1.11 m sling. What held: its own statics solver, ~2,300 random edits of a set,
 `wrap` goes on with the button and Put on the load (28 checks), PC-check line `lifting.wrap_across`, tour set and stop
 "Lifting: a sling on two padeyes" (0 clashes), guide section with a picture from the real app.
 
+**Runs:** the first `[full run]` had two red pieces: real-app `quiet` (the redo panel, a known flaky one, not this
+task's) and `test_tour.py`'s time box of a quarter of all tour sets – 102.0 s against 102.0 s on a slow runner; the clock
+counted, not the work. That box now reads the clock on the yardstick, as the clash box does since 0745b; the limit is
+as it was. Proved: passes on the web machine (then ~1.8 x slower than the yardstick's), fails with every set made
+twice as slow (182 s on the yardstick). The new set takes 3.4 s.
+
 **Left open / known**
 - A single sling holding a part on padeyes much wider apart than the part is touchy: a CoG 1–3 cm beside the middle
   tilts or rolls it. That is so in the model (balance checked by the tester), and the words say it.
