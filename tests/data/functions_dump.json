@@ -9233,6 +9233,34 @@
 "short": ""
 },
 {
+"id": "help.demo_kit_films",
+"title": "Demo kits: the kit's films wait in this PC's render queue after Make",
+"family": "help",
+"panel": "TOPBAR_MT_help",
+"fold": "",
+"button": "fresing.demo_project",
+"text": "",
+"prop": "",
+"guide": "kit-films",
+"tour": [],
+"pccheck": [
+"demo.kit"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Kit films queued"
+},
+{
 "id": "help.start_here",
 "title": "Fresing menu: Learning hub, What's new, guide, checks in one place",
 "family": "help",

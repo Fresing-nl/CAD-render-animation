@@ -2331,7 +2331,9 @@ def demo_kit(ctx):
         t0 = time.time()
         out = demo.build_project(folder, __version__, small=True, kit=info)
         ctx.metric("make", time.time() - t0, "s")
-        _check(list(out["seconds"]) == ["kit_model", "box", "finish"], f"the kit's build ran {list(out['seconds'])}")
+        _check(list(out["seconds"]) == ["kit_model", "box", "finish", "films"],
+               f"the kit's build ran {list(out['seconds'])}")
+        _check(len(out.get("films") or []) == 1, f"the kit's build gave {len(out.get('films') or [])} films, not 1")
         _check(demo.exists(folder, __version__, info.title), "the kit's demo project was not saved")
         bpy.ops.wm.open_mainfile(filepath=out["path"])
         sc = bpy.context.scene
