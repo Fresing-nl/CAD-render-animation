@@ -19,6 +19,8 @@ to PNG frames.
   happens, with a short fade. Only steps that have a label typed in get a caption; a caption stays
   at least a second and a half, and never runs into the next one.
 
+**Learn it:** [A lay as a client film](#learn-lay-film).
+
 <a id="finish-in-view"></a>
 #### Show in the camera view
 

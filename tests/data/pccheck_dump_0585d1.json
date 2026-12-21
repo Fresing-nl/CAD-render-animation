@@ -4030,7 +4030,7 @@
   {
    "id": "app.lesson_drums",
    "title": "Lesson Drums and carousels in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4046,7 +4046,7 @@
   {
    "id": "app.lesson_tensioner",
    "title": "Lesson Tensioners in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4078,7 +4078,7 @@
   {
    "id": "app.lesson_into_sea",
    "title": "Lesson Cable into the sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4094,7 +4094,7 @@
   {
    "id": "app.lesson_ship_at_sea",
    "title": "Lesson The ship at sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4106,6 +4106,38 @@
    "limit": 0.0,
    "fn": "app_lesson_ship_at_sea",
    "code": "4bdda6204bba6ba0"
+  },
+  {
+   "id": "app.lesson_second_end",
+   "title": "Lesson The second end over the quadrant in Build it yourself",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0772 step by step with Do it for me: the cable end into the sea, the lift wire kept tight, the end let go and settling on the seabed, a pulley reached only when the frame has tilted, built; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_second_end",
+   "code": "a11418d501057324"
+  },
+  {
+   "id": "app.lesson_lay_film",
+   "title": "Lesson A lay as a client film in Build it yourself",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lesson of task 0772 step by step with Do it for me: a lead motion for the lay, the cameras, the tensioner opening, captions, a label and the logo, built, queued as a Draft video, the 3D page with the Film; the practice path ticks it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_lay_film",
+   "code": "8390eae97246d7d3"
   },
   {
    "id": "assets.looks",
@@ -6299,6 +6331,8 @@
   "app_lesson_drums",
   "app_lesson_into_sea",
   "app_lesson_lay",
+  "app_lesson_lay_film",
+  "app_lesson_second_end",
   "app_lesson_ship_at_sea",
   "app_lesson_tensioner",
   "app_lesson_winch_film",
@@ -6847,6 +6881,8 @@
    "assets.small",
    "app.lesson_into_sea",
    "app.lesson_ship_at_sea",
+   "app.lesson_second_end",
+   "app.lesson_lay_film",
    "assets.looks",
    "assets.use_new",
    "panel.two",
@@ -7326,6 +7362,8 @@
     "assets.small",
     "app.lesson_into_sea",
     "app.lesson_ship_at_sea",
+    "app.lesson_second_end",
+    "app.lesson_lay_film",
     "assets.looks",
     "assets.use_new",
     "panel.two",
@@ -7515,6 +7553,8 @@
     "tour.into_sea",
     "tour.ship_at_sea",
     "tour.copies",
+    "tour.second_end",
+    "tour.lay_film",
     "tour.update",
     "tour.mesh_import",
     "tour.lifting_place",
@@ -7901,6 +7941,8 @@
    "assets.small",
    "app.lesson_into_sea",
    "app.lesson_ship_at_sea",
+   "app.lesson_second_end",
+   "app.lesson_lay_film",
    "assets.looks",
    "assets.use_new",
    "panel.two",
