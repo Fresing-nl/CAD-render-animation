@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.610 – 21 Dec 2026 – 3D page: each crane's share of a lift (task 0613b)
+
+- **Web 3D page of a multi-crane lift**: under the lift's slider (Motions) each crane now has a bar with its share of
+  the load (tonnes and %), its use and its rope angle, as in the app. They follow the slider; amber and red as in the app.
+
 ## 0.2.609 – 21 Dec 2026 – Find joints: names and bought parts (task 0753)
 
 - **Find joints (behind the scenes, its button comes with task 0754)**: the joint finder now also reads part names, in
