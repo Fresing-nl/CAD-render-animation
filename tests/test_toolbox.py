@@ -21,6 +21,18 @@ HERE = Path(__file__).parent
 PIN = HERE / "data" / "toolbox" / "tbf-v0.2"
 SAMPLES = PIN / "samples"
 HP = "nl.fresing.house-planner"
+
+
+# The test jobs are dated 18 Nov 2026 (their ids and ``created``), and the inbox deletes any job 30 days after it was
+# made (FORMAT.md 7.4): from 18 Dec 2026 the jobs vanished under the tests (found by task 0762 on 21 Dec). Clean up as on
+# the evening they are dated, unless a test gives its own moment (task 0227 did the same for the sample folder's test).
+_JOBS_DATED = datetime.fromisoformat("2026-11-18T21:00:00+01:00").timestamp()
+
+
+@pytest.fixture(autouse=True)
+def _clean_as_on_the_jobs_day(monkeypatch):
+    clean = tb.Inbox.clean
+    monkeypatch.setattr(tb.Inbox, "clean", lambda self, at=None: clean(self, _JOBS_DATED if at is None else at))
 HOUSE = HERE / "data" / "house" / "hsf-v1.0.2" / "samples" / "sample-house.hpscene"
 
 
@@ -87,10 +99,7 @@ def make_job(root, jid="20261118-120000-abcdef", files=(("sample-house.hpscene",
     for name, src in files:
         shutil.copyfile(src, d / name)
         listed.append({"name": name, "type": "hpscene", "size": os.path.getsize(src)})
-    # created a minute ago, not on a fixed day: the inbox's clean-up reads the real time and takes a job 30 days after
-    # it was created – a fixed 18 Nov 2026 made a test fail from 18 Dec on (task 0769)
-    created = (datetime.now().astimezone() - timedelta(minutes=1)).isoformat(timespec="seconds")
-    doc = {"format": "toolbox-job", "version": tb.VERSION, "job": jid, "created": created, "from": HP,
+    doc = {"format": "toolbox-job", "version": tb.VERSION, "job": jid, "created": "2026-11-18T12:00:00+01:00", "from": HP,
            "to": tb.ME, "action": "bake-house", "files": listed, "return": "import-bake", "title": "A house"}
     doc.update(over)
     (d / "job.json").write_text(json.dumps({k: v for k, v in doc.items() if v is not None}), "utf-8")

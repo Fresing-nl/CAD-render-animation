@@ -122,7 +122,9 @@ touch-down moves aft.
 A tensioner holds the cable between two caterpillar tracks. Once both tracks of a tensioner are made (4 Motion >
 **Tracks and belts**, **Add track** for the bottom and for the top track) and the cable runs between their pads, the
 tensioner **grips** the cable: it gets a line in the cable's list, **Tensioner 1**, **Tensioner 2** … in the order
-the cable runs.
+the cable runs. The grip's place in the list follows the cable's route, also for a tensioner without inlet rollers:
+two tensioners in a row stay in their order, and a list that got out of order is put right when the grips are found
+again.
 
 - The cable lies **straight** between the pads, over the whole length where the pads stand level, while you pose and
   at every frame of a built animation.
@@ -251,6 +253,11 @@ beside it.
 
 - **Flip side** lays the cable round the other side of the chosen sheave or chute. Use it when the app chose the
   wrong side.
+- **Only when the cable reaches it** (a sheave or a chute): for a wheel the cable does not touch yet – a pulley on a
+  frame that tilts up into the cable later. Tick it and the cable runs straight past the wheel until the wheel meets
+  its line, then bends over it on the side it meets it; Build does not warn that the cable no longer touches it.
+  Untick it and the cable goes round the wheel from the start again. A wheel the cable already goes round in the
+  model's own pose is refused, with why.
 - **Remove** takes the chosen part off the cable's list. It no longer turns with the cable.
 - **Add**: press it, then click a roller, sheave or chute in the 3D view that the app did not find.
 - **Turns with the cable**: on for a roller or sheave that turns as fast as the cable runs over it. Switch it off
