@@ -209,3 +209,70 @@ def test_finding_is_quick_enough_on_many_parts(deck):
     f = same_setup.find(scene, st["winch"])
     assert f["seconds"] < 0.5
     animation.clear_keys(scene)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0787: copies named by place, each its own ratio (0764's gap 5)
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _carousel_spin_check(scene, j, centre):
+    """The roller's surface where it touches the turntable moves with the turntable (per radian of the carousel)."""
+    roll = joints.members(j)[0]
+    bpy.context.view_layer.update()
+    at, ax = _axis(j)
+    co = [roll.matrix_world @ v.co for v in roll.data.vertices]
+    t = [(p - at).dot(ax) for p in co]
+    mid = at + ax * ((min(t) + max(t)) / 2.0)
+    top = max(p.z for p in co)
+    touch = Vector((mid.x, mid.y, top))
+    table = Vector((0.0, 0.0, 1.0)).cross(touch - centre)       # the turntable's surface per radian
+    roller = (ax * j.couple_ratio).cross(touch - mid)           # the roller's, per radian of the carousel
+    return (table - roller).length, table.length
+
+
+def test_supports_at_two_radii_get_each_their_own_ratio_and_a_place_name(deck):
+    scene, st = deck
+    f = same_setup.find(scene, st["support"])
+    assert len(f["same"]) == 5 and not f["not_same"] and not f["busy"]
+    # every one is called "SUPPORT.ASM": the window names each by its place
+    assert {d["label"] for d in f["same"]} == {"SUPPORT.ASM"}
+    shown = [same_setup._shown(d) for d in f["same"]]
+    assert len(set(shown)) == 5 and all(" – " in s and "no. " in s for s in shown), shown
+    assert f["source_place"] and f["source_place"] not in {d["place"] for d in f["same"]}
+    r = same_setup.apply(scene, st["support"], [d["name"] for d in f["same"]])
+    assert r["joints"] == 5 and not r["unsure"] and not r["left"]
+    made = [j for j in scene.fresing.joints if j.follows == st["carousel"] and j.name != st["support_joint"]]
+    assert len(made) == 5
+    assert all(j.name.startswith("Support – ") and "(" not in j.name for j in made), [j.name for j in made]
+    assert {j.name for j in made} == {f"Support – {d['place']}" for d in f["same"]}
+    centre = Vector((30.0, 5.0, 0.0))
+    ratios = {}
+    for j in made + [joints.find(scene, st["support_joint"])]:
+        off, speed = _carousel_spin_check(scene, j, centre)
+        assert off < 1e-3 * speed, (j.name, j.couple_ratio, off, speed)
+        ratios[j.name] = round(j.couple_ratio, 3)
+    # three at 2 m (the source's ratio), three at 3.5 m – the one turned round turns the other way
+    assert sorted(ratios.values()) == sorted([-16.667] * 3 + [-29.167] * 2 + [29.167])
+    assert "SUPPORT.ASM – " in same_setup.summary(r)[0]
+
+
+def test_a_ratio_that_cannot_be_worked_out_is_named(deck):
+    scene, st = deck
+    j = joints.find(scene, st["support_joint"])
+    joints.set_follows(scene, j, st["carousel"], ratio=0.1)        # not a roller's ratio on that turntable
+    f = same_setup.find(scene, st["support"])
+    r = same_setup.apply(scene, st["support"], [d["name"] for d in f["same"]])
+    made = {x.name: x.couple_ratio for x in scene.fresing.joints if x.follows == st["carousel"]
+            and x.name != st["support_joint"]}
+    assert all(math.isclose(abs(k), 0.1, rel_tol=1e-5) for k in made.values())
+    # the two other ones at 2 m keep it quietly; the three at 3.5 m are named
+    assert len(r["unsure"]) == 3 and set(r["unsure"]) <= set(made)
+    assert any(line.startswith("Ratio not worked out") for line in same_setup.summary(r))
+
+
+def test_places_number_from_the_model_s_origin_outwards(deck):
+    scene, _st = deck
+    tops = [_asm(scene, "ROLLER.ASM", f"ROLLER {k}") for k in (4, 1, 6, 2, 5, 3)]
+    where = same_setup.places(tops)
+    assert [where[_asm(scene, "ROLLER.ASM", f"ROLLER {k}").name] for k in range(1, 7)] == \
+        [f"no. {k}" for k in range(1, 7)]
