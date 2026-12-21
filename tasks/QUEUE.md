@@ -9,6 +9,7 @@ task 0584e · task/0584e-train-switch-over · queued 21 Dec 21:37 · seen 21 Dec
 task 0613c · claude/brave-edison-mgl75a · queued 21 Dec 21:42 · seen 21 Dec 21:54
 task 0625b · claude/relaxed-curie-cqkxzi · queued 21 Dec 21:52 · seen 21 Dec 21:52
 task 0783 · claude/youthful-brahmagupta-8l1v8m · queued 21 Dec 21:54 · seen 21 Dec 21:54
+task 0785 · task/0785-looks-from-words · queued 21 Dec 21:59 · seen 21 Dec 21:59
 
 ## Left the queue
 
