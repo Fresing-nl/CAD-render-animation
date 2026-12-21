@@ -1,7 +1,7 @@
 """Test tour set "findjoints": Find joints… – its build and its stop (task 0754).
 
-The plain crane, no joint made: 4 Motion > Joints > Find joints… shows the boom's joint and the luffing cylinder as
-arrows and in the tick list; the check makes them, turns the boom and takes them away again."""
+The plain crane, no joint made: 4 Motion > Joints > Find joints… shows the boom's joint, the trolley's and the luffing
+cylinder as arrows and in the tick list; the check makes them, turns the boom and takes them away again."""
 
 from __future__ import annotations
 
@@ -43,9 +43,13 @@ def check_crane(scene) -> str:
     clear(scene)
     auto_joints.look(scene)
     rows = [(r.kind, r.name) for r in auto_joints.rows()]
-    _check(rows == [("turn", "BOOM.ASM"), ("cylinder", "HYDRAULIC CYLINDER.BARREL")], f"it found {rows}")
+    _check(rows == [("turn", "BOOM.ASM"), ("slide", "TROLLEY.ASM"), ("cylinder", "HYDRAULIC CYLINDER.BARREL")],
+           f"it found {rows}")
+    trolley = auto_joints.rows()[1]
+    _check([r.ticked for r in auto_joints.rows()] == [True, False, True], "the trolley (seen by its name only) starts ticked")
+    auto_joints.tick(trolley.id)
     res = auto_joints.make(scene, record=False)
-    _check(len(res["made"]) == 2 and not res["failed"], f"made {res['made']}, failed {res['failed']}")
+    _check(len(res["made"]) == 3 and not res["failed"], f"made {res['made']}, failed {res['failed']}")
     tip = _ob(scene, "TROLLEY")
     j = joints.find(scene, res["made"][0][2])
     _update()
@@ -62,12 +66,12 @@ def check_crane(scene) -> str:
     auto_joints.look(scene)
     _check(not auto_joints.rows(), "it proposes again what is there already")
     clear(scene)
-    return f"found and made 1 joint and 1 cylinder; at 10° the trolley goes {up * 1000:.0f} mm up"
+    return f"found and made 2 joints and 1 cylinder; at 10° the trolley goes {up * 1000:.0f} mm up"
 
 
 stop("find_joints", MOTION, "findjoints", "Find joints: what can move",
-     "4 Motion > Joints: click Find joints…. A window lists what the app found from the shapes: J1, the boom that turns "
-     "on its pin, and C1, the luffing cylinder. On the model a yellow ring round the boom's pin (it has a doubt) and "
-     "green arrows on the cylinder; take a tick off and its arrow turns red. Make the ticked makes both; one Ctrl+Z "
-     "takes them away again.",
+     "4 Motion > Joints: click Find joints…. A window lists what the app found: the boom that turns on its pin, the "
+     "trolley that slides on the boom and the luffing cylinder. On the model a yellow ring round the boom's pin (it has a "
+     "doubt), green arrows on the cylinder and a red arrow on the trolley: only its name says it, so it is not ticked – "
+     "tick it. Make the ticked makes all; one Ctrl+Z takes them away again.",
      where=places.where("FRESING_PT_joints"), since="next", setup=_setup_find, check=check_crane, order=1047)

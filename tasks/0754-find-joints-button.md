@@ -71,21 +71,23 @@ cylinders and mechanisms through their own create functions in walk order. New: 
 - + turns a boom up. A sub-assembly that moves as a whole is made and named as that sub-assembly (BOOM.ASM, X.ASM).
 - Looking never changes the project: a posed model is read in its CAD pose; a built animation stays (places worked out).
   Make takes a built animation off and says so.
+- What only a name speaks for (0753: a trolley, one-solid hinges, a slewing bearing) starts **without** a tick (0590 pick 2); a
+  name the shapes agree with starts ticked.
 - With a selection, the selected parts are the side that moves.
 - Records: one run "app:find joints" with one record per made thing; nothing saved for the proposals; an unsaved project
   has no review folder and the window says so.
 - Lesson step 3 on the crane (now 14 steps), tour set "Find joints", PC-check line `joints.find`, guide section, search words.
 
-**Measured (web machine, 4 cores, no graphics card).** Look + Make + look again on 13 test models: crane, mill, both cylinder models,
-linkage, gantry, sequence, spool, moving, swivel, 4-axis, 5-axis, tool changer – all rows made, none failed, none proposed again;
-0.02 – 0.4 s to look. Real app: crane 2 of 2, mill 5 of 5, Ctrl+Z back to 0, pictures dark and light looked at. **Stress model
-(11,228 parts): 16 s in the real app under a software-drawn screen (0751 measured ~7 s for the finder alone); the click itself 0.4 s,
-the app stays usable; nothing found** – as 0751 reported (0 of its 8 joints from shapes alone; they come with 0753). So arrows and
-Make on the stress model could not be shown: only "Nothing found that can move".
+**Measured (web machine, 4 cores, no graphics card), with 0753's finder merged in.** Look + Make + look again on 14 test models:
+everything ticked was made and nothing made was proposed again, except `test_tracks` (below); `test_same_parts` finds nothing.
+Looking takes 0.02 – 0.2 s there. Real app, pictures dark and light looked at: crane 3 found (trolley by its name, not ticked), 2
+made; mill 4 of 4; one Ctrl+Z back to 0 on all. **Stress model (11,228 parts), real app on a software-drawn screen:** 5 found
+(4 doors, the crane's slew; all by name, so none ticked until All), the click 0.4 s, reading + looking 16 s in a thread with the window
+alive (9.7 s without a screen), all 5 made. Make took 11.2 s without a screen, 2.7 s after one map of names instead of a lookup per part.
 
 **Open.**
-- For 0753: on `test_tracks` the finder sees three "mechanisms" in the 24 track links; Make refuses them in words and makes the
-  other 6 of 9. Its answer there also varies a little with rounding.
+- `test_tracks`: the finder reads three mechanisms in the track links and the tilt; Make refuses them in words and makes the 5
+  joints. A rule for link chains would belong in the finder. Its rows there also vary a little with rounding (a CABLE turn at the second look).
 - A cylinder whose rod already moves with a joint made earlier (Make with only the boom ticked) is refused with the reason: take the rod
   off that joint first. The app never changes a joint that is there.
 - Travel limits are not found (as briefed): type each Min and Max.

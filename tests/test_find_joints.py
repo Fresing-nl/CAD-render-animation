@@ -94,7 +94,7 @@ def _parts(scene, j):
 
 
 # model -> (kind of every row, what is made: joints, cylinders, mechanisms)
-MODELS = {"crane_a": ("turn cylinder", 1, 1, 0), "mill": ("slide slide turn turn slide", 5, 0, 0),
+MODELS = {"crane_a": ("turn slide cylinder", 2, 1, 0), "mill": ("slide slide turn slide", 4, 0, 0),
           "gantry": ("slide slide slide turn", 4, 0, 0), "cylinder_a": ("turn cylinder cylinder cylinder", 1, 3, 0),
           "linkage_a": ("turn turn turn slide cylinder mechanism mechanism", 4, 1, 2)}
 
@@ -113,6 +113,7 @@ def test_make_what_is_found(name):
     want = {r.id: {names[i] for i in f.get(r.id).moving} for r in A.rows()}
     own = {names[i] for p in f.proposals for i in A._own_parts(p)}      # moved by a cylinder / mechanism itself
     rides = {r.id: r.rides_on for r in A.rows()}
+    A.tick_all(True)                                                   # also what only a name speaks for (the trolley)
     res = A.make(scene)
     assert not res["failed"] and not res["notes"], res
     got = [k for _r, k, _n in res["made"]]
@@ -153,6 +154,7 @@ def test_plus_is_up_and_a_joint_that_is_there_is_never_changed():
     from fresing_render.blender import cylinders, joints
     scene = _model("crane_a")
     A.look(scene)
+    assert [(r.id, r.ticked) for r in A.rows()] == [("J1", True), ("J3", False), ("C1", True)]
     A.tick("C1")                                                       # only the boom
     res = A.make(scene, record=False)
     assert [m[0] for m in res["made"]] == ["J1"] and not len(scene.fresing.cylinders)
@@ -160,7 +162,7 @@ def test_plus_is_up_and_a_joint_that_is_there_is_never_changed():
     assert "HYDRAULIC CYLINDER.ROD" in _parts(scene, j)                # not ticked: the rod stays with the boom
     assert _crane_z(scene, j, 20) > _crane_z(scene, j, 0) + 0.1
     A.look(scene)
-    assert [r.id for r in A.rows()] == ["C1"] and A.there() == [j.name]
+    assert [r.id for r in A.rows()] == ["J3", "C1"] and A.there() == [j.name]
     res = A.make(scene, record=False)                                  # the rod is the boom's: a joint there is never changed
     assert not res["made"] and "remove it from that joint first" in res["failed"][0][1], res
     assert len(scene.fresing.joints) == 1 and not len(scene.fresing.cylinders)
@@ -194,6 +196,7 @@ def test_looking_leaves_a_built_animation_alone(name):
     from fresing_render.blender import auto_joints as A
     scene = _model(name)
     A.look(scene)
+    A.tick_all(True)
     assert not A.make(scene, record=False)["failed"]
     A.look(scene)
     there, places = A.there(), [p.matrix.copy() for p in A.finding().parts]
@@ -219,6 +222,17 @@ def test_an_unticked_support_is_said():
     res = A.make(scene, record=False)
     assert [m[0] for m in res["made"]] == ["J2", "J3", "J4"]
     assert len(res["notes"]) == 1 and "stands on the base: J1 was not made" in res["notes"][0], res["notes"]
+    A.forget()
+
+
+def test_a_name_alone_is_not_ticked_a_name_the_shapes_agree_with_is():
+    from fresing_render.blender import auto_joints as A
+    A.look(_model("sequence"))
+    r = next(r for r in A.rows() if r.name == "SHAFT")
+    assert r.source == "name" and F.SHAPES_TOO in r.why and r.ticked, r
+    A.look(_model("crane_a"))
+    r = next(r for r in A.rows() if r.name == "TROLLEY.ASM")
+    assert r.source == "name" and F.SHAPES_TOO not in r.why and not r.ticked, r
     A.forget()
 
 
@@ -285,7 +299,7 @@ def test_the_job_runs_in_steps_and_can_be_stopped():
     while A.running() and time.time() - t < 60:
         A._step()
         time.sleep(0.01)
-    assert A.state() == "done" and len(A.rows()) == 5, A.text()
+    assert A.state() == "done" and len(A.rows()) == 4, A.text()
     A.forget()
     if bpy.app.timers.is_registered(A._step):
         bpy.app.timers.unregister(A._step)
@@ -294,5 +308,5 @@ def test_the_job_runs_in_steps_and_can_be_stopped():
 def test_the_tour_check():
     from fresing_render.blender.tour_sets import findjoints
     scene = _model("crane_a")
-    assert "1 joint and 1 cylinder" in findjoints.check_crane(scene)
+    assert "2 joints and 1 cylinder" in findjoints.check_crane(scene)
     assert not len(scene.fresing.joints) and not len(scene.fresing.cylinders)

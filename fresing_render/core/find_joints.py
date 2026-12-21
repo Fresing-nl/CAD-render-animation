@@ -22,6 +22,7 @@ from .words import plural
 HELPER = "app:find joints"              # the review run's helper (core/review_store.HELPERS "app:")
 ASK = "Find joints…"
 FUNCTION = "joints.find"                # the function list's id
+SHAPES_TOO = "the shapes say so too"      # core/auto_joints.py's words where names and shapes give the same joint
 TICKED, DOUBT, OFF = "ticked", "doubt", "off"       # a row's state: the arrow's and the row's colour
 LIMITS_NOTE = "Limits are not found: type each joint's Min and Max after Make"
 WORDS = {AJ.SLIDE: "Slide", AJ.TURN: "Turn", AJ.CYLINDER: "Cylinder", AJ.MECHANISM: "Mechanism"}
@@ -67,7 +68,7 @@ def shown(finding, skip=()) -> list:
 
 def rows_of(finding, name_of, skip=()) -> list:
     """The tick list, in the order to make them. ``name_of(proposal)`` = the moving side's name. A joint seen in the
-    shapes starts ticked; one that comes from a name only does not (the user ticks it, study 0590 pick 2); of
+    shapes (also by its name) starts ticked; one that comes from a name only does not (the user ticks it, study 0590 pick 2); of
     alternatives for one place only the first ticked one stays."""
     out: list = []
     for p in shown(finding, skip):
@@ -77,7 +78,7 @@ def rows_of(finding, name_of, skip=()) -> list:
             rides = owner.part_of
         why = p.why or MECH_WORDS.get(p.mechanism.kind if p.mechanism is not None else "", "")
         row = Row(p.id, p.kind, name_of(p), len(p.moving), why, p.doubts, rides, p.source, tuple(p.alternatives),
-                  ticked=p.source == "shape")
+                  ticked=p.source == "shape" or SHAPES_TOO in why)
         if row.ticked and any(r.ticked for r in out if linked(r, row)):
             row.ticked = False
         out.append(row)

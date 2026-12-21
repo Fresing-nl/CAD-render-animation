@@ -961,7 +961,7 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, made in one go, move right (the boom goes up, the cylinder follows) and are not proposed twice",
+   "what": "The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, the trolley from its name (not ticked by itself); made in one go, move right (the boom goes up, the cylinder follows) and are not proposed twice",
    "expected": 0,
    "shows": "",
    "not_shown": "",

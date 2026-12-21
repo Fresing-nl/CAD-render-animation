@@ -340,14 +340,20 @@ def stop(quiet: bool = False) -> None:
 
 # ------------------------------------------------------------------------------------------------ the answer
 
-def _objects(idx) -> list:
-    """The parts of these indices that are still in the file."""
-    out = []
-    for i in idx:
-        ob = bpy.data.objects.get(_S["names"][i])
-        if ob is not None:
-            out.append(ob)
-    return out
+def _by_name(names) -> dict:
+    """{name: object}: one map of the file for many names (each lookup by name searches the whole file: ~0.3 ms on
+    11,000 objects, CLAUDE.md 8)."""
+    if len(names) < 12:
+        return {n: ob for n in names if (ob := bpy.data.objects.get(n)) is not None}
+    every = {ob.name: ob for ob in bpy.data.objects}
+    return {n: every[n] for n in names if n in every}
+
+
+def _objects(indices) -> list:
+    """The objects of finder part numbers (what is still there)."""
+    names = [_S["names"][i] for i in indices]
+    at = _by_name(names)
+    return [at[n] for n in names if n in at]
 
 
 def _centre(r: Reading, idx) -> np.ndarray:
@@ -487,7 +493,8 @@ def _own(p, f) -> list:
 
 def _named(p, f, counts):
     """The object a joint is named after: of the sub-assemblies (and single parts) the moving body is drawn as
-    and that move as a whole the biggest one, a sub-assembly before a single part."""
+    and that move as a whole the biggest one; a sub-assembly goes before a single part that is not much bigger (a crane
+    house names the slew, not the winch on it)."""
     own, moving = _own(p, f) or _objects(p.moving), {o.name for o in _objects(p.moving)}
     total: dict = {}
     for ob in own:
@@ -498,7 +505,7 @@ def _named(p, f, counts):
                 break
             top = a
         total.setdefault(top.name, [0.0, top])[0] += _size(ob)
-    return max(total.values(), key=lambda t: (t[1].type != "MESH", t[0], t[1].name))[1]
+    return max(total.values(), key=lambda t: (t[0] * (4.0 if t[1].type != "MESH" else 1.0), t[1].name))[1]
 
 
 def _inside(ob, top) -> bool:
@@ -717,7 +724,8 @@ def make(scene, record: bool = True) -> dict:
         raise RuntimeError("Nothing was looked for yet: press Look again")
     if not ticked:
         raise RuntimeError("Nothing is ticked: tick the rows to make")
-    gone = [n for n in {_S["names"][i] for r in ticked for i in f.get(r.id).moving} if bpy.data.objects.get(n) is None]
+    wanted = {_S["names"][i] for r in ticked for i in f.get(r.id).moving}
+    gone = wanted - set(_by_name(wanted))
     if gone:
         raise RuntimeError("The model changed since it was looked at: press Look again")
     order = _order(f, ticked)

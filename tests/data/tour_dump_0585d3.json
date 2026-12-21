@@ -728,7 +728,7 @@
    "models": [],
    "build": "build_multi_lift",
    "added": "0.2.575",
-   "changed": "0.2.604"
+   "changed": "0.2.610"
   },
   {
    "id": "multi_window",
@@ -3129,7 +3129,7 @@
    "see": "Two AT-100s lift a 12 t beam together (8 Lifting plan > Multi-crane lift, 'Beam in tandem', proposed); the top bar's Lead motions slider 'Beam in tandem' stands at 50 %: the beam half way along its 3 m travel, both hooks plumb over its lift points. Make > Web 3D model… saves the page: in its Motions the one slider 'Beam in tandem' moves both cranes, the hook blocks and the beam as the app does (the cranes' own phases are not in the menu); the beam, the head and block sheaves and the drums are on the page; under it each crane's share of the load (a bar: 6.0 t · 50 % each with the beam level), its use and its rope angle.",
    "where": "5 Scene & Render > Web 3D model",
    "since": "0.2.575",
-   "changed": "",
+   "changed": "0.2.610",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -3815,7 +3815,7 @@
    "group": "Motion",
    "set": "findjoints",
    "title": "Find joints: what can move",
-   "see": "4 Motion > Joints: click Find joints…. A window lists what the app found from the shapes: J1, the boom that turns on its pin, and C1, the luffing cylinder. On the model a yellow ring round the boom's pin (it has a doubt) and green arrows on the cylinder; take a tick off and its arrow turns red. Make the ticked makes both; one Ctrl+Z takes them away again.",
+   "see": "4 Motion > Joints: click Find joints…. A window lists what the app found: the boom that turns on its pin, the trolley that slides on the boom and the luffing cylinder. On the model a yellow ring round the boom's pin (it has a doubt), green arrows on the cylinder and a red arrow on the trolley: only its name says it, so it is not ticked – tick it. Make the ticked makes all; one Ctrl+Z takes them away again.",
    "where": "4 Motion > Joints",
    "since": "next",
    "changed": "",
@@ -7913,7 +7913,7 @@
   "multi_lift": {
    "fp": "a3dbdc00ced2bab4",
    "added": "0.2.575",
-   "changed": "0.2.604",
+   "changed": "0.2.610",
    "models": [],
    "helpers": [
     "_check_multi_lift_page",
@@ -7924,7 +7924,7 @@
     "multi_lift_page": {
      "fp": "4b604b0dc1cd1bac",
      "since": "0.2.575",
-     "changed": ""
+     "changed": "0.2.610"
     }
    }
   },
@@ -8107,7 +8107,7 @@
    }
   },
   "findjoints": {
-   "fp": "b4c0c8c40bd98394",
+   "fp": "64ce6e6e618fe255",
    "added": "next",
    "changed": "",
    "models": [
@@ -8120,7 +8120,7 @@
    ],
    "stops": {
     "find_joints": {
-     "fp": "e4fca754e1784414",
+     "fp": "bff6aeea7e34fdf8",
      "since": "next",
      "changed": ""
     }

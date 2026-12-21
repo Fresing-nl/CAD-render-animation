@@ -69,8 +69,8 @@ def joints_stack(ctx):
 
 
 @line("joints.find", "Find joints: the app looks for what can move", "next",
-      what="The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, made in one "
-           "go, move right (the boom goes up, the cylinder follows) and are not proposed twice", order=525)
+      what="The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, the "
+           "trolley from its name (not ticked by itself); made in one go, move right (the boom goes up, the cylinder follows) and are not proposed twice", order=525)
 def joints_find(ctx):
     from ...blender.tour_sets.findjoints import check_crane
     return check_crane(ctx.fresh(CRANE_A))

@@ -87,20 +87,21 @@ there too. Adding, removing and setting up joints is not shown – pick **Machin
 **Find joints: let the app look**
 
 The app can look for joints itself: pins in holes, slides, hydraulic cylinders, scissor lifts and linkages. It reads the
-shapes of the parts, not their names.
+shapes of the parts, and names such as hinge, slewing bearing, rail, carriage, rod or shaft in English, Dutch and German.
 
 1. Open **4 Motion > Joints** and click **Find joints…**. With parts selected it looks only at those and what touches
    them; with nothing selected, at the whole model.
 2. A window lists what it found, and every row has an arrow on the model: a **ring** turns, a **straight arrow** slides.
    **Green** = ticked, **yellow** = ticked, but with a doubt (the row says which), **red** = not ticked. Click a row to
    see the parts it moves.
-3. Tick what is right and take the tick off what is not. Where it has two answers for one place they stand side by
+3. Tick what is right and take the tick off what is not. A joint that only a **name** speaks for is not ticked: look at it
+   first. Where it has two answers for one place they stand side by
    side: only one can be ticked.
 4. Click **Make the ticked**. All joints, cylinders and mechanisms are made in one go; one <kbd>Ctrl</kbd>+<kbd>Z</kbd>
    takes them all away again.
 
-<img class="small" src="img/view_find_joints.png" alt="The test crane with the arrows of Find joints: a yellow ring round the boom's pin, green arrows on the luffing cylinder">
-<img class="panel" src="img/window_find_joints.png" alt="The Find joints window: the boom's joint J1 with a doubt and the cylinder C1, both ticked">
+<img class="small" src="img/view_find_joints.png" alt="The test crane with the arrows of Find joints: a yellow ring round the boom's pin, green arrows on the luffing cylinder, a red arrow on the trolley">
+<img class="panel" src="img/window_find_joints.png" alt="The Find joints window: the boom's joint with a doubt and the cylinder are ticked, the trolley seen by its name is not">
 
 Nothing is made or saved until you click Make; **Cancel** or <kbd>Esc</kbd> ends it. Joints you already have are not
 proposed again. **Limits are not found**: type each joint's Min and Max afterwards. When you do not tick a joint that

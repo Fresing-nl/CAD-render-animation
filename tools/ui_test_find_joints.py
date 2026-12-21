@@ -264,8 +264,9 @@ def s_window():
         return "again"
     check("Find joints… opens its window", win is not None)
     rows = [(r.kind, r.name, r.ticked) for r in A().rows()]
-    check("... the boom's joint and the luffing cylinder listed, ticked",
-          rows == [("turn", "BOOM.ASM", True), ("cylinder", "HYDRAULIC CYLINDER.BARREL", True)], str(rows))
+    check("... the boom's joint and the luffing cylinder ticked, the trolley by its name not",
+          rows == [("turn", "BOOM.ASM", True), ("slide", "TROLLEY.ASM", False),
+                   ("cylinder", "HYDRAULIC CYLINDER.BARREL", True)], str(rows))
     check("... nothing made, no undo step's worth changed", names() == S["before"] and places() == S["places"])
     redraw()
     return 1.0
@@ -277,9 +278,8 @@ def s_arrows():
     a = A()
     p = os.path.join(OUT, "view_crane_dark.png")
     S["px"] = {k: pixels(p, a.COLOURS[k]) for k in a.COLOURS}
-    check("the arrows are drawn: green and yellow, no red", S["px"]["ticked"] > 150 and S["px"]["doubt"] > 150
-          and S["px"]["off"] < S["px"]["ticked"] / 4, str(S["px"]))
-    tick_point(one_window(OP), 1)
+    check("the arrows are drawn: green, yellow and red", min(S["px"].values()) > 150, str(S["px"]))
+    tick_point(one_window(OP), 2)
     return 1.0
 
 
@@ -291,7 +291,7 @@ def s_unticked():
     px = {k: pixels(p, a.COLOURS[k]) for k in a.COLOURS}
     check("a tick taken off: its arrow is red", px["off"] > S["px"]["off"] + 150 and px["ticked"] < S["px"]["ticked"] / 3,
           str(px))
-    tick_point(one_window(OP), 1)
+    tick_point(one_window(OP), 2)
     win = one_window(OP)
     area, reg = form_shots.page(win)
     with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=reg):
@@ -360,7 +360,8 @@ def s_again():
     if (win is None or A().running()) and time.time() - S["t"] < 40:
         wiggle()
         return "again"
-    check("looked at again: nothing is proposed twice", A().state() == "done" and not A().rows()
+    check("looked at again: only the trolley (not made) is proposed", A().state() == "done"
+          and [r.name for r in A().rows()] == ["TROLLEY.ASM"]
           and len(A().there()) == 2, f"{A().text()} {A().there()}")
     pictures("crane_again")
     form_shots.key(win, "ESC")
@@ -426,6 +427,7 @@ def extra(name, path, turn):
             mod("blender.form_window").close(OP)
             log(name, "nothing to make")
             return None
+        A().tick_all(True)                       # (what only a name speaks for starts without a tick)
         with override():
             res = bpy.ops.fresing.find_joints("EXEC_DEFAULT", True)
         log(name, "Make:", res, len(names()) - S["n"], "made in", round(time.time() - t, 1), "s", A()._S["made"]["failed"][:5])
