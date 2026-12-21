@@ -268,7 +268,7 @@ def test_only_the_drums_parts_turn(tmp_path):
     sc = _fresh(tmp_path)
     winch, p = _winch(sc)
     axis = ((0.0, 0.0, 0.0), (1.0, 0.0, 0.0))
-    j = spool._make_joint(sc, p["BARREL"], axis, only_drum=True)
+    j = spool._make_joint(sc, p["BARREL"], axis)
     moved = {o.name for o in joints.members(j)}
     assert moved == {"BARREL", "FLANGE", "COIL"}
     frame_at = p["FRAME"].matrix_world.copy()
@@ -276,5 +276,11 @@ def test_only_the_drums_parts_turn(tmp_path):
     bpy.context.view_layer.update()
     assert (p["FRAME"].matrix_world.translation - frame_at.translation).length < 1e-6
     joints.remove(sc, j)
-    j = spool._make_joint(sc, p["BARREL"], axis, only_drum=False)      # the whole winch, as before
-    assert {o.name for o in joints.members(j)} == {"WINCH"}
+    # task 0768: never the whole winch – a sub-assembly too big to look at turns the barrel alone
+    was = spool.ROUND_CHECK_MOST
+    spool.ROUND_CHECK_MOST = 2
+    try:
+        j = spool._make_joint(sc, p["BARREL"], axis)
+    finally:
+        spool.ROUND_CHECK_MOST = was
+    assert {o.name for o in joints.members(j)} == {"BARREL"}

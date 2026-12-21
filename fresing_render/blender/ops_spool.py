@@ -61,32 +61,20 @@ class FRESING_OT_spool_add(_Op, bpy.types.Operator):
                          description="The barrel or turntable (the name of its object). Empty: a click in the 3D view")
     cable: StringProperty(name="Cable", options={"SKIP_SAVE", "HIDDEN"},
                           description="The cable that comes off it. Empty: the one chosen in Cables and paths")
-    # task 0767 (0757 point 9): when the app makes the drum's joint and the barrel's sub-assembly holds more than the
-    # drum (a frame, a motor), it asks what turns: only the drum's parts, or the whole sub-assembly
-    turns: EnumProperty(name="Turns", default="ASK", options={"SKIP_SAVE", "HIDDEN"},
-                        items=[("ASK", "Ask", "Ask when the sub-assembly holds more than the drum"),
-                               ("DRUM", "Only the drum's parts", "The joint turns the barrel and the round parts "
-                                "on its axis (flanges, coil, shaft); the frame and the motor stay"),
-                               ("ALL", "The whole sub-assembly", "The joint turns the whole sub-assembly the barrel "
-                                "is in")])
     has_axis: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})
     axis_o: FloatVectorProperty(size=3, options={"SKIP_SAVE", "HIDDEN"})
     axis_d: FloatVectorProperty(size=3, options={"SKIP_SAVE", "HIDDEN"})
 
     @classmethod
     def description(cls, context, props):
-        if props is not None and props.turns == "DRUM":
-            return ("Makes the drum's joint turn only the barrel and the round parts on its axis (flanges, coil, "
-                    "shaft): the frame, the motor and the rest of the winch stay where they are")
-        if props is not None and props.turns == "ALL":
-            return "Makes the drum's joint turn the whole sub-assembly the barrel is in (everything in it turns)"
         if props is not None and props.kind == "CAROUSEL":
             return ("Makes the cable chosen in Cables and paths come off a carousel: click the turntable. The app "
                     "reads the coil, makes the carousel turn with the cable speed and draws the top layer getting "
                     "smaller turn by turn")
         return ("Makes the cable chosen in Cables and paths come off a winch or reel drum: click the drum's barrel. "
                 "The app reads the drum and how much cable is on it, makes it turn with the cable speed and draws "
-                "the wraps coming off layer by layer")
+                "the wraps coming off layer by layer. Only the drum turns – barrel, flanges, shaft –, never the winch's "
+                "frame or motor")
 
     def _cable(self, context) -> str:
         return self.cable or cable_for(context)
@@ -133,39 +121,9 @@ class FRESING_OT_spool_add(_Op, bpy.types.Operator):
             axis = (o, d)
         except Exception:                               # noqa: BLE001
             pass
-        if self.kind == "DRUM" and self._ask(context, ob, axis):
-            _redraw(context)
-            return {"CANCELLED"}                       # (the question's buttons make it, with their own undo step)
         result = self.picked(context, ob, axis)
         _redraw(context)
         return result
-
-    def _ask(self, context, ob, axis) -> bool:
-        """Task 0767: the app would make the joint on a sub-assembly that holds more than the drum – ask first."""
-        if self.turns != "ASK" or axis is None or spool._turning_joint(context.scene, ob) is not None:
-            return False
-        try:
-            hold, drum, other = spool.drum_parts(context.scene, ob, axis)
-        except Exception as exc:  # noqa: BLE001         (never stop Add drum over the question)
-            print("Fresing Render: drum parts not looked at:", exc)
-            return False
-        if not other or not drum:
-            return False
-        name = hold.get("fr_name", hold.name)
-        cable, kind, part = self._cable(context), self.kind, ob.name
-        o, d = tuple(axis[0]), tuple(axis[1])
-        shown = ", ".join(x.get("fr_name", x.name) for x in other[:3]) + (" …" if len(other) > 3 else "")
-
-        def draw(menu, _context):
-            col = menu.layout.column()
-            col.label(text=f"'{name}' holds more than the drum: {shown}")
-            for turns, text, icon in (("DRUM", "Only the drum's parts", "FORCE_VORTEX"),
-                                      ("ALL", f"The whole '{name}'", "OUTLINER_OB_GROUP_INSTANCE")):
-                op = col.operator("fresing.spool_add", text=text, icon=icon)
-                op.kind, op.part, op.cable, op.turns = kind, part, cable, turns
-                op.has_axis, op.axis_o, op.axis_d = True, o, d
-        context.window_manager.popup_menu(draw, title="What turns with the drum?", icon="QUESTION")
-        return True
 
     def execute(self, context):
         ob = bpy.data.objects.get(self.part) if self.part else None
@@ -182,7 +140,7 @@ class FRESING_OT_spool_add(_Op, bpy.types.Operator):
             _say(context, self, "First add the cable in 4 Motion > Cables and paths", "WARNING")
             return {"CANCELLED"}
         try:
-            sp = spool.add(context.scene, self.kind, ob, cable, axis=axis, only_drum=self.turns == "DRUM")
+            sp = spool.add(context.scene, self.kind, ob, cable, axis=axis)
         except (spool.SpoolError, RuntimeError) as exc:
             return _refuse(context, self, exc)
         text, _icon = spool.status(context.scene, sp, write=True)
