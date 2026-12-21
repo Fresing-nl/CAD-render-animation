@@ -1,6 +1,6 @@
 """Real-app test, the Lay line window (task 0532e): on the cable-lay test line (test_lay.step) 4 Motion > Cables and
 paths > Lay line… opens a window; from the empty list real clicks on its buttons – Find stations, Into the sea, Make the
-cable – give one cable from the carousel to the seabed, as long as 0715's nine clicks. Without its tensioners the list marks
+cable – give one cable from the carousel to the seabed, as long as the list said. Without its tensioners the list marks
 the two rows the fault lies between and offers the missing one; Make is one undo step and Ctrl+Z leaves the list; Pick in
 the view takes real clicks on the model; Esc over the window closes it.
 
@@ -17,8 +17,8 @@ META = {
     "key": "laywindow",
     "checks": 23,
     "run": "app",
-    "about": ("Real app: the Lay line window – empty, Find stations, Into the sea and Make the cable by real clicks give "
-              "0715's cable; a list without its tensioners marks the two rows and adds the missing ones; one undo "
+    "about": ("Real app: the Lay line window – empty, Find stations, Into the sea and Make the cable by real clicks give one "
+              "cable; a list without its tensioners marks the two rows and adds the missing ones; one undo "
               "step; Pick in the view; Esc closes (ui_test_lay_window.py)"),
 }
 
@@ -347,7 +347,7 @@ def s_made():
     paths = mod("blender.paths")
     check("one cable from the carousel into the sea", len(bpy.context.scene.fresing.cables) == 1 and item.b_kind == "SEA"
           and item.a_kind == "SPOOL" and len(bpy.context.scene.fresing.spools) == 1)
-    check("as long as 0715's nine clicks into the sea: 119.50 m", abs(float(item.length) - 119.50) < 0.010,
+    check("as long as the list said: 119.50 m", abs(float(item.length) - 119.50) < 0.010,
           f"{float(item.length):.3f} m")
     v = page()
     check("the window shows it: 0532d's pull at the stations, Update waits for a change",

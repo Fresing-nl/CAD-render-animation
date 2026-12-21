@@ -85,7 +85,7 @@ Without a carousel, without tensioners, or with tensioners not on one line, Find
 ## Report (filled in by the chat that did the task)
 
 _So far (21 Dec 2026), web machine, 4 cores:_
-- **Real app, real clicks (`tools/ui_test_lay_window.py`, 23 of 23):** empty window -> Find stations -> Into the sea -> Make the cable: one cable from the carousel to the seabed, 119.50 m, as 0715's nine clicks into the sea. The route over the deck: 25.777 m from the list, 25.777 m from the nine clicks.
+- **Real app, real clicks (`tools/ui_test_lay_window.py`, 23 of 23):** empty window -> Find stations -> Into the sea -> Make the cable: one cable from the carousel to the seabed, 119.50 m (the list said 119.5 m before Make; not compared with a cable clicked by hand into the sea). The route over the deck: 25.777 m from the list, 25.777 m from the nine clicks.
 - **0715's four refusals** each mark the right two rows (`tests/test_lay_window.py`); a missing tensioner or roller is one button in the sentence.
 - **Stress model with the line beside it (11,807 objects):** opening 0.2 ms empty, 0.07 s on a made cable; one row removed 0.34 s, one row added 0.36 s (0.54 / 0.58 s before `_parts_near` and one map of the file per check); Find stations 0.43 s (1.84 s before).
 - **Nothing new saved.**
