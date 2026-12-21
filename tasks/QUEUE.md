@@ -8,7 +8,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 task 0783 · claude/youthful-brahmagupta-8l1v8m · queued 21 Dec 21:54 · seen 21 Dec 22:31
 task 0785 · task/0785-looks-from-words · queued 21 Dec 21:59 · seen 21 Dec 22:23
 task 0784 · claude/ecstatic-fermat-yh47q0 · queued 21 Dec 22:19 · seen 21 Dec 22:32
-task 0613d · claude/busy-turing-yctvbz · queued 21 Dec 22:22 · seen 21 Dec 22:22
+task 0613d · claude/busy-turing-yctvbz · queued 21 Dec 22:22 · seen 21 Dec 22:34
 
 ## Left the queue
 
