@@ -1,6 +1,6 @@
 # 0768 – Cable rollers and drums: carried cables, Speed from, a wire rope's bend, Add drum
 
-**Who:** worker · **Status:** open – can start (0762 done, 0.2.600) · **Branch:** `task/0768-cable-rollers-and-drums`
+**Who:** worker · **Status:** running (21 Dec 2026) · **Branch:** `claude/relaxed-curie-l12puh`
 **Started by:** lead, 21 Dec 2026 (0757's report, app gaps 4, 9 and 10 – found while the owner built a quadrant set-up)
 · **Model:** Opus · effort High
 **Area:** `blender/paths.py` (roller turning, the cable's speed), `blender/ui_paths.py` (`_speed_from`), `blender/spool.py`
