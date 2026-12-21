@@ -89,22 +89,26 @@ def shot(name):
     return path
 
 
-def mark_ok(tag):
-    """Task 0279: the Fr mark is drawn at the left of the top bar (a fresh drawing, with its picture) and shows green."""
+def mark_green(path):
+    """Green pixels at the top bar's left (a global area at the window's top left): the Fr mark's."""
     import numpy as np
-    t = mod("blender.ui_topbar")
-    n = STATE.get("mark_n", 0)
-    check(tag + ": the Fr mark drawn in place of Blender's logo", t.mark_shown() and t.DRAWN["mark"] > n
-          and t.DRAWN["icon"] > 0, str(t.DRAWN))
-    STATE["mark_n"] = t.DRAWN["mark"]
-    path = shot("mark_" + tag.replace(" ", "_").replace(">", ""))
     img = bpy.data.images.load(path, check_existing=False)
     w, h = img.size
     px = np.empty(w * h * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
     bpy.data.images.remove(img)
-    px = px.reshape(h, w, 4)[h - 30:h, 0:44, :3]          # the top bar (a global area) at the window's top left
-    green = int(((px[:, :, 1] > px[:, :, 0] + 0.12) & (px[:, :, 1] > px[:, :, 2] + 0.12)).sum())
+    px = px.reshape(h, w, 4)[h - 30:h, 0:44, :3]
+    return int(((px[:, :, 1] > px[:, :, 0] + 0.12) & (px[:, :, 1] > px[:, :, 2] + 0.12)).sum())
+
+
+def mark_ok(tag):
+    """Task 0279: the Fr mark is drawn at the left of the top bar (a fresh drawing, with its picture) and shows green."""
+    t = mod("blender.ui_topbar")
+    n = STATE.get("mark_n", 0)
+    check(tag + ": the Fr mark drawn in place of Blender's logo", t.mark_shown() and t.DRAWN["mark"] > n
+          and t.DRAWN["icon"] > 0, str(t.DRAWN))
+    STATE["mark_n"] = t.DRAWN["mark"]
+    green = mark_green(shot("mark_" + tag.replace(" ", "_").replace(">", "")))
     check(tag + ": the mark's green shows at the top bar's left", green >= 6, f"{green} green px")
 
 
@@ -776,18 +780,12 @@ def s_mark_menu_open():
 @step
 def s_mark_off():
     t = mod("blender.ui_topbar")
+    if ui_wait.more("the top bar redrawn without the Fr mark", lambda: mark_green(shot("mark_off")) < 3):
+        return "again"
     check("... and nothing draws the Fr mark any more", t.DRAWN["mark"] == STATE["mark_off"], str(t.DRAWN))
     win, area, _r = view()
     win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=area.x + 200, y=area.y + 200)
-    import numpy as np
-    path = shot("mark_off")
-    img = bpy.data.images.load(path, check_existing=False)
-    w, h = img.size
-    px = np.empty(w * h * 4, dtype=np.float32)
-    img.pixels.foreach_get(px)
-    bpy.data.images.remove(img)
-    px = px.reshape(h, w, 4)[h - 30:h, 0:44, :3]
-    green = int(((px[:, :, 1] > px[:, :, 0] + 0.12) & (px[:, :, 1] > px[:, :, 2] + 0.12)).sum())
+    green = mark_green(shot("mark_off"))
     check("... and the top bar's left shows no green (Blender's logo)", green < 3, f"{green} green px")
     t.register_handlers()
     check("on again: the Fr mark is back", t.mark_shown())
@@ -823,6 +821,8 @@ def driver():
         log("ERROR in", fn.__name__, traceback.format_exc())
         check(fn.__name__, False, "exception")
         r = 0.5
+    if r == "again":                                  # a step that waits for the thing itself (ui_wait)
+        return ui_wait.AGAIN
     _i[0] += 1
     return r
 

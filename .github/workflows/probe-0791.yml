@@ -19,26 +19,4 @@ jobs:
           path: ~/venv
           key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
       - run: lscpu | grep "Model name"; ~/venv/bin/python tools/probe/mk.py | tail -1; ls -la /tmp/page*
-      - run: python tools/probe/page.py 270
-  segv:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy: {fail-fast: false, matrix: {n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]}}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        id: py
-        with: {python-version: "3.13"}
-      - uses: actions/cache/restore@v6
-        with:
-          path: ~/venv
-          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
-      - run: lscpu | grep "Model name"; sudo sysctl -w kernel.core_pattern=/tmp/core.%p; which gdb || (sudo apt-get update -q; sudo apt-get install -yq gdb) > /dev/null
-      - run: |
-          ulimit -c unlimited; end=$((SECONDS + 600)); n=0
-          while [ $SECONDS -lt $end ]; do
-            n=$((n+1)); s=0
-            ~/venv/bin/python -X faulthandler -m pytest -q -p no:cacheprovider --disable-warnings tests/test_web_setup.py tests/test_mesh_faces.py tests/test_project_files.py > /tmp/o.txt 2>&1 || s=$?
-            echo "round $n exit $s $(tail -n 1 /tmp/o.txt | cut -c1-120)"
-            if [ $s -ge 128 ]; then grep -n -A40 "Fatal\|Segm" /tmp/o.txt | head -80; c=$(ls /tmp/core.* | head -1); gdb -batch -ex "thread apply all bt 40" ~/venv/bin/python "$c" 2>&1 | cut -c1-220 | head -300; exit 1; fi
-          done
+      - run: ~/venv/bin/python tools/probe/page.py 270

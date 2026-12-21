@@ -113,6 +113,14 @@ def esc():
     key("ESC", win=browser_window())                         # the browser's own window when one is open
 
 
+def browser_ready():
+    """A save browser is open and the app has looked at it once (``project_name.fill_browsers``: from a timer after
+    the browser's first draw – on a slow machine later than the next step)."""
+    win = browser_window()
+    done = mod("blender.project_name")._S["done"]
+    return any(a.type == "FILE_BROWSER" and a.spaces.active.as_pointer() in done for a in (win.screen.areas if win else ()))
+
+
 def browser():
     """(params, operator id) of an open save browser, or (None, "")."""
     win = browser_window()
@@ -207,7 +215,7 @@ def s_blender_save():
 
 @step
 def s_blender_save_browser():
-    if ui_wait.more("Blender's Save browser", lambda: browser()[0] is not None):
+    if ui_wait.more("Blender's Save browser, looked at by the app", browser_ready):
         return "again"
     pn = mod("blender.project_name")
     params, _op = browser()
@@ -228,7 +236,7 @@ def s_leave_empty():
 
 @step
 def s_leave_empty_browser():
-    if ui_wait.more("the browser with the setting off", lambda: browser()[0] is not None):
+    if ui_wait.more("the browser with the setting off, looked at by the app", browser_ready):
         return "again"
     params, _op = browser()
     check("Leave empty: the browser opens with no name", params is not None and params.filename == "",
