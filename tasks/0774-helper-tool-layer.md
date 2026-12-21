@@ -1,6 +1,6 @@
 # 0774 – The helper's tool layer (0593 A1 in 0749's shape, from 0750's tool list v2)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0774-helper-tool-layer`
+**Who:** worker · **Status:** running · **Branch:** `claude/focused-bardeen-et1uxq`
 **Started by:** lead, 21 Dec 2026 (owner's AI and review picks, `tasks/ai_review_picks/PICKS.md`: 1, 2, 7, 8)
 · **Model:** Opus · effort Medium
 **Area:** new `core/helper_tools.py`, new `tests/test_helper_tools.py`, new `tests/data/helper/` (the requests and the
