@@ -3,19 +3,25 @@ which two, the water, the lengths, and Make the cable. The list and the check ar
 button here only reads them.
 
 What does not apply now stays in its place, grey (CLAUDE.md, "the panel stays still"): the water rows while the line does
-not end in the sea, the picked row's buttons while none is picked, the check's sentence always.
+not end in the sea, the picked row's buttons while none is picked, "Add the missing station" while none is missing; the
+check's sentence keeps its three lines.
 """
 
 from __future__ import annotations
 
+import textwrap
+
 from ..core import lay_list as L
 from ..core import offshore_units as U
 from . import lay_window as W, units_fields as UF
-from .ui import big, gap, hint, primary, wrap
+from .ui import _chars_per_line, big, gap, hint, primary, wrap
 
 ICONS = {L.SPOOL: "MESH_TORUS", L.START: "EMPTY_SINGLE_ARROW", L.TENSIONER: "SNAP_MIDPOINT", L.SHEAVE: "MESH_CIRCLE",
          L.ROLLER: "MESH_CYLINDER", L.CHUTE: "SPHERECURVE", L.END: "PINNED", L.SEA: "MOD_OCEAN"}
 MIN_ROWS = 6                            # the list keeps this height at least
+SAYS = 3                                # … and the check's sentence this many lines
+NONE = "–"                              # a number nobody knows yet
+MARK = [None]                           # a button (its operator id) drawn red: the real-app test finds it by it
 LIST = 0.60                             # the station's share of a row; bend and pull take the rest
 
 
@@ -31,11 +37,11 @@ def view(scene) -> dict:
     rows = []
     for i, row in enumerate(p.rows):
         n = numbers.get(i)
-        bend = pull = ""
+        bend = pull = NONE
         if n is not None and n["r"] is not None:
             bend = "R " + U.show("bend", n["r"])
         elif fault is None:
-            bend = "straight" if row.kind != L.SEA else ""
+            bend = "straight" if row.kind != L.SEA else NONE
         if n is not None and n["pull"] is not None:
             pull = U.show("tension", n["pull"])
         rows.append((i + 1, ICONS.get(row.kind, "DOT"), _text(row), bend, bool(n and n["low"]), pull, i in marked,
@@ -54,6 +60,13 @@ def _text(row: L.Row) -> str:
     if row.kind == L.SEA:
         return "Sea  –  down to the seabed"
     return f"{row.word}  –  {row.name}" + ("  (other side)" if row.flip else "")
+
+
+def _button(row, idname: str, **kw):
+    if MARK[0] == idname:
+        row = row.row(align=True)
+        row.alert = True
+    return row.operator(idname, **kw)
 
 
 def draw(layout, context, form) -> None:
@@ -76,10 +89,10 @@ def draw(layout, context, form) -> None:
     # -- its stations
     row = layout.row(align=True)
     row.scale_y = 1.2
-    row.operator("fresing.lay_find", icon="VIEWZOOM")
-    row.operator("fresing.lay_pick", icon="EYEDROPPER")
-    row.operator("fresing.lay_add", icon="ADD")
-    row.operator("fresing.lay_sea", icon="MOD_OCEAN")
+    _button(row, "fresing.lay_find", icon="VIEWZOOM")
+    _button(row, "fresing.lay_pick", icon="EYEDROPPER")
+    _button(row, "fresing.lay_add", icon="ADD")
+    _button(row, "fresing.lay_sea", icon="MOD_OCEAN")
     if v["drawn"]:
         hint(layout, context, "In the order the cable runs, from the carousel to the sea. A new station comes after the row you "
              "picked.")
@@ -92,9 +105,13 @@ def draw(layout, context, form) -> None:
     # -- is it right
     box = layout.box()
     icon = {"ok": "CHECKMARK", "wrong": "ERROR", "wait": "INFO"}[v["state"]]
-    wrap(box, context, v["sentence"], icon=icon, alert=v["state"] == "wrong", inset=16)
-    if v["add"]:
-        big(box, "fresing.lay_fix", v["add"], "ADD")
+    col = wrap(box, context, v["sentence"], icon=icon, alert=v["state"] == "wrong", inset=16)
+    for _ in range(SAYS - len(textwrap.wrap(v["sentence"], _chars_per_line(context, 16 + 22)))):
+        col.label(text="")
+    sub = box.column()
+    sub.enabled = bool(v["add"])
+    sub.alert = MARK[0] == "fresing.lay_fix"
+    big(sub, "fresing.lay_fix", v["add"] or "Add the missing station", "ADD")
     gap(layout)
 
     # -- the water, the lengths
@@ -106,7 +123,9 @@ def draw(layout, context, form) -> None:
     col.prop(form, "layback", text=UF.label("Layback", "distance"))
     wrap(layout, context, v["lengths"], icon="ERROR" if v["short"] else "DRIVER_DISTANCE", alert=v["short"])
     gap(layout)
-    primary(layout, "fresing.lay_make", "Update the cable" if v["cable"] else "Make the cable", "CHECKMARK")
+    end = layout.column()
+    end.alert = MARK[0] == "fresing.lay_make"
+    primary(end, "fresing.lay_make", "Update the cable" if v["cable"] else "Make the cable", "CHECKMARK")
 
 
 def _rows(layout, v: dict) -> None:
@@ -116,7 +135,7 @@ def _rows(layout, v: dict) -> None:
     head.label(text="Station")
     right = head.split(factor=0.5)
     right.label(text="Bends it to")
-    right.label(text="Pull")
+    right.label(text="Pull" if v["cable"] else "Pull (once made)")
     col = box.column(align=True)
     for n, icon, text, bend, low, pull, marked, picked in v["rows"]:
         line = col.split(factor=LIST, align=True)
@@ -139,6 +158,6 @@ def _row_buttons(layout, p) -> None:
     row = layout.row(align=True)
     row.operator("fresing.lay_move", text="", icon="TRIA_UP").step = -1
     row.operator("fresing.lay_move", text="", icon="TRIA_DOWN").step = 1
-    row.operator("fresing.lay_remove", text="Remove", icon="REMOVE")
+    _button(row, "fresing.lay_remove", text="Remove", icon="REMOVE")
     row.operator("fresing.lay_side", icon="ARROW_LEFTRIGHT")
     row.operator("fresing.lay_show", icon="HIDE_OFF")

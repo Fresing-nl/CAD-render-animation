@@ -63,6 +63,7 @@ load. With no cable in the project nothing here costs time or makes data.
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 import re
@@ -1665,7 +1666,7 @@ def _home_of(ob):
 def _below(home, maps=None) -> list:
     """Every object below ``home`` (joint empties and what they carry included), from one parent map."""
     from . import tree_maps
-    return (maps or tree_maps.Maps()).children_recursive(home)
+    return (maps or tree_maps.reading()).children_recursive(home)
 
 
 def _tensioner_of(ob):
@@ -1679,6 +1680,25 @@ def _tensioner_of(ob):
             return p
         p = build.logical_parent(p)
     return None
+
+
+def _parts_near(scene, lo, hi) -> list:
+    """The model parts whose box may reach the box ``lo`` – ``hi`` (world, m; 1 cm of room), in the scene's order: all
+    boxes read in one go – a part by part look at 11,800 parts cost 0.3 s at every changed row of the Lay line window
+    (task 0532e). A hidden part's place may be old here: ``cuts_into`` leaves hidden parts out anyway."""
+    objs = scene.objects
+    n = len(objs)
+    if not n:
+        return []
+    m, box = np.empty(16 * n, np.float32), np.empty(24 * n, np.float32)
+    objs.foreach_get("matrix_world", m)
+    objs.foreach_get("bound_box", box)
+    m, box = m.reshape(n, 4, 4).astype(float), box.reshape(n, 8, 3).astype(float)       # (m: column by column)
+    corners = np.einsum("nij,nki->nkj", m[:, :3, :3], box) + m[:, None, 3, :3]
+    room = 0.01
+    near = ((corners.min(axis=1) <= np.asarray(hi) + room) & (corners.max(axis=1) >= np.asarray(lo) - room)).all(axis=1)
+    return [ob for ob in (objs[int(i)] for i in np.flatnonzero(near))
+            if ob.get(build.PROP_KIND) == "part" and ob.type == "MESH"]
 
 
 def cuts_into(scene, path, rows: list, clicked: set, cable_r: float, mounts: dict | None = None,
@@ -1715,7 +1735,7 @@ def cuts_into(scene, path, rows: list, clicked: set, cable_r: float, mounts: dic
         {ob.name for ob in _tracks.track_parts(scene)} | {ob.name for ob in candidates(scene)}
     mounts = mounts or {}
     worst = None
-    for ob in build.iter_parts(scene):
+    for ob in _parts_near(scene, lo, hi):
         if ob.name in skip or ob.get(build.PROP_EXCLUDED) or _drawn.is_drawn(ob) or not len(ob.data.vertices):
             continue
         try:
@@ -5512,14 +5532,22 @@ def candidates(scene) -> list:
     for ob in build.iter_parts(scene):
         if ob.name in taken or ob.get(build.PROP_EXCLUDED) or ob.get("fr_drawn"):
             continue
-        words = _part_name(ob).upper().replace(".", " ").replace("_", " ").replace("-", " ")
-        words = " " + " ".join(words.split()) + " "
-        if any(f" {w} " in words for w in _NOT_WORDS):
+        never, named = _cable_words(_part_name(ob))
+        if never:
             continue
         group = str(ob.get(build.PROP_GROUP, "") or "")
-        if any(group == g or group.startswith(g + " #") for g in _GROUPS) or any(f" {w} " in words for w in _WORDS):
+        if named or any(group == g or group.startswith(g + " #") for g in _GROUPS):
             out.append(ob)
     return out
+
+
+@functools.lru_cache(maxsize=65536)
+def _cable_words(name: str) -> tuple:
+    """(the name says it holds, guides, stores or ends a cable; it is called a cable) – kept per name: the Lay line
+    window asks for every part at every changed row (task 0532e)."""
+    words = name.upper().replace(".", " ").replace("_", " ").replace("-", " ")
+    words = " " + " ".join(words.split()) + " "
+    return any(f" {w} " in words for w in _NOT_WORDS), any(f" {w} " in words for w in _WORDS)
 
 
 def _clash_hook(scene):

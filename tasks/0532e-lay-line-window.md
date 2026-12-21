@@ -1,6 +1,6 @@
 # 0532e – Cable-lay L5: the "Lay line" window – name the stations in order, the cable follows
 
-**Who:** worker · **Status:** open – can start (0532d merged, 0.2.588) · **Branch:** `task/0532e-lay-line-window` or the session's
+**Who:** worker · **Status:** running – pictures wait for a look (21 Dec 2026) · **Branch:** `claude/lucid-euler-thr021`
 **Started by:** lead, 15 Dec 2026 (study 0532 route C; brought forward by the owner 14 Dec, 0665 choice 1 ★ (a); 0715 has merged) · **Model:** Opus · effort High
 (TASKS.md's old row said Medium; a new window with picks in the view is High)
 **Area (files you own):** new `core/lay_list.py`, `blender/lay_window.py`, `blender/ops_lay_window.py`, `blender/ui_lay_window.py`; one button in `blender/ui_paths.py`; one line each in
@@ -55,6 +55,39 @@ picked from a list or in the view, says at once what is wrong between which two,
   report below filled in (numbers with the machine they were measured on, runs needed, open points) and this row in TASKS.md
   set to done
 
+## Findings (point 1) – what the app recognises on the lay line test model
+
+Measured on the web machine (4 cores, no graphics card), `test_lay.step`, draft.
+
+| Station | How the app knows it | Sure? |
+| --- | --- | --- |
+| Carousel ('CABLE COIL') | a part called a coil inside something called a carousel; its axis, inner / outer radius and height from its round faces | yes – with two carousels it asks for the right one |
+| The two tensioners | an assembly called a tensioner with at least two cable rollers square to one line; both on ONE line (the cable's) | yes |
+| The two deck rollers | round parts whose surface lies one cable radius under that line | yes |
+| Stern chute | a part-round surface that takes the line and is there on the side towards it | yes |
+| The sheave after the carousel ('GUIDE SHEAVE') | a grooved wheel before the first tensioner, square to and in line with the line, its rim level with the cable that leaves the coil's top turn | yes – two such sheaves: named, not added |
+| Quadrant | a round shape by name, but the line does not run over it | **no** – named under the list, never added (0532g) |
+| The sea | proposed only when the project has a sea and the line ends on a chute | one click: Into the sea |
+
+Without a carousel, without tensioners, or with tensioners not on one line, Find stations adds only what it knows and says in one line what to add by hand.
+
+## Design
+
+- `core/lay_list.py` (no Blender): kinds of rows, the order rules, which side the cable passes, the line through the tensioners, which two rows a fault lies between, the length on the reel (wound as the app winds it), the sentences.
+- `blender/lay_window.py`: the list while the app runs (never saved), Find stations, the check (0715's `check_route` / `cuts_into` on the list's route), Make / Update (0532b's one cable), a cable that is there -> its list (from its own contacts).
+- `blender/ops_lay_window.py`, `ui_lay_window.py`: the window (a function window, `form_window`) and its page. What does not apply is grey and stays in its place.
+- `paths.cuts_into` reads all boxes in one go first (`_parts_near`) – the same tests decide after it, so the refusals are the same (`test_the_boxes_read_in_one_go_leave_out_no_part`; 8 random boxes among 11,807 objects: the same parts).
+
+## Pictures (point 4) – waiting for a look
+
+2560 px, the real app: `tasks/img/0532e_empty.png`, `0532e_whole.png`, `0532e_refused.png`; the window alone at 100 %: `0532e_empty_window.png`, `0532e_whole_window.png`, `0532e_refused_window.png`, and after Make the cable `0532e_made_window.png` (0532d's pull at every station that has one).
+
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+_So far (21 Dec 2026), web machine, 4 cores:_
+- **Real app, real clicks (`tools/ui_test_lay_window.py`, 23 of 23):** empty window -> Find stations -> Into the sea -> Make the cable: one cable from the carousel to the seabed, 119.50 m, as 0715's nine clicks into the sea. The route over the deck: 25.777 m from the list, 25.777 m from the nine clicks.
+- **0715's four refusals** each mark the right two rows (`tests/test_lay_window.py`); a missing tensioner or roller is one button in the sentence.
+- **Stress model with the line beside it (11,807 objects):** opening 0.2 ms empty, 0.07 s on a made cable; one row removed 0.34 s, one row added 0.36 s (0.54 / 0.58 s before `_parts_near` and one map of the file per check); Find stations 0.43 s (1.84 s before).
+- **Nothing new saved.**
+- **Left to do after the pictures are approved:** guide section + picture, guide question, function entry, tour stop, PC-check line, search words, `changes/0532e.md`, the `[full run]`, claim, merge.
+- **Open point:** Make the cable takes ~10 s on that stress project (1.2 s on the test line alone); not looked into.

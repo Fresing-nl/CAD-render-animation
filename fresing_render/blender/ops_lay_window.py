@@ -195,7 +195,6 @@ class FRESING_OT_lay_find(_ListButton, bpy.types.Operator):
 
     bl_idname = "fresing.lay_find"
     bl_label = "Find stations"
-    fr_form = "popup"                       # (asks once, only when a list is there: it takes that list's place)
 
     def invoke(self, context, event):
         p = W.plan(context.scene)
@@ -259,7 +258,6 @@ class FRESING_OT_lay_add(_ListButton, bpy.types.Operator):
     bl_idname = "fresing.lay_add"
     bl_label = "From the list…"
     bl_property = "part"
-    fr_form = "popup"                       # (a search list: one click)
 
     part: EnumProperty(name="Part", items=_part_items, options={"SKIP_SAVE"}, description="The part the cable runs over next")
     name_: StringProperty(options={"SKIP_SAVE", "HIDDEN"})     # (from a script: the part's name in the project)

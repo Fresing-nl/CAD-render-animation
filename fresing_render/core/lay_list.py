@@ -301,6 +301,26 @@ def common_line(tops: list, cable_r: float, start) -> Line | None:
     return line
 
 
+def line_meets_box(line: "Line", lo, hi) -> bool:
+    """Does the (endless) line pass through the box?"""
+    a, b = -math.inf, math.inf
+    for p, d, x, y in zip(line.point, line.dir, lo, hi):
+        if abs(d) < 1e-12:
+            if not x <= p <= y:
+                return False
+            continue
+        t0, t1 = sorted(((x - p) / d, (y - p) / d))
+        a, b = max(a, t0), min(b, t1)
+    return a <= b
+
+
+def plane_meets_box(point, normal, lo, hi) -> bool:
+    """Does the plane through ``point`` square to ``normal`` cut the box?"""
+    lo, hi, n = np.asarray(lo, dtype=float), np.asarray(hi, dtype=float), np.asarray(normal, dtype=float)
+    off = float((0.5 * (lo + hi) - np.asarray(point, dtype=float)) @ n)
+    return abs(off) <= float(0.5 * (hi - lo) @ np.abs(n))
+
+
 def on_line(line: Line, centre, axis, radius: float, length: float, cable_r: float) -> bool:
     """Does a round part (``radius`` to its surface, ``length`` along its axis from ``centre`` its middle) carry the
     cable where the line passes it: square to it, the line within its length, its surface at the cable's skin?"""

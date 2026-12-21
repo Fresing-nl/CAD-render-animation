@@ -13,7 +13,7 @@ bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import build, drawn, flex, hover, joints, paths, spool, tracks  # noqa: E402
+from fresing_render.blender import build, drawn, flex, hover, joints, paths, spool, tracks, tree_maps  # noqa: E402
 from fresing_render.blender import lay_window as W  # noqa: E402
 from fresing_render.blender import ops_lay_window as OW  # noqa: E402
 from fresing_render.blender import ui_lay_window as UW  # noqa: E402
@@ -396,6 +396,34 @@ def test_the_windows_fields_are_the_lists_numbers(scene):
     assert W.shown(scene) == "" and W.plan(scene).rows == []
     d.cable = "Export"
     assert W.shown(scene) == "Export" and kinds(scene) == WHOLE
+
+
+def test_the_boxes_read_in_one_go_leave_out_no_part(scene):
+    """``paths._parts_near`` before ``cuts_into``'s own tests: every part whose box reaches the box asked for, in the
+    scene's order (a part moved and turned by its assembly too)."""
+    root = next(iter(build.model_roots(scene)))
+    root.rotation_mode = "XYZ"
+    root.rotation_euler, root.location = (0.1, -0.2, 0.7), (3.0, -2.0, 1.0)
+    bpy.context.view_layer.update()
+    some = 0
+    for lo, hi in (((-8, -8, -4), (22, 14, 9)), ((10, 0, 1), (10.5, 0.5, 2)), ((5, 5, 2), (18, 14, 7)), ((90, 90, 90), (91, 91, 91))):
+        want = []
+        for ob in build.iter_parts(scene):
+            c = paths._at(paths._world(ob), np.array([tuple(v) for v in ob.bound_box], dtype=float))
+            if (c.min(axis=0) <= hi).all() and (c.max(axis=0) >= lo).all():
+                want.append(ob.name)
+        got = [ob.name for ob in paths._parts_near(scene, np.array(lo, dtype=float), np.array(hi, dtype=float))]
+        assert [n for n in got if n in set(want)] == want and len(got) <= len(want) + 10
+        some += len(want)
+    assert some > 50
+
+
+def test_one_map_of_the_file_per_check(scene):
+    O.lay_find()
+    n0 = tree_maps.SCANS[0]
+    W.touched(W.plan(scene))
+    assert W.check(scene).fault is None
+    assert tree_maps.SCANS[0] - n0 <= 2                          # (11 before task 0532e's ``reads``)
 
 
 def test_nothing_of_the_list_is_saved(scene, tmp_path):

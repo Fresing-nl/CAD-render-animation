@@ -138,3 +138,15 @@ def test_the_reel_and_the_route():
     text, short = L.reel_words(300.0, 228.0)
     assert short and "72.0 m too short" in text
     assert L.reel_words(10.0, None) == ("Route 10.0 m", False)
+
+
+def test_a_box_the_line_or_the_coils_top_misses_is_left_out():
+    line = L.Line((0.0, 0.0, 2.0), (1.0, 0.0, 0.0))
+    assert L.line_meets_box(line, (5, -1, 1), (6, 1, 3))
+    assert L.line_meets_box(line, (-9, 0, 2), (-8, 1, 3))                 # touching, behind the line's point
+    assert not L.line_meets_box(line, (5, -1, 2.1), (6, 1, 3))
+    slant = L.Line((0.0, 0.0, 0.0), (0.6, 0.0, 0.8))
+    assert L.line_meets_box(slant, (2.9, -1, 3.9), (3.1, 1, 4.1)) and not L.line_meets_box(slant, (2.9, -1, 4.2), (3.1, 1, 5))
+    assert L.plane_meets_box((0, 0, 2), (0, 0, 1), (5, 5, 1), (6, 6, 3))
+    assert not L.plane_meets_box((0, 0, 2), (0, 0, 1), (5, 5, 2.1), (6, 6, 3))
+    assert not L.plane_meets_box((0, 0, 2), (0, 0, -1), (5, 5, 0), (6, 6, 1.9))

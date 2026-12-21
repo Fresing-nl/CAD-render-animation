@@ -33,7 +33,7 @@ from mathutils import Vector
 from ..core import lay_list as L
 from ..core import paths as P
 from ..core.words import plural
-from . import build, drawn, grips, joints, paths, round_parts, spool
+from . import build, drawn, grips, joints, paths, round_parts, spool, tree_maps
 
 DIAMETER, DEPTH, LAYBACK = 0.12, 20.0, 30.0        # a new lay line: a 120 mm power cable, 20 m of water
 CHUTE_WORDS = ("CHUTE", "STINGER", "GLIJGOOT", "RUTSCHE", "TROUGH")
@@ -577,7 +577,8 @@ def check(scene, p: Plan | None = None, fresh: bool = False) -> Check:
     p = p if p is not None else plan(scene)
     key = _key(scene, p)
     if fresh or p.check is None or p.check_key != key:
-        p.check, p.check_key = _check(scene, p), key
+        with tree_maps.operation(reads=True):                 # (one map of the file for the whole check)
+            p.check, p.check_key = _check(scene, p), key
     return p.check
 
 
@@ -791,6 +792,12 @@ def _reel(scene, p: Plan, ob, leaves=None) -> float | None:
 # ---------------------------------------------------------------------------------------------------------------------
 
 def find(scene, diameter: float) -> L.Found:
+    """``_find`` with one map of the file."""
+    with tree_maps.operation(reads=True):
+        return _find(scene, diameter)
+
+
+def _find(scene, diameter: float) -> L.Found:
     """What the app is sure of on this model, start to sea (see the top of this file). The sea is proposed only when
     the project has one and the line ends on a chute."""
     r = 0.5 * float(diameter)
@@ -842,13 +849,16 @@ def find(scene, diameter: float) -> L.Found:
     for ob in maybe:
         if ob == coil or paths._carousel_named(ob):
             continue
-        try:
-            got = _on(scene, ob, line, r)
-        except paths.PathError:
-            continue
+        lo, hi = _box(ob, 4.0 * r)                  # (cheap first: a part's axis costs a hundred times more)
+        got = None
+        if L.line_meets_box(line, lo, hi):
+            try:
+                got = _on(scene, ob, line, r)
+            except paths.PathError:
+                continue
         if got is not None:
             placed.append((got[0], _row(got[1], ob)))
-        else:
+        elif L.plane_meets_box(leave, shape["axis"], lo, hi):
             g = _guide(scene, ob, line, shape, first, r)
             if g is not None:
                 guides.append((g, ob))
@@ -868,6 +878,12 @@ def find(scene, diameter: float) -> L.Found:
         extra = " and ".join(f"'{n}'" for n in dict.fromkeys(said))
         out.note = (out.note + " " if out.note else "") + f"Not added: {extra} – the line does not run over it."
     return out
+
+
+def _box(ob, room: float) -> tuple:
+    """The part's box in the world (lowest, highest corner), grown by ``room``."""
+    c = paths._at(paths._world(ob), np.array([tuple(v) for v in ob.bound_box], dtype=float))
+    return c.min(axis=0) - room, c.max(axis=0) + room
 
 
 def _chosen_start(scene):
