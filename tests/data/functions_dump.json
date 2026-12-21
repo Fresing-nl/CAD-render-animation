@@ -2525,7 +2525,7 @@
 "place.use_setup_on"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.601",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -4041,7 +4041,7 @@
 ],
 "lesson": "winch:4",
 "since": "0.2.180",
-"changed": "0.2.596",
+"changed": "0.2.600",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4099,7 +4099,7 @@
 ],
 "lesson": "lay:5",
 "since": "0.2.477",
-"changed": "",
+"changed": "0.2.600",
 "workspaces": [],
 "manual_estimate": [
 "use",

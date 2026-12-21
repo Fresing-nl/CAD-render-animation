@@ -60,7 +60,7 @@ def _check_into_sea(scene):
     return f"{pay:.2f} m paid out, layback {lays[0]:.2f} m; {words}; {S.tightest_words(scene)}"
 
 
-stop("into_sea", MOTION, "into_sea", "Cable into the sea: the lesson's lay",
+stop("into_sea", MOTION, "into_sea", "Cable into the sea: the lay",
      "Seen from above the stern quarter through the cut-away: the black offshore cable with its yellow stripes runs "
      "over three rollers and the horn and hangs in a curve down to the seabed 15 m below, leaning a little sideways in "
      "the North Sea's current. Playing: its stripes run down the curve and stand still where it lies on the seabed; "

@@ -3630,7 +3630,7 @@
   {
    "id": "place.use_setup_on",
    "title": "Use this set-up on…: one winch and one roller set up by hand, the others get the same",
-   "since": "next",
+   "since": "0.2.601",
    "modes": [
     "full"
    ],

@@ -71,7 +71,7 @@ def _check_ship_at_sea(scene):
     return f"{pay:.2f} m paid out, the stern moved {moved:.2f} m; {A.sea_words(scene)}"
 
 
-stop("ship_at_sea", MOTION, "ship_at_sea", "The ship at sea: the lay in the waves",
+stop("ship_at_sea", MOTION, "ship_at_sea", "Ship at sea: the lay in waves",
      "The stern deck rides on a shallow coastal sea: it heaves, pitches and rolls, a white wake trails behind it, and "
      "the black cable hangs from the moving horn down to the seabed, leaning a little in the current. Playing: the "
      "cable pays out while the ship moves; in 7 Render queue a picture and the video At sea wait.",

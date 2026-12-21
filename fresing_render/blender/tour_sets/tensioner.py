@@ -64,7 +64,7 @@ def _check_tensioner(scene):
                                                   for n, a, b, h in rows))
 
 
-stop("tensioner", MOTION, "tensioner", "Tensioners: the tracks run with the cable",
+stop("tensioner", MOTION, "tensioner", "Tensioners: the tracks run",
      "The workboat's lay line: the cable comes off the carousel round the guide sheave, down over the inlet chute and "
      "straight through two tensioners – each a lower and an upper caterpillar track whose pads close on the cable – "
      "over the deck rollers and the stern chute into the sea. Playing: all four tracks run with the cable, the pads "

@@ -68,7 +68,7 @@ def _check_drums(scene):
             f"drum: {spool.status(scene, dr)[0]}; carousel: {spool.status(scene, car)[0]}")
 
 
-stop("drums", MOTION, "drums", "Drums and carousels: the drum pays out",
+stop("drums", MOTION, "drums", "Drums: the drum pays out",
      "On the left the winch: its drum is nearly full to the flanges, every layer steel wire rope with its climbs at the "
      "flanges, and the wire runs over the level wind's sheave down to the weight. On the right the carousel: a black "
      "served power cable with yellow marker spirals comes off its coil round the guide sheave on the arm. Playing: the "
