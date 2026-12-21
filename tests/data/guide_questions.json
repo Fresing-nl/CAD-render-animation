@@ -221,6 +221,8 @@
  ["render the place before the machine is imported", ["surroundings-first"]],
  ["multi-crane lift on the 3d page", ["web3d-multi-lift"]],
  ["pin code", ["client-pin"]],
+ ["add-on warning", ["client-addons"]],
+ ["others can reach your project", ["client-addons"]],
  ["split a multibody part into parts", ["split-bodies"]],
  ["put the same joints on the other winches", ["use-setup-on"]]
 ]

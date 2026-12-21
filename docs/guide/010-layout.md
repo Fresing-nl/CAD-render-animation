@@ -276,6 +276,15 @@ For showing a finished project, or handing the PC to someone who should only loo
   Rename) and <kbd>Ctrl</kbd>+<kbd>,</kbd> give the lock's message in the status bar, and the **Edit** menu has no Rename
   or Preferences entries (the app's own settings are under **Fresing Settings**).
 
+<a id="client-addons"></a>
+**Add-ons that let others in.** An extra add-on can open a way into the app for any program on the PC (Blender Lab's AI
+server does, without a password), and the Client view's lock cannot stop it. When such an add-on is on, or anything in the
+app listens on a network port, the line under **Live preview** says **Others can reach your project!** with its name (the
+**i** button shows the whole sentence), and picking **Client view** is refused. To turn it off: **Fresing > Show all of
+Blender**, then **Edit > Preferences > Add-ons**, untick it, and start the app again. The app looks when it starts, when
+you open a project and when you pick the Client view. A project that was saved in the Client view still opens locked, with
+the warning.
+
 <a id="client-exploded-views"></a>
 **Exploded views in the Client view.** The top bar's **Lead motions** lists every [exploded view](#exploded-views) of the
 project under its lead motions: one row per view – its name, a slider from **Together** to **Apart** and **▶** (plays it

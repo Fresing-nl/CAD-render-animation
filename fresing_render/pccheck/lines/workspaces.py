@@ -572,3 +572,34 @@ def tour_go_shows(ctx):
     _check(hasattr(bpy.ops.fresing, "tour_test") and "OK / Problem" in ops_tour.FRESING_OT_tour_test.bl_label,
            "Help has no Test the app – OK / Problem… entry")
     return f"web 3D file in {time.time() - t1:.0f} s, {len(live)} look stops with Live preview, all in {time.time() - t0:.0f} s"
+
+
+@line("panel.addon_guard", "A program that lets others in: the app warns and the Client view stays off", "next",
+      what="With nothing extra on, this app must listen on no network port (else it would warn you for no reason). Then "
+           "a port is opened inside the app as a code add-on would: the warning names it, Client view stays off, and "
+           "opens again when the port is closed", order=2360)
+def panel_addon_guard(ctx):
+    import bpy
+
+    from ...blender import addon_guard, lock, workspaces
+    from ...core import addon_guard as core
+    scene = ctx.fresh(MACHINE)
+    before = workspaces.name_of(scene)
+    try:
+        found = addon_guard.check()
+        _check(not found, f"the app already warns, with nothing added by this test: {found}")
+        with core.open_port() as sock:
+            port = sock.getsockname()[1]
+            found = addon_guard.check()
+            _check(str(port) in found, f"the port {port} opened by this test was not found ({found or 'nothing'})")
+            res = bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", name="Client view")
+            _check(res == {"CANCELLED"} and not lock.ON[0], "the Client view opened while a port was open")
+        _check(not addon_guard.check() and not addon_guard.line(), "the warning stayed after the port was closed")
+        res = bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", name="Client view")
+        _check(res == {"FINISHED"} and lock.ON[0], "the Client view did not open with nothing listening")
+        return "found the port, the Client view stayed off, opened again without it"
+    finally:
+        try:
+            workspaces.switch(scene, before or "All functions")
+        except Exception:  # noqa: BLE001 - the other lines must find the app as it was
+            lock.apply(scene, False)

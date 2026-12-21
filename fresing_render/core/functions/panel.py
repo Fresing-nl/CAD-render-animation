@@ -33,6 +33,9 @@ fn(id="panel.client_unlock", short="Unlock", order=60, title="Unlock…: the one
 fn(id="panel.client_pin", short="Client PIN", order=65, title="Client view with a PIN: Unlock… asks for four digits (kept while the app runs)",
    family="panel", panel="FRESING_PT_workspace", button="fresing.client_pin_set", guide="client-pin",
    pccheck=("app.client_pin",), since="0.2.585")   # task 0733 – no tour stop: the real-app test and the PC check run it
+fn(id="panel.addon_guard", short="Add-on warning", order=66, title="A code add-on on: a warning at start, and the Client view stays off",
+   family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="client-addons",
+   pccheck=("panel.addon_guard",), since="next")   # task 0783 – no tour stop: the real-app test and the PC check run it
 # task 0294: Essentials as the start, the task workspaces, favourites on top of the drop-down
 fn(id="panel.essentials", short="Essentials", order=70, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Essentials: where a new user starts – a first picture and a simple motion",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="essentials", tour=("workspace",),
