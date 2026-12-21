@@ -1,6 +1,6 @@
 # 0532e – Cable-lay L5: the "Lay line" window – name the stations in order, the cable follows
 
-**Who:** worker · **Status:** open – waits: 0532d merged · **Branch:** `task/0532e-lay-line-window` or the session's
+**Who:** worker · **Status:** open – can start (0532d merged, 0.2.588) · **Branch:** `task/0532e-lay-line-window` or the session's
 **Started by:** lead, 15 Dec 2026 (study 0532 route C; brought forward by the owner 14 Dec, 0665 choice 1 ★ (a); 0715 has merged) · **Model:** Opus · effort High
 (TASKS.md's old row said Medium; a new window with picks in the view is High)
 **Area (files you own):** new `core/lay_list.py`, `blender/lay_window.py`, `blender/ops_lay_window.py`, `blender/ui_lay_window.py`; one button in `blender/ui_paths.py`; one line each in
