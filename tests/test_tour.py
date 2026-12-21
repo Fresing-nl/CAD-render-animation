@@ -8,6 +8,7 @@ The whole automatic run (every stop rendered, the report) runs in the real Blend
 import os
 
 import pytest
+import steady
 
 from fresing_render.blender import tour
 from fresing_render.pccheck import core
@@ -187,7 +188,9 @@ SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine"
                "second_end": 8.0, "lay_film": 28.0}   # task 0772: 21 Dec 2026, web machine
 
 
-WHOLE_BUILD_S = 460.0      # task 0583c: 360; task 0771: + its four lesson sets; task 0772: + its two (~36 s)
+# Task 0772: 420 was below the sum of SET_SECONDS (473 s), so a piece passed only on a fast runner (101 s against 97 s
+# on GitHub). Now the sum plus ~18 %, and the clock is read on the yardstick (tests/steady.py).
+WHOLE_BUILD_S = 560.0
 
 
 def _piece(i):
@@ -214,7 +217,7 @@ def test_the_tour_builds_every_project(built, piece):
     # slower, not the runner's speed of the day; making the sets lighter is the tour lane's (open point in 0371).
     # Task 0583c: the build in pieces – each piece's share of the 360 s.
     # Task 0771: the four cable-lay lesson sets add ~57 s (their lessons build twice) – the whole build 420 s.
-    assert sum(out["seconds"].values()) < WHOLE_BUILD_S * _share(sets), out["seconds"]
+    assert steady.scaled(sum(out["seconds"].values()), steady.yard()) < WHOLE_BUILD_S * _share(sets), out["seconds"]
 
 
 @pytest.mark.parametrize("stop_id", [s.id for s in tour.STOPS])
