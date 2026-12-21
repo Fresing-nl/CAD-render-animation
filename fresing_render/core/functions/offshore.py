@@ -14,7 +14,7 @@ from . import fn
 # ----- 4 Motion: cables, drums; the sea -----
 fn(id="offshore.cables", order=1050, title="Cables and paths", family="offshore", panel="FRESING_PT_cables",
    button="fresing.cable_add", guide="cables", tour=("cables",), pccheck=("motion.paths",), lesson="winch:9", since="0.2.80",
-   changed="0.2.321",
+   changed="next",
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.draw_cable", order=1060, short="Draw a cable", title="Draw a cable route by clicking: drum, sheaves, end", family="offshore",
    panel="FRESING_PT_cables", button="fresing.cable_draw", guide="draw-cable", tour=("drawn_cable", "winch"), lesson="winch:4",
@@ -42,7 +42,7 @@ fn(id="surroundings.cut_camera", order=1078, short="Touch-down seen",
 
 fn(id="paths.cable_kinds", short="Cable kinds", order=1080, title="Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
    family="offshore", panel="FRESING_PT_cables", prop="cable_kind", text="Kind", guide="cable-kinds",
-   tour=("flex_kinds",), pccheck=("motion.flex_kinds",), lesson="drums:4", since="0.2.182", changed="0.2.288")
+   tour=("flex_kinds",), pccheck=("motion.flex_kinds",), lesson="drums:4", since="0.2.182", changed="next")
 fn(id="offshore.served_cable", order=1090, title="Served cable look: yarn and marker spirals", family="offshore",
    panel="FRESING_PT_cables", prop="look", guide="served-cable", tour=("served",),
    pccheck=("looks.served_cable",), lesson="drums:10", since="0.2.116")
@@ -65,7 +65,7 @@ fn(id="offshore.settle", order=1130, title="A let-go cable settles onto the seab
 fn(id="offshore.swivel", order=1140, title="A sheave on a swivel turns to its wire", family="offshore", panel="FRESING_PT_cables",
    prop="swivel", guide="swivel", tour=("swivel",), pccheck=("motion.swivel",), lesson="winch:10", since="0.2.103")
 fn(id="offshore.spool", order=1150, short="Drums", title="Drums and carousels", family="offshore", panel="FRESING_PT_spools",
-   button="fresing.spool_add", guide="drums", tour=("spool", "drums"), pccheck=("motion.spool", "app.lesson_drums"), lesson="drums:5", since="0.2.85", changed="0.2.597")
+   button="fresing.spool_add", guide="drums", tour=("spool", "drums"), pccheck=("motion.spool", "app.lesson_drums"), lesson="drums:5", since="0.2.85", changed="next")
 fn(id="offshore.vessel_motion", order=1160, title="Vessel motion at sea", family="offshore", panel="FRESING_PT_vessel_motion",
    prop="enabled", guide="vessel-motion", tour=("vessel", "vessel_type", "ship_at_sea"),
    pccheck=("scene.vessel_motion", "scene.vessel_on_type", "app.lesson_ship_at_sea"), lesson="ship_at_sea:3", since="0.2.65", changed="0.2.479")

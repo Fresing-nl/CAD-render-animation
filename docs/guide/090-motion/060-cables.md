@@ -64,7 +64,14 @@ cable near that sheave, and the free end's drop is not looked at.
 
 Above **Add cable** is **Speed from**. Leave it empty and the app makes a new joint "Cable <name>" for the cable.
 Pick a slide joint you already have there (for example the speed of a winch) and that joint becomes the speed of
-the new cable: no extra joint is made, and everything that follows it follows the cable.
+the new cable: no extra joint is made, and everything that follows it follows the cable. When that joint moves the
+part the cable is fixed on (a carriage, a handler that carries the cable's end), the cable pays out nothing: it is
+**carried**, and its own motion – also on a ship that sails (Vessel at work) – is counted once.
+
+**A cable carried by a moving part.** A cable clamped on a carriage, a handler or a quadrant that moves lies still on
+it, but it is dragged over the rollers and sheaves it passes on the deck: they turn at the speed the cable slides over
+them (Build & play writes their turn frame by frame). A roller that rides along with the carriage, under a cable that
+does not slide on it, stands still. **Stop** (Clear keys) puts the rollers back on the cable's speed.
 
 The app reads the middle line of the cable and its diameter, finds where the cable bends, the sheaves it goes
 round, the rollers it rests on (a pair of V rollers too) and the chutes it slides over. A stretch that is neither
@@ -74,7 +81,8 @@ exported with some noise, a cable part imported at **Draft** – is read again f
 (before 0.2.NEXT it was read some mm off, or refused); when even that does not read, the message says to import the
 part at **Normal**. It makes a joint
 "Cable <name>" whose value is the metres of cable paid out, and lets every roller and sheave follow it. A roller or
-sheave that already has a joint of your own keeps it. **Two cables over one sheave:** the sheave keeps one joint and
+sheave that already has a joint of your own keeps it. A wire wound on a drum or a sheave at one end only is read from
+that end, whichever end the CAD solid starts at: paying out moves it off the drum, and the sheaves turn that way. **Two cables over one sheave:** the sheave keeps one joint and
 turns with the cable added first; the second cable's row under **What it touches** says so ("It also carries cable …
 and turns with it"), and says in red when the two lie in one groove – give each cable its own groove or sheave.
 Removing the first cable hands the sheave to the second (it then turns with that one). **From CAD cable again** reads everything again, for when
@@ -191,7 +199,7 @@ at the cable's start: its arrow stands where the cable begins and reads "Cable �
 | **Machine cable** (PUR) | grey, orange, black, green | 6 … 28 mm, smallest bend 7.5 × Ø |
 | **Power cable** | black, grey | 10 … 60 mm, smallest bend 10 × Ø |
 | **Offshore power cable** | black with yellow stripes, or served yarn with yellow spirals (the looks below) | 100 … 300 mm, smallest bend 20 × Ø |
-| **Wire rope** | bright, galvanised | 6 … 64 mm (the series makers list under EN 12385-4); smallest bend 10 × Ø – a sheave at least 20 × the rope's Ø (ISO 4308-1, class M5) |
+| **Wire rope** | bright, galvanised | 6 … 64 mm (the series makers list under EN 12385-4); judged by **D/d** (the sheave's or drum's diameter at the rope's middle over the rope's Ø): a sheave at least D/d 20, its drum at least 18 (ISO 4308-1 / FEM 1.001, group M5; now ISO 16625) |
 
 A size sets the **Diameter** and the **Min. bend (MBR)** (in **More**); change one by hand and the size reads
 **Custom**. **Min. bend (MBR)** is one field for every cable, in the unit shown beside it. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
@@ -199,8 +207,8 @@ of the colour). **Own look** (every cable from before this version) keeps the lo
 
 <a id="cable-cad-rope"></a>
 **A wire rope read from CAD** keeps the diameter the CAD part has (when it lies within the table, 6 … 64 mm): its
-Size reads **As measured in the CAD file**, and the smallest bend follows the rope rule (10 × Ø: a sheave at least
-20 × the rope's Ø). The sheaves the CAD model itself wraps the rope round are its designer's choice: they are not
+Size reads **As measured in the CAD file**, and the smallest bend follows the rope rule (D/d 20 on a sheave, 18 on
+its drum; the panel shows "(D/d 20, drum 18)" beside **Min. bend** while nothing is typed there). The sheaves the CAD model itself wraps the rope round are its designer's choice: they are not
 judged by that rule, so a new rope kind brings no warning there. A smallest bend you type yourself, a drawn cable
 and sheaves the rope only reaches in the motion are checked, and the warning says which rope and sheave it checked:
 "bends tighter than its smallest bend (MBR 240 mm) at 'SHEAVE 2': 180 mm (Ø 24.0 mm rope, sheave D/d 15.0; the rule
@@ -259,7 +267,8 @@ beside it.
   wrong side.
 - **Only when the cable reaches it** (a sheave or a chute): for a wheel the cable does not touch yet – a pulley on a
   frame that tilts up into the cable later. Tick it and the cable runs straight past the wheel until the wheel meets
-  its line, then bends over it on the side it meets it; Build does not warn that the cable no longer touches it.
+  its line, then bends over it on the side it meets it – the side that faces the cable's straight run, whatever side
+  the row had (a pulley under the cable: over its top); Build does not warn that the cable no longer touches it.
   Untick it and the cable goes round the wheel from the start again. A wheel the cable already goes round in the
   model's own pose is refused, with why.
 - **Remove** takes the chosen part off the cable's list. It no longer turns with the cable.
