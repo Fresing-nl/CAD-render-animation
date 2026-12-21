@@ -702,6 +702,59 @@ def ratio_of(scene, item, c) -> float:
     return P.wheel_ratio(_ratio_radius(item, c), int(c.side), a, ja, bool(item.reverse))
 
 
+def _start_object(scene, item):
+    """The object the cable's start goes with: its spool's barrel, its first wheel's carrier or its end part."""
+    if item.a_kind == "SPOOL":
+        from . import spool as _spool
+        sp = _spool.of_cable(scene, item)
+        return sp.part if sp is not None else None
+    if item.a_kind == "WHEEL":
+        wheels = _wheels(item)
+        if wheels:
+            return wheels[0].carrier
+    return item.a_part
+
+
+def carried(scene, item) -> bool:
+    """Task 0768 (0757 gap 4): the cable's speed joint (the top of its chain) moves the cable's start – "Speed from"
+    the slide joint of the carriage the cable is clamped on. Its travel then carries the cable already (the drawn path
+    from the start moves along); counted as payout too it was counted twice (a cable into the sea ran out at twice
+    the speed and its layback fell to 0). Such a cable pays nothing out: its speed is the carriage's own motion. Either
+    end counts (a drawn cable with a free end is read from that end)."""
+    j = joints.find(scene, item.joint) if item.joint else None
+    top = joints.driver_of(scene, j) if j is not None else None
+    if top is None or top.motion is None:
+        return False
+    for ob in (_start_object(scene, item), _end_object(scene, item)):
+        if ob is not None and _alive(scene, ob) and top.motion.name in flex._movers(ob):
+            return True
+    return False
+
+
+def _end_object(scene, item):
+    """The part the cable's end is on (task 0768): its fixed point's part, or the last wheel's carrier; None at sea."""
+    if item.b_kind == "SEA":
+        return None
+    if item.b_kind == "WHEEL":
+        wheels = _wheels(item)
+        return wheels[-1].carrier if wheels else None
+    return item.b_part
+
+
+def pay_map(scene, item) -> tuple:
+    """(top joint, k, c, sign): metres paid out = sign x (k x top's value + c) – every reader of the payout asks this
+    (the sea end, the seabed, the look's stripes, the rollers at Build). (top, 0, 0, sign) for a cable its speed joint
+    carries (``carried``, task 0768): the joint's travel is not paid out again."""
+    j = joints.find(scene, item.joint) if item.joint else None
+    if j is None:
+        return None, 1.0, 0.0, 1.0
+    top, k, c = joints.chain_affine(scene, j)
+    sign = -1.0 if item.reverse else 1.0
+    if top is not None and carried(scene, item):
+        return top, 0.0, 0.0, sign
+    return top, k, c, sign
+
+
 def _own_ratio(scene, item, j):
     """Degrees per mm of the cable's joint that ``j`` turns by its own coupling; None when it does not follow the
     cable's joint (also not through other joints)."""
@@ -4020,8 +4073,7 @@ def _pay_driver(scene, item) -> None:
     part = item.part
     if not _alive(scene, part):
         return
-    j = joints.find(scene, item.joint) if item.joint else None
-    top, k, c = joints.chain_affine(scene, j) if j is not None else (None, 1.0, 0.0)
+    top, k, c, sign = pay_map(scene, item)        # (task 0768: a carried cable pays nothing out)
     path = f'["{cable_looks.PAY}"]'
     ad = part.animation_data
     fc = ad.drivers.find(path) if ad is not None else None
@@ -4030,7 +4082,6 @@ def _pay_driver(scene, item) -> None:
             part.driver_remove(path)
         part[cable_looks.PAY] = cable_looks.PAY_BIAS
         return
-    sign = -1.0 if item.reverse else 1.0
     expr = joints.expression(k * sign, c * sign + cable_looks.PAY_BIAS)
     if fc is not None and fc.driver.type == "SCRIPTED" and fc.driver.expression == expr and \
             len(fc.driver.variables) == 1 and fc.driver.variables[0].targets[0].id == top.motion:

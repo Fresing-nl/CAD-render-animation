@@ -131,12 +131,9 @@ def bottom_z(scene, item) -> float:
 
 
 def _pay_map(scene, item):
-    """(top joint, k, c, sign): metres paid out = sign x (k x top's value + c)."""
-    j = joints.find(scene, item.joint) if item.joint else None
-    if j is None:
-        return None, 1.0, 0.0, 1.0
-    top, k, c = joints.chain_affine(scene, j)
-    return top, k, c, (-1.0 if item.reverse else 1.0)
+    """(top joint, k, c, sign): metres paid out = sign x (k x top's value + c) – ``paths.pay_map`` (task 0768: nothing
+    from a speed joint that carries the cable's start)."""
+    return _paths().pay_map(scene, item)
 
 
 def payout(scene, item) -> float:
