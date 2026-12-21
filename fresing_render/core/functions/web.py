@@ -54,7 +54,7 @@ fn(id="web.multi_lift", order=2115, short="Web 3D lift", title="Web 3D page: a m
    pccheck=("web3d.multi_lift",), since="0.2.575", changed="0.2.610")      # task 0613a; bars 0613b
 fn(id="web.hoist_rope", order=2117, short="Page hoist rope", title="Web 3D page: a crane's hoist rope in its falls – it follows the sliders, the animation and the Film",
    family="web", panel="FRESING_PT_web3d", button="fresing.web3d_export", guide="web3d-hoist-rope", tour=("multi_lift_page",),
-   pccheck=("web3d.multi_lift",), since="next")      # task 0613c
+   pccheck=("web3d.multi_lift",), since="0.2.611")      # task 0613c
 fn(id="web.exploded_views", order=2120, short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
