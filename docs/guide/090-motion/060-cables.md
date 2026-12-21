@@ -184,6 +184,8 @@ at the cable's start: its arrow stands where the cable begins and reads "Cable �
 <a id="cable-kinds"></a>
 **Cable kinds** (Kind · Colour · Size, above the look)
 
+**Learn it:** [step by step](#learn-drums) in Fresing > Learn….
+
 | Kind | Colours | Sizes |
 | --- | --- | --- |
 | **Machine cable** (PUR) | grey, orange, black, green | 6 … 28 mm, smallest bend 7.5 × Ø |
@@ -219,6 +221,8 @@ into the group "Power cables", "Served cables" or "Wire ropes" for it.
 
 <a id="served-cable"></a>
 **Served cable (yarn)**
+
+**Learn it:** [step by step](#learn-drums) in Fresing > Learn….
 
 Large export and array cables have an outer layer of black polypropylene yarn wound almost straight round the
 cable, with two yellow marker lines painted on it. The lines run side by side as one spiral round the whole cable,
@@ -318,6 +322,8 @@ exact length: as the cable pays out, more lies on the seabed; the cable leaves t
 direction is the horn's, without a kink. Under **4 Motion > Cables and paths**, choose the cable and open the fold
 **Into the sea**.
 
+**Learn it:** [step by step](#learn-into-sea) in Fresing > Learn….
+
 <img class="panel" src="img/panel_cable_sea.png" alt="The fold Into the sea: touch-down by layback, water depth, cable on the seabed, vessel speed, the numbers of the curve and the things on the cable">
 
 1. In 5 Scene & Render > Background & surroundings, pick **Open sea** and set the **Water depth** (and the **Water level**, so the
@@ -365,6 +371,8 @@ its chute or horn, the cable's problem line warns: "is pulled off the side of 'S
 in reality it would ride on the chute's side or jump it. A change of the current, the ocean type or Waves from hangs
 the cables again; Calm, Rough and From the wind have no current: the cable hangs as before.
 
+**Learn it:** [step by step](#learn-into-sea) in Fresing > Learn….
+
 <a id="sea-bends"></a>
 **Sea state and bend radii.** The fold's first line names the sea with its wave height and period ("Sea: Rough –
 Hs 2.5–4 m, Tp 8 s"). Under the numbers a second box shows the cable's two bend radii and what they are checked
@@ -374,6 +382,8 @@ against:
 - **Smallest bend (MBR)**: the cable's minimum bend radius. Type it from the cable's data sheet in **Min. bend
   (m)**; at 0 the app takes 10 × the cable's diameter and says so ("= 10 × Ø, from the diameter", and "(default)"
   beside the field) – the same on deck.
+
+**Learn it:** [step by step](#learn-into-sea) in Fresing > Learn….
 
 A bend below the MBR turns its line red ("– under the MBR") and the cable warns at once, in the list and above the
 fold: **"bends tighter than its smallest bend at 'SHEAVE': 0.5 m – MBR 1.2 m"**. Use a bigger sheave or chute, or
@@ -416,6 +426,8 @@ all its frames, and with **Fit to the camera** for the scene's camera now. The b
 and length; a camera almost at the water's surface cannot look down through it, and the line under the tick says
 "The camera is too low to see the touch-down through the cut-away – raise it". Untick it and the box is placed as
 before.
+
+**Learn it:** [step by step](#learn-into-sea) in Fresing > Learn….
 
 <img class="wide" src="img/view_sea_cutaway.jpg" alt="The cable from the stern horn down to the seabed, seen from above the stern quarter through the cut-away">
 

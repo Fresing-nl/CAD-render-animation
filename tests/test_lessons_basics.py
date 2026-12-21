@@ -225,9 +225,10 @@ def test_the_learn_window_lists_basics_first_then_the_samples_then_the_workspace
     assert started[:len(path)] == path
     order = list(dict.fromkeys(started[len(path):]))
     assert order[:7] == BASICS
-    # 0535: Lay vessel (set order 225); 0766: Winch (255) and A short film (652)
-    assert order[7:13] == ["crane", "mill", "lay", "winch", "weather", "film"]
-    assert order[13:] == [f"ws_{k}" for k in WORKSPACE_KEYS]
+    # 0535: Lay vessel (set order 225); 0766: Winch (255) and A short film (652); 0771: sets 226 - 229
+    assert order[7:17] == ["crane", "mill", "lay", "drums", "tensioner", "into_sea", "ship_at_sea", "winch", "weather",
+                           "film"]
+    assert order[17:] == [f"ws_{k}" for k in WORKSPACE_KEYS]
     views = [v for op, v in rows if op == "fresing.learn_view"]
     assert views[:len(practice.LOOK)] == [sid for sid, _w in practice.LOOK]
     views = views[len(practice.LOOK):]

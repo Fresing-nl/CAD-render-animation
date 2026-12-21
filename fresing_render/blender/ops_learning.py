@@ -404,6 +404,10 @@ def draw_lessons(layout) -> None:
         row = col.row()
         row.active = False
         row.label(text=line)
+    if offshore_now():                                 # task 0771: the offshore workspace's hub points at its part
+        row = layout.row()
+        row.label(text="Offshore & cable laying: the practice path's part Cable lay is yours – six lessons below",
+                  icon="MOD_CURVE")
     draw_practice(layout, chosen)                      # task 0766: the path to take, in order
     # task 0304: Basics first (how the app works), then the sample projects' lessons, then one per workspace
     layout.separator()
@@ -449,6 +453,16 @@ def draw_lessons(layout) -> None:
             cell.operator("fresing.learn_view", text="View", icon="HIDE_OFF", depress=chosen == "VIEW").set = set_id
 
 
+def offshore_now() -> bool:
+    """Task 0771: the open project is in the Offshore & cable laying workspace (or one made from it)."""
+    try:
+        from . import workspaces
+        w = workspaces.current(bpy.context.scene)
+        return "offshore" in (w.key, w.based_on)
+    except Exception:  # noqa: BLE001 - no scene, a broken own workspace: no line
+        return False
+
+
 def draw_practice(layout, chosen: str = "") -> None:
     """Task 0766: the practice path – the lessons to do in order (Build it yourself), the minutes each took a new user,
     a tick when done; then the sample projects only to look at."""
@@ -464,6 +478,9 @@ def draw_practice(layout, chosen: str = "") -> None:
                  icon="SORTSIZE")
     box = layout.box()
     for n, (les, how, minutes, note) in enumerate(path, 1):
+        part = practice.part_starting(les.id)
+        if part:                                            # task 0771: "Cable lay" above its first lesson
+            box.label(text=part, icon="MOD_CURVE")
         row = box.row(align=True)
         split = row.split(factor=0.62, align=True)
         tick = practice.ticked(state, les.id)

@@ -61,7 +61,7 @@ fn(id="flex.chain_fill", order=1020, task_ws=('builder',), title="Cables drawn i
    prop="fill_cables", text="Cables inside", guide="chain-fill", tour=("chain_types",),
    pccheck=("motion.flex_kinds",), since="0.2.288")
 fn(id="machines.tracks", order=1030, task_ws=('builder',), title="Tracks and belts", family="machines", panel="FRESING_PT_tracks",
-   button="fresing.track_add", guide="tracks", tour=("tracks",), pccheck=("motion.tracks",), since="0.2.87",
+   button="fresing.track_add", guide="tracks", tour=("tracks", "tensioner"), pccheck=("motion.tracks", "app.lesson_tensioner"), lesson="tensioner:3", since="0.2.87",
    changed="0.2.338")
 fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
    panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),

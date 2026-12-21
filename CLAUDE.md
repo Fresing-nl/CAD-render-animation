@@ -986,6 +986,10 @@ fresing_render/            the Blender extension (Python package)
                            `core/demo_kits.py` checks / unpacks / lists kit zips (kit.json), the app is `fresing_app` inside
                            a kit; Help > Make demo project…'s list + Add a demo kit… / Remove in ops_demo.py; `PUBLIC`
                            (the app's own demo in the list); test kit tests/data/demo_kit_test (zip in fresing_render/data)
+                           task 0769: a kit's stage `demo.queue_films` puts its film in the project's queue; the build
+                           hands every waiting job to this PC's render queue (`queue.films_of` -> `scene["fr_queue_films"]`,
+                           `queue.hand_in` after Make and at open; `queue_store.hand_in`: once per job id, made again = the
+                           old waiting film gives way)
     demo.py                demo project "Vessel in a wind park" (task 0077; task 0247: the ship alone – the cable-lay
                            equipment is a private demo kit): Help > Make demo project; a background Blender runs the
                            model maker, imports, makes the ship's 13 joints, the crane's hoist wire on its drum (the hook

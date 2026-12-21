@@ -1,4 +1,5 @@
-"""The test kit's stages: import the box, a slide joint and a step, a saved camera, then Build (the app's own)."""
+"""The test kit's stages: import the box, a slide joint and a step, a saved camera, then Build (the app's own), then
+its film in the render queue (task 0769: handed to the PC's queue once)."""
 
 import os
 
@@ -35,3 +36,4 @@ def box(d: Demo):
 
 
 stage("finish", "Animation")(demo.finish)
+stage("films", "Its film in the render queue")(demo.queue_films)

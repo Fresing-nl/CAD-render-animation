@@ -182,7 +182,11 @@ SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine"
                "mesh": 2.4, "import": 2.1, "painted": 2.7, "leave_out": 3.0, "lifting": 8.8, "crane_setup": 5.3,
                "lifting_make": 9.1, "place": 2.0, "copy": 2.0, "from_project": 3.7, "paste_across": 3.5,
                "basics": 0.7, "crane": 2.8, "sits_on": 1.0, "multi_lift": 7.0,
-               "winch": 3.6, "film": 1.4}       # task 0766: measured 17 Dec 2026, web machine
+               "winch": 3.6, "film": 1.4,       # task 0766: measured 17 Dec 2026, web machine
+               "drums": 4.6, "tensioner": 7.5, "into_sea": 22.9, "ship_at_sea": 21.8}   # task 0771: 21 Dec 2026
+
+
+WHOLE_BUILD_S = 420.0      # task 0583c: 360; task 0771: + its four lesson sets (sum of SET_SECONDS ~381 s)
 
 
 def _piece(i):
@@ -208,7 +212,8 @@ def test_the_tour_builds_every_project(built, piece):
     # on the 4-core web machine and 206 s / 277 s on GitHub (28 Nov 2026). The box catches a set that gets much
     # slower, not the runner's speed of the day; making the sets lighter is the tour lane's (open point in 0371).
     # Task 0583c: the build in pieces – each piece's share of the 360 s.
-    assert sum(out["seconds"].values()) < 360 * _share(sets), out["seconds"]
+    # Task 0771: the four cable-lay lesson sets add ~57 s (their lessons build twice) – the whole build 420 s.
+    assert sum(out["seconds"].values()) < WHOLE_BUILD_S * _share(sets), out["seconds"]
 
 
 @pytest.mark.parametrize("stop_id", [s.id for s in tour.STOPS])

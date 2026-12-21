@@ -1180,9 +1180,13 @@
 "inventor-export",
 "layout",
 "learn-basics",
+"learn-drums",
 "learn-film",
+"learn-into-sea",
 "learn-lay",
 "learn-samples",
+"learn-ship-at-sea",
+"learn-tensioner",
 "learn-winch",
 "learn-workspaces",
 "lifting",
@@ -2521,7 +2525,7 @@
 "place.use_setup_on"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.601",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -3949,12 +3953,14 @@
 "prop": "",
 "guide": "tracks",
 "tour": [
-"tracks"
+"tracks",
+"tensioner"
 ],
 "pccheck": [
-"motion.tracks"
+"motion.tracks",
+"app.lesson_tensioner"
 ],
-"lesson": "",
+"lesson": "tensioner:3",
 "since": "0.2.87",
 "changed": "0.2.338",
 "workspaces": [],
@@ -4035,7 +4041,7 @@
 ],
 "lesson": "winch:4",
 "since": "0.2.180",
-"changed": "0.2.596",
+"changed": "0.2.600",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4093,7 +4099,7 @@
 ],
 "lesson": "lay:5",
 "since": "0.2.477",
-"changed": "",
+"changed": "0.2.600",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4147,7 +4153,7 @@
 "pccheck": [
 "motion.sea_cable"
 ],
-"lesson": "",
+"lesson": "into_sea:6",
 "since": "0.2.588",
 "changed": "",
 "workspaces": [
@@ -4174,7 +4180,7 @@
 "pccheck": [
 "motion.flex_kinds"
 ],
-"lesson": "",
+"lesson": "drums:4",
 "since": "0.2.182",
 "changed": "0.2.288",
 "workspaces": [],
@@ -4198,7 +4204,7 @@
 "pccheck": [
 "looks.served_cable"
 ],
-"lesson": "",
+"lesson": "drums:10",
 "since": "0.2.116",
 "changed": "",
 "workspaces": [],
@@ -4218,10 +4224,12 @@
 "guide": "into-the-sea",
 "tour": [
 "sea_cable",
-"lay_touchdown"
+"lay_touchdown",
+"into_sea"
 ],
 "pccheck": [
-"motion.sea_cable"
+"motion.sea_cable",
+"app.lesson_into_sea"
 ],
 "lesson": "ws_offshore:2",
 "since": "0.2.91",
@@ -4247,7 +4255,7 @@
 "pccheck": [
 "motion.sea_bends"
 ],
-"lesson": "",
+"lesson": "into_sea:5",
 "since": "0.2.381",
 "changed": "0.2.554",
 "workspaces": [],
@@ -4271,7 +4279,7 @@
 "pccheck": [
 "motion.sea_cable_current"
 ],
-"lesson": "",
+"lesson": "into_sea:3",
 "since": "0.2.479",
 "changed": "",
 "workspaces": [],
@@ -4362,12 +4370,14 @@
 "prop": "",
 "guide": "drums",
 "tour": [
-"spool"
+"spool",
+"drums"
 ],
 "pccheck": [
-"motion.spool"
+"motion.spool",
+"app.lesson_drums"
 ],
-"lesson": "",
+"lesson": "drums:5",
 "since": "0.2.85",
 "changed": "0.2.597",
 "workspaces": [],
@@ -4387,13 +4397,15 @@
 "guide": "vessel-motion",
 "tour": [
 "vessel",
-"vessel_type"
+"vessel_type",
+"ship_at_sea"
 ],
 "pccheck": [
 "scene.vessel_motion",
-"scene.vessel_on_type"
+"scene.vessel_on_type",
+"app.lesson_ship_at_sea"
 ],
-"lesson": "",
+"lesson": "ship_at_sea:3",
 "since": "0.2.65",
 "changed": "0.2.479",
 "workspaces": [],
@@ -4417,7 +4429,7 @@
 "pccheck": [
 "scene.vessel_work"
 ],
-"lesson": "",
+"lesson": "ship_at_sea:4",
 "since": "0.2.127",
 "changed": "",
 "workspaces": [],
@@ -5833,7 +5845,7 @@
 "scene.ocean_types",
 "scene.sea_horizon"
 ],
-"lesson": "",
+"lesson": "ship_at_sea:2",
 "since": "0.2.360",
 "changed": "0.2.551",
 "workspaces": [
@@ -9219,6 +9231,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "help.demo_kit_films",
+"title": "Demo kits: the kit's films wait in this PC's render queue after Make",
+"family": "help",
+"panel": "TOPBAR_MT_help",
+"fold": "",
+"button": "fresing.demo_project",
+"text": "",
+"prop": "",
+"guide": "kit-films",
+"tour": [],
+"pccheck": [
+"demo.kit"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Kit films queued"
 },
 {
 "id": "help.start_here",

@@ -86,7 +86,7 @@ app's own demo needs no kit; a kit adds a demo of its own to the list.
 3. Pick the kit in the list and click **Make it**: its demo is made in the background like the app's own (the bottom
    line shows how far, **Help > Cancel demo project** stops it). It goes to
    **Documents\Fresing Render\Demo\Kits\<kit>\<version>**, next to the app's own demo. **Help > Open <kit name>**
-   opens it.
+   opens it. A kit with films puts them in the render queue once ([A demo kit's films](#kit-films)).
 4. **Remove** (next to Add a demo kit…, with the kit picked) takes the kit off the list; a demo already made from it
    stays.
 

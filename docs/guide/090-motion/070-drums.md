@@ -8,6 +8,8 @@ rope comes off wrap by wrap and layer by layer in the groove. On a carousel the 
 while the carousel turns, and the loading arm swings along with the turn being paid out. The one cable speed of
 **Cables and paths** drives it all.
 
+**Learn it:** [step by step](#learn-drums) in Fresing > Learn….
+
 <img class="panel" src="img/panel_spools.png" alt="Drums and carousels: a drum and a carousel in the list, the drum chosen: how much is on it, the grooves, the level wind that follows the layer, the fold More open">
 
 <img class="wide" src="img/view_spools.jpg" alt="The test model: left the drum with the wire rope coming off its third layer over the level wind's sheave, right the carousel with its top layer partly paid out under the arm's guide sheave">

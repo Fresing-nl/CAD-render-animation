@@ -3,6 +3,8 @@
 
 <img class="panel" src="img/panel_5_vessel_work.png" alt="Vessel at work">
 
+**Learn it:** [The ship at sea](#learn-ship-at-sea) sails ahead with a wake.
+
 What the vessel does shows in the water: sailing ahead it leaves a white wake behind the stern and its waves fan out
 behind the bow, holding its place on its thrusters it throws white, boiling jets out beside the hull – and the
 propellers turn with it. It works on the **Open sea** and the **Vessel deck**, with **Foam** ticked (Background &

@@ -632,9 +632,63 @@ def on_load(scene) -> None:
     _IDENT["uid"] = ""                                            # task 0551a: a new unsaved project, a new key
     note_loaded()
     _IDENT["last"] = project_ident()
+    films = films_in_project(scene)                               # task 0769: a demo kit's films, once
+    if films and bpy.data.filepath:
+        n = hand_in(films, scene)
+        if n:
+            scene.fresing.last_message = qs.films_in_words(n)
     pull(scene, force=True)
     if current(scene)[1]:
         sync(scene)
+
+
+FILMS = "fr_queue_films"          # task 0769: on a demo kit's project – its films for the PC's queue (JSON rows)
+
+
+def films_of(scene, project: str, kit: str) -> list[dict]:
+    """A demo kit's build (a background Blender, its own list): the waiting jobs its stages added, as the PC queue keeps
+    them – rendering ``project`` (the file the build saves), ``handed`` = the kit."""
+    out = []
+    for job in scene.fresing.queue:
+        if job.status != "WAITING":
+            continue
+        job.project = project
+        d = _job_dict(scene, job)
+        d.update(name=qs.project_name(project, _model_stem(scene)), blend="", session="", handed=kit or "demo",
+                 status="WAITING", progress=0.0, message="Waiting", output="")
+        out.append(d)
+    return out
+
+
+def hand_in(rows, scene=None) -> int:
+    """A demo kit's films into this PC's queue, once (``qs.hand_in``). With ``scene`` (the kit's project just opened)
+    they render this file, into its own folders – wherever it was moved to. Returns how many came in."""
+    if not pc_mode() or not rows:
+        return 0
+    rows = [dict(r) for r in rows if isinstance(r, dict) and r.get("id")]
+    if scene is not None:
+        from . import locations
+        ident = project_ident()
+        for r in rows:
+            r.update(project=ident, name=qs.project_name(ident, _model_stem(scene)), out_dir=_out_dir(scene),
+                     finished_dir=render.finished_dir(scene), also_dir=locations.also_dir(scene))
+    try:
+        n = qs.edit(store_path(), lambda d: qs.hand_in(d, rows))
+    except qs.Busy:
+        return 0                                     # (the next open hands them in)
+    _PULLED["stamp"] = None
+    return int(n or 0)
+
+
+def films_in_project(scene) -> list[dict]:
+    raw = scene.get(FILMS) if scene is not None else None
+    if not raw:
+        return []
+    try:
+        rows = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    return rows if isinstance(rows, list) else []
 
 
 def snapshot(scene=None) -> str:

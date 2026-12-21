@@ -73,6 +73,9 @@ fn(id="help.demo", order=2700, common=True, task_ws=('essentials', 'sales', 'qui
 fn(id="help.demo_kits", order=2710, title="Demo kits: add a demo project from a zip, make it, remove it", family="help",
    panel="TOPBAR_MT_help", button="fresing.demo_kit_add", guide="demo-kits", pccheck=("demo.kit",), since="0.2.178",
    workspaces=_WORK + ("lifting",))          # not in the Client view: a kit is code that runs in the app
+fn(id="help.demo_kit_films", order=2715, short="Kit films queued", title="Demo kits: the kit's films wait in this PC's render queue after Make",
+   family="help", panel="TOPBAR_MT_help", button="fresing.demo_project", guide="kit-films", pccheck=("demo.kit",),
+   since="0.2.602", workspaces=_WORK + ("lifting",))     # task 0769: the films a kit's last stage put in the queue
 fn(id="help.start_here", short="Start here", order=2720, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Fresing menu: Learning hub, What's new, guide, checks in one place", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.tour_take", guide="start-here", tour=("start_here",),
    pccheck=("app.start_here",), since="0.2.155", changed="0.2.197")
