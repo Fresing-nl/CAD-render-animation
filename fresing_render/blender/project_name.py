@@ -767,19 +767,21 @@ def save_then(action: str, filepath: str = "", op=None) -> set:
 
 @persistent
 def after_save(_dummy=None, *_args):
-    """The save browser's file was written: do what was asked (from a timer: not inside the save)."""
-    if not _PENDING["action"] or not bpy.data.filepath:
+    """The save browser's file was written: do what was asked – from a timer, never inside the save: opening another
+    project there frees the one Blender is still saving (task 0791: a crash at the next open, now and then). A
+    background Blender runs no timers: a test calls ``go_on_pending`` once the save is over."""
+    if not _PENDING["action"] or not bpy.data.filepath or bpy.app.background:
         return
+    if not bpy.app.timers.is_registered(go_on_pending):
+        bpy.app.timers.register(go_on_pending, first_interval=0.2)
+
+
+def go_on_pending() -> None:
+    """What was asked before the save browser opened, now that its file is written."""
     action, filepath = _PENDING["action"], _PENDING["filepath"]
     _PENDING.update(action="", filepath="")
-
-    def later():
+    if action:
         go_on(action, filepath)
-        return None
-    if bpy.app.background:
-        later()
-    else:
-        bpy.app.timers.register(later, first_interval=0.2)
 
 
 class FRESING_OT_close_go(bpy.types.Operator):
