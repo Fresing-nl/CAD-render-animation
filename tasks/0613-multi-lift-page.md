@@ -152,3 +152,45 @@ beam 6.8 s with 23 page joints – hence the rule above.
 **Runs:** 4. Full run 1 red: two of my faults (a temp folder name read as a saved `fr_` field; one search-word line over the limit of 100) + the known 5 ms Lead motions drop-down clock check. Full run 2 green (108.7 min – GitHub short of runners). After the claim (0.2.575) the land step's merge stopped on `tests/data/tour_dump_0585d3.json` (written again) → full run 3 red: two browser skips in one piece (my two tests skipped with "no browser" instead of the reason the summary expects – fixed). Full run 4: one real-app piece (settings, lessonlay, units, importagain – all 31/31 passed) cancelled at its 15-min time-out on a slow runner; that job re-run alone → green. Main fast-forwarded to 873b87b8. **Open:** the share bars on the page (0613b), the rope (0613c), the clip (0613d). The beam's load
 box and sheaves are plain meshes; a gear-window set's gear (0735) not tried. Mechanisms / cylinders still follow inside
 their leader's clip (≤ 0.1 mm here, not proved in general).
+
+## Report – 0613b (21 Dec 2026, Claude Code on the web, 4 cores; nothing measured on the owner's PC)
+
+**What changed:** `web/fr_player.js`: under a lift's master slider one line per crane – name · bar · "6.0 t · 50 %" ·
+"use 49 %" · "0.3°" –, rows by the rule of `core.web3d_lead.lift_at`; amber / red from the lift's table, with ⓘ / ⚠
+beside the name; numbers in the page's units, following the Measure panel's unit button; `page.liftState(i)`. Also: the
+guide paragraph + picture, one sentence of the tour stop `multi_lift_page`, `changed` on `web.multi_lift`,
+`tests/test_web3d_lift_bars.py` (4). No new PC-check line (`web3d.multi_lift` checks the page's share data).
+
+**Checked:** the real export of 0610's beam in Chromium: rows = `lift_at` at 0 / 1.75 / 50 / 100 %; wide and 390 px
+pictures looked at; no sideways scroll at 390 x 740 and 740 x 390. The page is dark-panelled in every theme, so there is
+one look. **Found, not changed:** on a phone held sideways the first-visit hint sits under the Motions panel, with or
+without bars.
+
+**Runs:** 3 (full 11.3 min, catch-up 9.5 min, docs run on `main` with the release). **Released:** 0.2.610.
+**Model:** brief Sonnet · Medium – fits.
+
+## Report – 0613c (21 Dec 2026, Claude Code on the web, 4 cores; nothing measured on the owner's PC)
+
+**What changed**
+- New `blender/web3d_rope.py` + `core/web3d_rope.py`: "FR rope <crane>"'s line is split by its vertex groups (drum /
+  head / block) and each point stored in the coordinates of a page node that rides on the same joint -> `ST.ropes`
+  (radius, sides, colour, nodes, points). Any crane with a reeved rope, single or in a multi-crane lift.
+- `web/fr_page.js`: `setupRopes` / `updateRope` draw the tube again after every pose (sliders, animation, Film), only
+  when a node moved; `drawTube` taken out of `setupTubes` (hoses and cables draw through it as before).
+- `blender/web3d.py`: a small hook; the result line says when a rope could not go along.
+- PC-check line `web3d.multi_lift` and tour stop `multi_lift_page` now check the two ropes; function `web.hoist_rope`;
+  guide section "web3d-hoist-rope" and a search question.
+
+**Tested and measured** (`tests/test_web3d_rope.py`, 12 tests)
+- Within 1 mm of Blender's evaluated rope at 10 / 30 / 50 / 75 / 100 % of the slider for both cranes, at two slider
+  positions of a single crane and at three Film frames – in the Python twin and in a real browser (Chromium).
+- 2,972 and 3,302 bytes for the two cranes (limit 5 KB). The two-crane page: 1.84 MB, export 5–7 s.
+
+**Open points**
+- The rope wound **on** the drum keeps the thickness it had at the export; only the falls and the run to the drum move.
+- A rope is left out when the crane's superstructure or sheaves are hidden (the export's result says so).
+- Exploded views of a crane with its rope were not tried. The rope is drawn by our page only: other viewers of the
+  `.glb` do not show it.
+- For the lead: 0735 waited for this – the rope is on the page now.
+
+**Model / effort:** Opus · Medium was right. **GitHub runs:** 2 full runs, both green (11.5 and 11.2 min): the `[full run]`, and the landing, which ran full because 0613b had edited the same tour text (a conflict settled by hand). Landed by the claim path: the task was already queued when 0584e switched to the merge train.

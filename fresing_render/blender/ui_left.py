@@ -439,6 +439,13 @@ def messages(context) -> list:
             out.append(("ERROR", note))
     except Exception:  # noqa: BLE001
         pass
+    try:                                        # task 0783: an add-on that lets other programs in
+        from . import addon_guard
+        warn = addon_guard.line()
+        if warn:
+            out.append(("ERROR", warn))
+    except Exception:  # noqa: BLE001
+        pass
     s = getattr(context.scene, "fresing", None)
     msg = getattr(s, "last_message", "") if s is not None else ""
     if msg and _LOADED.get(context.scene.name) == msg:

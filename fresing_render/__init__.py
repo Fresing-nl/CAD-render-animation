@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.607"
+__version__ = "0.2.613"
 
 _modules = []
 
@@ -124,6 +124,8 @@ def register():
     from .blender import lesson
     lesson.register()                        # task 0230: the lessons (nothing runs until one is started)
     lock.register()                          # task 0062: the Client view's lock (keys, new objects)
+    from .blender import addon_guard
+    addon_guard.register()                   # task 0783: the line when a code add-on is on
     ui_left.register()                       # task 0423: a message saved with the file is not shown as current
     workspaces.register()                    # the project's workspace after a load; the open sections at a save
     ui_top.register_header()                 # "Make" in the 3D view's header
@@ -517,6 +519,8 @@ def unregister():
     from .blender import lock, panels, ui_left, ui_top, workspaces
     ui_top.unregister_header()
     workspaces.unregister()
+    from .blender import addon_guard
+    addon_guard.unregister()
     ui_left.unregister()
     lock.unregister()
     from .blender import lesson
