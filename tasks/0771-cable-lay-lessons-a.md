@@ -1,6 +1,6 @@
 # 0771 – Cable-lay lessons, part A: drums, tensioners, the cable into the sea, the ship at sea
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0771-cable-lay-lessons-a`
+**Who:** worker · **Status:** running · **Branch:** `claude/affectionate-fermi-khh43c` (the web session's branch)
 **Started by:** lead, 21 Dec 2026 (owner 11:15: "Show me and Build it yourself for the different tasks that have something to
 do with cable laying in the learning hub") · **Model:** Opus · effort Medium
 **Area:** new `blender/lessons/drums.py`, `tensioner.py`, `sea_cable.py`, `ship_at_sea.py`, their tour sets
