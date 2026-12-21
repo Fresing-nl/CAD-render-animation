@@ -1,6 +1,6 @@
 # 0789 – Study: a render server – send renders from the work PC, also from another place
 
-**Who:** worker · **Model:** Opus · effort High (jobs and projects leave the PC) · **Status:** open – can start, beside 0788
+**Who:** worker · **Model:** Opus · effort High (jobs and projects leave the PC) · **Status:** running (claude/friendly-euler-1lknrc), beside 0788
 **Area:** findings only: `tasks/0789-*.md`, `tasks/0789/`; prototype on its own branch only. No app code on `main`, no workflow changed, nothing bought.
 
 **This repository is public:** nothing in it about the owner's home, network or customers. Pushes to `main` touch only this task's files and its row, each `[skip ci]`.
