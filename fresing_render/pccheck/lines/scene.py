@@ -2392,6 +2392,53 @@ def maker_plants_brush(ctx):
             f"bushes; Map dots {sum(dots.values())}")
 
 
+@line("scene.water", "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them", "next",
+      what="Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and "
+           "a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge "
+           "on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge "
+           "water in dug banks and a river that follows the ground, nothing pink, black or floating", order=2589.5)
+def maker_water_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_terrain as M, maker_water as MW, ops_maker_water as OW, render
+    scene = ctx.fresh(CRANE_A)
+    t = M.make(scene, 60.0, 60.0, 0.5)
+    M.take_the_floor(scene)                              # as the Make terrain button does
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    t0 = _time.perf_counter()
+    pond = OW.draw_pond(scene, ((cx - 20, cy - 22), (cx - 6, cy - 23), (cx - 4, cy - 14), (cx - 14, cy - 10),
+                                (cx - 22, cy - 15)))
+    river = OW.draw_river(scene, ((cx - 27.0, cy + 18.0), (cx, cy + 15.0), (cx + 27.0, cy + 18.0)), width=5.0,
+                          depth=0.8)
+    ctx.metric("water.draw", _time.perf_counter() - t0, "s")
+    obs = MW.objects(scene)
+    _check(set(obs) == {pond, river}, f"the water objects are {sorted(obs)}, not the pond and the river")
+    _check(all(len(ob.data.polygons) and len(ob.data.materials) for ob in obs.values()), "a water body is not drawn")
+    _check(MW.check_test(scene)[-1] > 0, "the ground beside the water has no wet band")
+    level = float(M.current(scene).stamp(pond).level)
+    OW.set_level(scene, pond, level - 0.1)
+    _check(abs(float(M.current(scene).stamp(pond).level) - (level - 0.1)) < 1e-3, "the pond's level did not change")
+    want = MW.check_test(scene)
+    blend = os.path.join(ctx.work, "maker_water.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(MW.check_test(scene) == want, "the water differs after saving and opening the project")
+    pts = np.array([(cx - 26.0, cy - 26.0, 0.0), (cx + 26.0, cy + 22.0, 0.0), (cx - 26.0, cy + 22.0, 3.0),
+                    (cx + 26.0, cy - 26.0, 3.0)])
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check water", points=pts)
+    _small_output(scene.fresing)
+    scene.fresing.use_gpu = False
+    pic_path = os.path.join(ctx.work, "maker_water.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "maker_water", "A pond and a river on the ground (processor, draft)", model_check=False)
+    return f"{pond} and {river} drawn and back after reopening; render {info['seconds']} s"
+
+
 @line("scene.roads", "Roads on the ground: a street, a side street joined to it, a country road", "0.2.570",
       what="The roads of the Surroundings maker's Outdoor ground (task 0629b): on the test crane's terrain a street with "
            "kerbs and pavements, a side street joined to it at a slant and a country road with edge lines, each drawn "

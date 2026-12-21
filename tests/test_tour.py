@@ -183,7 +183,8 @@ SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine"
                "lifting_make": 9.1, "place": 2.0, "copy": 2.0, "from_project": 3.7, "paste_across": 3.5,
                "basics": 0.7, "crane": 2.8, "sits_on": 1.0, "multi_lift": 7.0,
                "winch": 3.6, "film": 1.4,       # task 0766: measured 17 Dec 2026, web machine
-               "drums": 4.6, "tensioner": 7.5, "into_sea": 22.9, "ship_at_sea": 21.8}   # task 0771: 21 Dec 2026
+               "drums": 4.6, "tensioner": 7.5, "into_sea": 22.9, "ship_at_sea": 21.8,   # task 0771: 21 Dec 2026
+               "water": 4.0}                                        # task 0631d
 
 
 WHOLE_BUILD_S = 420.0      # task 0583c: 360; task 0771: + its four lesson sets (sum of SET_SECONDS ~381 s)

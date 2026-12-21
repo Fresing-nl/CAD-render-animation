@@ -4030,7 +4030,7 @@
   {
    "id": "app.lesson_drums",
    "title": "Lesson Drums and carousels in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4046,7 +4046,7 @@
   {
    "id": "app.lesson_tensioner",
    "title": "Lesson Tensioners in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4078,7 +4078,7 @@
   {
    "id": "app.lesson_into_sea",
    "title": "Lesson Cable into the sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4094,7 +4094,7 @@
   {
    "id": "app.lesson_ship_at_sea",
    "title": "Lesson The ship at sea in Build it yourself",
-   "since": "next",
+   "since": "0.2.603",
    "modes": [
     "full"
    ],
@@ -4912,6 +4912,22 @@
    "limit": 0.0,
    "fn": "maker_plants_brush",
    "code": "37a54118a31d8032"
+  },
+  {
+   "id": "scene.water",
+   "title": "Surroundings maker: a pond and a river on the ground, drawn as the Water step draws them",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 7 Water on a small (60 m) terrain: a pond drawn from its outline and a river drawn along three points (the functions the clicks call), both drawn with their water and a wet edge on the ground, the pond's level changed, saved and opened again; rendered small (processor, draft): judge water in dug banks and a river that follows the ground, nothing pink, black or floating",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_water_line",
+   "code": "94c290b7d834c7c9"
   },
   {
    "id": "app.switch",
@@ -6428,6 +6444,7 @@
   "maker_plants_brush",
   "maker_terrain",
   "maker_terrain_photo",
+  "maker_water_line",
   "maker_without_model",
   "maker_workshop",
   "milling_air",
@@ -6899,7 +6916,8 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin"
+   "app.client_pin",
+   "scene.water"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7378,7 +7396,8 @@
     "scene.screens_pause",
     "scene.screens_shape",
     "scene.screens_ready",
-    "app.client_pin"
+    "app.client_pin",
+    "scene.water"
    ],
    "heavy": [
     "heavy.scene",
@@ -7455,6 +7474,8 @@
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
     "tour.roads",
+    "tour.water_bodies",
+    "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7953,7 +7974,8 @@
    "scene.screens_pause",
    "scene.screens_shape",
    "scene.screens_ready",
-   "app.client_pin"
+   "app.client_pin",
+   "scene.water"
   ]
  }
 }

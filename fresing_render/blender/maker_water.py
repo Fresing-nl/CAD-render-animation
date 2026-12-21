@@ -623,6 +623,24 @@ def check_test(scene) -> tuple:
     return rows + (wet_tiles,)
 
 
+def check_text(scene) -> str:
+    """The test site's water in plain words; raises when a body, its object or the wet edge is missing (the tour's stops
+    and the PC check's scene.water)."""
+    w = water(scene)
+    obs = objects(scene)
+    kinds = sorted(b.kind for b in w.bodies) if w is not None else []
+    if kinds != ["lake", "pond", "river"]:
+        raise RuntimeError(f"the test water should be a lake, a pond and a river, found: {', '.join(kinds) or 'none'}")
+    for b in w.bodies:
+        ob = obs.get(b.id)
+        if ob is None or not len(ob.data.polygons) or not len(ob.data.materials):
+            raise RuntimeError(f"{b.id} is not drawn")
+    wet = check_test(scene)[-1]
+    if not wet:
+        raise RuntimeError("no wet band on the ground beside the water")
+    return f"a lake, a pond and a river drawn, a wet edge on {wet} ground tiles"
+
+
 # ---------------------------------------------------------------------------------------------------- saving
 
 @persistent
