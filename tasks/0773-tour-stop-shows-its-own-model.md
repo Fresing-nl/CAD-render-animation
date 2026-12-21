@@ -1,6 +1,6 @@
 # 0773 – A test tour stop shows only the model it is about
 
-**Who:** worker · **Status:** running · **Branch:** `claude/confident-ritchie-sqm1ri`
+**Who:** worker · **Status:** done (0.2.604) · **Branch:** `claude/confident-ritchie-sqm1ri`
 **Started by:** lead, 21 Dec 2026 (owner 11:18, screenshot of stop 77 "A drawn cable route": the gantry with its hoses
 and chain, the A-frame with the wire and the third model all show, "when only 1 should be") · **Model:** Opus · effort Medium
 **Area:** `blender/tour.py` (`Stop`, `stop(...)`, `apply` – Go, Next, Back, the automatic run), the stops of the sets that
@@ -33,11 +33,11 @@ and its chain as well.
 
 ## Done when
 
-- [ ] stop 77 "A drawn cable route" shows only the A-frame with its wire; its neighbours only theirs – a picture of
+- [x] stop 77 "A drawn cable route" shows only the A-frame with its wire; its neighbours only theirs – a picture of
       three stops before / after (`tasks/0773/`)
-- [ ] every stop's check still passes; the automatic tour's pictures show one model where the stop is about one
-- [ ] `test_tour.py` checks that a stop's other models are hidden at Go and back after it; `changes/0773.md`
-- [ ] merged after a green run; report below (which stops changed, any that keep several models and why)
+- [x] every stop's check still passes; the automatic tour's pictures show one model where the stop is about one
+- [x] `test_tour.py` checks that a stop's other models are hidden at Go and back after it; `changes/0773.md`
+- [x] merged after a green run; report below (which stops changed, any that keep several models and why)
 
 ---
 
@@ -80,6 +80,16 @@ stops again after the drawn-item fix (10 passed); `test_tour_split`, `test_pcche
 lower) – reworded. Picture `tasks/0773/stops_75_77_before_after.png`: stops 75–77 through their close cameras, plain
 solid render (hall walls left out of the picture only), before = what main showed, after = this task – 77 shows only
 the A-frame with its wire.
+
+**Runs:** 3 full runs. First `[full run]` red in 4 pieces: mine – the two new keys `fr_tour_hide`, `fr_tour_model` not
+in `tests/data/compat/fields.json` (both marked derived); the tour build's time box on a slow runner; two toolbox pieces
+that failed on `main`'s own code too (their 18 Nov jobs fell to the 30-day clean-up – fixed by task 0769 A, merged in).
+Second `[full run]` after merging `main`: only the build time box red again (94.8 s vs 94.7 s, runner 9.6 min for a
+5.4-min piece); "re-run failed jobs" green. Then claim 0.2.604, `--land` (the tour dump conflicted with 0771's new sets:
+rewritten with `--write`; 0771's four new sets hold one model each – their stops pass the new check) and its run.
+Note: `--land` stamped `changed=` on all 17 sets whose files got the `models=` line, so What's new marks them changed
+although only flex_drawn's stops look different. The tour build time box was red twice on slow runners – it may be
+near its edge (tour lane).
 
 **Open:** the owner's own F12 render of a stop still shows the hidden models (only the automatic run leaves them out);
 Blender's autosave does not call the save handlers, so an autosave file may hold a stop's hidden models (shown again by
