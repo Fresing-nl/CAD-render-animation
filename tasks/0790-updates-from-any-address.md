@@ -1,6 +1,6 @@
 # 0790 – Updates from any address: a folder, our own server or GitHub
 
-**Who:** worker · **Model:** Opus · effort High (installer, update, release tooling) · **Status:** open – can start · **Branch:** `task/0790-updates-from-any-address`
+**Who:** worker · **Model:** Opus · effort High (installer, update, release tooling) · **Status:** running · **Branch:** `claude/compassionate-planck-mj8214`
 **Area:** `core/updates.py`, `core/assets_install.py` (addresses only), `tools/release_tools.py`, `tools/ci_update_test.py`, `tools/ci_windows_install.ps1` (`-UpdateFrom`), the jobs `release-check` and `release-latest` in `.github/workflows/tests.yml`, `docs/COMPANY-USE.md`, `docs/UPDATES.md`, their tests
 
 ## Goal
