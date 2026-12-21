@@ -153,7 +153,7 @@ stop("maker_workshop_looks", LOOK, "maker", "The workshop's looks close up",
      where="Fresing > Surroundings maker… (Workshop, More, 2 Walls)", since="0.2.529", check=_check_ws_looks,
      setup=_with_workshop, models=ALL, order=298)
 
-stop("maker_crane", MOTION, "maker", "An overhead crane in your workshop",
+stop("maker_crane", MOTION, "maker", "Overhead crane in your workshop",
      "A yellow 10 t overhead crane with two girders runs along the hall on rails that stand on steel brackets on the "
      "walls, as wide and as high as the hall lets it be; the lamps hang above it. Playing: the hook goes up at the "
      "roller door, the bridge and the trolley take it to the mill, it comes down half a metre over the mill's top. "
@@ -161,4 +161,4 @@ stop("maker_crane", MOTION, "maker", "An overhead crane in your workshop",
      "change its capacity, girders, rail height or colours; Lift and move makes this motion. Change the hall (step 3, "
      "the eaves) and the crane follows.",
      where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="next", animation=CRANE_ANIM, at=1.0,
-     play=True, check=_check_maker_crane, setup=_with_crane, auto="clip", models=ALL, order=299)
+     play=True, check=_check_maker_crane, setup=_with_crane, auto="clip", models=ALL, order=1045.5)
