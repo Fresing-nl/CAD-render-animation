@@ -251,7 +251,7 @@ def _frame(g, a, at: float):
     else:
         def F(u, v):
             u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float))
-            return np.vstack([a.place(at + y, x) for x, y in zip(np.atleast_1d(u), np.atleast_1d(v))]) - g.C
+            return a.place(at + v, u) - g.C
     return F
 
 

@@ -5289,13 +5289,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain: a country road drawn over a street makes a crossing (four arms, rounded kerbs, stop lines), a second one over it is made a roundabout (island, splitter islands, give-way blocks). No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the grey crossing on the left and the round green island on the right, light kerbs round every corner, no green showing through the road",
+   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain, as in the Netherlands: a street drawn over a street makes a crossing (four arms, red cycle paths, green corner islands, zebras), a third one over it is made a roundabout (flower bed, lorry strip, cycle path round it, signs). Every other country's look and back. No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the crossing on the left and the roundabout on the right: red cycle paths, white zebras, light kerbs round every corner and island, no green showing through the road",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "road_junctions_line",
-   "code": "0ebda877fd58bb3b"
+   "code": "d7ccf5d7addb0e04"
   },
   {
    "id": "scene.screens_ready",

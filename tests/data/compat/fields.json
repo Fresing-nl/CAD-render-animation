@@ -6346,11 +6346,23 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.junction_apron": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.junction_corner": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "derived",
    "type": "FLOAT"
+  },
+  "FRMaker.junction_cycle": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
   },
   "FRMaker.junction_follow": {
    "default": false,
@@ -6374,11 +6386,23 @@
    "kind": "derived",
    "type": "ENUM"
   },
+  "FRMaker.junction_plants": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
   "FRMaker.junction_ring": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "derived",
    "type": "FLOAT"
+  },
+  "FRMaker.junction_signs": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
   },
   "FRMaker.junction_size": {
    "default": 0.0,
@@ -6402,6 +6426,12 @@
    },
    "kind": "derived",
    "type": "ENUM"
+  },
+  "FRMaker.junction_zebra": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
   },
   "FRMaker.mark_kind": {
    "default": "LINE",
@@ -6610,6 +6640,26 @@
    "kind": "choice",
    "of": "FRPlan",
    "type": "POINTER"
+  },
+  "FRMaker.road_country": {
+   "default": "PLAIN",
+   "file": "blender/props.py",
+   "items": {
+    "DE": 2,
+    "FR": 4,
+    "GB": 3,
+    "NL": 1,
+    "PLAIN": 0,
+    "US": 5
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.road_cycle": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
   },
   "FRMaker.road_follow": {
    "default": false,
@@ -16797,6 +16847,24 @@
    ],
    "kind": "derived"
   },
+  "fr_road_colour": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_country": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_cycle": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
   "fr_road_half": {
    "files": [
     "blender/maker_roads.py"
@@ -16804,6 +16872,12 @@
    "kind": "derived"
   },
   "fr_road_key": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_line": {
    "files": [
     "blender/maker_roads.py"
    ],

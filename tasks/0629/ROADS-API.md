@@ -226,6 +226,15 @@ One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: aft
   refused as before. `R.state(t)` / `R.restore(t, was)` = every road and junction, for a drag worked out from its start.
 - **Checked at every change** (`J.check`): each arm long enough, 30° or more between two arms, no two junctions (or a
   junction and a T-junction) within each other, no road through a roundabout past its middle.
+- **As in a country** – `core/road_look.py` (no Blender; `L`): `L.COUNTRIES` = one row of plain values per country (`NL`, `DE`,
+  `GB`, `FR`, `US`: driving side, give-way teeth / blocks / dashes, zebra, cycle paths, the lorry strip, line colour, signs,
+  posts). `J.dress(t, cid)` gives every road and junction that look (`""` = plain again; what has no room is made with less
+  and its ids come back), `J.redress(t, id)` one of them, `J.country_of(t)` = the roads' country (None = no road yet). Saved per junction as
+  its own choices (`country, cycle, zebra, apron, signs, planting`), per road `country, cycle, drive`. `L.build(geo)` → `Look`:
+  raised `decks`, `flats` (paint, red paths), `things` (signs, lamps, flowers with their colours); `J.mesh` lays them into the
+  ribbon. **A new country = one row in `COUNTRIES` + one item at the END of `FRMaker.road_country`.**
+- **For maps of a real place** (the owner's wish of 22 Dec): the place's country code picks the row – `J.dress(t, "DE")` after the
+  roads are made; a country without a row takes the nearest one (left-hand traffic → `GB`), a value the maker picks.
 - **For 0629e:** a slip road's end is a taper on a road, not a junction; a flyover's deck has to be skipped in
   `make_crossings` (it asks `R`'s own crossing search). An interchange's roundabouts are plain `J.add`s.
 - **For the wheels (0598 V6):** `t.height_fine` holds the junction like everything else; the way round a ring is a circle of

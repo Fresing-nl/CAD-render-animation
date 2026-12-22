@@ -635,7 +635,7 @@ class Geo:
 
         for k, r in enumerate(self.roads):
             p = _prof(r)
-            side(el == k, p.paint_to, p.slot)
+            side(el == k, _under(p), p.slot)
         if self.round:
             side(el == n, _under(self.prof), self.prof.slot)
         for i, f in enumerate(self.fillets):
@@ -1888,7 +1888,13 @@ def _rough(t: T.Terrain, j: Junction, g: Geo) -> bool:
             continue
         b = st.bounds()
         if b[0] <= a[2] and b[2] >= a[0] and b[1] <= a[3] and b[3] >= a[1]:
-            return True
+            x = np.arange(max(a[0], b[0]), min(a[2], b[2]) + 0.5, 0.5)   # does it change the ground there?
+            X, Y = (v.ravel() for v in np.meshgrid(x, np.arange(max(a[1], b[1]), min(a[3], b[3]) + 0.5, 0.5)))
+            on = g.cover(X, Y, -0.5)
+            X, Y = X[on], Y[on]
+            H = g.plane(X, Y)
+            if len(X) and np.abs(st.shape(X, Y, H.copy()) - H).max() > 1e-4:
+                return True
     return False
 
 

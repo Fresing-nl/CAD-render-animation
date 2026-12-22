@@ -2969,12 +2969,13 @@ def roads_edit_line(ctx):
 
 
 @line("scene.road_junctions", "Outdoor > Roads: two roads that cross, and a roundabout", "next",
-      what="The Roads step (task 0629d) through its own functions, on the test crane's terrain: a country road drawn over "
-           "a street makes a crossing (four arms, rounded kerbs, stop lines), a second one over it is made a roundabout "
-           "(island, splitter islands, give-way blocks). No step over 1 mm at a seam, no hole and no ground showing "
+      what="The Roads step (task 0629d) through its own functions, on the test crane's terrain, as in the "
+           "Netherlands: a street drawn over a street makes a crossing (four arms, red cycle paths, green corner islands, "
+           "zebras), a third one over it is made a roundabout (flower bed, lorry strip, cycle path round it, signs). Every "
+           "other country's look and back. No step over 1 mm at a seam, no hole and no ground showing "
            "through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, "
-           "draft): judge the grey crossing on the left and the round green island on the right, light kerbs round "
-           "every corner, no green showing through the road", order=2594)
+           "draft): judge the crossing on the left and the roundabout on the right: red cycle paths, white zebras, "
+           "light kerbs round every corner and island, no green showing through the road", order=2594)
 def road_junctions_line(ctx):
     import time as _time
 
@@ -3003,6 +3004,13 @@ def road_junctions_line(ctx):
     ctx.metric("roads.junction_drag", drag, "s")
     sound("after moving the roundabout")
     OR.change_junction(scene, j.id, at=(x, y))
+    t0 = _time.perf_counter()
+    for cid in ("DE", "GB", "FR", "US", "NL"):
+        words = OR.set_country(scene, cid)
+        _check(words == "", f"the look of {cid}: {words}")
+        _check(MR.seam_step(scene) < 1.0, f"the look of {cid} makes a step at a seam")
+    ctx.metric("roads.country", (_time.perf_counter() - t0) / 5, "s")
+    sound("after the other countries")
     want = OR.snapshot(scene)
     blend = os.path.join(ctx.work, "scene_road_junctions.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)

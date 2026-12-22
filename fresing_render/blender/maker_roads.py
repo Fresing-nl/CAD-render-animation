@@ -895,30 +895,32 @@ def set_up_test(scene) -> list:
     return roads(scene)
 
 
-# task 0629d: a street, a country road across it (a crossing), a second one over it (made a roundabout)
-J_STREET = ((-63.0, -31.0), (-33.0, -33.0), (28.0, -31.0), (63.0, -33.0))
-J_COUNTRY = ((-36.0, -63.0), (-33.0, -33.0), (-36.0, -4.0), (-40.0, 40.0))
-J_ROAD = ((27.0, -64.0), (28.0, -31.0), (34.0, 0.0), (37.0, 40.0))
-J_ROUND = (28.0, -31.0)
+# task 0629d: a street, a second one across it (a crossing), a third over it (made a roundabout), as in the Netherlands
+J_STREET = ((-63.0, -31.0), (-36.0, -33.0), (29.0, -31.0), (63.0, -33.0))
+J_CROSS = ((-39.0, -63.0), (-36.0, -33.0), (-39.0, -4.0), (-43.0, 40.0))
+J_ROAD = ((28.0, -64.0), (29.0, -31.0), (34.0, 0.0), (37.0, 40.0))
+J_ROUND = (29.0, -31.0)
 
 
-def set_up_junctions(scene) -> list:
+def set_up_junctions(scene, country: str = "NL") -> list:
     """The tour's / PC check's crossing and roundabout (task 0629d) on the test terrain, south of the crane: the page's
-    own functions – a country road drawn over a street (the crossing makes itself), a second road over it and that
-    crossing made a roundabout. Returns the two."""
+    own functions – a street drawn over a street (the crossing makes itself), a third one over it and that crossing made
+    a roundabout, both at one height. Returns the two."""
     from . import ops_maker_roads as OR
     t = MT.current(scene) or MT.set_up_test(scene)
-    OR.draw(scene, "street", _rel(t, J_STREET))
-    OR.draw(scene, "road", _rel(t, J_COUNTRY))
-    OR.draw(scene, "road", _rel(t, J_ROAD))
-    OR.place_roundabout(scene, _rel(t, (J_ROUND,))[0])
+    OR.set_country(scene, country)
+    for pts in (J_STREET, J_CROSS, J_ROAD):
+        OR.draw(scene, "street", _rel(t, pts))
+    jid = OR.place_roundabout(scene, _rel(t, (J_ROUND,))[0])
+    a = next(j for j in junctions(scene) if j.kind == "crossing")
+    OR.change_junction(scene, jid, z=a.z)
     return junctions(scene)
 
 
 def junction_view(scene) -> np.ndarray:
     """The points a camera frames to show the two (tour, PC check)."""
     t = MT.current(scene)
-    p = _rel(t, ((-46.0, -48.0), (46.0, -48.0), (-46.0, -16.0), (46.0, -16.0)))
+    p = _rel(t, ((-58.0, -58.0), (54.0, -58.0), (-58.0, -8.0), (54.0, -8.0)))
     z = float(np.mean(t.height_fine(np.array([q[0] for q in p]), np.array([q[1] for q in p]))))
     return np.array([(x, y, z) for x, y in p] + [(p[0][0], p[0][1], z + 2.0)])
 

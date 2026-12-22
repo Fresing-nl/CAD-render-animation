@@ -185,7 +185,7 @@ def test_the_fields_read_and_change_the_picked_road(ground):
     assert (r.width, r.markings, r.kerb_h, r.walk) == (8.0, "edges_centre", OR().KERB_H, OR().WALK)
     mk.road_kind = "street"
     r = OR().road(sc, rid)
-    assert (r.kind, r.width, r.markings) == ("street", 6.5, "centre")
+    assert (r.kind, r.width, r.markings, r.cycle) == ("street", 6.5, "none", True)     # (Dutch: cycle lanes)
     mk.road_kerb = False
     r = OR().road(sc, rid)
     assert r.kerb_h == 0 and r.shoulder >= OR().SHOULDER
@@ -461,6 +461,42 @@ def test_a_crossing_is_listed_picked_and_becomes_a_roundabout(ground):
     assert MR().junctions(sc)[0].kind == "crossing" and mk.road_pick == "Crossing 1"
     OR().remove(sc, side)
     assert not MR().junctions(sc) and len(MR().ribbons(sc)) == 1
+
+
+def test_the_country_of_the_roads(ground):
+    """The Country list: what new roads get, every road and junction changed at once, plain again; the junction's ticks."""
+    sc, t, rel = ground
+    mk = sc.fresing.maker
+    assert mk.road_country == "NL" and any(o.startswith("prop:road_country") for o in _draw(sc))
+    mk.road_country = "GB"                                               # before there is a road: for the first one
+    a = OR().draw(sc, "street", rel((-60, -34), (0, -33), (60, -34)))
+    assert OR().road(sc, a).drive == "left" and mk.road_country == "GB"
+    OR().draw(sc, "street", rel((0, -63), (0, -33), (4, 8)))
+    j, = MR().junctions(sc)
+    assert (j.country, j.stops, j.signs) == ("GB", "side", True)
+    bpy.ops.fresing.road_pick(rid=j.id)
+    out = _draw(sc)
+    assert all(any(o.startswith(f"prop:junction_{k}") for o in out) for k in ("cycle", "zebra", "signs"))
+    mk.road_country = "NL"
+    assert all(r.country == "NL" and r.drive == "right" and r.cycle for r in MR().roads(sc))
+    assert mk.junction_cycle and MR().junctions(sc)[0].geo().paths
+    ob = MR()._ribbon_map(MR().collection(sc))[j.id]
+    me = ob.data
+    assert len(me.materials) == 9 and {p.material_index for p in me.polygons} >= {0, 1, 2, 3, 4, 7, 8}
+    assert me.attributes[MR().COLOUR].data_type == "FLOAT_COLOR" and me.validate() is False
+    assert MR().ground_missing(sc) == 0 and MR().ground_through(sc) < 0 and MR().seam_step(sc) < 1.0
+    mk.junction_cycle = False
+    assert not MR().junctions(sc)[0].geo().paths and not OR().said(sc)[1]
+    mk.junction_kind = "ROUNDABOUT"
+    j, = MR().junctions(sc)
+    assert j.apron == 1.5 and mk.junction_plants and MR().ground_missing(sc) == 0 and MR().ground_through(sc) < 0
+    mk.junction_plants = False
+    assert MR().junctions(sc)[0].planting == "none"
+    mk.road_country = "PLAIN"
+    j, = MR().junctions(sc)
+    assert (j.country, j.signs, j.apron) == ("", False, 0.0) and not any(r.cycle for r in MR().roads(sc))
+    OR().draw(sc, "road", rel((-60, 40), (60, 44)))                       # roads that are plain stay plain
+    assert {r.country for r in MR().roads(sc)} == {""}
 
 
 @pytest.mark.parametrize("kinds", (("street", "lane"), ("street", "street"), ("road", "yard"), ("lane", "track")))

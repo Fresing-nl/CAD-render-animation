@@ -203,17 +203,41 @@ road's edge, takes its height, and the kerb opens for it. The list says "joins S
 - Drag the joined end **along** the road and it slides along it; pull it **away** and it lets go.
 - Move the main road and the side road comes along.
 
+<a id="roads-country"></a>
+#### Roads as in your country
+
+**Country**, under Add road, says which country the roads look like. It changes every road, crossing and roundabout at once,
+and the ones you add later.
+
+| Country | What you get |
+| --- | --- |
+| **Netherlands** | Red cycle lanes on streets, red cycle paths round every crossing and roundabout with green islands beside them, shark teeth, zebras |
+| **Germany** | White blocks where traffic gives way, zebras, a strip of setts round a roundabout's island |
+| **United Kingdom** | Driving on the left, dashed give-way lines, black and white arrow boards on the island |
+| **France** | White blocks, zebras, a wide red strip round the island |
+| **United States** | Yellow centre lines, stop lines and stop signs on every road, wide crosswalks |
+| **Plain** | White lines only, no signs |
+
+<img src="img/maker_roads_countries.jpg" alt="The same roundabout as in the Netherlands with a red cycle path round it, in Germany, the United Kingdom and the United States">
+
+- Cycle paths need **kerbs** on every road of the junction, and room: about 7 m more on each side of a roundabout. Where that is
+  not there, the junction is made without them and the line at the bottom says so.
+- Click a crossing or roundabout for its own ticks: **Cycle paths**, **Zebra crossings**, **Signs and lamps** and, on a
+  roundabout, **Shrubs on the island**. Under **More**: the **Lorry strip** round the island.
+- Yards, lanes and tracks get no signs.
+- They are made to look right in a picture. They are no road design: check a real one against the country's own rules.
+
 <a id="roads-crossings"></a>
 #### Crossings
 
 Draw a road over another one, or drag a point of a road over it: a **crossing** makes itself. Both roads lie level there, the
-kerbs go round the corners and white stop lines lie before it. It stands in the list under the roads.
+kerbs go round the corners and the lines before it are your country's (above). It stands in the list under the roads.
 
-<img src="img/maker_roads_crossing.png" alt="A country road drawn over a street in the Surroundings maker: the crossing with round kerbs and stop lines, and Crossing 1 in the list of step 6 Roads">
+<img src="img/maker_roads_crossing.png" alt="A street drawn over a street in the Surroundings maker: the crossing with red cycle paths, green corner islands and zebras, and Crossing 1 in the list of step 6 Roads">
 
 - Click it in the view or in the list. **Drag its middle** and both roads come along. A **right click** on its middle pins its
   height.
-- **Stop lines:** on every road, on the side roads only, or none. Under **More**: the **Corner radius** (0 = by the kinds of
+- **Stop lines:** on every road, on the side roads only (the first road has the right of way), or none. Under **More**: the **Corner radius** (0 = by the kinds of
   road).
 - It goes when one of its roads goes. A road with **Follow the ground** off then has its own heights back.
 - A point of a road that lies on the crossing cannot be pinned: pin the crossing's middle.
@@ -229,7 +253,7 @@ than 30°) or two crossings lie too close together.
    alone, and you end roads on it later.
 3. Move the mouse for its size and click. **Enter** instead takes a size that fits its roads.
 
-<img src="img/maker_roads_roundabout.png" alt="The same place as a roundabout: a green island, small splitter islands on each road, and its settings on the page: Crossing or Roundabout, Diameter, Splitter islands, Follow the ground and Height">
+<img src="img/maker_roads_roundabout.png" alt="The same place as a roundabout: a flower bed, a red cycle path round it, small islands on each road, and its settings on the page: Crossing or Roundabout, Diameter, Cycle paths, Zebra crossings, Splitter islands and Height">
 
 Click it to change it: **drag its middle** to move it, **drag its edge** for its size, or type the **Diameter**.
 **Splitter islands** are the small islands between the traffic in and out. **Crossing** at the top of its settings makes it a

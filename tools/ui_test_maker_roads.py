@@ -562,7 +562,7 @@ def drawn():
 def s_cross():
     S["before"] = OR().snapshot(bpy.context.scene)
     with ov("WINDOW"):
-        bpy.ops.fresing.road_draw("INVOKE_DEFAULT", kind="road")
+        bpy.ops.fresing.road_draw("INVOKE_DEFAULT", kind="street")
     for p in ((-28, -58), (-22, 14)):
         click(*view_xy(at(*p)))
     key("RET", view_xy(at(-22, 14)))
@@ -573,7 +573,7 @@ def s_cross():
 def s_cross2():
     js = junctions()
     check("a road drawn across the street makes a crossing", len(js) == 1 and js[0].kind == "crossing"
-          and len(roads()) == 3 and drawn() == 4, f"{[j.id for j in js]} {drawn()} {OR().SAID['text']}")
+          and len(roads()) == 3 and drawn() == 4 and js[0].country == "NL" and js[0].geo().paths, f"{[j.id for j in js]} {drawn()} {OR().SAID['text']}")
     esc(empty_xy())
     S["crossed"] = OR().snapshot(bpy.context.scene)
     return 0.6
@@ -625,7 +625,7 @@ def s_middle():
     said = MW().HELP["text"]
     q = view_xy(j.at, j.z)
     ev("LEFTMOUSE", "PRESS", *q)
-    to = view_xy((j.at[0] + 3.0, j.at[1] - 2.0), j.z)
+    to = view_xy((j.at[0] - 3.0, j.at[1] - 2.0), j.z)
     for k in (0.4, 1.0):
         move(q[0] + (to[0] - q[0]) * k, q[1] + (to[1] - q[1]) * k)
     ev("LEFTMOUSE", "RELEASE", *to)
@@ -637,9 +637,9 @@ def s_middle():
 def s_middle2():
     j = junctions()[0]
     S["moved"] = OR().snapshot(bpy.context.scene)
-    want = (S["mid"][0] + 3.0, S["mid"][1] - 2.0)
+    want = (S["mid"][0] - 3.0, S["mid"][1] - 2.0)
     check("its middle dragged takes both roads along", math.dist(j.at, want) < 0.8 and "drag to move it" in S["help"]
-          and sum(tuple(j.at) in r.points for r in roads().values()) == 2, f"{j.at} {want} {S['help']}")
+          and sum(tuple(j.at) in r.points for r in roads().values()) == 2, f"{j.at} {want} {S['help']} | {OR().SAID['text']}")
     key("Z", empty_xy(), ctrl=True)
     return 1.2
 

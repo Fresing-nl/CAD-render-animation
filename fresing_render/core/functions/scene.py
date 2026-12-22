@@ -182,6 +182,11 @@ fn(id="scene.roundabout", order=1516.9, title="Roads: a roundabout on a crossing
    tour=("road_junctions",), pccheck=("scene.road_junctions",), since="next", short="Roundabouts",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "model a roundabout with its island, kerbs and markings and shape the ground to it"))   # task 0629d
+fn(id="scene.road_country", order=1516.95, title="Roads: how junctions look per country - cycle paths, zebras, islands, signs, driving side",
+   family="scene", panel="FRESING_PT_maker_window", prop="road_country", guide="roads-country",
+   tour=("road_junctions",), pccheck=("scene.road_junctions",), since="next", short="Road country",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 5400, "look up a country's markings and signs, model and place them at every junction"))   # task 0629d
 fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",

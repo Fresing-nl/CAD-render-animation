@@ -658,7 +658,8 @@ class Road(T.Stamp):
             m2 = 0.5 * self.middle
             mid = T.smoothstep(m2 + EDGE_SOFT, max(m2 - EDGE_SOFT, 0.0), d) * carr
             carr = carr - mid
-        side_to = self.edge if self.kerb_h > 0 else self.outer
+        # (task 0629d: under a pavement's own ribbon the paint ends 0.6 m in: past its edge the 0.5 m ground showed teeth)
+        side_to = max(self.edge - 0.6, self.half) if self.kerb_h > 0 else self.outer
         side = T.smoothstep(side_to + EDGE_SOFT, side_to, d) * along * (1.0 - carr - (mid if mid is not None else 0.0))
         return carr, side, mid
 

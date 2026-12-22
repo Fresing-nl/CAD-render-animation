@@ -1,7 +1,7 @@
 """Test tour set "road_junctions": a crossing and a roundabout – its build and its stop.
 
-Task 0629d: on the test crane's terrain a country road drawn over a street (the crossing makes itself) and a second one
-over it, that crossing made a roundabout (``maker_roads.set_up_junctions``, shared with the PC check's
+Task 0629d: on the test crane's terrain a street drawn over a street (the crossing makes itself) and a third one over
+it, that crossing made a roundabout, both as in the Netherlands (``maker_roads.set_up_junctions``, shared with the PC check's
 scene.road_junctions). ``order=`` puts the set after the ground round the crane."""
 
 from __future__ import annotations
@@ -25,10 +25,10 @@ def _check(scene):
 
 
 stop("road_junctions", LOOK, "road_junctions", "A crossing and a roundabout",
-     "Seen from above: a grey street with kerbs and light pavements runs past the crane. On the left a country road crosses "
-     "it: the kerbs go round all four corners and a white stop line lies before the crossing on each road, on the right-hand "
-     "side. On the right the street and a second country road meet in a roundabout: a ring round a green island with a light "
-     "rim, a small pointed island on each road and white blocks where traffic comes in. No step or line shows where a road "
-     "meets them, and no grass shows through. Open the Surroundings maker, 6 Roads: click the roundabout in the view, drag "
-     "its middle – both roads come along – or its edge for its size; Crossing on the page makes it a crossing again.",
+     "Seen from above, as in the Netherlands: a street with red cycle lanes runs past the crane. On the left a second "
+     "street crosses it: red cycle paths go round it and across each road, with small green islands at the corners, zebras "
+     "and white shark teeth. On the right a roundabout: a flower bed, a paved strip for lorries, the ring, four green "
+     "islands and a red cycle path right round, with road signs and lamps. No step or line shows where a road meets them. "
+     "Open the Surroundings maker, 6 Roads: under Country pick United Kingdom – everything changes, traffic keeps left, "
+     "dashed lines – and back. Click the roundabout in the view, drag its middle: its roads come along.",
      where="Fresing > Surroundings maker… (Outdoor) > 6 Roads", since="next", check=_check, order=296.85)

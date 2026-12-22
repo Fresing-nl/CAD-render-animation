@@ -119,6 +119,7 @@
 ["join a side street", ["roads-join"]],
 ["two roads that cross", ["roads-crossings"]],
 ["make a roundabout", ["roads-roundabouts"]],
+["dutch cycle path at a crossing", ["roads-country"]],
 ["pin the height of a road", ["roads-pin"]],
 ["dig a pond", ["water-pond"]],
 ["draw a river", ["water-river"]],
