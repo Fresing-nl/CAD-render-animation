@@ -264,5 +264,7 @@
  ["try another limit", ["review-try"]],
  ["my picture was not saved", ["save-picture"]],
  ["the output folder is empty", ["save-picture", "renders-folder"]],
- ["accept what the ai proposes", ["review-proposed"]]
+ ["accept what the ai proposes", ["review-proposed"]],
+ ["put a car on its wheels", ["vehicles-on-wheels"]],
+ ["set up the suspension of a truck", ["vehicles-on-wheels"]]
 ]

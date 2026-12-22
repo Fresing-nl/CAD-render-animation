@@ -49,6 +49,10 @@ def _show(row, keys: list) -> None:
     row.operator("fresing.vehicle_show", text="", icon="RESTRICT_SELECT_OFF").parts = SEP.join(keys)
 
 
+SHORT = {"damper_low": "Damper, lower part", "damper_high": "Damper, upper part", "steering_wheel": "Steer. wheel",
+         "rack": "Rack"}            # (the Set-up window is narrow: no cut-off words)
+
+
 def _need_body(layout, context):
     rig = VR.active(context.scene)
     if rig is None:
@@ -120,11 +124,13 @@ def _wheels(layout, context):
     for k, w in on + off[:OFF_MAX]:
         row = col.row(align=True)
         row.operator("fresing.vehicle_tick", text="", icon="CHECKBOX_HLT" if w["on"] else "CHECKBOX_DEHLT").index = k
-        split = row.split(factor=0.34, align=True)
-        split.label(text=place.get(w["parts"][0], "") if w["on"] else (w["why"] or "not a wheel"), translate=False)
-        sub = split.split(factor=0.66, align=True)
-        sub.label(text=_words(scene, rig, w["parts"]), translate=False)
-        sub.label(text=f"Ø {ut.mm(2 * w['r'])}" + (" twin" if w.get("twin") else ""), translate=False)
+        size = f"Ø {ut.mm(2 * w['r'])}" + (", twin" if w.get("twin") else "")
+        if w["on"]:
+            split = row.split(factor=0.5, align=True)
+            split.label(text=place.get(w["parts"][0], ""), translate=False)
+            split.label(text=size, translate=False)
+        else:
+            row.label(text=f"{_words(scene, rig, w['parts'])} – {w['why'] or size}", translate=False)
         _show(row, w["parts"])
     if len(off) > OFF_MAX:
         ui.hint(layout, context, f"+{len(off) - OFF_MAX} more round parts that do not stand like wheels")
@@ -137,15 +143,16 @@ def _wheels(layout, context):
         layout.operator("fresing.vehicle_turn", text="The front is at the other end", icon="ARROW_LEFTRIGHT")
 
 
-def _use_row(layout, scene, rig, title: str, keys: list, role: str, axle: int = 0, side: str = "", need: bool = False):
-    """One place in the vehicle: its name, the parts there, Use clicked, show, clear."""
+def _use_row(layout, scene, rig, title: str, keys: list, role: str, axle: int = 0, side: str = "", need: bool = False,
+             narrow: bool = False):
+    """One place in the vehicle: its name with a tick when the model has it (red when it is needed and missing), Use
+    clicked, show, clear."""
     row = layout.row(align=True)
-    split = row.split(factor=0.38, align=True)
-    split.label(text=title)
+    split = row if narrow else row.split(factor=0.56, align=True)      # (narrow: in a fold – the pipette alone)
     sub = split.row(align=True)
     sub.alert = need and not keys
-    sub.label(text=_words(scene, rig, keys) if keys or not need else "missing", translate=False)
-    op = row.operator("fresing.vehicle_use", text="Use clicked")
+    sub.label(text=SHORT.get(role, title), icon="CHECKMARK" if keys else "ERROR" if need else "BLANK1")
+    op = split.operator("fresing.vehicle_use", text="" if narrow else "Use clicked", icon="EYEDROPPER" if narrow else "NONE")
     op.role, op.axle, op.side = role, axle, side
     tail = row.row(align=True)
     tail.enabled = bool(keys)
@@ -185,7 +192,7 @@ def _steering(layout, context):
     _use_row(layout, scene, rig, "Steering wheel", sw.get("parts") or [], "steering_wheel")
     row = layout.row()
     row.enabled = bool(sw)
-    row.prop(rig, "ratio", text="Turns of it per turn of the wheels")
+    row.prop(rig, "ratio", text="Steering ratio")
     _use_row(layout, scene, rig, "Steering rack", (sp.get("rack") or {}).get("parts") or [], "rack")
     text = _steering_done(context)
     if text:
@@ -242,23 +249,24 @@ def _suspension(layout, context):
             wrap(box, context, bad[i], alert=True)
         if kind == V.NONE:
             continue
-        row = box.row(align=True)
-        units_fields.prop(row, item, "up", "Up")
-        units_fields.prop(row, item, "down", "Down")
+        col = box.column(align=True)
+        units_fields.prop(col, item, "up", "Up")
+        units_fields.prop(col, item, "down", "Down")
         body = ui.fold(box, f"fr_vehicle_axle_{i}", "Its parts", closed=not bad[i],
                        state=plural(len(V._all_parts(a["sides"][V.sides_of(a)[0]])), "part") + " per side")
         if body is None:
             continue
+        ui.hint(body, context, "Click a part in the main window, then press the pipette of its line (Use clicked).", 4)
         if kind == V.RIGID:
-            _use_row(body, scene, rig, "Axle", (a.get("beam") or {}).get("parts") or [], "beam", i, need=True)
-            _use_row(body, scene, rig, "Track rod", (a.get("beam") or {}).get("track_rod") or [], "track_rod", i)
+            _use_row(body, scene, rig, "Axle", (a.get("beam") or {}).get("parts") or [], "beam", i, need=True, narrow=True)
+            _use_row(body, scene, rig, "Track rod", (a.get("beam") or {}).get("track_rod") or [], "track_rod", i, narrow=True)
         roles = [("knuckle", "Upright", False)] + [(r, w.capitalize(), need) for r, w, need in V.ROLES[kind]]
         have = {r for r, _w, _n in roles}
         roles += [(r, w.capitalize(), False) for r, w in V.MORE_ROLES if r not in have]
         for s in V.sides_of(a):
             body.label(text=V.wheel_words(sp, i, s))
             for r, words, need in roles:
-                _use_row(body, scene, rig, words, a["sides"][s].get(r) or [], r, i, s, need)
+                _use_row(body, scene, rig, words, a["sides"][s].get(r) or [], r, i, s, need, narrow=True)
     ui.hint(layout, context, "Springs ride along; they do not get shorter yet.")
 
 
@@ -275,7 +283,12 @@ def draw_try(layout, context, rig) -> None:
     why = VR.why_not(scene, rig)
     head = layout.row()
     head.alert = bool(why) and VR.is_stale(rig)
-    head.label(text=why or "Try it", icon="INFO" if why else "PLAY")
+    if why:
+        head.label(text=why, icon="INFO")
+    else:
+        split = head.split(factor=0.72)
+        split.label(text="Try it", icon="PLAY")
+        split.label(text="moved by")
     sp = VR.spec(rig)
     js = VR.joints_of(scene, rig) if VR.is_made(rig) else {}
     col = layout.column(align=True)
@@ -297,11 +310,11 @@ def draw_try(layout, context, rig) -> None:
 
 def _value(layout, j, label: str) -> None:
     from .ui_motion import _value_row
-    split = layout.split(factor=0.68, align=True)
+    split = layout.split(factor=0.74, align=True)
     _value_row(split, j, label)
     sub = split.row(align=True)
     sub.active = False
-    sub.label(text=VR.moved_by(j.id_data, j) or "as in the CAD", translate=False)
+    sub.label(text=VR.moved_by(j.id_data, j) or "–", translate=False)
 
 
 def _check(layout, context):

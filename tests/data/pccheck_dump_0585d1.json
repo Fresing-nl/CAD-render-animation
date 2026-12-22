@@ -1418,6 +1418,22 @@
    "code": "b50c53e2b7abcc53"
   },
   {
+   "id": "motion.vehicles",
+   "title": "A car and a truck set up on their wheels",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented test car and test truck, each set up from its shapes alone as the Set-up window does: four wheels on two axles, double wishbones, trailing arms and rigid axles found; the car drives 5 m along a curve with its wheels rolling and goes back to where it stood; then an animation steers and lifts the wheels, every wheel in its place",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicles",
+   "code": "17819c1d045da181"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -6954,6 +6970,7 @@
   "motion_toolchange",
   "motion_track_drive",
   "motion_tracks",
+  "motion_vehicles",
   "online_allow",
   "outputs_customer",
   "overhead_crane",
@@ -7180,6 +7197,7 @@
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
+   "motion.vehicles",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -7693,6 +7711,7 @@
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
+    "motion.vehicles",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -8073,6 +8092,8 @@
     "tour.spool",
     "tour.tracks",
     "tour.track_drive",
+    "tour.vehicle_car",
+    "tour.vehicle_truck",
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
@@ -8322,6 +8343,7 @@
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
+   "motion.vehicles",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",

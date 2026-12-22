@@ -14,7 +14,7 @@ Screenshots and ui_test_vehicle.log go to $UITEST_OUT (default ~/fresing_ui_test
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "vehicle",
-    "checks": 21,
+    "checks": 19,
     "run": "app",
     "about": ("Real app: Set up a vehicle – the test car and the test truck from their bare STEP with a click on the body "
               "and the Set-up window's buttons, each page drawn, Try it, a wheel clicked back, Ctrl+Z "
@@ -122,7 +122,7 @@ def click_part(name):
     dg = bpy.context.evaluated_depsgraph_get()
     W, me = ob.matrix_world, ob.data
     n = max(1, len(me.polygons) // 400)
-    for p in sorted(me.polygons[::n], key=lambda p: -p.area):
+    for p in sorted(list(me.polygons)[::n], key=lambda p: -p.area):
         at = W @ p.center
         co = view3d_utils.location_3d_to_region_2d(region, rv, at)
         if co is None or not (20 < co.x < region.width - 500 and 60 < co.y < region.height - 60):

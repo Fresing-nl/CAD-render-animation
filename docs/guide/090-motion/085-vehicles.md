@@ -1,0 +1,61 @@
+<a id="vehicles-on-wheels"></a>
+### Vehicles on their wheels
+
+A car, a truck or a trailer comes out of the CAD as loose parts. **Set up a vehicle…** puts it on its wheels: they roll and
+steer, the suspension moves up and down, and the vehicle drives by hand with two sliders. You do not have to pick any axis: the app finds the
+wheels and the arms from their shapes.
+
+<img class="panel" src="img/setup_vehicle_wheels.png" alt="The Set-up window on step 2 of Set up a vehicle: the four wheels of the test car ticked, each with its place, its parts and its diameter">
+
+<img class="wide" src="img/view_vehicle.jpg" alt="The test car with its front wheels steered, one wheel up and one wheel down">
+
+**Set it up**
+
+1. In 4 Motion > **Vehicles on their wheels**, press **Set up a vehicle…**. The [Set-up window](#setup-window) opens.
+2. **The vehicle:** click any part of it in the main window, then press **Use clicked**. The app takes the sub-assembly the part belongs to
+   and says what it found, for example "4 wheels on 2 axles". Not the whole vehicle? Press **One level up**.
+3. **Wheels:** each ticked line is a wheel; the button at the end of the line shows it in the model. Untick what is no wheel (a spare
+   wheel, a pulley). A wheel is missing? Click its parts – Ctrl+click for more – and press **Add clicked as a wheel**. Front and back mixed up?
+   Press **The front is at the other end**.
+4. **Steering:** tick the axles that steer. Set the largest angle and how many turns of the steering wheel make one turn of the wheels
+   (a car about 15). Steering wheel not found? Click it and press **Use clicked**.
+5. **Suspension:** pick a kind per axle, and how far its wheels go up and down.
+6. **Check and try:** press **Set it up**. Something that does not fit is said in red, with what to do.
+
+**The kinds of suspension**
+
+| Kind | What moves | What the model needs |
+| --- | --- | --- |
+| None | nothing: the wheels keep their height | – |
+| Up and down (simple) | each wheel goes straight up and down | – |
+| Double wishbone | an upper and a lower arm per wheel swing | two arms with round holes on the body |
+| Strut | a lower arm swings, a damper holds the wheel at its top | the arm and the damper |
+| Trailing arm | one arm per wheel swings about a hole across the vehicle | the arm |
+| Rigid axle | the axle goes from wheel to wheel in one piece and tilts | the axle |
+
+A kind that does not fit your parts says why, and **Its parts** under the axle shows what it uses: click the right part and press the
+pipette of its line (**Use clicked**), or pick **Up and down (simple)** – that always works.
+
+**Try it**
+
+- **Forward** drives the vehicle: its wheels roll, and it follows its steering. No wheel slides.
+- **Steer** turns the front wheels, each with its own angle, and the steering wheel with them.
+- One slider per wheel moves it up and down.
+- **Back to start** puts the vehicle back where it stood, its wheels straight.
+
+The column **moved by** says what moved each one last: "hand", or the name of a [lead motion](#lead-motions).
+
+**In poses and animations.** The wheels, the steering and the suspension are ordinary joints, named after the vehicle ("Test car Steer"). Use them in
+poses, lead motions and in the steps of **6 Animation**. The clash check and the web 3D page know them too. While an animation is built, stop it
+to drive by hand.
+
+**Good to know**
+
+- Changed something in the steps? Press **Set it up again**: the joints keep their names and values.
+- Copy the vehicle and the copy drives too. After a [model update](#update-model) the set-up stays; a wheel that is gone from the new
+  model is named.
+- A wheel you turned with a joint of your own keeps that joint. **Remove** (the minus beside the list) gives it back.
+- Springs ride along with the arm or the axle; they do not get shorter yet, and the clash check leaves them out.
+- Left and right wheels need slightly different turns, so a tie rod's inner end can stand a few millimetres off the steering
+  rack at full lock.
+- Two vehicles in one model: set them up one after the other, with the plus beside the list.

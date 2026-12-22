@@ -863,12 +863,11 @@ def at_rest(scene, rig) -> None:
 
 
 def moved_by(scene, j) -> str:
-    """What moved this joint last, in words: '' at its CAD place, "moved by <lead motion>", "follows '…'", "moved by
-    hand"."""
+    """What moved this joint last: '' at its CAD place, else the lead motion's or the leader's name, or "hand"."""
     if j is None or j.motion is None:
         return ""
     if j.follows:
-        return f"follows '{j.follows}'"
+        return j.follows
     from . import lead_motions
     v = joints.get_value(j)
     if abs(v) < 1e-7:
@@ -880,8 +879,8 @@ def moved_by(scene, j) -> str:
             continue
         want = lead_motions.values_at(s.lead_motions[n], s.lead_motions[n].position, lib)
         if j.name in want:
-            return f"moved by {n}" if abs(want[j.name] - v) < 1e-4 * max(1.0, abs(v)) else "moved by hand"
-    return "moved by hand"
+            return n if abs(want[j.name] - v) < 1e-4 * max(1.0, abs(v)) else "hand"
+    return "hand"
 
 
 # ------------------------------------------------------------------------------------------------ model update, copy, remove

@@ -10424,7 +10424,8 @@
     "CRANE_KNUCKLE": 4,
     "CRANE_MOBILE": 2,
     "CRANE_OTHER": 5,
-    "MECH": 1
+    "MECH": 1,
+    "VEHICLE": 6
    },
    "kind": "choice",
    "type": "ENUM"
@@ -10613,6 +10614,18 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRSceneSettings.vehicle_rigs": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRVehicleRig",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.vehicle_rigs_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRSceneSettings.vessel": {
    "file": "blender/props.py",
@@ -12296,6 +12309,145 @@
    "type": "STRING"
   },
   "FRUid.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRVehicleAxle.down": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleAxle.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRVehicleAxle.steered": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRVehicleAxle.suspension": {
+   "default": "NONE",
+   "file": "blender/props.py",
+   "items": {
+    "DOUBLE_WISHBONE": 2,
+    "NONE": 0,
+    "RIGID": 5,
+    "SIMPLE": 1,
+    "STRUT": 3,
+    "TRAILING_ARM": 4
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRVehicleAxle.up": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.axles": {
+   "file": "blender/props.py",
+   "kind": "derived",
+   "of": "FRVehicleAxle",
+   "type": "COLLECTION"
+  },
+  "FRVehicleRig.axles_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRVehicleRig.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRVehicleRig.forward": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.gone": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.made": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRVehicleRig.most": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.name": {
+   "default": "Vehicle",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRVehicleRig.ratio": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.start": {
+   "default": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRVehicleRig.top": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRVehicleRig.top_uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRVehicleRig.trip": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRVehicleRig.uid": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
@@ -15735,6 +15887,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_vehicles": {
+   "files": [
+    "blender/ui_vehicle_rig.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_vessel_motion": {
    "files": [
     "blender/ui_vessel_motion.py"
@@ -17013,6 +17171,27 @@
    ],
    "kind": "derived"
   },
+  "fr_rig": {
+   "files": [
+    "blender/joints.py",
+    "blender/vehicle_rig.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rig_own": {
+   "files": [
+    "blender/joints.py",
+    "blender/vehicle_rig.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_rig_seat": {
+   "files": [
+    "blender/joints.py",
+    "blender/vehicle_rig.py"
+   ],
+   "kind": "choice"
+  },
   "fr_rig_sig": {
    "files": [
     "blender/person_rig.py"
@@ -17187,6 +17366,7 @@
    "files": [
     "blender/maker_doors.py",
     "blender/maker_looks_openings.py",
+    "blender/web3d_doors.py",
     "core/workshop_doors.py"
    ],
    "kind": "derived"
@@ -18183,6 +18363,12 @@
     "blender/maker_scatter.py"
    ],
    "kind": "derived"
+  },
+  "fr_vehicle_axle_": {
+   "files": [
+    "blender/ui_vehicle_rig.py"
+   ],
+   "kind": "name"
   },
   "fr_version": {
    "files": [

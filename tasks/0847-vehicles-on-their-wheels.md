@@ -41,6 +41,11 @@
 8. Test vehicles: the study's invented Test car and Test truck (`proto/make_vehicles.py`), brought into the app's test models. They are plain on purpose.
 9. A subagent tries to break it: three wheels, a wheel made of twenty parts, a wheel turned by a joint of the user's own, wheels not on the ground, a mirrored model.
 
+**Design (worker, 22 Dec).** One text per vehicle (`RIG-API.md`) → `core/vehicle_rig.plan` → ordinary joints; what follows (tie rods,
+arms, steering wheel, rack) follows **by table**, so nothing runs while playing. The arms go
+through the app's own mechanism solver (`core/linkages.py`, unchanged) as in `proto/kin.py`. `core/vehicle_find.py` reads the shapes; part
+names only help (the steering wheel needs its name or a click). Driving by hand moves the vehicle's top and its roll joints.
+
 **Done when:** car and truck set up in the real app with clicks, under 2 minutes each · suspension tables equal the study's (14 / 288 / 6 ms, same angles) · tests, tour stop, green run.
 
 ---

@@ -523,6 +523,7 @@
 "looks.light_look",
 "machines.cylinder",
 "machines.mechanism",
+"machines.vehicles",
 "make.parts_list",
 "motion.lead_motions",
 "motion.proposals",
@@ -853,6 +854,7 @@
 "machines.hoses",
 "machines.mechanism",
 "machines.tracks",
+"machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
 "make.instructions",
@@ -4123,6 +4125,31 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "machines.vehicles",
+"title": "Set up a vehicle: wheels, steering, suspension",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_setup",
+"text": "",
+"prop": "",
+"guide": "vehicles-on-wheels",
+"tour": [
+"vehicle_car",
+"vehicle_truck"
+],
+"pccheck": [
+"motion.vehicles"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicles"
 },
 {
 "id": "machines.track_drive",
