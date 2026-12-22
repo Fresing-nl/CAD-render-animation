@@ -9,6 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0780 · claude/cad-render-animation-0780-dgisca · 5a222842e3f10b6acd3bc731393f4fe4ce940f55 · run 51105388310 · queued 22 Dec 17:22
 
 ## Left the train
 
