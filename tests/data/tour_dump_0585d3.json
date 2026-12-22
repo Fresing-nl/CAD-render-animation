@@ -3267,7 +3267,7 @@
    "group": "Motion",
    "set": "second_end",
    "title": "The second end over the quadrant",
-   "see": "The cable's second end leaves the carousel – which then stands still –, runs over the guide sheave, through both tensioners and over the stern chute. The quadrant comes up under the cable, holds the end and takes it down to the seabed; there it lets go, the end lies down in line with the cable and the quadrant comes up empty.",
+   "see": "The cable's second end leaves the carousel – which then stands still –, runs over the guide sheave, through both tensioners and over the stern chute. The quadrant comes up under the cable, holds the end and takes it down to the seabed; there it lets go, the end lies down flat in the bend it had, and the quadrant comes up empty.",
    "where": "4 Motion > Cables and paths",
    "since": "0.2.621",
    "changed": "next",
@@ -7342,7 +7342,7 @@
    }
   },
   "second_end": {
-   "fp": "cb0dfecee58418f6",
+   "fp": "8add035bf84473f7",
    "added": "0.2.621",
    "changed": "",
    "models": [
@@ -7353,7 +7353,7 @@
    ],
    "stops": {
     "second_end": {
-     "fp": "2ca8bf04d051e6a7",
+     "fp": "aed5b65b6291bc6a",
      "since": "0.2.621",
      "changed": "next"
     }

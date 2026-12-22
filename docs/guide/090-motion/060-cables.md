@@ -599,11 +599,17 @@ Good to know:
 
 - The hold is told by the **metres paid out**, not by a frame: when you move steps in time, the end is still held at the
   right moment. Only the let go is a frame.
+- The end is held where it lay when you pressed the button. When the quadrant stands somewhere else at the moment the hold
+  comes, the end jumps to it and the cable's line says how far: move the quadrant's steps, or press **Hold the end here**
+  again in the new pose.
+- Type another number of metres for **Second end** and the end lies somewhere else: the hold is taken off, and the app says
+  so. Press **Hold the end here** again.
 - Keep the quadrant's top **lower than the chute's top** while the cable runs over both. A higher one lifts the cable clear
   of the chute, and the cable's line says it "no longer touches" the chute.
 - Bring the quadrant in **below** the cable and lift it. When it swings in from the side the cable jumps onto it; the
   cable's line then says so.
 - When the end runs past the quadrant with nothing holding it, one line says "nothing holds the end here". Build goes on.
+- With more than one cable into the sea, the one whose second end comes off its carousel moves the vessel along.
 - In the **Lay line window** the quadrant is a row of its own, **Quadrant – second end**, with the same three choices
   under the list. **Find stations** proposes it.
 

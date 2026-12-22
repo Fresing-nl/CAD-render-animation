@@ -3618,7 +3618,9 @@ def settle(kept, group: dict, bottom: float, share, slide=None, turn: float = 1.
     return out
 
 
-UPRIGHT = 1e-3                          # a wheel whose axis leans less than this stands upright
+UPRIGHT = 1e-3                          # a wheel whose axis leans less than this stands upright: the one a second
+#                                         end lies on (task 0532g) always falls to the same side, where rounding noise
+#                                         decided and a model update turned it over (others keep the side they had)
 
 
 def _settle(kept, group: dict, bottom: float, share, turn: float = 1.0) -> np.ndarray:
@@ -3628,10 +3630,7 @@ def _settle(kept, group: dict, bottom: float, share, turn: float = 1.0) -> np.nd
         out[:, 2] = kept[2] + (bottom - kept[2]) * share
         return out
     c, n = wheel[:3], wheel[3:] / max(float(np.linalg.norm(wheel[3:])), 1e-12)
-    lean = n[2]
-    if abs(lean) < UPRIGHT:                 # (task 0532g: an upright wheel falls to the side its axis' own x / y says, not
-        lean = n[0] if abs(n[0]) > abs(n[1]) else n[1]      # the one rounding noise says: a model update turned it over)
-    up = np.array([0.0, 0.0, 1.0 if lean >= 0.0 else -1.0])
+    up = np.array([0.0, 0.0, 1.0 if n[2] >= (0.0 if turn == 1.0 else -UPRIGHT) else -1.0])
     k, angle = _turn_to(n, up)
     ang = angle * (share if turn == 1.0 else 1.0 - (1.0 - share) ** turn)
     drop = (bottom - c[2]) * share

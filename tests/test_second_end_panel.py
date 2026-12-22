@@ -123,7 +123,8 @@ def test_hold_and_hold_no_more(lay):
     assert any(t.startswith("Holds the end from ") for t in texts) and "Hold the end here" not in texts
     assert any(t.startswith("Vessel goes on: ") and t.endswith(" m") for t in texts)
     pose(sc, {lay["joint"]: 0.0})                                    # not held in the pose shown: the row stays
-    assert "Vessel goes on: –" in holder_row(lay) and len(holder_row(lay)) == len(texts)
+    back = holder_row(lay)                                           # (the bend at the roller it runs over again has words too)
+    assert "Vessel goes on: –" in back and any(t.startswith("Holds the end from ") for t in back)
     pose(sc, {lay["joint"]: pay})
 
 
