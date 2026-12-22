@@ -722,7 +722,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0813 | **Slings and links that really hang in the hook** (owner 22 Dec, on 0807a's pictures) – sling eyes or a master link round the hook's steel, both horns of a double hook, shackles at the load; the lift's sums stay right; pictures for his OK | worker | Opus · High | running (22 Dec) · branch claude/exciting-pasteur-l57zkh | tasks/0813-slings-in-the-hook.md |
 | 0815 | **The ship and the quay, round 2** (owner 22 Dec, on 0638's pictures) – a hull with plates, marks and rust, a quay that runs into the land, a place with things in it; pictures for his OK | worker | Opus · Medium | running (22 Dec, branch `claude/sleepy-lovelace-grotoy`) | tasks/0815-ship-and-quay-round-2.md |
 | 0817 | **Lifting on a moving ship** (0735's open points) – a load on one crane gets the ship's motion twice, a two-crane beam and the mats none; the spreader drawn twice after a model update | worker | Opus · Medium | running (22 Dec) · branch claude/wonderful-tesla-gseljr | tasks/0817-lifting-at-sea.md |
-| 0818a | **Trees of the world, base** (owner 22 Dec: many types for different environments, for areas from satellite data, well optimized, not all the same) – ways of growing, regions by place, variety, the missing far version | worker | Opus · High | open – after 0814 is merged (brief 22 Dec) | tasks/0818-trees-of-the-world.md |
+| 0818a | **Trees of the world, base** (owner 22 Dec: many types for different environments, for areas from satellite data, well optimized, not all the same) – ways of growing, regions by place, variety, the missing far version | worker | Opus · High | running (22 Dec, claude/determined-johnson-1qa911) | tasks/0818-trees-of-the-world.md |
 | 0818b | **Trees of the world, set 1: cold and temperate lands** – six regions, pictures for his OK | worker | Opus · Medium | open – after 0818a | tasks/0818-trees-of-the-world.md |
 | 0818c | **Trees of the world, set 2: warm, dry and tropical lands** – seven regions, pictures for his OK | worker | Opus · Medium | open – after 0818a; beside 0818b | tasks/0818-trees-of-the-world.md |
 | 0818d | **Trees of the world in the app** – one row Region, From a place…, tour, PC check, guide | worker | Sonnet · Medium | open – after 0818b, 0818c, 0629c | tasks/0818-trees-of-the-world.md |
@@ -732,7 +732,12 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0820c | **Many buildings on one site** – measure 1, 20 and 200 and the inside of a hall, then make it quick | worker | Opus · High | open – after 0820a, 0820b | tasks/0820-more-kinds-of-buildings.md |
 | 0820d | **More kinds of halls in the app** – lists, sets with pictures, Shuffle, tour, guide | worker | Sonnet · Medium | open – after 0820c | tasks/0820-more-kinds-of-buildings.md |
 | 0821 | **Crash at a mouse move after a window or panel opened or closed** (owner's crash log 22 Dec, `handler_panel`) – probably a panel still sliding when its area is closed; repeat, repair for all the app's windows, and Fresing Render comes back by itself after a crash | worker | Opus · High | open – can start (brief 22 Dec) | tasks/0821-crash-panel-moving.md |
+<<<<<<< Updated upstream
+| 0822 | **A finished picture that was not saved, an output folder that is empty** (owner 22 Dec, 0.2.628) – find why, the picture's window says it and gets Save picture…, Show in folder opens the right folder, a Time test looks like one | worker | Opus · Medium | running (22 Dec, branch `claude/optimistic-edison-bdjcpn`) | tasks/0822-render-not-saved.md |
+=======
 | 0822 | **A finished picture that was not saved, an output folder that is empty** (owner 22 Dec, 0.2.628) – find why, the picture's window says it and gets Save picture…, Show in folder opens the right folder, a Time test looks like one | worker | Opus · Medium | open – can start (brief 22 Dec) | tasks/0822-render-not-saved.md |
+| 0823 | **The merge train can read a red run's log again** – GitHub's newer `gh` refuses logs with colour codes, so the train cannot name the failing test (22 Dec, 0624d) | worker | Sonnet · Medium | open – can start (brief 22 Dec) | tasks/0823-train-reads-logs.md |
+>>>>>>> Stashed changes
 
 ## Done
 

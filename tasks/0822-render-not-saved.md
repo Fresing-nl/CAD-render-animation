@@ -1,6 +1,6 @@
 # 0822 – A finished picture that was not saved, and an output folder that is empty
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec) · **Branch:** `claude/optimistic-edison-bdjcpn`
 **Started by:** lead, 22 Dec 2026 (the owner, 0.2.628 on Windows: "It didn't save. And the output folder is empty." – two screenshots)
 **Area:** `blender/ops_main.py` (`_poll_step`, `FRESING_OT_open_folder`), `blender/quiet.py` (the picture window's header), `blender/ops_render_view.py`, `blender/ui.py`, `blender/ui_motion.py` + `blender/queue.py` (the queue's rows)
 **Not:** 0821's files (windows and panels) · the queue's order and pace
