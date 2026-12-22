@@ -1302,6 +1302,8 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
             if body:
                 col = split_props(body)
                 col.prop(s, "floor_offset", text="Floor lower by")
+                if bg == "QUAY" and s.env_look == "REAL":  # task 0815
+                    col.prop(s, "env_things", text="Things around")
                 if bg in env.BUILT or ground:
                     col.prop(s, "env_show_in_view", text="Show in the view")
                 body.operator("fresing.env_place", icon="IMPORT")

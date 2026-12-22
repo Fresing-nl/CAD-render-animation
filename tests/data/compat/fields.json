@@ -9528,6 +9528,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRSceneSettings.env_things": {
+   "default": 60,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
   "FRSceneSettings.explode_direction": {
    "default": "RADIAL",
    "file": "blender/props.py",
@@ -16731,6 +16737,12 @@
    ],
    "kind": "name"
   },
+  "fr_out_v": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_output": {
    "files": [
     "blender/ops_setup.py",
@@ -17009,6 +17021,12 @@
     "pccheck/lines/importing.py"
    ],
    "kind": "choice"
+  },
+  "fr_quay": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
   },
   "fr_queue_films": {
    "files": [
@@ -17383,7 +17401,8 @@
   },
   "fr_scene_more": {
    "files": [
-    "blender/ui.py"
+    "blender/ui.py",
+    "core/functions/scene.py"
    ],
    "kind": "name"
   },
@@ -17609,6 +17628,12 @@
   "fr_shift": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ship": {
+   "files": [
+    "blender/outdoor_looks.py"
    ],
    "kind": "derived"
   },

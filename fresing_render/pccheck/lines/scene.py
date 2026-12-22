@@ -941,7 +941,8 @@ def scene_hall_floor(ctx):
 @line("scene.outdoor_look", "Outdoors: open ground, a real ship, a quay in use", "0.2.625",
       what="The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches "
            "the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered "
-           "small (processor, draft); then Look: Plain gives the shapes of before", order=1457)
+           "small (processor, draft); Things around at 0 % takes the fence and the vehicles away (task 0815); then Look: "
+           "Plain gives the shapes of before", order=1457)
 def scene_outdoor_look(ctx):
     from ...blender import surroundings
     scene = ctx.fresh(CRANE_A)
@@ -961,6 +962,11 @@ def scene_outdoor_look(ctx):
         _check(want in names, f"{title}: '{want}' is not there: {sorted(names)}")
         info = _cpu_still(ctx, scene, f"outdoor_{bg.lower()}", f"{title}, Look: Real (processor, draft)", model_check=False)
         said.append(f"{title} {info['seconds']} s")
+    wire = surroundings.MAT_PREFIX + "fence_wire"                 # task 0815: Things around
+    for amount, there in ((0, False), (60, True)):
+        s.env_things = amount
+        names = {m.name for ob in surroundings._objects(scene) for m in ob.data.materials if m is not None}
+        _check((wire in names) == there, f"Things around at {amount} %: the fence is {'missing' if there else 'still there'}")
     s.env_look = "PLAIN"
     names = {m.name for ob in surroundings._objects(scene) for m in ob.data.materials if m is not None}
     _check(surroundings.MAT_PREFIX + "quay_used" not in names, "Look: Plain still shows the used quay")

@@ -90,7 +90,7 @@ Draw a line on the water, say how fast, press Build & play: the ship sails it, h
 **Who:** worker · **Model:** Opus · effort Medium (one new way of drawing in the view) · **Status:** open – waits: 0839b, c, d · **Branch:** the session's
 **Area:** `ui_vessel_motion.py`, new `ops_vessel_line.py`, tour, PC check with a Heavy line (3 vessels on the stress model), functions, guide, lesson
 
-1. **Sail along a line…**: click points on the water, Enter. Afterwards press a point and drag it, no button first (the way of roads, 0629c). Speed and a stop per point; the ship's outline shows along the line, red where the turn is too tight.
+1. **Sail along a line…** (the dots and drags are shared with 0846c, `blender/drive_view.py`: whoever comes first makes the file): click points on the water, Enter. Afterwards press a point and drag it, no button first (the way of roads, 0629c). Speed and a stop per point; the ship's outline shows along the line, red where the turn is too tight.
 2. First rows only: which vessel, Ahead / Along a line, speed, kind. The rest in More.
 3. It says how long she takes and offers "fit the film to it".
 4. Every step one undo. Client view: look only.
