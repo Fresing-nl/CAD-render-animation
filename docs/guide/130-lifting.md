@@ -50,7 +50,7 @@ engine; up to 350 t a folding jib along the boom; above that a cab with two rows
 plates and two guy masts on the boom. **Make a crane…** picks these by the rated load you type.
 
 They carry what a real crane has with it: racks with slings and shackles, timber and outrigger mats, storage chests, cones,
-jerrycans, wheel chocks, air tanks and batteries, a fire extinguisher, a cable reel, and a wind meter with a red light on the
+jerrycans, wheel chocks, air tanks and batteries, a fire extinguisher, and a wind meter with a red light on the
 boom head. The gear is as heavy as the crane: light yellow, grey and red slings and small shackles on 40 t, thick orange slings, 85 t shackles
 and thick mats on 500 t. A small crane carries less. This gear is only for the picture: the sample masses and the load chart leave it out.
 
