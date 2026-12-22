@@ -296,6 +296,8 @@ def use_environment(context, item) -> str:
     ob.hide_select = True                        # the room is not clicked by mistake while picking parts
     holder.objects.link(ob)
     _stamp([ob], item)
+    from . import surroundings
+    surroundings.ensure(scene, s)                # task 0638: the open ground makes way for the place's own floor
     return f"Surroundings: {item.name} (its floor under the machine)"
 
 

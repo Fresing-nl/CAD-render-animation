@@ -900,6 +900,37 @@ def scene_hall_floor(ctx):
     return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
 
 
+@line("scene.outdoor_look", "Outdoors: open ground, a real ship, a quay in use", "next",
+      what="The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches "
+           "the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered "
+           "small (processor, draft); then Look: Plain gives the shapes of before", order=1457)
+def scene_outdoor_look(ctx):
+    from ...blender import surroundings
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _small_output(s)
+    said = []
+    for bg, kind, title in (("SKY", "GROUND", "Sky"), ("DECK", "DECK", "Vessel deck"), ("QUAY", "QUAY", "Quayside")):
+        t0 = time.time()
+        s.background = bg
+        ctx.metric(f"build {title} (Real)", time.time() - t0, "s")
+        _check(s.env_look == "REAL", f"a new project's Look is not on Real under {title}")
+        root = surroundings.root_object()
+        _check(root is not None and root["fr_kind"] == kind, f"{title}: nothing was built")
+        names = {m.name[len(surroundings.MAT_PREFIX):] for ob in surroundings._objects(scene)
+                 for m in ob.data.materials if m is not None}
+        want = {"SKY": "open_ground", "DECK": "hull_sea", "QUAY": "quay_used"}[bg]
+        _check(want in names, f"{title}: '{want}' is not there: {sorted(names)}")
+        info = _cpu_still(ctx, scene, f"outdoor_{bg.lower()}", f"{title}, Look: Real (processor, draft)", model_check=False)
+        said.append(f"{title} {info['seconds']} s")
+    s.env_look = "PLAIN"
+    names = {m.name for ob in surroundings._objects(scene) for m in ob.data.materials if m is not None}
+    _check(surroundings.MAT_PREFIX + "quay_used" not in names, "Look: Plain still shows the used quay")
+    s.background = "SKY"
+    _check(not list(surroundings._objects(scene)), "Look: Plain still has a ground under the sky")
+    return "renders: " + ", ".join(said)
+
+
 @line("scene.props", "Props for scale and people in detail", "0.2.124",
       what="Every prop beside the crane and three people in other poses and clothes (task 0155): all on the floor, "
            "detailed near the camera and light far away, rendered small (processor, draft)", order=1460)

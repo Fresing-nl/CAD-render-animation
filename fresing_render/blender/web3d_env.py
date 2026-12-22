@@ -300,6 +300,9 @@ def floor_albedo(s) -> list | None:
     """Task 0382: the colour of the app's floor (Shadow or Visible floor, ``world.update_floor``) when the project has
     one, else None (Floor None, or surroundings / a 360° photo's ground are the floor)."""
     from . import surroundings
+    if surroundings.wanted(s) == "GROUND":            # task 0638: the gravel under the machine lights it from below
+        from ..core import ground_looks
+        return [0.7 * float(c) for c in ground_looks.swatch("ground:gravel")]
     if s.floor == "NONE" or surroundings.wanted(s):
         return None
     colour = s.floor_color if s.floor_use_own_color else s.background_color

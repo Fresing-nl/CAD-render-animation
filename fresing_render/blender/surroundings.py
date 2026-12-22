@@ -38,6 +38,7 @@ from ..core import sea as sea_core
 from ..core import surroundings as S
 from ..core import weather as weather_core
 from . import floor_looks
+from . import outdoor_looks
 from . import sea_view_cut as view_cut
 
 COLLECTION = "FR Surroundings"
@@ -59,7 +60,8 @@ ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 # or the near wall is see-through from outside), so they get no cut-away nodes (they cost render time)
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
                     "line_white", "rail_steel", "water", "wall_panel", "wall_panel_out", "wall_dado", "roof",
-                    "door", "window", "skylight") + floor_looks.KEYS
+                    "door", "window", "skylight") + floor_looks.KEYS + outdoor_looks.KEYS
+LOOK_VERSION = 1                   # task 0638: the REAL outdoor backgrounds' shapes
 WAVES_GROUP = "FR_env waves"
 PHOTO_DEFAULT_HEIGHT = 1.7
 
@@ -80,12 +82,148 @@ _VISIBILITY = {
 
 
 def wanted(s) -> str:
-    """'' (nothing), a built-in kind, or 'PHOTO' (the ground of a 360° photo)."""
+    """'' (nothing), a built-in kind, 'PHOTO' (the ground of a 360° photo) or 'GROUND' (task 0638: the open ground under
+    the sky, also under a 360° photo while none is picked; not where the place brings a ground of its own)."""
     if s.background in S.BUILT:
         return s.background
-    if s.background == "HDRI" and s.photo_ground and _photo_path(s):
-        return "PHOTO"
+    if s.background == "HDRI" and _photo_path(s):
+        return "PHOTO" if s.photo_ground else ""
+    if s.background in GROUND_BACKGROUNDS and real_look(s) and not _own_ground(s.id_data):
+        return "GROUND"
     return ""
+
+
+GROUND_BACKGROUNDS = ("SKY", "HDRI")
+LOOK_KINDS = GROUND_BACKGROUNDS + ("DECK", "QUAY")          # the backgrounds with the row Real / Plain (task 0638)
+LOOKED = ("GROUND", "DECK", "QUAY")
+
+
+def real_look(s) -> bool:
+    """Task 0638: the outdoor backgrounds as real places. A project saved before has no choice stored and keeps the
+    plain shapes until a background is picked in it (``props._background_changed``)."""
+    return s.env_look == "REAL"
+
+
+def _own_ground(scene) -> bool:
+    """A place of the user's own is the ground: an environment from the asset picker, a house with its plot."""
+    from . import asset_use, house_import
+    col = bpy.data.collections.get(asset_use.ENV_COLLECTION)
+    if col is not None and len(col.all_objects):
+        return True
+    try:
+        return bool(house_import.settings(scene).scene_id)
+    except AttributeError:
+        return False
+
+
+def _terrain(scene):
+    """The Outdoor tab's terrain, or None."""
+    from . import maker_terrain
+    return maker_terrain.current(scene) if maker_terrain.collection(scene) is not None else None
+
+
+def _hole_key(scene) -> list:
+    """Where the terrain lies and how high its border is (a hash): the ground is made again when either changes."""
+    import hashlib
+    t = _terrain(scene)
+    if t is None:
+        return []
+    h = t.h
+    rim = np.concatenate([h[0], h[-1], h[:, 0], h[:, -1]]).astype(np.float32)
+    return [round(float(v), 3) for v in t.rect] + [hashlib.md5(np.round(rim, 2).tobytes()).hexdigest()[:12],
+                                                   _border_look(t)]
+
+
+def _border_look(t) -> str:
+    """The ground look that covers most of the terrain's border."""
+    w = t.shares
+    most = [float(v[0].sum() + v[-1].sum() + v[:, 0].sum() + v[:, -1].sum()) for v in w]
+    return str(t.slots[int(np.argmax(most))].look)
+
+
+def _border_colour(t) -> tuple | None:
+    """Its colour (None: a photo ground, which has none): the open ground takes it on beside the terrain."""
+    from ..core import ground_looks
+    try:
+        # (+ 0.06: the gloss the terrain has at a low angle; the open ground has none – judged on renders of both)
+        return tuple(float(v) + 0.06 for v in ground_looks.swatch(_border_look(t)))
+    except (KeyError, ValueError):
+        return None
+
+
+def _sinks(scene) -> list:
+    """The workshop's box in world metres (its slab lies on the ground)."""
+    from . import maker_workshop
+    ws = maker_workshop.get(scene) if maker_workshop.has_workshop(scene) else None
+    pts = list(ws.nodes.values()) if ws is not None else []
+    if not pts:
+        return []
+    xs, ys = [float(q[0]) for q in pts], [float(q[1]) for q in pts]
+    return [[round(min(xs) - 0.6, 2), round(min(ys) - 0.6, 2), round(max(xs) + 0.6, 2), round(max(ys) + 0.6, 2)]]
+
+
+def refresh_ground(scene, _ids=None) -> bool:
+    """Task 0638: the ground made again round a terrain or a workshop that was made, moved or removed
+    (``maker_terrain.AFTER_UPDATE``, the workshop's ``AFTER``). Nothing while a brush stroke runs, nothing when its
+    border did not change. True when it was made again."""
+    root = root_object()
+    if root is None or root.get("fr_kind") not in ("GROUND", "QUAY") or not scene.fresing.live_update:
+        return False
+    from . import maker_water
+    if maker_water._stroking():
+        return False
+    try:
+        old = json.loads(root.get("fr_key", "{}"))
+    except (TypeError, ValueError):
+        return False
+    if "look" not in old or old.get("hole", []) == _hole_key(scene) and old.get("sinks", []) == _ground_sinks(scene, old):
+        return False
+    ensure(scene, scene.fresing)
+    return True
+
+
+def _workshop_after(scene, _ws, _names) -> None:
+    refresh_ground(scene)
+
+
+def register() -> None:
+    """The ground follows the terrain and the workshop (task 0638)."""
+    from . import maker_terrain, maker_workshop, ops_maker_terrain
+    for hooks, fn in ((maker_terrain.AFTER_UPDATE, refresh_ground), (ops_maker_terrain.STROKE_END, refresh_ground),
+                      (maker_workshop.AFTER, _workshop_after)):
+        if fn not in hooks:
+            hooks.append(fn)
+
+
+def unregister() -> None:
+    from . import maker_terrain, maker_workshop, ops_maker_terrain
+    for hooks, fn in ((maker_terrain.AFTER_UPDATE, refresh_ground), (ops_maker_terrain.STROKE_END, refresh_ground),
+                      (maker_workshop.AFTER, _workshop_after)):
+        while fn in hooks:
+            hooks.remove(fn)
+
+
+def _ground_sinks(scene, key: dict) -> list:
+    return _sinks(scene) if key.get("kind") == "GROUND" else []
+
+
+def _layout_args(scene, s, kind: str, root) -> dict:
+    """What ``core/surroundings.build`` needs beside the size: the look, and (in the frame of ``root``) what must stay
+    free."""
+    if kind not in LOOKED or (kind != "GROUND" and not real_look(s)):
+        return {}
+    out = {"look": "REAL"}
+    if kind == "DECK":
+        return out
+    x, y, z = root.location
+    t = _terrain(scene)
+    if t is not None:
+        x0, y0, x1, y1 = t.rect
+        out["hole"] = (x0 - x, y0 - y, x1 - x, y1 - y)
+        out["rim"] = lambda X, Y: np.asarray(t.height(X + x, Y + y), float) - z
+    if kind == "GROUND":
+        out["sinks"] = [(a - x, b - y, c - x, d - y) for a, b, c, d in _sinks(scene)]
+    return out
 
 
 def _photo_path(s) -> str:
@@ -102,6 +240,15 @@ def _settings_key(s, kind: str) -> dict:
         key["detail"] = s.env_detail
     if kind in S.HALL_KINDS:
         key["floor"] = s.env_floor               # task 0637: Floor: Used / Clean
+    if kind in LOOKED and real_look(s):          # task 0638 (never in a plain one's key: an old project's stands)
+        key["look"] = LOOK_VERSION
+        key["detail"] = s.env_detail
+        if kind != "DECK":
+            hole = _hole_key(s.id_data)
+            if hole:
+                key["hole"] = hole
+        if kind == "GROUND" and _sinks(s.id_data):
+            key["sinks"] = _sinks(s.id_data)
     if kind in S.SEA_KINDS:
         key.update(sea=s.sea_state, foam=bool(s.sea_foam), moving=bool(s.sea_moving))
         if sea_spec(s) is not None:              # task 0401: a Spec's sea (only while one is drawn)
@@ -505,7 +652,8 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
         root["fr_max"] = [float(v) for v in mx]
         root.location = (float(mn[0] + mx[0]) / 2, float(mn[1] + mx[1]) / 2, float(mn[2]) - s.floor_offset)
         if kind != "PHOTO":
-            lay = S.build(kind, tuple(float(v) for v in size), s.env_detail, s.water_level, floor=s.env_floor)
+            lay = S.build(kind, tuple(float(v) for v in size), s.env_detail, s.water_level, floor=s.env_floor,
+                          **_layout_args(scene, s, kind, root))
             if lay.water_level is not None and _wants_outline(s):
                 # (task 0202: in the same still moment as the model's box – each such moment updates the scene twice)
                 outline = _waterline(scene, s, kind, root, lay.water_level)
@@ -524,13 +672,13 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
             if gone:
                 shapes = [sh for i, sh in enumerate(shapes) if i not in gone]
             if shapes:
-                made.append(_shapes_object(f"FR {S.KIND[kind].label}: {role}", role, shapes, col, root,
+                made.append(_shapes_object(f"FR {S.label(kind)}: {role}", role, shapes, col, root,
                                            of=pack if role in PACK_ROLES else ""))
         count: dict = {}
         for m, src in used:
             count[m.key] = count.get(m.key, 0) + 1
-            made.append(_module_object(f"FR {S.KIND[kind].label}: {m.key} {count[m.key]}", m, src, col, root))
-        copies = _copy_objects(f"FR {S.KIND[kind].label}", lay, col, root)
+            made.append(_module_object(f"FR {S.label(kind)}: {m.key} {count[m.key]}", m, src, col, root))
+        copies = _copy_objects(f"FR {S.label(kind)}", lay, col, root)
         hall = floor_wear.hall_of(lay)
         for ob in made + copies:
             role = ob[TAG]
@@ -542,6 +690,16 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
                 ob["fr_cut_r"] = radius
                 if role in ("high", "lights") and lay.roof_z:
                     ob["fr_roof"] = lay.roof_z
+            if lay.pad is not None and role == "floor":     # task 0638: where the ground is gravel
+                ob[outdoor_looks.PAD] = (float(lay.pad[2]), float(lay.pad[3]), 0.0)
+                ob[outdoor_looks.PAD + "_at"] = (float(lay.pad[0]), float(lay.pad[1]), 0.0)
+                ter = _terrain(scene)
+                tint = _border_colour(ter) if ter is not None else None
+                if tint is not None:                        # beside the terrain the ground has its colour
+                    x0, y0, x1, y1 = (float(v) for v in ter.rect)
+                    ob[outdoor_looks.HOLE] = ((x1 - x0) / 2, (y1 - y0) / 2, 0.0)
+                    ob[outdoor_looks.HOLE + "_at"] = ((x0 + x1) / 2 - root.location.x, (y0 + y1) / 2 - root.location.y, 0.0)
+                    ob[outdoor_looks.HOLE + "_tint"] = tint
         if pack:
             root["fr_env_pack"] = pack
         if lay.water_level is not None:
@@ -758,6 +916,8 @@ class _Mesh:
             self._add(pts, faces, mat, smooth=True)
         elif isinstance(sh, S.Quad):
             self._add(sh.pts, [(0, 1, 2, 3)], mat)
+        elif isinstance(sh, S.Patch):
+            self._add(sh.pts, np.asarray(sh.faces), mat, smooth=sh.smooth)
         elif isinstance(sh, S.Loft):
             self.loft(sh, mat)
 
@@ -1344,6 +1504,8 @@ def _make(key: str, mat, nt=None) -> None:
     cutaway = True
     if key in floor_looks.KEYS:                   # task 0637: the used hall floors and their scuffed lines
         shader = floor_looks.make(t, key)
+    elif key in outdoor_looks.KEYS:               # task 0638: the ground, the ship's paint, the quay
+        shader = outdoor_looks.make(t, key)
     elif key in ("floor_epoxy", "floor_epoxy_green"):
         base = _srgb(0.70, 0.71, 0.70) if key == "floor_epoxy" else _srgb(0.42, 0.52, 0.47)
         n = _noise(t, 0.6, 4.0, 0.6, _coords(t))
@@ -1446,6 +1608,8 @@ def _make(key: str, mat, nt=None) -> None:
         colour, rough = colours.get(key, ("RAL 7035", 0.5))
         shader = _paint(t, _ral(colour), rough)
     _output(t, shader, one_sided, cutaway and not one_sided and key not in NEVER_IN_THE_WAY)
+    if key in outdoor_looks.KEYS:
+        outdoor_looks.second_output(t)
     mat.use_backface_culling = one_sided
     if emission:
         for owner in (mat, getattr(mat, "cycles", None)):
@@ -2625,7 +2789,10 @@ def _measure_waterlines(scene, s, kind: str, root, level: float) -> list:
     a jacket's leg, a wire going down) or one longer than ``HULL_MAX``. Each group left gets its own convex hull."""
     if kind == "DECK":
         mn, mx = np.array(root["fr_min"]), np.array(root["fr_max"])
-        lay = S.build("DECK", tuple(float(v) for v in np.maximum(mx - mn, 0.05)), s.env_detail, s.water_level)
+        lay = S.build("DECK", tuple(float(v) for v in np.maximum(mx - mn, 0.05)), s.env_detail, s.water_level,
+                      look=s.env_look)
+        if lay.ship is not None:                       # task 0638: the real hull's own waterline
+            return [np.array(lay.ship.outline(), float)]
         box = next((bx for bx in lay.parts.get("structure", []) if isinstance(bx, S.Box) and bx.mat == "hull"), None)
         if box is None:
             return []

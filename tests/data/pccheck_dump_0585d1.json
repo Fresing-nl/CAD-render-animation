@@ -2698,6 +2698,22 @@
    "code": "310b07430a2dff3b"
   },
   {
+   "id": "scene.outdoor_look",
+   "title": "Outdoors: open ground, a real ship, a quay in use",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); then Look: Plain gives the shapes of before",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_outdoor_look",
+   "code": "fc2482de94be9c64"
+  },
+  {
    "id": "scene.props",
    "title": "Props for scale and people in detail",
    "since": "0.2.124",
@@ -6753,6 +6769,7 @@
   "scene_hall_floor",
   "scene_looks",
   "scene_ocean_types",
+  "scene_outdoor_look",
   "scene_props",
   "scene_render_view",
   "scene_render_view_window",
@@ -7000,6 +7017,7 @@
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
+   "scene.outdoor_look",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -7496,6 +7514,7 @@
     "scene.vessel_work",
     "scene.hall",
     "scene.hall_floor",
+    "scene.outdoor_look",
     "scene.props",
     "toolchange.person",
     "people.walk",
@@ -7709,6 +7728,7 @@
     "tour.vessel_type",
     "tour.fine_sea",
     "tour.weather",
+    "tour.outdoor_look",
     "tour.weather_step",
     "tour.start_scene",
     "tour.night",
@@ -8098,6 +8118,7 @@
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
+   "scene.outdoor_look",
    "scene.props",
    "toolchange.person",
    "people.walk",
