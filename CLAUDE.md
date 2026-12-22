@@ -730,6 +730,10 @@ fresing_render/            the Blender extension (Python package)
                            generation; `drop()` on house changes): `model_roots`, `part_count` (2 Structure header), the house
                            walk, `explodes_target` (the "Explodes:" line on `logic.cached_tree`); never a pass over the scene
                            per redraw (`tests/test_panel_cache.py`, Stress line `stress.panel`)
+    live_made.py           task 0810: what a live update (frame handler, timer) makes, kept safe from undo – ``with updating():``
+                           round the live update, ``made(kind, idb)`` round every ``.new()`` in it; just before an undo / redo
+                           loads those are taken out (``take_out``), right after it every ``draw_again_after_undo(fn)`` draws
+                           them anew; ``undoing()`` = write nothing now; used by machining, chips, coolant, liquid
     own_chain.py           task 0488a: `cad_pose(scene, objs)` = 0488's `joints.cad_pose(objs=)` for the callers outside joints.py
                            (cylinders, mechanisms, Place, copy, the crane set-up) – `objs` names every object read (parts, not
                            only the sub-assembly above them: `parts_below`); hidden parts on the chains are woken; `ensure_bases`
@@ -2453,6 +2457,13 @@ the release → Delete); the next run on `main` publishes it again.
   Rewrite a mesh the app owns in place (`flex.fit_points`: `clear_geometry` + `vertices.add` on the same mesh – undo
   keeps or reads a mesh whole, so its own numbers may change), write nothing between `undo_pre` and `undo_post`
   (`flex.undoing()`), and a datablock a live update must MAKE gets an undo step right after it (`flex._made_live`).
+- **Taking a datablock out in a live update and making it again is the same crash** (task 0810, crash hunt 0724 F7): the
+  milling's timer (0.3 s after a model update) removed the "FR chip" shapes and made them new; Ctrl+Z twice + a redo kept
+  their collection as it was in memory, pointing at the freed objects. Write into the ones that are there
+  (``chips._ensure_shapes``); what a live update has to make goes through ``live_made.made`` – taken out just before an
+  undo loads, drawn anew after it. An undo step of its own does not work there: after a Ctrl+Z the live update makes it
+  again and adds a step again, so the user never gets further back and loses redo. Such a case is found by checking,
+  after each undo, that every object pointer – also ``collection.objects`` – is one of ``bpy.data.objects``.
 - Two real-app tests that import the same model in one piece share the import cache: the second import comes from
   the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
   (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps
