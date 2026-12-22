@@ -62,7 +62,7 @@ class Body:
 
 
 class Patch:
-    def __init__(self, x0, y0, dx, bed, surf0, u0=None, v0=None, fps=24.0, manning=0.03, hold=True, ring=8,
+    def __init__(self, x0, y0, dx, bed, surf0, u0=None, v0=None, fps=24.0, manning=0.03, hold=True, ring=8, psi=None, vmax=4.0,
                  waves=True, seed=1, closed=False):
         """``bed`` / ``surf0`` (ny, nx): ground and the app's own water surface at the cells' middles; ``u0`` (ny, nx+1) /
         ``v0`` (ny+1, nx): the app's own flow through the edges (see ``river_flow``)."""
@@ -70,7 +70,8 @@ class Patch:
         self.b0 = np.asarray(bed, F)
         ny, nx = self.b0.shape
         self.ny, self.nx = ny, nx
-        self.s0 = np.maximum(np.asarray(surf0, F), self.b0)
+        self.app = np.asarray(surf0, F)                              # the app's surface, also where it is under ground
+        self.s0 = np.maximum(self.app, self.b0)
         self.h0 = self.s0 - self.b0
         self.u0 = np.zeros((ny, nx + 1), F) if u0 is None else np.asarray(u0, F).copy()
         self.v0 = np.zeros((ny + 1, nx), F) if v0 is None else np.asarray(v0, F).copy()
@@ -99,12 +100,34 @@ class Patch:
         self.fv = np.zeros_like(self.v)
         self.fh = np.zeros_like(self.h)
         self.nsub = 0
+        if psi is not None:
+            self._flow_of(np.asarray(psi, np.float64), vmax)
         if hold and not closed:
             self._hold()
         self.waves = Waves(self) if waves else None
         self.drops = Drops(self, seed)
         self._tops = None
         self._vel = np.zeros(2, F)
+
+    def _flow_of(self, psi, vmax):
+        """The app's river as speeds on the edges from a stream function at the cells' corners (m3/s): what flows in
+        flows out, cell by cell."""
+        qx = ((psi[1:, :] - psi[:-1, :]) / self.dx).astype(F)
+        qy = (-(psi[:, 1:] - psi[:, :-1]) / self.dx).astype(F)
+        u, v = np.zeros_like(self.u0), np.zeros_like(self.v0)
+        h = self.h0
+        u[:, 1:-1] = qx[:, 1:-1]
+        v[1:-1] = qy[1:-1]
+        for _ in range(3):
+            _s, _bx, _by, hx, hy = self._faces(self.b0, h, u, v)
+            u[:, 1:-1] = np.where(hx > 0.01, np.clip(qx[:, 1:-1] / np.maximum(hx, F(0.01)), -vmax, vmax), 0)
+            v[1:-1] = np.where(hy > 0.01, np.clip(qy[1:-1] / np.maximum(hy, F(0.01)), -vmax, vmax), 0)
+        for a, q, hh in ((0, qx[:, 0], h[:, 0]), (-1, qx[:, -1], h[:, -1])):
+            u[:, a] = np.where(hh > 0.01, np.clip(q / np.maximum(hh, F(0.01)), -vmax, vmax), 0)
+        for a, q, hh in ((0, qy[0], h[0]), (-1, qy[-1], h[-1])):
+            v[a] = np.where(hh > 0.01, np.clip(q / np.maximum(hh, F(0.01)), -vmax, vmax), 0)
+        self.u0, self.v0 = u, v
+        self.u, self.v = u.copy(), v.copy()
 
     # ------------------------------------------------------------------------------------------ things in the water
 
@@ -413,12 +436,14 @@ class Patch:
 
     def surface(self):
         """The water's height per cell as drawn: the app's own surface at the border."""
-        s = np.where(self.h > EPS, self.h + self.B, np.minimum(self.B, self.s0 - F(0.02)))
+        wet = self.h > F(0.004)
+        s = self.h + self.B
         s = np.where(self.Tw > 0, np.minimum(s, self.s0 + F(1.0)), s)
-        d = s - self.s0
+        d = s - self.app
         if self.waves is not None:
             d = d + self.waves.z * (self.h > 0.02)
-        return self.s0 + d * self.show
+        d = np.where(wet, d, np.minimum(self.B - F(0.02) - self.app, 0))      # dry ground: the water lies under it
+        return self.app + d * self.show
 
     def volume(self):
         return float(self.h.sum(dtype=np.float64)) * self.dx ** 2
@@ -607,13 +632,10 @@ class Drops:
             self.x, self.w, self.r = self.x[keep], self.w[keep], self.r[keep]
 
 
-def river_flow(X_edge, Y_edge, sn, width, speed):
-    """The app's river as water through the edges that neither piles up nor runs out: a stream function at the cells'
-    corners. ``sn(X, Y)`` -> n across the river (left +). Returns (qx (ny, nx+1), qy (ny+1, nx)) per metre, times depth 1."""
-    n = sn(X_edge, Y_edge)
+def psi_of(n, width, discharge):
+    """The stream function (m3/s) of a river with its water spread as n across it (left +): a natural profile."""
     a = np.clip(2 * n / (width * 0.97), -1, 1)
     t = np.linspace(-1, 1, 2001)
     f = (1 - t * t) ** (5 / 3)
     c = np.concatenate([[0], np.cumsum((f[1:] + f[:-1]) / 2 * np.diff(t))])
-    psi = np.interp(a, t, c / c[-1])
-    return psi
+    return np.interp(a, t, c / c[-1]) * discharge
