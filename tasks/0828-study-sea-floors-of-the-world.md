@@ -1,6 +1,6 @@
 # 0828 – Study: sea floors and sea plants of the world
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec) · **Branch:** the session's
 **Started by:** owner, 22 Dec 2026 (during 0805): "ocean plants and environments for different areas on earth. maybe for a later task?"
 **Area:** `tasks/0828/`, `tasks/0828_page/`; a prototype on the session's branch, never merged
 **Not:** 0805's files (round 4 runs; read its branch `claude/sweet-brown-s71x0m`) · animals (0806) · moving sand (0795)
