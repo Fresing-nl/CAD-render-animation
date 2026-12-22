@@ -457,9 +457,16 @@ def s_finish():
 _i = [0]
 
 
+_busy = [0]
+
+
 def driver():
     if _i[0] >= len(STEPS):
         return None
+    if mod("blender.editors").busy() and _busy[0] < 50:      # task 0821: Blender's column rests ~0.4 s before it closes
+        _busy[0] += 1
+        return 0.1
+    _busy[0] = 0
     fn = STEPS[_i[0]]
     try:
         r = fn()

@@ -56,7 +56,7 @@ class Area:
 
 class Win:
     def __init__(self, *found):
-        self.screen = type("Screen", (), {})()
+        self.screen = type("Screen", (dict,), {})()          # (a Blender ID keeps custom properties like a dict)
         self.screen.areas = list(found)
 
 
@@ -165,13 +165,29 @@ def test_a_properties_editor_is_blanked_first(monkeypatch, clock):
     fake = _use(monkeypatch, win)
     areas._DREW[prop.as_pointer()] = clock.now - 0.1
     assert not areas.close(win, prop) and prop.type == areas.BLANK and not fake.closed
-    clock.now += areas.REST_S + 0.01
+    assert areas.BLANK_MARK in win.screen
+    clock.now += areas.REST_EDITOR_S + 0.01
     assert not areas.close(win, prop)
-    assert areas.close(win, prop) and fake.closed == ["prop"]
+    assert areas.close(win, prop) and fake.closed == ["prop"] and areas.BLANK_MARK not in win.screen
     quiet = Area("prop 2", kind="PROPERTIES")
     win.screen.areas.append(quiet)
     areas._DREW[quiet.as_pointer()] = clock.now - 5
     assert areas.close(win, quiet), "not drawn for a while: at once"
+
+
+def test_another_project_opened_while_an_editor_rests(monkeypatch, clock):
+    """The empty area came along with the screen and nobody closed it any more: 320 px of nothing beside the view."""
+    from fresing_render.blender import editors
+    view, prop = Area("view", width=1000), Area("prop", x=1002, width=300, kind="PROPERTIES")
+    win = Win(view, prop)
+    fake = _use(monkeypatch, win)
+    areas._DREW[prop.as_pointer()] = clock.now
+    assert not areas.close(win, prop) and not fake.closed
+    areas.forget()                                                   # load_pre
+    assert editors.column(win) == [prop], "it is still the column: the next look closes it"
+    assert areas.close(win, prop) and fake.closed == ["prop"]
+    win.screen.areas.append(Area("own", x=1002, width=300, kind="INFO"))
+    assert editors.column(win) == [], "the user's own Info editor stays"
 
 
 def test_an_unknown_area_is_never_closed_at_once(monkeypatch, clock):

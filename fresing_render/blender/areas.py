@@ -30,7 +30,10 @@ import bpy
 
 SLIDE_S = 0.30                   # Blender's ANIMATION_TIME: how long a panel slides
 TIP_S = 0.50                     # Blender's delay of a tooltip (a gizmo's timer points at the area's region)
-REST_S = TIP_S + 0.10            # an area rests this long, nothing in it drawn that could slide, before it is closed
+REST_S = TIP_S + 0.10            # a 3D view rests this long, nothing in it drawn that could slide, before it is closed
+REST_EDITOR_S = SLIDE_S + 0.05   # … an editor without gizmos
+BLANK_MARK = "fr_area_blank"     # on the screen while it holds a blanked area: a project saved or opened in that moment
+#                                  keeps the empty area, and nothing else would know it is ours (``editors.column``)
 BLANK = "INFO"                   # an editor without panels
 SIDES = ("show_region_ui", "show_region_toolbar", "show_region_hud", "show_region_asset_shelf")
 OFF = SIDES + ("show_gizmo",)    # what a piece is without
@@ -38,7 +41,7 @@ NEVER = float("-inf")
 _PIECES: dict = {}               # a piece (as_pointer) -> {"since": when something in it could last start to slide,
 #                                  "was": what was switched off}
 _DREW: dict = {}                 # area pointer -> when its panels were last drawn (editors that say so: ``_WATCHED``)
-_RESTS: dict = {}                # area pointer -> [since when, looks after REST_S]
+_RESTS: dict = {}                # area pointer -> [since when, looks after the rest, how long it rests]
 _WATCHED = ("PROPERTIES",)       # editors whose last draw is known; an Outliner has no panels
 _NO_PANELS = ("OUTLINER",)
 _DRAW: list = []
@@ -128,12 +131,14 @@ def close(win, area) -> bool:
     rest = _RESTS.get(key)
     if rest is None:
         last, drawn = _last_start(area)
-        if now - last < REST_S:
-            rest = _RESTS[key] = [now if drawn else last, 0]
+        long = REST_EDITOR_S if area.type in _WATCHED else REST_S
+        if now - last < long:
+            rest = _RESTS[key] = [now if drawn else last, 0, long]
             if drawn:                                # nothing in it is drawn any more from here on
                 area.type = BLANK
+                win.screen[BLANK_MARK] = 1
     if rest is not None:
-        if now - rest[0] < REST_S:
+        if now - rest[0] < rest[2]:
             return False
         rest[1] += 1
         if rest[1] < 2:                              # one whole round of Blender's loop after the last slide's end
@@ -144,9 +149,10 @@ def close(win, area) -> bool:
     except RuntimeError:
         gone = False
     if gone:
-        _PIECES.pop(key, None)
-        _DREW.pop(key, None)
-        _RESTS.pop(key, None)
+        for known in (_PIECES, _DREW, _RESTS):
+            known.pop(key, None)
+        if BLANK_MARK in win.screen and not any(a.type == BLANK for a in win.screen.areas):
+            del win.screen[BLANK_MARK]
     return gone
 
 

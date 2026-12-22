@@ -150,7 +150,11 @@ def _rects(screen) -> list:
 
 
 def _swapped(screen) -> tuple:
+    """The areas that show Info but are the column's: an Outliner the Client view swapped, an editor blanked just before
+    another project opened (task 0821: ``areas.BLANK_MARK``)."""
     from . import lock
+    if areas.BLANK_MARK in screen:
+        return tuple(range(len(screen.areas)))
     return tuple(screen.get(lock.SCREEN_MARK, ()))
 
 
