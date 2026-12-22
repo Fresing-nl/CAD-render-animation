@@ -54,6 +54,7 @@ STORE = "fr_terrain_store"       # on the collection, only in a saved file: ``T.
 BOXES = "fr_terrain_boxes"       # on the collection: {model root's name: [local min, local max]} of the last measure
 MAT = "FR terrain"
 LEVELS = ("fr_tz0", "fr_tz1")    # task 0800: ``ground_looks.LEVELS``
+VARY = "fr_tv"                   # … and ``ground_looks.VARY``: worn, damp, stony, bare places (a tile's never change)
 MATS = 2 * T.SLOTS               # a tile's materials: per slot the mixing one in its colour, then per slot its ground alone
 PREFIX = "FR terrain "
 PAD = "pad"
@@ -146,8 +147,16 @@ def _arrays(t: T.Terrain, tx: int, ty: int) -> dict:
     return arr
 
 
+def _points_xy(t: T.Terrain, tx: int, ty: int) -> tuple:
+    """The world x and y of a tile's points (rows, columns)."""
+    rows, cols = t.tile_window(tx, ty)
+    ys, xs = np.mgrid[rows, cols]
+    return t.origin[0] + xs * t.step, t.origin[1] + ys * t.step
+
+
 def _level_arrays(t: T.Terrain, tx: int, ty: int) -> dict:
-    Z = G.levels(t.shares, t.tile_window(tx, ty), [s.kind for s in t.slots], t.step).reshape(T.SLOTS, -1).T
+    Z = G.levels(t.shares, t.tile_window(tx, ty), [s.kind for s in t.slots], t.step, _points_xy(t, tx, ty))
+    Z = Z.reshape(T.SLOTS, -1).T
     return {"z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:])}
 
 
@@ -208,6 +217,10 @@ def _write_attrs(me, arr: dict) -> None:
             _attr(me, "fr_tc_" + key[2:], "FLOAT").data.foreach_set("value", np.ascontiguousarray(a, np.float32))
 
 
+def _write_vary(me, v) -> None:
+    _attr(me, VARY, "FLOAT_COLOR").data.foreach_set("color", np.ascontiguousarray(v, np.float32).reshape(-1))
+
+
 def _fill(me, arr: dict) -> None:
     """An empty mesh made into a tile: points, quads, normals, attributes."""
     f = _faces()
@@ -218,6 +231,8 @@ def _fill(me, arr: dict) -> None:
     me.polygons.add(len(f) // 4)
     me.polygons.foreach_set("loop_start", _FACES["s"])
     me.update(calc_edges=True)
+    co = np.asarray(arr["co"], float).reshape(-1, 3)
+    _write_vary(me, G.vary(co[:, 0] + arr["corner"][0], co[:, 1] + arr["corner"][1]))
     _write_attrs(me, arr)
     _face_slots(me, arr)
 
@@ -408,7 +423,7 @@ def _sync_tiles(coll, t: T.Terrain, new: bool = True) -> int:
                 ob.data.clear_geometry()
                 _fill(ob.data, _arrays(t, tx, ty))
                 _FILLED.append((tx, ty))
-            elif fewer or ob.data.attributes.get(LEVELS[0]) is None:     # (a terrain made before 0701 / 0800: its
+            elif fewer or ob.data.attributes.get(VARY) is None:     # (a terrain made before 0701 / 0800: its
                 _write_old(ob.data, t, tx, ty)                           # faces get their slots, its points their levels)
     blank.done()
     if have:
@@ -418,6 +433,7 @@ def _sync_tiles(coll, t: T.Terrain, new: bool = True) -> int:
 
 def _write_old(me, t: T.Terrain, tx: int, ty: int) -> None:
     try:
+        _write_vary(me, G.vary(*_points_xy(t, tx, ty)))
         if not _write_levels(me, t, tx, ty):
             _face_slots(me, _arrays(t, tx, ty))
     except (AttributeError, RuntimeError):           # (a read while the page draws: the next change writes them)
@@ -1247,10 +1263,12 @@ def refill_empty():
 @persistent
 def load_post(*_args) -> None:
     """Every scene's terrain read from its store (the tiles are empty in the file) and its tiles made."""
+    from . import ground_looks
     t0 = time.perf_counter()
     forget()
     _REFUSED.clear()
     _EMPTIED.clear()
+    ground_looks.fresh_paths()                   # task 0800: the app's ground pictures are not packed in a project
     for sc, coll in _terrains():
         t = current(sc)
         if t is not None and STORE in coll:

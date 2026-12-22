@@ -1,10 +1,13 @@
-"""Task 0800: the app's own ground tiles – a colour and a height picture per ground kind, worked out here from numbers
+"""Task 0800: the app's own ground tiles – three pictures per ground kind, worked out here from numbers
 (no photo, nothing of anyone else): stones, clods and grass blades laid one by one on a tile that meets itself.
 
-    ~/venv/bin/python tools/make_ground_tiles.py [--out <folder>] [kind …]        (all: about 20 s; needs bpy for JPEG)
+    ~/venv/bin/python tools/make_ground_tiles.py [--out <folder>] [kind …]        (all: about 40 s; needs bpy for WebP)
 
-Writes ``<kind>_colour.jpg`` / ``<kind>_height.jpg`` (height and slopes; 1024 x 1024, a tile of ``core/ground_looks`` ``tile`` metres) and
-``grains_height.jpg`` (the single grains and small heaps loose ground ends in) to ``fresing_render/data/ground/``.
+Writes to ``fresing_render/data/ground/``, each a tile of ``core/ground_looks`` ``tile`` metres that meets itself:
+``<kind>.webp`` (1024 x 1024: the colour; alpha = the **order** in which its spots give way or hold out at a border, 1 = the
+last to be covered), ``<kind>_relief.webp`` (its slopes to the right and up, its height;
+alpha = the order smoothed, for how thick loose ground lies) and ``<kind>_far.webp`` (the first one small, for ground
+far from the camera). ``dirt`` is made only when named (no ground of the app yet).
 """
 
 from __future__ import annotations
@@ -59,7 +62,8 @@ def stones(rng, h, col, count, small, big, dark, light, sunk=0.35, power=2.2, wh
         t = rng.random() * np.pi
         u, v = xs * np.cos(t) + ys * np.sin(t), (ys * np.cos(t) - xs * np.sin(t)) * rng.uniform(1.0, 1.6)
         top = np.full(u.shape, rng.uniform(0.35, 0.6) * R)                      # a flat top cut by slanting sides
-        for a in np.sort(rng.random(rng.integers(8, 12))) * 2 * np.pi:
+        sides = rng.integers(7, 11)
+        for a in (np.arange(sides) + 0.85 * rng.random(sides)) / sides * 2 * np.pi:
             top = np.minimum(top, (R * rng.uniform(0.8, 1.1) - u * np.cos(a) - v * np.sin(a)) * rng.uniform(0.7, 1.8))
         on = top > 0
         iy, ix = (ys + int(cy)) % N, (xs + int(cx)) % N
@@ -84,16 +88,18 @@ def even(col, px=70.0, part=0.75) -> np.ndarray:
 
 
 def sand(rng):
+    """Dry blown sand: low ripples that come and go, soft hollows, grains, a few small stones."""
     z = rough(rng, 500, 3, 2.0) * 3
     y, x = np.mgrid[:N, :N] / N
-    bend = rough(rng, 500, 40, 2.4)
-    z += np.sin(2 * np.pi * (15 * x + 5 * y) + 1.7 * bend) * 0.5 * unit(rough(rng, 300, 60, 2.0)) ** 2
-    z -= np.maximum(rough(rng, 110, 12, 2.0) - 0.9, 0) * 2.4                  # old prints, half filled again
-    fine = rough(rng, 10, 1.2, 0.6)
-    col = mixed((0.300, 0.205, 0.112), (0.450, 0.325, 0.190), unit(0.6 * z + 1.2 * rough(rng, 400, 6, 1.6) + 0.8 * fine))
-    h = z + 0.28 * fine
-    stones(rng, h, col, 420, 1.3, 5, (0.16, 0.13, 0.10), (0.45, 0.40, 0.33))
-    return h, hollows(h, col, 0.35)
+    bend = rough(rng, 420, 40, 2.4)
+    wave = 2 * np.pi * (24 * x + 9 * y) + 2.2 * bend
+    z += (np.sin(wave) + 0.35 * np.sin(2 * wave + 0.8)) * 1.5 * unit(rough(rng, 300, 60, 2.0)) ** 1.5
+    z -= np.maximum(rough(rng, 110, 12, 2.0) - 0.9, 0) * 3.0                  # old prints, half filled again
+    fine = rough(rng, 7, 1.0, 0.4)
+    col = mixed((0.270, 0.185, 0.100), (0.460, 0.335, 0.198), unit(0.35 * z + 1.0 * rough(rng, 400, 6, 1.6) + 1.3 * fine))
+    h = z + 0.35 * fine
+    stones(rng, h, col, 700, 1.3, 6, (0.13, 0.10, 0.075), (0.45, 0.40, 0.33))
+    return h, hollows(h, col, 0.4)
 
 
 def crumbs(rng, wet=0.0):
@@ -106,13 +112,19 @@ def crumbs(rng, wet=0.0):
 
 
 def dirt(rng):
-    h, lumps = crumbs(rng)
-    fine = rough(rng, 12, 1.2, 0.7)
-    col = mixed((0.066, 0.039, 0.022), (0.158, 0.100, 0.060), unit(h + 3.0 * rough(rng, 300, 4, 1.5) + 2.5 * fine))
-    h += 0.5 * fine
-    stones(rng, h, col, 2600, 1.6, 15, (0.070, 0.043, 0.026), (0.150, 0.098, 0.060), 0.6)         # clods
-    stones(rng, h, col, 330, 1.6, 9, (0.12, 0.10, 0.08), (0.30, 0.26, 0.21), 0.6)                 # stones
-    return h, hollows(h, col)
+    """Dry dug-over soil: crumbs of every size up to clods of 10 cm, a few stones, fine dust in between."""
+    h = rough(rng, 500, 8, 2.3) * 4 + rough(rng, 70, 3, 1.5) * 1.1
+    lumps = unit(rough(rng, 260, 20, 1.7))
+    fine = rough(rng, 10, 1.2, 0.6)
+    col = mixed((0.085, 0.054, 0.032), (0.165, 0.110, 0.067), unit(fine + 0.8 * rough(rng, 300, 4, 1.6)))
+    h += 0.3 * fine
+    dark, light = (0.058, 0.035, 0.020), (0.200, 0.134, 0.083)
+    stones(rng, h, col, 16000, 1.4, 6, dark, light, 0.5, 2.0, 0.25 + 0.75 * lumps)              # crumbs
+    stones(rng, h, col, 1500, 6, 36, (0.090, 0.057, 0.034), (0.190, 0.127, 0.079), 0.5, 2.0, 0.08 + lumps ** 2)  # clods
+    stones(rng, h, col, 6000, 1.3, 4, dark, light, 0.3, 2.0)                                     # … and what fell off them
+    stones(rng, h, col, 260, 1.6, 9, (0.14, 0.12, 0.10), (0.33, 0.29, 0.23), 0.7)                 # stones
+    h += 0.5 * rough(rng, 14, 1.5, 1.0) * unit(h)
+    return h, hollows(h, col, 0.75, 4.0)
 
 
 def mud(rng):
@@ -136,36 +148,54 @@ def gravel(rng):
 
 
 def grass(rng):
-    h = rough(rng, 400, 4, 1.8) * 2.5
-    col = mixed((0.030, 0.026, 0.013), (0.085, 0.070, 0.040), unit(h + 2 * rough(rng, 10, 1.2, 0.6)))
-    n = 60000
-    thick = unit(rough(rng, 260, 12, 1.7) + 1.0 * rough(rng, 60, 10, 1.4))
-    x, y = rng.random(n) * N, rng.random(n) * N
-    d = thick[y.astype(int), x.astype(int)]
-    keep = rng.random(n) < 0.12 + 1.1 * d
-    x, y, d = x[keep], y[keep], d[keep]
-    n = len(x)
-    lean = rough(rng, 300, 30, 2.0)[y.astype(int), x.astype(int)] * 1.1 + rng.normal(0, 0.8, n)
-    long, turn = rng.uniform(16, 42, n) * (0.6 + 0.6 * d), rng.normal(0, 0.35, n)
-    tall = rng.uniform(8, 22, n) * (0.45 + 0.8 * d)
-    kind = rng.random(n)
-    tone = 0.75 * rng.random(n) + 0.25 * d
-    tip = mixed((0.066, 0.098, 0.018), (0.215, 0.255, 0.070), tone)
-    dead = kind < 0.13
-    tip[dead] = mixed((0.170, 0.135, 0.062), (0.310, 0.255, 0.130), rng.random(int(dead.sum())))
-    px, py, pz, pc = [], [], [], []
-    for s in np.linspace(0, 1, 48):
-        a = lean + turn * s
-        for w in ((0, 0), (1, 0)) if s < 0.7 else ((0, 0),):
-            px.append(x + long * s * np.cos(a) + w[0] * np.abs(np.sin(a)))
-            py.append(y + long * s * np.sin(a) + w[0] * np.abs(np.cos(a)))
-            pz.append(h[y.astype(int), x.astype(int)] + tall * (1.6 * s - 0.75 * s * s))
-            pc.append(tip * (0.35 + 0.65 * min(1.0, 1.6 * s)))
+    """Turf of single tufts; the third answer is the order they come in where grass meets another ground (1 = the
+    first tuft to stand there alone, 0 = the bare soil between them, which only closed grass shows)."""
+    h = rough(rng, 400, 4, 1.8) * 2.0
+    col = mixed((0.045, 0.034, 0.018), (0.105, 0.080, 0.046), unit(h + 2 * rough(rng, 10, 1.2, 0.6)))
+    order = np.zeros((N, N))
+    m = 1500                                                       # tufts, spread evenly, some on runners
+    cx, cy = _even_points(rng, m)
+    turn = rng.random(m)
+    lush = unit(rough(rng, 300, 20, 1.6))[cy.astype(int) % N, cx.astype(int) % N]
+    size = rng.gamma(5.0, 0.2, m) * (0.65 + 0.7 * lush)
+    tone, dry = rng.normal(0.5, 0.24, m), rng.random(m)
+    blades = (26 + 60 * size).astype(int)
+    t = np.repeat(np.arange(m), blades)
+    n = len(t)
+    a = rng.random(n) * 2 * np.pi
+    r = np.abs(rng.normal(0, 7.5, n)) * size[t]
+    x, y = cx[t] + r * np.cos(a), cy[t] + r * np.sin(a)
+    lean = a + rng.normal(0, 0.7, n)                               # (they fall outwards)
+    long = rng.uniform(8, 30, n) * (0.55 + 0.5 * size[t])
+    tall = rng.uniform(5, 13, n) * (0.5 + 0.6 * size[t])
+    bend = rng.normal(0, 0.55, n)
+    u = np.clip(tone[t] + rng.normal(0, 0.2, n), 0, 1)
+    tip = mixed((0.056, 0.112, 0.016), (0.165, 0.250, 0.046), u)
+    dead = rng.random(n) < np.where(dry[t] < 0.16, 0.75, 0.12)
+    tip[dead] = mixed((0.170, 0.135, 0.062), (0.330, 0.275, 0.145), rng.random(int(dead.sum())))
+    px, py, pz, pc, po = [], [], [], [], []
+    for s in np.linspace(0, 1, 40):
+        d = lean + bend * s
+        for w in ((0,), (1,)) if s < 0.75 else ((0,),):
+            px.append(x + long * s * np.cos(d) + w[0] * np.abs(np.sin(d)))
+            py.append(y + long * s * np.sin(d) + w[0] * np.abs(np.cos(d)))
+            pz.append(h[y.astype(int) % N, x.astype(int) % N] + tall * (0.25 + 1.6 * s - 0.85 * s * s))
+            pc.append(tip * (0.30 + 0.70 * min(1.0, 1.7 * s)))
+            po.append(0.22 + 0.78 * turn[t])
     ix, iy = np.concatenate(px).astype(int) % N, np.concatenate(py).astype(int) % N
-    pz, pc = np.concatenate(pz), np.concatenate(pc)
+    pz, pc, po = np.concatenate(pz), np.concatenate(pc), np.concatenate(po)
     o = np.argsort(pz, kind="stable")                                         # (the highest is written last)
-    h[iy[o], ix[o]], col[iy[o], ix[o]] = pz[o], pc[o]
-    return h, hollows(h, col, 0.45, 3.0)
+    h[iy[o], ix[o]], col[iy[o], ix[o]], order[iy[o], ix[o]] = pz[o], pc[o], po[o]
+    order += (order == 0) * 0.18 * unit(h)
+    return h, hollows(h, col, 0.45, 3.0), order
+
+
+def _even_points(rng, m):
+    """``m`` points no two of which lie close together (on a tile that meets itself), a third of them in strings."""
+    side = int(np.ceil(np.sqrt(m)))
+    g = (np.stack(np.meshgrid(np.arange(side), np.arange(side)), -1).reshape(-1, 2) + 0.5) * N / side
+    g = g[rng.permutation(len(g))[:m]] + rng.normal(0, 0.36 * N / side, (m, 2))
+    return g[:, 0], g[:, 1]
 
 
 def rock(rng):
@@ -199,14 +229,40 @@ def snow(rng):
     return h, mixed((0.760, 0.790, 0.840), (0.900, 0.910, 0.930), unit(h))
 
 
-def grains(rng):
+def heaps(rng) -> np.ndarray:
     """How far loose ground still reaches as grains and small heaps: 0 nothing, 1 the middle of a heap."""
     h = np.maximum(rough(rng, 60, 4, 1.4) - 0.9, 0) * 1.1
     dust = rough(rng, 9, 1.5, 0.5)
     h += np.maximum(dust - 0.9, 0) * 0.8 * unit(rough(rng, 200, 20, 1.6))
     col = np.zeros((N, N, 3))
     stones(rng, h, col, 5200, 1.2, 5, (0, 0, 0), (0, 0, 0), 0.0, 2.4)
-    return np.clip(h / 2.6, 0, 1), None
+    grain = unit(rough(rng, 6, 1.0, 0.3), 0.5, 99.5)       # (and everywhere its edge is one of single grains)
+    return np.clip(0.62 * grain + 0.6 * h / 2.6, 0, 1)
+
+
+WIND = 0.6                                                 # rad: loose ground comes to rest behind what stands in it
+
+
+def rest(h) -> np.ndarray:
+    """In what order a ground is buried under loose ground, 0 … 1 = the share that is covered by then: hollows and the lee of
+    clods first, the tops of clods and stones last."""
+    near = blur(h, 5)
+    lee = -np.inf                                          # the height of what stands upwind, less with the distance
+    for k in range(6, 46, 5):
+        up = np.roll(near, (int(round(k * np.sin(WIND))), int(round(k * np.cos(WIND)))), (0, 1))
+        lee = np.maximum(lee, up - 0.25 * k)
+    z = h - blur(h, 9)
+    z = z / z.std() - 0.8 * np.clip((blur(lee, 2) - h) / z.std(), 0, 1.5)
+    mid = blur(h, 9) - blur(h, 40)
+    z += 0.5 * mid / mid.std()
+    return ranked(z)
+
+
+def ranked(z) -> np.ndarray:
+    """0 … 1 by how many of the tile's points lie lower."""
+    out = np.empty(N * N)
+    out[np.argsort(z.ravel(), kind="stable")] = np.linspace(0, 1, N * N)
+    return out.reshape(N, N)
 
 
 def with_slopes(h) -> np.ndarray:
@@ -220,33 +276,46 @@ def with_slopes(h) -> np.ndarray:
     return np.stack(out, axis=2)
 
 
-KINDS = {f.__name__: f for f in (grass, gravel, sand, asphalt, concrete, rock, mud, snow, dirt, grains)}
+KINDS = {f.__name__: f for f in (grass, gravel, sand, asphalt, concrete, rock, mud, snow, dirt)}
 
 
-def save(path: str, a: np.ndarray, colour: bool) -> None:
-    """A JPEG of the numbers: colours as the screen shows them (sRGB), heights as they are."""
+def srgb(a) -> np.ndarray:
+    a = np.clip(a, 0, 1)
+    return np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
+
+
+def smaller(a, side: int) -> np.ndarray:
+    k = N // side
+    return a.reshape(side, k, side, k, -1).mean(axis=(1, 3))
+
+
+def save(path: str, a: np.ndarray, quality: int) -> None:
+    """A WebP of the numbers as they are (three channels, or four)."""
     import bpy
-    if colour:
-        a = np.clip(a, 0, 1)
-        a = np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
-    elif a.ndim == 2:
-        a = np.repeat(a[..., None], 3, axis=2)
-    im = bpy.data.images.new("tile", N, N)
-    im.colorspace_settings.name = "Non-Color"
-    im.pixels.foreach_set(np.concatenate([a, np.ones((N, N, 1))], axis=2).astype(np.float32).ravel())
-    im.filepath_raw, im.file_format = path, "JPEG"
-    im.save(filepath=path, quality=88 if colour else 92)
+    side = len(a)
+    im = bpy.data.images.new("tile", side, side, alpha=a.shape[2] == 4)
+    im.colorspace_settings.name, im.alpha_mode = "Non-Color", "CHANNEL_PACKED"
+    if a.shape[2] == 3:
+        a = np.concatenate([a, np.ones((side, side, 1))], axis=2)
+    im.pixels.foreach_set(a.astype(np.float32).ravel())
+    im.filepath_raw, im.file_format = path, "WEBP"
+    im.save(filepath=path, quality=quality)
     bpy.data.images.remove(im)
 
 
 def make(kind: str, out: str) -> None:
-    h, col = KINDS[kind](np.random.default_rng(800 + list(KINDS).index(kind)))
+    rng = np.random.default_rng(800 + list(KINDS).index(kind))
+    h, col, *order = KINDS[kind](rng)
+    order = order[0] if order else rest(h)
+    if kind == "sand":                                     # (nothing stands out of sand: how its last grains lie)
+        order = heaps(np.random.default_rng(809))
     os.makedirs(out, exist_ok=True)
-    if col is None:
-        save(os.path.join(out, f"{kind}_height.jpg"), h, False)
-        return
-    save(os.path.join(out, f"{kind}_height.jpg"), with_slopes(unit(h, 0.5, 99.5)), False)
-    save(os.path.join(out, f"{kind}_colour.jpg"), even(np.clip(col, 0.002, 1)), True)
+    col = even(np.clip(col, 0.002, 1))
+    save(os.path.join(out, f"{kind}.webp"), np.dstack([srgb(col), order]), 88)
+    save(os.path.join(out, f"{kind}_relief.webp"), np.dstack([with_slopes(unit(h, 0.5, 99.5))[..., (1, 2, 0)],
+                                                                     ranked(blur(order, 9))]), 92)
+    far = smaller(np.dstack([col, order]), G.FAR_PIXELS)
+    save(os.path.join(out, f"{kind}_far.webp"), np.dstack([srgb(far[..., :3]), far[..., 3]]), 90)
 
 
 if __name__ == "__main__":
@@ -256,5 +325,5 @@ if __name__ == "__main__":
         i = args.index("--out")
         folder = args[i + 1]
         del args[i:i + 2]
-    for k in args or [k for k in KINDS if k != "dirt"]:
+    for k in args or (k for k in KINDS if k != "dirt"):
         make(k, folder)

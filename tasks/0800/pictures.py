@@ -8,6 +8,7 @@ Dirt is no ground of the app yet: here it is put in for the pictures only (``DIR
 
 import math
 import os
+import subprocess
 import sys
 import time
 
@@ -30,15 +31,27 @@ SETS = {"1_sand_mud": ("mud", "sand"), "2_sand_dirt": ("dirt", "sand"), "3_grave
         "4_sand_asphalt": ("asphalt", "sand"), "5_mud_rock": ("rock", "mud"),
         "6_photos": ("dirt", "sand", "brown_mud_dry", "aerial_beach_01")}
 VIEWS = {"eye": ((1.5, -10.5, 1.7), (-0.5, 0, 0.6), 30), "near": ((-4.6, -9.0, 1.5), (-4.4, -5.4, 0.0), 30),
-         "crane": ((17, -19, 17), (0.5, 0.5, 0), 34)}
+         "crane": ((17, -19, 17), (0.5, 0.5, 0), 34),
+         "close": ((-3.2, -7.75, 1.0), (-3.6, -6.55, 0.0), 35)}
 
 
 def add_dirt():
+    if isinstance(next(iter(G._LOOKS.values())), tuple):       # (main before 0800: two colours and a noise)
+        global DIRT
+        DIRT = ((0.150, 0.095, 0.058), (0.270, 0.190, 0.125), 0.92, 0.30, 0.55, "noise")
     T.KINDS["dirt"] = T.Kind("dirt", "Dirt", 0.45, 0.03, 0.6, True, False, (140, 108, 78))
     G._LOOKS["dirt"] = DIRT
     G.IDS = tuple(dict.fromkeys((*G.IDS, "ground:dirt")))
     if hasattr(G, "GROUP"):
-        G.GROUP["dirt"], G._RISE["dirt"] = "firm", 1.8
+        G.GROUP["dirt"], G._RISE["dirt"] = "firm", 1.8 if not hasattr(G, "FAR_AT") else 1.0
+    if hasattr(G, "FAR_AT"):                                   # (round 3: its pictures are made for these pictures only)
+        DIRT.update(worn=(1.45, 1.42, 1.36), damp=(0.55, 0.52, 0.50))
+        folder, was = os.environ.get("FR_DIRT", "/tmp/fr_dirt"), G.picture
+        if not os.path.isfile(os.path.join(folder, "dirt.webp")):
+            subprocess.run([sys.executable, "tools/make_ground_tiles.py", "--out", folder, "dirt"], check=True)
+        if was.__name__ == "picture":
+            G.picture = lambda look, what="": (os.path.join(folder, "dirt" + ("_" + what if what else "") + ".webp")
+                                               if look == "ground:dirt" else was(look, what))
 
 
 def photo(sc, slot, folder, size):
@@ -80,9 +93,13 @@ def scene(base, top, base_photo=None, top_photo=None, tex=""):
         photo(sc, a, os.path.join(tex, base_photo), 2.0)
         photo(sc, b, os.path.join(tex, top_photo), 3.0)
     MT.update(sc)
+    if os.environ.get("FR_PIECES", "1") == "1" and hasattr(G, "FAR_AT"):
+        from fresing_render.blender import ground_pieces
+        coll = MT.collection(sc)
+        ground_pieces.give(sc, t, coll, list(next(iter(MT._tile_map(coll).values())).data.materials))
     MT.take_the_floor(sc)
     for ob in bpy.data.objects:                 # (the studio's own floor and lamps: the sun below lights both alike)
-        if ob.type == "LIGHT" or (ob.get("fr_env") and ob.type == "MESH"):
+        if ob.type == "LIGHT" or (ob.get("fr_env") and ob.type == "MESH" and not ob.get("fr_ground_pieces")):
             ob.hide_render = True
     return sc
 
@@ -94,7 +111,7 @@ def light(sc):
     bg = w.node_tree.nodes["Background"]
     bg.inputs[0].default_value, bg.inputs[1].default_value = (0.45, 0.6, 0.85, 1), 0.6
     s = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    s.data.energy, s.data.angle, s.rotation_euler = 4.5, 0.01, (math.radians(52), 0, math.radians(40))
+    s.data.energy, s.data.angle, s.rotation_euler = 4.5, 0.01, [math.radians(float(v)) for v in os.environ.get("FR_SUN", "58,0,-70").split(",")]
     sc.collection.objects.link(s)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
@@ -121,12 +138,15 @@ def main():
         r.engine, sc.cycles.device, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", "CPU", spp, False
         r.resolution_x, r.resolution_y, r.resolution_percentage = w, w * 9 // 16, 100
         sc.view_settings.view_transform = "AgX"
-        for v in VIEWS:
+        for v in os.environ.get("FR_VIEWS", ",".join(VIEWS)).split(","):
             aim(cam, v)
             r.filepath = os.path.join(out, f"{n}_{v}_{tag}.png")
-            t0 = time.perf_counter()
-            bpy.ops.render.render(write_still=True)
-            print("TIME", n, v, tag, round(time.perf_counter() - t0, 1), flush=True)
+            took = []
+            for _ in range(int(os.environ.get("FR_TIMES", "1"))):
+                t0 = time.perf_counter()
+                bpy.ops.render.render(write_still=True)
+                took.append(round(time.perf_counter() - t0, 1))
+            print("TIME", n, v, tag, min(took), took, flush=True)
 
 
 if __name__ == "__main__":

@@ -288,6 +288,7 @@ def _outputs(ng, out, made: dict, shader, bump, size: float, bright: tuple) -> N
     else:
         k = sign / (4.0 * max(spread, 0.01))
         b.put(out.inputs["Height"], b.math("MULTIPLY_ADD", raw, k, 0.5 - mid * k, clamp=True))
+    GL.far_is_near(ng, out)
 
 
 def _copied(ng, made: dict, sock):

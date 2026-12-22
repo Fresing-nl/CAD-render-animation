@@ -3,9 +3,8 @@
 The solid view draws a face in ONE colour, its material's. A terrain's faces are 0.5 m squares, so a border between two
 grounds was a staircase of straight lines. Each tile has a Geometry Nodes modifier "FR ground view", **on in the 3D view
 and off in renders**: the faces where grounds meet (the ones with a mixing material, ``maker_terrain._face_slots``) are cut
-in ``2 ** CUTS`` along each side, and each small face takes the colour of the ground that stands highest there – the same
-formula and the same noise as the material (``ground_looks.stand``), so the solid view shows the picture's own ragged
-border. All other faces, and every other object of the view, stay as they are; the shape stays the same (the cuts lie in
+in ``2 ** CUTS`` along each side, and each small face takes the colour of the ground that stands highest there, by the
+same frayed levels as the material (``ground_looks.stand``), so the solid view shows the picture's own winding border. All other faces, and every other object of the view, stay as they are; the shape stays the same (the cuts lie in
 the faces). Nothing else can do it: the solid view reads no nodes, and its Attribute colours would switch the colours of
 every other object in the view."""
 
@@ -21,7 +20,7 @@ from . import ground_looks as GL
 
 MOD = "FR ground view"
 KEY = "fr_ground_view_key"
-VERSION = 1
+VERSION = 2
 CUTS = 2                         # 0.5 m squares become 12.5 cm ones
 
 
@@ -52,13 +51,7 @@ def _build(ng, kinds: list) -> None:
         s = b.new("FunctionNodeSeparateColor", 600)
         b.links.new(_attr(b, name), s.inputs[0])
         level += list(s.outputs)[:4]
-    at = b.new("GeometryNodeObjectInfo")                    # the world position: a tile stands at its corner
-    b.links.new(b.new("GeometryNodeSelfObject").outputs[0], at.inputs["Object"])
-    pos = b.new("ShaderNodeVectorMath")
-    pos.operation = "ADD"
-    b.links.new(b.new("GeometryNodeInputPosition").outputs[0], pos.inputs[0])
-    b.links.new(at.outputs["Location"], pos.inputs[1])
-    high = GL.stand(b, level, [0.5] * T.SLOTS, GL.fray(b, pos.outputs[0]), list(enumerate(kinds)))
+    high = GL.stand(b, level, None, kinds)
     top, idx = high[0], 0.0
     for k in range(1, T.SLOTS):
         idx = b.mix("FLOAT", b.math("GREATER_THAN", high[k], top), idx, float(k))

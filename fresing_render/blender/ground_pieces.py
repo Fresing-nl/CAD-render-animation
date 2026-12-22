@@ -1,0 +1,331 @@
+"""The small real things of the ground near the camera (task 0800, round 3): grass tufts, single stones, clods and the sand
+that lies against them, as light copies (Geometry Nodes instances) of a few shapes (``core/ground_pieces.py``).
+
+ONE object, "FR ground pieces", with no geometry of its own: its modifier reads the terrain's tiles near the camera, takes
+the squares in the picture and puts pieces on each. What stands where follows **the same formula as the picture**
+(``ground_looks.stand`` with the looks' own order pictures): tufts only where the picture shows grass, sand only against
+clods that stand in sand. A piece's place comes from its square's place in the world, so nothing jumps while the camera
+moves; with the distance squares hold fewer and fewer of the same pieces. Nothing is stored: a project keeps the empty
+object. On in renders only (the view shows the plain ground)."""
+
+from __future__ import annotations
+
+import json
+
+import bpy
+import numpy as np
+
+from ..core import ground_looks as G
+from ..core import ground_pieces as GP
+from ..core import terrain as T
+from . import ground_looks as GL
+from . import maker_scatter as MS
+
+OBJ = "FR ground pieces"
+TAG = "fr_ground_pieces"
+KEY = "fr_ground_pieces_key"
+VERSION = 1
+SHAPES = "FR ground piece shapes"
+UP = "fr_up_"                                    # on a tuft's points: how far up the blade
+BLADE = ((0.050, 0.092, 0.016), (0.200, 0.320, 0.056), (0.400, 0.330, 0.160))      # foot, tip, a dry tip
+STONE = ((0.120, 0.110, 0.097), (0.390, 0.365, 0.325))
+
+
+def _tuft_material():
+    m = bpy.data.materials.get("FR ground tuft") or bpy.data.materials.new("FR ground tuft")
+    if m.get(KEY) == VERSION:
+        return m
+    m.use_nodes = True
+    m.node_tree.nodes.clear()
+    b = GL.Nodes(m.node_tree)
+    up = b.attribute(UP).outputs["Fac"]
+    rnd = b.new("ShaderNodeObjectInfo").outputs["Random"]
+    tip = b.mix("VECTOR", b.math("MULTIPLY_ADD", rnd, 5.0, -4.0, clamp=True), BLADE[1], BLADE[2])
+    tip = b.vec("SCALE", tip, scale=b.math("MULTIPLY_ADD", b.math("FRACT", b.math("MULTIPLY", rnd, 7.0)), 0.7, 0.62))
+    sh = b.new("ShaderNodeBsdfDiffuse")
+    b.links.new(b.mix("VECTOR", up, BLADE[0], tip), sh.inputs[0])
+    b.links.new(sh.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+    m[KEY] = VERSION
+    return m
+
+
+def _stone_material():
+    m = bpy.data.materials.get("FR ground stone") or bpy.data.materials.new("FR ground stone")
+    if m.get(KEY) == VERSION:
+        return m
+    m.use_nodes = True
+    m.node_tree.nodes.clear()
+    b = GL.Nodes(m.node_tree)
+    sh = b.new("ShaderNodeBsdfDiffuse")
+    b.links.new(b.mix("VECTOR", b.new("ShaderNodeObjectInfo").outputs["Random"], *STONE), sh.inputs[0])
+    b.links.new(sh.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+    m[KEY] = VERSION
+    return m
+
+
+def _shapes(sort: str, mat) -> bpy.types.Collection:
+    """The shapes of one sort in a collection no scene shows."""
+    name = f"{SHAPES} {sort}" + ("" if sort in ("tuft", "stone") else f" {mat.name}")
+    col = bpy.data.collections.get(name[:63])
+    if col is not None and col.get(KEY) == GP.VERSION and len(col.objects) == GP.VARIANTS:
+        for ob in col.objects:
+            if ob.data.materials[0] != mat:
+                ob.data.materials[0] = mat
+        return col
+    col = col or bpy.data.collections.new(name[:63])
+    for ob in list(col.objects):
+        bpy.data.meshes.remove(ob.data)
+    for k in range(GP.VARIANTS):
+        V, F, up = GP.shape(sort, k)
+        me = bpy.data.meshes.new(f"FR ground {sort} {k}")
+        me.vertices.add(len(V))
+        me.vertices.foreach_set("co", V.ravel())
+        me.loops.add(F.size)
+        me.loops.foreach_set("vertex_index", F.ravel())
+        me.polygons.add(len(F))
+        me.polygons.foreach_set("loop_start", np.arange(0, F.size, 3, dtype=np.int32))
+        me.attributes.new(UP, "FLOAT", "POINT").data.foreach_set("value", up)
+        me.materials.append(mat)
+        me.update(calc_edges=True)
+        me.polygons.foreach_set("use_smooth", np.full(len(F), sort not in ("stone", "clod")))
+        col.objects.link(bpy.data.objects.new(me.name, me))
+    col[KEY] = GP.VERSION
+    return col
+
+
+def _build(ng, slots: list, mats: list, tiles) -> None:
+    """``slots`` = [(slot, kind, look settings or None)] of the grounds the terrain has."""
+    ng.nodes.clear()
+    if not len(ng.interface.items_tree):
+        ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+        ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    N = MS._Tree(ng)                                             # (two small helpers on the same tree)
+    b = GL.Nodes(ng)
+    join = N.n("GeometryNodeJoinGeometry")
+    view = N.out(N.n("GeometryNodeIsViewport"))
+    far = max(GP.SORTS[s][1] for s in GP.SORTS)
+    # the tiles near the camera, then their squares in the picture
+    ci = N.n("GeometryNodeCollectionInfo", {"Collection": tiles, "Separate Children": True, "Reset Children": False},
+             transform_space="ORIGINAL")
+    half = T.TILE * 0.25
+    cam = N.camera(b.vec("ADD", N.out(N.n("GeometryNodeInputPosition")), (half, half, 0.0)))
+    keep = N.boolean("AND", N.math("LESS_THAN", cam[5], far + half * 1.6), cam[6])
+    some = N.out(N.n("GeometryNodeDeleteGeometry", {"Geometry": ci.outputs[0], "Selection": N.boolean("NOT", keep)},
+                     domain="INSTANCE"))
+    ground = N.out(N.n("GeometryNodeRealizeInstances", {"Geometry": some}))
+    cells = N.out(N.n("GeometryNodeMeshToPoints", {"Mesh": ground}, mode="FACES"))
+    cam = N.camera(N.out(N.n("GeometryNodeInputPosition")))
+    keep = N.boolean("AND", N.math("LESS_THAN", cam[5], far), N.seen(cam, 0.4))
+    keep = N.boolean("AND", keep, N.boolean("OR", N.math("GREATER_THAN", cam[0], 0.15), N.math("LESS_THAN", cam[5], 0.8)))
+    cells = N.out(N.n("GeometryNodeDeleteGeometry", {"Geometry": cells, "Selection": N.boolean("NOT", keep)},
+                      domain="POINT"))
+
+    def rand(lo, hi, seed, kind="FLOAT", ident=None):
+        n = N.n("FunctionNodeRandomValue", data_type=kind)
+        for k, v in (("Min", lo), ("Max", hi), ("Seed", seed)):
+            N._socket(n.inputs, k).default_value = v
+        ng.links.new(ident, N._socket(n.inputs, "ID"))
+        return N.out(n, "Value")
+
+    def looks_at(at, stony) -> tuple:
+        """Per slot its order, its height and its order smoothed (sockets; 0.5 for a photo ground) at the points ``at``."""
+        pick = b.math("GREATER_THAN", b.math("MULTIPLY_ADD", stony, 3.0, -1.0), 0.5)
+        order, height, soft_order = [], [], []
+        for _k, _kind, lk in slots:
+            if lk is None:                                       # (a photo ground: no pictures of the app)
+                order.append(0.5)
+                height.append(0.5)
+                soft_order.append(0.5)
+                continue
+            place = GL._place(b, at, lk, pick)[0]
+            tex = N.n("GeometryNodeImageTexture", {"Vector": place})
+            tex.inputs["Image"].default_value = GL._picture(G.picture(lk["id"]), True)
+            order.append(tex.outputs["Alpha"])
+            tex = N.n("GeometryNodeImageTexture", {"Vector": place})
+            tex.inputs["Image"].default_value = GL._picture(G.picture(lk["id"], "relief"), False)
+            height.append(N.n("FunctionNodeSeparateColor", {0: tex.outputs["Color"]}).outputs[2])
+            soft_order.append(tex.outputs["Alpha"])
+        return order, height, soft_order
+
+    def scattered(sort: str, seed: int):
+        """The sort's points on the ground, and for each its number, its levels, its look at the places' numbers."""
+        most, reach, _sizes = GP.SORTS[sort]
+        pos = N.out(N.n("GeometryNodeInputPosition"))
+        cam = N.camera(pos)
+        near = b.math("MULTIPLY_ADD", cam[5], -1.0 / reach, 1.0, clamp=True)
+        many = N.n("FunctionNodeFloatToInt", {0: b.math("MULTIPLY", b.math("MULTIPLY", near, near), float(most))},
+                   rounding_mode="CEILING").outputs[0]
+        cell = N.out(N.n("FunctionNodeHashValue", {"Value": pos}, data_type="VECTOR"))
+        held = N.n("GeometryNodeCaptureAttribute", domain="POINT")
+        held.capture_items.new("INT", "cell")
+        ng.links.new(cells, held.inputs["Geometry"])
+        ng.links.new(cell, held.inputs["cell"])
+        dup = N.n("GeometryNodeDuplicateElements", {"Geometry": held.outputs["Geometry"], "Amount": many}, domain="POINT")
+        ident = N.n("FunctionNodeIntegerMath", {0: held.outputs["cell"], 1: N.n(
+            "FunctionNodeIntegerMath", {0: dup.outputs["Duplicate Index"], 1: 7919}, operation="MULTIPLY").outputs[0]},
+            operation="ADD").outputs[0]
+        kept = N.n("GeometryNodeCaptureAttribute", domain="POINT")
+        kept.capture_items.new("INT", "id")
+        ng.links.new(dup.outputs["Geometry"], kept.inputs["Geometry"])
+        ng.links.new(ident, kept.inputs["id"])
+        ident = kept.outputs["id"]
+        moved = N.n("GeometryNodeSetPosition", {"Geometry": kept.outputs["Geometry"], "Offset": rand(
+            (-0.25, -0.25, 3.0), (0.25, 0.25, 3.0), seed, "FLOAT_VECTOR", ident)})
+        hits, first = [], None
+        for name in (*GL.LEVELS, GL.VARY):
+            ray = N.n("GeometryNodeRaycast", {"Target Geometry": ground, "Attribute": N.attr(name, "FLOAT_COLOR"),
+                                              "Ray Direction": (0, 0, -1), "Ray Length": 8.0}, data_type="FLOAT_COLOR")
+            s = N.n("FunctionNodeSeparateColor", {0: N.out(ray, "Attribute")}).outputs
+            hits.append(list(s)[:4])
+            first = first or ray
+        at = N.out(first, "Hit Position")
+        level = [(hits[0] + hits[1])[k] for k, _kind, _lk in slots]
+        order, _height, _soft = looks_at(at, hits[2][2])
+        high = GL.stand(b, level, order, [kind for _k, kind, _lk in slots])
+        return dict(points=N.out(moved), at=at, up=N.out(first, "Hit Normal"), hit=N.out(first, "Is Hit"), id=ident,
+                    level=level, order=order, high=high, vary=hits[2], colour=N.out(ray, "Attribute"))
+
+    def put(p: dict, sort: str, wanted, mat, seed: int, turn: bool = True, size=None, real: bool = False):
+        lo, hi = GP.SORTS[sort][2]
+        if size is None:                                         # many small, few big
+            r = rand(0.0, 1.0, seed + 1, ident=p["id"])
+            size = b.math("MULTIPLY_ADD", b.math("POWER", r, 2.2), hi - lo, lo)
+        rot = N.out(N.n("FunctionNodeAlignRotationToVector", {"Vector": p["up"]}, axis="Z"))
+        if turn:
+            spin = N.out(N.n("FunctionNodeAxisAngleToRotation", {"Axis": (0.0, 0.0, 1.0), "Angle": rand(
+                0.0, 6.2832, seed + 2, ident=p["id"])}))
+            rot = N.out(N.n("FunctionNodeRotateRotation", {"Rotation": rot, "Rotate By": spin}, rotation_space="LOCAL"))
+        keep = N.boolean("AND", p["hit"], wanted)
+        moved = N.n("GeometryNodeSetPosition", {"Geometry": p["points"], "Position": p["at"]})
+        # (the rays start from where the points were before: everything read there is kept on them first)
+        held = N.n("GeometryNodeCaptureAttribute", domain="POINT")
+        for name, kind, v in (("keep", "BOOLEAN", keep), ("rot", "ROTATION", rot), ("size", "FLOAT", size),
+                              ("var", "INT", rand(0, GP.VARIANTS - 1, seed + 3, "INT", p["id"])),
+                              ("vary", "RGBA", p["colour"])):
+            held.capture_items.new(kind, name)
+            ng.links.new(v, held.inputs[name])
+        ng.links.new(p["points"], held.inputs["Geometry"])
+        ng.links.new(held.outputs["Geometry"], moved.inputs["Geometry"])
+        shapes = N.n("GeometryNodeCollectionInfo", {"Collection": _shapes(sort, mat), "Separate Children": True,
+                                                    "Reset Children": True}, transform_space="ORIGINAL")
+        iop = N.n("GeometryNodeInstanceOnPoints", {
+            "Points": N.out(moved), "Selection": held.outputs["keep"], "Instance": shapes.outputs[0], "Pick Instance": True,
+            "Instance Index": held.outputs["var"], "Rotation": held.outputs["rot"], "Scale": held.outputs["size"]})
+        geo = iop.outputs[0]
+        if real:                                                 # (its ground's own colour there: worn, damp …)
+            geo = N.out(N.n("GeometryNodeRealizeInstances", {"Geometry": geo}))
+            geo = N.out(N.n("GeometryNodeStoreNamedAttribute", {"Geometry": geo, "Name": GL.VARY, "Value":
+                                                                held.outputs["vary"]}, data_type="FLOAT_COLOR"))
+        ng.links.new(geo, join.inputs[0])
+
+    def chance(p, seed, share):
+        return b.math("LESS_THAN", rand(0.0, 1.0, seed, ident=p["id"]), share)
+    many = range(len(slots))
+    for i, (k, kind, lk) in enumerate(slots):
+        others = [j for j in many if j != i]
+        what = G.group_of(kind)
+
+        def wins(p, i=i, others=others):
+            return b.math("GREATER_THAN", p["high"][i], GL._highest(b, [p["high"][j] for j in others])) if others else 1.0
+        if what == "grown":
+            p = scattered("tuft", 10 * k + 1)
+            grows = b.math("GREATER_THAN", p["order"][i], b.math("MAXIMUM", p["vary"][3], 0.22)) if lk else 1.0
+            lo, hi = GP.SORTS["tuft"][2]
+            lush = b.math("MULTIPLY_ADD", p["vary"][1], 0.5, b.math("MULTIPLY_ADD", p["vary"][0], -0.25, 0.85))
+            size = b.math("MULTIPLY", b.math("MULTIPLY_ADD", rand(0.0, 1.0, 10 * k + 2, ident=p["id"]), hi - lo, lo), lush)
+            put(p, "tuft", b.math("MULTIPLY", wins(p), grows), _tuft_material(), 10 * k + 3, size=size)
+        elif kind == "gravel":
+            p = scattered("stone", 10 * k + 1)                   # its bigger stones, and single ones further out
+            lv = p["level"][i]
+            share = b.math("ADD", b.math("MULTIPLY", wins(p), 0.7), b.math("MULTIPLY", lv, 0.5))
+            put(p, "stone", chance(p, 10 * k + 2, share), _stone_material(), 10 * k + 3)
+        elif what == "firm":
+            loose = [j for j in others if G.group_of(slots[j][1]) == "loose" and slots[j][1] != "gravel"]
+            p = scattered("clod", 10 * k + 1)
+            lv = p["level"][i]
+            put(p, "clod", chance(p, 10 * k + 2, b.math("MULTIPLY", b.math("GREATER_THAN", lv, 0.06),
+                                                        b.math("MULTIPLY_ADD", lv, 0.3, 0.45))), mats[k], 10 * k + 3)
+            for j in loose:                                      # the same places: the sand behind each of the bigger ones
+                top = b.math("GREATER_THAN", p["high"][j], p["high"][i])
+                there = b.math("MULTIPLY", top, b.math("GREATER_THAN", rand(0.0, 1.0, 10 * k + 4, ident=p["id"]), 0.45))
+                put(p, "drift", b.math("MULTIPLY", there, chance(p, 10 * k + 2, b.math(
+                    "MULTIPLY", b.math("GREATER_THAN", lv, 0.06), b.math("MULTIPLY_ADD", lv, 0.3, 0.45)))),
+                    mats[slots[j][0]], 10 * k + 3, turn=False, real=True)
+    soft = [i for i in many if slots[i][1] in GP.RELIEF_KINDS and slots[i][2] is not None]
+    if soft:
+        ng.links.new(_relief(b, N, ng, ground, slots, soft, looks_at), join.inputs[0])
+    sw = N.n("GeometryNodeSwitch", {"Switch": view, "False": N.out(join)}, input_type="GEOMETRY")
+    ng.links.new(sw.outputs[0], N.n("NodeGroupOutput").inputs[0])
+
+
+def _relief(b, N, ng, ground, slots: list, soft: list, looks_at):
+    """The squares right at the camera cut fine and raised: lumps as high as their pictures say, loose ground as thick as
+    it lies. It only rises, so the terrain stays as it is under it. ``GL.REAL`` tells the shader that the slopes are real
+    there: the picture adds only the fine part."""
+    pos = N.out(N.n("GeometryNodeInputPosition"))
+    cam = N.camera(pos)
+    lv = []
+    for name in GL.LEVELS:
+        lv += list(N.n("FunctionNodeSeparateColor", {0: N.attr(name, "FLOAT_COLOR")}).outputs)[:4]
+    level = [lv[k] for k, _kind, _lk in slots]
+    some = level[soft[0]]
+    for i in soft[1:]:
+        some = b.math("ADD", some, level[i])
+    keep = N.boolean("AND", N.math("LESS_THAN", cam[5], GP.RELIEF_REACH), N.seen(cam, 0.5))
+    keep = N.boolean("AND", keep, N.math("GREATER_THAN", some, 0.02))
+    part = N.n("GeometryNodeSeparateGeometry", {"Geometry": ground, "Selection": keep}, domain="FACE")
+    fine = N.out(N.n("GeometryNodeSubdivideMesh", {"Mesh": part.outputs[0], "Level": GP.RELIEF_CUTS}))
+    stony = N.n("FunctionNodeSeparateColor", {0: N.attr(GL.VARY, "FLOAT_COLOR")}).outputs[2]
+    _order, height, order = looks_at(pos, stony)
+    high = GL.stand(b, level, order, [kind for _k, kind, _lk in slots])
+    loose = [i for i in soft if G.group_of(slots[i][1]) == "loose"]
+    rest = [i for i in range(len(slots)) if i not in loose]
+
+    def tall(i):
+        lk = slots[i][2]
+        if lk is None or i not in soft:
+            return 0.0
+        return b.math("MULTIPLY", b.math("MAXIMUM", b.math("SUBTRACT", height[i], GP.RELIEF_FROM), 0.0), lk["relief"])
+    z = None
+    for i in rest:                                               # the ground under it: the one that stands highest there
+        t = tall(i)
+        z = t if z is None else b.mix("FLOAT", b.math("GREATER_THAN", high[i], GL._highest(b, [high[j] for j in rest if j < i])),
+                                      z, t)
+    for i in loose:
+        t = b.math("MULTIPLY", height[i], 0.6 * slots[i][2]["relief"])
+        if rest:
+            d = b.math("SUBTRACT", high[i], GL._highest(b, [high[j] for j in rest]))
+            deep = b.math("MULTIPLY", d, 1.0 / GP.THICK_IN, clamp=True)
+            deep = b.math("MULTIPLY", b.math("MULTIPLY", deep, deep), b.math("MULTIPLY_ADD", deep, -2.0, 3.0))
+            t = b.math("MULTIPLY", deep, b.math("ADD", t, GP.THICK))
+            z = b.math("ADD", z, t)
+        else:
+            z = t if z is None else b.math("MAXIMUM", z, t)
+    fade = b.math("MULTIPLY_ADD", cam[5], -1.0 / 1.5, GP.RELIEF_REACH / 1.5, clamp=True)
+    up = N.n("ShaderNodeCombineXYZ", {2: b.math("MULTIPLY_ADD", z, fade, 0.001)})
+    raised = N.out(N.n("GeometryNodeSetPosition", {"Geometry": fine, "Offset": up.outputs[0]}))
+    smooth = N.out(N.n("GeometryNodeSetShadeSmooth", {0: raised, "Shade Smooth": True}))
+    return N.out(N.n("GeometryNodeStoreNamedAttribute", {"Geometry": smooth, "Name": GL.REAL, "Value": fade},
+                     data_type="FLOAT", domain="POINT"))
+
+
+def give(scene, t: T.Terrain, coll, mats: list):
+    """The pieces' object for the terrain ``t`` (tiles in ``coll``, materials ``maker_terrain.MATS``), its nodes made again
+    when the grounds it has changed."""
+    ob = next((o for o in scene.objects if o.get(TAG)), None)
+    if ob is None:
+        ob = bpy.data.objects.new(OBJ, bpy.data.meshes.new(OBJ))
+        ob[TAG], ob["fr_env"], ob.hide_select = True, True, True
+        scene.collection.objects.link(ob)
+        ob.modifiers.new(OBJ, "NODES")
+    m = ob.modifiers[0]
+    used = GL.used(t)
+    drawn = GL._slot_groups(t, T.SLOTS)
+    slots = [(k, t.slots[k].kind, None if drawn[k][1] is not None else G.look(drawn[k][0])) for k in used]
+    key = json.dumps([VERSION, GL.VERSION, G.VERSION, GP.VERSION, [(k, kind, drawn[k][0]) for k, kind, _l in slots]])
+    if m.node_group is None:
+        m.node_group = bpy.data.node_groups.new(OBJ, "GeometryNodeTree")
+    if m.node_group.get(KEY) != key:
+        _build(m.node_group, slots, mats[T.SLOTS:], coll)
+        m.node_group[KEY] = key
+    return ob
