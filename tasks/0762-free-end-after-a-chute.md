@@ -1,6 +1,6 @@
 # 0762 – Draw cable route: a free end after a stern chute is refused
 
-**Who:** worker · **Status:** 1 – 5 done (0.2.596, 17 Dec); 6 and 7 running (21 Dec) · **Branch:** `claude/brave-clarke-azocuf` (1 – 5), `claude/jolly-noether-ihki3c` (6, 7)
+**Who:** worker · **Status:** done – 1 – 5 in 0.2.596 (17 Dec), 6 and 7 in 0.2.600 (21 Dec) · **Branch:** `claude/brave-clarke-azocuf` (1 – 5), `claude/jolly-noether-ihki3c` (6, 7)
 **Started by:** lead, 16 Dec 2026 (found by the worker of 0758, passed on by the owner 15:14) · **Model:** Opus · effort High
 **Area:** `blender/paths.py` (`_free_end`, its place in `_route` / `check_route`, `_read_back_words`), the free end in `core/paths.py` only if needed; tests; the guide's cable chapter.
 **Not:** the cable into the sea (0532 lane), speed of the pick (0761). **Waits for:** nothing
@@ -34,7 +34,8 @@ The free end (1 – 5) is merged on its own first if 6 and 7 take longer.
 
 - [x] the cases under 1 draw in the real app, with a picture each (`tasks/0762/free_end_cases.png`)
 - [x] nothing changed for routes that worked; cable tests green (one tour route that was wrong changed – see the report)
-- [x] guide, CHANGELOG; merged after a green run (0.2.596) – for 1 – 5; **6 and 7 not done**
+- [x] guide, CHANGELOG; merged after a green run (0.2.596) – for 1 – 5
+- [x] 6 and 7: the tick and the grips' order, tests red before / green after, picture `tasks/0762/reaches_later.png`, guide, What's new (second session)
 
 ---
 
@@ -99,4 +100,61 @@ green (49927460889, 35 jobs, 7.1 min); `main`'s docs run published 0.2.596 (4992
 an agent that did not write the code was skipped: no Windows code, plain Python geometry).
 
 **Open:** items 6 (a tick "Only when the cable reaches it" on a contact) and 7 (a grip's place follows the route).
+
+### Items 6 and 7 (second session, 21 Dec 2026, branch `claude/jolly-noether-ihki3c`)
+
+**6 – "Only when the cable reaches it"** (`blender/paths.py` `set_reaches_later`, button `fresing.cable_contact_later`
+in `ops_paths.py`, a tick row under the chosen contact in `ui_paths.py`; sheaves and chutes only). Ticked, the contact's
+CAD-pose wrap is set to 0 by hand (`wrap_cad` 0, `wrap_user` – the field every reading already keeps, task 0192) and the
+app picks the side on which the cable does **not** touch it in the CAD pose (the side drawn first, else the other); the
+solver then lifts it (straight past) until the wheel meets the line and bends it over it on that side. Refused, with
+why, when the cable touches it on both sides in the CAD pose. Untick: the wrap is read from the pose again. The solver
+change: a cable read without known wraps (`read_cad`, a re-read) now passes the hand-set ones (`NOT_KNOWN` = π for the
+rest, which tells the solver nothing). Build's "no longer touches" stays quiet for it (0125's rule, wrap 0 in CAD).
+**Found on the way:** laying a drawn route again (`relay`, a model update) read the cable from its other end when a
+wheel's side had been set by hand (its joint turns for the side set, the tube read says the other side: `_direction`
+voted "reverse"), so the cable went round that wheel's other side. Hand-set wheels no longer vote. Flip side has the same
+path (not reproduced separately).
+
+Measured on the invented `tests/data/test_later.step` (`tools/make_test_later.py`, 7 parts: two posts, a pulley R 400
+on a 3 m arm tilting about a pivot; it reaches the cable's line at 3.82°): drawn under the pulley (the only side the route
+can be drawn in the CAD pose) the cable went 25.9° round it at 0° and stayed under the pulley's axis at 10° (through
+the arm). Ticked: one straight line (8.92 m, within 1 mm of z 4.5) at 0°, 2.8° and −5°, status OK; over the pulley at
+4.8° and 10° (wrap 8.4°), never nearer its axis than the drawn radius − 2 mm; a Build tilting 0 → 10° warns nothing.
+Picture: `tasks/0762/reaches_later.png` (side view, before / after, 0 / 3 / 6 / 10°).
+
+**7 – grips in route order** (`blender/grips.py` `find_on`, `_place`, `_write`; `paths.route_order`). The grips' place
+in the list came from their own `s` against the other contacts' `s`; a stale `s` (a contact's place along the cable left
+from an earlier shape) put a grip anywhere. Now `find_on` first draws the cable's path **without grips** (`no_grips`)
+and places each contact on it – a wheel by the middle of its arc, a grip by where its middle meets a piece of the route
+running within 30° of its axis (its axis turned to the route's heading) – and writes the grips among the others by that.
+Reproduced on the lay line with its CABLE ROLLERs taken off: a stale `s` of 50 m on the guide sheave put both grips
+before it and the cable looped back over the tensioners, 24.926 → 47.074 m; a list once out of order stayed so (with
+the tensioners swapped, 46.98 m). After: the order stays, 24.926 m; a list out of order is put back. The grips' own `s`
+moves once by ~0.15 m (5.959 → 5.807, 9.759 → 9.592: now read from the path without grips); nothing else changes.
+
+**Tests** (in `tests/test_paths_free_end.py`, 9 more – a new test file would have opened a 150th job against
+`test_ci_tools`' ceiling of 149): the pulley pulled under before the tick; ticked straight until it meets, then over it,
+never through; untick; a Build of the tilt warns nothing; the tick kept when the route is laid again (red before the
+`_direction` fix); the button; a roller refused; the lay line's grips in order, a stale `s`, a list out of order (both
+red on `main`'s code). Locally green: the 55 cable / grip / spool / lay files (1,094 tests, 6.8 min on 4 cores),
+`test_registration_0585e`, `test_undo_rule`, `test_client_view_frozen`, `test_functions`, `test_user_guide`,
+`test_ci_tools`, `test_compat_fields`; tooltip check: missing 0.
+
+**Not added:** a PC-check line or tour stop for the tick (the full run stands at the 149-job ceiling; the tests above run
+at every push). Function list: `paths.draw_cable` and `paths.grip` `changed="next"`; guide 4 Motion > Cables and paths
+(What it touches; the grip's order).
+
+**Found on the way – a date bomb on `main`, fixed here (tests only):** `tests/test_toolbox.py::test_jobs_left_by_an_earlier_run`
+and two tests of `tests/test_toolbox_independent.py` were red on every run since 18 Dec 2026, `main`'s code too: their jobs
+are dated 18 Nov 2026 and the inbox deletes any job 30 days after it was made. Both files now clean up as on the jobs'
+evening (an autouse fixture, as task 0227 did for one test). Other tasks running now (0769, 0773) meet the same red until
+this lands. The other two red pieces of the first full run (the test tour's piece 1 time box, 90.6 s against 89.0 s, and
+a real-app piece cut off at 15 min) went green on "re-run failed jobs"; the cable and lay sets' builds spend 0.03 s in the
+new route order (measured).
+
+**Merged as 0.2.600 (21 Dec 2026).** Runs: 3 – the first `[full run]` red (50780774046: the toolbox date bomb, a tour
+time box and a real-app piece cut off on slow runners; "re-run failed jobs" turned the last two green), the second
+`[full run]` with the toolbox fix green (50785703617, 158 jobs, 10.9 min), the catch-up after the claim green
+(50789173322, 36 jobs, 7.2 min). No subagents (no Windows code; the tests of items 6 and 7 were written by the author).
 

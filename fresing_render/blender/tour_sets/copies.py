@@ -5,10 +5,10 @@ each stop at their place in the tour."""
 
 from __future__ import annotations
 
-from ..tour import Build, MOTION, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
+from ..tour import ALL, Build, MOTION, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("copies", "Two copies", "test_crane_a.step", "test_crane_a.step", added="0.2.47", changed="0.2.382",
+@tour_set("copies", "Two copies", "test_crane_a.step", "test_crane_a.step", added="0.2.47", changed="0.2.604",
           order=270)
 def build_copies(b: Build):
     from mathutils import Vector
@@ -43,4 +43,5 @@ def _check_copies(scene):
 
 stop("copies", MOTION, "copies", "Two copies of one STEP",
      "The test crane twice, side by side. The second one has its cover hidden; the first one keeps its cover.",
-     where="1 Import (the same file twice); 2 Structure", check=_check_copies, since="0.2.47", order=730)
+     where="1 Import (the same file twice); 2 Structure", check=_check_copies, since="0.2.47", models=ALL,
+     order=730)                                    # task 0773: about both copies

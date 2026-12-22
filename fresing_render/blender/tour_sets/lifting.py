@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 
 from ..tour import (  # noqa: F401
-    Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _close_camera, _lifting_points, _shot, _update, _yard,
+    ALL, Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _close_camera, _lifting_points, _shot, _update, _yard,
     _yard_crane, stop, tour_set)
 
 # the invented loads of test_loads.step (task 0231), each sized for its equipment: the pump skid is the lift of the
@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.548", order=580)
+          changed="0.2.627", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -248,9 +248,10 @@ def _own_gear(scene) -> None:
     """Task 0606: Make lifting gear – the invented H-frame read from its STEP file (door 1), its WLL typed, Use once."""
     from .. import own_gear
     _lift_rest(scene)
-    for g in list(scene.fresing.lifting.own_gear):
-        if g.name == OWN_GEAR:
-            scene.fresing.lifting.own_gear.remove(scene.fresing.lifting.own_gear.find(g.name))
+    own = scene.fresing.lifting.own_gear
+    for i in reversed(range(len(own))):
+        if own[i].name == OWN_GEAR:
+            own.remove(i)
     try:
         own_gear.set_up_example(scene, DATA)
     except ValueError as exc:
@@ -474,13 +475,13 @@ stop("lifting_place", MOTION, "lifting", "Lifting: a crane placed",
      "crane, placed from 8 Lifting plan > Equipment and set up on its four outriggers, each on a timber crane mat "
      "(pose 'Set up': beams out, pads down). Its joints carry its name ('AT-40 · Slew', 'AT-40 · Luff' …); the panel "
      "shows the planning-aid line and the SAMPLE line.", where="8 Lifting plan > Equipment", since="0.2.156", check=_check_lifting_place,
-     setup=_lift_rest, order=760)
+     setup=_lift_rest, models=ALL, order=760)
 
 stop("lifting_cog", MOTION, "lifting", "Lifting: the load and its CoG",
      "The pump skid is the load (8 Lifting plan > Load: 6 t, an invented estimate). The CoG symbol – a circle in "
      "black and white quarters, 'CoG' next to it – sits inside the skid, off the middle of its frame because the pump "
      "and the motor stand on one side, drawn on top of everything; the panel says '(computed)'.", where="8 Lifting plan > Load", since="0.2.156", check=_check_lifting_cog,
-     setup=_lift_rest, order=770)
+     setup=_lift_rest, models=ALL, order=770)
 
 stop("lifting_hook", MOTION, "lifting", "Lifting: Hook to here, crane use",
      "Above the skid: the AT-40 slewed, luffed and telescoped so its hook block hangs plumb 2 m above the skid's "
@@ -489,7 +490,7 @@ stop("lifting_hook", MOTION, "lifting", "Lifting: Hook to here, crane use",
      "'Within entered limits' and the hoist line pull on its 4 falls. Boom length above the buttons says 'Shortest "
      "that reaches'; its list offers the chart's boom lengths to keep for the plan.",
      where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="0.2.369", check=_check_lifting_hook,
-     setup=_lift_rest, order=780)
+     setup=_lift_rest, models=ALL, order=780)
 
 stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
      "The pump skid hangs on the AT-40's hook on a 4-leg grade 8 chain set (4 m legs, a 4.75 t bow shackle in each "
@@ -497,14 +498,16 @@ stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
      "few degrees with the CoG straight under the hook; 8 Lifting plan > Rigging lists each leg's angle and force – "
      "the legs nearest the CoG carry most – and the checks: sling legs (two legs carry, C3) and each shackle (C4). "
      "The hoist rope runs in its 4 falls over 2 head and 2 block sheaves to the winch drum.",
-     where="8 Lifting plan > Rigging", since="0.2.192", check=_check_lifting_rig, setup=_lift_rig, order=790)
+     where="8 Lifting plan > Rigging", since="0.2.192", check=_check_lifting_rig, setup=_lift_rig,
+     models=ALL, order=790)
 
 stop("lifting_spreader", MOTION, "lifting", "Lifting: container on a frame",
      "The empty 20 ft container (2.3 t) hangs under the LF-20 lifting frame: two top legs from the hook to the "
      "frame, four short legs straight down to its top corner castings (found by name). Rigging shows the six legs "
      "– the four bottom ones nearly vertical – and the checks: the top legs (C2), the frame's WLL and each bottom leg "
      "and shackle (C4); none red.",
-     where="8 Lifting plan > Rigging", since="0.2.192", check=_check_lifting_spreader, setup=_lift_spreader, order=800)
+     where="8 Lifting plan > Rigging", since="0.2.192", check=_check_lifting_spreader, setup=_lift_spreader,
+     models=ALL, order=800)
 
 stop("lifting_gear", MOTION, "lifting", "Lifting: the Lifting gear window",
      "The IBC on its pallet (1.1 t, an estimate) is a second load. In 8 Lifting plan > Rigging > Lifting gear… the card "
@@ -514,7 +517,7 @@ stop("lifting_gear", MOTION, "lifting", "Lifting: the Lifting gear window",
      "up to the master link. The IBC hangs level (tilt under 1°); the words under the canvas: nothing red – amber only "
      "for the 10 mm eye plates in the shackles' wider jaws (spacers keep a shackle in line).",
      where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.419", check=_check_lifting_gear, setup=_lift_gear,
-     order=810)
+     models=ALL, order=810)
 
 stop("lifting_own_gear", MOTION, "lifting", "Lifting: Make lifting gear",
      "An invented H-frame spreader was made from its STEP file with 8 Lifting plan > Equipment > Make lifting gear…: "
@@ -523,7 +526,7 @@ stop("lifting_own_gear", MOTION, "lifting", "Lifting: Make lifting gear",
      "kept as data and a mesh). Press its Edit… to open the window: the page on the left (steps 1–5, one open; Keep it "
      "at the bottom), the H-frame alone on the right with green top and blue bottom markers; hover a hole to light it.",
      where="8 Lifting plan > Equipment > Make lifting gear…", since="0.2.466", check=_check_own_gear, setup=_own_gear,
-     order=815)
+     models=ALL, order=815)
 
 stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      "The pump skid is lifted onto a spot on the quay beside it: 8 Lifting plan > Lift path & checks proposed the "
@@ -534,7 +537,7 @@ stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      "moment; the lift data box beside the hook block shows the load, the radius, the crane use and the worst status so far; a use bar "
      "sits beside the hook in the 3D view.",
      where="8 Lifting plan > Lift path & checks", since="0.2.269", check=_check_lifting_path, setup=_lift_path,
-     order=820)
+     models=ALL, order=820)
 
 stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
      "The same lift seen from above, the 3D view header's grid button pressed (it turns the drawing on the ground on "
@@ -547,7 +550,7 @@ stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
      "view (Numpad 0) shows the same marks. Plan sheet… opens the plan view, the range diagram and the checks to "
      "print.",
      where="8 Lifting plan > Clearance & zones", since="0.2.275", changed="0.2.508", check=_check_lifting_zones, setup=_lift_zones,
-     order=830)
+     models=ALL, order=830)
 
 stop("lifting_plan", MOTION, "lifting", "Lifting: plan and drawings",
      "The same lift from above, now with the outlines of the crane (carrier, outriggers, superstructure, "
@@ -558,4 +561,4 @@ stop("lifting_plan", MOTION, "lifting", "Lifting: plan and drawings",
      "naming who approved it; the fold Sign-off on the sheet takes Prepared by, Checked by and Approved by with their "
      "dates (page 1 prints three boxes); Drawings (DXF)… writes the same views as DXF files in mm for CAD.",
      where="8 Lifting plan > Plan and drawings", since="0.2.309", changed="0.2.369", check=_check_lifting_plan, setup=_lift_plan,
-     order=840)
+     models=ALL, order=840)

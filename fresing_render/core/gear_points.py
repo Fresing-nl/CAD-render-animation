@@ -97,6 +97,12 @@ def letter_of(g, nid: str) -> str:
     return chr(ord("A") + ids.index(nid)) if nid in ids else ""
 
 
+def hitch_words(g, nid: str) -> str:
+    """'choke', 'basket' or (task 0655e) 'basket across two padeyes' of a round-part end."""
+    g = LS.as_graph(g)
+    return str((g.node(nid) or {}).get("hitch") or "choke") + (" across two padeyes" if LS.across(g, nid) else "")
+
+
 def refusal(g) -> str:
     """Why a set with round-part ends cannot be picked or put on in this version ('' when it can): lift points and
     round parts in one set. Round parts below a spreader are fine since task 0655b (what W4 does not hang – two

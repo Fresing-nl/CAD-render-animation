@@ -1923,10 +1923,8 @@ def _put_back(scene, rec: dict) -> None:
             mat = Matrix([m[0:4], m[4:8], m[8:12], m[12:16]])
             if not joints._same(ob.matrix_basis, mat):
                 ob.matrix_basis = mat
-    for name, hidden in vis.items():
-        ob = named.get(name)
-        if ob is not None:
-            logic.set_visible_flags(ob, bool(hidden))
+    back = [(named[n], bool(hidden)) for n, hidden in vis.items() if named.get(n) is not None]
+    logic.set_visible_flags_many([ob for ob, _h in back], [h for _ob, h in back])
 
 
 def _drop_action(id_block) -> None:
@@ -2121,6 +2119,8 @@ def _weather_note(shot: str, before: str, after: str) -> str:
 
 def bake(scene, anim) -> dict:
     """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings'}."""
+    from . import review_try
+    review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
     _NOTED.append({"obs": set(), "cams": set()})
     from . import clamps
@@ -2455,6 +2455,8 @@ def _bake(scene, anim) -> dict:
     want = set(okeys) | set(vkeys) | set(fkeys) | set(fxray)
     by_name = ({o.name: o for o in scene.objects} if len(want) > FEW   # objects.get() searches every time
                else _named(scene, want))
+    # the viewport follows the keys from now on: the eyes open, in one go and before any key is written (task 0811)
+    logic.set_eyes([by_name[n] for n in vkeys if by_name.get(n) is not None], False)
     bases, vis = {}, {}                                  # task 0498: what the keyed parts had before the Build
     for name, keys in jkeys.items():
         j = s.joints.get(name)
@@ -2503,11 +2505,6 @@ def _bake(scene, anim) -> dict:
         rows, frows = None, None
         if name in vkeys:
             vis[name] = bool(ob.hide_render)
-            try:
-                if ob.hide_get():          # the viewport follows the keys from now on (hide_set is slow)
-                    ob.hide_set(False)
-            except RuntimeError:
-                pass
             ob["fr_anim_hide"] = True
             rows = [(f, 1.0 if h else 0.0, "CONSTANT", "AUTO") for f, h, _i, _e in vkeys[name]]
         if name in fkeys:

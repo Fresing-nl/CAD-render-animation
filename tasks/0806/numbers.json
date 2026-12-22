@@ -1,0 +1,57 @@
+{
+ "render": {
+  "ship": {
+   "none": 3.8,
+   "life": 3.9,
+   "ratio": "1.01"
+  },
+  "quay": {
+   "none": 1.37,
+   "life": 1.38,
+   "ratio": "1.01"
+  },
+  "field": {
+   "none": 1.7,
+   "life": 1.76,
+   "ratio": "1.03"
+  },
+  "pile": {
+   "none": 7.2,
+   "life": 7.5,
+   "ratio": "1.04"
+  },
+  "lo": "1.01",
+  "hi": "1.04"
+ },
+ "cost": [
+  [
+   "Render time for one picture (640 wide, few samples)",
+   "1.01 to 1.04 times as long with animals. That is about as small as the difference between two runs of the same picture."
+  ],
+  [
+   "Preparing a clip before the first picture",
+   "1 second more on the quay, 5 seconds more round the ship and round the monopile, 6 seconds more in the field. Once per Build."
+  ],
+  [
+   "Playing the machine of 11,000 parts while something in it moves",
+   "12 to 18 thousandths of a second for a picture without animals, 13 to 18 with 20 or 300 gulls, 12 cows or 600 fish. No clear difference. A film of 24 pictures a second allows 42. With 3,000 far gulls: 21 to 23."
+  ],
+  [
+   "Playing the same machine while it stands still",
+   "Nothing without animals, about 15 thousandths with them, because then something moves in every picture. Still smooth in this test."
+  ],
+  [
+   "Not in these playing times",
+   "Drawing the picture on the screen. That is work for your graphics card and has not been measured."
+  ],
+  [
+   "Project file, for a film of one minute",
+   "20 gulls: 1.3 MB more. 300 far gulls: 6 MB. 600 fish: 13 MB. 12 cows: 22 MB. 3,000 far gulls: 67 MB, so the app should not store that many."
+  ],
+  [
+   "3D page on the web (worked out, not measured)",
+   "About 3.5 MB more for 18 gulls, about 2 MB for 500 fish. My advice: no animals in the 3D page at first."
+  ]
+ ],
+ "licence_line": "New since the first draft: the big site Sketchfab. It has free (CC0) scans of real dead sea animals that do not move: herring, crab, starfish. Those suit the ocean floor of task 0805. I found no usable CC0 gull, cow, sheep, horse or deer there. It also has a moving gull, cow and crow that you may use, also in films you sell, if you always name the maker. I read these licences at the source, but could not see the models' pictures."
+}

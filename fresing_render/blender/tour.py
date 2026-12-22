@@ -20,6 +20,9 @@ project) it lives in, and
   set's build function with ``_shot(b, "@<stop id>")`` after setting things up the way the stop shows them;
 * or ``animation``: the animation Go builds and shows (its "start scene" set to the stop's shot), with ``at`` =
   where on its time line (0 … 1) and ``play``;
+* ``models`` (task 0773) in a set with more than one model: the model(s) the stop is about – a name the set's build
+  gave the model root (``name_models``), the root's STEP name or its object name. Go hides the set's other models in
+  the view only and frames this one; ``models=ALL`` for a stop about all of them. A set with one model needs nothing;
 * optional ``select`` (part names), ``check`` (a number check ``fn(scene) -> note``, raises with a plain reason),
   ``auto`` (what the automatic run renders: "still", "clip" = three frames, or ``fn(ctx, scene)``).
 
@@ -74,6 +77,7 @@ class Stop:
     live: bool = False             # task 0521 (T1): Go turns Live preview on – the stop's look shows only rendered
     makes: bool = False            # task 0521 (T2): Go makes the stop's file (its ``check`` saves it, 5–40 s)
     order: float | None = None     # task 0585d3: its place in the tour (sorted after every set file is read; none: last)
+    models: tuple = ()             # task 0773: the model(s) the stop shows (see the module's text); ALL = every one
 
 
 @dataclass
@@ -86,6 +90,10 @@ class TourSet:
     changed: str = ""              # the version its build, stops or test model last changed (tools/tour_versions.py)
     order: float | None = None     # task 0585d3: its place among the sets (none: last)
 
+
+ALL = ("*",)                       # task 0773: ``models=ALL`` – a stop about every model of its set
+MODEL_KEY = "fr_tour_model"        # on a model root: the name the set's build gave it (``name_models``)
+TOUR_HIDE = "fr_tour_hide"         # on an object: hidden in the view by a stop's Go (shown again by the next Go)
 
 STOPS: list[Stop] = []
 SETS: dict[str, TourSet] = {}
@@ -384,6 +392,178 @@ def _shot(b: Build, name: str):
 
 
 CAM_KEY = "tour_cam_"          # task 0583b: the camera's place of a stop's saved scene, on the camera object
+
+
+def name_models(**roots) -> None:
+    """Task 0773: the names a set's stops use in ``models=`` put on its model roots (``name_models(hoses=root)``)."""
+    for name, root in roots.items():
+        root[MODEL_KEY] = name
+
+
+def _model_name_matches(root, name: str) -> bool:
+    from . import build
+    return name in (root.get(MODEL_KEY), root.get(build.PROP_NAME), root.name)
+
+
+def stop_roots(scene, st: Stop):
+    """Task 0773: (the model roots the stop is about, the names no root answers to). All roots for a stop without
+    ``models`` or with ``models=ALL``."""
+    from . import build
+    roots = build.model_roots(scene)
+    if not st.models or tuple(st.models) == ALL:
+        return roots, []
+    keep = [r for r in roots if any(_model_name_matches(r, n) for n in st.models)]
+    missing = [n for n in st.models if not any(_model_name_matches(r, n) for r in roots)]
+    return keep, missing
+
+
+def objects_of_models(scene, roots) -> list:
+    """Task 0773: every object that belongs to these models – their CAD tree, the joint / cylinder empties in it and
+    whatever the app hangs below a part (decals, drawn tubes, a spool's rope): an object goes with the model of the
+    first object up its parent chain that has one. Cameras and lights stay out. One pass over the scene."""
+    from . import build
+    wanted = {r.name for r in roots}
+    memo: dict = {}
+    anchors = _drawn_anchors(scene)
+
+    def root_up(ob):
+        p, root = ob, None
+        while p is not None and root is None:
+            root = build.model_root_of(p, memo)
+            p = p.parent
+        return root
+
+    out = []
+    for ob in scene.objects:
+        if ob.type in ("CAMERA", "LIGHT", "LIGHT_PROBE", "SPEAKER"):
+            continue
+        root = root_up(ob)
+        if root is None and ob.name in anchors:
+            root = root_up(anchors[ob.name])
+        if root is not None and root.name in wanted:
+            out.append(ob)
+    return out
+
+
+def _drawn_anchors(scene) -> dict:
+    """Task 0773: a drawn hose, drag chain or cable is an object of its own at the top of the scene: it goes with the
+    model its ends sit on ({its object's name: a part it is fixed to})."""
+    out = {}
+    s = scene.fresing
+    for it in list(getattr(s, "flex", ())) + list(getattr(s, "cables", ())):
+        part = getattr(it, "part", None)
+        if part is None:
+            continue
+        cands = [getattr(it, "a_part", None), getattr(it, "b_part", None)]
+        cands += [r.obj for r in getattr(it, "replaces", ())]
+        cands += [getattr(c, "carrier", None) for c in getattr(it, "contacts", ())]
+        anchor = next((c for c in cands if c is not None and c != part), None)
+        if anchor is not None:
+            out[part.name] = anchor
+    return out
+
+
+def show_tour_hidden(scene=None) -> int:
+    """Task 0773: show again what a stop's Go hid in the view. Returns how many."""
+    import bpy
+    n = 0
+    for ob in (scene.objects if scene is not None else bpy.data.objects):
+        if TOUR_HIDE in ob:
+            del ob[TOUR_HIDE]
+            try:
+                if ob.hide_get():
+                    ob.hide_set(False)
+            except RuntimeError:
+                pass
+            n += 1
+    return n
+
+
+def show_only_models(scene, st: Stop) -> list[str]:
+    """Task 0773: the other models of the stop's set hidden in the view only (the eye, as the app's Show only this does
+    in the Client view: never deleted, ``hide_render`` and the project's own hides untouched) and marked, so the next
+    Go, a save and a reopen show them again. Returns warnings."""
+    keep, missing = stop_roots(scene, st)
+    if missing:
+        return [f"the stop names the model(s) {', '.join(missing)}, which the project does not have"]
+    if not st.models or tuple(st.models) == ALL:
+        return []
+    from . import build
+    others = [r for r in build.model_roots(scene) if r not in keep]
+    for ob in objects_of_models(scene, others):
+        try:
+            if not ob.hide_get():
+                ob.hide_set(True)
+                ob[TOUR_HIDE] = True
+        except RuntimeError:
+            pass
+    return []
+
+
+class render_without_hidden:
+    """Task 0773: the automatic run's pictures leave out what Go hid in the view (a render shows eye-hidden objects):
+    ``hide_render`` on for the picture and put back after it, whatever happens."""
+
+    def __init__(self, scene):
+        self.scene = scene
+        self.changed = []
+
+    def __enter__(self):
+        for ob in self.scene.objects:
+            if ob.get(TOUR_HIDE) and not ob.hide_render:
+                ob.hide_render = True
+                self.changed.append(ob.name)
+        return self
+
+    def __exit__(self, *exc):
+        import bpy
+        for name in self.changed:
+            ob = bpy.data.objects.get(name)
+            if ob is not None:
+                ob.hide_render = False
+        self.changed = []
+        return False
+
+
+_SAVED_HIDDEN: list = []
+
+
+def save_pre(*_args) -> None:
+    """Task 0773: a saved project never keeps a model hidden by a stop – shown for the save, hidden again after it."""
+    import bpy
+    _SAVED_HIDDEN.clear()
+    for ob in bpy.data.objects:
+        if TOUR_HIDE in ob:
+            try:
+                if ob.hide_get():
+                    _SAVED_HIDDEN.append(ob.name)
+                    ob.hide_set(False)
+            except RuntimeError:
+                pass
+            del ob[TOUR_HIDE]
+
+
+def save_post(*_args) -> None:
+    import bpy
+    for name in _SAVED_HIDDEN:
+        ob = bpy.data.objects.get(name)
+        if ob is not None:
+            try:
+                ob.hide_set(True)
+                ob[TOUR_HIDE] = True
+            except RuntimeError:
+                pass
+    _SAVED_HIDDEN.clear()
+
+
+def frame_models(context, st: Stop) -> bool:
+    """Task 0773: the 3D view's own eye put on the stop's model(s) – what the user sees on leaving the camera view."""
+    if not st.models or tuple(st.models) == ALL:
+        return False
+    from . import context_menu
+    keep, _missing = stop_roots(context.scene, st)
+    objs = [o for o in objects_of_models(context.scene, keep) if o.type == "MESH"]
+    return bool(objs) and context_menu.frame(context, objs)
 
 
 def _restore_camera(scene, shot: str) -> None:
@@ -937,6 +1117,7 @@ def _crane_mats(b: Build, crane) -> int:
             ob = bpy.data.objects.new(f"Tour crane mat {n}", me)
             ob.location = (float(c[0]), float(c[1]), MAT_H)
             ob.rotation_euler = (0.0, 0.0, lifting.heading_of(crane))
+            ob[lifting.MAT_TAG] = 1                       # task 0735: on the web 3D page too
             b.scene.collection.objects.link(ob)
     return n
 
@@ -1277,6 +1458,7 @@ def apply(st: Stop, scene=None) -> list[str]:
     scene = scene or bpy.context.scene
     s = scene.fresing
     warnings: list[str] = []
+    show_tour_hidden(scene)               # task 0773: what the last stop hid shows again (before its saved scene)
     blender_switch.put_back()             # task 0647: the Blender switch stop's pill only on its own stop
     if st.animation:
         a = s.animations.get(st.animation)
@@ -1303,6 +1485,7 @@ def apply(st: Stop, scene=None) -> list[str]:
         warnings.append(f"side panel: {exc}")
     if st.setup is not None:
         st.setup(scene)
+    warnings += show_only_models(scene, st)   # task 0773: only the stop's own model(s) in the view
     if machining.is_active(scene):
         try:
             machining.update_if_needed(scene)
@@ -1376,6 +1559,13 @@ def show_in_ui(context, st: Stop) -> None:
         if area.type != "VIEW_3D":
             continue
         space = area.spaces.active
+        if first:                                        # task 0773: the view's own eye on the stop's model too
+            try:
+                region = next((r for r in area.regions if r.type == "WINDOW"), None)
+                with context.temp_override(area=area, region=region):
+                    frame_models(bpy.context, st)
+            except Exception as exc:  # noqa: BLE001 - the camera view still shows it
+                print("Fresing Render (Learning hub): the view was not framed:", exc)
         if first:                                        # the main view only (a set-up window has its own)
             first = False
             was = space.shading.type == "RENDERED"
@@ -1389,7 +1579,8 @@ def show_in_ui(context, st: Stop) -> None:
                     mine = False
             GO_LIVE["on"] = mine
         if not space.show_region_ui:
-            space.show_region_ui = True
+            from .areas import set_regions
+            set_regions(area, show_region_ui=True)
         r3d = space.region_3d
         if r3d is not None and context.scene.camera is not None:
             r3d.view_perspective = "CAMERA"

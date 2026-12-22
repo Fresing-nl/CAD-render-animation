@@ -73,6 +73,9 @@ fn(id="help.demo", order=2700, common=True, task_ws=('essentials', 'sales', 'qui
 fn(id="help.demo_kits", order=2710, title="Demo kits: add a demo project from a zip, make it, remove it", family="help",
    panel="TOPBAR_MT_help", button="fresing.demo_kit_add", guide="demo-kits", pccheck=("demo.kit",), since="0.2.178",
    workspaces=_WORK + ("lifting",))          # not in the Client view: a kit is code that runs in the app
+fn(id="help.demo_kit_films", order=2715, short="Kit films queued", title="Demo kits: the kit's films wait in this PC's render queue after Make",
+   family="help", panel="TOPBAR_MT_help", button="fresing.demo_project", guide="kit-films", pccheck=("demo.kit",),
+   since="0.2.602", workspaces=_WORK + ("lifting",))     # task 0769: the films a kit's last stage put in the queue
 fn(id="help.start_here", short="Start here", order=2720, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, title="Fresing menu: Learning hub, What's new, guide, checks in one place", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.tour_take", guide="start-here", tour=("start_here",),
    pccheck=("app.start_here",), since="0.2.155", changed="0.2.197")
@@ -265,9 +268,9 @@ fn(id="help.open_read_only", order=3150, short="Read-only", title="Open read-onl
    panel="FRESING_PT_left_quick", button="fresing.open_read_only", guide="open-read-only",
    pccheck=("project.read_only",), since="0.2.373")
 fn(id="help.app_layout", order=3160, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="App layout back", title="Started without the Fresing Render layout (a cube, Blender's "
-   "splash – after Blender's own crash box's Restart): the left panel says so, Open Fresing Render starts the app again; "
-   "New project opens the Fresing start", family="help", panel="FRESING_PT_app_layout", button="fresing.open_app_layout",
-   guide="plain-blender", pccheck=("panel.app_layout",), since="0.2.442")      # task 0563
+   "splash – after Blender's own crash box's Restart): right after a crash the app opens again by itself, "
+   "else the left panel says so and Open Fresing Render starts it; New project opens the Fresing start", family="help", panel="FRESING_PT_app_layout", button="fresing.open_app_layout",
+   guide="plain-blender", pccheck=("panel.app_layout",), since="0.2.442", changed="0.2.637")      # task 0563
 fn(id="help.tools", order=3170, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Fresing > Tools and checks",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
    pccheck=("app.tools",), since="0.2.167")

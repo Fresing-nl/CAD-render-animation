@@ -18,9 +18,11 @@ K waiting tasks, merges them onto main with the counts driver, writes ONE versio
 release). A red train: failed jobs re-run once; still red -> ``after_red`` sends back the tasks the failing tests name,
 else the next train takes half. The train holds the version claim (tasks/MERGING.md) like a session, so the claim path
 (``ci_status.py --claim``) stays the fallback and both never merge at once.
-    python3 tools/merge_train.py --queue [--no-version]   # a session, after its green [full run] (then end the turn)
+    python3 tools/merge_train.py --queue [--no-version]   # a session, after its green [full run] AND its report push
+                                                          # (then end the turn: nothing pushed after it rides along)
     python3 tools/merge_train.py --queued                 # the train's waiting list, the train on its way, the log
     python3 tools/merge_train.py --step                   # one step of the train (the workflow runs it)
+    python3 tools/merge_train.py --red RUN_ID             # the failing tests of a red run, as the train reads them
     python3 tools/merge_train.py --step --dry [--branches a,b]   # build + push train/dry-<time>; never main, no claim
 """
 from __future__ import annotations
@@ -38,7 +40,10 @@ VERSION_FILES = ("fresing_render/__init__.py", "fresing_render/blender_manifest.
 VERSION_LINE = re.compile(r'^(__version__ = "|version = ")(\d+\.\d+\.\d+)(")\s*$')
 #: the files .gitattributes gives ``merge=frcounts`` (tests/test_merge_driver.py compares the two lists)
 DRIVER_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py", "fresing_render/__init__.py",
-                "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions/*.py")
+                "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions/*.py",
+                # task 0792: the lists every task adds rows to (tools/shared_lists.py ROWS)
+                "tests/data/guide_questions.json", "docs/SEARCH-WORDS.md", "tests/data/tour_set_seconds.json",
+                "tests/data/compat/fields.json", "tools/ci_times.json", "tools/ci_layout_times.json")
 #: the files ``recount`` looks at (counts, not version lines)
 COUNT_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py")
 
@@ -189,8 +194,17 @@ def merge_driver(o: str, a: str, b: str, path: str = "") -> int:
     read = lambda p: open(p, encoding="utf-8", newline="").read()
     base, ours, theirs = read(o), read(a), read(b)
     text, left = None, 0
-    if path.replace("\\", "/") in COUNT_FILES:
+    path = path.replace("\\", "/")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import shared_lists
+    if path in COUNT_FILES:
         text = merge_lines(base, ours, theirs, add_same=True)
+    elif path in shared_lists.BY_PATH and shared_lists.BY_PATH[path].kind == "rows":     # task 0792: row by row
+        text = shared_lists.settle_rows(path, base, ours, theirs)
+        if text is None:                       # both changed one row: git's conflict, also where the lines do not meet
+            with open(a, "w", encoding="utf-8", newline="") as fh:
+                fh.write(merge_files(base, ours, theirs)[0])
+            return 1
     if text is None:
         text, left = merge_files(base, ours, theirs)
     with open(a, "w", encoding="utf-8", newline="") as fh:
@@ -238,6 +252,35 @@ def recount_merge(cwd: str = ROOT) -> list[str]:
     return [f for f, t in before.items() if open(os.path.join(cwd, f), encoding="utf-8", newline="").read() != t]
 
 
+MEANT = ("(Taken out on purpose in this merge? Commit it as it is, and say so later with --as-merged – at "
+         "merge_train.py --queue or stamps.py --land.)")
+
+
+def settle(cwd: str = ROOT, log=print) -> int:
+    """``--settle`` (task 0792): in a merge a session made itself and git stopped – the listed files of
+    ``tools/shared_lists.py`` are settled and staged. 0 = nothing left to settle (commit the merge), 1 = the files
+    named stay for a person (settle them, ``git add``, run it again: the written files need the merged code)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import shared_lists
+    if not os.path.exists(_git_path(cwd, "MERGE_HEAD")):
+        log("No merge is going on here: git merge origin/main first.")
+        return 1
+    ours, theirs = git("rev-parse", "HEAD", "MERGE_HEAD", cwd=cwd).stdout.split()[:2]
+    lists = shared_lists.Expected(cwd)
+    lists.add(shared_lists.bases(cwd, ours, theirs), ours, theirs, person=True)
+    left = _unmerged(cwd)
+    if left:
+        log("\n".join(lists.settled + ["For you to settle: " + ", ".join(left)
+                                       + " – then git add, and --settle once more."]))
+        return 1
+    bad = lists.write_again() or [x for x, _ in lists.problems()]
+    if lists.want:
+        git("add", "-u", "--", *lists.want, cwd=cwd, check=False)
+    log("\n".join(lists.settled + (["NOT settled: " + x for x in bad] + [MEANT] * bool(bad) or
+                                   ["Settled: " + (", ".join(lists.want) or "nothing to do") + " – commit the merge."])))
+    return 1 if bad else 0
+
+
 # ------------------------------------------------------------------------------------------ task 0584d: the train
 # The waiting list is its own file, tasks/TRAIN.md (not tasks/QUEUE.md): a session still on the claim path runs its own
 # checked-out ci_status.py, whose write_queue() rewrites QUEUE.md whole and would drop any line it does not know.
@@ -255,6 +298,8 @@ RIDE_LINE = re.compile(rf"^train (?P<version>\d+\.\d+\.\d+|no version) · (?P<br
                        rf" · tasks (?P<tasks>{TASK_NO}(?:, {TASK_NO})*) · started (?P<when>{WHEN})"
                        rf"(?: · re-runs (?P<reruns>\d+))?\s*$")
 HOLD_LINE = re.compile(r"^next train: at most (?P<n>\d+) tasks?\b")
+#: task 0584e (M2): main's own run is red (after one re-run of its failed jobs) – no new train until it is green
+MAIN_RED_LINE = re.compile(rf"^main red: run (?P<run>\d+) · since (?P<when>{WHEN})\b")
 WAIT_HEAD, RIDE_HEAD, LOG_HEAD = "## Waiting", "## On the train", "## Left the train"
 LOG_KEEP = 30
 TRAIN_HEAD = (
@@ -285,7 +330,7 @@ def read_train(text: str) -> dict:
     """tasks/TRAIN.md -> {waiting: [entries], train: entry | None, riding: [entries of the tasks on it], hold: int |
     None, log: [lines]}. A task's line moves from Waiting to On the train while it rides, so a red train can put it
     back with its green commit and run."""
-    out = {"waiting": [], "train": None, "riding": [], "hold": None, "log": []}
+    out = {"waiting": [], "train": None, "riding": [], "hold": None, "main_red": None, "log": []}
     part = ""
     for ln in (text or "").splitlines():
         s_ = ln.strip()
@@ -309,6 +354,10 @@ def read_train(text: str) -> dict:
         if m and part != LOG_HEAD:
             out["hold"] = int(m.group("n"))
             continue
+        m = MAIN_RED_LINE.match(s_)
+        if m and part != LOG_HEAD:
+            out["main_red"] = m.groupdict()
+            continue
         if part == LOG_HEAD and s_.startswith("- "):
             out["log"].append(s_)
     return out
@@ -330,7 +379,9 @@ def write_train(state: dict, log_add=()) -> str:
     ride = ([format_ride(state["train"])] + [format_wait(e) for e in state.get("riding", [])]
             if state.get("train") else []) + (
         [f"next train: at most {state['hold']} task{'s' if state['hold'] != 1 else ''} (a red train named no task)"]
-        if state.get("hold") else [])
+        if state.get("hold") else []) + (
+        [f"main red: run {state['main_red']['run']} · since {state['main_red']['when']} (no new train until main's "
+         "run is green)"] if state.get("main_red") else [])
     if ride:
         out += "\n" + RIDE_HEAD + "\n\n" + "".join(x + "\n" for x in ride)
     if log:
@@ -384,8 +435,17 @@ def _settle_docs(cwd: str, task_side: str = "theirs") -> list[str]:
             left.append(f)
             continue
         stages = {n: git("show", f":{n}:{f}", cwd=cwd, check=False) for n in (1, 2, 3)}
-        if stages[2].returncode or stages[3].returncode:          # deleted on one side: not a plain text conflict
-            left.append(f)
+        if stages[2].returncode or stages[3].returncode:          # deleted on one side (task 0584e): the task's side
+            own = stages[3] if task_side == "theirs" else stages[2]
+            if own.returncode:                                    # the task deleted it: gone
+                git("rm", "-q", "--cached", "--ignore-unmatch", "--", f, cwd=cwd, check=False)
+                path = os.path.join(cwd, f)
+                if os.path.exists(path):
+                    os.remove(path)
+            else:                                                 # the task kept / edited it: its words
+                with open(os.path.join(cwd, f), "w", encoding="utf-8", newline="") as fh:
+                    fh.write(own.stdout)
+                git("add", f, cwd=cwd)
             continue
         base = stages[1].stdout if not stages[1].returncode else ""
         text = merge_lines(base, stages[2].stdout, stages[3].stdout)      # neighbouring rows: both kept
@@ -405,20 +465,45 @@ def _settle_docs(cwd: str, task_side: str = "theirs") -> list[str]:
     return left
 
 
-def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs") -> list[str]:
+def _git_path(cwd: str, name: str) -> str:
+    return os.path.join(cwd, git("rev-parse", "--git-path", name, cwd=cwd).stdout.strip())
+
+
+def _unmerged(cwd: str) -> list[str]:
+    return git("diff", "--name-only", "--diff-filter=U", cwd=cwd).stdout.split()
+
+
+def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=None, tasks=("", "")) -> list[str]:
     """Merge ``sha`` into the worktree's HEAD (counts driver, counts summed again); [] = merged and committed, else the
-    files left in conflict (the merge is aborted). ``task_side``: which side's words a task-list row takes."""
+    files left in conflict (the merge is undone). ``task_side``: which side's words a task-list row takes. ``lists``
+    (task 0792, ``shared_lists.Expected``): the lists every task writes again are settled there – also when git called
+    the merge clean; ``tasks`` = whose rows (HEAD's, ``sha``'s) are new."""
     head = git("rev-parse", "HEAD", cwd=cwd).stdout.strip()
     if git("merge-base", "--is-ancestor", sha, head, cwd=cwd, check=False).returncode == 0:
+        if lists:
+            lists.own(sha, head, tasks[0])
         return []                                                  # nothing new (main already in a task's commit)
     base = git("merge-base", head, sha, cwd=cwd).stdout.strip()
+    if lists:
+        from shared_lists import bases
     r = git("merge", "--no-ff", "--no-edit", "-m", message, sha, cwd=cwd, check=False)
+    if r.returncode and not os.path.exists(_git_path(cwd, "MERGE_HEAD")):     # git gave up: no conflict, nobody's fault
+        git("reset", "-q", "--hard", head, cwd=cwd, check=False)
+        raise Later(f"git could not merge {sha[:8]} at all: {(r.stderr or r.stdout).strip()[-300:]}")
+    before = lists.copy() if lists else None
+    clash = lists.add(bases(cwd, head, sha), head, sha, task=tasks[1], ours_task=tasks[0]) if lists else []
+    left = _settle_docs(cwd, task_side) if r.returncode else []
+    left += [f for f in clash if f not in left]
+    if left or _unmerged(cwd):
+        git("merge", "--abort", cwd=cwd, check=False)
+        git("reset", "-q", "--hard", head, cwd=cwd)              # git called it clean, a list did not
+        if lists:
+            lists.back_to(before)
+        return left or ["(git named none)"]
     if r.returncode:
-        left = _settle_docs(cwd, task_side)
-        if left or git("diff", "--name-only", "--diff-filter=U", cwd=cwd).stdout.strip():
-            git("merge", "--abort", cwd=cwd, check=False)
-            return left or ["(git named none)"]
         git("commit", "-q", "--no-edit", "-m", message, cwd=cwd)
+    elif git("diff", "--cached", "--quiet", cwd=cwd, check=False).returncode:
+        git("commit", "-q", "--amend", "--no-edit", cwd=cwd)
     if recount(cwd, base, head, sha):
         git("commit", "-q", "-a", "--amend", "--no-edit", cwd=cwd)
     return []
@@ -477,29 +562,46 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
     numbers – a catch-up for the precheck); every next task is merged into it. A task that conflicts outside the task
     list is handed back. Then ONE version for all (``version_of()`` is asked only when the batch needs one) written by
     ``stamps.stamp`` – version lines, "next" stamps, tour sets, CHANGELOG from every fragment. One commit.
-    -> {merged, back: {task: why}, head, version ('' = none), message}."""
+    A task that conflicts only with a fellow passenger (not with main) is not sent back: that task is not on main yet,
+    so merging main helps nothing – it waits again at the front (``wait``) and meets only main on a later train (task
+    0584e). -> {merged, back: {task: why}, wait: {task: why}, head, version ('' = none), message}."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import shared_lists
     import stamps
     install_driver(cwd)
-    merged, back = [], {}
+    lists = shared_lists.Expected(cwd)           # task 0792: the lists every task writes again
+    merged, back, wait = [], {}, {}
     started = False
     for e in entries:
         sha = e.get("head") or e["sha"]          # the branch's head: the green commit plus its report push, if any
         if not started:
             git("checkout", "-q", "--detach", sha, cwd=cwd)
-            left = _merge(cwd, main, f"Train: main into task {e['task']} ({e['branch']})", task_side="ours")
+            left = _merge(cwd, main, f"Train: main into task {e['task']} ({e['branch']})", task_side="ours",
+                          lists=lists, tasks=(e["task"], ""))
             if left:
                 back[e["task"]] = "a conflict with main in " + ", ".join(left[:3])
                 continue
             started = True
         else:
-            left = _merge(cwd, sha, f"Train: task {e['task']} ({e['branch']})")
+            left = _merge(cwd, sha, f"Train: task {e['task']} ({e['branch']})", lists=lists, tasks=("", e["task"]))
             if left:
-                back[e["task"]] = "a conflict with task(s) " + ", ".join(merged) + " in " + ", ".join(left[:3])
+                # with main alone it merges? Then the conflict is with a passenger: it waits, it is not sent back
+                alone = git("merge-tree", "--write-tree", "--name-only", "--no-messages", main, sha, cwd=cwd,
+                            check=False)
+                conflicts = [f for f in alone.stdout.splitlines()[1:] if f.strip()] if alone.returncode == 1 else []
+                fork = shared_lists.bases(cwd, main, sha)
+                conflicts = [f for f in conflicts if not shared_lists.can_settle(cwd, fork, main, sha, f)]
+                conflicts = [f for f in conflicts if f != DOC_PATHS[0] and not f.startswith(DOC_PATHS[1])]
+                if alone.returncode == 0 or (alone.returncode == 1 and not conflicts):
+                    wait[e["task"]] = ("a conflict with task(s) " + ", ".join(merged) + " in " + ", ".join(left[:3])
+                                       + ", which are not on main yet")
+                else:
+                    back[e["task"]] = "a conflict with main in " + ", ".join(conflicts[:3] or left[:3])
                 continue
         merged.append(e["task"])
     if not merged:
-        return {"merged": [], "back": back, "head": "", "version": "", "message": ""}
+        return {"merged": [], "back": back, "wait": wait, "head": "", "version": "", "message": "",
+                "settled": lists.settled}
     # where the tasks first left main: a number a branch guessed (or a claim it lost) above that is moved to the new
     # version, as stamps.py --land does with its own fork point – the oldest fork of the batch covers every task's
     forks = [stamps.fork_version(e.get("head") or e["sha"], main, cwd) for e in entries if e["task"] in merged]
@@ -520,6 +622,12 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
         if bad:
             git("checkout", "--", ".", cwd=cwd, check=False)
             raise TrainError("the numbers would leave: " + "; ".join(bad[:5]), _named(" ".join(bad), merged))
+    bad = [(x, "") for x in lists.write_again()] or lists.problems()       # after the numbers: they stand in them too
+    if bad:
+        git("checkout", "--", ".", cwd=cwd, check=False)
+        raise TrainError("the lists every task writes again: " + "; ".join(x for x, _ in bad[:5])
+                         + (f" (and {len(bad) - 5} more)" if len(bad) > 5 else ""),
+                         sorted({t for _, t in bad if t in merged}))
     git("add", "-u", "--", ".", cwd=cwd)
     tasks = ", ".join(merged)
     if version:
@@ -532,10 +640,13 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
         msg += "\n\n" + trailer
     git("commit", "-q", "--allow-empty", "-m", msg, cwd=cwd)
     head = git("rev-parse", "HEAD", cwd=cwd).stdout.strip()
-    return {"merged": merged, "back": back, "head": head, "version": version, "message": msg}
+    return {"merged": merged, "back": back, "wait": wait, "head": head, "version": version, "message": msg,
+            "settled": lists.settled}
 
 
 # ------------------------------------------------------------------------------------------- after a red train
+
+UNREAD = "(log not available"                     # what ci_status._log and failed_logs put where a log should be
 
 def failing_names(log: str) -> set[str]:
     """The test files and real-app tests a failed job's log names: pytest's FAILED / ERROR lines, the real-app summary
@@ -548,6 +659,40 @@ def failing_names(log: str) -> set[str]:
     for m in re.finditer(r'File "[^"]*?((?:fresing_render|tools|tests)/[\w/.-]+\.py)"', log):
         out.add(m.group(1))
     return out
+
+
+def unnamed(log: str) -> str:
+    """Why ``failing_names`` found nothing: the logs name no test, or they could not be read (task 0792: on 22 Dec 2026
+    two red trains said "no test named" although the log, read elsewhere, named it)."""
+    return "its logs could not be read" if UNREAD in log else "no test named in the logs"
+
+
+def shown(failing: set[str], log: str) -> str:
+    """The failing tests as "Left the train" names them: a test file with the tests in it that failed (task 0823)."""
+    out = []
+    for f in sorted(failing):
+        ids = sorted(set(re.findall(rf"(?:FAILED|ERROR) ({re.escape(f)}::[^\s\[]+)", log)))
+        out += ids or [f]
+    return ", ".join(out[:5]) or unnamed(log)
+
+
+def noted(job: str, notes: list) -> str:
+    """Task 0823: a failed job's annotations as the lines ``failing_names`` reads, for a log that cannot be read:
+    pytest's "Failing test <module>" (tools/ci_pytest_summary.py) and a real-app job's "<test's title>"
+    (tools/ci_real_app.py). '' = they name no test."""
+    out = []
+    for a in notes:
+        title, message = a.get("title") or "", a.get("message") or ""
+        if a.get("annotation_level") != "failure" or not title:
+            continue
+        if title.startswith("Failing test"):
+            m = re.search(r"tests(?:\.[a-z0-9_]+)+", f"{title} {message}")
+            if m:
+                test = re.match(r"(\w+)::", message)
+                out.append(f"FAILED {m.group(0).replace('.', '/')}.py" + (f"::{test.group(1)}" if test else ""))
+        elif job.startswith("Linux - real app"):
+            out.append(f"== {title}: FAIL")
+    return "\n".join(out)
 
 
 def _realapp_key(title: str) -> str:
@@ -680,6 +825,24 @@ class Env:
         runs = [r for r in runs if r["head_sha"] == sha and r.get("head_branch") == branch]
         return max(runs, key=lambda r: r["created_at"]) if runs else None
 
+    def run_among(self, shas: list[str], branch: str) -> tuple[str, dict | None]:
+        """(the first of ``shas`` – newest first – that has a run on ``branch``, its newest run) or ('', None): the
+        branch's last 100 runs in one ask (main has far fewer runs than that between two code commits)."""
+        try:
+            runs = self.cs.gh(f"repos/{self.cs.REPO}/actions/workflows/{self.cs.WORKFLOW}/runs?branch={branch}"
+                              f"&per_page=100")["workflow_runs"]
+        except (RuntimeError, KeyError) as exc:
+            raise Later(f"the runs of {branch} could not be read: {str(exc)[:200]}") from None
+        by = {}
+        for r in runs:
+            if r.get("head_branch") == branch and (r["head_sha"] not in by
+                                                   or r["created_at"] > by[r["head_sha"]]["created_at"]):
+                by[r["head_sha"]] = r
+        for sha in shas:
+            if sha in by:
+                return sha, by[sha]
+        return "", None
+
     def proven(self, run: dict) -> tuple[bool, str]:
         import ci_precheck
         return ci_precheck.run_is_proven(run, self.cs._jobs(self.cs.gh, run["id"], latest=True))
@@ -690,10 +853,21 @@ class Env:
         for j in jobs:
             if j.get("conclusion") == "failure" and "verdict" not in j["name"]:
                 try:
-                    out.append(self.cs._log(j["id"]))
-                except Exception as exc:                   # a log that cannot be read names nothing
-                    out.append(f"(log of {j['name']} unreadable: {exc})")
+                    text = self.cs._log(j["id"])
+                except Exception as exc:
+                    text = f"{UNREAD}: {exc})"
+                if text.startswith(UNREAD):     # task 0823: the annotations name the test; gh's words stay in the step
+                    print(f"{j['name']}: {text}", file=sys.stderr)
+                    text = self.noted_of(j) or f"{UNREAD})"
+                out.append(text)
         return "\n".join(out)
+
+    def noted_of(self, job: dict) -> str:
+        try:
+            return noted(job["name"], self.cs.gh(f"repos/{self.cs.REPO}/check-runs/{job['id']}/annotations?per_page=100"))
+        except Exception as exc:
+            print(f"{job['name']}: annotations not available: {exc}", file=sys.stderr)
+            return ""
 
     def rerun_failed(self, run: dict) -> bool:
         r = subprocess.run(["gh", "api", "-X", "POST",
@@ -840,8 +1014,9 @@ def _drop_claim(env, branch: str):
 
 
 def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, trailer: str = "",
-         log=print) -> int:
-    """One step of the train. 0 = done (whatever it did, it says), 1 = could not (it says why)."""
+         log=print, start: bool = True) -> int:
+    """One step of the train. 0 = done (whatever it did, it says), 1 = could not (it says why). ``start`` False (task
+    0792): no new train in this step – the workflow found nobody waiting and prepared no Blender for it."""
     try:
         main_sha = env.fetch_main()
         state = read_train(env.main_text(TRAIN))
@@ -851,6 +1026,15 @@ def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, 
         t = state["train"]
         if t:
             return _ride(env, state, t, main_sha, now, log)
+        if not state["waiting"] and not state.get("main_red"):
+            log("Nothing waits for the train.")
+            return 0
+        stop = _main_check(env, state, main_sha, now, log)
+        if stop is not None:
+            return stop
+        if state.get("main_red"):                        # main is green again: the mark was taken off
+            main_sha = env.fetch_main()
+            state = read_train(env.main_text(TRAIN))
         if not state["waiting"]:
             log("Nothing waits for the train.")
             return 0
@@ -858,10 +1042,83 @@ def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, 
         if why:
             log(f"The train waits: {why}.")
             return 0
+        if not start:
+            log("A task queued while this step was starting: the step its queue line woke builds the train.")
+            return 0
         return _start(env, state, main_sha, now, k, trailer, log, drop, note)
     except Later as exc:
         log(f"GitHub could not be asked just now ({exc}) – nothing changed; the next step tries again.")
         return 0
+
+
+MAIN_WALK = 300                                   # task-list commits on main looked through for main's newest run
+
+
+def _main_run(env, main_sha: str) -> tuple[str, dict | None]:
+    """main's newest run: the commits from ``main_sha`` back over task-list-only commits (queue lines, the claim, the
+    train's own writes, a lead's TASKS.md edit – none gets a run) to the first other commit, every one of them looked up
+    in ONE ask (``Env.run_among``). ('going' | 'green' | 'red' | 'none', run). The breaker of 0584e: a walk of 5 missed a
+    red main under 6 queue lines, and so cleared the red mark."""
+    shas, sha = [], main_sha
+    for _ in range(MAIN_WALK):
+        shas.append(sha)
+        parent = git("rev-parse", "-q", "--verify", f"{sha}^1", cwd=env.cwd, check=False).stdout.strip()
+        files = env.diff_files(parent, sha) if parent else []
+        if not parent or not files or not _doc_only(files):
+            break
+        sha = parent
+    sha, run = env.run_among(shas, "main")
+    if not run:
+        return "none", None
+    if run.get("status") != "completed":
+        return "going", run
+    return ("green" if run.get("conclusion") == "success" else "red"), run
+
+
+def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
+    """Task 0584e (M2): before a new train, main's own Tests run – the newest commit of main that has a run (the
+    task-list commits get none; as ``_proven_sha``). Red: its failed jobs are re-run once and the train waits for that;
+    still red: NO new train – one line in "Left the train" per red run, and a mark ``--queued`` shows – until main's
+    run is green (the fix comes by the claim path or a train the lead lets through by hand). A run going, or no run at
+    all: the train goes on. None = go on; an int = the step ends here with it."""
+    st, run = _main_run(env, main_sha)
+    attempt = int((run or {}).get("run_attempt") or 1)
+    if st == "red" and attempt <= 1:
+        if env.rerun_failed(run):
+            log(f"main's run {run['id']} is red – its failed jobs are re-run once; the train waits for it.")
+            return 0
+    if st == "going" and attempt > 1:
+        log(f"main's run {run['id']} is being re-run (attempt {attempt}) – the train waits for it.")
+        return 0
+    mark = state.get("main_red")
+    if mark and st == "none":           # a commit of main with no run yet (it comes within seconds): still waiting
+        log(f"No new train: main's run {mark['run']} was red and main's newest commit has no run yet.")
+        return 0
+    if st == "red":
+        if mark and mark["run"] == str(run["id"]):
+            log(f"No new train: main's run {run['id']} is red (since {mark['when']}).")
+            return 0
+        text = env.failed_logs(run)
+        failing = sorted(failing_names(text))
+        names = shown(set(failing), text)
+        line = (f"{now} main red in run {run['id']} after a re-run ({names}): no new train until main is green – "
+                "the fix goes in by the claim path")
+
+        def change(st_):
+            return dict(st_, main_red={"run": str(run["id"]), "when": now}), [line]
+        ok, err = _write_state(env, change, f"Merge train: main's run {run['id']} is red – no new train")
+        log(line + ("" if ok else f" (could not write: {err})"))
+        return 0 if ok else 1
+    if mark:
+        line = f"{now} main green again ({st}, run {(run or {}).get('id', '–')}): the train goes on"
+
+        def clear(st_):
+            return dict(st_, main_red=None), [line]
+        ok, err = _write_state(env, clear, "Merge train: main green again")
+        log(line + ("" if ok else f" (could not write: {err})"))
+        if not ok:
+            return 1
+    return None
 
 
 def _take(env, state: dict, main_sha: str, k: int) -> tuple[list[dict], dict]:
@@ -911,6 +1168,9 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
         if take:
             try:
                 got = build(main_sha, take, _version_fn(env, main_sha), env.today(), wt, trailer)
+            except Later as exc:                          # git or GitHub, no task: nobody goes back, the step is red
+                log(f"No train was built, every task keeps its place: {exc}")
+                return 1
             except TrainError as exc:
                 named = exc.tasks or ([take[0]["task"]] if len(take) == 1 else [])
                 for t_ in named:
@@ -922,7 +1182,9 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
             if got:
                 for t_, why in got["back"].items():
                     back[t_] = f"{why} – merge main into your branch, push, queue again"
-        lines = _send_back_lines(now, back)
+        waits = (got or {}).get("wait") or {}
+        lines = _send_back_lines(now, back) + [f"{now} task {t_} waits for the next train: {why}"
+                                               for t_, why in waits.items()]
         if not got or not got["merged"]:
             def change(st):
                 new, _ = _without(back)(st)
@@ -959,7 +1221,8 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
             log(f"The train branch {branch} could not be pushed: {err}")
             return 1
     log(f"Train {version or '(no version)'} on {branch}: tasks {', '.join(got['merged'])}"
-        + (f"; sent back: {', '.join(back)}" if back else "") + ".")
+        + (f"; sent back: {', '.join(back)}" if back else "")
+        + (f"; waiting for the next train: {', '.join(waits)}" if waits else "") + ".")
     return 0
 
 
@@ -1022,7 +1285,11 @@ def _land(env, state, t, main_sha, now, log) -> int:
         with env.worktree() as wt:
             git("checkout", "-q", "--detach", t["sha"], cwd=wt)
             install_driver(wt)
-            left = _merge(wt, main_sha, "Train: main moved – merged in again")
+            try:
+                left = _merge(wt, main_sha, "Train: main moved – merged in again")
+            except Later as exc:
+                log(f"The green train waits: {exc} – the next step tries again.")
+                return 1
             if left:
                 return _send_all_back(env, t, now, f"main moved and conflicts with the train in "
                                       f"{', '.join(left[:3])}", log)
@@ -1093,7 +1360,7 @@ def _red(env, state, t, run, now, log) -> int:
                     return st, []
                 return dict(st, train=dict(st["train"], reruns=st["train"].get("reruns", 0) + 1)), []
             _write_state(env, change, f"Merge train {t['version']}: failed jobs re-run")
-            log(f"Train {t['version']}: run {run['id']} red ({', '.join(sorted(failing)[:4]) or 'no test named'}) – "
+            log(f"Train {t['version']}: run {run['id']} red ({', '.join(sorted(failing)[:4]) or unnamed(text)}) – "
                 "failed jobs re-run.")
             return 0
     # who: each task's own changes since it left main
@@ -1107,7 +1374,7 @@ def _red(env, state, t, run, now, log) -> int:
         changed[x] = set(env.diff_files(env.merge_base(main_sha, e["sha"]), e["sha"])) if e else set()
         tests[x] = tests_of(changed[x]) if changed[x] else set()
     res = after_red(t["tasks"], failing, tests, changed)
-    names = ", ".join(sorted(failing)[:5]) or "no test named in the logs"
+    names = shown(failing, text)
     lines = [f"{now} task {x} sent back: train {t['version']} red in run {run['id']} ({names}) – fix, push, wait for "
              "green, queue again" for x in res["back"]]
     if res["hold"]:
@@ -1141,8 +1408,9 @@ def _dry_step(env, main_sha, entries, k, trailer, log) -> int:
     for t_, why in back.items():
         log(f"dry: task {t_} left out: {why}")
     if not take:
-        log("dry: no task ready – nothing built.")
-        return 1
+        log("dry: no task ready – nothing built." if entries else "dry: no task given and none waiting – nothing "
+            "built (the App's key and the checkout worked).")
+        return 1 if entries else 0
     import time
     t0 = time.monotonic()
     note = "Dry run of the merge train (task 0584d): built and tested, never merged into main"
@@ -1150,6 +1418,9 @@ def _dry_step(env, main_sha, entries, k, trailer, log) -> int:
         try:
             got = build(main_sha, take, _version_fn(env, main_sha), env.today(), wt,
                         note + ("\n\n" + trailer if trailer else ""))
+        except Later as exc:
+            log(f"dry: no train was built: {exc}")
+            return 1
         except TrainError as exc:
             log(f"dry: the train could not be written: {exc}" + (f" (tasks {', '.join(exc.tasks)})" if exc.tasks
                                                                     else ""))
@@ -1157,6 +1428,8 @@ def _dry_step(env, main_sha, entries, k, trailer, log) -> int:
         secs = time.monotonic() - t0
         for t_, why in got["back"].items():
             log(f"dry: task {t_} would go back: {why}")
+        for t_, why in got.get("wait", {}).items():
+            log(f"dry: task {t_} would wait for the next train: {why}")
         if not got["merged"]:
             log("dry: nothing merged.")
             return 1
@@ -1187,7 +1460,7 @@ def no_version_problem(env, sha: str, main_sha: str) -> str:
     return ""
 
 
-def queue(task: str, branch: str, no_version: bool, env=None, log=print) -> int:
+def queue(task: str, branch: str, no_version: bool, env=None, log=print, as_merged: bool = False) -> int:
     """``--queue``: this branch's head must have a green run that proves it; then one line in tasks/TRAIN.md on
     main. 0 = queued (end the turn), 1 = not (it says why)."""
     env = env or Env()
@@ -1226,6 +1499,14 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print) -> int:
         if bad:
             log(f"Not queued: {bad}.")
             return 1
+    import shared_lists
+    lost = shared_lists.lost_by_hand(env.cwd, head, main_sha)       # task 0792: the merges of main made on the branch
+    if lost:
+        log(("Left out on purpose (--as-merged):" if as_merged else "Not queued: a merge of main on this branch lost")
+            + "\n  " + "\n  ".join(lost[:12]) + ("" if as_merged else "\nPut it back in and run [full run] again – or, when it "
+                                               "was taken out on purpose, queue with --as-merged and say why in the report."))
+        if not as_merged:
+            return 1
     entry = {"task": task, "branch": branch, "sha": sha, "run": str(run["id"]), "no_version": no_version,
              "when": env.now()}
     said = []
@@ -1250,8 +1531,11 @@ def queue(task: str, branch: str, no_version: bool, env=None, log=print) -> int:
     st = read_train(env.main_text(TRAIN))
     pos = [e["task"] for e in st["waiting"]].index(task) + 1
     extra = (" It rides now with an older commit; this one waits for the next train." if said == ["newer"] else "")
-    log(f"QUEUED for the merge train: task {task} ({sha[:7]}, run {run['id']}), place {pos}.{extra} End the turn: "
-        "the train merges it, or sends it back with a line in tasks/TRAIN.md.")
+    report = "" if head != sha else (" (No report push after the green run: the train takes the branch as it is "
+                                     "– the report push comes BEFORE --queue.)")
+    log(f"QUEUED for the merge train: task {task} ({sha[:7]}, run {run['id']}), place {pos}.{extra}{report} End the "
+        "turn: nothing pushed after this rides along – the train merges the branch as it is now, or sends it back "
+        "with a line in tasks/TRAIN.md.")
     return 0
 
 
@@ -1264,15 +1548,59 @@ def task_for_branch(env, branch: str) -> str:
     return known.get(branch) or env.cs.task_of_branch(branch) or (m.group(0) if m else branch)
 
 
-def describe_train(text: str) -> list[str]:
+def train_waits(state: dict, merging: str, queue_text: str, now=None) -> str:
+    """Task 0584e (lead's addition): why the next train cannot start, read from main's files alone (no GitHub ask):
+    a version claim held (by a session of the claim path, or a train claim with no train), or tasks of the claim path
+    still waiting in tasks/QUEUE.md (lines renewed within ci_status.QUEUE_STALE_MIN). '' = nothing holds it back, or no
+    task waits for the train. ``--queued`` shows it, so the train never waits for hours without saying so."""
+    if state["train"] or not state["waiting"]:
+        return ""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import datetime as dt
+    import ci_status as cs
+    now = now or dt.datetime.now(dt.timezone.utc)
+
+    def since(when):
+        t = cs.claim_time(when, now)
+        if t is None:
+            return when
+        mins = int((now - t).total_seconds() // 60)
+        return f"{when}, {mins // 60} h {mins % 60:02d} min ago" if mins >= 60 else f"{when}, {mins} min ago"
+
+    held = []
+    for _line, c, _ in cs.claim_blocks(merging or ""):
+        if c.get("unreadable"):
+            held.append(f"an unreadable claim line («{c['unreadable']}»)")
+        else:
+            held.append(f"task {c['task']} ({c['branch']}, {c['version']}, claimed {since(c['when'])})")
+    if held:
+        return ("THE TRAIN WAITS: the version claim is held by " + "; ".join(held) + " – the claim path goes first; "
+                "a claim quiet for 45 min, or whose task merged, is freed by the next train step.")
+    waiting = [e for e in cs.read_queue(queue_text or "") if not cs.entry_gone(e, now)]
+    if waiting:
+        first = waiting[0]
+        return (f"THE TRAIN WAITS: {len(waiting)} task(s) of the claim path wait in {cs.QUEUE} (task {first['task']} "
+                f"first, queued {since(first['when'])}, seen {first['seen']}) – they go first; a line not renewed for "
+                f"{cs.QUEUE_STALE_MIN} min stops counting.")
+    return ""
+
+
+def describe_train(text: str, merging: str = "", queue_text: str = "", now=None) -> list[str]:
     st = read_train(text)
     out = []
     if st["train"]:
         t = st["train"]
         out.append(f"On the train: {t['version']} · {t['branch']} · tasks {', '.join(t['tasks'])} · started {t['when']}"
                    + (f" · re-runs {t['reruns']}" if t["reruns"] else ""))
+    if st["main_red"]:
+        out.append(f"NO NEW TRAIN: main's run {st['main_red']['run']} is red (since {st['main_red']['when']}) – the "
+                   "fix goes in by the claim path; the train starts again when main's run is green.")
     if st["hold"]:
         out.append(f"The next train takes at most {st['hold']} (a red train named no task).")
+    if not st["main_red"]:
+        why = train_waits(st, merging, queue_text, now)
+        if why:
+            out.append(why)
     out.append(f"Waiting ({len(st['waiting'])}):" if st["waiting"] else "Nothing waits for the train.")
     for i, e in enumerate(st["waiting"], 1):
         out.append(f"  {i}. task {e['task']} · {e['branch']} · {e['sha'][:7]} · run {e['run']} · queued {e['when']}"
@@ -1288,14 +1616,22 @@ def main(argv=None) -> int:
     ap.add_argument("--merge-driver", nargs="+", metavar="O A B [P]")
     ap.add_argument("--install-driver", action="store_true")
     ap.add_argument("--recount", action="store_true", help="after a clean git merge: add up equal raises")
+    ap.add_argument("--settle", action="store_true",
+                    help="in a merge git stopped: settle the lists every task writes again (tools/shared_lists.py)")
     ap.add_argument("--queue", action="store_true", help="queue this branch for the merge train (after a green run)")
     ap.add_argument("--queued", action="store_true", help="show tasks/TRAIN.md on main")
+    ap.add_argument("--red", metavar="RUN_ID", help="what the train reads from a red run: its failing tests (read only)")
+    ap.add_argument("--waits", action="store_true", help="exit 0 when a task waits for the train in this checkout's "
+                    "tasks/TRAIN.md (the workflow: does this step build one?)")
     ap.add_argument("--step", action="store_true", help="one train step (the workflow runs it)")
+    ap.add_argument("--no-start", action="store_true", help="with --step: look after a riding train, start no new one")
     ap.add_argument("--dry", action="store_true", help="with --step: build + push train/dry-<time>, never main")
     ap.add_argument("--branches", default="", help="with --dry: these branches (their heads) instead of the queue")
     ap.add_argument("--k", type=int, default=K, help=f"tasks per train at most (default {K})")
     ap.add_argument("--task", default="", help="--queue on a branch not named task/NNNN-…")
     ap.add_argument("--no-version", action="store_true", help="--queue: nothing the owner sees changed")
+    ap.add_argument("--as-merged", action="store_true", help="--queue: what a merge of main on this branch left out of "
+                    "the lists (tools/shared_lists.py) was left out on purpose")
     ap.add_argument("--trailer", action="append", default=[], help="a line for the train's commit message")
     a = ap.parse_args(argv)
     if a.merge_driver:
@@ -1304,13 +1640,26 @@ def main(argv=None) -> int:
         install_driver()
         print("merge driver 'frcounts' installed in this clone's .git/config")
         return 0
+    if a.waits:
+        p = os.path.join(ROOT, TRAIN)
+        state = read_train(open(p, encoding="utf-8").read() if os.path.exists(p) else "")
+        return 0 if state["waiting"] and not state["train"] else 1
+    if a.red:
+        env = Env()
+        text = env.failed_logs(env.cs.gh(f"repos/{env.cs.REPO}/actions/runs/{a.red}"))
+        failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
+        print(f"run {a.red}: {shown(failing, text)}")
+        return 0 if failing else 1
+    if a.settle:
+        return settle(os.getcwd() if os.path.exists(os.path.join(os.getcwd(), ".git")) else ROOT)
     if a.recount:
         files = recount_merge()
         print("recount changed: " + ", ".join(files) if files else "recount: nothing to change")
         return 0
     if a.queued:
         git("fetch", "-q", "origin", "main:refs/remotes/origin/main", check=False)
-        print("\n".join(describe_train(git("show", f"origin/main:{TRAIN}", check=False).stdout)))
+        show = lambda f: git("show", f"origin/main:{f}", check=False).stdout
+        print("\n".join(describe_train(show(TRAIN), show(MERGING), show("tasks/QUEUE.md"))))
         return 0
     if a.queue:
         sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -1320,7 +1669,7 @@ def main(argv=None) -> int:
         if not task:
             print("On a branch not named task/NNNN-…: give --task NNNN.")
             return 1
-        return queue(task, branch, a.no_version)
+        return queue(task, branch, a.no_version, as_merged=a.as_merged)
     if a.step:
         env = Env()
         entries = None

@@ -11,6 +11,7 @@ import bpy
 from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
+from .areas import set_regions
 from . import tour
 
 _BUILD: dict = {}           # the running build: {"proc", "folder", "log", "version"}
@@ -380,7 +381,7 @@ def _show_tab() -> None:
         for area in win.screen.areas:
             if area.type != "VIEW_3D":
                 continue
-            area.spaces.active.show_region_ui = True
+            set_regions(area, show_region_ui=True)
             for region in area.regions:
                 if region.type == "UI":
                     try:
@@ -644,6 +645,9 @@ def register_handlers() -> None:
         description="Type a stop's number to pick it: its text and buttons show above the list; then press Go"))
     if _after_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_after_load)
+    if tour.save_pre not in bpy.app.handlers.save_pre:      # task 0773: a save never keeps a stop's hidden models
+        bpy.app.handlers.save_pre.append(persistent(tour.save_pre))
+        bpy.app.handlers.save_post.append(persistent(tour.save_post))
 
 
 def unregister_handlers() -> None:
@@ -653,3 +657,7 @@ def unregister_handlers() -> None:
         delattr(bpy.types.WindowManager, FIND)
     while _after_load in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_after_load)
+    while tour.save_pre in bpy.app.handlers.save_pre:
+        bpy.app.handlers.save_pre.remove(tour.save_pre)
+    while tour.save_post in bpy.app.handlers.save_post:
+        bpy.app.handlers.save_post.remove(tour.save_post)

@@ -454,7 +454,7 @@ def _bounds_points(objs):
 
 # the finishing choices a new product video takes from the animation the user was working on (task 0451). Title card,
 # end card and captions come from the product video's own options; the cards' seconds are CARD_S.
-FINISHING = ("fin_logo", "fin_logo_size", "fin_subtitle", "shape_fit", "music_on", "music_file", "music_start",
+FINISHING = ("fin_logo", "fin_logo_size", "fin_subtitle", "fin_lift", "shape_fit", "music_on", "music_file", "music_start",
              "music_volume", "music_fade_in", "music_fade_out")
 
 
@@ -492,11 +492,11 @@ def make(scene) -> dict:
     a = find_animation(scene)
     new = a is None
     if a is None:
-        src = animation.active(scene)          # task 0451: the animation the user set music and a logo on
         a = s.animations.add()
         a.name = animation.unique_name(scene, NAME)
         a[TAG] = True
-        copy_finishing(src, a)
+        # task 0451: from the animation the user set music and a logo on (still the active one; taken after add(), 0809)
+        copy_finishing(animation.active(scene), a)
     _drop_old_cameras(scene)
 
     # the start: the machine as it is, seen from a camera that frames all of it

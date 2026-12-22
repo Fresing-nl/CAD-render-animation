@@ -544,3 +544,13 @@ def test_a_diagonal_road_refreshes_its_corridor_only_and_the_ground_is_exact():
     t.refresh_all()
     assert np.array_equal(h, t.h)
     assert T.Stamp.areas(T.Pad()) == [T.Pad().bounds()]
+
+
+def test_a_roads_kind_comes_back_from_the_store():
+    """Task 0629c: the stamp's own kind ("road") was written over it, so every road read back was a "yard"."""
+    t = T.Terrain(step=1.0, tiles=(-1, -1, 1, 1))
+    for n, kind in enumerate(R.KIND_ORDER):
+        R.add(t, R.new(kind, ((-50.0, 20.0 * n - 50.0), (50.0, 20.0 * n - 50.0)), id=f"r{n}"))
+    u = T.Terrain.from_data(*t.to_data())
+    assert [r.kind for r in R.roads(u)] == list(R.KIND_ORDER)
+    assert [st.to_data() for st in u.stamps] == [st.to_data() for st in t.stamps]

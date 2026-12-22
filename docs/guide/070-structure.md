@@ -155,6 +155,9 @@ panel opens in a window of its own from the right-click menu: **Move / turn…**
    floor, else height 0). **Back to the CAD place** puts a subassembly or part back where the CAD file has it;
    for a whole model the button is **Back to where it was imported**.
 
+To put something down **on the ground, a floor, a quay or a deck**, drag it there: [Drag over the
+ground](#ground-drag).
+
 What a Place move does:
 
 - **It stays.** Build & play, poses, Reset pose, saved scenes and a model update keep the new place (a move with **G**
@@ -164,6 +167,65 @@ What a Place move does:
 - **A subassembly with a joint** (the boom on its pin): when you move everything the joint moves, the joint's axis
   goes with it. When the joint also moves other parts, only what you chose moves and the axis stays.
 - **A built animation** is taken off first – Build again afterwards.
+- In the **Client view** nothing can be moved.
+
+<a id="ground-drag"></a>
+### Drag anything over the ground
+
+<img src="img/view_ground_drag.png" alt="The test crane dragged over a hillside: dots where it touches the ground, a box by the mouse">
+
+Take hold of a machine, a subassembly or a prop, drag it over the background and let go: it stands on what is under it –
+the terrain, a workshop floor, the quay, a ship's deck, a road, another machine's platform. Nothing sinks into the ground
+and nothing floats above it.
+
+1. **Select it** – a whole model (click a part, then **Top** in the view's header, or its row in 2 Structure) or a
+   prop.
+2. **Press on it and drag.** While you drag, dots show where it touches the ground, and the box by the mouse says how
+   far it went, what it stands on, how much it leans and the largest gap under it.
+3. **Let go**: it stays there. **Ctrl+Z** takes the whole drag back; **Esc** or the right button while you drag puts
+   it back too.
+
+Pressing on anything else – the ground, a part that is not selected – selects as always, and the middle button and the
+wheel turn and zoom the view, also while you hold something.
+
+**The button.** **Drag over the ground** in 2 Structure > Place and in the right-click menu does the same without holding
+the mouse button: the thing comes to the mouse, a click puts it down. A part that is **Locked in place** is not dragged
+on its own: the button then offers its whole machine (*"Drag 'CRANE' over the ground"*).
+
+**Upright or leaning** – the two buttons under it in Place, kept for each thing:
+
+- **Stay upright** – a crane, a cabinet, a container. It stands level on the highest ground under it; the largest gap
+  under it is said, so you see what needs packing.
+- **Follow the ground** – vehicles, tracks, a trolley. It leans until it rests on at least three points and keeps
+  pointing where it pointed. Above 15° the box says so.
+
+The app starts with Follow the ground for what has wheels or tracks, else Stay upright. One click changes it, also after
+the drag; **L** changes it while you drag.
+
+While you drag:
+
+| Key | What it does |
+| --- | --- |
+| **R** / **Shift+R** | turn 15° / back; **R 9 0** = 90° |
+| **Ctrl** (hold) | no catching on the edges and corners of what stands around |
+| a number, e.g. **6** or **6; 2** | exactly 6 m the way you drag (6 m and 2 m to the side); then **Enter** |
+| arrow keys | one step (Place's **Step**) |
+| **H 0 . 2** | 0.2 m above the ground (minus = below: feet sunk in the ground) |
+| **L** | upright / leaning |
+| **Page Up** / **Page Down** | the next level: a platform, a roof, the floor under it |
+
+- **Under a roof it stays under the roof**: in a workshop the machine runs on the floor. Point at a deck or a platform and
+  it goes up on it.
+- **Height above it** in Place keeps it a little above the ground (feet that are not in the model) or below it (a
+  foundation).
+- **The ground under it changed** (you raised the terrain, moved the floor): nothing moves by itself. The button under
+  the two choices then says *"The ground under it changed: stand on it again"* – click it. **Stand on it again** is also
+  the way to put something down where it is, without dragging.
+- Everything on it comes along – joints, cylinders, cables, hoses, labels, cameras that ride on it. A cable to something
+  that stays behind is drawn anew between the two, and the message says so.
+- A big model (or one with hoses, cables or a built animation) shows its outline while you drag and moves when you let
+  go; a built animation is taken off – **Build & play** again.
+- On a ship with [vessel motion](#vessel-motion) on, it is put down with the ship at rest and moves with the deck after.
 - In the **Client view** nothing can be moved.
 
 <a id="remove-model"></a>
@@ -209,7 +271,7 @@ copy, a cylinder, mechanism, hose, way cover or weld with a piece outside, and a
 copied joint then moves on its own). A joint that sat on something outside sits on the copy. A **cable read from
 CAD** comes along with its **drum or carousel** when the cable, every part it runs over and both its ends are in the
 copy: it is read again on the copied parts, with its own speed joint "Cable <name> (2)", and the copy's sheaves turn
-with it. **Drawn cables, cables into the sea, tracks**, trail lines, animation steps and cameras stay with the
+with it. A roller or sheave whose cable stays behind keeps its joint on the copy (it turns by itself). **Drawn cables, cables into the sea, tracks**, trail lines, animation steps and cameras stay with the
 original – the window names them: add them on the copy where you need them.
 
 **Model updates:**
@@ -220,6 +282,41 @@ original – the window names them: add them on the copy where you need them.
 - A copy of a **subassembly or parts** becomes a model of its own (its own top row in 2 Structure) with its own parts.
   It stays as it is when the original is updated, and it cannot be updated itself: update the original, then copy it
   again.
+
+<a id="use-setup-on"></a>
+### Use this set-up on… – the same winch, roller or cradle set up once
+
+A ship often has several of the **same** winch, deck roller or cradle in its CAD. Set **one** of them up by hand – its
+joints, couplings, cylinders, mechanisms, its cable rollers –, then put that set-up on all the others at once:
+
+1. Right-click the one you set up (a click picks its sub-assembly) and choose **Use this set-up on…** – or select it
+   and click **Use this set-up on…** in 2 Structure > Place.
+2. A window lists every sub-assembly in the project that is **the same**: the same parts, as many of each, in the same
+   places inside it – wherever it stands and however it is turned. All are ticked; untick the ones that must stay as
+   they are. The window also names one of the same name that **is not the same** and the part that differs ("WINCH 5
+   – 'WINCH MOTOR' has another shape or size there"), and one that **already has a set-up** (left alone).
+3. Click **Make**. Each one gets the source's **joints** (with their limits and couplings), **cylinders**,
+   **mechanisms**, **way covers**, **hoses and drag chains** and the **cables read from CAD with their drums** – each
+   where it sits on its own parts. One **Ctrl+Z** takes it all away again.
+
+**Names:** a name with the source's name in it gets the other's ("WINCH 1 drum" → "WINCH 2 drum"), any other gets the
+other's in brackets: "Drum (WINCH 2)". When the copies all have the **same name** (a supplier's file calls each one
+"PART"), each is named by **where it stands** instead, in the window and on its joints: "Support – row 2, no. 3". The
+place is read in the model's own directions: the copies are numbered from the model's origin outwards along the
+direction they spread most ("no. 1" nearest), copies on both sides of that line are **left** / **right** (looking
+outwards), and several rows on one side are **row 1** (nearest the line), **row 2** … – only the words that are needed.
+The window names the one you set up too ("… (this one)").
+
+**What reaches outside it:** a roller that turns with a cable (it follows the cable's joint) keeps following **the
+same** cable – a roller that stands turned round turns the right way all the same (its ratio changes sign). A roller
+that turns with a **turning** joint (a support roller under a carousel) gets the ratio **its own place** needs: one
+further out turns faster, as the carousel's surface moves faster there (the source's ratio stays where the radius is the
+same). When that cannot be worked out – the source's ratio is not that of a roller on the carousel, or the copy stands
+another way to it – the copy keeps the source's ratio and the message names it: **check its ratio**. A joint
+that sits on the deck sits on the deck. A joint, cylinder or hose that also moves or ends on parts outside it is not
+put on (the window says which). Labels, logos and welds stay on the one you set up.
+
+**Model updates** keep it: the joints sit on the other winches' own parts, as if you had made them by hand.
 
 <a id="paste-across"></a>
 ### Paste in another project

@@ -67,6 +67,7 @@ class Station:
     checked: bool = True               # its bend is checked against the MBR (task 0376 row D: not a CAD rope's own
     #                                    sheave when the MBR is the kind's rule)
     held: object = None                # GRIP: (F,) kN this grip holds back (from :func:`pulls`)
+    limit: float = 0.0                 # m: its own smallest bend (task 0768: a wire rope's drum, D/d 18); 0 = the MBR
     extra: dict = field(default_factory=dict)
 
     def arr(self, name: str, F: int) -> np.ndarray:
@@ -95,6 +96,11 @@ class Bend:
     low: bool                          # under the MBR
 
 
+def limit_of(st: Station, mbr: float) -> float:
+    """The smallest bend station ``st`` is checked against: its own (a wire rope's drum) or the cable's MBR."""
+    return float(st.limit) if float(st.limit or 0.0) > 0.0 else float(mbr)
+
+
 def tightest(stations: list, mbr: float, ok=None, only_checked: bool = True) -> Bend:
     """The tightest bend along the whole cable over every moment (``ok`` (F,) bool: the moments counted – drawn and
     shown). Ties: the first station along the cable, the first moment."""
@@ -107,7 +113,7 @@ def tightest(stations: list, mbr: float, ok=None, only_checked: bool = True) -> 
         r = np.where(ok, st.arr("radius", F), INF)
         k = int(np.argmin(r))
         if float(r[k]) < best.radius - 1e-9:
-            best = Bend(i, float(r[k]), k, bool(under(float(r[k]), mbr)))
+            best = Bend(i, float(r[k]), k, bool(under(float(r[k]), limit_of(st, mbr))))
     return best
 
 
@@ -123,7 +129,7 @@ def too_tight(stations: list, mbr: float, ok=None) -> list[Bend]:
         if not st.checked or st.kind in NOT_BENT:
             continue
         r = st.arr("radius", F)
-        low = ok & under(r, mbr)
+        low = ok & under(r, limit_of(st, mbr))
         if low.any():
             out.append(Bend(i, float(r[ok].min()), int(np.argmax(low)), True))
     return out

@@ -676,6 +676,7 @@ def catchup_decision(event: str, ref: str, sha: str, message: str | None = None,
     main = lane_base(sha)
     if not main or main == sha:
         return None, "no commit of main to compare with", ""
+    import shared_lists
     version = version_at(sha)
     notes, asked = [], 0
     for c in git("rev-list", "--topo-order", f"--max-count={CANDIDATES}", sha, f"^{main}").split():
@@ -683,12 +684,19 @@ def catchup_decision(event: str, ref: str, sha: str, message: str | None = None,
             continue
         base = git("merge-base", c, main)
         tree, conflicts = merge_tree(c, main) if base else ("", [])
-        code = [f for f in conflicts if not (is_doc_path(f) or f in PRECHECKED)]
+        code = [f for f in conflicts if not (is_doc_path(f) or f in PRECHECKED or f in shared_lists.BY_PATH)]
         if not tree or code:            # a conflict in a document (CHANGELOG, TASKS.md) is judged with the documents
             notes.append(f"{c[:7]}: " + ("history too short" if not base else f"a conflict in {', '.join(code[:3])} "
                                          "with main (settled by hand)" if code else "git merge-tree failed"))
             continue
-        bad = beyond_merge(tree, sha, version)
+        # task 0792: the lists every task writes again may differ from git's merge – when they hold what both sides have
+        beyond = beyond_merge(tree, sha, version)
+        lists = shared_lists.check_commits(ROOT, shared_lists.bases(ROOT, c, main), c, main, sha)
+        lost = [x for v in lists.values() for x in v]
+        if lost:
+            notes.append(f"{c[:7]}: " + "; ".join(lost[:3]) + (" …" if len(lost) > 3 else ""))
+            continue
+        bad = [f for f in beyond if f not in lists]
         if bad:
             notes.append(f"{c[:7]}: this push changes {', '.join(bad[:3])}{' …' if len(bad) > 3 else ''} beyond "
                          "the merge of main")
@@ -704,10 +712,11 @@ def catchup_decision(event: str, ref: str, sha: str, message: str | None = None,
         import ci_groups
         # what main brought, less its own version raises (version lines, other tasks' stamps): those are no code
         main_files, own = beyond_merge(base, main, version_at(main), keep_docs=True), changed_files(base, c)
+        own += [t for f in {*beyond, *conflicts} & set(lists) for t in shared_lists.BY_PATH[f].tests if t not in own]
         plan = ci_groups.catchup_plan(main_files, own, ROOT)
-        if plan["full"]:
+        if plan["full"]:                    # G is given back: a catch-up that must be full (decide_plan, M6)
             return None, (f"{c[:7]} ran green, but main brought " + "; ".join(plan["why"][:3])
-                          + (" …" if len(plan["why"]) > 3 else "")), ""
+                          + (" …" if len(plan["why"]) > 3 else "")), c
         return plan, (f"{c[:7]} ran green ({why}); since then only a merge of main ({len(main_files)} files main "
                       f"brought since {base[:7]}) and version lines / stamps / documents: the tests of what main "
                       f"brought, the tests this branch changed, the build"), c
@@ -754,19 +763,35 @@ def decide(event: str, ref: str, sha: str, before: str, run_id: str, api=gh_api,
     return decide_plan(event, ref, sha, before, run_id, api, sleep)[:3]
 
 
+def _claim_branch() -> str:
+    """The branch of the version claim on main ('' = free or unreadable); the tests replace it."""
+    try:
+        claim = current_claim()
+    except Exception:
+        return ""
+    return (claim or {}).get("branch", "") or ""
+
+
 def decide_plan(event: str, ref: str, sha: str, before: str, run_id: str, api=gh_api, sleep=time.sleep,
-                message: str | None = None) -> tuple[str, str, str, dict | None]:
+                message: str | None = None, claim_branch=None) -> tuple[str, str, str, dict | None]:
     """(mode, artifacts run id, why, lane / catch-up plan or None). After reuse and docs, a catch-up (task 0383) is
-    tried before a lane run: a catch-up proves the tree, a lane run does not."""
+    tried before a lane run: a catch-up proves the tree, a lane run does not. Task 0584e (M6): the merge of the task
+    holding the version claim (a session's land step, or a train) whose catch-up would have to be full because of what
+    main brought runs FULL, never lane – main cannot reuse a lane run, so it would run everything again after the
+    fast-forward (0584d and 0720 both paid for that)."""
     stale = stale_decision(event, ref, sha, api)
     if stale:
         return "stale", run_id, stale, None
     mode, art, why = _decide(event, ref, sha, before, run_id, api, sleep)
     if mode != "full":
         return mode, art, why, None
-    plan, up_why, _g = catchup_decision(event, ref, sha, message, api)
+    plan, up_why, g = catchup_decision(event, ref, sha, message, api)
     if plan:
         return "catchup", run_id, up_why, plan
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ""
+    if g and branch and branch == (_claim_branch() if claim_branch is None else claim_branch):
+        return mode, art, (f"{why} – the merge of the task holding the version claim, and its catch-up would have to "
+                           f"be full ({up_why}): a full run, which main can reuse (never a lane run)"), None
     plan, lane_why = lane_decision(event, ref, sha, message)
     if plan:
         return "lane", run_id, lane_why, plan
@@ -988,6 +1013,27 @@ def share(merge: bool, claim: dict | None, busy: int, n_jobs: int, slots: int = 
     free = slots - (MERGE_RESERVE if claim else IDLE_RESERVE) - busy
     width = max(WIP_MIN, free)
     return 0 if n_jobs <= width else width
+
+
+def beside_two(n_jobs: int) -> tuple[int, int]:
+    """(jobs at once, jobs held back) of a full run of ``n_jobs`` that starts beside two others of the same size while a
+    claim is held – the busiest moment the layout is made for."""
+    width = share(False, {"task": "0001"}, 2 * n_jobs, n_jobs) or n_jobs
+    return width, n_jobs - width
+
+
+def layout_too_big(n_jobs: int) -> str:
+    """'' or why a full run has too many jobs (task 0792; before it a number in a test that each new test file raised,
+    148 -> 157). A held-back job starts when one of the first ends; every piece is about as long (TARGET_MIN), so as
+    long as the held-back ones all fit into ONE more round, that run takes one piece (~5 min) longer and nobody else
+    waits. From a second round on every few jobs more cost another ~5 min: that is too much. SLOTS 500 and MERGE_RESERVE
+    55 put it at 178 jobs."""
+    width, held = beside_two(n_jobs)
+    if held <= width:
+        return ""
+    return (f"a full run has {n_jobs} jobs: beside two others {width} run at once and {held} wait, more than one more "
+            f"round. Raise ci_layout.TARGET_MIN (fewer, longer pieces) or record the times of a green full run "
+            f"(python3 tools/ci_status.py --run <id> --record), see tasks/0792")
 
 
 def split_width(width: int, counts: dict[str, int]) -> dict[str, int]:

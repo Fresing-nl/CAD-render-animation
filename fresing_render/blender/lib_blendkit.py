@@ -20,6 +20,7 @@ import time
 
 import bpy
 
+from .areas import set_regions
 from ..core import asset_picker as AP
 from ..core import blendkit as core
 from ..core import libraries as LB
@@ -408,7 +409,7 @@ def show_panel(context) -> str:
                 continue
             space = area.spaces.active
             try:
-                space.show_region_ui = True
+                set_regions(area, show_region_ui=True)
             except Exception:  # noqa: BLE001
                 continue
             for region in area.regions:

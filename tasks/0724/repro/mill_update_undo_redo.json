@@ -1,0 +1,162 @@
+[
+ {
+  "id": "mill-one-change",
+  "project": "/root/crash/tour/Learning hub 0.2.615 files/Milling a slot.blend",
+  "steps": [
+   "open",
+   [
+    "wait",
+    3
+   ],
+   "push",
+   [
+    "py",
+    "r=next(o for o in scene.objects if o.get('fr_cache') and not o.parent); p=data('test_mill.step'); m=s.last_message; s.last_message='-'\nwith override(): res=bpy.ops.fresing.import_step('EXEC_DEFAULT',True,filepath=p,update_root=r.name,quality=str(r.get('fr_quality','normal')))\nimport os\nnote=(os.path.basename(p),str(res),[k for k in r.keys()][:12] if False else '')"
+   ],
+   [
+    "pyw",
+    "ok = s.last_message != '-' and 'eading' not in s.last_message and not any('import' in m.bl_idname for m in C.window.modal_operators); note=s.last_message[:90]",
+    100
+   ],
+   [
+    "wait",
+    1
+   ],
+   [
+    "execk",
+    "fresing.camera_add",
+    {}
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "undo",
+   "undo",
+   "redo",
+   "redo",
+   "diag",
+   "walk"
+  ]
+ },
+ {
+  "id": "mill-b",
+  "project": "/root/crash/tour/Learning hub 0.2.615 files/Milling a slot.blend",
+  "steps": [
+   "open",
+   [
+    "wait",
+    3
+   ],
+   "push",
+   [
+    "py",
+    "r=next(o for o in scene.objects if o.get('fr_cache') and not o.parent); p=data('test_mill.step'); m=s.last_message; s.last_message='-'\nwith override(): res=bpy.ops.fresing.import_step('EXEC_DEFAULT',True,filepath=p,update_root=r.name,quality=str(r.get('fr_quality','normal')))\nimport os\nnote=(os.path.basename(p),str(res),[k for k in r.keys()][:12] if False else '')"
+   ],
+   [
+    "pyw",
+    "ok = s.last_message != '-' and 'eading' not in s.last_message and not any('import' in m.bl_idname for m in C.window.modal_operators); note=s.last_message[:90]",
+    100
+   ],
+   [
+    "wait",
+    1
+   ],
+   [
+    "execk",
+    "fresing.camera_add",
+    {}
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   [
+    "execk",
+    "fresing.group_add",
+    {
+     "name": "x"
+    }
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "undo",
+   "undo",
+   "undo",
+   "redo",
+   "redo",
+   "redo",
+   "diag",
+   "walk",
+   "undo",
+   "undo",
+   "undo",
+   "redo",
+   "redo",
+   "redo",
+   "diag"
+  ]
+ },
+ {
+  "id": "mill-c",
+  "project": "/root/crash/tour/Learning hub 0.2.615 files/Milling a slot.blend",
+  "steps": [
+   "open",
+   [
+    "wait",
+    3
+   ],
+   "push",
+   [
+    "py",
+    "r=next(o for o in scene.objects if o.get('fr_cache') and not o.parent); p=data('test_mill.step'); m=s.last_message; s.last_message='-'\nwith override(): res=bpy.ops.fresing.import_step('EXEC_DEFAULT',True,filepath=p,update_root=r.name,quality=str(r.get('fr_quality','normal')))\nimport os\nnote=(os.path.basename(p),str(res),[k for k in r.keys()][:12] if False else '')"
+   ],
+   [
+    "pyw",
+    "ok = s.last_message != '-' and 'eading' not in s.last_message and not any('import' in m.bl_idname for m in C.window.modal_operators); note=s.last_message[:90]",
+    100
+   ],
+   [
+    "wait",
+    1
+   ],
+   [
+    "execk",
+    "fresing.camera_add",
+    {}
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   [
+    "execk",
+    "fresing.group_add",
+    {
+     "name": "x"
+    }
+   ],
+   [
+    "wait",
+    0.5
+   ],
+   "undo",
+   "undo",
+   "undo",
+   "redo",
+   "redo",
+   "redo",
+   "diag",
+   "walk",
+   "undo",
+   "undo",
+   "undo",
+   "redo",
+   "redo",
+   "redo",
+   "diag"
+  ]
+ }
+]

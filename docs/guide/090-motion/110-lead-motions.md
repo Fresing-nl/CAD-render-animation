@@ -86,8 +86,9 @@ row is a **bar** in the strip at the bottom of the window – joint rows too –
 - **Drag the ruler** to try the slider: the model follows, and so do the sliders of the lead motions it runs. The red
   line is where the slider stands now; the small green ticks on the ruler are its stops (drag one to move it); the light
   bands are pauses, where nothing moves.
-- **Add**: pick a lead motion in the field left of it and press **Add** – it becomes a bar over the whole slider. A
-  lead motion that would end up running itself, or more than 4 inside each other, is refused and the line under the
+- **Add**: pick a lead motion in the field left of it and press **Add** – it becomes a bar over the whole slider. The
+  field's list shows only the lead motions this one can run (never itself, none that already runs it). A lead motion
+  typed there that would end up running itself, or more than 4 inside each other, is refused and the line under the
   buttons says why ("“Set up” cannot run itself."). A bar's own **Lead motion** field lets you pick any one; a loop
   picked there is shown red ("This row is left out") and is left out when it plays – on both sides of the loop, and on
   the web 3D page too.
@@ -95,8 +96,11 @@ row is a **bar** in the strip at the bottom of the window – joint rows too –
   with **Each at its own pace** ticked each as long as its lead motion takes at its own **Seconds for ▶** (6 s and 4 s
   give 60 % and 40 %), else all equally long; **Overlap** lets each run that much into the next. **Add pause after**
   puts a pause of the size beside it after the picked bar.
-- **At each one's own pace: 10.0 s · Use** – the play-through time at which no lead motion it runs moves faster than
-  its own slider plays it; **Use** sets it as Seconds for ▶.
+- **With each lead motion it runs at its own pace: 10.0 s · Use** – how long ▶ takes when no lead motion it runs moves
+  faster than its own Seconds for ▶ would play it; **Use** sets it as Seconds for ▶. The list above counts such a
+  lead motion's rows as "2 lead motions" (and "1 joint, 2 lead motions" when it also moves a joint itself).
+- The window is a place to work in: **Return** does not close it and **Space** does not play the animation behind it
+  (**Esc** or Close closes it).
 - In a picked bar's details: **From** / **To** run part of its lead motion (20 → 80 %), **Backwards** swaps them.
 - **Record bars**: press it, then drag the sliders of the lead motions it should run (Lead motions on the top bar, or
   Keep open) in the order and at the pace you want, and press **Stop recording**. Every stroke of a slider becomes a bar

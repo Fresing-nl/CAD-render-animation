@@ -22,6 +22,7 @@ import time
 
 import bpy
 
+from .areas import set_regions
 from ..core import lead_motions as core
 from ..core import lead_strip as S
 from ..core import ui_colours as U
@@ -32,7 +33,7 @@ STRIP_TYPE = "TEXT_EDITOR"
 STRIP_PX = 230                        # the strip's height at UI scale 1 (ruler + 8 lanes + the hint line)
 HINT = "Drag a bar to move it, its ends to change when it starts and ends (Shift: snap). Drag the ruler to try it."
 STATE = {"hover": None, "part": None, "busy": None, "said": "", "mouse": None, "warn": None, "warn_key": None,
-         "draw_ms": [], "split": 0, "refused": "", "drawn_key": None}
+         "draw_ms": [], "split": 0, "watch": None, "refused": "", "drawn_key": None}
 _CACHE = {"key": None, "bars": None}
 # Record bars: the composite's name, its start, (s, lead motion, %), each slider's place at Start
 REC = {"on": "", "t0": 0.0, "events": [], "at": {}}
@@ -259,8 +260,11 @@ def _draw() -> None:
     t0 = time.perf_counter()
     try:
         _draw_strip(ctx.region, ctx.scene)
+        STATE["error"] = ""
     except Exception as exc:  # noqa: BLE001 - a drawing never stops the window
-        print("Fresing Render: lead strip:", exc)
+        if STATE.get("error") != str(exc):               # (task 0786: once, not at every draw)
+            print("Fresing Render: lead strip:", exc)
+        STATE["error"] = str(exc)
     ms = STATE["draw_ms"]
     ms.append((time.perf_counter() - t0) * 1000.0)
     del ms[:-50]
@@ -326,9 +330,9 @@ def _draw_strip(region, scene) -> None:
     _boxes(boxes)
     _lines(lines, k["outline"])
     ticks = []                                                                  # stops: ticks on the ruler
-    for k, at in lay.stops:
+    for si, at in lay.stops:                    # (task 0786: was ``k`` – the palette's name, lost for the rest)
         x = lay.x_of(at)
-        w = 2.5 if (STATE["part"] == S.STOP and STATE["hover"] == k) or STATE["busy"] == ("stop", k) else 1.5
+        w = 2.5 if (STATE["part"] == S.STOP and STATE["hover"] == si) or STATE["busy"] == ("stop", si) else 1.5
         ticks.append(((x - w * sc, r0, x + w * sc, r0 + S.STOP_H * sc), (*base, 1.0)))
     _boxes(ticks)
     x = lay.x_of(lm.position)                                                   # "Now": the slider
@@ -370,22 +374,26 @@ def redraw() -> None:
 
 def watch() -> None:
     """Called by Edit lead motions…'s invoke: lay the strip out once the window is there (its first open makes the
-    split; opened again it only hides the Text editor's own header and side bar)."""
-    if bpy.app.background:
+    split; opened again it only hides the Text editor's own header and side bar). ``page_fit`` calls it again when the
+    window has no strip – resized before its page was fitted (task 0821)."""
+    if bpy.app.background or (STATE["watch"] is not None and bpy.app.timers.is_registered(STATE["watch"])):
         return
     tries = [0]
 
     def step():
         tries[0] += 1
         try:
-            return None if _step() else (0.1 if tries[0] < 120 else None)
+            if not _step() and tries[0] < 120:
+                return 0.1
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: the lead motions strip was not laid out:", exc)
-            return None
+        return None
+    STATE["watch"] = step
     bpy.app.timers.register(step, first_interval=0.3)
 
 
 def _step() -> bool:
+    from . import areas as areas_
     from . import editors, ui_left
     win = window()
     if win is None or not editors.settled():
@@ -396,7 +404,7 @@ def _step() -> bool:
         sp = strip.spaces.active
         for name in ("show_region_header", "show_region_ui", "show_region_footer"):
             if getattr(sp, name, False):
-                setattr(sp, name, False)
+                set_regions(strip, **{name: False})
         for name in ("show_line_numbers", "show_syntax_highlight", "show_word_wrap"):
             if getattr(sp, name, False):
                 setattr(sp, name, False)
@@ -412,8 +420,7 @@ def _step() -> bool:
         if tools is None or tools.width <= 1 or abs(tools.width - (a.width - 4)) > 6:
             return False                                  # the page is not fitted yet (ops_settings._settle)
         f = STRIP_PX * scale() / max(1, a.height)
-        with bpy.context.temp_override(window=win, screen=win.screen, area=a):
-            bpy.ops.screen.area_split(direction="HORIZONTAL", factor=max(0.1, min(0.6, f)))
+        areas_.split(win, a, "HORIZONTAL", max(0.1, min(0.6, f)))
         STATE["split"] += 1
         return False
     low = min(areas, key=lambda x: x.y)
@@ -421,7 +428,7 @@ def _step() -> bool:
         low.type = STRIP_TYPE
         sp = low.spaces.active                            # its header never shows, not even for a step
         if getattr(sp, "show_region_header", False):
-            sp.show_region_header = False
+            set_regions(low, show_region_header=False)
     return False
 
 

@@ -203,6 +203,7 @@ class FRESING_OT_mechanism_select(bpy.types.Operator):
     """Selects every link of the mechanism in the view"""
 
     bl_idname = "fresing.mechanism_select"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select parts"
     bl_options = {"REGISTER", "UNDO"}
 

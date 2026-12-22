@@ -11,12 +11,12 @@ from __future__ import annotations
 
 import math
 
-from ..tour import Build, MOTION, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
+from ..tour import ALL, Build, MOTION, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 WINCH_ANIM = "Winch at work"            # = lessons/winch.ANIM
 
 
-@tour_set("winch", "Winch, sheaves and a moving end", "test_paths_a.step", "test_swivel.step", added="0.2.599",
+@tour_set("winch", "Winch, sheaves and a moving end", "test_paths_a.step", "test_swivel.step", added="0.2.599", changed="0.2.604",
           order=255)
 def build_winch(b: Build):
     """The winch lesson's 12 steps (the davit put beside the winch, the A-frame's luff, the drum's turn, the wire drawn
@@ -73,4 +73,4 @@ stop("winch", MOTION, "winch", "Winch, sheaves and a swivel",
      "turns to pay out, so the wire stays tight; then the davit slews round and the swivel head turns so its wire "
      "always runs straight into the sheave.",
      where="Lead motions (top bar) and 4 Motion > Cables and paths", animation=WINCH_ANIM, play=True,
-     since="0.2.599", check=_check_winch, auto="clip", order=725)
+     since="0.2.599", check=_check_winch, auto="clip", models=ALL, order=725)     # task 0773: about both models

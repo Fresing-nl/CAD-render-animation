@@ -19,7 +19,9 @@ read, never given a UV layer.
 from __future__ import annotations
 
 import copy
+import functools
 import hashlib
+import importlib
 import json
 import math
 import os
@@ -189,6 +191,29 @@ def _visible(ob) -> bool:
         return False
 
 
+@functools.lru_cache(maxsize=None)
+def _hook_modules(line: str) -> tuple:
+    from . import registry
+    return tuple(registry.declaring(rf"^{line}\s*[:=]"))
+
+
+def hooks(line: str) -> list:
+    """Task 0735: what the modules of ``blender/`` declare for the page, found by name (nothing to edit here):
+
+    ``WEB_PARTS = web_objects``  ``fn(scene) -> objects`` the module draws that belong on the page as parts. Hidden
+                                 ones, empties and meshes without faces are left out here, one named twice goes once.
+    ``WEB_LEFT = web_left_out``  ``fn(scene) -> [text]`` what belongs to a shown thing but cannot go along, by name
+                                 ("the slings of Beam in tandem"): the export's result line says it."""
+    return [getattr(importlib.import_module(f"{__package__}.{name}"), line) for name in _hook_modules(line)]
+
+
+def shown_name(ob) -> str:
+    """The name a click on the page shows for ``ob``: the part's own, an app-made object's without its "FR " ("Sling
+    Pump skid A", task 0735). The file's node names stay the objects' own."""
+    name = str(ob.get(build.PROP_NAME) or ob.name)
+    return name[3:4].upper() + name[4:] if name.startswith("FR ") and len(name) > 3 else name
+
+
 def objects(scene) -> tuple[list, list]:
     """(parts, decal objects) shown in the view: hidden parts and Show only are respected."""
     parts = [ob for ob in build.iter_parts(scene)
@@ -198,12 +223,14 @@ def objects(scene) -> tuple[list, list]:
     marks = [ob for ob in scene.objects
              if decals.is_decal(ob) and ob.type == "MESH" and _visible(ob) and ob.data is not None
              and len(ob.data.polygons) and ob.data.uv_layers]
-    # task 0613a: what the lifting tools draw for a lift – a load made as a box, the reeved rope's sheaves and drum –
-    # goes on the page as parts (they ride on the crane's joints / the multi-crane hang like any part)
+    # task 0735 (0613a began it): what a function draws itself – a lift's load box, slings, shackles, spreader, the
+    # reeved rope's sheaves – goes on the page as parts: they ride on the joints / the hang like any part
     have = set(parts)
-    parts += [ob for ob in scene.objects
-              if ob not in have and ob.type == "MESH" and _visible(ob) and ob.data is not None and len(ob.data.polygons)
-              and (ob.get("fr_load_box") or ob.get("fr_reeved")) and not ob.modifiers]
+    for fn in hooks("WEB_PARTS"):
+        for ob in fn(scene):
+            if ob not in have and ob.type == "MESH" and ob.data is not None and len(ob.data.polygons) and _visible(ob):
+                have.add(ob)
+                parts.append(ob)
     from . import ops_screen_video             # task 0579b3: a screen goes on the page like a decal (its still)
     marks += ops_screen_video.web_objects(scene)
     return parts, marks
@@ -249,21 +276,25 @@ def appearing(scene, shown: list) -> list:
     lost its tools."""
     from . import gcode
     have = {ob.name for ob in shown}
+    gear = {ob.name for fn in hooks("WEB_PARTS") for ob in fn(scene)}      # task 0735: a crane's slings fade in with it
     names = set(scene.view_layers[0].objects.keys()) if scene.view_layers else set()
     out = []
     for ob in scene.objects:
         if ob.name in have or ob.type != "MESH" or ob.data is None or not len(ob.data.polygons):
             continue
-        if not (ob.get(build.PROP_KIND) == "part" or ob.get(gcode.TAG) == "tool"):
+        if not (ob.get(build.PROP_KIND) == "part" or ob.get(gcode.TAG) == "tool" or ob.name in gear):
             continue
-        if ob.name not in names or ob.hide_get():
-            continue
-        fc = visibility_curve(ob)
-        if fc is None:
-            continue
-        if any(shown_at(fc, f) for f in range(scene.frame_start, scene.frame_end + 1)):
+        if ob.name in names and appears(scene, ob):
             out.append(ob)
     return out
+
+
+def appears(scene, ob) -> bool:
+    """Is ``ob``, hidden now, shown at some frame of the built animation?"""
+    if ob.hide_get():
+        return False
+    fc = visibility_curve(ob)
+    return fc is not None and any(shown_at(fc, f) for f in range(scene.frame_start, scene.frame_end + 1))
 
 
 def can_export(scene) -> str:
@@ -1407,7 +1438,8 @@ class Job:
                  faces: bool = True, view_names: str = "CAMERA", film_captions: bool = False,
                  film_labels: bool = False, film_cards: bool = False, lead_motions: bool = True,
                  page_path: str = ""):
-        from . import lightbake
+        from . import lightbake, review_try
+        review_try.gate(scene, "The web 3D export")   # task 0777: a web model never holds a tried value
         self.scene = scene
         self.marine_detail = marine_detail if marine_detail in core.MARINE_DETAILS else "NORMAL"
         self.light = lightbake.choice_id(light)  # task 0107: LIVE | SOFT | ALL; task 0742: SOFT is the standard
@@ -1446,6 +1478,7 @@ class Job:
         self._baker = None
         self.lowered_looks = False             # task 0364: a pack look was baked below the asked size
         self._drawn = None                     # task 0142: web3d_drawn.Drawn
+        self._ropes: list = []                 # task 0613c: ``ST.ropes``
         self._bed_track = None                 # task 0143: (times, seabed's world x, y) over the animation
         self._tubes_done = False
         self._rested = False                   # task 0189: the parts are read at rest (vessel motion muted)
@@ -1471,7 +1504,7 @@ class Job:
         if text:
             return text
         if not self.hide_names:
-            return str(ob.get(build.PROP_NAME) or ob.name)
+            return shown_name(ob)
         return str(ob.get(build.PROP_GROUP) or "")
 
     def steps(self):
@@ -1532,6 +1565,9 @@ class Job:
         from . import animation as _anim
         self._drawn = web3d_drawn.Drawn(scene, parts, animated=self.animation and _anim.has_keys(scene))
         parts = [ob for ob in parts if self._drawn.kind(ob) != web3d_drawn.HIDDEN]
+        left = [text for fn in hooks("WEB_LEFT") for text in fn(scene)]      # task 0735: said by name in the result
+        if left:
+            self.result["left_out"] = left
         self._modes = {}
         self._sea_cables()
         if self.surroundings is None:          # 0107 / 0134: the plain page, the project's light
@@ -1827,6 +1863,9 @@ class Job:
             if k % 20 == 0:
                 self.text = f"Writing part {k + 1} of {len(everything)}"
                 yield 0.5 + 0.4 * k / max(len(everything), 1)
+
+        from . import web3d_rope               # task 0613c: the cranes' reeved ropes, on the parts just placed
+        self._ropes = web3d_rope.read(self)
 
         # -- motion
         anim = False
@@ -2360,6 +2399,8 @@ class Job:
                 self.result["film_frames"] = self._film_block["n"]
             if self._lead_block is not None:              # task 0310: the lead motions' sliders
                 st["lead"] = self._lead_block
+            if self._ropes:                               # task 0613c: the reeved hoist ropes, joined by the page
+                st["ropes"] = self._ropes
             text = env.page_html(title, data, st, pictures, note="Made with Fresing Render", animated=animated)
             if self.surroundings is not None:
                 # what the surroundings add: the same page in its plain form, without pictures
@@ -2403,6 +2444,12 @@ class Job:
         if self.result.get("xviews"):                   # task 0480g
             from ..core.words import plural
             self.result["text"] += f" · {plural(self.result['xviews'], 'exploded view')} as sliders"
+        if self.result.get("ropes_left"):               # task 0613c
+            from ..core.words import plural
+            self.result["text"] += (f" · {plural(len(self.result['ropes_left']), 'hoist rope')} not on the page: the "
+                                    "crane's superstructure or sheaves are hidden")
+        if self.result.get("left_out"):                 # task 0735: by name, what the page cannot show
+            self.result["text"] += f" · not on the page: {'; '.join(self.result['left_out'])}"
         if self.result.get("film_bytes"):               # task 0252
             self.result["text"] += f" · Film: the video's camera, {self.result['film_bytes'] / 1000:.0f} KB"
         if self._lit is not None:

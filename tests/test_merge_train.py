@@ -4,6 +4,7 @@ in tests/test_merge_driver.py (task 0584a), the claim loop's in tests/test_claim
 after_red tests are here, grown for the train."""
 
 import datetime as dt
+import json
 import os
 import subprocess
 import sys
@@ -162,7 +163,8 @@ def test_a_batch_merges_counts_tasks_rows_and_writes_one_version(repo):
     got = mt.build(main, [entry("0601", a), entry("0602", b), entry("0604", d), entry("0603", c)],
                    lambda: "0.2.545", DAY, repo)
     assert got["merged"] == ["0601", "0602", "0603"] and got["version"] == "0.2.545"
-    assert "0604" in got["back"] and "fresing_render/b.py" in got["back"]["0604"]
+    # 0604 meets 0602 (not on main yet), not main: it waits for the next train, it is not sent back (task 0584e)
+    assert "0604" in got["wait"] and "fresing_render/b.py" in got["wait"]["0604"] and "0604" not in got["back"]
     h = got["head"]
     assert show(repo, h, "tools/ci_real_app.py") == "GROUPS = 10"               # two raises add up (driver)
     assert '__version__ = "0.2.545"' in show(repo, h, S.INIT)
@@ -176,6 +178,90 @@ def test_a_batch_merges_counts_tasks_rows_and_writes_one_version(repo):
     assert "| 0601 | A | done |" in rows and "| 0602 | B | done |" in rows
     assert "<<<<<<<" not in rows
     assert S.next_problems(repo) == []
+
+
+def _q(*names):
+    return "[\n" + ",\n".join(f' ["{n}", ["x"]]' for n in names) + "\n]\n"
+
+
+FQ, FD = "tests/data/guide_questions.json", "tests/data/functions_dump.json"
+LISTER = """import json, os, re, sys
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if "--write" in sys.argv:
+    t = open(os.path.join(R, "fresing_render/core/functions/motion.py")).read()
+    json.dump({"functions": [{"id": i} for i in re.findall(r'fn\\(id="([^"]+)"', t)]},
+              open(os.path.join(R, "tests/data/functions_dump.json"), "w"), indent=0)
+"""
+
+
+def _listed(r, task, line, names, **more):
+    """A task that adds a function, writes the dump again and adds a guide question (task 0792)."""
+    git(r, "checkout", "-q", "-B", f"task/{task}-x", "origin/main")
+    write(r, "fresing_render/core/functions/motion.py",
+          line(open(os.path.join(r, "fresing_render/core/functions/motion.py"), encoding="utf-8").read()))
+    subprocess.run([sys.executable, os.path.join(r, "tests/test_functions_split.py"), "--write"], check=True)
+    sha = commit(r, {FQ: _q(*names), **more}, f"task {task}")
+    git(r, "push", "-q", "-f", "origin", f"task/{task}-x")
+    git(r, "checkout", "-q", "--detach", "origin/main")
+    return sha
+
+
+def test_a_train_settles_the_lists_every_task_writes_again(repo):
+    commit(repo, {FQ: _q("a", "b"), "tests/test_functions_split.py": LISTER, FD: "{}",
+                  ".gitattributes": f"tools/ci_real_app.py merge=frcounts\n{FQ} merge=frcounts\n",
+                  "fresing_render/core/functions/motion.py": "\n".join(
+                      f'fn(id="f{i}", order={i}, title="F", family="motion", since="0.2.1")\n\n\n' for i in range(4))},
+           "the lists")
+    subprocess.run([sys.executable, os.path.join(repo, "tests/test_functions_split.py"), "--write"], check=True)
+    commit(repo, {}, "dump")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    git(repo, "fetch", "-q", "origin")
+    a = _listed(repo, "0601", lambda t: 'fn(id="top", order=5, title="T", family="motion", since="next")\n' + t,
+                ("a", "b", "qa"), **{"changes/0601.md": "# A\n\n- a\n"})
+    b = _listed(repo, "0602", lambda t: t + 'fn(id="end", order=9, title="E", family="motion", since="next")\n',
+                ("a", "b", "qb"), **{"changes/0602.md": "# B\n\n- b\n"})
+    c = _listed(repo, "0603", lambda t: t.replace('"f1"', '"f1x"'), ("a", "qc"))          # renames, takes "b" out
+    main = git(repo, "rev-parse", "origin/main")
+    git(repo, "checkout", "-q", "--detach", main)
+    got = mt.build(main, [entry("0601", a), entry("0602", b), entry("0603", c)], lambda: "0.2.545", DAY, repo)
+    assert got["merged"] == ["0601", "0602", "0603"] and got["settled"], got
+    ids = [f["id"] for f in json.loads(show(repo, got["head"], FD))["functions"]]
+    assert ids == ["top", "f0", "f1x", "f2", "f3", "end"]
+    assert {q for q, _ in json.loads(show(repo, got["head"], FQ))} == {"a", "qa", "qb", "qc"}
+
+
+def test_a_task_whose_merged_list_loses_a_row_stops_the_train_by_name(repo, monkeypatch):
+    commit(repo, {FQ: _q("a", "b"), ".gitattributes": f"{FQ} merge=frcounts\n"}, "the lists")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    git(repo, "fetch", "-q", "origin")
+    a = task_branch(repo, "0601", {FQ: _q("a", "b", "qa")})
+    b = task_branch(repo, "0603", {FQ: _q("a", "b", "qb")})
+    main = git(repo, "rev-parse", "origin/main")
+    git(repo, "checkout", "-q", "--detach", main)
+    import shared_lists
+
+    def losing(self):                             # something after the merges drops a question
+        write(repo, FQ, _q("a", "b", "qb"))
+        return []
+    monkeypatch.setattr(shared_lists.Expected, "write_again", losing)
+    with pytest.raises(mt.TrainError, match="'qa' is lost") as stop:
+        mt.build(main, [entry("0601", a), entry("0603", b)], lambda: "0.2.545", DAY, repo)
+    assert stop.value.tasks == ["0601"]
+
+
+def test_the_workflow_installs_blender_only_for_a_step_that_builds():
+    """Task 0792: ~40 wake-ups a day have nothing to do; only a waiting task (or a dry run) pays for the venv, and a
+    step without it never starts a train; a missing venv never stops the train."""
+    wf = open(os.path.join(ROOT, ".github", "workflows", "merge-train.yml"), encoding="utf-8").read()
+    tests = open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8").read()
+    assert "tools/merge_train.py --waits" in wf and "args+=(--no-start)" in wf
+    cache, install = wf.index("actions/cache/restore@"), wf.index("tools/requirements-dev.txt\n")
+    for at in (cache, install):
+        step = wf[wf.rindex("- name:", 0, at):at]
+        assert "steps.builds.outputs.yes" in step and "continue-on-error: true" in step
+    assert "actions/cache@" not in wf                                      # reads tests.yml's store, never writes it
+    key = next(ln for ln in wf.splitlines() if ln.strip().startswith("key: venv-")).split("py${{")[0].strip()
+    assert key in tests and "runs-on: ubuntu-24.04" in wf
 
 
 def test_a_train_of_one_is_shaped_like_land_for_the_catch_up(repo):
@@ -306,6 +392,13 @@ class FakeEnv(mt.Env):
         r = self.runs.get(sha)
         return r if r and r["head_branch"] == branch else None
 
+    def run_among(self, shas, branch):
+        for sha in shas:
+            run = self.run_of(sha, branch)
+            if run:
+                return sha, run
+        return "", None
+
     def proven(self, run):
         if run.get("lane"):
             return False, f"run {run['id']} was a lane run (only some tests): it proves nothing"
@@ -351,6 +444,104 @@ def test_queue_refuses_a_lane_run_and_a_missing_whats_new_then_queues(repo):
     assert mt.queue("0603", "task/0603-x", True, env=env, log=out.append) == 0
     st = mt.read_train(main_file(env, mt.TRAIN))
     assert [(e["task"], e["no_version"]) for e in st["waiting"]] == [("0601", False), ("0603", True)]
+
+
+def test_queue_names_what_a_hand_made_merge_of_main_lost(repo):
+    """Task 0792: the train merges nothing when main is in the branch already, so the question is put here."""
+    commit(repo, {FQ: _q("a", "b")}, "the list")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    git(repo, "fetch", "-q", "origin")
+    task_branch(repo, "0603", {FQ: _q("a", "b", "mine")})
+    commit(repo, {FQ: _q("a", "b", "mains")}, "main moves")
+    git(repo, "push", "-q", "origin", "HEAD:main")
+    git(repo, "checkout", "-q", "task/0603-x")
+    git(repo, "merge", "origin/main", check=False)
+    sha = commit(repo, {FQ: _q("a", "b", "mine")}, "merged by hand")
+    git(repo, "push", "-q", "origin", "task/0603-x")
+    env, out = FakeEnv(repo), []
+    env.give_run(sha, "task/0603-x")
+    ask = lambda **k: mt.queue("0603", "task/0603-x", True, env=env, log=out.append, **k)
+    assert ask() == 1 and "'mains' is lost" in out[-1] and "--as-merged" in out[-1]
+    assert ask(as_merged=True) == 0 and "'mains' is lost" in out[-2] and "QUEUED" in out[-1]
+
+
+def test_the_trains_checkout_is_the_whole_repository():
+    """Task 0792: with ``filter: blob:none`` git fetches file contents in the middle of a merge, together with files only
+    the train's own merges hold, GitHub refuses, the merge does not start (22 Dec 2026). A full fetch afterwards
+    (``--refetch``) takes only the branches that moved since the checkout – so it is whole from the start."""
+    wf = open(os.path.join(ROOT, ".github", "workflows", "merge-train.yml"), encoding="utf-8").read()
+    keys = [ln.split("#")[0].strip() for ln in wf.splitlines()]
+    assert "fetch-depth: 0" in keys and not [k for k in keys if k.startswith(("filter:", "sparse-checkout"))]
+
+
+def test_a_log_that_cannot_be_read_is_said():
+    """Task 0792: "no test named in the logs" hid that the train could not read them."""
+    assert mt.unnamed("== a job\nall fine\n") == "no test named in the logs"
+    said = mt.unnamed("(log not available)")
+    assert said == "its logs could not be read"
+
+
+def gh_stand_in(tmp_path, monkeypatch, newer: bool):
+    """A ``gh`` on PATH that answers a log with colour codes: a newer one only with --allow-escape-sequences, an older
+    one does not know the flag (task 0823)."""
+    refuse = ('if not flag:\n    sys.exit("the response contains terminal escape sequences; pass '
+              '--allow-escape-sequences to output them")\n' if newer else
+              'if flag:\n    sys.exit("unknown flag: --allow-escape-sequences")\n')
+    p = tmp_path / "gh"
+    p.write_text(f"#!{sys.executable}\nimport sys\nflag = '--allow-escape-sequences' in sys.argv\n{refuse}"
+                 "print('2026-12-22T13:38:43.2760289Z \\x1b[31mFAILED\\x1b[0m tests/test_a.py::test_b - x')\n")
+    p.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in is a script")
+@pytest.mark.parametrize("newer", [True, False])
+def test_a_log_is_read_by_an_older_and_a_newer_gh(tmp_path, monkeypatch, newer):
+    import ci_status
+    gh_stand_in(tmp_path, monkeypatch, newer)
+    log = ci_status._log(1)
+    assert log == "FAILED tests/test_a.py::test_b - x"
+    assert mt.shown(mt.failing_names(log), log) == "tests/test_a.py::test_b"
+
+
+def test_an_unreadable_log_is_named_from_the_annotations(monkeypatch, capsys):
+    env = mt.Env()
+    jobs = [{"id": 1, "name": "Linux - test suite 25", "conclusion": "failure"},
+            {"id": 2, "name": "Linux - real app r3", "conclusion": "failure"},
+            {"id": 3, "name": "Tests - verdict", "conclusion": "failure"}]
+    fail = {"annotation_level": "failure"}
+    notes = {1: [dict(fail, title="Failing test tests.test_user_guide", message="test_our_search::AssertionError: no"),
+                 dict(fail, title="", message="Process completed with exit code 1.")],
+             2: [dict(fail, title="Lifting drawing (task 0660)", message="76 passes")]}
+    monkeypatch.setattr(env.cs, "_jobs", lambda *a, **k: jobs)
+    monkeypatch.setattr(env.cs, "_log", lambda i: "(log not available: gh api x: escape sequences)")
+    monkeypatch.setattr(env.cs, "gh", lambda path: notes[int(path.split("/")[-2])])
+    text = env.failed_logs({"id": 9})
+    assert mt.failing_names(text) == {"tests/test_user_guide.py", "realapp:Lifting drawing (task 0660)"}
+    assert "escape" not in text and "escape" in capsys.readouterr().err
+    assert "tests/test_user_guide.py::test_our_search" in mt.shown(mt.failing_names(text), text)
+    # annotations that name nothing, or none to be had: said so, without gh's own words
+    notes[1], notes[2] = [], []
+    assert mt.shown(set(), env.failed_logs({"id": 9})) == "its logs could not be read"
+    notes.clear()
+    assert mt.shown(set(), env.failed_logs({"id": 9})) == "its logs could not be read"
+
+
+def test_a_merge_git_gives_up_on_sends_nobody_back(repo, monkeypatch):
+    env, out = FakeEnv(repo), []
+    three_tasks(repo)
+    queued(env, "0601", "0602")
+    before = main_file(env, mt.TRAIN)
+    plain = mt.git
+
+    def refuses(*a, **k):
+        if a[:2] == ("merge", "--no-ff"):
+            return subprocess.CompletedProcess(a, 128, "", "fatal: could not fetch 2d4afd0f from promisor remote")
+        return plain(*a, **k)
+    monkeypatch.setattr(mt, "git", refuses)
+    assert mt.step(env, log=out.append) == 1
+    assert "could not fetch 2d4afd0f" in out[-1] and "keeps its place" in out[-1]
+    assert main_file(env, mt.TRAIN) == before
 
 
 def test_a_report_push_after_queueing_rides_along(repo):
@@ -457,16 +648,31 @@ def test_a_red_train_that_names_nobody_halves_the_next(repo, monkeypatch):
     assert mt.read_train(main_file(env, mt.TRAIN))["train"]["tasks"] == ["0601"]
 
 
-def test_a_conflicting_task_is_sent_back_at_the_start(repo):
+def test_a_task_that_conflicts_with_a_passenger_waits_then_meets_only_main(repo):
+    """Task 0584e: 0602 conflicts with 0601, which is not on main yet – merging main would help nothing, so it is not
+    sent back: it waits at the front. When 0601 has landed, the next train is 0602 alone against main: then it goes
+    back, with the right words (merge main). It cannot loop: the first task of a train only meets main."""
     env = FakeEnv(repo)
     task_branch(repo, "0601", {"fresing_render/b.py": "B = 1\n", "changes/0601.md": "# A\n\n- a\n"})
     task_branch(repo, "0602", {"fresing_render/b.py": "B = 2\n", "changes/0602.md": "# B\n\n- b\n"})
+    task_branch(repo, "0603", {"fresing_render/c.py": "C = 1\n"})
     queued(env, "0601", "0602")
+    queued(env, "0603")
     out = []
     mt.step(env, log=out.append)
     st = mt.read_train(main_file(env, mt.TRAIN))
-    assert st["train"]["tasks"] == ["0601"] and st["waiting"] == []
-    assert any("task 0602 sent back: a conflict with task(s) 0601 in fresing_render/b.py" in x for x in st["log"])
+    assert st["train"]["tasks"] == ["0601", "0603"] and [e["task"] for e in st["waiting"]] == ["0602"]
+    assert not any("0602 sent back" in x for x in st["log"])
+    assert any("task 0602 waits for the next train: a conflict with task(s) 0601 in fresing_render/b.py" in x
+               and "not on main yet" in x for x in st["log"]), st["log"]
+    assert "waiting for the next train: 0602" in out[-1]
+    env.give_run(st["train"]["sha"], st["train"]["branch"])
+    assert mt.step(env, log=out.append) == 0 and "landed on main" in out[-1], out
+    mt.step(env, log=out.append)                                     # the next train: 0602 meets main alone
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert st["train"] is None and st["waiting"] == []
+    assert any("task 0602 sent back: a conflict with main in fresing_render/b.py" in x and "merge main into your "
+               "branch" in x for x in st["log"]), st["log"]
 
 
 def test_the_dry_step_pushes_a_dry_branch_and_never_touches_main(repo):
@@ -510,3 +716,218 @@ def test_a_dry_branch_gets_its_task_number_from_the_queue(repo):
     assert mt.task_for_branch(env, "task/0585d3-x") == "0585d3"
     assert mt.task_for_branch(env, "claude/cad-render-task-0715-on7vj9") == "0715"
     assert mt.task_for_branch(env, "claude/no-number") == "claude/no-number"
+
+
+# ------------------------------------------------------------------- task 0584e: the lead review's fixes M1, M2
+
+def test_m1_report_push_then_queue_the_landed_tree_holds_the_report(repo):
+    """M1: the report goes to the task's own branch FIRST, then --queue; the train takes the branch's head at its start,
+    so main gets the report and the "Done" row with the code. A report pushed after the train left stays behind –
+    --queue's last line says so."""
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    green = git(repo, "rev-parse", "origin/task/0601-x")
+    env.give_run(green, "task/0601-x")
+    git(repo, "checkout", "-q", "task/0601-x")
+    rep = commit(repo, {"tasks/0601-a.md": "## Report\n\nall done\n",
+                        "TASKS.md": TASKS.replace("| 0601 | A | open |", "| 0601 | A | done – train |")}, "report")
+    git(repo, "push", "-q", "origin", "task/0601-x")
+    out = []
+    assert mt.queue("0601", "task/0601-x", False, env=env, log=out.append) == 0, out
+    assert "nothing pushed after this rides along" in out[-1] and "No report push" not in out[-1]
+    e = mt.read_train(main_file(env, mt.TRAIN))["waiting"][0]
+    assert e["sha"] == green                                    # the queued commit is the green one, its run counts
+    assert mt.step(env, log=out.append) == 0
+    t = mt.read_train(main_file(env, mt.TRAIN))["train"]
+    assert env.is_ancestor(rep, t["sha"])
+    commit(repo, {"tasks/0601-a.md": "## Report\n\nall done\n\nlate words\n"}, "late report")  # after the train left
+    git(repo, "push", "-q", "origin", "task/0601-x")
+    env.give_run(t["sha"], t["branch"])
+    assert mt.step(env, log=out.append) == 0 and "landed on main" in out[-1], out
+    assert main_file(env, "tasks/0601-a.md") == "## Report\n\nall done"
+    assert "| 0601 | A | done – train |" in main_file(env, "TASKS.md")
+
+
+def test_m1_queue_says_when_no_report_push_came_after_the_green_run(repo):
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    env.give_run(git(repo, "rev-parse", "origin/task/0601-x"), "task/0601-x")
+    out = []
+    assert mt.queue("0601", "task/0601-x", False, env=env, log=out.append) == 0
+    assert "No report push after the green run" in out[-1] and "BEFORE --queue" in out[-1]
+
+
+def _main_run(env, conclusion="failure", status="completed", attempt=1):
+    env.fetch_main()
+    sha = git(env.cwd, "rev-parse", "origin/main")
+    run = env.give_run(sha, "main", conclusion=conclusion, status=status)
+    run["run_attempt"] = attempt
+    return run
+
+
+def test_m2_a_red_main_is_re_run_once_then_no_new_train_until_it_is_green(repo):
+    """M2: 15 Dec, main's run 49572291195 went red after a merge and nobody looked. Before a new train the step looks at
+    main's newest run (walking back over task-list commits, which get none): red -> its failed jobs re-run once, the
+    train waits; still red -> no new train, ONE line in the log (not one per step), --queued shows it; main green again
+    -> the mark goes and the train starts."""
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    run = _main_run(env)                                       # main red, before the queue lines (task-list commits)
+    queued(env, "0601", "0603")
+    out = []
+    assert mt.step(env, log=out.append) == 0 and "re-run once" in out[-1], out
+    assert env.reruns == [run["id"]] and mt.read_train(main_file(env, mt.TRAIN))["train"] is None
+    run["status"], run["conclusion"] = "in_progress", None      # the re-run goes: still waiting
+    assert mt.step(env, log=out.append) == 0 and "being re-run" in out[-1]
+    run["status"], run["conclusion"] = "completed", "failure"   # the re-run is red too
+    env.logs = "FAILED tests/test_lead_bars.py::test_x - AssertionError\n"
+    assert mt.step(env, log=out.append) == 0
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert st["train"] is None and st["main_red"]["run"] == str(run["id"])
+    reds = [x for x in st["log"] if "main red in run" in x]
+    assert len(reds) == 1 and "tests/test_lead_bars.py" in reds[0]
+    assert env.reruns == [run["id"]]                            # re-run once only
+    for _ in range(2):                                         # the 15-minute timer: no second line, no train
+        assert mt.step(env, log=out.append) == 0 and "No new train" in out[-1]
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert len([x for x in st["log"] if "main red in run" in x]) == 1 and st["train"] is None
+    shown = "\n".join(mt.describe_train(main_file(env, mt.TRAIN)))
+    assert "NO NEW TRAIN" in shown and str(run["id"]) in shown
+    # the fix comes to main (the claim path) and its run is green: the mark goes, the train starts
+    env.push_main({"fresing_render/fix.py": "F = 1\n"}, "the fix, by the claim path")
+    _main_run(env, conclusion="success")
+    assert mt.step(env, log=out.append) == 0, out
+    st = mt.read_train(main_file(env, mt.TRAIN))
+    assert st["main_red"] is None and st["train"] and st["train"]["tasks"] == ["0601", "0603"]
+    assert any("main green again" in x for x in st["log"])
+
+
+def test_m2_a_going_or_missing_main_run_lets_the_train_start(repo):
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    _main_run(env, conclusion=None, status="in_progress")      # e.g. the reuse run after the last train landed
+    queued(env, "0601")
+    out = []
+    assert mt.step(env, log=out.append) == 0 and mt.read_train(main_file(env, mt.TRAIN))["train"], out
+    assert env.reruns == []
+
+
+def test_m2_a_red_run_under_task_list_commits_still_counts(repo):
+    """Queue lines and the lead's TASKS.md edits get no run: the step walks back to the commit that has one."""
+    env = FakeEnv(repo)
+    three_tasks(repo)
+    run = _main_run(env, attempt=2)                            # red after its re-run
+    env.push_main({"TASKS.md": main_file(env, "TASKS.md") + "| 0700 | lead | open |\n"}, "lead edit")
+    queued(env, "0601")
+    out = []
+    assert mt.step(env, log=out.append) == 0 and "main red in run" in out[-1], out
+    assert env.reruns == [] and mt.read_train(main_file(env, mt.TRAIN))["main_red"]["run"] == str(run["id"])
+
+
+def test_a_dry_step_with_nothing_given_ends_green():
+    """A hand-started dry run with no branches and nobody waiting proves the App's key: it must not end red."""
+    class E:
+        pass
+    out = []
+    assert mt._dry_step(E(), "0" * 40, [], 6, "", out.append) == 0 and "key" in out[-1]
+
+
+def test_claude_md_says_the_merge_train_m3_m4():
+    """M3 / M4: CLAUDE.md names the train as THE way (old briefs that say the claim path mean the train), the order
+    report push -> --queue -> end the turn, the claim path as the fallback, and the start sentence keeps the permission
+    to push to main."""
+    text = open(os.path.join(ROOT, "CLAUDE.md"), encoding="utf-8").read()
+    assert "A brief that still says\n  `--claim --when-free` / `stamps.py --land` means the merge train." in text
+    i_rep, i_q, i_end = (text.index(x) for x in ("**Report push, to your own branch**", "**Queue:** `python3 tools/"
+                                                 "merge_train.py --queue --task NNNN`", "**End the turn.**"))
+    assert i_rep < i_q < i_end
+    assert "**The claim path stays the fallback**" in text
+    assert "You have my permission\n> to push to main: the task list and the merge train's queue" in text
+    assert "push your\n> report to your branch, queue for the merge train and end your turn." in text
+    assert "While a train rides, push only `TASKS.md` / `tasks/` to `main`" in text
+    assert "## 7. Release procedure (the merge train" in text and "the train looks at `main`'s run" in text
+
+
+def test_env_run_among_asks_github_once_and_takes_the_newest_listed_commit(monkeypatch):
+    """The real Env: main's last runs in ONE ask (not one per task-list commit), the newest of the given commits that
+    has a run wins, and its newest attempt; GitHub not answering is ``Later`` (the step changes nothing)."""
+    env = mt.Env()
+    asks = []
+
+    def gh(path):
+        asks.append(path)
+        return {"workflow_runs": [
+            {"id": 3, "head_sha": "c" * 40, "head_branch": "main", "created_at": "2026-12-15T10:00:00Z"},
+            {"id": 2, "head_sha": "b" * 40, "head_branch": "main", "created_at": "2026-12-15T09:00:00Z"},
+            {"id": 4, "head_sha": "b" * 40, "head_branch": "main", "created_at": "2026-12-15T11:00:00Z"},
+            {"id": 9, "head_sha": "a" * 40, "head_branch": "train/x", "created_at": "2026-12-15T12:00:00Z"}]}
+    monkeypatch.setattr(env.cs, "gh", gh)
+    assert env.run_among(["a" * 40, "b" * 40, "c" * 40], "main") == ("b" * 40, gh("")["workflow_runs"][2])
+    assert env.run_among(["d" * 40], "main") == ("", None)
+    assert len([a for a in asks if "branch=main" in a]) == 2
+
+    def down(path):
+        raise RuntimeError("HTTP 502")
+    monkeypatch.setattr(env.cs, "gh", down)
+    with pytest.raises(mt.Later):
+        env.run_among(["a" * 40], "main")
+
+
+# ---- task 0584e, the lead's addition: a wake-up that comes often, and the train never waits unsaid ---------------
+
+def test_the_train_wakes_at_the_end_of_any_branchs_tests_run():
+    """GitHub's 15-minute timer ran 26 times in 5 days (16 – 21 Dec, 2.5 – 10 h apart): it cannot be the train's clock.
+    The step also runs when ANY branch's Tests run ends – no ``branches:`` filter under ``workflow_run``."""
+    wf = open(os.path.join(ROOT, ".github", "workflows", "merge-train.yml"), encoding="utf-8").read()
+    on = wf[wf.index("\non:"):wf.index("\nconcurrency:")]
+    run = on[on.index("  workflow_run:"):on.index("  schedule:")]
+    assert "workflows: [Tests]" in run and "types: [completed]" in run
+    assert "branches" not in run.split("#")[0] and not any(
+        ln.strip().startswith("branches") for ln in run.splitlines()), run
+    assert "  push:" in on and "tasks/TRAIN.md" in on          # a queue line still wakes it at once
+    assert "  schedule:" in on and "never the train's clock" in on
+    job = wf[wf.index("\njobs:"):]
+    assert "if: vars.TRAIN_APP_ID != ''" in job and "event_name ==" not in job.split("steps:")[0]
+
+
+def _waiting_state():
+    st = mt.read_train("")
+    st["waiting"] = [{"task": "0801", "branch": "task/0801-x", "sha": "a" * 40, "run": "1", "no_version": False,
+                      "when": "21 Dec 20:00"}]
+    return st
+
+
+NOW = dt.datetime(2026, 12, 21, 21, 30, tzinfo=dt.timezone.utc)      # 22:30 in Amsterdam
+
+
+def test_queued_says_when_a_held_claim_keeps_the_train_waiting():
+    merging = "# Version claim\n\nno version · task 0774 · claude/focused-bardeen-et1uxq · claimed 21 Dec 21:04\n"
+    why = mt.train_waits(_waiting_state(), merging, "", now=NOW)
+    assert why.startswith("THE TRAIN WAITS: the version claim is held by task 0774"), why
+    assert "1 h 26 min ago" in why
+    st = _waiting_state()
+    text = mt.write_train(st)
+    shown = mt.describe_train(text, merging, "", now=NOW)
+    assert any(x.startswith("THE TRAIN WAITS") for x in shown)
+    assert shown.index(next(x for x in shown if x.startswith("THE TRAIN WAITS"))) < shown.index(
+        next(x for x in shown if x.startswith("Waiting")))
+
+
+def test_queued_says_when_claim_path_tasks_keep_the_train_waiting():
+    queue = ("# Merge queue\n\ntask 0790 · task/0790-y · queued 21 Dec 20:10 · seen 21 Dec 22:20\n"
+             "task 0791 · task/0791-z · queued 21 Dec 20:30 · seen 21 Dec 22:25\n")
+    why = mt.train_waits(_waiting_state(), "", queue, now=NOW)
+    assert why.startswith("THE TRAIN WAITS: 2 task(s) of the claim path wait in tasks/QUEUE.md (task 0790 first"), why
+    assert "2 h 20 min ago" in why
+    stale = "task 0790 · task/0790-y · queued 21 Dec 20:10 · seen 21 Dec 21:50\n"   # 40 min unrenewed: gone
+    assert mt.train_waits(_waiting_state(), "", stale, now=NOW) == ""
+
+
+def test_queued_says_nothing_extra_when_the_train_can_go():
+    merging = "no version · task 0774 · claude/focused-bardeen-et1uxq · claimed 21 Dec 21:04\n"
+    nobody = mt.read_train("")
+    assert mt.train_waits(nobody, merging, "", now=NOW) == ""          # nothing waits for the train
+    riding = _waiting_state()
+    riding["train"] = {"version": "0.2.500", "tasks": ["0801"]}
+    assert mt.train_waits(riding, merging, "", now=NOW) == ""           # a train rides: it holds the claim itself
+    assert mt.train_waits(_waiting_state(), "# Version claim\n\nfree\n", "", now=NOW) == ""

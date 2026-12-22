@@ -55,7 +55,8 @@ def forget() -> None:
 def under(info: dict) -> bool:
     """True when the saved tightest bend is under the cable's smallest bend."""
     t = (info or {}).get("tightest")
-    return bool(t) and t.get("r") is not None and L.under(float(t["r"]), float(info.get("mbr") or 0.0))
+    return bool(t) and t.get("r") is not None and L.under(float(t["r"]),
+                                                          float(t.get("limit") or info.get("mbr") or 0.0))
 
 
 def wanted(scene) -> list:

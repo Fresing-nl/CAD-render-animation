@@ -13,7 +13,10 @@ from fresing_render.core import practice  # noqa: E402
 
 def test_the_path_is_the_leads_order():
     ids = [lid for lid, *_ in practice.PATH]
-    assert ids == ["basics_animate", "crane", "film", "mill", "winch", "lay"]
+    assert ids == ["basics_animate", "crane", "film", "mill",
+                   "winch", "drums", "tensioner", "lay", "into_sea", "ship_at_sea",
+                   "second_end", "lay_film"]                                                  # task 0771 / 0772: Cable lay
+    assert practice.part_starting("winch") == "Cable lay" and practice.part_starting("drums") is None
     assert all(how == "BUILD" and m > 0 for _l, how, m, _n in practice.PATH)
     assert practice.total_minutes() == sum(m for _l, _h, m, _n in practice.PATH)
 

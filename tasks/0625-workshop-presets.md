@@ -218,3 +218,63 @@ shared files; green, 12.8 min, 152 jobs), and a docs run for the fast-forward (o
 - 0625d: tour stop, PC check line, function entries and the guide section with pictures.
 
 **Runs:** 2 – the `[full run]` 49671162524 (one job, r26, red on the known flaky "Blender switch pill is drawn" check 21/23; that job re-run: green) and the catch-up 49703570922 after `--land` (ran full, green, 12.4 min). Main had only task-list commits after it: merged, fast-forwarded.
+
+---
+## Report – 0625b (21 Dec 2026, Claude Code web, Opus · Medium) – done, **0.2.612**
+
+**What changed** (new `blender/ops_maker_presets.py`; `maker_simple.py`, `ui_maker_workshop.py`, `maker_presets.py`,
+`core/workshop_presets.py`)
+- **Simple:** Start from ▾ **A preset** – the four halls and the saved workshops with picture, name and badge, one line
+  on the picked one, width / depth / eaves (a ready-made hall: "Size by the machine" or typed; a saved one greyed with
+  its line), **Make the workshop** = replace, round the machine. Its line under the button is always drawn: it says that
+  Make replaces the workshop there, then "Assembly hall made."
+- The CNC and assembly halls tick **Overhead crane** (nothing read 0625a's `wants_crane` before).
+- **More, 10 Building** (and 2 Walls while there is no workshop): **Save as my workshop…** (a window: Name, Save in,
+  Keep the floor plan in it), **Use a saved workshop ▾** with Replace it / Add to it. Add to it puts the workshop to the
+  right of the one there, sharing the wall when that gives no new problem, else 2 m apart.
+- **Gaps of 0625a closed:** mezzanines and floor markings move along when a workshop is placed (`PLACE_HOOKS`, was left
+  for 0624d); adding a workshop gives its cranes, mezzanines and markings new ids and keeps each crane in its room;
+  placing or adding no longer changes the stored workshop (it shared its inner lists).
+
+**Tested**
+- `tests/test_ops_maker_presets.py` (13 new); the workshop, from-project, undo, window and list tests around it
+  (380 passed in three groups).
+- Real app `ui_test_maker_presets.py` 11/11 (Linux): make, save, use in a new project, badge and pictures in the list.
+  Both pages looked at: Simple at UI scale 1 and 1.25, More at scale 1; both fit in 1080p.
+- GitHub: 1 full run (50893445437, green, 15.4 min), 1 catch-up (50904191944). Not tried on Windows by hand.
+
+**Open**
+- For the lead: 0625c's **Add model from project** with "Beside what is there" on and "Add to it" still places a second
+  workshop round the machine, so on top of the one there. `maker_presets.use(..., where="beside")` is ready for it.
+- The first name offered for a workshop made from "Assembly hall" is "Assembly hall 2": built-in names count as taken.
+- Tour stop, PC-check line, function entries, guide, Save as environment…: 0625d.
+- Model and effort: Opus · Medium was right. No subagents.
+
+## Report – 0625d (22 Dec 2026, Claude Code web, Sonnet · Medium) – done, merged by the train
+
+**What changed**
+- **Save as environment…** (Q6; More page, step 10 Building): the workshop as it stands – walls, floor, doors, cranes,
+  a light under every lamp – as plain meshes in one collection, saved into an Environments folder (Mine / Department /
+  Company) with a picture from above. The project is left as it was. The floor plan drawing is not part of it.
+  `blender/maker_presets.save_environment`, `ops_maker_presets.py` (a window).
+- Tour set `tour_sets/maker_presets.py` (its own file), stop **A ready-made hall**; PC check `maker.presets`; function
+  entries `scene.maker_presets`, `scene.maker_ws_save`; guide `100-scene/078-workshop-presets.md` with one picture,
+  search words, two search questions. What's new: `changes/0625d.md`.
+
+**Tested** (4-core web machine unless said)
+- New unit test for the environment save (hidden workshop saved whole, nothing left behind, nothing overwritten,
+  one light per lamp, one collection, no pictures missing); real app `maker_presets` 12/12 (the window and Save).
+- Put into a new project from the list's own code and rendered: walls, roof, crane runway and lamps as in the original.
+- More page looked at with UI scale 1.25: fits 1080p. Not tried on Windows by hand.
+- Measured: made 1.7 s, saved 0.04 s, used 0.07 s, saved as environment 0.11 s (assembly hall, test mill); 25k objects
+  not measured.
+
+**Runs:** a lane run by mistake (the merge commit on top lacked `[full run]`), then one full run after a merge of `main`
+(0792's shared lists; the frozen list's count line and the tour-set seconds settled by hand). One job red on the known
+random "Blender switch pill" test (its fix, task 0791, was still waiting on the train); re-run green.
+
+**Open**
+- A saved environment cannot be changed in the maker (that is what Save as my workshop… is for); the guide says so.
+- The full plan is 157 jobs; no test file was added.
+- Model and effort: Sonnet · Medium was right. No subagents.
+

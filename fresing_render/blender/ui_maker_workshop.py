@@ -55,6 +55,7 @@ OPS = {
     "crane_second": ("fresing.ws_crane_second", "Add a second crane on this runway", "ADD"),
     "crane_remove": ("fresing.ws_crane_remove", "Remove", "X"),
     "crane_lead": ("fresing.ws_crane_lead", "Lift and move", "PLAY"),                     # task 0623c
+    "lamps_set": ("fresing.ws_lamps_set", "Set it", "LIGHT"),                             # task 0748
     "mezz_draw": ("fresing.ws_mezzanine", "Draw mezzanine", "MOD_BUILD"),                 # task 0624c (until it is in)
     "stair_draw": ("fresing.ws_stair", "Add stair", "SORT_ASC"),
     "mark_draw": ("fresing.ws_marking", "Draw marking", "STROKE"),
@@ -71,6 +72,7 @@ LATER = {
     "fresing.ws_remove_item": "Remove: takes the picked wall, corner, opening or column out",
     "fresing.ws_crane_lead": "Lift and move: a lead motion that lifts a load at the room's largest door and sets it "
                              "down over the machine",
+    "fresing.ws_lamps_set": "Set it: hangs the room's lamps high enough to clear the crane",
     "fresing.ws_mezzanine": "Draw mezzanine: click two corners of the deck on the floor in the view",
     "fresing.ws_stair": "Add stair: hover an edge of a mezzanine in the view and click to put a stair there",
     "fresing.ws_marking": "Draw marking: a walkway, line, zone or hatched area clicked on the floor in the view",
@@ -243,7 +245,38 @@ def problems_row(layout, scene) -> None:
     bad = line != "No problems."
     stops = bool(MW.error(scene)) or any(p.stops for p in MW.checked(scene))
     row.alert = stops
+    lamps = not stops and bad and lamp_first(scene)
+    if lamps:                                        # task 0748: the whole sentence is at the crane, not cut here
+        more = len(MW.problems(scene)) - 1
+        where = "6 Cranes" if scene.fresing.maker.mode == "MORE" else "crane"
+        line = f"Lamps in a {where}'s way" if where == "crane" else "Lamps too low: see 6 Cranes"
+        line += f" (+{more})" if more else ""
     row.label(text=line, icon="ERROR" if stops else ("INFO" if bad else "CHECKMARK"))
+    if lamps and scene.fresing.maker.mode != "MORE":
+        for rid, _words in lamp_notes(scene)[:1]:
+            button(row, "lamps_set").room = rid
+
+
+def lamp_first(scene) -> bool:
+    """Whether the first problem of the workshop (none stops it) is a crane's lamps."""
+    found = sorted(MW.checked(scene), key=lambda p: not p.stops)
+    return bool(found) and found[0].code == "crane_lamps"
+
+
+def lamp_notes(scene) -> list:
+    """(room id, sentence) once per room whose lamps hang in a crane's way (the lowest drop when two cranes ask)."""
+    best: dict = {}
+    for p in MW.checked(scene):
+        if p.code == "crane_lamps" and (p.where[1] not in best or p.values["drop"][0] < best[p.where[1]].values["drop"][0]):
+            best[p.where[1]] = p
+    return [(rid, p.sentence(MW._show)) for rid, p in best.items()]
+
+
+def lamps_block(col, context, scene) -> None:
+    """Task 0748: each room's notice whole and wrapped with its button; at the bottom of the box."""
+    for rid, words in lamp_notes(scene):
+        ui.wrap(col, context, words, icon="INFO")
+        button(col, "lamps_set").room = rid
 
 
 def draw(layout, context) -> None:
@@ -320,6 +353,9 @@ def draw_walls(col, context, scene, ws) -> None:
         ui.hint(col, context, "Click the corners of the walls over the plan in the view. A click on the first corner "
                               "closes the room; Enter ends a wall that stops.")
     button(col, "draw", style="primary")
+    if ws is None:                                          # task 0625b: or start from a ready-made / saved one
+        from . import ops_maker_presets
+        ops_maker_presets.draw_more(col, context, scene)
     if maker_plan.has_plan(scene) and mk.plan.kind == "DXF":
         button(col, "from_layer")
     s = ui.split_props(col)
@@ -529,7 +565,10 @@ def draw_machine(col, context, scene, ws) -> None:
 
 
 def draw_building(col, context, scene, ws) -> None:
+    from . import ops_maker_presets
     mk = scene.fresing.maker
+    ops_maker_presets.draw_more(col, context, scene)        # task 0625b: Save as my workshop…, Use a saved workshop
+    ui.gap(col, size=0.5)
     if not MW.has_workshop(scene):
         ui.hint(col, context, "Nothing to build yet: draw the walls in 2 Walls first.")
         return
@@ -585,12 +624,12 @@ def draw_cranes(col, context, scene, ws) -> None:
         else:
             ui.hint(col, context, "Pick a crane above to change it." if ids else
                     "Add crane puts a runway along the room, as wide and as high as the room lets it be.")
+        lamps_block(col, context, scene)
         return
     s = ui.split_props(col)
     s.prop(mk, "crane_name")
-    row = s.row(align=True)
-    row.prop(mk, "crane_capacity")
-    row.prop(mk, "crane_girders", expand=True)
+    s.prop(mk, "crane_capacity")
+    s.row(align=True).prop(mk, "crane_girders", expand=True)
     s.prop(mk, "crane_hook_low")
     ui.gap(col, size=0.3)
     s = ui.split_props(col)
@@ -632,11 +671,32 @@ def draw_cranes(col, context, scene, ws) -> None:
     button(row, "crane_second", text="Second crane")
     button(row, "crane_lead")
     button(row, "crane_remove")
+    play_row(col, scene, cid)
     r = col.row()                                   # the crane's line: always there (the panel stays still)
     stops = K.problem_stops(scene, cid)
     line = K.problem_line(scene, cid)
     r.alert = stops
     r.label(text=line, icon="ERROR" if stops else ("CHECKMARK" if line == "Fits." else "INFO"))
+    from . import maker_cranes as MC
+    crash = MC.crash_line(scene, cid)               # (comes and goes: at the bottom of the box)
+    if crash:
+        ui.wrap(col, context, crash, icon="ERROR", alert=True)
+    lamps_block(col, context, scene)
+
+
+def play_row(col, scene, cid: str) -> None:
+    """Task 0748: Play and the slider of the crane's *Lift and move*, in this window; always a row."""
+    from . import maker_cranes as MC
+    index, lm = MC.motion_of(scene, cid)
+    row = col.row(align=True)
+    if lm is None:
+        row.active = False
+        row.label(text="Lift and move makes a motion to play here.", icon="BLANK1")
+        return
+    row.prop(lm, "position", text="", slider=True)
+    back = lm.position >= 99.95
+    op = row.operator("fresing.lead_play", text="Back" if back else "Play", icon="PLAY_REVERSE" if back else "PLAY")
+    op.index = index
 
 
 C_SECTION_WORDS = {"colour": "Bridge", "colour_trolley": "Trolley", "colour_hook": "Hook block",

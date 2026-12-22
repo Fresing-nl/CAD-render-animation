@@ -394,3 +394,18 @@ def test_on_a_big_scene():
     print("\nbig scene (25,000 objects):", got)
     assert rewrites == 0, got                        # new kinds go into new parts: no old mesh's slots rewritten
     assert min(alone) < 0.5 and min(m) < 1.0 and min(k) < 1.0, got
+
+
+def test_the_floor_lies_above_the_background_shadow_floor():
+    """Task 0624d: the background's shadow floor lies at the model's lowest point – the workshop's own floor level for a
+    machine that stands on it. Two faces at one height turned the workshop floor black in every render without a floor
+    plan on it, so the floor's mesh stands a little over its level, under the markings, also after a rebuild."""
+    sc = _example()
+    M = _MW()
+
+    def tops():
+        return [max(v.co.z for v in ob.data.vertices) for n, ob in M.objects(sc).items() if n.startswith("floor ")]
+
+    assert tops() and all(0.0005 < z < 0.002 for z in tops())
+    M.set_room(sc, M.get(sc).rooms[0].id, floor="epoxy_grey")
+    assert all(0.0005 < z < 0.002 for z in tops())

@@ -240,6 +240,7 @@ def _add_buttons(layout, scene, first: bool) -> None:
     like a cable, Add all. Grey: the section's one blue button is Build & play."""
     big(layout, "fresing.cable_add", "Add cable", "ADD", BIG if first else MEDIUM)
     big(layout, "fresing.cable_draw", "Draw cable route", "GREASEPENCIL")    # task 0240: no cable in the CAD model
+    big(layout, "fresing.lay_window", "Lay line…", "FORCE_VORTEX")          # task 0532e: the stations in a list
     n = found_count(scene)
     if n:
         layout.operator("fresing.cable_add_all", text=f"Add all {n} found by name", icon="VIEWZOOM")
@@ -346,7 +347,8 @@ def _contact_details(layout, context, cb, index: int) -> None:
     col = box.column(align=True)
     col.label(text=f"{diameter_text(cb, ct, word=True)} at the cable's middle")
     if ct.kind in paths.SHAPING:
-        col.label(text=f"Wrap {wrap_text(ct)}")
+        later = paths.reaches_later(ct) and ct.wrap < 1e-6
+        col.label(text=f"Wrap {wrap_text(ct)}" + (" – the cable does not reach it here" if later else ""))
     ratio = ratio_text(scene, cb, ct)
     if ct.kind in paths.TURNING and ct.joint:
         col.label(text=f"Turns {ratio}" if ratio and ct.turns else "Stands still")
@@ -356,6 +358,10 @@ def _contact_details(layout, context, cb, index: int) -> None:
         col.label(text="Has no joint: it does not turn")
     else:
         col.label(text="Does not turn")
+    if ct.kind in paths.LATER_KINDS:            # (task 0762: a wheel the cable reaches only later)
+        on = paths.reaches_later(ct)
+        box.operator("fresing.cable_contact_later", text="Only when the cable reaches it",
+                     icon="CHECKBOX_HLT" if on else "CHECKBOX_DEHLT", emboss=False)
     if ct.kind == "SHEAVE":                     # (task 0125: a sheave head that turns to its wire)
         split_props(box).prop_search(ct, "swivel", scene.fresing, "joints", text="Swivel")
     if ct.note:
@@ -381,7 +387,11 @@ def bend_lines(b: dict) -> list:
     tdp = (f"Bend at the touch-down: R {U.show('bend', b['tdp_r'])}" if b.get("tdp_r") is not None
            else "Bend at the touch-down: –")
     mbr = f"Smallest bend (MBR) {U.show('bend', b['mbr'])}"
-    if b.get("default"):
+    if b.get("default") and b.get("rope"):      # (task 0768: a wire rope is judged by D/d)
+        from ..core import flex_kinds as K
+        mbr = (f"Smallest bend {U.show('bend', b['mbr'])} = sheave D/d {K.ROPE_SHEAVE_RATIO:.0f} (a wire rope; "
+               f"{K.ROPE_DRUM_RATIO:.0f} on its drum): type the data sheet's")
+    elif b.get("default"):
         mbr += f" = {MBR_DIAMETERS:.0f} × Ø, from the diameter: type the data sheet's"
     return [(wheel, bool(b.get("wheel_low"))), (tdp, bool(b.get("tdp_low"))), (mbr, False)]
 
@@ -404,7 +414,16 @@ def mbr_row(col, cb, text: str) -> None:
     if paths_sea.mbr_default(cb):
         sub = row.row(align=True)
         sub.active = False
-        sub.label(text="(default)")
+        sub.label(text=mbr_default_text(cb))
+
+
+def mbr_default_text(cb) -> str:
+    """The quiet words beside Min. bend 0: '(default)', or a wire rope's '(D/d 20, drum 18)' (task 0768)."""
+    from . import paths_sea
+    from ..core import flex_kinds as K
+    if paths_sea.wire_rope(cb):
+        return f"(D/d {K.ROPE_SHEAVE_RATIO:.0f}, drum {K.ROPE_DRUM_RATIO:.0f})"
+    return "(default)"
 
 def along_view(scene, cb) -> dict:
     """What the fold "Along the cable" shows (task 0532d), as plain data so a test can read it: {"first": (text, low),
@@ -414,7 +433,8 @@ def along_view(scene, cb) -> dict:
     info = lay_stations.along_info(cb)
     t = info.get("tightest")
     from ..core import lay_line as _L
-    low_now = bool(t) and t.get("r") is not None and bool(_L.under(float(t["r"]), float(info.get("mbr") or 0.0)))
+    low_now = bool(t) and t.get("r") is not None and bool(_L.under(float(t["r"]),
+                                                                   float(t.get("limit") or info.get("mbr") or 0.0)))
     if t and t.get("r") is not None:
         first = (f"Tightest bend: R {U.show('bend', t['r'])} at {t['label']}"
                  + (f", frame {t['frame']}" if t.get("frame") is not None else ""), low_now)

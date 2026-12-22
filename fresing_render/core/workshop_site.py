@@ -51,6 +51,7 @@ SURFACES = {"concrete": 4, "asphalt": 3, "gravel": 1}     # a yard's surface -> 
 SLAB_SURFACES = ("concrete", "asphalt")
 LEVEL_MOST = 1000.0       # m: a level beyond this is a typing slip
 ORDER_YARD, ORDER_BUILDING = 70, 80                       # road 30 (0629) < yard < building < the machine's pad 90
+ORDER_OVER_PAD = 95                                       # … the building the machine stands in: after the pad
 
 ABSOLUTE = True           # workshop.ADDONS: the aprons and yards stand at their own heights (never lifted)
 
@@ -337,7 +338,15 @@ class BuildingStamp(T.Stamp):
     slot: int = 1
     aprons: tuple = ()
     id: str = "bld"
-    order = ORDER_BUILDING             # after roads and yards, before the machine's pad (90)
+    over_pad: bool = False             # task 0630b: the machine stands inside: applied after its pad, so the ground
+    #                                    stays under the floor (the pad's top is the floor's own height)
+    yards: tuple = ()                  # task 0630b: ((outline, plane), …) of the paved yards near it: their slabs lie on
+    #                                    top, this building's flat ground never comes through them
+
+    @property
+    def order(self) -> int:
+        """After roads and yards, before the machine's pad (90) – the building the machine stands in after it."""
+        return ORDER_OVER_PAD if self.over_pad else ORDER_BUILDING
 
     def bounds(self):
         r = max(self.reach + self.slope, self.strip + 0.6, self.reach + 1.0)
@@ -356,6 +365,11 @@ class BuildingStamp(T.Stamp):
         for a in self.aprons:
             z, w, _dd = _under_apron(a, X, Y)
             out = out * (1.0 - w) + np.minimum(z, np.maximum(out, z)) * w
+        for poly, (c, gx, gy) in self.yards:
+            over = out - (c + gx * X + gy * Y - 0.01)
+            w = T._fall(1.0, 0.5, poly_dist(X, Y, [poly])) * T.smoothstep(self.strip - GRAVEL, self.strip - GRAVEL + 0.3,
+                                                                         d)       # never inside its own walls
+            out = out - np.maximum(over, 0.0) * w
         return out
 
     def paint(self, X, Y, W_):
@@ -363,10 +377,12 @@ class BuildingStamp(T.Stamp):
             return None
         d = poly_dist(X, Y, self.polys)
         w = T.smoothstep(self.strip + 0.4, self.strip, d)
+        slab = np.zeros(np.shape(w))
         for a in self.aprons:
             _z, _w, dd = _under_apron(a, X, Y)
-            w = w * T.smoothstep(0.0, 0.4, dd)        # the apron's slab covers its own ground
-        return T._give(W_, self.slot, w)
+            slab = np.maximum(slab, T.smoothstep(0.45, 0.1, dd))   # (wider: a jagged rim shows)
+        # the ground under an apron's slab is concrete too (task 0630b): grass and gravel let blades grow through it
+        return T._give(T._give(W_, self.slot, w), SURFACES["concrete"], slab)
 
     def keep(self, X, Y, reach: float = 0.0):
         d = poly_dist(X, Y, self.polys)
@@ -386,6 +402,14 @@ class BuildingStamp(T.Stamp):
             if T._number(getattr(self, k), f"A building's {what}") < 0:
                 raise T.TerrainError(f"A building's {what} cannot be below 0")
         self.slot = int(T._number(self.slot, "A building's paint"))
+        self.over_pad = bool(self.over_pad)
+        ys = []
+        for y in self.yards:
+            if len(y) != 2 or len(y[0]) < 3 or len(y[1]) != 3:
+                raise T.TerrainError("A yard beside a building needs an outline and a plane")
+            ys.append((tuple((T._number(a, "A yard's corners"), T._number(b, "A yard's corners")) for a, b in y[0]),
+                       tuple(T._number(v, "A yard's plane") for v in y[1])))
+        self.yards = tuple(ys)
         aps = []
         for a in self.aprons:
             if len(a) != 9:
@@ -492,7 +516,7 @@ def fit_level(t: T.Terrain, b: Building, own: str | None = None) -> Fit:
         raise SiteError("This building has no outline.")
     reach = b.wall_half + max(MARGIN, 2 * t.step)
     X, Y = _samples(b.polys, t.step, reach)
-    G = _ground(t, X, Y, skip=(own,) if own else ())
+    G = _ground(t, X, Y, skip=(own,) if isinstance(own, str) and own else (own or ()))
     if not np.all(np.isfinite(G)):
         raise SiteError("The ground under this building cannot be read.")
     zg = float(np.mean(G))
@@ -530,7 +554,8 @@ def meets(ws: W.Workshop, poly) -> tuple | None:
 def fit_yard(t: T.Terrain, poly, grade: float = YARD_GRADE, at=None, own: str | None = None, ws=None) -> tuple:
     """A yard's plane (c, gx, gy): the best plane through the ground under it, its slope cut back to ``grade``;
     ``at`` = (x, y, z) a point it must pass (given, or with ``ws`` where it ``meets`` a building: its apron's far edge
-    – a yard runs into the apron without a step). ``own``: the yard's stamp id, left out of the ground read."""
+    – a yard runs into the apron without a step). ``own``: the yard's stamp id (or several ids), left out of the ground
+    read."""
     try:
         poly = [(float(x), float(y)) for x, y in poly]
     except (TypeError, ValueError):
@@ -542,7 +567,7 @@ def fit_yard(t: T.Terrain, poly, grade: float = YARD_GRADE, at=None, own: str | 
     if at is None and ws is not None:
         at = meets(ws, poly)
     X, Y = _samples([poly], t.step, 0.0)
-    G = _ground(t, X, Y, skip=(own,) if own else ())
+    G = _ground(t, X, Y, skip=(own,) if isinstance(own, str) and own else (own or ()))
     mx, my = float(X.mean()), float(Y.mean())
     A = np.stack([np.ones_like(X), X - mx, Y - my], 1)
     c, gx, gy = np.linalg.lstsq(A, G, rcond=None)[0]
@@ -735,13 +760,13 @@ def check(ws, T_) -> list:
 
 # --------------------------------------------------------------------------------------------- what goes on the ground
 
-def building_stamp(b: Building, step: float = 0.5) -> BuildingStamp:
+def building_stamp(b: Building, step: float = 0.5, over_pad: bool = False) -> BuildingStamp:
     """The building's stamp; its flat margin is at least 2 grid steps (R1: no grid cell between a flat and a blended
     point lies under a wall)."""
     margin = max(MARGIN, 2 * step)
     return BuildingStamp(polys=tuple(tuple(map(tuple, p)) for p in b.polys), z=b.level - STEP_DOWN,
                          reach=b.wall_half + margin, strip=b.wall_half + GRAVEL,
-                         aprons=tuple(a.as_tuple() for a in aprons(b)), id=b.stamp_id)
+                         aprons=tuple(a.as_tuple() for a in aprons(b)), id=b.stamp_id, over_pad=over_pad)
 
 
 def yard_stamp(y: dict) -> YardStamp:
@@ -750,13 +775,18 @@ def yard_stamp(y: dict) -> YardStamp:
                      slot=SURFACES.get(s, 4), slab=s in SLAB_SURFACES, id=f"yard {y['id']}")
 
 
-def site_stamps(ws: W.Workshop, step: float = 0.5) -> dict:
+def site_stamps(ws: W.Workshop, step: float = 0.5, machine=()) -> dict:
     """{stamp id: stamp} – one ``BuildingStamp`` per building (``bld <id>``), one ``YardStamp`` per yard
-    (``yard <id>``)."""
+    (``yard <id>``). ``machine``: the ids of the buildings the machine stands in (``over_pad``)."""
     out = {}
+    paved = [(tuple(tuple(map(float, p)) for p in y["points"]), tuple(map(float, y.get("plane", (0.0, 0.0, 0.0)))))
+             for y in yards(ws) if y.get("surface", "concrete") in SLAB_SURFACES]
     for b in buildings(ws):
         if b.polys:
-            st = building_stamp(b, step)
+            st = building_stamp(b, step, b.id in machine)
+            x0, y0, x1, y1 = st.bounds()
+            st.yards = tuple((p, z) for p, z in paved if min(q[0] for q in p) < x1 and max(q[0] for q in p) > x0
+                             and min(q[1] for q in p) < y1 and max(q[1] for q in p) > y0)
             out[st.id] = st
     for y in yards(ws):
         st = yard_stamp(y)
@@ -766,10 +796,10 @@ def site_stamps(ws: W.Workshop, step: float = 0.5) -> dict:
     return out
 
 
-def sync(t: T.Terrain, ws: W.Workshop) -> dict:
+def sync(t: T.Terrain, ws: W.Workshop, machine=()) -> dict:
     """Put the workshop's stamps on the terrain: add the new ones, move the changed ones, remove the gone ones –
     nothing else (an unchanged building's ground is not worked out again). Returns {"added", "moved", "removed"}."""
-    want = site_stamps(ws, t.step)
+    want = site_stamps(ws, t.step, machine)
     have = {s.id: s for s in t.stamps if s.KIND in ("building", "yard")}
     done = {"added": [], "moved": [], "removed": []}
     for sid in sorted(set(have) - set(want)):
@@ -803,6 +833,21 @@ RECIPES = {
 RECIPE_WORDS = {"shed": "Shed", "store": "Store", "hall": "Hall", "office": "Office"}
 
 
+def _office_openings(ws: W.Workshop) -> None:
+    """Task 0630b: an office has an entrance (a double door) and a row of windows on each of its two storeys."""
+    for wl in ws.walls:
+        (x0, y0), (x1, y1) = ws.nodes[wl.a], ws.nodes[wl.b]
+        long = math.hypot(x1 - x0, y1 - y0)
+        n = max(1, int(round((long - 1.0) / 3.0)))
+        for k in range(n):
+            at = long * (k + 0.5) / n
+            for sill in (0.9, 4.1):
+                if wl.id == "wAB" and sill < 2.0 and k == n // 2:
+                    ws.add_opening(wl.id, at, "double", width=1.8, height=2.4)
+                else:
+                    ws.add_opening(wl.id, at, "window", width=1.8, height=1.5, sill=sill)
+
+
 def add_building(ws: W.Workshop, kind: str, at=(0.0, 0.0), turn: float = 0.0, level: float = 0.0,
                  name: str = "") -> list:
     """A ready-made building of ``kind`` (``RECIPES``) put into the workshop: its middle at ``at``, turned ``turn``
@@ -817,7 +862,9 @@ def add_building(ws: W.Workshop, kind: str, at=(0.0, 0.0), turn: float = 0.0, le
     if not all(math.isfinite(v) and abs(v) <= W.LIMIT for v in (ax, ay, turn)):
         raise SiteError("A building's place and turn are numbers.")
     w, d, eaves, roof, pitch = RECIPES[kind]
-    tw = W.rectangle(w, d, eaves, roof, pitch or 10.0, name=name or RECIPE_WORDS[kind])
+    tw = W.rectangle(w, d, eaves, roof, pitch or 10.0, name=name or RECIPE_WORDS[kind], doors=kind != "office")
+    if kind == "office":
+        _office_openings(tw)
     rad = turn * math.pi / 180.0
     c, s = math.cos(rad), math.sin(rad)
     before = {r.id for r in ws.rooms}

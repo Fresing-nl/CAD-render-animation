@@ -19,6 +19,21 @@ to PNG frames.
   happens, with a short fade. Only steps that have a label typed in get a caption; a caption stays
   at least a second and a half, and never runs into the next one.
 
+**Learn it:** [A lay as a client film](#learn-lay-film).
+
+<a id="lift-shares"></a>
+#### Each crane's share over a video (multi-crane lift)
+
+When a **Lead motion** step plays a multi-crane lift, the video shows a panel at the bottom left: one line per crane with
+its share of the load (*West 6.0 t · 50 %*), the use of its limit and its rope off plumb, and a bar under it. The numbers
+and colours are the ones under the lift's slider in **Lead motions**: amber = close to a limit or something not entered
+yet, red = over a limit. The panel appears when the lift starts and stays while the load hangs; it stands above the
+captions and above a logo in that corner.
+
+It is on by itself. To leave it out: 6 Animation > **Finishing**, untick **Each crane's share (multi-crane lift)** – the
+tick is only there for an animation that plays such a lift. **Show in the camera view** (below) and the **Time test**
+picture show it too. It is part of the MP4, not of PNG frames.
+
 <a id="finish-in-view"></a>
 #### Show in the camera view
 

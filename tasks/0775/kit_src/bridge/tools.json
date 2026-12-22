@@ -1,0 +1,77 @@
+[
+ {
+  "name": "describe_project",
+  "kind": "read",
+  "description": "What is open in Fresing Render: the project's file name, how many parts and joints, the cameras, and whether the Client view's lock is on.",
+  "input_schema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "list_parts",
+  "kind": "read",
+  "description": "The parts of the open project by name (sorted), with the sub-assembly each is in. 'contains' filters by a piece of the name; 'limit' caps the list (default 50).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "contains": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "list_joints",
+  "kind": "read",
+  "description": "The joints (the parts that can move): name, whether it turns or slides, its value now, its limits, how many parts it moves and which joint it follows.",
+  "input_schema": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "card_state",
+  "kind": "read",
+  "description": "Whether the user has answered a card yet (use the card id a changing tool gave you when it said 'waiting for the user').",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "card": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "card"
+   ]
+  }
+ },
+ {
+  "name": "set_joint_limit",
+  "kind": "step",
+  "description": "Sets a joint's limits (the joint cannot move past them) and switches them on. Degrees for a turning joint, mm for a sliding one. The user sees it as a card in Fresing Render and nothing changes until they click Accept.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "joint": {
+     "type": "string"
+    },
+    "lower": {
+     "type": "number"
+    },
+    "upper": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "joint",
+    "lower",
+    "upper"
+   ]
+  }
+ }
+]

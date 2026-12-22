@@ -1147,7 +1147,11 @@ def to_spec(scene, m, root=None) -> dict:
         "links": [uids(link_objs(ln)) for k, ln in enumerate(m.links) if k > 0],
         "input_link": lk.input_link - 1,
         "joint": j.name if j is not None else "", "own_joint": bool(m.own_joint),
+        "id": m.get(ID_KEY) if isinstance(m.get(ID_KEY), str) else "",     # task 0776: its lasting id
     }
+
+
+ID_KEY = "fr_id"                 # task 0776: a mechanism's lasting id (review_things.FR_ID)
 
 
 def _belongs(m, root) -> bool:
@@ -1189,6 +1193,10 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
             m = create(scene, sp["kind"], links, base=base, name=sp["name"], drive=drive,
                        joint_name=sp.get("joint", ""))
             m.own_joint = sp.get("own_joint", False)
+            wanted = sp.get("id")                          # task 0776: built again, the same mechanism
+            if wanted and isinstance(wanted, str) and not any(x.get(ID_KEY) == wanted for x in scene.fresing.mechanisms
+                                                              if x != m):
+                m[ID_KEY] = wanted
         except RuntimeError as exc:
             notes.append(f"Mechanism '{sp['name']}' could not be rebuilt: {exc}")
     return notes

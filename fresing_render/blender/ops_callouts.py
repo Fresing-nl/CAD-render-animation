@@ -132,6 +132,7 @@ class FRESING_OT_callout_remove(bpy.types.Operator):
 class FRESING_OT_callout_show_part(bpy.types.Operator):
     """Selects the part that the selected label points at, so you can see which one it is"""
     bl_idname = "fresing.callout_show_part"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select its part"
     bl_options = {"REGISTER", "UNDO"}
 

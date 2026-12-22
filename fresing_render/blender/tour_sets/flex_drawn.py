@@ -8,7 +8,8 @@ from __future__ import annotations
 import math
 
 from ..tour import (  # noqa: F401
-    Build, MOTION, _animation, _camera, _check, _joint_step, _look, _ob, _points_of, _shot, _update, stop, tour_set)
+    ALL, Build, MOTION, _animation, _camera, _check, _joint_step, _look, _ob, _points_of, _shot, _update, name_models,
+    stop, tour_set)
 
 DRAWN_ANIM = "Drawn hose, chain and cable"
 
@@ -151,7 +152,7 @@ def drawn_motion(a, cable_joint: str) -> None:
 
 
 @tour_set("flex_drawn", "Hoses drawn by clicking", "test_flex_hoses_a.step",
-          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.370", order=190)
+          "test_flex_chains_a.step", "test_paths_a.step", added="0.2.180", changed="0.2.604", order=190)
 def build_flex_drawn(b: Build):
     from mathutils import Vector
 
@@ -162,6 +163,7 @@ def build_flex_drawn(b: Build):
     roots = sorted(build.model_roots(sc), key=build.uid_scope)
     _check(len(roots) == 3, f"{len(roots)} models instead of 3")
     hoses, chains, cable = roots
+    name_models(hoses=hoses, chains=chains, cable=cable)        # task 0773: each stop shows only its own model
     chains.location = chains.location + Vector(DRAWN_CHAINS_AT)
     cable.location = cable.location + Vector(DRAWN_PATHS_AT)
     _update()
@@ -453,44 +455,46 @@ def check_drawn_replace(scene) -> str:
 
 
 stop("drawn_hose", MOTION, "flex_drawn", "A drawn hose through two clips",
-     "Front: a hydraulic hose that was drawn with four clicks – the valve block's fitting, two clips on the base, the "
+     "A hydraulic hose that was drawn with four clicks – the valve block's fitting, two clips on the base, the "
      "arm's fitting. The arm goes up and down: the hose bends along, stays in its two clips on the base and on both "
      "fittings, and keeps its length.", where="4 Motion > Hoses and drag chains > Draw hose", animation=DRAWN_ANIM,
-     play=True, since="0.2.180", changed="0.2.370", check=check_drawn_hose, auto="clip", setup=_close_view("drawn_hose"),
-     order=590)
+     play=True, since="0.2.180", changed="0.2.604", check=check_drawn_hose, auto="clip", setup=_close_view("drawn_hose"),
+     models=("hoses",), order=590)
 
 stop("drawn_chain", MOTION, "flex_drawn", "A drawn drag chain",
-     "Left: the gantry's X chain was drawn with two clicks on its brackets; the app draws its links. X travels out "
+     "The gantry's X chain was drawn with two clicks on its brackets; the app draws its links. X travels out "
      "and back: the chain rolls over its bend, link by link, and its moving end stays on its bracket.",
      where="4 Motion > Hoses and drag chains > Draw drag chain", animation=DRAWN_ANIM, play=True, at=0.5,
-     since="0.2.180", changed="0.2.370", check=check_drawn_chain, auto="clip", setup=_close_view("drawn_chain"),
-     order=600)
+     since="0.2.180", changed="0.2.604", check=check_drawn_chain, auto="clip", setup=_close_view("drawn_chain"),
+     models=("chains",), order=600)
 
 stop("drawn_cable", MOTION, "flex_drawn", "A drawn cable route",
-     "Right: the wire rope was drawn by clicking the drum, the two sheaves and the chute. It runs at 10 m/min: the "
-     "drum, the sheaves and the V rollers turn with it, and it stays in its grooves while the A-frame leans.",
+     "The A-frame on its base: its wire rope was drawn by clicking the drum, the two sheaves and the chute. It runs "
+     "at 10 m/min: the drum, the sheaves and the V rollers turn with it, and it stays in its grooves while the A-frame "
+     "leans.",
      where="4 Motion > Cables and paths > Draw cable route", animation=DRAWN_ANIM, play=True, at=0.6,
-     since="0.2.180", check=check_drawn_cable, auto="clip", changed="0.2.370", setup=_close_view("drawn_cable"),
-     order=610)
+     since="0.2.180", check=check_drawn_cable, auto="clip", changed="0.2.604", setup=_close_view("drawn_cable"),
+     models=("cable",), order=610)
 
 stop("drawn_replace", MOTION, "flex_drawn", "Replaced CAD parts are hidden",
      "The CAD hose, the gantry's 24 CAD chain links and the CAD rope do not show: the drawn ones replace them – also "
      "in renders, the clash check and the web 3D model. Remove a drawn one and its CAD part shows again.",
      where="4 Motion > Hoses and drag chains > Replaces selected CAD part", shot="Tour: drawn hose, chain and cable",
-     since="0.2.180", changed="0.2.215", check=check_drawn_replace, order=620)
+     since="0.2.180", changed="0.2.215", check=check_drawn_replace, models=ALL, order=620)     # (about all three)
 
 stop("flex_kinds", MOTION, "flex_drawn", "Hose and cable kinds and sizes",
      "Behind the arm on the base, six drawn arches in three rows, one per kind: a black hydraulic hose with a white printed line, "
      "a steel-braided hose (a woven steel look), a blue pneumatic tube, a black spiral sleeve over a hose, a grey "
-     "machine cable and a black power cable. The hydraulic hose has a red ID band near each end. The drawn rope on "
-     "the right is a galvanised 16 mm wire rope (duller than bright steel).",
+     "machine cable and a black power cable. The hydraulic hose has a red ID band near each end. (The drawn rope "
+     "of the stop 'A drawn cable route' is a galvanised 16 mm wire rope, duller than bright steel.)",
      where="4 Motion > Hoses and drag chains > Kind · Colour · Size · ID band", shot="Tour: drawn hose, chain and cable",
-     since="0.2.182", changed="0.2.370", check=check_flex_kinds, setup=_close_view("flex_kinds"), order=630)
+     since="0.2.182", changed="0.2.604", check=check_flex_kinds, setup=_close_view("flex_kinds"), models=("hoses",),
+     order=630)
 
 stop("chain_types", MOTION, "flex_drawn", "Drag chain types",
      "The drawn chain on the gantry is a closed chain now: lids top and bottom, a closed tube. Its Type can be "
      "open, closed, half-open (a lid on the outside of the bend) or steel; each rolls with X as before. Open, "
      "half-open and steel show a row of dark cables inside (Cables inside).",
      where="4 Motion > Hoses and drag chains > Type", animation=DRAWN_ANIM, play=True, at=0.5,
-     since="0.2.182", changed="0.2.370", check=check_chain_types, auto="clip", setup=_close_view("chain_types"),
-     order=640)
+     since="0.2.182", changed="0.2.604", check=check_chain_types, auto="clip", setup=_close_view("chain_types"),
+     models=("chains",), order=640)

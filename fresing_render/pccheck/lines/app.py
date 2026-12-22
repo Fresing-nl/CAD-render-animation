@@ -1820,10 +1820,10 @@ def app_search(ctx):
         _check(panels.is_open(F.FUNCTIONS[fid].panel), "Go there did not open the Turntable's panel")
 
 
-@line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first three steps", "0.2.189",
+@line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first four steps", "0.2.189",
       what="Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
-           "on by itself once the project shows each done (13 steps: joints, camera, scene, animation, Build, exploded "
-           "view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint "
+           "on by itself once the project shows each done (15 steps: Find joints, joints, the review, camera, scene, animation, Build, "
+           "exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint "
            "that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs "
            "after Stop", order=2210)
 def app_lessons(ctx):
@@ -1834,7 +1834,7 @@ def app_lessons(ctx):
     from ...blender import highlight, lesson, ui_topbar
     _check("fresing.learn_lessons" in ui_topbar.entries(), "Learn… is not in the Fresing menu")
     les = lesson.LESSONS.get("crane")
-    _check(les is not None and len(les.steps) == 13, "the crane lesson is missing or not 13 steps")
+    _check(les is not None and len(les.steps) == 15, "the crane lesson is missing or not 15 steps")
     t0 = time.time()
     scene = ctx.fresh(CRANE_A)
     lesson.start(scene, "crane", "BUILD")
@@ -1863,7 +1863,7 @@ def app_lessons(ctx):
     scene = ctx.fresh(CRANE_A)
     lesson.start(scene, "crane", "SHOW")
     try:
-        for k in (2, 3, 4):
+        for k in (2, 3, 4, 5):
             st = lesson.step()
             _check(lesson.state()["phase"] == "point", f"Show me does not point at step {k}")
             now = time.time()
@@ -1875,7 +1875,7 @@ def app_lessons(ctx):
             lesson.tick(scene, now=now + lesson.SHOW_LATEST + lesson.PLAY_PAUSE + 5.0)
             _check(lesson.state()["phase"] == "done", "Show me went on without Next (Play on is off)")
             bpy.ops.fresing.lesson_next()
-        _check(lesson.state()["step"] == 4, f"Show me is at step {lesson.state()['step'] + 1}, not 5")
+        _check(lesson.state()["step"] == 5, f"Show me is at step {lesson.state()['step'] + 1}, not 6")
     finally:
         lesson.stop(forget=True)
     # task 0446 (B3 row 2): a boom joint whose plus angle turns the boom down is not accepted; Do it for me flips it
@@ -1884,20 +1884,20 @@ def app_lessons(ctx):
     from ...blender import joints, tour
     from ...blender.lessons import crane as crane_lesson
     scene = ctx.fresh(CRANE_A)
-    lesson.start(scene, "crane", "BUILD", at=2)
+    lesson.start(scene, "crane", "BUILD", at=3)
     try:
         pin = tour._ob(scene, "BOOM.PIN").matrix_world.translation.copy()
         j = joints.create(scene, "ROTATE", [tour._ob(scene, "BOOM.ASM")], pin, Vector((0, 1, 0)), name="Down")
         _check(crane_lesson.lift(scene, j) < 0, "the test joint does not turn the boom down")
         lesson.tick(scene)
-        _check(lesson.state()["step"] == 2 and lesson.state()["phase"] == "wait",
+        _check(lesson.state()["step"] == 3 and lesson.state()["phase"] == "wait",
                "a boom joint that turns the boom down was accepted")
         _check(lesson.do_step(scene) and crane_lesson.lift(scene, scene.fresing.joints["Down"]) > 0,
                "Do it for me did not flip the boom's joint")
     finally:
         lesson.stop(forget=True)
     ctx.metric("lesson build", build_s, "s")
-    return (f"Build it yourself: 10 steps done for you in {build_s:.1f} s; Show me: steps 2–4 in "
+    return (f"Build it yourself: {k - 1} steps done for you in {build_s:.1f} s; Show me: steps 2–5 in "
             f"{time.time() - t1:.1f} s; a boom joint pointing down refused and flipped; nothing left running")
 
 
@@ -1992,6 +1992,98 @@ def app_lesson_winch_film(ctx):
     _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],
            f"left running after Stop: {lesson.handlers_left() + highlight.handlers_left()}")
     return "Build it yourself: " + "; ".join(said) + "; both ticked on the practice path"
+
+
+def _lesson_built(ctx, lid: str, steps: tuple, check: str) -> str:
+    """Task 0771: one cable-lay lesson in Build it yourself – every step not done before Do it for me and done after it,
+    the tour stop's check on the end, the practice path's tick (a folder of its own, not your ticks)."""
+    import tempfile
+    import time
+
+    from ...blender import highlight, lesson, tour
+    from ...core import practice
+    folder = tempfile.mkdtemp(prefix="frpractice_")
+    os.environ["FRESING_PRACTICE_DIR"] = folder
+    try:
+        les = lesson.LESSONS.get(lid)
+        _check(les is not None and steps[0] <= len(les.steps) <= steps[1],
+               f"the lesson '{lid}' is missing or not {steps[0]}–{steps[1]} steps")
+        t0 = time.time()
+        scene = lesson.new_project(lid)
+        lesson.start(scene, lid, "BUILD")
+        try:
+            k = 1
+            while lesson.step() is not None:
+                st = lesson.step()
+                _check(not lesson.is_done(scene, st), f"{lid}: step {k + 1} '{st.title}' counts as done before")
+                _check(lesson.do_step(scene),
+                       f"{lid}: Do it for me failed at step {k + 1} '{st.title}': {lesson.state()['failed']}")
+                lesson.tick(scene, now=time.time() + lesson.DONE_PAUSE + 0.1)
+                k += 1
+                _check(lesson.state()["step"] == k or lesson.step() is None,
+                       f"{lid}: the lesson did not go on after step {k}")
+        finally:
+            lesson.stop(forget=True)
+        took = time.time() - t0
+        ctx.metric(f"{lid} lesson, every step", took, "s")
+        stop = next(s for s in tour.STOPS if s.id == check)
+        said = stop.check(scene)
+        _check(practice.ticked(practice.read(folder), lid), f"the practice path did not tick '{lid}'")
+    finally:
+        os.environ.pop("FRESING_PRACTICE_DIR", None)
+    _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],
+           f"left running after Stop: {lesson.handlers_left() + highlight.handlers_left()}")
+    return f"Build it yourself: {len(les.steps)} steps in {took:.1f} s, ticked; {said}"
+
+
+@line("app.lesson_drums", "Lesson Drums and carousels in Build it yourself", "0.2.603",
+      what="The lesson of task 0771 step by step with Do it for me: the level wind's slide joint, the wire read and made "
+           "a Wire rope, Add drum (a fleet-angle warning) and the level wind following it, a full drum, the arm's joint, "
+           "the power cable Ø 40 with the served look, Add carousel with the arm following, the wire paid out and built; "
+           "the practice path ticks it", order=2218)
+def app_lesson_drums(ctx):
+    return _lesson_built(ctx, "drums", (10, 14), "drums")
+
+
+@line("app.lesson_tensioner", "Lesson Tensioners in Build it yourself", "0.2.603",
+      what="The lesson of task 0771 step by step with Do it for me: the lay line's cable drawn, four tracks added from "
+           "their wheels, a link and a pad, two grips closing on the cable, the cable into the sea, a Back tension and "
+           "what each tensioner holds, the lay built; the practice path ticks it", order=2219)
+def app_lesson_tensioner(ctx):
+    return _lesson_built(ctx, "tensioner", (6, 10), "tensioner")
+
+
+@line("app.lesson_into_sea", "Lesson Cable into the sea in Build it yourself", "0.2.603",
+      what="The lesson of task 0771 step by step with Do it for me: the cable read, into the sea with its layback, an "
+           "Offshore power cable whose standard MBR the horn bends under, the North Sea's current, a camera at the "
+           "touch-down through the cut-away, the lay built, the data sheet's MBR; the practice path ticks it",
+      order=2221)
+def app_lesson_into_sea(ctx):
+    return _lesson_built(ctx, "into_sea", (6, 10), "into_sea")
+
+
+@line("app.lesson_ship_at_sea", "Lesson The ship at sea in Build it yourself", "0.2.603",
+      what="The lesson of task 0771 step by step with Do it for me: Baltic, vessel motion, Ahead at 4 knots (the wake), "
+           "the lay built, the sea changed to Shallow coast after Build (the cable worked out again), a picture and the "
+           "video queued; the practice path ticks it", order=2222)
+def app_lesson_ship_at_sea(ctx):
+    return _lesson_built(ctx, "ship_at_sea", (6, 10), "ship_at_sea")
+
+
+@line("app.lesson_second_end", "Lesson The second end over the quadrant in Build it yourself", "0.2.621",
+      what="The lesson of task 0772 step by step with Do it for me: the cable end into the sea, the lift wire kept tight, "
+           "the end let go and settling on the seabed, a pulley reached only when the frame has tilted, built; the "
+           "practice path ticks it", order=2223)
+def app_lesson_second_end(ctx):
+    return _lesson_built(ctx, "second_end", (8, 12), "second_end")
+
+
+@line("app.lesson_lay_film", "Lesson A lay as a client film in Build it yourself", "0.2.621",
+      what="The lesson of task 0772 step by step with Do it for me: a lead motion for the lay, the cameras, the tensioner "
+           "opening, captions, a label and the logo, built, queued as a Draft video, the 3D page with the Film; the "
+           "practice path ticks it", order=2224)
+def app_lesson_lay_film(ctx):
+    return _lesson_built(ctx, "lay_film", (10, 14), "lay_film")
 
 
 @line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.293",
@@ -2255,7 +2347,9 @@ def demo_kit(ctx):
         t0 = time.time()
         out = demo.build_project(folder, __version__, small=True, kit=info)
         ctx.metric("make", time.time() - t0, "s")
-        _check(list(out["seconds"]) == ["kit_model", "box", "finish"], f"the kit's build ran {list(out['seconds'])}")
+        _check(list(out["seconds"]) == ["kit_model", "box", "finish", "films"],
+               f"the kit's build ran {list(out['seconds'])}")
+        _check(len(out.get("films") or []) == 1, f"the kit's build gave {len(out.get('films') or [])} films, not 1")
         _check(demo.exists(folder, __version__, info.title), "the kit's demo project was not saved")
         bpy.ops.wm.open_mainfile(filepath=out["path"])
         sc = bpy.context.scene

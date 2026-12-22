@@ -641,6 +641,10 @@ def _read(scene, sp, item, j, memo: dict, hit=None) -> dict:
     on = _on_spool(scene, item, j, names)
     on_start = bool(on) and on[0] == 0 or (item.a_part is not None and item.a_part.name in names)
     on_end = bool(on) and on[-1] == len(item.contacts) - 1 and not on_start
+    both = bool(on) and on[0] == 0 and on[-1] == len(item.contacts) - 1 and \
+        not (item.a_part is not None and item.a_part.name in names)
+    if both:                                    # (task 0768: its only contacts are on the spool – which end is it?)
+        on_start = on_end = False
     if not on_start and not on_end:             # an end drawn on the spool without a wrap: by where it is
         from . import paths
         line, _s, _res = paths._cad_path(scene, item, memo)
@@ -1874,7 +1878,7 @@ def drum_parts(scene, part, axis):
         elif kind in build.JOINT_KINDS:
             todo.extend(maps.children(c))
     if sum(len(parts_in(t)) for t in things) > ROUND_CHECK_MOST:
-        return hold, [part], []
+        return hold, [part], [t for t in things if t is not part]      # (too big to look at: the barrel alone)
     drum, other = [], []
     for t in things:                                   # (the barrel is one of them: it is the sub-assembly's child)
         inside = parts_in(t)
@@ -1882,11 +1886,15 @@ def drum_parts(scene, part, axis):
     return hold, drum, other
 
 
-def _make_joint(scene, part, axis, only_drum: bool = False):
+def _make_joint(scene, part, axis):
+    """The drum's joint the app makes (task 0768, 0757 gap 4): it turns only the drum's parts of the barrel's
+    sub-assembly (``drum_parts``: barrel, flanges, shaft, coil – never the winch's frame or motor above them); the
+    whole sub-assembly only when all of it is the drum's. Several parts get a sub-assembly of their own, as any joint
+    on several parts does (Remove and undo take it away again)."""
     origin, direction = axis
     p = _holder(part)
     members = [p]
-    if only_drum and p is not part:
+    if p is not part:
         _h, drum, other = drum_parts(scene, part, axis)
         if other and drum:
             members = drum
@@ -1895,11 +1903,58 @@ def _make_joint(scene, part, axis, only_drum: bool = False):
     return j
 
 
-def add(scene, kind: str, part, cable: str, axis=None, name: str = "", coil=None, only_drum: bool = False):
+def barrel_of(scene, part, axis):
+    """Task 0768 (0764): the barrel a click on a drum means – the clicked part when it is the barrel, else the part
+    beside it (in the same sub-assembly) that is round all the way about the drum's axis and has the most surface
+    round it (length along the axis x radius: the barrel, not a thin flange or the shaft inside it), never a coil or a
+    wound wire (``_is_coil``). None when none is found (or the sub-assembly is too big to look at)."""
+    from ..core import paths as P
+    from . import flex, tree_maps
+    if axis is None:
+        return None
+    o = np.asarray(axis[0], dtype=float)
+    d = np.asarray(axis[1], dtype=float)
+    d = d / max(float(np.linalg.norm(d)), 1e-12)
+    hold = _holder(part)
+    maps = tree_maps.Maps()
+    cands, todo = [], [hold] if hold is not part else [part]
+    while todo:
+        c = todo.pop()
+        if c.get(build.PROP_KIND) == "part":
+            cands.append(c)
+        todo.extend(maps.children(c))
+        if len(cands) > ROUND_CHECK_MOST:
+            return None
+    best = None
+    for ob in cands:
+        if _is_coil(ob) or ob.type != "MESH" or ob.data is None or not len(ob.data.vertices):
+            continue
+        verts, tris = flex._mesh_arrays(ob.data)
+        m = np.asarray(ob.matrix_world, dtype=float)
+        w = verts @ m[:3, :3].T + m[:3, 3]
+        if not P.is_round(w, o, d, tris):
+            continue
+        along = (w - o) @ d
+        r = float(np.linalg.norm((w - o) - np.outer(along, d), axis=1).max())
+        score = float(np.ptp(along)) * r
+        if best is None or score > best[0]:
+            best = (score, ob)
+    return best[1] if best is not None else None
+
+
+def _joint_axis(j):
+    """(origin, direction) world of a rotate joint's axis."""
+    m = j.frame.matrix_world
+    return tuple(m.translation), tuple(m.to_3x3().col[2].normalized())
+
+
+def add(scene, kind: str, part, cable: str, axis=None, name: str = "", coil=None):
     """A drum or carousel the cable called ``cable`` comes off. ``part``: the barrel or turntable (it, or an
     assembly it is in, must turn with a rotate joint – else ``axis`` = (origin, direction) world makes one).
-    ``coil``: the CAD coil or wire solid (found by itself when None). ``only_drum`` (task 0767): a made joint turns only
-    the drum's parts of its sub-assembly (``drum_parts``), not the whole winch. Returns the new item. Raises SpoolError."""
+    ``coil``: the CAD coil or wire solid (found by itself when None). A made joint turns only the drum's parts of its
+    sub-assembly (``drum_parts``, task 0768), never the whole winch. A click on a flange or on the wire wound on it
+    finds the barrel (``barrel_of``); a joint the cable made for the barrel as a sheave gives way to the drum's (task
+    0768). Returns the new item. Raises SpoolError."""
     from . import paths
     if kind not in ("DRUM", "CAROUSEL"):
         raise SpoolError("Pick a drum or a carousel")
@@ -1914,13 +1969,43 @@ def add(scene, kind: str, part, cable: str, axis=None, name: str = "", coil=None
     if other is not None:
         raise SpoolError(f"The cable '{cable}' already comes off '{label(other)}'")
     j = _turning_joint(scene, part)
+    own = j is not None and j.motion is not None and j.motion.get(paths.TAG) == it.name
+    if j is not None and axis is None:
+        axis = _joint_axis(j)
+    if kind == "DRUM":                          # (task 0768: a click on a flange or the wound wire means the barrel)
+        clicked = part
+        barrel = barrel_of(scene, part, axis)
+        if barrel is None and (_is_coil(part) or part == it.part):       # (the wire: the barrel it lies on)
+            barrel = next((b for b in (barrel_of(scene, c.part, axis) for c in it.contacts
+                                       if c.part is not None and c.part != it.part) if b is not None), None)
+        if barrel is None and (_is_coil(part) or part == it.part):
+            raise SpoolError(f"'{part.get(build.PROP_NAME, part.name)}' is the wire, not the drum: click the drum's "
+                             "barrel (the round part the wire is wound on)")
+        if barrel is not None and barrel is not part:
+            part = barrel
+            if coil is None and _is_coil(clicked) and clicked != it.part:
+                coil = clicked
+            j = _turning_joint(scene, part)
+            own = j is not None and j.motion is not None and j.motion.get(paths.TAG) == it.name
+    if own:                                     # the cable's own joint for the barrel as a sheave: the drum's instead
+        if axis is None:
+            axis = _joint_axis(j)
+        joints.remove(scene, j)
+        j = None
     made = False
     if j is None:
         if axis is None:
             raise SpoolError(f"'{part.get(build.PROP_NAME, part.name)}' has no rotate joint that turns it: click its "
                              "round face so the app can make one, or make the joint in 4 Motion > Joints first")
-        j = _make_joint(scene, part, axis, only_drum=only_drum)
+        j = _make_joint(scene, part, axis)
         made = True
+    if own:                                     # (its contacts sat on the joint taken away: read it again on the new)
+        try:
+            paths.read_cad(scene, paths.find(scene, cable), paths.find(scene, cable).part)
+        except paths.PathError as exc:
+            joints.remove(scene, j)
+            raise SpoolError(str(exc)) from exc
+        it = paths.find(scene, cable)
     s = scene.fresing
     sp = s.spools.add()
     i = len(s.spools) - 1
@@ -2115,14 +2200,27 @@ def remove(scene, index: int) -> None:
         _detach(scene, _spool(scene, index))
         sp = _spool(scene, index)
         _undraw(scene, sp)
+        again = None
         if sp.made_joint:
             j = joints.find(scene, sp.joint)
             if j is not None:
+                from . import paths
+                it = paths.find(scene, sp.cable)
+                if it is not None and paths._usable(scene, it) and \
+                        any(c.joint == j.name or c.carrier in (j.frame, j.motion) for c in it.contacts):
+                    again = it.name             # (its contacts sat on the joint: read again once it is gone)
                 joints.remove(scene, j)
     finally:
         _STATE["busy"] -= 1
     s.spools.remove(index)
     s.spools_index = min(s.spools_index, len(s.spools) - 1)
+    if again:                                   # task 0768: the cable as before Add drum (a barrel it turns as a sheave)
+        from . import paths
+        it = paths.find(scene, again)
+        try:
+            paths.read_cad(scene, it, it.part)
+        except paths.PathError as exc:
+            print("Fresing Render: the cable not read again after Remove:", exc)
 
 
 def add_follower(scene, sp, joint_name: str, mode: str = "") -> str:

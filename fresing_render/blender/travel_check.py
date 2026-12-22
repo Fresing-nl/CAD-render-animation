@@ -116,6 +116,11 @@ def items(scene, target: str) -> list:
     ws = maker_workshop.travel_item(scene)
     if ws is not None:
         out.append(ws)
+    if target == "project":                          # task 0776: the review folder stays beside the project
+        from . import review_things
+        rv = review_things.travel_item(scene)
+        if rv is not None:
+            out.append(rv)
     return out
 
 
@@ -460,6 +465,7 @@ class FRESING_OT_save_copy(bpy.types.Operator):
     leave it out, put a grey box in its place, or save it anyway"""
 
     bl_idname = "fresing.save_copy"
+    fr_try_gate = "writes the project to a file"  # task 0777
     bl_label = "Save Copy"
     bl_options = {"REGISTER"}
 

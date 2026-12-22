@@ -65,6 +65,15 @@ NOT_FOLLOWED = {
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
+                           "Ctrl+Z takes them back one by one (task 0780)",
+    "presence":
+        "Task 0822: saves a finished picture whose timer did not come; the scene that puts the logo on it is made and "
+        "removed before it ends, nothing of the model changes",
+    "save_picture":
+        "It writes a rendered picture to a file; the scene that puts the logo on it is removed before it ends",
+    "ws_environment_save":
+        "It writes a file into the asset library; the copies it makes in the project are removed before it ends",
     "blender_all":
         "A view switch: the Client view's world look is put back, no project work; task 0647 chose no undo step here",
     "blender_switch":
@@ -76,6 +85,9 @@ EXCEPTIONS: dict[str, str] = {
         "Open – task 0733 owns lock.py's unlock: leaving the Client view puts the user's own world look back",
     "ctx_joint":
         "Open – task 0553c owns context_menu.py: its Add joint calls joint_add nested, so no step of its own",
+    "find_joints_look":
+        "Only reads the model and draws arrows: a model that stands moved is put in its CAD pose for the reading and "
+        "back; a built animation is never taken off, the places are worked out instead (task 0754)",
     "form_key":
         "press_ok runs the window's own operator at the top with undo on: that operator pushes its own step",
     "form_ok":
@@ -88,6 +100,9 @@ EXCEPTIONS: dict[str, str] = {
         "Opens a new project (read_homefile, from a timer): Blender starts a new undo history for it",
     "key_render":
         "Open – task 0733 owns lock.py: F12 in the Client view queues a render, whose view camera is made nested",
+    "lay_fix":
+        "Changes only the Lay line window's own list (never saved, not in undo); the check it asks only reads a cable's "
+        "shapes (paths._shapes without create) (task 0532e)",
     "learn_lesson":
         "Opens a new project (read_homefile, from a timer): Blender starts a new undo history for it",
     "learn_start":
@@ -108,6 +123,10 @@ EXCEPTIONS: dict[str, str] = {
         "Renders the picture: the scene made for the finished picture is made for a moment and removed again in the same call: the project is left as its last undo step says",
     "render_view":
         "Renders this view: the temporary camera is made for a moment and removed again in the same call: the project is left as its last undo step says",
+    "review_move":
+        "A test move: a program step's file is read into the project's texts only when it is not there yet, as the panels do; the pose is put back in the same call",
+    "review_press":
+        "A press on the review's card: Test move (see review_move); its other buttons run as buttons of their own, with their own step",
     "save_copy":
         "Saves a copy for another PC: travel_check.apply and restore unlink and link back the same objects in the same call: nothing is left changed",
     "travel_ask":

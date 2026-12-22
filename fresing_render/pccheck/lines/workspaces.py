@@ -371,7 +371,8 @@ def panel_folds(ctx):
       what="Blender's own crash box (Restart) starts the app's Blender without its layout. Checks the rule with a made-up "
            "install folder: the app's own Blender without the layout gets the line \"Started without the Fresing Render "
            "layout\", the app's start or another Blender does not; Open Fresing Render's command carries --app-template "
-           "fresing_render and the project; New project uses the app's start there. Nothing is closed or started.", order=2270)
+           "fresing_render and the project; New project uses the app's start there; after a crash the app opens again by itself, once per crash "
+           "(the rule). Nothing is closed or started.", order=2270)
 def panel_app_layout(ctx):
     from ...blender import app_layout as A
     from ...blender import panels
@@ -394,6 +395,14 @@ def panel_app_layout(ctx):
     _check(cmd[1:] == ["--app-template", "fresing_render", "C:\\Projects\\Crane.blend"],
            f"Open Fresing Render would start {cmd}")
     _check("FRESING_PT_app_layout" in panels.LEFT, "the line is not in the left panel")
+    temp, now = os.path.join(ctx.work, "app layout", "temp"), time.time()          # task 0821: after a crash by itself
+    os.makedirs(temp, exist_ok=True)
+    _check(A.crash_to_use(temp, {}, now) == "", "without a crash file the app would open again by itself")
+    with open(os.path.join(temp, "Crane.crash.txt"), "w", encoding="utf-8") as fh:
+        fh.write("test\n")
+    key = A.crash_to_use(temp, {}, now)
+    _check(key, "a crash of a moment ago is not noticed")
+    _check(A.crash_to_use(temp, {"crash": key, "at": now - 500}, now) == "", "the same crash would count twice")
 
 
 @line("panel.side_look", "Side panel look: step bars, function rows, green lines and arrows; one function open at a time",
@@ -572,3 +581,34 @@ def tour_go_shows(ctx):
     _check(hasattr(bpy.ops.fresing, "tour_test") and "OK / Problem" in ops_tour.FRESING_OT_tour_test.bl_label,
            "Help has no Test the app – OK / Problem… entry")
     return f"web 3D file in {time.time() - t1:.0f} s, {len(live)} look stops with Live preview, all in {time.time() - t0:.0f} s"
+
+
+@line("panel.addon_guard", "A program that lets others in: the app warns and the Client view stays off", "0.2.613",
+      what="With nothing extra on, this app must listen on no network port (else it would warn you for no reason). Then "
+           "a port is opened inside the app as a code add-on would: the warning names it, Client view stays off, and "
+           "opens again when the port is closed", order=2360)
+def panel_addon_guard(ctx):
+    import bpy
+
+    from ...blender import addon_guard, lock, workspaces
+    from ...core import addon_guard as core
+    scene = ctx.fresh(MACHINE)
+    before = workspaces.name_of(scene)
+    try:
+        found = addon_guard.check()
+        _check(not found, f"the app already warns, with nothing added by this test: {found}")
+        with core.open_port() as sock:
+            port = sock.getsockname()[1]
+            found = addon_guard.check()
+            _check(str(port) in found, f"the port {port} opened by this test was not found ({found or 'nothing'})")
+            res = bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", name="Client view")
+            _check(res == {"CANCELLED"} and not lock.ON[0], "the Client view opened while a port was open")
+        _check(not addon_guard.check() and not addon_guard.line(), "the warning stayed after the port was closed")
+        res = bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", name="Client view")
+        _check(res == {"FINISHED"} and lock.ON[0], "the Client view did not open with nothing listening")
+        return "found the port, the Client view stayed off, opened again without it"
+    finally:
+        try:
+            workspaces.switch(scene, before or "All functions")
+        except Exception:  # noqa: BLE001 - the other lines must find the app as it was
+            lock.apply(scene, False)

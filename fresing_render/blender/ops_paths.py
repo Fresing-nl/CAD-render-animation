@@ -495,6 +495,33 @@ class FRESING_OT_cable_contact_flip(_NeedsContact, bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_cable_contact_later(_NeedsContact, bpy.types.Operator):
+    """Tick it for a sheave or chute the cable does not touch in the CAD pose but reaches later (a pulley on a frame
+    that tilts up into the cable): the cable then runs straight past it until it meets it, and bends round it from
+    there on that side. Untick it and the cable goes round it from the start again"""
+
+    bl_idname = "fresing.cable_contact_later"
+    bl_label = "Only when the cable reaches it"
+
+    @classmethod
+    def poll(cls, context):
+        if not super().poll(context):
+            return False
+        item, index = chosen_contact(context)
+        return item.contacts[index].kind in paths.LATER_KINDS
+
+    def execute(self, context):
+        item, index = chosen_contact(context)
+        c = item.contacts[index]
+        try:
+            said = paths.set_reaches_later(context.scene, item, index, not paths.reaches_later(c))
+        except paths.PathError as exc:
+            return _refuse(context, self, exc)
+        if said:
+            _say(context, self, said)
+        return {"FINISHED"}
+
+
 class FRESING_OT_cable_grip_closes(_NeedsContact, bpy.types.Operator):
     """The other track's pads close on the cable, this track's stand still. A squeeze joint the app made moves to the other track's carriage"""
 
@@ -803,6 +830,7 @@ class FRESING_OT_cable_tightest_frame(_NeedsItem, bpy.types.Operator):
 
 CLASSES = (FRESING_OT_cable_tightest_frame, FRESING_OT_cable_add, FRESING_OT_cable_add_all, FRESING_OT_cable_remove, FRESING_OT_cable_read,
            FRESING_OT_cable_select, FRESING_OT_cable_motor_step, FRESING_OT_cable_contact_add,
-           FRESING_OT_cable_contact_remove, FRESING_OT_cable_contact_flip, FRESING_OT_cable_grip_closes,
+           FRESING_OT_cable_contact_remove, FRESING_OT_cable_contact_flip, FRESING_OT_cable_contact_later,
+           FRESING_OT_cable_grip_closes,
            FRESING_OT_cable_end,
            FRESING_OT_cable_let_go, FRESING_OT_rebake, FRESING_OT_rebake_cancel)

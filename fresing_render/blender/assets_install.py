@@ -220,7 +220,9 @@ def _worker(listing: dict, address: str, dest: str, where: str) -> None:
     except ai.StageError as exc:
         DL["error"] = "" if str(exc) == "stopped" else f"The downloaded pack was not used: {exc}"
     except Exception as exc:  # noqa: BLE001
-        DL["error"] = "Download failed: " + core_updates.describe_error(exc)
+        DL["error"] = "Download failed: " + (
+            f"{listing['file']} is not at the update address. Try again later; if it stays, tell whoever looks after it"
+            if core_updates.is_gone(exc) else core_updates.describe_error(exc))
     finally:
         try:
             os.remove(dest)

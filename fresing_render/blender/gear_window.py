@@ -37,6 +37,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from .areas import set_regions
 from ..core import axis_radii
 from ..core import gear_points as GP
 from ..core import lifting_set as LS
@@ -486,7 +487,7 @@ def pick_wrap(context, h, nid: str) -> str:
     _drop_put(ld)
     g = graph(ld)
     letter = GP.letter_of(g, nid)
-    hitch = str((g.node(nid) or {}).get("hitch") or "choke")
+    hitch = GP.hitch_words(g, nid)
     W["lit"] = nid
     W["picks"] += 1
     GN.select_node(None)
@@ -1096,7 +1097,7 @@ def _watch_close():
         W["side"] = []
         W["watching"] = False
         return None
-    W["side_tries"] += 1
+    W["side_tries"] = W.get("side_tries", 0) + 1        # (closed before this timer's first look: task 0821)
     from . import ui_left
     views = _main_views(bpy.context.window_manager.windows[0])
     for a, kept in zip(views, side):
@@ -1134,8 +1135,8 @@ def _layout_timer():
 
 
 def _split(win, area, direction, factor):
-    with bpy.context.temp_override(window=win, screen=win.screen, area=area):
-        bpy.ops.screen.area_split(direction=direction, factor=max(0.05, min(0.95, factor)))
+    from . import areas
+    areas.split(win, area, direction, max(0.05, min(0.95, factor)))
 
 
 def layout_step() -> bool:
@@ -1182,10 +1183,10 @@ def layout_step() -> bool:
     for a in (strip, words):
         sp = a.spaces.active
         if not sp.show_region_toolbar:
-            sp.show_region_toolbar = True
+            set_regions(a, show_region_toolbar=True)
             ok = False
         if sp.show_region_ui:
-            sp.show_region_ui = False
+            set_regions(a, show_region_ui=False)
         tools = next((r for r in a.regions if r.type == "TOOLS"), None)
         if tools is None or tools.width <= 1:
             ok = False
@@ -1202,7 +1203,7 @@ def _dress_view(view) -> None:
     for name, value in (("show_region_toolbar", False), ("show_region_ui", False), ("show_region_header", False),
                         ("show_gizmo", False)):
         if getattr(sp, name, value) != value:
-            setattr(sp, name, value)
+            set_regions(view, **{name: value})
     ov = sp.overlay
     if not ov.show_overlays:
         ov.show_overlays = True                   # (an add-on's drawing shows only with the overlays on)

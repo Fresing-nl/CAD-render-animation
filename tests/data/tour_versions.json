@@ -43,23 +43,23 @@
   },
   "copies": {
    "added": "0.2.47",
-   "changed": "0.2.382",
-   "fp": "6897e8fdb9e6fc78"
+   "changed": "0.2.604",
+   "fp": "4fb4a2d6dfe53bde"
   },
   "copy": {
    "added": "0.2.227",
-   "changed": "0.2.227",
-   "fp": "3e57aeff72e84eec"
+   "changed": "0.2.604",
+   "fp": "99c346c30251cd10"
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.581",
-   "fp": "a1bb367a55e6728e"
+   "changed": "0.2.636",
+   "fp": "123c154fc2a9d11b"
   },
   "crane_setup": {
    "added": "0.2.161",
-   "changed": "0.2.370",
-   "fp": "b509a3a7c6dae2b6"
+   "changed": "0.2.628",
+   "fp": "9ae72783f1620e05"
   },
   "cutaway": {
    "added": "0.2.64",
@@ -81,6 +81,11 @@
    "changed": "0.2.303",
    "fp": "9b31f79d832c2166"
   },
+  "drums": {
+   "added": "0.2.603",
+   "changed": "",
+   "fp": "b53c8813cab24924"
+  },
   "faces": {
    "added": "0.2.47",
    "changed": "0.2.463",
@@ -90,6 +95,11 @@
    "added": "0.2.599",
    "changed": "",
    "fp": "75b7d2f26795ec8f"
+  },
+  "findjoints": {
+   "added": "0.2.623",
+   "changed": "",
+   "fp": "64ce6e6e618fe255"
   },
   "fine_sea": {
    "added": "0.2.397",
@@ -108,18 +118,23 @@
   },
   "flex_drawn": {
    "added": "0.2.180",
-   "changed": "0.2.370",
-   "fp": "f705a897df0d915e"
+   "changed": "0.2.604",
+   "fp": "d9e97234cf90c1af"
   },
   "from_project": {
    "added": "0.2.382",
-   "changed": "0.2.382",
-   "fp": "5140753ffbe32e15"
+   "changed": "0.2.604",
+   "fp": "3e51a693b884efee"
   },
   "gantry": {
    "added": "0.2.47",
    "changed": "0.2.368",
    "fp": "1dda5aa018f21c3d"
+  },
+  "ground_drag": {
+   "added": "0.2.629",
+   "changed": "",
+   "fp": "ba69886df880883e"
   },
   "hoses": {
    "added": "0.2.78",
@@ -133,13 +148,23 @@
   },
   "import": {
    "added": "0.2.218",
-   "changed": "0.2.382",
-   "fp": "e554256309ef09ca"
+   "changed": "0.2.604",
+   "fp": "400240981e9dc91c"
+  },
+  "into_sea": {
+   "added": "0.2.603",
+   "changed": "",
+   "fp": "d21f7faa2a41a95b"
   },
   "lay": {
    "added": "0.2.523",
-   "changed": "0.2.588",
-   "fp": "2794ec8a90d9baba"
+   "changed": "0.2.624",
+   "fp": "b720f9947832489e"
+  },
+  "lay_film": {
+   "added": "0.2.621",
+   "changed": "",
+   "fp": "e90d8382957003fa"
   },
   "leave_out": {
    "added": "0.2.316",
@@ -153,23 +178,28 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.548",
-   "fp": "2944d36565ec3362"
+   "changed": "0.2.627",
+   "fp": "0e3b2fedbee8e6c9"
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.369",
-   "fp": "8b96a21876dd7837"
+   "changed": "0.2.628",
+   "fp": "0031cf14a872d431"
   },
   "lifting_wrap": {
    "added": "0.2.500",
-   "changed": "0.2.590",
-   "fp": "04eacc0ad395d6dd"
+   "changed": "0.2.627",
+   "fp": "9f0da592d1569d6e"
+  },
+  "lifting_wrap_across": {
+   "added": "0.2.620",
+   "changed": "",
+   "fp": "ad46965cf80e0999"
   },
   "lifting_wrap_spreader": {
    "added": "0.2.590",
-   "changed": "0.2.590",
-   "fp": "2b2461a734dcb282"
+   "changed": "0.2.625",
+   "fp": "471bedfd41d123dd"
   },
   "linkage": {
    "added": "0.2.47",
@@ -198,18 +228,23 @@
   },
   "looks": {
    "added": "0.2.47",
-   "changed": "0.2.425",
-   "fp": "e825762029469eb3"
+   "changed": "0.2.614",
+   "fp": "36774e1524345a90"
   },
   "maker": {
    "added": "0.2.458",
-   "changed": "0.2.529",
-   "fp": "7fc4e27fc04210d2"
+   "changed": "0.2.633",
+   "fp": "3b7b7c8e90ade258"
   },
   "maker_doors": {
    "added": "0.2.499",
-   "changed": "0.2.499",
-   "fp": "e0151d75168cac02"
+   "changed": "0.2.604",
+   "fp": "b9fc29895d7d6ca1"
+  },
+  "maker_presets": {
+   "added": "0.2.625",
+   "changed": "",
+   "fp": "b4a5c965670238c3"
   },
   "marine": {
    "added": "0.2.94",
@@ -243,13 +278,13 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "",
-   "fp": "bd47b752ed7a1856"
+   "changed": "0.2.616",
+   "fp": "d7553df8c9294ff9"
   },
   "multi_window": {
    "added": "0.2.591",
-   "changed": "",
-   "fp": "12e1e83e6700fd7e"
+   "changed": "0.2.604",
+   "fp": "8ade7569946cb014"
   },
   "operator": {
    "added": "0.2.132",
@@ -258,8 +293,13 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.592",
-   "fp": "deb5c2a767ebb072"
+   "changed": "0.2.631",
+   "fp": "4b20b9ded2d45c39"
+  },
+  "outdoor_buildings": {
+   "added": "0.2.626",
+   "changed": "",
+   "fp": "158b7dafb92ce958"
   },
   "painted": {
    "added": "0.2.305",
@@ -268,8 +308,8 @@
   },
   "paste_across": {
    "added": "0.2.391",
-   "changed": "0.2.391",
-   "fp": "08a9842e54322315"
+   "changed": "0.2.604",
+   "fp": "921d35e2dddf181e"
   },
   "people": {
    "added": "0.2.128",
@@ -306,6 +346,11 @@
    "changed": "0.2.588",
    "fp": "4e66103493f1c885"
   },
+  "second_end": {
+   "added": "0.2.621",
+   "changed": "",
+   "fp": "2d4f5d45b3c3b287"
+  },
   "sequence": {
    "added": "0.2.79",
    "changed": "0.2.587",
@@ -321,6 +366,16 @@
    "changed": "0.2.230",
    "fp": "0f0627f4961fe9b7"
   },
+  "ship_at_sea": {
+   "added": "0.2.603",
+   "changed": "",
+   "fp": "b226bc18cfafb615"
+  },
+  "shots": {
+   "added": "0.2.615",
+   "changed": "",
+   "fp": "1a7fa97e0e6858e7"
+  },
   "sits_on": {
    "added": "0.2.543",
    "changed": "",
@@ -335,6 +390,11 @@
    "added": "0.2.138",
    "changed": "0.2.199",
    "fp": "c93a003fbb69e412"
+  },
+  "tensioner": {
+   "added": "0.2.603",
+   "changed": "",
+   "fp": "8fd7abfdf1b82c56"
   },
   "toolpath": {
    "added": "0.2.55",
@@ -366,6 +426,11 @@
    "changed": "0.2.196",
    "fp": "1fe36a55e43c985b"
   },
+  "water": {
+   "added": "0.2.619",
+   "changed": "",
+   "fp": "ed463190b5df5114"
+  },
   "waycover": {
    "added": "0.2.47",
    "changed": "0.2.215",
@@ -378,23 +443,23 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.370",
-   "fp": "15b80537ee57f75f"
+   "changed": "0.2.625",
+   "fp": "eefe726899fa4f45"
   },
   "welds": {
    "added": "0.2.231",
-   "changed": "0.2.370",
-   "fp": "89115026febafdcf"
+   "changed": "0.2.604",
+   "fp": "b4eab37edcdd99a7"
   },
   "winch": {
    "added": "0.2.599",
-   "changed": "",
-   "fp": "8a6d9c050f3cf172"
+   "changed": "0.2.604",
+   "fp": "b96f92f24fb602a1"
   },
   "workshop_crane": {
    "added": "0.2.465",
-   "changed": "0.2.465",
-   "fp": "03dd7731344bdac8"
+   "changed": "0.2.604",
+   "fp": "28d6d11fdc770d7d"
   }
  }
 }

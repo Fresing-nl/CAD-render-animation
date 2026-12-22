@@ -42,6 +42,8 @@ Their settings appear under the choice:
   [Into the sea](#into-the-sea).
 - **Detail**: **Simple** (fewer things around the machine, renders fastest) or **Detailed** (more
   containers, workbenches, racks; real waves near the machine).
+- **Look** (Sky, 360° photo without a photo, Vessel deck, Quayside): **Real** or **Plain** – see
+  [Outdoors: Real or Plain](#outdoor-look).
 - **Floor** (the four halls): **Used** or **Clean** – see [A hall's floor](#hall-floor).
 - A hall never hides the machine: the walls are only seen from inside, so a camera outside the hall
   looks straight in, and anything that would stand between the camera and the machine (a column, a
@@ -52,6 +54,32 @@ Their settings appear under the choice:
   machine changed (a new revision, parts removed in Clean-up). Importing another model leaves the surroundings
   where they are; if it sticks out, a note offers the same button. Parts you only hide do not move the
   floor.
+
+<a id="outdoor-look"></a>
+#### Outdoors: Real or Plain
+
+A machine on a grey plane under a blue sky looks like a computer picture. So in a new project the outdoor backgrounds
+are real places. Under **Background & surroundings**, below the background:
+
+- **Look: Real** (the standard in a new project):
+  - **Sky** (and **360° photo** while no photo is picked): a gravel pad as large as the machine needs, a track to it,
+    then grass, fields and rows of trees that fade into the haze at the horizon. Nothing repeats, also not from a
+    crane.
+  - **Vessel deck**: a real ship under the deck – a bow, a stern, a house with a bridge, red paint below the
+    waterline. The ship grows with the machine; the working deck stays free.
+  - **Quayside**: concrete that is worked on, a small offshore vessel moored with its lines, sheds and containers to
+    the side, out of the camera's way, and land behind the quay. With a model longer than about 60 m the berth stays
+    free: such a model is often a ship itself.
+- **Look: Plain**: the plain shapes of before, for a quiet picture.
+
+**With a terrain** of the Outdoor tab the ground under the sky and the land behind the quay leave its place free: the
+terrain is never covered, and the ground joins its edge. Under a workshop the ground lies just below its floor.
+
+**A project made before this** keeps its plain look. Pick a background again, or press **Real**, to change it. Its saved
+scenes keep the look they were saved with.
+
+A real place renders about as fast as the plain one: at most 1.25 times as long for the test crane and the AT-100 mobile
+crane, in most views the same (measured on a 4-core test machine without a graphics card, 640 px, Preview).
 
 <a id="hall-floor"></a>
 #### A hall's floor: Used or Clean
@@ -91,6 +119,8 @@ work), **Glassy swell** (no wind, a long smooth swell – beauty shots), **Lake*
 water) and **Shallow coast** (8 m of water: the waves feel the bottom – shorter, steeper, slower). **Custom** is the
 sea of projects made before the types: Calm, Rough or From the wind, exactly as before. A new project starts on
 **North Sea**; a project made before the types keeps Custom until you pick a type.
+
+**Learn it:** [The ship at sea](#learn-ship-at-sea) picks a type and changes it after Build.
 
 Under the type:
 

@@ -368,7 +368,8 @@ def web3d_lead_motions(ctx):
 @line("web3d.multi_lift", "Web 3D model: a multi-crane lift on the page – both cranes, the hooks, the load, the shares",
       "0.2.575", what="Task 0613a: 0610's lift (two AT-100s, a 12 t beam on two lift points, proposed) saved as a web 3D "
            "model: the page has the lift's one slider in its Motions (the cranes' own phases out of the menu), the "
-           "beam and the reeving's sheaves and drums as parts, every follower (the hook swing that keeps each hook "
+           "beam and the reeving's sheaves and drums as parts, each crane's hoist rope (task 0613c: its points within "
+           "1 mm of the app's rope), every follower (the hook swing that keeps each hook "
            "plumb) as a joint of its own, and each crane's share for the bars (ST.lead.lifts); at 25 / 50 / 100 % "
            "the page puts every part where the app has it (within 0.5 mm; a hoist drum, which turns many times, "
            "within 10 mm) and the shares are the app's drop-down bars (within 0.05 t); opened in Edge or Chrome "
@@ -377,10 +378,11 @@ def web3d_multi_lift(ctx):
     import bpy
     import numpy as np
 
-    from ...blender import lead_motions, ui_lifting_multi, web3d
+    from ...blender import lead_motions, ui_lifting_multi, web3d, web3d_rope
     from ...core import web3d as core
     from ...core import web3d_env as env
     from ...core import web3d_lead as lead
+    from ...core import web3d_rope as rope_core
     scene, ld, it, _t = _tandem_beam(ctx)
     master = lead_motions.find(scene, it.master)
     for x in scene.fresing.lead_motions:
@@ -410,8 +412,11 @@ def web3d_multi_lift(ctx):
     _check(len(fol) >= 2, f"{len(fol)} followers on the page (want the two hook swings at least)")
     lifts = block.get("lifts") or []
     _check(len(lifts) == 1 and lifts[0]["m"] == k, "the page holds no share bars for the lift")
+    ropes = st.get("ropes") or []
+    lines = web3d_rope.ropes(scene)
+    _check(len(ropes) == len(lines) == 2, f"{len(ropes)} hoist ropes on the page, {len(lines)} in the app (want 2)")
     ids = [n for _ob, n in nodes]
-    worst, worst_drum = 0.0, 0.0
+    worst, worst_drum, worst_rope = 0.0, 0.0, 0.0
     for p in (25.0, 50.0, 100.0):
         master.position = p
         bpy.context.view_layer.update()
@@ -425,6 +430,11 @@ def web3d_multi_lift(ctx):
             else:
                 worst = max(worst, float(e))
                 _check(e <= 5e-4, f"at {p:.0f} % the page's {ob.name} is {e * 1000:.2f} mm off the app's")
+        place = dict(zip(ids, got))
+        for e, ob in zip(ropes, lines):
+            off = np.linalg.norm(rope_core.points(e, [place[n] for n in e["nodes"]]) - web3d_rope.line(ob)[0], axis=1)
+            worst_rope = max(worst_rope, float(off.max()))
+            _check(off.max() <= 1e-3, f"at {p:.0f} % the page's {ob.name} is {off.max() * 1000:.2f} mm off the app's")
         for (c, t, _s, _u, _g, _st), (c2, t2, _s2, _u2, _g2, _st2) in zip(lead.lift_at(lifts[0], p),
                                                                           ui_lifting_multi.rows(scene, it, p)):
             _check(c == c2 and abs(t - t2) <= 0.05, f"at {p:.0f} % the page's bar for {c} shows {t:.2f} t, the "
@@ -432,7 +442,7 @@ def web3d_multi_lift(ctx):
     ctx.metric("export", seconds, "s")
     ctx.metric("page", round(os.path.getsize(out["html"]) / 1e6, 2), "MB")
     text = (f"{len(block['joints'])} joints ({len(fol)} followers), worst {worst * 1000:.2f} mm (drums "
-            f"{worst_drum * 1000:.1f} mm), share table {len(str(lifts[0]))} characters; export {seconds:.1f} s")
+            f"{worst_drum * 1000:.1f} mm, hoist ropes {worst_rope * 1000:.2f} mm), share table {len(str(lifts[0]))} characters; export {seconds:.1f} s")
     browser = env.find_browser()
     if not browser:
         master.position = 0.0
@@ -450,6 +460,54 @@ def web3d_multi_lift(ctx):
                    "off the app's")
     master.position = 0.0
     return f"{text}; the page at 50 % gives the app's places in {os.path.basename(browser)}"
+
+
+@line("web3d.lifting", "Web 3D model: the lifting gear on the page – slings round a beam, the spreader, its legs, the link", "0.2.625",
+      what="Task 0735: the box beam of test_wrap.step on two web slings under the built-in spreader beam SB-10, hung on an "
+           "AT-40 (the set-up of lifting.wrap_spreader), saved as a web 3D model: all six pieces between hook and beam are "
+           "on the page, at 0 / 25 / 50 / 75 / 100 % of the slider 'Swing the beam' within 1 mm of the app; opened in "
+           "Edge or Chrome without a window with the slider at 50 %, the page gives the app's places", order=1367)
+def web3d_lifting(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lead_motions, lifting
+    from ...blender.tour_sets import lifting_wrap as TW
+    from ...blender.tour_sets import lifting_wrap_spreader as TS
+    from ...core import web3d_env as env
+    from ...core.web3d_lead import _trs
+    from ..checks import DATA
+    scene = ctx.fresh(os.path.join(DATA, "test_wrap.step"))
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TW.WRAP_CRANE), (*TW.WRAP_CRANE_AT, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    lifting._update()
+    TS.set_up_example(scene, c)
+    TS.add_slider(scene, c)
+    t0 = time.perf_counter()
+    got = TS.page(scene, os.path.join(ctx.work, "web3d"), 512)
+    ctx.metric("export + compare", round(time.perf_counter() - t0, 2), "s")
+    ctx.metric("page", round(os.path.getsize(got["out"]["html"]) / 1e6, 2), "MB")
+    _check(len(got["pieces"]) == 6, f"{len(got['pieces'])} pieces of lifting gear on the page (want 6: two slings, the "
+           "spreader, its two legs, the link)")
+    text = f"{len(got['pieces'])} pieces, worst {got['worst'] * 1000:.2f} mm off the app"
+    browser = env.find_browser()
+    if not browser:
+        return f"{text}; no Edge or Chrome on this PC: the page was not opened"
+    k = got["slider"]
+    places = _web_page(got["out"]["html"], browser, f"auto=0&frames=2&places=1&lead={k}:50").get("places") or {}
+    m = lead_motions.find(scene, TS.SLIDER)
+    m.position = 50.0
+    bpy.context.view_layer.update()
+    try:
+        for ob, n in zip(got["pieces"], got["nodes"]):
+            _check(str(n) in places, f"the browser's page has no {ob.name}")
+            x = np.array(places[str(n)], np.float64)
+            off = np.linalg.norm(_trs(x[:3], x[3:7], x[7:])[:3, 3] - np.array(ob.matrix_world)[:3, 3])
+            _check(off <= 1e-3, f"in the browser {ob.name} is {off * 1000:.1f} mm off the app's")
+    finally:
+        m.position = 0.0
+        bpy.context.view_layer.update()
+    return f"{text}; the page in {os.path.basename(browser)} the same at 50 %"
 
 
 @line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.420",

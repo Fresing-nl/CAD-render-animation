@@ -42,13 +42,26 @@ def json_text(data: dict) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
+def cogs_of(c, root) -> dict:
+    """A crane's centres of gravity: the fixed numbers of a built-in class (``cogs.FIXED``, task 0807a) – also for a made
+    crane whose numbers are the class's own –, else measured from its shapes."""
+    from dataclasses import replace
+
+    from . import cogs, common
+    if isinstance(c, str):
+        return cogs.of(c)
+    for k, own in C.CLASSES.items():
+        if type(own) is type(c) and replace(c, name=own.name) == own:
+            return cogs.of(k)
+    return common.group_cogs(root, E.groups(c))
+
+
 def write_class(name: str, out: str, step: bool = True) -> dict:
     """One class's folder. Returns a summary (parts, seconds, sizes)."""
     from . import common
     t0 = time.time()
     root, _L = model(name)
-    cogs = common.group_cogs(root, E.groups(name))
-    data = E.data(name, cogs)
+    data = E.data(name, cogs_of(name, root))
     folder = os.path.join(out, name)
     os.makedirs(folder, exist_ok=True)
     js = os.path.join(folder, f"{name}.json")
@@ -116,8 +129,7 @@ def make_crane(spec: dict, out: str, progress: str | None = None, picture: bool 
     _progress(progress, "shapes", 0.05)
     root, _L = builder(kind)(c)
     _progress(progress, "masses", 0.45)
-    cogs = common.group_cogs(root, E.groups(c))
-    data = made_data(c, cogs, spec, stem)
+    data = made_data(c, cogs_of(c, root), spec, stem)
     os.makedirs(out, exist_ok=True)
     _progress(progress, "step", 0.55)
     common.write_step(root, os.path.join(out, f"{stem}.step"))

@@ -15,8 +15,9 @@ tested with, copied from the pin ``installer/assets_pin.json`` by ``tools/build_
      "sha256": "…", "bytes": 251234567, "app_min": "0.2.300", "licence_id": "fresing-assets-1.0",
      "changes": "New paints and coatings"}
 
-An IT department's approved-version folder holds ``assets.json`` + the zip beside ``index.json``: the zip is then taken
-from that folder (``zip_address``), never from GitHub.
+The pack has a release of its own, so on GitHub ``url`` names it there. An IT department's approved-version folder, or a
+server of one's own, holds ``assets.json`` + the zip beside ``index.json`` (``tools/release_folder.py`` puts them there):
+the zip is then taken from that place (``zip_address``), never from GitHub.
 
 **The in-app update** (owner's pick 4): ``offer`` says whether a newer pack can be downloaded; the app downloads the zip
 into its own folder (``<config>/fresing_assets_update``), ``stage`` unpacks and checks it into ``Fresing Assets.new``
@@ -122,12 +123,13 @@ def parse_listing(raw: bytes) -> tuple[dict | None, str]:
 
 
 def zip_address(index_url: str, listing: dict) -> str:
-    """Where to download the zip: beside the listing when the update address is a folder or share (an IT department's
-    approved version holds the zip there), else the listing's own address (the pack's GitHub release)."""
+    """Where to download the zip: beside the listing when the update address is a folder, a share or a server of one's
+    own (task 0790), else the listing's own address (the pack's GitHub release)."""
     from . import updates
-    if updates.local_path(index_url):
-        return updates.sibling_url(index_url, listing["file"])
-    return listing["url"] or updates.sibling_url(index_url, listing["file"])
+    beside = updates.sibling_url(index_url, listing["file"])
+    if updates.local_path(index_url) or (updates.on_github(listing["url"]) and not updates.on_github(index_url)):
+        return beside
+    return listing["url"] or beside
 
 
 def write_zip(root: str, zip_path: str) -> str:

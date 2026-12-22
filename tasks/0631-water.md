@@ -350,3 +350,62 @@ stop with "WAITING FOR YOU: pictures" showing 2–3 looks before the build part.
 height); the water falls over the edge and foams at the foot; a weir holds the level above it. **Done when:** a test
 site with a 2 m waterfall and a weir renders in both engines; save / open / undo keep it; pictures for the owner's OK
 before the claim; report.
+
+## Report (0631d)
+
+Done 22 Dec 2026, released in **0.2.619**. Model Sonnet, effort medium (right size).
+
+**Changed**
+- Function list: pond, river, lake, wet edge; guide section `docs/guide/100-scene/100-water-pond.md` with two pictures;
+  search words and four test questions; the usage tracker counts the three draw buttons.
+- Test tour: new set "Water on the ground", stops `water_bodies` and `water_edge` (the river's hill warning is on
+  purpose). PC check: line `scene.water` (lake, pond, river, wet edge, save and reopen, render).
+- `tests/data/compat/fields.json`: the water stamps live inside `fr_terrain_store` (note added there).
+- `tests/test_guide_search.py`: the limit of search-word rows raised 110 -> 111 (one water row).
+
+**For the lead – Sea lane:** `water.shore()` is ready for 0597 E1–E3; see `tasks/0631/WATER-API.md` §6, for that
+lane's next task file.
+
+**Checks:** real app `maker_water` 14/14, PC check line and tour tests on the web machine; full run on GitHub, then the
+merge's own full run (conflicts in two test dumps and the times file were settled by hand) and `main`'s docs run with
+the release, the Windows self-update check and the offer to the apps, all green.
+
+**Runs:** two `[full run]`s before the claim (the first red for the new guide file's missing `###` heading), one after
+the merge. Re-run jobs: `real app r45` (paths + switch) passed only on the 5th attempt – `ui_test_switch` run after
+`paths` fails 21/23 on plain `main` too on the web machine; `test suite 28` once (tour build time box missed by 1.4 s
+on a slow runner).
+
+**Open**
+- `ui_test_switch` after `paths` fails on `main`: a task for the lead.
+- Tour build time box: little room left (piece 2: 107.7 s of 106.3 s on a slow runner).
+- Up close the water's ripples look like regular white dashes (0631b's material) – for 0633.
+
+## 0631e – Round 2 (lead, 21 Dec 2026): it must look like real falling water
+
+**The owner on round 1's pictures (21 Dec):** he does not like them – "not realistic, and no particles etc." None of A / B / C is picked;
+**do not build any of them.** The formulas, the falls list and the test site of `tasks/0631e/FINDINGS.md` stay (branch
+`claude/water-animation-0631e-v5x12k`).
+
+**What is wrong in the pictures (lead):** one smooth curved sheet with straight sides, like a plastic slide; even streaks from side to side; a
+flat foam disc at the foot; the spray is one blurred ball; no drop anywhere; the lip is a ruler line; the rock is dry and there is not one stone in
+the water; a dark open slot between the sheet and the left bank.
+
+**Findings again, pictures before any app code. Try both routes on the same site, same camera and light:**
+
+- **R1 – made of points, worked out from the time (no simulation, no bake).** Geometry Nodes points on the thrown path: the sheet breaks into
+  strands and clumps that thin and tear on the way down; drops in several sizes round the strands; drops thrown up and out where the water
+  hits; fine mist drifting from the foot in many small soft puffs, never one ball; foam that boils at the foot, breaks into rafts and drifts off down the river.
+- **R2 – simulated once, played in a loop.** Blender's own liquid simulation with its spray, foam and bubble particles, made once by us, looped
+  and kept as a small file. Measure: file size, how far one simulation can be stretched to another height and width before it looks wrong, the loop's seam. A new file is Fresing's
+  own; how it ships (with the app or in the assets pack) is a question for the lead in the findings.
+- **Both:** an uneven lip (the flow splits round 2 – 4 stones, thick and thin places), stones at the foot that the water hits, dark wet rock beside and behind the
+  water, no gap at the banks. Real photos and clips are for looking at only: nothing of them goes in the repository.
+- **The weir** gets the same treatment: broken white water on the slope, a rolling foam band with drops at the toe.
+
+**Render time:** the 1.3 x limit of the first brief does not hold for this round – look first. Measure each route in Cycles against the picture without falls; if
+the good look costs more than about 2 x, show also a lighter level (Simple / Detailed). EEVEE needs a look that is not black at the lip; its speed counts on the owner's PC only.
+
+**Stop with "WAITING FOR YOU: pictures":** for R1 and R2 each: the whole fall, a close-up of the foot, the weir, 1600 px wide, Cycles; one EEVEE picture;
+and a **3-second clip** of the fall per route (small is fine) – water is judged in motion. Look at your own pictures first and say honestly in
+one line per route what still looks fake. Pushed to the branch under `tasks/0631e/round2/`, with `FINDINGS-2.md` (what, cost, limits, your pick).
+Then the owner picks; the build part of the brief above follows after that.

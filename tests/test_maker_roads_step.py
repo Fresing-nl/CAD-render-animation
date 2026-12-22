@@ -1,0 +1,470 @@
+"""Task 0629c: the Outdoor tab's Roads step (blender/ops_maker_roads.py, maker_roads_view.py, ui_maker_roads.py) – the
+plain functions the tool, the view, the page and tests share (draw, extend, a point moved / put in / deleted, an end
+that joins and lets go, a height pinned, the picked road's fields), refusals that leave everything as it was, the page in
+Simple and More, the draw tool and a held point driven with made-up events (ONE undo step per edit), the roads fitted
+again inside a brush stroke, the Map's shapes. The real app's clicks: ``tools/ui_test_maker_roads.py``.
+
+    ~/venv/bin/python -m pytest -q tests/test_maker_roads_step.py
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+
+import fresing_render  # noqa: E402
+from fresing_render.core import roads as R  # noqa: E402
+from fresing_render.core import terrain as T  # noqa: E402
+from test_maker_water_step import _Ev, _Layout  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def registered():
+    mine = not hasattr(bpy.types.Scene, "fresing")
+    if mine:
+        fresing_render.register()
+    MT().register()
+    MR().register()
+    yield
+    MR().unregister()
+    MT().unregister()
+    if mine:
+        bpy.ops.wm.read_homefile(use_empty=True)
+        fresing_render.unregister()
+
+
+def MT():
+    from fresing_render.blender import maker_terrain
+    return maker_terrain
+
+
+def MR():
+    from fresing_render.blender import maker_roads
+    return maker_roads
+
+
+def OR():
+    from fresing_render.blender import ops_maker_roads
+    return ops_maker_roads
+
+
+def RV():
+    from fresing_render.blender import maker_roads_view
+    return maker_roads_view
+
+
+@pytest.fixture
+def ground():
+    """The test terrain with nothing on it: (scene, terrain, a function that puts points round the machine)."""
+    from fresing_render.blender import panel_cache, workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    workspaces.use_all(sc)
+    MT().forget()
+    MR().forget()
+    panel_cache.drop()
+    OR().say("")
+    t = MT().set_up_test(sc)
+    sc.fresing.maker.tab = "OUTDOOR"
+    return sc, t, lambda *pts: MR()._rel(t, pts)
+
+
+def _street(sc, rel):
+    return OR().draw(sc, "street", rel((-54, -22), (0, -25), (54, -22)))
+
+
+def _state(sc):
+    t = MT().current(sc)
+    return OR().snapshot(sc), t.h.copy()
+
+
+def _same(a, b):
+    return a[0] == b[0] and np.array_equal(a[1], b[1])
+
+
+@pytest.fixture
+def pushes(monkeypatch):
+    from fresing_render.blender import ops_panels
+    out = []
+    monkeypatch.setattr(ops_panels, "undo_step", out.append)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------- the changes
+
+def test_a_road_drawn_joined_dragged_off_and_removed(ground):
+    sc, t, rel = ground
+    main = _street(sc, rel)
+    assert OR().picked(sc).id == main and len(MR().ribbons(sc)) == 1
+    side = OR().draw(sc, "lane", rel((10, -54), (8, -40), (5, -26)), end=main)
+    r = OR().road(sc, side)
+    assert r.joins == ("", main) and f"joins {main}" in OR().label(r)
+    # slid along the main road it stays joined; pulled well off it lets go
+    OR().shift(sc, side, 2, rel((12, -25))[0])
+    assert OR().road(sc, side).joins == ("", main)
+    assert abs(OR().road(sc, side).points[-1][0] - rel((12, -25))[0][0]) < 0.5
+    off = rel((12, -36))[0]
+    OR().shift(sc, side, 2, off)
+    r = OR().road(sc, side)
+    assert r.joins == ("", "") and r.points[-1] == pytest.approx(off) and not r.pins
+    # dropped on it again: joined again
+    OR().shift(sc, side, 2, rel((5, -25))[0])
+    assert OR().road(sc, side).joins == ("", main)
+    OR().remove(sc, main)
+    assert OR().road(sc, side).joins == ("", "") and len(MR().ribbons(sc)) == 1
+
+
+def test_a_drags_way_does_not_matter_only_where_it_ends(ground):
+    """Over another road and back again: the same road and ground as never having gone there."""
+    sc, t, rel = ground
+    main = _street(sc, rel)
+    side = OR().draw(sc, "lane", rel((10, -54), (8, -44), (5, -36)))
+    snap, was = OR().snapshot(sc), _state(sc)
+    OR().shift(sc, side, 2, rel((5, -25))[0], snap=snap)
+    assert OR().road(sc, side).joins[1] == main
+    OR().shift(sc, side, 2, snap[side]["points"][2], snap=snap)
+    assert _same(_state(sc), was)
+    # the main road dragged takes the side road along; put back, all is as it was
+    OR().shift(sc, side, 2, rel((5, -25))[0])
+    snap, was = OR().snapshot(sc), _state(sc)
+    OR().shift(sc, main, 1, rel((0, -31))[0], snap=snap)
+    assert OR().road(sc, side).points[-1] != snap[side]["points"][-1]
+    OR().put_back(sc, snap)
+    assert _same(_state(sc), was)
+
+
+def test_a_refused_drag_says_why_and_changes_nothing(ground):
+    sc, t, rel = ground
+    main = _street(sc, rel)
+    side = OR().draw(sc, "lane", rel((-30, -54), (-20, -50), (5, -42)))
+    was = _state(sc)
+    with pytest.raises(T.TerrainError, match="crosses"):
+        OR().shift(sc, side, 1, rel((-20, 5))[0])
+    assert _same(_state(sc), was)
+    assert OR().road(sc, main) is not None
+
+
+def test_a_point_put_in_and_deleted_and_pinned(ground):
+    sc, t, rel = ground
+    rid = OR().draw(sc, "yard", rel((-50, 40), (50, 44)))
+    OR().shift(sc, rid, 1, rel((0, 46))[0], new=True)
+    r = OR().road(sc, rid)
+    assert len(r.points) == 3 and r.points[1] == pytest.approx(rel((0, 46))[0]) and r.follow
+    z = OR().height_at(r, 1)
+    assert OR().toggle_pin(sc, rid, 1) is True
+    r = OR().road(sc, rid)
+    assert dict(r.pins)[1] == pytest.approx(z, abs=2e-3) and not r.follow
+    assert OR().height_at(r, 1) == pytest.approx(z, abs=0.01)
+    # a point put in before a pinned one: the pin stays with its point
+    OR().shift(sc, rid, 1, rel((-25, 42))[0], new=True)
+    assert dict(OR().road(sc, rid).pins) == {2: pytest.approx(z, abs=2e-3)}
+    assert OR().toggle_pin(sc, rid, 2) is False and not OR().road(sc, rid).pins
+    OR().delete_point(sc, rid, 1)
+    assert len(OR().road(sc, rid).points) == 3
+
+
+# --------------------------------------------------------------------------------------------------------- the fields
+
+def test_the_fields_read_and_change_the_picked_road(ground):
+    sc, t, rel = ground
+    mk = sc.fresing.maker
+    assert mk.road_width == 6.0                                     # nothing picked: the default, and no fault
+    mk.road_width = 9.0
+    rid = OR().draw(sc, "yard", rel((-50, 40), (0, 46), (50, 44)))
+    assert [i.identifier for i in mk.bl_rna.properties["road_kind"].enum_items] == list(R.KIND_ORDER)
+    assert [i.identifier for i in mk.bl_rna.properties["road_markings"].enum_items] == list(R.MARKINGS)
+    assert mk.road_kind == "yard" and mk.road_width == 6.0 and mk.road_markings == "none" and not mk.road_kerb
+    mk.road_width = 8.0
+    mk.road_markings = "edges_centre"
+    mk.road_kerb = True
+    r = OR().road(sc, rid)
+    assert (r.width, r.markings, r.kerb_h, r.walk) == (8.0, "edges_centre", OR().KERB_H, OR().WALK)
+    mk.road_kind = "street"
+    r = OR().road(sc, rid)
+    assert (r.kind, r.width, r.markings) == ("street", 6.5, "centre")
+    mk.road_kerb = False
+    r = OR().road(sc, rid)
+    assert r.kerb_h == 0 and r.shoulder >= OR().SHOULDER
+    mk.road_point = 99                                              # beyond the last: the last
+    assert OR().point_of(sc, r) == 2
+    mk.road_point = 2
+    z = mk.road_height
+    mk.road_height = z + 0.6
+    r = OR().road(sc, rid)
+    assert dict(r.pins)[1] == pytest.approx(z + 0.6, abs=2e-3) and not mk.road_follow
+    assert mk.road_height == pytest.approx(z + 0.6, abs=0.02)
+    mk.road_kind = "farm"                                           # painted: its ribbon goes
+    assert not MR().ribbons(sc)
+    assert OR().said(sc) == ("", False)
+
+
+def test_a_refused_field_is_said_on_the_message_row(ground):
+    sc, t, rel = ground
+    main = _street(sc, rel)
+    side = OR().draw(sc, "lane", rel((10, -54), (5, -26)), end=main)
+    was = _state(sc)
+    sc.fresing.maker.road_point = 2
+    sc.fresing.maker.road_height = 9.0                              # a joined end has the main road's height
+    text, bad = OR().said(sc)
+    assert bad and main in text and _same(_state(sc), was)
+    assert OR().picked(sc).id == side
+
+
+# ----------------------------------------------------------------------------------------------------------- the page
+
+def _draw(sc):
+    from fresing_render.blender import ui_maker_outdoor
+    out, errors = [], []
+    ui_maker_outdoor.draw(_Layout(out, errors),
+                          SimpleNamespace(scene=sc, region=None, preferences=bpy.context.preferences))
+    assert not errors, errors
+    return out
+
+
+@pytest.mark.parametrize("mode", ["SIMPLE", "MORE"])
+def test_the_page_draws_the_roads_step(ground, mode):
+    sc, t, rel = ground
+    sc.fresing.maker.mode = mode
+    out = _draw(sc)
+    assert "Add road" in out and "Roads – a later update" not in " ".join(out) and "prop:road_kind" not in out
+    main = _street(sc, rel)
+    side = OR().draw(sc, "lane", rel((10, -54), (5, -26)), end=main)
+    out = _draw(sc)
+    for want in ("op:road_pick", "op:road_remove", "op:road_pin", "op:road_point_remove", "prop:road_kind",
+                 "prop:road_width", "prop:road_kerb", "prop:road_markings", "prop:road_follow", "prop:road_point",
+                 "prop:road_height"):
+        assert any(o.startswith(want) for o in out), want             # (a length may be drawn by its unit's twin)
+    more = [any(o.startswith(w) for o in out) for w in ("prop:road_kerb_h", "prop:road_walk")]
+    assert more == [mode == "MORE"] * 2
+    assert any(o.startswith(side) and main in o for o in out)
+    from fresing_render.blender import ui_maker_roads
+    long = "A bend 13 m along is tighter than a street with kerbs and pavements should be (6.0 m; 15 m or more) and more"
+    a, b = ui_maker_roads.two_rows(long)
+    assert max(len(a), len(b)) <= 44 and long.startswith(a) and b.endswith("…")
+    # the message rows are always there: a state that comes and goes never moves the page
+    n = len(out)
+    OR().say("Something was said", bad=True)
+    assert len(_draw(sc)) == n
+
+
+def test_the_buttons_run(ground):
+    sc, t, rel = ground
+    a = OR().draw(sc, "yard", rel((-50, 40), (0, 46), (50, 44)))
+    b = _street(sc, rel)
+    assert bpy.ops.fresing.road_pick(rid=a) == {"FINISHED"} and OR().picked(sc).id == a
+    sc.fresing.maker.road_point = 2
+    assert bpy.ops.fresing.road_pin() == {"FINISHED"} and 1 in dict(OR().road(sc, a).pins)
+    assert "Follow the ground is off" in OR().said(sc)[0]
+    assert bpy.ops.fresing.road_point_remove() == {"FINISHED"} and len(OR().road(sc, a).points) == 2
+    with pytest.raises(RuntimeError, match="two points at least"):
+        bpy.ops.fresing.road_point_remove()
+    assert bpy.ops.fresing.road_remove() == {"FINISHED"} and OR().road(sc, a) is None and OR().road(sc, b) is not None
+    assert not bpy.ops.fresing.road_remove.poll()
+
+
+# ------------------------------------------------------------------------------------------------------ the draw tool
+
+def _tool(kind, at):
+    """The draw tool with the ground under the mouse ``at[0]`` (set by the test); the rest is the real modal."""
+    op = SimpleNamespace()
+    cls = OR().FRESING_OT_road_draw
+    for name in ("modal", "other_kind", "_bad", "_here", "click", "done", "back", "drop", "_show_light", "_stop"):
+        setattr(op, name, getattr(cls, name).__get__(op))
+    op._kind, op._pts, op._from, op._rid, op._made, op._end_asked = kind, [], "", "", 0, False
+    op.gone = lambda: False
+    op.ground = lambda ev: at[0]
+    op.finish = lambda how="CANCELLED": {how}
+    return op
+
+
+def _click(op, ctx, at, p):
+    at[0] = (*p, 0.0)
+    op.modal(ctx, _Ev("MOUSEMOVE"))
+    return op.modal(ctx, _Ev("LEFTMOUSE"))
+
+
+def test_the_draw_tool_makes_the_road_as_you_click_with_one_step(ground, pushes):
+    sc, t, rel = ground
+    at, ctx = [None], SimpleNamespace(scene=sc)
+    op = _tool("street", at)
+    p = rel((-54, -22), (0, -25), (30, -40), (54, -22))
+    _click(op, ctx, at, p[0])
+    assert not MR().roads(sc) and OR().LIGHT["dots"]
+    _click(op, ctx, at, p[1])
+    assert len(MR().roads(sc)) == 1 and len(MR().ribbons(sc)) == 1       # it stands from the second click on
+    _click(op, ctx, at, p[2])
+    assert len(MR().roads(sc)[0].points) == 3
+    assert op.modal(ctx, _Ev("Z", ctrl=True)) == {"RUNNING_MODAL"}        # swallowed while it is half drawn
+    op.modal(ctx, _Ev("BACK_SPACE"))
+    assert len(MR().roads(sc)[0].points) == 2 and not pushes
+    op.other_kind(sc, "road")                                             # another kind picked meanwhile
+    assert MR().roads(sc)[0].kind == "road"
+    _click(op, ctx, at, p[3])
+    op.modal(ctx, _Ev("RET"))
+    assert pushes == ["Draw a road"] and OR().picked(sc) is MR().roads(sc)[0]
+    assert OR().said(sc)[0].startswith("Made: ")
+    assert op.modal(ctx, _Ev("Z", ctrl=True)) == {"PASS_THROUGH"}
+    # a second road that ends on the first one: joined there, finished by that click
+    q = rel((10, -54), (6, -26))
+    _click(op, ctx, at, q[0])
+    _click(op, ctx, at, q[1])
+    main, side = MR().roads(sc)
+    assert side.joins == ("", main.id) and pushes == ["Draw a road"] * 2 and not op._pts
+    assert op.modal(ctx, _Ev("ESC")) == {"FINISHED"}
+
+
+def test_the_draw_tool_refuses_a_crossing_and_drops_with_esc(ground, pushes):
+    sc, t, rel = ground
+    _street(sc, rel)
+    was = _state(sc)
+    at, ctx = [None], SimpleNamespace(scene=sc)
+    op = _tool("lane", at)
+    p = rel((10, -54), (10, -45), (10, -5))
+    _click(op, ctx, at, p[0])
+    op.modal(ctx, _Ev("RET"))                                             # one point: not yet
+    assert len(op._pts) == 1
+    _click(op, ctx, at, p[1])
+    _click(op, ctx, at, p[2])
+    assert len(op._pts) == 2 and "crosses" in OR().said(sc)[0] and OR().said(sc)[1]
+    assert op.modal(ctx, _Ev("ESC")) == {"RUNNING_MODAL"}
+    assert _same(_state(sc), was) and len(MR().ribbons(sc)) == 1 and pushes == ["Road dropped"]
+    assert op.modal(ctx, _Ev("ESC")) == {"CANCELLED"}
+
+
+def test_a_road_that_starts_on_another_joins_it_and_another_tool_keeps_it(ground, pushes):
+    sc, t, rel = ground
+    main = _street(sc, rel)
+    at, ctx = [None], SimpleNamespace(scene=sc)
+    op = _tool("lane", at)
+    for p in rel((6, -26), (10, -45)):
+        _click(op, ctx, at, p)
+    op._end_asked = True                                                  # another tool was started
+    assert op.modal(ctx, _Ev("MOUSEMOVE")) == {"FINISHED"}
+    assert MR().roads(sc)[1].joins == (main, "") and pushes == ["Draw a road"]
+
+
+def test_a_tool_that_was_replaced_leaves_the_new_ones_lines(monkeypatch):
+    """The old tool's end came after the new one's start and wiped its lines (seen from 0631c on)."""
+    from fresing_render.blender import ops_maker_water as OW
+    new = SimpleNamespace(bl_idname="new")
+    monkeypatch.setitem(OW._TOOL, "op", new)
+    monkeypatch.setitem(OW._TOOL, "line", [1, 2])
+    old = SimpleNamespace()
+    assert OW._WaterTool.finish(old, "FINISHED") == {"FINISHED"}
+    assert OW._TOOL["op"] is new and OW._TOOL["line"] == [1, 2]
+
+
+# ------------------------------------------------------------------------------------------------ a point held in the view
+
+def test_a_held_point_follows_and_is_one_step(ground, pushes):
+    sc, t, rel = ground
+    main = _street(sc, rel)
+    r = OR().road(sc, main)
+    h = RV().Hold(sc, main, 1, r.points[1], r.points[1])
+    was = _state(sc)
+    h.to(rel((0, -29))[0])
+    assert OR().LIGHT["road"] is not None and h.due(h.at)
+    h.follow()
+    assert OR().road(sc, main).points[1] == pytest.approx(rel((0, -29))[0]) and not pushes
+    h.cost = 1.0                                                          # a slow ground: only when the mouse rests
+    h.to(rel((0, -30))[0])
+    assert not h.due(h.at + 0.05) and h.due(h.at + RV().REST + 0.01)
+    assert h.drop() and pushes == ["Move a road point"]
+    assert OR().road(sc, main).points[1] == pytest.approx(rel((0, -30))[0])
+    # Esc: as it was
+    h = RV().Hold(sc, main, 1, OR().road(sc, main).points[1], rel((0, -30))[0])
+    before = _state(sc)
+    h.to(rel((0, -40))[0])
+    h.follow()
+    h.back()
+    assert _same(_state(sc), before) and pushes[1:] == ["Road put back"] and not _same(before, was)
+    OR().no_light()
+
+
+def test_a_refused_release_puts_the_road_back_in_words(ground, pushes):
+    sc, t, rel = ground
+    _street(sc, rel)
+    side = OR().draw(sc, "lane", rel((-30, -54), (-20, -50), (5, -42)))
+    was = _state(sc)
+    h = RV().Hold(sc, side, 1, OR().road(sc, side).points[1], OR().road(sc, side).points[1])
+    h.to(rel((-20, 5))[0])
+    assert not h.drop() and _same(_state(sc), was)
+    assert OR().said(sc)[1] and "crosses" in OR().said(sc)[0] and OR().LIGHT["bad"]
+    OR().no_light()
+
+
+def test_x_and_right_click_only_on_a_point(ground, pushes):
+    sc, t, rel = ground
+    rid = OR().draw(sc, "yard", rel((-50, 40), (0, 46), (50, 44)))
+    RV().STATE["hover"] = None
+    assert RV().on_point(sc, "DELETE") is False and not pushes             # not on a point: the key is Blender's / the app's
+    RV().STATE["hover"] = ("point", 1)
+    assert RV().on_point(sc, "PIN") and 1 in dict(OR().road(sc, rid).pins)
+    RV().STATE["hover"] = ("point", 1)
+    assert RV().on_point(sc, "DELETE") and len(OR().road(sc, rid).points) == 2
+    assert pushes == ["Pin a road's height", "Delete a road point"]
+    RV().STATE["hover"] = None
+
+
+# ------------------------------------------------------------------------------------------- the ground, the Map, undo
+
+def test_a_stroke_beside_a_road_fits_it_again_inside_its_step(ground, pushes):
+    sc, t, rel = ground
+    from fresing_render.blender import ops_maker_terrain as OT
+    assert OT.STROKE_END[0] is MR().stroke_end                             # before the water and the open ground
+    rid = OR().draw(sc, "yard", rel((-50, 45), (50, 45)))
+    lv = OR().road(sc, rid).levels
+    x, y = rel((0, 45))[0]
+    for _ in range(4):
+        t.dab("raise", x, y, 14.0, 0.8)
+    MT().update(sc)
+    op = SimpleNamespace(_painter=SimpleNamespace(dabs=4))
+    seen = []
+    from fresing_render.blender import ops_panels
+    ops_panels.undo_step = lambda m: seen.append(OR().road(sc, rid).levels)   # (pushes' monkeypatch puts it back)
+    OT.FRESING_OT_terrain_brush._end_stroke(op, SimpleNamespace(scene=sc))
+    assert len(seen) == 1 and seen[0] != lv and sum(seen[0]) > sum(lv) + 1.0
+    # Follow the ground off: the road keeps its heights
+    OR().set_follow(sc, rid, False)
+    lv = OR().road(sc, rid).levels
+    for _ in range(4):
+        t.dab("raise", x, y, 14.0, 0.8)
+    MT().update(sc)
+    MR().stroke_end(sc)
+    assert OR().road(sc, rid).levels == lv
+
+
+def test_hills_take_the_roads_along(ground):
+    sc, t, rel = ground
+    rid = OR().draw(sc, "yard", rel((-50, 45), (50, 45)))
+    lv = OR().road(sc, rid).levels
+    assert bpy.ops.fresing.terrain_hills("EXEC_DEFAULT", height=8.0, spacing=50.0, seed=5) == {"FINISHED"}
+    assert OR().road(sc, rid).levels != lv
+
+
+def test_the_map_has_every_road_in_its_kinds_colour(ground):
+    sc, t, rel = ground
+    assert OR().map_shapes(sc) == []
+    assert set(OR().MAP_COLOURS) == set(R.KIND_ORDER) and len(set(OR().MAP_COLOURS.values())) == len(R.KIND_ORDER)
+    main = _street(sc, rel)
+    OR().draw(sc, "farm", rel((-50, 45), (50, 45)))
+    a, b = OR().map_shapes(sc)
+    assert a[0] == OR().MAP_COLOURS["street"] and b[0] == OR().MAP_COLOURS["farm"]
+    r = OR().road(sc, main)
+    d = np.hypot(*(a[1] - a[2]).T)
+    assert np.allclose(d, 2 * r.edge, atol=1e-6) and len(a[1]) > 50
+    assert OR().map_shapes(sc) is OR().map_shapes(sc)                      # kept until the ground changes
+
+
+def test_problems_are_said_and_kept(ground):
+    sc, t, rel = ground
+    rid = OR().draw(sc, "road", rel((-50, 40), (-20, 44), (-14, 20)))
+    words = OR().problems(sc, OR().road(sc, rid))
+    assert words and "tighter" in words[0] and OR().problems(sc, OR().road(sc, rid)) is words
+    from fresing_render.blender import ui_maker_roads
+    OR().say("")
+    assert ui_maker_roads.message(sc, OR().road(sc, rid)) == (words[0], True)

@@ -29,6 +29,7 @@ import bpy
 from bpy.props import EnumProperty, FloatVectorProperty, StringProperty
 from mathutils import Vector
 
+from .areas import set_regions
 from . import build, logic
 
 MENU = "VIEW3D_MT_object_context_menu"
@@ -49,11 +50,13 @@ ON_PART = ("Find in", "Zoom to it",
            "Add joint here…", "Weld to another part…",           # task 0319
            "Unlock so it can move",                              # "Lock in place" once unlocked (task 0307)
            "Move / turn…",                                        # task 0292
+           "Drag over the ground",                                # task 0797 ("Drag 'NAME' over the ground": its machine)
            "Copy", "Paste here",                                  # task 0293 (Paste here once something was copied)
+           "Use this set-up on…",                                 # task 0769 (on a sub-assembly or part, not a model)
            "Remove…")                                             # task 0292
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
 CLIENT_DROPS = ("Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
-                "Remove…", "Copy", "Paste here", "Paste")
+                "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…")
 
 
 def _quiet() -> bool:
@@ -230,6 +233,7 @@ def _draw(self, context):
     layout.operator_context = "INVOKE_DEFAULT"     # task 0292: Place in a window of its own, Remove… (lists what goes)
     if _shows(sc, "structure.place"):
         layout.operator("fresing.place_window", text="Move / turn…", icon="OBJECT_ORIGIN")
+        layout.operator("fresing.ground_drag", text=drag_text(context), icon="VIEW_PAN")     # task 0797
     layout.operator_context = "EXEC_DEFAULT"     # task 0293: Copy, Paste here (where the right-click was)
     from . import ops_copy
     if _shows(sc, "structure.copy"):
@@ -238,6 +242,8 @@ def _draw(self, context):
             op = layout.operator("fresing.paste", text="Paste here", icon="PASTEDOWN")
             op.here, op.point = True, HIT["point"]
     layout.operator_context = "INVOKE_DEFAULT"
+    if _shows(sc, "structure.use_setup_on") and build.logical_parent(ob) is not None:     # task 0769
+        layout.operator("fresing.use_setup_on", text="Use this set-up on…", icon="LINKED").source = ob.name
     if _shows(sc, "structure.split_bodies"):     # task 0760: a part of several bodies, and the way back
         from . import bodies
         part = ref(1, HIT["part"]) if HIT["part"] else ob
@@ -250,6 +256,16 @@ def _draw(self, context):
         layout.separator()
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
     return None
+
+
+def drag_text(context) -> str:
+    """"Drag over the ground" – with the machine's name when the part right-clicked is locked and its whole machine goes."""
+    from . import ground_drag
+    objs, offered, _why = ground_drag.what_moves(context)
+    if not (offered and objs):
+        return "Drag over the ground"
+    name = ground_drag.name_of(objs[0])
+    return f"Drag '{name if len(name) <= 28 else name[:27] + '…'}' over the ground"
 
 
 TITLE = "Fresing"             # task 0388 (0380 row 30): the menu's title – Blender's own says "Object"
@@ -291,17 +307,19 @@ def apply(quiet_on: bool) -> None:
 
 def unhide_client(scene=None) -> int:
     """Show again what the Client view's menu hid in the view (the Client view is left). Returns how many."""
-    n = 0
-    for o in (scene.objects if scene is not None else bpy.data.objects):
-        if CV_HIDE in o:
-            del o[CV_HIDE]
-            try:
-                if o.hide_get():
-                    o.hide_set(False)
-            except RuntimeError:
-                pass
-            n += 1
-    return n
+    obs = [o for o in (scene.objects if scene is not None else bpy.data.objects) if CV_HIDE in o]
+    for o in obs:
+        del o[CV_HIDE]
+    logic.set_eyes(obs, False)
+    return len(obs)
+
+
+def _hide_client(objs) -> None:
+    """Hide in the view only, marked so that Show all and leaving the Client view show them again."""
+    hide = [o for o in objs if not o.hide_get()]
+    logic.set_eyes(hide, True)
+    for o in hide:
+        o[CV_HIDE] = True
 
 
 def stray_hidden(scene) -> list:
@@ -324,13 +342,7 @@ def stray_hidden(scene) -> list:
 def show_all_client(scene) -> int:
     """The Client view's Show all: what its menu and its H keys hid, and what Blender's own hide left hidden."""
     n = unhide_client(scene)
-    for o in stray_hidden(scene):
-        try:
-            o.hide_set(False)
-            n += 1
-        except RuntimeError:
-            pass
-    return n
+    return n + logic.set_eyes(stray_hidden(scene), False)
 
 
 # ---------------------------------------------------------------------------
@@ -405,6 +417,9 @@ class FRESING_OT_view_menu(bpy.types.Operator):
             return False
         scene = context.scene
         if scene is None or getattr(scene, "fresing", None) is None:
+            return False
+        from .maker_roads_view import point_under
+        if point_under(context):                # task 0629c: a right click on a road's point pins its height
             return False
         try:                                    # a Blender user who chose right-click select keeps Blender's
             kc = context.window_manager.keyconfigs.active
@@ -485,7 +500,7 @@ class FRESING_OT_ctx_tree(_OnPart, bpy.types.Operator):
         if area is not None:
             sp = area.spaces.active
             if not sp.show_region_ui:
-                sp.show_region_ui = True
+                set_regions(area, show_region_ui=True)
             for r in area.regions:
                 if r.type == "UI":
                     try:
@@ -508,6 +523,7 @@ class FRESING_OT_ctx_hide(_OnPart, bpy.types.Operator):
     animation off: Build again. In the Client view it only hides it in the view"""
 
     bl_idname = "fresing.ctx_hide"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Hide"
     bl_options = {"REGISTER", "UNDO"}
@@ -518,10 +534,7 @@ class FRESING_OT_ctx_hide(_OnPart, bpy.types.Operator):
             return {"CANCELLED"}
         scene = context.scene
         if client(scene):
-            for o in _subtree(scene, ob):
-                if not o.hide_get():
-                    o.hide_set(True)
-                    o[CV_HIDE] = True
+            _hide_client(_subtree(scene, ob))
             return {"FINISHED"}
         _take_build_off(self, context)
         logic.set_hidden(ob, True, logic.Tree(scene))
@@ -534,6 +547,7 @@ class FRESING_OT_ctx_only(_OnPart, bpy.types.Operator):
     it takes the built animation off: Build again. In the Client view it only hides the rest in the view"""
 
     bl_idname = "fresing.ctx_only"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Show only this"
     bl_options = {"REGISTER", "UNDO"}
@@ -551,10 +565,7 @@ class FRESING_OT_ctx_only(_OnPart, bpy.types.Operator):
             while p is not None:
                 names.add(p.name)
                 p = build.logical_parent(p)
-            for o in _model_objects(scene):
-                if o.name not in names and not o.hide_get():
-                    o.hide_set(True)
-                    o[CV_HIDE] = True
+            _hide_client([o for o in _model_objects(scene) if o.name not in names])
             return {"FINISHED"}
         _take_build_off(self, context)
         tree_mod.show_only(scene, keep, ob.get(build.PROP_NAME, ob.name))
@@ -566,6 +577,7 @@ class FRESING_OT_ctx_show_all(bpy.types.Operator):
     the built animation off: Build again. In the Client view it shows what this menu hid"""
 
     bl_idname = "fresing.ctx_show_all"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Show all"
     bl_options = {"REGISTER", "UNDO"}
@@ -577,11 +589,8 @@ class FRESING_OT_ctx_show_all(bpy.types.Operator):
             show_all_client(scene)
             return {"FINISHED"}
         _take_build_off(self, context)
-        for ob in scene.objects:                 # as 2 Structure's Show all (ops_main.FRESING_OT_show_all)
-            if ob.get(build.PROP_KIND) in build.MODEL_KINDS and not ob.get(build.PROP_EXCLUDED):
-                logic.set_visible_flags(ob, False)
-                if ob.get("fr_hidden"):
-                    ob["fr_hidden"] = False
+        logic.show_every(scene)                  # as 2 Structure's Show all (ops_main.FRESING_OT_show_all)
+        for ob in scene.objects:
             if ISO_HIDDEN in ob:
                 del ob[ISO_HIDDEN]
         scene.fresing.isolated = ""

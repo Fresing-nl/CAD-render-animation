@@ -632,9 +632,63 @@ def on_load(scene) -> None:
     _IDENT["uid"] = ""                                            # task 0551a: a new unsaved project, a new key
     note_loaded()
     _IDENT["last"] = project_ident()
+    films = films_in_project(scene)                               # task 0769: a demo kit's films, once
+    if films and bpy.data.filepath:
+        n = hand_in(films, scene)
+        if n:
+            scene.fresing.last_message = qs.films_in_words(n)
     pull(scene, force=True)
     if current(scene)[1]:
         sync(scene)
+
+
+FILMS = "fr_queue_films"          # task 0769: on a demo kit's project – its films for the PC's queue (JSON rows)
+
+
+def films_of(scene, project: str, kit: str) -> list[dict]:
+    """A demo kit's build (a background Blender, its own list): the waiting jobs its stages added, as the PC queue keeps
+    them – rendering ``project`` (the file the build saves), ``handed`` = the kit."""
+    out = []
+    for job in scene.fresing.queue:
+        if job.status != "WAITING":
+            continue
+        job.project = project
+        d = _job_dict(scene, job)
+        d.update(name=qs.project_name(project, _model_stem(scene)), blend="", session="", handed=kit or "demo",
+                 status="WAITING", progress=0.0, message="Waiting", output="")
+        out.append(d)
+    return out
+
+
+def hand_in(rows, scene=None) -> int:
+    """A demo kit's films into this PC's queue, once (``qs.hand_in``). With ``scene`` (the kit's project just opened)
+    they render this file, into its own folders – wherever it was moved to. Returns how many came in."""
+    if not pc_mode() or not rows:
+        return 0
+    rows = [dict(r) for r in rows if isinstance(r, dict) and r.get("id")]
+    if scene is not None:
+        from . import locations
+        ident = project_ident()
+        for r in rows:
+            r.update(project=ident, name=qs.project_name(ident, _model_stem(scene)), out_dir=_out_dir(scene),
+                     finished_dir=render.finished_dir(scene), also_dir=locations.also_dir(scene))
+    try:
+        n = qs.edit(store_path(), lambda d: qs.hand_in(d, rows))
+    except qs.Busy:
+        return 0                                     # (the next open hands them in)
+    _PULLED["stamp"] = None
+    return int(n or 0)
+
+
+def films_in_project(scene) -> list[dict]:
+    raw = scene.get(FILMS) if scene is not None else None
+    if not raw:
+        return []
+    try:
+        rows = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    return rows if isinstance(rows, list) else []
 
 
 def snapshot(scene=None) -> str:
@@ -649,7 +703,8 @@ def snapshot(scene=None) -> str:
         _DIRTY.discard(ident)
         return ""
     from . import compat
-    if compat.blocked(scene) or busy_job(scene):
+    from . import review_try
+    if compat.blocked(scene) or busy_job(scene) or review_try.blocked(scene):   # 0777: no copy with a tried value
         return ""
     root = os.path.join(_out_dir(scene), "_queue", "copies")
     folder = new_queue_dir(root)
@@ -1289,6 +1344,8 @@ def start(context, only=None) -> str:
     from . import compat
     if compat.blocked(scene):                    # task 0352: its copy would be rendered by an older app
         raise RuntimeError(compat.blocked(scene))
+    from . import review_try
+    review_try.gate(scene, "The render queue")   # task 0777: its copy would hold the tried value
     if is_running(scene):
         raise RuntimeError("The queue is already running")
     busy = busy_job(scene)
@@ -1436,6 +1493,8 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
         from . import compat
         if compat.blocked(scene):                # task 0352: its copy would be rendered by an older app
             raise RuntimeError(compat.blocked(scene))
+        from . import review_try
+        review_try.gate(scene, "The render queue")   # task 0777: its copy would hold the tried value
         busy = busy_job(scene)
         if busy:                                 # its temporary state would be copied and rendered (0118 row 11)
             raise RuntimeError(busy_note(busy))
@@ -1960,7 +2019,14 @@ def busy_job(scene) -> str:
             return "Cable re-bake"
     except Exception:                                # noqa: BLE001
         pass
-    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check")):
+    try:
+        from . import ops_ground_drag
+        if ops_ground_drag.RUNNING["op"] is not None:                        # task 0797: a thing is held by the mouse
+            return "Drag over the ground"
+    except Exception:                                # noqa: BLE001
+        pass
+    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),
+                       ("review_marks", "Check of the motions")):
         try:
             module = importlib.import_module(f"{__package__}.{mod}")
             if module.runtime(scene).get("running"):
@@ -2657,6 +2723,8 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
                 raise Stopped()
             if piece:
                 fin.label_track = {f - p0 + 1: v for f, v in fin.label_track.items() if p0 <= f <= p1}
+        from . import video_lift                  # task 0613d: a multi-crane lift: each crane's share in every frame
+        fin.lift_track = video_lift.track(scene, anim, f_end, p0, p1, say=lambda text: progress(96, text))
         progress(96, "Making the video" + (" with cards, logo, captions or watermark" if fin.active else ""))
         from ..core import estimate
         mp4 = folder + estimate.piece_suffix(p0, p1, int(anim.fps), f_end) + ".mp4"
@@ -2670,6 +2738,10 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
         return mp4
     if job.get("watermark") or anim.fin_logo != "NONE" or anim.fin_title_on or anim.fin_end_on or anim.fin_captions:
         progress(96, "Logo, cards, captions and watermark only go into MP4 videos, not into PNG frames")
+    if getattr(anim, "fin_lift", False):          # task 0613d
+        from . import video_lift
+        if video_lift.has_lift(scene, anim):
+            progress(96, "Each crane's share only goes into MP4 videos, not into PNG frames")
     return folder
 
 
@@ -2736,6 +2808,8 @@ def _scene_settings(s):
             yield key, tuple((w, states._plain(getattr(s.vessel_work, w))) for w in states.VESSEL_WORK_KEYS)
         elif hasattr(s, key):
             yield key, states._plain(getattr(s, key))
+    if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
+        yield "env_look", s.env_look
     for g in s.groups:
         yield "group " + g.name, (g.material, states._plain(g.color))
 
@@ -2891,7 +2965,7 @@ def encode_mp4(frames_dir: str, out_path: str, width: int, height: int, fps: int
             pass
         from . import video
         label_dir = os.path.join(frames_dir, "_labels")
-        if finishing is not None and finishing.label_track:
+        if finishing is not None and (finishing.label_track or finishing.lift_track):
             finishing.label_dir = label_dir
         plan = video.build_sequence(enc, [os.path.join(frames_dir, f) for f in files], (width, height), fps,
                                     finishing, steps, white_under=white_under)

@@ -22,13 +22,25 @@
 
 **Stop a picture:** press **Esc** with the mouse over the picture, or click the **✕** beside
 "Rendering… n %" at the bottom of the window. The line then says "Stopped – nothing saved": a stopped picture is never
-saved as if it were done. The app takes clicks again at once. **Make > Picture** says before you start what you get
+saved as if it were done (**Save picture…** saves it as far as it came). The app takes clicks again at once. **Make > Picture** says before you start what you get
 and how long it should take ("Final, 1920 × 1080 – about 6 min (from your last picture)"; the time shows once this PC
 has rendered a picture), with **Draft first look** for a quick half-size picture first.
+
+<a id="save-picture"></a>
+**Was it saved?** The top row of the picture's window and the line under **Render image** say the same:
+
+- **Saving the picture…** – it is being written; a big picture takes a few seconds.
+- **Saved: …** – with **Open** and **Show in folder**. When its own folder did not take the picture (no rights, a drive
+  that is gone) it goes to `Pictures\Fresing Render`, and the line says so.
+- **Not saved: …** – with the reason, and **Save picture…**: pick a folder and a name. The picture gets the logo,
+  labels and background a normal save gives it. It is there until the next render or until you close the project.
+- After Blender's own render (Render > Blender) nothing is saved by itself; **Save picture…** is there too.
 
 **Files & graphics card** (the fold): **File** PNG (sharp; transparency possible) or JPEG (small
 files); **Folder** (empty: "Renders" next to the saved project, or Pictures\Fresing Render while the
 project is not saved yet); **Graphics card** (on: render on the graphics card; off: on the processor);
-**Show in folder**. A file is named after the project, the camera and the size, for example
+**Show in folder** opens the folder of your last picture or video with the file selected (nothing saved yet: the place
+where the first one will go). The line above it names the folders: finished files and working files go to
+[two folders](#renders-folder). A file is named after the project, the camera and the size, for example
 `crane_Low_hero_1920x1080.png`; an earlier render is never overwritten (a number is added).
 

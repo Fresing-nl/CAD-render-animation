@@ -99,11 +99,24 @@ def _a_removal(sc) -> str:
 
 
 def _workshop_crane(sc) -> str:
-    """An overhead crane made by the app over the mill (``fr_wcrane``: its choices on its root) – a small single girder
-    on the hall, so the project stays small (the tour's 10 t double girder on its own columns adds ~0.7 MB)."""
-    from fresing_render.blender import workshop_crane
-    root = workshop_crane.set_up_example(sc, **WORKSHOP_CRANE)[0]
-    return f"overhead crane {root.name}"
+    """The set's own overhead crane in the hall (task 0623d; ``fr_wcrane``: its choices on its root) made a small single
+    girder with the crane's own settings, as a user may – so the project stays small (the tour's 10 t double girder
+    adds ~0.25 MB). Until 0623d the set had no crane and the free-standing one was added here."""
+    from fresing_render.blender import maker_cranes, maker_workshop
+    runway = maker_workshop.get(sc).cranes[0]["id"]
+    maker_cranes.set_crane(sc, runway, 0, **WORKSHOP_CRANE)
+    return f"overhead crane {maker_cranes.roots(sc)[runway].name}"
+
+
+def _workshop_w4(sc) -> str:
+    """The hall's saw-tooth roof with its own settings and its roof steel, a mezzanine with a stair and floor markings
+    (task 0624d): what 0624 stores in the workshop's settings."""
+    from fresing_render.blender import maker_workshop as mw
+    mw.set_up_w4(sc, mezzanine=True, markings=True)
+    mw.set_room(sc, mw.get(sc).rooms[0].id, roof="sawtooth", pitch=22.0, teeth=3, glazing=75.0, saw_flip=True,
+                steel="rafters")
+    ws = mw.get(sc)
+    return f"a saw-tooth roof, {len(ws.mezzanines)} mezzanine, {len(ws.markings)} markings"
 
 
 def _own_workspace(sc) -> str:
@@ -190,16 +203,25 @@ def _scratch(name: str) -> str:
     return path
 
 
-WORKSHOP_CRANE = {"girders": 1, "supports": "HALL", "span": 5.0, "length": 6.0, "capacity_t": 2.0, "walkway": "NO"}
+WORKSHOP_CRANE = {"girders": 1, "capacity_t": 2.0, "walkway": "NO"}
 PASTE_PART = "WHEEL"
 REMOVE_PART = "ISO 4762 M24 x 60 - 12.9"
 
+
+def _on_the_ground(sc) -> str:
+    """Task 0797: "Follow the ground" chosen for the crane (``fr_ground``, JSON)."""
+    from fresing_render.blender import build, ground_drag
+    root = build.model_roots(sc)[0]
+    ground_drag.set_mode(root, ground_drag.G.FOLLOW)
+    return f"Follow the ground on '{root.name}'"
+
+
 # set -> what is added to its project before it is kept (in this order)
 HAND_WORK = {
-    "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld),
+    "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld, _on_the_ground),
     "copies": (_hand_paint, _a_copy, _a_removal),
     "cylinder": (_pack_looks,),
-    "maker": (_workshop_crane,),
+    "maker": (_workshop_crane, _workshop_w4),
 }
 
 

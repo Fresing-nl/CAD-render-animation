@@ -8,6 +8,8 @@ passes. The pads on the run the cable passes move **with the cable, exactly as f
 tensioner are made, the tensioner grips the cable: its pads close on the cable's Ø and the cable runs straight
 between them (see [A tensioner that grips the cable](#grip)).
 
+**Learn it:** [Tensioners](#learn-tensioner) in Fresing > Learn… adds four tracks, step by step.
+
 <img class="panel" src="img/panel_tracks.png" alt="Tracks and belts: three tracks in the list, the bottom track chosen: its links, its speed from the cable, the wheels with their diameter and how far the chain wraps them">
 
 <img class="wide" src="img/view_tracks.jpg" alt="The test model: the cable between the bottom track and the top track, which is lifted a little; on the right a belt over three pulleys">

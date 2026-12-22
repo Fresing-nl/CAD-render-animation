@@ -6,6 +6,8 @@ from __future__ import annotations
 import bpy
 from bpy.props import BoolProperty, FloatVectorProperty, StringProperty
 
+from ..core.words import plural
+
 from . import build, copy, remove
 
 
@@ -45,6 +47,13 @@ def can_paste(scene) -> bool:
 OPENED = [""]                          # what opening Move / turn after a paste gave (tests)
 
 
+def _open_place():
+    try:
+        OPENED[0] = str(bpy.ops.fresing.place_window("INVOKE_DEFAULT"))
+    except RuntimeError as exc:              # a window opening already: the copy is made all the same
+        print("Fresing Render: Paste: Move / turn not opened:", exc)
+
+
 def do_paste(op, context, at=None, open_place: bool = True) -> set:
     """Paste (the button, Paste here and Ctrl+V – each pushes its own undo step: an operator called from another one
     pushes none, CLAUDE.md 8)."""
@@ -73,10 +82,9 @@ def do_paste(op, context, at=None, open_place: bool = True) -> set:
     context.view_layer.objects.active = tops[0]
     _say(op, context, copy.summary(p)[0] + ". Ctrl+Z takes it away")
     if open_place and not bpy.app.background and getattr(context, "window", None) is not None:
-        try:
-            OPENED[0] = str(bpy.ops.fresing.place_window("INVOKE_DEFAULT"))
-        except RuntimeError as exc:          # a window opening already: the copy is made all the same
-            print("Fresing Render: Paste: Move / turn not opened:", exc)
+        # task 0779: not at once – with 4 Motion > Joints open its rows still point at the joints as they lay before the
+        # copy's were added, and a window opened before they are drawn again stopped Blender (every time)
+        bpy.app.timers.register(_open_place, first_interval=0.2)
     return {"FINISHED"}
 
 
@@ -93,6 +101,7 @@ class FRESING_OT_copy(bpy.types.Operator):
     it is left out"""
 
     bl_idname = "fresing.copy"
+    fr_try_gate = "copies what is selected"  # task 0777
     bl_label = "Copy"
 
     names: StringProperty(options={"SKIP_SAVE", "HIDDEN"})          # object names, one per line (else the selection)
@@ -151,6 +160,7 @@ class FRESING_OT_copy_key(bpy.types.Operator):
     """Ctrl+C in the 3D view outside Full access: Copy what is selected (in Full access the key is Blender's own)"""
 
     bl_idname = "fresing.copy_key"
+    fr_try_gate = "copies what is selected"  # task 0777
     bl_label = "Copy (Ctrl+C)"
     bl_options = {"INTERNAL"}
 
@@ -185,7 +195,138 @@ class FRESING_OT_paste_key(bpy.types.Operator):
         return do_paste(self, context)
 
 
-CLASSES = (FRESING_OT_copy, FRESING_OT_paste, FRESING_OT_copy_key, FRESING_OT_paste_key)
+class FRSameRow(bpy.types.PropertyGroup):
+    """A row of "Use this set-up on…" (task 0769): a sub-assembly that is the same as the source, ticked (on the
+    window manager, never saved)."""
+    target: StringProperty()
+    label: StringProperty()
+    use: BoolProperty(name="Use", default=True,
+                      description="Ticked: the set-up is put on this one too. Untick the ones that must stay as they are")
+
+
+def same_source(context, name: str = ""):
+    """The sub-assembly (or part) whose set-up is used: ``name`` (the right-click's target), else the one thing
+    selected – a sub-assembly picked in the view selects its parts: the top of them."""
+    ob = bpy.data.objects.get(name) if name else None
+    if ob is None:
+        top = remove.chosen(context.scene, list(context.selected_objects))
+        ob = top[0] if len(top) == 1 else None
+    return ob if ob is not None and ob.get(build.PROP_KIND) in build.MODEL_KINDS else None
+
+
+def fill_same(context, source) -> dict:
+    """The window's rows: every sub-assembly that is the same as ``source``, ticked."""
+    from . import same_setup
+    rows = context.window_manager.fresing_same
+    rows.clear()
+    found = same_setup.find(context.scene, source)
+    for d in found["same"]:
+        r = rows.add()
+        r.target, r.label, r.use = d["name"], same_setup._shown(d), True
+    return found
+
+
+class FRESING_OT_use_setup_on(bpy.types.Operator):
+    """Puts the joints, mechanisms, cylinders, cables with their drums and rollers, hoses and way covers of this
+    sub-assembly onto the ones in the model that are the same (the same parts, in the same places in it – wherever they
+    stand). Set one winch or roller up by hand, then use its set-up on the others: a window lists them, all ticked.
+    Ctrl+Z takes it away again"""
+
+    bl_idname = "fresing.use_setup_on"
+    fr_form = "window"
+    bl_label = "Use this set-up on…"
+    bl_options = {"REGISTER", "UNDO"}
+
+    source: StringProperty(options={"SKIP_SAVE", "HIDDEN"})         # the object set up by hand (else the selection)
+    targets: StringProperty(options={"SKIP_SAVE", "HIDDEN"})        # names, one per line (scripts; else the ticks)
+    lines: StringProperty(options={"SKIP_SAVE", "HIDDEN"})          # the window's other lines, worked out at invoke
+
+    @classmethod
+    def poll(cls, context):
+        return _poll(cls, context)
+
+    def invoke(self, context, event):
+        from . import same_setup
+        src = same_source(context, self.source)
+        if src is None or build.logical_parent(src) is None:
+            _say(self, context, "Pick the sub-assembly you set up (a winch, a roller …): click it, then right-click > "
+                                "Use this set-up on…", "WARNING")
+            return {"CANCELLED"}
+        self.source = src.name
+        found = fill_same(context, src)
+        one = same_setup.what(context.scene, src)
+        lines = []
+        if not same_setup._count(one):
+            lines.append(f"{same_setup.label(src)} has nothing to put on yet: give it its joints (cylinders, "
+                         "mechanisms, cables …) first")
+        lines += [f"Not the same: {n} – {why}" for n, why in found["not_same"]]
+        lines += [f"Already set up: {n} – {why}" for n, why in found["busy"]]
+        lines += [f"Stays on {same_setup.label(src)}: {x}" for x in dict.fromkeys(one["left"])]
+        self.lines = "\n".join(lines)
+        n = len(found["same"])
+        title = f"Use the set-up of {same_setup.label(src)} on…"
+        from . import form_window
+        return form_window.open(self, context, width=440, height=260 + 22 * min(n, 12), title=title,
+                                confirm="Make" if n else None, icon="LINKED")
+
+    def draw(self, context):
+        from . import same_setup
+        from .ui import wrap
+        layout = self.layout
+        src = bpy.data.objects.get(self.source)
+        if src is None:
+            layout.label(text="It is not there any more: close this window")
+            return
+        rows = context.window_manager.fresing_same
+        one = same_setup.what(context.scene, src)
+        bits = [plural(len(one.get(k, ())), w) for k, w in (("_joints", "joint"), ("_cylinders", "cylinder"),
+                                                             ("_mechanisms", "mechanism"), ("_cables", "cable"),
+                                                             ("_flex", "hose"), ("_covers", "way cover"))
+                if one.get(k)]
+        last = same_setup.LAST.get("find") or {}
+        here = last.get("source_place", "") if last.get("source") == src.name else ""
+        wrap(layout, context, f"{same_setup.label(src)}" + (f" – {here} (this one)" if here else "") + ": "
+             + (", ".join(bits) or "nothing set up yet"), icon="LINKED")
+        if not len(rows):
+            wrap(layout, context, "No other sub-assembly in this project is the same (the same parts, in the same "
+                                  "places in it).", icon="INFO")
+        else:
+            wrap(layout, context, f"The same ({len(rows)}) – each gets it where it stands. Untick what must stay "
+                                  "as it is:")
+            col = layout.column(align=True)
+            for r in rows:
+                col.prop(r, "use", text=r.label)
+        for line in (self.lines or "").split("\n"):
+            if line:
+                wrap(layout, context, line, icon="DOT")
+
+    def execute(self, context):
+        from . import same_setup
+        scene = context.scene
+        src = same_source(context, self.source)
+        if src is None:
+            _say(self, context, "Pick the sub-assembly you set up first", "WARNING")
+            return {"CANCELLED"}
+        if self.targets:
+            names = [n for n in self.targets.split("\n") if n]
+        else:
+            rows = context.window_manager.fresing_same
+            names = [r.target for r in rows if r.use]
+        if not names:
+            _say(self, context, "Nothing ticked: nothing was put on", "WARNING")
+            return {"CANCELLED"}
+        try:
+            r = same_setup.apply(scene, src, names)
+        except RuntimeError as exc:
+            _say(self, context, f"Use this set-up on: {exc}", "WARNING")
+            return {"CANCELLED"}
+        context.window_manager.fresing_same.clear()
+        _say(self, context, ". ".join(same_setup.summary(r)) + ". Ctrl+Z takes it away")
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_copy, FRESING_OT_paste, FRESING_OT_copy_key, FRESING_OT_paste_key, FRSameRow,
+           FRESING_OT_use_setup_on)
 
 
 def register():

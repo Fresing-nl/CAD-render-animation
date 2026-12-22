@@ -102,6 +102,7 @@ class FRESING_OT_lead_play(bpy.types.Operator):
     back to 0 %. Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_play"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Play"
     bl_options = {"REGISTER", "UNDO"}
@@ -184,6 +185,7 @@ class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
     pick 6). Click the stop's chip under the slider. Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_play_to_stop"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "a stop chip plays the lead motion's slider to a named place, like ▶ – the model is only moved (task 0572d)"
     bl_label = "Go to stop"
     bl_options = {"REGISTER", "UNDO"}
@@ -251,6 +253,7 @@ class FRESING_OT_lead_test(bpy.types.Operator):
     so a built animation comes off first (Build & play brings it back). Ctrl+Z while it plays stops it and undoes it"""
 
     bl_idname = "fresing.lead_test"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Test"
     bl_options = {"REGISTER", "UNDO"}
@@ -270,6 +273,7 @@ class FRESING_OT_lead_back_to_start(bpy.types.Operator):
     """Puts every lead motion back to 0 %: the machine stands where all its functions start"""
 
     bl_idname = "fresing.lead_back_to_start"
+    fr_with_try = "a pose: where the model stands – Reset puts the tried values back"  # task 0777
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Back to start"
     bl_options = {"REGISTER", "UNDO"}
@@ -344,6 +348,7 @@ class FRESING_OT_lead_keep_open(bpy.types.Operator):
     screen"""
 
     bl_idname = "fresing.lead_keep_open"
+    fr_page = "the sliders stay open beside the model (task 0786): Return does not close it"
     fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     fr_form = "window"
     bl_label = "Keep open"
@@ -365,6 +370,13 @@ class FRESING_OT_lead_keep_open(bpy.types.Operator):
 # the editor
 # ---------------------------------------------------------------------------
 
+def _child_search(self, context, edit_text):
+    """The Add field's list (task 0786): the lead motions the picked one can run, those with the typed text first."""
+    names = lead_motions.child_choices(context.scene, lead_motions.active(context.scene))
+    t = (edit_text or "").lower()
+    return [n for n in names if t in n.lower()] or names
+
+
 class FRESING_OT_lead_edit(bpy.types.Operator):
     """Opens the lead motions' editor in a window of its own: make a lead motion from two poses, by recording, or by
     picking joints; set each joint's part of the slider; order, rename and test them; lay other lead motions out as
@@ -372,6 +384,7 @@ class FRESING_OT_lead_edit(bpy.types.Operator):
 
     bl_idname = "fresing.lead_edit"
     fr_form = "window"
+    fr_page = "a window one works in (task 0786): Return does not close it, Space does not play the animation"
     bl_label = "Edit lead motions…"
 
     # task 0572c: the window's own choices – kept on the window manager while it is open, never in the project
@@ -380,9 +393,10 @@ class FRESING_OT_lead_edit(bpy.types.Operator):
                                              "Seconds for ▶ (off: equal bars)")
     pause: bpy.props.FloatProperty(name="Pause", default=10.0, min=1.0, max=50.0, precision=0, subtype="PERCENTAGE",
                                    description="How long Add pause after makes the pause, in % of the slider")
-    child: bpy.props.StringProperty(name="Lead motion to add",
+    child: bpy.props.StringProperty(name="Lead motion to add", search=_child_search, search_options=set(),
                                     description="The lead motion Add puts on the slider as a bar (all of it, 0–100 %); "
-                                                "drag the bar in the strip below afterwards")
+                                                "drag the bar in the strip below afterwards. The list shows the lead "
+                                                "motions this one can run (not itself, none that runs it)")
 
     def invoke(self, context, event):
         from . import form_window, lead_strip
@@ -595,6 +609,7 @@ class FRESING_OT_lead_row_remove(bpy.types.Operator):
         lm = lead_motions.active(context.scene)
         lm.rows.remove(lm.rows_index)
         lm.rows_index = min(lm.rows_index, len(lm.rows) - 1)
+        lead_motions.settle_windows()          # task 0786: no button left pointing at a moved row
         return {"FINISHED"}
 
 

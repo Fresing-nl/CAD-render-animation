@@ -272,7 +272,7 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     p = L.plan()
     assert L.cover_problems(p) == []
     s = L.summary(p)
-    assert s["wall"] <= 10 and 80 <= s["jobs"] <= 160                                   # task 0583d: ~8 min, ~100-125 jobs
+    assert s["wall"] <= 10 and s["jobs"] >= 80 and not _pre().layout_too_big(s["jobs"])        # the rule (task 0792)
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
@@ -1163,6 +1163,50 @@ def test_catchup_falls_back_to_full_when_main_brought_a_shared_file(repo):
     assert mode == "full" and "props.py is shared" in why, why
 
 
+def _no_version_land_repo(r):
+    """Task 0584e (M6): a branch that raises no version (G green), main brings a core shared file (props.py), the land
+    step merges main (C) – the version stays where it was."""
+    r.commit("M1", dict(V11, **{"fresing_render/clash.py": "c = 1\n", "tests/test_clash.py":
+                                "from fresing_render import clash\n", "tests/test_other.py": "x = 1\n"}))
+    r.git("checkout", "-q", "-b", "task")
+    r.commit("G", {"fresing_render/clash.py": "c = 2\n"})
+    r.git("checkout", "-q", "main")
+    r.commit("M2", {"fresing_render/blender/props.py": "p = 1\n"})
+    r.git("checkout", "-q", "task")
+    r.merge("C", "main")
+
+
+@pytest.mark.parametrize("ref", ["refs/heads/task", "refs/heads/train/0.2.12"])
+def test_the_claim_holders_merge_whose_catchup_must_be_full_runs_full_not_lane(repo, ref):
+    """M6 (0584d's report): a no-version claim whose catch-up must be full got a LANE run, which main cannot reuse
+    (0584d and 0720 then ran all ~142 pieces again on main). The claim holder's merge – a session's or a train's – runs
+    full; anybody else's merge of main stays a lane run as before."""
+    _no_version_land_repo(repo)
+    P = _pre()
+    runs = _Runs({repo.sha["G"]: "green"})
+    branch = ref[len("refs/heads/"):]
+    if branch != "task":
+        repo.git("branch", "-q", branch, "task")
+    mode, _, why, plan = P.decide_plan("push", ref, repo.sha["C"], repo.sha["G"], "1", runs, sleep=runs.sleep,
+                                       message="Task: merge main", claim_branch=branch)
+    assert mode == "full" and plan is None, (mode, why)
+    assert "holding the version claim" in why and "props.py" in why, why
+    # not the claim holder (or no claim): a lane run, as before
+    for other in ("task/0999-other", ""):
+        mode, _, why, plan = P.decide_plan("push", ref, repo.sha["C"], repo.sha["G"], "1", runs, sleep=runs.sleep,
+                                           message="Task: merge main", claim_branch=other)
+        assert mode == "lane" and plan, (other, mode, why)
+
+
+def test_the_claim_holders_catchup_that_need_not_be_full_stays_a_catchup(repo):
+    """M6 changes nothing for a catch-up that is not full: the claim holder still gets its short catch-up."""
+    _catchup_repo(repo)
+    runs = _Runs({repo.sha["G"]: "green"})
+    mode, _, why, plan = _pre().decide_plan("push", "refs/heads/task", repo.sha["V"], repo.sha["G"], "1", runs,
+                                            sleep=runs.sleep, message="Task: merge main", claim_branch="task")
+    assert mode == "catchup" and plan, why
+
+
 def test_catchup_with_only_documents_from_main_builds_and_runs_no_test(repo):
     _catchup_repo(repo, main_change={"tasks/0001-x.md": "brief\n", "README.md": "r\n"})
     mode, _, why, plan = _plan(repo, _Runs({repo.sha["G"]: "green"}), "V", "G")
@@ -1181,6 +1225,41 @@ def test_no_catchup_when_main_and_the_branch_changed_the_same_lines(repo):
     _catchup_repo(repo, main_change={"fresing_render/clash.py": "c = 9\n"})        # the merge needed a hand
     mode, _, why, _ = _plan(repo, _Runs({repo.sha["G"]: "green"}), "V", "G")
     assert mode == "full" and "conflict" in why, why
+
+
+def _questions(*names):
+    return "[\n" + ",\n".join(f' ["{n}", ["x"]]' for n in names) + "\n]\n"
+
+
+def _list_repo(r, settled):
+    """Task 0792: both sides add a guide question at the end of the list; the merge leaves ``settled``."""
+    Q = "tests/data/guide_questions.json"
+    r.commit("M0", {Q: _questions("a", "b"), "tests/test_guide_search.py": f"Q = '{Q}'\n",
+                    "fresing_render/clash.py": "c = 1\n", "tests/test_clash.py": "from fresing_render import clash\n"})
+    r.git("checkout", "-q", "-b", "task")
+    r.commit("G", {Q: _questions("a", "b", "ours"), "fresing_render/clash.py": "c = 2\n"})
+    r.git("checkout", "-q", "main")
+    r.commit("M2", {Q: _questions("a", "b", "theirs"), "fresing_render/web3d.py": "w = 2\n",
+                    "tests/test_web3d.py": "from fresing_render import web3d\n"})
+    r.git("checkout", "-q", "task")
+    with pytest.raises(Exception):
+        r.merge("C", "main")                                                         # git alone stops there
+    r.commit("C", {Q: settled})
+
+
+def test_a_settled_list_stays_a_catch_up_and_brings_its_own_tests(repo):
+    _list_repo(repo, _questions("a", "b", "theirs", "ours"))
+    mode, _, why, plan = _plan(repo, _Runs({repo.sha["G"]: "green"}), "C", "G")
+    assert mode == "catchup", why
+    assert "tests/test_guide_search.py" in _plan_files(plan)
+
+
+def test_a_settled_list_that_lost_a_row_is_no_catch_up(repo):
+    _list_repo(repo, _questions("a", "b", "theirs"))
+    runs = _Runs({repo.sha["G"]: "green"})
+    assert _plan(repo, runs, "C", "G")[0] == "lane"                      # proves nothing: main would run every test
+    plan, why, _ = _pre().catchup_decision("push", "refs/heads/task", repo.sha["C"], "Task", runs)
+    assert plan is None and "'ours' is lost" in why, why
 
 
 def test_a_green_catchup_proves_its_tree_and_can_be_the_next_basis(repo):
@@ -1666,14 +1745,24 @@ def test_widths_with_the_organizations_500_slots():
     ~125 jobs a run – three full runs side by side, a claim held, each still runs every job at once."""
     P = _pre()
     n = len(_layout().plan()["jobs"])
-    # task 0698: 148 = the most for which three full runs + the claim's reserve still fit; task 0766 (two tour sets,
-    # 149): the third run beside two others with a claim held runs all but two of its jobs at once (open point, lead)
-    assert n <= 149, n
+    assert P.layout_too_big(n) == ""                    # task 0792: a rule, no number to raise with every new test file
     busy = 0
     for k in range(3):                                                # three full runs side by side, a claim held
         got = P.share(False, {"task": "0001"}, busy, n)
-        assert got == 0 or (k == 2 and got >= n - 2), (k, got)
+        assert got == 0 or (k == 2 and n - got <= got), (k, got)      # the third: at most one more round
         busy += n
+
+
+def test_when_a_layout_has_too_many_jobs():
+    """Task 0792: too many = the third full run beside two others (a claim held) needs more than one extra round."""
+    P = _pre()
+    assert P.beside_two(148) == (148, 0)                 # all three run every job at once (task 0698's 148)
+    assert P.beside_two(152) == (141, 11)                # task 0771: all but eleven – one short round more
+    most = max(n for n in range(100, 400) if not P.layout_too_big(n))
+    assert most == 178 and P.beside_two(178) == (89, 89)
+    assert all(P.layout_too_big(n) for n in range(179, 400))
+    assert "179 jobs" in P.layout_too_big(179) and "TARGET_MIN" in P.layout_too_big(179)
+    assert 178 == 2 * (P.SLOTS - P.MERGE_RESERVE) // 5    # n = 2 x (slots - reserve - 2 n): from the two numbers alone
 
 
 def test_ten_tasks_building_each_get_a_full_runs_jobs():
@@ -1683,7 +1772,7 @@ def test_ten_tasks_building_each_get_a_full_runs_jobs():
     n = len(_layout().plan()["jobs"])
     for claim in (None, {"task": "0001"}):
         got = P.share(False, claim, 2 * n, n)
-        assert got == 0 or (claim and got >= n - 2), (claim, got)     # task 0766: 149 jobs, see the test above
+        assert got == 0 or n - got <= got, (claim, got)      # task 0792: at most one more round, claim or not
 
 
 def test_split_width_shares_a_run_over_its_matrices():

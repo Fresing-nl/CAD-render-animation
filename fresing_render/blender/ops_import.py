@@ -8,6 +8,7 @@ import bpy
 from bpy.props import BoolProperty, CollectionProperty, EnumProperty, StringProperty
 from bpy_extras.io_utils import ImportHelper
 
+from .areas import set_regions
 from ..importer.runner import ImportJob
 from ..core.words import plural
 from . import build, cameras, files, logic, prefs, render, world
@@ -61,6 +62,8 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     logic.apply_rules(scene)
     import_settings.apply_picks(scene, root, picks)
     import_settings.after_import(scene, root)       # task 0323: weld beads become welds (task 0340: or left out)
+    from . import ops_looks_words
+    ops_looks_words.after_import(scene, root, (picks or {}).get("words", ""))     # task 0785: looks from words
     import_settings.report_left_out(scene, cache_dir, f"Imported {root.get(build.PROP_NAME, root.name)}",
                                     import_settings.LAST.get("welds_left", 0))   # task 0342: what was left out
     logic.rebuild_tree(scene)
@@ -70,7 +73,9 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     from . import units_choice
     units_choice.apply_scene(scene)                 # task 0536b: Blender's fields show the user's unit of sizes
     render.apply_output(scene, s)
-    scene.render.engine = "CYCLES"
+    # only when it changes: setting it waits for a running material preview, and a Cycles preview waits for this
+    # script – a second model's import froze the app (task 0791)
+    render._set(scene.render, "engine", "CYCLES")
     context.view_layer.update()
     if not cameras.fr_cameras(scene):
         cameras.add_camera(scene, "ISO")
@@ -166,7 +171,7 @@ def show_import_panel(context) -> None:
         space = area.spaces.active
         try:
             if not space.show_region_ui:
-                space.show_region_ui = True
+                set_regions(area, show_region_ui=True)
             for region in area.regions:
                 if region.type == "UI":
                     try:
@@ -457,6 +462,11 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
         if notice:
             s.last_message += f". {notice}"
             self.report({"WARNING"}, notice)
+        from . import ops_looks_words
+        said = ops_looks_words.take_notice()       # task 0785: what the words did and what they did not say
+        if said:
+            s.last_message += f". {said}"
+            self.report({"INFO"}, said)
         from . import weld_cad
         found = weld_cad.take_notice()             # task 0323: "6 welds from the CAD file …"
         if found:
@@ -1011,6 +1021,7 @@ class FRESING_OT_report_select_changed(bpy.types.Operator):
     looks. Their work was kept"""
 
     bl_idname = "fresing.report_select_changed"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select changed parts"
     bl_options = {"REGISTER", "UNDO"}
 

@@ -461,7 +461,8 @@ class FRESING_OT_lead_record_bars(bpy.types.Operator):
 
 
 class FRESING_OT_lead_use_pace(bpy.types.Operator):
-    """Sets the Seconds for ▶ to the time at which no lead motion it runs moves faster than its own slider plays it"""
+    """Sets Seconds for ▶ to the time on the left: how long ▶ takes when no lead motion it runs moves faster than its own
+    Seconds for ▶ would play it – each at its own pace"""
 
     bl_idname = "fresing.lead_use_pace"
     bl_label = "Use"
@@ -543,6 +544,7 @@ class FRESING_OT_lead_stop_remove(bpy.types.Operator):
         if not 0 <= self.index < len(lm.stops):
             return {"CANCELLED"}
         lm.stops.remove(self.index)
+        lead_motions.settle_windows()          # task 0786: no button left pointing at a moved stop
         lead_strip.redraw()
         return {"FINISHED"}
 

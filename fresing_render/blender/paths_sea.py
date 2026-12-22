@@ -43,6 +43,7 @@ import bpy
 import numpy as np
 
 from ..core import catenary as C
+from ..core import flex_kinds as K
 from ..core import paths as P
 from ..core import units, units_text as ut
 from . import flex, joints
@@ -131,12 +132,9 @@ def bottom_z(scene, item) -> float:
 
 
 def _pay_map(scene, item):
-    """(top joint, k, c, sign): metres paid out = sign x (k x top's value + c)."""
-    j = joints.find(scene, item.joint) if item.joint else None
-    if j is None:
-        return None, 1.0, 0.0, 1.0
-    top, k, c = joints.chain_affine(scene, j)
-    return top, k, c, (-1.0 if item.reverse else 1.0)
+    """(top joint, k, c, sign): metres paid out = sign x (k x top's value + c) – ``paths.pay_map`` (task 0768: nothing
+    from a speed joint that carries the cable's start)."""
+    return _paths().pay_map(scene, item)
 
 
 def payout(scene, item) -> float:
@@ -969,38 +967,65 @@ def straight_laid(hr: dict) -> np.ndarray:
                     np.where(kind == C.PILED, np.maximum(np.asarray(hr["xi"]) - near, 0.0), 0.0))
 
 
-def min_bend(item) -> float:
+def wire_rope(item) -> bool:
+    """A wire rope (the steel wire rope look, or a CAD rope set to the kind "Wire rope"): its bend is judged by D/d –
+    the drum or sheave diameter over the rope's – not by a cable's MBR (task 0768)."""
+    if str(getattr(item, "look", "")) == "ROPE":
+        return True
+    try:
+        from . import kinds
+        return kinds.kind_id(item) == "ROPE"
+    except Exception:                           # noqa: BLE001 - (an item of another kind)
+        return False
+
+
+def min_bend(item, drum: bool = False) -> float:
     """m: the tightest a cable may bend – its smallest bend (MBR) when it has one, else 10 x its diameter (task 0248:
     the bight a let-go cable lies in on the seabed is never tighter; task 0531: what a cable into the sea is checked
-    against; task 0693, 0667 choice 3: a cable on deck too – "Min. bend 0" has one meaning)."""
+    against; task 0693, 0667 choice 3: a cable on deck too – "Min. bend 0" has one meaning). A wire rope without a
+    typed MBR (task 0768): its D/d rule – 20 on a sheave (the same 10 x Ø), 18 on the drum it comes off (``drum``)."""
     mbr = float(getattr(item, "mbr", 0.0) or 0.0)
     if mbr > 0.0:
         return mbr
-    return C.MBR_DIAMETERS * max(float(getattr(item, "diameter", 0.0) or 0.0), 0.0)
+    d = max(float(getattr(item, "diameter", 0.0) or 0.0), 0.0)
+    if wire_rope(item):
+        return K.rope_min_radius(d, drum=drum)
+    return C.MBR_DIAMETERS * d
 
 
 def mbr_default(item) -> bool:
-    """True when the smallest bend is the 10 x Ø default (no MBR typed from the data sheet)."""
+    """True when the smallest bend is the default (no MBR typed from the data sheet): 10 x Ø, or a wire rope's D/d."""
     return not float(getattr(item, "mbr", 0.0) or 0.0) > 0.0
 
 
 DEFAULT_MBR_MARK = "× Ø, from the diameter"   # in every note made against the 10 x Ø default (task 0531)
+ROPE_MARK = "D/d rule for a wire rope"         # in every note made against a wire rope's D/d default (task 0768)
 
 
 def default_mbr_note(text: str) -> bool:
-    """True for a bend note made against the 10 x Ø default MBR (none typed from the data sheet)."""
-    return DEFAULT_MBR_MARK in str(text)
+    """True for a bend note made against the default smallest bend (none typed from the data sheet)."""
+    return DEFAULT_MBR_MARK in str(text) or ROPE_MARK in str(text)
 
 
 def without_default_mbr(texts) -> list:
-    """The notes / warnings less those made against the 10 x Ø default MBR (tests and checks on a test model whose
-    sheave is smaller than its cable may bend: test_moving.step's 0.5 m sheave under a 120 mm cable, task 0531)."""
+    """The notes / warnings less those made against the default MBR (tests and checks on a test model whose
+    cables have no data sheet)."""
     return [t for t in texts if not default_mbr_note(t)]
 
 
 def mbr_source(item) -> str:
-    """'(10 × Ø, from the diameter)' or '' (task 0531: a default is said as such)."""
-    return f"({C.MBR_DIAMETERS:.0f} × Ø, from the diameter)" if mbr_default(item) else ""
+    """'(10 × Ø, from the diameter)', a wire rope's '(D/d rule for a wire rope: 20 on a sheave, 18 on its drum)' or ''
+    (task 0531: a default is said as such)."""
+    if not mbr_default(item):
+        return ""
+    if wire_rope(item):
+        return f"({rope_rule_words()})"
+    return f"({C.MBR_DIAMETERS:.0f} × Ø, from the diameter)"
+
+
+def rope_rule_words() -> str:
+    """'D/d rule for a wire rope: 20 on a sheave, 18 on its drum' (task 0768)."""
+    return f"{ROPE_MARK}: {K.ROPE_SHEAVE_RATIO:.0f} on a sheave, {K.ROPE_DRUM_RATIO:.0f} on its drum"
 
 
 def bends(scene, item, n: dict | None = None) -> dict:
@@ -1030,7 +1055,7 @@ def bends(scene, item, n: dict | None = None) -> dict:
             and float(n.get("hanging", 0.0)) >= NO_HANG and float(n.get("height", 0.0)) >= NO_HANG:
         tdp_r = float(n["a"])
     low = (lambda r: r is not None and limit > 0.0 and r < limit - 1e-6)
-    return {"mbr": limit, "default": mbr_default(item), "wheel": wheel, "wheel_r": wheel_r, "tdp_r": tdp_r,
+    return {"mbr": limit, "default": mbr_default(item), "rope": wire_rope(item), "wheel": wheel, "wheel_r": wheel_r, "tdp_r": tdp_r,
             "wheel_low": low(wheel_r), "tdp_low": low(tdp_r)}
 
 

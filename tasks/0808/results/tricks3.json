@@ -1,0 +1,16 @@
+{
+ "cylindrical_mm": 0.00012036781326982013,
+ "flat_mm": 0.0009347732513990916,
+ "pin_in_slot_mm": 0.000916095771249908,
+ "gimbal_mm": 0.00014331477926426636,
+ "universal_1to1_off_deg_at_10": 0.43854858674230385,
+ "universal_1to1_off_deg_at_20": 1.7816689629642983,
+ "universal_1to1_off_deg_at_35": 5.705312493594906,
+ "geneva_lead_motion_deg": 7.485359799972404,
+ "limit_30_on_a_follower_leader_at_80": 80.0,
+ "ball_by_clicks_axis_beside_the_middle_mm": [
+  0.4660226405119208,
+  19.481066614392184,
+  29.93726171553136
+ ]
+}

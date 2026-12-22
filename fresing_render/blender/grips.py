@@ -532,6 +532,7 @@ def find_on(scene, item) -> list[str]:
             many[base] = many.get(base, 0) + 1
     names["_many"] = many
     rows, gone = [], []
+    route = paths.route_order(scene, item, {})          # (task 0762: the order follows the route, see _place)
     for keys, (a, b, k) in sorted(want.items(), key=lambda kv: kv[1][2]):
         if k < 0 and len(pts) >= 2:                     # (an old grip: where the cable passes it now)
             d = old_rows.get(keys)
@@ -549,6 +550,7 @@ def find_on(scene, item) -> list[str]:
         if row is None:
             gone.append(keys)
             continue
+        _place(row, route, float(item.diameter))
         rows.append(row)
     for base, taken in names.items():                   # ("Tensioner" + "Tensioner 2": the first is "Tensioner 1")
         if base != "_many" and base in taken and len(taken) > 1 and f"{base} 1" not in taken:
@@ -566,7 +568,7 @@ def find_on(scene, item) -> list[str]:
     extra = _roller_rows(scene, item, rows, memo)       # (owner's answer 4: the tensioner's own rollers join)
     for d in extra:
         notes.append(f"'{d['name']}' joins the route: the cable comes into its tensioner over it")
-    changed = _write(scene, item, rows + extra, memo)
+    changed = _write(scene, item, rows + extra, memo, None if route is None else route[0])
     item = paths.find(scene, iname)
     if extra:
         paths._couple(scene, item)
@@ -587,6 +589,21 @@ def find_on(scene, item) -> list[str]:
     return notes
 
 
+def _place(row: dict, route, diameter: float) -> None:
+    """Task 0762 (item 7): a grip row's place along the cable is where the cable's ROUTE (``paths.route_order``: the
+    path in the CAD pose without the grips) passes its middle, on a piece that runs along it – its ``s`` and the way
+    it runs (``axis``) are taken from there. Two tensioners in a row so stay in the order the route meets them, and a
+    grip once out of order (its path looping back over the tensioner) is put back. No route: as read."""
+    if route is None:
+        return
+    mid = np.asarray(row["centre"], float) + np.asarray(row["normal"], float) * (0.5 * diameter)
+    s, head = route[1](mid, row["axis"])
+    row["s"] = s
+    axis = np.asarray(row["axis"], float)
+    if abs(float(head @ axis)) >= _paths().ROUTE_ALONG and float(head @ axis) < 0.0:
+        row["axis"] = -axis
+
+
 def _drop_made(scene, squeeze: str) -> None:
     for entry in (squeeze or "").split("\n"):
         jn = entry.partition("|")[0]
@@ -595,11 +612,16 @@ def _drop_made(scene, squeeze: str) -> None:
             joints.remove(scene, j)
 
 
-def _write(scene, item, rows: list, memo: dict) -> bool:
+def _write(scene, item, rows: list, memo: dict, places=None) -> bool:
     """The cable's contacts with these GRIP rows (in their places along the cable; the bends read at a grip's mouth
-    dropped). True when anything changed."""
+    dropped). ``places`` (task 0762): one number per contact there is now, where it lies along the route
+    (``paths.route_order``) – the rows go in by those, not by the contacts' ``s`` (written at the last draw, in
+    whatever pose). True when anything changed."""
     paths = _paths()
     before = [paths._row_of(c, memo) for c in item.contacts]
+    if places is not None and len(places) == len(before):
+        for d, at in zip(before, places):
+            d["_at"] = float(at)
     keep = [d for d in before if d["kind"] != "GRIP"]
     mouths = []
     for d in rows:
@@ -617,7 +639,7 @@ def _write(scene, item, rows: list, memo: dict) -> bool:
                 continue                                # (a bend read where the cable comes into a grip)
         out.append(d)
     for d in sorted(rows, key=lambda r: r["s"]):
-        k = next((i for i, e in enumerate(out) if e["s"] > d["s"]), len(out))
+        k = next((i for i, e in enumerate(out) if e.get("_at", e["s"]) > d["s"]), len(out))
         out.insert(k, d)
     sig = [(d["kind"], d["name"], round(float(d["s"]), 4)) for d in out]
     old = [(d["kind"], d["name"], round(float(d["s"]), 4)) for d in before]
@@ -707,11 +729,13 @@ def track_removed(scene, key: str) -> list[str]:
         for i in reversed(idx):
             item = paths.find(scene, iname)
             c = item.contacts[i]
+            cname = c.name                       # task 0809: not read from ``c`` after the remove
             if c.squeeze_made:
                 _drop_made(scene, c.squeeze)
+            item = paths.find(scene, iname)
             with paths._quiet(item):
                 item.contacts.remove(i)
-            notes.append(f"Cable '{iname}': its grip in '{c.name}' is gone with the track")
+            notes.append(f"Cable '{iname}': its grip in '{cname}' is gone with the track")
         item = paths.find(scene, iname)
         paths._STATE["rest"].clear()
         paths._set_cad_wraps(scene, item)

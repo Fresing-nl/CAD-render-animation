@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 
 from ..tour import (  # noqa: F401
-    Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, stop, tour_set)
+    ALL, Build, DATA, LIFT_VIEW, MOTION, _camera, _check, _shot, _update, _yard, stop, tour_set)
 
 LIFT = "Beam in tandem"
 YARD_AT = (0.0, -25.0)         # a clear part of the quay: the yard's skid (test_loads.step) stands at the origin
@@ -57,7 +57,7 @@ def set_up(scene, limit_by: str = "Test tour", at=(0.0, 0.0)):
     return ld, it, pr
 
 
-@tour_set("multi_window", "Multi-crane lift window", "test_loads.step", added="0.2.591", order=608)
+@tour_set("multi_window", "Multi-crane lift window", "test_loads.step", added="0.2.591", changed="0.2.604", order=608)
 def build_multi_window(b: Build):
     """Task 0611: the tandem beam on the quayside yard made with the window's steps; its slider at the lift-off event
     (the strip's first chip); the camera from the beam's side with both cranes in the picture."""
@@ -122,4 +122,5 @@ stop("lifting_multi_window", MOTION, "multi_window", "Multi-crane lift window",
      "over the whole slider (solid as played, dashed as planned), the chip 'Off the ground', the red Now line; under "
      "them one lane per crane with its phases. Drag Now: the cranes and the beam move. Drag a phase's end: the lift "
      "says it was touched by hand and Check runs again. Double-click a chip to rename it.",
-     where="8 Lifting plan > Rigging > Multi-crane lift…", since="0.2.591", check=_check_multi_window, order=814)
+     where="8 Lifting plan > Rigging > Multi-crane lift…", since="0.2.591", check=_check_multi_window,
+     models=ALL, order=814)

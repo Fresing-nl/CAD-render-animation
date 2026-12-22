@@ -21,7 +21,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools"))
 import fresing_render  # noqa: E402
 import make_test_free_end as M  # noqa: E402
-from fresing_render.blender import build, drawn, flex, hover, joints, paths, tracks  # noqa: E402
+import make_test_later as L  # noqa: E402
+from fresing_render.blender import (animation, build, drawn, flex, grips, hover, joints, paths,  # noqa: E402
+                                    paths_sea, tracks)
 
 STEP = os.path.join(HERE, "data", "test_free_end.step")
 MM = 0.001
@@ -277,3 +279,236 @@ def test_the_old_free_end_ran_round_a_chute_past_its_surface(sc, monkeypatch):
     monkeypatch.setattr(paths, "_free_end", old)
     path, _rows, _on = paths._lay(sc, start(sc, "chute30"), [click(sc, "chute30", M.CHUTE_X, "CHUTE 30")], None, R)
     assert math.degrees(path.wrap[-1]) > 89.0
+
+
+# =====================================================================================================================
+# Items 6 and 7 (a second session, 21 Dec 2026)
+#
+# 6 – a wheel the cable reaches only later: on tests/data/test_later.step (tools/make_test_later.py) a pulley on the end
+# of an arm that tilts up about a pivot; in the CAD pose the pulley stands 200 mm under the straight cable, and it meets
+# the cable's line at ~3.8° of tilt. Drawn round its underside (the only way the route can be drawn in the CAD pose), the
+# cable was pulled down round the pulley from the start and, tilted up, ran through the arm. With the contact's tick
+# "Only when the cable reaches it" the cable runs straight past until the pulley meets it, then bends over it on the side
+# it meets it.
+#
+# 7 – a grip on a tensioner without inlet rollers (the lay line with its CABLE ROLLERs taken off): the grips' place in the
+# list followed their own ``s`` against the other contacts' ``s`` – a stale ``s`` put both grips before the guide sheave
+# and the cable looped back over the tensioners (24.9 → 47.1 m), and a list once out of order stayed so. Now the grip's
+# place follows the route: the drawn path without grips.
+# =====================================================================================================================
+
+LATER_STEP = os.path.join(HERE, "data", "test_later.step")
+LAY_STEP = os.path.join(HERE, "data", "test_lay.step")
+PULLEY_R = L.PULLEY_R * MM                  # the cable's middle over the pulley's axis, as drawn round it
+LINE_Z = L.LINE_Z * MM
+
+
+def update():
+    bpy.context.view_layer.update()
+    bpy.context.view_layer.update()
+
+
+def load(folder, step):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    flex.forget()
+    paths.forget()
+    sc = bpy.context.scene
+    sc.fresing.out_folder = str(folder)
+    assert bpy.ops.fresing.import_step(filepath=step, quality="draft") == {"FINISHED"}
+    update()
+    return sc
+
+
+def named(sc, name):
+    return next(o for o in sc.objects if o.get(build.PROP_NAME) == name)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 6 – "Only when the cable reaches it"
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _cast_at(sc, o, d):
+    dg = bpy.context.evaluated_depsgraph_get()
+    return hover.cast(sc, dg, Vector(np.asarray(o, float) * MM), Vector(d).normalized())
+
+
+@pytest.fixture()
+def later(tmp_path):
+    """The cable drawn from the START POST over the pulley's underside to the END POST (the pulley clicked on its
+    top and flipped: in the CAD pose the cable does not reach it), the arm's joint "Tilt" (+ = up)."""
+    sc = load(tmp_path, LATER_STEP)
+    ob, i, loc, n = _cast_at(sc, (L.START_X + 600.0, 0.0, L.LINE_Z), (-1, 0, 0))
+    a = drawn.spot(ob, i, loc, n)
+    ob, i, loc, n = _cast_at(sc, (L.END_X - 600.0, 0.0, L.LINE_Z), (1, 0, 0))
+    b = drawn.spot(ob, i, loc, n)
+    centre = np.array(L.NUMBERS["pulley_centre"]) * MM
+    hit = centre + np.array((0.0, 0.0, PULLEY_R - R))
+    item, _notes = paths.draw_cable(sc, a, [(named(sc, "PULLEY"), hit, True)], b, name="Wire", diameter=2 * R)
+    item.mbr = 0.1                          # a wire rope's data sheet: the 10 x Ø default is for power cables
+    arm = named(sc, "TILT ARM.ASM")
+    with joints._batch(sc, objs=[arm]):
+        joints.create(sc, "ROTATE", [arm], Vector(L.PIVOT) * MM, Vector((0.0, -1.0, 0.0)), name="Tilt")
+    update()
+    paths.refresh(sc, force=True)
+    return sc
+
+
+def wire(sc):
+    return paths.find(sc, "Wire")
+
+
+def pulley_index(sc):
+    return next(k for k, c in enumerate(wire(sc).contacts) if c.name == "PULLEY")
+
+
+def tilt(sc, deg):
+    joints.set_value(joints.find(sc, "Tilt"), math.radians(deg))
+    update()
+    paths.refresh(sc, force=True)
+    update()
+
+
+def over_pulley(sc):
+    """The drawn cable within the pulley's width along x: its points' heights over the pulley's axis, and their
+    least distance from the axis."""
+    pts = np.asarray(paths.shape_now(sc, wire(sc)), dtype=float)
+    c = np.array(named(sc, "PULLEY").matrix_world.translation)
+    near = pts[np.abs(pts[:, 0] - c[0]) < 0.3]
+    return near[:, 2] - c[2], float(np.min(np.hypot(pts[:, 0] - c[0], pts[:, 2] - c[2])))
+
+
+def test_drawn_round_the_underside_the_cable_is_pulled_down_round_the_pulley(later):
+    """What the owner met (the reason for the tick): without it the cable bends under the pulley from the start."""
+    c = wire(later).contacts[pulley_index(later)]
+    assert math.degrees(c.wrap_cad) > 10.0 and not paths.reaches_later(c)
+    for deg in (0.0, 10.0):
+        tilt(later, deg)
+        dz, _least = over_pulley(later)
+        assert (dz < 0.0).all(), deg                 # under the pulley's axis: through the arm once it tilts up
+
+
+def test_ticked_the_cable_runs_straight_past_until_the_pulley_meets_it_then_over_it(later):
+    words = paths.set_reaches_later(later, wire(later), pulley_index(later), True)
+    assert "until it reaches it" in words
+    c = wire(later).contacts[pulley_index(later)]
+    assert paths.reaches_later(c) and c.wrap_cad == 0.0 and c.wrap_user
+    for deg in (0.0, L.REACH_DEG - 1.0, -5.0):
+        tilt(later, deg)
+        pts = np.asarray(paths.shape_now(later, wire(later)), dtype=float)
+        assert np.abs(pts[:, 2] - LINE_Z).max() < 1e-3, deg            # one straight line between the posts
+        assert math.degrees(wire(later).contacts[pulley_index(later)].wrap) < 0.01
+        text, state = paths.status(later, wire(later))
+        assert state == "OK", (deg, text)                              # no "no longer touches" for it
+    for deg in (L.REACH_DEG + 1.0, 10.0):
+        tilt(later, deg)
+        dz, least = over_pulley(later)
+        assert (dz > 0.0).all(), deg                                   # over the pulley, the side it meets it …
+        assert least > PULLEY_R - 2e-3, (deg, least)                   # … and never through it
+        assert math.degrees(wire(later).contacts[pulley_index(later)].wrap) > 0.1
+    assert math.degrees(wire(later).contacts[pulley_index(later)].wrap) > 5.0
+
+
+def test_untick_and_it_goes_round_the_pulley_from_the_start_again(later):
+    paths.set_reaches_later(later, wire(later), pulley_index(later), True)
+    words = paths.set_reaches_later(later, wire(later), pulley_index(later), False)
+    assert "from the start again" in words
+    c = wire(later).contacts[pulley_index(later)]
+    assert not paths.reaches_later(c) and not c.wrap_user and math.degrees(c.wrap) > 10.0
+    assert paths.set_reaches_later(later, wire(later), pulley_index(later), False) == ""     # already so
+
+
+def test_build_with_the_arm_tilting_up_warns_of_nothing(later):
+    paths.set_reaches_later(later, wire(later), pulley_index(later), True)
+    a = later.fresing.animations.add()
+    a.name, a.tail = "Tilt up", 0.0
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration, b.easing = "JOINT", "Tilt", 0.0, 1.0, "SMOOTH"
+    b.use_from, b.to_angle = True, math.radians(10.0)
+    r = animation.bake(later, a)
+    assert not paths_sea.without_default_mbr(r["warnings"]), r["warnings"]
+    for f in (a_frame for a_frame in (later.frame_start, later.frame_end)):
+        later.frame_set(f)
+        update()
+    dz, least = over_pulley(later)                                     # the last frame: over the pulley
+    assert (dz > 0.0).all() and least > PULLEY_R - 2e-3
+
+
+def test_the_tick_is_kept_when_the_route_is_laid_again(later):
+    paths.set_reaches_later(later, wire(later), pulley_index(later), True)
+    assert paths.relay(later, wire(later))
+    update()
+    c = wire(later).contacts[pulley_index(later)]
+    assert paths.reaches_later(c) and math.degrees(c.wrap) < 0.01
+
+
+def test_the_button(later):
+    item = wire(later)
+    later.fresing.cables_index = paths.index_of(later, item)
+    item.contacts_index = pulley_index(later)
+    assert bpy.ops.fresing.cable_contact_later.poll()
+    assert bpy.ops.fresing.cable_contact_later() == {"FINISHED"}
+    assert paths.reaches_later(wire(later).contacts[pulley_index(later)])
+    assert bpy.ops.fresing.cable_contact_later() == {"FINISHED"}
+    assert not paths.reaches_later(wire(later).contacts[pulley_index(later)])
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 7 – a grip's place follows the route
+# ---------------------------------------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def bare(tmp_path_factory):
+    """The lay line (no sea) with its tensioners' tracks, its CABLE ROLLERs taken off: the grips alone hold the cable
+    in the tensioners."""
+    sc = load(tmp_path_factory.mktemp("bare"), LAY_STEP)
+    made = paths.set_up_lay_line(sc, sea=False, tracks=True)
+    update()
+    name = made["cable"]
+    rollers = [k for k, c in enumerate(paths.find(sc, name).contacts) if c.name == "CABLE ROLLER"]
+    with pytest.raises(paths.PathError):                               # (a roller is no wheel it can reach later)
+        paths.set_reaches_later(sc, paths.find(sc, name), rollers[0], True)
+    while rollers:
+        paths.remove_contact(sc, paths.find(sc, name), rollers[0])
+        update()
+        rollers = [k for k, c in enumerate(paths.find(sc, name).contacts) if c.name == "CABLE ROLLER"]
+    item = paths.find(sc, name)
+    return sc, name, float(item.length), [(c.kind, c.name) for c in item.contacts]
+
+
+def _order(sc, name):
+    return [(c.kind, c.name) for c in paths.find(sc, name).contacts]
+
+
+def _grips_in_order(rows):
+    names = [n for k, n in rows if k == "GRIP"]
+    return len(names) == 2 and names == sorted(names)
+
+
+def test_the_grips_stand_in_route_order_without_inlet_rollers(bare):
+    sc, name, length, rows = bare
+    assert _grips_in_order(rows), rows
+    first_grip = next(i for i, (k, _n) in enumerate(rows) if k == "GRIP")
+    assert any(k == "SHEAVE" for k, _n in rows[:first_grip])          # the guide sheave before the tensioners
+
+
+def test_a_stale_place_along_the_cable_does_not_move_the_grips(bare):
+    sc, name, length, rows = bare
+    item = paths.find(sc, name)
+    item.contacts[0].s = 50.0                                         # far past the tensioners (stale)
+    grips.find_on(sc, paths.find(sc, name))
+    update()
+    assert _order(sc, name) == rows
+    assert abs(paths.find(sc, name).length - length) < 0.05, paths.find(sc, name).length
+
+
+def test_a_list_out_of_order_is_put_back_in_route_order(bare):
+    sc, name, length, rows = bare
+    item = paths.find(sc, name)
+    k = [i for i, c in enumerate(item.contacts) if c.kind == "GRIP"]
+    item.contacts.move(k[1], 0)                                       # Tensioner 2's grip first of all,
+    item.contacts.move(k[0] + 1, 1)                                   # Tensioner 1's after it: both before the sheave
+    grips.find_on(sc, paths.find(sc, name))
+    update()
+    assert _order(sc, name) == rows
+    assert abs(paths.find(sc, name).length - length) < 0.05
