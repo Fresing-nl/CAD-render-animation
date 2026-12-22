@@ -9,6 +9,7 @@ import bpy
 from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProperty, FloatVectorProperty,
                        IntProperty, PointerProperty, StringProperty)
 
+from ..core import crane_wear as _crane_wear
 from ..core import materials_lib, places, presets
 from ..core import rules as R
 from ..core import studio
@@ -5239,6 +5240,14 @@ def _boom_set(self, value):
             return
 
 
+CRANE_CONDITIONS = [tuple(x) for x in _crane_wear.CONDITIONS]          # task 0807d
+
+
+def _lift_condition_changed(self, context):
+    from . import crane_wear
+    crane_wear.apply(self.id_data, self)
+
+
 class FRLiftCrane(bpy.types.PropertyGroup):
     """A crane placed from the lifting equipment library."""
     item_path: StringProperty(description="The equipment file the crane was placed from")
@@ -5276,6 +5285,9 @@ class FRLiftCrane(bpy.types.PropertyGroup):
     falls: IntProperty(default=0, description="The falls (parts of line) the rope was reeved in")
     rope_objects: CollectionProperty(type=FRObjectRef, description="What Reeve the rope made: the rope, the sheaves, "
                                                                    "the drum")
+    condition: EnumProperty(name="Condition", items=CRANE_CONDITIONS, default="NEW", update=_lift_condition_changed,
+                            description="How used this crane looks. Only its looks change: chart, masses, joints and "
+                                        "poses stay")
 
 
 def _lift_rig_changed(self, context):

@@ -525,6 +525,11 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
     if (wear > 0.0 or rust > 0.0) and not spec.get("transmission") and not spec.get("emission"):
         color, metallic, rough, normal = _weather(b, float(wear), rust, rkind, spec, color, metallic, rough, normal)
 
+    if mat.get("fr_crane_wear"):                # task 0807d: a worn crane's part (a material of its own, never a group's)
+        from . import crane_wear
+        color, metallic, rough, normal = crane_wear.insert(b, mat, bsdf, spec, mat["fr_crane_wear"], color, metallic,
+                                                           rough, normal)
+
     from . import look_adjust
     adj = LA.effective(material_id, LA.parse(adjust))
     if "fr_adjust" in mat:
@@ -817,6 +822,9 @@ def assign(ob: bpy.types.Object, mat: bpy.types.Material, force: bool = False) -
             finishes.ensure_faces(ob.data)
     if not ob.material_slots:
         ob.data.materials.append(None)
+    if ob.get("fr_crane_wear"):                          # task 0807d: a crane that is worn keeps its condition
+        from . import crane_wear
+        mat = crane_wear.of(ob, mat)
     slot = ob.material_slots[0]
     if slot.link != "OBJECT":
         slot.link = "OBJECT"

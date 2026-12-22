@@ -250,6 +250,9 @@ def _draw_crane(layout, context, scene, c):
         grid = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
         for p in poses:
             grid.operator("fresing.lifting_pose", text=p, depress=p == c.pose).pose = p
+    gap(layout)
+    layout.label(text="Condition")                             # task 0807d
+    layout.row(align=True).prop(c, "condition", expand=True)
     vals = lifting.LR.setup_values(lifting.charts_of(c))
     if vals:
         gap(layout)

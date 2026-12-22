@@ -755,6 +755,8 @@ def remove(scene, crane) -> dict:
         colls = {c for o in obs for c in maps.collections(o) if c != scene.collection}
         mats = {m for o in obs if o.type == "MESH" for m in o.data.materials if m is not None}
         mats |= {sl.material for o in obs for sl in o.material_slots if sl.material is not None}
+        from . import crane_wear                   # task 0807d: a worn crane's own materials and the looks under them
+        mats |= {crane_wear.source(m) for m in mats}
         added = list(root.get("fr_lift_groups", []))
     # task 0687: every object in ONE removal (one at a time each looked through the whole file: 45 s at 100k)
     doomed = {}

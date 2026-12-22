@@ -176,6 +176,8 @@ def live(g, context) -> None:
         mat[PROP_KEY] = LA.key(values)
         _viewport(mat, g.material, values)
         mat.node_tree.update_tag()
+        from . import crane_wear                         # task 0807d: a worn crane's parts of this look follow
+        crane_wear.follow(mat)
         from . import material_picker
         material_picker.adjusted(g)
         return

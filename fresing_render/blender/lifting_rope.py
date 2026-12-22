@@ -105,6 +105,9 @@ def _material(kind: str):
         return None
 
 
+ROPE_LENGTH = "fr_rope_s"      # task 0807d: m of rope from its dead end – a spot on the rope keeps it while the drum turns
+
+
 def _tube_tree(name: str, radius: float):
     from . import flex
     ng = bpy.data.node_groups.get(name)
@@ -121,7 +124,18 @@ def _tube_tree(name: str, radius: float):
     circle.inputs["Resolution"].default_value = 8
     circle.inputs["Radius"].default_value = float(radius)
     tube = b.new("GeometryNodeCurveToMesh")
-    b.link(curve.outputs[0], tube.inputs["Curve"])
+    param = b.new("GeometryNodeSplineParameter")
+    whole = b.new("GeometryNodeSplineLength")
+    rest = b.new("ShaderNodeMath")
+    rest.operation = "SUBTRACT"
+    b.link(whole.outputs["Length"], rest.inputs[0])
+    b.link(param.outputs["Length"], rest.inputs[1])
+    store = b.new("GeometryNodeStoreNamedAttribute")
+    store.data_type, store.domain = "FLOAT", "POINT"
+    store.inputs["Name"].default_value = ROPE_LENGTH
+    b.link(curve.outputs[0], store.inputs["Geometry"])
+    b.link(rest.outputs[0], store.inputs["Value"])
+    b.link(store.outputs[0], tube.inputs["Curve"])
     b.link(circle.outputs["Curve"], tube.inputs["Profile Curve"])
     tube.inputs["Fill Caps"].default_value = True
     b.link(flex._slot(b, flex._shade(b, tube.outputs[0])), gout.inputs[0])
@@ -192,8 +206,10 @@ def reeve(scene, crane) -> dict:
     rope = bpy.data.objects.new(ROPE + crane.name, me)
     coll.objects.link(rope)
     mat = _material("rope")
-    if mat is not None:
-        rope.data.materials.append(mat)
+    if mat is not None:                                  # on the object: the tube the nodes draw brings an empty slot of
+        rope.data.materials.append(None)                 # its own, a material on the mesh is lost and the rope was white
+        rope.material_slots[0].link = "OBJECT"
+        rope.material_slots[0].material = mat
     for key in ("drum", "head", "block"):
         vg = rope.vertex_groups.new(name=key)
         vg.add([i for i, (f, _p) in enumerate(pts) if f == key], 1.0, "REPLACE")
@@ -232,6 +248,9 @@ def reeve(scene, crane) -> dict:
     _hide_cad_rope(scene, crane, data)
     crane.reeved = True
     crane.falls = falls
+    if crane.condition != "NEW":                         # task 0807d: a worn crane's new rope is as worn as the old one
+        from . import crane_wear
+        crane_wear.apply(scene, crane)
     lifting._update()
     return {"falls": falls, "head": rv.head, "block": rv.block, "dead_end": rv.dead_end, "points": len(pts),
             "guessed": bool(sp.get("guessed"))}

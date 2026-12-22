@@ -24,7 +24,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-SHOTS = ("hook", "whole", "head", "cab")
+SHOTS = ("hook", "whole", "head", "cab")               # (and foot, bed, side: the places a worn crane shows, 0807d)
 DATA = os.path.join(ROOT, "fresing_render", "data")
 
 
@@ -134,6 +134,20 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         r = 3.0 * float(np.linalg.norm(hi - lo))
         pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * r
         return camera(sc, [pos[0], pos[1], 1.7], t, 50.0)
+    if shot in ("foot", "bed", "side"):
+        obs = {"foot": named("LEG PAD RR") or named("JACK PAD RR"), "bed": named("LOAD BED") or named("CARRIER DECK"),
+               "side": named("CHASSIS")}[shot]
+        lo, hi = _bounds(obs[:1])
+        t = (lo + hi) / 2.0
+        size = float(np.linalg.norm(hi - lo))
+        a = math.radians({"foot": -35.0, "bed": -120.0, "side": -90.0}[shot] + turn)
+        d = np.array([math.cos(a), math.sin(a), 0.0])
+        if shot == "foot":
+            return camera(sc, t + d * 3.6 + [0.0, 0.0, 1.2], t + [0.0, 0.0, 0.35], 40.0)
+        if shot == "bed":
+            return camera(sc, t + d * 0.95 * size + [0.0, 0.0, 2.4], t, 35.0)
+        pos = t + d * 0.62 * size
+        return camera(sc, [pos[0], pos[1], 1.5], [t[0], t[1], 1.1], 28.0)
     lo, hi = _bounds(parts)
     lo[2] = 0.0
     t = (lo + hi) / 2.0
@@ -298,6 +312,7 @@ def main(argv=None) -> int:
     ap.add_argument("--turn", type=float, default=0.0, help="degrees the camera goes round")
     ap.add_argument("--data", default=os.path.join(DATA, "lifting"))
     ap.add_argument("--background", default="QUAY")
+    ap.add_argument("--condition", default="NEW", help="NEW, USED, WORN: how used the crane looks (comma-separated)")
     ap.add_argument("--measure", action="store_true")
     ap.add_argument("--kit", action="store_true", help="the detail kit's sheets")
     a = ap.parse_args(argv)
@@ -318,10 +333,13 @@ def main(argv=None) -> int:
         bpy.ops.fresing.light_look(look="PRODUCT")
         sc.fresing.background = a.background
         bpy.context.view_layer.update()
-        for shot in a.shots.split(","):
-            frame(sc, c, shot, a.turn)
-            path = os.path.join(a.out, f"{name}_{shot}_{a.tag}.png")
-            print(path, round(still(sc, path, a.px, a.samples), 1), "s", flush=True)
+        for cond in a.condition.split(","):
+            if cond != "NEW" or "," in a.condition:
+                c.condition = cond
+            for shot in a.shots.split(","):
+                frame(sc, c, shot, a.turn)
+                path = os.path.join(a.out, f"{name}_{shot}_{a.tag}{'' if a.condition == 'NEW' else '_' + cond.lower()}.png")
+                print(path, round(still(sc, path, a.px, a.samples), 1), "s", flush=True)
     return 0
 
 
