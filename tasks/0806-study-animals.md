@@ -1,6 +1,6 @@
 # 0806 – Study: birds, fish and other animals that bring a scene to life
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** `task/0806-study-animals` (prototype only)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `task/0806-study-animals` (prototype only)
 **Started by:** lead, 22 Dec 2026 (owner: "Research into animals, birds and fishes to add more feeling to the renders/animation.")
 **Area:** findings only: `tasks/0806-*.md`, `tasks/0806/`, `tasks/0806_page/`; prototype on its own branch only. No app code on `main`.
 **Beside it:** 0805 (the ocean floor) does everything that lies still. This study does what lives and moves.

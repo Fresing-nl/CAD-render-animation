@@ -22,6 +22,13 @@ for _k in ('key("Z", ctrl=True)', 'key("Z", ctrl=True, shift=True)', 'key("ESC",
     _src = _src.replace(_k + "\n                    yield 0.5", _k + "\n                    yield 0.25")
 exec(compile(_src, "hunt_driver_0670", "exec"), globals())  # noqa: S102 - our own file
 
+_mark0 = mark  # noqa: F821
+
+
+def mark(*a):                                    # one line per step, also for a step with code of several lines
+    _mark0(*(str(x).replace("\n", " ; ").replace("\t", " ") for x in a))
+
+
 SUMS = {}
 TARGET = {"second": False}
 _main_view0 = main_view  # noqa: F821
@@ -58,6 +65,8 @@ IGNORE = ("fresing.place.", "setup_kind", "setup_step", "fr_setup_of", "fr_joint
 
 def summary():
     s = mod("blender.compat").summary()
+    used = {m.name for m in bpy.data.materials if m.users}     # a look nothing wears goes at a save, as it should
+    s["materials"] = {k: v for k, v in s.get("materials", {}).items() if k in used}
     s["counts"] = {"parts": sum(1 for o in bpy.context.scene.objects if o.get("fr_name")),
                    "joints": len(bpy.context.scene.fresing.joints)}
     return s
@@ -143,6 +152,10 @@ def op_kw(idname, how, kw):
 
 def _reset(*_a):
     TARGET["second"] = False
+    try:                                         # two apps of this hunt on one project: no "In use by someone else" box
+        mod("blender.project_lock").other_user = lambda _path: None
+    except Exception:  # noqa: BLE001 - the first load, before the app is on
+        pass
 
 
 bpy.app.handlers.load_pre.append(bpy.app.handlers.persistent(_reset))

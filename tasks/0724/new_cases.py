@@ -33,8 +33,8 @@ MIDDLE = {                 # what happens in the middle of a drag or a job
     "close": ["closewins", ["wait", 0.5], ["release"], "undo", "redo"],
     "open": [["openother", WELDS], ["wait", 1], ["release"], "undo"],
     "save": [["sum", "S"], ["save", W + "%s.blend"], ["release"], "undo", ["reopen", W + "%s.blend"], ["same", "S"]],
-    "client": [ex("workspace_pick", name="client"), ["wait", 0.7], ["release"], "undo", "redo",
-               ex("workspace_pick", name="all"), "undo"],
+    "client": [ex("workspace_pick", name="Client view"), ["wait", 0.7], ["release"], "undo", "redo",
+               ex("workspace_pick", name="All functions"), "undo"],
     "remove": [["py", "bpy.ops.fresing.lead_remove('EXEC_DEFAULT', True)"], ["wait", 0.3], ["release"], "undo", "undo"],
 }
 
@@ -48,7 +48,8 @@ def middles(id, project, *head, only=None):
         case(n, project, *head, *v, "esc", *UNDO_ALL)
 
 
-LEAD = [["py", "note = [m.name for m in s.lead_motions]"], inv("lead_edit"), ["wait", 3]]
+LEAD = [["py", "note = [m.name for m in s.lead_motions]"], inv("lead_edit"),
+        ["pyw", "L = mod('blender.lead_strip'); ok = L.strip_area(L.window()) is not None", 20], ["wait", 1]]
 for w in ("end", "body"):
     middles(f"lead-bar-{w}", HUB, *LEAD, ["hold", f"lead_bar('{w}')", 60, 0])
 case("lead-window-buttons", HUB, *LEAD, *[x for i in range(4) for x in (
@@ -59,7 +60,8 @@ case("lead-play-everything", HUB, inv("lead_play"), ["wait", 0.5], ex("lead_new"
      inv("lead_play"), ["wait", 0.3], ["openother", WELDS], ["wait", 1], "undo")
 
 MULTI = P("Multi-crane lift window")
-MHEAD = [inv("multi_window"), ["wait", 4], ex("multi_window_propose"), ["wait", 1]]
+MHEAD = [["wait", 2], inv("multi_window"),
+         ["pyw", "M = mod('blender.multi_window'); w = M.window(); ok = bool(w and M.parts(w).get('strip'))", 20], ["wait", 1], ex("multi_window_propose"), ["wait", 1]]
 middles("multi-bar", MULTI, *MHEAD, ["hold", "multi_bar()", -40, 0], only=("undo", "close", "open", "save", "client"))
 middles("multi-now", MULTI, *MHEAD, ["hold", "multi_bar('now')", 90, 0], only=("undo", "close", "open", "client"))
 case("multi-buttons", MULTI, *MHEAD, ["sum", "A"], ex("multi_window_check"), ex("multi_new"), "undo", "undo", ["same", "A"],
@@ -105,7 +107,7 @@ SAME = [["py", "bpy.ops.fresing.import_step('EXEC_DEFAULT', True, filepath=data(
         ["wait", 8], ["py", "r = mod('blender.same_setup').set_up_test_model(scene); note = list(r); MEM['src'] = r['winch'].name; "
                       "MEM['rol'] = r['roller'].name; o = r['winch']; C.view_layer.objects.active = o; o.select_set(True)"],
         "push", ["sum", "A"]]
-EMPTY = ["new", ["wait", 3], ex("workspace_pick", name="all")]
+EMPTY = ["new", ["wait", 3], ex("workspace_pick", name="All functions")]
 case("same-setup", HUB, *EMPTY, *SAME, ["py", "bpy.ops.fresing.use_setup_on('INVOKE_DEFAULT', True, source=MEM['src'])"],
      ["wait", 1.5], "enter", ["wait", 1.5], ["sum", "B"], "undo", ["same", "A"], "redo", ["same", "B"],
      ["py", "bpy.ops.fresing.use_setup_on('INVOKE_DEFAULT', True, source=MEM['src'])"], ["wait", 1.5], "undo", "undo",
@@ -162,8 +164,8 @@ for k, (proj, start) in JOBS.items():
              ["reopen", W + f"job-{k}.blend"], ["same", "S"], *UNDO_ALL)
         case(f"job-{k}-open", proj, "push", *run, ["openother", WELDS], ["wait", 4], "modals", ["clickpart", 1], *UNDO_ALL)
         case(f"job-{k}-new", proj, "push", *run, "new", ["wait", 4], "modals", *UNDO_ALL)
-        case(f"job-{k}-client", proj, "push", *run, ex("workspace_pick", name="client"), ["wait", 3], "undo", "esc",
-             ex("workspace_pick", name="all"), ["wait", 1], *UNDO_ALL)
+        case(f"job-{k}-client", proj, "push", *run, ex("workspace_pick", name="Client view"), ["wait", 3], "undo", "esc",
+             ex("workspace_pick", name="All functions"), ["wait", 1], *UNDO_ALL)
         case(f"job-{k}-delete", proj, "push", *run, ["py", "\nfor o in list(scene.objects)[:]:\n    if o.get('fr_name') and "
              "o.type == 'MESH': bpy.data.objects.remove(o)\n"], "push", ["wait", 3], "undo", "esc", *UNDO_ALL)
         case(f"job-{k}-work", proj, "push", *run, ex("joint_remove"), ex("group_add", name="x"), ex("anim_clear"),
@@ -174,8 +176,8 @@ WINS = ["lead_edit", "multi_window", "maker", "materials", "gear_window", "setti
 for i, a in enumerate(WINS):
     b = WINS[(i + 1) % len(WINS)]
     case(f"two-{a}-{b}", HUB, inv(a), ["wait", 1.5], inv(b), ["wait", 1.5], "winops", ex("lead_new"), ex("group_add", name="q"),
-         "undo", "undo", "undo", "redo", "winops", ex("workspace_pick", name="client"), ["wait", 1], "winops", "undo",
-         ex("workspace_pick", name="all"), ["wait", .5], "closewins", *UNDO_ALL)
+         "undo", "undo", "undo", "redo", "winops", ex("workspace_pick", name="Client view"), ["wait", 1], "winops", "undo",
+         ex("workspace_pick", name="All functions"), ["wait", .5], "closewins", *UNDO_ALL)
 
 CAB = P("Cable over sheaves")
 for proj in ("Cable over sheaves", "Drums and carousels", "Lay vessel", "Winch, sheaves and a moving end", "Cable into the sea"):
