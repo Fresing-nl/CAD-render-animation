@@ -917,6 +917,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimation.fin_lift": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimation.fin_logo": {
    "default": "NONE",
    "file": "blender/props.py",

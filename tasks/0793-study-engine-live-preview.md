@@ -1,6 +1,6 @@
 # 0793 – Study: a game engine as live preview – Unreal and Godot against what we have
 
-**Who:** worker + the owner's PC · **Model:** Opus · effort Medium · **Status:** running · **Branch:** claude/busy-thompson-kifdmg
+**Who:** worker + the owner's PC · **Model:** Opus · effort Medium · **Status:** running – kit A waits for the owner's run · **Branch:** claude/busy-thompson-kifdmg
 **Started by:** lead, 22 Dec 2026 (owner: "start testing with using something like unreal engine or another for live preview of models")
 **Area:** findings only: `tasks/0793-*.md`, `tasks/0793/`; prototype on its own branch only. No app code on `main`.
 
@@ -42,8 +42,33 @@ The owner sees his model in a second window, close to the final picture, and it 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 22 Dec 2026 – **state, not the result: kit A is ready, the owner's run is next.**
+Scripts on the branch `claude/busy-thompson-kifdmg` in `tasks/0793/` (kit, kit_b, make_models.py, build_kit.py). To go on:
+"continue task 0793 from its branch", with the owner's `SEND THIS.zip` attached.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, **no graphics card**: speeds from here say nothing about the owner's PC):
 
-**Open points / follow-up tasks:**
+| Piece | Model | Tried here |
+| --- | --- | --- |
+| Models from Fresing Render (own scene, sky, sun, looks as pictures, joints) | gantry 32 parts · topside 11,228 · ship 23,840 | made in about 2 minutes each |
+| Yardstick (Solid, EEVEE, Cycles; turning, a joint moving, stills) | gantry, ship | runs to the end on the gantry, through all EEVEE steps on the ship |
+| Godot 4.8 | all three | every part there; joints within 0.004 mm of Fresing Render; same camera, light and shadows as Cycles |
+| Unreal 5.9 | – | **not run: cannot run here.** Every name checked against Epic's 5.9 documentation, logic run against a stand-in |
+| Kit B, the live link (joint, hide, other look) | gantry, Godot | 198 joint steps, none lost; hide and look arrive |
+
+Found on the way:
+- **EEVEE does not light a scene with the app's own sky sun** (the picture stays dark). With a sun lamp in its place its still
+  comes close to Cycles. Needed whichever way the study ends, if EEVEE becomes a live view.
+- Today's Live preview is Cycles only; EEVEE as a live view would be an addition.
+- Unreal's Python runs only in the editor, not in a game window (Epic,
+  https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python, read 22 Dec 2026):
+  the kit measures the editor's full-window view.
+- The Web 3D export's pictures are WebP; Godot did not read them that way: the kit turns them into PNG.
+
+Terms: **Godot** – MIT licence, free for any use, its licence text goes with a program we hand out
+(https://godotengine.org/license/, read 22 Dec 2026). **Unreal** – Epic's page (https://www.unrealengine.com/eula/unreal)
+refuses automated reading, so **not read at the source yet**; the kit brings back the licence text if it is installed
+with the engine, else the owner opens the page.
+
+**Open points / follow-up tasks:** the owner's run of kit A, then the stop rule; kit B on his PC for an engine that passes;
+Unreal's sand and water (item 6) in that second round, once Unreal is known to run the kit.

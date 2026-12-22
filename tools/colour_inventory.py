@@ -167,6 +167,8 @@ PLACES = {
         "Task 0553c: place_popups._box() = palette().box(...) once per draw; the hover bar is main_colours() (the app colour)."),
     B + "callouts.py": row("Label boxes for renders/videos: measures text with blf (l.263-270); colours come from the brand kit", "n/a", "no", OUT_,
         "Burned into renders and videos (brand look). The 3D-view preview of labels is not drawn with gpu here."),
+    B + "video_lift.py": row("Each crane's share over a video (task 0613d): measures text with blf; the panel's colours are core/lift_overlay.py's",
+        "draws its own dark box", "no", OUT_, "The video's look: burned into the MP4; the camera view shows the same."),
     B + "make_icons.py": row("Registers Make's large icons (bpy.app.icons.new_triangles) from core/make_icons.py; accent = app colour's `icon` shade",
         "icon/picture", "yes", ASKS,
         "Task 0549a P0: accent + ink from ui_colours.palette(). Was: " "See core/make_icons.py: the non-coloured parts are INK 225 grey."),

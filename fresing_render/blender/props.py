@@ -2295,6 +2295,10 @@ class FRAnimation(bpy.types.PropertyGroup):
                                description="Shows the label of each animation step as a caption at the bottom, "
                                            "while that step happens. Only steps that have a label typed in get "
                                            "a caption")
+    fin_lift: BoolProperty(name="Each crane's share", default=True,         # task 0613d
+                           description="In a film of a multi-crane lift, shows each crane's share of the load, the use "
+                                       "of its limit and its rope angle in the bottom left corner while the load "
+                                       "hangs. Untick it for a picture without numbers")
     shape_fit: EnumProperty(
         name="Framing", default="EXTEND",
         description="What happens to the framing when the video is square (1:1) or upright (4:5, 9:16): Extend keeps "

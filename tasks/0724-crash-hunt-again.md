@@ -1,6 +1,6 @@
 # 0724 – Crash hunt again: what stops the app since 14 Dec
 
-**Who:** worker · **Model:** Opus · effort Medium (a study with a ready harness) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium (a study with a ready harness) · **Status:** running · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026 (0670 choice 4 ★: again after the fixes, then about every two weeks)
 **Area:** findings only: `tasks/0724-*.md`, `tasks/0724/`; harness changes in `tasks/0670/` on the branch. No app code on `main`.
 
