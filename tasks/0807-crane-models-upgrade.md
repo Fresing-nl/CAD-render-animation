@@ -141,6 +141,9 @@ stopped by the next push). The third, after one merge of `main`, is green (run 5
 
 **Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · High (right: solids that must join at every size, and a tester that found eight faults).
 
+**Owner, 22 Dec 2026:** pictures OK. Not queued for the merge train on the owner's word: task 0848 takes this branch (`claude/laughing-maxwell-ugvhnv`, green run
+51176816787 on a8fc1a3) and lands the three crane tasks together.
+
 **What changed:**
 - **The four crawler cranes and every crawler crane from "Make a crane…"**: boom and jib in lattice sections pinned at the
   corners, a real boom head and jib head with a sheave per loop of rope and the rope's fixed end, pendant bars that slide in
