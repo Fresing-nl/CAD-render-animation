@@ -5250,6 +5250,30 @@
 "short": ""
 },
 {
+"id": "scene.outdoor_look",
+"title": "Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_look",
+"guide": "outdoor-look",
+"tour": [
+"outdoor_look"
+],
+"pccheck": [
+"scene.outdoor_look"
+],
+"lesson": "",
+"since": "0.2.625",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Real outdoors"
+},
+{
 "id": "scene.light",
 "title": "Light",
 "family": "scene",
@@ -5432,7 +5456,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "",
+"changed": "0.2.625",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5447,6 +5471,74 @@
 ],
 "headline": false,
 "short": "Workshop cranes"
+},
+{
+"id": "scene.maker_presets",
+"title": "Workshop: ready-made halls round the machine, and your own saved workshops",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_preset_pick",
+"text": "",
+"prop": "",
+"guide": "workshop-presets",
+"tour": [
+"maker_hall"
+],
+"pccheck": [
+"maker.presets"
+],
+"lesson": "",
+"since": "0.2.625",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model a hall round the machine"
+],
+"headline": false,
+"short": "Ready-made halls"
+},
+{
+"id": "scene.maker_ws_save",
+"title": "Workshop: Save as my workshop…, or as an environment in the library",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_preset_save",
+"text": "",
+"prop": "",
+"guide": "workshop-presets",
+"tour": [
+"maker_hall"
+],
+"pccheck": [
+"maker.presets"
+],
+"lesson": "",
+"since": "0.2.625",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"build the same hall again in the next project"
+],
+"headline": false,
+"short": "Save workshop"
 },
 {
 "id": "scene.screens",
@@ -7997,6 +8089,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Page hoist rope"
+},
+{
+"id": "web.lifting",
+"title": "Web 3D page: the lifting gear – slings, chains, shackles, spreaders and box loads go along and move with the crane",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "fresing.web3d_export",
+"text": "",
+"prop": "",
+"guide": "web3d-lifting",
+"tour": [
+"lifting_page"
+],
+"pccheck": [
+"web3d.lifting"
+],
+"lesson": "",
+"since": "0.2.625",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Page lift gear"
 },
 {
 "id": "web.exploded_views",

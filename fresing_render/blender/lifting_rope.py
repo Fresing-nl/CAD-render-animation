@@ -458,3 +458,13 @@ def check(scene, crane, travel: float = 1.0) -> str:
         raise ValueError(f"the drum turned {math.degrees(turned):.0f}° for {want:g} m of rope")
     return (f"{crane.name}: {falls} falls over {hs} + {bs} sheaves, dead end on the {rv.dead_end}; hook "
             f"{travel:g} m: rope {dl:.3f} m, drum {math.degrees(abs(a1 - a0)):.0f}°")
+
+
+def web_objects(scene) -> list:
+    """Task 0613a / 0735, for the web 3D page (``web3d.hooks``): the sheaves and the drum with its rope. The rope between
+    them hangs on hook modifiers: ``web3d_rope`` draws it."""
+    return [ob for ob in scene.objects if ob.get(TAG) and ob.type == "MESH"
+            and not any(m.type == "HOOK" for m in ob.modifiers)]
+
+
+WEB_PARTS = web_objects
