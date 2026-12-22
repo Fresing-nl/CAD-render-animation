@@ -9,6 +9,10 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+
+## On the train
+
+train 0.2.639 · train/0.2.639 · dcb5cd442b221ab76e02af9da8e38ee7c1f80a6e · tasks 0798 · started 22 Dec 22:27
 task 0798 · claude/optimistic-cerf-ptulso · d04503b536317e37d27126d7b7460de73683eaa7 · run 51168625429 · queued 22 Dec 22:18
 
 ## Left the train
