@@ -30,7 +30,7 @@ Draw a line on the water, say how fast, press Build & play: the ship sails it, h
 
 # 0839a – Core: the line and the motion
 
-**Who:** worker · **Model:** Opus · effort High (new motion) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new motion) · **Status:** running (22 Dec, `claude/kind-mayer-k0a9hz`) · **Branch:** the session's
 **Area:** new `core/drive_curve.py`, new `core/vessel_track.py`, additions to `core/vessel_motion.py`, tests, `tasks/0839/TRACK-API.md`. No Blender file, no version
 **Not:** recording and driving (0843) · the wake's map (0838a: it takes the track as plain arrays `t, x, y, psi, u, v`)
 

@@ -796,7 +796,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0838c | **Propeller churn, thruster wash when holding place, current** – pictures for his OK | worker | Opus · Medium | open – after 0838b | tasks/0838-wake-round-2.md |
 | 0838d | **The fast-boat wake** – narrow V, hollow, rooster tail, spray, up to 45 knots; pictures for his OK | worker | Opus · High | open – after 0838b | tasks/0838-wake-round-2.md |
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
-| 0839a | **Sailing vessels, core: the line and the motion on the waves she meets** (0597 B) | worker | Opus · High | open – **can start** | tasks/0839-vessels-that-sail.md |
+| 0839a | **Sailing vessels, core: the line and the motion on the waves she meets** (0597 B) | worker | Opus · High | running (22 Dec, `claude/kind-mayer-k0a9hz`) | tasks/0839-vessels-that-sail.md |
 | 0839b | **Sailing vessels: several in the scene, each on its line** | worker | Opus · High | open – after 0839a | tasks/0839-vessels-that-sail.md |
 | 0839c | **Nine kinds of vessel, as numbers** | worker | Opus · Medium | open – after 0839a | tasks/0839-vessels-that-sail.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0839b, 0838b | tasks/0839-vessels-that-sail.md |
