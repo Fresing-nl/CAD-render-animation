@@ -106,8 +106,8 @@ def test_the_project_made_now_opens_the_same(made, tmp_path):
         size = os.path.getsize(path)
         # task 0413: the house set holds the 5.9 MB example house (3.1 MB compressed) – the one allowed big project
         # task 0671a: the maker holds the workshop and an overhead crane (README)
-        # task 0807a: the lifting set's cranes have real hook blocks (the crane files themselves: 11 -> 25 MB)
-        limit = {"house.blend": 4e6, "maker.blend": 1.5e6, "lifting.blend": 2.0e6}.get(os.path.basename(path), 1.2e6)
+        # task 0807a: real hook blocks on the lifting set's cranes and the overhead crane (the crane files: 11 -> 25 MB)
+        limit = {"house.blend": 4e6, "maker.blend": 1.7e6, "lifting.blend": 2.0e6}.get(os.path.basename(path), 1.2e6)
         assert size < limit, f"{os.path.basename(path)} is {size // 1024} KB: keep a test project small"
         assert os.path.isfile(path[:-len(".blend")] + ".png")
     with open(os.path.join(folder, "summary.json"), encoding="utf-8") as fh:
