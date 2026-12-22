@@ -27,7 +27,7 @@ A red run means a real fault. Today a random red costs the task a second run, an
 ## Done when
 
 - [x] every row: cause, and a fix or "not reproduced, here is what the next failure will now print"
-- [ ] each fixed test 50 times green under load on the web machine
+- [x] each fixed test 50 times green under load on the web machine
 - [x] tests green on GitHub, `changes/0791.md` only if the app changed, report below with a table, queued for the merge train (CLAUDE.md section 2; `--no-version` if the app did not change)
 
 ---
@@ -71,13 +71,13 @@ chance or on the test before them.
 
 | Test, repaired version | Web machine (4 cores, 6 window tests at once) | GitHub machines (4 cores, 5 at once) |
 | --- | --- | --- |
-| `switch` | (SW: still running) | 74 of 74 |
-| `quiet` | (QU: still running) | 99 of 99 |
-| `names` | (NA: still running) | 50 of 50 |
-| `welds` | (WE: still running) | 100 of 100 (before the import fix 56 of 74) |
-| libraries | (LI: still running) | 49 of 49 |
+| `switch` | 50 of 50 | 74 of 74 |
+| `quiet` | 50 of 50 | 99 of 99 |
+| `names` | 50 of 50 | 50 of 50 |
+| `welds` | 50 of 50 | 100 of 100 (before the import fix 56 of 74) |
+| libraries | 50 of 50 | 49 of 49 |
 | the quick ones (client pin, modes, queue safety, project files, search window + learning, browser page, workspaces, the new waits) | 50 of 50 (2 at once beside the window tests) | – |
-| `test_round_axes_0761`, the repaired test | (RA: still running) | – |
+| `test_round_axes_0761`, the repaired test | 50 of 50 | – |
 
 - The window tests still fail when the app is broken on purpose (redo panel, picker, save name, the switch's slide). The
   first version of the wait let a slide that never stopped pass; now a wait that runs out fails the test by itself.
