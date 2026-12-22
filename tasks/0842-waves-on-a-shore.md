@@ -19,7 +19,7 @@
 
 # 0842a – Core: waves on this coast
 
-**Who:** worker · **Model:** Opus · effort High (solver) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (solver) · **Status:** running · **Branch:** `claude/tender-mayer-go85w7`
 **Area:** new `core/shore.py`, tests, `tasks/0842/SHORE-API.md`. No Blender file, no version
 **Not:** `core/water.py` (read it; a wish goes in the report)
 

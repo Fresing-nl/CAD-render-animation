@@ -93,7 +93,7 @@ any order, also before and after the line, `.before(first, seconds)`.
   (`max(40, 5 × machine size)`). She then rides only the waves drawn at her place. Leave both out for the vessel the
   camera is with.
 - Lying still all along leaves out the waves too small to see, as today; a trip that sails at any time keeps them: the
-  same minute at a quay differs by up to 2 % of the motion between the two.
+  same minute at a quay differs by up to 5 % of the motion between the two.
 - `ride` wants its times in order, at most a few tenths of a second apart; `ride_trip` takes any step (it works out the
   way between them) and one time alone. More than 6 hours is refused.
 - `vm.planing(speed, length)`: a fast boat over Froude number 0.6 – the motion is then a guess; the panel may say so.

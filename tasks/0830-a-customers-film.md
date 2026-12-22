@@ -58,10 +58,12 @@ two helpers Sonnet · Medium who saw only the screen and the guide. No app code 
 ### Choices for the owner
 
 1. **Rows 1 and 2 before the January jobs?** ★ Yes, both now: wrong turning in a customer's film is the one fault here the customer
-   sees and you may not.
+   sees and you may not. **Owner, 22 Dec: "Repair both first"** (0845a, 0845b).
 2. **Sea at the keel:** ★ the app proposes a water level (a third of the hull's height) and says so / or it asks "how deep does she lie?".
    ★ because both testers got a boat standing on the water, and a proposed value is one drag to correct.
+   **Owner, 22 Dec: "Suggest a water level"** – the app proposes it; C6 can get its brief.
 3. **"Where I look now":** ★ keeps exactly your view / or stays framing the whole model while *Whole model* is on. ★ because of its name.
+   **Owner, 22 Dec: "Keep exactly my view"** – it always keeps the view, also with *Whole model* on.
 
 ### Did they finish, how long, what came out
 
