@@ -13,7 +13,7 @@ import bpy
 from ..core import ground_looks as G
 from . import floor_looks as F
 
-KEYS = ("open_ground", "far_trees", "riprap", "hull_sea", "hull_red_sea", "hull_boot", "deck_sea", "line_worn",
+KEYS = ("open_ground", "far_trees", "riprap", "hull_sea", "hull_red_sea", "hull_boot", "ship_white", "deck_sea", "line_worn",
         "quay_used", "quay_wall", "rope", "raft", "lifeboat", "roof_out", "gate", "plinth")
 POROUS = {"open_ground": 0.5, "riprap": 0.45, "deck_sea": 0.45, "quay_used": 0.55, "quay_wall": 0.5, "far_trees": 0.3,
           "rope": 0.5, "plinth": 0.5}
@@ -130,9 +130,9 @@ def _ground(t):
     close = b.step(d, 12.0, 70.0, 1.0, 0.0)
     grass, gravel, mud = (G.look("ground:" + k) for k in ("grass", "gravel", "mud"))
     n_huge = b.noise(p, 1 / 170.0, 2.0)
-    n_big = b.noise(p, 1 / 23.0, 3.0)
+    n_big = b.noise(p, 1 / 23.0, 2.0)
     n_mid = b.noise(p, 1 / 2.3, 3.0)
-    n_fine = b.noise(p, 17.0, 2.0)
+    n_fine = b.noise(p, 17.0, 1.0)
     # grass: two greens, dry patches, fields of other crops further off
     base = b.mix(b.step(b.m("MULTIPLY_ADD", n_big, 0.55, b.mul(n_mid, 0.45)), 0.33, 0.67), F._scaled(grass["a"], 0.62), F._scaled(grass["b"], 0.72))
     dry = b.mul(b.step(b.m("MULTIPLY_ADD", n_huge, 0.6, b.mul(n_mid, 0.4)), 0.52, 0.72), 0.5)
@@ -144,10 +144,11 @@ def _ground(t):
     crops = b.mix(b.step(crop, 0.28, 0.34), (0.036, 0.070, 0.018), b.mix(b.step(crop, 0.62, 0.68), (0.095, 0.125, 0.038),
                                                                          (0.21, 0.175, 0.08)))
     base = b.mix(field, base, crops)
-    tuft = b.noise(p, 1.3, 2.0, 0.7)                             # clumps, still seen from a crane
-    base = b.mix(b.mul(b.step(tuft, 0.40, 0.62), b.step(d, 60.0, 420.0, 0.55, 0.12)), base, F._scaled(grass["a"], 0.42))
+    tuft = b.noise(p, 0.9, 3.0, 0.8)                             # clumps, still seen from a crane
+    base = b.mix(b.mul(b.step(tuft, 0.32, 0.70), b.step(d, 60.0, 420.0, 0.45, 0.10)), base, F._scaled(grass["a"], 0.42))
     blades = b.mul(b.step(n_fine, 0.35, 0.68), close)
     base = b.mix(b.mul(blades, 0.6), base, F._scaled(grass["a"], 0.35))
+    base = b.mix(0.34, base, (0.085, 0.085, 0.052))              # (grass seen in the open is greyer than its blades)
     # the pad: distance to its rounded rectangle, ragged by two noises
     at = t.node("ShaderNodeAttribute")
     at.attribute_type, at.attribute_name = "OBJECT", PAD
@@ -176,9 +177,9 @@ def _ground(t):
     rim = b.mul(b.mul(stony, b.sub(1.0, stony)), 3.0)
     col = b.mix(stony, base, stone)
     col = b.mix(b.m("MINIMUM", rim, 0.6), col, F._scaled(mud["a"], 1.1))
-    # (a Bump node works its height out three times: only the fine noise goes in, never the whole look)
-    height = b.mul(b.noise(p, 21.0, 1.0), 0.028)
-    full = F._principled(t, b, col, 0.92, normal=_bumped(t, b, height, close))
+    # (no Bump node – it works its height out three times – and no gloss: grass and gravel have none, and a plain
+    # diffuse keeps a picture that is mostly ground within 1.3 x the grey plane's time; the wet look is Weather's own)
+    full = _diffuse(t, b, col)
     plain = _diffuse(t, b, b.mix(pad, F._scaled(grass["b"], 0.55), F._scaled(gravel["a"], 0.62)))
     return _hazed(t, F._only_seen(t, b, full, plain))
 
@@ -239,12 +240,12 @@ def _quay(t):
     p = t.node("ShaderNodeTexCoord").outputs["Object"]
     x, y, _z = b.xyz(p)
     base = F.srgb(0.47, 0.475, 0.46)
-    n_big, n_mid, grit = b.noise(p, 0.10, 3.0), b.noise(p, 1.15, 4.0, 0.62), b.noise(p, 60.0, 1.0)
+    n_big, n_mid, grit = b.noise(p, 0.10, 2.0), b.noise(p, 1.15, 2.0, 0.62), b.noise(p, 60.0, 0.0)
     cloud = b.m("MULTIPLY_ADD", n_big, 0.6, b.mul(n_mid, 0.4))
     col = b.mix(b.step(cloud, 0.34, 0.66), F._scaled(base, 0.72), F._scaled(base, 1.08))
     _d, slab = _cells(t, b, b.combine(b.mul(x, 1 / 7.0), b.mul(y, 1 / 5.0)), 1.0)        # patches cast again
     col = b.mix(b.mul(b.m("GREATER_THAN", slab, 0.86), b.step(n_mid, 0.30, 0.36)), col, F._scaled(base, 1.22))
-    lanes = b.noise(b.combine(b.mul(x, 0.012), b.mul(y, 0.55)), 1.0, 3.0)                 # where the trucks drive
+    lanes = b.noise(b.combine(b.mul(x, 0.012), b.mul(y, 0.55)), 1.0, 1.0)                 # where the trucks drive
     lane = b.mul(b.step(lanes, 0.52, 0.68), b.step(n_mid, 0.25, 0.6, 0.4, 1.0))
     col = b.mix(b.mul(lane, 0.55), col, F._scaled(base, 0.42))
     oil = b.step(b.m("MULTIPLY_ADD", n_mid, 0.72, b.mul(b.sub(1.0, n_big), 0.28)), 0.645, 0.70)
@@ -252,9 +253,8 @@ def _quay(t):
     joint = _lines(t, 7.5, 6.0, 0.022)
     col = b.mix(b.mul(joint, 0.85), col, (0.035, 0.034, 0.032))
     col = b.mix(b.mul(b.step(grit, 0.60, 0.75), 0.25), col, F._scaled(base, 0.45))
-    rough = b.lerp(b.mul(oil, 0.8), b.m("MULTIPLY_ADD", n_mid, -0.25, 0.92), 0.35)
-    full = F._principled(t, b, col, rough, normal=_bumped(t, b, b.mul(grit, 0.0012)))
-    return F._only_seen(t, b, full, _diffuse(t, b, F._scaled(base, 0.85)))
+    # dry concrete has no gloss: a plain diffuse, for the picture's time
+    return F._only_seen(t, b, _diffuse(t, b, col), _diffuse(t, b, F._scaled(base, 0.85)))
 
 
 def _quay_wall(t):
@@ -325,6 +325,10 @@ def make(t, key: str):
         return _worn_paint(t, _ral("RAL 3011"), 0.35, 0.6)
     if key == "hull_boot":
         return _worn_paint(t, (0.55, 0.55, 0.53), 0.8, 0.5)
+    if key == "ship_white":                                      # the house: no clear coat (1 s of a 8 s quay picture)
+        b = F._B(t)
+        _x, _y, z = b.xyz(t.node("ShaderNodeTexCoord").outputs["Object"])
+        return _diffuse(t, b, b.mix(b.step(z, 0.0, 9.0), F.srgb(0.84, 0.84, 0.81), F.srgb(0.90, 0.90, 0.885)))
     if key == "line_worn":
         return F.worn_line(t, _ral("RAL 1023"), wear=1.3, seed=638.0)
     if key == "roof_out":

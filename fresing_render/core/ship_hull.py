@@ -18,9 +18,9 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-MATS = {"side": "hull_sea", "bottom": "hull_red_sea", "boot": "hull_boot", "deck": "deck_sea", "white": "deckhouse",
+MATS = {"side": "hull_sea", "bottom": "hull_red_sea", "boot": "hull_boot", "deck": "deck_sea", "white": "ship_white",
         "glass": "glass_dark", "steel": "bollard", "rail": "rail_yellow", "rubber": "rubber", "raft": "raft",
-        "orange": "lifeboat", "funnel": "hull_sea", "mast": "deckhouse"}
+        "orange": "lifeboat", "funnel": "hull_sea", "mast": "ship_white"}
 
 
 def _smooth(a: float, b: float, v: float) -> float:
