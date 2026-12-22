@@ -12,7 +12,7 @@ One click puts the machine on an exhibition stand in the company's own colours a
 ## Background
 
 - Study 0570, row 8: the studio, a stand floor, walls carrying the brand kit; small effort. The study's rule was: only the choice and the brand kit are stored.
-- A background is a `Kind` in `core/surroundings.py` `KINDS` with a number that is stored in projects: **add at the end, the next free number, never a renumber** (0639 – 0642 will add theirs too: look at `main` first).
+- A background is a `Kind` in `core/surroundings.py` `KINDS` with a number that is stored in projects: **add at the end, the next free number, never a renumber; yours is 12, 0639a's is 11 (lead, 22 Dec), whoever merges first** (0639 – 0642 will add theirs too: look at `main` first).
 - A brand kit has `logo`, `color1`, `color2`, `font`, `contact`; `brand.all_kits` always has the shipped one.
 
 ## Do
