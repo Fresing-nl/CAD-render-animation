@@ -22,8 +22,9 @@ def build_second_end(b: Build):
     lesson.run(sc, "second_end")
     sc.fresing.sea_cutaway = True
     _update()
-    _camera(b, "ISO", "Tour view", lens=35.0, points=np.array([(3.0, -2.0, 5.0), (3.0, 3.0, 5.0), (-16.0, 0.0, -20.0),
-                                                               (-4.0, 0.0, -20.0), (0.0, 0.0, 5.5)]))
+    # (from behind the stern: from the bow side the hull hides the quadrant on its way down)
+    _camera(b, "ISO_LEFT", "Tour view", lens=35.0, points=np.array([(6.0, -2.5, 6.0), (6.0, 3.0, 6.5), (-22.0, 0.0, -20.0),
+                                                                    (-4.0, 0.0, -20.0), (-3.0, 0.0, 6.5)]))
     shot = _shot(b, SHOT)
     sc.fresing.animations[SECOND_END_ANIM].start_shot = shot.name
 
@@ -68,6 +69,6 @@ def _check_second_end(scene):
 stop("second_end", MOTION, "second_end", "The second end over the quadrant",
      "The cable's second end leaves the carousel – which then stands still –, runs over the guide sheave, through both "
      "tensioners and over the stern chute. The quadrant comes up under the cable, holds the end and takes it down to the "
-     "seabed; there it lets go, the end lies down in line with the cable and the quadrant comes up empty.",
+     "seabed; there it lets go, the end lies down flat in the bend it had, and the quadrant comes up empty.",
      where="4 Motion > Cables and paths", animation=SECOND_END_ANIM, play=True, since="0.2.621", changed="next",
      check=_check_second_end, auto="clip", order=731)
