@@ -46,7 +46,9 @@ water), `draught`, `freeboard`, `tilt` (it turned over by so much: say so). ~0.1
 `Sea(drawn=None, wind=(0, 0), floor=None, more=(), rho=1025)`. `drawn=None` is still water. `floor`: a height (m, below
 0) or `fn(x, y) -> z` on arrays (a terrain; NaN = no ground there); left out: the sea's own depth, or none in deep water
 (a sunk body then falls for ever). Only the box's 8 corners feel it, so nothing narrower than the body; slopes are felt
-(it slides from 27° on). It is ground, not a wall: a body pushed against a step is lifted onto it (quay walls: 0840c).
+(it slides from 27° on). It is ground, not a wall: a floating container driven end on against a step
+stops there, but what leans on a sharp step rattles – give the floor slopes, no jumps (up to 2.5 : 1 is tried); quay
+walls are 0840c's.
 
 `more`: other waves – a passing ship's (0840c) –, each `fn(x, y, t) -> (height, vx, vy, k)`: at the surface the height
 (m) and the water's level speed (m/s), and `k` (rad/m, 2π / its length): how fast it fades with depth. For one plain

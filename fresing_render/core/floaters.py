@@ -68,6 +68,7 @@ W_MAX = 8.0              # rad/s: guard
 DEEP = 350.0             # so many wave numbers down there is nothing left (and no number runs out of room)
 FRICTION = 0.5           # on the floor
 ROUNDS = 8               # corners on the floor: rounds of the solver (it starts from the step before)
+REST = 0.01              # m/s: slower than this, and held by the ground, it lies still
 LIFT_OUT = 1.0           # m/s: at most this fast out of ground it is found inside
 TIE_HZ = 2.0             # a line's stretch: 6 cm at most under a float it holds down
 HAUL = 2.0               # m/s: a body beyond its line's length is hauled in at most this fast
@@ -949,6 +950,19 @@ class Sim:
                         J[:] = new
             for c, on, least, ways, J in rows:
                 touch[who, c] = sum(w[0] * j[:, None] for w, j in zip(ways, J))
+            if rows:
+                # at rest: three corners carry it, friction has some to spare, nothing pushes it out and what is left of
+                # its speed is only what the rounds did not solve
+                carry, slip, calm = np.zeros(len(who)), np.zeros((len(who), 3)), ~line[who]
+                on3 = np.zeros(len(who))
+                for c, on, least, ways, J in rows:
+                    speed = v + _cross(W, rr[:, c])
+                    calm &= ~on | ((least <= 0.0) & ((speed * speed).sum(-1) < REST * REST))
+                    on3 += J[0] > 0.0
+                    carry += J[0]
+                    slip += ways[1][0] * J[1][:, None] + ways[2][0] * J[2][:, None]
+                calm &= (on3 >= 3.0) & (np.sqrt((slip * slip).sum(-1)) < 0.98 * FRICTION * carry)
+                v, W = np.where(calm[:, None], 0.0, v), np.where(calm[:, None], 0.0, W)
             vel[who], turn[who] = v, _in(R, W)
         return touch
 

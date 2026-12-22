@@ -287,6 +287,16 @@ def test_small_and_thin_things_lie_flat_on_the_ground():
     assert P[..., 2].min() > -2.98 and np.abs(s.vel).max() < 0.01
 
 
+def test_on_the_ground_it_does_not_creep():
+    """Long things went 1 mm/s for ever: the solver's few rounds leave a rest, and that is not a motion."""
+    sim = sim_of([dict(size=(12.0, 0.5, 0.5), mass=9000.0), dict(size=(2.0, 0.05, 0.05), mass=39.0), LOADED, BLOCK],
+                 F.Sea(floor=lambda x, y: 5.0 + 0.2 * y))
+    s = sim.start(line(4), R=F.rotation(np.full(4, 0.3), 0.1, 0.4), z=np.full(4, 7.5))
+    _, _, a = sim.run(s, 25 * 25, 25)
+    _, _, b = sim.run(a, 10 * 25, 25)
+    assert np.abs(b.pos - a.pos).max() < 1e-4 and np.abs(b.R - a.R).max() < 1e-4
+
+
 def test_on_a_steep_slope_it_slides_on_a_gentle_one_it_stays():
     for slope, slides in ((0.4, False), (1.0, True)):
         sim = sim_of([BLOCK], F.Sea(floor=lambda x, y: -5.0 - slope * x))
