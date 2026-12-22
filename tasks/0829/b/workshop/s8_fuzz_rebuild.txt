@@ -1,0 +1,4 @@
+edits 1614 stale parts by (edit, part kind): {('movebld', 'wall'): 4, ('movebld', 'flashings'): 4, ('movebld', 'opening'): 22}
+('movebld', 'wall', True) (85, ['mark', 'mark', 'rmwall', 'steel', 'level', 'rmwall', 'movebld'], 'wall wCD')
+('movebld', 'flashings', True) (85, ['mark', 'mark', 'rmwall', 'steel', 'level', 'rmwall', 'movebld'], 'flashings wCD')
+('movebld', 'opening', True) (85, ['mark', 'mark', 'rmwall', 'steel', 'level', 'rmwall', 'movebld'], 'opening o3 frame')

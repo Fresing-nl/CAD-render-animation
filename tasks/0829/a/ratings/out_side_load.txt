@@ -1,0 +1,7 @@
+  put on : [["The set carries 3.33 t – less than the load's 3.60 t", 'bad'], ['A: the hole (40 mm) is 19 mm larger than the pin (21 mm) – loose: a bigger shackle, or a bushing in the hole.', 'warn'], ['A: the plate (20 mm) fills 58% of the jaw (34 mm) – spacers or cheek plates keep the shackle in line.', 'warn'], ['B: the hole (40 mm) is 19 mm larger than the pin (21 mm) – loose: a bigger shackle, or a bushing in the hole.', 'warn'], ['B: the plate (20 mm) fills 58% of the jaw (34 mm) – spacers or cheek plates keep the shackle in line.', 'warn'], ["The padeye's own side load (out of its plane) is not checked by Fresing Render – the engineer checks the padeye.", 'ok']] rating 3325
+== box 3.6 t, two 5 t slings, contingency 1.0
+  window : Rating 4.75 t · load 3.6 t · limited by shackle | state ok | ['round_sling 72% ok', 'shackle 76% ok', 'round_sling 72% ok', 'shackle 76% ok']
+  list   : Rating 4.75 t · load 3.6 t · limited by shackle | [['Round sling', '5 t', '72 %'], ['Bow shackle (weakest)', '4.75 t', '76 %']]
+  plan   : C2 Sling legs, 2-leg ok 51% [('Sling leg A WLL', 'ok', '51%'), ('Sling leg B WLL', 'ok', '51%')]
+  plan   : C4 Shackle A WLL ok 54% []
+  plan   : C4 Shackle B WLL ok 54% []
