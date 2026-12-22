@@ -65,13 +65,16 @@ GROUPS = 12             # groups of rows with maps at most
 GROUP_T, GROUP_A = 0.12, math.radians(12.0)     # what counts as "alike" in ln(period) and in direction
 PHASE_TOL = 0.6         # rad: arrivals this close to the first are one wave
 TIP_RUN = 30.0          # m a ray must run on past where its neighbour hit land: the end of an obstacle
-MAX_TIPS = 10
+MAX_TIPS = 10           # ends of obstacles followed per group at most (the longest shadows) …
+TIPS = 48               # … and over all groups together, shared by their energy
 NEAR = 3                # rays on each side the distance between rays is read over
 FAN = 1201              # rays of a fan round an obstacle's end at most
 GAMMA = 0.73            # breaker height / depth of single waves (Battjes & Stive 1985's mean; SWAN's default)
 HS_MAX_H = 0.78         # Hs is never more than this x the depth (0597's rule)
+STEEP = 0.2             # steepest beach the run-up formula is asked for: made for beaches, it grows without end on walls
 WHITE_RUN = 25.0        # m: white water thins out over this distance once the waves stop breaking
 BLOCK = 16.0            # m: what a group of rays has seen of the ground is kept in blocks of this size
+DRY = -1.0              # dry ground higher than 1 m over the level counts as 1 m
 BEACH_REACH = 60.0      # m: phase and run-up are carried this far up the dry beach
 
 
@@ -236,13 +239,20 @@ def _drop(s):
     return s * s / (12.0 * (s + 80.0)) + (s / 50.0) ** 2
 
 
+def _depths(t: T.Terrain, level: float, sea, need: float):
+    """The depth under the level (m) as far as it matters here: no deeper than a wave feels, dry ground 1 m high at most."""
+    d = level - t.h.astype(np.float64)
+    return np.where(sea, np.minimum(d, need), np.clip(d, DRY, -1e-3))
+
+
 class Ground:
     """The sea's bed as the rays read it: ``own`` = the depth on the ground itself every ``g`` metres (m under the
     still level, dry ground negative), ``D`` = the same with what is taken to lie round it.
 
-    Outside, a point has the depth of the nearest edge point, for ``COAST_ON`` metres; then – and at once towards the open
-    sea (``out``: from the dry part of the edge to the wet part) – it falls to the open sea's depth. An area with sea
-    all round falls away on every side."""
+    Outside, the coast goes on along itself (``along``: from where the waterline leaves the ground to where it comes
+    back) for ``COAST_ON`` metres; then – and at once towards the open sea (``out``) – the bed falls to the open sea's
+    depth. Ground with the sea all round lies in water as deep as its edge (``ref``): its waves come in as they are at
+    that depth, for the ground's own square outline is no shoal."""
 
     def __init__(self, t: T.Terrain, level: float, sea: np.ndarray, open_depth: float, long_wave: float):
         x0, y0, x1, y1 = t.rect
@@ -254,66 +264,58 @@ class Ground:
         self.rect = (x0, y0, x1, y1)
         self.level = level
         self.need = min(open_depth, FEEL * long_wave) if open_depth > 0 else FEEL * long_wave
-        raw = np.where(sea, level - t.h.astype(np.float64), np.minimum(level - t.h.astype(np.float64), -1e-3))
+        raw = _depths(t, level, sea, self.need)
         dry = ~sea
         if r > 1:
             h = _box(raw, r // 2)[::r, ::r]
             full = self._foot(raw, t.step, r // 2 + 1)
+            on = sea[::r, ::r]
             if full is not raw:                    # in front of a wall the water is as deep as it is, not half wall
-                h = np.where(sea[::r, ::r], _box(full, r // 2)[::r, ::r], h)
-            thin = dry & ~_any(~_any(~dry, r // 2), r // 2)        # a wall thinner than the step stays a wall
-            h = np.where(_any(thin, r // 2)[::r, ::r], -0.5, h)
+                h = np.where(on, _box(full, r // 2)[::r, ::r], h)
+                h = np.where(_any(dry & (full > 0.0), r // 2)[::r, ::r], np.minimum(h, -0.5), h)     # no wall is lost
+            h = np.where(on, h, np.minimum(h, -1e-3))
         else:
             h = raw
-        h = np.clip(h, -1.0, None)
         k = int(round(SMOOTH / g))
-        full = np.minimum(self._foot(h, g, 2 * k + 1), self.need)
+        wall = self._foot(h, g, 2 * k + 1)
+        if wall is not h:                          # … nor has it a gap where it runs from corner to corner
+            w = (h <= 0.0) & (wall > 0.0)
+            a = w[:-1, :-1] & w[1:, 1:] & (h[:-1, 1:] > 0.0) & (h[1:, :-1] > 0.0)
+            b = w[:-1, 1:] & w[1:, :-1] & (h[:-1, :-1] > 0.0) & (h[1:, 1:] > 0.0)
+            h[:-1, 1:][a] = -0.5
+            h[:-1, :-1][b] = -0.5
+            wall = self._foot(h, g, 2 * k + 1)
+        full = np.minimum(wall, self.need)
         near = np.clip(3.0 * _box((full <= 0.0).astype(float), 2 * k), 0.0, 1.0)
         h = np.where(h > 0.0, full + (_box(_box(full, k), k) - full) * (1.0 - near), h)
-        self.own = np.clip(h, -1.0, self.need).astype(np.float32)
+        self.own = np.clip(h, DRY, self.need).astype(np.float32)
         self.wet = self.own > 0.0
 
-        # which way is out to sea
         ny, nx = self.own.shape
-        ii = np.concatenate([np.zeros(nx), np.full(nx, ny - 1), np.arange(ny), np.arange(ny)]).astype(int)
-        jj = np.concatenate([np.arange(nx), np.arange(nx), np.zeros(ny), np.full(ny, nx - 1)]).astype(int)
-        w = self.wet[ii, jj]
-        self.out = (0.0, 0.0)
-        if w.any() and (~w).any():
-            v = np.array([(jj[w].mean() - jj[~w].mean()), (ii[w].mean() - ii[~w].mean())]) * g
-            n = float(np.hypot(*v))
-            if n > 0.05 * max(x1 - x0, y1 - y0):
-                self.out = (float(v[0] / n), float(v[1] / n))
-        # the ground and what lies round it, on one grid
+        self.out, self.along = self._coastline()
         s = 0.0
         while _drop(s) < 1.2 * self.need + 1.0:
             s += 10.0
-        on = COAST_ON if self.out != (0.0, 0.0) else 0.0
-        self.margin = m = int(math.ceil((on + s) / g))
+        coast = self.out != (0.0, 0.0)
+        self.margin = m = int(math.ceil((COAST_ON + s if coast else 2.5 * APRON + 250.0) / g))
         ex = np.arange(-m, nx + m)
         ey = np.arange(-m, ny + m)
         D = self.own[np.clip(ey, 0, ny - 1)[:, None], np.clip(ex, 0, nx - 1)[None, :]]
-        ox = ((ex - np.clip(ex, 0, nx - 1)) * g).astype(np.float32)[None, :]
-        oy = ((ey - np.clip(ey, 0, ny - 1)) * g).astype(np.float32)[:, None]
-        if on:
-            # an edge is a seaward one or a side by the direction of ``out`` (a coast that runs a little askew keeps its sides)
-            far = 0.0
-            side = 0.0
-            for d, o in zip(self.out, (ox, oy)):
-                w = min(max((abs(d) - 0.42) / 0.28, 0.0), 1.0)
-                far = far + w * np.maximum(math.copysign(1.0, d) * o, 0.0)
-                side = side + (1.0 - w) * np.abs(o)
-            far = far + np.maximum(side - on, 0.0)
+        self.ref = self.need
+        if coast:
+            D = self._beyond(D, ex * np.float32(g), ey * np.float32(g))
         else:
-            far = np.hypot(ox, oy)
-        soft = np.clip(far / 60.0, 1e-3, 1.0) * min(1.5, 0.1 * self.need)
-        fall = _drop(far) / soft                   # ground as deep as the open sea stays that deep
-        over = np.logaddexp(0.0, (self.need - D) / soft - fall) - np.logaddexp(0.0, -fall)
-        D = np.where(far > 0, self.need - soft * np.maximum(over, 0.0), D).astype(np.float32)
+            e = np.concatenate([self.own[0], self.own[-1], self.own[:, 0], self.own[:, -1]])
+            self.ref = float(np.median(e[e > 0.0])) if (e > 0.0).any() else self.need
+            ox = ((ex - np.clip(ex, 0, nx - 1)) * g).astype(np.float32)[None, :]
+            oy = ((ey - np.clip(ey, 0, ny - 1)) * g).astype(np.float32)[:, None]
+            u = np.clip(np.hypot(ox, oy) / (2.5 * APRON), 0.0, 1.0)
+            u = u * u * (3.0 - 2.0 * u) * np.clip(4.0 * D / self.ref, 0.0, 1.0)          # land goes on as land
+            D = (D + (self.ref - D) * u).astype(np.float32)
         self.walls = False
         F = self._foot(D, g)
         if F is not D:
-            self.L = np.where((D <= 0) & (F > 0), -F, D).ravel()          # … so the wall's face is half way
+            self.L = np.where((D <= 0) & (F > 0), -2.0 * F, D).ravel()    # … so the wall's face is well before its middle
             self.walls, D = True, F
         self.D = D
         self.x0, self.y0 = x0 - m * g, y0 - m * g
@@ -322,8 +324,91 @@ class Ground:
         self.ny, self.nx = D.shape
         # where anything differs from the open sea (coarse): the rays start upwave of it
         c = slice(None, None, 16)
-        yy, xx = np.nonzero(D[c, c] < self.need - 1e-3)
+        yy, xx = np.nonzero(D[c, c] < self.ref - 1e-3)
         self.felt = np.stack([self.x0 + xx * 16 * g, self.y0 + yy * 16 * g], 1) if len(xx) else np.zeros((0, 2))
+
+    def _coastline(self):
+        """(out to sea, along the coast) as unit vectors, (0, 0) without a coast that leaves the ground."""
+        none = (0.0, 0.0), (0.0, 0.0)
+        ny, nx = self.own.shape
+        i = np.concatenate([np.zeros(nx - 1), np.arange(ny - 1), np.full(nx - 1, ny - 1), np.arange(ny - 1, 0, -1)]).astype(int)
+        j = np.concatenate([np.arange(nx - 1), np.full(ny - 1, nx - 1), np.arange(nx - 1, 0, -1), np.zeros(ny - 1)]).astype(int)
+        h = self.own[i, j].astype(float)                       # once round the edge
+        w = h > 0.0
+        if w.all() or not w.any():
+            return none
+        size = self.g * max(nx, ny)
+        v = np.array([j[w].mean() - j[~w].mean(), i[w].mean() - i[~w].mean()]) * self.g
+        a = np.nonzero(w != np.roll(w, -1))[0]
+        if len(a) == 2:
+            b = (a + 1) % len(h)
+            u = h[a] / (h[a] - h[b])
+            x, y = j[a] + (j[b] - j[a]) * u, i[a] + (i[b] - i[a]) * u
+            c = np.array([x[1] - x[0], y[1] - y[0]]) * self.g
+            n = float(np.hypot(*c))
+            one_side = (len({0, *x}) == 1 or len({float(nx - 1), *x}) == 1 or len({0, *y}) == 1 or
+                        len({float(ny - 1), *y}) == 1)
+            if one_side or n < 0.35 * size:        # a headland: the sea is round it, not beside it
+                return none
+            out = np.array([-c[1], c[0]]) / n
+            out = out if out @ v > 0 else -out
+            return (float(out[0]), float(out[1])), (float(-out[1]), float(out[0]))
+        n = float(np.hypot(*v))
+        if n <= 0.05 * size or w.mean() > 0.8:
+            return none
+        return (float(v[0] / n), float(v[1] / n)), (float(-v[1] / n), float(v[0] / n))
+
+    def _beyond(self, D, X, Y):
+        """``D`` (the nearest edge point's depth outside) with the coast going on along itself: a point outside takes the
+        depth of the edge where the line through it along the coast meets the ground, a point further out to sea than all
+        the ground that of the outermost corner, and falls away from there. Only right in front of an edge the coast
+        runs along (that line would meet the ground a long way off) the nearest edge point counts."""
+        f = np.float32
+        ny, nx = self.own.shape
+        W, H = f((nx - 1) * self.g), f((ny - 1) * self.g)
+        (ox, oy), (ax, ay) = self.out, self.along
+        X, Y = X.astype(f), Y.astype(f)
+        i, j = np.nonzero((Y < 0)[:, None] | (Y > H)[:, None] | (X < 0)[None, :] | (X > W)[None, :])
+        x, y = X[j], Y[i]
+        cor = np.array([(0, 0), (W, 0), (0, H), (W, H)], float)
+        n0, n1 = f((cor @ (ox, oy)).min()), f((cor @ (ox, oy)).max())
+        ta, tb = f((cor @ (ax, ay)).min()), f((cor @ (ax, ay)).max())
+        n = x * f(ox) + y * f(oy)
+        side = x * f(ax) + y * f(ay)
+        side = np.maximum(np.maximum(ta - side, side - tb), f(0))
+        # the nearest edge point, and how far off and further out to sea than it this one is
+        dx, dy = x - np.clip(x, 0, W), y - np.clip(y, 0, H)
+        d = np.hypot(dx, dy)
+        near_out = np.maximum(dx * f(ox) + dy * f(oy), 0)
+        # along the coast to the ground (from as far out as its outermost corner at most)
+        back = np.clip(n, n0, n1) - n
+        px, py = x + back * f(ox), y + back * f(oy)
+        big = f(1e9)
+
+        def slab(P, a, top):                       # from where to where along the line P lies between 0 and top
+            if abs(a) < 1e-5:
+                return np.full(P.shape, -big), np.full(P.shape, big)
+            u, v = -P / f(a), (top - P) / f(a)
+            return np.minimum(u, v), np.maximum(u, v)
+        (a0, a1), (b0, b1) = slab(px, ax, W), slab(py, ay, H)
+        s0, s1 = np.maximum(a0, b0), np.minimum(a1, b1)
+        s = np.where(s0 > 0, s0, np.minimum(s1, 0))            # the nearer end of the piece inside the ground
+        fx = np.clip((px + s * f(ax)) / f(self.g), 0, nx - 1.001)
+        fy = np.clip((py + s * f(ay)) / f(self.g), 0, ny - 1.001)
+        jj, ii = fx.astype(int), fy.astype(int)
+        u, v = fx - jj, fy - ii
+        o = self.own
+        at = (o[ii, jj] * (1 - u) + o[ii, jj + 1] * u) * (1 - v) + (o[ii + 1, jj] * (1 - u) + o[ii + 1, jj + 1] * u) * v
+        w = np.clip((np.abs(s) / np.maximum(d, f(1e-3)) - 6) / 6, 0, 1)
+        w = w * w * (3 - 2 * w)
+        far = w * near_out + (1 - w) * np.maximum(n - n1, 0) + np.maximum(side - f(COAST_ON), 0)
+        at = D[i, j] * w + at * (1 - w)
+        soft = np.clip(far / 60, f(1e-3), 1) * f(min(1.5, 0.1 * self.need))
+        fall = _drop(far) / soft                   # ground as deep as the open sea stays that deep
+        over = np.logaddexp(0, (f(self.need) - at) / soft - fall) - np.logaddexp(0, -fall)
+        D = D.astype(f)
+        D[i, j] = np.where(far > 0, f(self.need) - soft * np.maximum(over, 0), at)
+        return D
 
     @staticmethod
     def _foot(D, g, rows: int = 3):
@@ -448,24 +533,11 @@ def _trace(gr: Ground, tab: _Table, x, y, a, phi, time, ds_of, box, steps: int, 
         if len(live) == R:
             out[:, j + 1] = x, y, phi, time, ca, sa, k, icg
         else:
+            out[:, j + 1] = out[:, j]                          # an ended ray stays where it was
             for n, v in enumerate((x, y, phi, time, ca, sa, k, icg)):
                 out[n, j + 1, live] = v
-    n = len(lens) + 1
-    at = np.minimum(np.arange(n)[:, None], np.maximum(last, 0)[None, :])       # an ended ray stays where it was
-    arr = {m: np.take_along_axis(out[i, :n], at, 0) for i, m in enumerate(names)}
+    arr = {m: out[i, :len(lens) + 1] for i, m in enumerate(names)}
     return _Rays(**arr, last=last, land=land, ds=np.array(lens), q=np.asarray(q, float))
-
-
-def _merge(A: _Rays, B: _Rays) -> _Rays:
-    """Two sets of rays shot the same way as one, in the order of ``q``."""
-    order = np.argsort(np.concatenate([A.q, B.q]), kind="stable")
-    n = max(len(A.x), len(B.x))
-    out = {}
-    for m in ("x", "y", "phi", "time", "cos", "sin", "k", "icg"):
-        a, b = (np.concatenate([v, np.repeat(v[-1:], n - len(v), 0)]) for v in (getattr(A, m), getattr(B, m)))
-        out[m] = np.concatenate([a, b], 1)[:, order]
-    return _Rays(**out, last=np.concatenate([A.last, B.last])[order], land=np.concatenate([A.land, B.land])[order],
-                 ds=A.ds if len(A.ds) >= len(B.ds) else B.ds, q=np.concatenate([A.q, B.q])[order])
 
 
 def _spread(R: _Rays):
@@ -514,6 +586,46 @@ class _Grid:
         return np.meshgrid(self.x0 + np.arange(self.nx) * self.step, self.y0 + np.arange(self.ny) * self.step)
 
 
+def _between(gr: _Grid, R: _Rays, dk, extra: dict):
+    """Samples in between two neighbouring rays that run further apart than the map's points (past a headland, through a
+    harbour's mouth): the mean of the two by their place, the wave front between them an arc. None without any."""
+    if R.x.shape[1] < 2:
+        return None
+    al = R.alive
+    a, b = np.s_[:, :-1], np.s_[:, 1:]
+    dx, dy = R.x[b] - R.x[a], R.y[b] - R.y[a]
+    gap = np.hypot(dx, dy)
+    x1, y1 = gr.x0 + (gr.nx - 1) * gr.step, gr.y0 + (gr.ny - 1) * gr.step
+    mx, my = 0.5 * (R.x[a] + R.x[b]), 0.5 * (R.y[a] + R.y[b])
+    cos = R.cos[a] * R.cos[b] + R.sin[a] * R.sin[b]
+    ok = al[a] & al[b] & (gap > 0.9 * gr.step) & (gap < 60.0) & (cos > 0.94)
+    ok &= (mx > gr.x0 - 30.0) & (mx < x1 + 30.0) & (my > gr.y0 - 30.0) & (my < y1 + 30.0)
+    # neighbours side by side, not one behind the other
+    ok &= np.abs(dx * R.cos[a] + dy * R.sin[a]) < 0.5 * gap
+    s, i = np.nonzero(ok)
+    if not len(s):
+        return None
+    n = np.ceil(gap[s, i] / (0.9 * gr.step)).astype(int)
+    at = np.repeat(np.arange(len(s)), n - 1)
+    no = np.arange(len(at)) - np.repeat(np.cumsum(n - 1) - (n - 1), n - 1) + 1
+    u = no / n[at]
+    s, i = s[at], i[at]
+
+    def mix(v):
+        v = np.broadcast_to(v, R.x.shape)
+        return v[s, i] * (1.0 - u) + v[s, i + 1] * u
+    c, z, k = mix(R.cos), mix(R.sin), mix(R.k)
+    r = np.hypot(c, z)
+    c, z = c / r, z / r
+    # the front bulges forward (or back) between them: the chord's middle is gap x turn / 8 behind it
+    turn = np.arcsin(np.clip(R.cos[s, i] * R.sin[s, i + 1] - R.sin[s, i] * R.cos[s, i + 1], -1.0, 1.0))
+    side = np.sign(dy[s, i] * c - dx[s, i] * z)
+    bulge = 0.5 * u * (1.0 - u) * gap[s, i] * turn * side
+    x, y = mix(R.x) + bulge * c, mix(R.y) + bulge * z
+    m = (x >= gr.x0) & (y >= gr.y0) & (x < x1 - 1e-6) & (y < y1 - 1e-6)
+    return (x[m], y[m], c[m], z[m], k[m], mix(dk)[m], mix(R.phi)[m], {n_: mix(e)[m] for n_, e in extra.items()})
+
+
 def _put(gr: _Grid, R: _Rays, wave, extra: dict):
     """The rays' samples on the map's points: every sample gives the four points round it its own phase carried on by
     its wave vector (and how k changes along the ray); of several arrivals the **first** counts. Returns the phase
@@ -529,12 +641,20 @@ def _put(gr: _Grid, R: _Rays, wave, extra: dict):
         dk[:-1] += d
         dk[1:] += d
         dk[1:-1] *= 0.5
+    dk_all = dk
     x, y, ca, sa, k, dk = (v[m] for v in (R.x, R.y, R.cos, R.sin, R.k, dk))
     res = R.phi[m] - k_ref * (c0 * x + s0 * y)
     fx, fy = fx[m], fy[m]
+    ex = {n: np.broadcast_to(e, m.shape)[m] for n, e in extra.items()}
+    more = _between(gr, R, dk_all, extra)
+    if more is not None:
+        ox, oy, oc, os_, ok_, od, of, oe = more
+        x, y, ca, sa, k, dk = (np.concatenate(v) for v in ((x, ox), (y, oy), (ca, oc), (sa, os_), (k, ok_), (dk, od)))
+        res = np.concatenate([res, of - k_ref * (c0 * ox + s0 * oy)])
+        fx, fy = np.concatenate([fx, (ox - gr.x0) / gr.step]), np.concatenate([fy, (oy - gr.y0) / gr.step])
+        ex = {n: np.concatenate([e, oe[n]]) for n, e in ex.items()}
     j, i = fx.astype(np.int64), fy.astype(np.int64)
     u, v = fx - j, fy - i
-    ex = {n: e[m] for n, e in extra.items()}
     N = gr.nx * gr.ny
     idx, est, wt = [], [], []
     for di, dj in ((0, 0), (0, 1), (1, 0), (1, 1)):
@@ -558,36 +678,34 @@ def _put(gr: _Grid, R: _Rays, wave, extra: dict):
     return mean(est), {n: mean(np.tile(e, 4)) for n, e in ex.items()}, have.reshape(gr.ny, gr.nx)
 
 
-def _around(a, have):
-    """(sum over the eight neighbours that have a value, how many)."""
-    p = np.pad(np.where(have, a, 0.0), [(0, 0)] * (a.ndim - 2) + [(1, 1), (1, 1)])
-    n = np.pad(have.astype(float), 1)
-    s = np.zeros(a.shape)
-    c = np.zeros(have.shape)
-    ny, nx = have.shape
-    for di in (0, 1, 2):
-        for dj in (0, 1, 2):
-            if di != 1 or dj != 1:
-                s += p[..., di:di + ny, dj:dj + nx]
-                c += n[di:di + ny, dj:dj + nx]
-    return s, c
-
-
 def _grow(a, have, times: int, need: int = 1, where=None):
     """Points without a value take the mean of their neighbours, ``times`` rings deep; ``need`` = how many of the eight
     must have one; only ``where``."""
-    a = a.copy()
-    have = have.copy()
+    ny, nx = have.shape
+    pad = [(0, 0)] * (a.ndim - 2) + [(1, 1), (1, 1)]
+    A = np.pad(a, pad).reshape(-1, (ny + 2) * (nx + 2))
+    H = np.pad(have, 1)
+    may = np.pad(np.ones_like(have) if where is None else where, 1)
+    w = nx + 2
+    eight = np.array([-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1])
     for _ in range(times):
-        s, c = _around(a, have)
-        new = ~have & (c >= need)
-        if where is not None:
-            new &= where
-        if not new.any():
+        row = H.copy()
+        row[:, 1:] |= H[:, :-1]
+        row[:, :-1] |= H[:, 1:]
+        by = row.copy()
+        by[1:] |= row[:-1]
+        by[:-1] |= row[1:]
+        i = np.flatnonzero(by & ~H & may)
+        nb = i[:, None] + eight
+        got = H.ravel()[nb]
+        n = got.sum(1)
+        keep = n >= need
+        if not keep.any():
             break
-        a[..., new] = s[..., new] / c[new]
-        have |= new
-    return a, have
+        i, nb, got, n = i[keep], nb[keep], got[keep], n[keep]
+        A[:, i] = (A[:, nb] * got).sum(-1) / n
+        H.ravel()[i] = True
+    return A.reshape(a.shape[:-2] + (ny + 2, nx + 2))[..., 1:-1, 1:-1].copy(), H[1:-1, 1:-1].copy()
 
 
 def _middle(a, have, where):
@@ -607,7 +725,7 @@ def _middle(a, have, where):
     return out
 
 
-def _first(a, have, plane, k, step, times: int = 8):
+def _first(a, have, plane, k, step, times: int = 3):
     """Where rays run far apart, a later wave train shows in the gaps between the first one's. A wave that is at a point
     is at the next one a step later: a point (far) later than that takes the mean of its neighbours that are not."""
     a = a.copy()
@@ -790,6 +908,13 @@ class _Coast:
         return np.minimum(np.sqrt(np.maximum(F, 0.0) / need), 1.0)
 
 
+def _side(co: _Coast, wave: Group, tab: _Table, q):
+    """How the phase where a ray starts changes with the wave's direction (rad per rad), ``q`` m along the crest."""
+    x0, y0, x1, y1 = co.gr.rect
+    mid = 0.5 * ((y0 + y1) * math.cos(wave.angle) - (x0 + x1) * math.sin(wave.angle))
+    return wave.k * mid + float(tab(np.array([co.gr.ref]))[0][0]) * (q - mid)
+
+
 def _launch(co: _Coast, wave: Group):
     """The crest line in open water the rays start from: (its distance along the wave, from where on they step finely,
     the end)."""
@@ -803,9 +928,9 @@ def _launch(co: _Coast, wave: Group):
     return start - 40.0, p.min() - 60.0, p.max()
 
 
-def _main_rays(co: _Coast, wave: Group, tab: _Table, extra: int = 0):
+def _main_rays(co: _Coast, wave: Group, tab: _Table):
     """The wave's rays: first a few to see which ones get to the map and how far they spread, then those, close enough
-    that no map point between two of them stays empty (``extra`` = times more go in where they still run apart)."""
+    that no map point between two of them stays empty."""
     c, s = math.cos(wave.angle), math.sin(wave.angle)
     s0, s1, s2 = _launch(co, wave)
     fine = min(4.0, co.grid.step)
@@ -816,8 +941,11 @@ def _main_rays(co: _Coast, wave: Group, tab: _Table, extra: int = 0):
             return 8.0 if j < far else fine
         st = far + int((1.25 * (s2 - s1) + 240.0) / fine)
         x, y = s0 * c - q * s, s0 * s + q * c
-        return _trace(co.gr, tab, x, y, np.full(len(q), wave.angle), np.full(len(q), wave.k * s0),
-                      np.full(len(q), s0 / tab.cg_ref), ds_of, co.wide, st, q)
+        k, icg, _dc = tab(np.array([co.gr.ref]))
+        return _trace(co.gr, tab, x, y, np.full(len(q), wave.angle), np.full(len(q), wave.k * mid + k[0] * (s0 - mid)),
+                      np.full(len(q), mid / tab.cg_ref + icg[0] * (s0 - mid)), ds_of, co.wide, st, q)
+    x0, y0, x1, y1 = co.gr.rect
+    mid = 0.5 * ((x0 + x1) * c + (y0 + y1) * s)    # there the wave is in step with the open sea's
     cor = np.array([(x, y) for x in co.box[0::2] for y in co.box[1::2]])
     p = cor @ (-s, c)
     side = 900.0 if co.gr.out != (0.0, 0.0) else 300.0
@@ -842,26 +970,15 @@ def _main_rays(co: _Coast, wave: Group, tab: _Table, extra: int = 0):
     n = np.where(ends & (np.abs(R0.last[1:] - R0.last[:-1]) * 2.0 * fine > TIP_RUN), np.maximum(n, 16), n)
     qs = [q[i] + d0 * np.arange(n[i]) / n[i] for i in np.nonzero(need)[0]]
     qs = np.concatenate(qs + [q[np.nonzero(need)[0][-1:] + 1]])
-    R = shoot(qs)
-    for _ in range(extra):                         # where rays run far apart (past a headland) more go in between
-        al = R.alive
-        inside = al & (R.x > b[0]) & (R.x < b[2]) & (R.y > b[1]) & (R.y < b[3])
-        across = np.abs(np.diff(R.y, axis=1) * R.cos[:, :-1] - np.diff(R.x, axis=1) * R.sin[:, :-1])
-        most = np.where(inside[:, 1:] & inside[:, :-1], across, 0.0).max(0)
-        n = np.clip(np.ceil(most / (0.9 * co.grid.step)), 1, 12).astype(int)
-        i = np.nonzero((n > 1) & (np.diff(R.q) > 0.004))[0]
-        if not len(i):
-            break
-        R = _merge(R, shoot(np.concatenate([R.q[m] + (R.q[m + 1] - R.q[m]) * np.arange(1, n[m]) / n[m] for m in i])))
-    return R, R0
+    return shoot(qs), R0
 
 
-def _go_round(co: _Coast, wave: Group, tab: _Table, R: _Rays, K, main, have):
+def _go_round(co: _Coast, wave: Group, tab: _Table, R: _Rays, K, main, have, most: int):
     """What gets round the ends of islands, headlands and breakwaters. ``main`` = the lit field's channels, ``have`` where
-    it is. Returns (channels, the factor on K, where a fan reached, the fans)."""
+    it is. Returns (channels, the factor on K, where a fan reached, the fans); a generator, as ``_group_maps``."""
     tips = [tp for tp in _tips(R, co.box, co.gr) if _shaded(co, R, tp, have)]
-    if len(tips) > MAX_TIPS:
-        keep = sorted(sorted(range(len(tips)), key=lambda i: (-tips[i].run, i))[:MAX_TIPS])
+    if len(tips) > most:
+        keep = sorted(sorted(range(len(tips)), key=lambda i: (-tips[i].run, i))[:most])
         tips = [tips[i] for i in keep]
     lit = have
     factor = np.where(lit, 1.0, 0.0)
@@ -869,58 +986,72 @@ def _go_round(co: _Coast, wave: Group, tab: _Table, R: _Rays, K, main, have):
         return main, factor, np.zeros_like(have), []
     g = co.grid
     c, s = math.cos(wave.angle), math.sin(wave.angle)
+    plane = wave.k * (c * co.X + s * co.Y)
+    phase = main["dphi"] + plane
     best = np.full(have.shape, np.inf)
     out = {n: v.copy() for n, v in main.items()}
     reached = np.zeros_like(have)
-    fans = []
-    shares = {}
-    for no, tp in enumerate(tips):
+    fine = min(4.0, g.step)
+    # all the fans at once: into the shadow up to 160 degrees, 90 to the lit side
+    turns, start = [], []
+    for tp in tips:
         j, r = tp.step, tp.ray
         x, y = float(R.x[j, r]), float(R.y[j, r])
-        a = math.atan2(float(R.sin[j, r]), float(R.cos[j, r]))
-        # into the shadow up to 160 degrees, 90 to the lit side
         reach = max(math.hypot(x - bx, y - by) for bx in co.box[0::2] for by in co.box[1::2])
-        N = int(min(FAN, max(181, math.radians(250.0) * reach / g.step)))
-        d = np.linspace(-90.0, 160.0, N) * (-tp.lit)
-        d = np.radians(np.sort(d))
-        steps = int(1.6 * math.hypot(g.nx, g.ny) * g.step / min(4.0, g.step))
-        fine = min(4.0, g.step)
-        F = _trace(co.gr, tab, np.full(N, x), np.full(N, y), a + d, np.full(N, float(R.phi[j, r])),
-                   np.full(N, float(R.time[j, r])), lambda _j: fine, co.box, steps, d)
-        fans.append(F)
-        turn = np.broadcast_to(d * (-tp.lit), F.x.shape)            # + into the shadow
-        way = F.phi - F.phi[0]
-        k_tip = float(K[j, r]) * math.sqrt(float(R.icg[j, r]) / 1.0)
-        nu = 2.0 * np.sqrt(np.maximum(way, 0.0) / math.pi) * np.sin(turn / 2.0)
+        N = int(min(FAN, max(181, math.radians(250.0) * reach / (2.0 * g.step))))    # (_between fills in)
+        turns.append(np.radians(np.linspace(-90.0, 160.0, N)))                         # + into the shadow
+        a = math.atan2(float(R.sin[j, r]), float(R.cos[j, r]))
+        start.append(np.stack([np.full(N, x), np.full(N, y), a - tp.lit * turns[-1], np.full(N, float(R.phi[j, r])),
+                               np.full(N, float(R.time[j, r]))]))
+    A = _trace(co.gr, tab, *np.concatenate(start, 1), lambda _j: fine, co.box,
+               int(1.6 * math.hypot(g.nx, g.ny) * g.step / fine), np.concatenate(turns))
+    ends = np.cumsum([0] + [len(t) for t in turns])
+    parts = []
+    for no, (tp, i0, i1) in enumerate(zip(tips, ends[:-1], ends[1:])):
+        if no % 4 == 0:
+            yield
+        j, r = tp.step, tp.ray
+        n = max(int(A.last[i0:i1].max()), 0) + 1
+        F = _Rays(*(getattr(A, m)[:n, i0:i1] for m in ("x", "y", "phi", "time", "cos", "sin", "k", "icg")),
+                  last=A.last[i0:i1], land=A.land[i0:i1], ds=A.ds[:n - 1], q=A.q[i0:i1])
+        k_tip = float(K[j, r]) * math.sqrt(float(R.icg[j, r]))
+        nu = 2.0 * np.sqrt(np.maximum(F.phi - F.phi[0], 0.0) / math.pi) * np.sin(F.q[None, :] / 2.0)
         ph, ex, got = _put(g, F, (wave.k, wave.angle), {
-            "nu": nu, "side": turn, "K": k_tip / np.sqrt(F.icg), "tau": F.time - (F.x * c + F.y * s) / tab.cg_ref,
-            "turn": wave.k * (R.q[r] - (F.y * c - F.x * s))})
+            "nu": nu, "side": np.broadcast_to(-F.q[None, :], F.x.shape), "K": k_tip / np.sqrt(F.icg), "tau": F.time - (F.x * c + F.y * s) / tab.cg_ref,
+            "turn": float(_side(co, wave, tab, R.q[r])) - wave.k * (F.y * c - F.x * s)})
         ex["dphi"] = ph
-        names = list(ex)
+        names = ["dphi"] + [n for n in ex if n != "dphi"]
         v, got = _grow(np.stack([ex[n] for n in names]), got, 3, need=3)
         ex = dict(zip(names, v))
-        nu, side = ex.pop("nu"), np.abs(ex.pop("side"))
-        t = np.clip((side - math.radians(45.0)) / math.radians(45.0), 0.0, 1.0)       # far to the side: all of it
-        shares[no] = (np.where(got, knife_edge(np.where(lit, np.abs(nu), nu)), 0.0), t * t * (3.0 - 2.0 * t),
-                      np.where(got, np.abs(nu), np.inf))
+        # where the wave comes straight too, how much longer the way round the end is says how near the shadow lies
+        late = np.sqrt(2.0 * np.maximum(ex["dphi"] + plane - phase, 0.0) / math.pi)
+        nu = np.where(lit, late, ex.pop("nu"))
+        # far out in the light, or far to the side: all of it
+        t = np.clip(np.maximum((late - 2.0) / 3.0, (ex.pop("side") - math.radians(45.0)) / math.radians(40.0)), 0.0, 1.0)
+        e = np.where(lit, knife_edge(nu) * (1.0 - t * t * (3.0 - 2.0 * t)), knife_edge(nu))
+        parts.append((np.where(got, e, 0.0), np.where(got, np.abs(nu), np.inf)))
         win = got & ~lit & (ex["dphi"] < best)
         best = np.where(win, ex["dphi"], best)
         for n in out:
             out[n] = np.where(win, ex[n], out[n])
         reached |= got & ~lit
     number = {id(tp): i for i, tp in enumerate(tips)}
-    factor = np.ones_like(factor)
+    light = np.ones(have.shape)
+    dark = np.zeros(have.shape)
     for ob in _pairs(tips):
-        sh = [shares[number[id(tp)]] for tp in ob]
-        near = np.argmin([v[2] for v in sh], 0)                   # a lit point stands beside the end it is nearest to
-        total = np.zeros_like(factor)
-        for m, (e, t, nu) in enumerate(sh):
-            total += np.where(lit & (near == m), 1.0 - e * (1.0 - t), e)
-        factor *= np.where(np.min([v[2] for v in sh], 0) < np.inf, np.minimum(total, 1.0), 1.0)
-    return out, np.where(lit | reached, factor, 0.0), reached, fans
+        sh = [parts[number[id(tp)]] for tp in ob]
+        near = np.argmin([v[1] for v in sh], 0)                   # a lit point stands beside the end it is nearest to
+        total = np.zeros(have.shape)
+        for m, (e, nu) in enumerate(sh):
+            total += np.where(lit & (near == m), 1.0 - e, e)
+        total = np.minimum(total, 1.0)
+        some = np.min([v[1] for v in sh], 0) < np.inf
+        light *= np.where(some, total, 1.0)
+        dark = np.maximum(dark, np.where(some, total, 0.0))      # behind several: what gets round the most open one
+    return out, np.where(lit, light, np.where(reached, dark, 0.0)), reached, [A]
 
 
-def _group_maps(co: _Coast, wave: Group, open_depth: float):
+def _group_maps(co: _Coast, wave: Group, open_depth: float, most: int = MAX_TIPS):
     """One group's maps: a dict of arrays + ``seen`` (a generator: it yields between its pieces)."""
     g = co.grid
     tab = _Table(wave.wave, wave.k, open_depth)
@@ -933,19 +1064,19 @@ def _group_maps(co: _Coast, wave: Group, open_depth: float):
     if R is None:                                  # from the land, or nothing gets here: only what the wind makes anew
         out = {"dphi": zero, "K": np.where(co.wet, new, 0.0), "tau": zero, "turn": zero}
         return dict({n: out[n].astype(np.float32) for n in names}, seen=co.seen(R0), lit=np.zeros_like(co.wet))
-    b = np.maximum(_spread(R), B_MIN)
+    b = np.maximum(np.abs(_spread(R)), B_MIN)      # (past a focus the rays lie the other way round)
     K = np.sqrt(R.icg * tab.cg_ref / b)
     yield
     ph, ex, have = _put(g, R, (wave.k, wave.angle), {
         "K": K, "tau": R.time - (R.x * c + R.y * s) / tab.cg_ref,
-        "turn": wave.k * (R.q[None, :] - (R.y * c - R.x * s))})
+        "turn": _side(co, wave, tab, R.q)[None, :] - wave.k * (R.y * c - R.x * s)})
     ex["dphi"] = ph
     k_here = tab(np.maximum(co.depth, H_STOP).ravel())[0].reshape(co.depth.shape)
     v = _first(np.stack([ex[n] for n in names]), have, wave.k * (c * co.X + s * co.Y), k_here, g.step)
     v, have = _grow(v, have, 2, need=5)
     main = dict(zip(names, v))
     yield
-    out, factor, reached, fans = _go_round(co, wave, tab, R, K, main, have)
+    out, factor, reached, fans = yield from _go_round(co, wave, tab, R, K, main, have, most)
     got = have | reached
     out["K"] = out["K"] * factor
     # small gaps between rays that run apart, and the last step to the waterline
@@ -1073,7 +1204,7 @@ def _runup(co: _Coast, t: T.Terrain, sh: W.Shore, hs0, tab: _Table, tp: float):
     beta = np.where(line, _box(b, r) / np.maximum(nn, 1e-9), 0.0)
     out = np.zeros((3, g.ny, g.nx))
     for a, c in zip(*np.nonzero(line)):
-        r2, setup, swash = W.runup(float(H0[a, c]), tp, float(beta[a, c]))
+        r2, setup, swash = W.runup(float(H0[a, c]), tp, min(float(beta[a, c]), STEEP))
         out[:, a, c] = setup, swash, r2
     v, near = _grow(out, line, int(math.ceil(BEACH_REACH / g.step)))
     return v[0], v[1], v[2], near
@@ -1118,7 +1249,6 @@ class Maps:
     near: np.ndarray
     peak: int                   # the group whose waves break: its phase times the white water and the swash
     key: str = ""
-    warnings: list = field(default_factory=list)
     made: list = field(default_factory=list)      # the groups worked out now (the others came from the old maps)
     own: np.ndarray = None      # what ``steps(old=)`` compares
     lit: np.ndarray = None
@@ -1183,7 +1313,7 @@ class Maps:
     # ---- the cache file (never in the project) -------------------------------------------------------------------
     _ARRAYS = ("row_group", "row_dw", "row_da", "row_short", "dphi", "K", "tau", "turn", "depth", "fade", "hs", "sat",
                "white", "setup", "swash", "r2", "near", "own", "lit", "seen")
-    _PLAIN = ("x0", "y0", "step", "level", "peak", "key", "warnings", "input")
+    _PLAIN = ("x0", "y0", "step", "level", "peak", "key", "input")
 
     def save(self, path: str) -> None:
         """Write the maps to a file (whole or not at all)."""
@@ -1225,23 +1355,36 @@ def map_step(t: T.Terrain) -> float:
     return next((s for s in MAP_STEPS if long / s <= MAP_N), MAP_STEPS[-1])
 
 
-def _check(t, level, spec):
+def _check(t, level, spec, shore=None, groups=GROUPS, step=None):
     if not isinstance(t, T.Terrain):
         raise ShoreError("The shore needs the terrain it lies on")
     if not isinstance(spec, S.Spec):
         raise ShoreError("The shore needs the sea's settings")
-    vals = [spec.hs, spec.tp, spec.toward, spec.depth, *spec.current] + [v for s in spec.swells for v in (s.hs, s.tp, s.toward)]
-    if not all(math.isfinite(float(v)) for v in vals):
+    vals = [spec.hs, spec.tp, spec.toward, spec.spread, spec.gamma, spec.depth, spec.height_scale, *spec.current]
+    vals += [v for s in spec.swells for v in (s.hs, s.tp, s.toward, s.spread, s.gamma)]
+    vals += [spec.wind_bft] if spec.wind_bft is not None else []
+
+    def bad(v):
+        return isinstance(v, bool) or not isinstance(v, (int, float, np.integer, np.floating)) or not math.isfinite(v)
+    if any(bad(v) for v in vals):
         raise ShoreError("The sea's settings must be numbers")
+    if bad(level):
+        raise ShoreError("The sea's level must be a number")
+    if bad(groups) or groups < 1 or groups != int(groups):
+        raise ShoreError("The number of wave groups must be 1 or more")
+    if step is not None and (bad(step) or not 0.25 <= step <= 100.0):
+        raise ShoreError("The distance between the map's points must be 0.25 to 100 m")
     if not np.isfinite(t.h).all():
         raise ShoreError("The ground has heights that are not numbers")
+    if shore is not None and (shore.sea.shape != t.h.shape or abs(shore.level - float(level)) > 1e-9):
+        raise ShoreError("The shore was worked out for another ground or another sea level")
     return float(level)
 
 
 def _about(level, spec, step, groups, rect, tstep) -> str:
     """Everything but the heights that decides the maps, as text."""
     sea = [S.motion_key(spec), round(S.spec_bft(spec), 6)]
-    return json.dumps([VERSION, sea, round(level, 6), step, groups, [round(v, 6) for v in rect], tstep])
+    return json.dumps([VERSION, sea, level, float(step), int(groups), list(rect), tstep])
 
 
 def key(t: T.Terrain, level: float, spec: S.Spec, *, shore: W.Shore | None = None, groups: int = GROUPS,
@@ -1249,7 +1392,7 @@ def key(t: T.Terrain, level: float, spec: S.Spec, *, shore: W.Shore | None = Non
     """A short name for these maps: the same ground, level and sea give the same one. Ground higher above the sea than
     the waves run up, and the depth where no wave feels it, are not in it – a hill moved inland changes nothing.
     '' without a coast."""
-    level = _check(t, level, spec)
+    level = _check(t, level, spec, shore, groups, step)
     sh = shore if shore is not None else W.shore(t, level, spec)
     rows = rows_of(spec)
     if not _coast(sh, rows):
@@ -1259,10 +1402,12 @@ def key(t: T.Terrain, level: float, spec: S.Spec, *, shore: W.Shore | None = Non
 
 def _key(t, level, spec, sh, long_wave, about) -> str:
     need = min(spec.depth, FEEL * long_wave) if spec.depth > 0 else FEEL * long_wave
-    d = np.where(sh.sea, np.clip(level - t.h, 0.0, need), -1.0).astype(np.float32)
+    beside = _any(sh.sea, int(math.ceil((2.0 * SMOOTH + 8.0) / t.step)))      # dry ground further in is never read
+    d = np.where(beside, _depths(t, level, sh.sea, need), DRY)
     m = hashlib.sha1(about.encode())
+    m.update(np.packbits(sh.sea).tobytes())
     m.update(d.tobytes())
-    m.update(np.round(sh.slope, 6).astype(np.float32).tobytes())
+    m.update(np.asarray(sh.slope, float).tobytes())
     return m.hexdigest()[:16]
 
 
@@ -1281,7 +1426,7 @@ def steps(t: T.Terrain, level: float, spec: S.Spec, *, shore: W.Shore | None = N
     returns the ``Maps`` (``StopIteration.value``; None without a coast). ``shore`` = ``water.shore`` of the same three
     if there is one; ``old`` = the maps before a change: a group whose rays never came near a changed place is taken
     from them as it is (``Maps.made`` = the groups worked out again)."""
-    level = _check(t, level, spec)
+    level = _check(t, level, spec, shore, groups, step)
     sh = shore if shore is not None else W.shore(t, level, spec)
     rows = rows_of(spec)
     if not _coast(sh, rows):
@@ -1295,6 +1440,8 @@ def steps(t: T.Terrain, level: float, spec: S.Spec, *, shore: W.Shore | None = N
     gr = Ground(t, level, sh.sea, spec.depth, long_wave)
     co = _Coast(gr, step, S.spec_bft(spec))
     gs = group_rows(rows, spec.depth, groups)
+    e_ = np.array([float((rows.amp[gp.rows] ** 2).sum()) for gp in gs])
+    ends = np.clip(np.ceil(TIPS * e_ / max(float(e_.sum()), 1e-12)), 3, MAX_TIPS).astype(int)
     yield 0.04, "Reading the coast"
 
     # what changed since the old maps, in blocks; None = everything
@@ -1320,7 +1467,7 @@ def steps(t: T.Terrain, level: float, spec: S.Spec, *, shore: W.Shore | None = N
             got.append({m: getattr(old, m)[n] for m in names})
             seen.append(old.seen[n])
         else:
-            job = _group_maps(co, gp, spec.depth)
+            job = _group_maps(co, gp, spec.depth, ends[n])
             part = 0
             while True:
                 try:
@@ -1329,7 +1476,7 @@ def steps(t: T.Terrain, level: float, spec: S.Spec, *, shore: W.Shore | None = N
                     m = e_.value
                     break
                 part += 1
-                yield 0.04 + 0.86 * (n + part / 4.0) / len(gs), f"Waves {n + 1} of {len(gs)}"
+                yield 0.04 + 0.86 * (n + part / (part + 2.0)) / len(gs), f"Waves {n + 1} of {len(gs)}"
             got.append(m)
             seen.append(m["seen"])
             made.append(n)
@@ -1365,7 +1512,7 @@ def steps(t: T.Terrain, level: float, spec: S.Spec, *, shore: W.Shore | None = N
     tab = _Table(gs[peak].wave, gs[peak].k, spec.depth)
     yield 0.94, "Where they break"
     tp = 2.0 * math.pi / gs[peak].wave
-    sat, white = _break(co, hs0, _main_rays(co, gs[peak], tab, 1)[0], tab, tp)
+    sat, white = _break(co, hs0, _main_rays(co, gs[peak], tab)[0], tab, tp)
     yield 0.97, "Where they run up the beach"
     setup, swash, r2, near = _runup(co, t, sh, hs0, tab, sh.tp)
     X0, Y0, X1, Y1 = t.rect
@@ -1375,7 +1522,7 @@ def steps(t: T.Terrain, level: float, spec: S.Spec, *, shore: W.Shore | None = N
     return Maps(co.grid.x0, co.grid.y0, step, level, rows, gs, row_group, dw, da, short, st["dphi"], st["K"], st["tau"],
                 st["turn"], co.depth.astype(f32), (u * u * (3.0 - 2.0 * u)).astype(f32), (hs0 * sat).astype(f32),
                 sat.astype(f32), white.astype(f32), setup.astype(f32), swash.astype(f32), r2.astype(f32), near, peak, k,
-                list(sh.warnings), made, gr.own, st["lit"], np.stack(seen), about)
+                made, gr.own, st["lit"], np.stack(seen), about)
 
 
 def make(t: T.Terrain, level: float, spec: S.Spec, *, tick=None, **kw) -> Maps | None:

@@ -203,8 +203,8 @@ def test_all_four_ways_round_give_the_same():
         if base is None:
             base = hs, wet
         else:
-            assert np.abs(hs - base[0])[wet & base[1]].max() < 0.08
-            assert np.abs(hs - base[0])[wet & base[1]].mean() < 0.01
+            d = np.abs(hs - base[0])[wet & base[1]]             # (a point on the seam of two wave trains may flip)
+            assert (d > 0.05).sum() <= 5 and d.mean() < 0.001
 
 
 @pytest.fixture(scope="module")
