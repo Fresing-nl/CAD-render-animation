@@ -111,3 +111,29 @@ Copy every node setting: Value, Colour, curves, ramps, muted nodes, node groups.
 **Area:** `core/workshop_site.py`, `core/roads.py`, `core/site_move.py`, tests, guide
 
 A new building or yard beside or over a road leaves the ground at least 3 mm under it, or the problem list says where they meet and what to do. Junctions of 0629d too. Time for adding a building with 10 roads before and after.
+
+---
+
+## Report 0834g – Map links and height files (22 Dec 2026)
+
+**What changed** (`core/geo.py`, `core/geotiff.py`; no button uses either yet):
+- A link with a view and a pin gives the pin: Google (8 forms in the test), Apple (5), Bing (4), OpenStreetMap (5).
+- Now read: DMS in a link's `q=` / place path, `/search/lat,+lng`, "53.5373 N, 9,9180 E", brackets, "/", Z = south,
+  "-33 S". "O" (was refused) is now **asked** (east or west).
+- Heights: the vertical system (key 4096) is read. 16 EPSG systems in feet are refused, depth systems too; a system the
+  app does not know raises `HeightUnitUnknown`, answered with `Request(..., metres=True)`. List: EPSG v12.029 from
+  PROJ 9.8.1 (pyproj).
+- −9999: a file that does not say its mark for "nothing here" is read from its full picture only (its smaller copies hold
+  blends), so such a file's very large area is refused with "Take a smaller area". −9999.x counts as −9999.
+
+**Measured** (web machine): the review's `s2` files: the −7,732 m pit is now −0.38 m at worst (the same as without
+smaller copies); feet files by vertical system are refused. New tests fail on the old code (15 links, 12 heights).
+
+**Not checked / open:**
+- The makers' own link descriptions could not be opened (hosts blocked); the forms rest on web-search summaries, the
+  review's list and existing tests. No link was tried against the live sites.
+- Feet are refused, not converted: converting would let US files be read (a follow-up if wanted).
+- "52,37,4,89" and "53 32 14 9 55 5" stay refused.
+
+**Model:** Sonnet · Medium – right. No subagent for review (pure functions, tests); one to read web pages.
+**Runs:** one `[full run]` (51194209994); one job re-run: `tourui` over its 600 s box, the known slow test, not this change.

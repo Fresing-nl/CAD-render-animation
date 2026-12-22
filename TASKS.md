@@ -764,7 +764,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834d | **Saved workshops keep their yards and doors** (0829b F2) | worker | Opus · Medium | running (22 Dec, `claude/sleepy-dijkstra-89lhyp`) | tasks/0834-places-keep-together.md |
 | 0834e | **Roof steel inside the hall, decks against walls and doors, loose walls** (0829b F3 + F4) | worker | Opus · High | open – after 0820a | tasks/0834-places-keep-together.md |
 | 0834f | **An older project keeps its background** (0829b F5) | worker | Sonnet · Medium | open – after 0805 and 0815 | tasks/0834-places-keep-together.md |
-| 0834g | **Map links and height files** (0829b F6) | worker | Sonnet · Medium | running (22 Dec, `claude/gallant-allen-ys9pj6`) | tasks/0834-places-keep-together.md |
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – after 0800 | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629d | tasks/0834-places-keep-together.md |
 | 0835a | **Paste with a paint scheme; a broken file never stops the lifting library** (0829c C1 + 0829a row H) | worker | Sonnet · Medium | running (22 Dec) | tasks/0835-app-and-motion-fixes.md |
@@ -834,6 +833,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 ## Done
 
 | # | Task | Version |
+| 0834g | **Map links and height files** – a link with a pin gives the pin, more typed places are read; height files in feet by their height system are refused, an unknown unit is asked, unmarked -9999 makes no pits; no button uses it yet; tasks/0834-places-keep-together.md | train |
 | 0815 | **The ship and the quay, round 2** – a hull with plates, marks, rust and a name, a house with windows, stairs and rails; the quay breaks off into gravel, fence, ditch, trees and a road; More > Things around (0–100 %); Plain unchanged; the owner will improve more later; tasks/0815-ship-and-quay-round-2.md | train |
 | --- | --- | --- |
 | 0798 | **Copies in a row, a grid, a circle or along a line** – Pattern… (right-click, 2 Structure > Patterns): light copies that follow the original (99 of a 1,000-part machine: 0.2 s, 99 objects) or working copies with their own joints (10: 2.8 s; 99: 38 s), outlines and arrows in the view, changeable afterwards; each on the ground waits for 0797's height code | train |
