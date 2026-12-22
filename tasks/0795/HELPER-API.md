@@ -178,3 +178,6 @@ nothing has moved is given back exactly as it was sent, or the lumps' own ripple
     the first picture (programs already compiled).
   - A message with a field missing is answered `internal`; the build should say `bad_data`.
   - Not tried: section 7's restart rules inside the app, `flow` / `water` / `cloud` / `out`, a graphics card, Windows.
+  - Wishes of 0796 (22 Dec), taken up for the build task, not tried: the 3D water's skin as a mesh in the slot (`skin_points`,
+    `skin_faces` and their counts in the answer); water in and out at the box's sides (`water` / `flow` over the rim); a `size` per
+    spray point beside `points` and `speed`.

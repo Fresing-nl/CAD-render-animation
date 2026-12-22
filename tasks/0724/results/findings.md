@@ -7,3 +7,5 @@
 - not faults: undo flags of "one" (keys eaten by the "In use" box of two test apps), unused looks gone at a save, FR spool after redo (settles)
 - open: day seed 5 "FR weather moonlight" differs right after a redo (its turn is driven; probably the same settling, not proven – look again after 3 s)
 - open: day seed 5 save + reopen at step 139 moved FR Floor (681.6 -> 904.2) and `fr_weather_wrap` gone on two looks at reopen
+- not faults: water-level (Esc closes the Maker window, the harness pressed in it), cylinder stroke right after an undo (worked out live,
+  right again after 1 s, 1 of 1 looked at), exit 137 = the test machine's memory (4 – 6 apps at once, 2 – 3 GB each)
