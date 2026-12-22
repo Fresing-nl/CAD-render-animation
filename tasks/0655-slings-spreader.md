@@ -350,6 +350,10 @@ task's) and `test_tour.py`'s time box of a quarter of all tour sets – 102.0 s 
 counted, not the work. That box now reads the clock on the yardstick, as the clash box does since 0745b; the limit is
 as it was. Proved: passes on the web machine (then ~1.8 x slower than the yardstick's), fails with every set made
 twice as slow (182 s on the yardstick). The new set takes 3.4 s.
+Second `[full run]` 50909861603 green (161 jobs, 13.8 min). Landed as **0.2.620** (22 Dec 2026): the merge of `main` had
+conflicts in `tests/test_tour.py` (two new sets' times, both kept) and the two dumps (written again), so GitHub ran it
+full once more: 50946548909 green (162 jobs, 11.0 min). Release run 50948346210 green: published, an installed old
+version updated itself to it, offered to the apps. Three hours in the queue for the version number.
 
 **Left open / known**
 - A single sling holding a part on padeyes much wider apart than the part is touchy: a CoG 1–3 cm beside the middle
