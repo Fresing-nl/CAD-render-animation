@@ -1,6 +1,6 @@
 # 0824 – Two slings in one line: the lower sling keeps its angle
 
-**Who:** worker · **Model:** Opus · effort Medium (small, but a wrong rating is serious) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium (small, but a wrong rating is serious) · **Status:** running · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026 (0816's report, "Left open" 1 and 2)
 **Area:** `core/lifting_set.py` (`leg_groups`, `rate` and what they read), new `tests/test_lifting_in_line_0824.py`
 **Not:** how slings are drawn and hung (0813 runs in `lifting_rig.py`, `lifting_shapes.py`, `lifting_hang.py`, `lifting_wrap.py`) · company tables (0657e) · points and slings in one set (0656)

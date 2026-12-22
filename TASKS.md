@@ -727,7 +727,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0820b | **More kinds of halls: looks and sets** – surfaces, seven sets that belong together, Shuffle | worker | Opus · Medium | open – can start (0624d merged, 0.2.633); beside 0820a | tasks/0820-more-kinds-of-buildings.md |
 | 0820c | **Many buildings on one site** – measure 1, 20 and 200 and the inside of a hall, then make it quick | worker | Opus · High | open – after 0820a, 0820b | tasks/0820-more-kinds-of-buildings.md |
 | 0820d | **More kinds of halls in the app** – lists, sets with pictures, Shuffle, tour, guide | worker | Sonnet · Medium | open – after 0820c | tasks/0820-more-kinds-of-buildings.md |
-| 0824 | **Two slings in one line: the lower sling keeps its angle** (0816's open point; 1 t slings below stronger ones at 60° read 2 t, by hand 1 t) – the gear window's rating, hand cases first | worker | Opus · Medium | open – can start (brief 22 Dec) | tasks/0824-two-slings-in-one-line.md |
+| 0824 | **Two slings in one line: the lower sling keeps its angle** (0816's open point; 1 t slings below stronger ones at 60° read 2 t, by hand 1 t) – the gear window's rating, hand cases first | worker | Opus · Medium | running (22 Dec, branch `claude/dazzling-faraday-ooe3y2`) | tasks/0824-two-slings-in-one-line.md |
 
 ## Done
 
