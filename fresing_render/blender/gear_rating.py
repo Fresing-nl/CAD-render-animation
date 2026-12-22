@@ -15,6 +15,7 @@ While a number is dragged in the window the slow part waits until the mouse rest
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -710,8 +711,9 @@ def beside(inp: Input, r: LS.Rating) -> list:
     worst = max(((k / x.wll, k, x) for x in r.rows for k in [inp.lean.get(x.node)] if k and x.wll),
                 key=lambda t: t[0], default=None)
     if worst is not None and state(worst[0]) != "ok" and worst[0] > (worst[2].use or 0.0) + 0.01:
+        piece = re.sub(r" [A-Z]$", "", worst[2].title.removeprefix("the "))       # (which leg: any of them can be the one)
         out.append((worst[0], f"The CoG is beside the middle: one leg can have to carry {UT.t(worst[1] / 1000, 2)}, "
-                              f"{worst[0] * 100:.0f} % of its {worst[2].title.removeprefix('the ')}'s WLL"))
+                              f"{worst[0] * 100:.0f} % of its {piece}'s WLL"))
     return [(words, state(use)) for use, words in sorted(out, key=lambda t: -t[0])]
 
 

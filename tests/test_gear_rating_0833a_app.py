@@ -608,7 +608,7 @@ def test_window_list_and_plan_on_random_loads(registered, seed, monkeypatch):
     done = red = green = 0
     last = {}
     real = RT.place
-    monkeypatch.setattr(RT, "place", lambda *a: last.setdefault("placed", real(*a)))
+    monkeypatch.setattr(RT, "place", lambda *a, **k: last.setdefault("placed", real(*a, **k)) if not k else real(*a, **k))
     while done < 40:
         g, at, size, mass, cont, cog, axes = _random_case(rng)
         if LS.problems(g, len(at), solving=True):
@@ -622,6 +622,8 @@ def test_window_list_and_plan_on_random_loads(registered, seed, monkeypatch):
         ld.mass_t, ld.contingency = mass, cont
         BL.ensure_marker(sc, ld).location = Vector((cog[0], cog[1], 0.5))
         _set(ld, g, at, size, axes)
+        for p in ld.points:
+            p.length = 0.0                              # (as a hole just picked; else the last load's lengths count)
         last.clear()
         _window(ld)
         placed = last.get("placed")
