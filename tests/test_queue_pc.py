@@ -7,6 +7,7 @@ import os
 import time
 
 import pytest
+import queue_wait
 
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
@@ -77,12 +78,9 @@ def test_two_projects_one_queue_the_start_kept_a_missing_project_fails_alone(tmp
     assert rows(a) == [("Alpha", "WAITING"), ("Beta", "WAITING")]
     queue.cancel_delay()
     os.remove(str(tmp_path / "Beta" / "Beta.blend"))         # deleted before its turn
-    qdir = queue.start(bpy.context)
+    qdir = queue_wait.start(queue, bpy.context)
     assert os.path.dirname(qdir) == queue.runs_root()
-    t0 = time.time()
-    while queue.is_running(a) and time.time() - t0 < 400:
-        time.sleep(1.0)
-        queue.refresh(a)
+    queue_wait.until_done(queue, a, each=lambda: queue.refresh(a))
     queue.refresh(a)
     assert rows(a) == [("Alpha", "DONE"), ("Beta", "FAILED")], [j.message for j in a.fresing.queue]
     assert "moved or deleted before its turn" in a.fresing.queue[1].message

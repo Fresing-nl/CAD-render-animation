@@ -12,8 +12,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## On the train
 
-train 0.2.634 · train/0.2.634 · 7f272c16c0c2b778211cefc1d18f2cbfb2e22d80 · tasks 0791 · started 22 Dec 15:53
-task 0791 · claude/eloquent-gates-210qid · 475a3cf640670f77e8e7d759e26315569dbb11ba · run 51082991969 · queued 22 Dec 15:49
+train 0.2.635 · train/0.2.635 · 1a421ab5dcbfcbf6ae68a6e318601ec416c9e098 · tasks 0822 · started 22 Dec 16:26
+task 0822 · claude/optimistic-edison-bdjcpn · 442fd2b836a1846d8ae72435c80663eda378d7df · run 51091702270 · queued 22 Dec 16:25
 
 ## Left the train
 
@@ -40,3 +40,4 @@ task 0791 · claude/eloquent-gates-210qid · 475a3cf640670f77e8e7d759e26315569db
 - 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
 - 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
 - 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
+- 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
