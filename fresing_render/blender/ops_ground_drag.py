@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import math
 import time
+import types
 
 import bpy
 from bpy.props import BoolProperty, EnumProperty
@@ -54,6 +55,215 @@ def _hits(objs, ob) -> bool:
             p, n = up(p), n + 1
     return any(o.type == "EMPTY" and o.instance_type == "COLLECTION" and o.instance_collection is not None
                and ob.name in o.instance_collection.all_objects for o in objs)
+
+
+class Hold:
+    """What the mouse holds: the drag, what was typed, the view. A plain Python object – Blender frees the operator by
+    itself (an error, an undo, another project), and the drawing must never read a freed one."""
+
+    def __init__(self, context, event, objs, point, here: bool):
+        from . import vessel_motion
+        self.here = here
+        self.region, self.rv3d, self.area = context.region, context.region_data, context.area
+        self.typing, self.turned, self.base = "", 0.0, 0.0
+        self.nudge = Vector((0.0, 0.0))
+        self.mouse = Vector((event.mouse_x, event.mouse_y))
+        self.ctrl, self.moved = False, False
+        self.flash, self.status, self.shown = "", None, []
+        self.box = None
+        self.what = D.name_of(objs[0]) + (f" +{len(objs) - 1}" if len(objs) > 1 else "")
+        self.scene_name = context.scene.name
+        self.rest = vessel_motion.at_rest(context.scene)           # on a moving ship: where things stand on a still sea
+        self.rest.__enter__()
+        try:
+            self.drag = D.Drag(context.scene, objs)
+            if point is not None:
+                self.drag.take_hold(point)
+            self.ties = D.tie_words(D.ties(context.scene, self.drag.thing.names))
+        except Exception:
+            self.close()
+            raise
+        self.at = (self.drag.x0, self.drag.y0)
+
+    def close(self) -> None:
+        """The drawing, the drag and the still sea end. Safe to call twice."""
+        if RUNNING["op"] is self:
+            RUNNING["op"] = None
+            _draw_off()
+        rest, self.rest = self.rest, None
+        if rest is not None:
+            rest.__exit__(None, None, None)
+
+    # ---- the mouse ----
+    def _ray(self):
+        co = (self.mouse.x - self.region.x, self.mouse.y - self.region.y)
+        return (view3d_utils.region_2d_to_origin_3d(self.region, self.rv3d, co),
+                view3d_utils.region_2d_to_vector_3d(self.region, self.rv3d, co))
+
+    def _radius(self) -> float:
+        """How far it catches: SNAP_PX pixels, in metres where it stands."""
+        p = Vector((self.drag.x, self.drag.y, self.drag.level))
+        a = view3d_utils.location_3d_to_region_2d(self.region, self.rv3d, p)
+        if a is None:
+            return 0.3
+        b = view3d_utils.region_2d_to_location_3d(self.region, self.rv3d, a + Vector((SNAP_PX, 0)), p)
+        return max(0.02, min(3.0, (b - p).length))
+
+    def follow(self, context) -> None:
+        """Stand it where the mouse is now."""
+        dr = self.drag
+        try:
+            o, v = self._ray()
+        except (ValueError, ReferenceError):
+            return
+        self.moved = True
+        x, y = dr.aim(o, v, self.rv3d.view_rotation @ Vector((0.0, 0.0, -1.0)))
+        self.at = (x, y)
+        dr.put(x + self.nudge.x, y + self.nudge.y, self.turned, snap=not self.ctrl, radius=self._radius(),
+               pointed=lambda: dr.ground.ray(o, v))
+        self.say(context)
+
+    def again(self, context) -> None:
+        """The same mouse, something typed or chosen."""
+        dr = self.drag
+        kind = self.typing[:1]
+        if self.typing and kind not in ("r", "h"):
+            x, y = self._typed_place()
+            dr.put(x + self.nudge.x, y + self.nudge.y, self.turned)
+        elif self.moved:
+            dr.put(self.at[0] + self.nudge.x, self.at[1] + self.nudge.y, self.turned, snap=not self.ctrl,
+                   radius=self._radius())
+        else:
+            dr.put(dr.x0 + self.nudge.x, dr.y0 + self.nudge.y, self.turned)
+        self.say(context)
+
+    def _typed_place(self) -> tuple:
+        dr = self.drag
+        try:
+            kind, *v = site_move.typed(self.typing, (self.at[0] - dr.x0, self.at[1] - dr.y0))
+        except Exception:  # noqa: BLE001 - "-" or "2," on its way to a number
+            return dr.x, dr.y
+        return (dr.x0 + v[0], dr.y0 + v[1]) if kind == "shift" else (dr.x, dr.y)
+
+    # ---- the keys ----
+    def key(self, context, t, uni, event) -> bool:
+        """A key of the drag's own. True when it was one."""
+        dr = self.drag
+        if t == "BACK_SPACE":
+            if self.typing:
+                self.typing = self.typing[:-1]
+                self._read()
+                self.again(context)
+            return True
+        number = uni if uni and uni in "0123456789.,-;" else ""
+        letters = uni and uni.lower() in "m\"'fticn " and self.typing and self.typing[-1:] not in ("r", "h")
+        if number or letters:
+            was = self.typing
+            self.typing += uni.lower()
+            if self.typing[:1] in ("r", "h") and not self._read():
+                self.typing = was
+                return True
+            self.again(context)
+            return True
+        if t == "R":
+            step = -site_move.TURN_STEP if event is not None and event.shift else site_move.TURN_STEP
+            self.base = self.turned                                # digits after it: that many degrees from here
+            self.turned += step
+            self.typing = "r"
+            self.again(context)
+            return True
+        if t == "H":
+            self.typing = "h"
+            self.again(context)
+            return True
+        if t == "L":
+            dr.mode = G.FOLLOW if dr.mode == G.UPRIGHT else G.UPRIGHT
+            self.again(context)
+            return True
+        if t in ("PAGE_UP", "PAGE_DOWN"):
+            if not dr.other_level(t == "PAGE_UP"):
+                self.flash = "Nothing to stand on " + ("above" if t == "PAGE_UP" else "below")
+            self.say(context)
+            return True
+        if t in ("LEFT_ARROW", "RIGHT_ARROW", "UP_ARROW", "DOWN_ARROW"):
+            self.nudge += self._arrow(t) * core.size_of(core.STEP_MOVE, context.scene.fresing.place.step_move) / 1000.0
+            self.again(context)
+            return True
+        return False
+
+    def _read(self) -> bool:
+        """The typed turn or height, taken over. False when it is no number."""
+        t = self.typing
+        if t[:1] == "r":
+            if t == "r":
+                self.turned = self.base + site_move.TURN_STEP
+                return True
+            if t == "r-":
+                return True
+            try:
+                self.turned = self.base + float(t[1:].replace(",", "."))
+            except ValueError:
+                return False
+            return math.isfinite(self.turned)
+        if t[:1] == "h":
+            from ..core import units
+            if t in ("h", "h-"):
+                self.drag.offset = 0.0
+                return True
+            try:
+                self.drag.offset = max(-20.0, min(200.0, float(units.read(t[1:], "distance"))))
+            except Exception:  # noqa: BLE001
+                return t[-1:] in ".,"
+            return True
+        return True
+
+    def _arrow(self, t) -> Vector:
+        """The world axis nearest to that arrow key on the screen."""
+        q = self.rv3d.view_rotation
+        right, up = q @ Vector((1.0, 0.0, 0.0)), q @ Vector((0.0, 1.0, 0.0))
+        if Vector((up.x, up.y)).length < 0.3:                      # a level view: up the screen = away from the viewer
+            up = q @ Vector((0.0, 0.0, -1.0))
+        v = right if t in ("LEFT_ARROW", "RIGHT_ARROW") else up
+        a = Vector((math.copysign(1.0, v.x), 0.0)) if abs(v.x) >= abs(v.y) else Vector((0.0, math.copysign(1.0, v.y)))
+        return -a if t in ("LEFT_ARROW", "DOWN_ARROW") else a
+
+    # ---- the words ----
+    def lines(self) -> list:
+        """What the box beside the mouse says: [text, …], the first line in front."""
+        dr = self.drag
+        if dr.stand is None:
+            return [f"Move the mouse: {self.what} comes along"]
+        far = math.hypot(dr.x - dr.x0, dr.y - dr.y0)
+        head = f"{ut.m(far, 2)}"
+        if self.typing and self.typing[:1] not in ("r", "h"):
+            head = f"{self.typing} ({ut.m(far, 2)})"
+        if abs(self.turned) > 1e-6:
+            head += f" · turned {ut.deg(self.turned, 0)}"
+        if self.typing[:1] == "h":
+            head += f" · height {self.typing[1:] or '0'}"
+        snaps = dr.placed.words
+        out = [head + (f" · {snaps}" if snaps else ""), dr.words()]
+        flash, self.flash = self.flash, ""
+        if flash:
+            out.append(flash)
+        if self.ties:
+            out.append(self.ties)
+        return out
+
+    def say(self, context) -> None:
+        self.shown = self.lines()
+        head = f"{'Drag, let go' if self.here else 'Click'} to put it down"
+        text = f"{head} · {HINT}"
+        if self.status != text:                  # (Blender redraws the whole window for it: once)
+            self.status = text
+            try:
+                context.workspace.status_text_set(text)
+            except (AttributeError, ReferenceError):
+                pass
+        try:
+            self.region.tag_redraw()
+        except ReferenceError:
+            pass
 
 
 class FRESING_OT_ground_drag(bpy.types.Operator):
@@ -99,237 +309,121 @@ class FRESING_OT_ground_drag(bpy.types.Operator):
         return self._start(context, event, objs)
 
     def _invoke_here(self, context, event):
+        """A press in the view and a drag: ours when it is on the selected thing, else Blender's own (a box)."""
+        why = self._not_ours(context, event)
+        D.STATS["here"] = why or "taken"                           # (tests: why a press was passed on)
+        return {"PASS_THROUGH"} if why else self._start(context, event, self.objs, self.point)
+
+    def _not_ours(self, context, event) -> str:
         from . import form_window, ops_xviews
-        out = {"PASS_THROUGH"}
         if context.area is None or context.area.type != "VIEW_3D" or context.region is None \
-                or context.region.type != "WINDOW" or form_window.is_open(ops_xviews.WINDOW):
-            return out
-        objs, _offered, _why = D.what_moves(context, offer=False)
-        if not objs:
-            return out
-        hit = hover.pick(context, event)                           # (a click-drag's event stands where the press was)
-        if hit is None or not _hits(objs, hit[0]):
-            return out
-        return self._start(context, event, objs, hit[2])
+                or context.region.type != "WINDOW":
+            return "not in the 3D view"
+        if form_window.is_open(ops_xviews.WINDOW):
+            return "the Exploded views window is open"
+        self.objs, _offered, why = D.what_moves(context, offer=False)
+        if not self.objs:
+            return why
+        # a click-drag's event stands where the mouse is NOW: after a quick flick that is past a small thing already
+        press = types.SimpleNamespace(mouse_x=event.mouse_prev_press_x, mouse_y=event.mouse_prev_press_y)
+        ray = hover._region_ray(context, press)
+        if ray is None:
+            return "not in the 3D view"
+        hit, loc, _n, _i, ob, _m = hover.ray(context.scene, context.evaluated_depsgraph_get(), ray[1], ray[2])
+        if not hit or ob is None:
+            return "pressed on nothing"
+        ob = getattr(ob, "original", ob)                           # (not hover.pick: that knows a machine's parts only)
+        if not _hits(self.objs, ob):
+            return f"pressed on {ob.name}, not on what is selected"
+        self.point = Vector(loc)
+        return ""
 
     def _start(self, context, event, objs, point=None):
-        from . import vessel_motion
-        self.region, self.rv3d, self.area = context.region, context.region_data, context.area
-        self.rest = vessel_motion.at_rest(context.scene)           # on a moving ship: where things stand on a still sea
-        self.rest.__enter__()
         try:
-            self.drag = D.Drag(context.scene, objs)
-            if point is not None:
-                self.drag.take_hold(point)
-            self.ties = D.tie_words(D.ties(context.scene, self.drag.thing.names))
+            h = Hold(context, event, objs, point, self.here)
         except Exception as exc:  # noqa: BLE001 - nothing is changed yet: say why, leave the project as it is
-            self.rest.__exit__(None, None, None)
             if not isinstance(exc, RuntimeError):
                 print("Fresing Render (drag over the ground):", exc)
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
-        self.text, self.turned, self.base = "", 0.0, 0.0
-        self.nudge = Vector((0.0, 0.0))
-        self.mouse = Vector((event.mouse_x, event.mouse_y))
-        self.at = (self.drag.x0, self.drag.y0)
-        self.ctrl, self.moved = False, False
-        self.name = D.name_of(objs[0]) + (f" +{len(objs) - 1}" if len(objs) > 1 else "")
-        self.scene_name = context.scene.name
+        self.hold = h
         hover.watch(self)
-        RUNNING["op"] = self
+        RUNNING["op"] = h
         _draw_on()
-        if self.here:
-            self._follow(context)
+        try:
+            if h.here:
+                h.follow(context)
+            h.say(context)
+        except Exception as exc:  # noqa: BLE001
+            return self._failed(context, exc)
         context.window_manager.modal_handler_add(self)
-        self._say(context)
         return {"RUNNING_MODAL"}
 
-    # ---- the mouse ----
-    def _ray(self):
-        co = (self.mouse.x - self.region.x, self.mouse.y - self.region.y)
-        return (view3d_utils.region_2d_to_origin_3d(self.region, self.rv3d, co),
-                view3d_utils.region_2d_to_vector_3d(self.region, self.rv3d, co))
-
-    def _radius(self) -> float:
-        """How far it catches: SNAP_PX pixels, in metres where it stands."""
-        p = Vector((self.drag.x, self.drag.y, self.drag.level))
-        a = view3d_utils.location_3d_to_region_2d(self.region, self.rv3d, p)
-        if a is None:
-            return 0.3
-        b = view3d_utils.region_2d_to_location_3d(self.region, self.rv3d, a + Vector((SNAP_PX, 0)), p)
-        return max(0.02, min(3.0, (b - p).length))
-
-    def _follow(self, context) -> None:
-        """Stand it where the mouse is now."""
-        dr = self.drag
+    def _failed(self, context, exc):
+        """An error while it is held: it goes back where it was, never half a move."""
+        import traceback
+        traceback.print_exc()
         try:
-            o, v = self._ray()
-        except (ValueError, ReferenceError):
-            return
-        self.moved = True
-        x, y = dr.aim(o, v, self.rv3d.view_rotation @ Vector((0.0, 0.0, -1.0)))
-        self.at = (x, y)
-        dr.put(x + self.nudge.x, y + self.nudge.y, self.turned, snap=not self.ctrl, radius=self._radius(),
-               pointed=lambda: dr.ground.ray(o, v))
-        self._say(context)
-
-    def _again(self, context) -> None:
-        """The same mouse, something typed or chosen."""
-        dr = self.drag
-        kind = self.text[:1]
-        if self.text and kind not in ("r", "h"):
-            x, y = self._typed_place()
-            dr.put(x + self.nudge.x, y + self.nudge.y, self.turned)
-        elif self.moved:
-            dr.put(self.at[0] + self.nudge.x, self.at[1] + self.nudge.y, self.turned, snap=not self.ctrl,
-                   radius=self._radius())
-        else:
-            dr.put(dr.x0 + self.nudge.x, dr.y0 + self.nudge.y, self.turned)
-        self._say(context)
-
-    def _typed_place(self) -> tuple:
-        dr = self.drag
-        try:
-            kind, *v = site_move.typed(self.text, (self.at[0] - dr.x0, self.at[1] - dr.y0))
-        except Exception:  # noqa: BLE001 - "-" or "2," on its way to a number
-            return dr.x, dr.y
-        return (dr.x0 + v[0], dr.y0 + v[1]) if kind == "shift" else (dr.x, dr.y)
-
-    # ---- the keys ----
-    def _key(self, context, t, uni, event) -> bool:
-        """A key of the drag's own. True when it was one."""
-        dr = self.drag
-        if t == "BACK_SPACE":
-            if self.text:
-                self.text = self.text[:-1]
-                self._read()
-                self._again(context)
-            return True
-        number = uni if uni and uni in "0123456789.,-;" else ""
-        letters = uni and uni.lower() in "m\"'fticn " and self.text and self.text[-1:] not in ("r", "h")
-        if number or letters:
-            was = self.text
-            self.text += uni.lower()
-            if self.text[:1] in ("r", "h") and not self._read():
-                self.text = was
-                return True
-            self._again(context)
-            return True
-        if t == "R":
-            step = -site_move.TURN_STEP if event is not None and event.shift else site_move.TURN_STEP
-            self.base = self.turned                                # digits after it: that many degrees from here
-            self.turned += step
-            self.text = "r"
-            self._again(context)
-            return True
-        if t == "H":
-            self.text = "h"
-            self._again(context)
-            return True
-        if t == "L":
-            dr.mode = G.FOLLOW if dr.mode == G.UPRIGHT else G.UPRIGHT
-            self._again(context)
-            return True
-        if t in ("PAGE_UP", "PAGE_DOWN"):
-            if not dr.other_level(t == "PAGE_UP"):
-                self.flash = "Nothing to stand on " + ("above" if t == "PAGE_UP" else "below")
-            self._say(context)
-            return True
-        if t in ("LEFT_ARROW", "RIGHT_ARROW", "UP_ARROW", "DOWN_ARROW"):
-            self.nudge += self._arrow(t) * core.size_of(core.STEP_MOVE, context.scene.fresing.place.step_move) / 1000.0
-            self._again(context)
-            return True
-        return False
-
-    def _read(self) -> bool:
-        """The typed turn or height, taken over. False when it is no number."""
-        t = self.text
-        if t[:1] == "r":
-            if t == "r":
-                self.turned = self.base + site_move.TURN_STEP
-                return True
-            if t == "r-":
-                return True
-            try:
-                self.turned = self.base + float(t[1:].replace(",", "."))
-            except ValueError:
-                return False
-            return math.isfinite(self.turned)
-        if t[:1] == "h":
-            from ..core import units
-            if t in ("h", "h-"):
-                self.drag.offset = 0.0
-                return True
-            try:
-                self.drag.offset = max(-20.0, min(200.0, float(units.read(t[1:], "distance"))))
-            except Exception:  # noqa: BLE001
-                return t[-1:] in ".,"
-            return True
-        return True
-
-    def _arrow(self, t) -> Vector:
-        """The world axis nearest to that arrow key on the screen."""
-        q = self.rv3d.view_rotation
-        right, up = q @ Vector((1.0, 0.0, 0.0)), q @ Vector((0.0, 1.0, 0.0))
-        if Vector((up.x, up.y)).length < 0.3:                      # a level view: up the screen = away from the viewer
-            up = q @ Vector((0.0, 0.0, -1.0))
-        v = right if t in ("LEFT_ARROW", "RIGHT_ARROW") else up
-        a = Vector((math.copysign(1.0, v.x), 0.0)) if abs(v.x) >= abs(v.y) else Vector((0.0, math.copysign(1.0, v.y)))
-        return -a if t in ("LEFT_ARROW", "DOWN_ARROW") else a
+            self.hold.drag.put_back()
+        except Exception:  # noqa: BLE001
+            pass
+        self.report({"WARNING"}, f"The drag stopped, {self.hold.what} is back where it was: {exc}")
+        return self._end(context, {"CANCELLED"})
 
     # ---- the modal ----
     def modal(self, context, event):
         asked = hover.undo_asked(self, event)
-        if asked == "done" or RUNNING["op"] is not self:           # an undo ran, another project: touch nothing
+        if asked == "done" or RUNNING["op"] is not self.hold:      # an undo ran, another project: touch nothing
             return self._end(context, {"CANCELLED"})
-        t = event.type
+        try:
+            return self._event(context, event, asked)
+        except Exception as exc:  # noqa: BLE001
+            return self._failed(context, exc)
+
+    def _event(self, context, event, asked):
+        h, t = self.hold, event.type
         if asked == "key" or (event.value == "PRESS" and t in ("ESC", "RIGHTMOUSE")):
-            self.drag.put_back()
-            self.report({"INFO"}, f"{self.name} is back where it was")
+            h.drag.put_back()
+            self.report({"INFO"}, f"{h.what} is back where it was")
             return self._end(context, {"CANCELLED"})
         if t in ("MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE", "TRACKPADPAN", "TRACKPADZOOM", "NDOF_MOTION",
                  "WINDOW_DEACTIVATE") or t.startswith("TIMER"):
             return {"PASS_THROUGH"}
         if t in ("MOUSEMOVE", "INBETWEEN_MOUSEMOVE"):
             if t == "MOUSEMOVE":
-                self.mouse = Vector((event.mouse_x, event.mouse_y))
-                self.ctrl = event.ctrl
-                if not self.text or self.text[:1] in ("r", "h"):
-                    self._follow(context)
+                h.mouse = Vector((event.mouse_x, event.mouse_y))
+                h.ctrl = event.ctrl
+                if not h.typing or h.typing[:1] in ("r", "h"):
+                    h.follow(context)
             return {"RUNNING_MODAL"}
         if t in ("LEFT_CTRL", "RIGHT_CTRL"):
-            self.ctrl = event.value == "PRESS"
-            if not self.text and self.moved:
-                self._follow(context)
+            h.ctrl = event.value == "PRESS"
+            if not h.typing and h.moved:
+                h.follow(context)
             return {"RUNNING_MODAL"}
-        if t == "LEFTMOUSE" and event.value == ("RELEASE" if self.here else "PRESS"):
+        if t == "LEFTMOUSE" and event.value == ("RELEASE" if h.here else "PRESS"):
             return self._put_down(context)
         if event.value != "PRESS":
             return {"RUNNING_MODAL"}
         if t in ("RET", "NUMPAD_ENTER"):
             return self._put_down(context)
-        self._key(context, t, event.unicode, event)
+        h.key(context, t, event.unicode, event)
         return {"RUNNING_MODAL"}
 
     def _put_down(self, context):
-        dr = self.drag
+        h = self.hold
+        dr = h.drag
         if dr.stand is None:
-            self._again(context)
-        try:
-            note = dr.release()
-        except RuntimeError as exc:
-            dr.put_back()
-            self.report({"WARNING"}, str(exc))
-            return self._end(context, {"CANCELLED"})
-        msg = f"{self.name}: {dr.words()}"
-        msg += "".join(f" · {x}" for x in (self.ties, note) if x)
+            h.again(context)
+        note = dr.release()
+        msg = f"{h.what}: {dr.words()}" + "".join(f" · {x}" for x in (h.ties, note) if x)
         context.scene.fresing.last_message = msg
         place.NOTE[0] = msg
         self.report({"WARNING" if dr.stand.leans > G.LEAN_SAY else "INFO"}, msg)
         return self._end(context, {"FINISHED"})
 
     def _end(self, context, result):
-        self._tidy()
+        self.hold.close()
         try:
             context.workspace.status_text_set(None)
         except (AttributeError, ReferenceError):
@@ -337,60 +431,15 @@ class FRESING_OT_ground_drag(bpy.types.Operator):
         _redraw(context)
         return result
 
-    def _tidy(self) -> None:
-        if RUNNING["op"] is self:
-            RUNNING["op"] = None
-        _draw_off()
-        rest, self.rest = getattr(self, "rest", None), None
-        if rest is not None:
-            rest.__exit__(None, None, None)
-
     def cancel(self, context):
         """Blender took the handler away (another project, the app closes)."""
+        h = self.hold
         try:
-            if context.scene is not None and context.scene.name == self.scene_name:
-                self.drag.put_back()
+            if context.scene is not None and context.scene.name == h.scene_name:
+                h.drag.put_back()
         except (ReferenceError, AttributeError, KeyError, RuntimeError):
             pass
-        self._tidy()
-
-    # ---- the words ----
-    def lines(self) -> list:
-        """What the box beside the mouse says: [text, …], the first line in front."""
-        dr = self.drag
-        if dr.stand is None:
-            return [f"Move the mouse: {self.name} comes along"]
-        far = math.hypot(dr.x - dr.x0, dr.y - dr.y0)
-        head = f"{ut.m(far, 2)}"
-        if self.text and self.text[:1] not in ("r", "h"):
-            head = f"{self.text} ({ut.m(far, 2)})"
-        if abs(self.turned) > 1e-6:
-            head += f" · turned {ut.deg(self.turned, 0)}"
-        if self.text[:1] == "h":
-            head += f" · height {self.text[1:] or '0'}"
-        snaps = dr.placed.words()
-        out = [head + (f" · {snaps}" if snaps else ""), dr.words()]
-        flash, self.flash = getattr(self, "flash", ""), ""
-        if flash:
-            out.append(flash)
-        if self.ties:
-            out.append(self.ties)
-        return out
-
-    def _say(self, context) -> None:
-        self.shown = self.lines()
-        head = f"{'Drag, let go' if self.here else 'Click'} to put it down"
-        text = f"{head} · {HINT}"
-        if getattr(self, "status", None) != text:                  # (Blender redraws the whole window for it: once)
-            self.status = text
-            try:
-                context.workspace.status_text_set(text)
-            except (AttributeError, ReferenceError):
-                pass
-        try:
-            self.region.tag_redraw()
-        except ReferenceError:
-            pass
+        h.close()
 
 
 class FRESING_OT_ground_stand(bpy.types.Operator):
@@ -499,14 +548,14 @@ _EDGES = [(i, i ^ b) for i in range(8) for b in (1, 2, 4) if i < i ^ b]
 
 def _outline(op) -> list:
     """Line points (thing's coordinates) of its biggest parts' boxes – worked out once a drag."""
-    got = getattr(op, "_lines", None)
+    got = op.box
     if got is None:
         import numpy as np
         lo, hi = op.drag.thing.boxes
         k = np.argsort(-(hi - lo).prod(axis=1) - 1e-3 * np.linalg.norm(hi - lo, axis=1))[:OUTLINED]
         c = np.stack([np.stack([np.where(i & (1 << a), hi[k, a], lo[k, a]) for a in range(3)], axis=1)
                       for i in range(8)], axis=1)                  # (boxes, 8, 3)
-        got = op._lines = c[:, np.array(_EDGES).reshape(-1)].reshape(-1, 3)
+        got = op.box = c[:, np.array(_EDGES).reshape(-1)].reshape(-1, 3)
     return got
 
 
@@ -560,7 +609,7 @@ def _draw_view() -> None:
 
 def _draw_text() -> None:
     op = RUNNING["op"]
-    if op is None or not getattr(op, "shown", None) or bpy.context.area != op.area:
+    if op is None or not op.shown or bpy.context.area != op.area:
         return
     try:
         import blf
@@ -679,7 +728,8 @@ def _remove_keys() -> None:
 
 @bpy.app.handlers.persistent
 def _on_load(_dummy=None):
-    RUNNING["op"] = None
+    if RUNNING["op"] is not None:
+        RUNNING["op"].close()
     _draw_off()
     _ASK.update(name=None, gen=None)
     D.forget()
