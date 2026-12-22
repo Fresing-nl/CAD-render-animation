@@ -93,7 +93,7 @@ float nU(ivec2 p, int a){                                   // a = 1: speed acro
   float hs=max(hm,0.01);
   float Dp=(S(p+ivec2(1,0)).g-S(p).g+S(p+ivec2(0,1)).b-S(p).b)*(dp.r>0.01?1.0:0.0);
   float Dm=(S(p-A+ivec2(1,0)).g-S(p-A).g+S(p-A+ivec2(0,1)).b-S(p-A).b)*(dm.r>0.01?1.0:0.0);
-  float r=w-dt/dx*(G*px+ad/hs)+DD*(Dp-Dm)+dt*texelFetch(hd,p,0)[a];
+  float r=w-dt/dx*(G*px+ad/hs)+DD*dt/dx*(Dp-Dm)+dt*texelFetch(hd,p,0)[a];
   float x=0.25*(S(p)[o2]+S(p-A)[o2]+S(p+C)[o2]+S(p+C-A)[o2]);
   float sp0=sqrt(w*w+x*x);
   vec4 nb=vec4(wp,wm,m+1<=Nm-1?S(p+C)[a]:0.0,m-1>=0?S(p-C)[a]:0.0);

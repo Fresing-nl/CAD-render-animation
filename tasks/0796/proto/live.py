@@ -26,7 +26,6 @@ F = np.float32
 NAME = "FR moving water"
 SPRAY = "FR moving water spray"
 FULL_EVERY = 12                 # a complete state every so many frames (the rest: what is drawn)
-CALM = 0.004                    # m: less change than this in a second = calm again
 W = None                        # the one patch at work (prototype: one)
 
 
@@ -118,7 +117,7 @@ class Water:
             T = np.zeros(len(me.loop_triangles) * 3, np.int32)
             me.loop_triangles.foreach_get("vertices", T)
             sc = np.array(ob.matrix_world.to_scale())
-            P = shapes.of_mesh(V.reshape(-1, 3) * sc, T.reshape(-1, 3), dx * 0.45) / sc
+            P = shapes.of_mesh(V.reshape(-1, 3) * sc, T.reshape(-1, 3), dx * 0.24) / sc
             self.things.append((ob.name, FP.Body(P, ob.name, wheel)))
         self.path = {}                 # frame -> [4x4 per thing]
         self.full, self.seen = {}, {}
@@ -126,6 +125,7 @@ class Water:
         self.mode = "time"
         self.last = None
         self.calm = 0
+        self.pre = 0                   # pictures of the settling before the first frame done so far
         self.times = {}
         self.mats_now = None
         self._mesh(scene, body, st)
@@ -160,6 +160,7 @@ class Water:
                 a = np.zeros(nv * k, F)
                 at.data.foreach_get("value" if k == 1 else "vector", a)
                 A[n] = a.reshape(-1, k) if k == 2 else a
+        self.river_was = (V.copy(), T.copy(), {k: a.copy() for k, a in A.items()})
         MW._write_mesh(me, V, T[~inn], A)
         # the patch: a point on every cell corner
         X, Y = np.meshgrid(p.x0 + np.arange(nx + 1) * p.dx, p.y0 + np.arange(ny + 1) * p.dx)
@@ -274,10 +275,14 @@ class Water:
 
     # ------------------------------------------------------------------------------------------------ the path
 
-    def mats(self):
+    def mats(self, dg=None):
+        """Where the things are. ``dg``: the handler's own depsgraph (a render works with a copy of the scene: the
+        objects themselves stand still there)."""
         out = []
         for n, _b in self.things:
             ob = bpy.data.objects.get(n)
+            if ob is not None and dg is not None:
+                ob = ob.evaluated_get(dg)
             out.append(np.array(ob.matrix_world, dtype=np.float64) if ob is not None else None)
         return out
 
@@ -299,13 +304,14 @@ class Water:
                 new = {f: m for f in range(scene.frame_start, scene.frame_end + 1)}
         finally:
             BUSY -= 1
+        if self.path and self.start != scene.frame_start:           # another start: everything afresh
+            self.path = {}
+            self.full, self.seen, self.f, self.pre = {}, {}, None, 0
         first = None
         for f in sorted(new):
             if f not in self.path or not _same(self.path[f], new[f]):
                 first = f
                 break
-        if len(self.path) and self.start != scene.frame_start:
-            first = scene.frame_start
         self.start = scene.frame_start
         if first is not None:
             # a changed first place: the water has been flowing round it since before the start
@@ -317,7 +323,8 @@ class Water:
     @staticmethod
     def _animated(ob):
         while ob is not None:
-            if ob.animation_data is not None and (ob.animation_data.action or len(ob.animation_data.drivers)):
+            if ob.animation_data is not None and (ob.animation_data.action or len(ob.animation_data.drivers) or
+                                                  len(ob.animation_data.nla_tracks)):
                 return True
             if len(ob.constraints):
                 return True
@@ -330,6 +337,8 @@ class Water:
                 del d[f]
         if self.f is not None and self.f >= first:
             self.f = None
+        if first <= self.start:
+            self.pre = 0
 
     # ------------------------------------------------------------------------------------------------ working it out
 
@@ -345,15 +354,23 @@ class Water:
             out.append((b, M, v))
         return out
 
-    def _settle(self, seconds=5.0):
+    def _settle(self, seconds=5.0, budget=1e9):
         """The state before the first frame: the river has flowed round what stands in it for a while."""
-        self.p.put(self.zero)
+        t0 = time.perf_counter()
+        if not self.pre:
+            self.p.put(self.zero)
         m = self.path.get(self.start) or self.mats()
-        for _ in range(int(seconds * self.p.fps)):
+        while self.pre < int(seconds * self.p.fps):
             self.p.frame(self._bodies(m, m), spray=False)
+            self.pre += 1
+            if time.perf_counter() - t0 > budget:                   # goes on at the next call, from here
+                self.f = None
+                return False
+        self.pre = 0
         self.f = self.start
         self.full[self.start] = self.p.state()
         self.seen[self.start] = self.picture()
+        return True
 
     def to(self, f, budget=1e9):
         """The solver's state brought to frame ``f`` (as far as ``budget`` seconds allow). True = there."""
@@ -364,7 +381,8 @@ class Water:
         if self.f != f:
             g = max((k for k in self.full if k <= f), default=None)
             if g is None:
-                self._settle()
+                if not self._settle(budget=budget):
+                    return False
                 g = self.start
             if self.f is None or not (g <= self.f <= f):
                 self.p.put(self.full[g])
@@ -385,9 +403,11 @@ class Water:
     def frame(self, scene):
         """The frame changed: draw it (kept, or worked out)."""
         self.mode = "time"
-        f = max(min(scene.frame_current, scene.frame_end), self.start)
         if not self.path:
             return
+        if scene.frame_start != self.start or scene.frame_end > max(self.path):
+            _later(_reread, 0.2)                                    # another range: the path is read again
+        f = max(min(scene.frame_current, scene.frame_end, max(self.path)), self.start)
         if not _same(self.path.get(f, self.mats_now), self.mats_now):    # keys, a driver … were changed
             self.drop(f)
             self.path[f] = self.mats_now
@@ -395,8 +415,7 @@ class Water:
         if f in self.seen:
             self.show(self.seen[f])
             return
-        far = f - max((k for k in self.full if k <= f), default=self.start)
-        done = self.to(f, 1e9 if bpy.app.background or far <= 2 * FULL_EVERY else 0.08)
+        done = self.to(f, 1e9 if bpy.app.background else 0.12)
         self.show(self.picture())
         if not done:
             _later(_catch_up)
@@ -455,7 +474,7 @@ def _catch_up():
     sc = _scene()
     if sc is None or UNDOING or W.mode != "time":
         return None
-    f = max(min(sc.frame_current, sc.frame_end), W.start)
+    f = max(min(sc.frame_current, sc.frame_end, max(W.path, default=W.start)), W.start)
     done = W.to(f, 0.08)
     W.show(W.picture())
     _redraw()
@@ -469,16 +488,15 @@ def _drag():
         return None
     t0 = time.perf_counter()
     m = W.mats()
-    old = W.p.surface()
     W.p.frame(W._bodies(m, W.last or m))
     still = _same(m, W.last or m)
     W.last = m
     W.f = None                                             # this state belongs to no frame
     W.show(W.picture())
     _redraw()
-    W.calm = W.calm + 1 if still and float(np.abs(W.p.surface() - old).max()) < 0.01 else 0
+    W.calm = W.calm + 1 if still else 0                    # (a wake behind a rock never comes to rest: count the time)
     W.times["drag"] = time.perf_counter() - t0
-    if W.calm > 3 * W.p.fps:
+    if W.calm > 4 * W.p.fps:
         _later(_reread, 0.1)
         return None
     return max(1.0 / W.p.fps - (time.perf_counter() - t0), 0.001)
@@ -490,9 +508,10 @@ def _reread():
         return None
     if bpy.context.screen is not None and bpy.context.screen.is_animation_playing:
         return 0.5
-    if W.read_path(sc) is not None:
-        W.frame(sc)
-        _redraw()
+    W.f = None if W.mode == "drag" else W.f
+    W.read_path(sc)
+    W.frame(sc)
+    _redraw()
     return None
 
 
@@ -503,7 +522,7 @@ def on_frame(scene, _dg=None):
     t0 = time.perf_counter()
     if W.mode == "undo":
         return
-    W.mats_now = W.mats()
+    W.mats_now = W.mats(_dg)
     W.frame(scene)
     W.times["frame"] = time.perf_counter() - t0
 
@@ -515,6 +534,8 @@ def on_change(scene, dg):
     if dg.id_type_updated("ACTION"):
         _later(_reread, 0.3)
         return
+    if dg.id_type_updated("SCENE") and W.path and (scene.frame_start != W.start or scene.frame_end > max(W.path)):
+        _later(_reread, 0.2)
     if dg.id_type_updated("OBJECT"):
         playing = bpy.context.screen is not None and bpy.context.screen.is_animation_playing
         if not playing:
@@ -566,7 +587,7 @@ HANDLERS = (("frame_change_post", on_frame), ("depsgraph_update_post", on_change
 def add(scene, water_id, things, rect, dx=0.05, **kw):
     """``things``: [(object, wheel radius or 0)]; ``rect`` = (x0, y0, x1, y1) of the patch."""
     global W
-    remove()
+    remove(clean=True)
     W = Water(scene, water_id, things, rect, dx, **kw)
     W.read_path(scene)
     for n, fn in HANDLERS:
@@ -577,8 +598,17 @@ def add(scene, water_id, things, rect, dx=0.05, **kw):
     return W
 
 
-def remove():
+def remove(clean=False):
+    """``clean``: also takes the two water objects away and gives the river its middle back."""
     global W, UNDOING
+    if clean and W is not None:
+        r = bpy.data.objects.get(W.river)
+        if r is not None:
+            fr.mod("blender.maker_water")._write_mesh(r.data, *W.river_was)
+        for n in (NAME, SPRAY):
+            o = bpy.data.objects.get(n)
+            if o is not None:
+                bpy.data.objects.remove(o)
     W = None
     UNDOING = False
     for n, fn in HANDLERS:

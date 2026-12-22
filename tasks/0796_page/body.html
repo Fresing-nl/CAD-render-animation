@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>0796 – Water that moves round things</title>
+<style>
+:root{color-scheme:light}html,body{background:#fff;color:#1c2430}
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1100px;margin:0 auto;padding:24px 24px 150px;line-height:1.45}
+h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}h3{font-size:16px;margin:18px 0 4px}
+.lead{color:#4a5566}.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0}
+.choice h3{margin:0 0 6px;font-size:17px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 24px;font-size:14px;color:#3d4757}.star{color:#b06f00}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:5}
+#bar code{flex:1;min-width:200px;background:#2c3646;color:#fff;padding:6px 10px;border-radius:4px;font-size:14px;overflow-x:auto;white-space:nowrap;user-select:all}
+#bar button{padding:7px 16px;font-weight:600;cursor:pointer;background:#fff;color:#1c2430;border:0;border-radius:4px}
+#bar small{color:#c3ccd9}table{border-collapse:collapse;font-size:14px;margin:8px 0}
+td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}th{background:#f3f5f9}
+.scroll{overflow-x:auto}figure{margin:10px 0}figure img,figure video{max-width:100%;width:100%;height:auto;border:1px solid #d6dbe4;border-radius:4px;display:block}
+figcaption{font-size:13px;color:#4a5566;margin-top:4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* the mock-up */
+#app{display:grid;grid-template-columns:1fr 290px;border:1px solid #11151c;border-radius:6px;overflow:hidden;background:#2b2b2b;color:#e2e2e2;font-size:13px}
+#view{position:relative;background:#222;min-height:260px}#view img,#view video{width:100%;height:100%;object-fit:cover;display:block}
+#view .hot{position:absolute;border:0;background:transparent;cursor:pointer;border-radius:10px}#view .hot:hover,#view .hot:focus-visible{outline:2px solid #ffffff88}
+#view .hot.on{outline:2px solid #e8912d}#hint{position:absolute;left:10px;top:10px;background:#000a;padding:4px 9px;border-radius:4px}
+#side{padding:10px;display:flex;flex-direction:column;gap:6px;background:#303030}#side .box{background:#3a3a3a;border-radius:4px;padding:8px}
+#side .row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:5px 0}#side select,#side input[type=range]{width:125px;background:#545454;color:#eee;border:0;border-radius:3px;padding:3px;font-size:13px}
+#side .grey{color:#a7a7a7}#side label{cursor:pointer}#side summary{cursor:pointer}#side button{background:#545454;color:#eee;border:0;border-radius:3px;padding:5px 9px;cursor:pointer;font-size:13px}
+#side button.sel{background:#4772b3}
+@media (max-width:760px){body{padding:14px 12px 210px}h1{font-size:21px}.two{grid-template-columns:1fr}td,th{font-size:13px}#app{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>0796 – Water that moves round things</h1>
+<p class="lead">Study, 22 Dec 2026. Pick one answer per question (★ = recommended), then press <b>Copy</b> and paste the line in the lead chat. The full report is in <code>tasks/0796-study-water-round-moving-things.md</code>.</p>
+<h2>In short</h2>
+<!--SHORT-->
+<h2>Try the set-up</h2>
+<p>Click the rock or the carrier, then tick <b>Moves the water</b>. That is all: two clicks. The pictures are renders of the test river, the clips are the prototype's own water.</p>
+<div id="app"><div id="view"><img id="still" alt="The river before the water moves"><video id="clip" muted loop playsinline hidden></video><button class="hot" id="hot" aria-label="Pick the part"></button><div id="hint"></div></div>
+<div id="side"><div style="display:flex;gap:4px"><button data-c="rock">Rock in a river</button><button data-c="wheels">Driving through</button></div>
+<div class="box"><b id="part">Nothing picked</b><div class="grey" id="sub">Click a part in the view.</div></div>
+<div class="box" id="fold" hidden><b>Moves the water</b>
+<div class="row"><span>Water</span><span id="wname">River 1</span></div><div class="grey">Found by itself: the water this part stands in.</div>
+<div class="row"><label for="tick">Moves the water</label><input type="checkbox" id="tick"></div>
+<div class="grey" id="state">Off – the river runs straight through the part.</div>
+<details><summary>More</summary>
+<div class="row"><span>Fineness</span><select><option>By itself</option><option>10 cm</option><option>5 cm</option><option>2.5 cm</option></select></div>
+<div class="row"><span>Downstream</span><select><option>By itself</option><option>5 m</option><option>10 m</option><option>20 m</option></select></div>
+<div class="row"><span>Foam</span><input type="range" aria-label="Foam"></div>
+<div class="row"><span>Spray</span><input type="range" aria-label="Spray"></div>
+<div class="row"><label for="wet">Wet and dripping after</label><input type="checkbox" id="wet" checked></div>
+<div class="row grey"><span>Real 3D water near it</span><input type="checkbox" disabled aria-label="Real 3D water near it"></div><div class="grey">For close-up films; needs an NVIDIA card.</div>
+</details></div>
+<div class="grey">Clicks so far: <span id="n">0</span></div></div></div>
+<p>The sand's set-up (0795) reads the same way: pick the part → pick the ground → its kind → <b>Moves the ground</b>. Water has two steps fewer, because the app can see which water the part stands in and water has no kinds.</p>
+<!--BODY-->
+<h2>Your picks</h2><div id="choices"></div>
+<div id="bar"><code id="line"></code><button id="copy">Copy</button><small id="copied"></small></div>
+<script>
+const IMG={rock:{off:"{{before_rock.jpg}}",on:"{{clip_rock.mp4}}",name:"Rock",hot:[24,36,17,20]},wheels:{off:"{{before_wheels.jpg}}",on:"{{clip_wheels.mp4}}",name:"Carrier – 4 wheels",hot:[29,34,46,32]}};
+const $=id=>document.getElementById(id);let cs="rock",n=0,picked=false;
+function draw(){const c=IMG[cs],on=picked&&$("tick").checked;document.querySelectorAll("#side button[data-c]").forEach(b=>b.classList.toggle("sel",b.dataset.c==cs));
+ $("still").src=c.off;$("still").hidden=on;$("clip").hidden=!on;if(on){if($("clip").dataset.c!=cs){$("clip").src=c.on;$("clip").dataset.c=cs}$("clip").play().catch(()=>{})}else $("clip").pause();
+ const h=$("hot");[h.style.left,h.style.top,h.style.width,h.style.height]=c.hot.map(v=>v+"%");h.hidden=on;h.classList.toggle("on",picked);
+ $("part").textContent=picked?c.name:"Nothing picked";$("sub").textContent=picked?"Stands in River 1":"Click a part in the view.";$("fold").hidden=!picked;
+ $("state").textContent=on?"On – live in the view and in films.":"Off – the river runs straight through the part.";
+ $("hint").textContent=on?"The water moves":picked?"Now tick Moves the water":"Click the "+(cs=="rock"?"rock":"carrier");$("n").textContent=n}
+document.querySelectorAll("#side button[data-c]").forEach(b=>b.onclick=()=>{cs=b.dataset.c;picked=false;$("tick").checked=false;n=0;draw()});
+$("hot").onclick=()=>{if(!picked)n++;picked=true;draw()};$("tick").onchange=()=>{n++;draw()};draw();
+const CH=/*CHOICES*/;
+const box=$("choices");
+for(const [k,title,opts] of CH){const d=document.createElement("div");d.className="choice";d.innerHTML="<h3>"+k+" · "+title+"</h3>";
+ for(const [o,lab,p,rec] of opts){const e=document.createElement("div");e.className="opt";e.innerHTML='<label><input type="radio" name="c'+k+'" value="'+o+'"'+(rec?" checked":"")+"> "+o+" – "+lab.replace("★",'<span class="star">★</span>')+"</label><p>"+p+"</p>";d.appendChild(e)}box.appendChild(d)}
+function line(){return "0796 pick:"+CH.map(([k])=>{const v=document.querySelector('input[name="c'+k+'"]:checked');return " "+k+" "+(v?v.value:"–")}).join(" ·")}
+function show(){$("line").textContent=line()}box.addEventListener("change",show);show();
+$("copy").onclick=async()=>{const t=line();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{ok=document.execCommand("copy")}catch(_){}a.remove()}
+ $("copied").textContent=ok?"Copied – paste it in the lead chat.":"Select the line and copy it by hand."};
+</script>
+</body>
+</html>

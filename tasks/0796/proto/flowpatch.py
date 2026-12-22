@@ -42,7 +42,7 @@ def _pool():
 
 
 JA, JB, JC, JD, JE = 0.30, 0.7, 1.6, 0.45, 5.0     # foam: water running together, water running up a step, how fast
-DD = 0.03                                            # damps grid-size ripples: only where water is squeezed, never swirls
+DD = 0.45                                            # m/s: damps grid-size ripples: only where water is squeezed, never swirls
 NU = 0.010                                           # the wake's own mixing (eddies smaller than what the grid shows), x speed x depth
 FADE = 0.38                                          # share of the foam left after 1 s
 
@@ -121,6 +121,7 @@ class Patch:
             self._flow_of(np.asarray(psi, np.float64), vmax)
         if hold and not closed:
             self._hold()
+        self.v2 = F(2.56) * ((F(.5) * (self.u0[:, 1:] + self.u0[:, :-1])) ** 2 + (F(.5) * (self.v0[1:] + self.v0[:-1])) ** 2)
         self.waves = Waves(self) if waves else None
         self.drops = Drops(self, seed)
         self._tops = None
@@ -164,27 +165,34 @@ class Patch:
         for b, M, vel in bodies:
             M = np.asarray(M, np.float64)
             P = b.P @ M[:3, :3].T.astype(F) + (M[:3, 3] - (self.x0, self.y0, 0)).astype(F)
-            i = np.floor(P[:, 0] / F(dx)).astype(np.int64)
-            j = np.floor(P[:, 1] / F(dx)).astype(np.int64)
-            ok = (i >= 0) & (j >= 0) & (i < nx) & (j < ny) & np.isfinite(P).all(1)
+            # on cells of half the size, then the mean of four: a thing that creeps on does not flicker from cell to cell
+            i = np.floor(P[:, 0] / F(dx / 2)).astype(np.int64)
+            j = np.floor(P[:, 1] / F(dx / 2)).astype(np.int64)
+            ok = (i >= 0) & (j >= 0) & (i < 2 * nx) & (j < 2 * ny) & np.isfinite(P).all(1)
             if not ok.any():
                 continue
-            k = j[ok] * nx + i[ok]
-            z = P[ok, 2]
-            top = np.full(ny * nx, -1e9, F)
-            bot = np.full(ny * nx, 1e9, F)
+            i, j, z = i[ok], j[ok], P[ok, 2]
+            i0, i1, j0, j1 = int(i.min()) // 2, int(i.max()) // 2 + 1, int(j.min()) // 2, int(j.max()) // 2 + 1
+            w, q = i1 - i0, j1 - j0                               # only the window round the thing
+            k = (j - 2 * j0) * (2 * w) + i - 2 * i0
+            top = np.full(4 * w * q, -1e9, F)
+            bot = np.full(4 * w * q, 1e9, F)
             np.maximum.at(top, k, z)
             np.minimum.at(bot, k, z)
-            sp2 = float(vel[0] ** 2 + vel[1] ** 2)
-            top, bot = top.reshape(ny, nx), bot.reshape(ny, nx)
+            top, bot = top.reshape(2 * q, 2 * w), bot.reshape(2 * q, 2 * w)
+            R = (slice(j0, j1), slice(i0, i1))
+            two = lambda A: np.repeat(np.repeat(A[R], 2, 0), 2, 1)          # noqa: E731
+            b0, s0, h0 = two(self.b0), two(self.s0), two(self.h0)
+            sp2 = float(vel[0] ** 2 + vel[1] ** 2)           # (a river: 1.6 x its own speed, as beside a pile)
             # where it stands on the bed the water may pile up this high before it; with room below, only to its level
-            stands = np.clip(1 - (bot - self.b0) / np.maximum(self.h0 * F(0.2), F(0.02)), 0, 1)
-            cap = self.s0 + stands * F(min(max(0.25, sp2 / (2 * G)), 1.5))
-            t = np.minimum(top, cap) - np.maximum(bot, self.b0)
-            t = np.where(top > -1e8, np.maximum(t, 0), F(0))
-            wet = (t > 0) & (np.maximum(bot, self.b0) < self.s0 + 0.02)
-            t = np.where(wet, t, F(0))
-            T = np.maximum(T, t)
+            stands = np.clip(1 - (bot - b0) / np.maximum(h0 * F(0.2), F(0.02)), 0, 1)
+            cap = s0 + stands * np.clip(np.maximum(F(sp2), two(self.v2)) / F(2 * G), F(0.25), F(1.5))
+            t = np.minimum(top, cap) - np.maximum(bot, b0)
+            t = np.where((top > -1e8) & (np.maximum(bot, b0) < s0 + F(0.02)), np.maximum(t, 0), F(0))
+            t = t.reshape(q, 2, w, 2).mean((1, 3))
+            wet = np.zeros((ny, nx), bool)
+            wet[R] = t > 0
+            T[R] = np.maximum(T[R], t)
             if wet.any():
                 self.marks.append((b, wet, np.asarray(vel, F), M))
         return T
@@ -338,8 +346,8 @@ class Patch:
         un += np.minimum(F(NU) * r / dx * su * hmx, F(0.2)) * _mix(u)[:, 1:-1]
         vn += np.minimum(F(NU) * r / dx * sv * hmy, F(0.2)) * _mix(v)[1:-1]
         D = (dux + dvy) * (h > F(0.01))
-        un += F(DD) * (D[:, 1:] - D[:, :-1])
-        vn += F(DD) * (D[1:] - D[:-1])
+        un += F(DD) * r * (D[:, 1:] - D[:, :-1])
+        vn += F(DD) * r * (D[1:] - D[:-1])
         if hold:
             un += dt * fu[:, 1:-1]
             vn += dt * fv[1:-1]
@@ -475,7 +483,9 @@ class Patch:
         d = s - self.app
         if self.waves is not None:
             d = d + self.waves.z * (self.h > 0.02)
-        d = np.where(wet, d, np.minimum(self.B - F(0.02) - self.app, 0))      # dry ground: the water lies under it
+        thin = (self.h0 > 0) & (self.h0 <= F(0.006)) & (self.h < F(0.01))         # the app's own rim of water on the bank
+        d = np.where(thin, np.minimum(self.h - self.h0, 0), d)
+        d = np.where(wet | thin, d, np.minimum(self.B - F(0.02) - self.app, 0))      # dry ground: the water lies under it
         return self.app + d * self.show
 
     def volume(self):

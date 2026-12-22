@@ -11,4 +11,4 @@ for h in (.1, .3, .6):
             p.frame([(b, M, (U, 0))])
             if x > 5:
                 d = np.where(p.Tw > 0, 0, p.surface() - p.s0); up, dn, nd = max(up, d.max()), min(dn, d.min()), max(nd, len(p.drops.r))
-        print(json.dumps(dict(depth_cm=h * 100, speed=U, v2_2g_cm=round(U * U / .1962, 1), bow_wave_cm=round(up * 100, 1), hollow_behind_cm=round(dn * 100, 1), drops=nd, steps=p.nsub)), flush=True)
+        print(json.dumps(dict(depth_cm=h * 100, speed=U, v2_2g_cm=round(U * U / .1962, 1), bow_wave_cm=round(float(up) * 100, 1), hollow_behind_cm=round(float(dn) * 100, 1), drops=nd, steps=p.nsub)), flush=True)
