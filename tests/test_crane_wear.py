@@ -170,3 +170,27 @@ def test_new_again_and_remove_leave_nothing(cranes):
     lifting.remove(sc, L.cranes[b])
     assert not [m for m in bpy.data.materials if m.get(CW.PROP)]
     assert not any(bpy.data.materials[m].get(CW.PROP) for m in looks(sc, a).values())
+
+
+def test_the_web_page_reads_the_wear_group_once_per_look(cranes, monkeypatch):
+    """A worn crane has some 80 looks that share one big node group: read for every output of every look, the export of a
+    KB-20 took over two minutes (6 s when new)."""
+    bpy, sc, a, b = cranes
+    from fresing_render.blender import crane_wear as CW, lifting, web3d
+    crane = lifting.plan(sc).cranes[a]
+    crane.condition = "WORN"
+    mats = [m for m in bpy.data.materials if m.get(CW.PROP)]
+    group = next(n.node_tree for n in mats[0].node_tree.nodes if n.type == "GROUP" and n.node_tree.name.startswith(CW.GROUP))
+    read, real = [], web3d._node_text
+    monkeypatch.setattr(web3d, "_node_text", lambda n, memo=None: (read.append(n.id_data.name), real(n, memo))[1])
+    look = web3d.Look(mats[0])
+    assert len(look.src) >= 3
+    assert 0 < read.count(group.name) <= len(group.nodes)
+    before = web3d.signature_tree(group)
+    link = group.links[0]
+    pair = link.from_socket, link.to_socket
+    group.links.remove(link)
+    assert web3d.signature_tree(group) != before             # another wiring is another picture
+    group.links.new(*pair)
+    assert web3d.signature_tree(group) == before
+    crane.condition = "NEW"

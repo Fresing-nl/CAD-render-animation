@@ -2,17 +2,17 @@
 
 More, and larger, with the crane (``level`` 0 … 3 from its lifting moment):
 
-Checked against makers' published lists of what they mount (Palfinger's mounting accessories and its body for a 135 t·m
-crane, Hiab's bodies; read 22 Dec 2026): boxes, plate holders, chocks, lamps, steps, coolers and tanks – kinds and sizes,
-no shape of theirs.
-
 * every one: a toolbox under the bed, plates for under the stabilisers in a rack, a fire extinguisher, wheel chocks, lifting
-  chains and round slings on the headboard, timber, a storage chest, traffic cones, a second toolbox when there is room, lashing rings, lashing winches, the radio
-  remote control, reflective tape, folding steps, reversing lamps, flaps
+  chains and round slings on the headboard, timber, a storage chest, traffic cones, a second toolbox when
+  there is room, lashing rings, lashing winches, the radio remote control, reflective tape, folding steps, reversing lamps, flaps
 * the oil tank grows from about 200 to 500 litres
-* from 35 t·m: flashing lamps on the stabilisers, an oil cooler with its fan (a crane that works all day heats its oil), work lamps, a ladder
+* from 35 t·m: flashing lamps on the stabilisers, an oil cooler with its fan (a crane that works all day heats its oil),
+  work lamps, a ladder
 * from 80 t·m: more chains and thicker plates, a lifting beam
 * from 150 t·m: longer cabinets, the most of everything
+
+Checked against what makers publish that they mount on such trucks (read 22 Dec 2026): boxes, plate holders, chocks, lamps,
+steps, coolers and tanks – kinds and sizes, no shape of theirs.
 
 It is only drawn: charts, masses and centres of gravity do not count it (they stay as they were). The light crane has none
 of it. mm, the truck's coordinates (``truck.T``); all of it lies under the bed's floor or below the bed's sides, where

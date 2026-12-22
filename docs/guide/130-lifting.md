@@ -85,7 +85,8 @@ Every crane of the library can look used. Pick the crane in the list of **8 Lift
 Chrome cylinder rods get dull and oily but never rust, and aluminium, glass, rubber and wood wear in their own way. Only the
 looks change: chart, masses, joints and poses stay. Each crane has its own condition, also two of one class, and keeps it when you
 sort the parts again or change a group's colour. A worn crane takes longer to render: in a close shot about one and a half to two times
-as long (measured on the test machine).
+as long (measured on the test machine). A **Web 3D model** shows the wear as an even faded and dirty look, without rust in its exact
+places, and its export takes longer (a KB-20: 47 s, 6 s when new; measured on the test machine).
 
 <a id="lifting-setup"></a>
 **Pose and set-up.** The **Pose** buttons are the poses of the crane's file (Travel, Set up, Working, Long reach …):
