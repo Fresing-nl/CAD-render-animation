@@ -26,7 +26,11 @@ fn(id="scene.hall_floor", order=1455, title="A hall's floor: Used or Clean", fam
    changed="0.2.551")     # task 0702: swapped in place
 fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
    short="Real outdoors", family="scene", panel="FRESING_PT_scene", prop="env_look", guide="outdoor-look",
-   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625")          # task 0638
+   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.625",
+   changed="0.2.641")        # task 0638; 0815: the ship's marks, house and deck gear, where the quay ends, the land behind
+fn(id="scene.quay_things", order=1458, title="Things around: how much stands on the real quay", short="Things around",
+   family="scene", panel="FRESING_PT_scene", fold="fr_scene_more", prop="env_things", guide="quay-things",
+   tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.641")             # task 0815
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",

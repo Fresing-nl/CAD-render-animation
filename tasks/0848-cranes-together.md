@@ -3,6 +3,7 @@
 **Who:** worker · **Status:** open – waits: the owner's OK to the pictures of 0807b, c, d · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026, on reading the three reports side by side · **Model:** Opus · effort High (three branches into one; saved projects)
 **Area:** everything 0807b, c and d changed. It lands all three; their own sessions do not queue.
+**Before the first merge:** `git fetch`, and look at `tasks/TRAIN.md`: if one of the three was queued or has landed after all, take it out of the queue with a word to the owner, or start from the `main` that has it.
 **Branches, each with a green full run:** 0807b `claude/funny-franklin-8vno1q` · 0807c `claude/laughing-maxwell-ugvhnv` · 0807d `claude/focused-fermi-5rn3oq`
 
 ## Why
