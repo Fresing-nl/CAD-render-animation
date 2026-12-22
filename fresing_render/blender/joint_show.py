@@ -35,6 +35,7 @@ or a mechanism moves. The name map is ``part_show``'s (one for both).
 from __future__ import annotations
 
 import math
+from contextlib import contextmanager
 
 import bpy
 import numpy as np
@@ -228,8 +229,28 @@ def _redraw() -> None:
                 area.tag_redraw()
 
 
+_PAUSED = [0]
+
+
+@contextmanager
+def paused():
+    """Task 0835c: many joints made in one go (Use this set-up on…): each new one is picked in the list, and showing it
+    looks through every joint and part – 19 of the 26 s for 499 copies. Nothing is shown inside; the last one after it."""
+    _PAUSED[0] += 1
+    try:
+        yield
+    finally:
+        _PAUSED[0] -= 1
+        if not _PAUSED[0]:
+            scene = getattr(bpy.context, "scene", None)
+            if getattr(scene, "fresing", None) is not None:
+                joint_clicked(scene.fresing, bpy.context)
+
+
 def joint_clicked(s, context) -> None:
     """``joints_index`` changed (a click on the list): show that joint."""
+    if _PAUSED[0]:
+        return
     if 0 <= s.joints_index < len(s.joints):
         show(context.scene, "joint", s.joints[s.joints_index].name)
     else:
