@@ -533,7 +533,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0631b | **Water O5 P1: water in the scene** (objects, the sea's material, the wet band) – `tasks/0631-water.md` | worker | Opus · High | done (16 Dec, no version – merged to main) | tasks/0631-water.md |
 | 0631c | **Water O5 P2: the Water step on the Outdoor tab** (draw a pond / river, fill a lake) – `tasks/0631-water.md` | worker | Opus · Medium | done (16 Dec, no version – merged to main; 0631d can start) | tasks/0631-water.md |
 | 0631d | **Water O5 P3: lists, tour, PC check, guide, the shore hand-over** – `tasks/0631-water.md` | worker | Sonnet · Medium | done (22 Dec, 0.2.619) | tasks/0631-water.md |
-| 0631e | **Water O5 P4: waterfalls and weirs** (owner 14 Dec: now; findings first, pictures for his OK) – `tasks/0631-water.md` | worker | Opus · High | running – round 2 (owner 21 Dec: the pictures of round 1 not realistic, no particles; drops, strands, mist, foam – "Round 2" in the brief; branch `claude/water-animation-0631e-v5x12k`) | tasks/0631-water.md |
+| 0631e | **Water O5 P4: waterfalls and weirs** (owner 14 Dec: now; findings first, pictures for his OK) – `tasks/0631-water.md` | worker | Opus · High | done – findings, two rounds; **owner 22 Dec: way 1** → 0850a – c | tasks/0631-water.md |
 | 0632 | **Surroundings O7: a paint layer takes a photo ground from the asset picker** (owner: O7 = yes, now) | worker | Opus · Medium | done (15 Dec, 0.2.567) | tasks/0632-photo-grounds.md |
 | 0633 | **Surroundings: a realistic outdoors** (owner's note: "the outdoors should be very realistic") – ground variety (edges where materials meet: 0800), varied trees and bushes (→ 0814), road edges and wear, water that looks real, a horizon; **pictures for the owner's OK before the claim** | worker | Opus · High | brief later (lead) – after 0628, 0629, 0631, 0632 | – |
 | 0634 | **Surroundings O6: outdoor areas saved and reused** – presets in "Surroundings", **listed in Add model from project…** (owner's note) | worker | Opus · Medium | brief later (lead) – after 0627–0631 and 0625 | – |
@@ -828,6 +828,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b, c, 0846b | tasks/0847-vehicles-on-their-wheels.md |
 | 0848 | **The new cranes go in together: one Condition, small files** – lands 0807b, c, d, which each built a Condition of their own (65 MB of crane files together, limit 40) | worker | Opus · High | open – after the owner's OK to the pictures of 0807b, c, d; **those three do not queue themselves** | tasks/0848-cranes-together.md |
 | 0849 | **A video is only "made" when it can be played** (0835b's report, item 4) | worker | Opus · Medium | open – after 0835b | tasks/0849-video-really-saved.md |
+| 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | open – **can start** | tasks/0850-falling-water.md |
+| 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
+| 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 
 ## Done
 
