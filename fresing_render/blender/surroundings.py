@@ -62,7 +62,7 @@ ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
                     "line_white", "rail_steel", "water", "wall_panel", "wall_panel_out", "wall_dado", "roof",
                     "door", "window", "skylight") + floor_looks.KEYS + outdoor_looks.KEYS
-LOOK_VERSION = 1                   # task 0638: the REAL outdoor backgrounds' shapes
+LOOK_VERSION = 2                   # task 0638: the REAL outdoor backgrounds' shapes; 2: task 0815
 WAVES_GROUP = "FR_env waves"
 PHOTO_DEFAULT_HEIGHT = 1.7
 
@@ -216,6 +216,8 @@ def _layout_args(scene, s, kind: str, root) -> dict:
     out = {"look": "REAL"}
     if kind == "DECK":
         return out
+    if kind == "QUAY":
+        out["things"] = s.env_things / 100.0
     x, y, z = root.location
     t = _terrain(scene)
     if t is not None:
@@ -244,6 +246,8 @@ def _settings_key(s, kind: str) -> dict:
     if kind in LOOKED and real_look(s):          # task 0638 (never in a plain one's key: an old project's stands)
         key["look"] = LOOK_VERSION
         key["detail"] = s.env_detail
+        if kind == "QUAY":                       # task 0815: how much stands on it
+            key["things"] = int(s.env_things)
         if kind != "DECK":
             hole = _hole_key(s.id_data)
             if hole:
@@ -691,6 +695,13 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
                 ob["fr_cut_r"] = radius
                 if role in ("high", "lights") and lay.roof_z:
                     ob["fr_roof"] = lay.roof_z
+            hull = lay.ship or lay.moored
+            if hull is not None and role in ("structure", "contents"):      # task 0815: where its paint rusts
+                ob[outdoor_looks.SHIP] = (float(hull.z), float(hull.world(hull.fore_s, 0.0, 0.0)[0]), float(hull.bow))
+            if lay.quay is not None and role == "floor":
+                q = lay.quay
+                ob[outdoor_looks.QUAY] = (float(q.qx), float(q.edge), float(q.land))
+                ob[outdoor_looks.QUAY + "_b"] = (float(q.road_x), float(q.ditch_y), float(q.drain_y))
             if lay.pad is not None and role == "floor":     # task 0638: where the ground is gravel
                 ob[outdoor_looks.PAD] = (float(lay.pad[2]), float(lay.pad[3]), 0.0)
                 ob[outdoor_looks.PAD + "_at"] = (float(lay.pad[0]), float(lay.pad[1]), 0.0)
@@ -1640,7 +1651,8 @@ def material(key: str, of: str = "") -> bpy.types.Material:
                 return pack
     name = MAT_PREFIX + key
     mat = bpy.data.materials.get(name)
-    if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
+    outdoor = outdoor_looks.VERSION if key in outdoor_looks.KEYS else 0
+    if mat is not None and mat.get("fr_env_version") == MAT_VERSION and mat.get("fr_out_v", 0) == outdoor:
         return mat
     if mat is None:
         mat = bpy.data.materials.new(name)
@@ -1650,6 +1662,8 @@ def material(key: str, of: str = "") -> bpy.types.Material:
         pass
     _make(key, mat)
     mat["fr_env_version"] = MAT_VERSION
+    if outdoor:
+        mat["fr_out_v"] = outdoor                # task 0815: these looks have a number of their own
     mat["fr_env"] = key
     return mat
 

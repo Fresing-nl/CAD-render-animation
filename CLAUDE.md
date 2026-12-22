@@ -467,6 +467,9 @@ fresing_render/            the Blender extension (Python package)
                            vessel deck, the vessel at the quay, later the drydock),
                            open_ground.py (task 0638: the ground to the horizon – a mesh with a hole where the terrain lies,
                            its border's heights met, lower under a workshop, hills at the rim –, rows of trees),
+                           quay_place.py (task 0815: what stands on and behind the real quay – ``Place`` = where the road,
+                           ditch and drain run, read by the shapes AND the ground's look (``fr_quay`` on the floor object) –,
+                           the broken edge, fence, gate, vehicles, trees; ``things`` 0 … 1 = "Things around"),
                            studio.py (light looks, light in words, blur and turntable numbers),
                            sea.py (the sea, task 0109: waves, white caps, colours, under the water; task 0401: ``Spec``
                            = the sea's one description – ``sines`` gives 64 rows that carry their own omega (depth,
@@ -673,6 +676,9 @@ fresing_render/            the Blender extension (Python package)
                            (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
                            else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
                            pieces"), the counts for the Import settings)
+                           swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
+                           ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
+                           Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -1038,6 +1044,12 @@ fresing_render/            the Blender extension (Python package)
                            by T = target @ source⁻¹ (a follower of a joint outside keeps its leader, its ratio's sign
                            turned when its axis points back); the window ``fresing.use_setup_on`` in ops_copy.py;
                            test model test_same_parts.step from tools/make_test_same_parts.py (``set_up_test_model``)
+    swing.py               loads that swing on the hook (task 0803a): ``FRJoint.swing`` / ``swing_top`` on a hoist joint; Build
+                           writes keys on ONE object, the hoist joint's frame (its delta rotation + location; the joint, its
+                           value and its limits stay as they are), after the parts' keys and before the camera, hoses and
+                           cables; where the rope hangs from comes from the joints' keys (``_from_keys``), or from a pass
+                           through the frames when a ship, a mechanism or a cylinder moves the crane; ``straight`` = the
+                           loads hang straight for a moment (the 3D page's sliders)
     sequence.py            Assembly sequence step (task 0100): the parts of a subassembly (hoses, chain links left
                            out; parts a joint puts on another part ride along), their places at the step's start
                            (``_WorldAt`` sets the earlier steps' joints and moves for a moment), keys as Go to pose writes

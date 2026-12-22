@@ -2604,7 +2604,7 @@
 ],
 "lesson": "",
 "since": "0.2.601",
-"changed": "0.2.608",
+"changed": "0.2.642",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5339,11 +5339,35 @@
 ],
 "lesson": "",
 "since": "0.2.625",
-"changed": "",
+"changed": "0.2.641",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Real outdoors"
+},
+{
+"id": "scene.quay_things",
+"title": "Things around: how much stands on the real quay",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_scene_more",
+"button": "",
+"text": "",
+"prop": "env_things",
+"guide": "quay-things",
+"tour": [
+"outdoor_look"
+],
+"pccheck": [
+"scene.outdoor_look"
+],
+"lesson": "",
+"since": "0.2.641",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Things around"
 },
 {
 "id": "scene.light",
@@ -7162,7 +7186,7 @@
 ],
 "lesson": "",
 "since": "0.2.635",
-"changed": "",
+"changed": "0.2.642",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

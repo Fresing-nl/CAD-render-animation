@@ -5319,6 +5319,23 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRJoint.swing": {
+   "default": "NONE",
+   "file": "blender/props.py",
+   "items": {
+    "CALM": 1,
+    "LIVELY": 2,
+    "NONE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRJoint.swing_top": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRJoint.use_limits": {
    "default": false,
    "file": "blender/props.py",
@@ -9527,6 +9544,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRSceneSettings.env_things": {
+   "default": 60,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
   },
   "FRSceneSettings.explode_direction": {
    "default": "RADIAL",
@@ -16649,6 +16672,12 @@
    ],
    "kind": "name"
   },
+  "fr_out_v": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_output": {
    "files": [
     "blender/ops_setup.py",
@@ -16921,6 +16950,12 @@
     "pccheck/lines/importing.py"
    ],
    "kind": "choice"
+  },
+  "fr_quay": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
   },
   "fr_queue_films": {
    "files": [
@@ -17290,7 +17325,8 @@
   },
   "fr_scene_more": {
    "files": [
-    "blender/ui.py"
+    "blender/ui.py",
+    "core/functions/scene.py"
    ],
    "kind": "name"
   },
@@ -17519,6 +17555,12 @@
   "fr_shift": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ship": {
+   "files": [
+    "blender/outdoor_looks.py"
    ],
    "kind": "derived"
   },
@@ -17751,6 +17793,18 @@
    ],
    "kind": "derived"
   },
+  "fr_swing_motion": {
+   "files": [
+    "blender/swing.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_swing_was": {
+   "files": [
+    "blender/swing.py"
+   ],
+   "kind": "derived"
+  },
   "fr_swivel_was": {
    "files": [
     "blender/paths_swivel.py"
@@ -17850,7 +17904,8 @@
   "fr_terrain_water": {
    "files": [
     "blender/ground_drag.py",
-    "blender/maker_water.py"
+    "blender/maker_water.py",
+    "blender/swing.py"
    ],
    "kind": "derived"
   },

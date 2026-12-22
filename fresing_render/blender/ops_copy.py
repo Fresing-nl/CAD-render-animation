@@ -3,12 +3,14 @@ outside Full access (in Full access they stay Blender's). The rules: the top of 
 
 from __future__ import annotations
 
+import time
+
 import bpy
-from bpy.props import BoolProperty, FloatVectorProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatVectorProperty, StringProperty
 
 from ..core.words import plural
 
-from . import build, copy, remove
+from . import build, copy, longjob, remove
 
 
 def _poll(cls, context) -> bool:
@@ -202,6 +204,16 @@ class FRSameRow(bpy.types.PropertyGroup):
     label: StringProperty()
     use: BoolProperty(name="Use", default=True,
                       description="Ticked: the set-up is put on this one too. Untick the ones that must stay as they are")
+    # task 0835c: which way a joint that follows something outside goes there, when that cannot be known
+    asked: BoolProperty(default=False)
+    way: EnumProperty(name="Which way", default="ASK", items=[
+        ("ASK", "Not answered", "Kept as on the one you set up, and named in the message so you can check it", 0),
+        ("SAME", "Same way", "With what it follows going one way, it turns or slides in its own coordinates the same way "
+                             "as on the one you set up", 1),
+        ("OTHER", "Other way", "It turns or slides the other way than on the one you set up (its ratio changes sign and "
+                               "its lowest and highest limit swap)", 2)],
+        description="Where this one stands does not say which way it goes with what it follows. Choose it, or leave it "
+                    "open and check it afterwards")
 
 
 def same_source(context, name: str = ""):
@@ -223,6 +235,15 @@ def fill_same(context, source) -> dict:
     for d in found["same"]:
         r = rows.add()
         r.target, r.label, r.use = d["name"], same_setup._shown(d), True
+    found["asked"] = []
+    names_j = same_setup.what(context.scene, source)["_joints"]
+    if names_j and found["same"]:
+        there = [context.scene.objects[d["name"]] for d in found["same"]]
+        way = same_setup.ways(context.scene, source, names_j, there)
+        for r in rows:
+            open_ = same_setup.asked(way[r.target])
+            r.asked = bool(open_)
+            found["asked"] += [n for n in open_ if n not in found["asked"]]
     return found
 
 
@@ -230,7 +251,7 @@ class FRESING_OT_use_setup_on(bpy.types.Operator):
     """Puts the joints, mechanisms, cylinders, cables with their drums and rollers, hoses and way covers of this
     sub-assembly onto the ones in the model that are the same (the same parts, in the same places in it – wherever they
     stand). Set one winch or roller up by hand, then use its set-up on the others: a window lists them, all ticked.
-    Ctrl+Z takes it away again"""
+    Many at once show their progress at the bottom of the window, Esc stops. Ctrl+Z takes it away again"""
 
     bl_idname = "fresing.use_setup_on"
     fr_form = "window"
@@ -239,10 +260,20 @@ class FRESING_OT_use_setup_on(bpy.types.Operator):
 
     source: StringProperty(options={"SKIP_SAVE", "HIDDEN"})         # the object set up by hand (else the selection)
     targets: StringProperty(options={"SKIP_SAVE", "HIDDEN"})        # names, one per line (scripts; else the ticks)
+    other_way: StringProperty(options={"SKIP_SAVE", "HIDDEN"})      # scripts: which of them go the other way (names)
     lines: StringProperty(options={"SKIP_SAVE", "HIDDEN"})          # the window's other lines, worked out at invoke
+    ask: StringProperty(options={"SKIP_SAVE", "HIDDEN"})            # the joints whose way is asked (the window's)
+
+    _gen = None
+    _timer = None
+    _r = None
+    _last = 0.0
 
     @classmethod
     def poll(cls, context):
+        if JOB["running"]:
+            cls.poll_message_set("It is still being put on the last ones (Esc stops)")
+            return False
         return _poll(cls, context)
 
     def invoke(self, context, event):
@@ -263,6 +294,7 @@ class FRESING_OT_use_setup_on(bpy.types.Operator):
         lines += [f"Already set up: {n} – {why}" for n, why in found["busy"]]
         lines += [f"Stays on {same_setup.label(src)}: {x}" for x in dict.fromkeys(one["left"])]
         self.lines = "\n".join(lines)
+        self.ask = ", ".join(f"'{n}'" for n in found["asked"][:3])
         n = len(found["same"])
         title = f"Use the set-up of {same_setup.label(src)} on…"
         from . import form_window
@@ -293,9 +325,21 @@ class FRESING_OT_use_setup_on(bpy.types.Operator):
         else:
             wrap(layout, context, f"The same ({len(rows)}) – each gets it where it stands. Untick what must stay "
                                   "as it is:")
+            if self.ask:
+                wrap(layout, context, f"Which way {self.ask} goes with what it follows cannot be known from where these "
+                                      "stand. Choose it here, or leave it open and check it: move what it follows and "
+                                      "look.", icon="QUESTION")
             col = layout.column(align=True)
             for r in rows:
-                col.prop(r, "use", text=r.label)
+                if not r.asked:
+                    col.prop(r, "use", text=r.label)
+                    continue
+                row = col.row(align=True)
+                row.prop(r, "use", text=r.label)
+                sub = row.row(align=True)
+                sub.enabled = r.use
+                sub.prop_enum(r, "way", "SAME")
+                sub.prop_enum(r, "way", "OTHER")
         for line in (self.lines or "").split("\n"):
             if line:
                 wrap(layout, context, line, icon="DOT")
@@ -309,20 +353,125 @@ class FRESING_OT_use_setup_on(bpy.types.Operator):
             return {"CANCELLED"}
         if self.targets:
             names = [n for n in self.targets.split("\n") if n]
+            answers = {n: True for n in self.other_way.split("\n") if n}
         else:
             rows = context.window_manager.fresing_same
             names = [r.target for r in rows if r.use]
+            answers = {r.target: r.way == "OTHER" for r in rows if r.asked and r.way != "ASK"}
         if not names:
             _say(self, context, "Nothing ticked: nothing was put on", "WARNING")
             return {"CANCELLED"}
+        steps = same_setup.apply_steps(scene, src, names, answers, chunks=len(names) >= MANY)
         try:
-            r = same_setup.apply(scene, src, names)
+            r = next(steps)                      # (raises when nothing can go on: nothing was changed then)
         except RuntimeError as exc:
             _say(self, context, f"Use this set-up on: {exc}", "WARNING")
             return {"CANCELLED"}
         context.window_manager.fresing_same.clear()
+        if r["done"] >= r["of"] or bpy.app.background or context.window is None:
+            for r in steps:
+                pass
+            return self._done(context, r)
+        # the rest in steps, with the progress at the bottom of the window and Esc (task 0835c)
+        self._gen, self._r = steps, r
+        JOB.update(running=True, undone=False, done=r["done"], of=r["of"])
+        bpy.app.handlers.undo_post.append(_undone)
+        bpy.app.handlers.redo_post.append(_undone)
+        self._timer = context.window_manager.event_timer_add(0.05, window=context.window)
+        context.window_manager.modal_handler_add(self)
+        self._progress(context)
+        return {"RUNNING_MODAL"}
+
+    def _done(self, context, r):
+        from . import same_setup
         _say(self, context, ". ".join(same_setup.summary(r)) + ". Ctrl+Z takes it away")
         return {"FINISHED"}
+
+    def _progress(self, context):
+        r = self._r
+        JOB["done"] = r["done"]
+        text = f"Use this set-up on…: {r['done']} of {r['of']} – Esc stops"
+        context.scene.fresing.last_message = text
+        _status(context, text)
+        for win in context.window_manager.windows:
+            for area in win.screen.areas:
+                area.tag_redraw()
+
+    def _stop(self, context):
+        JOB["running"] = False
+        if self._gen is not None:
+            self._gen.close()
+            self._gen = None
+        if self._timer is not None:
+            context.window_manager.event_timer_remove(self._timer)
+            self._timer = None
+        for lst in (bpy.app.handlers.undo_post, bpy.app.handlers.redo_post):
+            if _undone in lst:
+                lst.remove(_undone)
+        _status(context, None)
+
+    def cancel(self, context):
+        """Another project was opened, or Blender closes: nothing more is written."""
+        self._stop(context)
+
+    def _part(self, context, why: str):
+        """Stopped between two lots: the ones done keep their set-up, the others have nothing – one undo step."""
+        from . import same_setup
+        r = self._r
+        same_setup.finish(context.scene, r)
+        same_setup.LAST["apply"] = dict(r)
+        _say(self, context, f"{why}: {r['done']} of {r['of']} have the set-up, the others are as they were. "
+                            "Ctrl+Z takes it away from those too", "WARNING")
+        return {"FINISHED"}
+
+    def modal(self, context, event):
+        if JOB["undone"]:                        # (an undo from another window: what was read is not there any more)
+            self._stop(context)
+            context.scene.fresing.last_message = "Use this set-up on: stopped by the undo"
+            return {"CANCELLED"}
+        if longjob.swallow_undo(self, context, event, "putting on of the set-up"):
+            return {"RUNNING_MODAL"}
+        if event.type == "ESC":
+            self._stop(context)
+            return self._part(context, "Stopped")
+        if event.type in VIEWING:
+            return {"PASS_THROUGH"}
+        if event.type != "TIMER":
+            return {"RUNNING_MODAL"}             # (a click or a key would change what is being read)
+        now = time.perf_counter()
+        if now - self._last < 0.08:              # the view, the text and an Esc come between two lots
+            return {"PASS_THROUGH"}
+        try:
+            self._r = next(self._gen)
+            finished = "seconds" in self._r
+        except StopIteration:
+            finished = True
+        except Exception as exc:  # noqa: BLE001 - never leave it "running", and what is there gets its undo step
+            self._stop(context)
+            return self._part(context, f"It stopped ({exc})")
+        if finished:
+            self._stop(context)
+            return self._done(context, self._r)
+        self._last = time.perf_counter()
+        self._progress(context)
+        return {"PASS_THROUGH"}
+
+
+MANY = 25                                        # from here on Use this set-up on… shows its progress, with Esc
+JOB = {"running": False, "undone": False, "done": 0, "of": 0}
+VIEWING = {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE", "MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE", "TRACKPADPAN",
+           "TRACKPADZOOM", "WINDOW_DEACTIVATE", "TIMER_REPORT", "TIMER_REGION", "TIMER0", "TIMER1", "TIMER2"}
+
+
+def _undone(*_args) -> None:
+    JOB["undone"] = True
+
+
+def _status(context, text) -> None:
+    try:
+        context.workspace.status_text_set(text)
+    except (AttributeError, RuntimeError):
+        pass
 
 
 CLASSES = (FRESING_OT_copy, FRESING_OT_paste, FRESING_OT_copy_key, FRESING_OT_paste_key, FRSameRow,

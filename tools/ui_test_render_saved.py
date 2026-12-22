@@ -14,10 +14,10 @@ FR_SAVED_LONG=<seconds>: only one Render this view that takes at least that long
 
 META = {
     "key": "rendersaved",
-    "checks": 15,
+    "checks": 17,
     "run": "app",
     "about": ("Real app: the picture's window and the file agree – Render image, Render this view, Ctrl+Z after it, a "
-              "folder that refuses, both folders refused + Save picture…, the timer held back (ui_test_render_saved.py)"),
+              "folder that refuses, both folders refused + Save picture… (a name that is there: it asks), the timer held back (ui_test_render_saved.py)"),
 }
 
 import importlib
@@ -71,6 +71,15 @@ def note():
 
 def running():
     return mod("blender.ops_main").running() or bpy.app.is_job_running("RENDER")
+
+
+def browser():
+    """(window, area) of the open file window, or (None, None)."""
+    for w in bpy.context.window_manager.windows:
+        for a in w.screen.areas:
+            if a.type == "FILE_BROWSER":
+                return w, a
+    return None, None
 
 
 def window_open():
@@ -196,6 +205,36 @@ def flow():
     check("Save picture… writes the picture the normal save writes", a.shape == b.shape and abs(a - b).max() < 0.02,
           f"largest difference {abs(a - b).max():.4f}")
     check("… and the window names it", words()[2] == by_hand and not bpy.ops.fresing.save_picture.poll(), str(words()))
+
+    # --- task 0835b: Save picture… in the file window with the name of a picture that is there, typed without .png ---
+    render()
+    yield 0.5
+    yield lambda: not running()
+    yield 0.5
+    old = open(by_hand, "rb").read()
+    with ov():
+        bpy.ops.fresing.save_picture("INVOKE_DEFAULT")
+    yield lambda: browser()[1] is not None
+    yield 0.8
+    w2, area = browser()
+    area.spaces.active.params.directory = TMP.encode()
+    area.spaces.active.params.filename = "by hand"
+    win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=win.x + 900, y=win.y + 700)      # (the question opens there)
+    yield 0.3
+    with bpy.context.temp_override(window=w2, area=area, region=next(r for r in area.regions if r.type == "WINDOW")):
+        bpy.ops.file.execute("INVOKE_DEFAULT")
+    yield lambda: browser()[1] is None
+    yield 1.5
+    shot("that_name_is_there")
+    check("Save picture… as \"by hand\" while by hand.png is there: nothing written yet",
+          open(by_hand, "rb").read() == old and bpy.ops.fresing.save_picture.poll(), str(words()))
+    for value in ("PRESS", "RELEASE"):
+        bpy.context.window_manager.windows[0].event_simulate(type="RET", value=value, x=win.x + 400, y=win.y + 400)
+    second = by_hand[:-4] + "_002.png"
+    yield lambda: os.path.isfile(second)
+    yield 0.5
+    check("… the question's Save keeps both", open(by_hand, "rb").read() == old and words()[2] == second
+          and pixels(second).shape == pixels(by_hand).shape, str(words()))
     R.rescue_dir = keep
     s.out_folder = ""
 

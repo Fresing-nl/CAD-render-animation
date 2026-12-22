@@ -1917,9 +1917,13 @@ class Job:
             from . import web3d_lead
             self.text = "Reading the lead motions"
             yield 0.985
-            self._lead_block = web3d_lead.read(self)
-            from . import web3d_xview                  # task 0480g: the exploded views as sliders beside them
-            self._lead_block = web3d_xview.read(self, self._lead_block)
+            from . import swing, web3d_xview           # task 0480g: the exploded views as sliders beside them
+            with swing.straight(scene) as swings:      # task 0803a: the sliders show loads that hang straight
+                self._lead_block = web3d_xview.read(self, web3d_lead.read(self))
+                if swings and self._lead_block is not None:
+                    self._stand_straight()
+            if swings:
+                scene.frame_set(scene.frame_current)
         if not self._tubes_done:               # task 0142: the drawn tubes at the frame shown (their looks' stripes)
             self._drawn.read(bpy.context.evaluated_depsgraph_get(), {})
             self._tubes(np.zeros(1))
@@ -2348,6 +2352,17 @@ class Job:
         self.result["motion_keys"] = (kept, len(moving) * len(frames))
         self.gltf.animation(scene.fresing.anim_baked or "Animation", times, tracks)
         return True
+
+    def _stand_straight(self) -> None:
+        """Task 0803a: the file's own place of every part on a swinging hook = where it hangs straight (now): the sliders
+        start from it. The film's clip brings its own places."""
+        for ob, node in self._nodes:
+            nd = self.gltf.doc["nodes"][node]
+            if "matrix" in nd or "translation" not in nd or self._drawn.kind(ob):
+                continue
+            t, q, _s = core.decompose(np.array(ob.matrix_world)[None])
+            nd["translation"] = [float(v) for v in t[0]]
+            nd["rotation"] = [float(v) for v in q[0]]
 
     def _film_bounds(self):
         """The model's box (Blender world) for the film's tolerances: the page's box, else the parts' own."""
