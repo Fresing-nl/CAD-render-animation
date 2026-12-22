@@ -76,6 +76,9 @@ EXCEPTIONS: dict[str, str] = {
         "Open – task 0733 owns lock.py's unlock: leaving the Client view puts the user's own world look back",
     "ctx_joint":
         "Open – task 0553c owns context_menu.py: its Add joint calls joint_add nested, so no step of its own",
+    "find_joints_look":
+        "Only reads the model and draws arrows: a model that stands moved is put in its CAD pose for the reading and "
+        "back; a built animation is never taken off, the places are worked out instead (task 0754)",
     "form_key":
         "press_ok runs the window's own operator at the top with undo on: that operator pushes its own step",
     "form_ok":

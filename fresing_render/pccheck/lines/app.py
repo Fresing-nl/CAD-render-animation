@@ -1820,10 +1820,10 @@ def app_search(ctx):
         _check(panels.is_open(F.FUNCTIONS[fid].panel), "Go there did not open the Turntable's panel")
 
 
-@line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first three steps", "0.2.189",
+@line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first four steps", "0.2.189",
       what="Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
-           "on by itself once the project shows each done (14 steps: joints, the review, camera, scene, animation, Build, exploded "
-           "view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint "
+           "on by itself once the project shows each done (15 steps: Find joints, joints, the review, camera, scene, animation, Build, "
+           "exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint "
            "that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs "
            "after Stop", order=2210)
 def app_lessons(ctx):
@@ -1834,7 +1834,7 @@ def app_lessons(ctx):
     from ...blender import highlight, lesson, ui_topbar
     _check("fresing.learn_lessons" in ui_topbar.entries(), "Learn… is not in the Fresing menu")
     les = lesson.LESSONS.get("crane")
-    _check(les is not None and len(les.steps) == 14, "the crane lesson is missing or not 14 steps")
+    _check(les is not None and len(les.steps) == 15, "the crane lesson is missing or not 15 steps")
     t0 = time.time()
     scene = ctx.fresh(CRANE_A)
     lesson.start(scene, "crane", "BUILD")
@@ -1863,7 +1863,7 @@ def app_lessons(ctx):
     scene = ctx.fresh(CRANE_A)
     lesson.start(scene, "crane", "SHOW")
     try:
-        for k in (2, 3, 4):
+        for k in (2, 3, 4, 5):
             st = lesson.step()
             _check(lesson.state()["phase"] == "point", f"Show me does not point at step {k}")
             now = time.time()
@@ -1875,7 +1875,7 @@ def app_lessons(ctx):
             lesson.tick(scene, now=now + lesson.SHOW_LATEST + lesson.PLAY_PAUSE + 5.0)
             _check(lesson.state()["phase"] == "done", "Show me went on without Next (Play on is off)")
             bpy.ops.fresing.lesson_next()
-        _check(lesson.state()["step"] == 4, f"Show me is at step {lesson.state()['step'] + 1}, not 5")
+        _check(lesson.state()["step"] == 5, f"Show me is at step {lesson.state()['step'] + 1}, not 6")
     finally:
         lesson.stop(forget=True)
     # task 0446 (B3 row 2): a boom joint whose plus angle turns the boom down is not accepted; Do it for me flips it
@@ -1884,20 +1884,20 @@ def app_lessons(ctx):
     from ...blender import joints, tour
     from ...blender.lessons import crane as crane_lesson
     scene = ctx.fresh(CRANE_A)
-    lesson.start(scene, "crane", "BUILD", at=2)
+    lesson.start(scene, "crane", "BUILD", at=3)
     try:
         pin = tour._ob(scene, "BOOM.PIN").matrix_world.translation.copy()
         j = joints.create(scene, "ROTATE", [tour._ob(scene, "BOOM.ASM")], pin, Vector((0, 1, 0)), name="Down")
         _check(crane_lesson.lift(scene, j) < 0, "the test joint does not turn the boom down")
         lesson.tick(scene)
-        _check(lesson.state()["step"] == 2 and lesson.state()["phase"] == "wait",
+        _check(lesson.state()["step"] == 3 and lesson.state()["phase"] == "wait",
                "a boom joint that turns the boom down was accepted")
         _check(lesson.do_step(scene) and crane_lesson.lift(scene, scene.fresing.joints["Down"]) > 0,
                "Do it for me did not flip the boom's joint")
     finally:
         lesson.stop(forget=True)
     ctx.metric("lesson build", build_s, "s")
-    return (f"Build it yourself: 10 steps done for you in {build_s:.1f} s; Show me: steps 2–4 in "
+    return (f"Build it yourself: {k - 1} steps done for you in {build_s:.1f} s; Show me: steps 2–5 in "
             f"{time.time() - t1:.1f} s; a boom joint pointing down refused and flipped; nothing left running")
 
 

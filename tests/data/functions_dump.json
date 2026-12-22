@@ -506,6 +506,7 @@
 "import.settings",
 "import.step",
 "joints.couplings",
+"joints.find",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -824,6 +825,7 @@
 "import.update",
 "joints.cad_position",
 "joints.couplings",
+"joints.find",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -3241,6 +3243,30 @@
 "short": "Paint schemes"
 },
 {
+"id": "joints.find",
+"title": "Find joints: the app looks for what can move",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.find_joints",
+"text": "Find joints…",
+"prop": "",
+"guide": "find-joints",
+"tour": [
+"find_joints"
+],
+"pccheck": [
+"joints.find"
+],
+"lesson": "crane:3",
+"since": "0.2.623",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Find joints"
+},
+{
 "id": "joints.rotate",
 "title": "Rotate joint",
 "family": "motion",
@@ -3256,7 +3282,7 @@
 "pccheck": [
 "joints.rotate"
 ],
-"lesson": "crane:3",
+"lesson": "crane:4",
 "since": "0.2.0",
 "changed": "0.2.543",
 "workspaces": [],
@@ -3301,7 +3327,7 @@
 "joints.stack",
 "joints.show"
 ],
-"lesson": "crane:4",
+"lesson": "crane:5",
 "since": "0.2.10",
 "changed": "0.2.224",
 "workspaces": [],
@@ -3543,7 +3569,7 @@
 "pccheck": [
 "motion.exploded_views"
 ],
-"lesson": "crane:11",
+"lesson": "crane:12",
 "since": "0.2.380",
 "changed": "0.2.540",
 "workspaces": [
@@ -6520,7 +6546,7 @@
 "scene.views",
 "scene.camera_names"
 ],
-"lesson": "crane:6",
+"lesson": "crane:7",
 "since": "0.2.12",
 "changed": "0.2.597",
 "workspaces": [],
@@ -6707,7 +6733,7 @@
 "pccheck": [
 "states.poses"
 ],
-"lesson": "crane:7",
+"lesson": "crane:8",
 "since": "0.2.12",
 "changed": "0.2.443",
 "workspaces": [],
@@ -8011,7 +8037,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:8",
+"lesson": "crane:9",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -8033,7 +8059,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:9",
+"lesson": "crane:10",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -8057,7 +8083,7 @@
 "pccheck": [
 "animation.user_keys"
 ],
-"lesson": "crane:10",
+"lesson": "crane:11",
 "since": "0.2.10",
 "changed": "0.2.315",
 "workspaces": [],
@@ -8467,7 +8493,7 @@
 "motion.lead_motion",
 "lifting.multi_slider"
 ],
-"lesson": "crane:13",
+"lesson": "crane:14",
 "since": "0.2.236",
 "changed": "0.2.544",
 "workspaces": [
@@ -8562,7 +8588,7 @@
 "pccheck": [
 "motion.review"
 ],
-"lesson": "crane:5",
+"lesson": "crane:6",
 "since": "next",
 "changed": "",
 "workspaces": [
@@ -9055,7 +9081,7 @@
 "pccheck": [
 "queue.frame_shown"
 ],
-"lesson": "crane:12",
+"lesson": "crane:13",
 "since": "0.2.12",
 "changed": "0.2.322",
 "workspaces": [],
