@@ -244,7 +244,10 @@ def linings(C, M, doors, depth):
     """The inside of the body, cut at the doors: the piece behind each door goes with it. -> (what is left of M, parts)."""
     out = []
     for node, cut in doors.items():
-        V, T = C.surface(M ^ cut(-.012))
-        if len(T): out.append(Part("DOOR LINING", "interior", V - C.normals(V) * depth, T, C.normals(V), node if node != "rear" else "body"))
+        for nd, half in (((node, None),) if node != "rear" else (("door_rl", rect(.003, -9, 9, 9, 0)), ("door_rr", rect(-9, -9, -.003, 9, 0)))):
+            piece = M ^ cut(-.012)                                       # two leaves share one opening: cut in the middle, no post left
+            if half is not None: piece = piece ^ cutter(half, FRONT, -9, 9)(0)
+            V, T = C.surface(piece)
+            if len(T): out.append(Part("DOOR LINING", "interior", V - C.normals(V) * depth, T, C.normals(V), nd))
         M = M - cut(-.012)
     return M, out

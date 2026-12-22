@@ -208,7 +208,7 @@ def both2(outline, w0, w1):
 DOOR = ["FRONT DOOR", "DOOR GLASS", "DOOR HANDLE", "HANDLE POCKET", "MIRROR", "DOOR LINING"]
 DOORS = {"door_fl": (DOOR, 1, (-1.09, .5), (.195, .955, 0), "z", 62), "door_fr": (DOOR, -1, (-1.09, .5), (.195, -.955, 0), "z", -62),
          "door_slide": (["SLIDING DOOR", "HANDLE POCKET", "DOOR HANDLE"], -1, (-2.5, -1.1), (-1.75, -.98, 0), "slide", (-1.22, -.085, 0)),
-         "door_rl": (["REAR DOOR", "REAR GLASS", "HINGE", "NUMBER PLATE", "PLATE LAMP", "LETTERS", "DOOR LINING"], 1, (-9, -4), (-4.935, .845, 0), "z", -100), "door_rr": (["REAR DOOR", "REAR GLASS", "HINGE", "DOOR HANDLE", "HANDLE POCKET", "DOOR LINING"], -1, (-9, -4), (-4.935, -.845, 0), "z", 100)}
+         "door_rl": (["REAR DOOR", "REAR GLASS", "HINGE", "NUMBER PLATE", "PLATE LAMP", "LETTERS"], 1, (-9, -4), (-4.935, .845, 0), "z", -100), "door_rr": (["REAR DOOR", "REAR GLASS", "HINGE", "DOOR HANDLE", "HANDLE POCKET"], -1, (-9, -4), (-4.935, -.845, 0), "z", 100)}
 
 
 def linings_of(S, C, M):

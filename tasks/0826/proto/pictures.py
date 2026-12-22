@@ -37,6 +37,27 @@ def no_crane(sc):
         if o.type == "MESH" and (o.name.split(".")[0] in ("BASE", "BOOM") or "fr_cad_basis" in o): o.hide_render = True
 
 
+def dusk(sc, elev=-2.2, strength=.55, exposure=.5):
+    """The same place after sunset: the app's sky with the sun just under the horizon."""
+    nt = sc.world.node_tree
+    for n in nt.nodes:
+        if n.bl_idname == "ShaderNodeTexSky": n.sun_elevation = math.radians(elev); n.sun_disc = False
+        if n.bl_idname == "ShaderNodeBackground": n.inputs["Strength"].default_value = strength
+    sc.view_settings.exposure = exposure
+
+
+def lit(mod, state, paint="white", light_kw=None, **kw):
+    """A vehicle with its lamps in one state (lamps.STATES)."""
+    import lamps
+    m = importlib.import_module(mod)
+    parts, S = m.build(**kw)
+    parts, L = lamps.light(parts, state)
+    scene.AXLES[:] = m.AXLES
+    r = scene.build(mod + " " + state, parts, lamps.material, paint=looks.PAINT[paint])
+    lamps.put(r, L)
+    return r
+
+
 def on_road(sc, root, road, s, side):
     """Stand ``root`` on a road: its front axle ``s`` m along, ``side`` m left of the middle, both axles on the asphalt."""
     P = np.array(json.loads(sc["lines"])[road])
@@ -152,5 +173,11 @@ if __name__ == "__main__":
         sc = open_("road"); no_crane(sc)
         v, _ = on_road(sc, vehicle("van", paint="white"), "Country road", 60, -1.6), on_road(sc, vehicle("truck", paint="red"), "Country road", 48.5, -1.6)
         e, to, l = {"road": ((4.6, -3.6, 1.5), (-5.2, .4, 1.25), 24), "road_van": ((4.4, -3.4, 1.4), (-1.0, 0, 1.0), 28)}[what]
+        scene.camera(sc, v.matrix_world @ Vector(e), v.matrix_world @ Vector(to), l)
+    if what in ("dusk", "dusk_back"):                       # both on the country road after sunset, lamps on
+        sc = open_("road"); no_crane(sc); dusk(sc)
+        st = "driving" if what == "dusk" else "braking"
+        v, _ = on_road(sc, lit("van", st), "Country road", 60, -1.6), on_road(sc, lit("truck", st, "red"), "Country road", 48.5 if what == "dusk" else 72.5, -1.6)
+        e, to, l = {"dusk": ((9.5, -.4, 1.5), (0, .5, 1.0), 26), "dusk_back": ((-10.0, 1.9, 1.7), (0, -.2, 1.3), 28)}[what]
         scene.camera(sc, v.matrix_world @ Vector(e), v.matrix_world @ Vector(to), l)
     print("made", round(time.time() - t, 1)); print("RENDER", what, round(scene.render(sc, out, w, h, spp), 1))

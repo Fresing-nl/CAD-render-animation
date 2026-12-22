@@ -1,0 +1,71 @@
+"""Variants from one model: python variants.py <out folder> <cell> … (cells: names below). One picture each, for one sheet."""
+import os, sys, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+out, cells = sys.argv[1], sys.argv[2:]
+sys.argv = ["x", "none", "x"]
+import bpy, numpy as np
+from mathutils import Matrix, Vector
+import scene, looks, lamps, van, truck, pictures as P
+from kit import rbox
+
+NIGHT = ("beacon",)
+
+
+def load(S):
+    """Two euro pallets with cartons and a wrapped one."""
+    r = np.random.default_rng(4); o = []
+    for x in (-3.0, -4.05):
+        for q in (-.33, 0, .33): o.append(rbox("PALLET", "wood", (.8, .10, .10), (x, q, .72), .004, 1))
+        for q in np.linspace(-.52, .52, 7): o.append(rbox("PALLET", "wood", (.8, .13, .022), (x, q, .785), .003, 1))
+        for i in range(2):
+            for j in range(3):
+                for k in range(2 if x < -4 else 3):
+                    o.append(rbox("CARTON", "carton", (.375, .375, .30), (x - .195 + .39 * i, -.39 + .39 * j, .95 + .305 * k), .006, 1))
+                    o.append(rbox("CARTON TAPE", "tape", (.377, .05, .302), (x - .195 + .39 * i, -.39 + .39 * j, .95 + .305 * k), .006, 1))
+    return o
+
+
+def lettering(root, side, text, size, x, z, y0, mat):
+    c = bpy.data.curves.new(text, "FONT"); c.body, c.size, c.align_x, c.extrude = text, size, "CENTER", .0
+    ob = bpy.data.objects.new(text, c); bpy.context.scene.collection.objects.link(ob); ob.parent = root
+    R = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0))).to_4x4() if side < 0 else Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0))).to_4x4()
+    ob.matrix_basis = Matrix.Translation((x, side * y0, z)) @ R
+    # stand on the side: the outermost skin under the text, and its lean
+    body = next(o for o in root.children if o.name.endswith("body"))
+    hit = lambda zz: max((p.y * side for p in [body.ray_cast((x + q, side * 3, zz), (0, -side, 0))[1] for q in np.linspace(-.9, .9, 9)]), default=y0)
+    a, b = hit(z), hit(z + size)
+    ob.matrix_basis = Matrix.Translation((x, side * (max(a, b) + .007), z)) @ Matrix.Rotation(math.atan2(a - b, size) * side, 4, "X") @ R
+    c.materials.append(looks.material(mat)); return ob
+
+
+def cell(name):
+    looks.OPT["dirt"], looks.BODY["dirt"] = True, .25
+    sc = scene.reset(); scene.studio(sc)
+    looks.PLAIN.update(carton=((.42, .27, .14), .85, 0, 0), tape=((.50, .36, .20), .3, 0, .2))
+    eye, to, l = (5.6, 4.6, 1.7), (-1.95, 0, 1.15), 30
+    if name == "clean": looks.BODY["dirt"] = 0.0; r = P.vehicle("van", paint="blue")
+    if name == "dirty": looks.BODY["dirt"] = 1.9; r = P.vehicle("van", paint="blue")
+    if name == "colour": r = P.vehicle("van", paint="yellow")
+    if name == "company":
+        r = P.vehicle("van", paint="white")
+        lettering(r, 1, "Port & Quay", .34, -3.2, 1.46, 1.04, "logo"); lettering(r, 1, "example.com", .15, -3.2, 1.22, 1.04, "logo2")
+    if name == "doors":
+        r = P.vehicle("van", paint="white", opened=1.0, extra=load); eye, to, l = (-10.2, -5.0, 1.9), (-3.0, -.25, 1.15), 34
+    if name == "beacon":
+        scene.studio(sc)
+        for n in sc.world.node_tree.nodes:
+            if n.bl_idname == "ShaderNodeTexSky": n.sun_elevation, n.sun_disc = math.radians(-1.5), False
+            if n.bl_idname == "ShaderNodeBackground": n.inputs["Strength"].default_value = .5
+        sc.view_settings.exposure = .6
+        r = P.lit("van", "working", "orange", light_bar_on=True)
+    if name == "day_tractor": r = P.vehicle("truck", paint="white", cab="day"); eye, to, l = (7.6, 6.4, 1.9), (-1.75, 0, 1.75), 30
+    if name == "high_tractor": r = P.vehicle("truck", paint="green", cab="high"); eye, to, l = (7.6, 6.4, 1.9), (-1.75, 0, 1.75), 30
+    if name == "box_truck":
+        r = P.vehicle("truck", paint="red", cab="day", body="box"); eye, to, l = (9.2, 7.8, 2.0), (-3.0, 0, 1.7), 32
+        lettering(r, 1, "Port & Quay Services", .52, -4.2, 2.3, 1.40, "logo") if False else None
+    scene.put(r, 0, 0, 0, 0)
+    scene.camera(sc, eye, to, l)
+    print("CELL", name, round(scene.render(sc, os.path.join(out, name + ".png"), 720, 450, 24), 1), flush=True)
+
+
+for c in cells: cell(c)
