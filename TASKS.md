@@ -725,7 +725,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0818d | **Trees of the world in the app** – one row Region, From a place…, tour, PC check, guide | worker | Sonnet · Medium | open – after 0818b, 0818c, 0629c | tasks/0818-trees-of-the-world.md |
 | 0819 | **Big woods stay quick** (0799 idea B, 0636 R6's woods) – far trees in simpler pieces in the 3D view and in renders; aim 25 km² under 3 GB | worker | Opus · High | open – after 0818a (brief 22 Dec) | tasks/0819-big-woods.md |
 | 0820a | **More kinds of halls: shapes** (owner 22 Dec, on 0624d's pictures) – roofs, roof steel, stairs, fronts | worker | Opus · High | running (22 Dec, branch `claude/clever-faraday-i5pshy`) | tasks/0820-more-kinds-of-buildings.md |
-| 0820b | **More kinds of halls: looks and sets** – surfaces, seven sets that belong together, Shuffle | worker | Opus · Medium | open – can start (0624d merged, 0.2.633); beside 0820a | tasks/0820-more-kinds-of-buildings.md |
+| 0820b | **More kinds of halls: looks and sets** – surfaces, seven sets that belong together, Shuffle | worker | Opus · Medium | running (22 Dec, branch `claude/optimistic-hawking-172ocz`) | tasks/0820-more-kinds-of-buildings.md |
 | 0820c | **Many buildings on one site** – measure 1, 20 and 200 and the inside of a hall, then make it quick | worker | Opus · High | open – after 0820a, 0820b | tasks/0820-more-kinds-of-buildings.md |
 | 0820d | **More kinds of halls in the app** – lists, sets with pictures, Shuffle, tour, guide | worker | Sonnet · Medium | open – after 0820c | tasks/0820-more-kinds-of-buildings.md |
 | 0824 | **Two slings in one line: the lower sling keeps its angle** (0816's open point; 1 t slings below stronger ones at 60° read 2 t, by hand 1 t) – the gear window's rating, hand cases first | worker | Opus · Medium | running (22 Dec, branch `claude/dazzling-faraday-ooe3y2`) | tasks/0824-two-slings-in-one-line.md |
@@ -737,11 +737,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0827 | **Study: a library of 3D parts you can resize** (owner 22 Dec) – wheels, pipes, gears, handrails …: which first, sizes from standards, four prototypes, pick page | worker | Opus · Medium | running (22 Dec, branch `claude/fervent-heisenberg-h5by4r`) | tasks/0827-parts-library-to-resize.md |
 | 0828 | **Study: sea floors and sea plants of the world** (owner's wish 22 Dec) – areas x depth with sources, free maps, two floors, pick page | worker | Opus · Medium | running (22 Dec) | tasks/0828-study-sea-floors-of-the-world.md |
 | 0829a | **Independent review of the merges from 0.2.594 on: Lifting and cranes** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/eager-clarke-mwbqjz`) | tasks/0829-review-of-the-week.md |
-| 0829b | **Independent review of the merges from 0.2.594 on: Places** (findings only) | worker | Opus · Medium | open – can start | tasks/0829-review-of-the-week.md |
-| 0829c | **Independent review of the merges from 0.2.594 on: App and motion** (findings only) | worker | Opus · Medium | open – can start | tasks/0829-review-of-the-week.md |
+| 0829b | **Independent review of the merges from 0.2.594 on: Places** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/intelligent-ride-6l3yiq`) | tasks/0829-review-of-the-week.md |
+| 0829c | **Independent review of the merges from 0.2.594 on: App and motion** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/jolly-wright-szp2cd`) | tasks/0829-review-of-the-week.md |
 | 0830a | **AI user test, a customer's film: a machine that moves** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/amazing-goodall-ox2yrg`) | tasks/0830-a-customers-film.md |
-| 0830b | **AI user test, a customer's film: a lift on a quay** (findings only) | worker | Opus · Medium | open – can start | tasks/0830-a-customers-film.md |
-| 0830c | **AI user test, a customer's film: cables and winches on a ship** (findings only) | worker | Opus · Medium | open – can start | tasks/0830-a-customers-film.md |
+| 0830b | **AI user test, a customer's film: a lift on a quay** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/focused-fermi-xksimk`) | tasks/0830-a-customers-film.md |
+| 0830c | **AI user test, a customer's film: cables and winches on a ship** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/lucid-meitner-h2dxvn`) | tasks/0830-a-customers-film.md |
 
 ## Done
 
