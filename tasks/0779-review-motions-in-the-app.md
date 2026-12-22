@@ -1,6 +1,6 @@
 # 0779 – Review RV3: review the motions in the app
 
-**Who:** worker · **Status:** open – can start (0777, 0778 merged 22 Dec) · **Branch:** `task/0779-review-motions-in-the-app`
+**Who:** worker · **Status:** running · **Branch:** `claude/lucid-allen-fw2h70`
 **Started by:** lead, 21 Dec 2026 (study 0749's RV3; owner's picks 13, 14, 20)
 · **Model:** Opus · effort Medium (UI along the side-panel pattern, on 0776 – 0778's interfaces)
 **Area:** new `blender/ui_review.py`, `ops_review.py`, `review_marks.py`; additive: `ui_left.py` (a Review section),
