@@ -52,7 +52,7 @@ def mod(name):
     return importlib.import_module(pkg() + "." + name)
 
 
-IGNORE = ("fr_app_version", "fr_saved_by", "fr_format", "import_expanded", "fr_generation", "_index", "active_",
+IGNORE = ("fresing.place.", "setup_kind", "setup_step", "fr_setup_of", "fr_joint_id", "fr_app_version", "fr_saved_by", "fr_format", "import_expanded", "fr_generation", "_index", "active_",
           "fr_id", "expanded", "fr_ws_", "last_", "_tab", "fr_waterline", "fr_pixel_angle", "fresing.queue")
 
 
@@ -175,6 +175,16 @@ def extra(name, args, case, ci):
         rows = differ(SUMS[args[0]], summary())
         yield 0.02
         return "SAME" if not rows else f"DIFF {len(rows)}: " + " | ".join(r[:170] for r in rows[:7])
+    if name in ("undoto", "redoto"):      # Ctrl+Z (Ctrl+Shift+Z) until the project is as it was; how many it took
+        best = None
+        for n in range(1, 8):
+            key("Z", ctrl=True, shift=name == "redoto")
+            yield 1.2
+            rows = differ(SUMS[args[0]], summary())
+            if not rows:
+                return f"SAME after {n}"
+            best = rows if best is None or len(rows) < len(best) else best
+        return f"DIFF {len(best)}: never the same in 7: " + " | ".join(r[:170] for r in best[:7])
     if name == "save":
         with override():
             r = str(bpy.ops.wm.save_as_mainfile(filepath=args[0], check_existing=False))
