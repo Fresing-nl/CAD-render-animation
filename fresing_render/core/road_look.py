@@ -29,6 +29,8 @@ MAT_CYCLE, MAT_SETTS, MAT_BRICK, MAT_GRASS, MAT_PAINT = 4, 5, 6, 7, 8
 
 CYCLE_W = 1.75            # m: a cycle lane and a cycle path
 CYCLE_GAP = 5.0           # m between a roundabout's ring and its cycle path: room for one car (SWOV)
+TIGHT = 4.0                # m: the corner radius a junction takes by itself where a road is short …
+CYCLE_TIGHT = 13.0         # … and its cycle path's
 CYCLE_BEND = 18.0         # m: the radius a cycle path turns a crossing's corner with (it then crosses the road about 5 m
                           # outside the other road's kerb)
 ZEBRA_W = 3.0             # m along the road

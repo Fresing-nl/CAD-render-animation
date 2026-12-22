@@ -625,7 +625,7 @@ def s_middle():
     said = MW().HELP["text"]
     q = view_xy(j.at, j.z)
     ev("LEFTMOUSE", "PRESS", *q)
-    to = view_xy((j.at[0] - 3.0, j.at[1] - 2.0), j.z)
+    to = view_xy((j.at[0] - 0.5, j.at[1] - 3.0), j.z)
     for k in (0.4, 1.0):
         move(q[0] + (to[0] - q[0]) * k, q[1] + (to[1] - q[1]) * k)
     ev("LEFTMOUSE", "RELEASE", *to)
@@ -637,7 +637,7 @@ def s_middle():
 def s_middle2():
     j = junctions()[0]
     S["moved"] = OR().snapshot(bpy.context.scene)
-    want = (S["mid"][0] - 3.0, S["mid"][1] - 2.0)
+    want = (S["mid"][0] - 0.5, S["mid"][1] - 3.0)
     check("its middle dragged takes both roads along", math.dist(j.at, want) < 0.8 and "drag to move it" in S["help"]
           and sum(tuple(j.at) in r.points for r in roads().values()) == 2, f"{j.at} {want} {S['help']} | {OR().SAID['text']}")
     key("Z", empty_xy(), ctrl=True)

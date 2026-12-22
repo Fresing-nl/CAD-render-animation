@@ -316,7 +316,8 @@ class Geo:
                                      f"({_deg(ang)} apart): draw them as one road")
             rho = self._rho(a, b, ang)
             if self.paths:
-                rho = max(rho, L.CYCLE_BEND * min(1.0, ang / (0.5 * math.pi)))
+                bend = L.CYCLE_TIGHT if 0 < self.j.corner <= L.TIGHT else L.CYCLE_BEND
+                rho = max(rho, bend * min(1.0, ang / (0.5 * math.pi)))
             got, corner = self._meet(a, b, rho), self._meet(a, b, 0.0)
             if got is None or corner is None:
                 raise T.TerrainError(f"'{a.road.id}' and '{b.road.id}' bend too much at the crossing for a corner "
@@ -1393,8 +1394,24 @@ def _still_apart(t: T.Terrain, rds) -> None:
 def move(t: T.Terrain, jid: str, **settings) -> Junction:
     """Change a junction (``at`` moves it with the roads' points on it; ``kind`` makes a crossing a roundabout and back –
     a name the app gave goes along: "Crossing 2" → "Roundabout 1" –; ``z`` pins its height – ``follow`` goes off). All
-    or nothing. Returns it."""
+    or nothing. Returns it. A junction with a country's look that is moved where a road is short takes tighter corners by
+    itself, and its own again where there is room (a corner radius typed by hand stays)."""
     j = junction(t, jid)
+    if j.country and "at" in settings and "corner" not in settings:
+        want = L.settings(j.country, settings.get("kind", j.kind), [r for r, _i in members(t, j)]).get("corner", 0.0)
+        own = list(dict.fromkeys((want, 0.0, L.TIGHT)))
+        if any(abs(j.corner - c) < 1e-6 for c in own):
+            why = None
+            for c in own:
+                try:
+                    return _move(t, j, {**settings, "corner": c})
+                except T.TerrainError as e:
+                    why = why or e
+            raise why
+    return _move(t, j, settings)
+
+
+def _move(t: T.Terrain, j: Junction, settings: dict) -> Junction:
     with R._change(t):
         ms = members(t, j)
         new_kind = settings.get("kind", j.kind)
@@ -1470,7 +1487,7 @@ def country_of(t: T.Terrain) -> str | None:
     return next((st.country for st in sts if st.country), "") if sts else None
 
 
-LESS = ({}, {"corner": 0.0}, {"cycle": False}, {"cycle": False, "corner": 0.0})   # what a junction without room does without
+LESS = ({}, {"corner": 0.0}, {"corner": L.TIGHT}, {"cycle": False}, {"cycle": False, "corner": 0.0})   # what a junction without room does without
 
 
 def redress(t: T.Terrain, rid: str) -> None:

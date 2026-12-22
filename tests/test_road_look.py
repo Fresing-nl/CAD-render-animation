@@ -175,3 +175,28 @@ def test_signs_face_who_comes_in():
 def test_the_same_every_time():
     a, b = (J.mesh(*made("NL", "roundabout")[:2])["co"] for _ in range(2))
     assert np.array_equal(a, b)
+
+
+@pytest.mark.parametrize("kind", J.KINDS)
+def test_a_junction_dragged_where_a_road_is_short_takes_tighter_corners(kind):
+    """Dragged 20 m along: its road's end is near, so the corners get tighter – and wide again on the way back; a radius
+    typed by hand stays, and the move is then refused with its paths still there."""
+    t = T.Terrain.new(192, 192)
+    R.add(t, R.new("street", ((-31.5 if kind == "roundabout" else -25.5, 0), (0, 0), (78, 2)), id="a"), cross=True)
+    R.add(t, R.new("street", ((0, -78), (0, 0), (0, 78)), id="b"), cross=True)
+    if kind == "roundabout":
+        J.move(t, J.junctions(t)[0].id, kind="roundabout")
+    assert J.dress(t, "NL") == []
+    j, = J.junctions(t)
+    was = j.corner
+    J.move(t, j.id, at=(-3.0, 0.5))
+    j, = J.junctions(t)
+    assert j.cycle and j.corner in (0.0, L.TIGHT) and j.geo().paths and step(t, j) < 1e-3 and len(j.geo().look.decks)
+    J.move(t, j.id, at=(3.0, 0.0))
+    j, = J.junctions(t)
+    assert j.corner == was and j.cycle
+    J.move(t, j.id, corner=9.0)
+    with pytest.raises(T.TerrainError, match="too short"):
+        J.move(t, j.id, at=(-14.0, 0.5))
+    j, = J.junctions(t)
+    assert j.corner == 9.0 and j.at == (3.0, 0.0)
