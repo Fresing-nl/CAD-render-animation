@@ -1,0 +1,14 @@
+test_mill.step turned rows 4 4 only upright: [] only turned [] other direction 0
+test_mill.step 30 m off rows 4 4 only upright: [('slide', 'Y.ASM', 17, True)] only 30 m off [('slide', 'Y.ASM', 20, True)] other direction 0
+test_crane_a.step turned rows 3 3 only upright: [] only turned [] other direction 0
+test_crane_a.step 30 m off rows 3 3 only upright: [] only 30 m off [] other direction 0
+test_atc.step turned rows 29 29 only upright: [] only turned [] other direction 506
+test_atc.step 30 m off rows 29 29 only upright: [('slide', 'Y.ASM', 16, True)] only 30 m off [('slide', 'Y.ASM', 19, True)] other direction 506
+test_linkage_a.step turned rows 7 5 only upright: [('slide', 'CRANK.GUIDE', 1, True), ('turn', 'CRANK.CRANK.ASM', 6, True), ('turn', 'CRANK.PISTON.ASM', 2, True), ('turn', 'CRANK.ROD.ASM', 4, True)] only turned [('turn', 'CRANK.CRANK.ASM', 5, True), ('turn', 'CRANK.ROD.ASM', 3, True)] other direction 0
+test_linkage_a.step 30 m off rows 7 7 only upright: [] only 30 m off [] other direction 0
+test_cylinder_a.step turned rows 4 4 only upright: [] only turned [] other direction 0
+test_cylinder_a.step 30 m off rows 4 4 only upright: [] only 30 m off [] other direction 0
+test_gantry.step turned rows 4 4 only upright: [('slide', 'Y.ASM', 19, True)] only turned [('slide', 'Y.ASM', 17, True)] other direction 0
+test_gantry.step 30 m off rows 4 4 only upright: [] only 30 m off [] other direction 0
+test_4axis.step turned rows 4 4 only upright: [] only turned [] other direction 0
+test_4axis.step 30 m off rows 4 4 only upright: [('slide', 'SADDLE', 20, True)] only 30 m off [('slide', 'SADDLE', 23, True)] other direction 0

@@ -1,0 +1,14 @@
+  name 'Boom omhoog' is read as ''
+  name 'Ausleger hoch' is read as ''
+  name 'Pick up arm' is read as 'up'
+  name 'Set up slide' is read as 'up'
+  name 'Shut down lever' is read as 'down'
+  name 'Boom up' is read as 'up'
+
+== N1 + turned round (it lowers): English says so, Dutch does not
+Fresing Render: reading test_crane_a.step (draft)
+  Boom up with + turned round -> problem: way_round: The wrong way round: 'Boom up' (by its name) should go up, but 'Boom up' goes down
+  Giek omhoog with + turned round -> fine: way_round: + lowers – nothing says which way it should go: look at it
+
+== N2 a lever that has 'down' in its name but goes up
+  problem: way_round: The wrong way round: 'Hold down lever' (by its name) should go down, but 'Hold down lever' goes up

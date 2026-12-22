@@ -2433,7 +2433,7 @@ def maker_kept(ctx):
       "0.2.474",
       what="Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "
            "flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke "
-           "dragged as the brush tool does (each touch's time with its tiles), the Map view's picture, saved and "
+           "dragged as the brush tool does (each mouse point's time with its tiles), the Map view's picture, saved and "
            "opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green "
            "hills with the painted patches", order=2580)
 def maker_terrain(ctx):
@@ -2455,14 +2455,16 @@ def maker_terrain(ctx):
     cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     path = [(cx + 20.0 + 0.5 * i, cy - 20.0 + 0.25 * i) for i in range(40)]
     v0 = t.version
-    dabs, per, worst = O.timed_stroke(scene, path, brush="RAISE", radius=6.0, strength=0.6)
-    _check(dabs > 3 and M.current(scene).version > v0, f"the raise stroke made {dabs} touches and changed nothing")
-    ctx.metric("terrain.raise_touch", per, "ms")
-    ctx.metric("terrain.raise_touch_max", worst, "ms")
-    pd, pper, _w = O.timed_stroke(scene, [(cx - 20.0 - 0.5 * i, cy + 15.0) for i in range(40)], brush="PAINT",
+    up = O.timed_stroke(scene, path, brush="RAISE", radius=6.0, strength=0.6)
+    _check(up.dabs > 3 and M.current(scene).version > v0,
+           f"the raise stroke made {up.dabs} touches and changed nothing")
+    ctx.metric("terrain.raise_point", up.point, "ms")              # task 0732: a mouse point and the write, apart
+    ctx.metric("terrain.raise_point_max", up.worst, "ms")
+    ctx.metric("terrain.raise_write", up.write, "ms")
+    colour = O.timed_stroke(scene, [(cx - 20.0 - 0.5 * i, cy + 15.0) for i in range(40)], brush="PAINT",
                                   radius=5.0, strength=1.0)
-    _check(pd > 3, f"the paint stroke made {pd} touches")
-    ctx.metric("terrain.paint_touch", pper, "ms")
+    _check(colour.dabs > 3, f"the paint stroke made {colour.dabs} touches")
+    ctx.metric("terrain.paint_point", colour.point, "ms")
     maker_map.refresh(scene)
     pic = maker_map.picture(scene)
     _check(pic is not None and pic.shape[:2] == M.current(scene).shape, "the Map view made no picture of the ground")
@@ -2489,7 +2491,8 @@ def maker_terrain(ctx):
     pic_path = os.path.join(ctx.work, "maker_terrain.png")
     info = render.render_still(scene, s, "draft", filepath=pic_path)
     ctx.picture(pic_path, "maker_terrain", "The ground round the test crane (processor, draft)", model_check=False)
-    return (f"{note}; a raise touch {per:.1f} ms with its tiles (paint {pper:.1f} ms); project {size:.1f} MB; "
+    return (f"{note}; a mouse point of a raise stroke {up.point:.1f} ms with its tiles (paint "
+            f"{colour.point:.1f} ms); project {size:.1f} MB; "
             f"render {info['seconds']} s")
 
 

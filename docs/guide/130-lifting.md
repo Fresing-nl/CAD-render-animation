@@ -250,6 +250,8 @@ beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…
    *Equal share* or *Share x 1.25* the marking or the shared force, whichever is less. So the window, the plan's gear list
    and its C3 row give the same number – the window is never greener than the sheet. When equal legs set the rating the
    words say so ("limited by the 4 chain legs, two carry"), not one leg that may hang slack.
+   Two slings in one line (sling – shackle – sling) are one leg: both pull the same at the leg's angle, so the weaker one
+   sets the rating ("limited by the 2 lower round slings").
    A shackle, hook or hoist on top of a leg changes nothing: it is still a leg of that hook, so **two legs** with
    shackles on top lift 1.4 × one leg's WLL up to 45° and 1 × up to 60°, like two legs without them. **3 or more slings under a
    spreader** count the same way – two of them carry the load, whatever the rule says – and everything in one sling's
