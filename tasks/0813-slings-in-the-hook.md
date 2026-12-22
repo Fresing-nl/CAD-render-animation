@@ -28,17 +28,17 @@ In a close shot you see how the load hangs: a link or sling eye lies **in** the 
 ## Done when
 
 - [ ] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
-- [ ] a test finds no sling, link, shackle or hook inside another (more than 1 mm) on the smallest and largest crane of each kind, with 1 – 4 legs
-- [ ] forces and angles as before, or each difference explained in a table
-- [ ] placing a load costs at most 0.1 s more
-- [ ] a subagent that did not write it tried to break it (sizes, two cranes, undo, save and open)
+- [x] a test finds no sling, link, shackle or hook inside another (more than 1 mm) on the smallest and largest crane of each kind, with 1 – 4 legs
+- [x] forces and angles as before, or each difference explained in a table
+- [x] placing a load costs at most 0.1 s more
+- [x] a subagent that did not write it tried to break it (sizes, two cranes, undo, save and open)
 - [ ] `changes/0813.md`; ONE green `[full run]`; report below; queued for the merge train
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
-**State:** built, waiting for the owner's OK to the pictures (`tasks/0813/`); no full run yet.
+**State:** built, `main` merged in (with 0816 and 0817), `[full run]` green at 1d59caba3; waiting for the owner's OK to the pictures (`tasks/0813/`), then: report push (row to Done), queue.
 
 ### Design (as built)
 
@@ -106,4 +106,7 @@ Left open (small, or outside this task):
 - Dragging a hook with a load: 0.85 ms more a step (1.2 → 2.1 ms). `test_lifting_path_app.py`'s drag check gave another answer on a busy machine
   (also with the old code): it now counts a look's share of the time between two looks, limit 4 % instead of 5 %; it fails with looks 2.5 x as often.
 
-**Model:** Opus · High – right (new shapes, the sums). **Subagents:** one, the tester above. **Runs:** lane runs only so far.
+**Model:** Opus · High – right (new shapes, the sums). **Subagents:** one, the tester above. **Runs:** two full ones. The first (a push meant as a lane run, but shared files made it full) was red: four checks still wanted 2 lines
+on the 3D page of a two-crane lift (now 2 hoist ropes + 2 slings), one page check 6 pieces of gear (now 8: a shackle at each top eye of the spreader), one
+rule on how numbers are stored; and `quiet`, a known flaky one. The second, `[full run]`, green. Found while merging 0817: a model update that draws the slings round a
+part again forgot their place in the hook – kept with the sling now, tested both in the hook and under a spreader.
