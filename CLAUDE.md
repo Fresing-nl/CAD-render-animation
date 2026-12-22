@@ -619,6 +619,9 @@ fresing_render/            the Blender extension (Python package)
                            settings_pages.py (task 0585f: the Fresing Settings window's ``Page`` (key, title, icon,
                            order, gap) and ``Section`` (page, key, order, draw(layout, context, prefs), gap), ``ordered``,
                            ``problems`` = two keys / one order twice / an unknown page / a bad gap in plain words)
+                           geo.py / sun.py (task 0801: a real place – ``read_place`` (a pasted link / typed coordinates → ok,
+                           "ask" or a refusal, never a guess), ``Local`` = lat / lon ↔ the scene's metres (+y true north);
+                           the sun for a date, clock time and place; tasks/0801/PLACE-API.md)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
