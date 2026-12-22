@@ -1,6 +1,6 @@
 # 0792 – The merge train settles the lists that every task writes again
 
-**Who:** worker · **Model:** Opus · effort High (merge tooling) · **Status:** running · **Branch:** `claude/relaxed-davinci-3asqzo`
+**Who:** worker · **Model:** Opus · effort High (merge tooling) · **Status:** done (train) · **Branch:** `claude/relaxed-davinci-3asqzo`
 **Area:** `tools/merge_train.py`, the counts driver, `tools/stamps.py`, `.gitattributes`, `tests/test_merge_train*.py`, `tests/test_merge_driver.py`, `tests/test_ci_tools.py` (the job limit), `CLAUDE.md` section 2
 
 ## Goal
@@ -24,10 +24,10 @@ Six finished tasks really go in one train. Today most would be sent back or wait
 
 ## Done when
 
-- [ ] step 4 as a table
-- [ ] a subagent that did not write it tried to get a wrong merge through (a stop lost, a question lost, a count too low)
-- [ ] CLAUDE.md section 2 says what a worker still settles by hand
-- [ ] tests green on GitHub, report below, queued for the merge train with `--no-version`
+- [x] step 4 as a table
+- [x] a subagent that did not write it tried to get a wrong merge through (a stop lost, a question lost, a count too low)
+- [x] CLAUDE.md section 2 says what a worker still settles by hand
+- [x] tests green on GitHub, report below, queued for the merge train with `--no-version`
 
 ---
 
@@ -42,6 +42,7 @@ Six finished tasks really go in one train. Today most would be sent back or wait
 - **`python3 tools/merge_train.py --settle`** does the lists in a merge a session makes itself. `--as-merged` (with `--queue` / `--land`) says that a row was left out on purpose.
 - **Limits are rules now:** the number of jobs (too many = a third full run beside two others and a claim needs more than one extra round on GitHub's slots: 178 today, ~155 planned), guide questions (a share of the guide's sections), a tour set's build time (its own recorded seconds + 25 %, on the machine's yardstick, in `tests/data/tour_set_seconds.json`). The count line of the Client view list is gone; the list itself stays frozen.
 - **The merge train's workflow** has Blender as a Python module (from the tests' stored set-up) only when a task waits; a step with nothing to do stays short.
+- **The train died in every step on 22 Dec from 04:14 on – fixed here.** The workflow's clone has no file contents; git fetches them in the middle of a merge, in one request with files that exist only in the train's own merges, GitHub refuses it ("not our ref") and the merge never starts. The old tool then stopped with an error at the sixth task (0798), at every wake-up. Reproduced here with such a clone. Now the train fetches everything before it builds (~30 s), and a merge git gives up on sends no task back.
 - A real conflict in code, guide text, or one row both sides changed differently still stops, as before.
 
 **Tested and measured** (web machine, 4 cores):
@@ -60,10 +61,14 @@ On the merged trees of six and of nine tasks the tests that judge the lists were
 
 **The independent check** (a subagent that did not write it, `tests/test_shared_lists_breaker.py`, 57 attempts): 24 got through or raised a false alarm. The ones that mattered: a question `main` had taken out came back when a task was built on another task; one real conflict switched the check of its whole file off; a merge of `main` with a commit on top was never compared; `--settle` wrote over a person's own answer; a recorded time came out too low; a right task was sent back because a tour set's fingerprint is worked out from other sets' models too. All fixed, all 57 pass, and 60 more random trains matched its own record-by-record check.
 
-**GitHub runs:** RUNS
+**The six tasks that wait on 22 Dec, with a clone as GitHub's** (web machine): before, an error and no train; after, 0790, 0532e, 0802, 0801 on the train in 46 s, 0657d (guide text) and 0798 (`test_client_view_frozen.py`, `test_guide_search.py`) back for real conflicts.
+
+**GitHub runs:** two lane runs while building, two full runs, all green: 50960319388 (11.3 min) and 50964520823 (11.4 min). The second was needed because the fault of the dead train was found after the first. `main` merged twice (0.2.622, 0.2.623).
 
 **Open points / follow-up tasks:**
 
 - Still by hand: the step dump `tests/data/steps_0585g/dump.json.gz` (binary; its tool writes it), guide text, the name lists of the Client view test.
 - Two tasks that take the same `order=` number are not settled: the function list's test turns the train red and names them.
+- **The train on `main` cannot repair itself:** it runs `main`'s tool, which stops at 0798. 0792 has to land by the claim path, or a step by hand with 5 tasks per train goes first.
+- The count line of `tests/test_client_view_frozen.py` is gone here and raised by 0532e and 0798: whichever lands second has one line to settle.
 - The train on GitHub has not carried a train with these lists yet: the first real one shows the workflow's Blender set-up. If it cannot be loaded, the tour's and PC check's dumps conflict as before; nothing wrong gets through.
