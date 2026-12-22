@@ -502,7 +502,7 @@ against the real crane or ground: the lift must be checked and approved by a com
 <a id="lifting-zones"></a>
 ### Clearance & zones: what the lift comes near, and what it needs on the ground
 
-<img class="panel" src="img/panel_8_lifting_zones.png" alt="Clearance & zones: the clearance needed and now, the ground drawings, the zone margin, Plan sheet">
+<img class="panel" src="img/panel_8_lifting_zones.png" alt="Clearance & zones: the clearance needed and now, the ground drawings, the ground drawings button, the zone margin">
 
 8 Lifting plan > **Clearance & zones** adds four things to the lift:
 
