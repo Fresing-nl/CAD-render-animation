@@ -28,7 +28,7 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 
 # 0818a – The base: ways of growing, regions, variety, the missing far version (no button)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (22 Dec) · **Branch:** claude/determined-johnson-1qa911
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (23 Dec, queued for the merge train) · **Branch:** claude/determined-johnson-1qa911
 **Area:** new `core/plant_regions.py`, new package `core/plant_sets/` (one file per set), `core/plant_shapes.py`, `core/scatter.py` (additive), the shape and colour part of `blender/maker_scatter.py`, a maker for the region file in `tools/`, tests
 **Not:** the Outdoor tab (0629c runs there; 0818d) · far woods as one surface (0819) · ground (0800)
 
@@ -42,11 +42,11 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 8. Season: leave a place in the numbers for autumn and bare trees. Build nothing for it.
 9. `tasks/0818/PLANT-API.md`: how to add a kind, what it may cost, with a picture.
 
-**Done when:** [ ] one test kind per way of growing, pictures near / light / far / view beside each other, owner's OK · [ ] 40 places on earth with the region they should get, as a test (ports and coasts among them) · [ ] the grid file, its maker and its credit · [ ] costs of rule 3 and 4 in a table · [ ] no leaf loose in the air (0814's test for every new way) · [ ] an independent subagent tried odd numbers, poles, the date line and open sea · [ ] the usual end, no version
+**Done when:** [x] one test kind per way of growing, pictures near / light / far / view beside each other, owner's OK · [x] 40 places on earth with the region they should get, as a test (ports and coasts among them) · [x] the grid file, its maker and its credit · [x] costs of rule 3 and 4 in a table · [x] no leaf loose in the air (0814's test for every new way) · [x] an independent subagent tried odd numbers, poles, the date line and open sea · [x] the usual end, no version
 
 # 0818b – Set 1: cold and temperate lands
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0818a · **Area:** `core/plant_sets/cold.py`, `temperate.py`, their tests and pictures
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (23 Dec, with 0818a on its branch) · **Area:** `core/plant_sets/cold.py`, `temperate.py`, their tests and pictures
 
 | Region | At least |
 | --- | --- |
@@ -59,7 +59,7 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 
 # 0818c – Set 2: warm, dry and tropical lands
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0818a; beside 0818b · **Area:** `core/plant_sets/dry.py`, `tropic.py`, their tests and pictures
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start once 0818a is on `main` · **Area:** `core/plant_sets/dry.py`, `tropic.py`, their tests and pictures
 
 | Region | At least |
 | --- | --- |
@@ -75,7 +75,7 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 
 # 0818d – In the app: Region
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – waits: 0818b, 0818c and 0629c · **Area:** `ops_maker_scatter.py`, the Plants step in `ui_maker_outdoor.py`, `core/functions/scene.py`, tour set, PC check, guide
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – waits: 0818c (0629c is done) · **Area:** `ops_maker_scatter.py`, the Plants step in `ui_maker_outdoor.py`, `core/functions/scene.py`, tour set, PC check, guide
 
 One row **Region** above the plant layers: a list with a small picture each, and **From a place…** (a map link or coordinates, through `core/geo.read_place`). The region changes the look of all layers at once, Ctrl+Z takes it back, painted places stay. Under More: the kinds with their share. One new saved choice (`fields.json`). Tour stop, PC-check line, function entry, guide section with a picture per region. 0636's R5 calls the same function.
 
@@ -122,6 +122,12 @@ and Namibe = savanna (their ecoregion runs far inland).
 **Left open:** 0814's spruce (147,533 near / 69,911 light), birch and pine (light) stay above the new limits, as merged · the
 rainforest has no plants of its own yet (0818c) · where a region has no bushes or grass of its own the Dutch ones show (0818b, c).
 
+**Owner's OK:** 23 Dec 2026, to the pictures of 0818a and 0818b together.
+
+**GitHub runs:** three full runs for 0818a: the first red (four new saved fields not marked in `fields.json`: my omission), the
+second red (one skipped test too many in a group: a test of mine), the third green. **Subagents:** one, the independent
+tester above. **Model and effort:** Opus · High fitted (new geometry and a map of the world).
+
 ## Report – 0818b (done in 0818a's session and on its branch, after the owner's answer to 0818a's pictures)
 
 The owner on 0818a's two pictures (22 Dec): "Improve and make more trees types for environments like norway and netherlands and
@@ -155,3 +161,12 @@ Every kind rendered near, light and far at the size of the switch: as full 0.80 
 is not measured · no independent tester for 0818b (rows on 0818a's tested base; the cost, loose-leaf, far and switch
 tests run over every kind) · the source facts come from search results, not every page read in full · the shares of the kinds
 are a judgement · warm, dry and tropical lands: 0818c.
+
+**Done when, for 0818b** (the list under 0818c is for both sets): every kind has a source for its numbers, mostly read in search
+results (above) · 4 shapes per tree · pictures per region at eye height and from a crane · owner's OK 23 Dec · cost per kind in
+`PLANT-API.md` · 0818c's half stays open.
+
+**GitHub runs:** one full run for the new kinds (51172318204, green, 168 jobs, 13.9 min) and one after `main` was merged in (290
+commits, one conflict: `CLAUDE.md`, both sides' lines kept): 51194599420 (still running when this was written). It ran full, not as a catch-up.
+**Subagents:** none. **Model and effort:** done at Opus · High in 0818a's session; Medium should do for 0818c, as the ways of
+growing are there now.
