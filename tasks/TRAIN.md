@@ -12,11 +12,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 task 0629c · claude/nice-davinci-gf76z9 · 56216e28c814e85eaef35ee009ef00d0d40f4445 · run 51069797241 · queued 22 Dec 14:47
 task 0779 · claude/lucid-allen-fw2h70 · cbfa28810af9fab301d43ea524d7c365d9681002 · run 51067799793 · queued 22 Dec 14:46
 
-## On the train
-
-train 0.2.630 · train/0.2.630 · e79c9d49842e82137ffeb0fcf44063387ff42d9f · tasks 0816 · started 22 Dec 14:41
-task 0816 · claude/adoring-noether-1rn6zz · 393d3eddfbc06282837af88719cf9c7857a9e8e4 · run 51066738445 · queued 22 Dec 14:28
-
 ## Left the train
 
 - 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
@@ -38,3 +33,4 @@ task 0816 · claude/adoring-noether-1rn6zz · 393d3eddfbc06282837af88719cf9c7857
 - 22 Dec 14:11 train 0.2.629 landed on main: tasks 0797, 0814 (0794792)
 - 22 Dec 14:12 task 0791 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 22 Dec 14:40 task 0624d sent back: train 0.2.630 red in run 51067886419 (its logs could not be read: gh api repos/Fresing-nl/CAD-render-animation/actions/jobs/157690606809/logs: the response contains terminal escape sequences; pass --allow-escape-sequences to o) – fix, push, wait for green, queue again
+- 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
