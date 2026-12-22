@@ -344,7 +344,7 @@ error in a new test, the guide text in a file of its own (a file must be a `###`
 
 # 0629d – Roads O3 P3: crossings and roundabouts (lead's brief, 14 Dec)
 
-**Who:** worker · **Status:** running (22 Dec) · **Branch:** `claude/cad-render-task-0629-x9uqew` (the session's branch)
+**Who:** worker · **Status:** done (22 Dec; merges with the train) · **Branch:** `claude/cad-render-task-0629-x9uqew` (the session's branch)
 **Model:** Opus · effort High · **Area:** `core/roads.py` (the junction kinds 0629a left room for), `blender/maker_roads.py`,
 `blender/ops_maker_roads.py`, the Roads step's rows, tests; the visible bits (tour stop, PC-check line, function entry,
 guide section) in this task.
@@ -382,11 +382,58 @@ before the claim; report.
 - **Split:** one session builds core → Blender → page; an independent tester (subagent, own worktree) writes tests from the
   brief and this design; the drive path through a junction and left-hand traffic stay for later tasks.
 
+## Report (0629d, 22 Dec 2026)
+
+Pictures: `tasks/img/0629d_crossing.jpg`, `tasks/img/0629d_roundabout.jpg` (the tour's test ground, Cycles).
+
+**What changed**
+- **A road drawn (or a point dragged) over another road makes a crossing by itself:** both roads level there, kerbs round
+  the corners, white stop lines on the side that drives in (all roads, the side roads only, or none).
+- **Roundabout** (a tool beside Add road): click the middle – on a crossing, where a side road joins, or on open ground –,
+  move for the size, click. Green island with a kerb, splitter islands, give-way blocks. Up to four arms fit by themselves,
+  five or more need a larger one (the message says how large). A road is connected by ending it on the roundabout.
+- **By hand, no button first:** drag its middle (the roads come along), drag a roundabout's edge for its size, right click
+  pins its height. On the page: Crossing or Roundabout, Diameter, Stop lines, Splitter islands, Corner radius, Height,
+  Remove. One undo step each.
+- **Refused in words, nothing changed:** an arm too short, roads under 30° apart, two that touch, a side road joined inside
+  one, a road over a roundabout it does not end on, a road that comes to one twice.
+- Drive on the right is the road's own value; the markings already change sides with it (tested with "left"), no button yet.
+- The dark band beside every kerb is gone, and the asphalt runs on over a seam without a change of tone (all roads).
+- New: `core/road_junctions.py`; API in `tasks/0629/ROADS-API.md` section 9; tour stop "road_junctions", PC-check line
+  `scene.road_junctions`, functions `scene.road_crossings` + `scene.roundabout`, guide sections with 2 pictures.
+
+**Tests**
+- `tests/test_road_junctions.py` (golden heights `tests/data/road_junctions_golden.json` across a crossing and a
+  roundabout; largest step at a seam 0.00 mm on the test ground, < 1 mm in every test). 0629a / b's golden heights did not move.
+- **Independent tester** (a subagent that did not write the code): 52 tests in `tests/test_road_junctions_tester.py` – the
+  brief's cases held (slope, five arms, short arm, two touching); **21 failed = 14 faults, all fixed:** deleting a point
+  beside a crossing; a larger corner at a slant (ground 12 cm over the asphalt); a street that bends just outside a
+  roundabout; moving a roundabout past its road's next point; banks after a typed height or size; a road with Follow off
+  lost its own heights (now `Road.own`, saved); a road over a roundabout's kerb; banks over a neighbouring road or
+  junction; a height pinned on or right beside a crossing; the roads' order after undo; a point clicked twice; a road drawn
+  *to* another road's middle; a wrong point number. A road coming to one roundabout twice (seen, no test of its own) too.
+- After the fixes 55 new random sequences of 20 edits: no fault.
+- Real app `maker_roads`: 25 checks (9 new: a crossing drawn, a roundabout put on it, dragged, three Ctrl+Z, redo). One of
+  0629c's checks looked a fixed 0.8 s after a mouse move and failed once on the busy machine: it now waits for the point.
+
+**Measured** (web machine, 4 cores): moving a junction with two roads 0.6 – 1.0 s a step on 256 m ground, so its light outline
+follows the mouse and the ground follows when the mouse rests. Set-up of the test place 2.0 s.
+
+**Runs:** 2 lane runs (the 2nd red: the PC-check line had an order number its readers cannot read, fixed) and one `[full run]` (51107792364, still going when this was written).
+
+**Model · effort:** Opus · High – right (new geometry; the tester's faults were in the rare cases).
+
+**Open points**
+- Gravel verges have small teeth from the 0.5 m paint grid, as on every road since 0629b.
+- A road that kinks a few metres from a crossing folds over (the page says so); the asphalt then stands off the ground there.
+- Making a roundabout larger over a side road's T is refused; putting a new roundabout there takes the T in.
+- The drive path through a junction and a button for left-hand traffic: later tasks.
+
 ---
 
 # 0629e – Roads O3 P4: the motorway with full interchanges (lead's brief, 14 Dec)
 
-**Who:** worker · **Status:** open – waits: 0629d merged · **Branch:** `task/0629e-motorway`
+**Who:** worker · **Status:** open – can start · **Branch:** `task/0629e-motorway`
 **Model:** Opus · effort High · **Area:** findings first (≤ 1 h, a section `## Findings` here before any code); then
 `core/roads.py` (the motorway section, ramps), new `core/road_decks.py` (decks above the ground), `blender/maker_roads.py`
 (+ new `blender/maker_road_decks.py`), the Roads step, tests, visible bits.
