@@ -32,6 +32,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
 | pond, pool, river, stream, canal, lake, reservoir, shore, wet edge, water on the ground | #water-pond, #water-river, #water-lake, #water-shore |
+| shed, store, office, warehouse, buildings, yard, parking, apron, levelling, move a building, place a building | #outdoor-buildings |
 | tree, forest, woods, vegetation, foliage, shrub, bush, rock, boulder, pebbles, meadow, scatter, scattering | #terrain-plants, #plants-brush |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around, draaitafel, drehteller, rondje, rondgang, spinning video, spinning video of the machine | #turntable |

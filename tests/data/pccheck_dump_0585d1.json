@@ -1431,7 +1431,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_track_drive",
-   "code": "13902155b2d48e65"
+   "code": "674cb51bff91829e"
   },
   {
    "id": "motion.hose_clash",
@@ -2935,7 +2935,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_curve",
-   "code": "9ca357cf4843d9df"
+   "code": "b3c141b53ce4869a"
   },
   {
    "id": "video.finishing",
@@ -5026,6 +5026,22 @@
    "code": "6ab9fd73f230d7e4"
   },
   {
+   "id": "maker.buildings",
+   "title": "Surroundings maker: buildings and a yard on the ground, one moved",
+   "since": "0.2.626",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only its light form is worked out), put down and moved back (walls, aprons and ground made once each); every building's floor against the drawn ground, the crane's hall at 0; rendered small (processor, draft): judge the buildings level on the hill, the grass up to their gravel strips, the dark yard with no grass in it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_buildings",
+   "code": "70f586a3a578b783"
+  },
+  {
    "id": "maker.without_model",
    "title": "Surroundings maker without a model: the place first, the machine later",
    "since": "0.2.577",
@@ -5039,7 +5055,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_without_model",
-   "code": "d30807427b2c1fca"
+   "code": "f7f22ccc7ca9e67b"
   },
   {
    "id": "maker.terrain_photo",
@@ -5232,6 +5248,22 @@
    "limit": 0.0,
    "fn": "app_client_pin",
    "code": "29a72b95b72df896"
+  },
+  {
+   "id": "lifting.sling_table",
+   "title": "A company's own sling colours: a table saved to a folder, a sling given its size, the look kept without the folder",
+   "since": "0.2.627",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0657d: the invented table 'Example Lifting Ltd slings' saved as the table window saves it into a temporary Lifting equipment folder; the pipe of test_wrap.step on two slings round it, sling A given the table's 3.2 t blue row, Put on the load – drawn blue and 62 mm wide, sling B the EN 1492 green 2 t; the project saved, the folder gone, the project opened again: the same colours and drawn slings",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_sling_table",
+   "code": "5d01e96aff4e4b9f"
   },
   {
    "id": "looks.words",
@@ -5836,6 +5868,24 @@
    "limit": 0.0,
    "fn": "heavy_maker_workshop",
    "code": "e7717a1f0159c339"
+  },
+  {
+   "id": "heavy.move_building",
+   "title": "Big machine: a building on the ground dragged and put down",
+   "since": "0.2.626",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "A 160 m ground with hills and a hall, an office and a store on it made round the 3,000-part machine; the store dragged 60 steps (only its light form is worked out) and put down five times – its walls, door, apron and the ground under it made once each time",
+   "expected": 60,
+   "shows": "Whether moving a building stays quick with a big model in the project: a step of the drag (the aim: a few ms at most, whatever the model) and the release (about 0.2 s on the 4-core test machine)",
+   "not_shown": "The drag in the window itself (what the graphics card draws), your own workshops",
+   "limit": 0.0,
+   "fn": "heavy_move_building",
+   "code": "b6829c69c29a8784"
   },
   {
    "id": "heavy.maker_crane",
@@ -6495,6 +6545,7 @@
   "_lost_views",
   "_mean_light",
   "_mill_scene",
+  "_move_store",
   "_ob",
   "_ob_v",
   "_own_time_test",
@@ -6641,6 +6692,7 @@
   "lifting_plan",
   "lifting_reeve",
   "lifting_setup",
+  "lifting_sling_table",
   "lifting_user_tests",
   "lifting_wrap",
   "lifting_wrap_across",
@@ -6667,6 +6719,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_buildings",
   "maker_crane",
   "maker_doors",
   "maker_kept",
@@ -7156,6 +7209,7 @@
    "lifting.own_gear_use",
    "maker.terrain",
    "maker.presets",
+   "maker.buildings",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
@@ -7169,6 +7223,7 @@
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
+   "lifting.sling_table",
    "looks.words"
   ],
   "ci_layout.lines.H": [
@@ -7204,6 +7259,7 @@
    "heavy.plants",
    "heavy.welds",
    "heavy.maker_workshop",
+   "heavy.move_building",
    "heavy.maker_crane",
    "heavy.crane_drag"
   ],
@@ -7335,6 +7391,9 @@
     "own.import"
    ],
    "heavy.maker_workshop": [
+    "heavy.import"
+   ],
+   "heavy.move_building": [
     "heavy.import"
    ],
    "heavy.maker_crane": [
@@ -7653,6 +7712,7 @@
     "lifting.own_gear_use",
     "maker.terrain",
     "maker.presets",
+    "maker.buildings",
     "maker.without_model",
     "maker.terrain_photo",
     "scene.plants",
@@ -7666,6 +7726,7 @@
     "scene.screens_ready",
     "scene.water",
     "app.client_pin",
+    "lifting.sling_table",
     "looks.words"
    ],
    "heavy": [
@@ -7701,6 +7762,7 @@
     "heavy.plants",
     "heavy.welds",
     "heavy.maker_workshop",
+    "heavy.move_building",
     "heavy.maker_crane",
     "heavy.crane_drag"
    ],
@@ -7747,6 +7809,7 @@
     "tour.outdoor_plants_tab",
     "tour.roads",
     "tour.water_bodies",
+    "tour.outdoor_buildings",
     "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -7821,6 +7884,7 @@
     "tour.lifting_spreader",
     "tour.lifting_gear",
     "tour.lifting_wrap",
+    "tour.lifting_sling_table",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
     "tour.lifting_page",
@@ -8257,6 +8321,7 @@
    "lifting.own_gear_use",
    "maker.terrain",
    "maker.presets",
+   "maker.buildings",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
@@ -8270,6 +8335,7 @@
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
+   "lifting.sling_table",
    "looks.words"
   ]
  }

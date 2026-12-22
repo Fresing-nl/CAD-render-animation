@@ -6746,6 +6746,47 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRMaker.site_level": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.site_pick": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.site_surface": {
+   "default": "CONCRETE",
+   "file": "blender/props.py",
+   "items": {
+    "ASPHALT": 1,
+    "CONCRETE": 0,
+    "GRAVEL": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.site_turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.site_x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.site_y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.source": {
    "default": "",
    "file": "blender/props.py",

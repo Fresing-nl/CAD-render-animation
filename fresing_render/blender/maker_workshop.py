@@ -54,6 +54,7 @@ PREFIX = "FR ws "                   # object names: "FR ws wall w1"
 DETAIL = {"SHELL": "simple", "FULL": "full"}
 
 LOOKS: list = []                    # 0621: [fn(kind, choice) -> Material | None]
+PART_LOOKS: list = []              # task 0630b: fn(part name, kind, choice) -> material or None, asked before LOOKS
 LOOK_CHOICES: dict = {}             # 0621: {kind: [(choice id, words), …]} – the page's material choices
 LEAF_HOOKS: list = []               # 0622: [obj with claims / make / update / remove]
 AFTER: list = []                    # 0623: [fn(scene, ws, names)] – ws None: the workshop was removed
@@ -318,6 +319,16 @@ def _look_for(kind: str, choice: str):
 material = _look_for                 # the prototype's name
 
 
+def _look_of_part(name: str, kind: str, choice: str):
+    """Task 0630b: the material of a surface whose look depends on its part (an apron, a yard), or None. Asked when the
+    mesh is written: a slot added after the object stands costs Blender a second whole update (~1.6 s at 25k objects)."""
+    for fn in PART_LOOKS:
+        m = fn(name, kind, choice)
+        if m is not None:
+            return m
+    return None
+
+
 HAND = "fr_ws_hand"                 # on a part's mesh: {"kind\tchoice": material name} – the user's own materials
 FACE_KEYS = "fr_ws_keys"            # on a part's mesh: the (kind, choice) keys its faces were written with (JSON)
 FACE_KEY = "fr_ws_k"                # FACE attribute: each face's index into FACE_KEYS
@@ -387,7 +398,8 @@ def write_mesh(me, part: W.Part) -> None:
     me.polygons.foreach_set("loop_start", a["loop_start"])
     uv = me.uv_layers.new(name="metres")
     uv.data.foreach_set("uv", a["uv"].ravel())
-    want = [hand.get((kind, choice)) or _look_for(kind, choice) for kind, choice in a["slots"]]
+    want = [hand.get((kind, choice)) or _look_of_part(part.name, kind, choice) or _look_for(kind, choice)
+            for kind, choice in a["slots"]]
     have = list(me.materials)
     if set(want) - set(have):                    # a new material: Blender rebuilds relations (~1.5 s at 25k objects)
         if have:                                 # so every mesh holds a slot for every kind's default from the start

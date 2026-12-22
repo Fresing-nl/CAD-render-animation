@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.604", order=580)
+          changed="0.2.627", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -248,9 +248,10 @@ def _own_gear(scene) -> None:
     """Task 0606: Make lifting gear – the invented H-frame read from its STEP file (door 1), its WLL typed, Use once."""
     from .. import own_gear
     _lift_rest(scene)
-    for g in list(scene.fresing.lifting.own_gear):
-        if g.name == OWN_GEAR:
-            scene.fresing.lifting.own_gear.remove(scene.fresing.lifting.own_gear.find(g.name))
+    own = scene.fresing.lifting.own_gear
+    for i in reversed(range(len(own))):
+        if own[i].name == OWN_GEAR:
+            own.remove(i)
     try:
         own_gear.set_up_example(scene, DATA)
     except ValueError as exc:

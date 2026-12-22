@@ -6902,6 +6902,21 @@ def _wt_set(setting):
     return put
 
 
+def _st_get(setting, default):
+    """Task 0630b: a field of the picked building or yard (Outdoor > Buildings)."""
+    def get(self):
+        from . import ops_maker_site as OS
+        return OS.field_get(self.id_data, setting, default)
+    return get
+
+
+def _st_set(setting):
+    def put(self, value):
+        from . import ops_maker_site as OS
+        OS.field_set(self.id_data, setting, value)
+    return put
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
@@ -7347,6 +7362,35 @@ class FRMaker(bpy.types.PropertyGroup):
         name="Dig the ground", get=_wt_get("dig", True), set=_wt_set("dig"),
         description="Ticked: the pond's bed and banks are dug into the ground. Unticked (leave the ground as it is): "
                     "only the ground's own hollows inside the outline fill with water")
+    # ---- task 0630b: the Outdoor tab's Buildings step (ops_maker_site.py): the picked building or yard, its settings
+    site_pick: StringProperty(
+        name="Picked building", default="",
+        description="The building or yard picked on the Buildings step: its settings show under the list")
+    site_level: FloatProperty(
+        name="Floor level", min=-500.0, max=500.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_st_get("level", 0.0), set=_st_set("level"),
+        description="How high the building's floor lies over the machine's floor. The ground under it follows. Fit to "
+                    "the ground works out the height that needs the least digging. The building the machine stands in "
+                    "stays at 0")
+    site_x: FloatProperty(
+        name="Place X", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_st_get("x", 0.0), set=_st_set("x"),
+        description="Where the building's middle stands along X. Easier: drag the building in the window's view")
+    site_y: FloatProperty(
+        name="Place Y", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_st_get("y", 0.0), set=_st_set("y"),
+        description="Where the building's middle stands along Y. Easier: drag the building in the window's view")
+    site_turn: FloatProperty(
+        name="Turn", min=-math.pi, max=math.pi, subtype="ANGLE", unit="ROTATION", precision=1,
+        get=_st_get("turn", 0.0), set=_st_set("turn"),
+        description="The direction of the building's longest side. Easier: press R while you drag the building, or "
+                    "drag the round handle of a picked building")
+    site_surface: EnumProperty(
+        name="Surface", get=_st_get("surface", 0), set=_st_set("surface"),
+        description="What the picked yard is made of",
+        items=[("CONCRETE", "Concrete", "Concrete slabs with joints every 4 m", 0),
+               ("ASPHALT", "Asphalt", "Dark asphalt", 1),
+               ("GRAVEL", "Gravel", "Gravel on the ground: painted, no slab", 2)])
 
 
 def _camera_index_get(self):
@@ -8108,6 +8152,7 @@ _uf.twin(FRSea, "from_deg", "angle", "°")
 _uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
 _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
 _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
+_uf.twins(FRMaker, "distance", None, "site_level", "site_x", "site_y")   # task 0630b
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
 _uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")
 _uf.twin(FRAnimBlock, "speed_mms", "feed", "mm/s")        # a slide: mm/s in Metric, in/min in Imperial

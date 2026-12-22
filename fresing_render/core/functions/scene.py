@@ -140,6 +140,11 @@ fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
    lesson="ship_at_sea:2", since="0.2.360", changed="0.2.551", workspaces=("offshore", "education", "product"))    # task 0702: a new project on North Sea
+fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
+   tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.592", short="Plants and rocks",

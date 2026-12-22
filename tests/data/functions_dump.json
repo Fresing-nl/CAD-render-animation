@@ -6296,6 +6296,40 @@
 "short": "Wet shore"
 },
 {
+"id": "scene.maker_buildings",
+"title": "Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.site_add",
+"text": "",
+"prop": "",
+"guide": "outdoor-buildings",
+"tour": [
+"outdoor_buildings"
+],
+"pccheck": [
+"maker.buildings"
+],
+"lesson": "",
+"since": "0.2.626",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"level the ground for each building, model it with its door aprons and place it"
+],
+"headline": false,
+"short": "Buildings"
+},
+{
 "id": "scene.sea_more",
 "title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",
@@ -7246,6 +7280,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "My lifting gear"
+},
+{
+"id": "lifting.sling_table",
+"title": "A company's own sling colours and sizes: a table of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.sling_tables",
+"text": "",
+"prop": "",
+"guide": "lifting-sling-table",
+"tour": [
+"lifting_sling_table"
+],
+"pccheck": [
+"lifting.sling_table"
+],
+"lesson": "",
+"since": "0.2.627",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Sling colours"
 },
 {
 "id": "lifting.multi",

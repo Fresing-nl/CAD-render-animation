@@ -5,7 +5,7 @@ Steps top to bottom: **1 Ground area** (Size, Make terrain; More: typed size, De
 Remove), **2 Shape** (Hills…, the brushes as a row of icons, Size, Strength; More: Hardness, Spacing, Pen pressure,
 Flatten's typed height, the pad's margin and slope; always Fit the pad to the machine with its state), **3 Ground**
 (the 8 ground kinds as swatches – a click picks one and starts Paint –, Paint / Erase; More: the picked kind and the
-ragged edge; task 0632: the swatch's Look – Pick… a photo ground in the Assets window, App look), **4 View** (3D · Map · Camera), then the built steps in ``STEPS`` (task 0628c: **5 Plants and rocks** – the layers as a list, Add ▾ the kinds or a prop from the picker, Remove; the picked layer's Density, Size, Shuffle, Show in the view, More: Grows like and the view's two ticks; the Plants brush Paint / Erase with Size and Strength –; task 0631c: **7 Water**, ``ui_maker_water``) and greyed lines for what comes later. Steps 2–4 only
+ragged edge; task 0632: the swatch's Look – Pick… a photo ground in the Assets window, App look), **4 View** (3D · Map · Camera), then the built steps in ``STEPS`` (task 0628c: **5 Plants and rocks** – the layers as a list, Add ▾ the kinds or a prop from the picker, Remove; the picked layer's Density, Size, Shuffle, Show in the view, More: Grows like and the view's two ticks; the Plants brush Paint / Erase with Size and Strength –; task 0631c: **7 Water**, ``ui_maker_water``; task 0630b: **8 Buildings**, ``ui_maker_site``) and greyed lines for what comes later. Steps 2–4 only
 with a terrain. Lengths through ``core/units.py``. The panel stays still: a state that comes and goes sits on a row
 that is always drawn (CLAUDE.md 6).
 """
@@ -21,7 +21,8 @@ LATER = (("Plants and rocks", "OUTLINER_OB_FORCE_FIELD"), ("Roads", "IPO_LINEAR"
          ("Buildings", "HOME"))
 # the steps that are built (title in LATER -> its page's module and function): drawn as a box of their own, in
 # LATER's order and numbering, with a terrain; the rest stay greyed "a later update" lines (task 0631c: Water)
-STEPS = {"Plants and rocks": ("ui_maker_outdoor", "draw_plants_step"), "Water": ("ui_maker_water", "draw")}
+STEPS = {"Plants and rocks": ("ui_maker_outdoor", "draw_plants_step"), "Water": ("ui_maker_water", "draw"),
+         "Buildings": ("ui_maker_site", "draw")}
 _ICONS = {"pc": None}
 
 

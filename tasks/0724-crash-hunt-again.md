@@ -49,7 +49,7 @@ The owner starts real animation work with the app after New Year. Find what make
 | --- | --- | --- | --- | --- | --- | --- |
 | F1 | **Duplicate step** stops the app | 3 of 3 on the ship project, + once in working day 4; a one-step animation in the Learning hub: 12 presses fine | Ship project → 6 Animation → Duplicate step | **Ours.** `blender/ops_motion.py` 1084–1096 `block_duplicate` keeps the old step in hand while it adds the new one; Blender moves the list, the old one is freed. Log top: `props.py get` ← `ops_motion.py:1093 execute` ← `usage.py` | 1 crash | A |
 | F7 | **Undo + redo after a model update, milling set up** stops the app | Update button: 4 of 5; update while "Click a pocket" runs: 3 of 3; update function called directly: 2 of 2. Crane project (no milling): 0 of 2 | "Milling a slot" → Update model (same file) → add a camera → Ctrl+Z ×2 → Ctrl+Shift+Z | **Ours, line not settled.** With the live milling update (`blender/machining.py` `refresh`) switched off after the update, or milling off: no crash (1 of 1 each). It writes the workpiece's mesh after an undo, outside an undo step – 0682's rule for hoses and cables. Crash inside Blender's redo, no Python frame | 1 crash | B |
-| F6 | **Big model stands still for minutes** | every time (24,934 objects, a block of 11,058, nothing else running) | Exclude 137 s · Bring back 131 s · Hide 123 s · Show all 106 s · Update model 64 s · Remove 43 s | **Ours.** About 97 % in `blender/logic.py` `set_visible_flags`: part by part. 2,000 parts: the eye 18.4 s, `hide_render` 5.0 s, `hide_viewport` 3.9 s; in one go 0.58 s (`object.hide_view_set` on a selection) and 0.07 s (`foreach_set`) | 2 looks like a crash | C |
+| F6 | **Big model stands still for minutes** | every time (24,934 objects, a block of 11,058; one background render ran along – measured again §) | Exclude 137 s · Bring back 131 s · Hide 123 s · Show all 106 s · Update model 64 s · Remove 43 s | **Ours.** About 97 % in `blender/logic.py` `set_visible_flags`: part by part. 2,000 parts: the eye 18.4 s, `hide_render` 5.0 s, `hide_viewport` 3.9 s; in one go 0.58 s (`object.hide_view_set` on a selection) and 0.07 s (`foreach_set`) | 2 looks like a crash | C |
 | F3 | **House bake cannot be stopped at once** | every bake | House bake at full quality: the window and Esc wait 254, 91, 75, 66, 52 s at the longest stretches (4 cores, other tests running, no graphics card) | `blender/house_bake.py` `_bake`: each light bake is one call. A stopped or undone small bake never crashed | 3 (your graphics card: expected far shorter, not measured) | D |
 | F2 | **First Ctrl+Z after opening closes the exploded view** | each time (Learning hub 19 parts, ship 105 parts) | Save with an exploded view shown → open → any change → Ctrl+Z: the change AND the exploded view go | `blender/xviews.py` `_show_saved` runs after Blender made its first undo step | 3 surprise, saved view not lost | E |
 | F4 | **Ctrl+Z after leaving the Client view locks the project again** | 2 of 2 read | Client view → All functions → Ctrl+Z; Ctrl+Z and Ctrl+Shift+Z then do nothing until Fresing > Unlock… (works, 1 of 1) | a workspace switch is an undo step: `blender/ops_workspace.py`, `blender/lock.py` | 3 surprise | F |
@@ -57,7 +57,7 @@ The owner starts real animation work with the app after New Year. Find what make
 
 Small, no work lost: paint mode is off after save + reopen; the studio floor can come back in another size after a reopen when a lead motion had moved the model.
 
-**Seen but not repeated:** in four long ship days a reopened project showed its model assembled while an exploded view had been on at the save. The saved files are fine: opened alone they come back exploded, with and without a second window (4 of 4), and 100 steps of day 5 again gave no difference.
+**Checked, not a fault:** in some working days a reopened project measured assembled while an exploded view had been on at the save. The app puts the view back a moment after opening; the test looked too early. Big-ship day 4, looked at twice: 0 parts moved at the reopen, 241 parts 8 seconds later.
 
 ### Fix tasks (grouped by files: all six can run side by side)
 
@@ -86,7 +86,7 @@ Machine: 4-core Linux web machine, the real app 0.2.615 under xvfb, no graphics 
 | --- | --- | --- |
 | 0670's repeat files on today's app | 32 | no crash; crane Check started by a script still holds the app (its button has progress and Cancel since 0683) |
 | New functions since 0.2.523: undo, save, open, New project, model update, Client view, window closed, two windows | 212 | no app crash; every stop traced to the test itself (its window closed by the test, a scripted form no button uses, memory of the test machine) |
-| Working day, ship project, seeds 1–5 | 5 × 200 steps | seed 4: F1 at step 48; again without Duplicate step: all 200. Parts, joints, steps and looks the same after each reopen, except the exploded view above |
+| Working day, ship project, seeds 1–5 | 5 × 200 steps | seed 4: F1 at step 48; again without Duplicate step: all 200. Parts, joints, steps and looks the same after each reopen |
 | Working day, 25,000-part ship | § | § |
 | Something else happens while a tool is in use | § | F7 |
 | A window open, or closed at a bad moment | § | § |
