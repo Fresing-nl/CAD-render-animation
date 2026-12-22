@@ -619,6 +619,9 @@ fresing_render/            the Blender extension (Python package)
                            settings_pages.py (task 0585f: the Fresing Settings window's ``Page`` (key, title, icon,
                            order, gap) and ``Section`` (page, key, order, draw(layout, context, prefs), gap), ``ordered``,
                            ``problems`` = two keys / one order twice / an unknown page / a bad gap in plain words)
+                           geo.py / sun.py (task 0801: a real place – ``read_place`` (a pasted link / typed coordinates → ok,
+                           "ask" or a refusal, never a guess), ``Local`` = lat / lon ↔ the scene's metres (+y true north);
+                           the sun for a date, clock time and place; tasks/0801/PLACE-API.md)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
@@ -652,6 +655,11 @@ fresing_render/            the Blender extension (Python package)
                            shot_rules.py (task 0784, study 0596: the rules of a good picture S1–S9 as numbers – ``propose`` = three
                            ``Shot``s for a ``Model``, ``check`` / ``check_framing`` = the broken rules, ``differ`` = two views
                            alike or not, ``Taste``, pacing; no AI)
+                           geotiff.py (task 0802: heights and land cover of a real place from big free files – ``Request`` says which
+                           bytes it needs (``needs`` / ``feed``, never the network itself), ``Heights`` / ``Cover`` = the pieces on an
+                           ``Area``'s points without seams, holes filled and counted, ``put_on`` a terrain; PNG height tiles; every
+                           other kind of file refused in words; hand-over note tasks/0802/HEIGHT-API.md; its test files are
+                           written by rasterio: tools/make_test_geotiff.py, by hand)
                            bodies.py (task 0760: a part of several bodies split into parts – which parts split
                            (``wanted``), the mesh cut by the body of each face (``fr_body_faces``), names (the file's,
                            else "NAME body 1" biggest first, loose faces "NAME surfaces", past ``LIMIT`` "NAME small
