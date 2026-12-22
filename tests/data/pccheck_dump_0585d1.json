@@ -3710,7 +3710,7 @@
   {
    "id": "place.ground_drag",
    "title": "Place: Drag over the ground – the crane leans with the hillside, an IBC tank stays upright, one step back, the time of a mouse step",
-   "since": "next",
+   "since": "0.2.629",
    "modes": [
     "full"
    ],

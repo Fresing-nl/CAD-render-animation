@@ -2504,7 +2504,7 @@
 "place.ground_drag"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.629",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -6147,7 +6147,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "next",
+"changed": "0.2.629",
 "workspaces": [
 "cnc",
 "offshore",

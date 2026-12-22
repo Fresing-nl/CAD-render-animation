@@ -1472,7 +1472,7 @@ def place_move(ctx):
 
 
 @line("place.ground_drag", "Place: Drag over the ground – the crane leans with the hillside, an IBC tank stays upright, "
-      "one step back, the time of a mouse step", "next",
+      "one step back, the time of a mouse step", "0.2.629",
       what="The test crane on a made-up terrain: dragged off its pad onto the slope it stands on it leaning (Follow the "
            "ground), an IBC tank beside it upright; neither sinks nor floats (looked at afresh, corner by corner); 60 "
            "mouse steps timed; saved and opened again both stand where they were; rendered small (processor, draft): "

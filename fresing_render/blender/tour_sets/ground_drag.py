@@ -11,7 +11,7 @@ from ...core import places
 from ..tour import Build, MOTION, _check, _ob, _shot, stop, tour_set
 
 
-@tour_set("ground_drag", "Drag over the ground", "test_crane_a.step", added="next", order=615)
+@tour_set("ground_drag", "Drag over the ground", "test_crane_a.step", added="0.2.629", order=615)
 def build_ground_drag(b: Build):
     """Task 0797: the crane on the hillside (Follow the ground) and an IBC tank beside it (Stay upright)."""
     from .. import ground_drag
@@ -49,11 +49,11 @@ def _check_ground_upright(scene):
 stop("ground_lean", MOTION, "ground_drag", "Drag over the ground: leaning",
      "The crane stands on the hillside, off its pad, and leans about 11° with the ground: Follow the ground. Try it: "
      "press on the crane and drag it over the ground, let go – its height and its lean follow; Ctrl+Z puts it back.",
-     where=places.where("FRESING_PT_place") + " > Drag over the ground", since="next", select=("TEST.CRANE",),
+     where=places.where("FRESING_PT_place") + " > Drag over the ground", since="0.2.629", select=("TEST.CRANE",),
      check=_check_ground_lean, order=983)
 
 stop("ground_upright", MOTION, "ground_drag", "Drag over the ground: upright",
      "The tank beside the crane stands straight (Stay upright): its highest corner touches the slope, nothing "
      "sinks into it, and the gap under its other end shows. Follow the ground in Place lays it on the slope.",
-     where=places.where("FRESING_PT_place") + " > Drag over the ground", since="next",
+     where=places.where("FRESING_PT_place") + " > Drag over the ground", since="0.2.629",
      shot="Drag over the ground: leaning", check=_check_ground_upright, order=986)

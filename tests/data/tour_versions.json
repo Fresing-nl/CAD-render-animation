@@ -131,6 +131,11 @@
    "changed": "0.2.368",
    "fp": "1dda5aa018f21c3d"
   },
+  "ground_drag": {
+   "added": "0.2.629",
+   "changed": "",
+   "fp": "ba69886df880883e"
+  },
   "hoses": {
    "added": "0.2.78",
    "changed": "0.2.211",
@@ -288,8 +293,8 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.592",
-   "fp": "deb5c2a767ebb072"
+   "changed": "0.2.629",
+   "fp": "3a4a5467d03269fd"
   },
   "outdoor_buildings": {
    "added": "0.2.626",

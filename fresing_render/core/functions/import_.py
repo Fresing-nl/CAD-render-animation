@@ -85,7 +85,7 @@ fn(id="structure.ground_drag", order=465, task_ws=('builder',), short="Drag over
    "or prop over the ground (press on it and drag): it stands on the terrain, floor, quay or deck under it, upright or "
    "leaning with it; Stand on it again", family="import",
    panel="FRESING_PT_place", button="fresing.ground_drag", guide="ground-drag", tour=("ground_lean", "ground_upright"),
-   pccheck=("place.ground_drag",), since="next", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   pccheck=("place.ground_drag",), since="0.2.629", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.remove", order=470, task_ws=('builder',), short="Remove", title="Remove a model, subassembly or parts with what lives on them (a window "
    "lists what goes; Delete / X open it)", family="import", panel="FRESING_PT_place", button="fresing.remove",
    guide="remove-model", tour=("remove",), pccheck=("place.remove",), since="0.2.219",
