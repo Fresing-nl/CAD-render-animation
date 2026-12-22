@@ -177,7 +177,11 @@ def test_overcast_takes_the_apps_picture_and_a_clear_sky_its_floor(tmp_path):
     _out, st, pics = _export(sc, tmp_path, "clear", project=True)
     sky = st["sky"]
     assert sky["kind"] == "SKY" and not pics and "sun_power" not in sky
-    assert sky["floor"] == pytest.approx([0.8, 0.82, 0.85], abs=1e-6)
+    from fresing_render.core import ground_looks                        # task 0638: the gravel under the machine
+    assert sky["floor"] == pytest.approx([0.7 * v for v in ground_looks.swatch("ground:gravel")], abs=1e-6)
+    sc.fresing.env_look = "PLAIN"                                       # the app's own floor, as before
+    _out, st, _pics = _export(sc, tmp_path, "plain", project=True)
+    assert st["sky"]["floor"] == pytest.approx([0.8, 0.82, 0.85], abs=1e-6)
     sc = _crane(background="SEA")
     _out, st, _pics = _export(sc, tmp_path, "sea", project=True)
     assert "floor" not in st["sky"] and "light" not in st["sky"]       # the sea is its own floor (0369's table)

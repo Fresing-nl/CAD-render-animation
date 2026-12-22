@@ -25,6 +25,7 @@ from ..demo_model import geom as g
 from ..demo_model.geom import Asm, Part
 from . import classes as C
 from . import common as K
+from . import hooks as H
 
 
 def _link_shapes(pp: float, hh: float, s: float, sw: float):
@@ -323,7 +324,7 @@ def build(c: C.Crawler):
         swings = 2
     # ---- hook -----------------------------------------------------------------------------------------------------
     hs = p["hook_sheave_r"]
-    K.hook_tree(tip, p["sheave"], hs, p["d0"], c.block_h, 0.45 * W + 300.0, max(10.0, 0.03 * hs), swings=swings)
+    K.hook_tree(tip, p["sheave"], hs, p["d0"], c.block_h, max(10.0, 0.03 * hs), H.spec_of(c), swings=swings)
     # ---- pendants (top level) ---------------------------------------------------------------------------------
     for cy in L.cylinders:
         bar, rod = K.cylinder_parts(cy["barrel"][0], cy["rod"][0], cy["barrel_pin"]["point"], cy["rod_pin"]["point"],

@@ -546,7 +546,15 @@ def menu_swapped() -> bool:
 # any other way to the save browser: fill in the proposal once
 # ---------------------------------------------------------------------------
 
+def _key(screen, space) -> tuple:
+    """One save browser, for this session. Not its memory address alone: a new browser often gets the address of the
+    one just closed, was taken for it and kept Blender's own name (task 0791). Its screen is new each time and has a
+    number Blender never gives twice in a session."""
+    return screen.session_uid, space.as_pointer()
+
+
 def _save_browsers():
+    """(screen, space, operator) of every open save browser."""
     wm = bpy.context.window_manager
     for win in (wm.windows if wm else ()):
         for area in (win.screen.areas if win.screen else ()):
@@ -556,7 +564,7 @@ def _save_browsers():
             op = getattr(space, "active_operator", None)
             idname = (getattr(op, "bl_idname", "") or "").lower()
             if "save_as_mainfile" in idname or "save_mainfile" in idname:
-                yield space, op
+                yield win.screen, space, op
 
 
 def fill_browsers() -> int:
@@ -565,8 +573,8 @@ def fill_browsers() -> int:
     n = 0
     if bpy.data.filepath:
         return 0
-    for space, op in _save_browsers():
-        key = space.as_pointer()
+    for screen, space, op in _save_browsers():
+        key = _key(screen, space)
         if key in _S["done"]:
             continue
         _S["done"].add(key)
@@ -610,7 +618,8 @@ def _on_browser_draw():
     if bpy.data.filepath:
         return
     space = bpy.context.space_data
-    if space is None or space.as_pointer() in _S["done"]:
+    screen = bpy.context.screen
+    if space is None or screen is None or _key(screen, space) in _S["done"]:
         return
     if not bpy.app.timers.is_registered(_fill_timer):
         bpy.app.timers.register(_fill_timer, first_interval=0.0)
@@ -770,19 +779,21 @@ def save_then(action: str, filepath: str = "", op=None) -> set:
 
 @persistent
 def after_save(_dummy=None, *_args):
-    """The save browser's file was written: do what was asked (from a timer: not inside the save)."""
-    if not _PENDING["action"] or not bpy.data.filepath:
+    """The save browser's file was written: do what was asked – from a timer, never inside the save: opening another
+    project there frees the one Blender is still saving (task 0791: a crash at the next open, now and then). A
+    background Blender runs no timers: a test calls ``go_on_pending`` once the save is over."""
+    if not _PENDING["action"] or not bpy.data.filepath or bpy.app.background:
         return
+    if not bpy.app.timers.is_registered(go_on_pending):
+        bpy.app.timers.register(go_on_pending, first_interval=0.2)
+
+
+def go_on_pending() -> None:
+    """What was asked before the save browser opened, now that its file is written."""
     action, filepath = _PENDING["action"], _PENDING["filepath"]
     _PENDING.update(action="", filepath="")
-
-    def later():
+    if action:
         go_on(action, filepath)
-        return None
-    if bpy.app.background:
-        later()
-    else:
-        bpy.app.timers.register(later, first_interval=0.2)
 
 
 class FRESING_OT_close_go(bpy.types.Operator):

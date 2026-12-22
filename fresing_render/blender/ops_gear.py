@@ -778,6 +778,8 @@ class FRESING_MT_gear_sling_size(bpy.types.Menu):
             op = self.layout.operator("fresing.gear_leg_set", text=text,
                                       icon="CHECKMARK" if abs(float(n.get("wll", 0) or 0) - wll) < 1e-6 else "BLANK1")
             op.node, op.wll = nid, f"{wll:g}"
+        self.layout.separator()                    # task 0657d: the company's own table is made from here too
+        self.layout.operator("fresing.sling_tables", text="Sling colours and sizes…", icon="PREFERENCES")
 
 
 class FRESING_MT_gear_sling_length(bpy.types.Menu):

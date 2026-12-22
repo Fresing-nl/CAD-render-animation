@@ -691,6 +691,67 @@ def render_stop(ctx):
     return f"Esc and ✕ save nothing; saved; '{plan}'"
 
 
+@line("render.saved", "A finished picture is saved, or says why not", "0.2.635",
+      what="A folder that takes no files: the picture goes to the Fresing Render folder and the line says so. Both "
+           "refused: 'Not saved: …' in the picture's window, and Save picture… writes the same picture. Show in folder "
+           "finds it and makes no empty folder", order=1735)
+def render_saved(ctx):
+    import bpy
+
+    from ...blender import last_picture, ops_main, quiet, render
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = False
+    _small_output(s, 64, 36)
+    s.background, s.background_color = "COLOR", (0.8, 0.2, 0.1)
+    bpy.ops.fresing.camera_add()
+    top = os.path.join(ctx.work, "render_saved")
+    os.makedirs(top, exist_ok=True)
+    blocked = os.path.join(top, "a file, no folder")
+    with open(blocked, "w", encoding="utf-8") as f:
+        f.write("x")
+    keep = render.rescue_dir
+    try:
+        def finish(folder):
+            s.out_folder = folder
+            final, target, device = render.prepare_still(scene, s, "draft")
+            rcp = render.recipe(scene, s)
+            bpy.ops.render.render(scene=scene.name)
+            ops_main._RENDER_STATE.clear()
+            ops_main._JOB.clear()
+            ops_main._JOB.update(scene=scene.name, final=final, target=target, device=device, t0=time.time(),
+                                 recipe=rcp, size=(32, 18))
+            ops_main._on_render_complete(scene)
+            ops_main._poll_step()
+            return quiet.render_words(scene)
+        rescue = os.path.join(top, "rescue")
+        render.rescue_dir = lambda: rescue
+        words = finish(os.path.join(blocked, "sub"))
+        first = last_picture.path(scene)
+        _check(words[0].startswith("Saved: ") and os.path.dirname(first) == rescue and "did not take it" in
+               last_picture.note(scene), f"a folder that refuses: '{words[0]}', '{last_picture.note(scene)}'")
+        render.rescue_dir = lambda: os.path.join(blocked, "too")
+        words = finish(os.path.join(blocked, "sub"))
+        _check(words[0].startswith("Not saved: ") and last_picture.can_save(scene), f"both refused: '{words[0]}'")
+        by_hand = os.path.join(top, "by hand.png")
+        bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=by_hand)
+        _check(quiet.render_words(scene)[2] == by_hand, f"after Save picture…: {quiet.render_words(scene)}")
+
+        def pixels(path):
+            img = bpy.data.images.load(path, check_existing=False)
+            px = tuple(img.pixels)
+            bpy.data.images.remove(img)
+            return px
+        a, b = pixels(first), pixels(by_hand)
+        _check(len(a) == len(b) and max(abs(x - y) for x, y in zip(a, b)) < 0.03,
+               "Save picture… gives another picture than the normal save")
+        _check(last_picture.folder_to_show(scene)[0] == by_hand, "Show in folder does not find the last picture")
+    finally:
+        render.rescue_dir = keep
+        ops_main._JOB.clear()
+    return f"{words[0]} -> Save picture…"
+
+
 @line("render.eevee", "EEVEE: time per frame at HD", "0.2.4", requires=("import.crane",),
       what="Time test of a short motion at HD with Fast preview (EEVEE), in the background queue: two stills", order=1740)
 def render_eevee(ctx):

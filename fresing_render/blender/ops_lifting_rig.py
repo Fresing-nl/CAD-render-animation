@@ -229,7 +229,7 @@ class FRESING_OT_lifting_hang(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         try:
-            h = RG.hang(scene, lifting.active_crane(scene), _load(context))
+            h = lifting.hang(scene, lifting.active_crane(scene), _load(context))
         except (ValueError, RuntimeError, lifting.LR.ReachError) as exc:
             lifting.say(scene, str(exc), "rig", warn=True)   # task 0490: next to Hang on the hook
             self.report({"WARNING"}, str(exc))
@@ -259,7 +259,7 @@ class FRESING_OT_lifting_set_down(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         try:
-            msg = RG.set_down(scene, _load(context))
+            msg = lifting.set_down(scene, _load(context))
         except (ValueError, RuntimeError, lifting.LR.ReachError) as exc:
             lifting.say(scene, str(exc), "rig", warn=True)
             self.report({"WARNING"}, str(exc))

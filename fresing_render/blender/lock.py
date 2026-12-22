@@ -50,6 +50,8 @@ import bpy
 from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, StringProperty
 
+from .areas import set_regions
+
 ON = [False]                 # the lock is on (asked by every fresing operator's poll: keep it a plain list)
 MARK = "fr_cv"               # per object: what the lock changed (bit 0: was clickable; bits 1-9: was not locked)
 NEW = 1 << 10                # … and bit 10: made while the lock was on (the app may set its own locks after us)
@@ -1281,7 +1283,7 @@ def blender_ui(on: bool, toolbar: bool = False) -> None:
                     continue
                 space = area.spaces.active
                 if not space.show_region_toolbar and (toolbar or changed):
-                    space.show_region_toolbar = True      # task 0260: the region holds the left panel in every workspace
+                    set_regions(area, show_region_toolbar=True)      # task 0260: the region holds the left panel in every workspace
     if changed:
         _topbar_redraw()
     try:                                     # task 0241: the quiet window (3D view header, top bar, splash, File > New)

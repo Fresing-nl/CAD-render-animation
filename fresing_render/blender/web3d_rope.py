@@ -19,12 +19,13 @@ from ..core import web3d_rope as core
 MOVES = ("location", "rotation", "scale", "delta_")      # channels that move an object by itself
 
 
-def ropes(scene) -> list:
-    """The reeved ropes shown in the view."""
-    from . import lifting_rope, web3d
+def ropes(scene, film: bool = False) -> list:
+    """The reeved ropes shown in the view; ``film``: those the built animation shows later too (task 0735)."""
+    from . import animation, lifting_rope, web3d
+    film = film and animation.has_keys(scene)
     return [ob for ob in scene.objects
             if ob.get(lifting_rope.TAG) and ob.type == "MESH" and any(m.type == "HOOK" for m in ob.modifiers)
-            and web3d._visible(ob)]
+            and (web3d._visible(ob) or (film and web3d.appears(scene, ob)))]
 
 
 def _by_itself(ob) -> bool:
@@ -127,7 +128,7 @@ def _look(ob) -> tuple:
 
 def read(job) -> list:
     """``ST.ropes`` for the page of ``job`` (a ``web3d.Job`` whose parts are placed, at the pose the file holds)."""
-    found = ropes(job.scene)
+    found = ropes(job.scene, film=job.animation)
     if not found:
         return []
     bpy.context.view_layer.update()

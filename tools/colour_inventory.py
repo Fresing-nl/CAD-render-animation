@@ -165,6 +165,9 @@ PLACES = {
     B + "place_popups.py": row("Unlock / Lock-again popups: own dark box BG (0.12) / EDGE / TEXT 0.93 / GREY / BTN / BTN_MAIN (l.42-49)",
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
+    B + "ui_review.py": row("The review's card over the 3D view (task 0779): place_popups' card colours; buttons, slider and marks in the app colour",
+        "draws its own dark box", "yes", ASKS,
+        "palette().box(...) once per draw, main_colours() for what is pressed or on; tones for a problem / a remark by the ground."),
     B + "pick_list.py": row("Pick from list (Alt+click): own box by the pointer – place_popups' card colours, the hovered row in the app colour",
         "draws its own dark box", "yes", ASKS,
         "Task 0553c: place_popups._box() = palette().box(...) once per draw; the hover bar is main_colours() (the app colour)."),
@@ -258,6 +261,9 @@ PLACES = {
         FINE, "Task 0549b: Blender's own numbers, set as a whole look."),
     B + "modes.py": row("Puts a look's theme table on, then the app colour (app_colour.apply)", "all", "no", ASKS,
         "Task 0549b."),
+    B + "ops_ground_drag.py": row("Drag over the ground (task 0797): outline and contact dots in the highlight's line colour, "
+        "the box beside the mouse in the app's line colour, both over ui_colours' dark under-line", "on the 3D view", "no",
+        ASKS, "Asks ui_colours.palette() at every draw; the hover pick's dark box."),
     B + "anim_bars.py": row("Step bars on the time line: GREY (0.52,0.52,0.52,0.50) l.33, selected = app base 0.70 (l.217-220), "
         "hover outline white 0.9 (l.265), handles white 0.55 / 0.30 (l.262), names white 0.95 (l.292), hint 0.85 grey (l.307)",
         "on the time line", "yes", ASKS,
@@ -364,6 +370,19 @@ PLACES = {
     B + "ops_maker_water.py": row("Water tools' clicks on the 3D view: a black 0.6 line 5 px wide under the body's blue 2.5 px, "
         "white dots under blue ones (l.~378-396)", "on the 3D view", "no", FINE,
         "Carries its own dark under-line, as the terrain brush's ring: readable on a light 3D view too."),
+    # --- task 0630b, 21 Dec 2026 --------------------------------------------------------------------------------------
+    B + "maker_site_view.py": row("A building taken hold of in the 3D view: outline, light form, ring + arrows blue (red where it "
+        "cannot stand, orange catch line), each over a dark under-line; the distance beside the mouse white with a dark shadow",
+        "on the 3D view", "no", FINE, "Every line carries its own dark under-line: readable on a light 3D view too."),
+    B + "ops_maker_site.py": row("Tools' clicks on the 3D view (Draw yard's corners, the new building's form): drawn by "
+        "maker_site_view / ops_maker_water's own colours", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    # --- task 0629c, 22 Dec 2026 --------------------------------------------------------------------------------------
+    B + "maker_roads_view.py": row("A road's points in the 3D view: middle line and light form blue (red where it cannot be), "
+        "points blue / yellow (pinned) / orange (under the mouse), each over a dark one", "on the 3D view", "no", FINE,
+        "Every line and point carries its own dark under-line: readable on a light 3D view too."),
+    B + "ops_maker_roads.py": row("The roads on the Map picture: a colour per kind of road, dark edges", "on the 3D view",
+        "no", FINE, "A map's legend colours over the map's own picture (content)."),
+    B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 
 # Files that only use Blender's theme (red alert / grey inactive text): one row for all of them.
@@ -371,7 +390,7 @@ ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
-    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water "
+    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
     "steps/cylinder steps/mechanism ops_screen_steps "
     "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
@@ -418,6 +437,8 @@ OUT_OF_SCOPE = [
 
 TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> what it does, what a light theme changes)
     "tests/test_gear_nodes.py": "Checks that _theme() does not change node_backdrop: theme neutral.",
+    "tools/ui_test_sling_table.py": "Counts clearly blue pixels of the gear canvas (a company sling's picture): the "
+                                    "sling colour itself, the same on a light theme.",
     "tests/test_side_look.py": "look(ground) on dark, light (#EBEBEB) and mid grounds: already light-aware.",
     "tools/colour_inventory.py": "This checklist (its own patterns name every kind it looks for).",
     "tests/test_ui_colours.py": "The palette on Dark / Light / mid / light-3D-view grounds; Dark = today's numbers.",

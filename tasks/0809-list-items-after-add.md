@@ -1,6 +1,6 @@
 # 0809 – Duplicate step stops the app, and three smaller faults of the crash hunt
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026 (findings F1, F2, F4, F5 of 0724, `tasks/0724/results/findings.md`)
 **Area:** `blender/ops_motion.py` (`FRESING_OT_block_duplicate` only), `blender/email_clip.py` (`_shot`), `blender/tools.py` (`copy_row`),
 `pccheck/lines/scene.py` (the line that reads `fly` after `a.blocks.add()`), `blender/ops_workspace.py`, `blender/lock.py`, `blender/xviews.py`, their tests
@@ -30,13 +30,34 @@ Duplicate step never stops the app. Ctrl+Z takes back what the owner just did, n
 
 ## Done when
 
-- [ ] F1: 0 of 10 on the ship project; the copy has every setting of its step (all step kinds, a test)
-- [ ] F2, F4: a real-app test each, red before, green after
-- [ ] the rule test is green and finds a planted mistake
-- [ ] `changes/0809.md`; ONE green `[full run]`; report below; queued for the merge train
+- [x] F1: 0 of 10 on the ship project; the copy has every setting of its step (all step kinds, a test)
+- [x] F2, F4: a real-app test each, red before, green after
+- [x] the rule test is green and finds a planted mistake
+- [x] `changes/0809.md`; ONE green `[full run]`; report below; queued for the merge train
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+Sonnet · Medium (right). No subagents.
+
+**Fixed**
+- F1: Duplicate step takes the step again after `add()`. A second fault found by the new test: the copy lost "Lasts: To the end / As above"; kept now.
+- F5 and the same pattern elsewhere: `email_clip._shot`, `tools.copy_row`, `grips.track_removed`, `product_video.make`, the tour set "lifting", `workshop_crane` (a joint not found), PC check heavy / track / camera curve.
+- Rule as a test: `tests/test_list_items_rule.py` (~25 s). It follows one level of called functions, not deeper; 5 same-named plain Python lists are listed as exceptions.
+- F4: undo / redo never change whether the project is locked (`workspaces._keep_lock`). Walking back over the switch to the Client view is then one press with nothing to see.
+- F2: the view saved as shown is shown inside the load handlers (run last), so it is part of the first undo step; the timer is gone.
+
+**Measured** (web machine, 4 cores)
+
+| Case | Before | After |
+| --- | --- | --- |
+| Duplicate step, demo ship project, real app, 6 presses x 10 starts | stopped 10 of 10 | 0 of 10 |
+| Real app `undo0809` (F4, F2) | 6 of 9 | 9 of 9 |
+| `test_block_duplicate_0809.py` (18 step kinds) | 18 red | 18 green |
+
+F5 had no crash to repeat: checked by the rule test only (planted mistakes found).
+
+**Runs:** one `[full run]` (51011053906), green after one re-run of two jobs with known flaky checks (welds "Cancel stops the picker"; quiet "redo panel back" / "tool header row back", 146/148) – task 0791, which fixes them, has not landed.
+
+**Open:** nothing for this task. Not measured on the owner's PC or on Windows by hand.

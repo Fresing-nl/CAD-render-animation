@@ -9,17 +9,13 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0791 · claude/eloquent-gates-210qid · 41956c286154a7c1a54e3f2c4d46c8fee521cb1a · run 50937194395 · queued 22 Dec 03:14
-task 0735 · claude/funny-goodall-jf3aua · 43b0b76296873dbd1af3c04938b9fd8332e943c2 · run 50960678332 · queued 22 Dec 03:27
-task 0779 · claude/lucid-allen-fw2h70 · 867aad957052705132328d7e30ca61c1c6fe4b32 · run 50961446849 · queued 22 Dec 04:29
-task 0792 · claude/relaxed-davinci-3asqzo · 8177c383664c9bf5264a972fb50da33d2f4b7f83 · run 50964520823 · no version · queued 22 Dec 04:49
+task 0732 · claude/zen-bohr-z02w4e · ea3a98f20c5f46935eea23ad9bff84ce7de3571f · run 51163363636 · queued 22 Dec 21:48
+task 0824 · claude/dazzling-faraday-ooe3y2 · 8302ed6f553d467810b51f1cd1e19896bfa84ecb · run 51161503834 · queued 22 Dec 21:50
 
 ## On the train
 
-train no version · train/no-version-22-Dec-0829 · 834169560d8f7d94be5e0b6d33aef26d3baeb5e3 · tasks 0802, 0801, 0731 · started 22 Dec 08:29 · re-runs 1
-task 0802 · claude/sleepy-keller-o6lrr9 · 49efeac779353a066a80e11ba6c94766abc24839 · run 50936596240 · no version · queued 22 Dec 01:50
-task 0801 · claude/fervent-gates-jvkz34 · 1f977bd25bf371785f78db6e100278efbf0fddd5 · run 50937795421 · no version · queued 22 Dec 02:02
-task 0731 · claude/trusting-wright-2o7xz2 · 675f1ec1cab12bcd1420e6b83d5751f241253f80 · run 50940757435 · no version · queued 22 Dec 02:30
+train 0.2.638 · train/0.2.638 · 24fdc8864f86ff507c380c22391fc16d32f40bd3 · tasks 0813 · started 22 Dec 21:39
+task 0813 · claude/exciting-pasteur-l57zkh · 1d59caba34212d8560a02f50b218620b52e7ff27 · run 51103975982 · queued 22 Dec 21:36
 
 ## Left the train
 
@@ -27,3 +23,28 @@ task 0731 · claude/trusting-wright-2o7xz2 · 675f1ec1cab12bcd1420e6b83d5751f241
 - 22 Dec 08:29 task 0657d sent back: a conflict with main in docs/guide/130-lifting.md – merge main into your branch, push, queue again
 - 22 Dec 08:29 task 0798 sent back: a conflict with main in tests/test_client_view_frozen.py, tests/test_guide_search.py, tests/test_tour.py – merge main into your branch, push, queue again
 - 22 Dec 08:29 task 0797 sent back: a conflict with main in tests/test_guide_search.py – merge main into your branch, push, queue again
+- 22 Dec 08:52 train no version landed on main: tasks 0802, 0801, 0731 (fc5e6f8)
+- 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
+- 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
+- 22 Dec 09:15 task 0779 sent back: a conflict with main in CLAUDE.md, tests/test_client_view_frozen.py – merge main into your branch, push, queue again
+- 22 Dec 09:38 train 0.2.625 landed on main: tasks 0735, 0625d, 0748, 0638 (160ce35)
+- 22 Dec 10:07 task 0797 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 22 Dec 10:07 task 0798 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 22 Dec 10:31 train 0.2.626 red in run 51018481613 (no test named in the logs), no single task named: the next train takes at most 2
+- 22 Dec 10:47 train 0.2.626 landed on main: tasks 0630b, 0812 (22d514a)
+- 22 Dec 11:12 train 0.2.627 red in run 51026699515 (no test named in the logs), no single task named: the next train takes at most 2
+- 22 Dec 11:55 train 0.2.627 landed on main: tasks 0657d, 0809 (6c904b6)
+- 22 Dec 12:14 train 0.2.628 landed on main: tasks 0811, 0810, 0807a (bdf22d9)
+- 22 Dec 14:11 train 0.2.629 landed on main: tasks 0797, 0814 (0794792)
+- 22 Dec 14:12 task 0791 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
+- 22 Dec 14:40 task 0624d sent back: train 0.2.630 red in run 51067886419 (its logs could not be read: gh api repos/Fresing-nl/CAD-render-animation/actions/jobs/157690606809/logs: the response contains terminal escape sequences; pass --allow-escape-sequences to o) – fix, push, wait for green, queue again
+- 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
+- 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
+- 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
+- 22 Dec 15:52 train 0.2.633 landed on main: tasks 0624d (17b7b37)
+- 22 Dec 16:08 train 0.2.634 landed on main: tasks 0791 (8d38d26)
+- 22 Dec 16:48 train 0.2.635 landed on main: tasks 0822 (6a617e9)
+- 22 Dec 17:06 train no version landed on main: tasks 0823 (0d934e2)
+- 22 Dec 17:07 task 0780 sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
+- 22 Dec 17:32 train 0.2.636 landed on main: tasks 0780 (593c333)
+- 22 Dec 19:28 train 0.2.637 landed on main: tasks 0821 (c099df4)

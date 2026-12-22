@@ -2019,7 +2019,14 @@ def busy_job(scene) -> str:
             return "Cable re-bake"
     except Exception:                                # noqa: BLE001
         pass
-    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check")):
+    try:
+        from . import ops_ground_drag
+        if ops_ground_drag.RUNNING["op"] is not None:                        # task 0797: a thing is held by the mouse
+            return "Drag over the ground"
+    except Exception:                                # noqa: BLE001
+        pass
+    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),
+                       ("review_marks", "Check of the motions")):
         try:
             module = importlib.import_module(f"{__package__}.{mod}")
             if module.runtime(scene).get("running"):
@@ -2801,6 +2808,8 @@ def _scene_settings(s):
             yield key, tuple((w, states._plain(getattr(s.vessel_work, w))) for w in states.VESSEL_WORK_KEYS)
         elif hasattr(s, key):
             yield key, states._plain(getattr(s, key))
+    if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
+        yield "env_look", s.env_look
     for g in s.groups:
         yield "group " + g.name, (g.material, states._plain(g.color))
 

@@ -53,13 +53,13 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.581",
-   "fp": "a1bb367a55e6728e"
+   "changed": "0.2.636",
+   "fp": "123c154fc2a9d11b"
   },
   "crane_setup": {
    "added": "0.2.161",
-   "changed": "0.2.370",
-   "fp": "b509a3a7c6dae2b6"
+   "changed": "0.2.628",
+   "fp": "9ae72783f1620e05"
   },
   "cutaway": {
    "added": "0.2.64",
@@ -131,6 +131,11 @@
    "changed": "0.2.368",
    "fp": "1dda5aa018f21c3d"
   },
+  "ground_drag": {
+   "added": "0.2.629",
+   "changed": "",
+   "fp": "ba69886df880883e"
+  },
   "hoses": {
    "added": "0.2.78",
    "changed": "0.2.211",
@@ -173,18 +178,18 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.604",
-   "fp": "ae8d4aa10762ad96"
+   "changed": "0.2.627",
+   "fp": "0e3b2fedbee8e6c9"
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.604",
-   "fp": "d0500ea242ad3db7"
+   "changed": "0.2.628",
+   "fp": "0031cf14a872d431"
   },
   "lifting_wrap": {
    "added": "0.2.500",
-   "changed": "0.2.604",
-   "fp": "719143ff752144ad"
+   "changed": "0.2.627",
+   "fp": "9f0da592d1569d6e"
   },
   "lifting_wrap_across": {
    "added": "0.2.620",
@@ -193,8 +198,8 @@
   },
   "lifting_wrap_spreader": {
    "added": "0.2.590",
-   "changed": "0.2.604",
-   "fp": "bd75b354bfddb928"
+   "changed": "0.2.625",
+   "fp": "471bedfd41d123dd"
   },
   "linkage": {
    "added": "0.2.47",
@@ -228,13 +233,18 @@
   },
   "maker": {
    "added": "0.2.458",
-   "changed": "0.2.622",
-   "fp": "ae67df9122b4028e"
+   "changed": "0.2.633",
+   "fp": "3b7b7c8e90ade258"
   },
   "maker_doors": {
    "added": "0.2.499",
    "changed": "0.2.604",
    "fp": "b9fc29895d7d6ca1"
+  },
+  "maker_presets": {
+   "added": "0.2.625",
+   "changed": "",
+   "fp": "b4a5c965670238c3"
   },
   "marine": {
    "added": "0.2.94",
@@ -283,8 +293,13 @@
   },
   "outdoor": {
    "added": "0.2.474",
-   "changed": "0.2.592",
-   "fp": "deb5c2a767ebb072"
+   "changed": "0.2.631",
+   "fp": "4b20b9ded2d45c39"
+  },
+  "outdoor_buildings": {
+   "added": "0.2.626",
+   "changed": "",
+   "fp": "158b7dafb92ce958"
   },
   "painted": {
    "added": "0.2.305",
@@ -428,8 +443,8 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.370",
-   "fp": "15b80537ee57f75f"
+   "changed": "0.2.625",
+   "fp": "eefe726899fa4f45"
   },
   "welds": {
    "added": "0.2.231",

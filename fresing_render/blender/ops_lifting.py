@@ -401,7 +401,8 @@ class FRESING_OT_lifting_move(_Placer, bpy.types.Operator):
         c = self._crane_item(context)
         if c is None:
             return False
-        return ((lifting.location_of(c) - self._was[0]).length > 1e-6
+        # 0.1 mm: the same spot under the mouse comes back a few micrometres off (float32; 2.4 um in task 0638)
+        return ((lifting.location_of(c) - self._was[0]).length > 1e-4
                 or abs(lifting.heading_of(c) - self._was[1]) > 1e-6)
 
     def modal(self, context, event):
@@ -807,6 +808,10 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
         return lifting.active_crane(context.scene) is not None and lifting.active_load(context.scene) is not None
 
     def execute(self, context):
+        with lifting.on_still_sea(context.scene):            # task 0817: with vessel motion on, where the ship rests
+            return self._above(context)
+
+    def _above(self, context):
         from . import lifting_rig
         scene = context.scene
         ld = lifting.active_load(scene)

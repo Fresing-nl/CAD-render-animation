@@ -22,6 +22,7 @@ else the next train takes half. The train holds the version claim (tasks/MERGING
                                                           # (then end the turn: nothing pushed after it rides along)
     python3 tools/merge_train.py --queued                 # the train's waiting list, the train on its way, the log
     python3 tools/merge_train.py --step                   # one step of the train (the workflow runs it)
+    python3 tools/merge_train.py --red RUN_ID             # the failing tests of a red run, as the train reads them
     python3 tools/merge_train.py --step --dry [--branches a,b]   # build + push train/dry-<time>; never main, no claim
 """
 from __future__ import annotations
@@ -472,21 +473,6 @@ def _unmerged(cwd: str) -> list[str]:
     return git("diff", "--name-only", "--diff-filter=U", cwd=cwd).stdout.split()
 
 
-def make_whole(cwd: str) -> bool:
-    """A clone without its file contents (``--filter=blob:none``, the workflow's checkout) becomes a whole one before a
-    train is built (~30 s). Task 0792: git fetches such contents in the middle of a merge, in one request with files that
-    exist only in the train's own merges; GitHub refuses the whole request ("not our ref"), the merge does not start –
-    on 22 Dec 2026 every train step died so. True = it was fetched; ``Later`` when that failed."""
-    if not git("config", "--get", "remote.origin.partialclonefilter", cwd=cwd, check=False).stdout.strip():
-        return False
-    r = git("fetch", "-q", "--refetch", "--no-filter", "origin", cwd=cwd, check=False)
-    if r.returncode:
-        raise Later(f"git could not fetch the whole repository: {(r.stderr or r.stdout).strip()[-300:]}")
-    for key in ("partialclonefilter", "promisor"):         # nothing is asked for one by one any more
-        git("config", "--unset-all", f"remote.origin.{key}", cwd=cwd, check=False)
-    return True
-
-
 def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=None, tasks=("", "")) -> list[str]:
     """Merge ``sha`` into the worktree's HEAD (counts driver, counts summed again); [] = merged and committed, else the
     files left in conflict (the merge is undone). ``task_side``: which side's words a task-list row takes. ``lists``
@@ -583,7 +569,6 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
     import shared_lists
     import stamps
     install_driver(cwd)
-    make_whole(cwd)
     lists = shared_lists.Expected(cwd)           # task 0792: the lists every task writes again
     merged, back, wait = [], {}, {}
     started = False
@@ -661,6 +646,8 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
 
 # ------------------------------------------------------------------------------------------- after a red train
 
+UNREAD = "(log not available"                     # what ci_status._log and failed_logs put where a log should be
+
 def failing_names(log: str) -> set[str]:
     """The test files and real-app tests a failed job's log names: pytest's FAILED / ERROR lines, the real-app summary
     ("== <title>: FAIL"), tracebacks into the app's files."""
@@ -672,6 +659,40 @@ def failing_names(log: str) -> set[str]:
     for m in re.finditer(r'File "[^"]*?((?:fresing_render|tools|tests)/[\w/.-]+\.py)"', log):
         out.add(m.group(1))
     return out
+
+
+def unnamed(log: str) -> str:
+    """Why ``failing_names`` found nothing: the logs name no test, or they could not be read (task 0792: on 22 Dec 2026
+    two red trains said "no test named" although the log, read elsewhere, named it)."""
+    return "its logs could not be read" if UNREAD in log else "no test named in the logs"
+
+
+def shown(failing: set[str], log: str) -> str:
+    """The failing tests as "Left the train" names them: a test file with the tests in it that failed (task 0823)."""
+    out = []
+    for f in sorted(failing):
+        ids = sorted(set(re.findall(rf"(?:FAILED|ERROR) ({re.escape(f)}::[^\s\[]+)", log)))
+        out += ids or [f]
+    return ", ".join(out[:5]) or unnamed(log)
+
+
+def noted(job: str, notes: list) -> str:
+    """Task 0823: a failed job's annotations as the lines ``failing_names`` reads, for a log that cannot be read:
+    pytest's "Failing test <module>" (tools/ci_pytest_summary.py) and a real-app job's "<test's title>"
+    (tools/ci_real_app.py). '' = they name no test."""
+    out = []
+    for a in notes:
+        title, message = a.get("title") or "", a.get("message") or ""
+        if a.get("annotation_level") != "failure" or not title:
+            continue
+        if title.startswith("Failing test"):
+            m = re.search(r"tests(?:\.[a-z0-9_]+)+", f"{title} {message}")
+            if m:
+                test = re.match(r"(\w+)::", message)
+                out.append(f"FAILED {m.group(0).replace('.', '/')}.py" + (f"::{test.group(1)}" if test else ""))
+        elif job.startswith("Linux - real app"):
+            out.append(f"== {title}: FAIL")
+    return "\n".join(out)
 
 
 def _realapp_key(title: str) -> str:
@@ -832,10 +853,21 @@ class Env:
         for j in jobs:
             if j.get("conclusion") == "failure" and "verdict" not in j["name"]:
                 try:
-                    out.append(self.cs._log(j["id"]))
-                except Exception as exc:                   # a log that cannot be read names nothing
-                    out.append(f"(log of {j['name']} unreadable: {exc})")
+                    text = self.cs._log(j["id"])
+                except Exception as exc:
+                    text = f"{UNREAD}: {exc})"
+                if text.startswith(UNREAD):     # task 0823: the annotations name the test; gh's words stay in the step
+                    print(f"{j['name']}: {text}", file=sys.stderr)
+                    text = self.noted_of(j) or f"{UNREAD})"
+                out.append(text)
         return "\n".join(out)
+
+    def noted_of(self, job: dict) -> str:
+        try:
+            return noted(job["name"], self.cs.gh(f"repos/{self.cs.REPO}/check-runs/{job['id']}/annotations?per_page=100"))
+        except Exception as exc:
+            print(f"{job['name']}: annotations not available: {exc}", file=sys.stderr)
+            return ""
 
     def rerun_failed(self, run: dict) -> bool:
         r = subprocess.run(["gh", "api", "-X", "POST",
@@ -1066,8 +1098,9 @@ def _main_check(env, state: dict, main_sha: str, now: str, log) -> int | None:
         if mark and mark["run"] == str(run["id"]):
             log(f"No new train: main's run {run['id']} is red (since {mark['when']}).")
             return 0
-        failing = sorted(failing_names(env.failed_logs(run)))
-        names = ", ".join(failing[:5]) or "no test named in the logs"
+        text = env.failed_logs(run)
+        failing = sorted(failing_names(text))
+        names = shown(set(failing), text)
         line = (f"{now} main red in run {run['id']} after a re-run ({names}): no new train until main is green – "
                 "the fix goes in by the claim path")
 
@@ -1253,7 +1286,6 @@ def _land(env, state, t, main_sha, now, log) -> int:
             git("checkout", "-q", "--detach", t["sha"], cwd=wt)
             install_driver(wt)
             try:
-                make_whole(wt)
                 left = _merge(wt, main_sha, "Train: main moved – merged in again")
             except Later as exc:
                 log(f"The green train waits: {exc} – the next step tries again.")
@@ -1328,7 +1360,7 @@ def _red(env, state, t, run, now, log) -> int:
                     return st, []
                 return dict(st, train=dict(st["train"], reruns=st["train"].get("reruns", 0) + 1)), []
             _write_state(env, change, f"Merge train {t['version']}: failed jobs re-run")
-            log(f"Train {t['version']}: run {run['id']} red ({', '.join(sorted(failing)[:4]) or 'no test named'}) – "
+            log(f"Train {t['version']}: run {run['id']} red ({', '.join(sorted(failing)[:4]) or unnamed(text)}) – "
                 "failed jobs re-run.")
             return 0
     # who: each task's own changes since it left main
@@ -1342,7 +1374,7 @@ def _red(env, state, t, run, now, log) -> int:
         changed[x] = set(env.diff_files(env.merge_base(main_sha, e["sha"]), e["sha"])) if e else set()
         tests[x] = tests_of(changed[x]) if changed[x] else set()
     res = after_red(t["tasks"], failing, tests, changed)
-    names = ", ".join(sorted(failing)[:5]) or "no test named in the logs"
+    names = shown(failing, text)
     lines = [f"{now} task {x} sent back: train {t['version']} red in run {run['id']} ({names}) – fix, push, wait for "
              "green, queue again" for x in res["back"]]
     if res["hold"]:
@@ -1588,6 +1620,7 @@ def main(argv=None) -> int:
                     help="in a merge git stopped: settle the lists every task writes again (tools/shared_lists.py)")
     ap.add_argument("--queue", action="store_true", help="queue this branch for the merge train (after a green run)")
     ap.add_argument("--queued", action="store_true", help="show tasks/TRAIN.md on main")
+    ap.add_argument("--red", metavar="RUN_ID", help="what the train reads from a red run: its failing tests (read only)")
     ap.add_argument("--waits", action="store_true", help="exit 0 when a task waits for the train in this checkout's "
                     "tasks/TRAIN.md (the workflow: does this step build one?)")
     ap.add_argument("--step", action="store_true", help="one train step (the workflow runs it)")
@@ -1611,6 +1644,12 @@ def main(argv=None) -> int:
         p = os.path.join(ROOT, TRAIN)
         state = read_train(open(p, encoding="utf-8").read() if os.path.exists(p) else "")
         return 0 if state["waiting"] and not state["train"] else 1
+    if a.red:
+        env = Env()
+        text = env.failed_logs(env.cs.gh(f"repos/{env.cs.REPO}/actions/runs/{a.red}"))
+        failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
+        print(f"run {a.red}: {shown(failing, text)}")
+        return 0 if failing else 1
     if a.settle:
         return settle(os.getcwd() if os.path.exists(os.path.join(os.getcwd(), ".git")) else ROOT)
     if a.recount:

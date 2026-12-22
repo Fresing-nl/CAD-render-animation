@@ -525,6 +525,9 @@
 "machines.mechanism",
 "make.parts_list",
 "motion.lead_motions",
+"motion.proposals",
+"motion.review",
+"motion.review_try",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -630,6 +633,9 @@
 "looks.xray",
 "make.parts_list",
 "motion.lead_motions",
+"motion.proposals",
+"motion.review",
+"motion.review_try",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -852,6 +858,9 @@
 "make.instructions",
 "make.parts_list",
 "motion.lead_motions",
+"motion.proposals",
+"motion.review",
+"motion.review_try",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -881,6 +890,7 @@
 "settings.side_look",
 "structure.cleanup",
 "structure.copy",
+"structure.ground_drag",
 "structure.move",
 "structure.paste_across",
 "structure.pattern",
@@ -2487,6 +2497,37 @@
 "short": "Place"
 },
 {
+"id": "structure.ground_drag",
+"title": "Drag a machine, sub-assembly or prop over the ground (press on it and drag): it stands on the terrain, floor, quay or deck under it, upright or leaning with it; Stand on it again",
+"family": "import",
+"panel": "FRESING_PT_place",
+"fold": "",
+"button": "fresing.ground_drag",
+"text": "",
+"prop": "",
+"guide": "ground-drag",
+"tour": [
+"ground_lean",
+"ground_upright"
+],
+"pccheck": [
+"place.ground_drag"
+],
+"lesson": "",
+"since": "0.2.629",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Drag over ground"
+},
+{
 "id": "structure.remove",
 "title": "Remove a model, subassembly or parts with what lives on them (a window lists what goes; Delete / X open it)",
 "family": "import",
@@ -3594,7 +3635,7 @@
 "pccheck": [
 "motion.exploded_views"
 ],
-"lesson": "crane:11",
+"lesson": "crane:12",
 "since": "0.2.380",
 "changed": "0.2.540",
 "workspaces": [
@@ -5281,6 +5322,30 @@
 "short": ""
 },
 {
+"id": "scene.outdoor_look",
+"title": "Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_look",
+"guide": "outdoor-look",
+"tour": [
+"outdoor_look"
+],
+"pccheck": [
+"scene.outdoor_look"
+],
+"lesson": "",
+"since": "0.2.625",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Real outdoors"
+},
+{
 "id": "scene.light",
 "title": "Light",
 "family": "scene",
@@ -5463,7 +5528,7 @@
 ],
 "lesson": "",
 "since": "0.2.622",
-"changed": "",
+"changed": "0.2.625",
 "workspaces": [
 "cnc",
 "offshore",
@@ -5478,6 +5543,74 @@
 ],
 "headline": false,
 "short": "Workshop cranes"
+},
+{
+"id": "scene.maker_presets",
+"title": "Workshop: ready-made halls round the machine, and your own saved workshops",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_preset_pick",
+"text": "",
+"prop": "",
+"guide": "workshop-presets",
+"tour": [
+"maker_hall"
+],
+"pccheck": [
+"maker.presets"
+],
+"lesson": "",
+"since": "0.2.625",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model a hall round the machine"
+],
+"headline": false,
+"short": "Ready-made halls"
+},
+{
+"id": "scene.maker_ws_save",
+"title": "Workshop: Save as my workshop…, or as an environment in the library",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_preset_save",
+"text": "",
+"prop": "",
+"guide": "workshop-presets",
+"tour": [
+"maker_hall"
+],
+"pccheck": [
+"maker.presets"
+],
+"lesson": "",
+"since": "0.2.625",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"build the same hall again in the next project"
+],
+"headline": false,
+"short": "Save workshop"
 },
 {
 "id": "scene.screens",
@@ -5772,6 +5905,74 @@
 "short": "Workshop rooms"
 },
 {
+"id": "scene.maker_sawtooth",
+"title": "Workshop: a saw-tooth roof with glazed teeth",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "workshop-sawtooth",
+"tour": [
+"maker_sawtooth"
+],
+"pccheck": [
+"maker.roofs"
+],
+"lesson": "",
+"since": "0.2.633",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model a saw-tooth roof with its glazing and gables"
+],
+"headline": false,
+"short": "Saw-tooth roof"
+},
+{
+"id": "scene.maker_steel",
+"title": "Workshop: roof steel – rafters or trusses under the roof",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "workshop-steel",
+"tour": [
+"maker_steel"
+],
+"pccheck": [
+"maker.roofs"
+],
+"lesson": "",
+"since": "0.2.633",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model the rafters, trusses and purlins under a hall roof"
+],
+"headline": false,
+"short": "Roof steel"
+},
+{
 "id": "scene.maker_openings",
 "title": "Workshop: doors and windows, also from the plan's door layer",
 "family": "scene",
@@ -5798,6 +5999,74 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Workshop doors"
+},
+{
+"id": "scene.maker_mezzanine",
+"title": "Workshop: a mezzanine with a stair and guard rails",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_mezzanine",
+"text": "",
+"prop": "",
+"guide": "workshop-mezzanine",
+"tour": [
+"maker_mezzanine"
+],
+"pccheck": [
+"maker.mezzanine"
+],
+"lesson": "",
+"since": "0.2.633",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"model a mezzanine platform with its stair and rails to the standard"
+],
+"headline": false,
+"short": "Mezzanine"
+},
+{
+"id": "scene.maker_markings",
+"title": "Workshop: floor markings – lines, walkways, zones, hatched areas",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_marking",
+"text": "",
+"prop": "",
+"guide": "workshop-markings",
+"tour": [
+"maker_markings"
+],
+"pccheck": [
+"maker.mezzanine"
+],
+"lesson": "",
+"since": "0.2.633",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"paint walkways and zones on a hall floor"
+],
+"headline": false,
+"short": "Floor markings"
 },
 {
 "id": "scene.maker_machine",
@@ -5838,12 +6107,10 @@
 "prop": "",
 "guide": "outdoor-terrain",
 "tour": [
-"outdoor_terrain",
-"roads"
+"outdoor_terrain"
 ],
 "pccheck": [
-"maker.terrain",
-"scene.roads"
+"maker.terrain"
 ],
 "lesson": "",
 "since": "0.2.474",
@@ -6054,7 +6321,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "0.2.592",
+"changed": "0.2.629",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6103,6 +6370,101 @@
 ],
 "headline": false,
 "short": "Plants brush"
+},
+{
+"id": "scene.roads",
+"title": "Roads: draw a road with a few clicks and drag its points; its banks follow",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_draw",
+"text": "",
+"prop": "",
+"guide": "outdoor-roads",
+"tour": [
+"roads"
+],
+"pccheck": [
+"scene.roads",
+"scene.roads_edit"
+],
+"lesson": "",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+2400,
+"model a road with its kerbs and lines and shape the banks into the ground"
+],
+"headline": false,
+"short": "Draw a road"
+},
+{
+"id": "scene.roads_join",
+"title": "Roads: join a side road to another one, its kerb opens",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_pick",
+"text": "",
+"prop": "",
+"guide": "roads-join",
+"tour": [
+"roads"
+],
+"pccheck": [
+"scene.roads_edit"
+],
+"lesson": "",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Join roads"
+},
+{
+"id": "scene.roads_pin",
+"title": "Roads: pin the road's height at a point, or let it follow the ground",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_pin",
+"text": "",
+"prop": "",
+"guide": "roads-pin",
+"tour": [
+"roads"
+],
+"pccheck": [
+"scene.roads_edit"
+],
+"lesson": "",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pin a height"
 },
 {
 "id": "scene.water_pond",
@@ -6233,6 +6595,40 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Wet shore"
+},
+{
+"id": "scene.maker_buildings",
+"title": "Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.site_add",
+"text": "",
+"prop": "",
+"guide": "outdoor-buildings",
+"tour": [
+"outdoor_buildings"
+],
+"pccheck": [
+"maker.buildings"
+],
+"lesson": "",
+"since": "0.2.626",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"level the ground for each building, model it with its door aprons and place it"
+],
+"headline": false,
+"short": "Buildings"
 },
 {
 "id": "scene.sea_more",
@@ -6599,7 +6995,7 @@
 "scene.views",
 "scene.camera_names"
 ],
-"lesson": "crane:6",
+"lesson": "crane:7",
 "since": "0.2.12",
 "changed": "0.2.597",
 "workspaces": [],
@@ -6715,11 +7111,33 @@
 ],
 "lesson": "basics_render:3",
 "since": "0.1.0",
-"changed": "0.2.306",
+"changed": "0.2.635",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.save_picture",
+"title": "Save picture…: a rendered picture that is in no file yet (the folder refused it, the render was stopped, or Blender's own render), with its logo, labels and background",
+"family": "scene",
+"panel": "FRESING_PT_output",
+"fold": "",
+"button": "fresing.save_picture",
+"text": "",
+"prop": "",
+"guide": "save-picture",
+"tour": [],
+"pccheck": [
+"render.saved"
+],
+"lesson": "",
+"since": "0.2.635",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Save picture"
 },
 {
 "id": "web.for_customer",
@@ -6786,7 +7204,7 @@
 "pccheck": [
 "states.poses"
 ],
-"lesson": "crane:7",
+"lesson": "crane:8",
 "since": "0.2.12",
 "changed": "0.2.443",
 "workspaces": [],
@@ -6830,11 +7248,12 @@
 "lifting_place"
 ],
 "pccheck": [
-"lifting.place"
+"lifting.place",
+"lifting.hooks"
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "0.2.536",
+"changed": "0.2.628",
 "workspaces": [
 "lifting"
 ],
@@ -7185,6 +7604,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "My lifting gear"
+},
+{
+"id": "lifting.sling_table",
+"title": "A company's own sling colours and sizes: a table of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.sling_tables",
+"text": "",
+"prop": "",
+"guide": "lifting-sling-table",
+"tour": [
+"lifting_sling_table"
+],
+"pccheck": [
+"lifting.sling_table"
+],
+"lesson": "",
+"since": "0.2.627",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Sling colours"
 },
 {
 "id": "lifting.multi",
@@ -8030,6 +8475,30 @@
 "short": "Page hoist rope"
 },
 {
+"id": "web.lifting",
+"title": "Web 3D page: the lifting gear – slings, chains, shackles, spreaders and box loads go along and move with the crane",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "fresing.web3d_export",
+"text": "",
+"prop": "",
+"guide": "web3d-lifting",
+"tour": [
+"lifting_page"
+],
+"pccheck": [
+"web3d.lifting"
+],
+"lesson": "",
+"since": "0.2.625",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Page lift gear"
+},
+{
 "id": "web.exploded_views",
 "title": "Web 3D page: the exploded views as sliders (Motions)",
 "family": "web",
@@ -8090,7 +8559,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:8",
+"lesson": "crane:9",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -8112,7 +8581,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:9",
+"lesson": "crane:10",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -8136,7 +8605,7 @@
 "pccheck": [
 "animation.user_keys"
 ],
-"lesson": "crane:10",
+"lesson": "crane:11",
 "since": "0.2.10",
 "changed": "0.2.315",
 "workspaces": [],
@@ -8546,7 +9015,7 @@
 "motion.lead_motion",
 "lifting.multi_slider"
 ],
-"lesson": "crane:13",
+"lesson": "crane:14",
 "since": "0.2.236",
 "changed": "0.2.544",
 "workspaces": [
@@ -8624,6 +9093,109 @@
 "manual_estimate": [],
 "headline": false,
 "short": "View sliders"
+},
+{
+"id": "motion.review",
+"title": "Review: every motion of the machine checked one by one, with a test move and a mark",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.review_go",
+"text": "",
+"prop": "",
+"guide": "review-motions",
+"tour": [
+"review"
+],
+"pccheck": [
+"motion.review"
+],
+"lesson": "crane:6",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"client",
+"lifting"
+],
+"manual_estimate": [
+"use",
+180,
+"find each joint in the list, move it to both ends and write down which ones you had"
+],
+"headline": true,
+"short": "Review motions"
+},
+{
+"id": "motion.review_try",
+"title": "Try a value on a motion's card: Apply keeps it, Reset puts everything back",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.review_next_open",
+"text": "",
+"prop": "",
+"guide": "review-try",
+"tour": [
+"review"
+],
+"pccheck": [
+"motion.review"
+],
+"lesson": "",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+40,
+"note the old value, type the new one, look, type the old one back"
+],
+"headline": false,
+"short": "Try a value"
+},
+{
+"id": "motion.proposals",
+"title": "Proposed changes on cards: Accept writes one, Skip leaves the project as it is, Accept all takes the rest",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.proposal_accept",
+"text": "",
+"prop": "",
+"guide": "review-proposed",
+"tour": [
+"proposals"
+],
+"pccheck": [
+"motion.proposals"
+],
+"lesson": "",
+"since": "0.2.636",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+60,
+"read what was proposed, find the setting, type the value and check it"
+],
+"headline": false,
+"short": "Proposed changes"
 },
 {
 "id": "view.measure",
@@ -9065,7 +9637,7 @@
 "pccheck": [
 "queue.frame_shown"
 ],
-"lesson": "crane:12",
+"lesson": "crane:13",
 "since": "0.2.12",
 "changed": "0.2.322",
 "workspaces": [],
@@ -10694,7 +11266,7 @@
 ],
 "lesson": "",
 "since": "0.2.465",
-"changed": "",
+"changed": "0.2.628",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -11039,7 +11611,7 @@
 },
 {
 "id": "help.app_layout",
-"title": "Started without the Fresing Render layout (a cube, Blender's splash – after Blender's own crash box's Restart): the left panel says so, Open Fresing Render starts the app again; New project opens the Fresing start",
+"title": "Started without the Fresing Render layout (a cube, Blender's splash – after Blender's own crash box's Restart): right after a crash the app opens again by itself, else the left panel says so and Open Fresing Render starts it; New project opens the Fresing start",
 "family": "help",
 "panel": "FRESING_PT_app_layout",
 "fold": "",
@@ -11053,7 +11625,7 @@
 ],
 "lesson": "",
 "since": "0.2.442",
-"changed": "",
+"changed": "0.2.637",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

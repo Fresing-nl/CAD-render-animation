@@ -1092,13 +1092,15 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
             return {"CANCELLED"}
         src = a.blocks_index
         nb = a.blocks.add()
+        b = a.blocks[src]                       # task 0809: add() may move the list, the step is taken again
         for key in b.bl_rna.properties.keys():
-            if key in ("rna_type",):
-                continue
+            if key in ("rna_type", "start_typed", "duration_typed"):    # other views of start / duration: setting
+                continue                                                 # one switches the rule it follows (0809)
             try:
                 setattr(nb, key, getattr(b, key))
             except (AttributeError, TypeError):
                 pass
+        nb.start_rule = "AT"                    # it starts where the original ends, not after the last step
         nb.start = animation.block_end(b)
         kind = steps.get(nb.kind)
         if kind is not None and kind.duplicate is not None:     # task 0585g: what the copy must not share

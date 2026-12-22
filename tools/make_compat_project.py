@@ -108,6 +108,17 @@ def _workshop_crane(sc) -> str:
     return f"overhead crane {maker_cranes.roots(sc)[runway].name}"
 
 
+def _workshop_w4(sc) -> str:
+    """The hall's saw-tooth roof with its own settings and its roof steel, a mezzanine with a stair and floor markings
+    (task 0624d): what 0624 stores in the workshop's settings."""
+    from fresing_render.blender import maker_workshop as mw
+    mw.set_up_w4(sc, mezzanine=True, markings=True)
+    mw.set_room(sc, mw.get(sc).rooms[0].id, roof="sawtooth", pitch=22.0, teeth=3, glazing=75.0, saw_flip=True,
+                steel="rafters")
+    ws = mw.get(sc)
+    return f"a saw-tooth roof, {len(ws.mezzanines)} mezzanine, {len(ws.markings)} markings"
+
+
 def _own_workspace(sc) -> str:
     """An own workspace (``ws_data``: the project keeps what it shows), saved into a scratch folder – never the user's
     library."""
@@ -196,12 +207,21 @@ WORKSHOP_CRANE = {"girders": 1, "capacity_t": 2.0, "walkway": "NO"}
 PASTE_PART = "WHEEL"
 REMOVE_PART = "ISO 4762 M24 x 60 - 12.9"
 
+
+def _on_the_ground(sc) -> str:
+    """Task 0797: "Follow the ground" chosen for the crane (``fr_ground``, JSON)."""
+    from fresing_render.blender import build, ground_drag
+    root = build.model_roots(sc)[0]
+    ground_drag.set_mode(root, ground_drag.G.FOLLOW)
+    return f"Follow the ground on '{root.name}'"
+
+
 # set -> what is added to its project before it is kept (in this order)
 HAND_WORK = {
-    "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld),
+    "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld, _on_the_ground),
     "copies": (_hand_paint, _a_copy, _a_removal),
     "cylinder": (_pack_looks,),
-    "maker": (_workshop_crane,),
+    "maker": (_workshop_crane, _workshop_w4),
 }
 
 

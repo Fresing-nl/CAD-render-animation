@@ -202,6 +202,7 @@ def _set_gear(load):
 
 
 _SET_GEAR: dict = {}
+_TWO_SHACKLED: dict = {}           # task 0816: the last set text asked -> has two shackled legs
 
 
 def top_length(load) -> float:
@@ -582,15 +583,20 @@ def _detach(load) -> None:
         c = ob.constraints.get(CON)
         if c is not None:
             ob.constraints.remove(c)
+    from . import vessel_motion
+    vessel_motion.lift_changed()                     # task 0817: off the hook it moves with the ship by itself again
 
 
 def _attach(load) -> None:
+    """Task 0817: on a moving ship the hang brings the ship's motion, so ``vessel_motion`` takes the parts' own out."""
     for ob in top_objects(load):
         c = ob.constraints.get(CON) or ob.constraints.new("CHILD_OF")
         c.name = CON
         c.target = load.hang
         c.set_inverse_pending = False
         c.inverse_matrix = Matrix.Identity(4)
+    from . import vessel_motion
+    vessel_motion.lift_changed()
 
 
 def _delete_drawn(load) -> None:
@@ -793,6 +799,23 @@ def rigging_mass(load) -> float:
     return out
 
 
+def _two_shackled(load) -> bool:
+    """The load's own set has two legs under a hook or ring, one or both through a shackle (kept per set text: the
+    panel asks at every redraw)."""
+    text = load.get(SET_KEY, "")
+    if not text:
+        return False
+    if _TWO_SHACKLED.get("text") != text:
+        from ..core import lifting_set as LS
+        try:
+            g = set_of(load)
+            hit = g is not None and LS.two_shackled(g)
+        except Exception:  # noqa: BLE001 – a set that cannot be read is refused elsewhere, in words
+            hit = False
+        _TWO_SHACKLED.update(text=text, hit=hit)
+    return _TWO_SHACKLED["hit"]
+
+
 def _key(scene, load) -> list:
     m, _ = lifting.load_mass(scene, load)
     key = [round(m, 3), round(float(load.contingency), 4), load.sling, load.shackle, load.spreader,
@@ -802,6 +825,11 @@ def _key(scene, load) -> list:
     if len(load.wraps):                # task 0604e: the spots of the slings round a part
         key.append([(w.node, w.obj.name if w.obj else "", [round(x, 5) for x in w.co], [round(x, 4) for x in w.axis])
                     for w in load.wraps])
+    if len(load.wraps) >= 3 or (len(load.points) >= 3 and (spreader_of(load) is not None if load.get(SET_KEY)
+                                                           else bool(load.spreader))):
+        key.append("two carry")        # task 0812: a hang from before it planned these drops too mildly – out of date
+    if _two_shackled(load):
+        key.append("two shackled legs")    # task 0816: a hang from before it rated such a set too mildly – out of date
     stamp = project_stamp(scene)
     if stamp:                          # task 0607: a changed project copy (Use the new one) marks the hang out of date
         key.append([list(x) for x in stamp])
@@ -896,7 +924,10 @@ def _wrap_results(scene, h, used, load) -> dict:
                                 path.across)
         r = path.rating
         wll = float(r.wll) if r is not None else 0.0
-        use = carried / wll if wll > 0 else None
+        mine = [lg for lg in h.legs if owner.get(lg.name) is path]
+        plan = CW.planned_by(carried, path.hitch, mass, len(res.paths), max((lg.angle for lg in mine), default=0.0),
+                             used.get("spreader") is not None, MODES[load.leg_mode])   # task 0812: two carry
+        use = plan / wll if wll > 0 else None
         status = _wrap_status(path, use)
         row = {"end": path.end, "name": path.name, "part": used.get("parts", {}).get(path.end, ""),
                "kind": path.kind, "hitch": path.hitch, "wraps": int(path.wraps),
@@ -1832,3 +1863,12 @@ def check_hang(scene, crane=None, load=None, rel: float = 0.01) -> str:
     forces = ", ".join(f"{lg['name']} {core.tonnes(lg['force'] / core.G):.2f} t at {lg['angle']:.0f}°"
                        for lg in r["legs"])
     return f"{load.name} on {crane.name}: tilt {r['tilt']:.1f}°, legs {forces}"
+
+
+def web_objects(scene) -> list:
+    """Task 0735, for the web 3D page (``web3d.hooks``): every piece of rigging drawn on a hook – shackles, slings,
+    links, spreader, own gear, slings round a part. All of it is stiff: a piece rides on the hook, the hang or its part."""
+    return [ob for ob in scene.objects if ob.get(TAG) and ob.type == "MESH"]
+
+
+WEB_PARTS = web_objects

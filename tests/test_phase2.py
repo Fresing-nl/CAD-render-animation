@@ -6,6 +6,7 @@ import os
 import time
 
 import pytest
+import queue_wait
 
 bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
@@ -355,10 +356,8 @@ def test_render_queue_still_and_video(scene, tmp_path, monkeypatch):
     for job in s.queue:
         job.quality = "draft"
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "q.blend"))
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(scene) and time.time() - t0 < 600:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, scene)
     queue.sync(scene)
     st = [(x.label, x.status, x.message) for x in s.queue]
     assert all(x.status == "DONE" for x in s.queue), (st, queue.log_tail(qdir, 30))

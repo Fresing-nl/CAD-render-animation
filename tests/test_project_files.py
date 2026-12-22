@@ -312,7 +312,10 @@ def test_save_before_closing_a_project_without_a_file_asks_for_a_name_then_goes_
     bpy.ops.fresing.close_ask("EXEC_DEFAULT", action="NEW")
     assert opened == [target] and "Untitled" not in opened[0] and project_name.WENT == []     # waits for the file
     bpy.ops.wm.save_as_mainfile(filepath=target)                                              # the user pressed Save
-    project_name.after_save()
+    # nothing was opened inside the save itself (task 0791: that broke Blender's memory, a crash 4 times in 4 days)
+    assert project_name.WENT == [] and bpy.data.filepath == target
+    project_name.go_on_pending()                                                              # the app's timer
+    project_name.go_on_pending()                                                              # done once only
     assert project_name.WENT == ["NEW"] and bpy.data.filepath == ""
 
 

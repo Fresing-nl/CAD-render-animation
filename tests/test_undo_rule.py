@@ -65,6 +65,15 @@ NOT_FOLLOWED = {
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
+                           "Ctrl+Z takes them back one by one (task 0780)",
+    "presence":
+        "Task 0822: saves a finished picture whose timer did not come; the scene that puts the logo on it is made and "
+        "removed before it ends, nothing of the model changes",
+    "save_picture":
+        "It writes a rendered picture to a file; the scene that puts the logo on it is removed before it ends",
+    "ws_environment_save":
+        "It writes a file into the asset library; the copies it makes in the project are removed before it ends",
     "blender_all":
         "A view switch: the Client view's world look is put back, no project work; task 0647 chose no undo step here",
     "blender_switch":
@@ -120,6 +129,10 @@ EXCEPTIONS: dict[str, str] = {
         "Renders the picture: the scene made for the finished picture is made for a moment and removed again in the same call: the project is left as its last undo step says",
     "render_view":
         "Renders this view: the temporary camera is made for a moment and removed again in the same call: the project is left as its last undo step says",
+    "review_move":
+        "A test move: a program step's file is read into the project's texts only when it is not there yet, as the panels do; the pose is put back in the same call",
+    "review_press":
+        "A press on the review's card: Test move (see review_move); its other buttons run as buttons of their own, with their own step",
     "save_copy":
         "Saves a copy for another PC: travel_check.apply and restore unlink and link back the same objects in the same call: nothing is left changed",
     "travel_ask":

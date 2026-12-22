@@ -28,10 +28,14 @@ import json
 import os
 import statistics
 import subprocess
+import sys
 import time
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_wait  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_switch"))
 os.makedirs(OUT, exist_ok=True)
@@ -212,6 +216,8 @@ def s_off():
 @step
 def s_on():
     b = B()
+    if ui_wait.more("the pill is drawn", lambda: b.DRAWN["pill"] > 0):    # no mouse move: the app redraws the bar itself
+        return "again"
     check("setting on: the pill's draw is in the top bar, last", b.drawn_in_bar()
           and bpy.types.TOPBAR_HT_upper_bar._dyn_ui_initialize()[-1] is b.draw)
     check("... and the pill is drawn (with no mouse move)", b.DRAWN["pill"] > 0,
@@ -230,9 +236,17 @@ def s_on():
     return 0.8
 
 
+def _rested(side):
+    """The bar was drawn on this side and its slide is over."""
+    b = B()
+    return b.where() == side == b.S["shown"] and not b.S["busy"]
+
+
 @step
 def s_after_switch():
     b = B()
+    if ui_wait.more("the top bar redrawn after the switch, the slide over", lambda: _rested("blender")):
+        return "again"
     path = shot("bar_on_blender")
     px = pixels(path)
     import numpy as np
@@ -280,6 +294,8 @@ def s_clicked():
 @step
 def s_back():
     b = B()
+    if ui_wait.more("the pill back on Fresing, the slide over", lambda: _rested("fresing")):
+        return "again"
     check("a click on the pill's Fresing half: back in the Fresing window", b.where() == "fresing",
           "second click" if STATE.get("second_click") else "")
     n = b.DRAWN["slide"] - STATE["frames0"]
@@ -304,6 +320,8 @@ def s_all_functions():
 @step
 def s_client():
     b = B()
+    if ui_wait.more("the top bar drawn in the Client view", lambda: b.DRAWN["skipped"] > STATE["skipped"]):
+        return "again"
     check("the Client view: no pill", b.DRAWN["skipped"] > STATE["skipped"], str(b.DRAWN))
     shot("bar_client_view")
     lock = mod("blender.lock")
@@ -506,6 +524,8 @@ def driver():
         r = 0.5
     if r == "wait":
         return 1.0
+    if r == "again":                                  # a step that waits for the thing itself (ui_wait)
+        return ui_wait.AGAIN
     _i[0] += 1
     return r
 

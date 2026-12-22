@@ -43,7 +43,7 @@ from mathutils.bvhtree import BVHTree
 from ..core import coolant as ccore
 from ..core import liquid as core
 from ..core import liquid_cache, liquid_pool
-from . import build, coolant, machining
+from . import build, coolant, live_made, machining
 
 VERSION = 3                          # of the bake: a change here bakes old projects' liquid again (2: task 0347)
 COLLECTION = "FR Coolant liquid"
@@ -1123,7 +1123,7 @@ def _start_timer():
 def _collection(scene):
     col = bpy.data.collections.get(COLLECTION)
     if col is None:
-        col = bpy.data.collections.new(COLLECTION)
+        col = live_made.made("collections", bpy.data.collections.new(COLLECTION))
         col[TAG] = "collection"
     if col.name not in scene.collection.children:
         scene.collection.children.link(col)
@@ -1133,9 +1133,9 @@ def _collection(scene):
 def _object(scene, name: str, role: str):
     ob = bpy.data.objects.get(name)
     if ob is None or ob.get(TAG) != role or ob.type != "MESH":
-        me = bpy.data.meshes.new(name)
+        me = live_made.made("meshes", bpy.data.meshes.new(name))
         me[TAG] = role
-        ob = bpy.data.objects.new(name, me)
+        ob = live_made.made("objects", bpy.data.objects.new(name, me))
         ob[TAG] = role
         ob.hide_select = True
     col = _collection(scene)
@@ -1156,7 +1156,7 @@ def material(scene=None) -> bpy.types.Material:
     if mat is not None and mat.get(TAG) == sig:
         return mat
     if mat is None:
-        mat = bpy.data.materials.new(MAT)
+        mat = live_made.made("materials", bpy.data.materials.new(MAT))
     mat[TAG] = sig
     try:
         mat.use_nodes = True
@@ -1393,7 +1393,7 @@ def _off_main_thread() -> bool:
 
 
 def _draw(scene) -> None:
-    if _STATE["guard"] or scene is None or not hasattr(scene, "fresing"):
+    if _STATE["guard"] or live_made.undoing() or scene is None or not hasattr(scene, "fresing"):
         return
     try:
         if not asked(scene):
@@ -1406,7 +1406,9 @@ def _draw(scene) -> None:
             return
         _STATE["guard"] += 1
         try:
-            if not show(scene) and not bpy.app.background and not _off_main_thread() and not running():
+            with live_made.updating():
+                drawn = show(scene)
+            if not drawn and not bpy.app.background and not _off_main_thread() and not running():
                 if wanted(scene) and runtime(scene).get("declined") != _memo_fingerprint(scene):
                     request(scene)
         finally:
@@ -1469,6 +1471,7 @@ def _on_save(filepath=None, _dummy=None):
 
 
 def register():
+    live_made.draw_again_after_undo(_draw)
     bpy.app.handlers.frame_change_pre.append(_on_frame_pre)
     bpy.app.handlers.load_post.append(_on_load)
     bpy.app.handlers.save_pre.append(_on_save)

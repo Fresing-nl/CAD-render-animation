@@ -14,6 +14,7 @@ from __future__ import annotations
 import bpy
 from bpy.app.handlers import persistent
 
+from .areas import set_regions
 from .panels import side_window
 
 TAB = "Fresing"
@@ -56,9 +57,9 @@ def panel_visible(area) -> bool:
 def show_panel(area) -> bool:
     """Show the side panel of a 3D view and open its Fresing tab. False when the tab could not be chosen yet."""
     space = area.spaces.active
-    space.show_region_ui = True
+    set_regions(area, show_region_ui=True)
     if not space.show_region_toolbar:         # task 0260: the left panel comes back with it
-        space.show_region_toolbar = True
+        set_regions(area, show_region_toolbar=True)
     region = _ui_region(area)
     ok = False
     if region is not None:

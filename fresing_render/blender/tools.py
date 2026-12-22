@@ -175,13 +175,14 @@ def copy_row(scene, index: int):
     spec = spec_of(src)
     keep = {"obj": src.obj, "uid": src.uid, "step_file": src.step_file, "step_mesh": src.step_mesh,
             "tip": tuple(src.tip), "axis": tuple(src.axis), "place": src.place}
-    row = add_row(scene, spec.kind, next_number(scene), spec)
+    name = src.name
+    row = add_row(scene, spec.kind, next_number(scene), spec)    # (may move the list: ``src`` is gone, task 0809)
     row["_busy"] = True
     for k, v in keep.items():
         if k != "obj" or v is None:
             setattr(row, k, v)
     del row["_busy"]
-    row.name = src.name + " (copy)" if src.name else ""
+    row.name = name + " (copy)" if name else ""
     return row
 
 
