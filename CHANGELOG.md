@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.640 – 22 Dec 2026 – The workshop and its doors on the 3D page (task 0736)
+
+- **5 Scene & Render > Web 3D model**: a machine in a workshop made with the Surroundings maker now stands in that hall on
+  the web page: walls, roof, roof steel, floor, markings, columns, windows, lamps, mezzanine and stairs with their looks.
+- The slider **Open the doors** opens them there as in the app: a roller curtain winds onto its roll, the panels of a
+  sectional door run up under the roof. The same in the animation and the Film.
+- The hoist rope of an overhead crane gets longer and shorter with its hook on the page.
+- A page with a workshop opens where your 3D view stands; walls and roof you hid stay hidden.
+- With **baked** light the hall's lamps light the page. With Live only they do not, and the line under Export… says so.
+
 ## 0.2.639 – 22 Dec 2026 – Copies in a row, a grid, a circle or along a line (task 0798)
 
 - **Pattern…** (right-click a machine, 2 Structure > Place or > Patterns): copies in a **row**, a **grid**, a **circle** or **along a line** (drawn by clicks, a part's edge, a road or a curve). Outlines show where they come; type the number and distance or drag the arrows.

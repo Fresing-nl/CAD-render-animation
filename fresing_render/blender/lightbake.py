@@ -172,7 +172,7 @@ class Bake:
 
     def __init__(self, objects, light="SOFT", *, world=None, sky=None, occluders=(), lamps=None, ids=None,
                  uv="AUTO", quality="NORMAL", texels_per_m=None, samples=None, device="AUTO", progress=None,
-                 scene=None, denoise=True, sizes=None, probe_normal=None):
+                 scene=None, denoise=True, sizes=None, probe_normal=None, meshes=None, more_lamps=()):
         self.light = choice_id(light)
         self.objects = [ob for ob in objects if ob is not None and ob.type == "MESH" and ob.data is not None]
         self.scene = scene or (self.objects[0].users_scene[0] if self.objects and self.objects[0].users_scene
@@ -181,6 +181,8 @@ class Bake:
         self.sky = dict(sky) if sky else None
         self.occluders = [ob for ob in occluders if ob is not None and ob not in set(self.objects)]
         self.lamps = lamps
+        self.meshes = dict(meshes or {})            # task 0736: {object name: the mesh drawn for it} (a door's curtain)
+        self.more_lamps = list(more_lamps)          # task 0736: (light data, place) beside the scene's lamps (a hall's)
         self.ids = dict(ids or {})
         self.sizes = dict(sizes or {})              # uv="UV1": {object or name: (W, H)} – that object's image exactly
         self.uv = str(uv).upper()
@@ -241,9 +243,10 @@ class Bake:
                 seen_ids[new] = 1
             else:
                 seen_ids[oid] = 1
-            key = ob.data.name_full
+            me = self.meshes.get(ob.name, ob.data)
+            key = me.name_full
             if key not in meshes:
-                meshes[key] = _read_mesh(ob.data)
+                meshes[key] = _read_mesh(me)
             md = meshes[key]
             if not len(md.tris):
                 problems.append(f"{ob.name}: no faces – nothing to bake")
@@ -654,12 +657,12 @@ class Bake:
                 if len(md.tris):
                     self._object(self._target_mesh(ob, md, None, False), ob.matrix_world, ob)
             suns = []                                   # Sun lamps count as the sun: not baked directly in SOFT
-            for lamp in self._lamps():
-                o = bpy.data.objects.new(NAME, lamp.data)
-                o.matrix_world = lamp.matrix_world
+            for data, mw in [(lamp.data, lamp.matrix_world) for lamp in self._lamps()] + self.more_lamps:
+                o = bpy.data.objects.new(NAME, data)
+                o.matrix_world = mw
                 sc.collection.objects.link(o)
                 self._baker.ids.append(o)
-                if lamp.data.type == "SUN":
+                if data.type == "SUN":
                     suns.append(o)
             # the probe: an open upward quad far from everything
             probe_img = bpy.data.images.new(NAME, 8, 8, alpha=True, float_buffer=True)

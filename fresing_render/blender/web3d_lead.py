@@ -212,7 +212,7 @@ def read(job) -> dict | None:
     lms = wanted(scene)
     if not lms:
         return None
-    pairs = [(ob, node) for ob, node in job._nodes if not job._drawn.kind(ob)]
+    pairs = [(ob, node) for ob, node in job._nodes if not job._drawn.kind(ob) or ob.name in job._bends]
     obs = [ob for ob, _n in pairs]
     if not obs:
         return None
