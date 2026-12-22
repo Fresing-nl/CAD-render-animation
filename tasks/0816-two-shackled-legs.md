@@ -1,6 +1,6 @@
 # 0816 – Two shackled legs from a ring: rate them as two legs, not as two times one sling
 
-**Who:** worker · **Model:** Opus · effort Medium (small, but a wrong rating is serious) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium (small, but a wrong rating is serious) · **Status:** running · **Branch:** `claude/adoring-noether-1rn6zz`
 **Started by:** lead, 22 Dec 2026 (0812's report, "Left open" 1; owner 22 Dec: write the brief)
 **Area:** `core/lifting_set.py` (`_shackled_groups` and what reads it), `tests/test_lifting_shackled_0812.py`
 **Not:** how slings are drawn (0813 runs in `lifting_rig.py`) · the gear window's look · company tables (0657e) · loads at sea (0817)
