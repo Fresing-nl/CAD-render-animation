@@ -1,6 +1,7 @@
 """Way C: finished models from others – loaded from outside the repository (never committed). Prototype, task 0826."""
 import math, os
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 C = os.environ.get("V_OTHERS", "/home/user")
 FILES = {"van": ("khronosgroup/gltf-sample-assets/Models/CesiumMilkTruck/glTF-Binary/CesiumMilkTruck.glb", 5.95),       # CC BY 4.0, Cesium's logo on it
@@ -14,6 +15,13 @@ def load(name):
     bpy.ops.import_scene.gltf(filepath=os.path.join(C, path))
     new = [o for o in bpy.data.objects if o not in before]
     for o in new: o.animation_data_clear()
+    if name == "van":                                    # Cesium's logo is a trademark: painted white, in this scene only
+        for im in {n.image for o in new if o.type == "MESH" for m in o.data.materials if m for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image}:
+            w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+            Y, X = np.mgrid[0:h, 0:w]
+            for x, y, r in ((275, 104, 71), (318, 434, 72), (87, 625, 88), (485, 637, 72)):
+                px[np.hypot(X * 800 / w - x, 800 - Y * 800 / h - y) < r] = 1
+            im.pixels.foreach_set(px.ravel()); im.update(); im.pack()
     bpy.context.view_layer.update()
     P = [o.matrix_world @ Vector(c) for o in new if o.type == "MESH" for c in [v.co for v in o.data.vertices]]
     lo, hi = [min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)]

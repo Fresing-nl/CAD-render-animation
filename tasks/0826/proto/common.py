@@ -251,3 +251,37 @@ def linings(C, M, doors, depth):
             if len(T): out.append(Part("DOOR LINING", "interior", V - C.normals(V) * depth, T, C.normals(V), nd))
         M = M - cut(-.012)
     return M, out
+
+
+def _path(d, n=10):
+    """An SVG path of M, L, A (one radius) and Z as closed outlines, y upwards, in the mark's own units."""
+    import re
+    t, i, loops, cur = re.findall(r"[MLAZ]|-?[\d.]+", d), 0, [], []
+    while i < len(t):
+        c = t[i]; i += 1
+        if c == "Z": loops.append(np.array(cur) * [1, -1]); cur = []
+        elif c in "ML": cur.append((float(t[i]), float(t[i + 1]))); i += 2
+        elif c == "A":
+            r, sweep, q = float(t[i]), t[i + 4] == "1", np.array([float(t[i + 5]), float(t[i + 6])]); i += 7
+            p = np.array(cur[-1]); m = (p + q) / 2; h = q - p; L = np.linalg.norm(h)
+            c0 = m + np.array([-h[1], h[0]]) / L * math.sqrt(max(r * r - L * L / 4, 0)) * (1 if sweep else -1)
+            a0, a1 = np.arctan2(*(p - c0)[::-1]), np.arctan2(*(q - c0)[::-1])
+            da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+            cur += [tuple(c0 + r * np.array([math.cos(a0 + da * k / n), math.sin(a0 + da * k / n)])) for k in range(1, n + 1)]
+    return loops
+
+
+FR_SWOOSH = "M0.087 49 A52 52 0 0 1 52 0 L189.5 0 L172.7 40 L54.5 40 A16 16 0 0 0 40.113 49 Z"        # site/brand/fresing-render, the mark "Fr", nothing redrawn
+FR_LETTERS = "M0 60 L38.5 60 L38.5 102 L166.5 102 L151.8 137 L38.5 137 L38.5 242 L0 242 Z M193.5 242 L193.5 123 A52 52 0 0 1 245.5 71 L316.5 71 L303.9 101 L244.5 101 A16 16 0 0 0 228.5 117 L228.5 242 Z"
+
+
+def fr_badge(P, N, h, near=True):
+    """The owner's Fr mark as the vehicle's badge: a dark tile with a bright rim, raised bright letters, the green swoosh. ``h`` = height of the tile."""
+    N = np.asarray(N, float); x = np.cross([0, 0, 1.0], N); x /= np.linalg.norm(x)
+    R = np.stack([x, np.cross(N, x), N], 1)
+    w, s = h * 1.22, h * .62 / 242
+    tile, r = rect(-w / 2, -h / 2, w / 2, h / 2, h * .2, 4 if near else 2), h * .02
+    out = [plate("BADGE", "chrome", tile, TOP, -.006, h * .07, h * .02), plate("BADGE", "gloss", inset_loop(tile, h * .035), TOP, h * .05, h * .085, h * .008)]
+    for mat, d in (("fr_green", FR_SWOOSH), ("chrome", FR_LETTERS)):
+        out += [plate("BADGE", mat, (q + [-158.25, 121]) * s, TOP, h * .08, h * .125, h * .006) for q in _path(d, 5 if near else 2)]
+    return [p.moved(R, P) for p in out]

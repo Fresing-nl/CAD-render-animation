@@ -261,9 +261,7 @@ def front(S, out, near, gr, hl, lo, fg, plate_text):
     y = np.array([0, 1., 0])
     z = np.cross(N[0], y)
     R = np.stack([y, z * np.sign(z[2]), N[0]], 1)
-    o = rounded([(-.095, -.050), (.095, -.050), (.123, 0), (.095, .050), (-.095, .050), (-.123, 0)], .012, 3)
-    out.append(plate("BADGE", "chrome", o, TOP, .0, .020, .004, holes=[rect(-.066, -.023, .066, -.005, .003, 2), rect(-.066, .005, .066, .023, .003, 2)]).moved(R, P[0]))
-    out.append(plate("BADGE", "gloss", inset_loop(o, .003), TOP, -.004, .009).moved(R, P[0]))
+    out += fr_badge(P[0], N[0], .175, near)
     P, N = front_line(S, [(0, .47)])
     out += number_plate(P[0] + N[0] * .006, N[0], plate_text, near)
     # ---- sun visor: smoked, on three feet

@@ -114,7 +114,7 @@ def build(near=True, **kw):
 
 def make(near=True, doors_open=False, plate="FR-826-V", light_bar_on=False):
     V, F, idx, n = cage()
-    S = Skin(V, F, solid=3 if near else 2, master=4, tol=.003 if near else .012, height=height if near else None, scores=scores() if near else (), ratio=.60 if near else .25, lips=near)
+    S = Skin(V, F, solid=3 if near else 2, master=4, tol=.003 if near else .008, height=height if near else None, scores=scores() if near else (), ratio=.60 if near else .4, lips=near)
     out = S.parts
     r = .0025
     S.doors, S.door = doors_open, None
@@ -206,7 +206,7 @@ def both2(outline, w0, w1):
 DOOR = ["FRONT DOOR", "DOOR GLASS", "DOOR HANDLE", "HANDLE POCKET", "MIRROR", "DOOR LINING"]
 DOORS = {"door_fl": (DOOR, 1, (-1.447, .5), (-.225, .965, 0), "z", 62), "door_fr": (DOOR, -1, (-1.447, .5), (-.225, -.965, 0), "z", -62),
          "door_slide": (["SLIDING DOOR", "HANDLE POCKET", "DOOR HANDLE"], -1, (-2.84, -1.455), (-2.14, -.98, 0), "slide", (-1.33, -.085, 0)),
-         "door_rl": (["REAR DOOR", "REAR GLASS", "HINGE", "NUMBER PLATE", "PLATE LAMP", "LETTERS"], 1, (-9, -4), (-4.865, .845, 0), "z", -100), "door_rr": (["REAR DOOR", "REAR GLASS", "HINGE", "DOOR HANDLE", "HANDLE POCKET"], -1, (-9, -4), (-4.865, -.845, 0), "z", 100)}
+         "door_rl": (["REAR DOOR", "REAR GLASS", "HINGE", "NUMBER PLATE", "PLATE LAMP", "LETTERS", "BADGE"], 1, (-9, -4), (-4.865, .845, 0), "z", -100), "door_rr": (["REAR DOOR", "REAR GLASS", "HINGE", "DOOR HANDLE", "HANDLE POCKET"], -1, (-9, -4), (-4.865, -.845, 0), "z", 100)}
 
 
 def linings_of(S, C, M):
@@ -282,12 +282,11 @@ def fit(S, out, near, hl, gr, lo, fg, plate_text):
                     w = y
             P, N = front_line(S, [(y, z) for y in np.linspace(-w, w, 15 if near else 5)])
             out.append(bar(nm + " SLAT", "gloss" if nm == "GRILLE" else "black", P - N * .012, [(-.018, -.0065), (.002, -.0085), (.006, -.003), (.006, .003), (.002, .0085), (-.018, .0065)], N))
-    # an invented mark: two bars in a ring – no maker's
+    # the badge: the owner's Fr mark, on the grille and on the left rear door
     P, N = front_line(S, [(0, .898)])
-    x, z = np.array([0, 1., 0]), np.cross(N[0], [0, 1., 0])
-    Rm = np.stack([x, -z if z[2] < 0 else z, N[0]], 1)
-    out.append(plate("BADGE", "chrome", rounded([(-.058, -.030), (.058, -.030), (.075, 0), (.058, .030), (-.058, .030), (-.075, 0)], .008, 3), TOP, .0, .016, .003, holes=[rect(-.040, -.014, .040, -.003, .002, 2), rect(-.040, .003, .040, .014, .002, 2)]).moved(Rm, P[0]))
-    out.append(plate("BADGE", "gloss", rounded([(-.056, -.028), (.056, -.028), (.072, 0), (.056, .028), (-.056, .028), (-.072, 0)], .008, 3), TOP, -.004, .008).moved(Rm, P[0]))
+    out += fr_badge(P[0], N[0], .084, near)
+    P, N = back_line(S, [(.50, 1.27)])
+    out += fr_badge(P[0], N[0], .095, near)
     # ---- plates
     P, N = front_line(S, [(0, .595)])
     out += number_plate(P[0] + N[0] * .012, N[0], plate_text, near)

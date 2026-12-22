@@ -86,7 +86,7 @@ What went wrong, so 0836 does not repeat it:
 | Van, half width by height (front view) | 45 mm | **about 10 mm** | met |
 | Tractor sleeper, roof line from x = 1.15 m back | 230 mm | **34 mm**, at the rear edge 61 | nearly |
 | Tractor, roof's front edge (x = 1.2 m) | over 1,000 mm (a gap) | **109 mm** | no: rounder than the Volvo |
-| Tractor, front, 0.4 – 2.6 m high | 200 mm | **22 mm** at eight of twelve heights; 39 – 47 at 0.4, 0.8 and 2.2 m | nearly |
+| Tractor, front, 0.4 – 2.6 m high | 200 mm | **22 mm** at nine of twelve heights; 39 – 47 at 0.4, 0.8 and 2.2 m | nearly |
 
 Main sizes: all within 2 % of the drawn vehicle except the sleeper cab's height (−2.4 %) and the day cab's length (ours is as long as Scania's short cab).
 
@@ -97,4 +97,4 @@ Main sizes: all within 2 % of the drawn vehicle except the sleeper cab's height 
 
 ## Could a stranger name the maker?
 
-Ours: a lozenge badge with two bars, straight slats, round lamps behind one plain cover, invented name and plate. The real ones have a badge circle in the grille, a slanted bar across it, a stepped bright band or slats that run into the lamps. None of those is on ours. **This was judged by the session that made them; the owner's own look is the real test** (question on the pick page's first picture).
+Ours: the owner's own Fr badge (his wish, 22 Dec), straight slats, round lamps behind one plain cover, invented plate. The real ones have a badge circle in the grille, a slanted bar across it, a stepped bright band or slats that run into the lamps. None of those is on ours. **This was judged by the session that made them; the owner's own look is the real test** (question on the pick page's first picture).
