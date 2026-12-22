@@ -34,6 +34,22 @@
 2. Look for the same kind of slip: every saved field type of `fields.json` goes once through copy and paste in a test.
 3. `lifting_library.read_item`: a number of 400 digits, very deep nesting, a half file: that item is left out and named, all others and the cranes stay.
 
+## Report 0835a (22 Dec 2026)
+
+- **Paint schemes** (finding 1): a scheme's colour is text and was turned into a list of letters while being copied
+  into another project. Paste and Add model from project now work with one scheme, three, and a scheme of the same
+  name in the other project (that one keeps its own looks and gets the ones it lacks).
+- **Saved field types:** text, number, whole number, tick box, list choice, object link and list all go once through
+  Paste and Add model from project in `tests/test_paste_across.py` (group look, project material, schemes, label,
+  joint, way cover); the test fails when `fields.json` gets a type it does not meet. No second slip of this kind found.
+- **Broken library file** (finding 19): a number of 400 digits or very deep nesting raised out of the whole library.
+  Such a file, and a half one, is now listed with what is wrong; anything else that stops the check of one file stays
+  that file's problem too. Limits: 40 digits for a whole number, 64 levels.
+- **Tests:** both new tests red before, green after; 292 tests of copy, paste, library and sling tables on the web
+  machine; full run 51183552629 green (13.2 min, one run).
+- **Model:** Sonnet (effort of the session: 1.5 in the app's numbers); right for the task.
+- **Not done:** not tried in the real app's window or on Windows.
+
 # 0835b – A picture is only "saved" when it can be opened
 
 **Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Findings:** 2, 3, and "expected sequence size 4, got 0" of 29
