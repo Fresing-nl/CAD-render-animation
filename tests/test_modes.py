@@ -7,8 +7,10 @@ the start order, the tab key, the choice kept over a restart (the settings file)
 """
 
 import os
+import time
 
 import pytest
+import steady
 
 from fresing_render.core import colours as C
 from fresing_render.core import modes as M
@@ -167,7 +169,10 @@ def test_switch_both_ways_puts_every_field_back(addon):
     assert _hex("regions.sidebars.back") == "#C4C4C4" and _hex("user_interface.wcol_regular.text") == "#000000"
     # the app colour's fields are not the mode's: the switch left them as they were
     assert app_colour.theme_colour() == accent
-    assert modes._S["ms"] < 200
+    # task 0791: the clock of one switch swung to 237 and 303 ms on a busy runner: its work, best of three (task 0745)
+    turn = iter([M.DARK_KEY, M.LIGHT_KEY] * 3)
+    work, y = steady.best(lambda: modes.use(next(turn)), 3, clock=time.thread_time)
+    assert steady.scaled(work, y) < 0.2
     modes.use(M.DARK_KEY)
     after = modes.read_now()
     assert M.changes(after, M.DARK_KEY) == {}
