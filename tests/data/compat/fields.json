@@ -10015,6 +10015,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.sea_floor_shuffle": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
   "FRSceneSettings.sea_foam": {
    "default": true,
    "file": "blender/props.py",
@@ -14733,6 +14739,12 @@
    ],
    "kind": "derived"
   },
+  "fr_floor_shape": {
+   "files": [
+    "blender/ocean_floor.py"
+   ],
+   "kind": "derived"
+  },
   "fr_floor_sig": {
    "files": [
     "blender/ocean_floor.py"
@@ -16072,6 +16084,12 @@
    ],
    "kind": "derived"
   },
+  "fr_more": {
+   "files": [
+    "blender/ocean_floor.py"
+   ],
+   "kind": "derived"
+  },
   "fr_mount_z": {
    "files": [
     "blender/coolant.py"
@@ -16380,6 +16398,12 @@
     "core/assets_pack.py",
     "core/finishes.py",
     "pccheck/assets_test_pack.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_place": {
+   "files": [
+    "blender/ocean_floor.py"
    ],
    "kind": "derived"
   },

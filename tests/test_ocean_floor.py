@@ -101,6 +101,20 @@ def test_stones_differ_and_none_like_its_neighbour():
     assert max(tops) > 2.5 * min(tops)
 
 
+def test_small_things_come_in_many_shapes():
+    """Task 0805, round 3: pebbles, shells, wood and weed, worm casts and what people left, none a copy of another."""
+    s = F.shapes()
+    assert {k: len(s[k]) for k in ("pebble", "shell", "litter", "casts")} == {"pebble": 12, "shell": 5, "litter": 5, "casts": 2}
+    assert len(s["left"]) == len(F.LEFT) == 12
+    for k in ("pebble", "shell", "litter", "casts", "left"):
+        size = [tuple(np.ptp(b.verts(), axis=0).round(2)) for b in s[k]]
+        assert len(set(size)) == len(size), k
+    assert len(ocean_floor.PEBBLE) >= 8
+    flat = [np.ptp(b.verts()[:, 2]) for b in s["pebble"]]
+    assert max(flat) > 3 * min(flat)
+    assert F.level(0.5) == pytest.approx(0.5) and F.level(0.1) > F.level(0.3) and F.level(0.0) > 1
+
+
 def test_plants_lean_with_the_current():
     for p in ("kelp", "bush", "red"):
         for b in F.shapes()[p]:
@@ -374,3 +388,93 @@ def test_a_new_project_has_it_and_an_opened_one_keeps_its_plain_sand(tmp_path):
         assert sea_settings.new_project() == 0 and not s.sea_floor
     finally:
         sea_settings._in_background = old
+
+
+def _counted(places, size=5.0, half=10.0):
+    """How many lie in each ``size`` m square of the 20 x 20 m round the box's middle."""
+    mid = np.median(places[:, :2], axis=0)
+    q = np.floor((places[:, :2] - mid + half) / size).astype(int)
+    n = int(2 * half / size)
+    q = q[((q >= 0) & (q < n)).all(1)]
+    return np.bincount(q[:, 0] * n + q[:, 1], minlength=n * n)
+
+
+def _shaped(kinds):
+    """(name of the shape, x, y, size) of every thing of these kinds."""
+    bpy.context.view_layer.update()
+    out = []
+    for i in bpy.context.evaluated_depsgraph_get().object_instances:
+        if i.is_instance and i.object.name.startswith("FR floor") and i.object.name.split()[2] in kinds:
+            m = np.array(i.matrix_world)
+            out.append((i.object.name, m[0, 3], m[1, 3], np.linalg.norm(m[:3, 0])))
+    return out
+
+
+def test_no_place_looks_like_the_next(bed, scene):                                  # noqa: F811
+    """Task 0805, round 3 (the owner: "more varied"): neighbours differ, and the squares of 5 m differ – in what lies there and in
+    the ground. Round 2: the number per square spread by 0.18, one colour everywhere."""
+    scene.fresing.sea_floor_kind, scene.fresing.sea_floor_much = "GRAVEL", 0.5
+    _apply(scene)
+    things = _shaped(("rock", "pebble"))
+    if len(things) < 300:                    # (small ones are made near the camera only)
+        pytest.fail(f"only {len(things)} stones")
+    xy = np.array([t[1:3] for t in things])
+    alike = total = 0
+    for i, t in enumerate(things[:1500]):
+        d = np.hypot(*(xy - xy[i]).T)
+        d[i] = 1e9
+        for j in np.argsort(d)[:4]:
+            total += 1
+            alike += t[0] == things[j][0] and abs(np.log(max(t[3], 1e-6) / max(things[j][3], 1e-6))) < 0.15
+    assert alike / total < 0.03
+    n = _counted(xy)
+    assert n.std() / n.mean() > 0.27, n
+    # the ground: at least three kinds of it in the box, and none everywhere
+    me = _env("seabed")[0].evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    share = []
+    for a in (ocean_floor.PLACE, ocean_floor.MORE):
+        v = np.empty(len(me.vertices) * 3, np.float32)
+        me.attributes[a].data.foreach_get("vector", v)
+        share += list(v.reshape(-1, 3).mean(0))[:3 if a == ocean_floor.PLACE else 1]
+    assert sum(x > 0.02 for x in share) >= 3 and max(share) < 0.6, share
+
+
+def test_shuffle_lays_the_same_floor_out_in_another_way(bed, scene):                # noqa: F811
+    a = _things()
+    scene.fresing.sea_floor_shuffle = 5
+    _apply(scene)
+    b = _things()
+    scene.fresing.sea_floor_shuffle = 0
+    _apply(scene)
+    c = _things()
+
+    def places(t):
+        return {(round(x, 2), round(y, 2)) for x, y in t["rock"][:, :2].tolist()}
+    assert len(places(a) & places(b)) < 0.05 * len(places(a)) and places(a) == places(c)
+    assert 0.5 < len(b["rock"]) / len(a["rock"]) < 2.0
+
+
+def test_what_people_left_never_lies_on_top_of_each_other(bed, scene):              # noqa: F811
+    scene.fresing.sea_floor_left = True
+    _apply(scene)
+    xy = _things()["left"][:, :2]
+    d = np.hypot(*(xy[:, None] - xy[None]).transpose(2, 0, 1)) + 1e9 * np.eye(len(xy))
+    assert len(xy) > 5 and d.min() > 3.4
+
+
+def test_the_shapes_are_not_saved_but_there_again(bed, scene, tmp_path):            # noqa: F811
+    """Their points are left out of the file (1.3 MB) and written again after the save and at opening."""
+    def points():
+        return {m.name: len(m.vertices) for m in bpy.data.meshes if "fr_floor_shape" in m}
+    before = points()
+    assert before and all(before[k] > 0 for k in before if "feet" not in k)
+    path = str(tmp_path / "floor.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    assert points() == before
+    with bpy.data.libraries.load(path, link=True) as (src, dst):
+        dst.meshes = [m for m in src.meshes if m in before]
+    linked = [m for m in dst.meshes if m is not None]
+    assert linked and not any(len(m.vertices) for m in linked)
+    bpy.data.libraries.remove(linked[0].library)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    assert points() == before

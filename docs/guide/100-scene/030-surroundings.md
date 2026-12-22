@@ -142,14 +142,19 @@ seaweed: what you see in the cut-away looks like a real one. New projects have i
   boulders** (half sunk in, each in its small hollow), **Mud** (smooth and dark, with burrows) or **Rock** (ledges and
   cracks, sand in the low places);
 - **How much lies on it**: more or fewer stones, shells and plants. Halfway is usual for that floor, 0 is bare ground;
-- **Things people left behind** (off): an old anchor with its stock, a ship's anchor, a piece of rope or chain, a tyre, a
-  lobster pot here and there.
+- **Shuffle**: another number lays the same floor out in another way – other patches, stones and plants in other places.
+  The same number always gives the same floor;
+- **Things people left behind** (off): old anchors, rope, chain, a cut-off cable, a fishing net, an oil drum, a crate, a
+  bent steel plate, a tyre, a lobster pot here and there, some rustier and more overgrown than others.
 
 <img src="img/view_ocean_floor.jpg" alt="Stones and boulders on the seabed under a cable" width="700">
 
 You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, and so does
 the ground round every part that stands on the seabed. A pile gets the hollow the current digs round it. While a ship
 lays cable, new ground keeps coming in ahead; it never repeats, and the same film looks the same every time you render it.
+
+The ground changes every few metres: tongues of smooth sand, ripples that fade out, gravel, shell banks, dark patches and
+now and then some clay. Pebbles and shells gather in drifts and behind the boulders; other places are nearly bare.
 
 Stones come rounded, sharp-edged, as flat slabs and broken, in grey, brown, reddish and light. Weed grows on them in
 patches, all bent by the current, each kind as deep as the light allows: short green turf to about 10 m (33 ft), kelp to

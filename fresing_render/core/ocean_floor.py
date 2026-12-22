@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from statistics import NormalDist
 
 import numpy as np
 
@@ -58,39 +59,56 @@ class Floor:
     stones: float
     boulders: float
     boulder_size: tuple = (0.45, 1.5)       # m across
+    bare: float = 0.25                       # share of the ground that is a tongue of fine smooth sand,
+    banks: float = 0.10                      # ... a shell bank,
+    muck: float = 0.15                       # ... a dark patch,
+    clay: float = 0.0                        # ... a strip of clay
 
 
 SAND = ((0.21, 0.175, 0.12), (0.125, 0.110, 0.080))
 FLOORS = {f.key: f for f in (
     Floor("SAND", "Sand", "Rippled sand with shells, patches of coarser ground and a stone here and there",
           *SAND, waves=0.30, mega=0.09, hollows=0.10, ledges=0.0, ripples=0.022, gravel=0.30, rock=0.0, pits=0.0,
-          pebbles=0.20, shells=0.42, stones=0.05, boulders=0.03, boulder_size=(0.4, 0.9)),
+          pebbles=0.09, shells=0.22, stones=0.05, boulders=0.03, boulder_size=(0.4, 0.9), bare=0.30, banks=0.14, muck=0.18, clay=0.08),
     Floor("GRAVEL", "Gravel and stones", "Gravel, shells and stones in every size, sand between them",
           (0.15, 0.128, 0.092), (0.075, 0.068, 0.054), waves=0.26, mega=0.05, hollows=0.12, ledges=0.0, ripples=0.008,
-          gravel=0.85, rock=0.0, pits=0.0, pebbles=0.90, shells=0.30, stones=0.80, boulders=0.12,
-          boulder_size=(0.4, 1.0)),
+          gravel=0.62, rock=0.0, pits=0.0, pebbles=0.90, shells=0.30, stones=0.80, boulders=0.12,
+          boulder_size=(0.4, 1.0), bare=0.27, banks=0.14, muck=0.24, clay=0.07),
     Floor("BOULDERS", "Stones and boulders", "Boulders half sunk in, each in its hollow, stones and gravel round them",
           (0.15, 0.130, 0.095), (0.078, 0.070, 0.056), waves=0.34, mega=0.04, hollows=0.16, ledges=0.0, ripples=0.012,
           gravel=0.60, rock=0.0, pits=0.0, pebbles=0.60, shells=0.20, stones=0.75, boulders=0.72,
-          boulder_size=(0.7, 2.6)),
+          boulder_size=(0.7, 2.6), bare=0.22, banks=0.10, muck=0.16, clay=0.05),
     Floor("MUD", "Mud", "Smooth dark mud with burrows and small mounds, hardly a stone",
           (0.070, 0.062, 0.045), (0.036, 0.034, 0.028), waves=0.22, mega=0.0, hollows=0.10, ledges=0.0, ripples=0.003,
           gravel=0.04, rock=0.0, pits=1.0, pebbles=0.01, shells=0.08, stones=0.012, boulders=0.012,
-          boulder_size=(0.4, 0.8)),
+          boulder_size=(0.4, 0.8), bare=0.20, banks=0.07, muck=0.28, clay=0.10),
     Floor("ROCK", "Rock", "Bare rock in ledges and cracks, sand in the low places",
           (0.16, 0.136, 0.098), (0.080, 0.074, 0.060), waves=0.30, mega=0.0, hollows=0.05, ledges=1.1, ripples=0.012,
           gravel=0.30, rock=1.0, pits=0.0, pebbles=0.25, shells=0.12, stones=0.30, boulders=0.22,
-          boulder_size=(0.5, 1.8)),
+          boulder_size=(0.5, 1.8), bare=0.20, banks=0.10, muck=0.12, clay=0.0),
 )}
 DEFAULT_FLOOR = "SAND"
 
 # the things: metres between the cells of each kind, one per cell at most
-CELLS = {"pebbles": 0.35, "shells": 0.55, "stones": 0.90, "boulders": 4.5, "left": 8.0}
-SIZES = {"pebbles": (0.03, 0.10), "shells": (0.035, 0.09), "stones": (0.12, 0.50)}
-SEEDS = {"pebbles": 11, "shells": 23, "stones": 37, "boulders": 53, "left": 71}
+CELLS = {"pebbles": 0.28, "shells": 0.55, "stones": 0.90, "boulders": 4.5, "left": 8.0, "litter": 1.1, "casts": 0.55}
+SIZES = {"pebbles": (0.026, 0.12), "shells": (0.03, 0.10), "stones": (0.11, 0.55), "litter": (0.14, 0.60),
+         "casts": (0.05, 0.10)}
+SEEDS = {"pebbles": 11, "shells": 23, "stones": 37, "boulders": 53, "left": 71, "litter": 83, "casts": 97}
+# what each kind makes of the place it is in: the factor on its share on smooth sand, a shell bank, a dark patch, clay;
+# how much it follows the coarse ground, the drifts (1.5 m heaps and gaps), the stone fields and the ripples' troughs
+# (0 … 1); and its share round a boulder's lee side (broken pieces, shells and wrack that came to rest there)
+HABIT = {"pebbles": dict(bare=0.02, banks=0.6, muck=0.15, clay=0.25, coarse=1.0, drift=1.0, field=0.3, trough=0.8, lee=0.55),
+         "shells": dict(bare=0.04, banks=5.0, muck=0.15, clay=0.05, coarse=0.2, drift=0.8, field=0.0, trough=0.6, lee=0.30),
+         "stones": dict(bare=0.05, banks=0.5, muck=0.5, clay=0.3, coarse=0.5, drift=0.3, field=1.0, trough=0.0, lee=0.75),
+         "boulders": dict(bare=0.45, banks=0.6, muck=0.9, clay=0.5, coarse=0.3, drift=0.0, field=0.7, trough=0.0, lee=0.0),
+         "litter": dict(bare=0.3, banks=0.8, muck=2.6, clay=0.3, coarse=0.0, drift=0.5, field=0.0, trough=0.0, lee=0.35),
+         "casts": dict(bare=2.2, banks=0.0, muck=0.9, clay=0.0, coarse=-0.8, drift=0.9, field=0.0, trough=0.0, lee=0.0)}
+LITTER = {"SAND": (0.10, 0.03), "GRAVEL": (0.10, 0.02), "BOULDERS": (0.14, 0.02), "MUD": (0.10, 0.09), "ROCK": (0.12, 0.05)}
 LEFT_SHARE = 0.9                           # of the cells of the things people left behind
 NEAR = (16.0, 26.0)                        # m from the camera: pebbles and shells whole … gone (smaller than a pixel)
-SUNK = {"pebbles": 0.35, "shells": 0.25, "stones": 0.30, "boulders": 0.28}        # share of the size in the ground
+SUNK = {"pebbles": 0.35, "shells": 0.25, "stones": 0.30, "boulders": 0.28, "litter": 0.30,
+        "casts": 0.28}                     # share of the size in the ground
+BURY = {"pebbles": 0.18, "stones": 0.15, "boulders": 0.12}       # ... and up to this much deeper: some half under the sand
 # m: (whole down to, none from) – how deep each plant grows; they need light. MarLIN: kelp forest gives way to dense red weed
 # from about 15 m (habitat 171), bushy brown sea oak 0 – 20 m (258), green threads 0 – 10 m (157); the 30 m of the red weed
 # and where each starts to thin are assumptions.
@@ -99,9 +117,18 @@ PLANT_ON = {"kelp": 0.38, "bush": 0.24, "red": 0.24, "turf": 0.18}      # m: the
 PLANT_SIZE = {"kelp": (0.7, 1.7), "bush": (0.25, 0.75), "red": (0.10, 0.30), "turf": (0.04, 0.09)}        # m high
 
 
+def level(cover: float) -> float:
+    """Where Blender's noise (about normal: 0.5 ± :data:`NOISE_SD`) must be cut so that ``cover`` of the ground lies above."""
+    return 2.0 if cover <= 0 else 0.5 + NOISE_SD * NormalDist().inv_cdf(1.0 - min(cover, 0.95))
+
+
+NOISE_SD = 0.115
+
+
 def share(kind: str, floor: Floor, much: float) -> float:
     """The share of this kind's cells that hold one, ``much`` 0 … 1 (0.5 = the floor's own)."""
-    return min(getattr(floor, kind) * 2.0 * min(max(float(much), 0.0), 1.0), 0.95)
+    own = LITTER[floor.key][kind == "casts"] if kind in ("litter", "casts") else getattr(floor, kind)
+    return min(own * 2.0 * min(max(float(much), 0.0), 1.0), 0.95)
 
 
 def plant_share(kind: str, depth: float, much: float = 0.5) -> float:
@@ -112,7 +139,7 @@ def plant_share(kind: str, depth: float, much: float = 0.5) -> float:
 
 # ---- where the detail is made ----------------------------------------------------------------------------------
 MARGIN = (12.0, 48.0)                      # m: how far past the box's walls (what shows through the water fades)
-STEP = (0.4, 1.2)                          # m between the ground's points: a render, the 3D view
+STEP = (0.4, 1.6)                          # m between the ground's points: a render, the 3D view
 MAX_POINTS = (160_000, 15_000)
 
 
@@ -237,7 +264,7 @@ ROCKS = ("round", "sharp", "slab", "broken", "round", "sharp", "round", "slab", 
          "round", "sharp")                 # in this order: neighbouring cells take shapes 3, 5, 2 or 8 further on
 FEET = 8                                   # places on each stone a plant can stand
 PLANTS = ("kelp", "bush", "red", "turf")
-VARIANTS = {"rock": len(ROCKS), "shell": 2, **{p: 3 for p in PLANTS}}
+VARIANTS = {"rock": len(ROCKS), "pebble": 12, "shell": 5, "litter": 5, "casts": 2, **{p: 3 for p in PLANTS}}
 
 
 def _cut(v, n, d: float):
@@ -342,24 +369,116 @@ def feet(variant: int) -> np.ndarray:
     return np.array(out)[order] - (0.0, 0.0, 0.012)
 
 
-def shell(variant: int = 0) -> MeshBuf:
-    """Half a shell lying on its rim, ribbed: a cockle, or longer as a mussel."""
+PEBBLES = ((0.90, 0.80, 0), (0.75, 0.30, 0), (0.42, 0.36, 0), (0.80, 0.55, 5), (0.62, 0.50, 0), (0.95, 0.22, 0), (0.55, 0.45, 7),
+           (0.34, 0.24, 2), (0.85, 0.60, 2), (0.70, 0.20, 4), (0.50, 0.50, 0), (0.80, 0.42, 9))      # wide, high, broken faces
+
+
+def pebble(variant: int) -> MeshBuf:
+    """A pebble 1 m long, a third of it in the ground: round, flat, long or broken."""
+    wide, high, cuts = PEBBLES[variant % len(PEBBLES)]
+    rng = np.random.default_rng(700 + variant)
+    v, f = icosphere(2)
+    v = _facets(_lopsided(v, rng), rng, cuts, 0.45, 0.8) * (1.0, wide, high)
+    v = v / np.ptp(v[:, 0])
+    v[:, 2] -= v[:, 2].min() + 0.35 * np.ptp(v[:, 2])
     b = MeshBuf()
-    n, m = 14, 5
-    long = (1.0, 0.86) if variant == 0 else (1.0, 0.5)
+    b.add(v, f, "pebble")
+    return b
+
+
+def _valve(b: MeshBuf, long, high: float, ribs: float, mat: str, at=(0.0, 0.0), turn: float = 0.0, keep: float = 1.0,
+           pointed: float = 0.72):
+    """Half a shell lying on its rim: ``long`` = its size x, y; ``keep`` < 1: a broken piece of it."""
+    n, m = 15, 5
     pts = [(0.0, -0.36 * long[1], 0.10)]
     for j in range(1, m + 1):
         r = j / m
         for i in range(n):
-            a = math.pi * (0.5 + 1.0 * (2 * i / (n - 1) - 1.0) * 0.72)
-            rib = 1.0 + (0.05 if i % 2 else 0.0) * r
-            x, y = 0.5 * long[0] * math.cos(a) * r * rib, long[1] * (math.sin(a) * 0.86 * r * rib - 0.36)
-            pts.append((x, y, 0.10 + 0.28 * math.sin(math.pi * min(r, 0.97)) ** 0.8 * (1.0 - 0.35 * r) - 0.1 * r ** 4))
+            a = math.pi * (0.5 + (2 * i / (n - 1) * keep - 1.0) * pointed)
+            rib = 1.0 + (ribs if i % 2 else 0.0) * r
+            pts.append((0.5 * long[0] * math.cos(a) * r * rib, long[1] * (math.sin(a) * 0.86 * r * rib - 0.36),
+                        0.10 + high * math.sin(math.pi * min(r, 0.97)) ** 0.8 * (1.0 - 0.35 * r) - 0.1 * r ** 4))
+    p = np.array(pts)
+    c, q = math.cos(turn), math.sin(turn)
+    p = np.column_stack([p[:, 0] * c - p[:, 1] * q + at[0], p[:, 0] * q + p[:, 1] * c + at[1], p[:, 2]])
     f = [(0, 1 + i, 2 + i) for i in range(n - 1)]
     for j in range(m - 1):
-        p, q = 1 + j * n, 1 + (j + 1) * n
-        f += [(p + i, q + i, q + i + 1, p + i + 1) for i in range(n - 1)]
-    b.add(pts, f, "shell")
+        k, e = 1 + j * n, 1 + (j + 1) * n
+        f += [(k + i, e + i, e + i + 1, k + i + 1) for i in range(n - 1)]
+    b.add(p, f, mat)
+
+
+def shell(variant: int = 0) -> MeshBuf:
+    """0 scallop, 1 mussel (both halves, open), 2 razor, 3 whelk, 4 broken pieces; about 1 m."""
+    b = MeshBuf()
+    if variant == 0:
+        _valve(b, (1.0, 1.0), 0.22, 0.06, "shell")
+    elif variant == 1:
+        _valve(b, (0.48, 1.05), 0.26, 0.0, "mussel", (0.24, 0.0), 0.35, pointed=0.80)
+        _valve(b, (0.48, 1.05), 0.22, 0.0, "mussel", (-0.24, 0.0), -0.30, pointed=0.80)
+    elif variant == 2:                       # a long flat half pipe, a little bent
+        t, a = np.linspace(-0.75, 0.75, 9), np.linspace(0, math.pi, 7)
+        p = [(x, 0.10 * math.cos(q) + 0.10 * x * x, 0.05 + 0.09 * math.sin(q)) for x in t for q in a]
+        b.add(p, [(i * 7 + j, i * 7 + j + 1, (i + 1) * 7 + j + 1, (i + 1) * 7 + j) for i in range(8) for j in range(6)], "razor")
+    elif variant == 3:                       # turns that grow towards the mouth
+        t = np.linspace(0, 1, 46)
+        a, r = t * 2 * math.pi * 4.5, 0.02 + 0.20 * t ** 1.4
+        tube(b, np.column_stack([0.55 - 0.95 * t ** 0.8, r * np.cos(a) * 0.8, 0.20 + r * np.sin(a) * 0.8]), 0.02 + 0.17 * t ** 1.3,
+             "whelk", 8)
+    else:
+        rng = np.random.default_rng(41)
+        for k in range(4):
+            x, y = 0.34 * math.cos(1.7 * k), 0.34 * math.sin(1.7 * k)
+            _valve(b, (rng.uniform(0.5, 0.8), rng.uniform(0.5, 0.8)), rng.uniform(0.05, 0.14), 0.05 * (k % 2),
+                   ("shell", "razor", "mussel", "shell")[k], (x, y), rng.uniform(0, 6), rng.uniform(0.35, 0.6))
+    return b
+
+
+def litter(variant: int) -> MeshBuf:
+    """What the water left: 0, 1 a piece of waterlogged wood; 2, 3 torn-off dead weed; 4 twigs. About 1 m long."""
+    rng = np.random.default_rng(800 + variant)
+    b = MeshBuf()
+    if variant == 0:                         # a worn branch with a stump
+        t = np.linspace(-0.5, 0.5, 12)
+        p = np.column_stack([t, 0.10 * np.sin(4 * t + 1), 0.05 + 0.03 * np.sin(7 * t)])
+        tube(b, p, 0.045 + 0.018 * np.sin(9 * t) + 0.02 * (t < -0.3), "wood", 7)
+        tube(b, [p[7], p[7] + (0.10, 0.14, 0.06)], [0.030, 0.012], "wood", 6)
+    elif variant == 1:                       # a split plank
+        for y, long in ((-0.045, 0.5), (0.035, 0.38)):
+            e = [(-long, y - 0.04), (long, y - 0.035), (long + rng.uniform(0.02, 0.1), y), (long - 0.03, y + 0.035), (-long, y + 0.04)]
+            _loft(b, [[(x, q, z) for x, q in e] for z in (0.0, 0.045)], "wood")
+    elif variant == 4:
+        for _ in range(7):
+            a, c = rng.uniform(0, math.pi), rng.uniform(-0.25, 0.25, 2)
+            d = np.array((math.cos(a), math.sin(a), 0.0)) * rng.uniform(0.12, 0.3)
+            m = np.array((*c, rng.uniform(0.02, 0.07)))
+            tube(b, [m - d, m + rng.normal(0, 0.02, 3), m + d], [0.012, 0.010, 0.005], "wood", 5)
+    else:                                    # flat, half in the sand
+        for _ in range(9):
+            a = rng.uniform(-0.7, 0.7) + (math.pi if rng.random() < 0.35 else 0.0)
+            n, p = 12, [np.array((*rng.normal(0, 0.10, 2), 0.03))]
+            for i in range(n - 1):
+                a += rng.normal(0, 0.28)
+                p.append(p[-1] + (0.045 * math.cos(a), 0.045 * math.sin(a), 0.0))
+            p = np.array(p)
+            p[:, 2] = 0.03 + 0.03 * np.sin(np.arange(n) * 0.9 + rng.uniform(0, 6))
+            w = (0.032 if variant == 2 else 0.014) * np.minimum(1, 3.5 * np.linspace(0.1, 0, n) + 0.8)
+            d = np.gradient(p[:, :2], axis=0)
+            q = np.array((-d[:, 1].mean(), d[:, 0].mean(), 0.0))
+            _ribbon(b, p, w, q / max(np.linalg.norm(q), 1e-9), "wrack", 0.008, rng.uniform(0, 6))
+    return b
+
+
+def cast(variant: int) -> MeshBuf:
+    """A lugworm's cast: strings of sand in a coiled heap, 1 m wide (some centimetres in the picture)."""
+    rng = np.random.default_rng(850 + variant)
+    b = MeshBuf()
+    n = 90
+    t = np.linspace(0, 1, n)
+    a = np.cumsum(rng.normal(0.42, 0.22, n))
+    r = 0.40 * (1.0 - 0.72 * t) * (1.0 + 0.2 * np.sin(t * 23))
+    tube(b, np.column_stack([r * np.cos(a), r * np.sin(a) * (0.8 + 0.2 * variant), 0.03 + 0.20 * t ** 1.3]), np.full(n, 0.062),
+         "sand", 6)
     return b
 
 
@@ -765,13 +884,171 @@ def lobster_pot() -> MeshBuf:
     return b
 
 
-LEFT = {"chain": chain, "stockless": stockless, "anchor": anchor, "rope": rope, "tyre": tyre, "pot": lobster_pot}
+def fishing_net() -> MeshBuf:
+    """A torn piece of trawl net in folds, 3 m, with its float line; its edges run under the sand."""
+    rng = np.random.default_rng(61)
+    b = MeshBuf()
+    n, m = 25, 17
+    x, y = np.meshgrid(np.linspace(-1.5, 1.5, n), np.linspace(-0.9, 0.9, m), indexing="ij")
+    fold = 0.13 * np.sin(3.1 * x + 1.4 * np.sin(2.2 * y)) * np.cos(2.6 * y + 0.8) + 0.07 * np.sin(6.3 * y + 2.0 * x)
+    edge = np.maximum(np.abs(x) / 1.5, np.abs(y) / 0.9)
+    p = np.stack([x * (0.92 + 0.06 * np.sin(3 * y)) + 0.10 * np.sin(5 * y), y + 0.16 * np.sin(2.4 * x),
+                  0.05 + np.maximum(fold, -0.02) - 0.16 * np.clip(edge - 0.8, 0, 1) / 0.2], -1)
+    gone = (np.hypot(x - 0.55, y + 0.3) < 0.30) | (np.hypot(x + 0.9, y - 0.5) < 0.2)
+    for sgn in (0, 1):                       # diamonds: both slanting ways
+        for i in range(-m, n):
+            line = [(i + j, j if sgn else m - 1 - j) for j in range(m) if 0 <= i + j < n]
+            run = []
+            for c in line + [None]:
+                if c is not None and not gone[c]:
+                    run.append(p[c])
+                    continue
+                if len(run) > 1:
+                    tube(b, run, [0.0045] * len(run), "net", 3, False)
+                run = []
+    tube(b, p[:, 0] + (0, -0.02, 0.01), [0.012] * n, "rope", 5)
+    ball, faces = icosphere(2)
+    for i in (3, 8, 14, 19):
+        b.add(ball * (0.075, 0.060, 0.060) + p[i, 0] + (0, -0.03, 0.05), faces, "buoy")
+    b.feet = [p[i, j] + rng.normal(0, 0.01, 3) for i, j in ((6, 6), (12, 9), (15, 4), (20, 10))]
+    return b
+
+
+def crate() -> MeshBuf:
+    """A fish crate on its side, 0.8 m: slats, one gone, sand in it."""
+    b = MeshBuf()
+    lean = 0.20
+    parts = []
+    for z in (0.05, 0.16, 0.27, 0.38):
+        for y in (-0.24, 0.24):
+            if not (z == 0.27 and y < 0):
+                parts.append(((0, y, z), (0.40, 0.010, 0.046)))
+        for x in (-0.39, 0.39):
+            parts.append(((x, 0, z), (0.010, 0.235, 0.046)))
+    for y in (-0.18, -0.06, 0.06, 0.18):
+        parts.append(((0, y, 0.01), (0.39, 0.054, 0.008)))
+    for x in (-0.37, 0.37):
+        for y in (-0.215, 0.215):
+            parts.append(((x, y, 0.21), (0.018, 0.018, 0.21)))
+    raw = MeshBuf()
+    for c, h in parts:
+        _box(raw, c, h, "wood")
+    v = raw.verts()
+    c, q = math.cos(lean), math.sin(lean)
+    b.add(np.column_stack([v[:, 0], v[:, 1] * c - v[:, 2] * q, v[:, 1] * q + v[:, 2] * c - 0.04]), raw.f, "wood")
+    t = np.linspace(-1, 1, 9)
+    x, y = np.meshgrid(0.37 * t, 0.21 * t, indexing="ij")
+    b.add(np.stack([x, y - 0.03, 0.10 + 0.05 * y / 0.21 + 0.02 * np.sin(9 * x)], -1).reshape(-1, 3),
+          [(i * 9 + j, (i + 1) * 9 + j, (i + 1) * 9 + j + 1, i * 9 + j + 1) for i in range(8) for j in range(8)], "sand")
+    b.feet = [(0.2, 0.13, 0.46), (-0.3, 0.13, 0.46), (0.39, -0.1, 0.38), (0.0, -0.33, 0.12)]
+    return b
+
+
+def cable_end() -> MeshBuf:
+    """A cut-off end of old armoured cable, 5 m: wires splayed at the cut, the other end under the sand."""
+    rng = np.random.default_rng(67)
+    b = MeshBuf()
+    p = _curl(rng, 4.6, 60, 0.05)
+    t = np.linspace(0, 1, 60)
+    z = 0.075 + 0.03 * np.sin(5 * t) - 0.22 * np.clip((0.14 - t) / 0.14, 0, 1)
+    p = np.column_stack([p, z])
+    tube(b, p, [0.068] * 60, "rubber", 14)
+    d = p[-1] - p[-3]
+    d /= np.linalg.norm(d)
+    s = np.cross((0, 0, 1.0), d)
+    u = np.cross(d, s)
+    for k in range(18):                      # the armour wires
+        a = 2 * math.pi * k / 18
+        o = math.cos(a) * s + math.sin(a) * u
+        far = rng.uniform(0.18, 0.42)
+        q = [p[-1] + 0.052 * o - 0.02 * d, p[-1] + 0.075 * o + 0.4 * far * d, p[-1] + rng.uniform(0.10, 0.22) * o + far * d]
+        q = [(*v[:2], max(v[2], 0.01)) for v in q]
+        tube(b, q, [0.007, 0.007, 0.006], "iron", 5)
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        o = 0.024 * (math.cos(a) * s + math.sin(a) * u)
+        tube(b, [p[-1] + o, p[-1] + o + 0.14 * d], [0.021, 0.021], "buoy" if k else "rubber", 8)
+    b.feet = [p[i] + (0, 0, 0.065) for i in (18, 27, 33, 45, 52)]
+    return b
+
+
+def drum() -> MeshBuf:
+    """An oil drum, dented and rusted through, half sunk in on its side."""
+    b = MeshBuf()
+    n, rows = 40, [(-0.44, 0.270), (-0.44, 0.290), (-0.42, 0.292), (-0.41, 0.283), (-0.16, 0.283), (-0.145, 0.296), (-0.13, 0.283),
+                   (0.13, 0.283), (0.145, 0.296), (0.16, 0.283), (0.41, 0.283), (0.42, 0.292), (0.44, 0.290), (0.44, 0.270)]
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    pts = []
+    for x, r in rows:
+        dent = 1.0 - 0.20 * np.exp(-((a - 1.2) / 0.5) ** 2 - ((x - 0.18) / 0.16) ** 2)
+        pts.append(np.column_stack([np.full(n, x), r * dent * np.cos(a), 0.10 + r * dent * np.sin(a)]))
+    k = len(rows)
+    b.add(np.concatenate(pts), [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j)
+                                for i in range(k - 1) for j in range(n)
+                                if not (3 <= i <= 4 and 8 <= j <= 12) and not (i == 9 and 15 <= j <= 17)], "iron")
+    for x, sgn in ((-0.425, 1), (0.425, -1)):
+        ring = np.column_stack([np.full(n, x), 0.272 * np.cos(a), 0.10 + 0.272 * np.sin(a)])
+        b.add(np.concatenate([ring, [(x, 0, 0.10)]]), [(j, (j + 1) % n, n)[::sgn] for j in range(n)], "iron")
+    b.feet = [(-0.3, 0.05, 0.38), (0.0, -0.06, 0.375), (0.35, 0.10, 0.365), (-0.1, 0.2, 0.30)]
+    return b
+
+
+def chain_heap() -> MeshBuf:
+    """Chain that ran out in a heap, one end leading off into the sand."""
+    rng = np.random.default_rng(73)
+    b = MeshBuf()
+    t = np.linspace(0, 1, 260)
+    a = 2 * math.pi * 5.2 * t + 0.6 * np.sin(11 * t)
+    r = 0.52 - 0.30 * t + 0.09 * np.sin(17 * t + 1)
+    heap = np.column_stack([r * np.cos(a), 0.8 * r * np.sin(a), 0.05 + 0.30 * t ** 0.9 + 0.02 * np.sin(29 * t)])
+    out = np.linspace(1, 0, 40)[:, None]
+    lead = heap[0] + np.column_stack([1.3 * out[:, 0], 0.35 * np.sin(2.5 * out[:, 0]), -0.14 * out[:, 0] ** 3])
+    _links(b, np.concatenate([lead, heap[1:]]), 0.14, 0.021)
+    b.feet = [heap[i] + (0, 0, 0.03) for i in rng.integers(60, 259, 5)]
+    return b
+
+
+def steel_plate() -> MeshBuf:
+    """A bent, torn steel plate with holes for bolts and a stiffener, one corner under the sand."""
+    rng = np.random.default_rng(79)
+    b = MeshBuf()
+    n, m = 31, 21
+    x, y = np.meshgrid(np.linspace(-0.75, 0.75, n), np.linspace(-0.5, 0.5, m), indexing="ij")
+    rag = 0.05 * np.sin(23 * y + 2) + 0.03 * np.sin(51 * y)
+    xx = np.where(x > 0.6, x + rag * (x - 0.6) / 0.15, x)
+    z = 0.03 + 0.07 * x + 0.06 * y + 0.12 * np.maximum(x - 0.25, 0) ** 1.5 + 0.02 * np.sin(7 * y + 4 * x)
+    keep = np.ones((n - 1, m - 1), bool)
+    for i, j in ((3, 3), (3, 10), (3, 16), (12, 3), (12, 16)):
+        keep[i, j] = False
+    keep[24:, 12:14] = False                 # the tear
+    keep[27:, 11:15] = False
+    v = np.concatenate([np.stack([xx, y, z + h], -1).reshape(-1, 3) for h in (0.0, 0.016)])
+    f, k = [], n * m
+    for i in range(n - 1):
+        for j in range(m - 1):
+            if keep[i, j]:
+                q = (i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1)
+                f += [q[::-1], tuple(c + k for c in q)]
+                for (di, dj), (c, d) in zip(((0, -1), (1, 0), (0, 1), (-1, 0)), ((0, 1), (1, 2), (2, 3), (3, 0))):
+                    e, g = i + di, j + dj
+                    if not (0 <= e < n - 1 and 0 <= g < m - 1 and keep[e, g]):
+                        f.append((q[c], q[d], q[d] + k, q[c] + k))
+    b.add(v, f, "iron")
+    row = np.stack([xx[2:22, 7], y[2:22, 7], z[2:22, 7]], -1)
+    _loft(b, [_bars(q + (0, 0, 0.05), np.array((0, 1.0, 0)), np.array((0, 0, 1.0)), 0.008, 0.05) for q in row], "iron")
+    b.feet = [(*(xx[i, j], y[i, j]), z[i, j] + 0.016) for i, j in zip(rng.integers(2, 26, 5), rng.integers(2, 18, 5))]
+    return b
+
+
+LEFT = {"chain": chain, "stockless": stockless, "anchor": anchor, "rope": rope, "drum": drum, "net": fishing_net, "tyre": tyre,
+        "cable": cable_end, "crate": crate, "pot": lobster_pot, "heap": chain_heap, "plate": steel_plate}
 LEFT_REACH = 2.9                           # m: the farthest any of them reaches from its middle (kept off the ways)
 
 
 def shapes(lod: str = "DETAILED") -> dict:
     """Every shape by its group: {"rock": [...], "shell": [...], "kelp": [...] …, "left": [...]}."""
-    return {"rock": [stone(i, lod) for i in range(VARIANTS["rock"])], "shell": [shell(0), shell(1)],
+    return {"rock": [stone(i, lod) for i in range(VARIANTS["rock"])], "pebble": [pebble(i) for i in range(VARIANTS["pebble"])], "shell": [shell(i) for i in range(5)],
+            "litter": [litter(i) for i in range(5)], "casts": [cast(0), cast(1)],
             **{p: [PLANT[p](i) for i in range(VARIANTS[p])] for p in PLANTS}, "left": [f() for f in LEFT.values()]}
 
 

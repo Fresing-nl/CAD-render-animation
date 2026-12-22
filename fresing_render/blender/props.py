@@ -7616,6 +7616,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         name="Things people left behind", default=False, update=_world_changed,
         description="Puts old anchors, a piece of rope or chain, a tyre and a lobster pot here and there on the "
                     "ocean floor")
+    sea_floor_shuffle: IntProperty(
+        name="Shuffle", default=0, min=0, max=99, update=_world_changed,
+        description="Lays the same ocean floor out in another way: other patches, stones and plants in other places. "
+                    "The same number always gives the same floor")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "
