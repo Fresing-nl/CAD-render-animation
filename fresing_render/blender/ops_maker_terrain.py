@@ -386,6 +386,8 @@ class FRESING_OT_terrain_hills(bpy.types.Operator):
         keep = float(self.flat) if self.keep_flat else 0.0
         try:
             _mt().hills(context.scene, float(self.height), float(self.spacing), int(self.seed), keep)
+            from . import maker_roads
+            maker_roads.fit_stale(context.scene)        # task 0629c: the roads follow the new ground in the same step
         except T.TerrainError as exc:
             return _report_error(self, exc)
         self.report({"INFO"}, f"Hills of up to {units.show(self.height, 'distance')} laid over the ground")

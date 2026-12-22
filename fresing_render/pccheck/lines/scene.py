@@ -1471,6 +1471,61 @@ def place_move(ctx):
     return "crane moved 1 m + 90°: same motion; boom +100 mm: joint along, kept by Build; back again"
 
 
+@line("place.ground_drag", "Place: Drag over the ground – the crane leans with the hillside, an IBC tank stays upright, "
+      "one step back, the time of a mouse step", "0.2.629",
+      what="The test crane on a made-up terrain: dragged off its pad onto the slope it stands on it leaning (Follow the "
+           "ground), an IBC tank beside it upright; neither sinks nor floats (looked at afresh, corner by corner); 60 "
+           "mouse steps timed; saved and opened again both stand where they were; rendered small (processor, draft): "
+           "judge the crane leaning with the slope, the tank straight with a gap under one end", order=1985)
+def place_ground_drag(ctx):
+    import math
+
+    import bpy
+    import numpy as np
+
+    from ...blender import build, ground_drag as D, render, surroundings
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    _check(hasattr(bpy.ops.fresing, "ground_drag"), "Place's button Drag over the ground is missing")
+    got = D.set_up_test(scene)
+    crane, box = build.model_roots(scene)[0], surroundings.props(scene)[0]
+    lean = got["crane"].stand.leans
+    _check(8.0 < lean < 15.0, f"the crane leans {lean:.1f}° on the slope, not about 11°")
+    _check(got["tank"].stand.leans < 0.01, "the tank leans: it must stay upright")
+
+    def look(sc):
+        for name, ob in (("crane", build.model_roots(sc)[0]), ("tank", surroundings.props(sc)[0])):
+            sink, gap = D.stands(sc, ob)
+            _check(sink < 0.002 and gap < 0.005, f"the {name} sinks {sink * 1000:.1f} mm or floats {gap * 1000:.1f} mm")
+    look(scene)
+    before = {o.name: np.array(o.matrix_world) for o in (crane, box)}
+    for what, ob, real in (("model", crane, False), ("prop", box, None)):
+        dr = D.Drag(scene, [ob], real=real)
+        for i in range(60):
+            a = math.radians(6.0 * i)
+            dr.put(-28.0 + 8.0 * math.cos(a), -30.0 + 8.0 * math.sin(a), None, True)
+        dr.put_back()
+        ctx.metric(f"ground.{what}_step", 1000.0 * float(np.median(dr.times)), "ms")
+        ctx.metric(f"ground.{what}_step_max", 1000.0 * max(dr.times), "ms")
+    _update()
+    _check(all(np.abs(np.array(scene.objects[n].matrix_world) - m).max() < 1e-5 for n, m in before.items()),
+           "a drag that was put back moved something")
+    blend = os.path.join(ctx.work, "ground_drag.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(all(np.abs(np.array(scene.objects[n].matrix_world) - m).max() < 1e-5 for n, m in before.items()),
+           "the crane or the tank stands elsewhere after saving and opening the project")
+    look(scene)
+    D.test_camera(scene, "PC check hillside")
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "ground_drag.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "ground_drag", "The crane and an IBC tank on a hillside (processor, draft)", model_check=False)
+    return f"the crane leans {lean:.1f}° with the slope, the tank stands straight; both stay after saving"
+
+
 @line("place.copy", "Copy and paste: the crane copied with its joints and cylinder, both move by themselves",
       "0.2.227",
       what="On the test crane with the crane lesson's set-up: Copy + Paste makes 'TEST.CRANE (2)' beside it with joints "
@@ -2527,7 +2582,7 @@ def maker_terrain_photo(ctx):
            "stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked "
            "out again), the project saved (its plants' points emptied in the file) and opened again (the same plants "
            "back, point for point); rendered small (processor, draft) from a low camera: judge green trees and "
-           "darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, "
+           "darker conifers on the hills, a row of bushes (branches with leaves, no balls), grey rocks on the gravel and grass near the camera, "
            "nothing pink or floating", order=2587)
 def maker_plants(ctx):
     import time as _time
@@ -2746,6 +2801,61 @@ def roads_line(ctx):
     ctx.picture(pic_path, "scene_roads", "Roads on the ground round the test crane (processor, draft)",
                 model_check=False)
     return f"{note}; a drag {drag:.2f} s; render {info['seconds']} s"
+
+
+@line("scene.roads_edit", "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke", "0.2.631",
+      what="The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test "
+           "crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets "
+           "go) and dropped back on (joined again), a road that would cross the street refused in words with nothing "
+           "changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow "
+           "at the stroke's end), the kinds kept after saving and opening; the time of a drag", order=2589)
+def roads_edit_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_roads as MR, maker_terrain as M, ops_maker_roads as OR
+    from ...core.terrain import TerrainError
+    scene = ctx.fresh(CRANE_A)
+    t = M.set_up_test(scene)
+
+    def at(*p):
+        return MR._rel(t, (p,))[0]
+    main = OR.draw(scene, "street", (at(-54, -22), at(0, -25), at(54, -22)))
+    side = OR.draw(scene, "lane", (at(10, -54), at(8, -40), at(5, -26)), end=main)
+    _check(OR.road(scene, side).joins == ("", main), "the lane did not join the street")
+    OR.shift(scene, side, 2, at(5, -37))
+    _check(OR.road(scene, side).joins == ("", ""), "the lane's end pulled off the street is still joined")
+    t0 = _time.perf_counter()
+    OR.shift(scene, side, 2, at(5, -25))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.step_drag", drag, "s")
+    _check(OR.road(scene, side).joins == ("", main), "the lane's end dropped on the street did not join it")
+    was = OR.snapshot(scene)
+    try:
+        OR.shift(scene, side, 0, at(-45, 10))
+    except TerrainError as exc:
+        words = str(exc)
+    else:
+        raise RuntimeError("a lane across the street was not refused")
+    _check(OR.snapshot(scene) == was, f"a refused drag changed a road ({words})")
+    OR.toggle_pin(scene, side, 0)
+    _check(not OR.road(scene, side).follow and len(OR.road(scene, side).pins) == 2, "the lane's start is not pinned")
+    before = sum(OR.road(scene, main).levels)
+    x, y = at(-35, -24)
+    for _ in range(4):
+        t.dab("raise", x, y, 12.0, 0.8)
+    M.update(scene)
+    MR.stroke_end(scene)
+    _check(sum(OR.road(scene, main).levels) > before + 0.5, "the street did not follow the raised ground")
+    miss = MR.ground_missing(scene)
+    _check(miss == 0, f"{miss} places under the roads have neither ground nor road (a hole)")
+    blend = os.path.join(ctx.work, "scene_roads_edit.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    kinds = [r.kind for r in MR.roads(bpy.context.scene)]
+    _check(kinds == ["street", "lane"], f"after opening the project the roads are {kinds}, not a street and a lane")
+    return f"joined, let go and joined again; a crossing refused: \"{words}\"; a drag {drag:.2f} s"
 
 
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",

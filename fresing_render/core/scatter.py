@@ -63,7 +63,7 @@ class Kind:
     cell: float                  # m: one candidate per cell – at most 1 / cell² per m² at full paint
     size: tuple                  # (min, max) scale of the source's own size
     height: float                # m at scale 1: the culling margin, the shadow ring
-    lod: float                   # m from the camera: beyond it the light version
+    lod: float                   # m from the camera: beyond it the light version (a 35 mm lens; longer: further)
     grows: dict                  # ground kind -> share kept (missing = 0)
     up_min: float                # the ground normal's z at least (0.82 ≈ 35°, 0.64 ≈ 50°; 0 = any slope)
     align: float                 # 0 = upright, 1 = along the ground's normal
@@ -75,19 +75,19 @@ class Kind:
 
 
 KINDS = {k.id: k for k in (
-    Kind("broadleaf", "Broadleaf trees", "plant", 9.0, (0.75, 1.25), 12.0, 70.0,
-         {"grass": 1.0, "mud": 0.5, "sand": 0.2}, 0.82, 0.0, 0.0, 3, reach=7.0, salt=11),
-    Kind("conifer", "Conifers", "plant", 10.0, (0.8, 1.2), 14.0, 70.0,
-         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "rock": 0.3}, 0.77, 0.0, 0.0, 3, reach=4.0, salt=12),
-    Kind("bush", "Bushes", "plant", 2.9, (0.6, 1.4), 1.4, 35.0,
-         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "gravel": 0.1}, 0.71, 0.2, 0.0, 3, reach=1.0, salt=13),
+    Kind("broadleaf", "Broadleaf trees", "plant", 9.0, (0.75, 1.25), 12.0, 100.0,
+         {"grass": 1.0, "mud": 0.5, "sand": 0.2}, 0.82, 0.0, 0.0, 6, reach=7.0, salt=11),
+    Kind("conifer", "Conifers", "plant", 10.0, (0.8, 1.2), 14.0, 100.0,
+         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "rock": 0.3}, 0.77, 0.0, 0.0, 6, reach=4.0, salt=12),
+    Kind("bush", "Bushes", "plant", 2.9, (0.6, 1.4), 1.4, 45.0,
+         {"grass": 1.0, "mud": 0.4, "sand": 0.3, "gravel": 0.1}, 0.71, 0.2, 0.0, 9, reach=1.0, salt=13),
     Kind("boulder", "Boulders", "rock", 3.5, (0.3, 1.6), 1.0, 30.0,
          {"grass": 0.6, "gravel": 1.0, "sand": 0.8, "rock": 1.0, "mud": 0.6, "snow": 0.5}, 0.0, 0.8, 0.25, 3,
          reach=0.8, salt=14),
     Kind("stones", "Stones", "rock", 0.9, (0.15, 0.45), 1.0, 20.0,
          {"grass": 0.3, "gravel": 1.0, "sand": 0.6, "rock": 1.0, "mud": 0.4}, 0.0, 1.0, 0.3, 3, reach=0.2, salt=15),
     Kind("grass", "Grass", "plant", 0.16, (0.7, 1.3), 0.3, 1e9,
-         {"grass": 1.0, "mud": 0.25, "sand": 0.1, "gravel": 0.05}, 0.5, 0.6, 0.0, 3, dense=True, salt=16),
+         {"grass": 1.0, "mud": 0.25, "sand": 0.1, "gravel": 0.05}, 0.5, 0.6, 0.0, 6, dense=True, salt=16),
 )}
 
 

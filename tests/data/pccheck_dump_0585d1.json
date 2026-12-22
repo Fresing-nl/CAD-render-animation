@@ -1770,6 +1770,22 @@
    "code": "0467aa8a7e088557"
   },
   {
+   "id": "motion.review",
+   "title": "Review: the motions checked one by one",
+   "since": "0.2.631",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane's motions in the review's order; the Boom's card opened, its test move run (the model exactly back), another highest angle tried and put back, every motion checked, the Boom marked – and the mark falls off with its reason when a limit changes",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "review",
+   "code": "98f31e64687bc95b"
+  },
+  {
    "id": "animation.user_keys",
    "title": "Build keeps your own keys and steps",
    "since": "0.2.247",
@@ -3708,6 +3724,22 @@
    "code": "d021f5e1010a4ff0"
   },
   {
+   "id": "place.ground_drag",
+   "title": "Place: Drag over the ground – the crane leans with the hillside, an IBC tank stays upright, one step back, the time of a mouse step",
+   "since": "0.2.629",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane on a made-up terrain: dragged off its pad onto the slope it stands on it leaning (Follow the ground), an IBC tank beside it upright; neither sinks nor floats (looked at afresh, corner by corner); 60 mouse steps timed; saved and opened again both stand where they were; rendered small (processor, draft): judge the crane leaning with the slope, the tank straight with a gap under one end",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "place_ground_drag",
+   "code": "cb5b2951e1fddff9"
+  },
+  {
    "id": "place.copy",
    "title": "Copy and paste: the crane copied with its joints and cylinder, both move by themselves",
    "since": "0.2.227",
@@ -4099,13 +4131,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (14 steps: Find joints, joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (15 steps: Find joints, joints, the review, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "6ac756d8f6479cef"
+   "code": "62c304036b583d5c"
   },
   {
    "id": "app.lesson_lay",
@@ -5081,7 +5113,7 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked out again), the project saved (its plants' points emptied in the file) and opened again (the same plants back, point for point); rendered small (processor, draft) from a low camera: judge green trees and darker conifers on the hills, a row of bushes, grey rocks on the gravel and grass near the camera, nothing pink or floating",
+   "what": "Fresing > Surroundings maker…, Outdoor: the test ground round the crane with six plant layers painted where a user would – broadleaf trees and conifers on the far hills, bushes along the pad, boulders and stones on the gravel, grass round the crane; a bush touch timed (only its own layer's points are worked out again), the project saved (its plants' points emptied in the file) and opened again (the same plants back, point for point); rendered small (processor, draft) from a low camera: judge green trees and darker conifers on the hills, a row of bushes (branches with leaves, no balls), grey rocks on the gravel and grass near the camera, nothing pink or floating",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -5120,6 +5152,22 @@
    "limit": 0.0,
    "fn": "maker_plants_brush",
    "code": "37a54118a31d8032"
+  },
+  {
+   "id": "scene.roads_edit",
+   "title": "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke",
+   "since": "0.2.631",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), a road that would cross the street refused in words with nothing changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "roads_edit_line",
+   "code": "6b9e171bbd133d47"
   },
   {
    "id": "app.switch",
@@ -6332,6 +6380,24 @@
    "code": "6c311f4651fd5b32"
   },
   {
+   "id": "stress.ground_drag",
+   "title": "Stress model: dragging the whole model and a prop over the ground",
+   "since": "0.2.234",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.import_normal"
+   ],
+   "what": "Task 0797: the whole big model, then a tool trolley beside it, dragged over the floor for 120 mouse steps each and put back: the time to take hold and the app's own work per mouse step",
+   "expected": 10,
+   "shows": "That a machine of thousands of parts follows the mouse at once (own work under 5 ms a step)",
+   "not_shown": "Blender's own drawing of the view while it is dragged",
+   "limit": 30,
+   "fn": "stress_ground_drag",
+   "code": "4fd20835bf9e4fdc"
+  },
+  {
    "id": "stress.find_in",
    "title": "Stress model: right-click Find in opens at once",
    "since": "0.2.484",
@@ -6826,6 +6892,7 @@
   "place_copy",
   "place_copy_cable",
   "place_from_project",
+  "place_ground_drag",
   "place_move",
   "place_paste_across",
   "place_remove",
@@ -6847,6 +6914,8 @@
   "render_gpu",
   "render_pace",
   "render_stop",
+  "review",
+  "roads_edit_line",
   "roads_line",
   "rules_switch",
   "scene_blur",
@@ -7046,6 +7115,7 @@
    "view.size_export",
    "motion.lead_motion",
    "motion.lead_bars",
+   "motion.review",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -7165,6 +7235,7 @@
    "structure.move",
    "structure.unlock_popup",
    "place.move",
+   "place.ground_drag",
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
@@ -7249,6 +7320,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.roads_edit",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -7551,6 +7623,7 @@
     "view.size_export",
     "motion.lead_motion",
     "motion.lead_bars",
+    "motion.review",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -7670,6 +7743,7 @@
     "structure.move",
     "structure.unlock_popup",
     "place.move",
+    "place.ground_drag",
     "place.copy",
     "place.copy_cable",
     "place.use_setup_on",
@@ -7754,6 +7828,7 @@
     "scene.plants",
     "scene.roads",
     "scene.plants_brush",
+    "scene.roads_edit",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -7873,6 +7948,7 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
+    "tour.review",
     "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
@@ -7949,6 +8025,8 @@
     "tour.backtocad",
     "tour.people",
     "tour.place",
+    "tour.ground_lean",
+    "tour.ground_upright",
     "tour.remove",
     "tour.copy",
     "tour.from_project",
@@ -8162,6 +8240,7 @@
    "view.size_export",
    "motion.lead_motion",
    "motion.lead_bars",
+   "motion.review",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -8281,6 +8360,7 @@
    "structure.move",
    "structure.unlock_popup",
    "place.move",
+   "place.ground_drag",
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
@@ -8365,6 +8445,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.roads_edit",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
