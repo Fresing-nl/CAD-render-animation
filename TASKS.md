@@ -726,7 +726,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0803 | **Loads that swing on the hook** (owner 11 Dec) – every crane, worked out at Build, one switch; clips for his OK | worker | Opus · Medium | prep P0803 can start; the build after it | tasks/0803-loads-that-swing.md |
 | 0804 | **Sea faults seen by the studies** (0597, 0676) – fine parallel lines in the water near a low camera; (the glowing seabed went to 0805); the foam belt that grows with the speed whatever the boat's size (0597) | worker | Opus · Medium | brief later (lead) – after 0638 (same file `blender/surroundings.py`) and the owner's 0597 / 0646 picks, which may take a part of it | – |
 | 0805 | **A detailed ocean floor, with a switch** (owner 22 Dec) – five kinds of floor, stones, boulders, shells, seaweed, a tick for things people left behind; keeps clear of the cable, slides along under a laying ship; repairs the glowing seabed; pictures for his OK | worker | Opus · Medium | running (22 Dec, branch `claude/sweet-brown-s71x0m`); its hook in `surroundings.py` last, after 0638 | tasks/0805-detailed-ocean-floor.md |
-| 0806 | **Study: birds, fish and other animals** (owner 22 Dec) – which ones where, how they move, whose models, four clips, "Add life" in one button; pick page in the owner's form; findings only | worker | Opus · Medium | open – can start (brief 22 Dec) | tasks/0806-study-animals.md |
+| 0806 | **Study: birds, fish and other animals** (owner 22 Dec) – which ones where, how they move, whose models, four clips, "Add life" in one button; pick page in the owner's form; findings only | worker | Opus · Medium | running (22 Dec) | tasks/0806-study-animals.md |
 
 ## Done
 
