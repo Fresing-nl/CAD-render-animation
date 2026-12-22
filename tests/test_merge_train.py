@@ -349,6 +349,16 @@ class FakeEnv(mt.Env):
     def now(self):
         return self.clock
 
+    def pause(self, seconds):
+        self.paused = getattr(self, "paused", 0) + seconds
+
+    def again(self):
+        return getattr(self, "again_n", None)          # None = not in the workflow
+
+    def start_step(self, again):
+        self.started = getattr(self, "started", []) + [again]
+        return True
+
     def today(self):
         return DAY
 
