@@ -3057,9 +3057,12 @@ def render_sea(floor=False):
     s = sc.fresing
     joints, cams, paths, sea = mod("blender.joints"), mod("blender.cameras"), mod("blender.paths"), \
         mod("blender.paths_sea")
+    if floor:                                                  # (the sun look is dim 15 m down; a look sets the background)
+        bpy.ops.fresing.light_look(look="PRODUCT")
     s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "DETAILED", "CALM", 2.0
     s.sea_depth, s.sea_clarity = 15.0, 15.0
-    bpy.ops.fresing.light_look(look="SUN")
+    if not floor:
+        bpy.ops.fresing.light_look(look="SUN")
     sea.set_up_test_model(sc)
     it = paths.find(sc, sea.TEST_CABLE)
     joints.set_value(joints.find(sc, it.joint), 6.0, use_limits=False)

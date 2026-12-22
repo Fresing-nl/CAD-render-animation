@@ -69,7 +69,27 @@ patches, the long waves and the boulders. No source found for how deep seaweed g
 
 **Tested and measured** (4-core web machine, no graphics card)
 
-@@MEASURED@@
+All on public test models (`test_sea`, `test_paths`-moving, the tour's marine model).
+
+| Check | Result |
+| --- | --- |
+| Render time, the usual cut-away view (800 x 450 draft; plain sand 33.9–36.1 s in three runs) | Sand 34.7 · Gravel 35.5 · Boulders 39.8 · Mud 38.1 · Rock 42.9 s = 1.0–1.23 x. Measured before the ground's look was made lighter |
+| Render time, worst case: 5 m from the bed, floor fills the picture (480 x 270; plain sand 8.3–8.7 s) | Gravel 9.3 · Sand 10.0 · Mud 10.0 · Boulders 11.0 · Rock 10.6 / 11.1 s = 1.1–1.3 x (it was 1.4–1.5 x first) |
+| Playing the lay film, real app, Material view 1916 x 1063, per frame | plain sand 145 / 134 / 131 ms, Sand 135 / 131, Boulders 138 / 137 ms: not slower. On a graphics card only the owner's PC can tell |
+| A real cable, 500 m laid in 1,500 frames (15 moments looked at, most stones, lost things on) | the bed under it flat, the cable resting on it as deep as today (3.6 cm); nearest thing 1.2 m or more; ground everywhere under it |
+| The bed slid 500 m (test) | another picture every 100 m, back at the start exactly the same |
+| Clash check of the tour's lay film | 0 clashes |
+| Vessel motion, soil section, sea cut-away, web page (their test files) | 106 passed |
+| PC-check line / tour stop | OK / OK |
+| Saved project | + 0.4 MB with the floor on |
+
+Faults found on the way and fixed, each with a test: stones gone when the whole surroundings were made again; a second set of
+stone shapes after a save, open and change.
+
+Pictures: `tasks/0805/` – `floor_*.jpg`, `monopile.jpg`, `close.jpg` (before beside after), `left_behind.jpg`, `lay_4s.mp4`.
+GitHub: lane run 50950417693 green (before the last speed and shapes fixes). The `[full run]` waits for the owner's OK.
+
+**Owner's OK to the pictures:** waiting.
 
 **Open points / follow-up tasks**
 
@@ -79,4 +99,4 @@ patches, the long waves and the boulders. No source found for how deep seaweed g
   only the plain square is made, as nobody sees it from above.
 - 0795 (moving sand) can add to the height group "FR floor height".
 
-**Model and effort:** @@EFFORT@@
+**Model and effort:** Opus · Medium as the brief says. Right for the build; the time went into render speed and pictures.
