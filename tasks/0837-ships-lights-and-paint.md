@@ -34,4 +34,4 @@ One green `[full run]` each, `changes/<part>.md`, pictures for the owner's OK be
 
 **Who:** workers, one per set · **Model:** Opus · effort High · the lead splits it once b is merged
 
-The way of 0826: real ships of a class as reference (general arrangement drawings, photos, class sizes), ours a mix that nobody can name. Likely first, for the owner's work: crew transfer vessel, harbour tug, platform supply vessel, multicat, flat barge, jack-up, small work boat and RIB, coaster, pilot boat, car carrier in the distance. Each with 0837a's lights, 0837b's paint and its floating data for 0597.
+The way of 0826 (`tasks/0826/FROM-PICTURES.md`): real ships of a class as reference (general arrangement drawings, photos, class sizes), ours a mix that nobody can name. Likely first, for the owner's work: crew transfer vessel, harbour tug, platform supply vessel, multicat, flat barge, jack-up, small work boat and RIB, coaster, pilot boat, car carrier in the distance. Each with 0837a's lights, 0837b's paint and its floating data for 0597.
