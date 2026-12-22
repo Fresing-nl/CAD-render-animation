@@ -68,6 +68,14 @@ def joints_stack(ctx):
     return "boom 30° + trolley 1000 mm"
 
 
+@line("joints.find", "Find joints: the app looks for what can move", "0.2.623",
+      what="The crane without joints: the boom's joint and the luffing cylinder are found from the shapes, the "
+           "trolley from its name (not ticked by itself); made in one go, move right (the boom goes up, the cylinder follows) and are not proposed twice", order=525)
+def joints_find(ctx):
+    from ...blender.tour_sets.findjoints import check_crane
+    return check_crane(ctx.fresh(CRANE_A))
+
+
 @line("joints.sits_on", "Joints: a new trolley joint is offered to sit on the boom", "0.2.543",
       what="A trolley slide joint made on its own says it rests on the boom; its Sits on button makes it ride the boom",
       order=535)
@@ -897,6 +905,51 @@ def cables_lay_route(ctx):
     why = paths.check_route(scene, start, [wheels[0]] + wheels[5:], None, 0.12)
     _check("'TENSIONER'" in why and "Backspace" in why, f"the route without the tensioners says: '{why}'")
     return why[:120]
+
+
+@line("motion.lay_window", "Lay line window: the stations found, a forgotten tensioner marked, the cable made", "0.2.624",
+      what="The lay-line test model: Find stations lists carousel, guide sheave, both tensioners, two deck rollers and the "
+           "chute, Into the sea adds the seabed. Without the tensioners the list marks the two rows the cable runs into "
+           "the machine between and one button puts the tensioner back. Make the cable gives ONE cable of 119.5 m from "
+           "the carousel to the seabed (task 0532e)", order=684)
+def motion_lay_window(ctx):
+    import bpy
+
+    from ...blender import lay_window as W
+    from ...blender import paths, ui_lay_window
+    scene = ctx.fresh(LAY_LINE)
+    ops = bpy.ops.fresing
+    t0 = time.time()
+    ops.lay_find("EXEC_DEFAULT")
+    ctx.metric("Find stations", time.time() - t0, "s")
+    ops.lay_sea("EXEC_DEFAULT")
+    p = W.plan(scene)
+    names = [r.name for r in p.rows]
+    _check(names == ["CABLE COIL", "GUIDE SHEAVE", "TENSIONER", "TENSIONER", "DECK ROLLER", "DECK ROLLER", "STERN CHUTE",
+                     "Into the sea"], f"the list reads {names}")
+    v = ui_lay_window.view(scene)
+    _check(v["state"] == "tight", f"the line fits but bends tighter than allowed; the window says: {v['sentence']}")
+    for _ in range(2):
+        p.picked = 2
+        ops.lay_remove("EXEC_DEFAULT")
+    t0 = time.time()
+    v = ui_lay_window.view(scene)
+    ctx.metric("the check after a change", time.time() - t0, "s")
+    marked = [r[0] for r in v["rows"] if r[6]]
+    _check(v["state"] == "wrong" and marked == [2, 3] and "'TENSIONER'" in v["sentence"],
+           f"without the tensioners rows {marked} are marked: {v['sentence']}")
+    ops.lay_fix("EXEC_DEFAULT")
+    _check([r.name for r in p.rows].count("TENSIONER") == 1, "the button did not put the tensioner back")
+    ops.lay_find("EXEC_DEFAULT")
+    ops.lay_sea("EXEC_DEFAULT")
+    t0 = time.time()
+    ops.lay_make("EXEC_DEFAULT")
+    ctx.metric("Make the cable", time.time() - t0, "s")
+    item = paths.find(scene, "Lay cable")
+    _check(item is not None and item.a_kind == "SPOOL" and item.b_kind == "SEA" and len(scene.fresing.cables) == 1,
+           "Make the cable did not give one cable from the carousel into the sea")
+    _check(abs(float(item.length) - 119.50) < 0.02, f"the cable is {float(item.length):.2f} m (119.50 m expected)")
+    return f"{len(names)} stations, {float(item.length):.2f} m; " + ui_lay_window.view(scene)["lengths"]
 
 
 @line("cables.big_part", "Draw cable route on one very big part: the mouse never waits", "0.2.595",

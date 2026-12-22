@@ -87,6 +87,10 @@ def test_the_zip_comes_from_the_companys_folder_or_from_the_release(zips):
     local = ai.zip_address(r"\\SERVER\share\fresing\index.json", lst)
     assert local.endswith("FresingAssets-1.0.0.zip") and "github" not in local
     assert ai.zip_address("file:///C:/approved/index.json", lst).endswith("/approved/FresingAssets-1.0.0.zip")
+    # task 0790: a server of one's own too; a listing that names another server keeps its address
+    own = "https://updates.example.com/fresing/index.json"
+    assert ai.zip_address(own, lst) == "https://updates.example.com/fresing/FresingAssets-1.0.0.zip"
+    assert ai.zip_address(own, {**lst, "url": "https://cdn.example.com/a.zip"}) == "https://cdn.example.com/a.zip"
 
 
 # ---------------------------------------------------------------------------------------------- the offer

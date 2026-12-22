@@ -1020,6 +1020,7 @@ class FRESING_OT_lifting_plan_sheet(bpy.types.Operator):
     project's outputs folder. For a load in a multi-crane lift: one sheet per crane and the combined sheet, with the
     drawings at each event"""
     bl_idname = "fresing.lifting_plan_sheet"
+    fr_try_gate = "writes the model out to a file"  # task 0777
     bl_label = "Plan sheet (PDF)…"
     bl_options = {"REGISTER"}
 

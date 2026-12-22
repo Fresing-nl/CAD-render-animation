@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "0670"))
 import hunt_run  # noqa: E402
 
 hunt_run.HERE = HERE
+os.environ.setdefault("LP_NUM_THREADS", "1")       # the software drawing on one core: several apps side by side
 if "--part" in sys.argv:
     i = sys.argv.index("--part")
     k, n = (int(x) for x in sys.argv[i + 1].split("/"))

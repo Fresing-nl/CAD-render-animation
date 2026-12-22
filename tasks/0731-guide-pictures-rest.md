@@ -1,6 +1,6 @@
 # 0731 – Guide pictures that show today's app, last part
 
-**Who:** worker · **Model:** Sonnet · effort Low · **Status:** open – can start · **Branch:** `task/0731-guide-pictures-rest`
+**Who:** worker · **Model:** Sonnet · effort Low · **Status:** running · **Branch:** `task/0731-guide-pictures-rest`
 **Started by:** lead, 22 Dec 2026 (guide audit 0677, retakes D; 0730 did the part before)
 **Area:** `docs/img/`, the lines round these pictures in `docs/guide/` (chapters 6 Animation, 7 Render queue, 8 Lifting), `tools/guide_screens.py` where a picture has no maker yet.
 **Not:** any change in the app · text beyond what a new picture makes wrong · pictures of panels that a task in the queue or running changes (step 1).
