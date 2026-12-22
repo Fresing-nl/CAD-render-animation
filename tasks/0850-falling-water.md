@@ -15,7 +15,7 @@
 
 # 0850a – The fall and the weir
 
-**Who:** worker · **Model:** Opus · effort High (new geometry, render time) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new geometry, render time) · **Status:** running (23 Dec) · **Branch:** the session's
 **Area:** new `core/falls.py` (no Blender), new `blender/maker_falls.py`, tests; `blender/maker_water.py` only its hook. No button yet, no version
 
 **First push:** `tasks/0631e/` of the branch above, to `main` (`[skip ci]`), so its scripts and findings are kept.

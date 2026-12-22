@@ -827,7 +827,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b, c, 0846b | tasks/0847-vehicles-on-their-wheels.md |
 | 0848 | **The new cranes go in together: one Condition, small files** – lands 0807b, c, d, which each built a Condition of their own (65 MB of crane files together, limit 40) | worker | Opus · High | open – after the owner's OK to the pictures of 0807b, c, d; **those three do not queue themselves** | tasks/0848-cranes-together.md |
 | 0849 | **A video is only "made" when it can be played** (0835b's report, item 4) | worker | Opus · Medium | open – after 0835b | tasks/0849-video-really-saved.md |
-| 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | open – **can start** | tasks/0850-falling-water.md |
+| 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | running (23 Dec, `claude/elegant-hypatia-8rd6o6`) | tasks/0850-falling-water.md |
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 
