@@ -82,6 +82,7 @@ FROZEN_WINDOWS = [
     "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.one_part_again",
+    "fresing.pattern",    # task 0798
     "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save", "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
     "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.rule_set_save_as", "fresing.scheme_from_ral",
     "fresing.scheme_save", "fresing.screens_window", "fresing.sea_preset_save", "fresing.search",
@@ -101,7 +102,7 @@ FROZEN_POPUPS = [
     "fresing.library_add_texture_size",
     "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
-    "fresing.open_app_layout", "fresing.rule_set_switch", "fresing.save_as",
+    "fresing.open_app_layout", "fresing.pattern_remove", "fresing.rule_set_switch", "fresing.save_as",
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
 ]

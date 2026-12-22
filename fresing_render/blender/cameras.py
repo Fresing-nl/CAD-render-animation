@@ -110,6 +110,10 @@ def _points(scene) -> np.ndarray:
         mw = np.array(ob.matrix_world)
         bb = np.array([list(c) + [1.0] for c in ob.bound_box])
         pts.append((mw @ bb.T).T[:, :3])
+    from . import pattern                     # task 0798: a pattern's light copies are in the picture too
+    if pts and pattern.has_light(scene):
+        pts.append(np.array([(x, y, z) for lo, hi in pattern.light_boxes(scene) for x in (lo.x, hi.x)
+                             for y in (lo.y, hi.y) for z in (lo.z, hi.z)]).reshape(-1, 3))
     if not pts:
         return np.array([[-1.0, -1.0, 0.0], [1.0, 1.0, 1.0]])
     return np.concatenate(pts)

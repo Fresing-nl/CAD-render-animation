@@ -510,6 +510,47 @@ def web3d_lifting(ctx):
     return f"{text}; the page in {os.path.basename(browser)} the same at 50 %"
 
 
+@line("web3d.workshop", "Web 3D model: the workshop on the page – its doors open with the slider", "0.2.640",
+      what="Task 0736: the two-room example workshop round the test mill (the set-up of maker.doors) saved as a web 3D "
+           "model: walls, roof, floor, columns and lamps are on the page, and at 0 / 25 / 50 / 100 % of the slider 'Open "
+           "the doors' every door part – the roller curtains on their rolls and the sectional's panels too – is within "
+           "1 mm of the app; opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's "
+           "places", order=1368)
+def web3d_workshop(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import lead_motions, maker_doors, maker_doors_motion, web3d_doors
+    from ...core import web3d_env as env
+    scene = ctx.fresh(MILL)
+    maker_doors.set_up_test(scene)
+    scene.camera = maker_doors.test_camera(scene)
+    t0 = time.perf_counter()
+    got = web3d_doors.page(scene, os.path.join(ctx.work, "web3d"), 512)
+    ctx.metric("export + compare", round(time.perf_counter() - t0, 2), "s")
+    ctx.metric("page", round(os.path.getsize(got["out"]["html"]) / 1e6, 2), "MB")
+    _check(got["bent"] == 3, f"{got['bent']} curtains and panels move on the page, the example has 3")
+    text = f"{got['parts']} parts of the workshop, doors at most {got['worst'] * 1000:.2f} mm off the app"
+    browser = env.find_browser()
+    if not browser:
+        return f"{text}; no Edge or Chrome on this PC: the page was not opened"
+    places = _web_page(got["out"]["html"], browser, f"auto=0&frames=2&places=1&lead={got['slider']}:50").get("places") or {}
+    lm = lead_motions.find(scene, maker_doors_motion.NAME)
+    lm.position = 50.0
+    bpy.context.view_layer.update()
+    seen = 0
+    try:
+        for ob, n in got["rigid"]:
+            _check(str(n) in places, f"the browser's page has no {ob.name}")
+            off = np.abs(np.array(places[str(n)], np.float64)[:3] - np.array(ob.matrix_world)[:3, 3]).max()
+            _check(off <= 1e-3, f"in the browser {ob.name} is {off * 1000:.1f} mm off the app's")
+            seen += 1
+    finally:
+        lm.position = 0.0
+        bpy.context.view_layer.update()
+    return f"{text}; {seen} door parts in {os.path.basename(browser)} the same at 50 %"
+
+
 @line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.420",
       what="Task 0480g: the crane with an exploded view (Levels), saved as a web 3D model: the file holds one clip "
            "for the view (tracks only for the parts it moves, the view's name in its extras) and the page lists the "

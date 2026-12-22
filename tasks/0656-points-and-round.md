@@ -16,7 +16,7 @@
 
 # 0656a – It works: core, window, Rigging
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0813, 0824 and the fix rows A, B, C of review 0829a merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0813, 0833a and 0833b merged (0824 is in) · **Branch:** the session's
 **Area:** new `core/lifting_mixed.py`; `core/lifting_wrap.py`, `lifting_set.py`, `gear_points.py`; `blender/lifting_wrap.py`, `gear_window.py`, `gear_nodes.py`, `lifting_rig.py`, `ui_lifting.py`, `lifting_plan.py`, `ops_lifting_rig.py`
 **Not:** card, test model, tour, PC check, guide (0656b) · lifts with several cranes (stay refused) · the 3D page · how gear looks (0825)
 

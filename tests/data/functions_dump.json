@@ -893,6 +893,7 @@
 "structure.ground_drag",
 "structure.move",
 "structure.paste_across",
+"structure.pattern",
 "structure.place",
 "structure.remove",
 "structure.split_bodies",
@@ -2614,6 +2615,36 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Same set-up"
+},
+{
+"id": "structure.pattern",
+"title": "Pattern… – copies of a machine, sub-assembly or part in a row, a grid, a circle or along a line (right-click > Pattern…, 2 Structure > Patterns): light copies that follow the original or working copies with their own joints",
+"family": "import",
+"panel": "FRESING_PT_patterns",
+"fold": "",
+"button": "fresing.pattern",
+"text": "",
+"prop": "",
+"guide": "pattern",
+"tour": [
+"pattern"
+],
+"pccheck": [
+"place.pattern"
+],
+"lesson": "",
+"since": "0.2.639",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pattern"
 },
 {
 "id": "structure.split_bodies",
@@ -5337,11 +5368,35 @@
 ],
 "lesson": "",
 "since": "0.2.625",
-"changed": "",
+"changed": "0.2.641",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Real outdoors"
+},
+{
+"id": "scene.quay_things",
+"title": "Things around: how much stands on the real quay",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_scene_more",
+"button": "",
+"text": "",
+"prop": "env_things",
+"guide": "quay-things",
+"tour": [
+"outdoor_look"
+],
+"pccheck": [
+"scene.outdoor_look"
+],
+"lesson": "",
+"since": "0.2.641",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Things around"
 },
 {
 "id": "scene.light",
@@ -8495,6 +8550,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Page lift gear"
+},
+{
+"id": "web.workshop",
+"title": "Web 3D page: the workshop round the machine – its doors open with the slider and in the animation",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "fresing.web3d_export",
+"text": "",
+"prop": "",
+"guide": "web3d-workshop",
+"tour": [
+"doors_page"
+],
+"pccheck": [
+"web3d.workshop"
+],
+"lesson": "",
+"since": "0.2.640",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Page workshop"
 },
 {
 "id": "web.exploded_views",
