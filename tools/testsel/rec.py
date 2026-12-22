@@ -14,6 +14,7 @@ Every process appends lines to its own file at once (a process that is killed lo
     F <file>:<line>     a function that ran (repository path, first line; 0 = the module's own top-level code)
     O <file>            a file opened for reading       L <folder>   a folder listed
     D / E               the same, by one of the app's finders at the start (see _FINDERS)
+    S <path>            it asked whether this is there
     X <argument>        a repository path on the command line of a program it started   G   it started git
 """
 import os
@@ -32,18 +33,20 @@ _FINDERS = ("/blender/registry.py", "/core/tour_files.py", "/core/assets_registr
 _LOADERS = ("<frozen importlib", "/_pytest/", "/importlib/", "/warnings.py", "/traceback.py", "<frozen zipimport")
 
 
-def _reader():
-    """'' = a loader (does not count), 'find' = a finder of the app, 'read' = anything else."""
-    f, n, kind = sys._getframe(2), 0, "read"
-    while f is not None and n < 6:
+def _reader(skip=2):
+    """'' = a loader (does not count), 'find' = a finder of the app, 'read' = anything else. A loader counts as one only
+    when nothing of the repository stands between it and the file (breaker: a test's own read was dropped)."""
+    f, ours, kind = sys._getframe(skip), False, "read"
+    while f is not None:
         fn = f.f_code.co_filename
-        if any(x in fn for x in _LOADERS):
+        if "/tests/" in fn:
+            return "read" if not ours else kind
+        if not ours and any(x in fn for x in _LOADERS):
             return ""
-        if n < 4 and "/tests/" in fn:
-            return "read"
         if any(x in fn for x in _FINDERS):
             kind = "find"
-        f, n = f.f_back, n + 1
+        ours = ours or bool(rel(fn))
+        f = f.f_back
     return kind
 
 
@@ -126,6 +129,22 @@ def _audit(event, args):
         pass
 
 
+_stat = os.stat
+
+
+def _asked(path, *a, **k):
+    """os.stat, also behind os.path.exists / isfile / isdir and pathlib: that a test asked whether a path is there"""
+    try:
+        if isinstance(path, (str, bytes, os.PathLike)):
+            q = os.path.normpath(os.path.join(os.getcwd(), os.fsdecode(path)))
+            r = rel(q)
+            if r and "S " + r not in _seen and _reader():
+                put("S " + r)
+    except Exception:  # noqa: BLE001
+        pass
+    return _stat(path, *a, **k)
+
+
 def mark(test):
     """What runs from now on belongs to ``test`` (also in the programs started from here)."""
     global _cur
@@ -148,6 +167,9 @@ def begin():
     m.register_callback(TOOL, m.events.PY_START, _start)
     m.set_events(TOOL, m.events.PY_START)
     sys.addaudithook(_audit)
+    for have in (os.supports_dir_fd, os.supports_follow_symlinks, os.supports_fd):
+        have.add(_asked)
+    os.stat = _asked
 
 
 def install_pth(site_packages):

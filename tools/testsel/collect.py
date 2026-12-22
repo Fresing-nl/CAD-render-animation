@@ -22,7 +22,7 @@ def pack(folder):
                 if k == "T":
                     cur = v
                     continue
-                t = out.setdefault(cur, {"F": {}, "O": set(), "L": set(), "X": set(), "D": set(), "E": set(), "G": 0})
+                t = out.setdefault(cur, {"F": {}, "O": set(), "L": set(), "X": set(), "D": set(), "E": set(), "S": set(), "G": 0})
                 if k == "F":
                     f, _, n = v.rpartition(":")
                     t["F"].setdefault(f, set()).add(int(n))
@@ -35,10 +35,10 @@ def pack(folder):
 
 def merge(a, b):
     for t, d in b.items():
-        x = a.setdefault(t, {"F": {}, "O": set(), "L": set(), "X": set(), "D": set(), "E": set(), "G": 0})
+        x = a.setdefault(t, {"F": {}, "O": set(), "L": set(), "X": set(), "D": set(), "E": set(), "S": set(), "G": 0})
         for f, ls in d["F"].items():
             x["F"].setdefault(f, set()).update(ls)
-        for k in "OLXDE":
+        for k in "OLXDES":
             x[k].update(d[k])
         x["G"] |= d["G"]
     return a
@@ -55,7 +55,7 @@ def _small(d):
             last = n
         return out
     return {"files": files, "tests": {t: {"F": [[no[f]] + deltas(x["F"][f]) for f in sorted(x["F"])], "O": sorted(x["O"]),
-                                         "L": sorted(x["L"]), "X": sorted(x["X"]), "D": sorted(x["D"]), "E": sorted(x["E"]),
+                                         "L": sorted(x["L"]), "X": sorted(x["X"]), "D": sorted(x["D"]), "E": sorted(x["E"]), "S": sorted(x.get("S", ())),
                                          "G": x["G"]} for t, x in d.items()}}
 
 
@@ -75,7 +75,7 @@ def loads(s):
                 ls.add(n)
             F[j["files"][row[0]]] = ls
         out[t] = {"F": F, "O": set(x["O"]), "L": set(x["L"]), "X": set(x["X"]), "D": set(x.get("D", ())),
-                  "E": set(x.get("E", ())), "G": x["G"]}
+                  "E": set(x.get("E", ())), "S": set(x.get("S", ())), "G": x["G"]}
     return out
 
 

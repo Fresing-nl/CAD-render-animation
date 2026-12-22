@@ -30,35 +30,52 @@ import prints  # noqa: E402
 import rec  # noqa: E402
 
 ROOT = each.ROOT
-VERSION = 2                                            # raise it when rec / prints / pick change their meaning
+VERSION = 3                                            # raise it when rec / prints / pick change their meaning
 
 
 def tree(root, cache):
-    """The working tree as it is (tracked and new files, not ignored ones) as a pick.State."""
-    out = subprocess.run(["git", "ls-files", "-z", "-co", "--exclude-standard"], cwd=root, capture_output=True, check=True)
-    files, texts = {}, {}
-    for p in out.stdout.decode().split("\0"):
+    """The working tree as it is (tracked and new files, not ignored ones) as a pick.State: git's own content ids."""
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=root, capture_output=True, check=True).stdout.decode().split("\0")
+    files = {}
+    for ln in git("ls-files", "-s", "-z"):
+        if ln:
+            a, p = ln.split("\t", 1)
+            files[p] = a.split()[1]
+    changed = [p for p in git("ls-files", "-z", "-m", "-o", "-d", "--exclude-standard") if p]
+    for p in set(changed) | set(pick.VERSION_FILES):
         q = os.path.join(root, p)
-        if not p or p.startswith(("tasks/", "docs/img/")) or not os.path.isfile(q):
+        if not os.path.isfile(q):
+            files.pop(p, None)
             continue
         with open(q, "rb") as fh:
             b = fh.read()
         if p in pick.VERSION_FILES:
             b = pick._VER.sub(rb'\1"', b)
-        files[p] = hashlib.blake2b(b, digest_size=12).hexdigest()
-        if p.endswith(".py"):
-            texts[files[p]] = b
+        files[p] = hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest()
+    where = {c: p for p, c in files.items() if p.endswith(".py")}
 
     def of(c):
         if c not in cache:
-            if c not in texts:
+            if c not in where:
                 return None
             try:
-                cache[c] = prints.pieces(texts[c].decode())
+                with open(os.path.join(root, where[c]), encoding="utf-8") as fh:
+                    cache[c] = prints.pieces(fh.read())
             except (SyntaxError, UnicodeDecodeError, ValueError):
-                cache[c] = ({"*": c}, {}, {"*": set()})
+                cache[c] = ({"*": c}, {}, {})
         return cache[c]
     return pick.State(files, of)
+
+
+START = os.path.join(HERE, "start_code.txt")           # the start code of the last nightly run; a big store works out its own
+
+
+def start_of(green):
+    if len(green) >= 700:
+        return pick.start_code([g["dep"] for g in green.values()])
+    with open(START, encoding="utf-8") as fh:
+        return {tuple(ln.split()) for ln in fh if ln.strip()}
 
 
 def env_key():
@@ -71,7 +88,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", required=True)
     ap.add_argument("-n", type=int, default=4)
-    ap.add_argument("--level", default="names", choices=("file", "strict", "names", "lists"))
+    ap.add_argument("--level", default="own", choices=("file", "strict", "refs", "decl", "own"))
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("files", nargs="*")
@@ -98,8 +115,10 @@ def main(argv=None):
         why = "no green result yet" if g is None else ""
         if g is not None and g["dep"]["git"]:
             why = "it asks git"
+        elif g is not None and a.level == "own" and pick.is_guard(open(os.path.join(ROOT, t), encoding="utf-8").read(), g["cpu"]):
+            why = "guard: it reads the app's lists"
         if not why:
-            parts = {(f, p): x for f, p, x in pick.parts_used(g["dep"], g["words"], now, a.level)}
+            parts = {(f, p): x for f, p, x in pick.parts_used(g["dep"], g["use"], now, a.level)}
             diff = [k for k in parts.keys() | g["parts"].keys() if parts.get(k) != g["parts"].get(k)]
             if diff:
                 diff.sort()
@@ -115,9 +134,18 @@ def main(argv=None):
     for _a, _b, t, why in todo:
         print(f"  run {t}: {why}", flush=True)
     bad = []
+    if not a.plan:                                    # the start of the app itself: every module loads, the app switches on
+        p = subprocess.run([sys.executable, os.path.join(HERE, "start_check.py")], cwd=ROOT, capture_output=True, text=True,
+                           errors="replace")
+        print(p.stdout[-1500:], flush=True)
+        if p.returncode:
+            print(p.stderr[-2500:], flush=True)
+            bad.append("the app's start")
+            todo = [] if not a.all else todo
     if not a.plan and todo:
         rec.install_pth(sysconfig.get_paths()["purelib"])
         out = tempfile.mkdtemp(prefix="frdeps_")
+        graph, start = pick.Graph(now), start_of(store["green"]) if a.level == "own" else frozenset()
 
         def go(t):
             d = os.path.join(out, t.replace("/", "_"))
@@ -133,13 +161,17 @@ def main(argv=None):
                     print(text[-3000:], flush=True)
                     continue
                 store["red"].pop(t, None)
-                r = {"F": {}, "O": set(), "L": set(), "X": set(), "D": set(), "E": set(), "G": 0}
+                r = {"F": {}, "O": set(), "L": set(), "X": set(), "D": set(), "E": set(), "S": set(), "G": 0}
                 for x in collect.pack(d).values():
                     r = collect.merge({"t": r}, {"t": x})["t"]
                 dep = pick.clean(r, now)
-                words = pick.words_of(dep, now)
-                store["green"][t] = {"dep": dep, "words": words, "cpu": cpu, "at": time.time(),
-                                     "parts": {(f, p): x for f, p, x in pick.parts_used(dep, words, now, a.level)}}
+                if t not in dep["mods"]:
+                    print(f"NOT KEPT {t}: its record does not even name the test itself", flush=True)
+                    continue
+                use = pick.used(dep, graph, a.level in ("decl", "own"), start if a.level == "own" else frozenset())
+                use = (use[0], use[1], {w for w in use[2] if "." in w})
+                store["green"][t] = {"dep": dep, "use": use, "cpu": cpu, "at": time.time(),
+                                     "parts": {(f, p): x for f, p, x in pick.parts_used(dep, use, now, a.level)}}
         shutil.rmtree(out, ignore_errors=True)
     for p, d in ((f_store, store), (f_pieces, cache)):
         with open(p + ".new", "wb") as fh:
