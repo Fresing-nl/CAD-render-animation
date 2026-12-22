@@ -776,7 +776,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0835e | **One part again keeps or names everything** (0829c C5) | worker | Opus · Medium | open – **can start** | tasks/0835-app-and-motion-fixes.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – after 0807b | tasks/0835-app-and-motion-fixes.md |
 | 0835g | **Looks from words: whole names, "not" words** (0829c C7) | worker | Opus · Medium | open – **can start** | tasks/0835-app-and-motion-fixes.md |
-| 0835h | **Review notes stay with their project** (0829c C8; **owner 22 Dec: Save As copies them along**) | worker | Opus · Medium | open – **can start**, before 0781 | tasks/0835-app-and-motion-fixes.md |
+| 0835h | **Review notes stay with their project** (0829c C8; **owner 22 Dec: Save As copies them along**) | worker | Opus · Medium | running (22 Dec, branch `claude/friendly-bardeen-gz2606`) | tasks/0835-app-and-motion-fixes.md |
 | 0835i | **Find joints… the same wherever the model stands** (0829c C9) | worker | Opus · High | open – **can start** | tasks/0835-app-and-motion-fixes.md |
 | 0835j | **The merge train tries again by itself** (0829c C10) | worker | Opus · High | running (22 Dec, branch `claude/relaxed-ritchie-o2k7ge`) | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835c, d, f, i | tasks/0835-app-and-motion-fixes.md |
