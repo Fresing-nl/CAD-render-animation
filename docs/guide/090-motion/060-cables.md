@@ -589,6 +589,8 @@ quadrant (aft, across, up).
 5. **Let go** near the seabed: the broken-chain button at the cable's start. The end and its quadrant let go together, and
    the last stretch [settles](#settle).
 
+<img src="img/panel_second_end.png" alt="The quadrant's box with Holds the end, Vessel goes on by itself and Let go here, and under it The end comes off after" width="300">
+
 **The vessel goes on by itself.** While the quadrant goes down the app moves the vessel on just as far as it takes to keep
 the cable's pull at the seabed as it was: nothing piles up, nothing is pulled straight. **Vessel goes on** shows how far.
 Untick **Vessel goes on by itself** to do it with your own step on the cable's speed.

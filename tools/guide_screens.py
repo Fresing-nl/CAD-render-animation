@@ -91,6 +91,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       0154: Sideways, the Thrusters fold open).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
+  second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
+      (panel_second_end; as "panels", on test_lay.step, task 0532g).
   sea   the sea cable test model through the cut-away: the cable from the horn down to the seabed, the CPS set on it
       (view_sea_cutaway.jpg; Cycles on the processor, as "render").
   tracks   the tensioner of the tracks test model after 0.42 m of cable with the top track lifted 0.08 m
@@ -1469,7 +1471,8 @@ elif MODE == "update":
     step(w_shot_help)
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
-              "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel"):
+              "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
+              "second_end_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1487,6 +1490,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
+                "second_end_panel": os.path.join(DATA, "test_lay.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
@@ -1592,6 +1596,30 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_sea_setup)
         _grab("panel_cable_sea", [("FRESING_PT_cables", False, True)])
+
+    elif MODE == "second_end_panel":
+        # task 0532g: the quadrant chosen in the list, the end held on it, in the pose it is held in
+        def _second_setup():
+            sc = bpy.context.scene
+            with override():
+                L = mod("blender.lessons.second_end")
+                L.arrange(sc)
+                mod("blender.second_end").comes_off(sc, L.cable(sc), L.OFF_AT)
+                L.pose(sc, {n: 0.0 for n, _k, _a in L.JOINTS})
+                mod("blender.second_end").add_later(sc, L.cable(sc), *L.click(sc))
+                mod("blender.states").apply_pose(sc, L.POSE)
+                bpy.context.view_layer.update()
+                q = L.quadrant_index(sc)
+                mod("blender.second_end").hold(sc, L.cable(sc), q)
+                L.cable(sc).contacts_index = q
+            sc.fresing.last_message = ""
+            select_only()
+            return 1.0
+        step(_second_setup)
+        _grab("panel_second_end", [("FRESING_PT_cables", False, True)])
+        if os.environ.get("GUIDE_BOTH"):                    # (a check only: the row before anything is typed)
+            _grab("panel_second_end_none", [("FRESING_PT_cables", False, True)],
+                  lambda: mod("blender.second_end").forget(bpy.context.scene, bpy.context.scene.fresing.cables[0]))
 
     elif MODE == "vessel_work_panel":
         # task 0154: 5 Scene & Render > Vessel at work on the thrusters test model, Sideways, Thrusters open

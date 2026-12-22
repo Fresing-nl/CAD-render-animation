@@ -294,8 +294,9 @@ def _second_end_row(layout, context, cb) -> None:
     typed = cb.a_off_at >= 0.0
     if second_end.metres_wound(context.scene, cb) <= 0.0 or not (typed or cb.b_kind == "SEA"):
         return
-    row = layout.row(align=True)
+    row = layout.split(factor=0.66, align=True)             # (the words whole at the default panel width)
     row.label(text="The end comes off after" if typed else "Second end: stays on board")
+    row = row.row(align=True)
     op = row.operator("fresing.cable_end_off", text=ut.m(cb.a_off_at, 1) if typed else "Set…")
     op.stays = False
     if typed:
