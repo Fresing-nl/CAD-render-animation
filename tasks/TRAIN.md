@@ -9,13 +9,15 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0811 · claude/gifted-franklin-x544s4 · c738387b118b568e7a3e4c73c13fb7c0cbade4b8 · run 51016049218 · queued 22 Dec 10:04
+
+## On the train
+
+train 0.2.626 · train/0.2.626 · 8bd6cd03c087a1ec1f5bcadf5934941af4b2d1d4 · tasks 0630b, 0812, 0657d, 0809 · started 22 Dec 10:07
 task 0630b · claude/elegant-turing-57ysd3 · 803a42e275ac8ed0341b9306e11ab3e3a2ac49cb · run 51005509980 · queued 22 Dec 09:13
 task 0812 · claude/intelligent-mayer-rw7cqw · f06cdc9d2e6999567b212bba60a8396405c9fa99 · run 51006531972 · queued 22 Dec 09:20
-task 0797 · claude/inspiring-fermat-2r88bf · 0e9f1990f913f767a862cba7c3f8bf385d0fe499 · run 51005709989 · queued 22 Dec 09:20
 task 0657d · claude/funny-fermat-mn0hgy · c942d88d413beed47eede4b1f93db66a3b7cf9bb · run 51008771012 · queued 22 Dec 09:33
-task 0798 · claude/optimistic-cerf-ptulso · 543b835324777edfd357ca283d252e22f7c1ba30 · run 51009082046 · queued 22 Dec 09:39
 task 0809 · claude/dazzling-euler-4qo9aq · 3bdd237909b2fdf1f0cff8e58a26a9e15371e767 · run 51011053906 · queued 22 Dec 09:50
-task 0811 · claude/gifted-franklin-x544s4 · c738387b118b568e7a3e4c73c13fb7c0cbade4b8 · run 51016049218 · queued 22 Dec 10:04
 
 ## Left the train
 
@@ -28,3 +30,5 @@ task 0811 · claude/gifted-franklin-x544s4 · c738387b118b568e7a3e4c73c13fb7c0cb
 - 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
 - 22 Dec 09:15 task 0779 sent back: a conflict with main in CLAUDE.md, tests/test_client_view_frozen.py – merge main into your branch, push, queue again
 - 22 Dec 09:38 train 0.2.625 landed on main: tasks 0735, 0625d, 0748, 0638 (160ce35)
+- 22 Dec 10:07 task 0797 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
+- 22 Dec 10:07 task 0798 sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
