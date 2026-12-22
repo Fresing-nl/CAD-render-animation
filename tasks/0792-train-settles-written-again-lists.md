@@ -63,7 +63,7 @@ On the merged trees of six and of nine tasks the tests that judge the lists were
 
 **The six tasks that wait on 22 Dec, with a clone as GitHub's** (web machine): before, an error and no train; after, 0790, 0532e, 0802, 0801 on the train in 46 s, 0657d (guide text) and 0798 (`test_client_view_frozen.py`, `test_guide_search.py`) back for real conflicts.
 
-**GitHub runs:** two lane runs while building, two full runs, all green: 50960319388 (11.3 min) and 50964520823 (11.4 min). The second was needed because the fault of the dead train was found after the first. `main` merged twice (0.2.622, 0.2.623).
+**GitHub runs:** two lane runs while building, two full runs, all green: 50960319388 (11.3 min) and 50964520823 (11.4 min). The second was needed because the fault of the dead train was found after the first. `main` merged twice (0.2.622, 0.2.623). For landing by the claim path `main` (0.2.624) was merged once more; the frozen lists' count line was a conflict in test code settled by hand, so GitHub gave no catch-up (a lane run, 50996375261, green) and a third full run followed.
 
 **Open points / follow-up tasks:**
 

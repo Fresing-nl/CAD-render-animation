@@ -2449,5 +2449,5 @@ the release → Delete); the next run on `main` publishes it again.
 - **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
   missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
   refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
-  2026 every merge train step died so at the sixth task. `merge_train.make_whole` fetches the rest before a train is built
+  2026 merge train steps died so for hours, at the third or the sixth task. `merge_train.make_whole` fetches the rest before a train is built
   (~30 s), and a merge git gives up on sends nobody back.
