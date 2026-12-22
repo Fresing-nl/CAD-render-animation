@@ -225,5 +225,19 @@ Second `[full run]` 51178036327 (commit 143d826b): every job green but `test sui
 run before); only that job run again: **the run is green**. **For the lead:** `tests/test_review_motions.py` (from `main`) goes through all tour sets in one file, ~10 min, and has no
 time in `tools/ci_times.json`, so the planner puts it with 40 others: record a green run (`ci_status.py --run <id> --record`), else it stops others too.
 
+### Round 3 (owner, 22 Dec: "stored lifting equipment can look better") – handed to 0848, not queued
+
+- **New module `lifting_model/stored_gear.py`:** chain slings of real round links hung up in two bights (red top link, forged hooks with latch, tag), round
+  slings in two strands with a blue label, web slings with sewn eyes and thread lines, bow shackles; all on round pegs on a bright board. The chest has a lid, latches and a
+  handle, the radio control a panel, sticks, guard bows and a stop button, the cones white bands, the lifting beam stiffeners, eyes and striped ends.
+- **Looks:** new part types "Round slings" / "Web slings" with the app's woven sling materials (0603), colour from the CAD file. This also sorts parts called so in the
+  user's own models (before: lifting gear, galvanized).
+- **Files smaller all the same:** points written with 7 instead of 10 decimals of a mm (KB-50 read back: volume equal to 1e-10, same tolerances): KB STEP files
+  4,206 / 4,690 / 5,022 / 5,139 KB, all 12 folders on this branch 39.5 MB. Parts 282 / 357 / 391 / 402 (a chain is one link placed many times; 1 KB per chain instead of ~300).
+- **Not done in this round:** a `[full run]` (0848 runs it), the clash check's time with
+  the extra parts, made cranes with unusual sizes, a look at the new gear on Worn out, the owner's OK.
+- Picture: `tasks/0807/d/stored_gear_KB-200_KB-20` (KB-200 above, KB-20 below); it replaces the gear seen in `gear_bed_KB-20_KB-200`.
+- Tests passed on the web machine: kb_detail (17), crane_wear, lifting_cranes, cranes_knuckle, part_types, user_guide, guide_search, the three splits, tour_lifting, compat_fields, functions, assets_looks_pack. No part inside another in the four classes. `test_the_lean_step_file_…` now compares volumes to 1e-9 (points are rounded), `test_the_light_one_…` leaves out the chain's own sub-assembly (only drawn).
+
 **Open:** a fly jib and a front stabiliser (they change the rig and the charts: a task of their own if the owner wants them); a worn crane on a web page
 shows an even faded look, without rust in its exact places.

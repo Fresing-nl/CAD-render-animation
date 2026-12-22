@@ -476,10 +476,14 @@ _GEOMETRY = frozenset(("CARTESIAN_POINT", "DIRECTION", "VECTOR", "AXIS2_PLACEMEN
                        "CYLINDRICAL_SURFACE", "CONICAL_SURFACE", "TOROIDAL_SURFACE", "SPHERICAL_SURFACE"))
 
 
+DECIMALS = 7
+
+
 def compact(text: str) -> str:
     """A STEP file's text with every repeated point, direction, line, plane … written once and numbered anew (task 0807d:
-    OpenCascade writes a box's corner up to 12 times). The shapes are the same to the last digit; a text that does not
-    read as OpenCascade writes it comes back as it is."""
+    OpenCascade writes a box's corner up to 12 times) and its points with ``DECIMALS`` decimals of a mm, which is as far as
+    OpenCascade tells two points apart: the shapes stay as they are (measured: the same volume to 1e-10, the same
+    tolerances). A text that does not read as OpenCascade writes it comes back as it is."""
     import re
     a, z = text.find("DATA;"), text.rfind("ENDSEC;")
     if a < 0 or z < a:
@@ -492,6 +496,10 @@ def compact(text: str) -> str:
     ents = {int(n): re.sub(r"\s*\r?\n\s*", "", e) for n, e in rows}
     if any("'#" in e for e in ents.values()):          # a name that looks like a reference
         return text
+    number = re.compile(r"-?\d+\.\d*(?:E[-+]?\d+)?")
+    digits = lambda m: f"{round(float(m.group(0)), DECIMALS) + 0.0:.{DECIMALS}f}".rstrip("0")        # noqa: E731
+    ents = {n: re.sub(r"\([^()]*\)\)$", lambda m: number.sub(digits, m.group(0)), e) if e.startswith("CARTESIAN_POINT") else e
+            for n, e in ents.items()}
     same: dict = {}
     point = lambda m: f"#{same.get(int(m.group(1)), m.group(1))}"                             # noqa: E731
     for _round in range(8):                            # points, then what stands on them, then what stands on that

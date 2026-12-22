@@ -32,9 +32,9 @@ WANTED = ("TRUCK CAB", "TRUCK CAB WINDOW", "TRUCK CHASSIS", "FUEL TANK", "CRANE 
           "TYRE", "WHEEL RIM", "MIRROR", "CRANE COLUMN", "MAIN BOOM", "OUTER BOOM", "HYDRAULIC HOSE",
           "EXTENSION 1", "EXTENSION ROD", "TIP SHEAVE", "CONTROL STAND", "CONTROL LEVER",
           "TOOLBOX", "TOOLBOX DOOR", "MAT RACK", "SPREADER PLATE", "FIRE EXTINGUISHER", "WHEEL CHOCK", "STORAGE CHEST", "LIFTING CHAIN",
-          "WEBBING LOOP 1 T", "TIMBER", "TRAFFIC CONE", "RADIO CONTROL BOX", "LASHING WINCH", "LASHING RING", "REFLECTIVE TAPE", "FOLDING STEP", "REVERSING LAMP", "MUD FLAP")
+          "FORGED LEG END", "ROUND SLING 1 T", "WEB SLING 2 T", "SLING LABEL", "SHACKLE", "TIMBER", "TRAFFIC CONE", "RADIO CONTROL BOX", "LASHING WINCH", "LASHING RING", "REFLECTIVE TAPE", "FOLDING STEP", "REVERSING LAMP", "MUD FLAP")
 # what a truck carries from a size on (truck_gear.level)
-LARGER = (("OIL COOLER", 1), ("COOLER FAN", 1), ("WORK LAMP", 1), ("LADDER", 1), ("FLASH LAMP", 1), ("LIFTING BEAM", 2))
+LARGER = (("OIL COOLER", 1), ("COOLER FAN", 1), ("WORK LAMP", 1), ("LADDER", 1), ("FLASH LAMP", 1), ("LOADING BEAM", 2))
 
 # made cranes near the ends of what the form allows (the build was tried on ~230 of them in task 0807d)
 MADE = {
@@ -114,7 +114,7 @@ def test_the_light_one_is_the_same_crane_with_less(name):
     assert len(parts(light)) < 0.7 * len(parts(near))
     assert {k: str(v) for k, v in L0.pts.items()} == {k: str(v) for k, v in L1.pts.items()}
     asms = lambda r: {n.name for n, *_ in g.walk(r) if isinstance(n, g.Asm)}                    # noqa: E731
-    assert asms(near) == asms(light)                    # what joints and masses look up is in both
+    assert asms(near) - {"LIFTING CHAIN"} == asms(light)     # what joints and masses look up is in both (a stored chain is only drawn)
 
 
 def test_a_made_crane_keeps_its_centres_of_gravity():
@@ -157,6 +157,6 @@ def test_the_lean_step_file_holds_the_same_shapes(tmp_path):
             v.append(g.volume(ex.Current()))
             ex.Next()
         vols.append(sorted(v))
-    assert vols[0] == vols[1] and len(vols[0]) == 2
+    assert vols[1] == pytest.approx(vols[0], rel=1e-9) and len(vols[0]) == 2      # (points to 7 decimals of a mm)
     assert K.compact("not a STEP file") == "not a STEP file"
     assert K.compact(short) == short                       # nothing left to take out

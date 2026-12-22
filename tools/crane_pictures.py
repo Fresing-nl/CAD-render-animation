@@ -24,7 +24,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-SHOTS = ("hook", "whole", "head", "cab")               # (and foot, bed, side: the places a worn crane shows, 0807d)
+SHOTS = ("hook", "whole", "head", "cab")               # (and foot, bed, gear, side: the places a worn crane shows, 0807d)
 DATA = os.path.join(ROOT, "fresing_render", "data")
 
 
@@ -134,6 +134,11 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         r = 3.0 * float(np.linalg.norm(hi - lo))
         pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * r
         return camera(sc, [pos[0], pos[1], 1.7], t, 50.0)
+    if shot == "gear":                                     # the slings on the headboard, from the bed
+        lo, hi = _bounds(named("HANGING PLATE")[:1])
+        t = (lo + hi) / 2.0
+        s = 1.0 if _bounds(named("STORAGE CHEST")[:1])[0][0] > t[0] else -1.0
+        return camera(sc, t + [s * 1.9, s * 0.75, 0.55], t + [0.0, s * 0.12, -0.02], 32.0)
     if shot in ("foot", "bed", "side"):
         obs = {"foot": named("LEG PAD RR") or named("JACK PAD RR"), "bed": named("LOAD BED") or named("CARRIER DECK"),
                "side": named("CHASSIS")}[shot]

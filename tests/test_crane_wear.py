@@ -30,7 +30,7 @@ def test_every_part_name_has_a_role_that_fits():
             "EXTENSION ROD": "ROD", "JACK PAD FL": "FOOT", "TRUCK CHASSIS": "FRAME", "TRUCK CAB WINDOW": "CLEAR", "TRUCK CAB": "BODY",
             "LAMP BRACKET": "FRAME", "STORAGE CHEST": "BED", "LOAD BED": "BED", "LOAD BED FLOOR": "WOOD", "TYRE": "RUBBER", "HYDRAULIC HOSE": "RUBBER",
             "LOAD NAMEPLATE TEXT": "SIGN", "FUEL TANK": "ALU", "BOOM PIN": "BARE", "HOOK BLOCK HOOK": "BARE", "TRACK SHOE L": "FOOT",
-            "BOOM CHORD": "STEEL", "MAIN BOOM": "STEEL", "TIMBER": "WOOD", "WEBBING LOOP 2 T": "RUBBER", "LIFTING CHAIN": "BARE"}
+            "BOOM CHORD": "STEEL", "MAIN BOOM": "STEEL", "TIMBER": "WOOD", "ROUND SLING 2 T": "RUBBER", "WEB SLING 1 T": "RUBBER", "SLING LABEL": "SIGN", "LIFTING CHAIN LINK": "BARE", "FORGED LEG END": "BARE"}
     assert {n: W.role_of(n) for n in want} == want
     names = names_of_every_crane()
     assert len(names) > 150 and {W.role_of(n) for n in names} == set(W.ROLES)

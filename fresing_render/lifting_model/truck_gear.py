@@ -27,6 +27,7 @@ from ..demo_model import geom as g
 from ..demo_model.geom import Asm, Part
 from . import common as K
 from . import details as D
+from . import stored_gear as SG
 
 STEEL_BOX = (0.24, 0.25, 0.26)
 ALU = (0.72, 0.73, 0.74)
@@ -212,60 +213,43 @@ def under_bed(tr: Asm, t, left: tuple, right: tuple) -> tuple:
 # ---------------------------------------------------------------------------------------------------------------------
 # on the bed
 
-def _chain(strands: int, drop: float, d: float):
-    """A chain sling on a peg: a ring over it (its top inside at 0, 0, 0), ``strands`` chains down, a hook at each end.
-    Links are flat rings that hold on to each other: one solid."""
-    def link(L, B, t, x, y, z, turn):
-        s = g.cut(D.across(D.round_rect(B, L, 0.5 * B - 0.1), -t / 2, t / 2), D.across(D.round_rect(B - 2 * t, L - 2 * t, 0.5 * B - t - 0.1), -t, t))
-        return g.xform(s, g.T(x, y, z - L / 2) @ g.Rot((0, 0, 1), 90.0 * turn))
-    pieces = [link(120.0, 74.0, 13.0, 0.0, 0.0, 15.0, 1)]             # (round over a flat peg: 2 mm up)
-    L, B = 4.6 * d, 3.3 * d
-    n = max(3, int((drop - 200.0) / (L - 2 * d + 2.0)))
-    for k in range(strands):
-        y = (k - (strands - 1) / 2.0) * 1.05 * B
-        z = -105.0 + d + 2.0
-        for j in range(n):
-            pieces.append(link(L, B, d, 0.0, y, z, j % 2))
-            z -= L - 2 * d + 2.0
-        hook = g.revolve([(17.0, -8.0), (33.0, -8.0), (33.0, 8.0), (17.0, 8.0)], (0.0, y, z - 26.0), (1, 0, 0))
-        pieces.append(g.cut(hook, g.box(-20.0, y + 14.0, z - 26.0, 40.0, 40.0, 14.0)))
-    return K.one(*pieces)
-
-
-def _sling(drop: float, w: float):
-    """A round sling hung double over a peg (its top inside at 0, 0, 0)."""
-    B, t = 118.0, 13.0
-    out = D.across(D.round_rect(B, drop, 0.42 * B), -w / 2, w / 2)
-    ins = D.across(D.round_rect(B - 2 * t, drop - 2 * t, 0.42 * B - t), -w, w)
-    return g.xform(g.cut(out, ins), g.T(0.0, 0.0, t - drop / 2) @ g.Rot((0, 0, 1), 90.0))
-
-
 def on_headboard(tr: Asm, t, x: float, zf: float, top: float) -> None:
-    """A rail with pegs behind the headboard: chains and round slings."""
+    """A bright board with round pegs behind the headboard; the slings hang on it side by side, each kind on its own peg."""
     n = level(t.moment)
-    W = t.width
-    z = top - 75.0
-    drop = z - zf - 25.0
+    z = top - 62.0
+    drop = z - zf - 20.0
     if drop < 230.0:
         return
-    hang = [("C", 2), ("S", 0), ("S", 1), ("C", 2)] + ([("S", 2), ("C", 2)] if n else []) + ([("S", 3), ("C", 2), ("S", 1)] if n > 1 else [])
-    span = min(W - 260.0, 215.0 * len(hang))
-    hang = hang[:max(1, int(span // 180.0))]
-    step = span / len(hang)
-    ys = [-span / 2 + (k + 0.5) * step for k in range(len(hang))]
-    pegs = [g.box(x + 0.5, -span / 2, z - 35.0, 9.0, span, 60.0)]
-    for y in ys:
-        pegs += [g.box(x + 5.0, y - 9.0, z - 10.0, 100.0, 18.0, 10.0), g.box(x + 95.0, y - 9.0, z - 10.0, 10.0, 18.0, 32.0)]
-    K.put(tr, Part("HANGING PLATE", K.one(*pegs), STEEL_BOX))
-    d = (14.0, 14.0, 16.0, 16.0)[n]
-    chain = Part("LIFTING CHAIN", _chain(2, drop, d), K.STEEL)
-    slings: dict = {}
-    for y, (kind, k) in zip(ys, hang):
-        if kind == "C":
-            p = chain
+    chain, two, pair = ("chain", 11.0), "round", "web"
+    # (what hangs there, its size, its width along the board), the most used first
+    hang = [(chain[0], chain[1], 300.0), (two, 1, 165.0), (pair, 2, 110.0), (two, 2, 170.0), ("shackle", 19.0, 120.0)]
+    hang += [(two, 3, 180.0), (pair, 1, 90.0), (chain[0], chain[1], 300.0)] if n else []
+    hang += [("shackle", 16.0, 110.0), (two, 4, 190.0)] if n > 1 else []
+    span = t.width - 260.0
+    while sum(w for _k, _s, w in hang) > span - 40.0:
+        hang.pop()
+    full = sum(w for _k, _s, w in hang)
+    gap = min(45.0, (span - 40.0 - full) / len(hang))
+    full += gap * len(hang)
+    y = full / 2
+    board = g.box(x + 0.5, -full / 2 - 20.0, z - 0.62 * drop, 5.0, full + 40.0, 0.62 * drop + 34.0)
+    K.put(tr, Part("HANGING PLATE", board, (0.62, 0.63, 0.64)), g.T(0.0, 0.0, 0.0))
+    peg = Part("HANGING PLATE PEG", SG.peg(90.0), SG.ZINC)
+    for kind, size, w in hang:
+        y -= (w + gap) / 2
+        for q in (-96.0, 0.0, 96.0) if kind == "chain" else (0.0,):
+            K.put(tr, peg, g.T(x + 5.8, y + q, z))
+        M = g.T(x + 50.0, y, z)
+        if kind == "chain":
+            SG.chain_sling(tr, M, drop, size)
+        elif kind == "round":
+            SG.round_sling(tr, M, drop, size)
+        elif kind == "web":
+            SG.web_sling(tr, M, drop, size)
         else:
-            p = slings.setdefault(k, Part(f"WEBBING LOOP {k + 1} T", _sling(drop - 10.0, 46.0 + 8.0 * k), SLINGS[k]))
-        K.put(tr, p, g.T(x + 52.0, y, z + 0.5))
+            for k, p in enumerate(SG.shackle(size) * 2):
+                K.put(tr, p, M @ g.T((1.1 if k > 1 else -1.1) * size - 2.0, 0.0, 0.3))
+        y -= (w + gap) / 2
 
 
 def on_bed(tr: Asm, t, zf: float, top: float) -> None:
@@ -279,10 +263,7 @@ def on_bed(tr: Asm, t, zf: float, top: float) -> None:
     if L > 2400.0:
         # the tool chest on the right, timber along the left side (the chains and slings between them stay in reach)
         h, dep = 0.86 * (top - zf), 460.0
-        chest = [g.box(x, -yo, zf + 30.0, dep, ln, h - 30.0), g.box(x - 8.0, -yo - 8.0, zf + 0.72 * h, dep + 16.0, ln + 16.0, 0.28 * h)]
-        chest += [g.box(x + 30.0, -yo + f * ln - 40.0, zf + 1.0, dep - 60.0, 80.0, 40.0) for f in (0.15, 0.85)]
-        chest += [g.box(x + dep, -yo + f * ln - 25.0, zf + 0.58 * h, 15.0, 50.0, 0.26 * h) for f in (0.25, 0.75)]
-        K.put(tr, Part("STORAGE CHEST", K.one(*chest), K.CARRIER_GREY))
+        SG.chest(tr, g.T(x, -yo, zf + 1.0), dep, ln, h)
         a = 95.0
         lt = min(1100.0 + 250.0 * n, L - 1200.0)
         beam = Part("TIMBER", g.box(0.0, -a, 0.0, lt, a, a), WOOD)
@@ -296,6 +277,9 @@ def on_bed(tr: Asm, t, zf: float, top: float) -> None:
                 prof += [(118.0, 20.0 + 62.0 * k), (100.0, 80.0 + 62.0 * k)]
             prof += [(28.0, 440.0), (0.0, 440.0)]
             K.put(tr, Part("TRAFFIC CONE", g.fuse(*c, g.revolve(prof)), CONE), g.T(x + 200.0, 0.0, zf + 1.0))
+            for k in (0, 1):                                   # two bright bands
+                z0, z1 = 205.0 + 100.0 * k, 255.0 + 100.0 * k
+                K.put(tr, Part("CONE BAND TAPE", _band(z0, z1), (0.85, 0.85, 0.86)), g.T(x + 200.0, 0.0, zf + 1.0))
         remote_control(tr, (x + 200.0, -yo + 0.5 * ln, zf + h + 0.5))
         x += max(dep, lt) + 60.0
     # lashing rings in the floor along both sides
@@ -315,12 +299,15 @@ def on_bed(tr: Asm, t, zf: float, top: float) -> None:
     winches(tr, t, n)
 
 
+def _band(z0: float, z1: float):
+    """A band round the upper cone (Ø200 at 204 mm, Ø56 at 440 mm)."""
+    r = lambda z: 100.0 + (28.0 - 100.0) * (z - 204.0) / (440.0 - 204.0) + 0.3     # noqa: E731
+    return g.revolve([(r(z0), z0), (r(z0) + 1.5, z0), (r(z1) + 1.5, z1), (r(z1), z1)])
+
+
 def remote_control(tr: Asm, at) -> None:
-    """The radio remote control: a box with sticks and a bow round it."""
-    body = g.fuse(g.box(-85.0, -160.0, 0.0, 170.0, 320.0, 95.0), g.box(-105.0, -150.0, 40.0, 210.0, 300.0, 24.0),
-                  *[g.cyl(9.0, 45.0, (20.0, y, 90.0)) for y in (-105.0, -50.0, 50.0, 105.0)],
-                  *[g.sphere(15.0, (20.0, y, 140.0)) for y in (-105.0, -50.0, 50.0, 105.0)], g.cyl(16.0, 22.0, (-45.0, 0.0, 90.0)))
-    K.put(tr, Part("RADIO CONTROL BOX", K.one(body), D.YELLOW), g.T(*at))
+    """The radio remote control, put down on the chest."""
+    SG.radio(tr, g.T(*at) @ g.T(0.0, 0.0, 1.2))
 
 
 def ladder(tr: Asm, x: float, length: float, y: float, zf: float) -> None:
@@ -333,13 +320,8 @@ def ladder(tr: Asm, x: float, length: float, y: float, zf: float) -> None:
 
 
 def spreader(tr: Asm, x: float, length: float, zf: float) -> None:
-    """A spreader beam on two timbers, with an eye at each end above and below."""
-    h, b = 150.0, 130.0
-    s = [g.box(0.0, -b / 2, 0.0, length, b, 14.0), g.box(0.0, -b / 2, h - 14.0, length, b, 14.0), g.box(0.0, -5.0, 0.0, length, 10.0, h)]
-    eye = lambda px, up: g.cut(D.across(D.hull((px, h / 2), 40.0, (px, h / 2 + up * 120.0), 40.0), -9.0, 9.0),    # noqa: E731
-                               g.cyl(20.0, 40.0, (px, -20.0, h / 2 + up * 125.0), (0, 1, 0)))
-    s += [eye(px, 1.0) for px in (120.0, length / 2, length - 120.0)]
-    K.put(tr, Part("LIFTING BEAM", K.one(*s), K.BOOM_YELLOW), g.T(x, 0.0, zf + 97.0))
+    """The lifting beam on two timbers."""
+    SG.lifting_beam(tr, g.T(x, 0.0, zf + 97.0), length)
     block = Part("TIMBER BLOCK", g.box(-47.5, -200.0, 0.0, 95.0, 400.0, 95.0), WOOD)
     for f in (0.18, 0.82):
         K.put(tr, block, g.T(x + f * length, 0.0, zf + 1.0))

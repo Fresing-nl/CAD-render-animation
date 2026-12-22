@@ -112,8 +112,10 @@ Pictures and numbers: `~/venv/bin/python tools/crane_pictures.py <folder> --kit`
   The same shapes to the last digit, files about 30 % smaller. The AT and CC files get it when they are made again.
 - **Hollow cabs, tanks and frames move a made crane's centre of gravity** (the KB truck's by up to 0.7 m), and with it its charts.
   For the KB cranes `knuckle_mass.py` keeps the old plain solids just for weighing (`make.cogs_of`). Do the same for AT and CC.
-- **`truck_gear.py`**: storage and accessories by size (`level(moment)` 0 … 3): `toolbox`, `mats`, `extinguisher`, `chocks`, `oil_cooler`, chains and
-  slings, `winches`, `lamps`. Free to use for AT and CC.
+- **`truck_gear.py`**: storage and accessories by size (`level(moment)` 0 … 3): `toolbox`, `mats`, `extinguisher`, `chocks`, `oil_cooler`,
+  `winches`, `lamps`. **`stored_gear.py`** (round 3): `chain_sling`, `round_sling`, `web_sling`, `shackle`, `peg`, `lifting_beam`, `chest`, `radio`. Free to use
+  for AT and CC. Never fuse two crossing round bars: their meeting curve costs ~100 KB; a chain is ONE link placed many times.
+- **Points are written with 7 decimals of a mm** (`common.DECIMALS`): files ~4 % smaller, the same volume and tolerances.
 - **Condition (New / Slightly worn / Worn out) goes by part names** (`core/crane_wear.role_of`): give new parts plain names (… PIN, … BRACKET, … FRAME,
   … CYLINDER ROD, TRACK SHOE, TYRE …) and look at one worn picture (`tools/crane_pictures.py --condition WORN`). A name no rule knows goes by its material.
 - **Names also decide a part's group and colour:** SLING, SPREADER BEAM, TOOL, REMOTE CONTROL and RAIL took parts out of their colour.

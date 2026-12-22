@@ -49,8 +49,8 @@ folded-plate booms, cylinders with eyes and pins, hoses at every hinge, a cylind
 sides. **Make a crane…** gives the same truck, to your own width, wheel size and number of axles.
 
 The truck carries what such trucks carry, and more of it on a bigger crane: a toolbox and a rack with plates for under the
-stabilisers below the bed, a fire extinguisher and wheel chocks, a storage chest, lifting chains and slings on the headboard,
-timber, a traffic cone, the radio control, lashing winches and rings, folding steps, reflective tape and mud flaps. From
+stabilisers below the bed, a fire extinguisher and wheel chocks, a storage chest with its latches, a board behind the headboard with
+chain slings, round slings and web slings in the colour of their load and shackles, timber, traffic cones, the radio control, lashing winches and rings, folding steps, reflective tape and mud flaps. From
 35 t·m also an oil cooler with its fan, work lamps, flashing lamps on the stabilisers and a ladder; the oil tank grows with the crane; from 80 t·m a lifting beam. A truck with room gets a
 second toolbox. It is drawn only: the masses and charts do not count it.
 
