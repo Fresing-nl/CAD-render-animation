@@ -1,0 +1,23 @@
+name: tmp 0823
+on:
+  push:
+    branches: [claude/cad-render-animation-0823-vnyh7y]
+    paths: [.github/workflows/tmp-0823.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh --version | head -1
+          for r in 51067886419 51018481613 51026699515; do python3 tools/merge_train.py --red $r; done
+          echo "-- without the flag:"
+          gh api repos/$GITHUB_REPOSITORY/actions/jobs/157690606809/logs > /dev/null && echo read || echo refused
+          echo "-- annotations:"
+          python3 -c "import sys; sys.path.insert(0,'tools'); import merge_train as m; print(m.Env().noted_of({'id':157690606809,'name':'Linux - test suite 25'}))"

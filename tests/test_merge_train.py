@@ -477,8 +477,54 @@ def test_the_trains_checkout_is_the_whole_repository():
 def test_a_log_that_cannot_be_read_is_said():
     """Task 0792: "no test named in the logs" hid that the train could not read them."""
     assert mt.unnamed("== a job\nall fine\n") == "no test named in the logs"
-    said = mt.unnamed("(log not available: gh api repos/x/actions/jobs/1/logs: HTTP 403)")
-    assert "could not be read" in said and "HTTP 403" in said
+    said = mt.unnamed("(log not available)")
+    assert said == "its logs could not be read"
+
+
+def gh_stand_in(tmp_path, monkeypatch, newer: bool):
+    """A ``gh`` on PATH that answers a log with colour codes: a newer one only with --allow-escape-sequences, an older
+    one does not know the flag (task 0823)."""
+    refuse = ('if not flag:\n    sys.exit("the response contains terminal escape sequences; pass '
+              '--allow-escape-sequences to output them")\n' if newer else
+              'if flag:\n    sys.exit("unknown flag: --allow-escape-sequences")\n')
+    p = tmp_path / "gh"
+    p.write_text(f"#!{sys.executable}\nimport sys\nflag = '--allow-escape-sequences' in sys.argv\n{refuse}"
+                 "print('2026-12-22T13:38:43.2760289Z \\x1b[31mFAILED\\x1b[0m tests/test_a.py::test_b - x')\n")
+    p.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in is a script")
+@pytest.mark.parametrize("newer", [True, False])
+def test_a_log_is_read_by_an_older_and_a_newer_gh(tmp_path, monkeypatch, newer):
+    import ci_status
+    gh_stand_in(tmp_path, monkeypatch, newer)
+    log = ci_status._log(1)
+    assert log == "FAILED tests/test_a.py::test_b - x"
+    assert mt.shown(mt.failing_names(log), log) == "tests/test_a.py::test_b"
+
+
+def test_an_unreadable_log_is_named_from_the_annotations(monkeypatch, capsys):
+    env = mt.Env()
+    jobs = [{"id": 1, "name": "Linux - test suite 25", "conclusion": "failure"},
+            {"id": 2, "name": "Linux - real app r3", "conclusion": "failure"},
+            {"id": 3, "name": "Tests - verdict", "conclusion": "failure"}]
+    fail = {"annotation_level": "failure"}
+    notes = {1: [dict(fail, title="Failing test tests.test_user_guide", message="test_our_search::AssertionError: no"),
+                 dict(fail, title="", message="Process completed with exit code 1.")],
+             2: [dict(fail, title="Lifting drawing (task 0660)", message="76 passes")]}
+    monkeypatch.setattr(env.cs, "_jobs", lambda *a, **k: jobs)
+    monkeypatch.setattr(env.cs, "_log", lambda i: "(log not available: gh api x: escape sequences)")
+    monkeypatch.setattr(env.cs, "gh", lambda path: notes[int(path.split("/")[-2])])
+    text = env.failed_logs({"id": 9})
+    assert mt.failing_names(text) == {"tests/test_user_guide.py", "realapp:Lifting drawing (task 0660)"}
+    assert "escape" not in text and "escape" in capsys.readouterr().err
+    assert "tests/test_user_guide.py::test_our_search" in mt.shown(mt.failing_names(text), text)
+    # annotations that name nothing, or none to be had: said so, without gh's own words
+    notes[1], notes[2] = [], []
+    assert mt.shown(set(), env.failed_logs({"id": 9})) == "its logs could not be read"
+    notes.clear()
+    assert mt.shown(set(), env.failed_logs({"id": 9})) == "its logs could not be read"
 
 
 def test_a_merge_git_gives_up_on_sends_nobody_back(repo, monkeypatch):
