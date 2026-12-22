@@ -115,6 +115,9 @@
  ["rocks and bushes on the ground", ["terrain-plants"]],
  ["paint trees with a brush", ["plants-brush"]],
  ["shuffle the trees", ["plants-brush"]],
+["draw a road", ["outdoor-roads"]],
+["join a side street", ["roads-join"]],
+["pin the height of a road", ["roads-pin"]],
 ["dig a pond", ["water-pond"]],
 ["draw a river", ["water-river"]],
 ["fill a lake", ["water-lake"]],
@@ -248,5 +251,8 @@
  ["move a building", ["outdoor-buildings"]],
  ["draw a yard", ["outdoor-buildings"]],
  ["put the machine on a slope", ["ground-drag"]],
- ["drag a crane over the terrain", ["ground-drag"]]
+ ["drag a crane over the terrain", ["ground-drag"]],
+ ["check every joint one by one", ["review-motions"]],
+ ["why did the mark fall off", ["review-motions"]],
+ ["try another limit", ["review-try"]]
 ]

@@ -202,6 +202,7 @@ def _set_gear(load):
 
 
 _SET_GEAR: dict = {}
+_TWO_SHACKLED: dict = {}           # task 0816: the last set text asked -> has two shackled legs
 
 
 def top_length(load) -> float:
@@ -798,6 +799,23 @@ def rigging_mass(load) -> float:
     return out
 
 
+def _two_shackled(load) -> bool:
+    """The load's own set has two legs under a hook or ring, one or both through a shackle (kept per set text: the
+    panel asks at every redraw)."""
+    text = load.get(SET_KEY, "")
+    if not text:
+        return False
+    if _TWO_SHACKLED.get("text") != text:
+        from ..core import lifting_set as LS
+        try:
+            g = set_of(load)
+            hit = g is not None and LS.two_shackled(g)
+        except Exception:  # noqa: BLE001 – a set that cannot be read is refused elsewhere, in words
+            hit = False
+        _TWO_SHACKLED.update(text=text, hit=hit)
+    return _TWO_SHACKLED["hit"]
+
+
 def _key(scene, load) -> list:
     m, _ = lifting.load_mass(scene, load)
     key = [round(m, 3), round(float(load.contingency), 4), load.sling, load.shackle, load.spreader,
@@ -810,6 +828,8 @@ def _key(scene, load) -> list:
     if len(load.wraps) >= 3 or (len(load.points) >= 3 and (spreader_of(load) is not None if load.get(SET_KEY)
                                                            else bool(load.spreader))):
         key.append("two carry")        # task 0812: a hang from before it planned these drops too mildly – out of date
+    if _two_shackled(load):
+        key.append("two shackled legs")    # task 0816: a hang from before it rated such a set too mildly – out of date
     stamp = project_stamp(scene)
     if stamp:                          # task 0607: a changed project copy (Use the new one) marks the hang out of date
         key.append([list(x) for x in stamp])

@@ -59,7 +59,7 @@ or a project that is already in that workspace.
 <a id="learn-samples"></a>
 ### Sample projects
 
-**Crane** (14 steps: a light look, Find joints…, a rotate joint and a joint on it, a camera, a saved scene, an animation with a step,
+**Crane** (15 steps: a light look, Find joints…, a rotate joint and a joint on it, the review of the motions, a camera, a saved scene, an animation with a step,
 Build & play, an exploded view, a picture in the render queue and a lead motion), **Milling a slot** (13 steps: three
 slide axes, the bit and the workpiece, raw steel, chips, a close-up, the cut as two steps, Build & play and a picture of
 the cut), **Weather and time of day**, **Lay vessel**, **Winch, sheaves and a moving end**, **A short film with

@@ -6554,6 +6554,80 @@
    "of": "FRPlan",
    "type": "POINTER"
   },
+  "FRMaker.road_follow": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.road_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.road_kerb": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.road_kerb_h": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.road_kind": {
+   "default": "yard",
+   "file": "blender/props.py",
+   "items": {
+    "farm": 5,
+    "lane": 1,
+    "road": 2,
+    "street": 3,
+    "track": 4,
+    "yard": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.road_markings": {
+   "default": "none",
+   "file": "blender/props.py",
+   "items": {
+    "centre": 1,
+    "edges": 2,
+    "edges_centre": 3,
+    "none": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.road_pick": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.road_point": {
+   "default": 1,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.road_walk": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.road_width": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.room_by_size": {
    "default": [],
    "file": "blender/props.py",
@@ -15085,8 +15159,6 @@
     "blender/context_menu.py",
     "blender/lessons/basics.py",
     "blender/logic.py",
-    "blender/ops_main.py",
-    "blender/states.py",
     "blender/tree.py",
     "blender/ui.py"
    ],
@@ -15327,6 +15399,12 @@
   "fr_how_place": {
    "files": [
     "blender/ui_place.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_review": {
+   "files": [
+    "blender/ui_review.py"
    ],
    "kind": "name"
   },
@@ -16604,6 +16682,12 @@
    "kind": "derived",
    "why": "the id of the review folder beside the project (task 0776); without it the folder beside is still read, only a moved project's notes are not told apart"
   },
+  "fr_review_says": {
+   "files": [
+    "blender/ui_review.py"
+   ],
+   "kind": "name"
+  },
   "fr_ride": {
    "files": [
     "blender/paths_riders.py"
@@ -16657,6 +16741,12 @@
    "kind": "derived"
   },
   "fr_road_half": {
+   "files": [
+    "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_road_key": {
    "files": [
     "blender/maker_roads.py"
    ],

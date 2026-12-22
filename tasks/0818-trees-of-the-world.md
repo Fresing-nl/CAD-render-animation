@@ -28,7 +28,7 @@ Pick a place on earth and the right plants grow there. A port in Taiwan does not
 
 # 0818a – The base: ways of growing, regions, variety, the missing far version (no button)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0814 merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (22 Dec) · **Branch:** claude/determined-johnson-1qa911
 **Area:** new `core/plant_regions.py`, new package `core/plant_sets/` (one file per set), `core/plant_shapes.py`, `core/scatter.py` (additive), the shape and colour part of `blender/maker_scatter.py`, a maker for the region file in `tools/`, tests
 **Not:** the Outdoor tab (0629c runs there; 0818d) · far woods as one surface (0819) · ground (0800)
 

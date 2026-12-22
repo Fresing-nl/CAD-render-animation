@@ -445,6 +445,8 @@ class _WaterTool:
         return {"RUNNING_MODAL"}
 
     def finish(self, how: str = "CANCELLED") -> set:
+        if _TOOL["op"] is not None and not (_TOOL["op"] is self or _TOOL["op"] == self):
+            return {how}                                 # task 0629c: another tool took over – the lines are its own
         _TOOL["op"] = None
         _remove_handler()
         maker_window.done()
