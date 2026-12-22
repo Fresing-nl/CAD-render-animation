@@ -371,6 +371,9 @@ def hand_materials(me) -> dict:
     return out
 
 
+FLOOR_LIFT = 0.001                  # m: a workshop's floor mesh above its level (markings lie at 2 mm)
+
+
 def write_mesh(me, part: W.Part) -> None:
     """A part into a mesh with foreach_set (CLAUDE.md 8: fast enough while the mouse moves). The slots are kept: only
     a material the mesh has no slot for yet (a new choice) rewrites them. A material the user put on a surface by hand
@@ -380,7 +383,10 @@ def write_mesh(me, part: W.Part) -> None:
     n = len(a["co"])
     me.clear_geometry()
     me.vertices.add(n)
-    me.vertices.foreach_set("co", a["co"].ravel())
+    co = a["co"]
+    if part.group == "floor":                    # task 0624d: the background's shadow floor lies at the same height
+        co = co + np.array((0.0, 0.0, FLOOR_LIFT), dtype=co.dtype)      # as this one and turned it black
+    me.vertices.foreach_set("co", co.ravel())
     me.loops.add(n)
     me.loops.foreach_set("vertex_index", np.arange(n, dtype=np.int32))
     me.polygons.add(len(a["loop_total"]))
@@ -1530,6 +1536,119 @@ def test_cameras(scene) -> tuple:
     inside.matrix_world = m
     scene.camera = keep
     return out, inside
+
+
+W4_PITCH = {"pitched": 6.0, "mono": 10.0, "sawtooth": 25.0, "flat": 6.0}     # 6°: set_up_test's own pitched roof
+
+
+def set_up_w4(scene, roof: str = "pitched", steel: str = "none", mezzanine: bool = False,
+              markings: bool = False) -> None:
+    """The tour stops' and the PC check's W4 hall (task 0624d), on ``set_up_test``'s workshop: the room's ``roof`` and
+    roof ``steel``; with ``mezzanine`` one along the back wall with its stair (Add along a wall); with ``markings`` a
+    walkway from the roller door towards the mill, a zone round the mill and a hatched area inside the door. Each
+    change only when it is not so yet, so it can be asked again at every Go."""
+    ws = get(scene)
+    _need(ws is not None, "there is no workshop in the project")
+    room = ws.rooms[0]
+    if (room.roof, room.steel, room.pitch) != (roof, steel, W4_PITCH[roof]):
+        set_room(scene, room.id, roof=roof, pitch=W4_PITCH[roof], steel=steel)
+    have = [d["id"] for d in (get(scene).mezzanines or [])]
+    if mezzanine and not have:
+        add_mezzanine(scene, room.id, "back")
+    elif not mezzanine:
+        for mid in have:
+            remove_mezzanine(scene, mid)
+    have = [d["id"] for d in (get(scene).markings or [])]
+    if markings and not have:
+        for kind, pts, more in _w4_marks(scene):
+            add_marking(scene, kind, pts, **more)
+    elif not markings:
+        for kid in have:
+            remove_marking(scene, kid)
+
+
+def _w4_marks(scene) -> list:
+    """(kind, points, settings) of set_up_w4's markings, by the hall's roller door and the mill's place."""
+    ws = get(scene)
+    outline = W.layout(ws)[0].outline
+    xs = [p[0] for p in outline]
+    y0 = min(p[1] for p in outline) + 0.3           # the front wall's inside face
+    mx, my = room_middle(scene)
+    door = next(o for o in ws.openings if o.kind == "roller")
+    wall = next(w for w in ws.walls if w.id == door.wall)
+    (ax, ay), (bx, by) = ws.nodes[wall.a], ws.nodes[wall.b]
+    t = door.at / math.hypot(bx - ax, by - ay)
+    dx = min(max(ax + (bx - ax) * t, min(xs) + 3.0), max(xs) - 3.0)
+    zx0, zx1, zy0, zy1 = mx - 3.2, mx + 3.2, my - 3.0, my + 3.0
+    lane = zy0 - 1.2
+    return [("walkway", [[dx + 3.6, y0 + 0.2], [dx + 3.6, lane], [mx, lane]], {"width": 1.2}),
+            ("zone", [[zx0, zy0], [zx1, zy0], [zx1, zy1], [zx0, zy1]], {"line": 0.12}),
+            ("hatch", [[dx - 2.6, y0 + 0.1], [dx + 2.6, y0 + 0.1], [dx + 2.6, y0 + 1.6],
+                       [dx - 2.6, y0 + 1.6]], {})]
+
+
+W4_VIEWS = {"out": 30.0, "out_back": 30.0, "in": 17.0, "mezzanine": 22.0, "markings": 20.0}      # lens (mm) of w4_camera
+
+
+def w4_camera(scene, view: str, name: str = ""):
+    """A camera for the W4 hall (``set_up_w4``): "out" from high on the door's side, "out_back" from high behind it
+    (where a saw-tooth's glass faces), "in" from a corner looking up
+    into the roof, "mezzanine" at it from the floor, "markings" down onto the floor. The scene's camera is left as it
+    was."""
+    from mathutils import Vector
+    from . import cameras
+    keep = scene.camera
+    outline = W.layout(get(scene))[0].outline
+    x0, x1 = min(p[0] for p in outline), max(p[0] for p in outline)
+    y0, y1 = min(p[1] for p in outline), max(p[1] for p in outline)
+    mx, my = room_middle(scene)
+    eye, aim = {"out": ((x0 - 14.0, y0 - 19.0, 13.0), (mx - 4.0, my - 2.0, 3.0)),
+                "out_back": ((x0 - 14.0, y1 + 19.0, 13.0), (mx - 4.0, my + 2.0, 3.0)),
+                "in": ((x0 + 2.0, y0 + 2.0, 1.7), (x0 + 18.0, my + 3.0, 4.6)),
+                "mezzanine": ((mx - 13.0, y0 + 3.0, 2.6), (mx - 3.0, y1 - 3.0, 2.2)),
+                "markings": ((x0 + 3.0, y0 + 1.5, 5.5), (mx, my - 3.0, 0.0))}[view]
+    cam = cameras.add_camera(scene, "ISO", W4_VIEWS[view], name or f"Workshop {view}")
+    m = (Vector(aim) - Vector(eye)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = Vector(eye)
+    cam.rotation_mode = "XYZ"
+    cam.matrix_world = m
+    scene.camera = keep
+    return cam
+
+
+def check_w4(scene, roof: str = "pitched", steel: str = "none", mezzanine: bool = False,
+             markings: bool = False) -> str:
+    """What the W4 tour stops and PC check lines check after ``set_up_w4`` with the same arguments: the room's roof and
+    steel, the parts that show them, the mezzanine with its stair, the three markings, no stopping problem."""
+    ws = get(scene)
+    _need(ws is not None, error(scene) or "there is no workshop in the project")
+    room = ws.rooms[0]
+    _need((room.roof, room.steel) == (roof, steel),
+          f"the room has a {room.roof} roof with {room.steel} steel, not {roof} with {steel}")
+    stops = [p for p in checked(scene) if p.stops]
+    _need(not stops, "the workshop has a problem: " + (stops[0].sentence(_show) if stops else ""))
+    kinds = {k for part in W.parts(ws, detail=detail(scene)).values() for k in part.K}
+    said = [f"{roof} roof at {room.pitch:g}°"]
+    if roof == "sawtooth":
+        _need("roof_light" in kinds, "the saw-tooth roof has no glazed faces")
+    if steel != "none":
+        _need("steel" in kinds, "the roof has no steel under it")
+        said.append(steel)
+    n = len(ws.mezzanines or [])
+    _need(n == int(mezzanine), f"{n} mezzanines, not {int(mezzanine)}")
+    if mezzanine:
+        d = ws.mezzanines[0]
+        _need({"deck", "tread", "handrail"} <= kinds, "the mezzanine has no deck, stair treads or rails")
+        _need(len(d["stairs"]) == 1, f"the mezzanine has {len(d['stairs'])} stairs, not 1")
+        said.append(f"a mezzanine {d['length']:.1f} x {d['depth']:.1f} m at {d['deck']:.2f} m with a stair")
+    n = len(ws.markings or [])
+    _need(n == (3 if markings else 0), f"{n} floor markings, not {3 if markings else 0}")
+    if markings:
+        _need("marking" in kinds, "the floor markings are not drawn")
+        said.append("a walkway, a zone and a hatched area")
+    obs = objects(scene)
+    _need(len(obs) >= 6, f"only {len(obs)} parts of the workshop are in the scene")
+    return ", ".join(said)
 
 
 def _need(ok: bool, why: str) -> None:

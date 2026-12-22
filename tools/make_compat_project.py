@@ -108,6 +108,17 @@ def _workshop_crane(sc) -> str:
     return f"overhead crane {maker_cranes.roots(sc)[runway].name}"
 
 
+def _workshop_w4(sc) -> str:
+    """The hall's saw-tooth roof with its own settings and its roof steel, a mezzanine with a stair and floor markings
+    (task 0624d): what 0624 stores in the workshop's settings."""
+    from fresing_render.blender import maker_workshop as mw
+    mw.set_up_w4(sc, mezzanine=True, markings=True)
+    mw.set_room(sc, mw.get(sc).rooms[0].id, roof="sawtooth", pitch=22.0, teeth=3, glazing=75.0, saw_flip=True,
+                steel="rafters")
+    ws = mw.get(sc)
+    return f"a saw-tooth roof, {len(ws.mezzanines)} mezzanine, {len(ws.markings)} markings"
+
+
 def _own_workspace(sc) -> str:
     """An own workspace (``ws_data``: the project keeps what it shows), saved into a scratch folder – never the user's
     library."""
@@ -201,7 +212,7 @@ HAND_WORK = {
     "crane": (_hand_edits, _own_workspace, _own_material, _lead_recording, _a_weld),
     "copies": (_hand_paint, _a_copy, _a_removal),
     "cylinder": (_pack_looks,),
-    "maker": (_workshop_crane,),
+    "maker": (_workshop_crane, _workshop_w4),
 }
 
 

@@ -1308,7 +1308,7 @@
   {
    "id": "motion.lay_window",
    "title": "Lay line window: the stations found, a forgotten tensioner marked, the cable made",
-   "since": "next",
+   "since": "0.2.624",
    "modes": [
     "full"
    ],
@@ -4994,6 +4994,38 @@
    "code": "d30807427b2c1fca"
   },
   {
+   "id": "maker.roofs",
+   "title": "Surroundings maker: the four roofs – flat, pitched, mono-pitch, saw-tooth – and their roof steel",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 3 Rooms: the made-up hall round the test mill with a flat roof on trusses, a pitched and a mono-pitch roof on rafters and a saw-tooth roof on rafters; each rendered small from outside and inside (processor, draft): judge the roof's shape, the saw-tooth's glass and the steel under the roof",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_roofs",
+   "code": "79698b24e3247993"
+  },
+  {
+   "id": "maker.mezzanine",
+   "title": "Surroundings maker: a mezzanine with a stair, and floor markings",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 7 Mezzanines and 8 Floor markings: in the made-up hall round the test mill Add along a wall makes a mezzanine with its stair, its deck height changed and timed; a walkway, a zone and a hatched area painted on the floor; rendered small (processor, draft): judge the posts, the yellow rails, the stair and the paint",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_mezzanine",
+   "code": "788f9365eb836086"
+  },
+  {
    "id": "maker.terrain_photo",
    "title": "Surroundings maker: a ground swatch takes a photo ground (a texture of your own)",
    "since": "0.2.567",
@@ -6436,6 +6468,7 @@
   "_copy_crane",
   "_cpu_still",
   "_crane_still_scene",
+  "_drop_yard_ground",
   "_face_looks",
   "_finish_depth",
   "_finish_scene",
@@ -6470,6 +6503,7 @@
   "_web_page",
   "_wx",
   "_xv_drag_from_window",
+  "_yard_ground",
   "anim_bars",
   "anim_presets",
   "anim_xview",
@@ -6623,9 +6657,11 @@
   "maker_doors",
   "maker_kept",
   "maker_looks",
+  "maker_mezzanine",
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
+  "maker_roofs",
   "maker_terrain",
   "maker_terrain_photo",
   "maker_water_line",
@@ -7103,6 +7139,8 @@
    "lifting.own_gear_use",
    "maker.terrain",
    "maker.without_model",
+   "maker.roofs",
+   "maker.mezzanine",
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",
@@ -7597,6 +7635,8 @@
     "lifting.own_gear_use",
     "maker.terrain",
     "maker.without_model",
+    "maker.roofs",
+    "maker.mezzanine",
     "maker.terrain_photo",
     "scene.plants",
     "scene.roads",
@@ -7692,6 +7732,10 @@
     "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
+    "tour.maker_sawtooth",
+    "tour.maker_steel",
+    "tour.maker_mezzanine",
+    "tour.maker_markings",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -8195,6 +8239,8 @@
    "lifting.own_gear_use",
    "maker.terrain",
    "maker.without_model",
+   "maker.roofs",
+   "maker.mezzanine",
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",

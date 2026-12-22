@@ -2019,6 +2019,116 @@ def maker_crane(ctx):
             f"{info['seconds']} s")
 
 
+def _yard_ground():
+    """A grey yard round the made-up hall, 1 cm under its floor, for one outside picture."""
+    import bpy
+
+    mesh = bpy.data.meshes.new("PC check yard")
+    mesh.from_pydata([(x, y, -0.012) for x, y in ((-300, -300), (300, -300), (300, 300), (-300, 300))], [],
+                     [(0, 1, 2, 3)])
+    mat = bpy.data.materials.new("PC check yard")
+    mat.use_nodes = True
+    shader = mat.node_tree.nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = (0.16, 0.16, 0.155, 1.0)
+    shader.inputs["Roughness"].default_value = 0.9
+    mesh.materials.append(mat)
+    ob = bpy.data.objects.new("PC check yard", mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _drop_yard_ground(ob) -> None:
+    import bpy
+
+    mesh = ob.data
+    mats = list(mesh.materials)
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(mesh)
+    for mat in mats:
+        bpy.data.materials.remove(mat)
+
+
+@line("maker.roofs", "Surroundings maker: the four roofs – flat, pitched, mono-pitch, saw-tooth – and their roof steel",
+      "next",
+      what="Fresing > Surroundings maker…, Workshop, More, 3 Rooms: the made-up hall round the test mill with a flat "
+           "roof on trusses, a pitched and a mono-pitch roof on rafters and a saw-tooth roof on rafters; each rendered "
+           "small from outside and inside (processor, draft): judge the roof's shape, the saw-tooth's glass and the "
+           "steel under the roof", order=2583)
+def maker_roofs(ctx):
+    from ...blender import maker_workshop as M, render
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    M.set_up_test(scene, ctx.work)
+    _small_output(s)
+    s.use_gpu = False
+    times = []
+    for roof, steel, words in (("flat", "trusses", "Flat roof on trusses"), ("pitched", "rafters", "Pitched roof on "
+                               "rafters"), ("mono", "rafters", "Mono-pitch roof on rafters"),
+                               ("sawtooth", "rafters", "Saw-tooth roof on rafters")):
+        t0 = time.perf_counter()
+        M.set_up_w4(scene, roof=roof, steel=steel)
+        _update()
+        times.append(time.perf_counter() - t0)
+        M.check_w4(scene, roof=roof, steel=steel)
+        for view, where in (("out_back" if roof == "sawtooth" else "out", "outside"), ("in", "inside")):
+            if where == "outside":   # a sky and a ground, else the hall hangs in the air over its small shadow floor
+                s.background_color, s.lighting, s.sun_elevation, s.floor = (0.36, 0.47, 0.62), "SKY", 38.0, "NONE"
+                s.exposure = -0.4
+                ground = _yard_ground()
+            else:
+                s.background_color, s.lighting, s.floor, s.exposure = (1.0, 1.0, 1.0), "STUDIO", "SHADOW", -1.2
+            scene.camera = M.w4_camera(scene, view, f"PC check {roof} {where}")
+            path = os.path.join(ctx.work, f"maker_roof_{roof}_{where}.png")
+            render.render_still(scene, s, "draft", filepath=path)
+            ctx.picture(path, f"maker_roof_{roof}_{where}", f"{words}, {where} (processor, draft)", model_check=False)
+            if where == "outside":
+                _drop_yard_ground(ground)
+        s.exposure = 0.0
+        ctx.metric(f"maker_roofs.{roof}", times[-1], "s")
+    return f"4 roofs, each with its steel; the slowest change took {max(times):.2f} s"
+
+
+@line("maker.mezzanine", "Surroundings maker: a mezzanine with a stair, and floor markings", "next",
+      what="Fresing > Surroundings maker…, Workshop, More, 7 Mezzanines and 8 Floor markings: in the made-up hall "
+           "round the test mill Add along a wall makes a mezzanine with its stair, its deck height changed and timed; "
+           "a walkway, a zone and a hatched area painted on the floor; rendered small (processor, draft): judge the "
+           "posts, the yellow rails, the stair and the paint", order=2584)
+def maker_mezzanine(ctx):
+    import bpy
+
+    from ...blender import maker_workshop as M, render
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(all(hasattr(bpy.ops.fresing, n) for n in ("ws_mezzanine", "ws_stair", "ws_marking", "ws_mezz_add")),
+           "the Workshop tab's mezzanine or marking tools are missing")
+    M.set_up_test(scene, ctx.work)
+    t0 = time.perf_counter()
+    M.set_up_w4(scene, mezzanine=True)
+    _update()
+    added = time.perf_counter() - t0
+    mid = M.get(scene).mezzanines[0]["id"]
+    deck = M.get(scene).mezzanines[0]["deck"]
+    t0 = time.perf_counter()
+    M.set_mezzanine(scene, mid, deck=deck - 0.3)
+    _update()
+    changed = time.perf_counter() - t0
+    M.set_mezzanine(scene, mid, deck=deck)
+    M.set_up_w4(scene, mezzanine=True, markings=True)
+    note = M.check_w4(scene, mezzanine=True, markings=True)
+    ctx.metric("maker_mezzanine.add", added, "s")
+    ctx.metric("maker_mezzanine.change", changed, "s")
+    _small_output(s)
+    s.use_gpu = False
+    s.exposure = -1.2
+    for view, words in (("mezzanine", "The mezzanine with its stair"), ("markings", "The floor markings")):
+        scene.camera = M.w4_camera(scene, view, f"PC check {view}")
+        path = os.path.join(ctx.work, f"maker_{view}.png")
+        render.render_still(scene, s, "draft", filepath=path)
+        ctx.picture(path, f"maker_{view}", words + " (processor, draft)", model_check=False)
+    s.exposure = 0.0
+    return f"{note}; added in {added:.2f} s, the deck height changed in {changed:.2f} s"
+
+
 def _plain_looks(scene) -> list:
     """Every look of the workshop that the camera-ray gate dresses (not glass, roof lights, the lamps' glow) swapped for
     a plain material of its own colour – the time rule's baseline. Returns (mesh, slot, material) to put back."""

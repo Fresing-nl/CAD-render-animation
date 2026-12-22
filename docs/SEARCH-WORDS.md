@@ -128,3 +128,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
+| saw-tooth, sawtooth, north light roof, shed roof with glass, roof teeth, glazed roof, daylight through the roof | #workshop-sawtooth |
+| trusses, truss, rafters, purlins, roof steel, portal frame, lattice girder, steel under the roof | #workshop-steel |
+| mezzanine, platform, entresol, stair, stairs, steel floor, work platform, guard rail, chequer plate | #workshop-mezzanine |
+| walkway, floor marking, yellow lines, zone on the floor, hatched area, keep clear, painted lines, road markings in the hall | #workshop-markings |
