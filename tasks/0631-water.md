@@ -351,6 +351,35 @@ height); the water falls over the edge and foams at the foot; a weir holds the l
 site with a 2 m waterfall and a weir renders in both engines; save / open / undo keep it; pictures for the owner's OK
 before the claim; report.
 
+## Report (0631d)
+
+Done 22 Dec 2026, released in **0.2.619**. Model Sonnet, effort medium (right size).
+
+**Changed**
+- Function list: pond, river, lake, wet edge; guide section `docs/guide/100-scene/100-water-pond.md` with two pictures;
+  search words and four test questions; the usage tracker counts the three draw buttons.
+- Test tour: new set "Water on the ground", stops `water_bodies` and `water_edge` (the river's hill warning is on
+  purpose). PC check: line `scene.water` (lake, pond, river, wet edge, save and reopen, render).
+- `tests/data/compat/fields.json`: the water stamps live inside `fr_terrain_store` (note added there).
+- `tests/test_guide_search.py`: the limit of search-word rows raised 110 -> 111 (one water row).
+
+**For the lead – Sea lane:** `water.shore()` is ready for 0597 E1–E3; see `tasks/0631/WATER-API.md` §6, for that
+lane's next task file.
+
+**Checks:** real app `maker_water` 14/14, PC check line and tour tests on the web machine; full run on GitHub, then the
+merge's own full run (conflicts in two test dumps and the times file were settled by hand) and `main`'s docs run with
+the release, the Windows self-update check and the offer to the apps, all green.
+
+**Runs:** two `[full run]`s before the claim (the first red for the new guide file's missing `###` heading), one after
+the merge. Re-run jobs: `real app r45` (paths + switch) passed only on the 5th attempt – `ui_test_switch` run after
+`paths` fails 21/23 on plain `main` too on the web machine; `test suite 28` once (tour build time box missed by 1.4 s
+on a slow runner).
+
+**Open**
+- `ui_test_switch` after `paths` fails on `main`: a task for the lead.
+- Tour build time box: little room left (piece 2: 107.7 s of 106.3 s on a slow runner).
+- Up close the water's ripples look like regular white dashes (0631b's material) – for 0633.
+
 ## 0631e – Round 2 (lead, 21 Dec 2026): it must look like real falling water
 
 **The owner on round 1's pictures (21 Dec):** he does not like them – "not realistic, and no particles etc." None of A / B / C is picked;

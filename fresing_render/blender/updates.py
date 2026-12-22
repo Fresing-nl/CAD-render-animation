@@ -475,6 +475,8 @@ def _failed(text: str, changed: bool = False) -> None:
 
 
 def _download_worker(info: dict, dest: str) -> None:
+    global _check
+
     def progress(done, total):
         _dl["done"], _dl["total"] = done, total
         window_stage("download", done=done, total=total)
@@ -483,10 +485,16 @@ def _download_worker(info: dict, dest: str) -> None:
         core.download(info["url"], dest, size=info.get("size", 0), sha256=info.get("sha256", ""),
                       version=INSTALLED, progress=progress, should_stop=lambda: _dl.get("stop"))
         _dl["path"] = dest
-    except core.DownloadError as exc:
-        _dl["error"] = "" if str(exc) == "stopped" else f"Download failed: {exc}"
     except Exception as exc:  # noqa: BLE001
-        _dl["error"] = "Download failed: " + core.describe_error(exc)
+        if isinstance(exc, core.DownloadError) and str(exc) == "stopped":
+            _dl["error"] = ""
+            return
+        # task 0790: the update address asked again here, in the download's own thread (the window stays free): Try again
+        # then takes what is offered now. While the address cannot be reached the earlier offer stays.
+        fresh = core.check(info["index_url"], INSTALLED, info.get("app"))
+        if fresh["state"] != "error":
+            _check = dict(fresh, checked_at=time.time())
+        _dl["error"] = "" if _dl.get("stop") else "Download failed: " + core.describe_download_error(exc, info, fresh)
 
 
 def start_download(info: dict, blocking: bool = False, save: str = "SAVE") -> None:
@@ -501,6 +509,7 @@ def start_download(info: dict, blocking: bool = False, save: str = "SAVE") -> No
     _dl.clear()
     _dl.update(active=True, version=info["version"], done=0, total=info.get("size", 0), error="", path="",
                stop=False, save=save)
+    info = dict(info, app=tuple(bpy.app.version))             # read here: the download runs in a thread of its own
     _dl["window"] = start_window(info["version"], info.get("size", 0), save=save or "")
     if blocking:
         _download_worker(info, dest)

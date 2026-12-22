@@ -94,6 +94,7 @@ _COMMON: tuple = ()
 # the customer's project
 NO_CLIENT = ("import.", "learn.", "help.tour", "help.demo", "help.start_here", "help.windows",
              "make.parts_list",      # task 0711: the full list with masses is not for a customer at the PC
+             "scene.shots",          # task 0784: it makes cameras; the customer looks through the ones there are
              "panel.client_pin")     # task 0733: the row that LOCKS the Client view is not offered inside it
 # Families the side panel always shows (no tick): without them there is nothing to work on.
 ALWAYS = ("import", "looks", "scene", "help", "panel")
@@ -131,6 +132,7 @@ READING = {
     "learn-lay",          # task 0535: the Lay vessel sample's lesson (reading; its functions have their own sections)
     "learn-winch", "learn-film",   # task 0766: the Winch and A short film lessons (reading, as learn-lay)
     "learn-drums", "learn-tensioner", "learn-into-sea", "learn-ship-at-sea",   # task 0771: the Cable lay lessons
+    "learn-second-end", "learn-lay-film",                                        # task 0772
     # task 0537d: the "How do I …" chapter – every answer links to the reference sections (reading, no function of its own)
     "how-do-i", "how-sales", "how-picture-for-quote", "how-customer-colour", "how-customer-logo",
     "how-turntable-for-client", "how-web-page-for-customer", "how-brochure-picture", "how-email-clip",

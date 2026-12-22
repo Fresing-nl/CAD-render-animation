@@ -395,8 +395,9 @@ def needs_composite(s) -> bool:
 
 def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     """Set up output, quality, world and file settings. Returns (final path, file to render to, device)."""
-    from . import world
+    from . import review_try, world
 
+    review_try.gate(scene, "The render")         # task 0777: a picture never shows a tried value as if it counted
     if scene.camera is None:
         raise RuntimeError("No camera: add a camera first")
     apply_output(scene, s)

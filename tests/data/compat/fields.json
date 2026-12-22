@@ -917,6 +917,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimation.fin_lift": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimation.fin_logo": {
    "default": "NONE",
    "file": "blender/props.py",
@@ -16030,7 +16036,6 @@
     "blender/lessons/lay.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
-    "blender/ops_spool.py",
     "blender/review_things.py",
     "blender/tour_sets/crane.py",
     "blender/tour_sets/cutaway.py",
@@ -16177,6 +16182,7 @@
   },
   "fr_page": {
    "files": [
+    "blender/form_window.py",
     "blender/house_bake.py"
    ],
    "kind": "derived"
@@ -16562,12 +16568,14 @@
   },
   "fr_roller_still": {
    "files": [
+    "blender/paths.py",
     "blender/paths_rollers.py"
    ],
    "kind": "derived"
   },
   "fr_roller_was": {
    "files": [
+    "blender/paths.py",
     "blender/paths_rollers.py"
    ],
    "json": true,
@@ -17241,7 +17249,8 @@
     "blender/maker_terrain.py"
    ],
    "json": true,
-   "kind": "choice"
+   "kind": "choice",
+   "why": "the terrain's store text; its water stamps (pond, lake, river, task 0631): every setting is a choice, id and into are names, meets is derived (the lake's level)"
   },
   "fr_terrain_tile": {
    "files": [
@@ -17477,6 +17486,26 @@
     "blender/tree.py"
    ],
    "kind": "derived"
+  },
+  "fr_try": {
+   "files": [
+    "core/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "an open try (task 0777): never meant to stay – taken out at every save, put right when a file still carries one"
+  },
+  "fr_try_gate": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_try_saving": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "the moment a save holds a try out of the project (task 0777); taken off at open"
   },
   "fr_tube": {
    "files": [
@@ -18024,6 +18053,12 @@
   "fr_window_key": {
    "files": [
     "blender/spool.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_with_try": {
+   "files": [
+    "blender/review_try.py"
    ],
    "kind": "derived"
   },

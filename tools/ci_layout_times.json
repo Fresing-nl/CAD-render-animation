@@ -720,7 +720,10 @@
   "web3d.units": 4.6,
   "web3d.welds": 21.2,
   "workspace.essentials": 1.0,
-  "workspace.round3": 1.9
+  "workspace.round3": 1.9,
+  "scene.water": 14.5,
+  "tour.water_bodies": 2.5,
+  "tour.water_edge": 1.0
  },
  "pcc_windows": {
   "anim.bars": 0.9,
