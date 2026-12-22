@@ -1972,7 +1972,7 @@ def maker_looks(ctx):
             f"{looks_s:.1f} s with the looks, {plain_s:.1f} s plain ({ratio:.2f} x)")
 
 
-@line("maker.crane", "Surroundings maker: an overhead crane that follows the workshop", "next",
+@line("maker.crane", "Surroundings maker: an overhead crane that follows the workshop", "0.2.622",
       what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – "
            "10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to "
            "16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay; Lift and move from "

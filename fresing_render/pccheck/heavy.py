@@ -1884,7 +1884,7 @@ def heavy_maker_workshop(ctx):
             f"a door's Open step in {max(steps):.3f} s (slowest of 5); a door added in {added:.2f} s")
 
 
-@line("heavy.maker_crane", "Big machine: an overhead crane in the workshop round it follows the hall", "next", (H,),
+@line("heavy.maker_crane", "Big machine: an overhead crane in the workshop round it follows the hall", "0.2.622", (H,),
       requires=("heavy.import",), expected=40,
       what="The made-up hall of the Surroundings maker built round the 3,000-part machine, a crane added by the hall's "
            "size, then the hall's eaves changed five times: each time the crane is made again in its place, its joints "

@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.622 – 22 Dec 2026 – An overhead crane in your workshop (task 0623d)
+
+- **Fresing > Surroundings maker…, Workshop**: step **6 Cranes** puts an overhead crane in your hall – as wide and as
+  high as the hall lets it be, 5 t or 10 t by its size. Change its capacity, girders, rail height, control and the
+  colour of its bridge, trolley, hook block and runway; add a second crane on the same runway.
+- The crane **follows the hall**: higher eaves raise its rail, a moved corner changes its span, and it keeps its moves.
+- **Lift and move** makes the motion for you: from the largest door to over your machine, on one slider in Lead motions.
+- On the Simple page, tick **Overhead crane** before Make the workshop.
+- New in the Learning hub: "An overhead crane in your workshop". The test mill in that hall now stands on the floor (it
+  stood 0.9 m deep in it).
+
 ## 0.2.621 – 22 Dec 2026 – Two cable-lay lessons: the second end, and a lay as a client film (task 0772)
 
 - **Learn…**: new lesson **The second end over the quadrant** – keep tight, the moving hang-off, let go onto the seabed, a

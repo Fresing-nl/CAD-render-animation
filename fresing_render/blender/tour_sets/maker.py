@@ -14,7 +14,7 @@ from ..tour import ALL, Build, LOOK, MOTION, _animation, _check, _shot, _update,
 CRANE_ANIM = "Crane: lift and move"      # task 0623d: the animation that plays the workshop crane's lead motion
 
 
-@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.604",
+@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.622",
           order=495)
 def build_maker(b: Build):
     """Task 0619: the Surroundings maker's Plan step – a made-up hall of 40.3 x 22.3 m (a DXF) loaded under the test
@@ -160,5 +160,5 @@ stop("maker_crane", MOTION, "maker", "Overhead crane in your workshop",
      "Open Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes: Add crane puts one in a room; pick it to "
      "change its capacity, girders, rail height or colours; Lift and move makes this motion. Change the hall (step 3, "
      "the eaves) and the crane follows.",
-     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="next", animation=CRANE_ANIM, at=1.0,
+     where="Fresing > Surroundings maker… (Workshop, More, 6 Cranes)", since="0.2.622", animation=CRANE_ANIM, at=1.0,
      play=True, check=_check_maker_crane, setup=_with_crane, auto="clip", models=ALL, order=1045.5)
