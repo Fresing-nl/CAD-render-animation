@@ -91,12 +91,22 @@ def _unit(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 
+def _cross(a, b):
+    """``np.cross`` of n x 3 arrays, the same numbers in a quarter of the time (a tree has hundreds of small tubes)."""
+    a, b = np.broadcast_arrays(a, b)
+    out = np.empty(a.shape)
+    out[:, 0] = a[:, 1] * b[:, 2] - a[:, 2] * b[:, 1]
+    out[:, 1] = a[:, 2] * b[:, 0] - a[:, 0] * b[:, 2]
+    out[:, 2] = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    return out
+
+
 def _frames(d):
     """Two directions square to each direction of ``d`` (n x 3) and to each other."""
     d = _unit(d)
     a = np.where((np.abs(d[:, 2]) > 0.9)[:, None], np.array((1.0, 0.0, 0.0)), np.array((0.0, 0.0, 1.0)))
-    s = _unit(np.cross(d, a))
-    return s, np.cross(s, d)
+    s = _unit(_cross(d, a))
+    return s, _cross(s, d)
 
 
 def tube(buf: MeshBuf, pts, radii, mat: str, sides: int = 6, cap_end: bool = True):
@@ -162,7 +172,21 @@ def blob(buf: MeshBuf, centre, radii, mat: str, seed: int, rough: float = 0.25, 
 # ---------------------------------------------------------------------------
 
 
+_LAST: dict = {}             # the last wood grown: a tree's near, light and far versions stand on the same
+
+
 def _grow(fixed, parent, pts, near: float):
+    """``_tie`` – kept for the next version of the same tree (it is the slowest step)."""
+    key = tuple((a.shape, a.tobytes()) for a in (np.asarray(fixed, float), np.asarray(parent), np.asarray(pts, float))) + (near,)
+    got = _LAST.get(key)
+    if got is None:
+        got = _tie(fixed, parent, pts, near)
+        _LAST.clear()
+        _LAST[key] = got
+    return got[0].copy(), got[1].copy()
+
+
+def _tie(fixed, parent, pts, near: float):
     """Tie ``pts`` to the wood there is (``fixed`` points, their ``parent`` numbers, -1 = in the ground), one at a time:
     the point with the lowest (distance to a piece of wood + ``near`` x that piece's way to the ground) next. Returns
     (points, parents) with every parent before its child."""
@@ -417,6 +441,9 @@ class Bush:
     bark: str
     mat: str
     lumpy: float                 # how uneven its outline is
+    feet: float = 0.11           # how far apart its stems stand, a share of ``radius``
+    mat_b: str = ""              # a second colour (berries, flowers) on ``part_b`` of its twigs
+    part_b: float = 0.0
 
 
 BUSHES = (                       # what grows beside a yard, a ditch or a dike in the Netherlands (tasks/0814/LOOK.md)
@@ -445,10 +472,11 @@ def _share(what: str, lod: str, leaves: int) -> float:
     return NEAR.get(what, 1.0) if lod == "DETAILED" else SHARE[what]
 
 
-def bush(seed: int = 1, size: float = 1.4, lod: str = "DETAILED", kind: int | None = None) -> MeshBuf:
-    """A bush of one of ``BUSHES`` (``kind``; None = by the seed): stems from one foot, forks, twigs with leaves down to
-    the ground, bare wood inside. ``size``: 1.4 = as it grows."""
-    B = BUSHES[(seed - 1) % len(BUSHES) if kind is None else kind]
+def bush(seed: int = 1, size: float = 1.4, lod: str = "DETAILED", kind=None, room: int = 0) -> MeshBuf:
+    """A bush of one of ``BUSHES`` (``kind``: its number or a ``Bush``; None = by the seed): stems from one foot, forks,
+    twigs with leaves down to the ground, bare wood inside. ``size``: 1.4 = as it grows. ``room``: triangles it may cost
+    (0 = the share of leaves of ``SHARE``)."""
+    B = kind if isinstance(kind, Bush) else BUSHES[(seed - 1) % len(BUSHES) if kind is None else kind]
     rng = np.random.default_rng(1000 + seed)
     detailed = lod == "DETAILED"
     b = MeshBuf()
@@ -469,7 +497,7 @@ def bush(seed: int = 1, size: float = 1.4, lod: str = "DETAILED", kind: int | No
     pts[:, :2] *= min(1.0, 1.12 / float(np.hypot(pts[:, 0], pts[:, 1]).max()))      # inside the kind's reach
     # its stems out of one foot
     a = np.arange(B.stems) * 2.4 + rng.normal(0, 0.3, B.stems)
-    q = 0.11 * B.radius * np.sqrt(rng.random(B.stems))
+    q = B.feet * B.radius * np.sqrt(rng.random(B.stems))
     foot = np.column_stack([np.cos(a) * q, np.sin(a) * q, np.full(B.stems, -0.06)])
     P, par = _grow(foot, np.full(B.stems, -1), pts, 0.55)
     R, main = _thick(P, par, 0.0017, 2.15)
@@ -485,8 +513,20 @@ def bush(seed: int = 1, size: float = 1.4, lod: str = "DETAILED", kind: int | No
     tw[1][low] = _unit(tw[1][low] * np.array((1.0, 1.0, 0.0)) + np.array((0.0, 0.0, 0.35)))
     if lod != "FAR":
         _sticks(b, tw, 0.0013 * k, B.bark, detailed)
-    _leaves(b, tw, rng, B.per, B.leaf * k, B.wide, B.mat, B.outline, 0.12, 0.85, 0.12,
-            _share("bush", lod, len(tw[0]) * B.per), detailed, far=FAR_GROW["bush"] if lod == "FAR" else 0.0)
+    share = _share("bush", lod, len(tw[0]) * B.per)
+    if room and lod != "FAR":                               # no more than it may cost
+        share = min(share, max(room - b.tris, 0.1 * room) / (len(tw[0]) * B.per * (4.0 if detailed and B.outline != "needle" else 2.0)))
+    far = FAR_GROW["bush"] if lod == "FAR" else 0.0
+    if B.mat_b and B.part_b:                                # berries or flowers: some of its twigs in another colour
+        i = np.arange(len(tw[0]))
+        pick = np.floor((i + 1) * B.part_b) > np.floor(i * B.part_b)
+        _leaves(b, tuple(a[pick] for a in tw), rng, B.per, B.leaf * 0.8 * k, 0.9, B.mat_b, "round", 0.12, 0.5, 0.3, share, False,
+                far=far)
+        tw = tuple(a[~pick] for a in tw)
+    if B.outline == "needle":
+        _needles(b, tw, rng, B.per, B.leaf * k, B.wide, B.mat, 0.7, share, 0.25, far=far)
+    else:
+        _leaves(b, tw, rng, B.per, B.leaf * k, B.wide, B.mat, B.outline, 0.12, 0.85, 0.12, share, detailed, far=far)
     return b
 
 
@@ -754,6 +794,7 @@ class Clump:
     wide: float                  # m, half a blade
     stalks: int                  # with a seed head
     dry: float                   # share of dry blades on top of the usual
+    head: float = 1.0            # its seed heads x this large
 
 
 CLUMPS = (Clump(12, 1.0, 0.09, 0.42, 0.0043, 0, 0.0), Clump(15, 0.62, 0.11, 0.62, 0.0045, 0, 0.0),
@@ -797,8 +838,8 @@ def grass_clump(seed: int = 1, blades: int | None = None, height: float = 0.28, 
         t = np.linspace(0.0, 1.0, g)
         p = c[j, 2] + (c[j, 3] - c[j, 2]) * (0.35 + 0.65 * t[:, None])
         a = np.arange(g) * 2.4
-        o = np.column_stack([np.cos(a), np.sin(a), np.full(g, 1.1)]) * (0.013 * (1.15 - t))[:, None]
-        s = np.column_stack([-np.sin(a), np.cos(a), np.zeros(g)]) * 0.0022
+        o = np.column_stack([np.cos(a), np.sin(a), np.full(g, 1.1)]) * (0.013 * C.head * (1.15 - t))[:, None]
+        s = np.column_stack([-np.sin(a), np.cos(a), np.zeros(g)]) * 0.0022 * C.head
         V = np.stack([p, p + o * 0.5 + s, p + o, p + o * 0.5 - s], 1).reshape(-1, 3)
         b.add(V, np.arange(g * 4).reshape(-1, 4), mat, np.zeros(g))
     return b

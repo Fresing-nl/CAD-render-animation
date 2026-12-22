@@ -179,8 +179,8 @@ def test_the_version_goes_by_the_size_in_the_picture(site):
         MS.HEIGHTS.clear()
 
 
-def test_the_switch_from_light_to_far_does_not_show(blender, tmp_path):
-    """Every plant light and far, rendered at the size at which the far version takes over: it fills as much of the
+def test_the_switches_near_light_far_do_not_show(blender, tmp_path):
+    """Every plant near, light and far, rendered at the size at which the far version takes over: it fills as much of the
     picture and is as bright."""
     bpy = blender
     from fresing_render.blender import maker_scatter as MS
@@ -195,7 +195,7 @@ def test_the_switch_from_light_to_far_does_not_show(blender, tmp_path):
     sun = bpy.data.objects.new("S", bpy.data.lights.new("S", "SUN"))
     sun.data.energy, sun.rotation_euler = 4.0, (0.85, 0.15, 0.5)
     sc.collection.objects.link(sun)
-    for row, lod in enumerate(("FAR", "LIGHT")):
+    for row, lod in enumerate(("FAR", "LIGHT", "DETAILED")):
         for c, p in enumerate(plants):
             k = S.KINDS[p.kind]
             high = MS.PICTURE * 35 / 36 * k.height / k.far                # points high at the switch
@@ -205,23 +205,24 @@ def test_the_switch_from_light_to_far_does_not_show(blender, tmp_path):
     cam = bpy.data.objects.new("C", bpy.data.cameras.new("C"))
     sc.collection.objects.link(cam)
     sc.camera, cam.data.type, cam.data.ortho_scale = cam, "ORTHO", n
-    cam.location, cam.rotation_euler = (n / 2, -50.0, 1.0), (np.pi / 2, 0.0, 0.0)
+    cam.location, cam.rotation_euler = (n / 2, -50.0, 1.5), (np.pi / 2, 0.0, 0.0)
     r = sc.render
-    r.resolution_x, r.resolution_y, r.resolution_percentage = cell * n, cell * 2, 100
+    r.resolution_x, r.resolution_y, r.resolution_percentage = cell * n, cell * 3, 100
     r.image_settings.file_format, r.image_settings.color_mode = "PNG", "RGBA"
     r.filepath = str(tmp_path / "switch.png")
     bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(r.filepath)
     px = np.zeros(len(im.pixels), np.float32)
     im.pixels.foreach_get(px)
-    px = px.reshape(cell * 2, cell * n, 4)
+    px = px.reshape(cell * 3, cell * n, 4)
     wrong = []
     for c, p in enumerate(plants):
-        far, light = (px[row * cell:(row + 1) * cell, c * cell:(c + 1) * cell] for row in (0, 1))
-        full = far[..., 3].sum() / light[..., 3].sum()
-        bright = [(q[..., :3] * q[..., 3:]).sum() / q[..., 3].sum() for q in (far, light)]
-        if not (0.80 < full < 1.25 and 0.82 < bright[0] / bright[1] < 1.22):
-            wrong.append(f"{p.id}: fills {full:.2f} x, {bright[0] / bright[1]:.2f} x as bright")
+        far, light, near = (px[row * cell:(row + 1) * cell, c * cell:(c + 1) * cell] for row in (0, 1, 2))
+        for what, a, b in (("far", far, light), ("light", light, near)):
+            full = a[..., 3].sum() / b[..., 3].sum()
+            bright = [(q[..., :3] * q[..., 3:]).sum() / q[..., 3].sum() for q in (a, b)]
+            if not (0.80 < full < 1.25 and 0.82 < bright[0] / bright[1] < 1.22):
+                wrong.append(f"{p.id} {what}: fills {full:.2f} x, {bright[0] / bright[1]:.2f} x as bright")
     assert not wrong, wrong
 
 

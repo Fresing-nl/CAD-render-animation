@@ -1,8 +1,9 @@
 """A picture of plants of the world (task 0818a): each one near | light | far | in the 3D view, side by side, with a person of
 1.75 m for the size – to judge a new kind (``tasks/0818/PLANT-API.md``).
 
-    ~/venv/bin/python tools/plant_sheet.py <out.png> <plant ids …> [--width 1600] [--samples 32] [--shape 0]
-"""
+    ~/venv/bin/python tools/plant_sheet.py <out.png> <plant ids …> [--width 1600] [--samples 32] [--shape 0] [--near]
+
+``--near``: only the near version of each, in shapes 0 and 1 (many kinds in one picture)."""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +22,7 @@ def main() -> None:
     ap.add_argument("--width", type=int, default=1600)
     ap.add_argument("--samples", type=int, default=32)
     ap.add_argument("--shape", type=int, default=0)
+    ap.add_argument("--near", action="store_true")
     a = ap.parse_args()
 
     import bpy
@@ -54,7 +56,8 @@ def main() -> None:
     person = props_scale.make_mesh("PERSON", "person")
     x = high = 0.0
     for name in a.plants:
-        shapes = [plant_sets.shape(name, a.shape, lod) for lod in ("DETAILED", "LIGHT", "FAR", "VIEW")]
+        shapes = [plant_sets.shape(name, a.shape, lod) for lod in ("DETAILED", "LIGHT", "FAR", "VIEW")] if not a.near else \
+            [plant_sets.shape(name, v, "DETAILED") for v in (0, 1)]
         V = shapes[0].verts()
         wide = max(float(np.ptp(V[:, 0])), float(np.ptp(V[:, 1])), 1.6) * 1.04
         for b in shapes:

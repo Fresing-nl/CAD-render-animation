@@ -19,7 +19,7 @@ PLANTS = (
           {"bark": "bark_grey", "mat": "leaf_weeping"}, cycle="deciduous", genera=("salix",), reach=5.6,
           ground={"mud": 1.0}, source=("https://ask.ifas.ufl.edu/publication/ST576",)),
     Plant("lebanon_cedar", "Cedar of Lebanon", "Cedrus libani", "conifer", "tiers", (12.0, 20.0),
-          {"bark": "bark_grey", "mat": "needles_cedar"}, leaf="needleleaved", genera=("cedrus",),
+          {"per": 13, "bark": "bark_grey", "mat": "needles_cedar"}, leaf="needleleaved", genera=("cedrus",),
           source=("https://ask.ifas.ufl.edu/publication/ST136", "https://www.rhs.org.uk/plants/100314")),
     Plant("baobab", "Baobab", "Adansonia digitata", "broadleaf", "thick", (9.0, 18.0),
           {"bark": "bark_baobab", "mat": "leaf_baobab"}, cycle="deciduous", genera=("adansonia",),

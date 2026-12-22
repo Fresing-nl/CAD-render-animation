@@ -37,7 +37,11 @@ LIKE = {"washingtonia": "date_palm"}                                            
 
 `tree` · `palm` (`fan=True`: a fan palm) · `umbrella` · `column` · `hanging` · `tiers` · `thick` · `stems` · `culms` · `stilts` ·
 `cactus` · `rosette` · `dead` · `blades`. Each is a row of numbers with a comment (`Crown`, `Palm`, `Culms`, `Cactus`,
-`Rosette`, `Blades`); an unknown or impossible number is refused in words. Most trees are a `Crown`: height, radius,
+`Rosette`, `Blades`); an unknown or impossible number is refused in words. Task 0818b added `whorls` (`Whorls`: a
+conifer that keeps its trunk to the top – rings of branches, side twigs in a flat fan), `pollard` (`Pollard`: a head cut at 2 m
+with long shoots) and `shrub` (`Shrub`: stems from one foot, leaves to the ground; low mats with `feet` 0.8 – 0.9), and for a
+`Crown`: `form="full"` (dense, no holes – use it for a broadleaf tree), `wind` (bent; every one leans the same way in the
+scene), `mat_b` + `part_b` (berries, flowers on a share of the twigs). Most trees are a `Crown`: height, radius,
 where the crown starts, its form (round, flat, column, tiers), stems, roots, twigs, leaves. Leaves always sit on a twig.
 
 ## 3. What a kind may cost
@@ -70,15 +74,72 @@ leaves over (`AIM`), so a `Crown` or `Culms` stays inside by itself. The largest
 | Grey willow | 0814 | 56,274 | 8,118 | 1,026 | 20 | 0.04 |
 | Meadow grass | 0814 | 94 | 36 | 30 | 24 | 0.00 |
 
+**Task 0818b** (`cold.py`, `temperate.py`):
+
+| Plant | Way | Near | Light | Far | View | s |
+| --- | --- | --- | --- | --- | --- | --- |
+| Norway spruce | whorls | 88,202 | 27,826 | 1,414 | 34 | 0.10 |
+| Narrow northern spruce | whorls | 87,994 | 27,704 | 1,418 | 34 | 0.05 |
+| Larch | whorls | 71,334 | 27,546 | 1,422 | 34 | 0.04 |
+| Scots pine, tall | tree | 88,086 | 27,599 | 1,370 | 26 | 0.09 |
+| Silver birch | hanging | 75,481 | 27,768 | 1,430 | 26 | 0.08 |
+| Mountain birch | stems | 85,129 | 27,553 | 1,370 | 26 | 0.07 |
+| Aspen | tree | 88,069 | 27,983 | 1,346 | 26 | 0.10 |
+| Rowan | tree | 84,168 | 27,514 | 1,360 | 26 | 0.08 |
+| Juniper | shrub | 60,016 | 13,775 | 1,006 | 20 | 0.04 |
+| Bilberry | shrub | 60,203 | 13,600 | 1,004 | 20 | 0.06 |
+| Heather | shrub | 59,980 | 15,873 | 1,016 | 20 | 0.06 |
+| Dwarf birch | shrub | 60,332 | 9,578 | 1,014 | 20 | 0.05 |
+| Downy willow | shrub | 60,058 | 8,889 | 1,056 | 20 | 0.04 |
+| Dwarf mountain pine | shrub | 59,994 | 14,433 | 1,046 | 20 | 0.04 |
+| Cushions and moss | shrub | 60,067 | 15,397 | 1,064 | 20 | 0.05 |
+| Sedge and hair grass | blades | 160 | 66 | 30 | 24 | 0.00 |
+| Beech | tree | 88,151 | 27,659 | 1,428 | 26 | 0.13 |
+| Old oak | tree | 88,278 | 27,543 | 1,408 | 26 | 0.09 |
+| Lime (linden) | tree | 88,166 | 27,722 | 1,448 | 26 | 0.13 |
+| Norway maple | tree | 86,552 | 27,519 | 1,424 | 26 | 0.13 |
+| Purple Norway maple | tree | 84,723 | 27,621 | 1,366 | 26 | 0.08 |
+| Ash | tree | 88,234 | 27,594 | 1,358 | 26 | 0.11 |
+| Dutch elm | tree | 88,118 | 27,668 | 1,422 | 26 | 0.10 |
+| Horse chestnut | tree | 83,013 | 27,572 | 1,374 | 26 | 0.13 |
+| London plane | tree | 80,424 | 27,449 | 1,458 | 26 | 0.10 |
+| Lombardy poplar | column | 88,370 | 27,636 | 1,362 | 26 | 0.23 |
+| White willow | tree | 88,149 | 27,514 | 1,374 | 26 | 0.14 |
+| Pollard willow (knotwilg) | pollard | 72,076 | 27,684 | 1,451 | 26 | 0.03 |
+| Cherry | tree | 85,856 | 27,678 | 1,396 | 26 | 0.07 |
+| Douglas fir | whorls | 88,200 | 27,564 | 1,404 | 34 | 0.04 |
+| Fir | whorls | 88,182 | 27,672 | 1,392 | 34 | 0.05 |
+| Hazel | shrub | 49,758 | 7,406 | 1,004 | 20 | 0.03 |
+| Elder | shrub | 44,472 | 6,807 | 1,024 | 20 | 0.03 |
+| Bramble | shrub | 58,395 | 8,472 | 1,032 | 20 | 0.04 |
+| Wind-bent pine | tree | 88,081 | 27,492 | 1,362 | 26 | 0.06 |
+| Wind-shorn dune oak | stems | 86,266 | 27,602 | 1,414 | 26 | 0.07 |
+| Sea buckthorn | shrub | 59,122 | 10,721 | 1,120 | 20 | 0.04 |
+| Gorse | shrub | 57,361 | 12,834 | 1,038 | 20 | 0.04 |
+| Marram grass | blades | 200 | 72 | 30 | 24 | 0.00 |
+| Reed | blades | 150 | 30 | 30 | 24 | 0.00 |
+| Stone pine | umbrella | 88,126 | 27,639 | 1,400 | 26 | 0.13 |
+| Aleppo pine | tree | 88,246 | 27,612 | 1,338 | 26 | 0.09 |
+| Holm oak | tree | 88,176 | 27,663 | 1,382 | 26 | 0.11 |
+| Mastic (maquis scrub) | shrub | 59,922 | 10,679 | 984 | 20 | 0.04 |
+| Lavender and rosemary | shrub | 47,260 | 10,711 | 1,042 | 20 | 0.03 |
+| Japanese cedar (sugi) | whorls | 88,362 | 27,774 | 1,350 | 34 | 0.04 |
+| Japanese black pine | tiers | 88,103 | 27,533 | 1,400 | 30 | 0.07 |
+| Japanese maple | stems | 88,075 | 27,510 | 1,388 | 26 | 0.10 |
+| Ginkgo | tree | 88,048 | 27,848 | 1,444 | 26 | 0.07 |
+| Camphor tree | tree | 88,073 | 27,559 | 1,360 | 26 | 0.12 |
+| Azalea | shrub | 57,764 | 12,213 | 1,008 | 20 | 0.05 |
+
 0814's spruce and birch are above the new limits near and light (as merged); left as they are.
 
 `far=` of a `Crown` = how much larger the few leaves of the far version are: `tests/test_plants_regions_blender_0818.py` renders
-light and far at the size of the switch: as full (0.80 – 1.25 ×) and as bright (0.82 – 1.22 ×).
+near, light and far at the size of the switch: as full (0.80 – 1.25 ×) and as bright (0.82 – 1.22 ×).
 
 **When which version is drawn:** by the size in the picture – distance × (35 / lens) × (1,280 / picture width) ÷ (the
 plant's height / its layer kind's height) against `Kind.lod` (near → light) and `Kind.far` (light → far).
 
-**Look at it:** `~/venv/bin/python tools/plant_sheet.py <out.png> <plant ids …>` draws near, light, far and view side by side.
+**Look at it:** `~/venv/bin/python tools/plant_sheet.py <out.png> <plant ids …>` draws near, light, far and view side by side
+(`--near`: only the near version, two shapes each).
 
 ## 4. Regions
 

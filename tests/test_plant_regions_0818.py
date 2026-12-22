@@ -112,14 +112,17 @@ def test_every_region_has_plants_for_every_place():
 
 @pytest.mark.parametrize("tags,cover,region,kind,plant,why", [
     ({"species": "Quercus robur"}, 10, "tropic_coast", "broadleaf", "oak", "species"),
+    ({"species": "Betula pubescens"}, None, "tundra", "broadleaf", "mountain_birch", "species"),
+    ({"genus": "Tilia"}, None, "temperate", "broadleaf", "lime", "genus"),
+    ({"species": "Fagus sylvatica"}, None, "temperate", "broadleaf", "beech", "species"),
     ({"species": "Cocos nucifera L."}, None, "", "broadleaf", "coconut_palm", "species"),
-    ({"genus": "Betula"}, 10, "savanna", "broadleaf", "birch", "genus"),
-    ({"species": "Betula papyrifera"}, None, "taiga", "broadleaf", "birch", "genus"),
-    ({"genus": "Picea", "leaf_type": "broadleaved"}, None, "temperate", "conifer", "spruce", "genus"),
-    ({"species": "Nonsensia unknown", "leaf_type": "needleleaved"}, 10, "mediterranean", "conifer", "italian_cypress",
+    ({"genus": "Betula"}, 10, "savanna", "broadleaf", "silver_birch", "genus"),
+    ({"species": "Betula papyrifera"}, None, "taiga", "broadleaf", "silver_birch", "genus"),
+    ({"genus": "Picea", "leaf_type": "broadleaved"}, None, "temperate", "conifer", "norway_spruce", "genus"),
+    ({"species": "Nonsensia unknown", "leaf_type": "needleleaved"}, 10, "mediterranean", "conifer", "aleppo_pine",
      "leaf type"),
     ({"leaf_type": "needleleaved"}, 10, "", "conifer", None, "leaf type"),
-    ({"leaf_type": "broadleaved", "leaf_cycle": "evergreen"}, None, "mediterranean", "broadleaf", "olive", "leaf type"),
+    ({"leaf_type": "broadleaved", "leaf_cycle": "evergreen"}, None, "mediterranean", "broadleaf", "holm_oak", "leaf type"),
     ({"leaf_type": "mixed"}, None, "temperate", "broadleaf", None, "region"),
     ({"natural": "scrub"}, None, "temperate", "bush", None, "leaf type"),
     ({}, 95, "desert", "broadleaf", "red_mangrove", "cover"), ({}, 20, "taiga", "bush", None, "cover"),
@@ -281,7 +284,7 @@ def test_odd_layers_are_refused_in_words_and_newer_plants_left_out():
         with pytest.raises(S.ScatterError):
             S.Layer("a", "broadleaf", **own)
     _t, sc = _wood(region="temperate", layer={"mix": {"a_plant_of_tomorrow": 1.0}})
-    assert {p.id for p in sc.mix_of(sc.layers[0]).plants} == {"oak", "birch", "alder"}
+    assert {p.id for p in sc.mix_of(sc.layers[0]).plants} == {p.id for p in R.mix("temperate", "", "broadleaf").plants}
     _t, sc = _wood(region="temperate", layer={"mix": {"baobab": 1.0, "a_plant_of_tomorrow": 1.0}})
     assert {p.id for p in sc.mix_of(sc.layers[0]).plants} == {"baobab"}
     _t, sc = _wood(region="temperate", layer={"mix": {"oak": np.float32(1)}})
@@ -293,3 +296,40 @@ def test_odd_layers_are_refused_in_words_and_newer_plants_left_out():
     d["layers"][0]["place"], d["region"] = "roof garden", "moon"             # what only a newer app knows
     again = S.Scatter.from_data(d)
     assert again.layers[0].place == "" and again.mix_of(again.layers[0]) is None
+
+
+# ------------------------------------------------------------------------------------------ task 0818b: cold and temperate
+
+
+NEW = ("taiga", "temperate", "dunes", "mediterranean", "east_asia", "tundra")
+
+
+@pytest.mark.parametrize("region", NEW)
+def test_the_cold_and_temperate_regions_have_their_own_plants(region):
+    """No tree of 0814's Dutch set but its alder stands in for another kind, and a wood is no single kind of tree."""
+    old = {"oak", "birch", "spruce", "scots_pine"}
+    for kind in ("broadleaf", "conifer", "bush", "grass"):
+        for place in ("", "wood", "road", "yard", "shore", "wet"):
+            assert not {p.id for p in R.mix(region, place, kind).plants} & old, (kind, place)
+    trees = {p.id for k in ("broadleaf", "conifer") for p in R.mix(region, "wood", k).plants}
+    assert len(trees) >= (3 if region == "tundra" else 4)
+
+
+def test_what_grows_in_norway_and_in_the_netherlands():
+    def ids(region, place, kind):
+        return {p.id for p in R.mix(region, place, kind).plants}
+    assert {"norway_spruce", "forest_pine"} <= ids("taiga", "wood", "conifer")
+    assert {"silver_birch", "aspen", "rowan"} <= ids("taiga", "wood", "broadleaf")
+    assert "lime" in ids("temperate", "road", "broadleaf") and "elm" in ids("dunes", "road", "broadleaf")
+    assert "pollard_willow" in ids("temperate", "wet", "broadleaf") & ids("dunes", "wet", "broadleaf")
+    assert ids("dunes", "shore", "grass") == {"marram"} and "sea_buckthorn" in ids("dunes", "shore", "bush")
+
+
+def test_wind_bent_trees_all_lean_the_same_way():
+    _t, sc = _wood("conifer", region="dunes", layer={"mix": {"wind_pine": 1.0}})
+    p = sc.layer_points("a")
+    assert len(p["x"]) > 20 and (p["wide"] < 0).any() and (p["wide"] > 0).any()
+    lean = p["yaw"] + np.where(p["wide"] < 0, np.pi, 0.0)            # (a mirrored one leans to its own -x)
+    assert np.abs((lean - S.WIND_FROM + np.pi) % (2 * np.pi) - np.pi).max() < 0.5
+    _t, sc = _wood(region="dunes", layer={"mix": {"silver_birch": 1.0}})
+    assert np.ptp(sc.layer_points("a")["yaw"]) > 5.0                 # every other kind stands any way

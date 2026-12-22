@@ -412,6 +412,7 @@ def density_at(t: T.Terrain, layer: Layer, x, y, plant=None, larger: float = 1.0
 
 EMPTY = {k: np.zeros(0) for k in ("x", "y", "z", "yaw", "scale", "nx", "ny", "nz", "wide", "age", "tall")} \
     | {"var": np.zeros(0, np.int32)}
+WIND_FROM = 0.6                        # radians: the way every wind-bent tree leans (the shapes lean to +x)
 TALL_LEAST, TALL_MOST = 0.15, 4.0      # a height given from outside: a plant is made at most this small / large (x its own)
 
 
@@ -475,11 +476,15 @@ def points(t: T.Terrain, layer: Layer, rect=None, mix: R.Mix | None = None, heig
     else:                                                        # the young are slimmer; half of them mirrored
         wide = (1.0 + kind.slim * (1.6 * (c["slim"] - 0.5) + 0.8 * (age - 0.5))) * np.where(c["flip"] < 0.5, -1.0, 1.0)
         lx, ly = (2.0 * c["lx"] - 1.0) * kind.lean, (2.0 * c["ly"] - 1.0) * kind.lean
+    yaw = c["yaw"] * (2.0 * np.pi)
+    if mix is not None and any(p.windy for p in mix.plants):     # bent by the sea wind: all of them the same way
+        bent = np.array([p.windy for p in mix.plants])[which]
+        yaw = np.where(bent, WIND_FROM + (c["yaw"] - 0.5) * 0.9 + np.where(wide < 0, np.pi, 0.0), yaw)
     gx, gy, gz = _normal(t, x, y)
     ux, uy, uz = gx * kind.align + lx, gy * kind.align + ly, 1.0 - (1.0 - gz) * kind.align
     ln = np.sqrt(ux * ux + uy * uy + uz * uz)
     z = t.height(x, y).astype(np.float64) - kind.sink * kind.height * scale
-    return {"x": x, "y": y, "z": z, "yaw": c["yaw"] * (2.0 * np.pi), "scale": scale, "var": var,
+    return {"x": x, "y": y, "z": z, "yaw": yaw, "scale": scale, "var": var,
             "nx": ux / ln, "ny": uy / ln, "nz": uz / ln, "wide": wide, "age": age, "tall": own * scale / kind.height}
 
 

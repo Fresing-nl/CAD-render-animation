@@ -122,4 +122,36 @@ and Namibe = savanna (their ecoregion runs far inland).
 **Left open:** 0814's spruce (147,533 near / 69,911 light), birch and pine (light) stay above the new limits, as merged · the
 rainforest has no plants of its own yet (0818c) · where a region has no bushes or grass of its own the Dutch ones show (0818b, c).
 
+## Report – 0818b (done in 0818a's session and on its branch, after the owner's answer to 0818a's pictures)
 
+The owner on 0818a's two pictures (22 Dec): "Improve and make more trees types for environments like norway and netherlands and
+more." So set 1 was built before queueing. Pictures: `tasks/0818/kinds_b.jpg` (the kinds, two shapes each, with a person),
+`regions_b_eye.jpg` and `regions_b_crane.jpg` (each region at eye height and from a crane); facts + links: `LOOK.md`; cost per
+kind: `PLANT-API.md` section 3.
+
+- **51 new kinds** (4 shapes each, grasses 6) in `core/plant_sets/cold.py` (16) and `temperate.py` (35): Norway – spruce, narrow
+  spruce, larch, tall Scots pine, silver and mountain birch, aspen, rowan, juniper, bilberry, heather, dwarf birch, downy willow,
+  dwarf pine, cushions, sedge; the Netherlands – beech, old oak, lime, maples, ash, elm, horse chestnut, plane, Lombardy poplar,
+  white and pollard willow, cherry, Douglas fir, fir, hazel, elder, bramble; coast – wind-bent pine, wind-shorn oak, sea
+  buckthorn, gorse, marram, reed; Mediterranean and Japan / China / Korea as the brief lists.
+- **Better trees:** three new ways of growing (conifers with rings of branches, pollards, shrubs) and dense crowns without holes
+  (`form="full"`). In these regions none of 0814's oak, birch, spruce and pine is used any more.
+- Wood, road, yard, shore and wet ground each have their own mix; wind-bent trees all lean the same way.
+- 0814's shapes are untouched: a project without a region looks as before.
+
+**Measured** (4-core web machine, processor time; the same scene, Dutch set of 0814 → region "temperate"; two runs side by side):
+
+| | 0814's set | new plants | |
+| --- | --- | --- | --- |
+| 0628's test area, 960 x 540, best of 3 | 14.9 s | 14.4 s | 0.97 x |
+| Forest of 1,446 trees, best of 2 | 14.7 s | 15.9 s | 1.08 x |
+| Camera move in the 3D view, 1,446 trees | 1.2 – 1.3 ms | 1.0 – 1.3 ms | median of 60, two runs; Norway 1.6 ms, one run |
+| Peak memory, test area | 1.04 GB | 1.60 GB | more kinds at once |
+| Making the plants the first time a region is picked | 5.6 s | 15.5 s | Norway 12.3 s; one run each |
+
+Every kind rendered near, light and far at the size of the switch: as full 0.80 – 1.25 x, as bright 0.82 – 1.22 x (test).
+
+**Left open:** the first pick of a region takes about 10 s more (0818d: show progress) and more memory · the owner's graphics card
+is not measured · no independent tester for 0818b (rows on 0818a's tested base; the cost, loose-leaf, far and switch
+tests run over every kind) · the source facts come from search results, not every page read in full · the shares of the kinds
+are a judgement · warm, dry and tropical lands: 0818c.

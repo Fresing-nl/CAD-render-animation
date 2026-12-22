@@ -56,6 +56,11 @@ class Plant:
         return float(W.numbers(self.way, self.grow).height)
 
     @property
+    def windy(self) -> bool:
+        """Bent by the wind: every one of them leans the same way (``core/scatter.WIND_FROM``)."""
+        return bool(self.grow.get("wind"))
+
+    @property
     def spread(self) -> float:
         """m its crown reaches from its foot at scale 1."""
         if self.reach:

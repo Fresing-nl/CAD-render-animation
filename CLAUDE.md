@@ -775,7 +775,7 @@ fresing_render/            the Blender extension (Python package)
                            `set_up_test` = tour stop outdoor_plants, PC check scene.plants; task 0818a: a **region** of the
                            world (`set_region`) gives every plant layer its plants (core/plant_regions.py: `region_at(lat,
                            lon)` from data/plant_regions.npz, no network; `mix`, `pick` = what a map says), grown by
-                           core/plant_ways.py (13 ways as rows of numbers, `MOST` = what a shape may cost) from the rows in
+                           core/plant_ways.py (16 ways as rows of numbers, `MOST` = what a shape may cost) from the rows in
                            core/plant_sets/<set>.py (found by name); versions switch by size in the picture; how to add a
                            kind: tasks/0818/PLANT-API.md; look: tools/plant_sheet.py; the grid: tools/make_plant_regions.py
     maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
