@@ -730,11 +730,11 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0820d | **More kinds of halls in the app** – lists, sets with pictures, Shuffle, tour, guide | worker | Sonnet · Medium | open – after 0820c | tasks/0820-more-kinds-of-buildings.md |
 | 0821 | **Crash at a mouse move after a window or panel opened or closed** (owner's crash log 22 Dec, `handler_panel`) – probably a panel still sliding when its area is closed; repeat, repair for all the app's windows, and Fresing Render comes back by itself after a crash | worker | Opus · High | running (22 Dec, branch `claude/cad-render-animation-0821-wicv03`) | tasks/0821-crash-panel-moving.md |
 | 0822 | **A finished picture that was not saved, an output folder that is empty** (owner 22 Dec, 0.2.628) – find why, the picture's window says it and gets Save picture…, Show in folder opens the right folder, a Time test looks like one | worker | Opus · Medium | running (22 Dec, branch `claude/optimistic-edison-bdjcpn`) | tasks/0822-render-not-saved.md |
-| 0823 | **The merge train can read a red run's log again** – GitHub's newer `gh` refuses logs with colour codes, so the train cannot name the failing test (22 Dec, 0624d) | worker | Sonnet · Medium | running – worker 22 Dec | tasks/0823-train-reads-logs.md |
 
 ## Done
 
 | # | Task | Version |
+| 0823 | **The merge train can read a red run's log again** – GitHub's newer `gh` refused logs with colour codes; the train now reads them, takes the test's name from the annotations when it cannot, and "Left the train" names the test; `merge_train.py --red <run>`; tasks/0823-train-reads-logs.md | train |
 | 0809 | **Duplicate step stops the app, and three smaller faults** – items of a list taken again after `add()` (10 places) with a test that reads the code; a copied step keeps its length rule; Ctrl+Z no longer locks the project again after the Client view or assembles an opened exploded view; ship demo: stopped 10 of 10 before, 0 of 10 after | train |
 | 0777 | **Review RV1: a try and its gate** – one open try per project; Save / Build / render / queue / exports and every button that changes the project refuse with Apply / Reset; save, autosave and crash never keep a tried value (put back on save, repaired at opening); Apply writes its record into the review folder; 34 tests + breaker's 57, real-app test 26 checks (real autosave); breaker: 13 faults, 12 fixed, 1 listed for RV7 | 0.2.618 |
 | --- | --- | --- |
