@@ -1019,13 +1019,13 @@ def test_a_wall_goes_up_to_the_roof_on_both_its_sides():
 # ----------------------------------------------------------------------------------------------------------------------
 
 def test_the_surface_kinds_the_owner_asked_for():
-    assert len(set(W.KIND_IDS)) == len(W.KINDS) == 30            # prep 0624: +6 kinds, 0820a: +2
+    assert len(set(W.KIND_IDS)) == len(W.KINDS) == 31            # prep 0624: +6 kinds, 0820a: +3
     assert {"wall_out", "wall_in", "plinth", "roof_out", "roof_in", "roof_light", "floor", "frame", "glass", "column",
             "lamp_body", "lamp_glow"} <= set(W.KIND_IDS)
     assert all(W.KIND_WORDS[k] and len(W.KIND_COLOUR[k]) == 3 for k in W.KIND_IDS)
     used = {k for case in ("example", "island", "curved") for p in W.parts(CASES[case](), "full").values() for k in p.K}
     new = {"steel", "deck", "deck_under", "handrail", "tread", "marking",      # prep 0624: made in test_workshop_0624.py
-           "timber", "concrete"}                                          # task 0820a: test_workshop_0820.py
+           "timber", "concrete", "rubber"}                                          # task 0820a: test_workshop_0820.py
     assert used == set(W.KIND_IDS) - new                                  # every kind is made by something
 
 

@@ -39,6 +39,7 @@ GRAVEL = 0.6              # m: the gravel strip along the walls (slot 1 = gravel
 APRON_THICK = 0.15        # m: an apron's slab
 APRON_FALL = 0.02         # an apron falls 2 % away from its door (rain runs off)
 APRON_SKIRT = 1.5         # m: round an apron the ground blends back over this
+DOCK_SKIRT = 0.8          # m: … beside a loading dock's walls (task 0820a)
 APRON_TOP = 0.02          # m: an apron's top lies this far under the floor at the door
 # kind -> (extra width each side, depth in front of the door), metres: a lorry / forklift door gets a 6 m apron
 APRON = {"roller": (1.0, 6.0), "sectional": (1.0, 6.0), "gate": (0.5, 4.0), "double": (0.5, 2.0),
@@ -142,6 +143,8 @@ class Building:
     wall_half: float         # the thickest wall's half thickness
     doors: list = field(default_factory=list)
     area: float = 0.0
+    docks: list = field(default_factory=list)        # task 0820a: ``workshop_outside.aprons`` of its walls
+    no_apron: set = field(default_factory=set)       # … the doors without a slab of their own (docks, over a yard)
 
     @property
     def stamp_id(self) -> str:
@@ -175,6 +178,11 @@ def _buildings(T_: W._Topo) -> list:
                      sorted(sh.r.id for sh in members), sorted(walls), polys, T_.blevel[key], levels, half,
                      area=sum(_area(p) for p in polys))
         b.doors = _doors(T_, set(walls))
+        if any(isinstance(o.more, dict) and o.more.get("dock") for o in T_.openings):              # task 0820a
+            from . import workshop_outside as O
+            b.docks = O.aprons(T_, set(walls))
+            mine = {o.id: o for o in T_.openings}
+            b.no_apron = {P.o.id for P in O._docks(T_)} | {d.id for d in b.doors if O.no_apron(T_, mine[d.id])}
         out.append(b)
     return out
 
@@ -238,6 +246,7 @@ class Apron:
     depth: float
     z0: float                # top at the wall
     z1: float                # top at the far edge
+    back: float = 0.0        # task 0820a: a loading dock – the ground is lowered this far in behind the wall's face too
 
     def local(self, X, Y):
         """(s, t): metres out from the wall, and sideways from the middle."""
@@ -262,14 +271,18 @@ class Apron:
         return (ox + ux * self.depth, oy + uy * self.depth, self.z1)
 
     def as_tuple(self) -> tuple:
-        return (self.door, *self.origin, *self.out, self.half_w, self.depth, self.z0, self.z1)
+        out = (self.door, *self.origin, *self.out, self.half_w, self.depth, self.z0, self.z1)
+        return out + (self.back,) if self.back else out
 
 
 def aprons(b: Building) -> list:
     """An apron in front of every door to the outside: as wide as the door + a margin (``APRON``), a lorry door's 6 m
     deep, its top ``APRON_TOP`` under the floor at the wall, falling 2 % away (never below the ground round it)."""
-    out = []
+    out = [Apron(d, xy, way, hw, deep, b.level - z0, b.level - z1, back)          # task 0820a: the loading docks'
+           for d, xy, way, hw, deep, z0, z1, back in b.docks]
     for d in b.doors:
+        if d.id in b.no_apron:
+            continue
         side, depth = APRON.get(d.kind, (0.4, 1.5))
         z0 = b.level - APRON_TOP
         z1 = max(z0 - APRON_FALL * depth, b.level - STEP_DOWN)
@@ -282,7 +295,7 @@ def apron_part(a: Apron, name: str) -> W.Part:
     p = W.Part(name, "floor")
     c = a.corners()
     zt = [a.z0, a.z1, a.z1, a.z0]
-    fall = min(APRON_FALL * a.depth, STEP_DOWN - APRON_TOP)
+    fall = min(APRON_FALL * a.depth, STEP_DOWN - APRON_TOP) if not a.back else a.z0 - a.z1
     zr = [0.0, -fall, -fall, 0.0]                     # the edges' v from the top at the wall: the same at any level
     if _area(c) < 0:
         c, zt, zr = c[::-1], zt[::-1], zr[::-1]
@@ -311,7 +324,9 @@ def apron_part(a: Apron, name: str) -> W.Part:
 def _under_apron(a_tuple, X, Y):
     """(the apron's top − 1 cm at the points, its length clamped; weight 1 on the apron falling to 0 over
     ``APRON_SKIRT`` round it; the distance from the apron)."""
-    _d, ox, oy, ux, uy, hw, depth, z0, z1 = a_tuple
+    _d, ox, oy, ux, uy, hw, depth, z0, z1 = a_tuple[:9]
+    back = a_tuple[9] if len(a_tuple) > 9 else 0.0     # task 0820a: a loading dock
+    skirt = DOCK_SKIRT if back else APRON_SKIRT + 0.3
     s = (X - ox) * ux + (Y - oy) * uy
     t = -(X - ox) * uy + (Y - oy) * ux
     sc = np.clip(s, 0.0, depth)
@@ -319,8 +334,10 @@ def _under_apron(a_tuple, X, Y):
     ds = np.maximum(np.maximum(-s, s - depth), 0.0)
     dt = np.maximum(np.abs(t) - hw, 0.0)
     dd = np.sqrt(ds * ds + dt * dt)
-    w = T._fall(APRON_SKIRT + 0.3, 0.3, dd)
-    w = np.where(s < 0.0, 0.0, w)                     # never behind the wall's outer face: inside stays at the level (R1)
+    w = T._fall(skirt, 0.3, dd)
+    if back:                                          # … lowered under the floor's edge too: nothing shows at its face
+        w = np.where(np.abs(t) <= hw, np.where(s >= -back, 1.0, 0.0), w) * (s <= depth) + w * (s > depth)
+    w = np.where(s < -back, 0.0, w)                     # never behind the wall's outer face: inside stays at the level (R1)
     return z, w, dd
 
 
@@ -352,7 +369,7 @@ class BuildingStamp(T.Stamp):
         r = max(self.reach + self.slope, self.strip + 0.6, self.reach + 1.0)
         x0, y0, x1, y1 = _bbox(self.polys, r)
         for a in self.aprons:
-            _d, ox, oy, _ux, _uy, hw, depth, _z0, _z1 = a
+            _d, ox, oy, _ux, _uy, hw, depth, _z0, _z1 = a[:9]
             far = depth + hw + APRON_SKIRT + 1.3
             x0, y0 = min(x0, ox - far), min(y0, oy - far)
             x1, y1 = max(x1, ox + far), max(y1, oy + far)
@@ -412,7 +429,7 @@ class BuildingStamp(T.Stamp):
         self.yards = tuple(ys)
         aps = []
         for a in self.aprons:
-            if len(a) != 9:
+            if len(a) not in (9, 10):
                 raise T.TerrainError("A building's apron needs 9 settings")
             nums = tuple(T._number(v, "An apron's place") for v in a[1:])
             if nums[5] < 0 or nums[4] < 0:

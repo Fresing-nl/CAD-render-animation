@@ -105,6 +105,7 @@ KINDS = (
     # task 0820a (core/workshop_steel.py: timber arches, concrete beams)
     ("timber", "glued laminated timber: roof beams and purlins", (0.72, 0.52, 0.30)),
     ("concrete", "concrete beams, decks and walls of a loading dock", (0.62, 0.61, 0.58)),
+    ("rubber", "rubber: a dock's bumpers and shelter", (0.06, 0.06, 0.065)),
 )
 KIND_IDS = tuple(k[0] for k in KINDS)
 KIND_INDEX = {k: i for i, k in enumerate(KIND_IDS)}
@@ -2790,8 +2791,10 @@ def _build_opening(T: _Topo, o: Opening):
 
     along, inward = (dx, dy, 0.0), (ix, iy, 0.0)
     if o.kind == "window":
+        from . import workshop_outside as _outside
+        style = _outside.style_of(o)                 # task 0820a: a band of windows, a glass front
         f = 0.06
-        dep = min(0.08, t)
+        dep = min(0.16 if style == "front" else 0.08, t)
         for s in (-wd / 2 + f / 2, wd / 2 - f / 2):
             frame.beam(at(s, 0, sill), at(s, 0, sill + ht), f, dep, "frame", inward)
         for z in (sill + f / 2, sill + ht - f / 2):
@@ -2800,6 +2803,14 @@ def _build_opening(T: _Topo, o: Opening):
         for k in range(n):
             s = -wd / 2 + wd * (k + 1) / (n + 1)
             frame.beam(at(s, 0, sill + f), at(s, 0, sill + ht - f), 0.05, dep * 0.8, "frame", inward, ends=False)
+        rows = []
+        if style == "front":                         # rails every 2.4 m or less
+            k = int(math.ceil(ht / 2.4))
+            rows = [sill + ht * i / k for i in range(1, k)]
+        elif style == "band" and ht > 1.0:           # a row of vents along the top
+            rows = [sill + ht - 0.4]
+        for z in rows:
+            frame.beam(at(-wd / 2 + f, 0, z), at(wd / 2 - f, 0, z), dep * 0.8, 0.05, "frame", ends=False)
         a, b = fl(wd / 2 - f, 0.0), fl(-wd / 2 + f, 0.0)
         if (b[0] - a[0]) * iy - (b[1] - a[1]) * ix < 0:          # one pane, seen from outside (away from ``inner``)
             a, b = b, a
@@ -2832,6 +2843,9 @@ def _build_opening(T: _Topo, o: Opening):
                 q = (px + nx * sd * (lt / 2 + 0.03), py + ny * sd * (lt / 2 + 0.03))
                 leaf.beam((q[0] - lx * 0.06, q[1] - ly * 0.06, 1.05), (q[0] + lx * 0.06, q[1] + ly * 0.06, 1.05),
                           0.02, 0.02, "hardware")
+        if sill > EPS and (o.more or {}).get("steps"):          # task 0820a: a door over outside steps stands on its
+            frame.lift(sill)                         # sill (without steps it stays where it was drawn before)
+            leaf.lift(sill)
         return frame, leaf
     off = t / 2 + 0.06
     if o.kind == "roller":
@@ -2888,7 +2902,8 @@ def _build_opening(T: _Topo, o: Opening):
 # task 0624: what stands in a workshop besides walls, rooms, openings and columns comes from modules of its own; each
 # gives ``plan(T, detail) -> {name: fn}``, ``changes(T, rooms, **items) -> {name}``, ``check(ws, T) -> [Problem]`` and
 # may give ``ceiling_at(T, shape, v)`` (the lowest thing under a room's roof – the lamps hang under it)
-ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site")   # 0630a: aprons, yards, levels
+# 0630a: workshop_site = aprons, yards, levels; 0820a: workshop_outside = canopies, docks, outside steps
+ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site", "workshop_outside")
 
 
 def _addons() -> list:
@@ -3143,11 +3158,16 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
         if o is not None:
             out.update((f"wall {o.wall}", f"flashings {o.wall}"))
             ops.add(o.id)
+            out.update(f"trim {sh.r.id}" for sh in T.rooms_at(o.wall)         # task 0820a: its downpipes stand clear
+                       if sh.frame.prof is not None or sh.r.gutters != "standard")                  # of the doors
     for o in T.ws.openings:
         if o.wall in door_walls or o.id in ops:
             out.update((f"opening {o.id} frame", f"opening {o.id} leaf", f"apron {o.id}"))
         elif o.wall in walls:                        # task 0630a: a wall moved – its doors' aprons with it
             out.add(f"apron {o.id}")
+        if (o.more and o.wall in walls) or o.id in ops:                                      # task 0820a
+            from . import workshop_outside as _outside
+            out |= _outside.names(T, o)
     for sh in shapes:
         rid = sh.r.id
         out.update((f"floor {rid}", f"roof {rid}", f"trim {rid}", f"columns {rid}", f"lamps {rid}"))

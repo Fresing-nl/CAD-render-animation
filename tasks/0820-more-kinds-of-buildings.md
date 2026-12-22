@@ -65,6 +65,32 @@ The new kinds in the lists that exist, a **Set** list with small pictures and **
 
 ---
 
+## Design – 0820a (what 0820b – d can call)
+
+Everything is a **choice in the workshop's settings**; a missing one means "as before". No button yet (0820d).
+
+| What | Setting | Values |
+| --- | --- | --- |
+| Roof | `Room.roof` | + `barrel`, `hipped`, `monitor` (windows along the ridge), `butterfly`, `uneven` (two slopes) |
+| Where the ridge of `uneven` lies | `Room.ridge_at` (+ `saw_flip`) | `third`, `quarter` |
+| Roofs side by side | `Room.spans` | 1 – 12, for pitched, barrel, monitor, butterfly, uneven (`workshop_roofs.SPANNED`) |
+| Gutters and downpipes | `Room.gutters` | `standard`, `none`, `round`, `hoppers` |
+| Beams under the roof | `Room.steel` | + `truss_n`, `truss_w`, `truss_curved`, `cellular`, `timber`, `concrete` |
+| Mezzanine | `deck_kind` · `rail_kind` · `support` | `plate` `grating` `concrete` · `tubes` `glass` `mesh` · `columns` `wall` |
+| Its stair | `kind` · `side` | `straight` `quarter` `spiral` `ladder` · `left` `right` |
+| Outside a door (`Opening.more`) | `canopy` · `dock` · `steps` | `none` `flat` `glass` · `none` `ramp` `yard` · `none` `front` `left` `right` |
+| A window (`Opening.more`) | `style` | `window`, `band`, `front` |
+
+- **Files:** `core/workshop_roofs.py` (the roof's cross-section `Profile`, its faces, gutters), `workshop_steel.py`,
+  `workshop_mezz.py`, `core/workshop_outside.py` (parts `canopy` / `dock` / `steps <opening id>`), hooks in
+  `workshop.py` (`ADDONS`, `changes`) and `workshop_site.py` (a dock lowers the ground before it).
+- **Helpers for 0820d's buttons:** `workshop_mezz.walkway(ws, room, side, stair=)`, `workshop_outside.along(ws, wall,
+  "band" | "front")`, `workshop_outside.add_annex(ws, wall, depth, height)`.
+- **New surface kinds:** `timber`, `concrete`, `rubber`, each with a first look in `workshop_looks.py` (0820b may better them).
+- **Height under the roof:** `workshop_steel.ceiling(ws, room, x, y)` and `lowest(...)` answer for every new kind; cranes and lamps
+  read them.
+- A dock's sunk ramp shows only where the building stands on a terrain (the ground is lowered by the building's stamp).
+
 ## Report – 0820a (each part adds its own section below)
 
 _Not started._

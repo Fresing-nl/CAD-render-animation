@@ -444,6 +444,16 @@ def _free(T, wid: str, s: float) -> float:
     return s
 
 
+def _aside(T, sh, i: int, p) -> float:
+    """How far along edge i a gutter's outlet at p moves so its pipe runs straight down beside a door or window."""
+    j, fwd = sh.hedges[i]
+    s = T.segs[j]
+    if len(T.of_wall.get(s.wall.id, ())) != 1:
+        return 0.0
+    k = (p[0] - s.ax) * s.dx + (p[1] - s.ay) * s.dy
+    return (_free(T, s.wall.id, k) - k) * (1.0 if fwd else -1.0)
+
+
 def _pipe(T, sh, trim, i: int, p, z: float, hopper: bool = False) -> None:
     """A downpipe down the wall under edge i from the gutter point p (height z): back to the wall, beside a door or
     window that is in the way, and down to the ground."""
@@ -536,6 +546,7 @@ def gutters(T, sh, trim, Q: list, reach: list, spans: list) -> None:
         n = 1 if L < 3.0 else max(2, int(math.ceil(L / PIPE_STEP)) + 1)
         for k in range(n):
             d = L / 2 if n == 1 else 0.4 + (L - 0.8) * k / (n - 1)
+            d = min(max(d + _aside(T, sh, i, (a[0] + dx * d, a[1] + dy * d)), 0.1), L - 0.1)
             _pipe(T, sh, trim, i, (a[0] + dx * d, a[1] + dy * d), zg - (gw / 2 - gh / 2 if style == "round" else gh / 2),
                   hopper)
     lows = []

@@ -419,9 +419,10 @@ def stair_high(P: _Placed, st: dict) -> list:
     return pts if st["kind"] == "ladder" else pts[:2] + pts[4:]
 
 
-def _rail_run(part: W.Part, P: _Placed, pts: list, z0: float, m: str = "") -> None:
+def _rail_run(part: W.Part, P: _Placed, pts: list, z0: float, m: str = "", once: bool = False) -> None:
     """A guard rail along level floor-frame points (a, b) on a deck at z0: posts, top and knee rail, toe plate – or
-    (task 0820a, the mezzanine's ``rail_kind``) glass panes or wire mesh in the place of the knee rail."""
+    (task 0820a, the mezzanine's ``rail_kind``) glass panes or wire mesh in the place of the knee rail. ``once``: one post at a
+    corner between two runs (two in one place, as task 0624 has them, show black in a picture)."""
     kind = P.m.rail_kind
     hr, kr, toe = RAIL
     for (a0, b0), (a1, b1) in zip(pts[:-1], pts[1:]):
@@ -429,7 +430,7 @@ def _rail_run(part: W.Part, P: _Placed, pts: list, z0: float, m: str = "") -> No
         if L < 0.05:
             continue
         n = max(1, int(math.ceil(L / POST_STEP)))
-        for i in range(n + 1):
+        for i in range(1 if once and (a0, b0) != tuple(pts[0]) else 0, n + 1):
             k = i / n
             p = P.p(a0 + (a1 - a0) * k, b0 + (b1 - b0) * k, z0)
             part.beam(p, (p[0], p[1], z0 + hr), 0.05, 0.05, "handrail", (1.0, 0.0, 0.0), m)
@@ -552,7 +553,7 @@ def _quarter(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
     if full:                                               # its two open sides
         h = w / 2
         _rail_run(part, P, [(ma + ra * h * i + da * h * k, mb + rb * h * i + db * h * k)
-                            for i, k in ((-1, -1), (1, -1), (1, 1))], z)
+                            for i, k in ((-1, -1), (1, -1), (1, 1))], z, once=True)
 
 
 def _spiral(part: W.Part, P: _Placed, st: dict, full: bool, sm: str) -> None:
@@ -644,8 +645,10 @@ def _build(T, P: _Placed, full: bool) -> W.Part:
             part.wallrect(a, b, under - bd, under, 0.0, L, "steel", sm)
             continue
         part.wallrect(a, b, under - bd, top, 0.0, L, "steel", sm)
-        if m.deck_kind == "grating":                    # seen through the deck: its inside too
-            part.wallrect(b, a, under - bd, top, 0.0, L, "steel", sm)
+        if m.deck_kind == "grating" and full:           # seen through the deck: the plate's inside, 1 cm further in
+            ia, ib = ([P.p(math.copysign(P.hl - 0.01, x), math.copysign(P.hd - 0.01, y))[:2] for x, y in
+                       ((-1, -1), (1, -1), (1, 1), (-1, 1))][k] for k in (i, (i + 1) % 4))
+            part.wallrect(ib, ia, under - bd, top - 0.001, 0.0, L - 0.02, "steel", sm)
     if full:                                            # joists across, between the edge beams
         n = max(1, int(math.ceil(m.length / JOIST_STEP)))
         for i in range(1, n):
@@ -811,8 +814,8 @@ def check(ws, T) -> list:
         if m.support == "wall":                          # task 0820a
             e = wall_edge(P)
             deep = m.depth if e in ("front", "back") else m.length
-            if not P.against[e]:
-                out.append(W.Problem("mezz_support", f"{name} hangs on brackets, but no edge of it stands against a "
+            if not P.against[e] or deep > WALKWAY_DEEP >= min(m.depth, m.length):
+                out.append(W.Problem("mezz_support", f"{name} hangs on brackets, but no long edge of it stands against a "
                                                      f"wall. Move it to a wall or let columns carry it.", where))
             elif deep > WALKWAY_DEEP + 1e-6:
                 out.append(W.Problem("mezz_support", f"{name} hangs on brackets and is {{deep}} deep – they carry at "
@@ -934,6 +937,8 @@ def walkway(ws, rid: str, side: str = "back", depth: float = 1.2, deck: float = 
     um, length = (u0 + u1) / 2, u1 - u0
     st = {"edge": "front" if side == "back" else "back", "at": -length / 2 + 1.5, "width": 0.9, "run": "right",
           "kind": stair}
+    if stair == "quarter":
+        st["side"] = "right"                                  # its second flight goes into the room
     return {"id": mid or new_id(ws), "x": um * fr.ux + v * fr.vx, "y": um * fr.uy + v * fr.vy, "length": length,
             "depth": depth, "turn": None, "deck": deck, "stairs": [st] if stair else [], "rails": "free",
             "deck_material": "", "steel_material": "", "deck_kind": "grating", "support": "wall"}
