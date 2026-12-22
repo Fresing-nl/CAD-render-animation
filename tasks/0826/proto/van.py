@@ -20,7 +20,12 @@ ROW = [0.30, 0.36, 0.55, 0.80, 1.02]                     # fixed rows; above the
 UP = [0.12, 0.45, 0.80, 0.955, 1.0]
 
 
+FLAT = [False]                                           # the "without body curve" test: straight panels
+
+
 def half(x, z, zt):
+    if FLAT[0]:
+        return 1.0
     plan = lerp(x, [-4.95, -4.88, -4.5, -3, -0.5, 0.2, 0.6, 0.85, 0.965], [0.945, .985, 1.0, 1.01, 1.01, .99, .945, .85, .77])
     s = np.interp(z, [0.30, 0.36, 0.55, 0.80, 1.05, 1.30, 1.9, 2.3, 2.5], [.955, .985, 1.0, 1.0, .992, .975, .93, .895, .86])
     if x > -0.62:                                        # the pillar leans in with the screen
@@ -41,7 +46,7 @@ def cage():
         else:
             z0 = ROW[-1] if x <= 0.7 else ROW[0] + (zt - ROW[0]) * 0.92
             z = z0 + (zt - z0) * UP[k - len(ROW)]
-        a = abs(f)
+        a = 1.0 if FLAT[0] else abs(f)
         y = f * half(x, z, zt)
         if i == ni - 1:                                   # the front: bowed in plan, leaning back above the bumper
             x = 0.965 + 0.0 + 0.20 * (1 - a ** 2.2) - 0.24 * max(0, (z - 0.62)) ** 1.35 + 0.015 * (z < 0.34)
@@ -114,6 +119,7 @@ def make(near=True, doors_open=False, plate="FR-826-V", light_bar_on=False):
     S = Skin(V, F, solid=3 if near else 2, master=4, tol=.003 if near else .012, height=height if near else None, scores=scores() if near else (), ratio=.34 if near else .25, lips=near)
     out = S.parts
     r = .0025
+    S.doors, S.door = doors_open, None
     # ---- wheel arches: open, with a black flared trim
     for x in (0, RX):
         S.cut("ARCH", both(arch(x, ARCH), SIDE, .45, 1.3), "body", gap=0, keep=False, lip=False)
@@ -138,6 +144,7 @@ def make(near=True, doors_open=False, plate="FR-826-V", light_bar_on=False):
     strip = [rect(-1.079, .575, -.40, .665, .012, 2), rect(-RX * -1 + ARCH + .06 + .0, .575, -1.091, .665, .012, 2), rect(-4.80, .575, RX - ARCH - .065, .665, .012, 2)]
     for q, s in enumerate(strip):
         S.cut("RUB STRIP", both(s, SIDE, .5, 1.3), "black", gap=0, r=.004, depth=.012, lift=.012)
+    S.door = door
     S.cut("FRONT DOOR", both(door, SIDE, .45, 1.3), "body", gap=.005, r=r, depth=.016)
     # ---- sliding door on the right, its rail; fuel flap on the left
     S.cut("SLIDING DOOR", cutter(rounded([(-2.40, .43), (-1.10, .43), (-1.10, 2.235), (-2.40, 2.235)], .07, 5), SIDE, -1.3, -.45), "body", gap=.005, r=r, depth=.016, ratio=.62)
@@ -187,12 +194,27 @@ def make(near=True, doors_open=False, plate="FR-826-V", light_bar_on=False):
     out += wheels_of(near)
     if light_bar_on:
         out += beacon_bar(S)
+    if doors_open:
+        out[:] = split_doors(out, DOORS)
     return out, S
 
 
 def both2(outline, w0, w1):
     one = cutter(outline, FRONT, w0, w1)
     return lambda off=0.0: one(off) + one(off).mirror([0, 1, 0])
+
+
+# doors: the parts that go with each, its side, where along the van, the hinge's place and axis, how far it opens
+DOOR = ["FRONT DOOR", "DOOR GLASS", "DOOR HANDLE", "HANDLE POCKET", "MIRROR", "DOOR LINING"]
+DOORS = {"door_fl": (DOOR, 1, (-1.09, .5), (.195, .955, 0), "z", 62), "door_fr": (DOOR, -1, (-1.09, .5), (.195, -.955, 0), "z", -62),
+         "door_slide": (["SLIDING DOOR", "HANDLE POCKET", "DOOR HANDLE"], -1, (-2.5, -1.1), (-1.75, -.98, 0), "slide", (-1.22, -.085, 0)),
+         "door_rl": (["REAR DOOR", "REAR GLASS", "HINGE", "NUMBER PLATE", "PLATE LAMP", "LETTERS", "DOOR LINING"], 1, (-9, -4), (-4.935, .845, 0), "z", -100), "door_rr": (["REAR DOOR", "REAR GLASS", "HINGE", "DOOR HANDLE", "HANDLE POCKET", "DOOR LINING"], -1, (-9, -4), (-4.935, -.845, 0), "z", 100)}
+
+
+def linings_of(S, C, M):
+    d = S.door
+    return linings(C, M, {"door_fl": cutter(d, SIDE, .45, 1.3), "door_fr": cutter(d, SIDE, -1.3, -.45), "door_slide": cutter(rect(-2.40, .43, -1.10, 2.235, .07), SIDE, -1.3, -.45),
+                          "rear": cutter(rect(-.83, .58, .83, 2.26, .05), FRONT, -5.3, -4.72)}, .042)
 
 
 def inside(S, out):
@@ -204,6 +226,10 @@ def inside(S, out):
     M = C.solid
     for w in win:
         M = M - w
+    if S.doors:
+        M, more = linings_of(S, C, M)
+        out += more
+        out.append(rbox("CARGO FLOOR", "wood", (3.62, 1.72, .03), (-3.05, 0, .60), .004, 1))
     V, T = C.surface(M)
     N = S.normals(V)
     out.append(Part("INNER SHELL", "interior", V - N * .026, T, N))

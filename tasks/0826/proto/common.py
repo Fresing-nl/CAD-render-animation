@@ -217,3 +217,34 @@ def wiper(skin, foot, tip, blade, look=(-1, 0, 0), near=True):
     out.append(bar("WIPER BLADE", "black", b + bn * .012, [(.014, -.006), (.014, .006), (0, .010), (-.011, .002), (-.011, -.002), (0, -.010)], bn))
     return out
 
+
+
+def split_doors(parts, doors):
+    """Give every door its own node. ``doors`` = {node: (test on a part's name, side of y (0 = both), pivot, axis)}; a part
+    that lies on both sides is cut in two between its triangles."""
+    out = []
+    for p in parts:
+        rest = p.T
+        for node, (names, side, box, *_r) in doors.items():
+            if p.node != "body" or not len(rest) or not any(p.name.startswith(n) for n in names): continue
+            c = p.V[rest].mean(1)
+            m = (c[:, 1] * side > 0 if side else np.ones(len(c), bool)) & (c[:, 0] > box[0]) & (c[:, 0] < box[1])
+            if m.any():
+                out.append(Part(p.name, p.mat, *used(p, rest[m]), node)); rest = rest[~m]
+        if len(rest): out.append(p if len(rest) == len(p.T) else Part(p.name, p.mat, *used(p, rest), p.node))
+    return out
+
+
+def used(p, T):
+    u, inv = np.unique(T, return_inverse=True)
+    return p.V[u], inv.reshape(-1, 3), p.N[u]
+
+
+def linings(C, M, doors, depth):
+    """The inside of the body, cut at the doors: the piece behind each door goes with it. -> (what is left of M, parts)."""
+    out = []
+    for node, cut in doors.items():
+        V, T = C.surface(M ^ cut(-.012))
+        if len(T): out.append(Part("DOOR LINING", "interior", V - C.normals(V) * depth, T, C.normals(V), node if node != "rear" else "body"))
+        M = M - cut(-.012)
+    return M, out

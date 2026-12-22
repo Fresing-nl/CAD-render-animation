@@ -49,14 +49,28 @@ def mesh_of(name, parts, material):
     return me
 
 
-def build(name, parts, material, col=None, paint=(.80, .81, .80)):
-    """One object per node (body, wheel_fl …), all under an empty."""
+def pivot_of(node, ps, doors):
+    """Where a node turns: a wheel about its own middle, a door about its hinge."""
+    if node in doors: return np.array(doors[node][3], float)
+    if node.startswith("wheel"):
+        V = np.concatenate([p.V for p in ps]); return (V.min(0) + V.max(0)) / 2
+    return np.zeros(3)
+
+
+def build(name, parts, material, col=None, paint=(.80, .81, .80), doors={}, opened=0.0):
+    """One object per node (body, wheel_fl, door_fl …) with its origin where it turns, all under an empty."""
     sc = bpy.context.scene
     root = bpy.data.objects.new(name, None); (col or sc.collection).objects.link(root)
     for node in sorted({p.node for p in parts}):
         ps = [p for p in parts if p.node == node]
-        ob = bpy.data.objects.new(f"{name} {node}", mesh_of(f"{name} {node}", ps, material))
-        (col or sc.collection).objects.link(ob); ob.parent = root; ob.color = (*paint, 1)
+        me, at = mesh_of(f"{name} {node}", ps, material), pivot_of(node, ps, doors)
+        if at.any(): me.transform(Matrix.Translation(-at)); at = Vector(at)
+        ob = bpy.data.objects.new(f"{name} {node}", me)
+        (col or sc.collection).objects.link(ob); ob.parent = root; ob.color = (*paint, 1); ob.location = at
+        if node in doors and opened:
+            kind, how = doors[node][4:6]
+            if kind == "z": ob.rotation_euler.z = math.radians(how) * opened
+            else: ob.location = Vector(at) + Vector(how) * opened
     return root
 
 

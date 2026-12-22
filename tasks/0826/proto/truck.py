@@ -20,7 +20,12 @@ ROW = [.30, .36, .62, .95, 1.35, 1.78]
 UP = [.14, .50, .84, .965, 1.0]
 
 
+FLAT = [False]                                           # the "without body curve" test: straight panels
+
+
 def half(x, z, zt):
+    if FLAT[0]:
+        return 1.24
     plan = float(np.interp(x, [-.86, -.80, -.4, .5, .9, 1.08, 1.14], [1.215, 1.24, 1.25, 1.245, 1.215, 1.15, 1.085]))
     s = float(np.interp(z, [.30, .36, .62, 1.78, 2.6, 2.95, 3.3, 3.5], [.975, .99, 1.0, 1.0, .975, .955, .90, .84]))
     return plan * s
@@ -37,7 +42,7 @@ def cage():
 
     def pos(i, j, k):
         x, f = XS[i], J[j]
-        a = abs(f)
+        a = 1.0 if FLAT[0] else abs(f)
         zt = float(np.interp(x, TOPX, TOPZ))
         z = ROW[k] if k < len(ROW) else ROW[-1] + (zt - ROW[-1]) * UP[k - len(ROW)]
         y = f * half(x, z, zt)
@@ -96,10 +101,32 @@ def build(near=True, **kw):
     return (within(out, 60000) if near else within(light_only(out), 6000)), S
 
 
-def make(near=True, plate="FR-826-T", light_bar_on=False, doors_open=False):
+# one cab, stretched behind the door and above the screen: (where the back wall stands, height of the roof over the ground)
+CABS = {"day": (-.36, 3.02), "sleeper": (BACK, 3.60), "high": (BACK, 3.90)}
+
+
+def stretch(parts, cab):
+    """Doors, screen, front, lamps and steps stay; only what lies behind x = -.08 and above z = 2.86 moves."""
+    b, top = CABS[cab]
+    kx, kz = (b + .08) / (BACK + .08), (top - 2.86) / (3.60 - 2.86)
+    if kx == kz == 1: return parts
+    for p in parts:
+        V, N = p.V.copy(), p.N.copy()
+        x, z = V[:, 0] < -.08, V[:, 2] > 2.86
+        V[x, 0] = -.08 + (V[x, 0] + .08) * kx; V[z, 2] = 2.86 + (V[z, 2] - 2.86) * kz
+        N[x, 0] /= kx; N[z, 2] /= kz
+        p.V, p.N = V, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    return parts
+
+
+def make(near=True, plate="FR-826-T", light_bar_on=False, doors_open=False, cab="sleeper", body=None, wheelbase=None, box_paint="body_white"):
+    global RX
+    RX = -(wheelbase or (WB if body is None else 5.10))
+    AXLES[2:] = [(RX, .92, RT), (RX, -.92, RT)]
     V, F, idx, n = cage()
     S = Skin(V, F, solid=3 if near else 2, master=4, tol=.003 if near else .012, height=height if near else None, scores=scores() if near else (), ratio=.34 if near else .25, lips=near)
     out, r = S.parts, .0025
+    S.doors, S.door = doors_open, None
     ZB = 1.10                                                         # the cab's floor line behind the wheel
     a = np.radians(np.linspace(0, 180, 40))
     # open: the wheel, all below the floor line behind it
@@ -126,6 +153,7 @@ def make(near=True, plate="FR-826-T", light_bar_on=False, doors_open=False):
     rr = ARCH + .10
     door = np.concatenate([rounded([(1.02, 1.135), (1.02, 1.86), (.985, 2.06), (.865, 2.72), (-.005, 2.755), (-.005, ZB + .11)], [.03, 0, .1, .09, .07, .03], 6),
                            [(rr * math.cos(t), AZ + rr * math.sin(t)) for t in t0[::-1] if AZ + rr * math.sin(t) > 1.135 and rr * math.cos(t) > .0]])
+    S.door = door
     S.cut("CAB DOOR", both(door, SIDE, .8, 1.4), "body", gap=.006, r=r, depth=.018)
     S.cut("LOCKER FLAP", both(rect(-.78, 1.24, -.10, 1.66, .035, 4), SIDE, .8, 1.4), "body", gap=.005, r=r, depth=.014)
     # ---- the front, top to bottom
@@ -148,14 +176,22 @@ def make(near=True, plate="FR-826-T", light_bar_on=False, doors_open=False):
     inside(S, out)
     front(S, out, near, gr, hl, lo, fg, plate)
     sides(S, out, near, well)
-    chassis(out, near)
+    stretch(out, cab)
+    chassis(out, near, body)
+    if body == "box": box_body(out, near, CABS[cab][0] - .14, RX - 2.15, 3.95 if cab != "day" else 3.55, box_paint, plate)
     out += wheels_of(near)
     if light_bar_on:
         for s in (1, -1):
             P, N = on_line(S, [(.30, s * .75, 5)], (0, 0, -1), 0)
             out += [revolve("BEACON", "black", [(0, 0), (.075, 0), (.075, .035), (0, .035)][::-1], 20, "z").moved(t=P[0]),
                     revolve("BEACON", "lens_amber", [(0, .15), (.05, .145), (.066, .12), (.07, .035)], 20, "z").moved(t=P[0])]
+    if doors_open:
+        out[:] = split_doors(out, DOORS)
     return out, S
+
+
+DOOR = ["CAB DOOR", "DOOR GLASS", "DOOR HANDLE", "HANDLE POCKET", "MIRROR", "DOOR LINING"]
+DOORS = {"door_fl": (DOOR, 1, (-.03, 2), (1.0, 1.19, 0), "z", 58), "door_fr": (DOOR, -1, (-.03, 2), (1.0, -1.19, 0), "z", -58)}
 
 
 def inside(S, out):
@@ -167,6 +203,9 @@ def inside(S, out):
     M = C.solid
     for w in win:
         M = M - w
+    if S.doors:
+        M, more = linings(C, M, {"door_fl": cutter(S.door, SIDE, .8, 1.4), "door_fr": cutter(S.door, SIDE, -1.4, -.8)}, .05)
+        out += more
     V, T = C.surface(M)
     N = S.normals(V)
     out.append(Part("INNER SHELL", "interior", V - N * .028, T, N))
@@ -295,16 +334,19 @@ def sides(S, out, near, well):
             out.append(rbox("CAB UNDERSIDE", "dark", (.36, .42, .04), (-.68, s * 1.0, 1.11), .005, 1))
 
 
-def chassis(out, near):
+def chassis(out, near, body=None):
+    E = RX - (1.06 if body is None else 2.12)                          # the frame's end
     C = [(-.0, -.135), (.075, -.135), (.075, -.127), (.008, -.127), (.008, .127), (.075, .127), (.075, .135), (.0, .135)]
     for s in (1, -1):
-        out.append(bar("CHASSIS RAIL", "chassis", [(1.0, s * .425, .90), (-4.72, s * .425, .90)], [(a * -1, b) for a, b in C], [0, float(s), 0]))
-    for x in (-.95, -2.2, -2.95, -4.35, -4.70):
-        out.append(rbox("CROSS MEMBER", "chassis", (.10 if x > -4.6 else .03, .85, .20), (x, 0, .90), .01, 1))
+        out.append(bar("CHASSIS RAIL", "chassis", [(1.0, s * .425, .90), (E + .04, s * .425, .90)], [(a * -1, b) for a, b in C], [0, float(s), 0]))
+    for x in (-.95, -2.2, -2.95, RX - .65, E + .06):
+        out.append(rbox("CROSS MEMBER", "chassis", (.10 if x > E + .1 else .03, .85, .20), (x, 0, .90), .01, 1))
     # catwalk
+    cat = len(out)
     out.append(rbox("CATWALK", "alu", (.90, 1.55, .025), (-1.52, 0, 1.055), .004, 1))
     if near:
         out += [rbox("CATWALK RIB", "alu", (.80, .012, .008), (-1.52, y, 1.070), 0, 0) for y in np.linspace(-.72, .72, 17)]
+    if body: del out[cat:]
     # fuel tanks, battery box, air dryer
     for s in (1, -1):
         L, x0 = (1.15, -1.62) if s > 0 else (.80, -1.95)
@@ -339,7 +381,12 @@ def chassis(out, near):
             out.append(bar("MUDGUARD", m, path, sec, up, angle=30))
         out.append(rbox("MUD FLAP", "black", (.012, .62, .42), (RX - .615, s * .925, .42), .004, 1))
         out.append(tube("MUDGUARD ARM", "chassis", [(RX - .05, s * .42, 1.02), (RX - .05, s * 1.10, 1.085)], .022, 8))
-    # fifth wheel
+    if body is None: fifth_wheel(out)
+    back(out, near, E, body)
+    out.append(rbox("ENGINE", "castiron", (1.7, .78, .62), (.0, 0, .84), .08, 1))
+
+
+def fifth_wheel(out):
     hor = [(-.42, -.46), (-.20, -.46), (.18, -.40), (.44, -.24), (.44, .24), (.18, .40), (-.20, .46), (-.42, .46), (-.55, .33), (-.52, .16), (-.30, .055), (-.02, .055), (.02, .0), (-.02, -.055), (-.30, -.055), (-.52, -.16), (-.55, -.33)]
     fx = RX + .45
     fw = plate("FIFTH WHEEL", "grease", rounded(hor, .035, 4), TOP, 1.165, 1.215, .008)
@@ -347,16 +394,19 @@ def chassis(out, near):
     for s in (1, -1):
         out.append(rbox("FIFTH WHEEL STAND", "chassis", (.30, .12, .16), (fx - .05, s * .37, 1.095), .02, 1))
     out.append(rbox("MOUNTING PLATE", "chassis", (.95, .98, .02), (fx - .05, 0, 1.045), .004, 1))
-    # the back: lamp bar, lamps, plate, tow coupling
-    out.append(rbox("REAR BEAM", "chassis", (.06, 2.10, .16), (-4.76, 0, .70), .015, 1))
+
+
+def back(out, near, E, body):
+    """The back: lamp bar, lamps, plate, tow coupling, the hoses of a tractor."""
+    out.append(rbox("REAR BEAM", "chassis", (.06, 2.10, .16), (E, 0, .70), .015, 1))
     for s in (1, -1):
-        out.append(rbox("REAR LAMP", "black", (.09, .43, .15), (-4.80, s * .80, .70), .025, 1))
+        out.append(rbox("REAR LAMP", "black", (.09, .43, .15), (E - .04, s * .80, .70), .025, 1))
         for y, m in ((.64, "lens_red"), (.76, "lens_white"), (.86, "lens_amber"), (.96, "lens_red")):
-            out.append(rbox("REAR LAMP", m, (.03, .095, .115), (-4.838, s * y, .70), .010, 1))
-    out += number_plate(np.array([-4.795, 0, .70]), np.array([-1.0, 0, 0]), "FR-826-T", near)
-    out.append(rbox("TOW COUPLING", "castiron", (.16, .20, .14), (-4.78, 0, .90), .03, 1))
+            out.append(rbox("REAR LAMP", m, (.03, .095, .115), (E - .078, s * y, .70), .010, 1))
+    out += number_plate(np.array([E - .035, 0, .70]), np.array([-1.0, 0, 0]), "FR-826-T", near)
+    out.append(rbox("TOW COUPLING", "castiron", (.16, .20, .14), (E - .02, 0, .90), .03, 1))
     # the curly hoses
-    if near:
+    if near and body is None:
         for y, m in ((-.26, "red_hose"), (-.12, "yellow_hose"), (.04, "black"), (.18, "black")):
             t = np.linspace(0, 1, 92)
             axis = np.stack([-.94 - .42 * t, y + .04 * np.sin(3 * t), 1.95 - .55 * t - .28 * np.sin(math.pi * t)], 1)
@@ -365,7 +415,40 @@ def chassis(out, near):
             out.append(tube("AIR HOSE", m, axis + np.stack([w * np.cos(ang) * .5, w * np.cos(ang + 1.57), w * np.sin(ang)], 1), .0065, 4))
         out.append(rbox("HOSE PANEL", "black", (.05, .62, .16), (BACK - .045, -.04, 1.95), .015, 1))
         out.append(tube("HOSE POST", "chassis", [(-1.40, -.36, 1.06), (-1.40, -.36, 1.44), (-1.40, .28, 1.44), (-1.40, .28, 1.06)], .018, 8))
-    out.append(rbox("ENGINE", "castiron", (1.7, .78, .62), (.0, 0, .84), .08, 1))
+
+
+def box_body(out, near, x1, x0, top, paint, plate_text):
+    """A dry-freight box: smooth walls in a metal frame, two rear doors with their lock bars, side guards, lamps, contour tape."""
+    L, cx, z0, w = x1 - x0, (x0 + x1) / 2, 1.13, 2.55
+    H, cz = top - z0, (top + z0) / 2
+    g = 1 if not near else 2
+    out.append(rbox("BOX WALL", paint, (L - .06, w - .02, H - .06), (cx, 0, cz), .012, g))
+    t = .075
+    for s in (1, -1):
+        for z in (z0 + t / 2, top - t / 2): out.append(rbox("BOX FRAME", "alu", (L, .06, t), (cx, s * (w / 2 - .028), z), .012, g))
+        for x in (x0 + .05, x1 - .05): out.append(rbox("BOX POST", "alu", (.10, .10, H), (x, s * (w / 2 - .047), cz), .03, g))
+        out.append(rbox("CONTOUR TAPE", "tape_white", (L - .3, .002, .05), (cx, s * (w / 2 - .009), z0 + .16), 0, 0))
+        out.append(rbox("SIDE GUARD", "alu", (abs(RX) - 3.55, .03, .10), ((RX + .72 - 2.83) / 2, s * 1.21, .55), .008, 1))
+        out.append(rbox("SIDE GUARD", "alu", (abs(RX) - 3.55, .03, .10), ((RX + .72 - 2.83) / 2, s * 1.21, .82), .008, 1))
+        for x in np.linspace(RX + .85, -2.95, 3): out.append(rbox("GUARD POST", "chassis", (.05, .03, .62), (x, s * 1.185, .80), .004, 1))
+        for x in np.linspace(x0 + .6, x1 - .6, 4): out.append(rbox("SIDE MARKER", "reflex_amber", (.11, .016, .035), (x, s * (w / 2 + .002), z0 + .035), .005, 1))
+        out.append(rbox("END MARKER", "lens_red", (.03, .05, .10), (x0 - .005, s * (w / 2 - .05), top - .05), .008, 1))
+        out.append(rbox("END MARKER", "lens_white", (.03, .05, .10), (x1 + .005, s * (w / 2 - .05), top - .05), .008, 1))
+        # rear: a door leaf, its seal, hinges, two lock bars with handles
+        out.append(rbox("BOX DOOR", paint, (.03, w / 2 - .115, H - .17), (x0 - .006, s * (w / 4 - .05), cz), .008, g))
+        for z in np.linspace(z0 + .25, top - .25, 4): out.append(rbox("BOX HINGE", "steel", (.03, .16, .07), (x0 - .024, s * (w / 2 - .13), z), .008, 1))
+        for y in (.16, .52):
+            out.append(tube("LOCK BAR", "steel", [(x0 - .045, s * y, z0 + .05), (x0 - .045, s * y, top - .05)], .014, 8))
+            out.append(rbox("LOCK HANDLE", "steel", (.018, .30, .035), (x0 - .062, s * (y + .13), 1.72), .006, 1))
+            for z in np.linspace(z0 + .12, top - .12, 4): out.append(rbox("LOCK GUIDE", "steel", (.03, .07, .045), (x0 - .038, s * y, z), .006, 1))
+        out.append(rbox("CONTOUR TAPE", "tape_red", (.002, w / 2 - .25, .05), (x0 - .0225, s * (w / 4 - .03), z0 + .13), 0, 0))
+    out.append(rbox("BOX FRAME", "alu", (.08, w - .04, .11), (x0 + .03, 0, z0 + .03), .012, g))
+    out.append(rbox("BOX FRAME", "alu", (.08, w - .04, .09), (x0 + .03, 0, top - .045), .012, g))
+    for x in np.arange(x0 + .4, x1 - .3, .62): out.append(rbox("CROSS BEARER", "chassis", (.05, 2.4, .09), (x, 0, z0 - .05), .004, 1))
+    out.append(rbox("UNDERRUN BAR", "chassis", (.10, 2.36, .12), (x0 + .12, 0, .50), .015, 1))
+    for s in (1, -1): out.append(rbox("UNDERRUN ARM", "chassis", (.08, .06, .45), (x0 + .16, s * .48, .72), .006, 1))
+    if near:
+        for y in np.linspace(-1.0, 1.0, 9)[:0]: pass
 
 
 def wheels_of(near):
