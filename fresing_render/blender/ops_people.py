@@ -166,6 +166,7 @@ class FRESING_OT_person_select(bpy.types.Operator):
     """Selects this person: its settings, path and actions show below and its path in the view"""
 
     bl_idname = "fresing.person_select"
+    fr_with_try = "looks or selects only – nothing of the project changes"  # task 0777
     bl_label = "Select person"
     bl_options = {"REGISTER", "UNDO"}
 

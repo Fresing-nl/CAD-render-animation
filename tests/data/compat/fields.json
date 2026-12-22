@@ -17491,6 +17491,26 @@
    ],
    "kind": "derived"
   },
+  "fr_try": {
+   "files": [
+    "core/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "an open try (task 0777): never meant to stay – taken out at every save, put right when a file still carries one"
+  },
+  "fr_try_gate": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_try_saving": {
+   "files": [
+    "blender/review_try.py"
+   ],
+   "kind": "stamp",
+   "why": "the moment a save holds a try out of the project (task 0777); taken off at open"
+  },
   "fr_tube": {
    "files": [
     "blender/web3d.py",
@@ -18037,6 +18057,12 @@
   "fr_window_key": {
    "files": [
     "blender/spool.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_with_try": {
+   "files": [
+    "blender/review_try.py"
    ],
    "kind": "derived"
   },

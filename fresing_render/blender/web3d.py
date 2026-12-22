@@ -1438,7 +1438,8 @@ class Job:
                  faces: bool = True, view_names: str = "CAMERA", film_captions: bool = False,
                  film_labels: bool = False, film_cards: bool = False, lead_motions: bool = True,
                  page_path: str = ""):
-        from . import lightbake
+        from . import lightbake, review_try
+        review_try.gate(scene, "The web 3D export")   # task 0777: a web model never holds a tried value
         self.scene = scene
         self.marine_detail = marine_detail if marine_detail in core.MARINE_DETAILS else "NORMAL"
         self.light = lightbake.choice_id(light)  # task 0107: LIVE | SOFT | ALL; task 0742: SOFT is the standard
