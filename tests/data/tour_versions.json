@@ -151,6 +151,11 @@
    "changed": "0.2.588",
    "fp": "2794ec8a90d9baba"
   },
+  "lay_film": {
+   "added": "0.2.621",
+   "changed": "",
+   "fp": "e90d8382957003fa"
+  },
   "leave_out": {
    "added": "0.2.316",
    "changed": "0.2.316",
@@ -175,6 +180,11 @@
    "added": "0.2.500",
    "changed": "0.2.604",
    "fp": "719143ff752144ad"
+  },
+  "lifting_wrap_across": {
+   "added": "0.2.620",
+   "changed": "",
+   "fp": "ad46965cf80e0999"
   },
   "lifting_wrap_spreader": {
    "added": "0.2.590",
@@ -208,8 +218,8 @@
   },
   "looks": {
    "added": "0.2.47",
-   "changed": "0.2.425",
-   "fp": "e825762029469eb3"
+   "changed": "0.2.614",
+   "fp": "36774e1524345a90"
   },
   "maker": {
    "added": "0.2.458",
@@ -253,8 +263,8 @@
   },
   "multi_lift": {
    "added": "0.2.575",
-   "changed": "0.2.604",
-   "fp": "1a62af9bde8f5b6e"
+   "changed": "0.2.616",
+   "fp": "d7553df8c9294ff9"
   },
   "multi_window": {
    "added": "0.2.591",
@@ -316,6 +326,11 @@
    "changed": "0.2.588",
    "fp": "4e66103493f1c885"
   },
+  "second_end": {
+   "added": "0.2.621",
+   "changed": "",
+   "fp": "2d4f5d45b3c3b287"
+  },
   "sequence": {
    "added": "0.2.79",
    "changed": "0.2.587",
@@ -335,6 +350,11 @@
    "added": "0.2.603",
    "changed": "",
    "fp": "b226bc18cfafb615"
+  },
+  "shots": {
+   "added": "0.2.615",
+   "changed": "",
+   "fp": "1a7fa97e0e6858e7"
   },
   "sits_on": {
    "added": "0.2.543",
@@ -385,6 +405,11 @@
    "added": "0.2.127",
    "changed": "0.2.196",
    "fp": "1fe36a55e43c985b"
+  },
+  "water": {
+   "added": "0.2.619",
+   "changed": "",
+   "fp": "ed463190b5df5114"
   },
   "waycover": {
    "added": "0.2.47",

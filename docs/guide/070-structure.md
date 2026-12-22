@@ -238,10 +238,19 @@ joints, couplings, cylinders, mechanisms, its cable rollers –, then put that s
    where it sits on its own parts. One **Ctrl+Z** takes it all away again.
 
 **Names:** a name with the source's name in it gets the other's ("WINCH 1 drum" → "WINCH 2 drum"), any other gets the
-other's in brackets: "Drum (WINCH 2)".
+other's in brackets: "Drum (WINCH 2)". When the copies all have the **same name** (a supplier's file calls each one
+"PART"), each is named by **where it stands** instead, in the window and on its joints: "Support – row 2, no. 3". The
+place is read in the model's own directions: the copies are numbered from the model's origin outwards along the
+direction they spread most ("no. 1" nearest), copies on both sides of that line are **left** / **right** (looking
+outwards), and several rows on one side are **row 1** (nearest the line), **row 2** … – only the words that are needed.
+The window names the one you set up too ("… (this one)").
 
 **What reaches outside it:** a roller that turns with a cable (it follows the cable's joint) keeps following **the
-same** cable – a roller that stands turned round turns the right way all the same (its ratio changes sign). A joint
+same** cable – a roller that stands turned round turns the right way all the same (its ratio changes sign). A roller
+that turns with a **turning** joint (a support roller under a carousel) gets the ratio **its own place** needs: one
+further out turns faster, as the carousel's surface moves faster there (the source's ratio stays where the radius is the
+same). When that cannot be worked out – the source's ratio is not that of a roller on the carousel, or the copy stands
+another way to it – the copy keeps the source's ratio and the message names it: **check its ratio**. A joint
 that sits on the deck sits on the deck. A joint, cylinder or hose that also moves or ends on parts outside it is not
 put on (the window says which). Labels, logos and welds stay on the one you set up.
 
