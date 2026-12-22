@@ -19,6 +19,13 @@ How it works (the maths is in ``core/vessel_motion.py``):
   constraint on the inverse rig), "Level" only roll and pitch (heave stays). Their joints still work, as if the
   vessel lay still.
 
+* **A lift** (task 0817): a load on a crane's hook gets the ship's motion from the hook, once. Its own model stands on
+  the ship too, so its parts first get "FR vessel off" (a Child Of that takes the motion of what they stand on out
+  again), then the hang's own constraint, whose empty rides on the hook. The empties that carry a multi-crane lift
+  (load and spreaders) and one that holds a load set down ride on the ship themselves, as the crane does; a load set
+  down on something that stays still (a quay picked as Still, the seabed) stays there. ``_layout`` says which object
+  gets which constraint, in which order.
+
 Nothing is made while vessel motion is off or the surroundings are not the Open sea or the Vessel deck: such a
 project is exactly as before (no rig, no constraints, no swell in the sea).
 
@@ -48,10 +55,16 @@ TAG = "fr_vessel"                 # on the rig's empties (value: their role)
 CON = "FR vessel motion"          # Child Of on everything that moves with the vessel
 CON_STILL = "FR vessel still"     # Child Of on the inverse rig: stays where it is in the world
 CON_LEVEL = "FR vessel level"     # Child Of on the inverse rig without heave: stays level, heaves with the vessel
-CONSTRAINTS = (CON, CON_STILL, CON_LEVEL)
+CON_OFF = "FR vessel off"         # Child Of on a load in a lift: the motion of what it stands on, taken out (0817)
+CONSTRAINTS = (CON, CON_STILL, CON_LEVEL, CON_OFF)
+CON_ROLE = {CON: "pivot", CON_STILL: "still_pivot", CON_LEVEL: "level_pivot"}
+HANGS = ("FR hang", "FR multi hang")   # the lifts' own Child Of (``lifting_rig.CON``, ``lifting_multi_table.CON``)
+ORDER = {CON: 0, CON_OFF: 1, HANGS[0]: 2, HANGS[1]: 2, CON_STILL: 3, CON_LEVEL: 3}
+ASHORE = "fr_ashore"              # on the empty of a load set down: "STILL" / "LEVEL" = what it stands on (none: rides)
 KINDS = ("SEA", "DECK")           # surroundings a vessel can move in
 NAMES = {"vessel": "FR Vessel", "pivot": "FR Vessel pivot", "still": "FR Vessel still",
-         "still_pivot": "FR Vessel still pivot", "level": "FR Vessel level", "level_pivot": "FR Vessel level pivot"}
+         "still_pivot": "FR Vessel still pivot", "level": "FR Vessel level", "level_pivot": "FR Vessel level pivot",
+         "unheave": "FR Vessel no heave"}
 MODES = (("STILL", "Still", "Stays where it is in the world: no heave, pitch or roll (a motion-compensated gangway "
                             "or a hook that holds its place)"),
          ("LEVEL", "Level", "Stays level: roll and pitch are taken out, it still rises and falls with the vessel"))
@@ -346,7 +359,8 @@ def _neg(ch: core.Channel) -> list:
     return [(-a, w, p) for a, w, p in ch.terms]
 
 
-def _build_rig(scene, mo: core.Motion, p: Vector, need_still: bool, need_level: bool) -> None:
+def _build_rig(scene, mo: core.Motion, p: Vector, need_still: bool, need_level: bool,
+               need_unheave: bool = False) -> None:
     v = _empty(scene, "vessel")
     _clear_drivers(v)
     v.location = (p.x, p.y, p.z)
@@ -379,13 +393,20 @@ def _build_rig(scene, mo: core.Motion, p: Vector, need_still: bool, need_level: 
         _clear_drivers(low)
         low.location = (-p.x, -p.y, -p.z)
         _channel(scene, low, "location", 2, -p.z, _neg(mo.heave))
+    if need_unheave:                  # task 0817: takes the heave of a Level part out again (a load lifted off it)
+        ob = _empty(scene, "unheave")
+        _clear_drivers(ob)
+        ob.location = (0.0, 0.0, 0.0)
+        _channel(scene, ob, "location", 2, 0.0, _neg(mo.heave))
+    elif rig("unheave") is not None:
+        bpy.data.objects.remove(rig("unheave"))
 
 
 def remove(scene=None) -> None:
     """Take vessel motion out of the project completely (constraints, rig, collection)."""
     for ob, con in list(_constraints(scene)):
         ob.constraints.remove(con)
-    for role in ("still_pivot", "level_pivot", "pivot", "still", "level", "vessel"):
+    for role in ("still_pivot", "level_pivot", "pivot", "still", "level", "unheave", "vessel"):
         ob = rig(role)
         if ob is not None:
             bpy.data.objects.remove(ob)
@@ -410,7 +431,9 @@ def followers(scene) -> list:
     elif root is not None and root.get("fr_kind") == "SEA":       # task 0109: the foam where the hull meets the water
         out += [ob for ob in sur._objects(scene) if ob.get(sur.TAG) == "hull_foam"]
     out += sur.props(scene)
-    out += [ob for ob in scene.objects if ob.get("fr_load_box")]      # box loads of a lifting plan (task 0214)
+    from . import lifting
+    out += [ob for ob in scene.objects if ob.get("fr_load_box")       # box loads of a lifting plan (task 0214)
+            or ob.get(lifting.MAT_TAG)]                               # and the mats under a crane (task 0817)
     return out
 
 
@@ -464,6 +487,151 @@ def _still_owners(scene, marks: dict) -> dict:
         if not covered:
             owners[name] = mode
     return owners
+
+
+def _in_lifts(scene) -> tuple[dict, list]:
+    """The lifts now (task 0817): ({object name: (object, the empty its hang's Child Of follows)}, [(empty, the root of a
+    crane it moves like | None, the load it holds | None)] of the empties that hang on nothing)."""
+    from . import lifting, lifting_multi, lifting_rig
+    pl = lifting.plan(scene)
+    hung, free = {}, {}
+    for ld in pl.loads:
+        for ob in lifting_rig.top_objects(ld):
+            c = ob.constraints.get(HANGS[0])
+            if c is None or c.target is None:
+                continue
+            hung[ob.name] = (ob, c.target)
+            if c.target.parent is None:                       # set down: the empty stands by itself
+                free[c.target.name] = (c.target, None)
+    roots = {c.name: c.root for c in pl.cranes if c.root is not None}
+    for it in pl.multi_lifts:
+        root = next((roots[r.crane] for r in it.cranes if r.crane in roots), None)
+        for objs in lifting_multi.body_objects(scene, it):
+            for ob in objs:
+                c = ob.constraints.get(HANGS[1])
+                if c is not None and c.target is not None:
+                    hung[ob.name] = (ob, c.target)
+                    free[c.target.name] = (c.target, root)
+    return hung, list(free.values())
+
+
+def _mode(ob, moving: set, owners: dict) -> str:
+    """How ``ob`` moves by what it hangs on in Blender's tree (itself too): "STILL" / "LEVEL" (a mark, or nothing of it
+    rides: "STILL"), "" = with the vessel."""
+    rides = False
+    while ob is not None:
+        if ob.name in owners:
+            return owners[ob.name]
+        rides = rides or ob.name in moving
+        ob = ob.parent
+    return "" if rides else "STILL"
+
+
+def _nearest_crane(scene, ob):
+    from . import lifting
+    at = ob.matrix_basis.translation
+    return min((c.root for c in lifting.plan(scene).cranes if c.root is not None),
+               key=lambda r: (r.matrix_basis.translation - at).length, default=None)
+
+
+def _layout(scene, owners: dict) -> tuple[dict, dict]:
+    """({object name: (object, [(constraint name, rig role)] in their order)}, {object name: mode} of the marks and of
+    everything a lift moves) – the one place that says what moves with the vessel, and how."""
+    from . import lifting
+    base = {ob.name: ob for ob in followers(scene)}
+    hung, free = _in_lifts(scene)
+    moving = set(base) - set(hung)
+    marks = {CON_STILL if m == "STILL" else CON_LEVEL: m for m in ("STILL", "LEVEL")}
+    con_of = {m: c for c, m in marks.items()}
+    want: dict[str, tuple] = {}
+
+    def add(ob, name, role=None):
+        want.setdefault(ob.name, (ob, []))[1].append((name, role or CON_ROLE[name]))
+
+    modes = dict(owners)
+    for name in base:
+        if name in moving:
+            add(base[name], CON)
+    for ob in base.values():                         # a mat moves like the crane on it
+        if ob.get(lifting.MAT_TAG) and ob.name in moving:
+            root = _nearest_crane(scene, ob)
+            mode = _mode(root, moving, owners) if root is not None else ""
+            if mode:
+                modes[ob.name] = mode
+                add(ob, con_of[mode])
+    for emp, root in free:
+        mode = _mode(root, moving, owners) if root is not None else str(emp.get(ASHORE, "") or "")
+        moving.add(emp.name)
+        add(emp, CON)
+        if mode in con_of:
+            modes[emp.name] = mode
+            add(emp, con_of[mode])
+    for name, (ob, emp) in hung.items():
+        under = _mode(ob.parent, moving, owners) if ob.parent is not None else "STILL"
+        if under != "STILL":
+            add(ob, CON_OFF, "unheave" if under == "LEVEL" else "still_pivot")
+        if name not in owners:
+            modes[name] = _mode(emp, moving, modes)
+    for name, mode in owners.items():
+        ob = scene.objects.get(name)
+        if ob is not None:
+            add(ob, con_of[mode])
+    return want, modes
+
+
+def modes(scene) -> dict:
+    """{object name: "STILL" | "LEVEL" | "" (with the vessel)}: how the marked parts and the loads of the lifts move; what
+    hangs under one in Blender's tree moves the same way, everything else rides (the web 3D page asks)."""
+    return _layout(scene, _still_owners(scene, marked(scene)))[1]
+
+
+def moved(ob) -> Matrix:
+    """What the vessel (and a lift the object is in) adds to its place now: world = moved(ob) @ its place on a still sea,
+    not lifted. Every such constraint is a Child Of with an identity inverse: a matrix in front."""
+    M = Matrix.Identity(4)
+    while ob is not None:
+        for con in reversed(ob.constraints):
+            if con.type == "CHILD_OF" and con.target is not None and not con.mute and con.name in ORDER:
+                M = M @ con.target.matrix_world
+        ob = ob.parent
+    return M
+
+
+def surface_mode(scene, ob) -> str:
+    """How the thing a load is set down on moves: "" with the vessel (also bare ground: the level the crane stands on),
+    "STILL" / "LEVEL" else (task 0817)."""
+    if ob is None or not effective(scene):
+        return ""
+    own = _still_owners(scene, marked(scene))
+    want, modes_ = _layout(scene, own)
+    p = ob
+    while p is not None:
+        if p.name in modes_:
+            return modes_[p.name]
+        p = p.parent
+    return _mode(ob, {n for n, (_o, cons) in want.items() if cons and cons[0][0] == CON}, own)
+
+
+def lift_changed(scene=None) -> None:
+    """A load went on or came off a hang (``lifting_rig._attach`` / ``_detach``, a multi-crane lift): its constraints
+    follow at once. Nothing without vessel motion, nor while the vessel is held still (``at_rest``: the caller syncs)."""
+    scene = scene or bpy.context.scene
+    if _STATE["resting"] or not effective(scene) or rig("vessel") is None:
+        return
+    sync(scene)
+
+
+def _put_in_order(ob) -> bool:
+    """The vessel's and the lifts' constraints of ``ob`` in ``ORDER``; the user's own keep their places."""
+    cons = ob.constraints
+    slots = [i for i, c in enumerate(cons) if c.name in ORDER]
+    names = [cons[i].name for i in slots]
+    right = sorted(names, key=ORDER.get)
+    if names == right:
+        return False
+    for i, name in zip(slots, right):
+        cons.move(cons.find(name), i)
+    return True
 
 
 def _ensure_con(ob, name: str, target) -> bool:
@@ -535,35 +703,25 @@ def _sync(scene) -> bool:
     owners = _still_owners(scene, marked(scene))
     k = _key(scene, st, p, owners)
     changed = False
+    want, _modes = _layout(scene, owners)
+    roles = {role for _ob, cons in want.values() for _name, role in cons} | {"pivot"}
     v = rig("vessel")
-    if v is None or rig("pivot") is None or v.get("fr_key") != k:
+    if v is None or v.get("fr_key") != k or any(rig(role) is None for role in roles):
         mo = _motion(scene, st)
-        _build_rig(scene, mo, p, "STILL" in owners.values(), "LEVEL" in owners.values())
+        _build_rig(scene, mo, p, "still_pivot" in roles, "level_pivot" in roles, "unheave" in roles)
         v = rig("vessel")
         v["fr_key"] = k
         m = core.measure(mo, 120.0, 0.04)
         v["fr_peaks"] = json.dumps({c: round(m[c], 4) for c in m})
         changed = True
-    target = rig("pivot")
-    moving = set()
-    for ob in followers(scene):
-        moving.add(ob.name)
-        changed |= _ensure_con(ob, CON, target)
     for ob, con in list(_constraints(scene)):
-        if con.name == CON and ob.name not in moving:
+        if con.name not in {name for name, _role in want.get(ob.name, (None, ()))[1]}:
             ob.constraints.remove(con)
             changed = True
-    targets = {"STILL": rig("still_pivot"), "LEVEL": rig("level_pivot")}
-    for ob, con in list(_constraints(scene)):
-        if con.name in (CON_STILL, CON_LEVEL):
-            mode = owners.get(ob.name)
-            if mode is None or (CON_STILL if mode == "STILL" else CON_LEVEL) != con.name:
-                ob.constraints.remove(con)
-                changed = True
-    for name, mode in owners.items():
-        ob = scene.objects.get(name)
-        if ob is not None:
-            changed |= _ensure_con(ob, CON_STILL if mode == "STILL" else CON_LEVEL, targets[mode])
+    for ob, cons in want.values():
+        for name, role in cons:
+            changed |= _ensure_con(ob, name, rig(role))
+        changed |= _put_in_order(ob)
     _STATE["sig"][scene.name] = _signature(scene)
     if changed:
         try:
@@ -679,7 +837,10 @@ def _signature(scene) -> tuple:
     s = scene.fresing
     from . import surroundings
     col = bpy.data.collections.get(surroundings.PROPS_COLLECTION)
+    pl = s.lifting
     return (s.model_count, len(col.objects) if col is not None else 0, len(s.vessel.still),
+            tuple((ld.name, ld.rig_state, len(ld.parts)) for ld in pl.loads), len(pl.cranes),
+            tuple((it.uid, it.made) for it in pl.multi_lifts),
             tuple((j.name, len(j.members)) for j in s.joints) if len(s.vessel.still) else ())
 
 

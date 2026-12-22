@@ -525,6 +525,8 @@
 "machines.mechanism",
 "make.parts_list",
 "motion.lead_motions",
+"motion.review",
+"motion.review_try",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -630,6 +632,8 @@
 "looks.xray",
 "make.parts_list",
 "motion.lead_motions",
+"motion.review",
+"motion.review_try",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -852,6 +856,8 @@
 "make.instructions",
 "make.parts_list",
 "motion.lead_motions",
+"motion.review",
+"motion.review_try",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -3595,7 +3601,7 @@
 "pccheck": [
 "motion.exploded_views"
 ],
-"lesson": "crane:11",
+"lesson": "crane:12",
 "since": "0.2.380",
 "changed": "0.2.540",
 "workspaces": [
@@ -5931,12 +5937,10 @@
 "prop": "",
 "guide": "outdoor-terrain",
 "tour": [
-"outdoor_terrain",
-"roads"
+"outdoor_terrain"
 ],
 "pccheck": [
-"maker.terrain",
-"scene.roads"
+"maker.terrain"
 ],
 "lesson": "",
 "since": "0.2.474",
@@ -6196,6 +6200,101 @@
 ],
 "headline": false,
 "short": "Plants brush"
+},
+{
+"id": "scene.roads",
+"title": "Roads: draw a road with a few clicks and drag its points; its banks follow",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_draw",
+"text": "",
+"prop": "",
+"guide": "outdoor-roads",
+"tour": [
+"roads"
+],
+"pccheck": [
+"scene.roads",
+"scene.roads_edit"
+],
+"lesson": "",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+2400,
+"model a road with its kerbs and lines and shape the banks into the ground"
+],
+"headline": false,
+"short": "Draw a road"
+},
+{
+"id": "scene.roads_join",
+"title": "Roads: join a side road to another one, its kerb opens",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_pick",
+"text": "",
+"prop": "",
+"guide": "roads-join",
+"tour": [
+"roads"
+],
+"pccheck": [
+"scene.roads_edit"
+],
+"lesson": "",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Join roads"
+},
+{
+"id": "scene.roads_pin",
+"title": "Roads: pin the road's height at a point, or let it follow the ground",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_pin",
+"text": "",
+"prop": "",
+"guide": "roads-pin",
+"tour": [
+"roads"
+],
+"pccheck": [
+"scene.roads_edit"
+],
+"lesson": "",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pin a height"
 },
 {
 "id": "scene.water_pond",
@@ -6726,7 +6825,7 @@
 "scene.views",
 "scene.camera_names"
 ],
-"lesson": "crane:6",
+"lesson": "crane:7",
 "since": "0.2.12",
 "changed": "0.2.597",
 "workspaces": [],
@@ -6935,7 +7034,7 @@
 "pccheck": [
 "states.poses"
 ],
-"lesson": "crane:7",
+"lesson": "crane:8",
 "since": "0.2.12",
 "changed": "0.2.443",
 "workspaces": [],
@@ -8290,7 +8389,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:8",
+"lesson": "crane:9",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -8312,7 +8411,7 @@
 "joint"
 ],
 "pccheck": [],
-"lesson": "crane:9",
+"lesson": "crane:10",
 "since": "0.2.10",
 "changed": "",
 "workspaces": [],
@@ -8336,7 +8435,7 @@
 "pccheck": [
 "animation.user_keys"
 ],
-"lesson": "crane:10",
+"lesson": "crane:11",
 "since": "0.2.10",
 "changed": "0.2.315",
 "workspaces": [],
@@ -8746,7 +8845,7 @@
 "motion.lead_motion",
 "lifting.multi_slider"
 ],
-"lesson": "crane:13",
+"lesson": "crane:14",
 "since": "0.2.236",
 "changed": "0.2.544",
 "workspaces": [
@@ -8824,6 +8923,75 @@
 "manual_estimate": [],
 "headline": false,
 "short": "View sliders"
+},
+{
+"id": "motion.review",
+"title": "Review: every motion of the machine checked one by one, with a test move and a mark",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.review_go",
+"text": "",
+"prop": "",
+"guide": "review-motions",
+"tour": [
+"review"
+],
+"pccheck": [
+"motion.review"
+],
+"lesson": "crane:6",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"client",
+"lifting"
+],
+"manual_estimate": [
+"use",
+180,
+"find each joint in the list, move it to both ends and write down which ones you had"
+],
+"headline": true,
+"short": "Review motions"
+},
+{
+"id": "motion.review_try",
+"title": "Try a value on a motion's card: Apply keeps it, Reset puts everything back",
+"family": "motion",
+"panel": "FRESING_PT_review",
+"fold": "",
+"button": "fresing.review_next_open",
+"text": "",
+"prop": "",
+"guide": "review-try",
+"tour": [
+"review"
+],
+"pccheck": [
+"motion.review"
+],
+"lesson": "",
+"since": "0.2.631",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+40,
+"note the old value, type the new one, look, type the old one back"
+],
+"headline": false,
+"short": "Try a value"
 },
 {
 "id": "view.measure",
@@ -9265,7 +9433,7 @@
 "pccheck": [
 "queue.frame_shown"
 ],
-"lesson": "crane:12",
+"lesson": "crane:13",
 "since": "0.2.12",
 "changed": "0.2.322",
 "workspaces": [],

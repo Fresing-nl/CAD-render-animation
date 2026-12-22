@@ -60,7 +60,11 @@ FROZEN_ALLOWED = [
     "fresing.queue_schemes_tick", "fresing.queue_start", "fresing.queue_start_cancel", "fresing.queue_start_later",
     "fresing.queue_start_now", "fresing.queue_stop", "fresing.rebake", "fresing.rebake_cancel",
     "fresing.release_notes", "fresing.render", "fresing.render_pace_reset", "fresing.render_view",
-    "fresing.render_wait_cancel", "fresing.render_when_cool", "fresing.report_clear", "fresing.save", "fresing.save_picture",
+    "fresing.render_wait_cancel", "fresing.render_when_cool", "fresing.report_clear",
+    # task 0779: the review's list and card – looking and a test move that puts the model back; no try, no mark
+    "fresing.review_close", "fresing.review_go", "fresing.review_hover", "fresing.review_key", "fresing.review_move",
+    "fresing.review_press",
+    "fresing.save", "fresing.save_picture",
     "fresing.screen_pause_all",    # task 0579f: one Pause / Play of all screens
     "fresing.screen_pick", "fresing.screen_view", "fresing.screens_window",    # task 0579b2: the Screens window (View only)
     "fresing.self_test", "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",

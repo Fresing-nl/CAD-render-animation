@@ -1770,6 +1770,22 @@
    "code": "0467aa8a7e088557"
   },
   {
+   "id": "motion.review",
+   "title": "Review: the motions checked one by one",
+   "since": "0.2.631",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane's motions in the review's order; the Boom's card opened, its test move run (the model exactly back), another highest angle tried and put back, every motion checked, the Boom marked – and the mark falls off with its reason when a limit changes",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "review",
+   "code": "98f31e64687bc95b"
+  },
+  {
    "id": "animation.user_keys",
    "title": "Build keeps your own keys and steps",
    "since": "0.2.247",
@@ -4131,13 +4147,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (14 steps: Find joints, joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (15 steps: Find joints, joints, the review, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "6ac756d8f6479cef"
+   "code": "62c304036b583d5c"
   },
   {
    "id": "app.lesson_lay",
@@ -5152,6 +5168,22 @@
    "limit": 0.0,
    "fn": "maker_plants_brush",
    "code": "37a54118a31d8032"
+  },
+  {
+   "id": "scene.roads_edit",
+   "title": "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke",
+   "since": "0.2.631",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), a road that would cross the street refused in words with nothing changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "roads_edit_line",
+   "code": "6b9e171bbd133d47"
   },
   {
    "id": "app.switch",
@@ -6882,6 +6914,8 @@
   "render_pace",
   "render_saved",
   "render_stop",
+  "review",
+  "roads_edit_line",
   "roads_line",
   "rules_switch",
   "scene_blur",
@@ -7081,6 +7115,7 @@
    "view.size_export",
    "motion.lead_motion",
    "motion.lead_bars",
+   "motion.review",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -7286,6 +7321,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.roads_edit",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -7587,6 +7623,7 @@
     "view.size_export",
     "motion.lead_motion",
     "motion.lead_bars",
+    "motion.review",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -7792,6 +7829,7 @@
     "scene.plants",
     "scene.roads",
     "scene.plants_brush",
+    "scene.roads_edit",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -7910,6 +7948,7 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
+    "tour.review",
     "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
@@ -8201,6 +8240,7 @@
    "view.size_export",
    "motion.lead_motion",
    "motion.lead_bars",
+   "motion.review",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -8406,6 +8446,7 @@
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.roads_edit",
    "app.switch",
    "scene.screens",
    "scene.screen_step",

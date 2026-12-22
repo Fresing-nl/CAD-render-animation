@@ -121,6 +121,10 @@ EXCEPTIONS: dict[str, str] = {
         "Renders the picture: the scene made for the finished picture is made for a moment and removed again in the same call: the project is left as its last undo step says",
     "render_view":
         "Renders this view: the temporary camera is made for a moment and removed again in the same call: the project is left as its last undo step says",
+    "review_move":
+        "A test move: a program step's file is read into the project's texts only when it is not there yet, as the panels do; the pose is put back in the same call",
+    "review_press":
+        "A press on the review's card: Test move (see review_move); its other buttons run as buttons of their own, with their own step",
     "save_copy":
         "Saves a copy for another PC: travel_check.apply and restore unlink and link back the same objects in the same call: nothing is left changed",
     "travel_ask":
