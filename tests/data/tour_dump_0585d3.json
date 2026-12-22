@@ -661,7 +661,7 @@
    ],
    "build": "build_weather",
    "added": "0.2.88",
-   "changed": "0.2.625"
+   "changed": "0.2.641"
   },
   {
    "id": "house",
@@ -1406,7 +1406,7 @@
    "see": "The crane on the Quayside with Look on Real, on a clear day: slabs of different age, worn lines, a drain, bollards and crane rails; a small offshore vessel, the Velderin, moored with its lines – name, draught marks, rust under the scuppers, a house with windows, stairs and a lifeboat; a van, a forklift and pallets, containers to the side; behind it broken concrete, a fence with a gate, a ditch and a road into the fields. More > Things around says how much stands there. Set Look to Plain to see the bare quay of before; Background on Sky shows the ground to the horizon, Vessel deck the ship with its bow.",
    "where": "5 Scene & Render > Background & surroundings > Look",
    "since": "0.2.625",
-   "changed": "next",
+   "changed": "0.2.641",
    "shot": "Clear day",
    "animation": "",
    "at": 0.0,
@@ -8333,7 +8333,7 @@
   "weather": {
    "fp": "f3d35ec021e4a3c0",
    "added": "0.2.88",
-   "changed": "0.2.625",
+   "changed": "0.2.641",
    "models": [
     "test_crane_a.step"
    ],
@@ -8359,7 +8359,7 @@
     "outdoor_look": {
      "fp": "dcb6d8164a95ff96",
      "since": "0.2.625",
-     "changed": "next"
+     "changed": "0.2.641"
     },
     "weather_step": {
      "fp": "b6ff1560a52d8940",
