@@ -977,13 +977,20 @@ def _across_below(g: Graph, sid: str) -> list[str]:
 
 def _drops(g: Graph, sid: str) -> dict:
     """{child of the spreader ``sid``: its part of one drop}: 1, or a half for each of the two padeyes one sling hangs
-    from (task 0655e) – the sum is the number of drops."""
+    from (task 0655e), per link to it – ``_drop_count`` is their number."""
     half = {}
     for x in _across_below(g, sid):
         for w, k in zip(sling_ways(g, x), ins_in_order(g, x)):
             if w[0] == sid:
                 half[w[2][-1] if w[2] else k["to"]] = 0.5
     return {c: half.get(c, 1.0) for c in g.children(sid)}
+
+
+def _drop_count(g: Graph, sid: str) -> float:
+    """How many drops the spreader ``sid`` has: per link, as a basket hung straight on two padeyes is one child with two
+    halves (task 0816: the sum of ``_drops``' values counted it as half a drop)."""
+    part = _drops(g, sid)
+    return sum(part[c] for c in g.children(sid))
 
 
 def _shares(g: Graph) -> dict:
@@ -1034,8 +1041,8 @@ def _planned(g: Graph, method: str, multi: str) -> dict:
                 ch = g.children(u)
                 if g.kind(u) == "spreader":
                     part = _drops(g, u)
-                    n = round(sum(part.values()))
-                    v += out[u] * part.get(x, 1.0) * (0.5 if n >= 3 else 1.0 / sum(part.values()))
+                    n = _drop_count(g, u)
+                    v += out[u] * part.get(x, 1.0) * (0.5 if round(n) >= 3 else 1.0 / n)
                 else:
                     v += out[u] * _way_part(len(ch), method, multi)
             if len(ups) > 1:
@@ -1067,7 +1074,7 @@ def _shackled_groups(g: Graph) -> list[tuple]:
     out = []
     for n in g.nodes:
         ch = g.children(n["id"])
-        ways = round(sum(_drops(g, n["id"]).values())) if n.get("kind") == "spreader" else len(ch)
+        ways = round(_drop_count(g, n["id"])) if n.get("kind") == "spreader" else len(ch)
         if ways < (3 if n.get("kind") == "spreader" else 2):
             continue
         legs, through, pieces = [], [], {}
@@ -1085,11 +1092,21 @@ def _shackled_groups(g: Graph) -> list[tuple]:
 
 
 def two_shackled(graph, groups=None) -> bool:
-    """True when two ways part at a hook or a ring and a leg of them hangs through a shackle (or another piece): a set
-    rated wrongly before task 0816 (two shackled legs at twice one leg at any angle). A hang kept from then is out of
-    date (``lifting_rig``)."""
+    """True for a set that was rated wrongly before task 0816: two ways part at a hook or a ring and a leg of them hangs
+    through a shackle (or another piece) – or two or more such legs part below another sling or a frame hung by several
+    (their shackles lost the angle), or a basket hangs straight on two padeyes beside other drops (counted as half a
+    drop). A hang kept from then is out of date (``lifting_rig``)."""
     g = flatten(graph, groups)
-    return any(len(g.children(p)) == 2 and g.kind(p) != "spreader" for p, _l, _t, _b in _shackled_groups(g))
+    for n in g.nodes:
+        ch = g.children(n["id"])
+        if n.get("kind") == "spreader" and len(ch) > 2 and len(set(ch)) < len(ch):
+            return True
+    for p, _legs, _through, _pieces in _shackled_groups(g):
+        if g.kind(p) != "spreader" and len(g.children(p)) == 2:
+            return True
+        if any(g.kind(x) in SLINGS or len(g.ins(x)) > 1 for x in [p] + path_up(g, p)):
+            return True
+    return False
 
 
 def _sling_below(g: Graph, nid: str) -> str | None:
@@ -1193,7 +1210,7 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             # drops from a spreader's padeyes are single legs; on a rigid load with 3 or more of them, plan that two
             # carry (study 0180 C3, ``lifting.multi_leg`` 'rigid'), else an equal share
             both = _across_below(g, parent)
-            n = round(sum(_drops(g, parent)[c] for c in g.children(parent))) if both else len(legs)
+            n = round(_drop_count(g, parent)) if both else len(legs)
             if both:
                 words.append(", ".join(f"{g.title(x)} across two padeyes" for x in both))
             for x in legs:
@@ -1261,16 +1278,17 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         if k in SLINGS:
             mult[nid] = leg_share[nid]
             continue
+        # on top of one of 2 or more legs: that leg's pull (tasks 0812, 0816), also when the node they part at hangs below
+        # another sling or a frame itself – there never less than what that sling hands down
+        own_pull = leg_share[pieces[nid]] if nid in pieces else 0.0
         up = next((x for x in path_up(g, nid) if g.kind(x) in SLINGS or len(g.ins(x)) > 1), None)
         if up is not None and g.kind(up) not in SLINGS:
-            mult[nid] = plan.get(nid, 1.0)          # a frame hung by two, or below it: its share of the load (task 0545)
+            mult[nid] = max(own_pull, plan.get(nid, 1.0))       # a frame hung by two, or below it: its share of the load (task 0545)
             continue
         if up is not None:                          # in a leg's way below it: that leg's rated share
-            mult[nid] = leg_share[up] * plan.get(nid, 0.0) / max(1e-12, plan.get(up, 1.0))
+            mult[nid] = max(own_pull, leg_share[up] * plan.get(nid, 0.0) / max(1e-12, plan.get(up, 1.0)))
         else:                                       # above the legs: everything through it
-            mult[nid] = plan.get(nid, 1.0)
-            if nid in pieces:                       # on top of one of 2 or more legs: that leg's pull (tasks 0812, 0816)
-                mult[nid] = leg_share[pieces[nid]]
+            mult[nid] = own_pull or plan.get(nid, 1.0)
             sl = _sling_below(g, nid)
             if sl is not None:                      # at one end of a basket across two padeyes: its leg's pull
                 mult[nid] /= max(0.1, math.cos(math.radians(beta(sl))))

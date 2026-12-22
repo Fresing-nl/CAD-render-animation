@@ -148,3 +148,72 @@ def test_random_sets_are_rated_as_their_unshackled_twin():
         assert LS.rate(strong, angles, multi=multi).rating == \
             pytest.approx(LS.rate(bare, angles, multi=multi).rating)
     assert seen > 100
+
+
+def nested(top_piece, legs=2, method="uniform"):
+    """Hook -> way 1: (a shackle and) a 10 t sling; way 2: a 10 t sling, a ring, ``legs`` × [shackle 1 t, sling 2 t]."""
+    g = LS.Graph()
+    g.method = method
+    hook, angles, tops = g.add("crane_hook"), {}, []
+    at, port = hook, 0
+    if top_piece:
+        at, port = g.add("shackle", wll=50.0), None
+        g.link(hook, at, 0)
+    a, b = (g.add("round_sling", wll=10.0, length=2.0) for _ in range(2))
+    g.link(at, a, port)
+    g.link(a, g.add("lift_point"))
+    g.link(hook, b, 1)
+    ring = g.add("master_link" if legs == 2 else "quad_set", wll=100.0)
+    g.link(b, ring)
+    angles.update({a: 10.0, b: 10.0})
+    for i in range(legs):
+        s, x = g.add("shackle", wll=1.0), g.add("round_sling", wll=2.0, length=2.0)
+        g.link(ring, s, i)
+        g.link(s, x)
+        g.link(x, g.add("lift_point"))
+        angles[x] = 60.0
+        tops.append(s)
+    return g, angles, tops
+
+
+@pytest.mark.parametrize("legs", (2, 3))
+@pytest.mark.parametrize("top_piece", (True, False))
+@pytest.mark.parametrize("method", LS.METHODS)
+def test_shackles_on_legs_below_another_sling_keep_the_angle(method, top_piece, legs):
+    """The ring hangs in one of two ways: W / 2. Its two (of 3: two carry) legs at 60° pull W / 4 / cos 60° = W / 2 each,
+    so shackles of 1 t give 2 t. Found by the independent check: 2.8 t (uniform) and 3.94 t (trig) without this."""
+    g, angles, tops = nested(top_piece, legs, method)
+    assert LS.problems(g) == []
+    r = LS.rate(g, angles)
+    assert r.rating == pytest.approx(2000.0) and r.weakest in tops
+    assert LS.two_shackled(g)                       # hung before 0816: out of date
+
+
+@pytest.mark.parametrize("ends_shackled", (False, True))
+@pytest.mark.parametrize("others", (1, 2))
+def test_a_basket_straight_on_two_padeyes_is_one_drop(others, ends_shackled):
+    """Beside it 1 or 2 shackled slings of 1 t in a basket (2 t each): 2 drops share, of 3 two carry – 2 × 2 t = 4 t by
+    hand. Hung straight on the padeyes it counted as half a drop: 3 t with one other sling, 5 t with two."""
+    g = LS.Graph()
+    hook, sp = g.add("crane_hook"), g.add("spreader", wll=50.0, bottom=[[i, 0, 0] for i in range(2 + others)])
+    g.link(hook, sp)
+
+    def basket(ups, wll):
+        x = g.add("round_sling", wll=wll, length=4.0)
+        for k, (up, port) in enumerate(ups):
+            g.link(up, x, port)
+            if len(ups) > 1:
+                g.links[-1]["in"] = k
+        g.link(x, g.add("round_part", hitch="basket", part="p", spot=[0, 0, 0]))
+
+    def shackle(port):
+        s = g.add("shackle", wll=50.0)
+        g.link(sp, s, port)
+        return s, None
+
+    basket([shackle(i) if ends_shackled else (sp, i) for i in (0, 1)], 9.0)
+    for i in range(others):
+        basket([shackle(2 + i)], 1.0)
+    assert LS.problems(g) == []
+    assert LS.rate(g).rating == pytest.approx(4000.0)
+    assert LS.two_shackled(g) is not ends_shackled

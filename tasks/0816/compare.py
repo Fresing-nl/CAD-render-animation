@@ -55,6 +55,8 @@ def kind_of(data):
         if g.kind(p) != "spreader" and len(g.children(p)) == 2:
             out.add("two legs, both shackled" if len(through) == 2 else
                     "two legs, one shackled" if len(legs) == 2 else "a shackled leg beside another way")
+    if not out and NEW.two_shackled(data):
+        out.add("shackled legs only below another sling or a frame")
     return " + ".join(sorted(out)) or "none of these"
 
 
