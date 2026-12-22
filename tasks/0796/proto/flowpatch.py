@@ -407,6 +407,14 @@ class Patch:
         T1 = self.soften(self.Tw1)                     # as the flow feels it
         T0 = self.T
         Tw0 = getattr(self, "Tw", self.Tw1)
+        # a slow thing covers a new cell little by little, not in one picture (else each new cell throws up a splash)
+        v = max((float(np.hypot(*b[2][:2])) for b in bodies), default=0.0)
+        a = min(0.12 + 1.5 * v * dtf / self.dx, 1.0)
+        Tv1 = self.Tw1
+        if a < 1:
+            d = T1 - T0
+            T1 = np.where(np.abs(d) < F(2e-4), T1, T0 + F(a) * d)
+            Tv1 = Tw0 + F(a) * (self.Tw1 - Tw0)
         moved = bool((T1 != T0).any())
         n = self.substeps(bodies)
         self._run(T0, T1, n, dtf / n, moved)
@@ -416,7 +424,7 @@ class Patch:
         vc = F(0.5) * (self.v[1:] + self.v[:-1])
         self.uc, self.vc = uc, vc
         if self.waves is not None:
-            self.waves.frame(Tw0, self.Tw1, uc, vc, dtf)
+            self.waves.frame(Tw0, Tv1, uc, vc, dtf)
         self._surface(uc, vc, dtf)
         if spray:
             self.drops.frame(uc, vc, dtf)

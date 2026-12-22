@@ -386,6 +386,7 @@ class Water:
                 g = self.start
             if self.f is None or not (g <= self.f <= f):
                 self.p.put(self.full[g])
+                self.pre = 0                                       # a settling under way lost its water
                 self.f = g
         while self.f < f:
             k = self.f + 1
@@ -488,6 +489,7 @@ def _drag():
         return None
     t0 = time.perf_counter()
     m = W.mats()
+    W.pre = 0                                              # a settling under way starts afresh afterwards
     W.p.frame(W._bodies(m, W.last or m))
     still = _same(m, W.last or m)
     W.last = m

@@ -150,6 +150,11 @@ def steps():
     sc.frame_set(1)
     yield 1.0
     if CASE == 'rock':
+        for _ in range(300):                             # the river has settled round the rock first
+            if 1 in W.seen:
+                break
+            yield .1
+        yield .5
         z0 = Z()
         m0 = np.array(ob.matrix_world)
         bpy.ops.object.select_all(action='DESELECT')
@@ -177,11 +182,15 @@ def steps():
         shot('dragged')
         R['drag ms'] = 1e3 * float(np.median(T))
         key('Z', ctrl=True)
-        for _ in range(150):
+        t1 = time.time()
+        for _ in range(150):                             # the water of THIS frame, not only of the first one
             yield .2
             o = bpy.data.objects[names[0]]
-            if np.abs(np.array(o.matrix_world) - m0).max() < 1e-5 and live.W.mode == 'time' and live.W.f is not None:
+            fr_ = bpy.context.scene.frame_current
+            if np.abs(np.array(o.matrix_world) - m0).max() < 1e-5 and live.W.mode == 'time' and fr_ in live.W.seen \
+                    and (live.W.f in (None, fr_) or live.W.f > fr_):
                 break
+        R['back after Ctrl+Z s'] = time.time() - t1
         yield 1.0
         check('Ctrl+Z: the part is back', np.abs(np.array(bpy.data.objects[names[0]].matrix_world) - m0).max() < 1e-5)
         check('Ctrl+Z: the water is back', np.abs(Z() - z0).max() < 1e-4, float(np.abs(Z() - z0).max()))
