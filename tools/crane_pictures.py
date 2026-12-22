@@ -139,6 +139,11 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         r = 3.0 * float(np.linalg.norm(hi - lo))
         pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * r
         return camera(sc, [pos[0], pos[1], 1.7], t, 50.0)
+    if shot == "rack":                                    # the storage platform and its gear, from a man's height on it
+        lo, hi = _bounds(named("SLING RACK"))
+        t = (lo + hi) / 2.0
+        a = head - math.radians(48.0 - turn)
+        return camera(sc, t + np.array([math.cos(a) * 3.2, math.sin(a) * 3.2, 0.9]), t - [0.0, 0.0, 0.1], 24.0)
     if shot in ("works", "rear", "store"):                # tracks and upper works: from the front, from behind, the storage side
         lo, hi = _bounds(named("TRACK FRAME") + named("COUNTERWEIGHT") + named("MACHINERY HOUSE") + named("CAB"))
         t = (lo + hi) / 2.0

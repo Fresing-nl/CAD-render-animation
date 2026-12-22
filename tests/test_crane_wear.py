@@ -44,7 +44,7 @@ def test_the_parts_of_the_built_in_cranes_are_known():
     ("TRACK SHOE L", "tread"), ("TRACK SHOE R v2", "tread"), ("BOOM FOOT LUG", "joint"), ("BOOM SECTION LUG", "joint"),
     ("COUNTERWEIGHT SLAB", "counterweight"), ("CARBODY BALLAST", "counterweight"), ("BOOM PENDANT ROD L", "pendant"),
     ("HOIST ROPE", "rope"), ("HOIST WINCH DRUM", "winch"), ("CAB GLASS", "clean"), ("EXHAUST PIPE", "exhaust"),
-    ("ASSEMBLY JACK CYLINDER ROD", "rod"), ("ROUND SLING", "textile"), ("WIRE ROPE SLING", "rope end"), ("SLING RACK", "box"),
+    ("ASSEMBLY JACK CYLINDER ROD", "rod"), ("SOFT LOOP", "textile"), ("WIRE ROPE SLING", "rope end"), ("SLING RACK", "box"),
     ("LOCKER LATCH", "box"), ("HEAD SHEAVE", "sheave")])
 def test_places(name, place):
     assert CW.place_of(name) == place

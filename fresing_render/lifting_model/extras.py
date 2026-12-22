@@ -9,14 +9,13 @@ What a size gets (``tier``): the sources are in ``tasks/0807-crane-models-upgrad
 ====================================  =========  ===========  ===========  ==========
 tool lockers under the walkways       1          2            3            4
 storage platform across from the cab  –          rack         locker+rack  2 lockers+rack
-self-assembly jacks on the carbody    4          4            4            –
-carbody ballast                       –          2 stacks     2 stacks     2 stacks
 walkway on the boom with a lifeline   –          yes          yes          yes
 rails round the house's roof          –          –            yes          yes
 coolers on the roof, exhausts         0, 1       1, 1         1, 1         2, 2
+portable power pack                   –          –            –            1
 ====================================  =========  ===========  ===========  ==========
 
-All sizes: fuel tank, access ladder, fire extinguishers, load-status lamp, winch and rear camera, mirror, shovel and broom
+All sizes: self-assembly jacks and ballast on the carbody, steps on the track frames, fuel tank, access ladder, fire extinguishers, load-status lamp, winch and rear camera, mirror, shovel and broom
 (for the tracks), stripes on the counterweight's tail, wind meter and aircraft light on the boom's head, hook camera.
 """
 
@@ -55,7 +54,7 @@ def tier(rated: float) -> int:
 # storage
 
 def locker(w: float, d: float, h: float, doors: int = 2, color=K.CARRIER_GREY, hang: float = 0.0, light: bool = False,
-           name: str = "TOOL LOCKER") -> list:
+           name: str = "LOCKER") -> list:
     """A steel locker. Frame: its back's middle on y = 0, z = 0 its floor, the doors look along +y. ``hang``: straps on
     its back that reach this far above it (a locker hung under a walkway)."""
     body = g.prism(D.round_rect(w, d, min(25.0, 0.1 * d), (0.0, d / 2)), h)
@@ -124,7 +123,7 @@ def sling_rack(w: float, h: float = 1050.0, light: bool = False) -> list:
         long = (0.52 + 0.06 * (k % 3)) * h
         if col is not None:                               # two round slings on one arm
             r = 17.0
-            s = _part("ROUND SLING", g.xform(_loop(120.0, long, r, light), g.T(0, 0, r + 1.0)), col)
+            s = _part("SOFT LOOP", g.xform(_loop(120.0, long, r, light), g.T(0, 0, r + 1.0)), col)
             out += [Part(s.name, g.xform(s.shape, g.T(x, y, zt)), col) for y in (95.0, 150.0)]
         else:
             r = 9.0
@@ -248,6 +247,22 @@ def jack(z_low: float, z_top: float, d: float, light: bool = False) -> list:
             _part("ASSEMBLY JACK PAD", foot, K.CARRIER_GREY)]
 
 
+def power_pack(light: bool = False) -> list:
+    """A portable power pack for rigging: engine, tank and hose reel in a tube frame, 1,300 x 700 x 1,050. Stands on z = 0,
+    its middle at the origin, its front along +y."""
+    w, d, h, r = 1300.0, 700.0, 1050.0, 22.0
+    if light:
+        return [_part("POWER PACK", g.box(-w / 2, -d / 2, 0, w, d, h), K.CARRIER_GREY)]
+    fr = [g.box(sx * (w / 2 - r) - r, sy * (d / 2 - r) - r, 0, 2 * r, 2 * r, h) for sx in (-1, 1) for sy in (-1, 1)]
+    fr += [g.box(-w / 2 + 1, sy * (d / 2 - r) - r, z, w - 2, 2 * r, 2 * r) for sy in (-1, 1) for z in (60.0, h - 2 * r)]
+    fr += [g.box(sx * (w / 2 - r) - r, -d / 2 + 1, z, 2 * r, d - 2, 2 * r) for sx in (-1, 1) for z in (60.0, h - 2 * r)]
+    floor = g.box(-w / 2 + 2, -d / 2 + 2, 62.0, w - 4, d - 4, 40.0)
+    engine = g.cut(g.box(-w / 2 + 70, -d / 2 + 70, 103.0, 640, d - 140, 620), *[g.box(-w / 2 + 120, d / 2 - 82.0, 200.0 + 70 * k, 540, 30, 28) for k in range(6)])
+    tank = g.box(w / 2 - 480, -d / 2 + 70, 103.0, 400, d - 140, 420)
+    return [_part("POWER PACK FRAME", K.one(floor, *fr), K.BOOM_YELLOW), _part("POWER PACK ENGINE", engine, D.WHITE),
+            _part("POWER PACK TANK", tank, K.CARRIER_GREY)]
+
+
 def catwalk(length: float, w: float, light: bool = False, post: float = 950.0) -> list:
     """A walkway on a boom section and its lifeline. Frame: x along it from 0, y across (0 … w), z = 0 its underside; the
     lifeline's posts stand on its outer edge."""
@@ -262,7 +277,7 @@ def catwalk(length: float, w: float, light: bool = False, post: float = 950.0) -
     ends = (0.06 * length, 0.94 * length)
     posts = [g.cyl(17.0, post, (x, w - 45.0, t + 0.5)) for x in ends]
     wire = g.cyl(6.0, 0.88 * length, (ends[0], w - 45.0, t + post - 40.0), (1, 0, 0))
-    out.append(_part("BOOM LIFELINE RAIL", g.fuse(wire, *posts, *[g.box(x - 40, w - 85.0, t + 0.5, 80, 80, 10) for x in ends]), K.BOOM_YELLOW))
+    out.append(_part("BOOM LIFELINE", g.fuse(wire, *posts, *[g.box(x - 40, w - 85.0, t + 0.5, 80, 80, 10) for x in ends]), K.BOOM_YELLOW))
     return out
 
 
@@ -276,29 +291,37 @@ def _rows(asm: Asm, rows) -> None:
 
 def on_carbody(low: Asm, c, x0: float, flat: float, z0: float, top: float, light: bool) -> None:
     """Jacks and ballast on the carbody's front and rear faces (``x0`` = the faces' x, ``flat`` = half their flat width)."""
-    n = tier(c.rated)
     rows = []
     d = min(190.0, 0.045 * c.gauge)
-    if n <= 3 and top - 160.0 > 5.0 * d and flat > 3.0 * d:
+    if top - 160.0 > 5.0 * d and flat > 3.0 * d:
         kit = jack(150.0, top - 25.0, d, light)
         for sg in (-1, 1):
             for sy in (-1, 1):
                 M = g.T(x0, sy * (flat - 0.9 * d), 0) if sg > 0 else g.T(-x0, sy * (flat - 0.9 * d), 0) @ TURN
                 rows += [(q, M) for q in kit]
-    if n >= 2:
-        w, t = 2 * (flat - (2.4 * d + 60.0 if n <= 3 else 60.0)), 0.075 * c.gauge
-        k_n = min(4, max(2, int((top - z0 - 60.0) // 230.0)))
-        h = (top - 30.0 - z0 - 30.0) / k_n
-        if w > 600.0:
-            e = min(20.0, 0.08 * h)
-            s = g.box(1.0, -w / 2, 0, t, w, h - 4.0)
-            if not light:
-                s = g.fuse(g.box(1.0, -w / 2, e, t, w, h - 4.0 - 2 * e), g.box(1.0, -w / 2 + e, 0, t - e, w - 2 * e, h - 4.0))
-                s = g.cut(s, *[g.box(0.45 * t, q * 0.30 * w - 90, h - 4.0 - 40.0, 0.35 * t, 180, 60) for q in (-1, 1)])
-            slab = _part("CARBODY BALLAST", s, K.COUNTERWEIGHT)
-            for sg in (-1, 1):
-                for k in range(k_n):
-                    rows.append((slab, g.T(x0, 0, z0 + 30.0 + k * h) if sg > 0 else g.T(-x0, 0, z0 + 30.0 + k * h) @ TURN))
+    w, t = 2 * (flat - 2.4 * d - 60.0), 0.075 * c.gauge
+    k_n = min(4, max(2, int((top - z0 - 60.0) // 230.0)))
+    h = (top - 30.0 - z0 - 30.0) / k_n
+    if w > 600.0:
+        e = min(20.0, 0.08 * h)
+        s = g.box(1.0, -w / 2, 0, t, w, h - 4.0)
+        if not light:
+            s = g.fuse(g.box(1.0, -w / 2, e, t, w, h - 4.0 - 2 * e), g.box(1.0, -w / 2 + e, 0, t - e, w - 2 * e, h - 4.0))
+            s = g.cut(s, *[g.box(0.45 * t, q * 0.30 * w - 90, h - 4.0 - 40.0, 0.35 * t, 180, 60) for q in (-1, 1)])
+        slab = _part("CARBODY BALLAST", s, K.COUNTERWEIGHT)
+        for sg in (-1, 1):
+            for k in range(k_n):
+                rows.append((slab, g.T(x0, 0, z0 + 30.0 + k * h) if sg > 0 else g.T(-x0, 0, z0 + 30.0 + k * h) @ TURN))
+    _rows(low, rows)
+
+
+def on_tracks(low: Asm, c, y_plate: float, zs: float, x: float, light: bool) -> None:
+    """Steps on both track frames' outer plates (``y_plate``: from the crane's middle), the way up to the walkways."""
+    s = _part("TRACK FRAME STEP", g.box(-190, 0, 0, 380, 170, 30) if light else g.fuse(
+        g.cut(g.box(-190, 0, 0, 380, 170, 30), *[g.box(-160 + 55 * k, 30, -1, 30, 110, 32) for k in range(6)]),
+        g.box(-190, 0, 1, 380, 10, 90), g.box(-190, 158, 1, 380, 12, 50)), DARK)
+    xs = (-x, x) if x > 200.0 else (0.0,)
+    rows = [(s, g.T(q, y_plate + 0.5, zs)) for q in xs] + [(s, g.T(q, -y_plate - 0.5, zs) @ TURN) for q in xs]
     _rows(low, rows)
 
 
@@ -340,7 +363,8 @@ def on_upper(up: Asm, c, q: dict, light: bool) -> None:
     if down > 300.0 and not light:
         put(D.ladder(down, 380.0, 270.0, light=True), g.T(q["dx0"] + 330.0, q["cab_end"] - 60.0, roof - down) @ g.Rot((0, 0, 1), 90.0))
     # ---- by the cab ----------------------------------------------------------------------------------------------------
-    put(extinguisher(light), g.T(q["cx0"] - 40.0, q["cab_y"] + 0.30 * q["cwd"], ft + 0.5) @ TURN)
+    if q["cx0"] - 260.0 > q["dx0"] + 70.0:
+        put(extinguisher(light), g.T(q["cx0"] - 40.0, q["cab_y"] + 0.30 * q["cwd"], ft + 0.5) @ TURN)
     put(status_lamp(light), g.T(q["cx0"] + 0.20 * q["cl"], q["cab_y"] + 0.80 * q["cwd"], ft + 1.0 + q["ch"] + (12.0 if light else 0.5)))
     put(D.mirror(220.0, 420.0, 420.0, light), g.T(q["cx0"] + q["cl"] + 110.0, q["cab_end"] - 35.0 + 23.0, ft + 820.0))
     if not light and q["side_l"]:
@@ -352,6 +376,9 @@ def on_upper(up: Asm, c, q: dict, light: bool) -> None:
         room = x1 - 130.0 - rack - 120.0 - (x0 + 130.0)
         if n >= 3 and room > 500.0:
             m = n - 2
+            if n == 4 and room > 3000.0:                  # its rigging crew's own power pack beside them
+                room -= 1420.0
+                put(power_pack(light), g.T(x0 + 130.0 + room + 40.0 + 650.0, y + 350.0, ft + 0.5))
             lw = room / m - 40.0 * (m - 1)
             kit = locker(lw, 620.0, 1150.0 if n == 3 else 1500.0, 2, light=light, name="STORAGE LOCKER")
             for k in range(m):

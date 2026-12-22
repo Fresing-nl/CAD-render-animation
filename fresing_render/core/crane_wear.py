@@ -82,13 +82,13 @@ PLACES = {
 #: the first word (or words) found in the part's name decides, so the special ones come first
 RULES = (
     ("TRACK SHOE", "tread"), ("TRACK LINK", "chain"), ("SPROCKET", "chain"), ("IDLER", "chain"), ("ROLLER", "chain"),
-    ("TRACK FRAME", "track frame"), ("TRAVEL DRIVE", "drive"),
+    ("TRACK FRAME STEP", "steps"), ("TRACK FRAME", "track frame"), ("TRAVEL DRIVE", "drive"),
     ("NAMEPLATE", "sign"), ("LABEL", "sign"), ("SIGN", "sign"), ("STRIPE", "sign"),
     ("GLASS", "clean"), ("WINDOW", "clean"), ("LENS", "clean"), ("CONSOLE", "clean"), ("SEAT", "clean"),
     ("WIPER", "clean"), ("CAMERA", "clean"), ("SCREEN", "clean"),
     ("EXTINGUISHER", "small"), ("ANEMOMETER", "small"), ("WIND METER", "small"), ("STATUS LAMP", "small"),
-    ("ROUND SLING", "textile"), ("BROOM", "textile"), ("SLING RACK", "box"), ("LOCKER", "box"), ("FUEL TANK", "box"),
-    ("FUEL CAP", "small"), ("SHOVEL", "gear"), ("COOLER", "vent"),
+    ("SOFT LOOP", "textile"), ("LIFELINE", "rail"), ("BROOM", "textile"), ("SLING RACK", "box"), ("LOCKER", "box"), ("FUEL TANK", "box"),
+    ("FUEL CAP", "small"), ("POWER PACK ENGINE", "house"), ("POWER PACK", "box"), ("SHOVEL", "gear"), ("COOLER", "vent"),
     ("ROPE SOCKET", "rope end"), ("ROPE WEDGE", "rope end"), ("WIRE ROPE", "rope end"), ("ROPE ANCHOR", "rope end"),
     ("WINCH DRUM", "winch"), ("WINCH LINE", "rope end"), ("WINCH", "winch"), ("DRUM", "winch"),
     ("ROPE", "rope"),

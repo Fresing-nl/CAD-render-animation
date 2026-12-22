@@ -48,9 +48,10 @@ corners, pendant bars that slide between their ropes as the boom goes up and dow
 machinery house, walkways with handrails, winches, and tracks with rollers, a sprocket and an idler whose shoes run when
 the crane drives. A crawler crane from your own numbers (**Make a crane…**) is built the same way.
 They carry what real ones carry: tool lockers and a fuel tank under the walkways, a fire extinguisher, a load-status lamp and
-work lamps at the cab, cameras on the machinery house, a wind meter and an aircraft light on the boom's head. The bigger the
-crane, the more: from 200 t a platform with a rack for slings and shackles, ballast on the carbody and a walkway on the boom;
-from 500 t storage lockers and rails round the roof; from 1,000 t two engines and more lockers.
+work lamps at the cab, cameras on the machinery house, a wind meter and an aircraft light on the boom's head, jacks and ballast
+on the carbody, steps on the track frames. The bigger the crane, the more: from 200 t a platform with a rack for slings and
+shackles and a walkway on the boom; from 500 t storage lockers and rails round the roof; from 1,000 t two engines, more lockers
+and a portable power pack.
 
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is

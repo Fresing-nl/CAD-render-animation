@@ -229,6 +229,8 @@ def _lower(low: Asm, c: C.Crawler, tr: dict, top: float, light: bool) -> None:
             beams += [g.box(x - 0.085 * contact, min(q * ye, q * (ye - 30.0)), zs - 1.08 * hz, 0.17 * contact, 30.0, 2.16 * hz) for q in (-1, 1)]
     K.put(low, Part("CARBODY", K.one(body, *beams), GREY))
     EX.on_carbody(low, c, x0, inner_y - cut if not light else inner_y, z0, top, light)
+    n = max(2, min(6, int(2 * tr["a"] / (2.2 * R))))       # a step on the frames' ribs next to the ends (``_track_frame``)
+    EX.on_tracks(low, c, c.gauge / 2 + 0.488 * sw, zs, tr["a"] - 0.6 * R - (2 * tr["a"] - 1.2 * R) / n, light)
     K.put(low, Part("SLEWING RING", _ring(min(0.26 * c.gauge, inner_y - 10.0), top, 60.0, light), STEEL))
 
 
@@ -363,7 +365,7 @@ def _house(up: Asm, x0: float, x1: float, hy: float, z0: float, h: float, light:
         K.put(up, Part("EXHAUST PIPE", pipe, K.COUNTERWEIGHT), M0)
         if size >= 4:                                     # two engines
             K.put(up, Part("EXHAUST PIPE", pipe, K.COUNTERWEIGHT), M0 @ g.T(0, -2 * ye, 0))
-    if size >= 3:                                         # rails round the roof, open where the ladder comes up
+    if size >= 3 and 0.4 * hy - c - 45.0 > 1.7 * r + 60.0:       # rails round the roof, open where the ladder comes up
         e, yl = 45.0, -0.5 * hy
         y1, xa, xb = hy - c - e, x0 - 30 + e, x1 + 30 - e
         K.put(up, _rail([(xb, yl + 330.0, z0 + h + 25.5), (xb, y1, z0 + h + 25.5), (xa, y1, z0 + h + 25.5), (xa, -y1, z0 + h + 25.5),
