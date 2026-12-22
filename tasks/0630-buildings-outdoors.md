@@ -210,7 +210,7 @@ stopped by me for the apron's edge, 50936742969 green (11.8 min).
 **After the owner's OK of the pictures (22 Dec):** `main` merged twice (0.2.624, then tasks 0731, 0801, 0802). Conflicts:
 the shared lists (0792's `--settle`), three limits (`main`'s rules taken, my raised numbers dropped), `pccheck/heavy.py`
 (both new lines kept). New with 0623d's overhead cranes: a crane goes along with its building, once, and leaves with it
-(a test; no code change needed). GitHub: a fourth `[full run]`, 51005509980 (still running at this push).
+(a test; no code change needed). GitHub: a fourth `[full run]`, 51005509980 green (14 min).
 
 **Subagents:** none. **Model / effort:** Opus · Medium – right.
 
