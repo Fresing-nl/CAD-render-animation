@@ -106,7 +106,8 @@ metres of cable paid out, so the same cable can be moved by hand in 4 Motion, li
 <a id="lay-line"></a>
 **A lay line with one cable** (a carousel, its loading arm, tensioners, a chute, into the sea)
 
-A whole lay line is drawn with the same plain clicks, in the order the cable runs:
+A whole lay line is drawn with the same plain clicks, in the order the cable runs (or from a list of names: the Lay
+line window below):
 
 1. Give the loading arm its joint first (4 Motion > Joints, **Add joint**: a rotate joint about the arm's slew post).
 2. In 4 Motion > **Cables and paths**, press **Draw cable route**.
@@ -123,6 +124,44 @@ The carousel gets its layers at once (4 Motion > Drums and carousels) and turns 
 swings with it, layer by layer. Add a **Run motor** step on the cable's joint (a lay is about 10 m/min) and press
 **Build & play**: the carousel turns, the arm follows, the cable runs over every roller and the chute, and the
 touch-down moves aft.
+
+<a id="lay-window"></a>
+**The Lay line window: name the stations, the cable follows**
+
+You do not have to know where to click: **Lay line…** in 4 Motion > **Cables and paths** opens a window with the line's
+stations in a list, from the carousel to the seabed.
+
+<img class="panel" src="img/lay_window.png" alt="The Lay line window: the stations with their bend and pull, the check, the lengths">
+
+1. Type the **Cable Ø** and a **Name**.
+2. Press **Find stations**. The app lists what it is sure of: the cable coil in the carousel, the tensioners, and the
+   sheaves, rollers and chutes that lie on their line. What it is not sure of it names under the list and does not add.
+   Look at each row.
+3. Add what is missing: **Pick in the view** (click the parts in the 3D view in order, **Enter** when done) or **From the
+   list…** (type a part of its name). A new station comes after the row you picked. A **tensioner is one row**: it takes
+   its cable rollers by itself.
+4. Press **Into the sea** and type the **Water depth** and the **Layback**.
+5. Press **Make the cable**. You get one cable, as if you had clicked it with Draw cable route; **Ctrl+Z** takes it back.
+
+Under the list, with a row picked: **▲ ▼** move it, **Remove** takes it out, **Other side** lets the cable pass on the
+part's other side, **Show in the view** zooms to it.
+
+**The check** is always in view, in one sentence:
+
+- **A green tick**: the line fits.
+- **A warning sign**: the line can be made, but it bends tighter than its smallest bend. Those rows are red under
+  **Bends it to**. Until you type the data sheet's value in **Min. bend**, the app takes 10 × the cable's Ø.
+- **Two red rows**: the cable would run into something between these two. The sentence says into what and what to do;
+  when a station is missing, the button under it adds it there.
+
+<img class="panel" src="img/lay_window_fault.png" alt="A tensioner is missing: the two rows the fault lies between are red, a button adds it">
+
+**Route** is the cable's length along the line, **on the reel** what the coil in the carousel holds; a warning sign
+there means the coil is too short. The **Pull** at the stations shows once the cable is made.
+
+To change a cable later, pick it at the top under **Cable** – also one you drew by clicking –, change the list and press
+**Update the cable**: its speed, its joints and its drum stay. The stations of a cable that comes from the CAD file are
+only shown. The list itself is not saved: it is read from the cable again.
 
 <a id="grip"></a>
 **A tensioner that grips the cable**

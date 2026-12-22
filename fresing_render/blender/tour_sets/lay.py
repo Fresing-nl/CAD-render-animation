@@ -15,7 +15,7 @@ TOUCHDOWN_SHOT = "Lay vessel: touch-down"
 WHOLE_SHOT = "Lay vessel: whole lay"     # task 0716: the lesson's second camera "Whole lay"
 
 
-@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.588", order=225)
+@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.624", order=225)
 def build_lay(b: Build):
     """The lay lesson's 9 steps (import, the arm's joint, the cable drawn from the carousel, into the sea, the four
     tensioner tracks, the Run motor step, the touch-down camera – task 0716: before Build, so Build keeps it –, Build,
@@ -165,6 +165,40 @@ stop("lay_line", MOTION, "lay", "Lay vessel: cable into the sea",
      "the curve.",
      where="4 Motion > Cables and paths (Draw cable route) · Tracks and belts", animation=LAY_ANIM, play=True,
      since="0.2.523", changed="0.2.550", check=_check_lay, auto="clip", order=682)
+def _check_window(scene):
+    """Task 0532e: the Lay line window shows the lesson's cable station by station and finds nothing wrong; Find
+    stations by itself comes to the same list; the line without its tensioners marks the two rows round the gap."""
+    from .. import lay_window as W
+    from .. import paths, ui_lay_window
+    from ..lessons import lay as L
+    it = L.cable(scene)
+    _check(it is not None, "the lesson's cable is missing")
+    want = ["CABLE COIL", "GUIDE SHEAVE", "INLET CHUTE", "TENSIONER", "TENSIONER", "DECK ROLLER", "DECK ROLLER", "STERN CHUTE",
+            "Into the sea"]
+    kept = W.shown(scene)
+    try:
+        W.show(scene, it.name)
+        v = ui_lay_window.view(scene)
+        names = [r.name for r in W.plan(scene).rows]
+        _check(names == want, f"the window lists {names}")
+        _check(v["state"] == "ok", f"the window says: {v['sentence']}")
+        found = [r.name for r in W.find(scene, float(it.diameter)).rows]
+        _check(found == want, f"Find stations finds {found}")
+        total = float(W.check(scene).total)
+        _check(abs(total - float(paths.find(scene, it.name).length)) < 0.01, f"the window says {total:.2f} m, the cable is "
+                                                                             f"{float(it.length):.2f} m")
+        return f"{len(names)} stations, the same by Find stations; {v['lengths']}"
+    finally:
+        W.show(scene, kept)
+
+
+stop("lay_window", MOTION, "lay", "Lay line window",
+     "Press Lay line… and pick 'Lay cable' at the top of the window: one row per station, from the carousel to the "
+     "seabed, each with the bend and the pull there, a green tick with 'The line fits: 9 stations, nothing in the way' "
+     "and the route's length beside the length on the reel. Pick a tensioner's row and press Remove, then Remove the "
+     "other one: when the cable would run into the machine, two rows turn red and a button adds what is missing. The "
+     "cable itself only changes with Update the cable.",
+     where="4 Motion > Cables and paths > Lay line…", shot=WHOLE_SHOT, since="0.2.624", check=_check_window, order=683)
 stop("lay_touchdown", MOTION, "lay", "Lay vessel: touch-down camera",
      "Seen from inside the cut-away behind the stern, under the water: the stern with its chute at the top, the "
      "cable hanging down from the chute in a curve to the sandy seabed, the touch-down below the middle and the "

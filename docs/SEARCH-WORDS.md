@@ -51,7 +51,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | winch, reel, spool, hoist drum | #drums |
 | conveyor, crawler, caterpillar, sprocket | #tracks |
 | tensioner, tensioners, caterpillar, squeeze, pads, grip, grips | #grip |
-| mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station | #along |
+| mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station, tension at each station | #along |
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
@@ -127,3 +127,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | select other, part behind, behind another part, hidden part, part behind another, alt click, select menu, select the part behind | #pick-from-list |
 | without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
+| find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |

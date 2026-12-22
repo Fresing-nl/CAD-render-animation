@@ -106,7 +106,7 @@ the processor, 960 px, 16 samples; the times swing with the machine's load: some
 | KB-200 | 808 → 1,364 | 44,911 → 71,754 | 6,561 → 31,880 | 2.2 / 0.9 → 4.3 / 0.9 | 12 → 17 |
 | **All 12** | **11.1 → 24.7 MB** | | | | |
 
-- Pictures wait for the owner's OK (rule 7) before the task is queued.
+- The owner gave his OK on the pictures on 22 Dec 2026. The slings that do not go round the hook yet are task 0813.
 - Local: all lifting, crane and workshop-crane tests (104 files): 5,230 passed, 11 expected failures. New
   `tests/test_lifting_hooks.py`: 44 tests. `tools/model_overlaps.py`: no part inside another on the 12 classes.
 - **Independent tester** (a subagent that did not write the code): smallest and largest AT, CC and KB, six awkward ones,

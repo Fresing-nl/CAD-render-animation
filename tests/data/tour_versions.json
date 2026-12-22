@@ -96,6 +96,11 @@
    "changed": "",
    "fp": "75b7d2f26795ec8f"
   },
+  "findjoints": {
+   "added": "0.2.623",
+   "changed": "",
+   "fp": "64ce6e6e618fe255"
+  },
   "fine_sea": {
    "added": "0.2.397",
    "changed": "0.2.397",
@@ -148,8 +153,8 @@
   },
   "lay": {
    "added": "0.2.523",
-   "changed": "0.2.588",
-   "fp": "2794ec8a90d9baba"
+   "changed": "0.2.624",
+   "fp": "b720f9947832489e"
   },
   "lay_film": {
    "added": "0.2.621",

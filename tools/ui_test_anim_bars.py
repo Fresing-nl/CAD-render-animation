@@ -232,7 +232,7 @@ def s_lesson():
     sc = bpy.context.scene
     if sc.fresing.model_count == 0:
         return "wait"
-    mod("blender.lesson").run(sc, "crane", until=8)           # the lesson up to its animation's step (Build is ours)
+    mod("blender.lesson").run(sc, "crane", until=9)           # the lesson up to its animation's step (Build is ours)
     a = anim().active(sc)
     check("the crane lesson's animation", a is not None and a.name == "Boom up" and len(a.blocks) == 1,
           f"{a.name if a else None} {len(a.blocks) if a else 0}")

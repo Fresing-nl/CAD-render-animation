@@ -11,7 +11,7 @@ What it does:
     online access on - as Install.bat leaves a PC;
  3. serves the current version from a local web server laid out like GitHub's releases
     (/releases/latest/download/index.json redirects to /releases/download/v<version>/index.json, the zip
-    redirects to /assets/…), the way the release job publishes it (full download addresses in index.json);
+    redirects to /assets/…), the files as the release job publishes them (release_tools.prepare);
  4. starts the old app (with --gui: the real window on a virtual screen, the start-up check; without: in the
     background) with tools/update_test_blender.py: it must find the update, press Update now, close;
     update_helper.py installs and starts the app again with "-- after", which checks the new version,
@@ -20,6 +20,8 @@ What it does:
  With --gui, 2-5 run twice (task 0316): "save" - a saved project with a change, Update now saves it;
  "dont_save" - a new project never saved, with a change, **Update without saving**: the app closes without
  Blender's "Save changes?", updates and opens again empty, one backup copy kept and not offered at the start.
+ The second one takes the same files from a folder instead, with no network (task 0790): every web address goes to a
+ proxy nothing answers at.
 
 --github  instead of 3-4: the real update address on GitHub. The app's check and download (size, SHA-256)
           run against the newest published release, as the Windows extension it is; installing needs
@@ -53,6 +55,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_release  # noqa: E402
+import release_tools  # noqa: E402
 import test_install_linux  # noqa: E402
 
 from fresing_render import __version__  # noqa: E402
@@ -179,6 +182,10 @@ def main(argv=None) -> int:
     ap.add_argument("--github", action="store_true", help="check + download against the real GitHub release")
     ap.add_argument("--expect", default="", help="with --github: the version that must be offered")
     ap.add_argument("--timeout-min", type=float, default=12)
+    ap.add_argument("--old-zip", default="", help="a real earlier version's extension zip for this computer instead of "
+                                                  "this code as 0.0.1 (its version comes from the file name)")
+    ap.add_argument("--from-folder", action="store_true", help="every case takes the files from the folder, with no "
+                    "network (a version before 0316 only knows the case save)")
     ap.add_argument("--case", choices=CASES, action="append",
                     help="only these cases (default: both with --gui, 'save' in the background)")
     args = ap.parse_args(argv)
@@ -193,8 +200,12 @@ def main(argv=None) -> int:
 
     # 1. two builds of this code
     t0 = time.time()
-    old_zip = test_install_linux.build_linux_zip(args.wheels, os.path.join(work, "old"), blender=blender,
-                                                 version=OLD, template_src=OLD_TEMPLATE)
+    if args.old_zip:
+        old_zip = os.path.abspath(args.old_zip)
+        env["UPDATE_TEST_OLD"] = os.path.basename(old_zip)[len("fresing_render-"):-len(".zip")]
+    else:
+        old_zip = test_install_linux.build_linux_zip(args.wheels, os.path.join(work, "old"), blender=blender,
+                                                     version=OLD, template_src=OLD_TEMPLATE)
     new_zip = test_install_linux.build_linux_zip(args.wheels, os.path.join(work, "new"), blender=blender)
     print(f"== built {os.path.basename(old_zip)} and {os.path.basename(new_zip)} in {time.time() - t0:.0f} s", flush=True)
 
@@ -204,12 +215,12 @@ def main(argv=None) -> int:
         return github_check(blender, dict(env, BLENDER_USER_RESOURCES=user_res), args, out, work)
 
     # 3. the new version, published like a GitHub release
-    pub = os.path.join(work, "published")
-    os.makedirs(pub)
+    repo = os.path.join(work, "update-repo")
+    build_release.write_update_repo(repo, new_zip, [blender, "--factory-startup", "--command", "extension"])
+    pub = os.path.join(work, "approved version é")
+    release_tools.prepare(repo, pub, f"v{__version__}")
     srv, port = serve(pub, __version__)
     base = f"http://127.0.0.1:{port}"
-    build_release.write_update_repo(pub, new_zip, [blender, "--factory-startup", "--command", "extension"],
-                                    base_url=f"{base}/releases/download/v{__version__}")
     env["FRESING_UPDATE_URL"] = f"{base}/releases/latest/download/index.json"
     env["UPDATE_TEST_EXPECT"] = __version__
 
@@ -221,12 +232,22 @@ def main(argv=None) -> int:
     try:
         for case in cases:
             print(f"== case {case}", flush=True)
-            run_case(case, blender, dict(env), args, out, work, old_zip)
+            case_env = dict(env)
+            if case == "dont_save" or args.from_folder:   # task 0790: from the folder, no network
+                case_env.update(without_network(), FRESING_UPDATE_URL=os.path.join(pub, "index.json"))
+            run_case(case, blender, case_env, args, out, work, old_zip)
     finally:
         srv.shutdown()
         if xvfb is not None:
             xvfb.kill()
     return finish(work)
+
+
+def without_network() -> dict:
+    """Environment of a program that reaches no web address: all go to a proxy nothing answers at."""
+    dead = "http://127.0.0.1:9"
+    return {**{k: dead for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")},
+            "NO_PROXY": "", "no_proxy": ""}
 
 
 def run_case(case, blender, env, args, out, work, old_zip) -> None:

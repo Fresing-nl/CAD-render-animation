@@ -135,7 +135,9 @@ def test_the_lists_own_rows_all_fit_a_section():
     entries, unused = build_guide.index_entries(body)
     assert unused == [], f"docs/SEARCH-WORDS.md: these meanings fit no section of the guide: {unused}"
     rows = GS.read_own_words(open(os.path.join(ROOT, "docs", "SEARCH-WORDS.md"), encoding="utf-8").read())
-    assert 30 <= len(rows) <= 130           # a sanity bound, keep the list short; 0628b: 101, 0631d: one water row, 0623d: one row per new section
+    # what is too much (task 0792; before it a number tasks raised, 80 -> 110): the list is for sections whose everyday
+    # word is not in the title – a row for half of all sections means the titles are wrong, not that words are missing
+    assert 30 <= len(rows) <= len(entries) / 2, (len(rows), len(entries))
 
 
 # ------------------------------------------------------------------------------------------- sections of a page
