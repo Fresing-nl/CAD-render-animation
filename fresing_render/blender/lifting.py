@@ -1386,7 +1386,8 @@ def new_box(scene, size, mass_t: float, location=None, name: str = ""):
 def remove_load(scene, load) -> None:
     L = plan(scene)
     name = load.name
-    from . import lifting_rig
+    from . import lifting_multi, lifting_rig
+    lifting_multi.load_removed(scene, load)
     lifting_rig.remove(scene, load)                  # task 0232: its rigging goes, its parts stand where they stood
     for ob in (load.marker, load.box):
         if ob is not None and ob.name in bpy.data.objects:

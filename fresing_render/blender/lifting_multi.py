@@ -206,6 +206,10 @@ def problems(scene, it, fp: str | None = None) -> list:
         out.append("A crane's lead motion of the lift was changed by hand: Propose again to have it worked out.")
     if slider_of(scene, it) is None:
         out.append("The lift's slider joint is gone: Propose again.")
+    from . import lifting_multi_gear
+    if lifting_multi_gear.changed(it, _load(scene, it)):        # task 0813
+        out.append("The load's slings, leg lengths or lift points were changed: Propose again, the slings are drawn "
+                   "as they were.")
     return out
 
 
@@ -703,6 +707,16 @@ def crane_removed(scene, crane) -> None:
     for it in lifts(scene):
         if any(r.crane == crane.name for r in it.cranes):
             T.detach(scene, it)
+            from . import lifting_multi_gear
+            lifting_multi_gear.remove(it)       # task 0813: no slings left in the air
+
+
+def load_removed(scene, load) -> None:
+    """The load of a lift was taken out of the plan: its slings go, the lift says so."""
+    from . import lifting_multi_gear
+    for it in lifts(scene):
+        if it.load == load.name:
+            lifting_multi_gear.remove(it)
 
 
 def before_model_update(scene) -> None:

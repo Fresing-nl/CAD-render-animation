@@ -47,6 +47,7 @@ from mathutils import Matrix, Vector
 from ..core import lifting as core
 from ..core import lifting_gear as GR
 from ..core import lifting_hang as HG
+from ..core import lifting_library as LL
 from ..core import lifting_shapes as SH
 from ..core import lifting_wrap as CW
 from ..core import units_text as ut
@@ -863,6 +864,18 @@ def _key(scene, load) -> list:
     return key
 
 
+def _shackle_that_fits(load, force_kg: float):
+    """The smallest built-in shackle that carries a leg force (kg) and that the leg's end fits in (task 0813: a thick
+    chain on a light load got a shackle thinner than its links)."""
+    s = sling_of(load)
+    d = s.diameter if s is not None and not s.problems and s.material in ("chain", "wire") else 0.0
+    it = GR.shackle_for(force_kg)
+    if it is None or d <= 0:
+        return it
+    bigger = sorted((x for x in GR.builtins() if x.kind == "shackle" and LL.wll_of(x) >= LL.wll_of(it)), key=LL.wll_of)
+    return next((x for x in bigger if gear(x.path).inside_width >= 1.1 * d), bigger[-1])
+
+
 def _auto_gear(load, h, mass) -> bool:
     """Gear not picked yet: the smallest built-in chain sling and shackle that cover the legs' planned forces. True when
     a sling set was picked."""
@@ -878,7 +891,7 @@ def _auto_gear(load, h, mass) -> bool:
             new = True
     if not load.shackle:
         f = max(HG.design_force(h, lg, mass, MODES[load.leg_mode]) for lg in h.legs) / core.G
-        it = GR.shackle_for(f)
+        it = _shackle_that_fits(load, f)
         if it is not None:
             load["shackle"] = it.path
     return new
@@ -1310,6 +1323,9 @@ def hang(scene, crane, load) -> object:
     no = lifting_multi.refusal(scene, load)
     if no:
         raise ValueError(no)
+    lost = next((p.name for p in load.points if p.obj is None or p.obj.name not in scene.objects), None)
+    if lost is not None and len(load.points):
+        raise ValueError(f"The part lift point {lost} was on is gone: take the point out (X) and add it on another part.")
     h, used = solve(scene, crane, load)
     if not h.ok:
         raise ValueError(h.problems[0])

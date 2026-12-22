@@ -245,6 +245,77 @@ def test_two_cranes_the_drop_is_in_the_sums_and_the_gear_goes_with_the_lift(tand
     assert names and not [n for n in names if n in bpy.data.objects]
 
 
+def test_two_cranes_changed_slings_are_said_and_removed_things_leave_none():
+    """The independent tester's: a new leg length or sling stretched the drawn legs without a word; a crane or the load
+    taken out left slings in the air."""
+    import test_lifting_multi_app as A
+    from fresing_render.blender import lifting as BL, lifting_multi as ML, lifting_multi_gear as MG
+    from fresing_render.core import lifting_multi as MM
+
+    def propose():
+        got = A._two_cranes_and_a_beam()
+        sc, it = got[0], got[4]
+        ML.propose(sc, it, MM.tandem_poses(ML.core_lift(sc, it, with_motions=False), lift_by=1.5, travel=(0.0, 3.0),
+                                           set_down=0.5))
+        assert MG.objects(it) and ML.problems(sc, it) == []
+        return got
+    sc, c1, _c2, ld, it = propose()
+    was = ld.points[0].length
+    for change, back in ((lambda: setattr(ld.points[0], "length", 6.0), lambda: setattr(ld.points[0], "length", was)),
+                         (lambda: ld.__setitem__("sling", "builtin:RS-1L-10"), lambda: ld.__setitem__("sling", kept))):
+        kept = ld.sling
+        change()
+        assert any("Propose again" in w for w in ML.problems(sc, it))
+        back()
+        assert ML.problems(sc, it) == []
+    BL.remove(sc, c1)
+    assert not MG.objects(it) and ML.problems(sc, it)
+    sc, _c1, _c2, ld, it = propose()
+    BL.remove_load(sc, ld)
+    assert not MG.objects(it) and ML.problems(sc, it)
+
+
+def test_a_hook_beside_its_point_and_a_sling_too_thick_are_said():
+    from fresing_render.blender import lifting_inhook as HK
+    from fresing_render.core import lifting_hook as LH
+    BL, RG, _RP = R._mods()
+    sc, c = crane_scene("AT-40")
+    ld = box_under(sc, c, 2, "chain", 4, 6)
+    RG.hang(sc, c, ld)
+    assert not [n for n in RG.result(ld)["notes"] if LH.OFF in n]
+    for o in block_of(sc, c):                                  # its steel 30 mm to the side
+        o.data = o.data.copy()
+        co = np.empty(3 * len(o.data.vertices), np.float32)
+        o.data.vertices.foreach_get("co", co)
+        shift = np.linalg.inv(np.array(o.matrix_world)[:3, :3]) @ np.array([0.0, 0.03, 0.0])
+        o.data.vertices.foreach_set("co", (co.reshape(-1, 3) + shift).astype(np.float32).ravel())
+    HK.forget()
+    RG.hang(sc, c, ld)
+    assert [n for n in RG.result(ld)["notes"] if LH.OFF in n]
+
+
+def test_a_thick_chain_gets_a_shackle_it_fits_in():
+    from fresing_render.core import lifting_gear as G, lifting_library as LL
+    _BL, RG, _RP = R._mods()
+    sc, c = crane_scene("AT-40")
+    ld = box_under(sc, c, 2, "chain", 0.5, 6)
+    ld.sling = max((i for i in G.builtins() if i.kind == "sling" and i.data["rigging"]["legs"] == 2
+                    and i.data["rigging"]["material"] == "chain"), key=LL.wll_of).path
+    ld.shackle = ""
+    RG.hang(sc, c, ld)
+    assert RG.shackle_of(ld).inside_width >= 1.1 * RG.sling_of(ld).diameter
+    assert not inside_another(sc, c, [r.obj for r in ld.rig_objects])
+
+
+def test_a_lift_point_whose_part_is_gone_is_named(hung):
+    sc, c, ld = hung
+    from fresing_render.blender import lifting_rig as RG
+    name = ld.points[1].name
+    ld.points[1].obj = None
+    with pytest.raises(ValueError, match=f"lift point {name} was on is gone"):
+        RG.hang(sc, c, ld)
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # near and far, save and open, taking it off, a refused hang, the time
 

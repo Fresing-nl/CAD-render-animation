@@ -105,6 +105,15 @@ def test_far_away_it_is_light_and_as_big(n, material):
         assert np.abs(a.verts.max(0) - b.verts.max(0)).max() < 0.03, what
 
 
+def test_slings_too_thick_for_the_hook_are_said():
+    m = ring_hook()
+    hk = LH.measure(m.verts, m.tris)
+    assert not hk.off and not LH.arrange(hk, 2, "chain", 0.1 * hk.seat.R).words.startswith("These slings")
+    assert LH.arrange(hk, 2, "chain", 0.8 * hk.seat.R).words == LH.THICK
+    for d in ((0, 0, -0.03), (0, 0, 0.05), (0.03, 0, 0), (0, 0.03, 0)):
+        assert LH.arrange(LH.measure(m.verts + np.array(d), m.tris), 2, "chain", 0.013).words == LH.OFF, d
+
+
 def test_legs_on_both_horns_as_even_as_they_can():
     P = [np.array([x, y, -2.0]) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     assert sorted(LH.share(P, np.array([1.0, 0, 0]))) == [0, 0, 1, 1]

@@ -20,6 +20,8 @@ counts it as ``MM.Crane.drop`` – how far under the hook point the legs start �
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 from dataclasses import dataclass
 
@@ -34,6 +36,7 @@ from . import lifting_inhook as HK
 
 KEY = "fr_multi_gear"               # on every drawn piece: "link" | "leg" | "shackle" | "pin" (the empty a leg turns to)
 WIDE = "fr_multi_wide"              # on a leg: how thick it looks from afar (m), for the page
+OF = "fr_multi_of"                  # on the load's hang empty: the slings, lengths and points they were drawn for (``made_for``)
 NAME = "FR multi gear "
 
 
@@ -57,6 +60,22 @@ def remove(it) -> None:
 
 # ---------------------------------------------------------------------------------------------------------------------
 # which gear
+
+def made_for(it, load) -> str:
+    """What the drawn slings depend on: the load's gear, leg lengths and lift points. Not its place."""
+    from . import lifting_rig as RG
+    d = [load.sling, load.shackle, load.get(RG.SET_KEY, ""), round(float(load.leg_length), 4), round(float(load.top_length), 4),
+         [(p.name, [round(x, 4) for x in p.co], round(float(p.length), 4)) for p in load.points],
+         sorted((h.point, h.crane) for h in it.holds)]
+    return hashlib.sha1(json.dumps(d, default=str).encode()).hexdigest()[:12]
+
+
+def changed(it, load) -> bool:
+    """Are the drawn slings not the load's slings any more? (A lift with none drawn – an older one: no.)"""
+    from . import lifting_multi as ML
+    ob = ML._hang_empty_of_load(load)
+    return ob is not None and OF in ob and ob[OF] != made_for(it, load)
+
 
 def _path_gear(g, path, load) -> tuple:
     """(material, sizes, colour, shackle sizes) of one way down the load's set: its first sling and last shackle."""
@@ -271,6 +290,9 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
         leg = _leg(scene, it, word, parts, HK.leg_mats(mat, colour), ea, np.asarray(pa, float), pb, np.eye(4), pin, size)
         _shackle(scene, it, word + " shackle", B, sm, eb, leg)
         _shackle(scene, it, word + " upper shackle", A, sm, ea, pin)
+    from . import lifting_multi as ML
+    load = ML._load(scene, it)
+    T.hang_empty(scene, it, 0)[OF] = made_for(it, load)
     return objects(it)
 
 

@@ -156,6 +156,7 @@ class Hook:
     horns: list = field(default_factory=list)      # two Seats, the one towards -ax first (a double hook)
     hole: float = 0.0          # the hole's Ø (a double hook)
     measured: bool = True      # False: nothing was found under the hook point, a plain bar stands in
+    off: bool = False          # the steel is not where the hook point says: beside it, or higher or lower
 
 
 def _segments(V, T, o, n):
@@ -341,7 +342,30 @@ def horn_size(V) -> float:
     return ey / 3.525 if ey > 3.0 * ex else 0.0
 
 
+def _beside_point(V, T, ax, up, single: bool) -> bool:
+    """Is the hook point not the bowl's lowest place: the steel's top there higher or lower, the bar not square under
+    it, or the bowl still sloping?"""
+    top = _bar_under(V, T, np.zeros(3), ax, up)
+    if top is None:
+        return True
+    lo, hi = float(top[0][:, 0].min()), float(top[0][:, 0].max())
+    w = hi - lo
+    if abs(top[1]) > 0.006 or abs(lo + hi) > 0.15 * w:
+        return True
+    z = [_bar_under(V, T, ax * sg * 0.15 * w + up * 0.5 * w, ax, up) for sg in (-1.0, 1.0)]
+    return single and None not in z and abs(z[1][1] - z[0][1]) > 0.2 * 0.3 * w
+
+
 def measure(V, T, double: float = 0.0, guess: float = 0.06) -> Hook:
+    """``_measure``, and whether the steel is where the hook point says (``Hook.off``)."""
+    V, T = np.asarray(V, float), np.asarray(T, np.int64)
+    hk = _measure(V, T, double, guess)
+    if hk.measured:
+        hk.off = _beside_point(V, T, hk.seat.ax, np.array([0.0, 0.0, 1.0]), hk.kind == "single")
+    return hk
+
+
+def _measure(V, T, double: float = 0.0, guess: float = 0.06) -> Hook:
     """The hook read from its mesh (``V`` in the hook's frame, m). ``double``: a double hook's seat diameter (each
     horn's) when the crane's own numbers say it has one; its horns are looked for and used only when they are there
     (an older project's crane may have another hook). ``guess``: a bar to stand in when there is no steel."""
@@ -484,8 +508,24 @@ def _words(link: tuple, own: tuple) -> str:
             f"{link[0] * 1000:.0f} mm) or a shackle")
 
 
+OFF = ("This hook's steel is not at its hook point: the slings are drawn at the hook point and may run through the "
+       "hook")
+THICK = "These slings are too thick for this hook: they do not fit in it. Pick a lighter set"
+
+
 def arrange(hook: Hook, n: int, material: str, d: float, width: float = 0.0, wll: float = 0.0,
             middle: bool = False, thick: float = 0.0) -> Plan:
+    """``_arrange``, with the words on a hook that is not where its point is and on slings no such hook takes."""
+    p = _arrange(hook, n, material, d, width, wll, middle, thick)
+    if hook.off or not hook.measured:
+        p.words = OFF
+    elif p.material not in SOFT and d > 0.6 * (hook.horns[0] if hook.horns else hook.seat).R:
+        p.words = THICK
+    return p
+
+
+def _arrange(hook: Hook, n: int, material: str, d: float, width: float = 0.0, wll: float = 0.0,
+             middle: bool = False, thick: float = 0.0) -> Plan:
     """What ``n`` legs hang in on this hook. ``wll``: kg per leg (soft slings: the size of their link). ``middle``: on a
     double hook all of it in the hole in its middle (slings round a part)."""
     n = max(1, int(n))

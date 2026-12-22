@@ -15789,7 +15789,8 @@
    "files": [
     "blender/assets_scene.py",
     "blender/props_scale.py",
-    "pccheck/assets_test_pack.py"
+    "pccheck/assets_test_pack.py",
+    "pccheck/lines/lifting.py"
    ],
    "kind": "derived"
   },
@@ -16079,7 +16080,8 @@
   },
   "fr_multi_gear": {
    "files": [
-    "blender/lifting_multi_gear.py"
+    "blender/lifting_multi_gear.py",
+    "blender/props_scale.py"
    ],
    "kind": "derived"
   },
@@ -16088,6 +16090,12 @@
     "blender/lifting_multi_table.py"
    ],
    "kind": "name"
+  },
+  "fr_multi_of": {
+   "files": [
+    "blender/lifting_multi_gear.py"
+   ],
+   "kind": "derived"
   },
   "fr_multi_spreader": {
    "files": [
