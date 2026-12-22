@@ -119,7 +119,8 @@ def test_plants_lean_with_the_current():
     for p in ("kelp", "bush", "red"):
         for b in F.shapes()[p]:
             v = b.verts()
-            assert v[:, 0].max() > 2 * -v[:, 0].min() and v[:, 0].max() < 1.25 and v[:, 2].min() > -0.05
+            top = v[v[:, 2] > 0.6 * v[:, 2].max()]                       # (bushes spread all round; their tops bend over)
+            assert top[:, 0].mean() > 0.03 and np.hypot(v[:, 0], v[:, 1]).max() < 1.25 and v[:, 2].min() > -0.3, p
 
 
 # ---- in Blender ------------------------------------------------------------------------------------------------------
@@ -437,6 +438,31 @@ def test_no_place_looks_like_the_next(bed, scene):                              
         me.attributes[a].data.foreach_get("vector", v)
         share += list(v.reshape(-1, 3).mean(0))[:3 if a == ocean_floor.PLACE else 1]
     assert sum(x > 0.02 for x in share) >= 3 and max(share) < 0.6, share
+
+
+def test_how_much_lies_there_is_like_a_real_site(bed, scene):                       # noqa: F811
+    """Round 4 (the owner: the amounts "more realistic"): surveys call 40 boulders on a hectare a boulder field; most things are
+    small; some stones carry a stand of plants, others none; on the rock floor plants hold on to the rock itself."""
+    s = scene.fresing
+    s.sea_floor_much, hectare = 0.5, {}
+    for kind in ("SAND", "GRAVEL", "BOULDERS", "ROCK"):
+        s.sea_floor_kind = kind
+        _apply(scene)
+        t = _things()
+        big = t["rock"][t["rock"][:, 3] > 0.5]
+        lo, hi = t["rock"][:, :2].min(0), t["rock"][:, :2].max(0)
+        hectare[kind] = len(big) / np.prod(hi - lo) * 1e4
+        if kind == "BOULDERS":
+            assert np.median(t["rock"][:, 3]) < 0.3
+            tall = np.concatenate([t[p] for p in ("kelp", "bush") if p in t])
+            on = [int((np.hypot(*(tall[:, :2] - r[:2]).T) < 0.62 * r[3]).sum()) for r in big]
+            assert max(on) >= 8 and np.mean(np.array(on) <= 1) > 0.25, on
+        if kind == "ROCK":
+            tall = np.concatenate([t[p] for p in ("kelp", "bush") if p in t])
+            free = [(np.hypot(*(t["rock"][:, :2] - p[:2]).T) - 0.62 * t["rock"][:, 3]).min() > 0.1 for p in tall]
+            assert sum(free) > 10
+    print(hectare)
+    assert hectare["SAND"] < 30 < hectare["GRAVEL"] < 120 < hectare["BOULDERS"] < 900, hectare
 
 
 def test_shuffle_lays_the_same_floor_out_in_another_way(bed, scene):                # noqa: F811

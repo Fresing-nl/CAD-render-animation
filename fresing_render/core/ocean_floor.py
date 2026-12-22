@@ -63,37 +63,41 @@ class Floor:
     banks: float = 0.10                      # ... a shell bank,
     muck: float = 0.15                       # ... a dark patch,
     clay: float = 0.0                        # ... a strip of clay
+    rooted: float = 0.0                      # share of the places on bare rock where a plant can hold on
 
 
 SAND = ((0.21, 0.175, 0.12), (0.125, 0.110, 0.080))
 FLOORS = {f.key: f for f in (
     Floor("SAND", "Sand", "Rippled sand with shells, patches of coarser ground and a stone here and there",
           *SAND, waves=0.30, mega=0.09, hollows=0.10, ledges=0.0, ripples=0.022, gravel=0.30, rock=0.0, pits=0.0,
-          pebbles=0.09, shells=0.22, stones=0.05, boulders=0.03, boulder_size=(0.4, 0.9), bare=0.30, banks=0.14, muck=0.18, clay=0.08),
+          pebbles=0.09, shells=0.22, stones=0.016, boulders=0.009, boulder_size=(0.5, 1.0), bare=0.30, banks=0.14, muck=0.18, clay=0.08),
     Floor("GRAVEL", "Gravel and stones", "Gravel, shells and stones in every size, sand between them",
           (0.15, 0.128, 0.092), (0.075, 0.068, 0.054), waves=0.26, mega=0.05, hollows=0.12, ledges=0.0, ripples=0.008,
-          gravel=0.62, rock=0.0, pits=0.0, pebbles=0.90, shells=0.30, stones=0.80, boulders=0.12,
-          boulder_size=(0.4, 1.0), bare=0.27, banks=0.14, muck=0.24, clay=0.07),
+          gravel=0.62, rock=0.0, pits=0.0, pebbles=0.90, shells=0.30, stones=0.42, boulders=0.065,
+          boulder_size=(0.5, 1.2), bare=0.27, banks=0.14, muck=0.24, clay=0.07),
     Floor("BOULDERS", "Stones and boulders", "Boulders half sunk in, each in its hollow, stones and gravel round them",
           (0.15, 0.130, 0.095), (0.078, 0.070, 0.056), waves=0.34, mega=0.04, hollows=0.16, ledges=0.0, ripples=0.012,
-          gravel=0.60, rock=0.0, pits=0.0, pebbles=0.60, shells=0.20, stones=0.75, boulders=0.72,
+          gravel=0.60, rock=0.0, pits=0.0, pebbles=0.60, shells=0.20, stones=0.80, boulders=0.85,
           boulder_size=(0.7, 2.6), bare=0.22, banks=0.10, muck=0.16, clay=0.05),
     Floor("MUD", "Mud", "Smooth dark mud with burrows and small mounds, hardly a stone",
           (0.070, 0.062, 0.045), (0.036, 0.034, 0.028), waves=0.22, mega=0.0, hollows=0.10, ledges=0.0, ripples=0.003,
-          gravel=0.04, rock=0.0, pits=1.0, pebbles=0.01, shells=0.08, stones=0.012, boulders=0.012,
+          gravel=0.04, rock=0.0, pits=1.0, pebbles=0.01, shells=0.08, stones=0.004, boulders=0.003,
           boulder_size=(0.4, 0.8), bare=0.20, banks=0.07, muck=0.28, clay=0.10),
     Floor("ROCK", "Rock", "Bare rock in ledges and cracks, sand in the low places",
           (0.16, 0.136, 0.098), (0.080, 0.074, 0.060), waves=0.30, mega=0.0, hollows=0.05, ledges=1.1, ripples=0.012,
-          gravel=0.30, rock=1.0, pits=0.0, pebbles=0.25, shells=0.12, stones=0.30, boulders=0.22,
-          boulder_size=(0.5, 1.8), bare=0.20, banks=0.10, muck=0.12, clay=0.0),
+          gravel=0.30, rock=1.0, pits=0.0, pebbles=0.25, shells=0.12, stones=0.16, boulders=0.15,
+          boulder_size=(0.5, 1.8), bare=0.20, banks=0.10, muck=0.12, clay=0.0, rooted=0.70),
 )}
 DEFAULT_FLOOR = "SAND"
 
+# How many: site surveys in the North Sea call 40 boulders on a hectare a boulder field (Energinet, ens.dk/media/5247): Gravel has
+# about 70, Sand 10, Stones and boulders 290 (over half a metre, tests). Things people left behind are drawn far closer together than they
+# lie (trawls find 66 – 166 pieces on a km², edepot.wur.nl/701896): who ticks the box wants to see one.
 # the things: metres between the cells of each kind, one per cell at most
-CELLS = {"pebbles": 0.28, "shells": 0.55, "stones": 0.90, "boulders": 4.5, "left": 8.0, "litter": 1.1, "casts": 0.55}
-SIZES = {"pebbles": (0.026, 0.12), "shells": (0.03, 0.10), "stones": (0.11, 0.55), "litter": (0.14, 0.60),
-         "casts": (0.05, 0.10)}
-SEEDS = {"pebbles": 11, "shells": 23, "stones": 37, "boulders": 53, "left": 71, "litter": 83, "casts": 97}
+CELLS = {"pebbles": 0.28, "shells": 0.55, "stones": 0.60, "boulders": 3.6, "left": 12.0, "litter": 1.1, "casts": 0.55, "rooted": 0.8}
+SIZES = {"pebbles": (0.026, 0.12), "shells": (0.03, 0.10), "stones": (0.11, 0.49), "litter": (0.14, 0.60),
+         "casts": (0.05, 0.10), "rooted": (0.45, 1.6)}
+SEEDS = {"pebbles": 11, "shells": 23, "stones": 37, "boulders": 53, "left": 71, "litter": 83, "casts": 97, "rooted": 113}
 # what each kind makes of the place it is in: the factor on its share on smooth sand, a shell bank, a dark patch, clay;
 # how much it follows the coarse ground, the drifts (1.5 m heaps and gaps), the stone fields and the ripples' troughs
 # (0 … 1); and its share round a boulder's lee side (broken pieces, shells and wrack that came to rest there)
@@ -102,9 +106,10 @@ HABIT = {"pebbles": dict(bare=0.02, banks=0.6, muck=0.15, clay=0.25, coarse=1.0,
          "stones": dict(bare=0.05, banks=0.5, muck=0.5, clay=0.3, coarse=0.5, drift=0.3, field=1.0, trough=0.0, lee=0.75),
          "boulders": dict(bare=0.45, banks=0.6, muck=0.9, clay=0.5, coarse=0.3, drift=0.0, field=0.7, trough=0.0, lee=0.0),
          "litter": dict(bare=0.3, banks=0.8, muck=2.6, clay=0.3, coarse=0.0, drift=0.5, field=0.0, trough=0.0, lee=0.35),
-         "casts": dict(bare=2.2, banks=0.0, muck=0.9, clay=0.0, coarse=-0.8, drift=0.9, field=0.0, trough=0.0, lee=0.0)}
+         "casts": dict(bare=2.2, banks=0.0, muck=0.9, clay=0.0, coarse=-0.8, drift=0.9, field=0.0, trough=0.0, lee=0.0),
+         "rooted": dict(bare=0.0, banks=0.0, muck=0.6, clay=0.0, coarse=0.0, drift=0.0, field=0.6, trough=0.0, lee=0.0)}
 LITTER = {"SAND": (0.10, 0.03), "GRAVEL": (0.10, 0.02), "BOULDERS": (0.14, 0.02), "MUD": (0.10, 0.09), "ROCK": (0.12, 0.05)}
-LEFT_SHARE = 0.9                           # of the cells of the things people left behind
+LEFT_SHARE = 0.75                          # of the cells of the things people left behind
 NEAR = (16.0, 26.0)                        # m from the camera: pebbles and shells whole … gone (smaller than a pixel)
 SUNK = {"pebbles": 0.35, "shells": 0.25, "stones": 0.30, "boulders": 0.28, "litter": 0.30,
         "casts": 0.28}                     # share of the size in the ground
@@ -113,8 +118,8 @@ BURY = {"pebbles": 0.18, "stones": 0.15, "boulders": 0.12}       # ... and up to
 # from about 15 m (habitat 171), bushy brown sea oak 0 – 20 m (258), green threads 0 – 10 m (157); the 30 m of the red weed
 # and where each starts to thin are assumptions.
 PLANT_DEPTH = {"kelp": (8.0, 18.0), "bush": (10.0, 20.0), "red": (18.0, 30.0), "turf": (6.0, 10.0)}
-PLANT_ON = {"kelp": 0.38, "bush": 0.24, "red": 0.24, "turf": 0.18}      # m: the smallest stone it holds on to
-PLANT_SIZE = {"kelp": (0.7, 1.7), "bush": (0.25, 0.75), "red": (0.10, 0.30), "turf": (0.04, 0.09)}        # m high
+PLANT_ON = {"kelp": 0.42, "bush": 0.26, "red": 0.24, "turf": 0.18}      # m: the smallest stone it holds on to
+PLANT_SIZE = {"kelp": (0.7, 1.7), "bush": (0.25, 0.75), "red": (0.07, 0.21), "turf": (0.04, 0.09)}        # m high
 
 
 def level(cover: float) -> float:
@@ -262,9 +267,9 @@ def inside(points, outline) -> bool:
 # material of each face (``blender/ocean_floor.LOOKS``). z = 0 is the ground a stone lies in.
 ROCKS = ("round", "sharp", "slab", "broken", "round", "sharp", "round", "slab", "sharp", "broken", "round", "slab",
          "round", "sharp")                 # in this order: neighbouring cells take shapes 3, 5, 2 or 8 further on
-FEET = 8                                   # places on each stone a plant can stand
+FEET = 14                                   # places on each stone a plant can stand
 PLANTS = ("kelp", "bush", "red", "turf")
-VARIANTS = {"rock": len(ROCKS), "pebble": 12, "shell": 5, "litter": 5, "casts": 2, **{p: 3 for p in PLANTS}}
+VARIANTS = {"rock": len(ROCKS), "pebble": 12, "shell": 5, "litter": 5, "casts": 2, "kelp": 6, "bush": 4, "red": 4, "turf": 3}
 
 
 def _cut(v, n, d: float):
@@ -328,7 +333,7 @@ def stone(variant: int, lod: str = "DETAILED") -> MeshBuf:
         n = np.array((math.cos(a), math.sin(a), rng.uniform(0.1, 0.5)))
         v = _cut(_cut(whole, n, 0.28), (-n[1], n[0], 0.7), 0.55)
         face = np.abs(v @ (n / np.linalg.norm(n)) - 0.28) < 1e-6
-        v = v + (0.05 * rng.normal(size=len(v)) * face)[:, None] * n
+        v = v + (0.05 * np.sin(9.0 * v[:, 1] + 1.3 * seed) * np.sin(8.0 * v[:, 2] + 0.7 * seed) * face)[:, None] * n
         extra = _facets(whole * 0.45, rng, 6, 0.2, 0.34) + n * (0.88, 0.88, 0.0) + (0.0, 0.0, 0.03)
         top, deep = rng.uniform(0.26, 0.36), 0.25
     long = max(float(np.ptp((v if extra is None else np.concatenate([v, extra]))[:, :2], axis=0).max()), 1e-6)
@@ -485,11 +490,16 @@ def cast(variant: int) -> MeshBuf:
 # ---- the plants (1 m high, their foot at 0, all bent over by the current towards +x)
 
 
-def _ribbon(b: MeshBuf, path, wide, side, mat: str, ruffle: float = 0.0, phase: float = 0.0):
+def _ribbon(b: MeshBuf, path, wide, side, mat: str, ruffle: float = 0.0, phase: float = 0.0,
+            flat: bool = False):
     """A flat leaf along ``path`` (n x 3), ``wide`` = half its width at each point, with a middle line; ``ruffle`` = how
-    far its edges wave up and down (m)."""
+    far its edges wave up and down (m); ``flat``: without the middle line, half the triangles."""
     p, w, s = np.asarray(path, float), np.asarray(wide, float), np.asarray(side, float)
     n = len(p)
+    if flat:
+        b.add(np.stack([p - s * w[:, None], p + s * w[:, None]], 1).reshape(-1, 3),
+              [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)], mat)
+        return
     up = np.cross(np.gradient(p, axis=0), s)
     up /= np.maximum(np.linalg.norm(up, axis=1), 1e-9)[:, None]
     wave = ruffle * np.sin(np.arange(n) * 0.62 + phase)
@@ -512,93 +522,169 @@ def _bent(root, length: float, up: float, turn: float, n: int, rng, wander: floa
     return p
 
 
+def _sway(root, length: float, up: float, turn: float, droop: float, flow: float, n: int, rng, wander: float = 0.0):
+    """A line from ``root`` that starts ``up`` rad above the ground, heading ``turn``; along its length it sinks by ``droop`` rad
+    and swings ``flow`` (0 … 1) of the way round to the current (+x)."""
+    t = np.linspace(0, 1, n - 1)
+    el = up - droop * t ** 1.3 + rng.normal(0, 1, n - 1) * wander
+    az = turn * (1.0 - flow * np.minimum(1.6 * t, 1.0)) + rng.normal(0, 1, n - 1) * wander
+    d = np.column_stack([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)])
+    p = np.concatenate([[np.zeros(3)], np.cumsum(d, 0) * length / (n - 1)]) + np.asarray(root, float)
+    p[1:, 2] = np.maximum(p[1:, 2], 0.015)
+    return p
+
+
+def _hand(b: MeshBuf, root, head: float, size: float, straps: int, spread: float, split: float, up: float, droop: float, rng, mat: str,
+          n: int = 14):
+    """A leaf like a hand: whole at its foot, split into ``straps`` further out (from ``split`` of its length on), arching over;
+    ``head`` = the way it points (0 = down the current)."""
+    t = np.linspace(0, 1, n)
+    step = spread / straps
+    for i in range(straps):
+        fan = (i + 0.5) * step - spread / 2
+        long = size * (1.0 - 0.28 * (2 * fan / spread) ** 2) * rng.uniform(0.86, 1.08)
+        p = _sway(root, long, up - 0.25 * abs(fan), head + fan, droop * rng.uniform(0.85, 1.25), 0.45, n, rng)
+        p[:, 2] += 0.030 * size * np.sin(5.5 * t + 1.7 * i) * np.maximum(t - split, 0)
+        r = t * long
+        whole = 0.55 * step * r + 0.004 * size                        # (as wide as its share of the hand)
+        most = 0.55 * step * split * long + 0.004 * size
+        w = np.where(t < split, whole, most * (1.0 - 0.15 * (t - split) / (1 - split))) * np.sqrt(np.clip((1.0 - t) / 0.16, 0.0004, 1))
+        d = np.gradient(p, axis=0)
+        q = np.cross((0, 0, 1.0), d)
+        q /= np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]
+        _leaf(b, p, w, q, mat, 0.012 * size, i, across=5 if mat == "kelp" and size > 0.5 else 3, twist=(0.0, rng.uniform(-1.3, 1.3)))
+
+
+def _leaf(b: MeshBuf, path, wide, side, mat: str, ruffle: float = 0.0, phase: float = 0.0, waves: float = 9.0,
+          across: int = 5, twist: tuple = (0.0, 0.0)):
+    """A leaf with a rounded cross-section and waved edges: ``across`` points from edge to edge; ``twist``: rad it is turned about
+    its own line at its foot, at its tip."""
+    p, w, s = np.asarray(path, float), np.asarray(wide, float), np.broadcast_to(np.asarray(side, float), np.shape(path))
+    n = len(p)
+    up = np.cross(np.gradient(p, axis=0), s)
+    up /= np.maximum(np.linalg.norm(up, axis=1), 1e-9)[:, None]
+    turn = np.linspace(*twist, n)[:, None]
+    s, up = s * np.cos(turn) + up * np.sin(turn), up * np.cos(turn) - s * np.sin(turn)
+    e = np.linspace(-1, 1, across)
+    t = np.linspace(0, 1, n)[:, None]
+    wave = ruffle * np.abs(e) ** 2 * np.sin(waves * 2 * math.pi * t * 0.5 + phase + np.where(e < 0, 1.9, 0.0) + 0.6 * np.sin(11 * t))
+    v = p[:, None] + s[:, None] * (e[None, :, None] * w[:, None, None]) + up[:, None] * (
+        wave - 0.12 * w[:, None] * np.abs(e) ** 2)[:, :, None]
+    k = across
+    b.add(v.reshape(-1, 3), [(k * i + j, k * i + j + 1, k * i + k + j + 1, k * i + k + j)
+                             for i in range(n - 1) for j in range(k - 1)], mat)
+
+
+def _holdfast(b: MeshBuf, at, r: float, mat: str, n: int = 7):
+    for q in np.linspace(0, 2 * math.pi, n, endpoint=False):
+        c = np.array((math.cos(q), math.sin(q), 0.0))
+        tube(b, [np.add(at, (0, 0, 0.9 * r)), np.add(at, 0.6 * r * c + (0, 0, 0.45 * r)), np.add(at, 1.1 * r * c - (0, 0, 0.15 * r))],
+             [0.22 * r, 0.17 * r, 0.08 * r], mat, 4)
+
+
 def kelp(variant: int) -> MeshBuf:
-    """Kelp: 0 = oarweed, a stalk with a broad blade split into straps; 1 = sugar kelp, long crinkled single blades;
-    2 = a group of young ones."""
+    """Kelp, 1 m high, two of each: 0 = forest kelp, old ones on stiff upright stalks, each with a leaf like a hand that arches over, young
+    ones below; 1 = sugar kelp, long frilled single leaves that rise and trail; 2 = young ones close together."""
     rng = np.random.default_rng(300 + variant)
+    variant %= 3
     b = MeshBuf()
-    stalks = ((3, 0.62), (4, 0.16), (5, 0.30))[variant]
-    for k in range(stalks[0]):
-        size = 1.0 if k == 0 else rng.uniform(0.5, 0.9)
-        a = rng.uniform(0, 2 * math.pi)
-        root = (0.08 * math.cos(a), 0.08 * math.sin(a), -0.02)
-        h = stalks[1] * size
-        stem = _bent(root, h, rng.uniform(1.25, 1.5), a, 7, rng, 0.03)
-        tube(b, stem, np.linspace(0.016, 0.009, 7) * (0.7 + 0.5 * size), "kelp", 6)
-        for r in np.linspace(0, 2 * math.pi, 6, endpoint=False):              # the holdfast's fingers
-            tube(b, [stem[0] + (0, 0, 0.05), np.add(root, (0.05 * math.cos(r), 0.05 * math.sin(r), 0.0))],
-                 [0.007, 0.004], "kelp", 4)
-        side = np.array((-math.sin(0.5 * rng.normal()), 1.0, 0.0))
-        side /= np.linalg.norm(side)
-        if variant == 1:
-            p = _bent(stem[-1], 0.95 * size, rng.uniform(0.9, 1.3), rng.uniform(-0.4, 0.4), 40, rng, 0.03)
-            t = np.linspace(0, 1, 40)
-            _ribbon(b, p, 0.075 * size * np.minimum(1, 5 * t + 0.1) * (1 - t ** 5) + 0.002, side, "kelp", 0.017, k)
-            continue
-        straps = 7 if variant == 0 else 4
-        for i in range(straps):
-            fan = (i / (straps - 1) - 0.5) * 1.5
-            p = _bent(stem[-1], rng.uniform(0.5, 0.72) * size, rng.uniform(0.6, 1.15), fan, 11, rng, 0.05)
-            t = np.linspace(0, 1, 11)
-            s = np.array((-math.sin(fan * 0.6), math.cos(fan * 0.6), 0.0))
-            _ribbon(b, p, 0.036 * size * np.minimum(1, 4 * t + 0.35) * (1 - t ** 4) + 0.001, s, "kelp", 0.006, i)
+    if variant == 1:
+        for k in range(7):
+            size, a = (1.0, 0.8, 0.62, 0.45, 0.7, 0.9, 0.35)[k], rng.uniform(0, 2 * math.pi)
+            root = (0.09 * math.cos(a), 0.09 * math.sin(a), -0.02)
+            _holdfast(b, root, 0.035 * size, "kelp", 5)
+            stem = _sway(root, 0.16 * size, 1.4, a, 0.25, 0.7, 5, rng, 0.03)
+            tube(b, stem, np.linspace(0.009, 0.007, 5) * (0.6 + 0.4 * size), "kelp", 6)
+            turn = rng.uniform(-0.9, 0.9)
+            p = _sway(stem[-1], 1.25 * size, rng.uniform(1.15, 1.45), turn, rng.uniform(1.2, 1.7), 0.7, 26, rng)
+            t = np.linspace(0, 1, 26)
+            p[:, 1] += 0.05 * size * np.sin(4.0 * t + k) * t
+            q = np.array((-math.sin(turn * 0.5), math.cos(turn * 0.5), rng.uniform(-0.35, 0.35)))
+            w = 0.115 * size * np.minimum(1, 6 * t + 0.08) ** 0.8 * np.clip((1 - t) / 0.35, 0.0, 1) ** 0.6 + 0.001
+            _leaf(b, p, w, q / np.linalg.norm(q), "kelp", 0.020 * size, k, 11.0,
+                  twist=(rng.uniform(-0.9, 0.9), rng.uniform(-1.8, 1.8)))
+        return b
+    many = ((0.0, 0.0, 1.0), (0.10, 0.07, 0.72), (-0.11, 0.06, 0.5), (0.02, -0.12, 0.34), (-0.05, 0.13, 0.25)) if variant == 0 else tuple(
+        (0.15 * math.cos(2.4 * k) * math.sqrt(k / 8), 0.15 * math.sin(2.4 * k) * math.sqrt(k / 8), rng.uniform(0.35, 0.95))
+        for k in range(8))
+    for x, y, size in many:
+        a = rng.uniform(-math.pi, math.pi)
+        old = size > 0.45 and variant == 0
+        h = size * (0.62 if old else 0.24)
+        _holdfast(b, (x, y, -0.01), 0.045 * (0.5 + 0.6 * size), "kelp")
+        stem = _sway((x, y, -0.02), h, rng.uniform(1.32, 1.52), a, rng.uniform(0.0, 0.18), 0.6, 8, rng, 0.02)
+        tube(b, stem, np.linspace(0.017, 0.010, 8) * (0.35 + 0.65 * size), "kelp", 5)
+        _hand(b, stem[-1], rng.uniform(-0.5, 0.5), size * (0.72 if old else 0.80), 8 if old else rng.integers(3, 6), rng.uniform(2.3, 2.9)
+              if old else rng.uniform(1.0, 1.5), 0.32 if old else 0.50, rng.uniform(0.75, 1.05), rng.uniform(1.4, 2.1), rng, "kelp", 11)
     return b
 
 
 def bush(variant: int) -> MeshBuf:
-    """Bushy brown weed: thin branching stems full of small leaves and gas bladders; 0 upright, 1 wide, 2 long."""
+    """Bushy brown weed, 1 m high: stems that branch again and again, with narrow leaves and small bladders; 0 upright, 1 round
+    and low, 2 long and loose."""
     rng = np.random.default_rng(330 + variant)
+    variant %= 3
     b = MeshBuf()
-    count, long, up = ((9, 0.85, (1.0, 1.5)), (13, 0.62, (0.5, 1.4)), (7, 1.15, (0.9, 1.4)))[variant]
+    count, long, up, droop = ((11, 0.95, (1.05, 1.5), 0.35), (17, 0.66, (0.45, 1.45), 0.25), (8, 1.20, (0.95, 1.45), 0.75))[variant]
     v0, f0 = icosphere(0)
-    for _ in range(count):
-        a = rng.uniform(0, 2 * math.pi)
-        stem = _bent((0.03 * math.cos(a), 0.03 * math.sin(a), -0.02), long * rng.uniform(0.6, 1.0), rng.uniform(*up), a, 9,
-                     rng, 0.10)
-        tube(b, stem, np.linspace(0.008, 0.003, 9), "bush", 4)
-        for j in range(1, 9):
+
+    def twig(root, length, el, az, lots):
+        p = _sway(root, length, el, az, 0.45, 0.35, 5, rng, 0.10)
+        q = np.array((-math.sin(az), math.cos(az), rng.uniform(-0.7, 0.7)))
+        _ribbon(b, p, 0.013 * long * np.array((0.35, 1.0, 1.1, 0.9, 0.1)), q / np.linalg.norm(q), "bush", flat=True)
+        for j in range(1, 1 + lots):
+            sgn = 1 if j % 2 else -1
+            e = _sway(p[j], length * rng.uniform(0.35, 0.55), el * rng.uniform(0.6, 1.1), az + sgn * rng.uniform(0.5, 0.9), 0.3, 0.2, 4,
+                      rng, 0.10)
+            _ribbon(b, e, 0.012 * long * np.array((0.4, 1.1, 1.0, 0.1)), q / np.linalg.norm(q), "bush", flat=True)
+        if rng.random() < 0.30:
+            b.add(v0 * (0.010, 0.008, 0.008) + p[-1], f0, "bush")
+    for k in range(count):
+        a = 2.4 * k + rng.uniform(-0.3, 0.3)
+        a = (a + math.pi) % (2 * math.pi) - math.pi
+        L = long * rng.uniform(0.55, 1.0)
+        stem = _sway((0.05 * math.cos(a), 0.05 * math.sin(a), -0.02), L, rng.uniform(*up), a, droop, 0.45, 10, rng, 0.07)
+        tube(b, stem, np.linspace(0.0085, 0.003, 10) * long, "bush", 3)
+        for j in range(1, 10):
             for sgn in (-1, 1):
-                turn = a + sgn * rng.uniform(0.6, 1.3)
-                p = _bent(stem[j], 0.17 * long * (1.25 - 0.09 * j) * rng.uniform(0.7, 1.2), rng.uniform(0.2, 1.0), turn, 5,
-                          rng, 0.12)
-                q = np.array((-math.sin(turn), math.cos(turn), rng.uniform(-0.5, 0.5)))
-                _ribbon(b, p, np.array((0.004, 0.013, 0.015, 0.011, 0.001)), q / np.linalg.norm(q), "bush")
-                if rng.random() < 0.35:
-                    b.add(v0 * 0.012 + p[2], f0, "bush")
+                twig(stem[j], 0.27 * L * (1.15 - 0.075 * j) * rng.uniform(0.7, 1.2), rng.uniform(0.45, 1.15), a + sgn * rng.uniform(0.5, 1.2),
+                     2 if j < 7 else 1)
     return b
 
 
 def red(variant: int) -> MeshBuf:
-    """Fine red weed: flat feathers (0), forked fans (1), a cushion of threads (2)."""
+    """Fine red weed, 1 m high (a hand's width in the picture): 0 = feathers, 1 = forked flat leaves, 2 = a low cushion of
+    threads, wider than high: with many together the carpet on top of a stone."""
     rng = np.random.default_rng(360 + variant)
+    variant = (0, 1, 2, 2, 0)[variant]
     b = MeshBuf()
     if variant == 2:
-        for _ in range(90):
-            a = rng.uniform(0, 2 * math.pi)
-            p = _bent((0.10 * math.cos(a) * rng.random(), 0.10 * math.sin(a) * rng.random(), -0.02),
-                      rng.uniform(0.45, 1.0), rng.uniform(0.5, 1.5), a, 6, rng, 0.16)
-            _ribbon(b, p, np.linspace(0.014, 0.003, 6), (-math.sin(a), math.cos(a), 0.0), "red")
+        for _ in range(180):
+            r, a = 0.75 * math.sqrt(rng.random()), rng.uniform(-math.pi, math.pi)
+            p = _sway((r * math.cos(a), r * math.sin(a), -0.10 - 0.1 * r), rng.uniform(0.45, 0.95) * (1.05 - 0.5 * r), rng.uniform(0.9, 1.5),
+                      rng.uniform(-math.pi, math.pi), 0.8, 0.4, 5, rng, 0.18)
+            t = rng.uniform(0, math.pi)
+            _ribbon(b, p, 0.022 * np.array((0.6, 1.0, 1.1, 0.8, 0.1)), (-math.sin(t), math.cos(t), 0.0), "red", flat=True)
         return b
-    for _ in range((11, 9)[variant]):
-        a = rng.uniform(0, 2 * math.pi)
-        s = np.array((-math.sin(a * 0.5), math.cos(a * 0.5), 0.0))
-        p = _bent((0.05 * math.cos(a), 0.05 * math.sin(a), -0.02), rng.uniform(0.6, 1.0), rng.uniform(0.8, 1.5), a, 10,
-                  rng, 0.07)
-        if variant == 0:
-            _ribbon(b, p, np.linspace(0.010, 0.003, 10), s, "red")
-            for j in range(2, 9):
-                for sgn in (-1, 1):
-                    along = p[min(j + 1, 9)] - p[j]
-                    tip = p[j] + (sgn * s * 1.0 + along / np.linalg.norm(along) * 0.7) * 0.20 * math.sin(0.35 * j + 0.4)
-                    mid = 0.5 * (p[j] + tip) + (0, 0, 0.012)
-                    w = np.cross(tip - p[j], np.cross(along, s))
-                    _ribbon(b, [p[j], mid, tip], [0.006, 0.020, 0.002], w / max(np.linalg.norm(w), 1e-9), "red")
-        else:
-            _ribbon(b, p[:5], np.linspace(0.012, 0.03, 5), s, "red")
-            for g in (-0.8, -0.3, 0.25, 0.75):
-                q = _bent(p[4], rng.uniform(0.3, 0.5), rng.uniform(0.6, 1.2), g, 7, rng, 0.08)
-                _ribbon(b, q, 0.030 * np.array((0.5, 0.8, 1.0, 1.0, 1.1, 0.9, 0.2)), (-math.sin(g), math.cos(g), 0.0),
-                        "red", 0.008, g)
+    for k in range((16, 12)[variant]):
+        a = (2.4 * k + math.pi) % (2 * math.pi) - math.pi
+        root = (0.16 * math.cos(a) * math.sqrt(k / 16), 0.16 * math.sin(a) * math.sqrt(k / 16), -0.03)
+        if variant == 1:
+            _hand(b, root, a * 0.7, rng.uniform(0.65, 1.0), int(rng.integers(3, 6)), rng.uniform(0.8, 1.3), 0.5, rng.uniform(1.0, 1.4),
+                  rng.uniform(0.5, 1.0), rng, "red", 7)
+            continue
+        p = _sway(root, rng.uniform(0.65, 1.05), rng.uniform(0.85, 1.5), a, 0.8, 0.45, 12, rng, 0.05)
+        turn = a + rng.uniform(0.9, 2.2)
+        s = np.array((math.cos(turn), math.sin(turn), 0.0))
+        _ribbon(b, p, np.linspace(0.011, 0.003, 12), s, "red", flat=True)
+        for j in range(1, 11):
+            along = p[min(j + 1, 11)] - p[j]
+            along = along / np.linalg.norm(along)
+            far = 0.23 * math.sin(0.29 * j + 0.25)
+            for sgn in (-1, 1):
+                tip = p[j] + (sgn * s + along * 0.8) * far
+                w = np.cross(tip - p[j], np.cross(along, s))
+                _ribbon(b, [p[j], 0.5 * (p[j] + tip) + (0, 0, 0.012), tip], [0.006, 0.019, 0.002], w / max(np.linalg.norm(w), 1e-9), "red", flat=True)
     return b
 
 

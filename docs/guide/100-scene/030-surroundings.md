@@ -156,8 +156,10 @@ lays cable, new ground keeps coming in ahead; it never repeats, and the same fil
 The ground changes every few metres: tongues of smooth sand, ripples that fade out, gravel, shell banks, dark patches and
 now and then some clay. Pebbles and shells gather in drifts and behind the boulders; other places are nearly bare.
 
-Stones come rounded, sharp-edged, as flat slabs and broken, in grey, brown, reddish and light. Weed grows on them in
-patches, all bent by the current, each kind as deep as the light allows: short green turf to about 10 m (33 ft), kelp to
+Most stones are small and only a few are big, and they lie in fields with emptier ground between them. They come rounded,
+sharp-edged, as flat slabs and broken, in grey, brown, reddish and light. Weed grows only where it can hold on: on stones, and
+on the bare rock of the floor **Rock**. One boulder carries a thick stand, the next is bare. The current bends the weed, and
+each kind grows as deep as the light allows: short green turf to about 10 m (33 ft), kelp to
 18 m (59 ft), bushy brown weed to 20 m (66 ft), fine red weed to 30 m (98 ft). Deeper there is none.
 
 The deeper the water, the dimmer and bluer the seabed – also with the switch off, where the sand used to glow. The 3D

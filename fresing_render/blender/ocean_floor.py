@@ -27,7 +27,7 @@ from bpy.app.handlers import persistent
 from ..core import ocean_floor as F
 from . import build
 
-VERSION = 3                                 # of the node groups and materials: raise it when one changes
+VERSION = 4                                 # of the node groups and materials: raise it when one changes
 SHAPES = "FR floor shapes"
 WAYS = "FR Sea: floor ways"
 MOD = "FR ocean floor"
@@ -256,7 +256,7 @@ def _points_group():
     geo = pts.outputs[0]
     # (the numbers are kept before any point goes: they come from the cell, by the point's index)
     ratio = b.math("DIVIDE", G["Size Max"], G["Size Min"])
-    geo = b.store(geo, "size", b.mul(G["Size Min"], b.math("POWER", ratio, b.math("POWER", rand(3), 2.0))))
+    geo = b.store(geo, "size", b.mul(G["Size Min"], b.math("POWER", ratio, b.math("POWER", rand(3), 2.6))))      # (many small, few big)
     geo = b.store(geo, "r1", rand(4))
     geo = b.store(geo, "r2", rand(5))
     geo = b.store(geo, "cell", b.add(b.mul(i, 3.0), b.mul(j, 5.0)))      # (picks a shape no neighbouring cell has)
@@ -266,9 +266,9 @@ def _points_group():
     odds = 1.0
     for name, mask in (("muck", "Muck"), ("banks", "Banks"), ("bare", "Bare"), ("clay", "Clay")):
         odds = b.add(b.mul(odds, b.math("SUBTRACT", 1.0, pl[mask])), b.mul(G["In " + name], pl[mask]))
-    for name, factor in (("coarse", b.math("MULTIPLY_ADD", pl["Coarse"], 1.7, 0.15)),
-                         ("drift", b.ramp(pl["Drift"], 0.42, 0.58, 0.04, 4.0, True)),
-                         ("field", b.ramp(pl["Field"], 0.48, 0.56, 0.12, 4.5, True)),
+    for name, factor in (("coarse", b.math("MULTIPLY_ADD", pl["Coarse"], 1.9, 0.04)),
+                         ("drift", b.ramp(pl["Drift"], 0.43, 0.58, 0.03, 4.4, True)),
+                         ("field", b.ramp(pl["Field"], 0.49, 0.57, 0.05, 5.5, True)),
                          ("trough", b.ramp(pl["Trough"], -0.7, 0.4, 2.0, 0.2))):
         odds = b.mul(odds, b.math("MAXIMUM", b.math("MULTIPLY_ADD", G["In " + name], b.math("SUBTRACT", factor, 1.0), 1.0), 0.0))
     odds = b.mul(odds, G["Share"])
@@ -488,7 +488,7 @@ def _ground_group():
 def _things_group():
     """The stones object's modifier: everything that lies on the ground, as instances of the shapes."""
     ng, b, G, out = _tree("FR floor things", (
-        ("geo", "Geometry"), *_FLOOR_INS, ("f", "Pebbles"), ("f", "Shells"), ("f", "Stones"), ("f", "Litter"), ("f", "Casts"),
+        ("geo", "Geometry"), *_FLOOR_INS, ("f", "Pebbles"), ("f", "Shells"), ("f", "Stones"), ("f", "Litter"), ("f", "Casts"), ("f", "Rooted"),
         *(("f", p) for p in F.PLANTS),
         ("b", "Left"), ("col", "Rocks"), ("col", "View rocks"), ("col", "Pebble shapes"), ("col", "Shell shapes"),
         ("col", "Litter shapes"), ("col", "Cast shapes"), ("col", "Left shapes"), ("col", "Feet"), ("col", "Left feet"), *(("col", p + " shapes") for p in F.PLANTS)), (("geo", "Geometry"),))
@@ -588,13 +588,24 @@ def _things_group():
         real = b.new("GeometryNodeRealizeInstances")
         b.put(real.inputs[0], put(points, turn, what, count, scale, "cell"))
         return real.outputs[0]
-    on_rock = b.join(feet(bp, bt, shapes(G["Feet"]), F.VARIANTS["rock"]), feet(sp, st, shapes(G["Feet"]), F.VARIANTS["rock"]))
+    # (on the rock floor they hold on to the rock itself too, where no sand lies on it)
+    grown = b.new("FunctionNodeBooleanMath", operation="AND")
+    b.put(grown.inputs[0], b.math("GREATER_THAN", G["Rooted"], 0.0))
+    b.put(grown.inputs[1], b.math("LESS_THAN", 0.0, G["Ledges"]))
+    rp, _ = placed(cells("rooted", G["Rooted"], F.SIZES["rooted"], 0.75, grown.outputs[0], loose=0.6), 0.29, 0.0)
+    sandy = b.new("GeometryNodeDeleteGeometry", domain="POINT")
+    b.put(sandy.inputs[0], rp)
+    b.put(sandy.inputs["Selection"], b.math("LESS_THAN", _ledge(b, _moved(b, pos, G["Shuffle"])), 0.42))
+    on_rock = b.join(sandy.outputs[0], feet(bp, bt, shapes(G["Feet"]), F.VARIANTS["rock"]), feet(sp, st, shapes(G["Feet"]), F.VARIANTS["rock"]))
     on_left = feet(lp, lt, shapes(G["Left feet"]), len(F.LEFT), whole)
     near = b.new("GeometryNodeProximity", target_element="FACES")
     b.put(near.inputs[0], ways)
     xy = b.sep(pos)
     b.put(near.inputs["Sample Position"], b.comb(xy["X"], xy["Y"], 0.0))
     own = b.add(b.add(b.mul(b.attr("r1"), 61.3), b.mul(b.attr("r2"), 23.9)), b.mul(b.attr("foot"), 0.618))
+    # one stone thickly overgrown, the next bare: by the place and by the stone's own number, the same for every kind
+    lush = b.ramp(b.add(b.noise(b.vec("ADD", pos, (61.0, 7.0, 0.0)), 0.13, 1.0), b.math("MULTIPLY_ADD", b.math("FRACT", b.mul(
+        b.attr("r1"), 53.7)), 0.24, -0.12)), 0.41, 0.53, 0.02, 1.0, True)
     small = []
     for k, plant in enumerate(F.PLANTS):
         lo, hi = F.PLANT_SIZE[plant]
@@ -605,12 +616,13 @@ def _things_group():
         tall = b.math("MULTIPLY_ADD", rand(1), hi - lo, lo)
         if plant != "turf":                 # (a small stone does not hold a big plant)
             tall = b.mul(tall, b.ramp(size, F.PLANT_ON[plant], 1.3, 0.55, 1.0))
-        patch = b.ramp(b.noise(b.vec("ADD", pos, (13.0 * k, 29.0 * k + 5.0, 0.0)), 0.24, 1.0), 0.42, 0.56, 0.06, 1.0, True)
-        room = b.math("LESS_THAN", b.attr("foot"), {"kelp": 2.5, "bush": 3.5}.get(plant, 99.0))
+        patch = b.ramp(b.noise(b.vec("ADD", pos, (13.0 * k, 29.0 * k + 5.0, 0.0)), 0.24, 1.0), 0.40, 0.54, 0.10, 1.0, True)
+        room = b.math("LESS_THAN", b.attr("foot"), {"kelp": b.math("MULTIPLY_ADD", size, 3.5, 0.6), "bush": b.switch(view, b.math(
+            "MULTIPLY_ADD", size, 6.0, 0.6), 1.5, "FLOAT"), "red": b.math("MULTIPLY_ADD", size, 11.0, -1.2)}.get(plant, 99.0))                 # (a big boulder carries a stand of them)
         clear = b.math("GREATER_THAN", near.outputs["Distance"], b.mul(tall, 1.25))    # (never over a cable)
         grows = b.mul(b.mul(room, clear), b.mul(b.math("GREATER_THAN", size, F.PLANT_ON[plant]), inside))
-        grows = b.mul(grows, b.math("LESS_THAN", rand(2), b.mul(b.mul(G[plant], patch), {"red": 0.42, "turf": 0.8}.get(plant, 0.75))))
-        lean = b.comb(0.0, 0.0, b.mul(b.math("SUBTRACT", rand(3), 0.5), 0.9))
+        grows = b.mul(grows, b.math("LESS_THAN", rand(2), b.mul(b.mul(G[plant], b.mul(patch, lush)), {"kelp": 1.5, "bush": 0.9}.get(plant, 1.0))))
+        lean = b.comb(0.0, 0.0, b.mul(b.math("SUBTRACT", rand(3), 0.5), 1.5))
         scale = b.mul(tall, b.ramp(edge, 1.0, 6.0))
         if fine:
             scale = b.mul(scale, gone)
@@ -760,7 +772,7 @@ def _draw_ground(f: F.Floor):
             some = b.math("MAXIMUM", coarse_here, b.mul(banks, 0.9))
             some = b.math("MAXIMUM", some, b.mul(b.mul(heap, 0.35), b.math("SUBTRACT", 1.0, b.math("MAXIMUM", bare, clay))))
             crooked = b.vec("ADD", xy, b.comb(b.mul(grain, 0.05), b.mul(grain, -0.04), 0.0))
-            for scale, a in ((15.0, 1.0), (44.0, 0.9)):
+            for scale, a in ((25.0, 1.0), (64.0, 0.9)):
                 v = b.new("ShaderNodeTexVoronoi", feature="F1", distance="EUCLIDEAN", voronoi_dimensions="2D")
                 v.inputs["Scale"].default_value = scale
                 b.put(v.inputs["Vector"], crooked)
@@ -773,16 +785,16 @@ def _draw_ground(f: F.Floor):
                 e.interpolation = "CONSTANT"
                 for i, c in enumerate(PEBBLE):
                     k = e.elements[i] if i < 2 else e.elements.new(i / len(PEBBLE))
-                    k.position, k.color = i / len(PEBBLE), (*c, 1.0)
+                    k.position, k.color = i / len(PEBBLE), (*(min(x, 0.30) for x in c), 1.0)
                 b.put(tones.inputs[0], rnd["Y"])
-                tone = _mix_color(t, b.math("LESS_THAN", b.math("FRACT", b.mul(rnd["Y"], 7.3)), b.math("MULTIPLY_ADD", banks, 0.75, 0.05)),
-                                  tones.outputs[0], (0.58, 0.52, 0.44))                                # shell
+                tone = _mix_color(t, b.math("LESS_THAN", b.math("FRACT", b.mul(rnd["Y"], 7.3)), b.math("MULTIPLY_ADD", banks, 0.55, 0.015)),
+                                  tones.outputs[0], (0.42, 0.37, 0.30))                                # shell
                 tone = b.vec("SCALE", tone, scale=b.ramp(dome, 0.1, 0.7, 0.40, 1.10))          # (round by its shade: no relief)
                 col = _mix_color(t, b.mul(b.ramp(dome, 0.05, 0.20), b.mul(here, a)), col, tone)
         # clay: blue-grey and firm, worn into steps; tracks of what crept over the smooth sand
-        worn = b.ramp(b.math("FRACT", b.mul(b.add(cloud, b.mul(grain, 0.03)), 14.0)), 0.0, 0.25, 0.70, 1.0)
+        worn = b.ramp(b.math("FRACT", b.mul(b.add(cloud, b.mul(grain, 0.03)), 14.0)), 0.0, 0.45, 0.90, 1.0)
         col = _mix_color(t, clay, col, b.vec("SCALE", (0.092, 0.096, 0.086), scale=worn))
-        steps = b.ramp(b.math("FRACT", b.mul(cloud, 14.0)), 0.0, 0.25, 0.4, 1.0)      # (no grain here: it is under the bump)
+        steps = b.ramp(b.math("FRACT", b.mul(cloud, 14.0)), 0.0, 0.45, 0.75, 1.0)      # (no grain here: it is under the bump)
         height = b.add(height, b.mul(b.mul(more["X"], steps), 0.035))
         track = b.math("ABSOLUTE", b.math("SUBTRACT", slow["Z"], 0.5))
         track = b.mul(b.ramp(track, 0.0008, 0.0026, 1.0, 0.0), b.math("MAXIMUM", b.ramp(place["X"], 0.5, 0.9), b.ramp(place["Z"], 0.5, 0.9)))
@@ -836,7 +848,7 @@ STONE = ((0.105, 0.108, 0.110), (0.30, 0.285, 0.255), (0.165, 0.100, 0.052), (0.
 PEBBLE = ((0.165, 0.160, 0.150), (0.040, 0.042, 0.046), (0.43, 0.40, 0.35), (0.215, 0.100, 0.060), (0.120, 0.075, 0.040),
           (0.30, 0.215, 0.110), (0.085, 0.105, 0.095), (0.62, 0.60, 0.56), (0.20, 0.175, 0.125), (0.105, 0.110, 0.125))
 # the plants' other colour: weed is not the same all over the site
-OTHER = {"kelp": (0.120, 0.120, 0.018), "bush": (0.115, 0.050, 0.016), "red": (0.25, 0.060, 0.115), "turf": (0.105, 0.150, 0.020)}
+OTHER = {"kelp": (0.120, 0.120, 0.018), "bush": (0.115, 0.050, 0.016), "red": (0.150, 0.070, 0.070), "turf": (0.105, 0.150, 0.020)}
 LOOKS = {   # two colours, grain per metre, bump m, roughness
     "rock": (STONE[0], STONE[4], 5.0, 0.10, 0.9),
     "shell": ((0.16, 0.15, 0.14), (0.62, 0.55, 0.45), 9.0, 0.01, 0.55),
@@ -848,7 +860,7 @@ LOOKS = {   # two colours, grain per metre, bump m, roughness
     "buoy": ((0.24, 0.060, 0.014), (0.50, 0.17, 0.035), 6.0, 0.0, 0.7),
     "kelp": ((0.075, 0.040, 0.008), (0.30, 0.19, 0.035), 7.0, 0.0, 0.8),
     "bush": ((0.050, 0.040, 0.010), (0.19, 0.125, 0.028), 9.0, 0.0, 0.85),
-    "red": ((0.13, 0.010, 0.018), (0.42, 0.060, 0.070), 7.0, 0.0, 0.85),
+    "red": ((0.075, 0.014, 0.014), (0.27, 0.062, 0.050), 7.0, 0.0, 0.85),
     "turf": ((0.030, 0.085, 0.012), (0.13, 0.27, 0.045), 9.0, 0.0, 0.85),
     "iron": ((0.040, 0.020, 0.013), (0.24, 0.085, 0.026), 9.0, 0.020, 0.95),
     "rope": ((0.10, 0.092, 0.060), (0.27, 0.25, 0.18), 30.0, 0.006, 0.95),
@@ -1321,7 +1333,7 @@ def make(s, col, root, level: float, box, ground: bool) -> dict:
     _modifier(things, MOD, _things_group(), {
         **values, "Pebbles": F.share("pebbles", f, much), "Shells": F.share("shells", f, much),
         "Stones": F.share("stones", f, much), "Left": bool(s.sea_floor_left),
-        "Litter": F.share("litter", f, much), "Casts": F.share("casts", f, much), "Pebble shapes": sh["pebble"],
+        "Litter": F.share("litter", f, much), "Casts": F.share("casts", f, much), "Rooted": F.share("rooted", f, much), "Pebble shapes": sh["pebble"],
         "Litter shapes": sh["litter"], "Cast shapes": sh["casts"], "Rocks": sh["rock"], "View rocks": sh["view rock"], "Shell shapes": sh["shell"], "Left shapes": sh["left"],
         "Feet": sh["feet"], "Left feet": sh["left feet"], **{p + " shapes": sh[p] for p in F.PLANTS},
         **{p: F.plant_share(p, float(s.sea_depth), much) for p in F.PLANTS}})

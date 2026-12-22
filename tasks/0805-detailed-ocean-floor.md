@@ -151,7 +151,36 @@ Pictures: `tasks/0805/round2_*.jpg` (before beside after).
 
 Pictures: `tasks/0805/round3_*.jpg` (round 2 left, round 3 right). The guide's picture is still round 2's: made again after the OK.
 
-**Owner's OK to the pictures:** round 1 not OK; round 2 not OK; round 3 waiting.
+**Round 4** (owner, in the chat, 22 Dec: "make the placement amount a bit more realistic. And take another look at the plants")
+
+- **How much:** boulders over half a metre per hectare, window of the tests: Sand 10, Gravel 73, Boulders 287, Rock 99 (site
+  surveys call 40 a boulder field: Energinet, ens.dk/media/5247). Many small ones and few big ones; stones in denser fields with
+  emptier ground between them; far fewer and smaller white flecks. Things people left behind: one in 12 m cells (was 8 m) –
+  still far closer together than real (66 – 166 per km² in trawls, edepot.wur.nl/701896): who ticks the box wants to see one.
+- **Plants, made again:** kelp on upright stalks with leaves like a hand, frilled sugar kelp, young ones in a group (6 shapes);
+  bushy brown weed that branches (4); red weed as feathers, flat leaves and a carpet on top of a stone (4), browner and smaller.
+  They stand in groups over a boulder's top: one boulder carries up to 20, the next none. On the floor Rock they hold on to the rock itself.
+- Boulders without the jagged broken faces; clay without its map-like lines.
+
+| 20 x 20 m, usual amount, no lost things | Sand, round 3 · 4 | Gravel, round 3 · 4 | Boulders, round 3 · 4 |
+| --- | --- | --- | --- |
+| Things lying there | 1,020 · 967 | 2,896 · 2,842 | 2,664 · 2,689 |
+| of them stones and boulders | 38 · 26 | 232 · 433 | 161 · 289 |
+
+(Sand and Gravel counted before the last step, which made the stands of plants denser.)
+
+| Check (4-core web machine, no graphics card) | Result |
+| --- | --- |
+| Render time, usual cut-away view, 8 pairs with / without in turns, middle one | Gravel **1.23 x**, Boulders **1.29 x** (limit 1.3; single pairs 1.06 – 1.48) |
+| The same, 8 m close-up on gravel | 1.36 x (as round 3) |
+| Playing the lay film, real app, Material view 1916 x 1063 | 164 against 144 ms = **1.14 x**; round 3 in the same test 176 against 162 ms = 1.09 x (limit 1.1). The working-out per frame is as round 3; the rest is drawing, by the processor here |
+| Saved project | + 0.51 MB (limit 0.5) |
+| A real cable, 500 m laid, Boulders, lost things on, 15 moments | nearest thing's box 0.9 m or more from the cable |
+
+First try of the lighter 3D view left nothing on the floor (a switch of the wrong type); the floor's own tests caught it, and its
+numbers were thrown away. Pictures: `tasks/0805/round4_*.jpg` (round 3 left, round 4 right).
+
+**Owner's OK to the pictures:** rounds 1, 2 and 3 not OK; round 4 waiting.
 
 **Open points / follow-up tasks**
 
@@ -159,6 +188,7 @@ Pictures: `tasks/0805/round3_*.jpg` (round 2 left, round 3 right). The guide's p
 - The web 3D page keeps its own plain sand (said in the guide).
 - Study 0597 F / 0646 (a camera under water without the cut-away): `ocean_floor.make` takes any box; without a cut-away
   only the plain square is made, as nobody sees it from above.
+- Owner, 22 Dec: ocean floors and sea plants for other areas on earth, for a later task – noted in `TASKS.md` for the lead.
 - 0795 (moving sand) can add to the height group "FR floor height".
 
 **Model and effort:** Opus · Medium as the brief says. Right for the build; the time went into render speed and pictures.
