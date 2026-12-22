@@ -9,11 +9,15 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0835c · claude/relaxed-mayer-ixdc8n · 595d1da2bd0681f2886e740d952b918132e81fac · run 51184066823 · queued 22 Dec 23:42
+
+## On the train
+
+train 0.2.641 · train/0.2.641 · e35f8840398b39d7d6305233d1dd718054c76b5a · tasks 0815 · started 22 Dec 23:34
+task 0815 · claude/sleepy-lovelace-grotoy · 44f34eb20a1d1d7e08a9b08f10cfd41031c971f1 · run 51175860712 · queued 22 Dec 23:08
 
 ## Left the train
 
-- 22 Dec 08:29 task 0798 sent back: a conflict with main in tests/test_client_view_frozen.py, tests/test_guide_search.py, tests/test_tour.py – merge main into your branch, push, queue again
-- 22 Dec 08:29 task 0797 sent back: a conflict with main in tests/test_guide_search.py – merge main into your branch, push, queue again
 - 22 Dec 08:52 train no version landed on main: tasks 0802, 0801, 0731 (fc5e6f8)
 - 22 Dec 09:15 task 0792 sent back: its branch moved on after it queued (.github/workflows/merge-train.yml, .github/workflows/tests.yml, CHANGELOG.md) – wait for that run, then queue again
 - 22 Dec 09:15 task 0791 sent back: a conflict with main in .github/workflows/tests.yml – merge main into your branch, push, queue again
@@ -42,3 +46,5 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 - 22 Dec 22:03 task 0813 sent back: train 0.2.638 red in run 51164446509 (realapp:crashstart) – fix, push, wait for green, queue again
 - 22 Dec 22:25 train 0.2.638 landed on main: tasks 0732, 0824 (b3d5e7f)
 - 22 Dec 22:37 train 0.2.639 landed on main: tasks 0798 (23da5e3)
+- 22 Dec 23:03 train 0.2.640 landed on main: tasks 0736 (47be2e0)
+- 22 Dec 23:32 train no version landed on main: tasks 0770 (996be54)

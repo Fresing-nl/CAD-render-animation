@@ -1196,6 +1196,11 @@ fresing_render/            the Blender extension (Python package)
                            end card -> the page's `ST.films[0]`; core/web3d_film.py = pose in three's world, thinning
                            between cuts, delta-int JSON, `sample` = what fr_page.js plays; the Film button and the
                            overlays in fr_player.js; `set_up_test` (crane: ride, path, cut, aim) for tests + PC check
+                           web3d_doors.py (task 0736): the **workshop on the page** (its parts = `maker_workshop.WEB_PARTS`) – a roller
+                           curtain, a sectional's panels and an overhead crane's hoist rope are ONE mesh each that the page bends
+                           itself (`_FR_DOOR` per point; formula in core/web3d_doors.py, its twin web/fr_doors.js – change both);
+                           fr_page.js lines marked `// [hall]` / `// [bent]` go only into a page that needs them
+                           (`web3d_env.page_script`), so any other page stays byte for byte; `page` / `worst` = the check of tour + PC check
                            web3d_rope.py (task 0613c): the **hoist rope** – "FR rope <crane>"'s line split by its vertex groups
                            (drum / head / block), each point in the coordinates of a page node that rides on the same joint (`_best`;
                            none shown = left out, the result says so) -> `ST.ropes`; core/web3d_rope.py = the entry + `points`, the
