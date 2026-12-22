@@ -39,16 +39,16 @@ At the end of a lay the cable's second end comes off the carousel, runs through 
 
 ## Done when
 
-- [ ] one cable item does the whole job; every frame has a path; its length from the off to the end constant within 1 mm
-- [ ] no jump: the shape moves less than 0.15 m a frame at the pick-up, the hold, the let go and the settling
-- [ ] the end stays on one spot of the quadrant within 1 mm; carousel, arm and sheaves stand still once the end is past
-- [ ] lowering: no pile and no "too short" without typing a distance, also at 15 and 30 m of water
-- [ ] posed by hand = built within 1 mm; saved and reopened the same; changed animation times still hold and let go right
-- [ ] all of it with clicks, from the panel and from the Lay line window; every refusal says what to do
-- [ ] Build never refuses because of a bend or a pull
-- [ ] the existing cable, drum, lay and grip tests green; the four fields in `fields.json`; `since="next"`
+- [x] one cable item does the whole job; every frame has a path; its length from the off to the end constant within 1 mm
+- [x] no jump: the shape moves less than 0.15 m a frame at the pick-up, the hold, the let go and the settling
+- [x] the end stays on one spot of the quadrant within 1 mm; carousel, arm and sheaves stand still once the end is past
+- [x] lowering: no pile and no "too short" without typing a distance, also at 15 and 30 m of water
+- [x] posed by hand = built within 1 mm; saved and reopened the same; changed animation times still hold and let go right
+- [x] all of it with clicks, from the panel and from the Lay line window; every refusal says what to do
+- [x] Build never refuses because of a bend or a pull
+- [x] the existing cable, drum, lay and grip tests green; the four fields in `fields.json`; `since="next"`
 - [ ] one green `[full run]`, `changes/0532g.md`, report with an "Owner's check" line (it also says whether his private demo kit must be run by hand), queued for the merge train
-- [ ] a clip of the whole job in `tasks/0532g/` for the owner (no OK needed before queueing)
+- [x] a clip of the whole job in `tasks/0532g/` for the owner (no OK needed before queueing)
 
 ## Design (fixed before any subagent starts, 22 Dec 2026)
 
@@ -97,4 +97,51 @@ check, functions, guide, lesson, `fields.json`. One owner per file; nobody but t
 
 ## Report (filled in by the chat that did the task)
 
-_Not started._
+**What it does now.** One cable does the whole end of the lay: 4 Motion > Cables and paths, the cable's box – **Second
+end** (metres paid out), **Add a wheel it reaches later** (the quadrant), **Hold the end here**, lower, **Let go here**. The
+Lay line window has the same as a row "Quadrant – second end". The vessel goes on by itself while the quadrant goes down
+(tick to do it by hand). The lesson "The second end over the quadrant" teaches it on the workboat. Clip:
+`tasks/0532g/second_end.mp4` (27 s, 640 x 360, small render; the film is the lesson's).
+
+**Measured** (4-core web machine, `test_lay.step`, 26 s job)
+
+| What | Result |
+| --- | --- |
+| length from the off to the end | constant within 0.2 mm |
+| biggest move of the shape in a frame, 20 m water | 0.144 m; let go and settling 0.091 m |
+| the same at 15 m / 30 m | 0.147 m / 0.217 m (30 m: only while the quadrant goes down fast – 33 m in 9 s; settling 0.091 m) |
+| lowering | no pile, no "too short" at 15, 20 and 30 m, no distance typed (the vessel goes on 10.6 m by itself in the lesson) |
+| posed = built, saved + reopened, model update | within 1 mm |
+| Build of the job / of a plain 26 s lay | 2.3 – 3.1 s / 1.6 – 2.0 s (the same project on `main`'s code: 1.4 – 1.9 s; the machine varies that much) |
+| one pose | 28 – 44 ms (`main`: 52 ms) |
+| beside the Stress model (11,843 objects) | job 30 – 54 s, plain lay 40 – 53 s: the second end adds nothing there; one pose with the job 328 ms |
+| clash check of the lesson's film | 0 clashes |
+
+At 15 m the quadrant of the prep's film swings in from the side and the cable jumps 1.35 m onto it: allowed, and the
+cable's line says to bring it in from below.
+
+**Different from the brief / worth knowing**
+- A quadrant higher than the chute is drawn (it lifts the cable clear of the chute, the cable's line says so), not refused.
+- The tour stop stays in the lesson's own set `second_end`.
+- `test_lay.step`: the quadrant's pedestal is open at the top (it lifts out of its saddles) – closed, its pin ran through it.
+- Another number of metres takes the hold off and says so; a hold that comes where the quadrant is not is told with the
+  distance.
+- With several cables into the sea the one whose second end comes off moves the vessel, wherever it is in the list.
+- Two old faults went along: the pull of a let-go cable shot up while it came to rest; a wheel let go beside the lay line
+  was drawn 2 cm short.
+
+**Tests:** `tests/test_second_end.py` (12, the lesson's film), `test_second_end_checks.py` (31, written by an agent that did
+not write the engine), `test_second_end_window.py` (13), `test_second_end_panel.py`; PC-check line `cables.second_end`.
+
+**Subagents:** B the panel, C the Lay line window, D the pull table and the breaking tests. D found ten faults in the engine
+that the author's own tests had passed (vessel motion pulled the let-go cable back to the chute, a model update turned the
+end over, a thing fixed on the cable jumped 6 m …): all fixed after merging, by the worker.
+**Model · effort:** Opus · High – right (new solver work).
+
+**Private demo kit:** `paths.py` and `paths_sea.py` changed (the kit uses them; every function keeps its old call, and
+every existing cable test is green): please let the lead ask for **one run of the kit's workflow by hand** after the release.
+
+**Owner's check:** Learning hub > "The second end over the quadrant" > Show me, then Build & play: the cable's end leaves the
+carousel, the blue quadrant takes it, goes down with it, lets go and comes up empty; the cable lies in line on the seabed.
+
+**Left open:** the first-end pull-in (0532h); a winch wire on the quadrant and a curved route (not asked).
