@@ -16,7 +16,7 @@ task 0657d · claude/funny-fermat-mn0hgy · c942d88d413beed47eede4b1f93db66a3b7c
 
 ## On the train
 
-train 0.2.625 · train/0.2.625 · ad9c4f19ca63b04c220fb2a32386a55cf149e42d · tasks 0735, 0625d, 0748, 0638 · started 22 Dec 09:15
+train 0.2.625 · train/0.2.625 · ad9c4f19ca63b04c220fb2a32386a55cf149e42d · tasks 0735, 0625d, 0748, 0638 · started 22 Dec 09:15 · re-runs 1
 task 0735 · claude/funny-goodall-jf3aua · 43b0b76296873dbd1af3c04938b9fd8332e943c2 · run 50960678332 · queued 22 Dec 03:27
 task 0625d · claude/vigilant-archimedes-c426nc · d3d77b87a8ed62087d2a76a339f3919c34ed80a1 · run 51002409891 · queued 22 Dec 09:00
 task 0748 · claude/sweet-mendel-yzywun · fd570b53a1a5759d374b489c07fed74d8930d6fb · run 51005046098 · queued 22 Dec 09:09
