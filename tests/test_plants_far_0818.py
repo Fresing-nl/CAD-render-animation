@@ -30,12 +30,10 @@ def test_what_a_shape_costs(name):
             assert 0 < PS.shape(name, v, lod).tris <= most, (v, lod)
 
 
-@pytest.mark.parametrize("name", ALL)
+@pytest.mark.parametrize("name", [p for p in ALL if PS.plants()[p].kind != "grass"])       # (grass ends 45 m away)
 def test_the_far_version_is_the_same_plant(name):
     """The same height and width (how full and how bright it looks: ``test_plants_regions_blender_0818.py``)."""
     p = PS.plants()[name]
-    if p.kind == "grass":
-        pytest.skip("grass has no far version: it ends 45 m from the camera")
     for v in range(0, p.shapes, 3):
         near, far = (PS.shape(name, v, lod) for lod in ("DETAILED", "FAR"))
         A, B = near.verts(), far.verts()
