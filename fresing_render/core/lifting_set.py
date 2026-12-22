@@ -1136,7 +1136,9 @@ def two_shackled(graph, groups=None) -> bool:
         ch = g.children(n["id"])
         if n.get("kind") == "spreader" and len(ch) > 2 and len(set(ch)) < len(ch):
             return True
-    for p, _legs, _through, _pieces in _shackled_groups(g):
+    for p, _legs, _through, pieces in _shackled_groups(g):
+        if any(g.kind(x) == "spreader" for x in pieces):        # one drop: a piece of the leg since task 0824
+            return True
         if g.kind(p) != "spreader" and len(g.children(p)) == 2:
             return True
         if any(g.kind(x) in SLINGS or len(g.ins(x)) > 1 for x in [p] + path_up(g, p)):

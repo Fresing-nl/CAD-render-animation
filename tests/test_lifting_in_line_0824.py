@@ -226,3 +226,17 @@ def test_two_shackled_says_which_sets():
     assert LS.two_shackled(legs(3, (1.0, 1.0), top="crane_hook")[0])
     assert not LS.two_shackled(legs(2, (1.0,))[0])
     assert not LS.two_shackled(legs(1, (50.0, 1.0))[0])
+
+
+@pytest.mark.parametrize("multi", LS.MULTI_MODES)
+@pytest.mark.parametrize("n", (2, 3))
+def test_a_spreader_with_one_drop_on_top_of_a_leg(n, multi):
+    """Hook - n x (a spreader with one drop, a 1 t sling): the pull goes straight through it. Before 0824 it lost the angle;
+    the load is to be hung again (found by the independent check)."""
+    g, _ids, _p = legs(n, (1.0,), top="crane_hook", tops=("spreader",))
+    for x in g.nodes:
+        if x["kind"] == "spreader":
+            x["bottom"] = [[0, 0, 0]]
+    assert LS.problems(g) == []
+    assert LS.rate(g, 60.0, multi=multi).rating == pytest.approx(1000.0 * by_hand(n, 60.0, multi=multi))
+    assert LS.two_shackled(g)
