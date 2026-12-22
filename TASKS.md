@@ -814,7 +814,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b, 0840b | tasks/0844-sea-on-the-web-page.md |
 | 0845a | **Wheels turn right on a moving ship** (0830c row 1) – with Move with the sea on, Build turns drums, sheaves and rollers too little and not back | worker | Opus · High | running (22 Dec, `claude/peaceful-dijkstra-hqdaxs`) | tasks/0845-winches-turn-right.md |
 | 0845b | **The whole winch turns, not only its wire** (0830c rows 2, 3) | worker | Opus · High | open – after 0845a, 0532g | tasks/0845-winches-turn-right.md |
-| 0846a | **The drive tool, core: record, smooth, plan, drive a stretch again** (0598 V0; owner 22 Dec, all ★) – for vehicles and ships | worker | Opus · High | open – **can start** | tasks/0846-the-drive-tool.md |
+| 0846a | **The drive tool, core: record, smooth, plan, drive a stretch again** (0598 V0; owner 22 Dec, all ★) – for vehicles and ships | worker | Opus · High | **running** (22 Dec, branch `claude/awesome-hamilton-0zsy9j`) | tasks/0846-the-drive-tool.md |
 | 0846b | **How each kind drives: car, truck, rear steer, crab, tracked, trailer** (V2) | worker | Opus · Medium | open – after 0846a | tasks/0846-the-drive-tool.md |
 | 0846c | **Paths in the app and the "Drive" step** (V3) | worker | Opus · High | open – after 0846a; shares `drive_view.py` with 0839e | tasks/0846-the-drive-tool.md |
 | 0846d | **Drive it yourself with the keyboard** (V4) | worker | Opus · High | open – after 0846b, c | tasks/0846-the-drive-tool.md |
