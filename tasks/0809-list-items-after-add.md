@@ -1,6 +1,6 @@
 # 0809 – Duplicate step stops the app, and three smaller faults of the crash hunt
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** running · **Branch:** the session's
 **Started by:** lead, 22 Dec 2026 (findings F1, F2, F4, F5 of 0724, `tasks/0724/results/findings.md`)
 **Area:** `blender/ops_motion.py` (`FRESING_OT_block_duplicate` only), `blender/email_clip.py` (`_shot`), `blender/tools.py` (`copy_row`),
 `pccheck/lines/scene.py` (the line that reads `fly` after `a.blocks.add()`), `blender/ops_workspace.py`, `blender/lock.py`, `blender/xviews.py`, their tests
