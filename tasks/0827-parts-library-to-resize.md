@@ -1,6 +1,6 @@
 # 0827 – Study: a library of 3D parts you can resize (wheels and much more)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec) · **Branch:** `claude/fervent-heisenberg-h5by4r`
 **Started by:** owner, 22 Dec 2026: "a library of 3d models like wheels and such and where fit resizable/parametric."
 **Area:** `tasks/0827/`, `tasks/0827_page/`; a prototype on the session's branch, never merged
 **Not:** whole vehicles (0826) · lifting gear (0825) · cranes (0626, 0807) · doors and halls (0820)
