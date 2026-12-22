@@ -125,6 +125,8 @@ class Layer:
             self.size = (float(self.size[0]), float(self.size[1]))
         self.density = float(self.density)
         self.seed = int(self.seed)
+        if self.mix is not None:                        # plain numbers: it goes into the project as text
+            self.mix = {k: float(v) for k, v in self.mix.items()}
         if not self.source:
             self.source = f"kind:{self.kind}"
         if not self.name:
@@ -259,10 +261,13 @@ def candidates(kind: Kind, seed: int, rect) -> dict:
                 **{name: _u(h, k) for name, k in NUMBERS.items()}}
 
 
-def shape_no(i, j, n: int):
-    """Which of ``n`` shapes the plant of cell (i, j) takes: no two of the 3 x 3 cells round any plant the same from 4
-    shapes on – neighbours never share one."""
-    return (np.asarray(i, np.int64) + 2 * np.asarray(j, np.int64)) % int(n)
+def shape_no(i, j, n):
+    """Which of ``n`` shapes (4 or more) the plant of cell (i, j) takes: a tile of 2 x 2, from 6 on 3 x 2, from 9 on
+    3 x 3 cells with every shape once. So no plant shares its shape with one in the eight cells round it, nor with one a
+    knight's move away (a row aslant): the same shape comes back two cells further at the earliest."""
+    i, j, n = np.asarray(i, np.int64), np.asarray(j, np.int64), np.asarray(n, np.int64)
+    a, b = np.where(n >= 6, 3, 2), np.where(n >= 9, 3, 2)
+    return (i % a + a * (j % b)) % n
 
 
 PATCH_CELLS = 4.5                # how many cells wide a patch of one sort is
@@ -339,22 +344,60 @@ def _normal(t: T.Terrain, x, y):
     return -gx * nz, -gy * nz, nz
 
 
-def _reach_of(layer: Layer, plant, heights: bool = False) -> float:
+def _largest(layer: Layer, plant=None) -> float:
+    """The largest scale the layer draws a thing at when nobody says how tall."""
+    if plant is None:
+        return layer.sizes[1]
+    return plant.tall[1] / plant.height * (layer.size[1] if layer.size is not None else 1.0)
+
+
+def _reach_of(layer: Layer, plant) -> float:
     """m a region's plant spreads in this layer at its largest."""
-    most = plant.tall[1] / plant.height * (layer.size[1] if layer.size is not None else 1.0)
-    return plant.spread * most * (1.3 if heights else 1.0)
+    return plant.spread * _largest(layer, plant)
 
 
-def reach_of(layer: Layer, mix: R.Mix | None = None) -> float:
-    """m the layer's things spread from their points at most – with a region's plants."""
-    if mix is None:
-        return layer.reach
-    return max(_reach_of(layer, p, True) for p in mix.plants)
+def reach_of(layer: Layer, mix: R.Mix | None = None, heights: bool = False) -> float:
+    """m the layer's things spread from their points at most – with a region's plants, with heights from outside."""
+    most = [layer.reach] if mix is None else [_reach_of(layer, p) for p in mix.plants]
+    if heights:
+        base = [KINDS[layer.kind].reach] if mix is None else [p.spread for p in mix.plants]
+        most += [r * TALL_MOST for r in base]
+    return max(most)
 
 
-def density_at(t: T.Terrain, layer: Layer, x, y, plant=None):
+def _asked(heights, x, y):
+    """The heights somebody gives for these points, m (0 = not known). A function that fails or answers something else
+    than a height per point counts as "nobody knows" (a line in the console): the plants never go because of a map."""
+    try:
+        a = np.asarray(heights(x, y), float)
+        a = a if a.ndim == 0 or a.shape == x.shape else None
+    except Exception as e:                              # noqa: BLE001 – whatever a map's reader raises
+        a = None
+        print(f"Fresing Render: the tree heights could not be read ({e}); the region's own are used")
+    if a is None:
+        return np.zeros(x.shape)
+    with np.errstate(invalid="ignore"):
+        return np.where(np.isfinite(a) & (a > 0), a, 0.0) * np.ones(x.shape)
+
+
+def _grown(t, layer: Layer, x, y, plant, asked):
+    """``density_at`` – and where a height is asked for that makes the thing larger than usual, further off the stamps
+    (in steps of half its largest size)."""
+    if asked is None:
+        return density_at(t, layer, x, y, plant)
+    own = KINDS[layer.kind].height if plant is None else plant.height
+    by = np.minimum(np.maximum(asked / own, TALL_LEAST), TALL_MOST) / _largest(layer, plant)
+    by = np.where(asked > 0, np.maximum(np.ceil(by * 2.0) / 2.0, 1.0), 1.0)
+    d = np.zeros(x.shape)
+    for f in sorted(set(by.tolist())):
+        s = by == f
+        d[s] = density_at(t, layer, x[s], y[s], plant, f)
+    return d
+
+
+def density_at(t: T.Terrain, layer: Layer, x, y, plant=None, larger: float = 1.0):
     """The chance a candidate at (x, y) grows: paint x ground x slope x stamps x the layer's density. ``plant``: a
-    region's plant (its own ground, slope and reach)."""
+    region's plant (its own ground, slope and reach). ``larger``: how many times its usual largest size it stands there."""
     kind = KINDS[layer.kind]
     ch = t.channels.get(layer.channel)
     if ch is None:
@@ -363,7 +406,7 @@ def density_at(t: T.Terrain, layer: Layer, x, y, plant=None):
     up_min = min(kind.up_min, plant.steep) if plant is not None and plant.steep else kind.up_min
     if up_min > 0:
         d = d * (up_z(t, x, y) >= up_min)
-    d = d * t.keep(x, y, layer.reach if plant is None else _reach_of(layer, plant))
+    d = d * t.keep(x, y, (layer.reach if plant is None else _reach_of(layer, plant)) * larger)
     return np.clip(d * float(layer.density), 0.0, 1.0)
 
 
@@ -392,12 +435,9 @@ def points(t: T.Terrain, layer: Layer, rect=None, mix: R.Mix | None = None, heig
     c = candidates(kind, layer.seed, (x0, y0, x1, y1))
     if not len(c["x"]):
         return dict(EMPTY)
-    asked = None
-    if heights is not None:
-        asked = np.broadcast_to(np.asarray(heights(c["x"], c["y"]), float), c["x"].shape)
-        asked = np.where(np.isfinite(asked) & (asked > 0), asked, 0.0)
+    asked = _asked(heights, c["x"], c["y"]) if heights is not None else None
     if mix is None:
-        d = density_at(t, layer, c["x"], c["y"])
+        d = _grown(t, layer, c["x"], c["y"], None, asked)
         which = None
     else:
         which = choose(mix, _patch_number(kind, layer.seed, c, mix.patch), asked)
@@ -405,7 +445,7 @@ def points(t: T.Terrain, layer: Layer, rect=None, mix: R.Mix | None = None, heig
         for k, p in enumerate(mix.plants):
             s = which == k
             if s.any():
-                d[s] = density_at(t, layer, c["x"][s], c["y"][s], p)
+                d[s] = _grown(t, layer, c["x"][s], c["y"][s], p, None if asked is None else asked[s])
     keep = c["u"] < d
     c = {k: v[keep] for k, v in c.items()}
     asked = asked[keep] if asked is not None else None
@@ -421,7 +461,7 @@ def points(t: T.Terrain, layer: Layer, rect=None, mix: R.Mix | None = None, heig
     else:
         which = which[keep]
         shapes = np.array([p.shapes for p in mix.plants])[which]
-        var = (np.array(mix.firsts)[which] + (c["i"] + 2 * c["j"]) % shapes).astype(np.int32)
+        var = (np.array(mix.firsts)[which] + shape_no(c["i"], c["j"], shapes)).astype(np.int32)
         own = np.array([p.height for p in mix.plants], float)[which]
         t0 = np.array([p.tall[0] for p in mix.plants], float)[which]
         t1 = np.array([p.tall[1] for p in mix.plants], float)[which]
@@ -488,14 +528,20 @@ class Scatter:
         region a newer app knows and this one does not are left out."""
         if KINDS[ly.kind].group != "plant" or ly.source.startswith("lib:"):
             return None
-        known = R.plant_sets.plants()
-        own = {k: v for k, v in (ly.mix or {}).items() if v > 0 and k in known and known[k].kind == ly.kind}
+        own = self._own(ly)
         region = self.region if self.region in R.REGIONS else ""
         return R.mix(region, ly.place, ly.kind, own) if own or region else None
 
+    @staticmethod
+    def _own(ly: Layer) -> dict:
+        """The plants the user picked for the layer, those this app knows."""
+        known = R.plant_sets.plants()
+        return {k: v for k, v in (ly.mix or {}).items() if v > 0 and k in known and known[k].kind == ly.kind}
+
     def bare(self, ly: Layer) -> bool:
-        """Nothing of this layer grows in the region (ice) – unless the user picked plants of his own."""
-        return self.region == "ice" and KINDS[ly.kind].group == "plant" and not ly.source.startswith("lib:") and not ly.mix
+        """Nothing of this layer grows in the region (ice) – unless the user picked plants for it."""
+        return self.region == "ice" and KINDS[ly.kind].group == "plant" and not ly.source.startswith("lib:") \
+            and not self._own(ly)
 
     def set_region(self, t: T.Terrain, region: str) -> set:
         """Another region: every painted layer keeps its places, its plants become the region's. Returns the layers whose
@@ -583,7 +629,7 @@ class Scatter:
         bounds = [now.get(k) or old.get(k) for k in diff]
         if any(bd is None for bd in bounds):
             return set(t.tile_ids())
-        reach = max((reach_of(ly, self.mix_of(ly)) for ly in self.layers), default=0.0) + STAMP_MARGIN
+        reach = max((reach_of(ly, self.mix_of(ly), self.heights is not None) for ly in self.layers), default=0.0) + STAMP_MARGIN
         size = T.TILE * t.step
         tx0, ty0, tx1, ty1 = t.tiles
         out = set()
@@ -678,6 +724,8 @@ class Scatter:
             if not isinstance(ld, dict):
                 raise ScatterError("The saved plants are damaged")
             try:
+                if isinstance(ld.get("place"), str) and ld["place"] not in R.PLACES:
+                    ld = {**ld, "place": ""}            # a kind of place only a newer app knows
                 ly = Layer(**ld)
             except TypeError as e:
                 raise ScatterError("The saved plants are damaged") from e

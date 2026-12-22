@@ -63,21 +63,22 @@ def _ids(text: str) -> set:
 
 
 _NAMED = {
-    "taiga": _ids("708 689 692 695 700 705 707 709 690 693 698 699 718 712 713 715 716 353 356 361 367 368 350 355 345 358 "
-                  "309 310 702 697 704 706 333"),
+    "taiga": _ids("708 689 692 695 700 705 707 709 690 693 698 699 718 712 713 715 716 353 356 361 367 368 350 355 345 "
+                  "358 309 310 702 697 704 706 333 420"),
     "east_asia": _ids("236 653 655 656 657 659 666 667 669 670 671 673 677 680 681 682 683 685 642 741 742 743 746 748 626"),
-    "mediterranean": _ids("385 422-425 89 90 596 787 668 645 701 703 758 422 652 658 88 694 688 756"),
+    "mediterranean": _ids("385 422-425 89 90 596 787 668 645 701 703 758 422 658 88 694 688 756"),
     "australia": _ids("168 176 177 178 179 181-187 189 191 192 193 197-206 207-216"),
-    "desert_america": _ids("426 427 428 431 432 433 435 436 437 598 608 607 610 592"),
-    "steppe": _ids("429 430 434 438 402 578 577 575 576 574 595 586 684 190 194 196 81 41 101 102 662 696 391"),
-    "tundra": _ids("711 729 750 751 754 759 760 762 768 769 587-591 593 594 757 752 753 766 195 313 420 78 80 86 133 129 131 "
-                   "167 561"),
-    "savanna": _ids("79 567 569-572 565 566 584 585 525 583 98 97 104 50 45 51 53 55 57 92 106 32 100 99 74 71 72 69 70 73 75 "
-                    "76 38 47 48 64-66 8 9"),
-    "desert": _ids("744 747 745 312 320 115 722 723 739 59 56 317 318 314 93 107 108 109 105 830 833 837 836 797 796 688 95 96"),
-    "temperate": _ids("169-175 180 563 560 364 351 349 365 360 359 357 352 354 348 362 346 347 363 384 393 399 400 403 "
-                      "387 390 392 388 332 401 15 142 147 441 440 574 665 649 650 306 307 308 643 303 304 305 325 "
-                      "40 552 624"),
+    "desert_america": _ids("426 428 431 432 433 435 436 437 598 608 607 610 592"),
+    "steppe": _ids("429 430 434 438 402 578 577 575 576 574 595 586 684 190 194 196 81 41 101 662 696 391 652 761 765"),
+    "tundra": _ids("711 729 750 751 754 759 760 762 768 769 587-591 593 594 757 752 753 766 195 313 78 80 86 133 129 131 "
+                  "167 561"),
+    "savanna": _ids("79 567 569-572 565 566 584 585 525 583 98 97 104 50 45 51 53 55 57 106 32 100 99 74 71 72 69 70 73 "
+                  "75 76 38 47 48 64-66 8 9"),
+    "desert": _ids("744 747 745 312 320 115 722 723 739 59 56 317 318 314 93 107 108 109 105 830 833 837 836 797 796 688 "
+                  "95 96 92 102"),
+    "temperate": _ids("169-175 180 563 560 364 351 349 365 360 359 357 352 354 348 362 346 347 363 384 393 399 400 403 387 "
+                  "390 392 388 332 401 15 142 147 441 440 574 665 649 650 306 307 308 643 303 304 305 325 40 552 624 "
+                  "427"),
     "rainforest": _ids("150 188"),
 }
 _NAMED["temperate"] -= _ids("441 552 574 388 392 401 40 305 304 325")
@@ -99,10 +100,10 @@ _BIOME_IN = {(1, "Indomalayan"): "monsoon", (2, "Afrotropic"): "savanna", (2, "N
 _SOUTHEAST_ASIA_RAIN = _ids("219-221 273 277-281 245 263-265 247 246 248 231 230 229 288 289 262 276 240 241 223 252 218")
 # at the sea these biomes are the tropical coast – and these ecoregions the North Sea's dunes
 _WARM_COAST = {1, 2, 3, 7, 9, 14}
-_WARM_COAST_ALSO = _ids("316 597 599 600 601 602 603 606 604 609 552 485 441 283 269 268 581 25 28 19")
-_DRY_COAST = _ids("236 251 642 643 142 147 624 626 15 16 440 628 312 320 115 744 745 747 574 577 585 586 384 "
-                  "56 59 45 51 55 37 60 71 72 74 95 38-41 545 544 534 50 81 181-189")
-_DUNES = _ids("664 647 651 663 672 679 686")
+_WARM_COAST_ALSO = _ids("251 626 316 597 599 600 601 602 603 606 604 609 552 485 441 283 269 268 581 25 28 19")
+_DRY_COAST = _ids("236 642 643 142 147 624 15 16 440 628 741-743 746 748 312 320 115 744 745 747 574 577 585 586 384 "
+                  "56 59 45 51 55 37 60 71 72 74 95 38-41 545 544 50 81 181-189")
+_DUNES = _ids("654 664 647 651 663 672 679 686")
 
 
 def base_region(eco: int, biome: int, realm: str) -> str:
@@ -156,7 +157,7 @@ def _data() -> dict:
 def _number(v, words: str) -> float:
     try:
         v = float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise RegionError(f"The {words} is a number of degrees") from None
     if not math.isfinite(v):
         raise RegionError(f"The {words} is a number of degrees")
@@ -287,14 +288,17 @@ PATCH = {"wood": 0.85, "": 0.85, "road": 0.55, "yard": 0.0, "shore": 0.5, "wet":
 
 def mix(region: str, place: str = "", kind: str = "broadleaf", own: dict | None = None) -> Mix | None:
     """The mix a layer uses – ``own`` = {plant id: share} picked by the user instead. None: no region picked or it has no
-    plants of this kind yet (then the layer shows the plants of the Netherlands, as before)."""
+    plants of this kind yet (then the layer shows the plants of the Netherlands, as before). A region without conifers
+    shows its broadleaf trees where conifers were painted: no spruces under the palms."""
     if region and region not in REGIONS:
         raise RegionError(f"There is no region '{region}'")
+    place = place or ""
     if place and place not in PLACES:
         raise RegionError(f"There is no kind of place '{place}' (there are: {', '.join(PLACES)})")
     shares = own
     if not shares:
-        kinds = plant_sets.mixes().get(region, {}).get(kind, {})
+        every = plant_sets.mixes().get(region, {})
+        kinds = every.get(kind) or (every.get("broadleaf", {}) if kind == "conifer" else {})
         shares = kinds.get(place) or kinds.get("") or next(iter(kinds.values()), None)
     if not shares:
         return None
@@ -302,7 +306,7 @@ def mix(region: str, place: str = "", kind: str = "broadleaf", own: dict | None 
     for pid, s in shares.items():
         if pid not in known:
             raise RegionError(f"There is no plant '{pid}'")
-        if known[pid].kind != kind:
+        if known[pid].kind != kind and (own or (known[pid].kind, kind) != ("broadleaf", "conifer")):
             raise RegionError(f"{known[pid].name} does not belong to this kind of layer")
         if isinstance(s, bool) or not isinstance(s, (int, float)) or not math.isfinite(s) or s < 0:
             raise RegionError(f"The share of {known[pid].name} is a number from 0")

@@ -6,7 +6,7 @@ on a twig – never loose in the air.
 ``grow(way, numbers, seed, lod)`` → a ``MeshBuf`` in metres at the plant's own height. ``numbers`` = what differs from
 the way's own (``WAYS[way]``); a number no way knows is refused. The four versions are ONE plant: the same random numbers
 are drawn whatever the version, then fewer and larger leaves are kept. **What a shape may cost is held here** (``MOST``):
-the leaves share what the wood leaves over, so a new row can never burst it.
+the leaves share what the wood and twigs leave over; numbers that still cost more are refused in words.
 """
 from __future__ import annotations
 
@@ -219,9 +219,11 @@ def numbers(way: str, own: dict | None = None):
 _WORDS = {"form": FORMS, "leaves": ("leaf", "needle", "none"), "outline": tuple(P.OUTLINES)}
 _ABOVE_0 = ("height", "trunk", "radius", "thick", "joint", "rings", "frond", "leaf", "wide", "lump", "flat", "tip", "twig",
             "limb", "arm")
-_AT_LEAST = {"stems": 1, "points": 20, "lumps": 1, "ribs": 0, "fronds": 1, "leaflets": 2, "blades": 1}
+_LEAST = {"top": 0.05, "base": 0.05, "fold_up": 0.05, "root_high": 0.1, "near": 0.05, "neck": 0.05, "foot": 0.05}
+_AT_LEAST = {"stems": 1, "points": 20, "lumps": 1, "fronds": 1, "leaflets": 2, "blades": 1, "leaves": 1, "twigs": 1, "per": 1}
+_COUNT = {"points": 5_000, "twigs": 40_000, "hang": 5_000}
 _FREE = ("lean", "low", "droop", "bend", "up", "sag", "curl", "wobble", "face", "stand", "hang")   # below 0 means something
-COUNT_MOST = 20_000               # of anything on one plant
+COUNT_MOST = 400                  # of anything else on one plant
 
 
 def _num(v) -> bool:
@@ -241,10 +243,13 @@ def _wrong(k: str, v, like) -> str:
         return "" if ok else "is (least, most) in m"
     if isinstance(like, int):
         least = _AT_LEAST.get(k, 0)
-        ok = isinstance(v, int) and not isinstance(v, bool) and least <= v <= COUNT_MOST
-        return "" if ok else f"is a whole number from {least} to {COUNT_MOST:,}, not {v!r}"
+        most = _COUNT.get(k, COUNT_MOST)
+        ok = isinstance(v, int) and not isinstance(v, bool) and least <= v <= most
+        return "" if ok else f"is a whole number from {least} to {most:,}, not {v!r}"
     if not _num(v) or abs(v) > 1000:
         return f"is a number, not {v!r}"
+    if k in _LEAST and v < _LEAST[k]:
+        return f"is at least {_LEAST[k]:g}"
     if k in _ABOVE_0 and v <= 0:
         return "is above 0"
     return "is not below 0" if v < 0 and k not in _FREE else ""
@@ -255,7 +260,15 @@ def grow(way: str, own: dict | None = None, seed: int = 1, lod: str = "DETAILED"
     if lod not in P.LODS:
         raise WayError(f"A shape's version is one of {', '.join(P.LODS)}, not '{lod}'")
     n = numbers(way, own)
-    return MAKERS[type(n)](n, int(seed), lod)
+    if isinstance(n, Cactus) and n.ribs < 3:
+        raise WayError(f"The way '{way}': ribs is a whole number from 3")
+    if isinstance(n, Crown) and n.base >= 0.9 * n.height:
+        raise WayError(f"The way '{way}': base (where the crown starts) lies under the plant's height")
+    b = MAKERS[type(n)](n, int(seed), lod)
+    if b.tris > MOST[lod]:
+        raise WayError(f"The way '{way}' with these numbers costs {b.tris:,} triangles in version {lod}, at most "
+                       f"{MOST[lod]:,}: fewer twigs, stems, fronds or leaves")
+    return b
 
 
 # ---------------------------------------------------------------------------------------------- pieces
@@ -397,7 +410,7 @@ def _stilts(b: MeshBuf, n: Crown, rng, stem, lod: str, twist: float):
     thick = n.trunk * rng.uniform(0.24, 0.44, k)
     fork = rng.random(k) < 0.45
     turn = rng.uniform(0.35, 0.7, k) * np.where(rng.random(k) < 0.5, 1, -1)
-    show = range(k) if lod != "FAR" else range(k - 9, k)
+    show = range(k) if lod != "FAR" else range(max(k - 9, 0), k)
     sides, cuts = {"DETAILED": (6, 11), "LIGHT": (3, 7), "FAR": (3, 3)}[lod]
     for j in show:
         at = np.array([np.interp(zs[j], stem[:, 2], stem[:, c]) for c in range(3)])
@@ -412,6 +425,14 @@ def _stilts(b: MeshBuf, n: Crown, rng, stem, lod: str, twist: float):
             end[2] = -0.2
             tube(b, _bow(line[m], end, 0.12 * line[m][2], max(cuts // 2 + 1, 3)),
                  np.linspace(r * 0.7, r * 0.45, max(cuts // 2 + 1, 3)), n.bark, sides, False)
+
+
+def _some(tw, share: float):
+    """``share`` of the twigs, spread evenly over them."""
+    if tw is None:
+        return None
+    k = np.unique(np.linspace(0, len(tw[0]) - 1, max(int(len(tw[0]) * share), 1)).astype(int))
+    return tuple(a[k] for a in tw)
 
 
 def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
@@ -473,6 +494,7 @@ def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
     long_ = None
     if n.hang:
         ends = np.flatnonzero((par >= nf) & (R < n.tip * 3.5) & (Q[:, 2] > n.base + 0.15 * (H - n.base)))
+        ends = ends if len(ends) else np.arange(max(len(Q) - 40, 0), len(Q))
         k = rng.choice(ends, n.hang)
         out = _unit((Q[k] - np.array((top[0], top[1], 0.0))) * np.array((1.0, 1.0, 0.0)))
         d = out * rng.uniform(0.06, 0.26, (n.hang, 1)) + rng.normal(0, 0.10, (n.hang, 3)) + np.array((0.0, 0.0, 0.30))
@@ -483,9 +505,15 @@ def crown(n: Crown, seed: int, lod: str) -> MeshBuf:
     if lod != "FAR":
         near = lod == "DETAILED"
         stick = n.bark_top or n.bark
+        bends = 10 if near else 5                              # of a long hanging one: it stays with its leaves
+        each = (12 if bare and near else 4 if near or n.bend > 0.3 else 2, 2 * bends)
+        cost = len(tw[0]) * each[0] + (len(long_[0]) * each[1] if long_ is not None else 0)
+        room = max(0.80 * AIM[lod] - b.tris, 0.05 * AIM[lod])
+        if cost > room:                                       # too many: every n-th, with its leaves
+            tw, long_ = _some(tw, room / cost), _some(long_, room / cost)
         P._sticks(b, tw, twig if not bare else twig * 1.6, stick, bare and near, near or n.bend > 0.3)
         if long_ is not None:
-            P._sticks(b, long_, twig * 1.1, stick, False, pieces=10 if near else 7)
+            P._sticks(b, long_, twig * 1.1, stick, False, pieces=bends)
     if bare:
         return b
     twigs = [tw] if long_ is None else [tw, long_]
@@ -524,7 +552,7 @@ def _crown_view(n: Crown, seed: int) -> MeshBuf:
         return b
     foot = n.root_high * 0.5 if n.roots else -0.3
     tube(b, [(0, 0, foot), (0, 0, min(n.base + 0.35 * (H - n.base), mid))], [n.trunk * 1.1, n.trunk * n.neck], n.bark, 3
-         if not n.ribs else 5, False)
+         if not n.ribs or n.roots else 5, False)
     if n.roots:
         for k in range(2):
             a = k * 1.7 + seed
@@ -762,7 +790,7 @@ def rosette(n: Rosette, seed: int, lod: str) -> MeshBuf:
     curl = n.curl * rng.uniform(0.3, 1.6, k)
     u0 = rng.random(k)
     if lod == "VIEW":
-        pick = np.linspace(1, k - 1, min(k, 14)).astype(int)
+        pick = np.linspace(min(1, k - 1), k - 1, min(k, 14)).astype(int)
     else:
         pick = np.arange(k)
     ts = {"DETAILED": np.array((0, 0.12, 0.3, 0.5, 0.7, 0.86, 0.95, 1.0)), "LIGHT": np.array((0, 0.3, 0.65, 1.0)),

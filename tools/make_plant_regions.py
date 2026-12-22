@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 STEP = 0.05                       # degrees: a field is about 5.5 km high
-SEA_KM2 = 30_000.0                # water without land in it counts as sea from this size (the Baltic does, a lake not)
+SEA_KM2 = 150_000.0               # water that hangs together is sea from this size (the Baltic, the Caspian – no lake)
 OUT = Path(__file__).resolve().parents[1] / "fresing_render" / "data" / "plant_regions.npz"
 REALMS = ("", "Afrotropic", "Antarctica", "Australasia", "Indomalayan", "Nearctic", "Neotropic", "Oceania", "Palearctic")
 
@@ -91,12 +91,13 @@ def fill(grid, xy, ring, number: int) -> None:
         part = grid[r0:r1]
         part[np.cumsum(d, 1)[:, :cols] > 0] = number
     first = np.flatnonzero(np.concatenate([[True], ring[1:] != ring[:-1]]))
-    small = (np.maximum.reduceat(x, first) - np.minimum.reduceat(x, first) < 1.5) \
-        & (np.maximum.reduceat(y, first) - np.minimum.reduceat(y, first) < 1.5)
+    small = (np.maximum.reduceat(x, first) - np.minimum.reduceat(x, first) < 4.0) \
+        & (np.maximum.reduceat(y, first) - np.minimum.reduceat(y, first) < 4.0)
     cx = np.clip(np.rint(np.add.reduceat(x, first) / np.diff(np.append(first, len(x)))), 0, cols - 1).astype(int)[small]
     cy = np.clip(np.rint(np.add.reduceat(y, first) / np.diff(np.append(first, len(x)))), 0, rows - 1).astype(int)[small]
-    free = grid[cy, cx] == 0
-    grid[cy[free], cx[free]] = number
+    for r, c in zip(cy, cx):                                 # nothing of it on the grid yet: the field in its middle
+        if not grid[max(r - 2, 0):r + 3, max(c - 2, 0):c + 3].any():
+            grid[r, c] = number
 
 
 def water(grid) -> np.ndarray:

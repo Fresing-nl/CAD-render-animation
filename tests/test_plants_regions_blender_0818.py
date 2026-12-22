@@ -121,6 +121,25 @@ def test_the_region_is_saved_the_shapes_are_not(site, tmp_path):
     assert len(_shown(bpy, sc, MS, ly)) == len(want["x"])
 
 
+def test_a_mix_that_changed_since_the_save_shows_the_right_plants(site, tmp_path, monkeypatch):
+    """0818b and 0818c replace the mixes of today: a project saved before gets their shapes at its next open."""
+    bpy, sc, MS = site
+    ly = MS.add_layer(sc, "broadleaf").id
+    MS.paint(sc, ly, 0.0, 0.0, 30.0)
+    MS.set_region(sc, "temperate")
+    path = str(tmp_path / "mix.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    new = {"temperate": {"broadleaf": {"": {"olive": 0.5, "weeping_willow": 0.5}}}}
+    monkeypatch.setattr(PS, "mixes", lambda: new)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc = bpy.context.scene
+    m = MS.live(sc).mix_of(MS.live(sc).layers[0])
+    want = sorted("%s:VIEW:%d" % m.shapes[v] for v in MS.layer_points(sc, ly)["var"])
+    assert sorted(_shown(bpy, sc, MS, ly)) == want and want[0].startswith("olive")
+    assert not [k for k in _meshes(MS) if k.startswith("oak")]
+    assert MS.remove_layer(sc, ly) and _meshes(MS) == []
+
+
 def _camera(bpy, sc, dist, lens=35.0):
     cam = bpy.data.objects.new("C", bpy.data.cameras.new("C"))
     sc.collection.objects.link(cam)

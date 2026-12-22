@@ -483,6 +483,10 @@ def _slots(mix: R.Mix) -> list:
     return [(p.id, v % p.shapes) for p, s in zip(mix.plants, mix.shares) for v in range(max(int(round(s * GRASS_SLOTS)), 1))]
 
 
+def _mix_tag(lod: str, slots) -> str:
+    return f"{lod}|" + ",".join(f"{p}:{v}" for p, v in slots)
+
+
 def mix_sources(scene, mix: R.Mix, lods=LODS) -> tuple:
     """The collections of a region's plants, one per version: the shapes in the order the points number them. Layers that
     show the same plants share them, two mixes with the same plant share its meshes."""
@@ -493,8 +497,8 @@ def mix_sources(scene, mix: R.Mix, lods=LODS) -> tuple:
         fill_shapes()
     have = {me[SHAPE_KEY]: me for me in _shape_meshes()}
     for lod in lods:
-        tag = f"{lod}|" + ",".join(f"{p}:{v}" for p, v in slots)
-        col = next((c for c in root.children if c.get(MIX_TAG) == tag), None)
+        tag = _mix_tag(lod, slots)
+        col = next((c for c in root.children if c.get(MIX_TAG) == tag and len(c.objects) == len(slots)), None)
         if col is None:
             name = f"FR {mix.kind} {'+'.join(p.id for p in mix.plants)}"[:48] + f" {lod.lower()}"
             col = bpy.data.collections.new(name)
@@ -1201,6 +1205,7 @@ def remove_layer(scene, lid: str) -> bool:
         if me is not None and me.users == 0:
             bpy.data.meshes.remove(me)
     maker_terrain.update(scene)
+    _drop_unused()
     return True
 
 
@@ -1419,6 +1424,21 @@ def load_pre(*_args) -> None:
     _PENDING.clear()
 
 
+def _check_sources(scene, sc: S.Scatter) -> None:
+    """A region's mix may have changed since the project was saved (a newer app with more plants): its layers get the
+    shapes their points now number."""
+    obs = layer_objects(scene)
+    for ly in sc.layers:
+        mix = sc.mix_of(ly)
+        if mix is None or ly.id not in obs:
+            continue
+        mod = obs[ly.id].modifiers.get(GRASS_MOD if S.KINDS[ly.kind].dense else MOD)
+        col = get_input(mod, "Clumps" if S.KINDS[ly.kind].dense else "Detailed") if mod is not None else None
+        if col is None or col.get(MIX_TAG) != _mix_tag("DETAILED", _slots(mix)):
+            _set_sources(scene, obs[ly.id], ly, None, sc)
+    _drop_unused()
+
+
 @persistent
 def load_post(*_args) -> None:
     """Every scene's plants worked out and written (the terrain's own ``load_post`` ran first and called the hook –
@@ -1430,6 +1450,7 @@ def load_post(*_args) -> None:
         s = live(sc)
         if s is not None:
             _write_all(sc, _stale(sc, s))
+            _check_sources(sc, s)
         update_picture(sc)
     TIMES["load_post"] = time.perf_counter() - t0
 

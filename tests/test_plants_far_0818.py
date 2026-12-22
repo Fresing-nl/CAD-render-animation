@@ -116,15 +116,31 @@ def test_every_way_grows_from_its_own_numbers(way):
         assert np.isfinite(V).all() and V[:, 2].min() > -0.8        # (leaves at the foot dip in)
 
 
+@pytest.mark.parametrize("way", sorted(k for k, v in W.WAYS.items() if isinstance(v, W.Crown)))
+def test_large_and_small_numbers_stay_inside_the_limits(way):
+    """What a set may well ask for: half and one and a half times the size, many more twigs, few roots."""
+    n = W.WAYS[way]
+    for own in ({"twigs": n.twigs * 4}, {"height": n.height * 0.6, "radius": n.radius * 0.6, "base": n.base * 0.5},
+                {"height": n.height * 1.5, "radius": n.radius * 1.4, "base": n.base * 1.4}, {"roots": 2}, {"near": 1.5}):
+        for lod in ("LIGHT", "FAR", "VIEW") if "twigs" not in own else ("DETAILED", "LIGHT", "FAR"):
+            b = W.grow(way, own, 2, lod)
+            assert 0 < b.tris <= W.MOST[lod] and np.isfinite(b.verts()).all(), (own, lod)
+
+
 def test_odd_numbers_are_refused_in_words():
     for way, own in (("moss", {}), ("palm", {"petals": 3}), ("palm", {"height": -4.0}), ("palm", {"height": 0}),
                      ("tree", {"height": float("nan")}), ("tree", {"twigs": 10 ** 9}), ("tree", {"twigs": 2.5}),
                      ("tree", {"form": "square"}), ("tree", {"twig": (0.5, 0.1)}), ("tree", {"mat": 3}),
-                     ("culms", {"stems": 0}), ("palm", {"fan": 2}), ("cactus", {"trunk": "thick"})):
+                     ("tree", {"top": 0.0}), ("tree", {"base": 0}), ("tree", {"base": 40.0}), ("thick", {"fold_up": 0.0}),
+                     ("stilts", {"root_high": 0.0}), ("rosette", {"leaves": 0}), ("cactus", {"ribs": 0}),
+                     ("rosette", {"leaves": 20_000}), ("palm", {"fronds": 5000}), ("culms", {"stems": 0}), ("palm", {"fan": 2}), ("cactus", {"trunk": "thick"})):
         with pytest.raises(W.WayError):
             W.grow(way, own)
     with pytest.raises(W.WayError):
         W.grow("palm", None, 1, "HUGE")
+    for way, own, lod in (("palm", {"fronds": 380}, "FAR"), ("cactus", {"ribs": 90}, "DETAILED")):
+        with pytest.raises(W.WayError, match="triangles"):                    # too much of it: said, with the number
+            W.grow(way, own, 1, lod)
     for bad in (("nothing", 0), ("oak", 99), ("oak", -1), ("oak", True)):
         with pytest.raises(PS.PlantError):
             PS.shape(*bad)
