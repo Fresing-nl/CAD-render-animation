@@ -104,6 +104,9 @@ class Sand:
         self.on = np.arange(m) < n
         conf = SolverImplicitMPM.Config()
         conf.voxel_size, conf.max_iterations, conf.tolerance = 2.0 * a, self.s.get("iterations", 50), 1e-3
+        conf.volume_recovery_time = 0.1                             # else sand that runs in behind a tool packs together
+        for k_, v_ in self.s.get("solver", {}).items():
+            setattr(conf, k_, v_)
         self.solver = SolverImplicitMPM(self.model, config=conf)
         self._flags()
         self.s0, self.s1 = self.model.state(), self.model.state()
@@ -246,7 +249,10 @@ class Sand:
         return n
 
     def keep(self, mark):
+        """A mark. The solver's memory of its last step (its first guess for the next) is dropped here AND in ``back``:
+        only so do both roads go on with the same numbers."""
         s = self.s0
+        self.solver.reset(s, flags=0)
         self.marks[mark] = ([a.numpy().copy() for a in self._arrays(s)], self.on.copy(), self.corner.copy(),
                             {k: v.copy() for k, v in self.at.items()}, self.g0.copy(), self.h0.copy())
 
@@ -265,6 +271,7 @@ class Sand:
         self.on, self.corner = m[1].copy(), m[2].copy()
         self.at, self.g0, self.h0 = {k: v.copy() for k, v in m[3].items()}, m[4].copy(), m[5].copy()
         self._flags()
+        self.solver.reset(self.s0, flags=0)
         return True
 
     def close(self):

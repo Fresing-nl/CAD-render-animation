@@ -278,7 +278,7 @@ LIFT = 0.12                  # m: a tool whose top is at most this far over the 
 MARGIN = 26                  # cells round a tool in its window
 HOP = 1.0                    # cells a tool may move in one step
 JUMP = 1.5                   # m: further than this between two calls = put down there, nothing swept
-QUIET = 1e-4                 # m a step: below this nothing slides any more
+QUIET = 1e-5                 # m a step: below this nothing slides any more
 HZ = 50.0                    # slides a second
 
 

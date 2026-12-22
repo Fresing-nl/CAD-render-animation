@@ -3,10 +3,10 @@ import json
 v,t=TS.plough(); LUMP=float(sys.argv[1]); N=int(sys.argv[2]); 
 c=client.Client(os.path.abspath('nv/bin/python'),'cpu','helper.log'); T=time.time(); print(c.ask('hello',api=1,app='x'), '%.1fs'%(time.time()-T)); print(c.ask('dance'))
 hills=lambda x,y:0.05*np.sin(x*0.9+0.4)+0.035*np.sin(y*1.3+x*0.5)+0.02*np.sin(x*2.3-y*1.7)
-f=soil.Field(hills,soil='Dry sand'); nx,ny=135,110; cell=f.cell; BL=18
+f=soil.Field(hills,soil='Dry sand'); nx,ny=135,150; cell=f.cell; BL=18
 def corner(x): return [int(round((x-1.75)/cell/5))*5,-ny//2]
 co=corner(0); A,a=c.arrays(ground=((ny,nx),'f4')); A['ground'][:]=f.read(co[0],co[1],co[0]+nx,co[1]+ny)[0]
-mx=90000; S=[c.arrays(points=((mx,3),'f4'),speed=((mx,3),'f4'),top=((ny,nx),'f4'),out=((ny,nx),'f4')) for _ in range(3)]
+mx=130000; S=[c.arrays(points=((mx,3),'f4'),speed=((mx,3),'f4'),top=((ny,nx),'f4'),out=((ny,nx),'f4')) for _ in range(3)]
 print(c.ask('open',world='w',solver='sand',settings=dict(cell=cell,box=[nx,ny],corner=co,depth=0.95,lump=LUMP,kind=0),arrays=a,slots=[s[1] for s in S]))
 print(c.ask('body',world='w',body='plough',mesh=dict(points=v.tolist(),faces=t.tolist())))
 yy,xx=np.mgrid[0:ny,0:nx]; e=np.minimum(np.minimum(xx,nx-1-xx),np.minimum(yy,ny-1-yy)); w=np.clip(e/BL,0,1); w=w*w*(3-2*w)
