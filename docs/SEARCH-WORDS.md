@@ -64,7 +64,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | transparent, see-through, see through, ghost, inside | #xray, #fade |
 | find a function, where is the button, look up, lookup, find a button | #app-search |
 | cut, section view, cross section, cutaway | #slice |
-| ruler, distance, dimension, dimensions | #measure |
+| ruler, distance, measure distance, distance between two parts, dimension, dimensions | #measure |
 | website, web page, browser, html, glb, online, viewer, share 3d | #web3d |
 | gpu, nvidia, cuda, optix, rtx, video card | #graphics-card |
 | slow, speed, quick, quicker, render time | #faster-renders |
@@ -134,6 +134,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
 | review, check my joints, does every joint move right, go through all joints, checked mark, tick off motions, test move, mark fell off, what did I check already, motions checklist | #review-motions |
 | try a limit, try another value, what if, test a limit without changing, put the old value back, apply or reset | #review-try |
+| accept a change, proposed by claude, what does the ai want to change, skip a proposal, accept all, ai changes my project | #review-proposed |
 | saw-tooth, sawtooth, north light roof, shed roof with glass, roof teeth, glazed roof, daylight through the roof | #workshop-sawtooth |
 | trusses, truss, rafters, purlins, roof steel, portal frame, lattice girder, steel under the roof | #workshop-steel |
 | mezzanine, platform, entresol, stair, stairs, steel floor, work platform, guard rail, chequer plate | #workshop-mezzanine |

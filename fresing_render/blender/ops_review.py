@@ -18,6 +18,7 @@ from bpy.props import BoolProperty, CollectionProperty, EnumProperty, IntPropert
 from ..core import review_bar as B
 from . import longjob, ui_review
 from . import review_marks as M
+from . import review_proposals as P
 
 LOOKS = "the list and the test move of the review: the model is moved and put back, nothing is changed (task 0779)"
 WITH_TRY = "it only looks: the model is moved and put back, the open try stays (task 0779)"
@@ -493,7 +494,9 @@ def press(id: str) -> None:
     """A button of the card."""
     from . import review_try as RT
     S = M.S
-    if id in ("back", "next"):
+    if id.startswith("p_"):
+        press_proposal(id)
+    elif id in ("back", "next"):
         later("review_go", way="BACK" if id == "back" else "NEXT")
     elif id == "close":
         later("review_close")
@@ -522,6 +525,122 @@ def press(id: str) -> None:
     M.redraw()
 
 
+def press_proposal(id: str) -> None:
+    """A button of a proposal's card."""
+    card = P.current()
+    if card is None:
+        return
+    if id in ("p_back", "p_next"):
+        mine = [c for c in P.S["order"] if P.S["cards"][c]["run"] == card["run"]]
+        i = mine.index(card["id"]) + (1 if id == "p_next" else -1)
+        if 0 <= i < len(mine):
+            later("proposal_open", card=mine[i])
+    elif id == "p_close":
+        P.close()
+    elif id == "p_all":
+        later("proposal_accept_all", run=card["run"])
+    elif id in ("p_accept", "p_skip") and card["state"] == P.WAITING:
+        later("proposal_" + id[2:], card=card["id"])
+
+
+class FRESING_OT_proposal_open(bpy.types.Operator):
+    """Opens what a helper proposed over the 3D view: the parts it is about light up, and the card says what would change
+    and what the checks say. Nothing changes until Accept"""
+
+    bl_idname = "fresing.proposal_open"
+    bl_label = "Open a proposed change"
+    bl_options = {"INTERNAL"}
+    fr_with_try = "an open try is put back first, in words"
+
+    card: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The card's id")
+
+    def execute(self, context):
+        said = leave_try(context.scene)
+        if not P.open_card(context.scene, self.card):
+            return _proposal_no(self, "That card is gone")
+        P.S["said"] = said
+        return {"FINISHED"}
+
+
+def _proposal_no(op, text: str) -> set:
+    P.S["said"] = text
+    op.report({"WARNING"}, text)
+    M.redraw()
+    return {"CANCELLED"}
+
+
+def _go_on(context, card: str) -> None:
+    """The next waiting card opens when the one that was open is dealt with; after the last one the bar stays on it."""
+    if P.S["open"] == card:
+        after = P.after(card)
+        if after:
+            P.open_card(context.scene, after)
+
+
+class FRESING_OT_proposal_accept(bpy.types.Operator):
+    """Writes what this card proposes into the project and checks it. Ctrl+Z takes the whole card back"""
+
+    bl_idname = "fresing.proposal_accept"
+    bl_label = "Accept"
+    bl_options = {"INTERNAL"}
+
+    card: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The card's id")
+
+    def execute(self, context):
+        try:
+            card = P.accept(context.scene, self.card)      # its undo step is pushed there
+        except P.No as exc:
+            if self.card in P.S["cards"]:
+                P.S["cards"][self.card]["said"] = str(exc)
+            return _proposal_no(self, str(exc))
+        P.S["said"] = "Accepted: " + card["title"] + "".join(f". {n}" for n in card["notes"])
+        self.report({"INFO"}, P.S["said"])
+        if all(c["level"] == "fine" for c in card["checks"]):
+            _go_on(context, self.card)                     # a remark: the card stays, so it is read
+        M.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_proposal_skip(bpy.types.Operator):
+    """Leaves the project as it is and puts this card out of the way. The change list remembers that it was skipped"""
+
+    bl_idname = "fresing.proposal_skip"
+    bl_label = "Skip"
+    bl_options = {"INTERNAL"}
+    fr_with_try = "it changes nothing in the project"
+
+    card: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The card's id")
+
+    def execute(self, context):
+        try:
+            P.skip(context.scene, self.card)
+        except P.No as exc:
+            return _proposal_no(self, str(exc))
+        P.S["said"] = "Skipped: " + P.S["cards"][self.card]["title"]
+        _go_on(context, self.card)
+        M.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_proposal_accept_all(bpy.types.Operator):
+    """Accepts every waiting card of this request in its order, one undo step each. It stops at the first one with a
+    problem, or whose value was changed meanwhile, and opens that card"""
+
+    bl_idname = "fresing.proposal_accept_all"
+    bl_label = "Accept all"
+    bl_options = {"INTERNAL"}
+
+    run: StringProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The request's id")
+
+    def execute(self, context):
+        P.S["said"] = P.accept_all(context.scene, self.run)
+        self.report({"INFO"}, P.S["said"])
+        if P.S["open"]:
+            P.open_card(context.scene, P.S["open"])
+        M.redraw()
+        return {"FINISHED"}
+
+
 class FRESING_OT_review_press(bpy.types.Operator):
     """A click on the review's card over the 3D view"""
 
@@ -532,7 +651,7 @@ class FRESING_OT_review_press(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return M.S["on"] and context.area is not None and context.area.type == "VIEW_3D"
+        return ui_review.shows() and context.area is not None and context.area.type == "VIEW_3D"
 
     def invoke(self, context, event):
         it, _x = ui_review.at(context, context.area, context.region, event.mouse_region_x, event.mouse_region_y)
@@ -555,7 +674,7 @@ class FRESING_OT_review_hover(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return M.S["on"]
+        return ui_review.shows()
 
     def invoke(self, context, event):
         it, _x = ui_review.at(context, context.area, context.region, event.mouse_region_x, event.mouse_region_y)
@@ -583,7 +702,7 @@ class FRESING_OT_review_key(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return M.S["on"] and M.S["move"] is None and M.S["job"] is None and context.area is not None \
+        return ui_review.shows() and M.S["move"] is None and M.S["job"] is None and context.area is not None \
             and context.area.type == "VIEW_3D" and context.area == ui_review.view_of(context)[1]
 
     def invoke(self, context, event):
@@ -592,7 +711,12 @@ class FRESING_OT_review_key(bpy.types.Operator):
         lock = M.locked(context.scene)
         if context.region is None or context.region.type != "WINDOW":
             return {"PASS_THROUGH"}
-        if self.do in ("BACK", "NEXT"):
+        if not M.S["on"]:                                 # a helper's proposal is the open card
+            id = {"BACK": "p_back", "NEXT": "p_next", "ENTER": "p_accept"}.get(self.do, "")
+            if lock or not id:
+                return {"PASS_THROUGH"}
+            press(id)
+        elif self.do in ("BACK", "NEXT"):
             press(self.do.lower())
         elif lock or (self.do == "ESC" and not trying):
             return {"PASS_THROUGH"}
@@ -608,7 +732,8 @@ class FRESING_OT_review_key(bpy.types.Operator):
 CLASSES = (FRReviewRow, FRESING_OT_review_go, FRESING_OT_review_next_open, FRESING_OT_review_close,
            FRESING_OT_review_move, FRESING_OT_review_card_try, FRESING_OT_review_card_end, FRESING_OT_review_mark,
            FRESING_OT_review_check, FRESING_OT_review_check_stop, FRESING_OT_review_type, FRESING_OT_review_press,
-           FRESING_OT_review_hover, FRESING_OT_review_key)
+           FRESING_OT_review_hover, FRESING_OT_review_key, FRESING_OT_proposal_open, FRESING_OT_proposal_accept,
+           FRESING_OT_proposal_skip, FRESING_OT_proposal_accept_all)
 _KEYMAPS: list = []
 # All in the keymap "Frames": Blender looks there before every other one of the 3D view (measured in the real app: an
 # arrow, Esc or T in "3D View" never came – Frames, the parts' picture and the app's own T took them first)

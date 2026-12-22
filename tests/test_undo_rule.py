@@ -65,6 +65,8 @@ NOT_FOLLOWED = {
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
+                           "Ctrl+Z takes them back one by one (task 0780)",
     "ws_environment_save":
         "It writes a file into the asset library; the copies it makes in the project are removed before it ends",
     "blender_all":

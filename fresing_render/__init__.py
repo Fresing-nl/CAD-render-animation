@@ -289,6 +289,8 @@ def register():
     review_motions.register()                # task 0778: the motion checks' kept test moves dropped at load / undo
     from .blender import ops_review
     ops_review.register()                    # task 0779: the review's list, card, keys and handlers
+    from .blender import review_proposals
+    review_proposals.register()              # task 0780: a helper's cards follow undo, saving and loading
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -426,6 +428,8 @@ def unregister():
     from .blender import review_try
     review_try.unregister_handlers()         # task 0777
     from .blender import ops_review
+    from .blender import review_proposals
+    review_proposals.unregister()            # task 0780
     ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778

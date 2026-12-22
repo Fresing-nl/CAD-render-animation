@@ -2341,3 +2341,50 @@ def review(ctx):
         n = len(M.S["rows"])
         bpy.ops.wm.read_homefile(use_empty=True)           # nothing of the folder stays open
     return f"{n} motions; test move back exactly; a try put back; the mark fell off: its limits changed"
+
+
+@line("motion.proposals", "Review: proposed changes accepted and skipped", "next",
+      what="A helper's three proposed changes on the crane: each waits on its card with the value that stands now, one is "
+           "accepted (read back from the project, its record in the change list), one skipped, and a joint on a part "
+           "that a cylinder moves already is refused in words", order=927)
+def proposals(ctx):
+    import tempfile
+    import time
+
+    import bpy
+
+    from ...blender import helper, joints
+    from ...blender import review_proposals as P
+    from ...blender import review_things as R
+    from ...blender.lessons import crane
+    from ...core import helper_tools as H
+    scene = ctx.fresh(CRANE_A)
+    _boom_joint(scene)
+    crane._trolley(scene)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(folder, "proposals.blend"))
+        scene = bpy.context.scene
+        _update()
+        cover = helper.objects(scene, "COVER")[0]
+        run = P.example(scene)
+        hide, label, limit = P.waiting(run)
+        _check(not cover.hide_render, "the cover is hidden before Accept")
+        _check(bpy.ops.fresing.proposal_accept("EXEC_DEFAULT", card=hide["id"]) == {"FINISHED"}, P.S["said"])
+        _check(cover.hide_render and hide["state"] == P.DONE, "Accept did not hide the cover")
+        _check(bpy.ops.fresing.proposal_skip("EXEC_DEFAULT", card=label["id"]) == {"FINISHED"}
+               and not len(scene.fresing.callouts), "Skip wrote the label")
+        _check(bpy.ops.fresing.proposal_accept("EXEC_DEFAULT", card=limit["id"]) == {"FINISHED"}, P.S["said"])
+        _check(abs(joints.find(scene, "Trolley").slide_max - 1.5) < 1e-6, "the trolley's stop is not 1500 mm")
+        states = [ln["state"] for ln in R.store(scene, make=False).lines() if ln["e"] == "record.set"]
+        _check(states == ["applied", "skipped", "applied"], f"the change list says {states}")
+        run = H.Run("the boom to 20 degrees, and the cylinder turned", helper="rules")
+        t0 = time.perf_counter()
+        card = P.Sink(scene).propose(run, [H.proposal("'Boom': highest 20°", "Boom", "rot_max", math.radians(20), "asked")])
+        ctx.metric("a card tried on the model and checked", (time.perf_counter() - t0) * 1000.0, "ms")
+        _check(P.S["cards"][card]["checks"], "the card of a limit says nothing about it")
+        out = helper.call(helper.session(scene, run), "add_joint",
+                          {"name": "Barrel", "kind": "ROTATE", "parts": ["HYDRAULIC CYLINDER.BARREL"],
+                           "axis": "pin:PEDESTAL.LUFF.PIN", "plus": "up"})
+        _check("part of cylinder" in out.get("refused", ""), f"the cylinder moves its barrel, but the answer is {out}")
+        bpy.ops.wm.read_homefile(use_empty=True)           # nothing of the folder stays open
+    return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"

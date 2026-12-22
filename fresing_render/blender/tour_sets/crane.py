@@ -261,6 +261,26 @@ def _check_lead_bars(scene):
             f"trolley in; {len(lm.stops)} stops; no warnings")
 
 
+def _proposals_show(scene) -> None:
+    """Task 0780: three example cards, opened at the first one."""
+    from .. import panels
+    from .. import review_proposals as P
+    run = P.example(scene)
+    P.open_card(scene, P.waiting(run)[0]["id"])
+    panels.set_open("FRESING_PT_review", True)
+
+
+def _check_proposals(scene):
+    """Task 0780: the three cards wait, with what stands now, and the crane is as it was."""
+    from .. import review_proposals as P
+    cards = P.waiting()
+    _check(len(cards) == 3, f"{len(cards)} proposed changes wait, not 3")
+    _check(P.model() is not None and P.model()["waits"], "no card is open over the model")
+    _check(not any(c.text == "Trolley 5 t" for c in scene.fresing.callouts), "a card was written before Accept")
+    trolley = cards[2]["records"][0]
+    return f"3 cards wait; the trolley's furthest position is {P.words('slide_max', trolley['before'])} now"
+
+
 def _check_review(scene):
     """Task 0779: the review – the list, the Boom's card, a test move that leaves nothing behind."""
     import bpy
@@ -1225,6 +1245,13 @@ stop("review", MOTION, HUB_SET, "Review the motions",
      "mark falls off and says why.",
      where="Left panel > Review; the card over the 3D view", since="0.2.631", shot="Tour view", check=_check_review,
      order=462)
+
+stop("proposals", MOTION, HUB_SET, "Proposed changes on cards",
+     "In the left panel open Review and look under the list, at Proposed: three changes wait, and nothing is changed yet. "
+     "Click 'Hide COVER': the cover lights up and the card over the model says what would change. Press Accept – the "
+     "cover goes, and Ctrl+Z brings it and the card back. Skip leaves the crane as it is; Accept all takes the rest one "
+     "by one.", where="Left panel > Review > Proposed; the card over the 3D view", since="next", shot="Tour view",
+     setup=_proposals_show, check=_check_proposals, order=463)
 
 stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
      "'Set up' is a lead motion made of lead motions: it runs 'Boom up', then 'Trolley out', one after another at each "

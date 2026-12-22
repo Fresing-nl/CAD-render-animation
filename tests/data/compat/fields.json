@@ -13608,6 +13608,7 @@
     "blender/finishes.py",
     "blender/gear_window.py",
     "blender/ground_drag.py",
+    "blender/helper.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/linkages.py",
@@ -13962,6 +13963,7 @@
    "files": [
     "blender/cameras.py",
     "blender/email_clip.py",
+    "blender/helper.py",
     "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/lessons/film.py",
@@ -15127,6 +15129,7 @@
     "blender/paths.py",
     "blender/props.py",
     "blender/reimport.py",
+    "blender/review_proposals.py",
     "blender/rule_sets.py",
     "blender/screen_models.py",
     "blender/tour_sets/finishes.py",
@@ -15157,6 +15160,7 @@
   "fr_hidden": {
    "files": [
     "blender/context_menu.py",
+    "blender/helper.py",
     "blender/lessons/basics.py",
     "blender/logic.py",
     "blender/tree.py",
@@ -16682,6 +16686,12 @@
    "kind": "derived",
    "why": "the id of the review folder beside the project (task 0776); without it the folder beside is still read, only a moved project's notes are not told apart"
   },
+  "fr_review_proposed": {
+   "files": [
+    "blender/ui_review.py"
+   ],
+   "kind": "name"
+  },
   "fr_review_says": {
    "files": [
     "blender/ui_review.py"
@@ -16849,6 +16859,12 @@
     "blender/welds.py"
    ],
    "kind": "derived"
+  },
+  "fr_rv_accepted": {
+   "files": [
+    "blender/review_proposals.py"
+   ],
+   "kind": "stamp"
   },
   "fr_s": {
    "files": [
@@ -18017,6 +18033,7 @@
   },
   "fr_wcrane": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_workshop.py",
     "blender/video.py",
     "blender/workshop_crane.py"
@@ -18420,6 +18437,7 @@
   },
   "fr_ws_doors": {
    "files": [
+    "blender/ground_drag.py",
     "blender/maker_doors.py",
     "blender/maker_workshop.py",
     "blender/video.py"
