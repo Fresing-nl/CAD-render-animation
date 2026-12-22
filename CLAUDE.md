@@ -2444,3 +2444,8 @@ the release → Delete); the next run on `main` publishes it again.
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events
   (`push`, `workflow_run`); a timer is only a last net.
+- **Never merge in a clone without its file contents** (`git clone --filter=blob:none`; task 0792): git fetches the
+  missing files in the middle of the merge, in one request with files that exist only in the train's own merges; GitHub
+  refuses the whole request ("upload-pack: not our ref"), the merge never starts and no file is in conflict. On 22 Dec
+  2026 every merge train step died so at the sixth task. `merge_train.make_whole` fetches the rest before a train is built
+  (~30 s), and a merge git gives up on sends nobody back.

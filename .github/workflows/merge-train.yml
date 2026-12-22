@@ -64,7 +64,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          filter: blob:none            # the whole history for merges, file contents fetched when a merge needs them
+          filter: blob:none            # the whole history; the file contents come when a train is built (merge_train.make_whole)
           token: ${{ steps.app.outputs.token }}
 
       - uses: actions/setup-python@v7

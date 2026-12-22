@@ -472,6 +472,21 @@ def _unmerged(cwd: str) -> list[str]:
     return git("diff", "--name-only", "--diff-filter=U", cwd=cwd).stdout.split()
 
 
+def make_whole(cwd: str) -> bool:
+    """A clone without its file contents (``--filter=blob:none``, the workflow's checkout) becomes a whole one before a
+    train is built (~30 s). Task 0792: git fetches such contents in the middle of a merge, in one request with files that
+    exist only in the train's own merges; GitHub refuses the whole request ("not our ref"), the merge does not start –
+    on 22 Dec 2026 every train step died so. True = it was fetched; ``Later`` when that failed."""
+    if not git("config", "--get", "remote.origin.partialclonefilter", cwd=cwd, check=False).stdout.strip():
+        return False
+    r = git("fetch", "-q", "--refetch", "--no-filter", "origin", cwd=cwd, check=False)
+    if r.returncode:
+        raise Later(f"git could not fetch the whole repository: {(r.stderr or r.stdout).strip()[-300:]}")
+    for key in ("partialclonefilter", "promisor"):         # nothing is asked for one by one any more
+        git("config", "--unset-all", f"remote.origin.{key}", cwd=cwd, check=False)
+    return True
+
+
 def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=None, tasks=("", "")) -> list[str]:
     """Merge ``sha`` into the worktree's HEAD (counts driver, counts summed again); [] = merged and committed, else the
     files left in conflict (the merge is undone). ``task_side``: which side's words a task-list row takes. ``lists``
@@ -486,11 +501,14 @@ def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=No
     if lists:
         from shared_lists import bases
     r = git("merge", "--no-ff", "--no-edit", "-m", message, sha, cwd=cwd, check=False)
+    if r.returncode and not os.path.exists(_git_path(cwd, "MERGE_HEAD")):     # git gave up: no conflict, nobody's fault
+        git("reset", "-q", "--hard", head, cwd=cwd, check=False)
+        raise Later(f"git could not merge {sha[:8]} at all: {(r.stderr or r.stdout).strip()[-300:]}")
     before = lists.copy() if lists else None
     clash = lists.add(bases(cwd, head, sha), head, sha, task=tasks[1], ours_task=tasks[0]) if lists else []
     left = _settle_docs(cwd, task_side) if r.returncode else []
     left += [f for f in clash if f not in left]
-    if left or _unmerged(cwd) or (r.returncode and not os.path.exists(_git_path(cwd, "MERGE_HEAD"))):
+    if left or _unmerged(cwd):
         git("merge", "--abort", cwd=cwd, check=False)
         git("reset", "-q", "--hard", head, cwd=cwd)              # git called it clean, a list did not
         if lists:
@@ -565,6 +583,7 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
     import shared_lists
     import stamps
     install_driver(cwd)
+    make_whole(cwd)
     lists = shared_lists.Expected(cwd)           # task 0792: the lists every task writes again
     merged, back, wait = [], {}, {}
     started = False
@@ -587,8 +606,8 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
                 conflicts = [f for f in alone.stdout.splitlines()[1:] if f.strip()] if alone.returncode == 1 else []
                 fork = shared_lists.bases(cwd, main, sha)
                 conflicts = [f for f in conflicts if not shared_lists.can_settle(cwd, fork, main, sha, f)]
-                if alone.returncode == 0 or (alone.returncode == 1 and all(
-                        f == DOC_PATHS[0] or f.startswith(DOC_PATHS[1]) for f in conflicts)):
+                conflicts = [f for f in conflicts if f != DOC_PATHS[0] and not f.startswith(DOC_PATHS[1])]
+                if alone.returncode == 0 or (alone.returncode == 1 and not conflicts):
                     wait[e["task"]] = ("a conflict with task(s) " + ", ".join(merged) + " in " + ", ".join(left[:3])
                                        + ", which are not on main yet")
                 else:
@@ -1116,6 +1135,9 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
         if take:
             try:
                 got = build(main_sha, take, _version_fn(env, main_sha), env.today(), wt, trailer)
+            except Later as exc:                          # git or GitHub, no task: nobody goes back, the step is red
+                log(f"No train was built, every task keeps its place: {exc}")
+                return 1
             except TrainError as exc:
                 named = exc.tasks or ([take[0]["task"]] if len(take) == 1 else [])
                 for t_ in named:
@@ -1230,7 +1252,12 @@ def _land(env, state, t, main_sha, now, log) -> int:
         with env.worktree() as wt:
             git("checkout", "-q", "--detach", t["sha"], cwd=wt)
             install_driver(wt)
-            left = _merge(wt, main_sha, "Train: main moved – merged in again")
+            try:
+                make_whole(wt)
+                left = _merge(wt, main_sha, "Train: main moved – merged in again")
+            except Later as exc:
+                log(f"The green train waits: {exc} – the next step tries again.")
+                return 1
             if left:
                 return _send_all_back(env, t, now, f"main moved and conflicts with the train in "
                                       f"{', '.join(left[:3])}", log)
@@ -1359,6 +1386,9 @@ def _dry_step(env, main_sha, entries, k, trailer, log) -> int:
         try:
             got = build(main_sha, take, _version_fn(env, main_sha), env.today(), wt,
                         note + ("\n\n" + trailer if trailer else ""))
+        except Later as exc:
+            log(f"dry: no train was built: {exc}")
+            return 1
         except TrainError as exc:
             log(f"dry: the train could not be written: {exc}" + (f" (tasks {', '.join(exc.tasks)})" if exc.tasks
                                                                     else ""))
