@@ -135,8 +135,8 @@ new kind of sea takes a few seconds; switching back and forth after that about a
 ([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
 
 <a id="ocean-floor"></a>
-**Detailed ocean floor** (open sea, under Water depth) draws the seabed you see in the cut-away as a real one. New
-projects have it on; a project you made before keeps its plain sand until you tick it.
+**Detailed ocean floor** (open sea, under Water depth) puts stones on the seabed, with ripples, shells and
+seaweed: what you see in the cut-away looks like a real one. New projects have it on; a project you made before keeps its plain sand until you tick it.
 
 - **Ocean floor**: **Sand** (ripples, long waves, shells, a stone here and there), **Gravel and stones**, **Stones and
   boulders** (half sunk in, each in its small hollow), **Mud** (smooth and dark, with burrows) or **Rock** (ledges and
@@ -144,7 +144,7 @@ projects have it on; a project you made before keeps its plain sand until you ti
 - **How much lies on it**: more or fewer stones, shells and plants. Halfway is usual for that floor, 0 is bare ground;
 - **Things people left behind** (off): an old anchor, a piece of rope or chain, a tyre, a lobster pot here and there.
 
-![Stones and boulders under a cable](img/view_ocean_floor.jpg)
+<img src="img/view_ocean_floor.jpg" alt="Stones and boulders on the seabed under a cable" width="700">
 
 You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, and so does
 the ground round every part that stands on the seabed. A pile gets the hollow the current digs round it. While a ship
