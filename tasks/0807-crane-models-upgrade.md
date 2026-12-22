@@ -150,7 +150,7 @@ every size and in every pose).
   `tests/test_lifting_mobile_look.py` (4), and an overlap check of the wire slings on the AT-40 against all they meet (none).
   An overlap check of the whole AT-100, 250 and 500 found none, but before the slings' last correction. **Not run again:** the rest
   of that file, the light level, the other crane tests, tour, clash check, PC check, a full run. 0848 runs them.
-- **The owner has not yet said OK to the pictures.**
+- **The owner's OK to the pictures: 23 Dec 2026** ("ok", after the new wire slings).
 - Crane files with this branch alone: 39.80 MB of the test's 40.0. The wire slings add about 0.13 MB a crane.
 - The branch does not have today's `main`; `tests/data/tour_dump_0585d3.json` conflicts (a dump: `merge_train.py --settle`).
 - For 0848's one Condition: here it is `core/condition.py` (words, amounts) + `blender/condition.py` (node group "FR condition"),
