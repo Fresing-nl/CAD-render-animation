@@ -735,10 +735,11 @@ class FRESING_OT_cable_end_off(_NeedsOn, bpy.types.Operator):
             _say(context, self, f"The second end of '{name}' stays on board")
             return {"FINISHED"}
         try:
-            second_end.comes_off(scene, item, float(self.metres))
+            more = second_end.comes_off(scene, item, float(self.metres))
         except paths.PathError as exc:
             return _refuse(context, self, exc)
-        _say(context, self, f"The second end of '{name}' comes off after {ut.m(self.metres, 1)} paid out")
+        _say(context, self, f"The second end of '{name}' comes off after {ut.m(self.metres, 1)} paid out"
+             + (f". {more}" if more else ""))
         return {"FINISHED"}
 
 

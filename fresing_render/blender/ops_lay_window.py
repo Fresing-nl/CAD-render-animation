@@ -715,7 +715,7 @@ class FRESING_OT_lay_end_off(_EndButton, bpy.types.Operator):
                              lambda _g: "The second end stays on the carousel")
         metres = float(self.metres)
         return self.work(context, lambda sc, it: second_end.comes_off(sc, it, metres),
-                         lambda _g: f"The second end comes off after {ut.m(metres, 1)} paid out")
+                         lambda g: f"The second end comes off after {ut.m(metres, 1)} paid out" + (f". {g}" if g else ""))
 
 
 class FRESING_OT_lay_end_hold(_EndButton, bpy.types.Operator):

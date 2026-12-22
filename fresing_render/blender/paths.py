@@ -1406,7 +1406,7 @@ def read_cad(scene, item, part, update: bool = False) -> list[str]:
             item["look_was"] = item.look
             _ends(scene, item, part, geo, keep_user=same)
             geo["slightly"] = _notes_of_joints(scene, item, memo)
-            res = _solve_item(scene, item, _cad_rel(item, memo), known=False, let_go=False)
+            res = cad_solve(scene, item, memo)
             if not res["ok"].all():
                 raise PathError(f"The path of '{_part_name(part)}' cannot be drawn: {res['problems'][0]}")
             for i, c in enumerate(_wheels(item)):
@@ -2902,7 +2902,11 @@ def _solve_parts(scene, item, rel: np.ndarray, _slots=None, known: bool = True, 
     on0 = item.a_kind == "WHEEL" and W > 0
     if let_go:                                  # (task 0532g: a quadrant beside the line is not on the cable yet)
         from . import second_end
-        second_end.set_aside(item, wheels, centres, axes, radii, sides, scale)
+        held = None
+        if item.a_kind == "SPOOL" and _held_start(item):
+            from . import paths_sea as _sea
+            held = second_end.held_mask(scene, item, _sea._pay_of(scene, item, rel, _sea._roles(_slots)), first)
+        second_end.set_aside(item, wheels, centres, axes, radii, sides, scale, held)
     wraps0 = None
     if known and W and all(c.wrap_cad >= 0.0 for c in wheels):
         wraps0 = [float(c.wrap_cad) for c in wheels] if ref is None or len(ref) != W else [float(w) for w in ref]
@@ -2996,23 +3000,34 @@ def _spread_lifted(res: dict) -> None:
             along[f, run] = along[f, lo] + t * (along[f, hi] - along[f, lo])
 
 
-def _set_cad_wraps(scene, item, memo: dict | None = None) -> bool:
-    """Each wheel's wrap in the CAD pose (``wrap_cad``; -1 = not known): what the solver measures a lifted wheel
-    and the app a loop against. Written when the contacts or their sides change. True when the CAD pose has a path."""
+def _later_last(item):
+    """The last wheel of a cable into the sea when the cable only reaches it later (the quadrant), else None."""
     wheels = _wheels(item)
-    last = wheels[-1] if len(wheels) > 1 and item.b_kind == "SEA" and reaches_later(wheels[-1]) else None
+    return wheels[-1] if len(wheels) > 1 and item.b_kind == "SEA" and reaches_later(wheels[-1]) else None
+
+
+def cad_solve(scene, item, memo: dict | None = None) -> dict:
+    """The solve of the CAD pose with nothing known of the wraps. A quadrant reached later is no part of that path and is
+    left out (the result has one wheel less): with it in, the chute before it read 305° instead of 60° (task 0532g)."""
+    last = _later_last(item)
     kind = last.kind if last is not None else ""
     try:
-        if last is not None:                    # (task 0532g: a quadrant reached later is no part of the CAD path: with it
-            with _quiet(last):                  # in, the chute before it read 305° and the carousel's sheave 21°)
+        if last is not None:
+            with _quiet(last):
                 last.kind = "ROLLER"
-        res = _solve_item(scene, item, _cad_rel(item, {} if memo is None else memo), known=False,
-                          let_go=False) if wheels else None
+        return _solve_item(scene, item, _cad_rel(item, {} if memo is None else memo), known=False, let_go=False)
     finally:
         if last is not None:
             with _quiet(last):
                 last.kind = kind
-        wheels = _wheels(item)
+
+
+def _set_cad_wraps(scene, item, memo: dict | None = None) -> bool:
+    """Each wheel's wrap in the CAD pose (``wrap_cad``; -1 = not known): what the solver measures a lifted wheel
+    and the app a loop against. Written when the contacts or their sides change. True when the CAD pose has a path."""
+    res = cad_solve(scene, item, memo) if _wheels(item) else None
+    wheels = _wheels(item)
+    last = _later_last(item)
     good = res is not None and bool(res["ok"].all())
     for i, c in enumerate(wheels):
         wrap = float(res["wrap"][0, i]) if good and (last is None or i < len(wheels) - 1) else -1.0
@@ -3508,7 +3523,7 @@ def _apply_let_go(scene, item, rel, slots, first, values: dict) -> None:
                 e, slide = np.full(len(e), float(probe[1])), probe[2]
             bottom = _sea_bottom(scene, item)
             if "a" in group or "b" in group:    # an end with a CPS on it: the CPS lies on the seabed, not in it
-                bottom += _rider_lift(scene, item)
+                bottom += _rider_lift(scene, item, "a" in group and item.a_kind == "SPOOL")
             place = settle(kept, group, bottom, e, slide,
                            END_TURN if "a" in group and item.a_kind == "SPOOL" else 1.0)
             v = values[which]
@@ -3517,11 +3532,20 @@ def _apply_let_go(scene, item, rel, slots, first, values: dict) -> None:
             values[which][after] = _from_hold(kept, None if hold is None else hold[after], n)
 
 
-def _rider_lift(scene, item) -> float:
+NEAR_END = 1.0                          # m: a thing this near the second end keeps that end off the seabed
+
+
+def _rider_lift(scene, item, second: bool = False) -> float:
     """m: how much higher the middle of a cable lies where a thing fitted on it (a CPS set, task 0081) rests on the
-    seabed: its widest part's radius less the height of the middle of the bare cable lying there (0 without one)."""
+    seabed: its widest part's radius less the height of the middle of the bare cable lying there (0 without one).
+    ``second``: at its second end, the one that came off the spool (task 0532g) – only what sits there counts."""
     from . import paths_sea as _sea
-    parts = [p.part for r in item.riders if r.enabled for p in r.parts if p.part is not None and p.part.data]
+    on = [r for r in item.riders if r.enabled]
+    if second:
+        from . import paths_riders
+        on = [r for r in on if r.parts and paths_riders.mark_of(scene, item, r)
+              - max(float(p.at) + float(p.length) for p in r.parts) < NEAR_END - float(item.a_off_at)]
+    parts = [p.part for r in on for p in r.parts if p.part is not None and p.part.data]
     if not parts or item.part is None:
         return 0.0
     key = ("lift", item.name, tuple(sorted(o.name for o in parts)))
@@ -3531,9 +3555,7 @@ def _rider_lift(scene, item) -> float:
         inv = np.linalg.inv(_cad(item.part, memo))
         scale = _scale(_cad(item.part, memo))
         reach = 0.0
-        for r in item.riders:
-            if not r.enabled:
-                continue
+        for r in on:
             o, a = np.array(r.origin, dtype=float), _unit(np.array(r.axis, dtype=float))
             for rp in r.parts:
                 ob = rp.part
@@ -3596,6 +3618,9 @@ def settle(kept, group: dict, bottom: float, share, slide=None, turn: float = 1.
     return out
 
 
+UPRIGHT = 1e-3                          # a wheel whose axis leans less than this stands upright
+
+
 def _settle(kept, group: dict, bottom: float, share, turn: float = 1.0) -> np.ndarray:
     wheel = next((np.asarray(g, dtype=float) for g in group.values() if len(g) == 6), None)
     if wheel is None:
@@ -3603,7 +3628,10 @@ def _settle(kept, group: dict, bottom: float, share, turn: float = 1.0) -> np.nd
         out[:, 2] = kept[2] + (bottom - kept[2]) * share
         return out
     c, n = wheel[:3], wheel[3:] / max(float(np.linalg.norm(wheel[3:])), 1e-12)
-    up = np.array([0.0, 0.0, 1.0 if n[2] >= 0.0 else -1.0])
+    lean = n[2]
+    if abs(lean) < UPRIGHT:                 # (task 0532g: an upright wheel falls to the side its axis' own x / y says, not
+        lean = n[0] if abs(n[0]) > abs(n[1]) else n[1]      # the one rounding noise says: a model update turned it over)
+    up = np.array([0.0, 0.0, 1.0 if lean >= 0.0 else -1.0])
     k, angle = _turn_to(n, up)
     ang = angle * (share if turn == 1.0 else 1.0 - (1.0 - share) ** turn)
     drop = (bottom - c[2]) * share
@@ -3854,11 +3882,11 @@ def _with_value(scene, item, rel, slots, j, value) -> np.ndarray:
                 out[:, roles["spool"]] = rel[:, roles["spool"]] @ rz
     if "sea_bed" in roles:
         from . import paths_sea as _sea
-        sea = [it for it in _sea.sea_cables(scene) if it.enabled]
-        if sea and not _sea.moves_by_time(scene, sea[0]):
-            top, k, _c, sign = _sea._pay_map(scene, sea[0])
+        sea = _sea.decider(scene)
+        if sea is not None and not _sea.moves_by_time(scene, sea):
+            top, k, _c, sign = _sea._pay_map(scene, sea)
             if top is not None and top.name == j.name:
-                u = np.array(sea[0].sea_dir, dtype=float)
+                u = np.array(sea.sea_dir, dtype=float)
                 u[2] = 0.0
                 u = u / max(float(np.linalg.norm(u)), 1e-12)
                 kb = roles["sea_bed"]

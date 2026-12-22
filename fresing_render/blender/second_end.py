@@ -139,7 +139,7 @@ def solve(scene, item, rel, slots, parts, first) -> dict:
     out = {"points": np.zeros((F, n, 3)), "s": np.zeros((F, n)), "ok": np.zeros(F, bool), "length": np.zeros(F),
            "wrap": np.zeros((F, W)), "lifted": np.zeros((F, W), bool), "released": np.ones((F, W), bool),
            "bad": np.full(F, -1), "held": np.zeros((F, W), bool), "problems": {}, "tail": np.zeros(F), "sea": {}, "loose": np.zeros(F, bool), "above": above & ~held,
-           "aside": _aside(parts) & ~held}
+           "held_end": held, "aside": _aside(parts) & ~held}
     for idx, q0, r, _h in pieces:
         p, s = E.pad(r["points"], r["s"], n, lead_of[id(r)])
         out["points"][idx], out["s"][idx] = p, s
@@ -219,14 +219,17 @@ BESIDE = 3.0                        # x the cable's diameter: a wheel reached la
 #                                     wheel before it is not on the cable (a quadrant standing beside the line)
 
 
-def set_aside(item, wheels, centres, axes, radii, sides, scale) -> None:
+def set_aside(item, wheels, centres, axes, radii, sides, scale, held=None) -> None:
     """A last wheel "only when the cable reaches it" that stands beside the line is put where the cable passes it
-    untouched: inside the circle of the wheel before it (changed in place)."""
+    untouched: inside the circle of the wheel before it (changed in place). Never while it holds the cable's end
+    (``held``, (F,) bool): with vessel motion on, the vessel sways away from a quadrant let go at the seabed."""
     k = len(wheels) - 1
     if k < 1 or not _paths().reaches_later(wheels[k]):
         return
     side = np.abs(((centres[:, k] - centres[:, k - 1]) * axes[:, k - 1]).sum(axis=1)) * scale
     away = side > BESIDE * float(item.diameter)
+    if held is not None:
+        away &= ~held
     if away.any():
         # (straight behind the wheel before it, away from the cable: its circle lies inside that one's)
         centres[away, k] = centres[away, k - 1]
@@ -255,9 +258,9 @@ PULL_LEAST = 0.02                   # m: the smallest catenary parameter asked f
 
 
 def _decides(scene, item) -> bool:
-    """The seabed moves with this cable's pay-out (the first cable into the sea that is on, ``paths_sea.sync_bed``)."""
+    """The seabed moves with this cable's pay-out (``paths_sea.decider``)."""
     from . import paths_sea as ps
-    first = next((it for it in ps.sea_cables(scene) if it.enabled), None)
+    first = ps.decider(scene)
     return first is not None and first.name == item.name and not ps.moves_by_time(scene, first)
 
 
@@ -526,10 +529,16 @@ def judge(scene, item, rel, slots, first, notes: list) -> None:
         now = pay >= held_from(item) - EPS
         early = k < len(now) and not now[max(k, 0)]
         if early:
-            later = np.flatnonzero(now)
-            when = f"only at frame {int(first) + int(later[0])}" if len(later) else "never in this animation"
-            notes.append(f"Cable '{_paths().label(item)}': its second end is let go at frame {f0}, but '{c.name}' holds it "
-                         f"{when}. Let it go later (4 Motion > Cables and paths > Second end)")
+            who = f"Cable '{_paths().label(item)}': its second end is let go at frame {f0}, but "
+            later, before = (np.flatnonzero(now[max(k, 0):]), np.flatnonzero(now[:max(k, 0)]))
+            if len(later):
+                text = f"'{c.name}' holds it only at frame {int(first) + max(k, 0) + int(later[0])}. Let it go later"
+            elif len(before):
+                text = f"the cable is paid back in from frame {int(first) + int(before[-1]) + 1} on, so nothing holds it then. " \
+                    "Let it go sooner, or pay back in later"
+            else:
+                text = f"'{c.name}' never holds it in this animation: pay out more"
+            notes.append(f"{who}{text} (4 Motion > Cables and paths)")
     if early and not item.get(EARLY):
         item[EARLY] = 1
     elif not early and item.get(EARLY) is not None:
@@ -551,7 +560,10 @@ def rebuilt(scene, item, rel, slots, first):
     d = y - had
     if float(np.abs(d).max(initial=0.0)) <= 1e-6:
         return rel
-    write_shift(scene, item, y, first)
+    from . import animation
+    mine = set(animation.edited_keys(scene))        # the seabed's new keys are the app's own: the next Build does not
+    write_shift(scene, item, y, first)              # read them as the user's change (task 0493's rule)
+    animation.refresh_prints(scene, skip=mine)
     paths = _paths()
     from . import paths_sea as ps
     paths._store_places(scene, item, got, slots, first)
@@ -674,13 +686,14 @@ def state(scene, item) -> str:
     return "OFF" if pay > off_at(item) + EPS else "SPOOL"
 
 
-def comes_off(scene, item, at) -> None:
-    """The second end comes off the spool once ``at`` metres are paid out (None: never)."""
+def comes_off(scene, item, at) -> str:
+    """The second end comes off the spool once ``at`` metres are paid out (None: never). Another number moves the end along
+    the route, so it lies somewhere else on the wheel that held it: the hold is taken off. Returns what to say of that."""
     paths = _paths()
     from . import spool
     if at is None:
         forget(scene, item)
-        return
+        return ""
     sp = _spool_of(scene, item)
     if at < 0.0:
         raise paths.PathError("Type 0 m or more: the metres paid out when the end comes off")
@@ -691,11 +704,16 @@ def comes_off(scene, item, at) -> None:
         from ..core import units_text as ut
         raise paths.PathError(f"'{holder(item)[1].name}' holds the end from {ut.m(held_from(item), 1)} paid out: type less, or "
                               "take the hold off first")
+    held, said = holder(item)[1], ""
+    if held is not None and abs(float(at) - off_at(item)) > EPS:
+        said = f"'{held.name}' does not hold the end any more, it lies elsewhere now: press Hold the end here again"
+        _free(item)
     with paths._quiet(item):
         item.a_off_at = float(at)
     spool._write_tables(scene, sp)
     spool._draw(scene, sp)
     paths.changed(scene, item)
+    return said
 
 
 def forget(scene, item) -> None:
@@ -825,6 +843,7 @@ def _loose_words(item, res, k: int) -> str:
     return f"nothing holds the end here (it has run past '{last.name}'):"
 
 
+SNAP = 0.15                         # m: the end jumps further than this when the hold comes: the wheel is not where it took it
 SIDE = math.radians(5.0)            # a quadrant that takes the cable with more than this wrap in one frame came from the side
 
 
@@ -836,6 +855,21 @@ def words_of(scene, item, res, first, good) -> list:
     if loose.any():
         k = int(np.argmax(loose))
         out.append((_loose_words(item, res, k)[:-1], k))
+    held = np.asarray(res.get("held_end", np.zeros(len(good), bool)), bool)
+    q, c = holder(item)
+    if c is not None and first is not None and "rel" in res:
+        from . import paths_sea as ps
+        came = np.flatnonzero(held[1:] & ~held[:-1] & good[1:]) + 1
+        if len(came):
+            slots = _paths()._inputs_of(item)[1]
+            pay = ps._pay_of(scene, item, res["rel"], ps._roles(slots))
+            P = np.asarray(res["points"])[:, 0] * float(res["scale"])
+            jump = np.linalg.norm(P[came] - P[came - 1], axis=1) - np.abs(pay[came] - pay[came - 1])
+            if jump.max() > SNAP:
+                from ..core import units_text as ut
+                k = int(jump.argmax())
+                out.append((f"'{c.name}' stands {ut.m(float(jump[k]), 1)} from where the end lies when the hold comes: move its "
+                            "steps in time, or press Hold the end here again in that pose", int(came[k])))
     aside = res.get("aside")
     if aside is not None and first is not None and len(good) > 1:
         wrap = np.asarray(res["wrap"])[:, -1]

@@ -79,6 +79,13 @@ def sea_cables(scene) -> list:
     return [it for it in scene.fresing.cables if it.b_kind == "SEA"]
 
 
+def decider(scene):
+    """The cable whose lay moves the seabed (its pay-out, direction and speed): the first one into the sea that is on –
+    but one whose second end comes off its carousel is the one being laid, wherever it is in the list (task 0532g)."""
+    on = [it for it in sea_cables(scene) if it.enabled]
+    return next((it for it in on if it.a_kind == "SPOOL" and it.a_off_at >= 0.0), on[0] if on else None)
+
+
 def is_sea(item) -> bool:
     return item is not None and item.b_kind == "SEA"
 
@@ -289,7 +296,7 @@ def _keys_off(ob, keep: bool) -> None:
 
 def sync_bed(scene) -> None:
     """The empty "FR seabed motion" for the scene's sea cables: at the waterline, moved aft by the payout or by the
-    vessel speed x time (the first cable with a sea end decides the lay direction and the speed); the seabed of the
+    vessel speed x time (``decider``'s cable decides the lay direction and the speed); the seabed of the
     Sea surroundings follows it. Nothing without a sea end."""
     from . import second_end
     sea = [it for it in sea_cables(scene) if it.enabled]
@@ -307,7 +314,7 @@ def sync_bed(scene) -> None:
         _undrive(ob)
         ob.location.x = ob.location.y = 0.0
         return
-    it = sea[0]
+    it = decider(scene)
     u = np.array(it.sea_dir, dtype=float)
     u[2] = 0.0
     u = u / max(np.linalg.norm(u), 1e-12)
@@ -1373,6 +1380,9 @@ def add_sea_end(scene, item) -> list[str]:
         item.sea_dir = tuple(float(v) for v in lay_direction(scene, item))
         item.sea_info = ""
     notes = anchor(scene, item)
+    if paths._later_last(item) is not None and paths._set_cad_wraps(scene, item):
+        notes = anchor(scene, item)             # (task 0532g: read as a fixed end – a model update – the chute before a
+        #                                         quadrant reached later had gone 305° round)
     if paths._alive(scene, item.part):
         from . import build
         item.part[build.BOUNDS_CAD] = True      # the model's size: its CAD shape, not the cable down to the seabed

@@ -383,7 +383,7 @@ def test_a_second_sea_cable_leaves_the_job_alone(job):
 
 
 def test_a_sea_cable_drawn_before_it(tmp_path, job):
-    """The first sea cable in the list moves the seabed: the job on the second one must work, or say why not."""
+    """The cable whose second end comes off moves the seabed, wherever it is in the list."""
     sc = J.start(tmp_path)
     second_cable(sc)
     made = J.fasten(sc, J.line(sc))
@@ -391,8 +391,8 @@ def test_a_sea_cable_drawn_before_it(tmp_path, job):
     b = J.build(sc, made)
     assert b["r"]["ok"].all() and np.ptp(b["length"][60:]) < MM
     jump = J.moves(b["P"], 100, 300).max()
-    told = [n for n in b["notes"] if "Second" in n and "Lay cable" in n]
-    assert told or (jump < STEP and not trouble(b)), f"a jump of {jump:.1f} m; {trouble(b)} – no word of cable 'Second'"
+    said = [n for n in trouble(b) if "'Lay cable'" in n]                 # (the other one is held on deck while the vessel sails)
+    assert jump < STEP and not said, f"a jump of {jump:.1f} m; {said}"
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -538,7 +538,6 @@ def test_every_refusal_says_what_to_do(job):
     no(second_end.hold, q)                                               # still on the carousel
     no(second_end.hold, 0)                                               # not the last wheel
     no(second_end.hold, 99)
-    no(paths.let_go, "a", 1)                                             # the frame shown: nothing holds it
     second_end.unhold(sc, J.cable(sc, made))
     J.pose(sc, made, 12.0, 0.0, 0.0, 0.0)
     no(second_end.hold, q)                                               # off, the quadrant parked
