@@ -25,6 +25,7 @@ import shapes                   # noqa: E402
 F = np.float32
 NAME = "FR moving water"
 SPRAY = "FR moving water spray"
+SLICE = 0.12                    # s a frame change may work before it shows what it has (films and measurements: 1e9)
 FULL_EVERY = 12                 # a complete state every so many frames (the rest: what is drawn)
 W = None                        # the one patch at work (prototype: one)
 
@@ -416,7 +417,7 @@ class Water:
         if f in self.seen:
             self.show(self.seen[f])
             return
-        done = self.to(f, 1e9 if bpy.app.background else 0.12)
+        done = self.to(f, 1e9 if bpy.app.background else SLICE)
         self.show(self.picture())
         if not done:
             _later(_catch_up)

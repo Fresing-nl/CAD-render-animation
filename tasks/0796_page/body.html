@@ -35,7 +35,12 @@ figcaption{font-size:13px;color:#4a5566;margin-top:4px}.two{display:grid;grid-te
 <h1>0796 – Water that moves round things</h1>
 <p class="lead">Study, 22 Dec 2026. Pick one answer per question (★ = recommended), then press <b>Copy</b> and paste the line in the lead chat. The full report is in <code>tasks/0796-study-water-round-moving-things.md</code>.</p>
 <h2>In short</h2>
-<!--SHORT-->
+<ul>
+<li><b>It works live.</b> A rock or a carrier moves the river's water in the 3D view: it piles up, splits, swirls and closes again. Drag, play, scrub and Ctrl+Z work.</li>
+<li><b>No visible border</b> with the app's river: the patch's edge lies exactly on it (0.0 mm).</li>
+<li><b>Any graphics card</b> can do it, and the processor too with coarser cells. Nothing to install.</li>
+<li><b>Speed on your RTX 3090: not measured yet.</b> The test kit is ready for it (10–15 minutes).</li>
+<li><b>Real 3D water</b> – curling over, running off a tyre – cannot be live without an NVIDIA card. It fits later, for close-ups.</li></ul>
 <h2>Try the set-up</h2>
 <p>Click the rock or the carrier, then tick <b>Moves the water</b>. That is all: two clicks. The pictures are renders of the test river, the clips are the prototype's own water.</p>
 <div id="app"><div id="view"><img id="still" alt="The river before the water moves"><video id="clip" muted loop playsinline hidden></video><button class="hot" id="hot" aria-label="Pick the part"></button><div id="hint"></div></div>
@@ -55,7 +60,36 @@ figcaption{font-size:13px;color:#4a5566;margin-top:4px}.two{display:grid;grid-te
 </details></div>
 <div class="grey">Clicks so far: <span id="n">0</span></div></div></div>
 <p>The sand's set-up (0795) reads the same way: pick the part → pick the ground → its kind → <b>Moves the ground</b>. Water has two steps fewer, because the app can see which water the part stands in and water has no kinds.</p>
-<!--BODY-->
+<h2>The two clips</h2>
+<p>Three seconds each, rendered with Cycles on the test machine (768 × 432, few samples, so a little grain).</p>
+<div class="two"><figure><video src="{{clip_rock.mp4}}" controls muted loop playsinline></video><figcaption>Rock in the river. <b>Still looks fake:</b> the waves behind it are a bit smooth and steep; the foam is a flat white skin, not bubbles.</figcaption></figure>
+<figure><video src="{{clip_wheels.mp4}}" controls muted loop playsinline></video><figcaption>Carrier driving through, 45 cm deep. <b>Still looks fake:</b> no water runs over or drips off the tyres; the bow wave is a sheet, not a tumbling edge.</figcaption></figure></div>
+<h3>In Blender's 3D view</h3>
+<p>Taken frame by frame in the real window. The test machine has no graphics card, so this shows the picture, not the speed.</p>
+<div class="two"><figure><video src="{{win_rock.mp4}}" controls muted loop playsinline></video></figure><figure><video src="{{win_wheels.mp4}}" controls muted loop playsinline></video></figure></div>
+<h3>Two more things in the same river</h3>
+<div class="two"><figure><img src="{{pile.jpg}}" alt="Round pile in fast water"><figcaption>A pile, 80 cm.</figcaption></figure><figure><img src="{{hull.jpg}}" alt="Moored barge in the river"><figcaption>A small moored barge. Stills only; the hull needs more work.</figcaption></figure></div>
+<h2>The ways compared</h2><div class="scroll"><table>
+<tr><th></th><th>★ Height of the water in a patch + spray</th><th>Real 3D water in a box</th><th>Shapes from the known path</th></tr>
+<tr><td>Splits, swirls, piles up by itself</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td>Curls over, runs off a tyre</td><td>no</td><td>yes</td><td>no</td></tr>
+<tr><td>One picture, here without a card</td><td>24 ms (10 cm cells) · 137 ms (5 cm)</td><td>1.5 s with only 7,200 drops · 5.6 s with 55,800</td><td>not made here</td></tr>
+<tr><td>Needs</td><td>any graphics card, or none</td><td>an NVIDIA card, about 190 MB download</td><td>nothing</td></tr>
+<tr><td>Good for</td><td>rocks, piles, wheels, hulls in a river, hooks</td><td>close-ups for film</td><td>ships on the open sea (study 0597)</td></tr></table></div>
+<h2>What I recommend per case</h2><div class="scroll"><table>
+<tr><th>Case</th><th>Level</th><th>Tried in this study</th></tr>
+<tr><td>Rock, bridge pile</td><td>Live; finer cells for film</td><td>rock: clip and window; pile: numbers and a still</td></tr>
+<tr><td>Tyres</td><td>Live; close-up: 3D water near them</td><td>clip and window</td></tr>
+<tr><td>Tracks</td><td>Live</td><td>no</td></tr>
+<tr><td>Hull in a river, at a quay</td><td>Live</td><td>one still</td></tr>
+<tr><td>Hook, pipe</td><td>Live rings and spray</td><td>hook block: numbers</td></tr>
+<tr><td>Cable</td><td>Live only with very small cells, else a drawn ring</td><td>numbers: too coarse at 5 cm, the waves are far too high</td></tr>
+<tr><td>Tool leaving the water, dripping</td><td>drops and a wet band</td><td>no, only planned</td></tr></table></div>
+<h2>Checked against real water</h2>
+<ul><li>Water rises before a pile and drops behind it. The rise is 23–30 % higher than the book's simple formula.</li>
+<li>Wave angle behind a moving thing: 2–3 degrees wider than the book's.</li>
+<li>No water made or lost, also with parts thrown in at 60 m/s.</li>
+<li>Swirls behind a pile come too slowly. Fine for a picture, not for engineering numbers.</li></ul>
 <h2>Your picks</h2><div id="choices"></div>
 <div id="bar"><code id="line"></code><button id="copy">Copy</button><small id="copied"></small></div>
 <script>

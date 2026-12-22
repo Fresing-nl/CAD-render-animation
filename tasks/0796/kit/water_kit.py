@@ -76,6 +76,7 @@ def compare():
 def steps():
     import gpu
     import live, scenes, flowpatch
+    live.SLICE = 1e9                                    # every picture finished before it is shown and timed
     yield 2.0
     say("Fresing water test (task 0796)")
     say(f"Card: {gpu.platform.renderer_get()} ({gpu.platform.backend_type_get()}, {gpu.platform.version_get()})")

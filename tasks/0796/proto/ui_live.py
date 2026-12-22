@@ -223,6 +223,7 @@ def fcurves(ob):
 def clip():
     """The view in Material preview, frame by frame (this machine draws it on the processor: slower than real)."""
     import live, scenes
+    live.SLICE = 1e9
     yield 1.0
     sc, W, i = getattr(scenes, CASE)(DX)
     yield 1.0
