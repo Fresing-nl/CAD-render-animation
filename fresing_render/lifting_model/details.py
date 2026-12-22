@@ -31,6 +31,26 @@ HOSE = (0.05, 0.05, 0.05)
 I4 = np.eye(4)
 
 
+def upright(rows: list) -> list:
+    """Rows (Part, 4 x 4) with every turn drawn into the shape, so a row only moves its part; equal turns of one part
+    share one shape. The web 3D model keeps a part's turn in 16 bits (about 0.00005 rad): with a boom far out, two
+    neighbours drawn at different turns end up to millimetres apart on the page – parts drawn as they hang keep together."""
+    made, out = {}, []
+    for part, m in rows:
+        m = np.asarray(m, float)
+        turn = np.round(m[:3, :3], 9)
+        if np.allclose(turn, np.eye(3), atol=1e-9):
+            out.append((part, m))
+            continue
+        key = (id(part), (turn + 0.0).tobytes())
+        if key not in made:
+            r = np.eye(4)
+            r[:3, :3] = m[:3, :3]
+            made[key] = Part(part.name, g.xform(part.shape, r), part.color)
+        out.append((made[key], g.T(*m[:3, 3])))
+    return out
+
+
 def add(asm: Asm, parts, M=None) -> None:
     """The parts of a kit function into ``asm``, their own frame at ``M`` (4 x 4; default: as they are)."""
     for p in parts:

@@ -70,6 +70,12 @@ Helpers for your own shapes: `rounded(points, r)` and `inset(points, d)` (a poly
 - `sheave_shape(rope_r, rope_d, width, bore, holes)` – a sheave with web and holes (`common.sheave_part` uses it: the head sheaves
   got it too).
 
+## Hang the pieces upright
+
+`details.upright(rows)` draws every turn into the shapes, so the rows only move them. Use it on what you add to a crane: the web
+3D model keeps turns in 16 bits, and neighbours at different turns came apart by 0.6 mm on an AT-40's page with the boom far
+out (more on a taller crane). Equal turns of one piece still share one shape. The hook blocks go through it already.
+
 ## Cost (normal detail, as the app reads it)
 
 | Piece (size on the sheets) | Triangles near | light | STEP KB near | light |
@@ -94,6 +100,6 @@ Helpers for your own shapes: `rounded(points, r)` and `inset(points, d)` (a poly
 | `warning_sign` | 100 | 100 | 38 | 38 |
 
 The winch is the heaviest (every turn of rope is drawn, three layers): use the light one where a cover or the counterweight hides it.
-The 12 cranes with the new hooks are 21 MB together: about 19 MB is left for 0807b – d (the owner's pick: about 40).
+The 12 cranes with the new hooks are 25 MB together: about 15 MB is left for 0807b – d (the owner's pick: about 40).
 
 Pictures and numbers: `~/venv/bin/python tools/crane_pictures.py <folder> --kit`. Tests: `tests/test_lifting_hooks.py`.

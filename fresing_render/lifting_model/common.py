@@ -276,13 +276,14 @@ def hook_block(sheave_c, sheave_r: float, d0: float, block_h: float, rope_r: flo
     """The hook block hanging under a head sheave centre (model coordinates, CAD pose; ``hooks.block``, its hook point
     at sheave - d0, plumb under the sheave centre), the rope's fixed end at the head, and the one-piece hoist rope from
     the head sheave down to the block. Returns (block rows, fixed-end rows, rope Part, hook point); a row = (Part, 4 x 4)."""
-    from . import hooks
+    from . import details, hooks
     s = np.asarray(sheave_c, float)
     hook_z = s[2] - d0
     top = hook_z + block_h
     at = g.T(s[0], 0.0, hook_z)
-    rows = [(p, at @ M) for p, M in hooks.block(spec, light)]
-    fixed = [(p, g.T(s[0], 0.0, s[2]) @ M) for p, M in hooks.fixed_point(spec, light)] if fixed_end else []
+    rows = details.upright([(p, at @ M) for p, M in hooks.block(spec, light)])
+    end = g.T(s[0], 0.0, s[2])
+    fixed = details.upright([(p, end @ M) for p, M in hooks.fixed_point(spec, light)]) if fixed_end else []
     rr, rp = sheave_groove(sheave_r)
     rope_r = min(rope_r, 0.85 * rr)
     x_t = s[0] + rp                                       # the rope leaves the sheave here, straight down

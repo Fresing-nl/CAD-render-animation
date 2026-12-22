@@ -54,6 +54,12 @@ def mesh(shape, dev=1.0):
     return np.array(pts), n
 
 
+def centre(p, m):
+    a = g.Asm("X")
+    a.add(p, m)
+    return g.mass_centre(a)[1]
+
+
 def good(rows, what=""):
     from OCP.BRepCheck import BRepCheck_Analyzer
     for p, _m in rows:
@@ -193,6 +199,23 @@ def test_the_plate_never_says_more_than_the_crane_lifts():
     assert [H.load_words(x) for x in (0.55, 0.96, 6.45, 1.25, 16.0, 40.0, 1200.0, 0.5, 12.3456)] == [
         "0.55 t", "0.96 t", "6.45 t", "1.25 t", "16 t", "40 t", "1200 t", "0.5 t", "12.345 t"]
     assert g.solids(D.stencil(H.load_words(102.345), 300, 160, 2)) == 1
+
+
+def test_the_parts_of_a_block_hang_upright():
+    """The web 3D model keeps turns in 16 bits: hook-block parts at different turns came apart by 0.6 mm on the page of
+    an AT-40 (0.5 mm is allowed there), so a crane's block only moves its parts, and the shapes stay where they were."""
+    from fresing_render.lifting_model import common as K, details as D
+    for name in ("AT-40", "CC-300", "KB-50"):
+        s = H.spec_of(C.CLASSES[name])
+        was = H.block(s)
+        now = D.upright(was)
+        assert all(np.allclose(m[:3, :3], np.eye(3)) for _p, m in now)
+        assert [p.name for p, _m in now] == [p.name for p, _m in was]
+        for (p, m), (q, n) in zip(was, now):
+            a, b = g.volume(p.shape), g.volume(q.shape)
+            assert b == pytest.approx(a, rel=1e-6) and np.allclose(centre(p, m), centre(q, n), atol=1e-3), p.name
+    rows, _f, _r, _h = K.hook_block((1000.0, 0.0, 9000.0), 200.0, 2000.0, 900.0, 8.0, H.spec_of(C.CLASSES["AT-40"]))
+    assert all(np.allclose(m[:3, :3], np.eye(3)) for _p, m in rows)
 
 
 # --- the rope's fixed end ---------------------------------------------------------------------------------------------
