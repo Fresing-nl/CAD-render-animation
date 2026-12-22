@@ -19,9 +19,10 @@ h1{font-size:26px;margin-bottom:4px}h2{margin-top:36px;font-size:20px;border-bot
 td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}th{background:#f3f5f9}
 .scroll{overflow-x:auto}figure{margin:10px 0}figure img,figure video{max-width:100%;width:100%;height:auto;border:1px solid #d6dbe4;border-radius:4px;display:block}
 figcaption{font-size:13px;color:#4a5566;margin-top:4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+[hidden]{display:none!important}
 /* the mock-up */
-#app{display:grid;grid-template-columns:1fr 290px;border:1px solid #11151c;border-radius:6px;overflow:hidden;background:#2b2b2b;color:#e2e2e2;font-size:13px}
-#view{position:relative;background:#222;min-height:260px}#view img,#view video{width:100%;height:100%;object-fit:cover;display:block}
+#app{display:grid;grid-template-columns:1fr 290px;border:1px solid #11151c;border-radius:6px;overflow:hidden;background:#222;color:#e2e2e2;font-size:13px}
+#view{position:relative;background:#222;aspect-ratio:16/9;align-self:center}#view img,#view video{width:100%;height:100%;object-fit:cover;display:block}
 #view .hot{position:absolute;border:0;background:transparent;cursor:pointer;border-radius:10px}#view .hot:hover,#view .hot:focus-visible{outline:2px solid #ffffff88}
 #view .hot.on{outline:2px solid #e8912d}#hint{position:absolute;left:10px;top:10px;background:#000a;padding:4px 9px;border-radius:4px}
 #side{padding:10px;display:flex;flex-direction:column;gap:6px;background:#303030}#side .box{background:#3a3a3a;border-radius:4px;padding:8px}
@@ -38,7 +39,7 @@ figcaption{font-size:13px;color:#4a5566;margin-top:4px}.two{display:grid;grid-te
 <ul>
 <li><b>It works live.</b> A rock or a carrier moves the river's water in the 3D view: it piles up, splits, swirls and closes again. Drag, play, scrub and Ctrl+Z work.</li>
 <li><b>No visible border</b> with the app's river: the patch's edge lies exactly on it (0.0 mm).</li>
-<li><b>Any graphics card</b> can do it, and the processor too with coarser cells. Nothing to install.</li>
+<li><b>Nothing to install.</b> It is written for any graphics card (not tried on a real one yet) and also runs on the processor, with coarser cells.</li>
 <li><b>Speed on your RTX 3090: not measured yet.</b> The test kit is ready for it (10–15 minutes).</li>
 <li><b>Real 3D water</b> – curling over, running off a tyre – cannot be live without an NVIDIA card. It fits later, for close-ups.</li></ul>
 <h2>Try the set-up</h2>
@@ -62,11 +63,11 @@ figcaption{font-size:13px;color:#4a5566;margin-top:4px}.two{display:grid;grid-te
 <p>The sand's set-up (0795) reads the same way: pick the part → pick the ground → its kind → <b>Moves the ground</b>. Water has two steps fewer, because the app can see which water the part stands in and water has no kinds.</p>
 <h2>The two clips</h2>
 <p>Three seconds each, rendered with Cycles on the test machine (768 × 432, few samples, so a little grain).</p>
-<div class="two"><figure><video src="{{clip_rock.mp4}}" controls muted loop playsinline></video><figcaption>Rock in the river. <b>Still looks fake:</b> the waves behind it are a bit smooth and steep; the foam is a flat white skin, not bubbles.</figcaption></figure>
-<figure><video src="{{clip_wheels.mp4}}" controls muted loop playsinline></video><figcaption>Carrier driving through, 45 cm deep. <b>Still looks fake:</b> no water runs over or drips off the tyres; the bow wave is a sheet, not a tumbling edge.</figcaption></figure></div>
+<div class="two"><figure><video src="{{clip_rock.mp4}}" poster="{{poster_clip_rock.jpg}}" controls muted loop playsinline></video><figcaption>Rock in the river. <b>Still looks fake:</b> the waves behind it are a bit smooth and steep; the foam is a flat white skin, not bubbles.</figcaption></figure>
+<figure><video src="{{clip_wheels.mp4}}" poster="{{poster_clip_wheels.jpg}}" controls muted loop playsinline></video><figcaption>Carrier driving through, 45 cm deep. <b>Still looks fake:</b> no water runs over or drips off the tyres; the bow wave is a sheet, not a tumbling edge.</figcaption></figure></div>
 <h3>In Blender's 3D view</h3>
-<p>Taken frame by frame in the real window. The test machine has no graphics card, so this shows the picture, not the speed.</p>
-<div class="two"><figure><video src="{{win_rock.mp4}}" controls muted loop playsinline></video></figure><figure><video src="{{win_wheels.mp4}}" controls muted loop playsinline></video></figure></div>
+<p>Taken frame by frame in the real window. The test machine has no graphics card, so this shows the picture, not the speed. Seven pictures in which the app's own river flashed white were replaced (see the report).</p>
+<div class="two"><figure><video src="{{win_rock.mp4}}" poster="{{poster_win_rock.jpg}}" controls muted loop playsinline></video></figure><figure><video src="{{win_wheels.mp4}}" poster="{{poster_win_wheels.jpg}}" controls muted loop playsinline></video></figure></div>
 <h3>Two more things in the same river</h3>
 <div class="two"><figure><img src="{{pile.jpg}}" alt="Round pile in fast water"><figcaption>A pile, 80 cm.</figcaption></figure><figure><img src="{{hull.jpg}}" alt="Moored barge in the river"><figcaption>A small moored barge. Stills only; the hull needs more work.</figcaption></figure></div>
 <h2>The ways compared</h2><div class="scroll"><table>

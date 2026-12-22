@@ -3,7 +3,7 @@
  ["b","Everything at once, real 3D water included","One big step instead of small ones; nothing to use until the end."],
  ["c","First the older water picks (0597 ships, 0646 water's edge), then this","Those are pictures at sea and at the shore; nothing here waits for them."]]],
 ["2","Where the live water is worked out",[
- ["a","★ On any graphics card, inside Blender; on the processor when a card cannot","Nothing to install. The same water on every PC; without a good card the cells are coarser (10 cm).",true],
+ ["a","★ On any graphics card, inside Blender; on the processor when a card cannot","Nothing to install. The same water on every PC (tried on a software card only so far); without a good card the cells are coarser (10 cm).",true],
  ["b","Only on the processor","One way less to look after, but 5 cm cells are then too slow to be live."],
  ["c","In the helper program of the sand (0795)","Needs an NVIDIA card and a 190 MB download, also for a simple rock in a river."]]],
 ["3","Real 3D water near the part (drops that curl over, water on top of a wheel)",[
