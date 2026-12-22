@@ -831,7 +831,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0851a | **From file to film: cameras and film steps** (0830c C4; **owner 22 Dec: "Where I look now" keeps exactly his view**) – Cut to for a second camera, a copied step keeps its length, better camera names | worker | Sonnet · Medium | running (23 Dec) | tasks/0851-from-file-to-film-fixes.md |
-| 0851b | **From file to film: one Time test, one length** (0830c C5) | worker | Sonnet · Medium | open – can start; beside 0849 (not `queue.py`) | tasks/0851-from-file-to-film-fixes.md |
+| 0851b | **From file to film: one Time test, one length** (0830c C5) | worker | Sonnet · Medium | running (23 Dec); beside 0849 (not `queue.py`) | tasks/0851-from-file-to-film-fixes.md |
 | 0851c | **From file to film: the ship floats** (0830c C6; **owner 22 Dec: the app suggests a water level**) – a third of the hull's height, said in words | worker | Opus · Medium | open – can start | tasks/0851-from-file-to-film-fixes.md |
 | 0851d | **From file to film: tracks say what was clicked** (0830c C7) | worker | Sonnet · Medium | open – can start | tasks/0851-from-file-to-film-fixes.md |
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | brief later (lead) – after 0845b | tasks/0851-from-file-to-film-fixes.md |
