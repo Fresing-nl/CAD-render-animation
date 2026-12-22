@@ -6842,11 +6842,33 @@
 ],
 "lesson": "basics_render:3",
 "since": "0.1.0",
-"changed": "0.2.306",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.save_picture",
+"title": "Save picture…: a rendered picture that is in no file yet (the folder refused it, the render was stopped, or Blender's own render), with its logo, labels and background",
+"family": "scene",
+"panel": "FRESING_PT_output",
+"fold": "",
+"button": "fresing.save_picture",
+"text": "",
+"prop": "",
+"guide": "save-picture",
+"tour": [],
+"pccheck": [
+"render.saved"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Save picture"
 },
 {
 "id": "web.for_customer",

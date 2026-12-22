@@ -131,3 +131,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
 | on a slope, on a hill, stand on the ground, drag the machine, stand level, uneven ground, place on the terrain | #ground-drag |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
+| picture not saved, did not save, render not saved, it didn't save, lost my render, output folder is empty, empty folder | #save-picture, #renders-folder |

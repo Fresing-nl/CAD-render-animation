@@ -248,5 +248,7 @@
  ["move a building", ["outdoor-buildings"]],
  ["draw a yard", ["outdoor-buildings"]],
  ["put the machine on a slope", ["ground-drag"]],
- ["drag a crane over the terrain", ["ground-drag"]]
+ ["drag a crane over the terrain", ["ground-drag"]],
+ ["my picture was not saved", ["save-picture"]],
+ ["the output folder is empty", ["save-picture", "renders-folder"]]
 ]

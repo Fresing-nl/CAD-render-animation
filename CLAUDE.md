@@ -1069,6 +1069,10 @@ fresing_render/            the Blender extension (Python package)
                            prefs.py (the Add-ons page only has Open Fresing Settings). ``FRESING_OT_presence`` in the
                            add-on keymap "Window" (mouse move / click / wheel, PASS_THROUGH) is the usage tracker's only
                            sign of the user besides clicks and panel openings (``usage.presence``)
+    last_picture.py        task 0822: what became of the last picture, per scene, in memory (Ctrl+Z does not take it back):
+                           saved / not saved and why / stopped – the picture window's header, the line under Render image,
+                           Save picture… (`fresing.save_picture`) and Show in folder read it; `<config>/fresing_pictures.log`;
+                           the save itself: `ops_main._poll`, started again by `tend` (a draw) or `look_after` (mouse, keys)
     ops_render_view.py     task 0308: **Render this view** (`fresing.render_view`, under Make and in the header's Make
                            list): a temporary camera at the main 3D view's eye, as wide as the view (core/view_camera.py:
                            the angle read from `RegionView3D.window_matrix`, the Picture's shape fitted round the view),
@@ -2527,3 +2531,6 @@ the release → Delete); the next run on `main` publishes it again.
   the rest afterwards is no cure: `git fetch --refetch` takes only the branches that moved since the clone, when any did
   (the second train died of that). The train's checkout has no filter (~15 s more), and a merge git gives up on sends
   nobody back.
+- **The status bar is no area of the screen either** (task 0822): words appended to it stayed after the render ended;
+  `screen.show_statusbar = …` does not draw it again. Keep `context.area` from its own draw and tag that
+  (`ops_main._BARS`), only while its window is open. And `render_complete` handlers run on the render's own thread.
