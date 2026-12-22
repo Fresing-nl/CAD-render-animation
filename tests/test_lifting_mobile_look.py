@@ -293,6 +293,31 @@ def test_compact_keeps_names_and_leaves_a_strange_file_alone(tmp_path):
     assert odd.read_text(encoding="latin-1") == "DATA;\nnot an entity;\nENDSEC;\n"
 
 
+def test_a_wire_sling_hangs_within_its_room():
+    """Rope, eyes and ferrules at every size: one solid each, few triangles, no wider than its bight, none through another
+    (a rope surface through uneven sections once ran wild: 629 mm wide instead of 212, and a cut with it took minutes)."""
+    from fresing_render.demo_model import geom as g
+    from fresing_render.lifting_model import stowed as S
+    from test_lifting_hooks import mesh
+    seen = 0
+    for rated in (40, 60, 100, 160, 250, 350, 500):
+        d = S.duty(rated).wire
+        rows = [r for r in S.sling_frame(1180, 670, 920, False, S.duty(rated)) if r[0].name.startswith("WIRE")][:5]
+        if not rows:
+            continue
+        seen += 1
+        assert [p.name for p, _m in rows] == ["WIRE SLING"] + 2 * ["WIRE SLING EYE", "WIRE SLING FERRULE"]
+        for p, _m in rows[:3]:
+            pts, n = mesh(p.shape)
+            pts = np.array(pts)
+            assert g.solids(p.shape) == 1 and n < 5000, (rated, p.name, n)
+            assert np.ptp(pts[:, 1]) < S.wire_sling_room(d), (rated, p.name)
+            assert np.ptp(pts[:, 0]) < 0.42 * 1180, (rated, p.name)
+        at = [g.xform(p.shape, m) for p, m in rows]
+        assert all(g.volume(g.common(a, b)) < 1.0 for i, a in enumerate(at) for b in at[i + 1:]), rated
+    assert seen >= 6
+
+
 def test_the_gear_is_as_heavy_as_the_crane():
     """The owner, 22 Dec 2026: lifting equipment for a large crane is typically not light duty."""
     from fresing_render.lifting_model import stowed as S

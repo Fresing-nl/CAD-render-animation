@@ -142,6 +142,21 @@ stopped by the next push). The third, after one merge of `main`, is green (run 5
 **Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · High (right for this: shapes that must stay clear of each other at
 every size and in every pose).
 
+**State when handed to task 0848 (22 Dec 2026, owner's word: not queued by this session; 0848 lands 0807b, c, d together).**
+- The last full run (51183451176, commit 472379c) is green, but it is from **before the last change**: the wire slings. The owner asked
+  what "the circles hanging with the lifting equipment" were and said they did not look good. They are now twisted rope with two
+  eyes and pressed ferrules over a peg (`stowed.wire_sling`), sized to the crane as before.
+- **After that change only these ran, here:** `tests/test_condition.py` (8), the gear and wire-sling tests of
+  `tests/test_lifting_mobile_look.py` (4), and an overlap check of the wire slings on the AT-40 against all they meet (none).
+  An overlap check of the whole AT-100, 250 and 500 found none, but before the slings' last correction. **Not run again:** the rest
+  of that file, the light level, the other crane tests, tour, clash check, PC check, a full run. 0848 runs them.
+- **The owner has not yet said OK to the pictures.**
+- Crane files with this branch alone: 39.80 MB of the test's 40.0. The wire slings add about 0.13 MB a crane.
+- The branch does not have today's `main`; `tests/data/tour_dump_0585d3.json` conflicts (a dump: `merge_train.py --settle`).
+- For 0848's one Condition: here it is `core/condition.py` (words, amounts) + `blender/condition.py` (node group "FR condition"),
+  per part `fr_used` / `fr_used_rope`, on the machine's top object `fr_condition`.
+- The STEP sizes, triangles and times in the table below are from before the wire slings; the AT-40 has 303,310 triangles now (283,950).
+
 **What changed:**
 - **The four mobile cranes** (and every mobile crane made with "Make a crane") are drawn again. Carrier: frame, driver's cab with
   seats behind glass, engine house with grilles, side boxes, steps, mudguards, axles with struts, tyres with tread, outriggers

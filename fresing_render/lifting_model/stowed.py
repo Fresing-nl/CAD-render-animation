@@ -14,6 +14,8 @@ from __future__ import annotations
 import math
 from typing import NamedTuple
 
+import numpy as np
+
 from ..core.lifting_gear import SHACKLES
 from ..demo_model import geom as g
 from ..demo_model.geom import Part
@@ -99,6 +101,117 @@ def loop(length: float, width: float, r: float = 22.0, t: float = 14.0):
     return g.cut(D.across(outer, -width / 2, width / 2), D.across(inner, -width / 2 - 1, width / 2 + 1))
 
 
+def _facets(sections):
+    """A closed solid of flat triangles through sections (lists of points): meshed as it is, whatever the quality."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing
+    from OCP.TopAbs import TopAbs_SHELL
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopoDS import TopoDS
+
+    def face(points):
+        poly = BRepBuilderAPI_MakePolygon()
+        for q in points:
+            poly.Add(g.P(q))
+        poly.Close()
+        return BRepBuilderAPI_MakeFace(poly.Wire(), True).Face()
+
+    sew = BRepBuilderAPI_Sewing(1e-3)
+    n = len(sections[0])
+    for a, b in zip(sections[:-1], sections[1:]):
+        for k in range(n):
+            j = (k + 1) % n
+            sew.Add(face([a[k], a[j], b[j]]))
+            sew.Add(face([a[k], b[j], b[k]]))
+    sew.Add(face(sections[0][::-1]))
+    sew.Add(face(sections[-1]))
+    sew.Perform()
+    shell = TopExp_Explorer(sew.SewedShape(), TopAbs_SHELL).Current()
+    solid = BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(shell) if hasattr(TopoDS, "Shell_s") else TopoDS.Shell(shell)).Solid()
+    return solid if g.volume(solid) > 0 else solid.Reversed()
+
+
+def _strands(line, r: float, light: bool = False, tight: bool = False):
+    """A wire rope along a line of points: six strands laid round each other (its lay 6.5 x its Ø). Light: a plain bar.
+    ``tight``: a rope bent round something – flat facets (the importer cuts twisted faces this small into 20,000 triangles)."""
+    line = np.asarray(line, float)
+    way = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    if light or tight:
+        P_ = line
+    else:                                                          # evenly: a smooth surface through uneven sections runs wild
+        n = int(math.ceil(way[-1] / (1.7 * r)))
+        P_ = np.array([np.interp(np.linspace(0.0, way[-1], n + 1), way, line[:, k]) for k in range(3)]).T
+    t = np.gradient(P_, axis=0)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    if tight:
+        t[0], t[-1] = (0.0, 0.0, 1.0), (0.0, 0.0, -1.0)            # an eye stands square on its ferrule
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P_, axis=0), axis=1))]
+    u = np.cross(t[0], (0.0, 1.0, 0.0))
+    out = []
+    for q, d, along in zip(P_, t, s):
+        u = u - d * (u @ d)                                        # carried along without turning; the lay is the turn
+        u /= np.linalg.norm(u)
+        v = np.cross(d, u)
+        if light:
+            out.append([q + r * (math.cos(a) * u + math.sin(a) * v) for a in (math.pi * (k + 0.5) / 2 for k in range(4))])
+            continue
+        lay = 2 * math.pi * along / (13.0 * r)
+        out.append([q + (r if k % 2 == 0 else 0.76 * r) * (math.cos(lay + math.pi * k / 6) * u + math.sin(lay + math.pi * k / 6) * v)
+                    for k in range(12)])
+    return _facets(out) if tight and not light else g.loft(out, ruled=light)
+
+
+def wire_sling(drop: float, R: float, d: float, rp: float, light: bool = False):
+    """A wire rope sling as a rigger hangs it away: both spliced eyes over one peg (radius ``rp``, along y at the origin), each
+    closed with a pressed ferrule, the rope a wide bight below. ``drop`` = how far it hangs, ``R`` = the bight's radius,
+    ``d`` = the rope's Ø. It takes ``wire_sling_room(d)`` along the peg. (Drawn as plain rings first: "circles", the owner.)
+    Rows (part, place): rope, two eyes, two ferrules, each ending where the next begins – joining them to one solid takes
+    OpenCascade minutes."""
+    r = d / 2
+    o = 1.02 * r                                                   # the rope and its dead end side by side in the ferrule
+    down = drop - R - r                                            # the bight's middle below the peg
+    lean = math.asin((R - o) / down)
+    run = down * math.cos(lean)                                    # along a leg to where the bight begins
+    re = rp + 1.5 + r                                              # the eye's middle line round the peg
+    e1 = re + 1.8 * d                                              # the ferrule: from here …
+    e2 = e1 + 2.6 * d                                              # … to here down the leg
+    ya = 1.4 * r
+    far = math.hypot(o, e1)
+    a = math.atan2(-e1, o) + math.acos(re / far)                   # where the eye leaves the peg's round
+    n = 4 if light else 8
+    eye = [(-o, 0.0, 0.2 - e1)] + [(re * math.cos(q), 0.0, re * math.sin(q)) for q in np.linspace(math.pi - a, a, n + 1)] + [(o, 0.0, 0.2 - e1)]
+    c, w = math.cos(lean), math.sin(lean)
+    leg = [(o * c + z * w, o * w - z * c) for z in (e2, run)]      # leaning out to +x
+    m = 6 if light else 48
+    line = [(x, -ya, z) for x, z in leg]
+    for k in range(1, m):
+        f = k / m
+        q = lean - (math.pi + 2 * lean) * f
+        line.append((R * math.cos(q), -ya + 2 * ya * f * f * (3 - 2 * f), -down + R * math.sin(q)))
+    line += [(-x, ya, z) for x, z in leg[::-1]]
+    rope = Part("WIRE SLING", _strands(line, r, light), K.STEEL)
+    eye = Part("WIRE SLING EYE", _strands(eye, r, light, tight=True), K.STEEL)
+    ferrule = Part("WIRE SLING FERRULE", g.xform(g.prism(D.hull((-o, 0.0), 1.27 * r, (o, 0.0), 1.27 * r), e2 - e1), g.T(0, 0, -e2)), K.STEEL)
+    rows = [(rope, g.T())]
+    for turn in (0.0, 180.0):
+        m = g.Rot((0, 0, 1), turn) @ g.T(0, -ya, 0) @ g.Rot((0, 1, 0), -math.degrees(lean))
+        rows += [(eye, m), (ferrule, m)]
+    return rows
+
+
+def wire_sling_bight(drop: float, R: float, d: float, rp: float) -> float:
+    """The widest bight up to ``R`` that leaves a straight piece of rope below the ferrules (0: no room for a sling)."""
+    while R >= 2.2 * d:
+        down = drop - R - d / 2
+        if down > 2.0 * R and down * math.cos(math.asin(R / down)) > rp + 1.5 + d / 2 + 5.2 * d:
+            return R
+        R -= 0.1 * d
+    return 0.0
+
+
+def wire_sling_room(d: float) -> float:
+    return 2.75 * d
+
+
 def shackle(d: float, light: bool = False):
     """A bow shackle hanging with its bow over a bar along x at the origin (the bar's radius: up to 0.9 x d)."""
     ri = 1.35 * d
@@ -117,7 +230,7 @@ def shackle(d: float, light: bool = False):
 
 
 def sling_frame(l: float, d: float, h: float, light: bool = False, gear: Gear | None = None) -> list:
-    """An open steel frame: round slings and coiled wire slings on pegs under its top bar, on a small crane shackles on a
+    """An open steel frame: round slings and wire rope slings on pegs under its top bar, on a small crane shackles on a
     rail below; heavy ones have a rack of their own (``shackle_rack``)."""
     gear = gear or duty(40.0)
     b = 50.0
@@ -130,15 +243,17 @@ def sling_frame(l: float, d: float, h: float, light: bool = False, gear: Gear | 
     t = max(q.t for q in gear.slings)
     rp = 20.0 if not gear.heavy else min(34.0, 14.0 + 0.8 * t)
     zp = h - b - rp - 14.0
-    # what hangs there, along the bar: loops, a coil of wire slings, loops, a coil …
+    # what hangs there, along the bar: loops, a wire sling, loops, a wire sling …
     rw = gear.wire / 2
-    R = min(0.5 * (zp - zr) - 45.0 - rw, 0.13 * l if not gear.heavy else 0.20 * l, 190.0 if not gear.heavy else 300.0)     # a coil's radius
+    drop = zp - zr - (60.0 if gear.heavy else 75.0)                # clear of the shackles
+    R = min(0.30 * drop, 0.13 * l if not gear.heavy else 0.20 * l, 190.0 if not gear.heavy else 300.0)     # a sling's bight
+    R = wire_sling_bight(drop, R, 2 * rw, rp)
     slots, left = [], l - 2 * b - 30.0
     lw = 2 * (2.1 * (rp + 2.0) + t) + 14.0
-    order = ("loop", "loop", "coil", "loop", "loop", "loop", "coil", "loop", "loop", "loop") if not gear.heavy else ("coil",) + 6 * ("loop",)
+    order = ("loop", "loop", "wire", "loop", "loop", "loop", "wire", "loop", "loop", "loop") if not gear.heavy else ("wire",) + 6 * ("loop",)
     for kind in order:
         w = lw if kind == "loop" else 2 * (R + rw) + 14.0
-        if w <= left and not (kind == "coil" and R < 4.0 * rw):
+        if w <= left and not (kind == "wire" and not R):
             slots.append((kind, w))
             left -= w
     at, u = [], -l / 2 + b + 15.0
@@ -149,16 +264,15 @@ def sling_frame(l: float, d: float, h: float, light: bool = False, gear: Gear | 
     pegs = [g.fuse(g.cyl(rp, 2 * (y - 70.0), (u, -(y - 70.0), zp), (0, 1, 0)), _box(u - 12, u + 12, -b / 2 + 1, b / 2 - 1, zp, h - b + 5)) for _k, u in at]
     rows = [(Part("STOWAGE FRAME", g.fuse(*solid, *pegs), FRAME), g.T())]
     room = y - 70.0 - b / 2
-    wire = g.revolve(_bar(rw, R)) if not light else g.tube(R + rw, R - rw, 2 * rw, (0, 0, -rw))
-    wire = Part("WIRE SLING", g.xform(wire, g.Rot((1, 0, 0), 90.0)), K.STEEL)
-    pitch = 2 * rw + 1.5
-    turns = max(1, min(3, int(room // pitch)))
+    wire = wire_sling(drop, R, 2 * rw, rp, light) if any(k == "wire" for k, _u in at) else []
+    pitch = wire_sling_room(2 * rw)
+    turns = max(1, min(2, int(room // pitch)))
     made = {}
     for k, (kind, u) in enumerate(at):
         for sy in (-1, 1):
             yc = sy * 0.5 * (b / 2 + y - 70.0)
-            if kind == "coil":
-                rows += [(wire, g.T(u, yc + (i - 0.5 * (turns - 1)) * pitch, zp + rp + 0.5 - (R - rw))) for i in range(turns)]
+            if kind == "wire":
+                rows += [(q, g.T(u, yc + (i - 0.5 * (turns - 1)) * pitch, zp) @ m) for i in range(turns) for q, m in wire]
                 continue
             q = gear.slings[(k + (sy > 0)) % len(gear.slings)]
             ln = (0.80 * zp if sy < 0 or not rail else zp - zr - 75.0) * (1.0 - 0.09 * ((k + (sy > 0)) % 3))     # outside: clear of the shackles

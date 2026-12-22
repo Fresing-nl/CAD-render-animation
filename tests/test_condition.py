@@ -21,7 +21,8 @@ def test_rust_sits_where_it_starts():
 
 
 def test_a_wire_sling_is_rope_its_drum_is_not():
-    assert all(CO.is_rope(n) for n in ("HOIST ROPE", "WIRE SLING", "FR rope AT-40", "Wire sling 2"))
+    assert all(CO.is_rope(n) for n in ("HOIST ROPE", "WIRE SLING", "WIRE SLING EYE", "FR rope AT-40", "Wire sling 2"))
+    assert not CO.is_rope("WIRE SLING FERRULE")
     assert not any(CO.is_rope(n) for n in ("ROPE DRUM", "ROPE END SOCKET", "WEBBING LOOP", "WIRE MESH", "BOOM"))
 
 

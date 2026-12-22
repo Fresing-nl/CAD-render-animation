@@ -59,7 +59,7 @@ def is_rope(name: str) -> bool:
     """A part that is wire rope itself (a hoist rope, a wire sling), not what holds or winds one."""
     words = set(re.split(r"[^A-Z0-9]+", str(name or "").upper()))
     rope = "ROPE" in words or {"WIRE", "SLING"} <= words
-    return rope and not words & {"DRUM", "GUIDE", "CLAMP", "SOCKET", "SHEAVE", "END", "ANCHOR", "WEDGE", "WINCH", "PULLEY"}
+    return rope and not words & {"DRUM", "GUIDE", "CLAMP", "SOCKET", "SHEAVE", "END", "ANCHOR", "WEDGE", "WINCH", "PULLEY", "FERRULE"}
 
 
 def values(level: str, name: str, ground: float = 0.0) -> tuple:
