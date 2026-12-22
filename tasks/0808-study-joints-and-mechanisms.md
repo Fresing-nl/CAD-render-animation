@@ -1,6 +1,6 @@
 # 0808 – Study: joints and mechanisms the app cannot do yet, up to a helicopter's swashplate
 
-**Who:** worker · **Status:** open – can start · **Branch:** the web session's branch
+**Who:** worker · **Status:** running (22 Dec 2026) · **Branch:** claude/quirky-goldberg-kvvgsn
 **Started by:** lead, 22 Dec 2026 (owner, same day) · **Model:** Opus · effort High (it designs a new solver)
 **Area:** findings only: this file's report, `tasks/0808/`, `tasks/0808_page/`, this TASKS.md row; pushes to `main` `[skip ci]`.
 Prototype code on the branch only. No change to `fresing_render/` on `main`.

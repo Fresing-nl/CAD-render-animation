@@ -229,9 +229,9 @@ def extra(name, args, case, ci):
         return f"{len(bpy.context.window_manager.windows)} windows"
     if name == "closewins":
         n = 0
-        main = main_view()[0]
+        main = bpy.context.window_manager.windows[0]          # never the app's own window: that one quits the app
         for w in list(bpy.context.window_manager.windows):
-            if w != main:
+            if w != main and w in list(bpy.context.window_manager.windows):
                 with bpy.context.temp_override(window=w):
                     bpy.ops.wm.window_close()
                 n += 1
@@ -242,8 +242,12 @@ def extra(name, args, case, ci):
         exec("spot = " + args[0], d)  # noqa: S102
         w, x, y = d["spot"]
         dx, dy = args[1], args[2]
+        ptr = w.as_pointer()
         w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=int(x), y=int(y))
         yield 0.3
+        if ptr not in [q.as_pointer() for q in bpy.context.window_manager.windows]:
+            MEM["hold"] = (0, int(x), int(y))
+            return "HOLD: the window went"
         w.event_simulate(type="LEFTMOUSE", value="PRESS", x=int(x), y=int(y))
         for i in range(1, 6):
             w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=int(x + dx * i / 5), y=int(y + dy * i / 5))
