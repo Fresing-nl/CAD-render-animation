@@ -1,0 +1,12 @@
+# Merge train – green tasks waiting to merge (task 0584d)
+
+A task whose `[full run]` is green runs `python3 tools/merge_train.py --queue` and ends its turn. The workflow
+"Merge train" (`.github/workflows/merge-train.yml`) takes up to 6 waiting tasks at a time, merges them onto main,
+writes ONE version for them, tests that on `train/<version>` and fast-forwards main when it is green. A task that
+does not merge or turns the train red is sent back: its line leaves, the log at the bottom says why.
+`tools/merge_train.py` writes this file – never edit it by hand. A `tasks/`-only push starts no test run.
+Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon HH:MM>` (Amsterdam time).
+
+## Waiting
+
+task 0790 · claude/compassionate-planck-mj8214 · d4f1d9c35804533c377b571a223d4acc293651d5 · run 50928273788 · queued 22 Dec 01:03

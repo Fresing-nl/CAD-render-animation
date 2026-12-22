@@ -1,6 +1,6 @@
 # 0793 – Study: a game engine as live preview – Unreal and Godot against what we have
 
-**Who:** worker + the owner's PC · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker + the owner's PC · **Model:** Opus · effort Medium · **Status:** running · **Branch:** claude/busy-thompson-kifdmg
 **Started by:** lead, 22 Dec 2026 (owner: "start testing with using something like unreal engine or another for live preview of models")
 **Area:** findings only: `tasks/0793-*.md`, `tasks/0793/`; prototype on its own branch only. No app code on `main`.
 
