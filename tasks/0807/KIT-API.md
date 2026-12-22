@@ -106,6 +106,10 @@ Pictures and numbers: `~/venv/bin/python tools/crane_pictures.py <folder> --kit`
 
 ## Added by 0807c
 
+- **The rope's fixed end** hangs in a sub-assembly of its own, `WEDGE SOCKET.ASM`, inside the hook swing: "Set up a crane" takes a
+  sub-assembly for a hook swing only while it holds three things at most (rope, fixed end, block) – keep it so.
+- **Is a shape sound in a STEP file?** Look at it where it is drawn (its location taken off): placed 100 m up, OpenCascade's check can
+  call a face of the hook wrong because of its own rounding.
 - **`lattice.py`**: a lattice boom's pieces, x along the boom: `section(L, e0, e1, rc, rl)` (one welded solid between its pins; `e0` / `e1` =
   half across, up, down), `coupling(rc)` (the pin joint between two chords), `split(length, W)` (base, inserts, head), `slim(shape)`
   (simpler curves where round tubes meet: a quarter of the file size, within 0.3 mm) and `sound(shape)` (repairs a faulty edge).

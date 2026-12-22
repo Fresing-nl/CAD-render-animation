@@ -309,8 +309,11 @@ def hook_tree(parent: Asm, sheave_c, sheave_r: float, d0: float, block_h: float,
         inner = Asm("HOOK SWING 2.ASM")
         put(swing, inner)
     put(inner, rope)
-    for p, M in fixed:
-        put(inner, p, M)
+    if fixed:                                              # one group: Set up a crane takes a swing's sub-assembly for
+        end = Asm("WEDGE SOCKET.ASM")                      # the hook's only while it holds no more than three things
+        put(inner, end)
+        for p, M in fixed:
+            put(end, p, M)
     hb = Asm("HOOK BLOCK.ASM")
     put(inner, hb)
     for p, M in rows:

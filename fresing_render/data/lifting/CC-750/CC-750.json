@@ -1635,6 +1635,8 @@
     "jib_charts_boom_angle": 80.0
   },
   "reeving": {
+    "drum_r": 616.0,
+    "drum_w": 2520.0,
     "units": "mm",
     "rope_d": 30.0,
     "head_r": 428.7,

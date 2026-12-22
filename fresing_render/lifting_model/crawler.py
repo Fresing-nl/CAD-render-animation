@@ -73,7 +73,7 @@ def _shoe_shape(pp: float, hh: float, sw: float, st: float, light: bool = False)
     s = D.across(prof, -sw / 2, sw / 2)
     if light:
         return s
-    c = 0.05 * sw
+    c = min(0.05 * sw, 0.35 * e)
     outline = [(-e, -sw / 2 + c), (-e + c, -sw / 2), (e - c, -sw / 2), (e, -sw / 2 + c), (e, sw / 2 - c), (e - c, sw / 2),
                (-e + c, sw / 2), (-e, sw / 2 - c)]
     return g.common(s, g.polygon_prism(outline, st + 2.0, g.T(0, 0, hh - 1.0)))
@@ -227,7 +227,7 @@ def _lower(low: Asm, c: C.Crawler, tr: dict, top: float, light: bool) -> None:
         if not light:                                    # a lip where the beam is bolted to the frame
             beams += [g.box(x - 0.085 * contact, min(q * ye, q * (ye - 30.0)), zs - 1.08 * hz, 0.17 * contact, 30.0, 2.16 * hz) for q in (-1, 1)]
     K.put(low, Part("CARBODY", K.one(body, *beams), GREY))
-    K.put(low, Part("SLEWING RING", _ring(0.26 * c.gauge, top, 60.0, light), STEEL))
+    K.put(low, Part("SLEWING RING", _ring(min(0.26 * c.gauge, inner_y - 10.0), top, 60.0, light), STEEL))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -287,10 +287,13 @@ def pendant_parts(names, b, r, fit: dict, light: bool = False) -> tuple:
     return Part(names[0], g.xform(bar, M), K.ROPE), Part(names[1], g.xform(rod, M), YELLOW)
 
 
-def _deck(outline, z0: float, z1: float, ribs, light: bool):
-    """A frame seen from above as ``outline``: a top and a bottom plate over a web set back 90 mm, ribs between."""
-    s = g.polygon_prism(outline, z1 - z0, g.T(0, 0, z0))
-    return s
+def drum_size(c: C.Crawler, L) -> tuple:
+    """The hoist drum as the app draws it (``blender/lifting_rope._drum``), full of rope: (x, z of its axle, the flanges'
+    radius, half its width with the spokes), mm."""
+    from . import equipment as E
+    d = E.reeving(c)["drum"]
+    x, _y, z = d["centre"]
+    return x, z, E.full_drum(E.reeving(c)["rope_d"], d["r"], d["w"], c.hook_falls, L.joint("Hoist")["limits"][1]), 0.5 * d["w"] + 55.0
 
 
 def _rail(points, light: bool) -> Part:
@@ -309,13 +312,14 @@ def _rail(points, light: bool) -> Part:
     return first
 
 
-def _house(up: Asm, x0: float, x1: float, hy: float, z0: float, h: float, light: bool, words: str) -> None:
-    """The machinery house: a chamfered body under a roof with an overhang, doors, louvres, exhaust, the rating plate."""
+def _house(up: Asm, x0: float, x1: float, hy: float, z0: float, h: float, light: bool, dy: float = 0.0) -> None:
+    """The machinery house: a chamfered body under a roof with an overhang, doors, louvres, exhaust; ``dy``: its middle."""
     c = 0.05 * h
+    M0 = g.T(0, dy, 0)
     body = g.polygon_prism([(-hy, 0), (hy, 0), (hy, h - c), (hy - c, h), (-hy + c, h), (-hy, h - c)], x1 - x0,
                            g.Frame((x0, 0, z0), (0, 1, 0), (1, 0, 0)))
     if light:
-        K.put(up, Part("MACHINERY HOUSE", body, WHITE))
+        K.put(up, Part("MACHINERY HOUSE", body, WHITE), M0)
         return
     L = x1 - x0
     n = max(1, int(round(L / 1100.0)))
@@ -329,7 +333,7 @@ def _house(up: Asm, x0: float, x1: float, hy: float, z0: float, h: float, light:
             zd0, zd1 = z0 + 0.06 * h, z0 + 0.90 * h
             ring = g.cut(g.box(a0, y0 - 8.0, zd0, b0 - a0, 16.0, zd1 - zd0), g.box(a0 + 12, y0 - 9.0, zd0 + 12, b0 - a0 - 24, 18.0, zd1 - zd0 - 24))
             grooves.append(ring)
-    K.put(up, Part("MACHINERY HOUSE", g.cut(body, *grooves), WHITE))
+    K.put(up, Part("MACHINERY HOUSE", g.cut(body, *grooves), WHITE), M0)
     # one slatted panel and one handle, drawn on the +y side and turned round for the other
     lw, lh, ns = b0 - a0 - 120.0, 0.38 * h, 8
     pitch = lh / ns
@@ -344,15 +348,15 @@ def _house(up: Asm, x0: float, x1: float, hy: float, z0: float, h: float, light:
             M = g.T(x0 + (k + 0.5) * w + dx, sg * hy, z0 + z)
             rows.append((part, M if sg > 0 else M @ H.TURN))
     for part, M in D.upright(rows):
-        K.put(up, part, M)
+        K.put(up, part, M0 @ M)
     K.put(up, Part("HOUSE ROOF", K.one(g.box(x0 - 30, -hy + c + 5, z0 + h, L + 60, 2 * (hy - c) - 10, 25.0),
-                                       g.box(x0 + 0.15 * L, -0.45 * hy, z0 + h, 0.40 * L, 0.9 * hy, 110.0)), WHITE))
+                                       g.box(x0 + 0.15 * L, -0.45 * hy, z0 + h, 0.40 * L, 0.9 * hy, 110.0)), WHITE), M0)
     r = min(90.0, 0.05 * h)
     xe, ye = x0 + 0.80 * L, -0.6 * hy
     if xe - 2 * r > x0 + 0.56 * L:
         pipe = g.fuse(g.cyl(1.7 * r, 0.24 * h, (xe, ye, z0 + h + 25.0)), g.cyl(r, 0.42 * h, (xe, ye, z0 + h + 25.0)),
                       g.xform(g.cyl(1.15 * r, 0.09 * h, (0, 0, 0)), g.T(xe, ye, z0 + h + 25.0 + 0.40 * h) @ g.Rot((0, 1, 0), -25.0)))
-        K.put(up, Part("EXHAUST PIPE", pipe, K.COUNTERWEIGHT))
+        K.put(up, Part("EXHAUST PIPE", pipe, K.COUNTERWEIGHT), M0)
 
 
 def _counterweight(cwa: Asm, x: float, l: float, w: float, h: float, z0: float, light: bool) -> None:
@@ -389,7 +393,11 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
     p, W = L.pts, c.boom_w
     xp, zp, top, tt = p["xp"], p["zp"], p["top"], p["turn_top"]
     ft = tt + 300.0                                       # the frame's top: the deck
-    r0, z0 = 0.25 * c.gauge, top + 60.0
+    drum_x, drum_z, flange, drum_y = drum_size(c, L)
+    drum_r = 0.22 * W
+    flange += 40.0                                        # room round the full drum
+    under = max(0.0, flange ** 2 - (drum_z - tt) ** 2) ** 0.5     # half its length at the turntable's top, if it reaches there
+    r0, z0 = min(0.25 * c.gauge, max(0.12 * c.gauge, -drum_x - under)) if under else 0.25 * c.gauge, top + 60.0
     if light:
         K.put(up, Part("TURNTABLE", g.cyl(r0, tt - z0, (0, 0, z0)), GREY))
     else:
@@ -415,6 +423,9 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
         n = max(2, int((run1 - run0) / 1500.0))
         w = (run1 - run0) / n
         frame = g.cut(frame, *[g.box(run0 + k * w + 10.0, sg * fy - 90.0, tt + 30.0, w - 20.0, 180.0, 235.0) for k in range(n) for sg in (-1, 1)])
+    deep = max(0.0, flange ** 2 - (drum_z - ft) ** 2) ** 0.5
+    if deep:                                              # a well for the full drum
+        frame = g.cut(frame, g.box(drum_x - deep - 5.0, -drum_y - 10.0, tt - 1.0, 2 * deep + 10.0, 2 * drum_y + 20.0, 302.0))
     K.put(up, Part("UPPER FRAME", frame, YELLOW))
     for sy in (-1, 1):
         y0 = lug_y if sy > 0 else -lug_y - 100.0
@@ -435,7 +446,6 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
     zb = gpt[2] - dep                                     # the legs' head block hangs under this
     hb = 3.0 * q
     shapes = []
-    drum_x, drum_r = p["xp"] - 1.52 * W, 0.22 * W
     # the hoist rope climbs through the mast between its legs: no cross tie lower than where it can pass
     f0 = (x_mast - (drum_x - drum_r)) / max(1.0, x_mast - gpt[0]) + 0.10
     for sy in (-1, 1):
@@ -471,34 +481,35 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
     # ---- house, winches ----------------------------------------------------------------------------------------
     hy = pend_y - lw / 2 - (65.0 if light else 95.0)
     house_x0 = -c.cw_x + cw_l / 2 + 100.0
-    flange = drum_r + 5.0 * 40.0 + 0.04 * W                # the drawn drum's flanges with a full drum
-    house_x1 = drum_x - flange - 60.0
+    house_x1 = drum_x - flange - 250.0                    # the ladder stands between them
     open_deck = house_x1 - house_x0 >= 1200.0
-    if not open_deck:                                     # a short tail: the house stands over the drum too
-        house_x1 = xp - 0.75 * W - 300.0
-    _house(up, house_x0, house_x1, hy, ft, house_h, light, H.load_words(c.rated))
-    if open_deck:
-        ys = 0.45 * W + 85.0
-        st = max(40.0, 0.018 * W)
-        cz = tt + drum_r + 300.0
-        for sy in (-1, 1):
-            y0 = sy * ys if sy > 0 else -ys - st
-            prof = [(drum_x - 1.1 * drum_r, ft), (drum_x + 1.1 * drum_r, ft), (drum_x + 0.35 * drum_r, cz + 0.30 * drum_r),
-                    (drum_x - 0.35 * drum_r, cz + 0.30 * drum_r)]
-            K.put(up, Part("WINCH STAND", D.across(D.rounded(prof, 0.12 * drum_r) if not light else prof, y0, y0 + st), YELLOW))
-        room = hy + 60.0 - ys - st
-        gl = min(0.9 * drum_r, room + 0.4 * W)
-        if gl > 80.0 and ys + st + gl < pend_y - lw / 2 - 20.0:
-            gr = 0.52 * drum_r
-            prof = [(0, 0), (gr, 0), (gr, 0.35 * gl), (0.72 * gr, 0.42 * gl), (0.72 * gr, 0.66 * gl), (0.42 * gr, 0.70 * gl), (0.42 * gr, gl), (0, gl)]
-            K.put(up, Part("WINCH GEARBOX", g.revolve(prof if not light else [(0, 0), (gr, 0), (gr, gl), (0, gl)], (drum_x, ys + st, cz), (0, 1, 0)),
-                           K.COUNTERWEIGHT))
+    hw, house_y = hy, 0.0
+    if not open_deck:                                     # a short tail: a narrow house beside the deck, across from the cab
+        hw = 650.0
+        house_x1, house_y = min(house_x0 + 3600.0, fx1 - nose - 60.0), -(fy + 80.0 + hw)
+    _house(up, house_x0, house_x1, hw, ft, house_h, light, house_y)
+    ys = 0.45 * W + 85.0
+    st = max(40.0, 0.018 * W)
+    cz = drum_z
+    tail = -c.cw_x + cw_l / 2 + 30.0                      # the counterweight's front: with a very short tail nothing fits there
+    for sy in (-1, 1) if drum_x - 1.1 * drum_r > tail else ():
+        y0 = sy * ys if sy > 0 else -ys - st
+        prof = [(drum_x - 1.1 * drum_r, ft), (drum_x + 1.1 * drum_r, ft), (drum_x + 0.35 * drum_r, cz + 0.30 * drum_r),
+                (drum_x - 0.35 * drum_r, cz + 0.30 * drum_r)]
+        K.put(up, Part("WINCH STAND", D.across(D.rounded(prof, 0.12 * drum_r) if not light else prof, y0, y0 + st), YELLOW))
+    room = hy + 60.0 - ys - st
+    gl = min(0.9 * drum_r, room + 0.4 * W)
+    if drum_x - drum_r > tail and gl > 80.0 and ys + st + gl < pend_y - lw / 2 - 20.0:
+        gr = 0.52 * drum_r
+        prof = [(0, 0), (gr, 0), (gr, 0.35 * gl), (0.72 * gr, 0.42 * gl), (0.72 * gr, 0.66 * gl), (0.42 * gr, 0.70 * gl), (0.42 * gr, gl), (0, gl)]
+        K.put(up, Part("WINCH GEARBOX", g.revolve(prof if not light else [(0, 0), (gr, 0), (gr, gl), (0, gl)], (drum_x, ys + st, cz), (0, 1, 0)),
+                       K.COUNTERWEIGHT))
     # the second winch, between the drum and the boom's foot
     r2 = 0.105 * W
     d2 = max(24.0, 0.80 * W / 20.0)
     x2 = 0.5 * ((drum_x + flange) + (xp - 1.9 * 2.2 * pin_r))
     fz = D.winch_foot(r2, d2)
-    if (xp - 1.9 * 2.2 * pin_r) - (drum_x + flange) > 2.2 * fz and open_deck:
+    if (xp - 1.9 * 2.2 * pin_r) - (drum_x + flange) > 2.2 * fz and x2 - 1.1 * fz > tail:
         ww = min(0.80 * W, 2 * (pend_y - lw / 2 - 2.2 * fz))
         parts = D.winch(r2, ww, d2, light=light, name="AUXILIARY WINCH")
         if not light:                                     # its drive half hidden behind the mast: the plain one
@@ -515,7 +526,8 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
     dx0 = max(cx0 - 700.0, house_x0)                      # the platform reaches behind the cab: the way round it
     deck = g.box(dx0, fy + 1.0, ft - t, cx0 + cl + 150.0 - dx0, cab_end - fy - 1.0, t)
     side_l = g.box(house_x0, fy + 1.0, ft - t, dx0 - house_x0 - 1.0, way, t) if dx0 - house_x0 > 800.0 else None
-    side_r = g.box(house_x0, -fy - 1.0 - way, ft - t, fx1 - nose - house_x0, way, t)
+    way_r = way if open_deck else 2 * hw + 160.0          # … the narrow house stands on the right one
+    side_r = g.box(house_x0 - (0.0 if open_deck else 60.0), -fy - 1.0 - way_r, ft - t, fx1 - nose - house_x0, way_r, t)
     K.put(up, Part("CAB PLATFORM", deck, DECK_GREY))
     if side_l is not None:
         K.put(up, Part("WALKWAY", side_l, DECK_GREY))
@@ -528,21 +540,22 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
         rails[0] += [(dx0 + e, ye, ft), (house_x0 + e, ye, ft), (house_x0 + e, fy + 80.0, ft)]
     else:
         rails[0] += [(dx0 + e, fy + 80.0, ft)]
-    rails.append([(house_x0 + e, -fy - 80.0, ft), (house_x0 + e, -fy - 1.0 - way + e, ft), (fx1 - nose - e, -fy - 1.0 - way + e, ft),
-                  (fx1 - nose - e, -fy - 80.0, ft)])
+    if open_deck:
+        rails.append([(house_x0 + e, -fy - 80.0, ft), (house_x0 + e, -fy - 1.0 - way + e, ft), (fx1 - nose - e, -fy - 1.0 - way + e, ft),
+                      (fx1 - nose - e, -fy - 80.0, ft)])
     for pts in rails:
         K.put(up, _rail(pts, light))
     lamp = D.work_lamp(150.0, light)
     for y in (0.18, 0.82):
         D.add(up, lamp, g.T(cx0 + 0.72 * cl, cab_y + y * cwd, ft + 1.0 + ch + (12.0 if light else 0.5)))
-    D.add(up, D.beacon(150.0, light=True), g.T(house_x0 + 0.65 * (house_x1 - house_x0), 0.55 * hy, ft + house_h + (0.0 if light else 25.5)))
+    D.add(up, D.beacon(150.0, light=True), g.T(house_x0 + 0.65 * (house_x1 - house_x0), house_y + 0.55 * hw, ft + house_h + (0.0 if light else 25.5)))
     if not light:
         rise = [(p_, M) for p_, M in ((q_, g.T(house_x1 + 151.0, -0.5 * hy, ft)) for q_ in D.ladder(house_h - 40.0))]
         if open_deck:
             for q_, M in rise:
                 K.put(up, q_, M)
-        words = D.load_plate(H.load_words(c.rated), min(900.0, 0.6 * hy), min(300.0, 0.2 * hy), 3.0, name="CRANE LOAD")
-        D.add(up, words, g.Frame((house_x0 - 0.5, 0.0, ft + 0.72 * house_h), (0, -1, 0), (-1, 0, 0)))
+        words = D.load_plate(H.load_words(c.rated), min(900.0, 0.6 * hw), min(300.0, 0.2 * hw), 3.0, name="CRANE LOAD")
+        D.add(up, words, g.Frame((house_x0 - 0.5, house_y, ft + 0.72 * house_h), (0, -1, 0), (-1, 0, 0)))
     cwa = Asm("COUNTERWEIGHT.ASM")
     K.put(up, cwa)
     _counterweight(cwa, -c.cw_x, cw_l, cw_w, cw_h, ft, light)
@@ -594,9 +607,12 @@ def _head(W: float, L: float, e, rc: float, yg: float, tp: float, rs: float, r_a
     a0, a1 = L - 0.83 * W, L - 0.67 * W
     top = lug[1] - 1.7 * lug_r / 1.5
     y_top = pend_y + lug_gap / 2 + lug_t
+    yp = yg + tp + 10.0                                     # the beams carry the cheeks, however many sheaves
+    y_top = max(y_top, yp)
     zt, zb = e[1], -e[2]
+    yb = max(e[0] + rc, yp)
     s = [g.box(a0, -y_top, zt - rc, a1 - a0, 2 * y_top, max(2.0 * rc, top - (zt - rc))),
-         g.box(a0, -(e[0] + rc), zb - rc, a1 - a0, 2 * (e[0] + rc), 2.2 * rc)]
+         g.box(a0, -yb, zb - rc, a1 - a0, 2 * yb, 2.2 * rc)]
     for k in range(4):
         y, z = X.corner(e, k)
         s.append(X.bar((L - 0.95 * W + X.END * rc, y, z), (a0 + 20.0, y, z), rc, light))
@@ -638,7 +654,7 @@ def weight(name: str) -> float:
     the machinery house is mostly air, a boom's head is a welded box, a sheave has a thin web – all drawn solid. With
     these shares the four classes come within 0.2 m (upper works) and 2 % of the boom's length of their fixed numbers."""
     if "HOUSE" in name.split():
-        return K.HOLLOW_SHARE
+        return 0.22
     if name in ("BOOM HEAD", "JIB HEAD"):
         return 0.3
     if name in ("HEAD SHEAVE", "JIB HEAD SHEAVE"):

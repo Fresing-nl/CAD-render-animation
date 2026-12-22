@@ -139,6 +139,13 @@ def test_what_a_crawler_crane_has(cranes):
     assert not [n for n in names if "HOIST WINCH" in n]
 
 
+def test_the_hooks_swings_hold_three_things_at_most(cranes):
+    """Set up a crane (``setup_crane.hook_wrappers``) takes a sub-assembly for a hook swing only then."""
+    swings = [n for n, *_ in g.walk(cranes("CC-750")) if n.name.startswith("HOOK SWING")]
+    assert [n.name for n in swings] == ["HOOK SWING.ASM", "HOOK SWING 2.ASM"]
+    assert all(len(n.children) <= 3 for n in swings)
+
+
 def test_the_light_crane_is_the_same_size(cranes):
     for name in ("CC-100", "CC-750"):
         (a0, a1), (b0, b1) = _box(cranes(name)), _box(cranes(name, True))
@@ -160,6 +167,76 @@ def test_a_made_cranes_weight_sits_where_the_classes_do(cranes, name):
     for k, want in cogs.of(name).items():
         off = np.abs(np.array(got[k]) - want)
         assert off[1] < 0.1 and off[0] < (0.025 * long if k in ("boom", "jib") else 0.3), (name, k, got[k], want)
+
+
+def _made(name, **change):
+    v = dict(P.of_class(name))
+    v.update(change)
+    v.update({k: x for k, x in P.suggest_masses("CC", v, name).items() if k not in change})
+    assert P.validate("CC", v) == [], change
+    return P.to_class("CC", v, "Made")
+
+
+@pytest.mark.parametrize("name,change", [("CC-750", {"boom_w": 1200.0}), ("CC-300", {"hook_falls": 48}),
+                                         ("CC-1600", {"hook_falls": 48, "line_pull": 50.0})])
+def test_many_sheaves_on_a_narrow_head(name, change):
+    """The cheek plates wider apart than the boom: the head was in pieces and "Make a crane" stopped."""
+    root, _L = crawler.build(_made(name, **change), light=True)
+    assert [p.name for p in _parts(root).values() if g.solids(p.shape) != 1] == []
+
+
+def test_a_short_tail_and_wide_shoes():
+    """The house has no room behind the drum: it stands beside the deck, not over the rope; wide shoes on a short pitch
+    kept no solid."""
+    import model_overlaps
+    c = _made("CC-100", cw_x=2500.0, shoe_w=2140.0)
+    root, L = crawler.build(c)
+    assert [(p.name, g.solids(p.shape)) for p in _parts(root).values() if g.solids(p.shape) != 1] == []
+    house = next(lo for n, _s, lo, _hi in model_overlaps.placed(root) if n == "MACHINERY HOUSE")
+    hi = next(hi for n, _s, _lo, hi in model_overlaps.placed(root) if n == "MACHINERY HOUSE")
+    assert hi[1] < -c.boom_w / 2 and house[0] < hi[0]
+    root.add(_drum(c, L))
+    assert model_overlaps.overlaps(root, skip_pair=model_overlaps.moving_pair) == []
+
+
+def _drum(c, L):
+    """The drum the app draws, full of rope, as a part."""
+    x, z, r, y = crawler.drum_size(c, L)
+    return Part("APP DRUM", g.cyl(r, 2 * y, (x, -y, z), (0, 1, 0)), K.STEEL)
+
+
+@pytest.mark.parametrize("name", ["CC-100", "CC-750"])
+def test_the_apps_drum_has_its_place(cranes, name):
+    """The hoist drum is drawn by the app: it turns in the deck's well, between its stands, clear of the house."""
+    import model_overlaps
+    from fresing_render.core import lifting_reeve as RV
+    from fresing_render.lifting_model import equipment as E
+    c = C.CLASSES[name]
+    drum = _drum(c, C.layout(c))
+    lo, hi = model_overlaps._box(drum.shape)
+    hit = [n for n, s, a, b in model_overlaps.placed(cranes(name)) if np.all(np.minimum(b, hi) > np.maximum(a, lo))
+           and g.volume(g.common(s, drum.shape)) > model_overlaps.MIN_VOLUME]
+    assert hit == []
+    d = E.reeving(c)                                     # and the app reads that size from the crane's file
+    rv = RV.from_data(d, c.hook_falls)
+    assert (rv.drum_r * 1000.0, rv.drum_w * 1000.0) == pytest.approx((0.22 * c.boom_w, 0.9 * c.boom_w), abs=0.2)
+
+
+@pytest.mark.parametrize("name", ["CC-100", "CC-300", "CC-750", "CC-1600"])
+def test_the_shipped_files_read_back_sound(name):
+    """Every shape where it is drawn: placed 100 m up the check's own rounding finds a face of the hook wanting."""
+    from OCP.TopAbs import TopAbs_SOLID
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopLoc import TopLoc_Location
+    e = TopExp_Explorer(_read(os.path.join(ROOT, "fresing_render", "data", "lifting", name, f"{name}.step")), TopAbs_SOLID)
+    seen = []
+    while e.More():
+        s = e.Current().Located(TopLoc_Location())
+        e.Next()
+        if not any(s.IsPartner(o) for o in seen):
+            seen.append(s)
+            assert _valid(s)
+    assert len(seen) > 90
 
 
 def test_the_smallest_crane():
@@ -210,7 +287,7 @@ def test_a_file_it_cannot_read_stays_as_it_is():
 
 
 def test_numbers_are_shortened_not_changed():
-    text = "DATA;\n#1=CARTESIAN_POINT('',(1.00000000001,-0.,2.5E-10));\n#2=DIRECTION('',(1.E-07,0.3333333333333333,-1.));\nENDSEC;"
+    text = "DATA;\n#1=CARTESIAN_POINT('',(1.0000000000001,-0.,2.5E-13));\n#2=DIRECTION('',(1.E-07,0.3333333333333333,-1.));\nENDSEC;"
     out = step_small.smaller(text)
-    assert "(1.,0.,0.)" in out                            # nearer than a billionth of a mm: the same point
+    assert "(1.,0.,0.)" in out                            # far nearer than any tolerance: the same point
     assert "(1.E-7,0.333333333333333,-1.)" in out

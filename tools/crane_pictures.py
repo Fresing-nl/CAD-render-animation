@@ -129,7 +129,7 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         lo, hi = _bounds(obs[:1])
         t = (lo + hi) / 2.0
         a = math.radians(-50.0 + turn)
-        r = max(3.0, 7.0 * float(hi[2] - lo[2])) * (3.4 if c_layout(c).kind == "CC" else 1.0)
+        r = max(3.0, 7.0 * float(hi[2] - lo[2])) if c_layout(c).kind != "CC" else 8.0 * bh      # (a lattice boom's head, all of it)
         return camera(sc, t + np.array([math.cos(a), math.sin(a), -0.25]) * r, t, 50.0)
     if shot == "cab":
         obs = named("CAB")

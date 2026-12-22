@@ -1,7 +1,7 @@
 """A STEP file made smaller without changing its model (task 0807c) – plain text work, no OpenCascade.
 
 OpenCascade writes every point, direction, axis and curve again for each edge that uses it, with up to 15 digits. Here
-equal ones are kept once (any STEP reader allows sharing geometry), coordinates are rounded to a billionth of a mm,
+equal ones are kept once (any STEP reader allows sharing geometry), coordinates are rounded far below any tolerance,
 and the entities are numbered again. Faces, edges, solids, names and colours stay one for one.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-POINT_DIGITS = 9            # mm (7, OpenCascade's own closeness, left two faces of a hook just outside it)
+POINT_DIGITS = 11           # mm: far finer than OpenCascade's own closeness (1e-7)
 OTHER_DIGITS = 15           # directions, knots, radii
 SHARED = frozenset((
     "CARTESIAN_POINT", "DIRECTION", "VECTOR", "AXIS2_PLACEMENT_3D", "AXIS1_PLACEMENT", "LINE", "CIRCLE", "ELLIPSE", "PLANE",
