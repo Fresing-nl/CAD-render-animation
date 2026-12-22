@@ -42,10 +42,10 @@ def choices(kind, r):
     kw.update(capacity_t=spread(0.9, 55.0), span=u(3.5, 36.0), length=u(1.0, 60.0), girders=r.choice((1, 2)),
               walkway=r.choice(("AUTO", "YES", "NO")), pendant_at=u(-1.0, 1.0), keep_free=r.choice((0.0, 3.0)))
     if kind == "GANTRY":
-        kw.update(height=u(2.3, 15.0), travel=r.choice(("RAILS", "RAILS", "TYRES")),
+        kw.update(height=u(2.3, 21.0), travel=r.choice(("RAILS", "RAILS", "TYRES")),
                   cant_low=r.choice((0.0, 0.0, u(0.5, 10.0))), cant_high=r.choice((0.0, 0.0, u(0.5, 10.0))))
     else:
-        kw.update(rail_z=u(2.3, 15.0), supports=r.choice(("HALL", "COLUMNS", "BRACKETS")), bracket_out=0.4)
+        kw.update(rail_z=u(2.3, 31.0), supports=r.choice(("HALL", "COLUMNS", "BRACKETS")), bracket_out=0.4)
     return kw
 
 

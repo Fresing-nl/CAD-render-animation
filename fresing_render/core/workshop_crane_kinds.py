@@ -253,7 +253,7 @@ def _gantry_sizes(c: Crane) -> KindSizes:
         s = KindSizes(**vars(C.sizes(replace(plain, rail_z=10.0 + float(c.height) - at.z_gb))))
         s.end_h, s.taper = s.girder_h, 0.0
     if not single:
-        s.wound = 12                                             # (the ``BUDGET`` also carries legs, tyres and a ladder)
+        s.wound = 12 if s.z_gt < 10.0 else 10                    # (the ``BUDGET`` also carries legs, tyres and a ladder)
     under = s.z_gt - s.end_h                                     # the girder's underside over the legs
     cant = max(float(c.cant_low), float(c.cant_high)) if not semi else 0.0
     # ---- the legs
@@ -1056,10 +1056,10 @@ def _tyre(d: float, w: float, few: bool) -> tuple:
     if not few:                                                  # the tread's two grooves
         half += [(r, -0.34 * h), (0.955 * r, -0.34 * h + g), (0.955 * r, -0.2 * h), (r, -0.2 * h + g)]
     prof = half + [(x, -z) for x, z in reversed(half)] + [(rr, -0.72 * h)]
-    tyre = lathe(prof, 20 if few else 36, smooth_deg=35.0)
-    rim = lathe(((0.0, -0.2 * h), (0.34 * r, -0.2 * h), (0.36 * r, -0.3 * h), (0.5 * r, -0.3 * h), (0.5 * r, -0.76 * h),
-                 (rr + 0.004, -0.76 * h), (rr + 0.004, 0.76 * h), (0.5 * r, 0.76 * h), (0.5 * r, 0.3 * h), (0.36 * r, 0.3 * h),
-                 (0.34 * r, 0.2 * h), (0.0, 0.2 * h)), 14 if few else 24, smooth_deg=35.0)
+    tyre = lathe(prof, 26 if few else 36, smooth_deg=35.0)
+    disc = [(0.0, -0.2 * h), (0.34 * r, -0.2 * h), (0.36 * r, -0.3 * h)] if not few else [(0.0, -0.3 * h)]
+    disc += [(0.5 * r, -0.3 * h), (0.5 * r, -0.76 * h), (rr + 0.004, -0.76 * h)]
+    rim = lathe(disc + [(x, -z) for x, z in reversed(disc)], 18 if few else 24, smooth_deg=35.0)
     return tyre, rim
 
 
@@ -1089,7 +1089,7 @@ def _tyre_side(c: Crane, s: KindSizes, y: float, sy: float, carr: Piece, drives:
                 carr.add(ext_y(cheek, ya, yb, smooth_deg=30.0))
                 m = T(x, y + sd * (w2 - 0.01), za) @ (ALONG_Y if sd > 0 else R("x", 90.0))
                 carr.add((C._cover(0.75 * ra, 0.012, bolts=5) if s.tyres == 1 else
-                          cyl(0.75 * ra, 0.0, 0.03, 14, chamfer=0.008)).at(m), "steel")
+                          cyl(0.75 * ra, 0.0, 0.03, 12)).at(m), "steel")
             carr.add(cyl(0.35 * ra, -w2 + 0.012, w2 - 0.012, 12).at(T(x, y, za) @ ALONG_Y), "steel")
     rm = _clamp(0.045 + 0.04 * dw, 0.05, 0.1)                    # the drive on one corner's inner cheek
     x = X - low.wheelbase / 2.0 + (0.0 if s.tyres == 1 else dw / 2.0 + 0.02)
@@ -1122,9 +1122,9 @@ def _reel(c: Crane, s: KindSizes) -> list:
     M = T(X, yc, zc) @ out
     rc = 0.78 * r                                                # the cable wound on it so far
     disc = lathe(((0.0, -0.045), (r - 0.01, -0.045), (r, -0.04), (r, -0.036), (0.3 * r, -0.03), (0.3 * r, 0.03),
-                  (r, 0.036), (r, 0.04), (r - 0.01, 0.045), (0.0, 0.045)), 36, smooth_deg=50.0)
+                  (r, 0.036), (r, 0.04), (r - 0.01, 0.045), (0.0, 0.045)), 30, smooth_deg=50.0)
     p.add(disc.at(M))
-    p.add(lathe(((0.28 * r, -0.026), (rc, -0.026), (rc + 0.008, 0.0), (rc, 0.026), (0.28 * r, 0.026), (0.28 * r, -0.026)), 32,
+    p.add(lathe(((0.28 * r, -0.026), (rc, -0.026), (rc + 0.008, 0.0), (rc, 0.026), (0.28 * r, 0.026), (0.28 * r, -0.026)), 24,
                 smooth_deg=60.0).at(M), "rubber")
     p.add(cyl(0.2 * r, 0.045, 0.075, 18, chamfer=0.006).at(M), "steel")
     back = _reel_y(s) - s.low.ec_w / 2.0                         # its gear and the post it stands on
@@ -1194,16 +1194,16 @@ def _ladder(c: Crane, s: KindSizes, sy: float) -> list:
     z0 = 0.35
     for sx in (-1.0, 1.0):
         lad.add(box(xl + sx * 0.21 - 0.006, xl + sx * 0.21 + 0.006, y - 0.03, y + 0.03, z0, zd + 1.1))
-    lad.add(copies(tube(((-0.205, 0.0, 0.0), (0.205, 0.0, 0.0)), 0.012, 5), [T(xl, y, z) for z in C._spaced(z0 + 0.15, zd - 0.02, 0.3)]))
+    lad.add(copies(tube(((-0.205, 0.0, 0.0), (0.205, 0.0, 0.0)), 0.012, 5 if zd < 8.0 else 4), [T(xl, y, z) for z in C._spaced(z0 + 0.15, zd - 0.02, 0.3)]))
     top = zd + 1.1
     if zd > 3.2:                                                 # the cage from 2.4 m up
-        hoops = C._spaced(2.4, top - 0.03, 1.5)
-        a = np.radians(np.linspace(0.0, 180.0, 9))
+        hoops = C._spaced(2.4, top - 0.03, 1.5 if zd < 8.0 else 2.0)
+        a = np.radians(np.linspace(0.0, 180.0, 7))
         pts = [(xl + 0.36 * math.cos(t), y + sy * (0.1 + 0.6 * math.sin(t))) for t in a]
         path = [(xl + 0.21, y)] + pts + [(xl - 0.21, y)]
         for z in hoops:
             lad.add(tube([(p[0], p[1], z) for p in path], 0.004, 4, side=(0.0, 0.0, 1.0), rb=0.025))
-        for i in (0, 2, 4, 6, 8):
+        for i in (0, 2, 4, 6):
             px, py = pts[i]
             lad.add(box(px - 0.006, px + 0.006, py - 0.006, py + 0.006, 2.4, top - 0.03))
     ye = s.mid + sy * (s.run - 0.25)                             # the walkway's end
