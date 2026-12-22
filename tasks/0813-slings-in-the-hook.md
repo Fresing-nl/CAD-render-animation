@@ -74,5 +74,36 @@ old and the new app (box, legs of 3 m):
 - The other choice – a leg's length *with* the link in it – would change every angle (3 m legs would stand flatter); a sling set's length is
   given without its link, so the length is the leg's own.
 - Shackles: a leg's length runs to the shackle's pin, as before, so the drawn chain is shorter by the shackle.
-- With two intermediate links the drawn legs are up to 3 cm shorter than the sum (≤ 1°): the sum lets all four legs start at one point.
+- Three or four legs on a single hook: the sum lets all legs start at one point, the drawn intermediate links lean. The drawn legs are 8–21 mm
+  shorter at 30° (4 m legs) and 27–70 mm (up to 2.6°) at 55° (3 m legs). The sums are the usual ones and stay.
 
+### The independent tester (a subagent that did not write it)
+
+All 12 cranes, 9 made cranes, 1–4 legs, chain / wire / round / web, 5–60°, up to 150 t, two and three cranes, undo and redo in the real app,
+save and open, an older lift: **no crash, nothing left behind, no undo damage.** Fixed from its findings, each with a test:
+
+- Two-crane lift: a changed sling, leg length or lift point was not noticed (drawn legs stretched) → "… were changed: Propose again".
+- Two-crane lift: a removed crane or load left slings in the air → they go.
+- A hook whose steel is not at its hook point → one line says so (six ways of moving the steel by 30–80 mm; before: silent).
+- A thick chain on a light load got a shackle thinner than its links → the smallest shackle it fits in. Slings far too thick for a hook → said.
+- A lift point whose part is gone: "Eigenvalues did not converge" → the point is named.
+
+Left open (small, or outside this task):
+
+- Web slings of 8 t at only 5° from plumb lie 8–10 mm in the link; a few sizes at steep angles 1.3–2.7 mm.
+- A lift point put on a plain box, without an eye: the shackle stands 16–33 mm in the box (the pin goes through the point, as asked). Before it
+  was half the pin.
+- A two-crane lift whose **load is moved** after Propose: its legs are stretched by up to 26 mm until Propose again.
+- A double hook does not turn on its shank: a load across the horns gets forces about 6 % too high (safe side).
+- The ground check misses a load that would sink entirely below a raised surface (as before this task).
+- No lifting plan hangs a load on the workshop crane yet; its hook's shape is tested with the same functions.
+
+### Measured (4-core web machine)
+
+- Nothing deeper than 1 mm: 9 cranes (smallest and largest of each kind and the double hooks) x 1–4 legs x chain, wire, round: 108 cases.
+- Hang on the hook, before → now: AT-40 four chains 70 → 136 ms, two round slings 64 → 86, spreader 94 → 157, CC-300 four chains 228 → 320 ms: at
+  most 0.1 s more. The first hang on a crane also measures its hook once: up to 0.4 s more (CC-300, two round slings: 155 → 534 ms).
+- Dragging a hook with a load: 0.85 ms more a step (1.2 → 2.1 ms). `test_lifting_path_app.py`'s drag check gave another answer on a busy machine
+  (also with the old code): it now counts a look's share of the time between two looks, limit 4 % instead of 5 %; it fails with looks 2.5 x as often.
+
+**Model:** Opus · High – right (new shapes, the sums). **Subagents:** one, the tester above. **Runs:** lane runs only so far.

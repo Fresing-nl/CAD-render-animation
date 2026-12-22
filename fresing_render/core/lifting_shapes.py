@@ -399,7 +399,8 @@ def padeye(wll_t: float, base: bool = True) -> Mesh:
     plate_t = 0.9 * s if base else 0.0
     zc = plate_t + 3.0 * s                     # the hole's middle
     parts = [plate_ring((0, 0, zc), r_hole, R, t, n=28),
-             box((0, 0, plate_t + (zc - r_hole - plate_t) / 2), (2 * R, t, zc - r_hole - plate_t)),
+             # (a hair thinner than the round top: two faces on the same place render black – task 0813)
+             box((0, 0, plate_t + (zc - r_hole - plate_t) / 2), (1.998 * R, 0.98 * t, zc - r_hole - plate_t)),
              plate_ring((0, 0, zc), r_hole, 1.55 * s, t + 1.2 * s, n=24)]          # cheeks round the hole
     if base:
         parts.append(box((0, 0, plate_t / 2), (4.0 * R, 2.4 * R, plate_t)))
