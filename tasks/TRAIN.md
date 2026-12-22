@@ -9,6 +9,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0770 · claude/ecstatic-turing-umwhx3 · 4082114a984142cfb48033cbd8cccf22dfb63d81 · run 51171354243 · no version · queued 22 Dec 22:58
+
+## On the train
+
+train 0.2.640 · train/0.2.640 · 4f371fc747bfdae3647d1cc1c4e5a8be23016d0c · tasks 0736 · started 22 Dec 22:46
 task 0736 · claude/bold-einstein-65hnmh · abb22d1401ef7f9a40bdcc4ae0ba50cfc5a5d5ca · run 51175057902 · queued 22 Dec 22:45
 
 ## Left the train

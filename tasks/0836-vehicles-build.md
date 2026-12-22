@@ -34,7 +34,7 @@ A road, quay, yard or building site fills with European vehicles that look real 
 
 # 0836a – Lamps that work (vehicles, ships, machines)
 
-**Who:** worker · **Model:** Opus · effort High (light, render time, both engines) · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (light, render time, both engines) · **Status:** running (22 Dec) · **Branch:** `claude/gifted-thompson-9ph15u`
 **Area:** new `core/lamps.py`, new `blender/lamps.py`, tests, one tour stop, `tasks/0836/LAMPS-API.md`
 **Not:** `weather_sky.py` and today's Work lights (they stay as they are; use their way where it fits) · any vehicle or ship shape · `props.py` beyond additions at the end
 
