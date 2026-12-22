@@ -9,6 +9,19 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0820b · claude/optimistic-hawking-172ocz · 5c90bf3e6c5f0278e16eb8ce12e9cb1b07536d65 · run 51186471655 · queued 23 Dec 00:15
+task 0835j · claude/relaxed-ritchie-o2k7ge · 741947fd320c88f07c1b5116fa8a8fc16005012a · run 51192412418 · no version · queued 23 Dec 00:19
+task 0835h · claude/friendly-bardeen-gz2606 · fb3574acff5f9a4c899e679ea0be8d985f387af1 · run 51193319238 · queued 23 Dec 00:29
+task 0835g · claude/trusting-galileo-3n9h0k · 6ebadcad6aeffdbe1df834c8d18d29b81ed798bf · run 51194177516 · queued 23 Dec 00:33
+task 0838a · claude/sleepy-planck-4x2zkw · f02af411f64e288bd423eba7cccc6ef644d993bf · run 51192645493 · no version · queued 23 Dec 00:37
+task 0845a · claude/peaceful-dijkstra-hqdaxs · dae97b12c0c5127a615d7854f04055abc1c21b55 · run 51194261856 · queued 23 Dec 00:42
+task 0833c · claude/determined-fermat-ekp7yq · bc70052a0c833396c7454ba5bc8347f0509174c0 · run 51194541548 · queued 23 Dec 00:45
+task 0835e · claude/amazing-volta-9kwmdj · 9d98d4e013042966580e82c1eed433541fb2de58 · run 51194964814 · queued 23 Dec 00:47
+task 0839a · claude/kind-mayer-k0a9hz · c425ffbba7ab34d3e3a0e3954470609cf694c6c2 · run 51195346497 · no version · queued 23 Dec 00:49
+
+## On the train
+
+train 0.2.642 · train/0.2.642 · 13c2c9bc424384b734c6d05eb708c0e4454cd4b8 · tasks 0835c, 0835b, 0835a, 0803a, 0834d · started 23 Dec 00:11 · re-runs 1
 task 0835c · claude/relaxed-mayer-ixdc8n · 595d1da2bd0681f2886e740d952b918132e81fac · run 51184066823 · queued 22 Dec 23:42
 task 0835b · claude/vigilant-ride-6zbivu · 688a521f7596864392b08c5e382068353242acd4 · run 51181297922 · queued 22 Dec 23:47
 task 0835a · claude/determined-cray-u4rr74 · 1abee784b1b0e9612750ce7c528b65f1912d4a9b · run 51187436689 · queued 22 Dec 23:48
