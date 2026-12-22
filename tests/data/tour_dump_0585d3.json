@@ -8345,7 +8345,7 @@
    }
   },
   "crane_setup": {
-   "fp": "b509a3a7c6dae2b6",
+   "fp": "9ae72783f1620e05",
    "added": "0.2.161",
    "changed": "0.2.370",
    "models": [
@@ -8364,7 +8364,7 @@
    }
   },
   "lifting_make": {
-   "fp": "d0500ea242ad3db7",
+   "fp": "0031cf14a872d431",
    "added": "0.2.159",
    "changed": "0.2.604",
    "models": [
