@@ -8,7 +8,8 @@ used differs = the same result; a store keeps the keys that ran green. How finel
 - ``strict``  the functions that ran; of every loaded module all code outside functions and the list of its functions
 - ``names``   the functions that ran; of the code outside functions only what those functions (or other used code)
               mention by name, plus every statement without a name (calls, if / try blocks)
-- ``lists``   as ``names``, but the app's registration lists (CLASSES, PANELS …) do not count
+- ``lists``   as ``names``, but what is only declared does not count: the registration lists (CLASSES, PANELS …) and
+              what the app's finders look at when it starts
 Other files (models, pictures, texts, a source file read as text) always count whole, a listed folder by its names.
 """
 import hashlib
@@ -46,6 +47,10 @@ class State:
                     break
                 p = d
         self._listing = {}
+        self.named = {}                               # file name -> the files (not Python) called that
+        for p in files:
+            if not p.endswith(".py"):
+                self.named.setdefault(p.rpartition("/")[2], []).append(p)
 
     def of(self, path):
         c = self.files.get(path)
@@ -59,7 +64,8 @@ class State:
 
 def clean(rec, ref):
     """A test's record as it counts: paths normal and tracked in ``ref`` only.
-    -> {"mods": {file: set of pieces that ran}, "whole": set, "dirs": set, "git": bool}"""
+    -> {"mods": {file: set of pieces that ran}, "whole": set, "dirs": set, "seen": set, "find": set, "git": bool}
+    (seen / find: the files read and folders listed by the app's finders at the start)"""
     norm = os.path.normpath
     mods, whole, dirs = {}, set(), set()
     for f, lines in rec["F"].items():
@@ -81,7 +87,9 @@ def clean(rec, ref):
         d = norm(d)
         if d in ref.dirs:
             dirs.add(d)
-    return {"mods": mods, "whole": whole, "dirs": dirs, "git": bool(rec.get("G"))}
+    seen = {norm(f) for f in rec.get("D", ())} & set(ref.files) - whole
+    find = {norm(d) for d in rec.get("E", ())} & set(ref.dirs) - dirs
+    return {"mods": mods, "whole": whole, "dirs": dirs, "seen": seen, "find": find, "git": bool(rec.get("G"))}
 
 
 def words_of(dep, ref):
@@ -115,8 +123,18 @@ def parts_used(dep, words, state, level):
     out = [(f, "whole", state.files.get(f, "-")) for f in ALWAYS]
     for f in sorted(dep["whole"]):
         out.append((f, "whole", state.files.get(f, "-")))
+    for w in sorted(words):                           # a file the used code names – Blender may open it without Python
+        for f in sorted(state.named.get(w, ())) if "." in w else ():
+            if f not in dep["whole"]:
+                out.append((f, "named", state.files[f]))
     for d in sorted(dep["dirs"]):
         out.append((d + "/", "names", state.listing(d)))
+    if level != "lists":                              # a finder's files by the names declared there, its folders by theirs
+        for f in sorted(dep["seen"]):
+            got = state.of(f) if level != "file" else None
+            out.append((f, "declares", h(*sorted(got[0])) if got else state.files.get(f, "-")))
+        for d in sorted(dep["find"]):
+            out.append((d + "/", "names", state.listing(d)))
     for f in sorted(dep["mods"]):
         if level == "file":
             out.append((f, "whole", state.files.get(f, "-")))

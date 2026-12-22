@@ -14,6 +14,7 @@ import hashlib
 import re
 
 _FN = (ast.FunctionDef, ast.AsyncFunctionDef)
+_FILE = re.compile(r"[^/\\\s]+\.[A-Za-z0-9]{1,8}\Z")
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
@@ -35,6 +36,9 @@ def _words(nodes):
                 out.add(n.attr)
             elif isinstance(n, ast.Constant) and isinstance(n.value, str) and len(n.value) < 80:
                 out.update(p for p in n.value.split(".") if _WORD.match(p))
+                m = _FILE.search(n.value)
+                if m:                                          # a file's name: "tests/data/test_x.step" -> "test_x.step"
+                    out.add(m[0])
             elif isinstance(n, (ast.Import, ast.ImportFrom)):
                 out.update(p for a in n.names for p in a.name.split("."))
             elif isinstance(n, ast.keyword) and n.arg:
