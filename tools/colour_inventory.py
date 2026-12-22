@@ -352,6 +352,9 @@ PLACES = {
     B + "ops_maker_terrain.py": row("The terrain brush's ring on the 3D view: a black 0.6 line 4 px wide under the ground kind's "
         "colour 2 px (l.~470-475)", "on the 3D view", "no", FINE,
         "Already carries its own dark under-line, as palette().under gives P2's lines: readable on a light 3D view too."),
+    B + "maker_terrain_overlay.py": row("Task 0732: the terrain stroke not yet written on a big model – a see-through skin in the "
+        "brush's colour, or the ground kinds' own colours for paint", "on the 3D view", "no", FINE,
+        "Lies on the ground, not on the theme's grey; the brush colours are the ring's, the ground kinds' are content."),
     B + "ops_maker_scatter.py": row("Task 0628c: the Plants brush's ring on the 3D view (black under-line, the layer's colour "
         "over it) and each layer's dots on the Map (a black dot under a dot of the layer's kind colour)", "on the 3D view",
         "no", FINE, "Carries its own dark under-line / dot like the terrain brush's ring: readable on a light 3D view too; "

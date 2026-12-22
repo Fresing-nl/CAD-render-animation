@@ -122,7 +122,7 @@ fn(id="scene.terrain", order=1505, title="Surroundings maker, Outdoor: the groun
    manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
 fn(id="scene.terrain_brushes", order=1506, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_brush", guide="terrain-brushes",
-   since="0.2.474", short="Shape the ground",
+   since="0.2.474", changed="next", short="Shape the ground",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
 fn(id="scene.terrain_photo", order=1506.5, title="Photo grounds: a ground swatch takes a texture – Poly Haven, ambientCG or your own",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_app_look", guide="terrain-photo",
