@@ -3,7 +3,7 @@
 Views: ``fall`` ``foot`` ``weir`` (the study's own site, light and cameras: ``tasks/0631e/round2``), ``high`` (a fall of
 6 m, 8 m wide), ``rapid`` (0.5 m), ``gate`` (a wide weir with a gate), ``wide`` (10 m high, 30 m wide). Keys: ``detail=full|simple``, ``without=1`` (the
 rocks stay, the falling water is left out: what the times are compared with), ``engine=CYCLES|BLENDER_EEVEE``,
-``frame=40``, ``frames=1-100`` (a clip, PNGs in the folder <out>), ``grass=0``,
+``frame=40``, ``frames=1-100`` (a clip, PNGs in the folder <out>), ``grass=0``, ``blur=0``,
 ``part=x0,y0,x1,y1`` (a piece of it at full size). Prints one RESULT line."""
 import json
 import os
@@ -103,6 +103,10 @@ if opt.get("without") == "1":
     for (_c, part), ob in MF.objects(sc).items():
         if part not in MF.SOLID:
             ob.hide_render = ob.hide_viewport = True
+if opt.get("blur") == "0":
+    sc.render.use_motion_blur = False
+if engine != "CYCLES":
+    sc.eevee.taa_render_samples = int(spp)
 if "part" in opt:                                                      # a piece of the picture at full size (x0,y0,x1,y1)
     b = [float(v) for v in opt["part"].split(",")]
     sc.render.use_border = sc.render.use_crop_to_border = True

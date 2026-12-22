@@ -550,7 +550,7 @@ def _fall_stones(st: Site, lip: Lip, rng, reach: float, run: float = 0.0) -> lis
     for i, (c, h) in enumerate(lip.splits):
         out.append(Stone(lip.x0 - 0.10 + float(lip.x(c)), c, float(lip.z(c)) + 0.60 * h + 0.06, h * 1.45, 1.0,
                          float(rng.uniform(0, 6.28)), int(rng.integers(0, 9)), "lip"))
-    size = 0.46 * min(st.big, 2.0) * min(1.0, 0.5 + st.width / 8)
+    size = 0.38 * min(st.big, 2.0) * min(1.0, 0.5 + st.width / 8)
     n = int(round((2.0 + st.width * 1.5 / st.big ** 1.1) * st.stones))
     for i in range(n):                                        # shared out across, so no big empty place by chance
         r = float(np.clip(size * rng.lognormal(0, 0.32), 0.12, 1.7))
