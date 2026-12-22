@@ -130,15 +130,6 @@ def sand(rng):
     return h, hollows(h, col, 0.2)
 
 
-def crumbs(rng, wet=0.0):
-    """Dirt and mud: a lumpy surface, clods, a few stones."""
-    z = rough(rng, 500, 2.5, 1.75) * 6
-    lumps = rough(rng, 90, 3, 1.5)
-    z += np.maximum(lumps - 0.3, 0) * (4.0 - 1.5 * wet)
-    z -= np.exp(-(rough(rng, 260, 6, 1.8) / 0.045) ** 2) * (1.6 - wet)          # cracks
-    return z, lumps
-
-
 def dirt(rng):
     """Dry dug-over soil: crumbs of every size up to clods of 10 cm, a few stones, fine dust in between."""
     h = rough(rng, 500, 8, 2.3) * 4 + rough(rng, 70, 3, 1.5) * 1.1
