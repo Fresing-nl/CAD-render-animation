@@ -34,7 +34,7 @@
 - ship days 2 + 4 (corrected): 200 steps, no stop. Big days 1 + 2 cut off by the harness limit (170 s) at Update model / Remove – big jobs get 900 s now.
 - open: exploded view after save + reopen stayed assembled in five day saves; the saved file opened alone shows it. Test xv-reopen-with-<window> running.
 - **F7 crash** milling set up (tour project "Milling a slot") → Update model (the real button, same file: 44 parts kept) → one ordinary change (camera add) →
-  Ctrl+Z ×2 → Ctrl+Shift+Z: segfault, 5 of 5 finished runs through the button (+ 3 of 3 inside "Click a pocket", + 2 direct). Crane project: same steps, fine (2 of 2).
+  Ctrl+Z ×2 → Ctrl+Shift+Z: segfault, 4 of 4 plain runs through the button (a 5th with tracing code in it: see results of upd3) (+ 3 of 3 inside "Click a pocket", + 2 direct). Crane project: same steps, fine (2 of 2).
   Ours: with `machining.refresh` switched off after the update, or milling off, no crash (1 of 1 each). The live update of the milled workpiece works on the
   mesh outside an undo step after an undo (`blender/machining.py` `refresh` / `_ensure_own_mesh`; same rule as 0682: a live update never gives an object
   a new datablock). Not settled: which line drops the milled mesh between the update and the undo. `repro/mill_update_undo_redo.json`, `repro/update_undo_redo_who.json`
