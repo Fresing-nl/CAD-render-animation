@@ -103,7 +103,8 @@ def check_car(s, scale=1.0):
 def check_truck(s):
     front, rear = s["axles"]
     assert front["suspension"] == rear["suspension"] == V.RIGID
-    assert len(front["beam"]["parts"]) == 3 and len(rear["beam"]["parts"]) == 3          # the axle and two leaf springs
+    for a in (front, rear):                                                 # the axle; its two leaf springs apart
+        assert len(a["beam"]["parts"]) == 1 and len(a["beam"]["springs"]) == 2
     assert front["beam"]["track_rod"] and rear["sides"]["L"]["wheel"]["twin"]
     assert len(rear["sides"]["R"]["wheel"]["parts"]) == 4
     assert np.allclose(front["sides"]["L"]["points"]["kingpin"], (0, 0.88, 0.52), atol=5e-4)

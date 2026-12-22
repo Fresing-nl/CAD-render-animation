@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import linkages as LK
+from . import units_text as ut
 
 FORMAT = 1
 NONE, SIMPLE, WISHBONE, STRUT, TRAILING, RIGID = "NONE", "SIMPLE", "DOUBLE_WISHBONE", "STRUT", "TRAILING_ARM", "RIGID"
@@ -495,7 +496,7 @@ def _axle(spec, i, axle, out, xs) -> None:
             t = np.linspace(*travel_of(axle, s), ROWS)
             parts = []
             if a:
-                parts = list(beam["parts"])
+                parts = list(beam["parts"]) + list(beam.get("springs") or [])
                 for q in sides:
                     d = axle["sides"][q]
                     parts += list(d.get("damper_low") or [])
@@ -772,8 +773,8 @@ def check(spec: dict) -> list:
                     try:
                         m = moves(a, s)
                         if m.short:
-                            out.append(Note(f"{words}: the suspension reaches only {1000 * m.travel[0]:+.0f} … "
-                                            f"{1000 * m.travel[-1]:+.0f} mm", False, i))
+                            out.append(Note(f"{words}: the suspension reaches only {ut.mm(-m.travel[0])} down and "
+                                            f"{ut.mm(m.travel[-1])} up", False, i))
                     except NoFit as exc:
                         out.append(Note(f"{words}, {WORDS[kind]} does not fit: {exc}", True, i))
             for part in _all_parts(d):
@@ -798,7 +799,7 @@ def part_lists(spec: dict) -> list:
     """Every list of part ids in the spec (the lists themselves: a caller may change them in place)."""
     out = []
     for a in spec["axles"]:
-        for r in ("parts", "track_rod"):
+        for r in ("parts", "springs", "track_rod"):
             if (a.get("beam") or {}).get(r):
                 out.append(a["beam"][r])
         for s in sides_of(a):
@@ -809,6 +810,16 @@ def part_lists(spec: dict) -> list:
     for k in ("steering_wheel", "rack"):
         if (spec.get(k) or {}).get("parts"):
             out.append(spec[k]["parts"])
+    return out
+
+
+def springs(spec: dict) -> list:
+    """The parts that bend in reality and stay stiff here: coil springs, leaf springs."""
+    out = []
+    for a in spec["axles"]:
+        out += list((a.get("beam") or {}).get("springs") or [])
+        for s in sides_of(a):
+            out += list(a["sides"][s].get("spring") or [])
     return out
 
 

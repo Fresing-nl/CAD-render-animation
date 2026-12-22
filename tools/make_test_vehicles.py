@@ -297,7 +297,7 @@ def car_body():
         for s in (1, -1):
             c = pt(ax.points["wheel"], s)
             y0 = 400.0 if s > 0 else -1100.0
-            cuts.append(G.cyl(1000 * (ax.wheel_r + 0.05), 700, (c[0], y0, c[2]), Y))
+            cuts.append(G.cyl(1000 * (ax.wheel_r + 0.12), 700, (c[0], y0, c[2]), Y))   # (room to go up and steer)
             cuts.append(G.box(c[0] - 420, y0, 0, 840, 700, 740))   # wheel well for the springs and arms
     return G.cut(body, *cuts)
 
@@ -356,7 +356,7 @@ def build_car():
             C.add(f"Rear {S} Damper {n}", sh, GREY)
         C.add(f"Rear {S} Spring", coil(q["spring_low"] + DZ(40), q["spring_top"] - DZ(30), 40, 4, 7), SPRING)
     C.add("Steering wheel", steering_wheel(), BLACK)
-    C.add("Steering rack", G.tube(22, 16, abs(racks[0][1] - racks[1][1]), racks[1], Y), GREY)
+    C.add("Steering rack", G.cyl(20, abs(racks[0][1] - racks[1][1]) - 50, racks[1] + 25 * np.array(Y), Y), GREY)     # (its ends: a few mm of play beside the tie rods)
     return C
 
 
@@ -402,11 +402,11 @@ def build_truck():
     C.add("Frame", G.fuse(*rails, *cross), (0.12, 0.12, 0.13))
     prof = [(1200, fh), (1200, 2300), (750, 3200), (-1000, 3200), (-1000, fh)]
     cab = G.polygon_prism(prof, 2400, G.T(0, 1200, 0) @ G.Rot(X, 90))
-    C.add("Cab", G.cut(cab, *[G.cyl(1000 * (fr.wheel_r + 0.08), 700, (0, y0, 1000 * fr.wheel_r), Y) for y0 in (500, -1200)]),
+    C.add("Cab", G.cut(cab, *[G.cyl(1000 * (fr.wheel_r + 0.16), 700, (0, y0, 1000 * fr.wheel_r), Y) for y0 in (500, -1200)]),
           (0.85, 0.85, 0.88))
     bx = G.box(-1150 - 1000 * b["box_len"], -1250, fh, 1000 * b["box_len"], 2500, 1000 * b["height"] - fh)
-    C.add("Box body", G.cut(bx, *[G.cyl(1000 * (rr.wheel_r + 0.08), 800, (1000 * rr.x, y0, 1000 * rr.wheel_r), Y)
-                                  for y0 in (400, -1200)]), (0.9, 0.55, 0.1))
+    C.add("Box body", G.cut(bx, *[G.cyl(1000 * (rr.wheel_r + 0.15), 900, (1000 * rr.x, y0, 1000 * rr.wheel_r), Y)
+                                  for y0 in (400, -1300)]), (0.9, 0.55, 0.1))
 
     # axles: front I-beam between the kingpins, rear tube housing with a differential bulge
     p = {k: pt(v) for k, v in fr.points.items()}
@@ -448,7 +448,7 @@ def build_truck():
         C.add(f"Front {S} Stub axle", G.fuse(G.cyl(35, 260, kpt - DZ(130), Z), G.rod(kpt, at_y(kpt, q["wheel"][1] - side * 50), 30),
                                              G.beam(kpt, np.array([-200.0, kpt[1] - side * 20, kpt[2]]), 30, 30)),
               (0.25, 0.25, 0.28))
-    C.add("Track rod", G.rod(np.array([-200.0, -kp + 35, 520.0]), np.array([-200.0, kp - 35, 520.0]), 15), STEEL)
+    C.add("Track rod", G.rod(np.array([-200.0, -kp + 20, 485.0]), np.array([-200.0, kp - 20, 485.0]), 15), STEEL)
     return C
 
 

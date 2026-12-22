@@ -448,6 +448,43 @@ def look(parts: list, trees: dict | None = None, forward=None) -> Found:
     return Found(ps, sorted(ws, key=_order), _frame(R, R @ o))
 
 
+def rounds(found: Found) -> list:
+    """The wheel list as plain data (kept in the spec under "round": ticked or not, and why not)."""
+    return [{"parts": [found.ps[k].key for k in w.parts], "at": _lst(w.at), "r": round(w.r, 6), "w": round(w.w, 6),
+             "axis": _lst(w.axis), "twin": bool(w.twin), "on": bool(w.on), "why": w.why, "gap": round(w.gap, 6)}
+            for w in found.wheels]
+
+
+def again(parts: list, frame, data: list) -> Found:
+    """The parts read again in a frame that is known, with the wheel list ``rounds`` gave."""
+    M = np.linalg.inv(np.asarray(frame, float).reshape(4, 4))
+    ps = [P(i, p, M) for i, p in enumerate(parts)]
+    by = {p.key: p.i for p in ps}
+    ws = [Wheel([by[k] for k in d["parts"] if k in by], np.array(d["at"], float), float(d["r"]), float(d["w"]),
+                float(d.get("gap") or 0.0), bool(d["on"]), str(d.get("why") or ""), np.array(d["axis"], float),
+                bool(d.get("twin"))) for d in data]
+    return Found(ps, [w for w in ws if w.parts], np.asarray(frame, float).reshape(4, 4))
+
+
+def carry(new: dict, old: dict) -> dict:
+    """``new`` (the axles after a tick changed) with what the user set at the axles whose wheels stayed the same."""
+    wheels_of = lambda a: {s: frozenset(a["sides"][s]["wheel"]["parts"]) for s in V.sides_of(a)}       # noqa: E731
+    before = [(wheels_of(a), a) for a in old.get("axles") or []]
+    for i, a in enumerate(new["axles"]):
+        was = next((b for w, b in before if w == wheels_of(a)), None)
+        if was is not None:
+            new["axles"][i] = dict(was, name=a["name"])
+    for k in ("steering_wheel", "rack", "max_steer", "coupling", "hitch", "name"):
+        if old.get(k):
+            new[k] = old[k]
+    return new
+
+
+def signature(p: P) -> list:
+    """Where a part is and how big: another number after a model update = its points are worked out again."""
+    return [round(float(x), 5) for x in (*p.lo, *p.hi)]
+
+
 def _order(w: Wheel) -> tuple:
     return not w.on, -round(w.at[0], 2), -w.at[1]
 
@@ -772,7 +809,7 @@ def _rigid(a: dict, row: dict, cs: dict, beam: P, free: list, taken: set) -> Non
     r = row["L"].r
     x = (row["L"].at[0] + row["R"].at[0]) / 2
     half = (row["L"].at[1] - row["R"].at[1]) / 2
-    parts, rods = [beam], []
+    parts, leaves, rods = [beam], [], []
     for c in cs.values():
         c.got["arm"] = c.got["lower_arm"] = c.got["upper_arm"] = []     # (links of the axle: they stay with the body)
         if c.got["knuckle"] and c.got["knuckle"][0].i == beam.i:
@@ -788,7 +825,7 @@ def _rigid(a: dict, row: dict, cs: dict, beam: P, free: list, taken: set) -> Non
         elif p.lo[0] < x < p.hi[0] and abs(d[0]) > 0.9 and L > 1.2 * r and p.size[2] < 0.6 * L and p.size[1] < 0.6 * r and \
                 p.lo[2] < beam.hi[2] + 0.3 * r and p.size[0] < 6 * r and (named(p, "leaf") or named(p, "spring") or
                                                                          p.hi[2] < row["L"].at[2] + 1.2 * r):
-            parts.append(p)
+            leaves.append(p)
     for s, c in cs.items():
         for role in ("arm", "lower_arm", "upper_arm", "tie_rod"):
             a["sides"][s].pop(role, None)
@@ -796,7 +833,9 @@ def _rigid(a: dict, row: dict, cs: dict, beam: P, free: list, taken: set) -> Non
             c.got["tie_rod"] = []
         a["sides"][s]["knuckle"] = [p.key for p in c.got["knuckle"]]
     a["beam"] = {"parts": [p.key for p in parts]}
-    taken.update(p.i for p in parts)
+    if leaves:
+        a["beam"]["springs"] = [p.key for p in leaves]
+    taken.update(p.i for p in parts + leaves)
     if rods:
         rod = max(rods, key=lambda p: (named(p, "tie_rod"), p.volume))
         a["beam"]["track_rod"] = [rod.key]
@@ -937,6 +976,18 @@ def read_points(found: Found, spec: dict, i: int, side: str) -> None:
     c.got = {r: [by[k] for k in d.get(r) or [] if k in by] for r in ("knuckle", "lower_arm", "upper_arm", "arm",
                                                                       "damper_low", "damper_high", "spring", "tie_rod")}
     points(a, side, c)
+
+
+def measure_wheel(found: Found, d: dict) -> None:
+    """A wheel's middle, radius and width from its parts as they stand now (after a model update)."""
+    ps = [p for p in found.ps if p.key in set(d["parts"])]
+    if not ps:
+        return
+    big = [p for p in ps if round_about_y(p) > 0.9 * float(d["r"])] or ps
+    lo, hi = np.min([p.lo for p in big], 0), np.max([p.hi for p in big], 0)
+    w = Wheel([], (lo + hi) / 2, max(hi[0] - lo[0], hi[2] - lo[2]) / 2, float(hi[1] - lo[1]))
+    _exact(w, ps)
+    d.update(at=_lst(w.at), r=round(float(w.r), 6), w=round(w.w, 6), axis=_lst(w.axis))
 
 
 def use_wheel(found: Found, keys: list) -> str:
