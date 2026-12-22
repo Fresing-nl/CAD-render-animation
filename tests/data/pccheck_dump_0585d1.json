@@ -5362,6 +5362,22 @@
    "code": "b0c536dbe5e4c7c5"
   },
   {
+   "id": "lifting.condition",
+   "title": "Lifting plan: a worn-out crane",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807c: a CC-100 placed from the library and put on Slightly worn, Worn out and back to New: its pins, counterweight and rope take rust, the picture gets darker and browner, one worn material per group for both conditions, and New is the crane as it was",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_condition",
+   "code": "9739c1aaadb26b49"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -6774,6 +6790,7 @@
   "libraries_keep",
   "libraries_start",
   "libraries_travel_check",
+  "lifting_condition",
   "lifting_crawlers",
   "lifting_gear_fold",
   "lifting_gear_window",
@@ -7332,7 +7349,8 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.crawlers"
+   "lifting.crawlers",
+   "lifting.condition"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7840,7 +7858,8 @@
     "lifting.sling_table",
     "looks.words",
     "lifting.hooks",
-    "lifting.crawlers"
+    "lifting.crawlers",
+    "lifting.condition"
    ],
    "heavy": [
     "heavy.scene",
@@ -7992,6 +8011,7 @@
     "tour.update",
     "tour.mesh_import",
     "tour.lifting_place",
+    "tour.lifting_condition",
     "tour.lifting_cog",
     "tour.lifting_hook",
     "tour.lifting_rig",
@@ -8457,7 +8477,8 @@
    "lifting.sling_table",
    "looks.words",
    "lifting.hooks",
-   "lifting.crawlers"
+   "lifting.crawlers",
+   "lifting.condition"
   ]
  }
 }

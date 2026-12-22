@@ -43,6 +43,7 @@ def build_lifting(b: Build):
     c = _yard_crane(b, os.path.join(DATA, "lifting", LIFT_CRANE), (1.0, 7.6))
     _camera(b, LIFT_VIEW, "Tour lifting", lens=35.0, points=_lifting_points(sc))
     _shot(b, "@lifting_place")
+    _shot(b, "@lifting_condition")             # task 0807c: the same view, the crane worn out (the stop's set-up does it)
     ld = _skid_load(b)
     _close_camera(b, lifting.cog_world(ld), 5.5, "Tour lifting CoG", view=LIFT_VIEW)
     _shot(b, "@lifting_cog")
@@ -126,6 +127,8 @@ def _lift_loads(scene):
 def _lift_rest(scene) -> None:
     """Every load of the set back on the ground, unrigged (the stops before the rigging, and before each hang)."""
     from .. import lifting, lifting_rig
+    if lifting.plan(scene).cranes[0].condition != "NEW":     # (the stop "lifting_condition")
+        lifting.plan(scene).cranes[0].condition = "NEW"
     gear = _lift_loads(scene).get(GEAR_LOAD)
     if gear is not None:                     # task 0546: the gear stop's load goes again (its CoG is in no other stop)
         from .. import gear_window
@@ -135,6 +138,12 @@ def _lift_rest(scene) -> None:
         if ld.rig_state != "NONE":
             lifting_rig.remove(scene, ld)
     scene.fresing.lifting.load_index = 0
+
+
+def _lift_worn(scene) -> None:
+    from .. import lifting
+    _lift_rest(scene)
+    lifting.plan(scene).cranes[0].condition = "WORN"
 
 
 def _hang_one(scene, name: str) -> None:
@@ -368,6 +377,15 @@ def _check_lifting_place(scene):
     return lifting.check_rig(scene) + "; " + _cog_in_view(scene)
 
 
+def _check_lifting_condition(scene):
+    from .. import crane_wear, lifting
+    c = lifting.plan(scene).cranes[0]
+    parts = crane_wear._parts(c)
+    worn = sum(any(s.material is not None and crane_wear.is_twin(s.material) for s in o.material_slots) for o, _n in parts)
+    _check(c.condition == "WORN" and worn > 0.8 * len(parts), f"{worn} of the crane's {len(parts)} parts look worn")
+    return f"{c.name}: {worn} of {len(parts)} parts look worn"
+
+
 def _check_lifting_cog(scene):
     from .. import lifting
     return lifting.check_cog(scene) + "; " + _cog_in_view(scene)
@@ -476,6 +494,12 @@ stop("lifting_place", MOTION, "lifting", "Lifting: a crane placed",
      "(pose 'Set up': beams out, pads down). Its joints carry its name ('AT-40 · Slew', 'AT-40 · Luff' …); the panel "
      "shows the planning-aid line and the SAMPLE line.", where="8 Lifting plan > Equipment", since="0.2.156", check=_check_lifting_place,
      setup=_lift_rest, models=ALL, order=760)
+
+stop("lifting_condition", MOTION, "lifting", "Lifting: a worn-out crane",
+     "The same crane with Condition on 'Worn out' (8 Lifting plan > Equipment, under the crane): faded, chipped paint, rust "
+     "at the pins, on the counterweight and the hook block, streaks running down, a dirty rope with rust on it. The loads "
+     "and the quay stay clean. 'New' brings the clean crane back.", where="8 Lifting plan > Equipment", since="next",
+     check=_check_lifting_condition, setup=_lift_worn, models=ALL, order=765)
 
 stop("lifting_cog", MOTION, "lifting", "Lifting: the load and its CoG",
      "The pump skid is the load (8 Lifting plan > Load: 6 t, an invented estimate). The CoG symbol – a circle in "

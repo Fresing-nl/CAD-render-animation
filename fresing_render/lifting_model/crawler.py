@@ -30,6 +30,7 @@ from ..demo_model.geom import Asm, Part
 from . import classes as C
 from . import common as K
 from . import details as D
+from . import extras as EX
 from . import hooks as H
 from . import lattice as X
 
@@ -227,6 +228,7 @@ def _lower(low: Asm, c: C.Crawler, tr: dict, top: float, light: bool) -> None:
         if not light:                                    # a lip where the beam is bolted to the frame
             beams += [g.box(x - 0.085 * contact, min(q * ye, q * (ye - 30.0)), zs - 1.08 * hz, 0.17 * contact, 30.0, 2.16 * hz) for q in (-1, 1)]
     K.put(low, Part("CARBODY", K.one(body, *beams), GREY))
+    EX.on_carbody(low, c, x0, inner_y - cut if not light else inner_y, z0, top, light)
     K.put(low, Part("SLEWING RING", _ring(min(0.26 * c.gauge, inner_y - 10.0), top, 60.0, light), STEEL))
 
 
@@ -312,8 +314,10 @@ def _rail(points, light: bool) -> Part:
     return first
 
 
-def _house(up: Asm, x0: float, x1: float, hy: float, z0: float, h: float, light: bool, dy: float = 0.0) -> None:
-    """The machinery house: a chamfered body under a roof with an overhang, doors, louvres, exhaust; ``dy``: its middle."""
+def _house(up: Asm, x0: float, x1: float, hy: float, z0: float, h: float, light: bool, dy: float = 0.0,
+           size: int = 1) -> None:
+    """The machinery house: a chamfered body under a roof with an overhang, doors, louvres, exhaust; ``dy``: its middle,
+    ``size``: the crane's size class (``extras.tier``)."""
     c = 0.05 * h
     M0 = g.T(0, dy, 0)
     body = g.polygon_prism([(-hy, 0), (hy, 0), (hy, h - c), (hy - c, h), (-hy + c, h), (-hy, h - c)], x1 - x0,
@@ -357,6 +361,13 @@ def _house(up: Asm, x0: float, x1: float, hy: float, z0: float, h: float, light:
         pipe = g.fuse(g.cyl(1.7 * r, 0.24 * h, (xe, ye, z0 + h + 25.0)), g.cyl(r, 0.42 * h, (xe, ye, z0 + h + 25.0)),
                       g.xform(g.cyl(1.15 * r, 0.09 * h, (0, 0, 0)), g.T(xe, ye, z0 + h + 25.0 + 0.40 * h) @ g.Rot((0, 1, 0), -25.0)))
         K.put(up, Part("EXHAUST PIPE", pipe, K.COUNTERWEIGHT), M0)
+        if size >= 4:                                     # two engines
+            K.put(up, Part("EXHAUST PIPE", pipe, K.COUNTERWEIGHT), M0 @ g.T(0, -2 * ye, 0))
+    if size >= 3:                                         # rails round the roof, open where the ladder comes up
+        e, yl = 45.0, -0.5 * hy
+        y1, xa, xb = hy - c - e, x0 - 30 + e, x1 + 30 - e
+        K.put(up, _rail([(xb, yl + 330.0, z0 + h + 25.5), (xb, y1, z0 + h + 25.5), (xa, y1, z0 + h + 25.5), (xa, -y1, z0 + h + 25.5),
+                         (xb, -y1, z0 + h + 25.5), (xb, yl - 330.0, z0 + h + 25.5)], light), M0)
 
 
 def _counterweight(cwa: Asm, x: float, l: float, w: float, h: float, z0: float, light: bool) -> None:
@@ -369,6 +380,7 @@ def _counterweight(cwa: Asm, x: float, l: float, w: float, h: float, z0: float, 
     out = [(-l / 2 + c, -w / 2), (l / 2 - c, -w / 2), (l / 2, -w / 2 + c), (l / 2, w / 2 - c), (l / 2 - c, w / 2),
            (-l / 2 + c, w / 2), (-l / 2, w / 2 - c), (-l / 2, -w / 2 + c)]
     K.put(cwa, Part("COUNTERWEIGHT BASE", g.polygon_prism(out, tb, g.T(x, 0, z0)), YELLOW))
+    EX.stripes_on_tail(cwa, x - l / 2, w, z0, tb)
     n = max(1, min(8, int(round((h - tb) / 380.0))))
     t = (h - tb) / n
     ws = w / 2 - 25.0                                     # a slab's width: 50 mm between the stacks
@@ -487,7 +499,7 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
     if not open_deck:                                     # a short tail: a narrow house beside the deck, across from the cab
         hw = 650.0
         house_x1, house_y = min(house_x0 + 3600.0, fx1 - nose - 60.0), -(fy + 80.0 + hw)
-    _house(up, house_x0, house_x1, hw, ft, house_h, light, house_y)
+    _house(up, house_x0, house_x1, hw, ft, house_h, light, house_y, EX.tier(c.rated) if open_deck else 1)
     ys = 0.45 * W + 85.0
     st = max(40.0, 0.018 * W)
     cz = drum_z
@@ -529,6 +541,13 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
     way_r = way if open_deck else 2 * hw + 160.0          # … the narrow house stands on the right one
     side_r = g.box(house_x0 - (0.0 if open_deck else 60.0), -fy - 1.0 - way_r, ft - t, fx1 - nose - house_x0, way_r, t)
     K.put(up, Part("CAB PLATFORM", deck, DECK_GREY))
+    # the bigger ones carry their lifting gear along: a platform outside the right walkway
+    size, store = EX.tier(c.rated), None
+    if size >= 2 and open_deck:
+        long = min((0.0, 0.0, 1900.0, 3400.0, 5200.0)[size], fx1 - nose - house_x0 - 200.0)
+        if long > 1500.0:
+            store = (fx1 - nose - long, fx1 - nose, -fy - 1.0 - way_r - 900.0)
+            side_r = g.fuse(side_r, g.box(store[0], store[2], ft - t, long, 901.0, t))
     if side_l is not None:
         K.put(up, Part("WALKWAY", side_l, DECK_GREY))
     K.put(up, Part("WALKWAY", side_r, DECK_GREY))
@@ -541,8 +560,13 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
     else:
         rails[0] += [(dx0 + e, fy + 80.0, ft)]
     if open_deck:
-        rails.append([(house_x0 + e, -fy - 80.0, ft), (house_x0 + e, -fy - 1.0 - way + e, ft), (fx1 - nose - e, -fy - 1.0 - way + e, ft),
-                      (fx1 - nose - e, -fy - 80.0, ft)])
+        out_y = -fy - 1.0 - way + e
+        row = [(house_x0 + e, -fy - 80.0, ft), (house_x0 + e, out_y, ft)]
+        if store:                                         # … round the storage platform
+            row += [(store[0] + e, out_y, ft), (store[0] + e, store[2] + e, ft), (fx1 - nose - e, store[2] + e, ft)]
+        else:
+            row += [(fx1 - nose - e, out_y, ft)]
+        rails.append(row + [(fx1 - nose - e, -fy - 80.0, ft)])
     for pts in rails:
         K.put(up, _rail(pts, light))
     lamp = D.work_lamp(150.0, light)
@@ -556,6 +580,10 @@ def _upper(up: Asm, c: C.Crawler, L, light: bool) -> None:
                 K.put(up, q_, M)
         words = D.load_plate(H.load_words(c.rated), min(900.0, 0.6 * hw), min(300.0, 0.2 * hw), 3.0, name="CRANE LOAD")
         D.add(up, words, g.Frame((house_x0 - 0.5, house_y, ft + 0.72 * house_h), (0, -1, 0), (-1, 0, 0)))
+    EX.on_upper(up, c, {"ft": ft, "fy": fy, "way": way, "track_top": 2.0 * p["track"]["zs"], "ring_top": top + 60.0, "turn_r": r0,
+                        "house_x0": house_x0, "house_x1": house_x1, "hw": hw, "house_h": house_h, "house_y": house_y, "fx1": fx1 - nose,
+                        "cx0": cx0, "cl": cl, "cab_y": cab_y, "cwd": cwd, "ch": ch, "dx0": dx0, "cab_end": cab_end, "side_l": side_l is not None,
+                        "store": (store[0], store[1], store[2] + 110.0) if store else None}, light)
     cwa = Asm("COUNTERWEIGHT.ASM")
     K.put(up, cwa)
     _counterweight(cwa, -c.cw_x, cw_l, cw_w, cw_h, ft, light)
@@ -578,8 +606,10 @@ def _foot(W: float, pin_r: float, outer: float, rc: float) -> dict:
             "holes": [g.cyl(pin_r + 1.0, 3 * W, (0, -1.5 * W, 0), (0, 1, 0))]}
 
 
-def _boom(asm: Asm, prefix: str, pv, u, n, W: float, length: float, pin_r: float, outer: float, e_head, light: bool) -> None:
-    """Base section, inserts and head section between the foot pin and the head piece, pinned at the four chords."""
+def _boom(asm: Asm, prefix: str, pv, u, n, W: float, length: float, pin_r: float, outer: float, e_head, light: bool,
+          walk: bool = False, keep=()) -> None:
+    """Base section, inserts and head section between the foot pin and the head piece, pinned at the four chords. ``walk``:
+    a walkway on the inserts' upper side (not where something in ``keep`` = (from, to) along the boom stands)."""
     rc, rl = 0.045 * W, 0.020 * W
     full = (W / 2, W / 2, W / 2)
     base, ins, count, head = X.split(length, W)
@@ -591,6 +621,13 @@ def _boom(asm: Asm, prefix: str, pv, u, n, W: float, length: float, pin_r: float
     mid = Part(f"{prefix} SECTION", X.turned(X.section(ins, full, full, rc, rl, light), u, n), YELLOW)
     for k in range(count):
         K.put(asm, mid, at(base + k * ins))
+    wide = min(480.0, 0.25 * W)
+    if walk and wide > 330.0:                             # on the lacing, inside the left chord
+        x0, y0, z0 = 2.8 * rc, W / 2 - 1.05 * rc - wide - 5.0, W / 2 + rl + 0.5
+        kit = [Part(q_.name, X.turned(g.xform(q_.shape, g.T(x0, y0, z0)), u, n), q_.color) for q_ in EX.catwalk(ins - 2 * x0, wide, light)]
+        for k in range(count):
+            if not any(a < base + (k + 1) * ins and b > base + k * ins for a, b in keep):
+                D.add(asm, kit, at(base + k * ins))
     s = X.section(head, full, e_head, rc, rl, light)
     K.put(asm, Part(f"{prefix} HEAD SECTION", X.turned(s, u, n), YELLOW), at(length - head))
     lug = Part(f"{prefix} SECTION LUG", X.turned(X.coupling(rc, light), u, n), YELLOW)
@@ -653,6 +690,8 @@ def weight(name: str) -> float:
     """How much of a part's volume counts when a made crane's centres of gravity are worked out (``common.group_cogs``):
     the machinery house is mostly air, a boom's head is a welded box, a sheave has a thin web – all drawn solid. With
     these shares the four classes come within 0.2 m (upper works) and 2 % of the boom's length of their fixed numbers."""
+    if name in EX.NAMES:                                  # lockers, slings, lamps …: in the crane's own masses already
+        return 0.0
     if "HOUSE" in name.split():
         return 0.22
     if name in ("BOOM HEAD", "JIB HEAD"):
@@ -693,7 +732,13 @@ def build(c: C.Crawler, light: bool = False):
     lug = np.array(p["tip_lug"]) - pv
     lug = (float(lug @ u), float(lug @ n))
     e = (0.46 * W, 0.46 * W, (0.36 if jib else 0.28) * W)
-    _boom(boom, "BOOM", pv, u, n, W, Lb - 0.95 * W, 0.07 * W, W / 2 + 55.0, e, light)
+    keep = []
+    if jib:                                               # the beam of the jib's back stays stands on the boom (``_jib``)
+        Fi = np.linalg.inv(F)
+        rise = (Fi @ np.r_[np.asarray(p["strut"], float), 1.0])[2] - (0.505 * W + 1.3 * cyls["Jib pendant L"]["fit"]["rod_r"])
+        xb = max(0.35 * Lb, Lb - 0.60 * W - 1.05 * rise)
+        keep = [(xb - 300.0, xb + 1500.0)]
+    _boom(boom, "BOOM", pv, u, n, W, Lb - 0.95 * W, 0.07 * W, W / 2 + 55.0, e, light, EX.tier(c.rated) >= 2, keep)
     r_ax = max(1.4 * d, 0.16 * rv["head_r"]) if not jib else 0.16 * rs
     tp = 40.0
     yg = 0.15 * W if jib else max(0.15 * W, _head_gap(spec, pitch, d))
@@ -718,6 +763,9 @@ def build(c: C.Crawler, light: bool = False):
     head = _head(W, Lb, e, rc, yg, tp, rs, r_ax, lug, max(1.6 * q + 20.0, 2.0 * q + 30.0), 60.0, 1.5 * q, 0.45 * q + 1.0, pend_y,
                  light, more, holes)
     K.put(boom, Part("BOOM HEAD", g.xform(head, F), YELLOW))
+    if not jib:
+        ys_ = max(e[0] + rc, yg + tp + 10.0)
+        EX.on_head(boom, F, Lb - 0.75 * W, max(pend_y + max(1.6 * q + 20.0, 2.0 * q + 30.0) / 2 + 60.0, yg + tp + 10.0), e[1], ys_, -e[2], light)
     axle = np.array(p["boom_head"])
     if jib:
         g_d = 0.06 * rs
@@ -816,6 +864,7 @@ def _jib(boom: Asm, c: C.Crawler, L, F, spec, rv, light: bool) -> Asm:
     lug = (float(lug @ ju), float(lug @ jn))
     head = _head(Wj, Lj, e, rcj, yg, tpj, rsj, r_ax, lug, 1.6 * q + 20.0, 40.0, 1.5 * q, 0.45 * q + 1.0, jy, light)
     K.put(jib, Part("JIB HEAD", g.xform(head, Fj), YELLOW))
+    EX.on_head(jib, Fj, Lj - 0.75 * Wj, max(jy + (1.6 * q + 20.0) / 2 + 40.0, yg + tpj + 10.0), e[1], max(e[0] + rcj, yg + tpj + 10.0), -e[2], light)
     _sheaves(jib, "JIB HEAD SHEAVE", np.array(p["jib_tip"]), rv, spec.heads, yg, tpj, r_ax, light)
     if not light:
         pn = Part("JIB PENDANT PIN", K.pin_across((0, 0, 0), 0.45 * q - 1.0, 0.8 * q + 62.0), STEEL)

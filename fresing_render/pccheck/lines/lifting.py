@@ -1244,3 +1244,53 @@ def lifting_crawlers(ctx):
                 "and lattice boom, track frames with rollers between dark shoes")
     n = sum(len(o.data.polygons) for obs in by.values() for o in obs)
     return f"{sum(len(v) for v in by.values())} parts, {n:,} triangles"
+
+
+@line("lifting.condition", "Lifting plan: a worn-out crane", "next",
+      what="Task 0807c: a CC-100 placed from the library and put on Slightly worn, Worn out and back to New: its pins, "
+           "counterweight and rope take rust, the picture gets darker and browner, one worn material per group for both "
+           "conditions, and New is the crane as it was", order=2640)
+def lifting_condition(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import cameras, crane_wear, lifting, render
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", "CC-100"), (0.0, 30.0, 0.0), 0.0)
+    looks = lambda: {o.name: tuple(s.material.name if s.material else "" for s in o.material_slots)        # noqa: E731
+                     for o, _n in crane_wear._parts(c)}
+    clean = looks()
+    slabs = [o for o, n in crane_wear._parts(c) if n == "COUNTERWEIGHT SLAB"]
+    _check(len(slabs) >= 2, "the crane has no counterweight slabs")
+    pts = np.array([tuple(o.matrix_world @ Vector(q)) for o in slabs for q in o.bound_box])
+    mid, size = pts.mean(0), float(np.ptp(pts, axis=0).max())
+    cam = cameras.add_camera(scene, "Condition")
+    pos = Vector(mid) + Vector((-1.1 * size, -0.9 * size, 0.35 * size))
+    M = (Vector(mid) - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    _small_output(scene.fresing, 480, 360)
+    scene.fresing.use_gpu = False
+    seen, made = {}, {}
+    for cond in ("NEW", "USED", "WORN"):
+        t0 = time.time()
+        c.condition = cond
+        if cond == "USED":
+            ctx.metric("Condition changed", time.time() - t0, "s")
+        made[cond] = len(bpy.data.materials)
+        if cond == "USED":
+            continue
+        path = os.path.join(ctx.work, f"lifting_condition_{cond.lower()}.png")
+        render.render_still(scene, scene.fresing, "draft", filepath=path)
+        img = bpy.data.images.load(path)
+        seen[cond] = np.array(img.pixels[:]).reshape(-1, 4)[:, :3]
+        bpy.data.images.remove(img)
+    ctx.picture(path, "lifting_condition", "The back of a worn-out CC-100: rust along the edges of the dark counterweight slabs, "
+                "chipped yellow and white paint with streaks")
+    _check(made["USED"] == made["WORN"], "Worn out made materials of its own")
+    diff = float(np.abs(seen["WORN"] - seen["NEW"]).max(1).__gt__(0.08).mean())
+    _check(diff > 0.03, f"only {diff:.1%} of the picture changed between New and Worn out")
+    c.condition = "NEW"
+    _check(looks() == clean, "back on New the crane has other materials than before")
+    return f"{len(clean)} parts; {diff:.0%} of the picture changed"

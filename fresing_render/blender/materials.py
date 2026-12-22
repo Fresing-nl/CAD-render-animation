@@ -713,6 +713,8 @@ def ensure_material(group: str, material_id: str, color_text: str = "", wear: fl
         build_nodes(mat, material_id, color_text, wear, finish=finish, rust=rust, adjust=adjust)
         if OWN in mat:                                  # task 0273: no longer a copy of an own Blender material
             del mat[OWN]
+        from . import crane_wear
+        crane_wear.follow(mat)                          # task 0807c: a worn crane's twin of it
     return mat
 
 
@@ -771,6 +773,8 @@ def own_blend_material(g):
         mat.name = name + " (old)"
         bpy.data.materials.remove(mat)
     new.name = name
+    from . import crane_wear
+    crane_wear.follow(new)
     return new
 
 
@@ -820,6 +824,8 @@ def assign(ob: bpy.types.Object, mat: bpy.types.Material, force: bool = False) -
     slot = ob.material_slots[0]
     if slot.link != "OBJECT":
         slot.link = "OBJECT"
+    from . import crane_wear
+    mat = crane_wear.for_part(ob, mat)                   # task 0807c: a worn crane's part gets the worn twin
     if slot.material is not mat:
         slot.material = mat
 

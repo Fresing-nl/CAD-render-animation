@@ -285,6 +285,9 @@ def _draw_crane(layout, context, scene, c):
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
     gap(layout)
+    layout.label(text="Condition")                             # task 0807c
+    layout.row(align=True).prop(c, "condition", expand=True)
+    gap(layout)
     row = layout.row(align=True)
     row.operator("fresing.lifting_move", text="Move…", icon="ORIENTATION_GLOBAL")
     row.operator("fresing.lifting_remove", text="Remove", icon="TRASH")

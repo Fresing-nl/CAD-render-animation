@@ -139,10 +139,10 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         r = 3.0 * float(np.linalg.norm(hi - lo))
         pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * r
         return camera(sc, [pos[0], pos[1], 1.7], t, 50.0)
-    if shot in ("works", "rear"):                         # tracks and upper works, from the front / from behind
+    if shot in ("works", "rear", "store"):                # tracks and upper works: from the front, from behind, the storage side
         lo, hi = _bounds(named("TRACK FRAME") + named("COUNTERWEIGHT") + named("MACHINERY HOUSE") + named("CAB"))
         t = (lo + hi) / 2.0
-        a = head + math.radians((42.0 if shot == "works" else 140.0) + turn)
+        a = head + math.radians({"works": 42.0, "rear": 140.0, "store": -48.0}[shot] + turn)
         r = 1.25 * float(np.linalg.norm(hi - lo))
         pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * r
         return camera(sc, [pos[0], pos[1], 2.4], [t[0], t[1], 0.55 * float(hi[2])], 32.0)
@@ -311,6 +311,7 @@ def main(argv=None) -> int:
     ap.add_argument("--turn", type=float, default=0.0, help="degrees the camera goes round")
     ap.add_argument("--data", default=os.path.join(DATA, "lifting"))
     ap.add_argument("--background", default="QUAY")
+    ap.add_argument("--condition", default="", help="NEW, USED, WORN (comma-separated): one picture each, named after it")
     ap.add_argument("--measure", action="store_true")
     ap.add_argument("--kit", action="store_true", help="the detail kit's sheets")
     a = ap.parse_args(argv)
@@ -331,10 +332,16 @@ def main(argv=None) -> int:
         bpy.ops.fresing.light_look(look="PRODUCT")
         sc.fresing.background = a.background
         bpy.context.view_layer.update()
-        for shot in a.shots.split(","):
-            frame(sc, c, shot, a.turn)
-            path = os.path.join(a.out, f"{name}_{shot}_{a.tag}.png")
-            print(path, round(still(sc, path, a.px, a.samples, tall=shot == "whole" and c_layout(c).kind == "CC"), 1), "s", flush=True)
+        for cond in [q for q in a.condition.split(",") if q] or [""]:
+            if cond:
+                t0 = time.perf_counter()
+                c.condition = cond
+                print(cond, round(time.perf_counter() - t0, 2), "s to change", flush=True)
+            for shot in a.shots.split(","):
+                frame(sc, c, shot, a.turn)
+                path = os.path.join(a.out, f"{name}_{shot}_{cond.lower() or a.tag}.png")
+                tall = shot == "whole" and c_layout(c).kind == "CC"
+                print(path, round(still(sc, path, a.px, a.samples, tall=tall), 1), "s", flush=True)
     return 0
 
 

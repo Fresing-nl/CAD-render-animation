@@ -47,6 +47,10 @@ You can film the **crawler cranes** (CC) from a few metres: boom and jib in sect
 corners, pendant bars that slide between their ropes as the boom goes up and down, an A-frame, a cab you can look into, a
 machinery house, walkways with handrails, winches, and tracks with rollers, a sprocket and an idler whose shoes run when
 the crane drives. A crawler crane from your own numbers (**Make a crane…**) is built the same way.
+They carry what real ones carry: tool lockers and a fuel tank under the walkways, a fire extinguisher, a load-status lamp and
+work lamps at the cab, cameras on the machinery house, a wind meter and an aircraft light on the boom's head. The bigger the
+crane, the more: from 200 t a platform with a rack for slings and shackles, ballast on the carbody and a walkway on the boom;
+from 500 t storage lockers and rails round the roof; from 1,000 t two engines and more lockers.
 
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
@@ -62,6 +66,20 @@ puts it back), **Remove** takes it out of the project with its joints, cylinders
   'AT-40 · Luff' is gone or was renamed"): give it its name back, or Remove and place the crane again.
 - **Build animation** keeps the pose the plan gave the crane (Hook to here, a Pose button, Above the load), also when
   the animation was built before.
+
+<a id="lifting-condition"></a>
+**Condition: new, slightly worn, worn out.** Cranes on a job are rarely new. Click the crane in Equipment and pick its
+**Condition**:
+
+- **New**: clean paint and bright steel.
+- **Slightly worn**: dusty tracks with bright treads, chipped edges at the counterweight and the pins, the first rust, a dirty rope.
+- **Worn out**: faded and chipped paint, rust where water stands or steel knocks together (pins and lugs, counterweight slabs,
+  hook block, pendants, exhaust, steps), streaks running down, muddy tracks, and a dirty hoist rope with rust on it that
+  moves with the rope.
+
+It works on every crane of the library and on the ones you make. Only this crane changes: another crane and your own machine stay as
+they are, also when they have the same colour. Charts, masses and sizes do not change. The chipped edges show in a render
+(Cycles), not in Fast preview (EEVEE). The [3D page](#web3d) shows the crane clean.
 
 <a id="lifting-setup"></a>
 **Pose and set-up.** The **Pose** buttons are the poses of the crane's file (Travel, Set up, Working, Long reach …):

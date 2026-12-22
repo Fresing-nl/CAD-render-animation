@@ -261,6 +261,8 @@ def _group_renamed(self, context):
         mat = bpy.data.materials.get(materials.material_name(old))
         if mat is not None:
             mat.name = materials.material_name(self.name)
+            from . import crane_wear
+            crane_wear.renamed(materials.material_name(old), mat.name)
         for ob in context.scene.objects:
             if ob.get("fr_group") == old:
                 ob["fr_group"] = self.name
@@ -5239,6 +5241,16 @@ def _boom_set(self, value):
             return
 
 
+def _crane_conditions():
+    from ..core import crane_wear
+    return crane_wear.CONDITIONS
+
+
+def _crane_condition_changed(self, context):
+    from . import crane_wear
+    crane_wear.apply(self)
+
+
 class FRLiftCrane(bpy.types.PropertyGroup):
     """A crane placed from the lifting equipment library."""
     item_path: StringProperty(description="The equipment file the crane was placed from")
@@ -5276,6 +5288,11 @@ class FRLiftCrane(bpy.types.PropertyGroup):
     falls: IntProperty(default=0, description="The falls (parts of line) the rope was reeved in")
     rope_objects: CollectionProperty(type=FRObjectRef, description="What Reeve the rope made: the rope, the sheaves, "
                                                                    "the drum")
+    condition: EnumProperty(                                   # task 0807c
+        name="Condition", default="NEW", items=[(i, n, d, k) for i, n, d, k in _crane_conditions()],
+        update=_crane_condition_changed,
+        description="How used this crane looks. Only its look changes, never its charts, its size or your own machine. "
+                    "The fine chips at edges show in Cycles renders; Fast preview (EEVEE) leaves them out")
 
 
 def _lift_rig_changed(self, context):

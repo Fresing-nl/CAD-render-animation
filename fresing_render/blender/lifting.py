@@ -1450,6 +1450,10 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
     notes += lifting_wrap.after_model_update(scene, by_uid)   # task 0604a: slings round a part (at rest, re-drawn)
     lifting_rig.after_model_update(scene, by_uid)    # task 0232: lift points and the hang on the new parts
     lifting_multi.after_model_update(scene)          # task 0610: the multi-crane lift's hang on the new parts
+    from . import crane_wear
+    for c in plan(scene).cranes:                     # task 0807c: the new parts of a worn crane look worn too
+        if c.condition != "NEW":
+            crane_wear.apply(c)
     _update()
     _READ.clear()
     return notes
