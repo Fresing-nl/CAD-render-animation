@@ -16,7 +16,9 @@ result with their planned minutes and not run.
 
 **Like a GitHub runner, every piece starts clean:** its own git worktree of the commit (``git clean`` between pieces;
 one per slot), its own home folder and temp folder (no Blender at ``~/blender-5.2.3``, no import cache, nothing a
-piece before it left), ``FRESING_SELFTEST_NO_GPU=1`` and no ``DISPLAY`` – except with ``--gpu``.
+piece before it left), ``FRESING_SELFTEST_NO_GPU=1`` and the PC's graphics card hidden – except with ``--gpu``. Never
+the PC's own screen, also not with ``--gpu``: Cycles needs none, and in WSL2 Blender would open on the Windows desktop
+and stop there (52 pieces, 22 Dec 2026). So the windows and EEVEE are still drawn by the processor with ``--gpu``.
 
 **Measured per piece** (a sampler reads ``/proc`` every ``SAMPLE_S`` seconds for the piece's whole process tree):
 wall time, processor time (user + system of every process of the piece), the average number of cores it kept busy,
@@ -79,7 +81,10 @@ KEEP_ENV = ("PATH", "LANG", "LC_ALL", "TERM", "USER", "LOGNAME", "SHELL", "TZ", 
             "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy",
             "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "PIP_CERT", "NODE_EXTRA_CA_CERTS",
             "WSL_DISTRO_NAME", "WSL_INTEROP", "WSLENV")
-GPU_ENV = ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "PULSE_SERVER")   # kept with --gpu (WSLg's screen)
+# Without --gpu a card in the PC is hidden: FRESING_SELFTEST_NO_GPU alone only changes what the app says when Cycles finds
+# no card – the owner's first run "without the card" (21 Dec 2026) rendered on his RTX 3090 all the same.
+HIDE_CARD = {"CUDA_VISIBLE_DEVICES": "-1", "HIP_VISIBLE_DEVICES": "-1"}
+CARD_USED = re.compile(r"GPU \((CUDA|OPTIX|HIP|ONEAPI)\)")      # render.setup_gpu()'s text in a piece's log
 
 # What a test text says when a graphics card would let it check more (--gpu-list, and the skips of a run)
 GPU_WORDS = re.compile(r"no GL context|EEVEE cannot|EEVEE could not|no graphics card|NO_GPU|use_gpu=True|"
@@ -419,17 +424,15 @@ def folder_mb(path: str) -> int:
 
 def piece_env(piece_dir: str, opts) -> dict:
     """A clean environment like a fresh GitHub runner's: own home and temp folder, the venv first on PATH, GitHub's
-    workflow variables; with --gpu the screen (WSLg) is kept and the graphics-card checks run."""
+    workflow variables, no screen (each test starts its own Xvfb); without --gpu the graphics card is hidden."""
     home, tmp = os.path.join(piece_dir, "home"), os.path.join(piece_dir, "tmp")
     os.makedirs(home, exist_ok=True)
     os.makedirs(tmp, exist_ok=True)
     env = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
-    if opts.gpu:
-        env.update({k: os.environ[k] for k in GPU_ENV if k in os.environ})
     env.update(HOME=home, TMPDIR=tmp, PYTHONUNBUFFERED="1", PYTHONUTF8="1", FRESING_PCCHECK_NO_OPEN="1",
                CI_LOCAL_RUN="1", PATH=os.path.join(VENV, "bin") + os.pathsep + env.get("PATH", "/usr/bin:/bin"))
     if not opts.gpu:
-        env["FRESING_SELFTEST_NO_GPU"] = "1"
+        env.update(HIDE_CARD, FRESING_SELFTEST_NO_GPU="1")
     if os.path.isdir("/usr/lib/wsl/lib"):                    # WSL2: the card's libraries (CUDA, nvidia-smi)
         env["LD_LIBRARY_PATH"] = "/usr/lib/wsl/lib" + (os.pathsep + env["LD_LIBRARY_PATH"]
                                                        if env.get("LD_LIBRARY_PATH") else "")
@@ -558,6 +561,7 @@ def run_piece(x: dict, slot: str, piece_dir: str, opts, sampler: Sampler, stop: 
            "running_with": max((s["running_with"] for s in steps), default=0),
            "steps": steps}
     out["cores_busy"] = round(out["cpu_s"] / max(1.0, wall), 2)
+    out["card_used"] = bool(CARD_USED.search(text))
     if opts.gpu:
         out["gpu_mem_mb"] = max((s.get("gpu_mem_mb", 0) for s in steps), default=0)
         util = [s.get("gpu_util_pct", 0) for s in steps if s.get("gpu_util_pct")]
@@ -675,6 +679,7 @@ def run(opts) -> int:
     data["options"] = {"gpu": bool(opts.gpu), "workers": opts.workers, "max_parallel": opts.max_parallel,
                        "timeout_min": opts.timeout_min, "real_timeout_min": opts.real_timeout_min,
                        "min_free_gb": opts.min_free_gb, "keep": bool(opts.keep), "only": opts.only,
+                       "card_hidden": not opts.gpu,
                        "sample": bool(opts.sample)}
     by_id = {x["id"]: x for x in all_pieces}
     redo = ("passed", "failed") if not opts.retry_failed else ("passed",)
@@ -767,6 +772,9 @@ def run(opts) -> int:
     print(f"\nDone: {len(rows)} pieces in {session['wall_s'] / 60:.1f} min (this session), peak memory "
           f"{session['peak_mem_gb']} GB, disk {session['peak_disk_gb']} GB, processor {session['machine_cpu']:.0%} "
           f"busy on average. Not passed: {', '.join(bad) or 'none'}.\nResult: {path}")
+    seen = [r["id"] for r in rows if r.get("card_used")]
+    if seen and not opts.gpu:
+        print(f"Note: {len(seen)} pieces rendered on the graphics card although it was hidden ({', '.join(seen[:8])}).")
     return 0 if data["finished"] else 3
 
 
@@ -775,7 +783,8 @@ def run(opts) -> int:
 def apt_packages() -> list[str]:
     """The system packages of tools/web_setup.sh (one list for both) + what a bare WSL2 Ubuntu lacks."""
     m = re.search(r'local pk="([^"]+)"', _read(os.path.join(ROOT, "tools", "web_setup.sh")))
-    return (m.group(1).split() if m else []) + ["git", "curl", "xz-utils", "ca-certificates", "python3-venv"]
+    pk = (m.group(1).split() if m else []) + ["git", "curl", "xz-utils", "ca-certificates", "python3-venv", "xdotool"]
+    return pk + ([] if shutil.which("node") else ["nodejs"])      # GitHub's runners have Node.js; any install will do
 
 
 def setup() -> int:
@@ -821,7 +830,9 @@ def setup() -> int:
     py = os.path.join(VENV, "bin", "python")
     checks = [("bpy and OpenCascade load in the venv", [py, "-c", "import bpy, OCP; print(bpy.app.version_string)"]),
               ("Blender starts", [BLENDER, "--version"]),
-              ("a virtual screen (xvfb-run)", ["xvfb-run", "-a", "true"])]
+              ("a virtual screen (xvfb-run)", ["xvfb-run", "-a", "true"]),
+              ("Node.js (the web pages' tests)", ["node", "--version"]),
+              ("xdotool (real mouse and key events)", ["xdotool", "version"])]
     for title, cmd in checks:
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)

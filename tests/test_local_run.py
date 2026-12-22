@@ -4,8 +4,10 @@ resume with stand-in pieces, and the sizing model."""
 
 from __future__ import annotations
 
+import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -81,7 +83,8 @@ def test_the_commands_are_the_workflows(plan, tmp_path):
 
 
 def test_a_piece_starts_like_a_fresh_runner(tmp_path, monkeypatch):
-    monkeypatch.setenv("DISPLAY", ":7")
+    for k, v in (("DISPLAY", ":7"), ("WAYLAND_DISPLAY", "wayland-0"), ("XDG_RUNTIME_DIR", "/mnt/wslg/runtime-dir")):
+        monkeypatch.setenv(k, v)
     monkeypatch.setenv("SOME_SECRET_OF_MINE", "x")
     off = type("O", (), {"gpu": False})()
     env = LR.piece_env(str(tmp_path / "p"), off)
@@ -89,8 +92,42 @@ def test_a_piece_starts_like_a_fresh_runner(tmp_path, monkeypatch):
     assert env["TMPDIR"] == str(tmp_path / "p" / "tmp") and os.path.isdir(env["TMPDIR"])
     assert env["FRESING_SELFTEST_NO_GPU"] == "1" and "DISPLAY" not in env and "SOME_SECRET_OF_MINE" not in env
     assert env["PATH"].startswith(os.path.join(LR.VENV, "bin"))
+    assert env["CUDA_VISIBLE_DEVICES"] == "-1"            # a card in the PC is hidden, as on GitHub
     on = LR.piece_env(str(tmp_path / "q"), type("O", (), {"gpu": True})())
-    assert "FRESING_SELFTEST_NO_GPU" not in on and on["DISPLAY"] == ":7"
+    assert "FRESING_SELFTEST_NO_GPU" not in on and "CUDA_VISIBLE_DEVICES" not in on
+    # never the PC's own screen: in WSL2 Blender opened on the Windows desktop beside its Xvfb and stopped
+    assert not {"DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR"} & (set(on) | set(env))
+
+
+def test_a_render_on_the_card_is_seen_in_the_log():
+    assert LR.CARD_USED.search("renders on GPU (CUDA): NVIDIA GeForce RTX 3090; driver 621.47")
+    assert not LR.CARD_USED.search("renders on CPU; window drawn by llvmpipe") and not LR.CARD_USED.search("GPU lines")
+
+
+@pytest.mark.skipif(not shutil.which("Xvfb"), reason="no Xvfb on this machine")
+def test_screens_start_side_by_side(monkeypatch):
+    """Several pieces start their own Xvfb in the same moment: each gets a number of its own – also where the socket
+    file cannot be made (WSL2's /tmp/.X11-unix is read-only), read from the nameless socket."""
+    import ci_update_test as U
+    real = os.path.exists
+    monkeypatch.setattr(U.os.path, "exists", lambda p: False if str(p).startswith("/tmp/.X11-unix/") else real(p))
+    got, errors = [], []
+
+    def one():
+        try:
+            got.append(U.start_xvfb("640x480x24"))
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+    ts = [threading.Thread(target=one) for _ in range(4)]
+    try:
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        assert not errors and len({d for _p, d in got}) == 4
+        assert all(p.poll() is None and U.display_there(int(d[1:])) for p, d in got)
+    finally:
+        for p, _d in got:
+            p.terminate()
+            p.wait()
 
 
 def test_results_are_read(tmp_path):
@@ -149,10 +186,15 @@ def test_the_sampler_counts_the_whole_process_tree(tmp_path):
     assert s.peak["mem_used"] > 0 and 0 <= s.machine_cpu() <= 1
 
 
-def test_the_setup_installs_web_setups_packages():
+def test_the_setup_installs_web_setups_packages(monkeypatch):
     sh = open(os.path.join(ROOT, "tools", "web_setup.sh"), encoding="utf-8").read()
     for p in ("xvfb", "imagemagick", "libgl1"):
         assert p in sh and p in LR.apt_packages()
+    assert "xdotool" in LR.apt_packages()
+    monkeypatch.setattr(LR.shutil, "which", lambda n: None)
+    assert "nodejs" in LR.apt_packages()
+    monkeypatch.setattr(LR.shutil, "which", lambda n: "/opt/node22/bin/" + n)
+    assert "nodejs" not in LR.apt_packages()                    # any Node.js will do: Ubuntu's own is not put beside it
     for fn in ("do_blender", "do_venv", "do_wheels"):           # the parts --setup calls by name
         assert f"{fn}()" in sh
     assert 'if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main; fi' in sh     # sourcing it runs nothing
@@ -251,6 +293,15 @@ def test_sizing_fills_the_pieces_that_did_not_run(tmp_path):
     assert by["r2"]["busy"] == pytest.approx(1.0) and by["r2"]["mem_gb"] == pytest.approx(3000 / 1024)
 
 
+def test_a_piece_that_stopped_at_its_first_check_is_not_a_measure(tmp_path):
+    """A piece whose Blender could not open its window ended after a minute (the owner's --gpu run, 22 Dec 2026): filled
+    from its kind. One that failed after its whole work (a time limit missed by a little) is a good measure."""
+    early, late = dict(_m(60, 60, 900), status="failed"), dict(_m(290, 280, 900), status="failed")
+    ok = _m(300, 300, 3000)
+    assert not next(x for x in LS.pieces(_result(tmp_path, {"r1": early, "r2": ok}))[0] if x["id"] == "r1")["measured"]
+    assert next(x for x in LS.pieces(_result(tmp_path, {"r1": late, "r2": ok}))[0] if x["id"] == "r1")["measured"]
+
+
 def test_the_model_more_cores_is_never_slower_and_memory_stops_it(tmp_path):
     d = _result(tmp_path, {i: _m(300, 900, 4000) for i in ("1", "2", "3")} | {i: _m(300, 300, 3000) for i in ("r1", "r2")})
     ps, _ = LS.pieces(d)
@@ -282,13 +333,21 @@ def test_calibration_compares_the_session_with_the_model(tmp_path):
     assert rep["rows"][32][8]["minutes"] > 0
 
 
-def test_the_gpu_comparison(tmp_path):
-    a = {"pieces": {"r1": {"kind": "real", "wall_s": 600, "skips": ["tests.test_fade::t – EEVEE cannot start"],
-                           "gpu_skips": ["render.gpu  skipped: no graphics card"]}}}
-    b = {"pieces": {"r1": {"kind": "real", "wall_s": 300, "skips": [], "gpu_mem_mb": 2100, "gpu_util_pct": 40}}}
-    r = LS.gpu_compare(a, b, out=open(os.devnull, "w"))
-    assert r["cpu_min"] == 10 and r["gpu_min"] == 5
-    assert r["more_checks"] == ["render.gpu  skipped: no graphics card", "tests.test_fade::t"]
+def test_the_gpu_comparison():
+    out = io.StringIO()
+    ok = {"kind": "real", "status": "passed"}
+    a = {"machine": {"gpus": [{"name": "a card"}]}, "options": {"card_hidden": True}, "pieces": {
+        "r1": dict(ok, wall_s=600, skips=["tests.test_fade::t – EEVEE cannot start", "tests.test_web::t – no node"],
+                   gpu_skips=["render.gpu  skipped: no graphics card"]), "r2": dict(ok, wall_s=600)}}
+    b = {"pieces": {"r1": dict(ok, wall_s=300, skips=[], gpu_mem_mb=2100, gpu_util_pct=40),
+                    "r2": {"kind": "real", "status": "failed", "wall_s": 50}}}
+    r = LS.gpu_compare(a, b, out=out)
+    assert r["fair"] and "NOT A COMPARISON" not in out.getvalue()
+    assert r["cpu_min"] == 10 and r["gpu_min"] == 5                       # r2 stopped early with the card: not counted
+    assert r["more_checks"] == ["render.gpu  skipped: no graphics card", "tests.test_fade::t"]     # not the Node.js one
+    # the owner's first run (21 Dec 2026): the card was not hidden, so both runs rendered on it
+    del a["options"]["card_hidden"]
+    assert not LS.gpu_compare(a, b, out=out)["fair"] and "NOT A COMPARISON" in out.getvalue()
 
 
 def test_gpu_list_names_the_eevee_skips():

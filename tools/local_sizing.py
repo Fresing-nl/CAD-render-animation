@@ -36,6 +36,7 @@ import argparse
 import json
 import math
 import os
+import re
 import statistics
 import sys
 
@@ -46,6 +47,7 @@ INSTALL_GB = 6.0            # Blender 5.2.3 + the venv + the wheels, once (measu
 STEP_S = 5.0                # the model's time step
 THREADS = (6, 8, 12, 16, 24)
 MEMORY = (32, 64, 96)
+CARD_WORDS = re.compile(r"no GL context|EEVEE cannot|EEVEE could not|graphics card|NO_GPU", re.I)
 KINDS = ("pytest", "pytest-plain", "pytest-selftest", "demo", "real", "r-pccheck", "r-heavy", "r-tour")
 
 
@@ -78,12 +80,27 @@ def _fallback(kind: str) -> list[str]:
     return [kind] + order.get(kind, []) + [k for k in KINDS if k not in order.get(kind, []) and k != kind]
 
 
+STOPPED_EARLY = 0.6         # a failed piece under this share of its kind's usual time did not do its whole work
+
+
+def _whole(r: dict, x: dict, done: dict, plan: dict) -> bool:
+    """A failed piece counts as measured when it ran about as long as the passed ones of its kind (against the plan):
+    one that stopped at its first check would make the machine look quicker than it is."""
+    if r["status"] == "passed":
+        return True
+    usual = [v["wall_s"] / max(0.1, plan[i]["planned"]) for i, v in done.items()
+             if v["status"] == "passed" and i in plan and sub_kind(plan[i]) == sub_kind(x)]
+    return not usual or r["wall_s"] / max(0.1, x["planned"]) >= STOPPED_EARLY * statistics.median(usual)
+
+
 def pieces(d: dict) -> tuple[list[dict], dict]:
     """Every Linux piece of the plan with ``cpu_s`` (at the measured machine's speed), ``busy`` (cores it keeps busy at
     most), ``mem_gb``, ``kept_gb``, ``written_gb`` and ``measured`` (True / False); and the per-kind numbers used."""
     done = {k: v for k, v in d["pieces"].items() if v.get("status") in ("passed", "failed") and v.get("wall_s") is not None}
     by_kind: dict[str, list[dict]] = {}
     plan = {x["id"]: x for x in d["plan"]["pieces"]}
+    whole = {pid for pid, r in done.items() if pid in plan and _whole(r, plan[pid], done, plan)}
+    done = {pid: r for pid, r in done.items() if pid in whole}
     for pid, r in done.items():
         x = plan.get(pid)
         if x:
@@ -243,12 +260,14 @@ def report(d: dict, threads=THREADS, memory=MEMORY, smt: float = SMT_GAIN, speed
 
 
 def gpu_compare(cpu: dict, gpu: dict, out=sys.stdout) -> dict:
-    """What the card added: the same pieces with and without --gpu (time, checks that ran instead of skipping)."""
+    """What the card added: the pieces that passed with and without --gpu (time, checks that ran instead of being
+    skipped for want of a card). A piece that failed in either run says nothing: it may have stopped early."""
     a, b = cpu["pieces"], gpu["pieces"]
-    same = [i for i in a if i in b and a[i].get("wall_s") and b[i].get("wall_s")]
+    same = [i for i in a if i in b and a[i].get("status") == b[i].get("status") == "passed"]
+    fair = bool(cpu.get("options", {}).get("card_hidden")) or not cpu.get("machine", {}).get("gpus")
     rows = []
     for i in same:
-        sa = {s.split(" – ")[0] for s in a[i].get("skips", [])} | set(a[i].get("gpu_skips", []))
+        sa = {s.split(" – ")[0] for s in a[i].get("skips", []) if CARD_WORDS.search(s)} | set(a[i].get("gpu_skips", []))
         sb = {s.split(" – ")[0] for s in b[i].get("skips", [])} | set(b[i].get("gpu_skips", []))
         rows.append({"id": i, "kind": a[i]["kind"], "cpu_min": a[i]["wall_s"] / 60, "gpu_min": b[i]["wall_s"] / 60,
                      "more_checks": sorted(sa - sb), "gpu_mem_mb": b[i].get("gpu_mem_mb", 0),
@@ -257,7 +276,10 @@ def gpu_compare(cpu: dict, gpu: dict, out=sys.stdout) -> dict:
     p = print if out is sys.stdout else (lambda *x: print(*x, file=out))
     tot_a = sum(r["cpu_min"] for r in rows)
     tot_b = sum(r["gpu_min"] for r in rows)
-    p(f"\nWith the graphics card ({len(rows)} pieces in both runs): {tot_a:.0f} -> {tot_b:.0f} piece-minutes")
+    p(f"\nWith the graphics card ({len(rows)} pieces passed in both runs): {tot_a:.0f} -> {tot_b:.0f} piece-minutes")
+    if not fair:
+        p("  NOT A COMPARISON: this PC's card was not hidden in the run without --gpu (local_run.py before 22 Dec 2026), "
+          "so that run rendered on it too.")
     for r in rows[:12]:
         p(f"  {r['id']:>6} {r['kind']:<6} {r['cpu_min']:5.1f} -> {r['gpu_min']:5.1f} min, card up to "
           f"{r['gpu_mem_mb']} MB, {r['gpu_util_pct']:.0f} % busy" +
@@ -267,7 +289,7 @@ def gpu_compare(cpu: dict, gpu: dict, out=sys.stdout) -> dict:
         p("  ran with the card instead of skipping:")
         for c in more[:40]:
             p(f"    {c}")
-    return {"pieces": len(rows), "cpu_min": tot_a, "gpu_min": tot_b, "more_checks": more}
+    return {"fair": fair, "pieces": len(rows), "cpu_min": tot_a, "gpu_min": tot_b, "more_checks": more}
 
 
 def main(argv=None) -> int:
