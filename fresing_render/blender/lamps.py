@@ -31,6 +31,7 @@ from ..core import weather as weather_core
 LAMPS = "fr_lamps"                  # on a mesh: its lamps (JSON)
 GLOW = "fr_lamp_glow"               # on a glow object
 LIGHT = "fr_lamp_light"             # on a real light: the numbers of its lamps
+EYE = "fr_lamp_eye"                 # on the empty that stands where the scene's camera is
 BEAM = "fr_lamp_beam"               # on a beam in the air
 STATE = "fr_lamp_state"             # on a vehicle's root: the state picked last
 AIR = "fr_lamp_air"                 # Cycles' extra pass with the light of glows and beams (``after_weather``)
@@ -41,6 +42,7 @@ VERSION = 1                         # raise when a material here changes: an old
 WATT = 0.03                         # a real light's power per candela of its beam (tried at night beside the floodlights)
 HALO = 0.0021                       # the glow's radius per metre of distance (about 6 pixels in a 1920 picture)
 BEAM_LIGHT = 0.12                   # how strongly a beam shows in the air
+BEAM_FOG = 0.45                     # fog per km from which beams show
 BEAM_LONG = 26.0                    # m: how far a beam shows in the air
 TRANSPARENT_STEPS = 48              # Cycles: glass and glow behind each other (8, its own number, turns black)
 
@@ -231,11 +233,16 @@ def _principled(b: _N, **kw):
     return p
 
 
-def _camera_only(b: _N, v):
+def _camera_only(b: _N, v, k):
     """Light a lamp's own face gives to the camera and to mirrors only – the real lights do the lighting, and a small
-    bright face would add noise."""
+    bright face would add noise. A light with an arc is not mirrored in its own glass: it would be seen from the wrong
+    side."""
     lp = b.new("ShaderNodeLightPath")
-    return b.m("MULTIPLY", v, b.m("SUBTRACT", 1.0, lp.outputs["Is Diffuse Ray"]))
+    v = b.m("MULTIPLY", v, b.m("SUBTRACT", 1.0, lp.outputs["Is Diffuse Ray"]))
+    if k.arc is not None:
+        inside = b.m("MULTIPLY", lp.outputs["Is Glossy Ray"], b.m("LESS_THAN", lp.outputs["Ray Length"], 0.6))
+        v = b.m("MULTIPLY", v, b.m("SUBTRACT", 1.0, inside))
+    return v
 
 
 def material(kind: str, role: str, function: str = "", colour=None):
@@ -284,10 +291,10 @@ def material(kind: str, role: str, function: str = "", colour=None):
         nt.links.new(_window(b, k, tint, lit, dim), out.inputs[0])
         return m
     veil = b.m("MULTIPLY", b.m("MULTIPLY", on, dim), b.m("ADD", 0.22 * k.bright, b.m("MULTIPLY", core_, 1.5 * k.bright)))
-    veil = _camera_only(b, veil)
+    veil = _camera_only(b, veil, k)
     if role == "source":
         p = _principled(b, Base_Color=(0.82, 0.82, 0.80), Roughness=0.18, Emission_Color=tint,
-                        Emission_Strength=_camera_only(b, b.m("MULTIPLY", b.m("MULTIPLY", on, dim), 5.0 * k.bright)))
+                        Emission_Strength=_camera_only(b, b.m("MULTIPLY", b.m("MULTIPLY", on, dim), 5.0 * k.bright), k))
         nt.links.new(p.outputs[0], out.inputs[0])
     elif role == "reflector":
         p = _principled(b, Base_Color=(0.86, 0.87, 0.88), Metallic=1.0, Roughness=0.10, Emission_Color=tint,
@@ -465,7 +472,7 @@ def _beam(b: _N, k, tint, lit):
     away = b.m("DIVIDE", d, b.m("MAXIMUM", b.m("COSINE", enter), 0.01))
     v = b.m("MULTIPLY", v, b.m("SUBTRACT", 1.0, b.step(away, 0.2 * BEAM_LONG, 0.85 * BEAM_LONG)), clamp=False)
     v = b.m("MAXIMUM", v, 0.0)
-    air = b.m("ADD", b.m("MULTIPLY", b.m("MAXIMUM", b.m("SUBTRACT", b.attr("VIEW_LAYER", _wx("fog")), 0.45), 0.0), 0.10),
+    air = b.m("ADD", b.m("MULTIPLY", b.m("MAXIMUM", b.m("SUBTRACT", b.attr("VIEW_LAYER", _wx("fog")), BEAM_FOG), 0.0), 0.10),
               b.m("ADD", b.m("MULTIPLY", b.attr("VIEW_LAYER", _wx("mist")), 0.045),
                   b.m("MULTIPLY", b.attr("VIEW_LAYER", _wx("rain")), 0.22)), clamp=True)
     dim = b.m("POWER", 2.0, b.m("MULTIPLY", b.attr("VIEW_LAYER", _wx("exposure")), -1.0))
@@ -801,7 +808,7 @@ def set_lamp(root, name: str, on: bool | None) -> int:
 # ---------------------------------------------------------------------------
 
 def setting(scene) -> str:
-    return str(getattr(scene.fresing, "lamp_lights", "NORMAL"))
+    return str(scene.fresing.lamp_lights)
 
 
 def _scene_carriers(scene) -> list:
@@ -822,6 +829,9 @@ def clear_lights(scene) -> None:
 def refresh(scene) -> int:
     """Make the real lights anew for every lamp in the scene at its setting. Returns how many there are."""
     clear_lights(scene)
+    for m in [m for m in bpy.data.materials if m.get("fr_lamp") and m.get("fr_v") != VERSION]:
+        d = json.loads(m["fr_lamp"])                              # a project from before a change here
+        material(d["kind"], d["role"], d["function"], d["colour"])
     obs = _scene_carriers(scene)
     if not obs:
         scene.pop(SCENE, None)
@@ -841,6 +851,12 @@ def refresh(scene) -> int:
             _light(scene, col, ob, r, lamps)
     after_weather(scene)
     return n
+
+
+def power_now(scene) -> list:
+    """[(name, power now)] of the real lights, with what flashes, dusk and the distance worked in."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    return [(o.name, float(o.evaluated_get(dg).data.energy)) for o in scene.objects if LIGHT in o]
 
 
 def _light(scene, col, ob, r, lamps) -> None:
@@ -884,6 +900,27 @@ def _light(scene, col, ob, r, lamps) -> None:
         _cone(scene, col, ob, r, lamps)
 
 
+def _eye(scene):
+    """An empty that stands where the scene's camera is, whichever camera that is: what lamps measure their distance
+    to."""
+    old = next((o for o in scene.objects if EYE in o), None)
+    if old is not None:
+        return old
+    e = bpy.data.objects.new("FR lamp eye", None)
+    e[EYE], e["fr_kind"] = 1, HELPER_KIND
+    e.hide_select = e.hide_render = True
+    e.empty_display_size = 0.001
+    _collection(scene).objects.link(e)
+    for i in range(3):
+        d = e.driver_add("location", i).driver
+        d.type, d.expression = "SCRIPTED", "c"
+        v = d.variables.new()
+        v.name, t = "c", v.targets[0]
+        t.id_type, t.id, t.data_path = "SCENE", scene, f"camera.matrix_world[3][{i}]"
+        t.use_fallback_value, t.fallback_value = True, 0.0
+    return e
+
+
 def _scene_of(ob):
     for s in ob.users_scene:
         return s
@@ -913,14 +950,23 @@ def _expr(fc, expr: str, scene, ob, function: str) -> None:
         var("s", "OBJECT", ob, f'["{core.SEED}"]', 0.0)
     if _uses(expr, "e"):
         var("e", "SCENE", scene, f'["{_wx("sun_el")}"]', 45.0)
+    for name in ("fog", "mist", "rain"):
+        if _uses(expr, name):
+            var(name, "SCENE", scene, f'["{_wx(name)}"]', 0.0)
     if _uses(expr, "f"):
         var("f", "SCENE", scene, "render.fps")
         var("b", "SCENE", scene, "render.fps_base")
     if _uses(expr, "d"):
         v = d.variables.new()
         v.name, v.type = "d", "LOC_DIFF"
-        v.targets[0].id, v.targets[1].id = scene.camera, ob
+        v.targets[0].id, v.targets[1].id = _eye(scene), ob
     d.expression = expr
+
+
+def _now() -> str:
+    """The level of a function now, as a driver's expression (``core.level_now``)."""
+    lo, hi = core.DUSK_EL
+    return f"(l if l>-.5 else 1-smoothstep({lo:g},{hi:g},e) if l>-1.5 else smoothstep({lo:g},{hi:g},e))"
 
 
 def _drive(lob, ob) -> None:
@@ -932,8 +978,7 @@ def _drive(lob, ob) -> None:
     auto = sum(1 for i in mine if i not in hand and i not in off) / len(mine)
     watt, reach = float(lob["fr_lamp_power"]), float(lob["fr_lamp_reach"])
     fn, scene = lamps[mine[0]].fn, _scene_of(lob)
-    lo, hi = core.DUSK_EL
-    now = f"(l if l>-.5 else 1-smoothstep({lo:g},{hi:g},e) if l>-1.5 else smoothstep({lo:g},{hi:g},e))"
+    now = _now()
     part = f"({auto:.4g}*{now}+{on:.4g})" if auto and on else now if auto else f"{on:.4g}"
     expr = f"{watt * (auto if auto and not on else 1.0):.5g}*{part}"
     if lamps[mine[0]].spec.blink == "INDICATOR":
@@ -941,7 +986,7 @@ def _drive(lob, ob) -> None:
         e = core.BLINK_EDGE
         mid, a, z = (share + e) / 2.0, (share - e) / 2.0, (share + e) / 2.0
         expr += f"*(1-smoothstep({a:.4g},{z:.4g},abs(fmod(frame*b/f*({r0:g}+{r1 - r0:g}*s)+{core.PHASE:g}*s,1)-{mid:.4g})))"
-    if reach < 1.0e5 and scene.camera is not None:
+    if reach < 1.0e5:
         expr += f"*(1-smoothstep({0.8 * reach:g},{reach:g},d))"
     lob.data.driver_remove("energy")
     _expr(lob.data.driver_add("energy"), expr, scene, ob, fn)
@@ -979,6 +1024,7 @@ def _cone(scene, col, ob, r, lamps) -> None:
     _helper(c, ob)
     _rays(c)
     col.objects.link(c)
+    c["fr_lamp_reach"] = float(r.reach)
     _follow(c, ob)
 
 
@@ -1021,4 +1067,56 @@ def _follow(c, ob) -> None:
     d.type = "AVERAGE"
     v = d.variables.new()
     v.targets[0].id, v.targets[0].data_path = ob, path
+    # Cycles works the cones out for every ray that passes them: none in clear air, with the lamp off or far away
+    air = f"max(fog-{BEAM_FOG:g},0)+mist+rain"
+    expr = f"({air})<.001" if any(ob.get(core.HAND_ON, (0, 0, 0))) else f"({air})*{_now()}<.001"
+    if float(c.get("fr_lamp_reach", 1.0e6)) < 1.0e5:
+        expr += f" or d>{float(c['fr_lamp_reach']):g}"
+    for path in ("hide_render", "hide_viewport"):
+        c.driver_remove(path)
+        _expr(c.driver_add(path), expr, _scene_of(c), ob, c[BEAM])
     c.update_tag()
+
+
+# ---------------------------------------------------------------------------
+# the 3D page
+# ---------------------------------------------------------------------------
+
+def web_level(ob, mat) -> float | None:
+    """How far the lamps with this material are on, on this object, at the frame shown (for the 3D page: a flashing
+    lamp counts as on). None: no lamp material."""
+    text = mat.get("fr_lamp") if mat is not None else None
+    if not text:
+        return None
+    d = json.loads(text)
+    k = core.KINDS[d["kind"]]
+    if d["role"] == "housing" or k.retro:
+        return 0.0
+    mine = {i for i, p in enumerate(lamps_of(ob)) if p.kind == d["kind"] and p.fn == d["function"]}
+    on, off = core.unmask(ob.get(core.HAND_ON, (0, 0, 0))), core.unmask(ob.get(core.HAND_OFF, (0, 0, 0)))
+    if mine & on:
+        return 1.0
+    if mine and mine <= off:
+        return 0.0
+    scene = _scene_of(ob)
+    el = scene.get(_wx("sun_el"))
+    return round(core.level_now(float(ob.get(core.prop(d["function"]), 0.0)), None if el is None else float(el)), 2)
+
+
+def web_numbers(mat, level: float) -> dict:
+    """A lamp's look as plain numbers for the 3D page: it glows, it lights nothing."""
+    d = json.loads(mat["fr_lamp"])
+    k, role, tint = core.KINDS[d["kind"]], d["role"], tuple(d["colour"])
+    if role == "housing":
+        return {"color": (0.016, 0.017, 0.018), "rough": 0.45}
+    if k.retro:
+        return {"color": tuple(0.8 * c + 0.02 for c in tint), "rough": 0.3}
+    out = {"color": k.lens or (0.66, 0.68, 0.70), "rough": 0.12, "metal": 0.0, "emission": tint,
+           "emission_strength": round(0.8 * k.bright * level, 3)}
+    if k.id == "window":
+        out["color"] = (0.02, 0.024, 0.027)
+    elif role == "reflector":
+        out.update(color=(0.86, 0.87, 0.88), metal=1.0)
+    elif role == "lens" and not k.lens:                           # clear glass before its bulb
+        out.update(color=(0.97, 0.98, 0.99), alpha=0.22, emission_strength=round(0.3 * k.bright * level, 3))
+    return out

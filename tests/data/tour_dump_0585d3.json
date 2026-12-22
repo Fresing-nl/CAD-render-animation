@@ -822,6 +822,16 @@
    "changed": ""
   },
   {
+   "id": "lamps",
+   "title": "Vehicle lamps",
+   "models": [
+    "test_crane_a.step"
+   ],
+   "build": "build_lamps",
+   "added": "next",
+   "changed": ""
+  },
+  {
    "id": "copy",
    "title": "Copy and paste",
    "models": [
@@ -6255,6 +6265,27 @@
    "setup": "_backup_setup",
    "live": false,
    "makes": false
+  },
+  {
+   "number": 253,
+   "id": "vehicle_lamps",
+   "group": "Look",
+   "set": "lamps",
+   "title": "Vehicle lamps at night",
+   "see": "A truck with a trailer and a van, plain boxes, at night beside the crane: the headlamps light the road in front of them, small lamps glow in their own colour (white in front, amber at the sides, red behind). Press Play (Space): the van's four indicators flash together. The row under Work lights sets how many lamps light the ground: Few, Normal or All.",
+   "where": "5 Scene & Render > Weather & time > Vehicle lamps that light the ground",
+   "since": "next",
+   "changed": "",
+   "shot": "",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_vehicle_lamps",
+   "auto": "still",
+   "setup": null,
+   "live": false,
+   "makes": false
   }
  ],
  "fingerprints": {
@@ -8797,6 +8828,24 @@
     }
    }
   },
+  "lamps": {
+   "fp": "dbee1754a612d5c9",
+   "added": "next",
+   "changed": "",
+   "models": [
+    "test_crane_a.step"
+   ],
+   "helpers": [
+    "_check_vehicle_lamps"
+   ],
+   "stops": {
+    "vehicle_lamps": {
+     "fp": "2ba222b76ba502d4",
+     "since": "next",
+     "changed": ""
+    }
+   }
+  },
   "copy": {
    "fp": "99c346c30251cd10",
    "added": "0.2.227",
@@ -10033,6 +10082,10 @@
    [
     "tour.backups",
     "faces"
+   ],
+   [
+    "tour.vehicle_lamps",
+    "lamps"
    ]
   ],
   "ci_pccheck_lines.tour_ids": [
@@ -10288,7 +10341,8 @@
    "tour.fr_mark",
    "tour.learn",
    "tour.lessons",
-   "tour.backups"
+   "tour.backups",
+   "tour.vehicle_lamps"
   ],
   "functions.read_repo.stops": [
    "bodies",
@@ -10542,7 +10596,8 @@
    "fr_mark",
    "learn",
    "lessons",
-   "backups"
+   "backups",
+   "vehicle_lamps"
   ],
   "assets_registry.tour_sets": [
    "crane",
@@ -10627,6 +10682,7 @@
    "multi_window",
    "place",
    "ground_drag",
+   "lamps",
    "copy",
    "pattern",
    "from_project",

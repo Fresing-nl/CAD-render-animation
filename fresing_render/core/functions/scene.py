@@ -246,6 +246,9 @@ fn(id="scene.start_scene_save", order=1630, task_ws=('animator', 'video'), short
 fn(id="scene.night", order=1640, task_ws=('animator', 'video', 'houses'), short="Night shift", title="Night shift and work lights", family="scene", panel="FRESING_PT_weather",
    button="fresing.work_light_add", guide="weather", tour=("night",), since="0.2.88",
    workspaces=("offshore", "education"))
+fn(id="scene.vehicle_lamps", order=1645, task_ws=('animator', 'video', 'houses'), short="Vehicle lamps", title="Lamps of vehicles and ships that work", family="scene",
+   panel="FRESING_PT_weather", prop="lamp_lights", guide="vehicle-lamps", tour=("vehicle_lamps",),
+   pccheck=("scene.vehicle_lamps",), since="next", workspaces=("offshore", "education"))     # task 0836a
 fn(id="scene.camera", order=1650, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Camera views", family="scene", panel="FRESING_PT_camera", button="fresing.camera_add",
    text="3/4 hero, high", guide="camera", tour=("blur",), pccheck=("scene.views", "scene.camera_names"), lesson="crane:7", since="0.2.12", changed="0.2.597")
 fn(id="scene.shots", order=1655, task_ws=('sales', 'quick', 'animator', 'video'), short="Three shots", title="Propose three shots by the rules of a good picture", family="scene", panel="FRESING_PT_camera",

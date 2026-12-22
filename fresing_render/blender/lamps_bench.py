@@ -202,3 +202,51 @@ def place(root, x: float = 0.0, y: float = 0.0, turn: float = 0.0, z: float = 0.
     import math
     root.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
     return root
+
+
+CAMERA = "Tour vehicle lamps"
+
+
+def yard(scene):
+    """A concrete yard under the vehicles: light on dark grass would hardly show."""
+    m = [_paint("FR bench concrete", (0.20, 0.195, 0.185), 0.8)]
+    ob = bpy.data.objects.new("FR bench yard", _boxes("FR bench yard", [(-14.0, 30.0, -17.0, -5.0, -0.2, 0.012, 0)], m))
+    ob["fr_kind"], ob[TAG] = lamps.HELPER_KIND, "yard"
+    scene.collection.objects.link(ob)
+    return ob
+
+
+def set_up_test(scene, state: str = "DRIVING"):
+    """A truck with its trailer and a van beside the model, at night: the test tour, the PC check and the tests share
+    it. Returns (truck, trailer, van)."""
+    from . import weather
+    s = scene.fresing
+    s.background = "SKY"
+    s.weather.enabled = True
+    weather.use_preset(scene, "NIGHT_SHIFT")
+    s.weather.floodlights, s.weather.wet = "OFF", 0.0
+    yard(scene)
+    # (at rest: the two vehicles a lane apart, their noses 6 m from each other, clear of the test crane)
+    got = place(truck(scene), 3.0, -9.0), place(trailer(scene), 0.4, -9.0), place(van(scene), 9.0, -13.0)
+    for ob, st, seed in zip(got, (state, state, "HAZARD"), (0.0, 0.0, 0.37)):
+        lamps.add(scene, ob, st, seed=seed, lights=False)
+    cam = scene.objects.get(CAMERA)
+    if cam is None:
+        cam = bpy.data.objects.new(CAMERA, bpy.data.cameras.new(CAMERA))
+        scene.collection.objects.link(cam)
+    cam.data.lens = 32.0
+    cam.data.clip_end = 2000.0
+    from mathutils import Vector
+    at, to = Vector((24.0, -4.5, 3.4)), Vector((3.0, -10.6, 0.7))
+    cam.matrix_world = Matrix.Translation(at) @ (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    scene.camera = cam
+    lamps.refresh(scene)
+    return got
+
+
+def web_objects(scene) -> list:
+    """The bench on the 3D page: its boxes with their lamps."""
+    return [o for o in scene.objects if TAG in o and o.type == "MESH"]
+
+
+WEB_PARTS = web_objects

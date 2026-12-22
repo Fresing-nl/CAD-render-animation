@@ -567,6 +567,7 @@
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
+"scene.vehicle_lamps",
 "scene.weather",
 "scene.weather_presets",
 "settings.assets",
@@ -1012,6 +1013,7 @@
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
+"scene.vehicle_lamps",
 "scene.weather",
 "scene.weather_presets",
 "settings.assets",
@@ -1099,6 +1101,7 @@
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
+"scene.vehicle_lamps",
 "scene.weather",
 "scene.weather_presets",
 "settings.assets",
@@ -6977,6 +6980,33 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Night shift"
+},
+{
+"id": "scene.vehicle_lamps",
+"title": "Lamps of vehicles and ships that work",
+"family": "scene",
+"panel": "FRESING_PT_weather",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "lamp_lights",
+"guide": "vehicle-lamps",
+"tour": [
+"vehicle_lamps"
+],
+"pccheck": [
+"scene.vehicle_lamps"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle lamps"
 },
 {
 "id": "scene.camera",

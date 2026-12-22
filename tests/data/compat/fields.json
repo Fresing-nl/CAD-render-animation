@@ -9760,6 +9760,17 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.lamp_lights": {
+   "default": "NORMAL",
+   "file": "blender/props.py",
+   "items": {
+    "ALL": 3,
+    "FEW": 1,
+    "NORMAL": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.last_message": {
    "default": "",
    "file": "blender/props.py",
@@ -15910,6 +15921,8 @@
     "blender/build.py",
     "blender/fade.py",
     "blender/ground_drag.py",
+    "blender/lamps.py",
+    "blender/lamps_bench.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
@@ -15938,6 +15951,105 @@
   "fr_labels_": {
    "files": [
     "blender/video.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp": {
+   "files": [
+    "blender/lamps.py",
+    "blender/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_": {
+   "files": [
+    "core/lamps.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_lamp_air": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_beam": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_bench": {
+   "files": [
+    "blender/lamps_bench.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_d": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_eye": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_glow": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_i": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_light": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_o": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_power": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_reach": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_state": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_lamps": {
+   "files": [
+    "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamps_here": {
+   "files": [
+    "blender/lamps.py",
+    "blender/ui_weather.py",
+    "blender/weather.py"
    ],
    "kind": "derived"
   },
@@ -18165,6 +18277,7 @@
   },
   "fr_v": {
    "files": [
+    "blender/lamps.py",
     "blender/outdoor_looks.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py"

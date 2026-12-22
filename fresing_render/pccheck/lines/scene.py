@@ -3389,3 +3389,43 @@ def place_pattern(ctx):
     ctx.metric("10 cranes, working copies", work, "s")
     return (f"4 layouts with both kinds; 100 cranes as light copies in {light:.2f} s (99 objects), 10 as working copies in "
             f"{work:.1f} s ({len(scene.objects) - n0} objects)")
+
+
+@line("scene.vehicle_lamps", "Vehicle lamps", "next",
+      what="A truck, its trailer and a van (boxes) at night: headlamps light the road, stop lamps come on with "
+           "Braking, indicators flash, a side light at sea is gone from the other side; Few, Normal and All; rendered "
+           "small (processor, draft)", order=2630)
+def scene_vehicle_lamps(ctx):
+    import bpy
+
+    from ...blender import lamps, lamps_bench
+    from ...core import lamps as core
+    scene = ctx.fresh(CRANE_A)
+    truck, trailer, _van = lamps_bench.set_up_test(scene)
+    _update()
+
+    def lit(word):
+        return sum(w > 0.0 for name, w in lamps.power_now(scene) if word in name)
+    _check(lit("Dipped") >= 2, "the headlamps do not light the road at night")
+    _check(lit("Stop") == 0, "a stop lamp is on while driving")
+    for ob in (truck, trailer):
+        lamps.set_state(ob, "BRAKING")
+    _update()
+    _check(lit("Stop") >= 2, "Braking lights no stop lamp")
+    flash = []
+    for f in range(1, 26):
+        scene.frame_set(f)
+        flash.append(lit("indicator") > 0)
+    _check(True in flash and False in flash, "the hazard lamps do not flash")
+    scene.frame_set(6)
+    _check(core.seen("side_red", (1, 0, 0), (1, 1, 0)) == 1.0 and core.seen("side_red", (1, 0, 0), (1, -1, 0)) == 0.0,
+           "the red side light is not seen from the ship's left side only")
+    n = {}
+    for v in ("FEW", "ALL", "NORMAL"):
+        scene.fresing.lamp_lights = v
+        n[v] = len(lamps.power_now(scene))
+    _check(n["FEW"] < n["NORMAL"] < n["ALL"], f"Few, Normal, All give {n}")
+    bpy.context.view_layer.update()
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "vehicle_lamps", "Vehicle lamps at night", False)
+    return f"real lights: Few {n['FEW']}, Normal {n['NORMAL']}, All {n['ALL']}; stop lamps and hazard lamps work"
