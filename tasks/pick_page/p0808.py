@@ -24,7 +24,7 @@ PAGE = {
             ["Planetary gear", "Two joints on the same part, each following another gear, about 17 clicks", "Exact, but nobody would think of it"],
             ["Cam", "A lead motion with three rows, about 25 clicks", "0.2 mm off on a simple cam. It does not work with a motor that keeps turning."],
             ["Frame on two cylinders", "One cylinder drives, the other follows, about 18 clicks", "Exact"],
-            ["Platform on six cylinders", "Three joints and six cylinders, about 51 clicks", "Wrong as soon as it tilts: cylinders point up to 2.9° past their rods"]]}],
+            ["Platform on six cylinders", "Three joints and six cylinders, about 51 clicks", "Wrong when it tilts: cylinders point up to 2.9° past their rods"]]}],
 "choices": [
  {"key": "first", "weight": "the biggest choice", "ask": "Which missing joints and mechanisms should come first?",
   "decide": "The order in which they are built.",
