@@ -738,9 +738,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0828 | **Study: sea floors and sea plants of the world** (owner's wish 22 Dec) – areas x depth with sources, free maps, two floors, pick page | worker | Opus · Medium | running (22 Dec) | tasks/0828-study-sea-floors-of-the-world.md |
 | 0829a | **Independent review of the merges from 0.2.594 on: Lifting and cranes** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/eager-clarke-mwbqjz`) | tasks/0829-review-of-the-week.md |
 | 0829b | **Independent review of the merges from 0.2.594 on: Places** (findings only) | worker | Opus · Medium | open – can start | tasks/0829-review-of-the-week.md |
-| 0829c | **Independent review of the merges from 0.2.594 on: App and motion** (findings only) | worker | Opus · Medium | open – can start | tasks/0829-review-of-the-week.md |
+| 0829c | **Independent review of the merges from 0.2.594 on: App and motion** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/jolly-wright-szp2cd`) | tasks/0829-review-of-the-week.md |
 | 0830a | **AI user test, a customer's film: a machine that moves** (findings only) | worker | Opus · Medium | open – can start | tasks/0830-a-customers-film.md |
-| 0830b | **AI user test, a customer's film: a lift on a quay** (findings only) | worker | Opus · Medium | open – can start | tasks/0830-a-customers-film.md |
+| 0830b | **AI user test, a customer's film: a lift on a quay** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/focused-fermi-xksimk`) | tasks/0830-a-customers-film.md |
 | 0830c | **AI user test, a customer's film: cables and winches on a ship** (findings only) | worker | Opus · Medium | running (22 Dec, branch `claude/lucid-meitner-h2dxvn`) | tasks/0830-a-customers-film.md |
 
 ## Done
