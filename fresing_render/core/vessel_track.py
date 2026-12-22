@@ -340,12 +340,17 @@ def _beside(curve: Curve, s, x, y, R: float):
     return out
 
 
+def _marks(curve: Curve, more=()):
+    """The places (s) of the curve's own points, and ``more``: rows of a table, so that a point is met exactly."""
+    return np.union1d(curve.at_to_s(np.arange(float(len(curve.points)))), more)
+
+
 def _sailed(leg: _Leg, R: float):
     """The rows (s asked, way sailed, x, y, course, curvature, off) of the leg's real line, and its tight stretches."""
     c = leg.curve
     ds = max(R * STEP, c.length / MAX_ROWS)
     n = max(int(math.ceil(c.length / ds)), 16)
-    s = np.union1d(np.linspace(0.0, c.length, n + 1), leg.key_s)
+    s = np.union1d(np.linspace(0.0, c.length, n + 1), _marks(c, leg.key_s))
     s = s[np.concatenate([[True], np.diff(s) > 1e-9])]
     s[-1] = c.length
     p, a, k = c.point(s), c.heading(s), c.curvature(s)
@@ -525,7 +530,7 @@ class Trip:
             r = r + d * 6 * g * (1 - g) / T
         s, at, off = (np.where(moving, n[k][a] + f * (n[k][b] - n[k][a]), n[k][a]) for k in ("q", "at", "off"))
         # before and after the line: straight on, when she was sailing
-        for out, row, edge in ((i < 0, 0, float(dep[0])), (t > dep[-1], m - 1, float(dep[-1]))):
+        for out, row, edge in ((i < 0, 0, float(dep[0])), (t >= dep[-1], m - 1, float(dep[-1]))):
             if out.any():
                 v = float(n["v"][row]) if (self._n["comes"] if row == 0 else self._n["goes"]) else 0.0
                 c = float(n["course"][row])
