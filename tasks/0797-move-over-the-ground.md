@@ -1,6 +1,6 @@
 # 0797 – Drag anything over the ground: it finds its height, and its angle if you want
 
-**Who:** worker · **Model:** Opus · effort High (new geometry on the owner's saved places) · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new geometry on the owner's saved places) · **Status:** done (22 Dec) · **Branch:** `claude/inspiring-fermat-2r88bf`
 **Started by:** lead, 22 Dec 2026 (owner: "I want to be able to move objects around easily in the projects, if I have a background, I can just move an object / machine across the surface and it locates itself over it in height and potentially the angle")
 **Area:** new `core/ground_place.py` (no Blender), new `blender/ops_ground_drag.py`; `blender/place.py`, `ops_place.py`, `ui_place.py`; additive: `core/places.py`, functions, tour, PC check, guide
 **Not:** buildings in the Outdoor tab (0630b runs; study 0756), driving along a path (0598), floating on the sea (vessel motion), copies in a pattern (0798)
@@ -41,8 +41,8 @@ Take hold of a machine, a sub-assembly, a prop or an imported model, drag it ove
 ## Design (22 Dec 2026)
 
 **Files:** `core/ground_place.py` (the sums: a thing's underside, standing it upright or leaning, wheels or not – no
-Blender), `core/site_move.py` (0756's prototype for buildings: what it catches on, typed numbers; 0630b uses the same
-file), `blender/ground_drag.py` (what moves, the ground under it, one drag, what a thing keeps), `blender/
+Blender), `core/ground_catch.py` (what it catches on, typed numbers: 0756's rules for any outline; 0630b has its own
+`core/site_move.py` for buildings), `blender/ground_drag.py` (what moves, the ground under it, one drag, what a thing keeps), `blender/
 ops_ground_drag.py` (mouse, keys, drawing, the quiet look at the ground). Shared files only get additions: `props.py`
 (`FRPlaceSettings.ground_height`, no stored value), `ui_place.py`, `context_menu.py`, `reimport.py`, `queue.busy_job`.
 
@@ -78,12 +78,56 @@ changes once, at the release, through Place's own move: joints, cylinders, label
 
 ---
 
-## Report (filled in by the chat that did the task)
+## Report
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 22 Dec 2026 · Opus · effort High (right: the first version passed all its own tests and
+an independent tester still found 19 faults, several of them wrong places in a saved project).
 
-**What changed:**
+**What changed**
+- **Drag anything over the ground.** Select a machine, a subassembly or a prop, press on it and drag; let go and it stands on what
+  is under it. No button first. A press on anything else still selects, and the middle button still turns the view. The button
+  **Drag over the ground** (2 Structure > Place, right-click menu) does it without holding the mouse.
+- **Stay upright / Follow the ground**, one click per thing, kept with it. By itself only what has wheels or tracks leans.
+- R turns, a number = metres, arrow keys, H = height above the ground, Page Up / Down = the next level, L = upright or leaning, Ctrl =
+  no catching, Esc = back. One undo step.
+- "The ground under it changed: stand on it again" in Place. Nothing moves by itself.
+- A part that is locked offers its whole machine; the workshop's own doors and cranes stay where they belong; a cable to something
+  that stays behind is named.
+- Files: `core/ground_place.py`, `core/ground_catch.py`, `blender/ground_drag.py`, `blender/ops_ground_drag.py`; one stored property `fr_ground`.
+  Tour set "ground_drag" (2 stops), PC-check line `place.ground_drag`, Stress line `stress.ground_drag`, guide section, function entry.
 
-**Tested and measured** (name the machine and the model):
+**Pictures** (public test models): `tasks/img/0797-grounds.jpg` – crane, test mill and an IBC tank on terrain (upright and leaning), a
+workshop floor, the quay, the ship's deck. Deepest sink 0.1 mm.
 
-**Open points / follow-up tasks:**
+**Tested and measured** (web machine, 4 cores, no graphics card)
+
+| | own work per mouse step, middle (worst) |
+| --- | --- |
+| 11,000-part model, whole | 0.27 ms (0.68) |
+| 25,000-object ship, whole | 0.18 ms (0.54) |
+| a prop in those files | 0.41 ms (1.2) · 0.68 ms (1.3) |
+| crane or mill on terrain | 0.2 – 0.3 ms (2.4) |
+| crane or mill on workshop, quay, deck | 0.3 – 3.1 ms (6.7) |
+| real app, simulated mouse | 0.87 ms (1.29) |
+
+- **One goal not fully met:** single steps on quay, deck and workshop took up to 6.7 ms (goal < 5); the middle stays under 3.2 ms.
+- Taking hold the first time costs 1.5 – 1.7 s on the two big files, 0.1 – 0.25 s after that; letting go 0.7 – 0.8 s. Drawing on the
+  owner's PC is not measured: his PC check's line gives it.
+- 120 heaps of random sharp blocks: at most 0.7 mm into the ground. A 30 m plate on hills: at most 0.15 mm.
+- While the mouse moves about 80 points are looked at, so something narrow under a big flat base is only seen at the release: the
+  thing can then come up by that much.
+
+**Independent check** (a Claude subagent that did not write the code; `tests/test_ground_drag_break.py`): 19 faults in 35 failing
+tests, all mended. The worst: the buttons took over the ship's motion at sea · a trolley hanging on a selected machine moved twice · an
+error during the release left the thing moved · small things under a flat base were swallowed · a long machine on a ramp did not see
+its uphill end · ground raised more than 0.5 m was not noticed. It did not try: windows, way covers and mechanisms as
+subassemblies, catching, stairs and pits. Making the pictures showed two more, mended too: the words named the quay while the crane stood on
+the mill; the workshop's doors could be dragged away.
+
+**GitHub runs:** 2 full runs. The first was red on 2 of 793 tests in one piece (the kept test project had to hold the new choice, the right-click list the new entry) and was replaced anyway: 0630b's branch had its own `core/site_move.py`, so the catching rules moved to a file of their own. The second (commit 2a85482e): green, 15.1 min, 162 jobs.
+
+**Open points**
+- `core/site_move.py` (0630b) and `core/ground_catch.py` hold the same catching rules (~80 lines): put them together once both are merged.
+- 0630b's branch and this one both touch `guide_questions.json`, `tour_dump_0585d3.json`, `test_ci_tools.py` and `test_guide_search.py`: whoever
+  merges second merges `main` by hand.
+- A thing under 0.2 m stays level on a gentle slope with Follow the ground: gaps under 2 mm count as touching.
