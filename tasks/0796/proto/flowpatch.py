@@ -76,6 +76,7 @@ class Body:
         self.P = np.asarray(points, F)
         self.name = name
         self.wheel = float(wheel)          # > 0: a rolling wheel's radius (its tread throws water)
+        self.reach = float(np.linalg.norm(self.P, axis=1).max()) if len(self.P) else 0.0       # farthest point from its origin
 
 
 class Patch:
@@ -382,7 +383,7 @@ class Patch:
     def substeps(self, bodies=()):
         """Steps for the coming frame, fixed at its start (both solvers count the same): the fastest wave now, with
         room for what a thing on the move adds."""
-        vm = max([math.hypot(*vel) for _b, _m, vel in bodies] or [0.0])
+        vm = max([math.hypot(*vel[:2]) for _b, _m, vel in bodies] or [0.0])
         dt = min(self._dt(), CFL * self.dx / max(vm * 1.5, 0.3)) / 1.15
         return int(min(max(math.ceil(1.0 / self.fps / dt), 1), 200))
 
@@ -401,14 +402,15 @@ class Patch:
                 self.v[1:-1] += np.maximum(a[1:], a[:-1]) * (self.v0 - self.v)[1:-1]
 
     def frame(self, bodies=(), spray=True):
-        """One picture further. ``bodies``: [(Body, matrix, (vx, vy))] at the END of the frame."""
+        """One picture further. ``bodies``: [(Body, matrix, (vx, vy[, w]))] at the END of the frame; ``w`` = how fast it goes
+        up or down, or its farthest point swings (m/s)."""
         dtf = 1.0 / self.fps
         self.Tw1 = self.raster(bodies)                 # the thing's true shape (short waves, spray, foam)
         T1 = self.soften(self.Tw1)                     # as the flow feels it
         T0 = self.T
         Tw0 = getattr(self, "Tw", self.Tw1)
         # a slow thing covers a new cell little by little, not in one picture (else each new cell throws up a splash)
-        v = max((float(np.hypot(*b[2][:2])) for b in bodies), default=0.0)
+        v = max((math.hypot(*b[2]) for b in bodies), default=0.0)       # with its up / down and swinging speed
         a = min(0.12 + 1.5 * v * dtf / self.dx, 1.0)
         Tv1 = self.Tw1
         if a < 1:

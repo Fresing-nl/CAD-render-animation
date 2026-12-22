@@ -352,7 +352,12 @@ class Water:
             v = (0.0, 0.0) if L is None else ((M[0, 3] - L[0, 3]) * fps, (M[1, 3] - L[1, 3]) * fps)
             if math.hypot(*v) > 30.0:            # a jump (a cut in the animation), not a movement
                 v = (0.0, 0.0)
-            out.append((b, M, v))
+            w = 0.0
+            if L is not None:
+                w = abs(M[2, 3] - L[2, 3]) * fps
+                if not b.wheel:                         # an arm that swings about its own origin
+                    w = max(w, float(np.linalg.norm((M - L)[:3, :3], 2)) * b.reach * fps)
+            out.append((b, M, (*v, min(w, 30.0))))
         return out
 
     def _settle(self, seconds=5.0, budget=1e9):
