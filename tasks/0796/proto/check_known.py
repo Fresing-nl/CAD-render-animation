@@ -1,6 +1,7 @@
 """0796: the flow against what is known. One case per call: python check_known.py <case> -> one JSON line."""
 import json,sys,time,math,numpy as np
-import flowpatch as FP, shapes
+import flowpatch as FP, shapes, os
+for kv in filter(None, os.environ.get('SETT', '').split(',')): k_, v_ = kv.split('='); setattr(FP, k_, float(v_))
 from try1 import M
 F=np.float32
 def flat(n,m,dx,h,U=0.,man=0.0,closed=False,**k):

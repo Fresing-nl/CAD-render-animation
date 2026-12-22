@@ -32,7 +32,7 @@ def obj(sc, name, V, T, m, smooth=True):
     return ob
 
 
-def rock_mesh(seed=3, size=(0.85, 0.7, 0.75)):
+def rock_mesh(seed=3, size=(0.62, 0.52, 0.62)):
     import bmesh
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.0)
@@ -205,8 +205,8 @@ def rock(dx=0.05, live=True, **kw):
     lv = float(r.surface(np.array([[x]]), np.array([[y]]))[0, 0])
     V, T = rock_mesh()
     ob = obj(sc, "Rock", V, T, rock_mat(lv))
-    ob.location = (x, y, lv - 0.32)
-    V, T = rock_mesh(8, (0.42, 0.5, 0.42))
+    ob.location = (x, y, lv - 0.22)
+    V, T = rock_mesh(8, (0.36, 0.42, 0.40))
     o2 = obj(sc, "Rock 2", V, T, ob.data.materials[0])
     o2.location = (x + 2.4, y + 1.05, lv - 0.30)
     bpy.context.view_layer.update()

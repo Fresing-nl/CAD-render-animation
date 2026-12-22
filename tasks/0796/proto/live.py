@@ -53,6 +53,27 @@ def _tri(Z, fx, fy, j, i):
     return np.where(fx >= fy, a + (b - a) * fx + (c - b) * fy, a + (d - a) * fy + (c - d) * fx)
 
 
+def _under(d, wet, T, passes=5):
+    """Inside a thing the water is not seen: its height there comes from round it (else water climbs up in a wheel)."""
+    m = T > 0.02
+    if not m.any():
+        return d, wet
+    J, I = np.nonzero(m.any(1))[0], np.nonzero(m.any(0))[0]
+    q = (slice(max(J[0] - 2, 0), J[-1] + 3), slice(max(I[0] - 2, 0), I[-1] + 3))
+    a, k, m = d[q], (wet[q] & ~m[q]).astype(F), m[q]
+    a = np.where(m, 0, a * k)
+    for _ in range(passes):
+        P, K = np.pad(a, 1), np.pad(k, 1)
+        n = K[:-2, 1:-1] + K[2:, 1:-1] + K[1:-1, :-2] + K[1:-1, 2:]
+        s = P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]
+        new = m & (k == 0) & (n > 0)
+        a = np.where(new, s / np.maximum(n, 1), a)
+        k = np.where(new, F(1), k)
+    d[q] = np.where(m, a, d[q])
+    wet[q] = np.where(m, k > 0, wet[q])
+    return d, wet
+
+
 class Water:
     def __init__(self, scene, water_id, things, rect, dx, waves=True, cls=None):
         MT, MW = fr.mod("blender.maker_terrain"), fr.mod("blender.maker_water")
@@ -198,6 +219,7 @@ class Water:
         s = p.surface()
         d = s - p.app
         wet = p.h > 0.004
+        d, wet = _under(d.copy(), wet.copy(), p.Tw)
         # a wet cell beside a dry one keeps its own height at their corner (else the water's rim dips on a bank)
         w = np.pad(wet.astype(F), 1, mode="edge")
         g = np.pad(np.where(wet, d, 0).astype(F), 1, mode="edge")
@@ -366,6 +388,10 @@ class Water:
         f = max(min(scene.frame_current, scene.frame_end), self.start)
         if not self.path:
             return
+        if not _same(self.path.get(f, self.mats_now), self.mats_now):    # keys, a driver … were changed
+            self.drop(f)
+            self.path[f] = self.mats_now
+            _later(_reread, 0.2)
         if f in self.seen:
             self.show(self.seen[f])
             return
@@ -378,7 +404,7 @@ class Water:
     def moved(self, scene):
         """A thing was moved by hand: the water follows until it is calm."""
         m = self.mats()
-        if self.mats_now is not None and _same(m, self.mats_now):
+        if self.mode == "undo" or self.mats_now is not None and _same(m, self.mats_now):
             return
         if self.mode != "drag":
             if self.f is None:
@@ -464,7 +490,9 @@ def _reread():
         return None
     if bpy.context.screen is not None and bpy.context.screen.is_animation_playing:
         return 0.5
-    W.read_path(sc)
+    if W.read_path(sc) is not None:
+        W.frame(sc)
+        _redraw()
     return None
 
 
@@ -472,8 +500,12 @@ def _reread():
 def on_frame(scene, _dg=None):
     if W is None or BUSY or scene.name != W.scene_name or UNDOING:
         return
+    t0 = time.perf_counter()
+    if W.mode == "undo":
+        return
     W.mats_now = W.mats()
     W.frame(scene)
+    W.times["frame"] = time.perf_counter() - t0
 
 
 @persistent
@@ -504,15 +536,18 @@ def undo_post(scene, *_):
     if bpy.data.objects.get(NAME) is None:                    # undone past its making
         remove()
         return
-    W.mode = "time"
-    W.mats_now = W.mats()
+    W.mode = "undo"                                          # places are worked out later: until then nothing "moved"
     _later(_after_undo, 0.0)
+    if bpy.app.background:
+        _after_undo()
 
 
 def _after_undo():
     sc = _scene()
-    if sc is None:
+    if sc is None or UNDOING:
         return None
+    sc.view_layers[0].update()
+    W.f = None
     W.read_path(sc)
     W.frame(sc)
     _redraw()

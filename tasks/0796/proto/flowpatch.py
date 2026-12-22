@@ -24,6 +24,7 @@ import numpy as np
 
 G = 9.81
 F = np.float32
+PHASE = 1.4            # s: how long the surface's pattern is carried along before it starts afresh
 EPS = F(1e-4)          # m: a thinner film does not flow
 CFL = 0.55
 
@@ -40,9 +41,10 @@ def _pool():
     return _POOL
 
 
-JA, JB, JC, JD, JE = 0.30, 0.30, 1.6, 0.35, 5.0     # foam: water running together, water running up a step, how fast
+JA, JB, JC, JD, JE = 0.30, 0.7, 1.6, 0.45, 5.0     # foam: water running together, water running up a step, how fast
 DD = 0.03                                            # damps grid-size ripples: only where water is squeezed, never swirls
-FADE = 0.68                                          # share of the foam left after 1 s
+NU = 0.010                                           # the wake's own mixing (eddies smaller than what the grid shows), x speed x depth
+FADE = 0.38                                          # share of the foam left after 1 s
 
 
 def _vl(a, b):
@@ -50,6 +52,21 @@ def _vl(a, b):
     p = a * b
     s = a + b
     return np.where(p > 0, 2 * p / np.where(s == 0, F(1), s), F(0))
+
+
+def _mix(w):
+    """How far the four neighbours run faster than each one (a neighbour that stands still because it is dry or a wall
+    does not count)."""
+    out = np.zeros_like(w)
+    d = w[:, 1:] - w[:, :-1]
+    d = np.where((w[:, 1:] != 0) & (w[:, :-1] != 0), d, F(0))
+    out[:, :-1] += d
+    out[:, 1:] -= d
+    d = w[1:] - w[:-1]
+    d = np.where((w[1:] != 0) & (w[:-1] != 0), d, F(0))
+    out[:-1] += d
+    out[1:] -= d
+    return out
 
 
 class Body:
@@ -112,20 +129,28 @@ class Patch:
     def _flow_of(self, psi, vmax):
         """The app's river as speeds on the edges from a stream function at the cells' corners (m3/s): what flows in
         flows out, cell by cell."""
+        for _ in range(12):                                          # a river's bend is a corner in the app: rounded here
+            p = np.pad(psi, 1, mode="edge")
+            psi = 0.25 * (p[1:-1, :-2] + p[1:-1, 2:] + p[:-2, 1:-1] + p[2:, 1:-1])
         qx = ((psi[1:, :] - psi[:-1, :]) / self.dx).astype(F)
         qy = (-(psi[:, 1:] - psi[:, :-1]) / self.dx).astype(F)
         u, v = np.zeros_like(self.u0), np.zeros_like(self.v0)
         h = self.h0
+
+        def lim(w, h):                                               # the thin film on a bank does not race
+            m = np.minimum(np.sqrt(F(G) * np.maximum(h, 0)) * F(0.9), F(vmax))
+            return np.clip(w, -m, m)
+
         u[:, 1:-1] = qx[:, 1:-1]
         v[1:-1] = qy[1:-1]
         for _ in range(3):
             _s, _bx, _by, hx, hy = self._faces(self.b0, h, u, v)
-            u[:, 1:-1] = np.where(hx > 0.01, np.clip(qx[:, 1:-1] / np.maximum(hx, F(0.01)), -vmax, vmax), 0)
-            v[1:-1] = np.where(hy > 0.01, np.clip(qy[1:-1] / np.maximum(hy, F(0.01)), -vmax, vmax), 0)
+            u[:, 1:-1] = np.where(hx > 0.01, lim(qx[:, 1:-1] / np.maximum(hx, F(0.01)), hx), 0)
+            v[1:-1] = np.where(hy > 0.01, lim(qy[1:-1] / np.maximum(hy, F(0.01)), hy), 0)
         for a, q, hh in ((0, qx[:, 0], h[:, 0]), (-1, qx[:, -1], h[:, -1])):
-            u[:, a] = np.where(hh > 0.01, np.clip(q / np.maximum(hh, F(0.01)), -vmax, vmax), 0)
+            u[:, a] = np.where(hh > 0.01, lim(q / np.maximum(hh, F(0.01)), hh), 0)
         for a, q, hh in ((0, qy[0], h[0]), (-1, qy[-1], h[-1])):
-            v[a] = np.where(hh > 0.01, np.clip(q / np.maximum(hh, F(0.01)), -vmax, vmax), 0)
+            v[a] = np.where(hh > 0.01, lim(q / np.maximum(hh, F(0.01)), hh), 0)
         self.u0, self.v0 = u, v
         self.u, self.v = u.copy(), v.copy()
 
@@ -306,6 +331,12 @@ class Patch:
         hsy = np.maximum(hmy, F(0.01))
         un = ui - r * (F(G) * px + (ax + ay) / hsx)
         vn = vi - r * (F(G) * py + (by_ + bx_) / hsy)
+        # (faces without water count as "as fast as I am": a wall does not brake)
+        va = F(0.25) * (v[:-1, :-1] + v[:-1, 1:] + v[1:, :-1] + v[1:, 1:])
+        ua = F(0.25) * (u[:-1, :-1] + u[1:, :-1] + u[:-1, 1:] + u[1:, 1:])
+        su, sv = np.sqrt(ui * ui + va * va), np.sqrt(vi * vi + ua * ua)
+        un += np.minimum(F(NU) * r / dx * su * hmx, F(0.2)) * _mix(u)[:, 1:-1]
+        vn += np.minimum(F(NU) * r / dx * sv * hmy, F(0.2)) * _mix(v)[1:-1]
         D = (dux + dvy) * (h > F(0.01))
         un += F(DD) * (D[:, 1:] - D[:, :-1])
         vn += F(DD) * (D[1:] - D[:-1])
@@ -313,10 +344,8 @@ class Patch:
             un += dt * fu[:, 1:-1]
             vn += dt * fv[1:-1]
         # friction, taken in (never turns the flow round); |speed| from both parts
-        va = F(0.25) * (v[:-1, :-1] + v[:-1, 1:] + v[1:, :-1] + v[1:, 1:])
-        ua = F(0.25) * (u[:-1, :-1] + u[1:, :-1] + u[:-1, 1:] + u[1:, 1:])
-        un /= 1 + dt * self.n2 * np.sqrt(ui * ui + va * va) / (hsx * np.cbrt(hsx))
-        vn /= 1 + dt * self.n2 * np.sqrt(vi * vi + ua * ua) / (hsy * np.cbrt(hsy))
+        un /= 1 + dt * self.n2 * su / (hsx * np.cbrt(hsx))
+        vn /= 1 + dt * self.n2 * sv / (hsy * np.cbrt(hsy))
         lim = F(0.45) * dx / dt
         un = np.where((hx > EPS) | (px != 0) & (hmx > EPS), np.clip(un, -lim, lim), F(0))
         vn = np.where((hy > EPS) | (py != 0) & (hmy > EPS), np.clip(vn, -lim, lim), F(0))
@@ -420,16 +449,16 @@ class Patch:
         near = self.Tw > 0.02
         jump = np.where(wet & ~near, jump, 0)
         f = self._read(self.foam, bk) * F(FADE ** dt)
-        self.foam = np.clip(f + jump * F(dt * JE), 0, 1) * (1 - self.ring)
-        # the pattern's drift: two phases of 3 s, half a turn apart, each starts again when it shows nothing
+        self.foam = np.clip(f + jump * (1 - f) * F(dt * JE), 0, 1) * (1 - self.ring)
+        # the pattern's drift: two phases of 1.4 s, half a turn apart, each starts again when it shows nothing
         for p in (0, 1):
-            ph0 = (self.t / 3.0 + 0.5 * p) % 1.0
-            ph1 = ((self.t + dt) / 3.0 + 0.5 * p) % 1.0
+            ph0 = (self.t / PHASE + 0.5 * p) % 1.0
+            ph1 = ((self.t + dt) / PHASE + 0.5 * p) % 1.0
             c = np.zeros_like(self.c[p]) if ph1 < ph0 else self._read(self.c[p], bk)
             c[..., 0] += uc * F(dt)
             c[..., 1] += vc * F(dt)
             self.c[p] = c
-        ph = ((self.t + dt) / 3.0) % 1.0
+        ph = ((self.t + dt) / PHASE) % 1.0
         self.mix = 1 - abs(2 * ph - 1)                              # the first phase's share
 
     # ------------------------------------------------------------------------------------------ what is drawn

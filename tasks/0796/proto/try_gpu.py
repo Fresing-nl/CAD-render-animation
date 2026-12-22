@@ -1,5 +1,5 @@
 import sys,os,time;sys.path.insert(0,os.path.dirname(__file__))
-import numpy as np, gpu
+import bpy, numpy as np, gpu
 try: gpu.init()
 except Exception as e: print(e)
 import flowpatch as FP, flow_gpu as FG, shapes

@@ -65,12 +65,12 @@ def water(river):
     stir = _attr(nt, "fr_stir").outputs["Fac"]
     # ripples carried by the flow, only where the water is stirred
     rip = _two(nt, vecs, mix, lambda v: _noise(nt, v, 5.5, 4.0).outputs[0])
-    amt = _math(nt, "MINIMUM", _math(nt, "ADD", _math(nt, "MULTIPLY", stir, 1.1), _math(nt, "MULTIPLY", foam, 0.6)), 1.0)
+    amt = _math(nt, "MINIMUM", _math(nt, "ADD", _math(nt, "MULTIPLY", stir, 0.7), _math(nt, "MULTIPLY", foam, 0.6)), 1.0)
     # the lace of foam: bubbles' cells, torn by a coarser noise; more foam = more of it closed
     cells = _two(nt, vecs, mix, lambda v: _noise(nt, v, 9.0, 1.0, "ShaderNodeTexVoronoi").outputs["Distance"])
     torn = _two(nt, vecs, mix, lambda v: _noise(nt, v, 2.6, 5.0).outputs[0])
-    lace = _math(nt, "ADD", _math(nt, "MULTIPLY", torn, 1.15), _math(nt, "MULTIPLY", cells, 0.55))
-    thr = _math(nt, "SUBTRACT", 1.25, _math(nt, "MULTIPLY", _math(nt, "POWER", foam, 0.55), 1.05))
+    lace = _math(nt, "ADD", _math(nt, "MULTIPLY", torn, 1.15), _math(nt, "MULTIPLY", cells, 0.28))
+    thr = _math(nt, "SUBTRACT", 1.10, _math(nt, "MULTIPLY", _math(nt, "POWER", foam, 0.6), 0.80))
     mask = nt.nodes.new("ShaderNodeMapRange")
     mask.interpolation_type = "SMOOTHSTEP"
     nt.links.new(_math(nt, "SUBTRACT", lace, thr), mask.inputs["Value"])

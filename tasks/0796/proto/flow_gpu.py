@@ -95,7 +95,11 @@ float nU(ivec2 p, int a){                                   // a = 1: speed acro
   float Dm=(S(p-A+ivec2(1,0)).g-S(p-A).g+S(p-A+ivec2(0,1)).b-S(p-A).b)*(dm.r>0.01?1.0:0.0);
   float r=w-dt/dx*(G*px+ad/hs)+DD*(Dp-Dm)+dt*texelFetch(hd,p,0)[a];
   float x=0.25*(S(p)[o2]+S(p-A)[o2]+S(p+C)[o2]+S(p+C-A)[o2]);
-  r/=1.0+dt*n2*sqrt(w*w+x*x)/(hs*pow(hs,1.0/3.0));
+  float sp0=sqrt(w*w+x*x);
+  vec4 nb=vec4(wp,wm,m+1<=Nm-1?S(p+C)[a]:0.0,m-1>=0?S(p-C)[a]:0.0);
+  vec4 df=mix(vec4(0.0),nb-w,notEqual(nb,vec4(0.0)));
+  if(w!=0.0) r+=min(NU*dt/(dx*dx)*sp0*hm,0.2)*dot(df,vec4(1.0));
+  r/=1.0+dt*n2*sp0/(hs*pow(hs,1.0/3.0));
   return clamp(r,-0.45*dx/dt,0.45*dx/dt);
 }
 void main(){
@@ -132,7 +136,7 @@ void main(){
   float up=-(gx*w.x+gy*w.y), T=texelFetch(tw,p,0).r;
   float j=clamp(max(-div,0.0)*length(w)*JA-JB,0.0,1.0)+clamp(-up*JC-JD,0.0,1.0);
   if(c.r<=0.01||T>0.02) j=0.0;
-  float fo=clamp(rd(fc,f).r*fade+j*dt*JE,0.0,1.0)*(1.0-texelFetch(st,p,0).b);
+  float f0=rd(fc,f).r*fade; float fo=clamp(f0+j*(1.0-f0)*dt*JE,0.0,1.0)*(1.0-texelFetch(st,p,0).b);
   imageStore(o,p,vec4(fo,0,0,0));
   vec4 k=rd(cc,f); if(new_.x>0) k.xy=vec2(0); if(new_.y>0) k.zw=vec2(0);
   imageStore(o2,p,k+vec4(w,w)*dt);
@@ -166,7 +170,7 @@ def shaders():
         src = SURF
         for k in ("JA", "JB", "JC", "JD", "JE"):
             src = src.replace(k, repr(float(getattr(FP, k))))
-        _SH.update(surf=_shader(src), flux=_shader(FLUX), depth=_shader(DEPTH), speed=_shader(SPEED.replace("DD*", repr(FP.DD) + "*")))
+        _SH.update(surf=_shader(src), flux=_shader(FLUX), depth=_shader(DEPTH), speed=_shader(SPEED.replace("DD*", repr(FP.DD) + "*").replace("NU*", repr(FP.NU) + "*")))
     return _SH
 
 
@@ -252,8 +256,8 @@ class GpuPatch(FP.Patch):
         w, h = self.nx + 1, self.ny + 1
         new = []
         for p in (0, 1):
-            ph0 = (self.t / 3.0 + 0.5 * p) % 1.0
-            ph1 = ((self.t + dt) / 3.0 + 0.5 * p) % 1.0
+            ph0 = (self.t / FP.PHASE + 0.5 * p) % 1.0
+            ph1 = ((self.t + dt) / FP.PHASE + 0.5 * p) % 1.0
             new.append(1 if ph1 < ph0 else 0)
         c4 = np.concatenate(self.c, axis=2)
         if "f2" not in g:
@@ -265,4 +269,4 @@ class GpuPatch(FP.Patch):
         self.foam = read(g["f2"], h, w)[:-1, :-1, 0].copy()
         C = read(g["c2"], h, w)[:-1, :-1]
         self.c = [C[..., :2].copy(), C[..., 2:].copy()]
-        self.mix = 1 - abs(2 * (((self.t + dt) / 3.0) % 1.0) - 1)
+        self.mix = 1 - abs(2 * (((self.t + dt) / FP.PHASE) % 1.0) - 1)
