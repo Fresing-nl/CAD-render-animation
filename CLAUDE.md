@@ -630,6 +630,11 @@ fresing_render/            the Blender extension (Python package)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
+                           shore.py (task 0842a: the sea's waves on the terrain's own coast, no Blender – ``make(t, level, spec)`` /
+                           ``steps`` (in pieces) → ``Maps``: per group of the sea's rows the phase and height (rays over the
+                           depth, round islands and breakwaters by Fresnel's knife edge), breaking, white water, run-up, the
+                           fade into the open sea; ``Maps.height`` = what the scene must draw, ``save`` / ``load`` = the cache
+                           file, ``key`` = its name; hand-over note tasks/0842/SHORE-API.md)
                            workshop.py (task 0618: the workshop maker's geometry – a workshop is ONE settings dict
                            (corners, walls, rooms' settings, openings, columns; ``to_data`` / ``from_data``, ``FORMAT``);
                            rooms = the closed faces of the wall graph (``sync_rooms``), mitred corners, walls cut round
