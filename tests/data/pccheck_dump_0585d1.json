@@ -4334,7 +4334,7 @@
   {
    "id": "panel.addon_guard",
    "title": "A program that lets others in: the app warns and the Client view stays off",
-   "since": "next",
+   "since": "0.2.613",
    "modes": [
     "full"
    ],
@@ -4850,6 +4850,22 @@
    "code": "3b208be9e5da842f"
   },
   {
+   "id": "maker.buildings",
+   "title": "Surroundings maker: buildings and a yard on the ground, one moved",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only its light form is worked out), put down and moved back (walls, aprons and ground made once each); every building's floor against the drawn ground, the crane's hall at 0; rendered small (processor, draft): judge the buildings level on the hill, the grass up to their gravel strips, the dark yard with no grass in it",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_buildings",
+   "code": "70f586a3a578b783"
+  },
+  {
    "id": "maker.without_model",
    "title": "Surroundings maker without a model: the place first, the machine later",
    "since": "0.2.577",
@@ -5044,7 +5060,7 @@
   {
    "id": "looks.words",
    "title": "Looks from words: the parts get the looks typed",
-   "since": "next",
+   "since": "0.2.614",
    "modes": [
     "full"
    ],
@@ -5644,6 +5660,24 @@
    "limit": 0.0,
    "fn": "heavy_maker_workshop",
    "code": "e7717a1f0159c339"
+  },
+  {
+   "id": "heavy.move_building",
+   "title": "Big machine: a building on the ground dragged and put down",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "A 160 m ground with hills and a hall, an office and a store on it made round the 3,000-part machine; the store dragged 60 steps (only its light form is worked out) and put down five times – its walls, door, apron and the ground under it made once each time",
+   "expected": 60,
+   "shows": "Whether moving a building stays quick with a big model in the project: a step of the drag (the aim: a few ms at most, whatever the model) and the release (about 0.2 s on the 4-core test machine)",
+   "not_shown": "The drag in the window itself (what the graphics card draws), your own workshops",
+   "limit": 0.0,
+   "fn": "heavy_move_building",
+   "code": "b6829c69c29a8784"
   },
   {
    "id": "heavy.crane_drag",
@@ -6285,6 +6319,7 @@
   "_lost_views",
   "_mean_light",
   "_mill_scene",
+  "_move_store",
   "_ob",
   "_ob_v",
   "_own_time_test",
@@ -6453,6 +6488,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_buildings",
   "maker_doors",
   "maker_kept",
   "maker_looks",
@@ -6923,6 +6959,7 @@
    "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.buildings",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",
@@ -6970,6 +7007,7 @@
    "heavy.plants",
    "heavy.welds",
    "heavy.maker_workshop",
+   "heavy.move_building",
    "heavy.crane_drag"
   ],
   "ci_layout.requires": {
@@ -7100,6 +7138,9 @@
     "own.import"
    ],
    "heavy.maker_workshop": [
+    "heavy.import"
+   ],
+   "heavy.move_building": [
     "heavy.import"
    ],
    "heavy.crane_drag": [
@@ -7404,6 +7445,7 @@
     "maker.kept",
     "lifting.own_gear_use",
     "maker.terrain",
+    "maker.buildings",
     "maker.without_model",
     "maker.terrain_photo",
     "scene.plants",
@@ -7451,6 +7493,7 @@
     "heavy.plants",
     "heavy.welds",
     "heavy.maker_workshop",
+    "heavy.move_building",
     "heavy.crane_drag"
    ],
    "tour": [
@@ -7494,6 +7537,7 @@
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
     "tour.roads",
+    "tour.outdoor_buildings",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.looks",
@@ -7982,6 +8026,7 @@
    "maker.kept",
    "lifting.own_gear_use",
    "maker.terrain",
+   "maker.buildings",
    "maker.without_model",
    "maker.terrain_photo",
    "scene.plants",

@@ -273,6 +273,32 @@ def test_a_yard_is_asphalt_with_a_look_and_lies_on_the_ground():
     assert not MS.yards(sc) and f"yard {yid}" not in MW.objects(sc)
 
 
+def test_the_hall_s_flat_ground_never_comes_through_the_yard():
+    """Seen in the first picture: 12 cm of grass over the asphalt along the hall."""
+    sc, t, _r = _site(machine=True)
+    _yard(sc)
+    c, gx, gy = MS.yards(sc)[0]["plane"]
+    X, Y = np.meshgrid(np.arange(-9.8, 9.9, 0.25), np.arange(-25.8, -11.6, 0.25))
+    assert float((t.height(X, Y) - (c + gx * X + gy * Y)).max()) <= 0.001
+    assert float(t.height(0.0, 0.0)) == pytest.approx(-S.STEP_DOWN, abs=1e-3)       # inside the hall: as before
+
+
+def test_a_camera_sees_across_the_whole_ground():
+    """Found in the first picture: a camera fitted to a small machine cut the office off at 100 m."""
+    from fresing_render.blender import cameras
+    sc = _scene()
+    _machine(sc)
+    before = cameras.add_camera(sc, "HIGH", 35.0, "before")
+    assert before.data.clip_end < 300.0
+    t = MT.make(sc, 160.0, 160.0, 0.5)
+    after = cameras.add_camera(sc, "HIGH", 35.0, "after")
+    x0, y0, x1, y1 = t.rect
+    assert min(before.data.clip_end, after.data.clip_end) >= 2.0 * math.hypot(x1 - x0, y1 - y0) - 1.0
+    was = before.data.clip_end
+    MT.grow(sc, 40.0)
+    assert before.data.clip_end > was
+
+
 def test_a_yard_needs_a_terrain():
     sc = _scene()
     with pytest.raises(MS.ERRORS, match="Make the terrain first"):
@@ -281,6 +307,29 @@ def test_a_yard_needs_a_terrain():
 
 # --------------------------------------------------------------------------------------------------------------------
 # doors and cranes in a raised building; a saved project
+
+def test_a_crane_in_a_raised_building_goes_up_with_its_floor():
+    MC, WC = mod("maker_cranes"), mod("workshop_crane")
+    sc, t, _r = _site()
+    ws = W.rectangle(30.0, 18.0, eaves=8.0, roof="pitched", pitch=8, name="Hall")
+    ws.rooms[0].columns = "walls"
+    S.move_building(ws, S.buildings(ws)[0], -15.0, -9.0)
+    MW.new_from(sc, ws)
+    b = MS.buildings(sc)[0]
+    MC.add(sc, b.rooms[0], capacity_t=10, girders=2)
+
+    def lowest_rail():
+        bpy.context.view_layer.update()
+        c = WC.crane_of(MC.roots(sc)["k1"])
+        objs = [o for k, o in WC.objects(MC.roots(sc)["k1"]).items() if o.type == "MESH" and len(o.data.vertices)]
+        return c, min(min((o.matrix_world @ v.co).z for v in o.data.vertices) for o in objs)
+    c0, low0 = lowest_rail()
+    MS.set_level(sc, b.id, b.level + 1.0)
+    c1, low1 = lowest_rail()
+    assert low1 - low0 == pytest.approx(1.0, abs=0.02)
+    pick, place, _said = MC.lift_points(sc, "k1")
+    assert pick.z == pytest.approx(b.level + 1.0) and place.z == pytest.approx(b.level + 1.0)
+
 
 def test_a_door_in_a_raised_building_stands_on_its_floor():
     sc, t, _r = _site()
@@ -462,7 +511,8 @@ def test_the_knob_turns_and_the_arrow_stays_straight(view):
     MS.add(sc, "store", 48.0, 30.0)
     ctx = SimpleNamespace(scene=sc)
     b = MS.picked(sc)[1]
-    q = V.handles(b)
+    q = V.handles(b, t)
+    assert q["knob"][2] >= float(t.height(q["knob"][0], q["knob"][1]))      # on the ground, not in the hill
     kx, ky = int(q["knob"][0] * 10), int(q["knob"][1] * 10)
     h = V.hold_at(sc, _Ev("LEFTMOUSE", x=kx, y=ky), None)
     assert h.mode == "knob"
@@ -522,3 +572,11 @@ def test_the_yard_tool(view):
     assert len(MS.yards(sc)) == 1 and view == ["Draw a yard"]
     assert op.modal(ctx, _Ev("Z", ctrl=True)) == {"PASS_THROUGH"}
     assert op.modal(ctx, _Ev("ESC")) == {"FINISHED"}
+
+
+def test_an_office_has_an_entrance_and_two_rows_of_windows():
+    ws = W.Workshop(name="x")
+    S.add_building(ws, "office")
+    kinds = [o.kind for o in ws.openings]
+    assert kinds.count("double") == 1 and "roller" not in kinds and kinds.count("window") >= 10
+    assert len({o.sill for o in ws.openings if o.kind == "window"}) == 2 and not W.check(ws)

@@ -340,6 +340,8 @@ class BuildingStamp(T.Stamp):
     id: str = "bld"
     over_pad: bool = False             # task 0630b: the machine stands inside: applied after its pad, so the ground
     #                                    stays under the floor (the pad's top is the floor's own height)
+    yards: tuple = ()                  # task 0630b: ((outline, plane), …) of the paved yards near it: their slabs lie on
+    #                                    top, this building's flat ground never comes through them
 
     @property
     def order(self) -> int:
@@ -363,6 +365,11 @@ class BuildingStamp(T.Stamp):
         for a in self.aprons:
             z, w, _dd = _under_apron(a, X, Y)
             out = out * (1.0 - w) + np.minimum(z, np.maximum(out, z)) * w
+        for poly, (c, gx, gy) in self.yards:
+            over = out - (c + gx * X + gy * Y - 0.01)
+            w = T._fall(1.0, 0.5, poly_dist(X, Y, [poly])) * T.smoothstep(self.strip - GRAVEL, self.strip - GRAVEL + 0.3,
+                                                                         d)       # never inside its own walls
+            out = out - np.maximum(over, 0.0) * w
         return out
 
     def paint(self, X, Y, W_):
@@ -394,6 +401,13 @@ class BuildingStamp(T.Stamp):
                 raise T.TerrainError(f"A building's {what} cannot be below 0")
         self.slot = int(T._number(self.slot, "A building's paint"))
         self.over_pad = bool(self.over_pad)
+        ys = []
+        for y in self.yards:
+            if len(y) != 2 or len(y[0]) < 3 or len(y[1]) != 3:
+                raise T.TerrainError("A yard beside a building needs an outline and a plane")
+            ys.append((tuple((T._number(a, "A yard's corners"), T._number(b, "A yard's corners")) for a, b in y[0]),
+                       tuple(T._number(v, "A yard's plane") for v in y[1])))
+        self.yards = tuple(ys)
         aps = []
         for a in self.aprons:
             if len(a) != 9:
@@ -763,9 +777,14 @@ def site_stamps(ws: W.Workshop, step: float = 0.5, machine=()) -> dict:
     """{stamp id: stamp} – one ``BuildingStamp`` per building (``bld <id>``), one ``YardStamp`` per yard
     (``yard <id>``). ``machine``: the ids of the buildings the machine stands in (``over_pad``)."""
     out = {}
+    paved = [(tuple(tuple(map(float, p)) for p in y["points"]), tuple(map(float, y.get("plane", (0.0, 0.0, 0.0)))))
+             for y in yards(ws) if y.get("surface", "concrete") in SLAB_SURFACES]
     for b in buildings(ws):
         if b.polys:
             st = building_stamp(b, step, b.id in machine)
+            x0, y0, x1, y1 = st.bounds()
+            st.yards = tuple((p, z) for p, z in paved if min(q[0] for q in p) < x1 and max(q[0] for q in p) > x0
+                             and min(q[1] for q in p) < y1 and max(q[1] for q in p) > y0)
             out[st.id] = st
     for y in yards(ws):
         st = yard_stamp(y)
@@ -812,6 +831,21 @@ RECIPES = {
 RECIPE_WORDS = {"shed": "Shed", "store": "Store", "hall": "Hall", "office": "Office"}
 
 
+def _office_openings(ws: W.Workshop) -> None:
+    """Task 0630b: an office has an entrance (a double door) and a row of windows on each of its two storeys."""
+    for wl in ws.walls:
+        (x0, y0), (x1, y1) = ws.nodes[wl.a], ws.nodes[wl.b]
+        long = math.hypot(x1 - x0, y1 - y0)
+        n = max(1, int(round((long - 1.0) / 3.0)))
+        for k in range(n):
+            at = long * (k + 0.5) / n
+            for sill in (0.9, 4.1):
+                if wl.id == "wAB" and sill < 2.0 and k == n // 2:
+                    ws.add_opening(wl.id, at, "double", width=1.8, height=2.4)
+                else:
+                    ws.add_opening(wl.id, at, "window", width=1.8, height=1.5, sill=sill)
+
+
 def add_building(ws: W.Workshop, kind: str, at=(0.0, 0.0), turn: float = 0.0, level: float = 0.0,
                  name: str = "") -> list:
     """A ready-made building of ``kind`` (``RECIPES``) put into the workshop: its middle at ``at``, turned ``turn``
@@ -826,7 +860,9 @@ def add_building(ws: W.Workshop, kind: str, at=(0.0, 0.0), turn: float = 0.0, le
     if not all(math.isfinite(v) and abs(v) <= W.LIMIT for v in (ax, ay, turn)):
         raise SiteError("A building's place and turn are numbers.")
     w, d, eaves, roof, pitch = RECIPES[kind]
-    tw = W.rectangle(w, d, eaves, roof, pitch or 10.0, name=name or RECIPE_WORDS[kind])
+    tw = W.rectangle(w, d, eaves, roof, pitch or 10.0, name=name or RECIPE_WORDS[kind], doors=kind != "office")
+    if kind == "office":
+        _office_openings(tw)
     rad = turn * math.pi / 180.0
     c, s = math.cos(rad), math.sin(rad)
     before = {r.id for r in ws.rooms}

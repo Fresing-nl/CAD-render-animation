@@ -118,32 +118,41 @@ def under(scene, ray):
 
 # ------------------------------------------------------------------------------------ the picked building's handles
 
-def handles(b) -> dict:
+def handles(b, t=None) -> dict:
     """Where the picked building's ring, knob and arrows are: {"ring": points, "knob": p, "x": (a, b), "y": (a, b)}
-    (world metres, at its floor)."""
+    (world metres; on the ground ``t`` where it rises over the floor, so a hill does not hide them)."""
     mx, my = b.middle
     r = max((math.hypot(x - mx, y - my) for p in b.polys for x, y in p), default=3.0) + 1.0
-    z = b.level + 0.2
     a = math.radians(MS.direction(b))
-    ring = [(mx + r * math.cos(k * math.tau / 72), my + r * math.sin(k * math.tau / 72), z) for k in range(73)]
-    long = max(2.5, 0.25 * r)
+
+    def on(x, y):
+        z = b.level + 0.2
+        return x, y, (max(z, float(t.height(x, y)) + 0.6) if t is not None else z)
+    ring = [on(mx + r * math.cos(k * math.tau / 72), my + r * math.sin(k * math.tau / 72)) for k in range(73)]
+    long = max(4.0, 0.35 * r)
 
     def arrow(t):
         c, s = math.cos(t), math.sin(t)
-        return (mx + (r + 0.6) * c, my + (r + 0.6) * s, z), (mx + (r + 0.6 + long) * c, my + (r + 0.6 + long) * s, z)
+        return on(mx + (r + 0.6) * c, my + (r + 0.6) * s), on(mx + (r + 0.6 + long) * c, my + (r + 0.6 + long) * s)
     k = a + math.pi / 4.0
-    return {"ring": ring, "knob": (mx + r * math.cos(k), my + r * math.sin(k), z), "x": arrow(a),
+    return {"ring": ring, "knob": on(mx + r * math.cos(k), my + r * math.sin(k)), "x": arrow(a),
             "y": arrow(a + math.pi / 2.0)}
 
 
-def _handle_at(area, spot, b) -> str:
-    """"knob" | "x" | "y" when the mouse is on the picked building's handle, else ""."""
+def _handle_at(scene, area, spot, b) -> str:
+    """"knob" | "x" | "y" when the mouse is on the picked building's handle, else "". One that a building hides is not
+    there: the press takes the building."""
     from mathutils import Vector
     from mathutils.geometry import intersect_point_line
-    h = handles(b)
+    h = handles(b, MS.terrain(scene))
     m = Vector((spot[2], spot[3]))
+    ray = _ray(spot)
+    front = under(scene, ray)
+
+    def seen(p) -> bool:
+        return front is None or math.dist(ray[0], p) < front[1] * math.hypot(*ray[1]) + 0.5
     q = _pixel(area, h["knob"])
-    if q is not None and (q - m).length <= HANDLE_PX:
+    if q is not None and (q - m).length <= HANDLE_PX and seen(h["knob"]):
         return "knob"
     for key in ("x", "y"):
         p, q = (_pixel(area, e) for e in h[key])
@@ -151,7 +160,7 @@ def _handle_at(area, spot, b) -> str:
             continue
         c, k = intersect_point_line(m, p, q)
         k = min(1.0, max(0.0, k))
-        if (p.lerp(q, k) - m).length <= HANDLE_PX - 3:
+        if (p.lerp(q, k) - m).length <= HANDLE_PX - 3 and seen(h[key][0]):
             return key
     return ""
 
@@ -413,7 +422,7 @@ def hold_at(scene, event, area) -> Hold | None:
         return None
     ray = _ray(spot)
     kind, b = MS.picked(scene)
-    mode = _handle_at(area, spot, b) if kind == "bld" else ""
+    mode = _handle_at(scene, area, spot, b) if kind == "bld" else ""
     if mode:
         z = b.level + 0.2
     else:
@@ -481,7 +490,7 @@ def hover(context, event) -> str:
     now, text = "", ""
     if spot is not None:
         kind, b = MS.picked(scene)
-        mode = _handle_at(area, spot, b) if kind == "bld" else ""
+        mode = _handle_at(scene, area, spot, b) if kind == "bld" else ""
         if mode:
             now = f"{b.id} {mode}"
             text = (f"Drag the knob to turn the {b.name}" if mode == "knob"
@@ -675,12 +684,14 @@ def draw_view() -> None:
                 _lines([p for q in MS.form(scene, b).lines for p in q], (*WARM, 1.0), 1.8)
             kind, b = MS.picked(scene)
             if kind == "bld" and scene.fresing.maker.tab == "OUTDOOR" and scene.fresing.maker.outdoor.view != "MAP":
-                q = handles(b)
+                q = handles(b, MS.terrain(scene))
+                gpu.state.depth_test_set("LESS_EQUAL")          # a wall in front hides them (as the press does)
                 on = STATE["hover"].partition(" ")[2]
                 _lines(q["ring"], (*(WARM if on == "knob" else LIGHT), 1.0), 2.0, "LINE_STRIP")
                 for key in ("x", "y"):
                     _lines(_arrow(*q[key]), (*(WARM if on == key else LIGHT), 1.0), 3.0)
                 _knob(q["knob"], WARM if on == "knob" else LIGHT)
+                gpu.state.depth_test_set("NONE")
             elif kind == "yard":
                 c, gx, gy = b["plane"]
                 pts = [(x, y, c + gx * x + gy * y + 0.1) for x, y in b["points"]]

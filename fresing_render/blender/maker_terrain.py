@@ -649,7 +649,14 @@ def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -
     TIMES["make"] = time.perf_counter() - t0
     _after(scene, t.tile_ids())
     _buildings(scene)
+    _see_all(scene)
     return t
+
+
+def _see_all(scene) -> None:
+    """Task 0630b: every camera sees across the whole terrain (one fitted to a small machine stopped at 100 m)."""
+    from . import surroundings
+    surroundings.fix_clip(scene)
 
 
 SAID: dict = {}                  # task 0701: "remove" -> what the last Remove put back, in words
@@ -911,6 +918,7 @@ def grow(scene, metres: float) -> int:
     _put_meta(coll, t)
     _flush(scene)
     update(scene)
+    _see_all(scene)
     return made
 
 

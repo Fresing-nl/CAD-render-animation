@@ -227,5 +227,7 @@
  ["split a multibody part into parts", ["split-bodies"]],
  ["put the same joints on the other winches", ["use-setup-on"]],
  ["describe the looks", ["looks-words"]],
- ["type the colours", ["looks-words"]]
+ ["type the colours", ["looks-words"]],
+ ["move a building", ["outdoor-buildings"]],
+ ["draw a yard", ["outdoor-buildings"]]
 ]

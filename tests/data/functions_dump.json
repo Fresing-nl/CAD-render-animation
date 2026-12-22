@@ -1395,7 +1395,7 @@
 "panel.addon_guard"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.613",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -2936,7 +2936,7 @@
 "looks.words"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.614",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -5975,6 +5975,40 @@
 "short": "Plants brush"
 },
 {
+"id": "scene.maker_buildings",
+"title": "Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.site_add",
+"text": "",
+"prop": "",
+"guide": "outdoor-buildings",
+"tour": [
+"outdoor_buildings"
+],
+"pccheck": [
+"maker.buildings"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"level the ground for each building, model it with its door aprons and place it"
+],
+"headline": false,
+"short": "Buildings"
+},
+{
 "id": "scene.sea_more",
 "title": "Sea: fetch, wave groups, crest length, swells, current, foam (More)",
 "family": "scene",
@@ -7706,7 +7740,7 @@
 "web3d.multi_lift"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.611",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

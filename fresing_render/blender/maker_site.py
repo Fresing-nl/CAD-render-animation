@@ -537,6 +537,81 @@ def problems(scene) -> list:
     return out
 
 
+# ------------------------------------------------------------------------- the test site (tour, PC check, pictures)
+
+def set_up_test(scene) -> dict:
+    """The tour's / PC check's site: hills round the machine, the hall it stands in (floor at 0), a store and an office
+    fitted to the hill, an asphalt yard in front of the hall. {name: building id, "yard": id}."""
+    from . import maker_terrain as MT
+    if MT.current(scene) is None:
+        t = MT.make(scene, 160.0, 160.0, 0.5)
+        MT.take_the_floor(scene)
+        cx, cy = MT._middle(t)
+        t.hills(amp=4.0, scale=45.0, seed=4, keep_flat=18.0, centre=(cx, cy))
+        MT.update(scene)
+    from . import world
+    from ..core import studio
+    s = scene.fresing
+    live, s.live_update = s.live_update, False
+    try:
+        for k, v in studio.look_settings("SUN", s.background).items():      # the app's "Outdoor sun"
+            setattr(s, k, v)
+    finally:
+        s.live_update = live
+    world.apply(scene, s)
+    cx, cy = MT._middle(MT.current(scene))
+    ws = W.rectangle(26.0, 20.0, eaves=7.0, name="Hall", roof="pitched")
+    b = S.buildings(ws)[0]
+    S.move_building(ws, b, cx - b.middle[0], cy - b.middle[1])
+    MW.new_from(scene, ws)
+    out = {"Hall": buildings(scene)[0].id}
+    out["Office"] = add(scene, "office", cx + 35.0, cy - 2.0, 0.0)
+    out["Store"] = add(scene, "store", cx - 29.0, cy + 22.0, 25.0)
+    out["yard"] = draw_yard(scene, [(cx - 17.0, cy - 26.0), (cx + 21.0, cy - 26.0), (cx + 21.0, cy - 11.2),
+                                    (cx - 17.0, cy - 11.2)])
+    return out
+
+
+def test_camera(scene, name: str, near: bool = False):
+    """A camera high in front of the test site; ``near``: low in the yard, looking along the hall."""
+    from mathutils import Vector
+    from . import cameras
+    from . import maker_terrain as MT
+    cx, cy = MT._middle(MT.current(scene))
+    cam = cameras.add_camera(scene, "HIGH", 28.0, name)
+    at, to = ((-24.0, -36.0, 3.6), (8.0, 0.0, 3.4)) if near else ((-50.0, -58.0, 15.0), (3.0, 4.0, 2.0))
+    at, to = Vector((cx + at[0], cy + at[1], at[2])), Vector((cx + to[0], cy + to[1], to[2]))
+    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = at
+    return cam
+
+
+def check_test(scene) -> str:
+    """The test site in numbers – each building's level and the drawn ground beside it, its aprons, the terrain's
+    stamps; raises when one is wrong."""
+    t = terrain(scene)
+    bs = buildings(scene)
+    if t is None or not bs:
+        raise RuntimeError("there is no terrain with buildings on it")
+    held = machine_buildings(scene)
+    out = []
+    for b in bs:
+        x, y = b.middle
+        under = float(t.height(x, y))
+        if abs(under - (b.level - S.STEP_DOWN)) > 0.02:
+            raise RuntimeError(f"the ground under the {b.name} lies at {under * 1000:.0f} mm, its floor at "
+                               f"{b.level * 1000:.0f} mm")
+        if b.id in held and abs(b.level) > 1e-6:
+            raise RuntimeError(f"the machine stands in the {b.name}, but its floor is not at 0")
+        out.append(f"{b.name} {b.level * 1000:.0f} mm, {len(S.aprons(b))} aprons")
+    stamps = [s.id for s in t.stamps if s.KIND in ("building", "yard")]
+    want = {b.stamp_id for b in bs} | {f"yard {y['id']}" for y in yards(scene)}
+    if set(stamps) != want:
+        raise RuntimeError(f"the terrain holds {sorted(stamps)}, the workshop {sorted(want)}")
+    ys = "; ".join(f"{yard_name(y)} {y['surface']}, {yard_words(y)}" for y in yards(scene))
+    return "; ".join(out) + (f"; {ys}" if ys else "") + f"; {len(stamps)} places on the ground"
+
+
 @persistent
 def forget(*_args) -> None:
     PENDING[0] = False
