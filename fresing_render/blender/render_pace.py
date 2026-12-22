@@ -243,6 +243,7 @@ class FRESING_OT_render_when_cool(bpy.types.Operator):
     under Render image stops the wait"""
 
     bl_idname = "fresing.render_when_cool"
+    fr_try_gate = "renders the model as it stands"  # task 0777
     fr_client_view = "the graphics card's pace – the PC's, never the model (task 0567)"
     bl_label = "Wait until the card is cooler"
     bl_options = {"INTERNAL"}

@@ -486,7 +486,7 @@ def pick_wrap(context, h, nid: str) -> str:
     _drop_put(ld)
     g = graph(ld)
     letter = GP.letter_of(g, nid)
-    hitch = str((g.node(nid) or {}).get("hitch") or "choke")
+    hitch = GP.hitch_words(g, nid)
     W["lit"] = nid
     W["picks"] += 1
     GN.select_node(None)

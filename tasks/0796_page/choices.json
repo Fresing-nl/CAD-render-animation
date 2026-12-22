@@ -1,0 +1,19 @@
+[["1","What to build first",[
+ ["a","★ Rocks, piles and wheels in rivers and ponds, live, with foam and spray","The part this study tried in the real window. Hulls in a river or harbour come right after it on the same water.",true],
+ ["b","Everything at once, real 3D water included","One big step instead of small ones; nothing to use until the end."],
+ ["c","First the older water picks (0597 ships, 0646 water's edge), then this","Those are pictures at sea and at the shore; nothing here waits for them."]]],
+["2","Where the live water is worked out",[
+ ["a","★ On any graphics card, inside Blender; on the processor when a card cannot","Nothing to install. The same water on every PC (tried on a software card only so far); without a good card the cells are coarser (10 cm).",true],
+ ["b","Only on the processor","One way less to look after, but 5 cm cells are then too slow to be live."],
+ ["c","In the helper program of the sand (0795)","Needs an NVIDIA card and a 190 MB download, also for a simple rock in a river."]]],
+["3","Real 3D water near the part (drops that curl over, water on top of a wheel)",[
+ ["a","★ Later, for close-up films only, in the sand's helper program","Decided after your test kit: it says how many drops your card can do. Needs an NVIDIA card.",true],
+ ["b","Together with the first version","Longer to build; most shots do not show the difference."],
+ ["c","Not at all","Close-ups of water running over a tyre keep looking like a sheet."]]],
+["4","When does a part move the water?",[
+ ["a","★ When you tick it","Off by default; the tick stands with the part. When a part stands in water, its row says so in grey.",true],
+ ["b","By itself for everything that stands in a river or pond","No click, but a big machine with 200 parts in the water becomes slow without a reason you can see."]]],
+["5","How much white water",[
+ ["a","★ As in the clips: white only where water breaks, gone after about two seconds","A slider Foam in More changes it.",true],
+ ["b","Less","Calmer; a fast river then looks slower than it is."],
+ ["c","More","Livelier; close to a mountain stream."]]]]
