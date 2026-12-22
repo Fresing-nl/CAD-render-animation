@@ -10,6 +10,7 @@ import os
 
 import numpy as np
 import pytest
+import queue_wait
 
 bpy = pytest.importorskip("bpy")
 mf = pytest.importorskip("manifold3d")
@@ -326,8 +327,6 @@ def test_queue_render_shows_chips(scene, tmp_path):
     """The real render queue (a background Blender) works the chips out by itself and renders them: seen from
     straight above, a patch of the block beside the slot (the slot itself is not in the picture) is bare in the
     first frame and has chips in the last."""
-    import time
-
     from PIL import Image
 
     from fresing_render.blender import queue
@@ -365,10 +364,8 @@ def test_queue_render_shows_chips(scene, tmp_path):
     queue.add_job(scene, "ANIMATION", animation="Mill")
     s.queue[0].quality = "draft"
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "chips.blend"))
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(scene) and time.time() - t0 < 600:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, scene)
     queue.sync(scene)
     job = s.queue[0]
     assert job.status == "DONE", (job.message, queue.log_tail(qdir, 40))

@@ -3,20 +3,76 @@ name: Probe 0791
 on:
   push:
     branches: [claude/eloquent-gates-210qid]
-    paths: [tools/probe/**, .github/workflows/probe-0791.yml]
+    paths: [.github/workflows/probe-0791.yml]
+env:
+  OCP_VERSION: "8.0.1.1.0"
+  MANIFOLD_VERSION: "3.5.4"         # bundled for milling (task 0027): keep equal to tools/build_release.py
+  PDFIUM_VERSION: "5.15.2"          # pypdfium2, a PDF page as a floor plan (task 0619): as tools/build_release.py
 jobs:
-  page:
+  win:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    strategy: {fail-fast: false, matrix: {n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]}}
+    timeout-minutes: 25
+    strategy: {fail-fast: false, matrix: {n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]}}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        id: py
-        with: {python-version: "3.13"}
-      - uses: actions/cache/restore@v6
+
+      - uses: actions/setup-python@v7          # task 0583a: no pip cache (473 MB for one package: markdown)
         with:
-          path: ~/venv
-          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
-      - run: lscpu | grep "Model name"; ~/venv/bin/python tools/probe/mk.py | tail -1
-      - run: ~/venv/bin/python tools/probe/page.py 25
+          python-version: "3.13"
+
+      - name: Blender version (pinned in the installer)
+        id: pin
+        run: |
+          v=$(sed -nE 's/^\$BlenderVersion *= *"([^"]+)".*/\1/p' installer/Install-FresingRender.ps1)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Blender from the cache
+        id: cache-blender
+        uses: actions/cache@v6
+        with:
+          path: ~/blender
+          key: blender-${{ steps.pin.outputs.version }}-linux-x64
+
+      - name: Download Blender (only when not cached)
+        if: ${{ steps.cache-blender.outputs.cache-hit != 'true' }}
+        env:
+          v: ${{ steps.pin.outputs.version }}
+        run: |
+          s=${v%.*}; f=blender-$v-linux-x64.tar.xz
+          cd "$RUNNER_TEMP"
+          curl -sSfL --retry 3 -o "$f" "https://download.blender.org/release/Blender$s/$f"
+          curl -sSfL --retry 3 "https://download.blender.org/release/Blender$s/blender-$v.sha256" | grep " $f\$" > blender.sha256
+          sha256sum -c blender.sha256
+          mkdir -p ~/blender && tar -xJf "$f" -C ~/blender
+
+      - name: Virtual screen and screenshot tools
+        run: |
+          PKGS="xvfb xauth imagemagick libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libxi6 libxxf86vm1 libxfixes3 \
+            libxrender1 libxkbcommon0 libsm6 libice6 libvulkan1"
+          sudo apt-get update -q
+          if ! sudo apt-get install -y -q --no-install-recommends $PKGS; then
+            # 11 Nov 2026: the runners could not resolve *.ubuntu.com (the mirror list and archive/security alike), so
+            # every package failed. Fall back to an independent Ubuntu mirror (the same signed packages) and retry
+            echo "::warning::the Ubuntu mirrors failed; trying mirrors.edge.kernel.org"
+            for f in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list; do
+              if [ -f "$f" ]; then
+                sudo sed -i -E \
+                  's#(mirror\+file:/etc/apt/apt-mirrors\.txt|https?://[a-z.]*ubuntu\.com/ubuntu/?)#http://mirrors.edge.kernel.org/ubuntu/#g' "$f"
+              fi
+            done
+            sudo apt-get update -q
+            sudo apt-get install -y -q --no-install-recommends $PKGS
+          fi
+
+      - name: Five window tests at once, again and again
+        env:
+          BLENDER_VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          lscpu | grep "Model name"
+          python -m pip install -q "$(grep -E '^markdown==' tools/requirements-dev.txt)"
+          python -m pip download -q "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" "pypdfium2==$PDFIUM_VERSION" --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --python-version 3.13 -d "$RUNNER_TEMP/linux-wheels"
+          one() { s=0; python tools/ci_real_app.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender --wheels "$RUNNER_TEMP/linux-wheels" --out /tmp/o_$1_$2 --only $1 --timeout-min 10 > /tmp/o_$1_$2.log 2>&1 || s=$?
+            echo "PROBE $1 r$2 exit $s $(grep -h 'FAIL' /tmp/o_$1_$2.log | head -4 | cut -c1-200 | tr '\n' ' ') max $(grep -ho 'waited [0-9.]* s' /tmp/o_$1_$2.log | sort -k2 -n | tail -1)"; }
+          end=$((SECONDS + 420)); r=0
+          while [ $SECONDS -lt $end ]; do r=$((r+1)); for t in switch quiet welds names libraries; do one $t $r & done; wait; done

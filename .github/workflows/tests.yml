@@ -933,12 +933,15 @@ jobs:
         run: |
           gh release edit "$TAG" --latest
           url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/index.json"
-          for i in 1 2 3 4 5 6; do                      # GitHub follows within seconds
+          # GitHub mostly follows at once. Task 0791, 174 releases 9-21 Dec: 163 at once, 7 more within 60 s, and 4 that
+          # still gave the old one after 61 s had followed when looked at again after 82-110 s. So 3 minutes.
+          t0=$SECONDS
+          for i in $(seq 1 18); do
             got=$(curl -sSfL "$url" | python3 -c "import json,sys; print(json.load(sys.stdin)['data'][0]['version'])" || true)
             [ "v$got" = "$TAG" ] && break
             sleep 10
           done
-          echo "latest/download/index.json says: $got"
+          echo "latest/download/index.json says: $got (after $((SECONDS - t0)) s)"
           test "v$got" = "$TAG"
           echo "### Offered to the apps: $TAG" >> "$GITHUB_STEP_SUMMARY"
 

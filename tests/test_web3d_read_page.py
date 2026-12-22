@@ -86,7 +86,7 @@ print('<html data-fr-state="ready PHONE frames 2"></html>')
 
 
 def test_the_browser_s_own_first_start_has_its_own_limit(tmp_path, monkeypatch):
-    """Task 0791: the first start on a fresh machine (9–30 s, 4 times over 45 s) was counted as the page's time. The
+    """Task 0791: the first start on a fresh machine (2–42 s, 4 times over 45 s) was counted as the page's time. The
     browser is started once on an empty page first; a time-out says which of the two stood still, and its last word."""
     path = tmp_path / "sleepy-browser"
     path.write_text(SLEEPY.format(python=sys.executable))

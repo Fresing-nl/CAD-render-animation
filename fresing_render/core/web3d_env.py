@@ -957,9 +957,9 @@ _WAKE_PAGE = "data:text/html,<canvas id=c></canvas><script>c.getContext('webgl2'
 
 def wake(browser: str) -> float:
     """Start the browser once, on an empty page, before the first real one: the seconds that took (0 = done before).
-    Task 0791: a PC that has not used the browser since it started reads it from the disk first – 9 to 30 s for the first
-    start on 14 fresh GitHub machines, 3 to 6 s for each of the 878 after it, and 4 times in 10 days more than the 45 s
-    the page had. So the start has a limit of its own, and a page's ``seconds`` are the page's."""
+    Task 0791: a PC that has not used the browser since it started reads it from the disk first – 2 to 42 s for the first
+    start on 54 fresh GitHub machines, at most 6 s for each page after it, and 4 times in 10 days more than the 45 s the
+    page had. So the start has a limit of its own, and a page's ``seconds`` are the page's."""
     if browser in _AWAKE:
         return 0.0
     t0 = time.perf_counter()

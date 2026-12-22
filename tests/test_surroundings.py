@@ -8,9 +8,9 @@ the machine stands on the floor, saved scenes / templates / the background queue
 import math
 import os
 import random
-import time
 
 import pytest
+import queue_wait
 
 from fresing_render.core import surroundings as S
 
@@ -529,10 +529,8 @@ def test_queue_renders_the_surroundings(scene, tmp_path):
     for job in s.queue:
         job.quality = "draft"
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "q.blend"))
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(scene) and time.time() - t0 < 900:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, scene)
     queue.sync(scene)
     st = [(x.label, x.status, x.message) for x in s.queue]
     assert all(x.status == "DONE" for x in s.queue), (st, queue.log_tail(qdir, 40))

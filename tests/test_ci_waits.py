@@ -6,6 +6,7 @@ import sys
 import time
 
 import pytest
+import queue_wait
 
 TOOLS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
 sys.path.insert(0, TOOLS)
@@ -54,3 +55,34 @@ def test_a_step_waits_for_the_thing_and_a_fault_still_ends(capsys):
     now[0] += ui_wait.END
     assert not more()                                     # it never came: the step goes on and its check fails
     assert "it never came" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the signal that makes Python write its threads is Linux")
+def test_a_renderer_that_stands_still_says_where_in_its_log(tmp_path):
+    """The queue is stood in for by a program that never ends: it is ended at the limit, its threads are in the log."""
+    log = tmp_path / "log.txt"
+
+    class Queue:
+        _PROCS = {}
+
+        def start(self, _context):
+            with open(log, "w") as fh:
+                p = subprocess.Popen([sys.executable, "-c", "import time\nprint('up', flush=True)\ntime.sleep(600)"],
+                                     stdout=fh, stderr=subprocess.STDOUT)
+            self._PROCS[p.pid] = p
+            while "up" not in log.read_text():
+                time.sleep(0.1)
+            return str(tmp_path)
+
+        def current(self, _scene):
+            return next(iter(self._PROCS)), str(tmp_path)
+
+        def is_running(self, _scene):
+            return next(iter(self._PROCS.values())).poll() is None
+
+    q = Queue()
+    queue_wait.start(q, None)
+    assert "PYTHONFAULTHANDLER" not in os.environ
+    assert not queue_wait.until_done(q, None, limit=1.0)
+    text = log.read_text()
+    assert "Fatal Python error: Aborted" in text and '"<string>", line 3' in text and not q.is_running(None)

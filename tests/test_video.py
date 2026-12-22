@@ -8,10 +8,10 @@ an MP4 of the right size and length, stills get a logo and a watermark.
 import json
 import math
 import os
-import time
 
 import numpy as np
 import pytest
+import queue_wait
 
 from fresing_render.core import brand
 from fresing_render.core.brand import BrandKit, Finishing
@@ -529,10 +529,8 @@ def test_a_queued_animation_with_every_option_makes_the_whole_video(tmp_path):
     body = animation.frame_of(a, animation.length_seconds(a)) - 1 + 1
     queue.add_job(sc, "ANIMATION", animation=a.name)
     assert s.queue[0].watermark
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(sc) and time.time() - t0 < 900:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, sc)
     queue.sync(sc)
     job = s.queue[0]
     assert job.status == "DONE", (job.message, queue.log_tail(qdir, 40))
