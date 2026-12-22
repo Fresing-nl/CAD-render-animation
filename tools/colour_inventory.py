@@ -111,6 +111,8 @@ PLACES = {
     B + "hover.py": row("Picking highlight COLOUR magenta (l.52), NO red (l.54), DARK under-outline (0.05,.., 0.85) + dark label (l.56, 786-789)",
         "on the 3D view", "no", FINE,
         "Meaning colours plus a dark under-outline: 'read on any paint'. Label text colour = COLOUR/NO on DARK box: fine on light too."),
+    B + "ui_pattern.py": row("Pattern… (task 0798): the copies' outlines and arrows in the app's line colour, a left-out copy OUT_DARK / "
+        "OUT_LIGHT red", "on the 3D view", "no", ASKS, "palette().app.line and pick(ground, dark, light), asked once per draw."),
     B + "measure.py": row("Measure lines LINE blue, PENDING magenta, DARK, AXES (l.43-46); labels `_box` dark bg (0.05) with white/red text (l.825)",
         "on the 3D view", "partly", FINE,
         "Lines have a DARK under-line; the label boxes carry their own dark ground (_box bg/fg, l.743-759), so they read on a light view. "
@@ -163,6 +165,9 @@ PLACES = {
     B + "place_popups.py": row("Unlock / Lock-again popups: own dark box BG (0.12) / EDGE / TEXT 0.93 / GREY / BTN / BTN_MAIN (l.42-49)",
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
+    B + "ui_review.py": row("The review's card over the 3D view (task 0779): place_popups' card colours; buttons, slider and marks in the app colour",
+        "draws its own dark box", "yes", ASKS,
+        "palette().box(...) once per draw, main_colours() for what is pressed or on; tones for a problem / a remark by the ground."),
     B + "pick_list.py": row("Pick from list (Alt+click): own box by the pointer – place_popups' card colours, the hovered row in the app colour",
         "draws its own dark box", "yes", ASKS,
         "Task 0553c: place_popups._box() = palette().box(...) once per draw; the hover bar is main_colours() (the app colour)."),
@@ -349,6 +354,9 @@ PLACES = {
     B + "ops_maker_terrain.py": row("The terrain brush's ring on the 3D view: a black 0.6 line 4 px wide under the ground kind's "
         "colour 2 px (l.~470-475)", "on the 3D view", "no", FINE,
         "Already carries its own dark under-line, as palette().under gives P2's lines: readable on a light 3D view too."),
+    B + "maker_terrain_overlay.py": row("Task 0732: the terrain stroke not yet written on a big model – a see-through skin in the "
+        "brush's colour, or the ground kinds' own colours for paint", "on the 3D view", "no", FINE,
+        "Lies on the ground, not on the theme's grey; the brush colours are the ring's, the ground kinds' are content."),
     B + "ops_maker_scatter.py": row("Task 0628c: the Plants brush's ring on the 3D view (black under-line, the layer's colour "
         "over it) and each layer's dots on the Map (a black dot under a dot of the layer's kind colour)", "on the 3D view",
         "no", FINE, "Carries its own dark under-line / dot like the terrain brush's ring: readable on a light 3D view too; "
@@ -371,6 +379,12 @@ PLACES = {
         "on the 3D view", "no", FINE, "Every line carries its own dark under-line: readable on a light 3D view too."),
     B + "ops_maker_site.py": row("Tools' clicks on the 3D view (Draw yard's corners, the new building's form): drawn by "
         "maker_site_view / ops_maker_water's own colours", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    # --- task 0629c, 22 Dec 2026 --------------------------------------------------------------------------------------
+    B + "maker_roads_view.py": row("A road's points in the 3D view: middle line and light form blue (red where it cannot be), "
+        "points blue / yellow (pinned) / orange (under the mouse), each over a dark one", "on the 3D view", "no", FINE,
+        "Every line and point carries its own dark under-line: readable on a light 3D view too."),
+    B + "ops_maker_roads.py": row("The roads on the Map picture: a colour per kind of road, dark edges", "on the 3D view",
+        "no", FINE, "A map's legend colours over the map's own picture (content)."),
     B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
 }
 
@@ -379,7 +393,7 @@ ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
-    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water "
+    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
     "steps/cylinder steps/mechanism ops_screen_steps "
     "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]

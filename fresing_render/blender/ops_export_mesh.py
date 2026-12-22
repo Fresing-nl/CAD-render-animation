@@ -617,6 +617,9 @@ class FRESING_OT_export_mesh(bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
     def _done(self, context, msg: str):
+        from . import pattern                   # task 0798
+        note = pattern.left_out_line(context.scene, "the file")
+        msg += f". {note}" if note else ""
         context.scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
         return {"FINISHED"}

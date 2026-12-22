@@ -194,7 +194,8 @@ def import_scene(scene, path: str, folder: str | None = None) -> dict:
         h.last_text = ""
         h.last_problems = ""
         # how the project shows a house: Cycles, the app's sky with 0109's weather, no floor (the plot is the floor)
-        scene.render.engine = "CYCLES"
+        from . import render as fr_render
+        fr_render._set(scene.render, "engine", "CYCLES")          # only when it changes (task 0791: ops_import)
         s.background = "SKY"
         s.floor = "NONE"
         s.weather.enabled = True

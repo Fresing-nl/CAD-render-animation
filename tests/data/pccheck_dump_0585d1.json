@@ -1770,6 +1770,38 @@
    "code": "0467aa8a7e088557"
   },
   {
+   "id": "motion.review",
+   "title": "Review: the motions checked one by one",
+   "since": "0.2.631",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane's motions in the review's order; the Boom's card opened, its test move run (the model exactly back), another highest angle tried and put back, every motion checked, the Boom marked – and the mark falls off with its reason when a limit changes",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "review",
+   "code": "98f31e64687bc95b"
+  },
+  {
+   "id": "motion.proposals",
+   "title": "Review: proposed changes accepted and skipped",
+   "since": "0.2.636",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A helper's three proposed changes on the crane: each waits on its card with the value that stands now, one is accepted (read back from the project, its record in the change list), one skipped, and a joint on a part that a cylinder moves already is refused in words",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "proposals",
+   "code": "fb00bef1cabdbc46"
+  },
+  {
    "id": "animation.user_keys",
    "title": "Build keeps your own keys and steps",
    "since": "0.2.247",
@@ -2522,6 +2554,22 @@
    "code": "2d8880f2ab456c4f"
   },
   {
+   "id": "web3d.workshop",
+   "title": "Web 3D model: the workshop on the page – its doors open with the slider",
+   "since": "0.2.640",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0736: the two-room example workshop round the test mill (the set-up of maker.doors) saved as a web 3D model: walls, roof, floor, columns and lamps are on the page, and at 0 / 25 / 50 / 100 % of the slider 'Open the doors' every door part – the roller curtains on their rolls and the sectional's panels too – is within 1 mm of the app; opened in Edge or Chrome without a window with the slider at 50 %, the page gives the app's places",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_workshop",
+   "code": "8bc3820f9f7182d9"
+  },
+  {
    "id": "web3d.explode",
    "title": "Web 3D model: exploded views as sliders",
    "since": "0.2.420",
@@ -2705,13 +2753,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); then Look: Plain gives the shapes of before",
+   "what": "The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered small (processor, draft); Things around at 0 % takes the fence and the vehicles away (task 0815); then Look: Plain gives the shapes of before",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_outdoor_look",
-   "code": "fc2482de94be9c64"
+   "code": "4fdb0553f47b18eb"
   },
   {
    "id": "scene.props",
@@ -3197,6 +3245,22 @@
    "limit": 0.0,
    "fn": "render_stop",
    "code": "4b999e2bf41c3650"
+  },
+  {
+   "id": "render.saved",
+   "title": "A finished picture is saved, or says why not",
+   "since": "0.2.635",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A folder that takes no files: the picture goes to the Fresing Render folder and the line says so. Both refused: 'Not saved: …' in the picture's window, and Save picture… writes the same picture. Show in folder finds it and makes no empty folder",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "render_saved",
+   "code": "09a1c3f358278204"
   },
   {
    "id": "render.eevee",
@@ -3772,6 +3836,22 @@
    "code": "f44732d82f9b4168"
   },
   {
+   "id": "place.pattern",
+   "title": "Pattern…: copies in a row, a grid, a circle and along a line, light and working",
+   "since": "0.2.639",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane with its joint: each layout with light copies and with working copies stands where its numbers say; light copies are one object each and follow the original's boom; working copies have their own joints; the number changed later keeps the copies that stay; Remove pattern leaves nothing behind. Speed: 100 light copies and 10 working copies",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "place_pattern",
+   "code": "35720ce9c7798882"
+  },
+  {
    "id": "place.from_project",
    "title": "Add model from project: the winch with its wire rope and drum brought from another project",
    "since": "0.2.382",
@@ -4115,13 +4195,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (14 steps: Find joints, joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (15 steps: Find joints, joints, the review, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 5 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "6ac756d8f6479cef"
+   "code": "62c304036b583d5c"
   },
   {
    "id": "app.lesson_lay",
@@ -4339,13 +4419,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Blender's own crash box (Restart) starts the app's Blender without its layout. Checks the rule with a made-up install folder: the app's own Blender without the layout gets the line \"Started without the Fresing Render layout\", the app's start or another Blender does not; Open Fresing Render's command carries --app-template fresing_render and the project; New project uses the app's start there. Nothing is closed or started.",
+   "what": "Blender's own crash box (Restart) starts the app's Blender without its layout. Checks the rule with a made-up install folder: the app's own Blender without the layout gets the line \"Started without the Fresing Render layout\", the app's start or another Blender does not; Open Fresing Render's command carries --app-template fresing_render and the project; New project uses the app's start there; after a crash the app opens again by itself, once per crash (the rule). Nothing is closed or started.",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "panel_app_layout",
-   "code": "d84e987c7ed79367"
+   "code": "7105461b31064efd"
   },
   {
    "id": "panel.side_look",
@@ -5017,13 +5097,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke dragged as the brush tool does (each touch's time with its tiles), the Map view's picture, saved and opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green hills with the painted patches",
+   "what": "Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke dragged as the brush tool does (each mouse point's time with its tiles), the Map view's picture, saved and opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green hills with the painted patches",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_terrain",
-   "code": "3b208be9e5da842f"
+   "code": "5384920860806d2b"
   },
   {
    "id": "maker.presets",
@@ -5072,6 +5152,38 @@
    "limit": 0.0,
    "fn": "maker_without_model",
    "code": "f7f22ccc7ca9e67b"
+  },
+  {
+   "id": "maker.roofs",
+   "title": "Surroundings maker: the four roofs – flat, pitched, mono-pitch, saw-tooth – and their roof steel",
+   "since": "0.2.633",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 3 Rooms: the made-up hall round the test mill with a flat roof on trusses, a pitched and a mono-pitch roof on rafters and a saw-tooth roof on rafters; each rendered small from outside and inside (processor, draft): judge the roof's shape, the saw-tooth's glass and the steel under the roof",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_roofs",
+   "code": "79698b24e3247993"
+  },
+  {
+   "id": "maker.mezzanine",
+   "title": "Surroundings maker: a mezzanine with a stair, and floor markings",
+   "since": "0.2.633",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 7 Mezzanines and 8 Floor markings: in the made-up hall round the test mill Add along a wall makes a mezzanine with its stair, its deck height changed and timed; a walkway, a zone and a hatched area painted on the floor; rendered small (processor, draft): judge the posts, the yellow rails, the stair and the paint",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_mezzanine",
+   "code": "788f9365eb836086"
   },
   {
    "id": "maker.terrain_photo",
@@ -5136,6 +5248,22 @@
    "limit": 0.0,
    "fn": "maker_plants_brush",
    "code": "37a54118a31d8032"
+  },
+  {
+   "id": "scene.roads_edit",
+   "title": "Outdoor > Roads: a road drawn, joined, dragged, pinned; it follows a brush stroke",
+   "since": "0.2.631",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), a road that would cross the street refused in words with nothing changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "roads_edit_line",
+   "code": "6b9e171bbd133d47"
   },
   {
    "id": "app.switch",
@@ -5827,13 +5955,13 @@
     "heavy"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; scaled down 250 m) made round the test crane, a 20-touch raise stroke and a paint stroke dragged as the brush tool does, the project saved (how big) and opened again (how long until the ground is back)",
+   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; scaled down 250 m) made round the test crane, a raise stroke and a paint stroke of 20 mouse points as the brush tool makes them, the raise stroke also as on a big model (drawn over the view, written at the end), the project saved (how big) and opened again (how long until the ground is back)",
    "expected": 60,
-   "shows": "Whether shaping a large ground stays quick on this PC (ms per touch with its tiles), how much it adds to a project, how long it takes to come back when the project opens; memory",
+   "shows": "Whether shaping a large ground stays quick on this PC (ms per mouse point with its tiles), how much it adds to a project, how long it takes to come back when the project opens; memory",
    "not_shown": "The brush tool's drawing of its ring, a render of the ground",
    "limit": 0.0,
    "fn": "heavy_terrain",
-   "code": "25f6a0deb04dc04a"
+   "code": "672d708dd8afe1ec"
   },
   {
    "id": "heavy.roads",
@@ -6584,6 +6712,7 @@
   "_copy_crane",
   "_cpu_still",
   "_crane_still_scene",
+  "_drop_yard_ground",
   "_face_looks",
   "_finish_depth",
   "_finish_scene",
@@ -6619,6 +6748,7 @@
   "_web_page",
   "_wx",
   "_xv_drag_from_window",
+  "_yard_ground",
   "anim_bars",
   "anim_presets",
   "anim_xview",
@@ -6775,10 +6905,12 @@
   "maker_doors",
   "maker_kept",
   "maker_looks",
+  "maker_mezzanine",
   "maker_plan",
   "maker_plants",
   "maker_plants_brush",
   "maker_presets",
+  "maker_roofs",
   "maker_terrain",
   "maker_terrain_photo",
   "maker_water_line",
@@ -6846,12 +6978,14 @@
   "place_ground_drag",
   "place_move",
   "place_paste_across",
+  "place_pattern",
   "place_remove",
   "place_use_setup_on",
   "project_in_use_save",
   "project_newer",
   "project_read_only",
   "project_reopen",
+  "proposals",
   "queue_eevee",
   "queue_frame_shown",
   "queue_one_queue",
@@ -6864,7 +6998,10 @@
   "render_eevee",
   "render_gpu",
   "render_pace",
+  "render_saved",
   "render_stop",
+  "review",
+  "roads_edit_line",
   "roads_line",
   "rules_switch",
   "scene_blur",
@@ -6949,6 +7086,7 @@
   "web3d_under",
   "web3d_units",
   "web3d_welds",
+  "web3d_workshop",
   "workspace_essentials",
   "workspace_round3"
  ],
@@ -7064,6 +7202,8 @@
    "view.size_export",
    "motion.lead_motion",
    "motion.lead_bars",
+   "motion.review",
+   "motion.proposals",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -7111,6 +7251,7 @@
    "web3d.lead_motions",
    "web3d.multi_lift",
    "web3d.lifting",
+   "web3d.workshop",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -7153,6 +7294,7 @@
    "render.gpu",
    "render.cpu",
    "render.stop",
+   "render.saved",
    "render.eevee",
    "queue.video",
    "video.labels",
@@ -7187,6 +7329,7 @@
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
+   "place.pattern",
    "place.from_project",
    "place.paste_across",
    "place.remove",
@@ -7264,10 +7407,13 @@
    "maker.presets",
    "maker.buildings",
    "maker.without_model",
+   "maker.roofs",
+   "maker.mezzanine",
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.roads_edit",
    "app.switch",
    "scene.screens",
    "scene.screen_step",
@@ -7569,6 +7715,8 @@
     "view.size_export",
     "motion.lead_motion",
     "motion.lead_bars",
+    "motion.review",
+    "motion.proposals",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -7616,6 +7764,7 @@
     "web3d.lead_motions",
     "web3d.multi_lift",
     "web3d.lifting",
+    "web3d.workshop",
     "web3d.explode",
     "web3d.moving",
     "web3d.under",
@@ -7658,6 +7807,7 @@
     "render.gpu",
     "render.cpu",
     "render.stop",
+    "render.saved",
     "render.eevee",
     "queue.video",
     "video.labels",
@@ -7692,6 +7842,7 @@
     "place.copy",
     "place.copy_cable",
     "place.use_setup_on",
+    "place.pattern",
     "place.from_project",
     "place.paste_across",
     "place.remove",
@@ -7769,10 +7920,13 @@
     "maker.presets",
     "maker.buildings",
     "maker.without_model",
+    "maker.roofs",
+    "maker.mezzanine",
     "maker.terrain_photo",
     "scene.plants",
     "scene.roads",
     "scene.plants_brush",
+    "scene.roads_edit",
     "app.switch",
     "scene.screens",
     "scene.screen_step",
@@ -7869,7 +8023,11 @@
     "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
+    "tour.maker_sawtooth",
+    "tour.maker_steel",
     "tour.maker_hall",
+    "tour.maker_mezzanine",
+    "tour.maker_markings",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -7891,6 +8049,8 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
+    "tour.review",
+    "tour.proposals",
     "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
@@ -7971,6 +8131,7 @@
     "tour.ground_upright",
     "tour.remove",
     "tour.copy",
+    "tour.pattern",
     "tour.from_project",
     "tour.paste_across",
     "tour.basics_place",
@@ -7980,6 +8141,7 @@
     "tour.overhead_crane",
     "tour.maker_crane",
     "tour.maker_doors",
+    "tour.doors_page",
     "tour.find_joints",
     "tour.operator",
     "tour.screen",
@@ -8182,6 +8344,8 @@
    "view.size_export",
    "motion.lead_motion",
    "motion.lead_bars",
+   "motion.review",
+   "motion.proposals",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -8229,6 +8393,7 @@
    "web3d.lead_motions",
    "web3d.multi_lift",
    "web3d.lifting",
+   "web3d.workshop",
    "web3d.explode",
    "web3d.moving",
    "web3d.under",
@@ -8271,6 +8436,7 @@
    "render.gpu",
    "render.cpu",
    "render.stop",
+   "render.saved",
    "render.eevee",
    "queue.video",
    "video.labels",
@@ -8305,6 +8471,7 @@
    "place.copy",
    "place.copy_cable",
    "place.use_setup_on",
+   "place.pattern",
    "place.from_project",
    "place.paste_across",
    "place.remove",
@@ -8382,10 +8549,13 @@
    "maker.presets",
    "maker.buildings",
    "maker.without_model",
+   "maker.roofs",
+   "maker.mezzanine",
    "maker.terrain_photo",
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
+   "scene.roads_edit",
    "app.switch",
    "scene.screens",
    "scene.screen_step",

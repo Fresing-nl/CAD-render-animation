@@ -1,0 +1,15 @@
+1. two cranes on ONE runway (second = same size, as the button makes it)
+  hall 10 x 7 m, 2 x 5 t: bridge 1 at 0.52..2.64, bridge 2 at 7.36..9.48: apart 4.72 m; travel of bridge 1 4.09 m; the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+  hall 8 x 7 m, 2 x 5 t: bridge 1 at 0.52..2.64, bridge 2 at 5.36..7.48: apart 2.72 m; travel of bridge 1 2.09 m; the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+  hall 7.5 x 7 m, 2 x 5 t: bridge 1 at 0.52..2.64, bridge 2 at 4.86..6.98: apart 2.22 m; travel of bridge 1 1.59 m; the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+  hall 7 x 6.8 m, 2 x 5 t: bridge 1 at 0.52..2.64, bridge 2 at 4.36..6.48: apart 1.72 m; travel of bridge 1 1.09 m; the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+  hall 12 x 9 m, 2 x 20 t: bridge 1 at 0.52..4.20, bridge 2 at 7.80..11.48: apart 3.61 m; travel of bridge 1 3.37 m; the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+  hall 10 x 9 m, 2 x 20 t: bridge 1 at 0.52..4.20, bridge 2 at 5.80..9.48: apart 1.61 m; travel of bridge 1 1.37 m; the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+  hall 9 x 8.9 m, 2 x 20 t: bridge 1 at 0.52..4.20, bridge 2 at 4.80..8.48: apart 0.61 m; travel of bridge 1 0.37 m; the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+  hall 12 x 11 m, 2 x 50 t: bridge 1 at 0.52..5.36, bridge 2 at 6.64..11.48: apart 1.28 m; travel of bridge 1 0.74 m; the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+  hall 11 x 10.5 m, 2 x 50 t: bridge 1 at 0.52..5.36, bridge 2 at 5.64..10.48: apart 0.29 m; travel of bridge 1 0.00 m; the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+2. Add crane pressed twice in the same 30 x 18 m room = two runways
+  k1: rails [(0.2, 0.72), (29.8, 0.72), (0.2, 17.28), (29.8, 17.28)], height 4.79, parked bridge (0.52, 4.07)
+  k2: rails [(0.2, 0.72), (29.8, 0.72), (0.2, 17.28), (29.8, 17.28)], height 4.79, parked bridge (0.52, 4.07)
+  the app says ['The lamps of "Hall" hang in the crane\'s way: a lamp drop of 0.38 m or less keeps them above it.']
+3. plate of the overhead crane: {4.996: '5 t', 9.999: '10 t', 2.475: '2.48 t', 6.3: '6.3 t'}

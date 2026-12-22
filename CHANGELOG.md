@@ -5,6 +5,147 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.641 – 22 Dec 2026 – The ship and the quay, round 2 (task 0815)
+
+- **5 Scene & Render > Background & surroundings**, Look on **Real**: the ship now has her name and port, draught marks,
+  a load line, anchors in their pockets, welds and a slight waviness in her plates, and rust under the scuppers. Her
+  house has windows set back in their frames, doors, stairs, railings, a mast with radar and lifeboats.
+- **Quayside, Real**: slabs of different age, joints, a drain and tyre tracks. The concrete no longer stops at a straight
+  line: it breaks off into gravel and weeds, then come a fence with a gate, a ditch with trees and a road into the fields.
+- **More > Things around**: how many vehicles, pallets, light poles and fences stand on the quay (60 % is the standard,
+  0 % none). They keep clear of the machine and of the camera's side.
+- Look on **Plain** is exactly as before.
+
+## 0.2.640 – 22 Dec 2026 – The workshop and its doors on the 3D page (task 0736)
+
+- **5 Scene & Render > Web 3D model**: a machine in a workshop made with the Surroundings maker now stands in that hall on
+  the web page: walls, roof, roof steel, floor, markings, columns, windows, lamps, mezzanine and stairs with their looks.
+- The slider **Open the doors** opens them there as in the app: a roller curtain winds onto its roll, the panels of a
+  sectional door run up under the roof. The same in the animation and the Film.
+- The hoist rope of an overhead crane gets longer and shorter with its hook on the page.
+- A page with a workshop opens where your 3D view stands; walls and roof you hid stay hidden.
+- With **baked** light the hall's lamps light the page. With Live only they do not, and the line under Export… says so.
+
+## 0.2.639 – 22 Dec 2026 – Copies in a row, a grid, a circle or along a line (task 0798)
+
+- **Pattern…** (right-click a machine, 2 Structure > Place or > Patterns): copies in a **row**, a **grid**, a **circle** or **along a line** (drawn by clicks, a part's edge, a road or a curve). Outlines show where they come; type the number and distance or drag the arrows.
+- **Light copies** show the original – its looks, its pose, also in an animation – and are one object each: a hundred cost almost nothing. **Working copies** have their own joints and looks. **Make this one a working copy** turns one into the other.
+- It **stays a pattern**: 2 Structure > Patterns > **Change…** sets another number, distance or layout later. Copies you worked on are kept, and one with your work never goes unasked.
+- Leave single copies out by clicking their outline; take one out of the pattern to use it on its own.
+- Pasting many copies of a machine at once is one pass now, not one per copy.
+
+## 0.2.638 – 22 Dec 2026 – The terrain brush follows the mouse on a big model (0732) · Two slings in one line: some sets now get a lower rating (0824)
+
+### The terrain brush follows the mouse on a big model (task 0732)
+
+- **Surroundings maker > Outdoor, Shape and Paint:** on a big model a stroke follows the mouse at once. While you drag,
+  the change lies over the ground as a light see-through skin (paint: in the ground's own colour); the ground itself is
+  written when the mouse stands still for a moment and when you let go. A small model works as before. The finished
+  ground is the same.
+
+### Two slings in one line: some sets now get a lower rating (task 0824)
+
+- **8 Lifting plan > Rigging > Lifting gear…**: a leg made of **two slings in one line** (sling – shackle – sling) is now
+  rated by its weaker sling **at the leg's angle**. The app forgot the angle for the lower sling. Example, two legs of a
+  50 t sling with a 1 t sling below it: it read 2 t at any angle; it now reads 1.4 t up to 45° from the vertical and 1 t up
+  to 60°. With 3 or 4 legs it read 2 t too; it now reads 1.7 t at 30° and 1 t at 60°.
+- After **Put on the load** the upper sling gets the leg's real angle too; before, it counted as hanging straight down.
+- The shackles at the two ends of a sling in a basket on **two padeyes of a spreader** now count the sling's angle also when
+  the spreader itself hangs below another sling: 1 t shackles at 60° read 2 t, now 1 t.
+- Slings straight down from a **spreader** stay as they were.
+- The gear window names the slings that limit the set, for example "limited by the 2 lower round slings".
+- **Check your plans again** when a leg has two slings in line. The gear window and the sheet's gear list could be green
+  where they now turn amber or red. Press **Hang on the hook** again for such a load; most of them show the red line that
+  asks for it.
+
+## 0.2.637 – 22 Dec 2026 – No more crash when windows and panels open or close (task 0821)
+
+- **Fixed:** the app could stop at the next mouse move after a window (Lead motions, Settings, Lifting gear …) was opened
+  or closed while a function in the side panel was still sliding open or shut.
+- **Windows follow when you make them larger or smaller**, at any moment: the page always fills the window, and the Lead
+  motions window always has its strip of bars.
+- **After a crash, one click less:** press **Restart** in Blender's crash box and Fresing Render opens again by itself,
+  with your project – and asks about a newer backup if there is one.
+
+## 0.2.636 – 22 Dec 2026 – Proposed changes on cards (task 0780)
+
+- **Review** (left panel) has a new part **Proposed**: what a helper wants to change waits there, grouped by what was
+  asked. Click one: its parts light up and its card over the model says what would change, what stands now and what the
+  checks say.
+- **Accept** writes it, reads it back and checks it – one Ctrl+Z takes the whole card back and it waits again. **Skip**
+  leaves the project as it is. **Accept all** takes the rest of a request one by one and stops at a problem.
+- Groundwork for the link to an AI app: its tools now work on the open project, and never change anything without a card.
+  There is no link yet; the test tour (Proposed changes on cards) shows the cards with an example.
+
+## 0.2.635 – 22 Dec 2026 – A finished picture always says where it went (task 0822)
+
+- **The picture's window** says what is true: **Saving the picture…**, **Saved: …**, **Not saved: why**, or
+  **Stopped – nothing saved**. Before, it could say only "The rendered picture" while a big picture was still being saved.
+- **Save picture…** is new, in the picture's window and under **Render image**. It appears when the picture on the screen
+  is in no file yet, and gives it the same logo, labels and background as the normal save.
+- When the folder does not take the picture (rights, a drive that is gone), it goes to `Pictures\Fresing Render` and the
+  line says so.
+- The save no longer waits for one timer only: when that does not come, your next mouse move or key saves the picture.
+- **Show in folder** under Files & graphics card opens the folder of your last picture or video, with the file selected.
+  Before, it opened the (often empty) `Renders` folder while finished pictures go to "*project* – for the customer". It
+  makes no empty folders any more, and the line above it names both folders.
+- **7 Render queue**: a Time test is called **Time test** in its row, and its box says that it makes no video.
+
+## 0.2.634 – 22 Dec 2026 – Two rare faults found by the tests (task 0791)
+
+- **Import**: bringing in a second model could freeze the app for good while Blender was still drawing the small
+  material pictures. It no longer does.
+- **File > Save** on a new project: when you closed the save window and opened it again, it could show Blender's own
+  "Untitled" instead of the first model's name. Now every save window gets the name.
+
+## 0.2.633 – 22 Dec 2026 – Workshop: saw-tooth roof, roof steel, mezzanine and floor markings in the tour and the guide (task 0624d)
+
+- The Learning hub has four new stops in your workshop: a saw-tooth roof, steel under the roof, a mezzanine with a
+  stair, and floor markings.
+- The user guide has a section for each, with pictures.
+- The PC check draws the four kinds of roof outside and inside, and a mezzanine with floor markings.
+- Fixed: the workshop floor could show black in a picture when the machine's lowest point sat exactly on the floor.
+
+## 0.2.632 – 22 Dec 2026 – Lifting on a ship at sea (task 0817)
+
+- **8 Lifting plan with Vessel motion**: crane, hook, slings, load, spreader, lifting gear of your own and crane mats now move together with the deck. Before, a load on one crane swung through the ship's motion twice, and the beam of a two-crane lift and the crane mats stood still (up to about 0.6 m off).
+- A load **set down on the deck** rides with the ship; set down on something that does not move with it (a part kept Still, a quay, the seabed) it stays there from then on.
+- The 3D page and its Film show the same places.
+- After a **model update** there is one spreader with its top legs and link, no longer two, and slings that still fit stay exactly as they hang.
+- **A film of a lift at sea made before may look different when you render it again**: the load is now in the right place. If a load was hung on the hook while the ship was moving, press **Hang on the hook** once more.
+
+## 0.2.631 – 22 Dec 2026 – Draw roads on the outdoor ground (0629c) · Review the motions of your machine (0779)
+
+### Draw roads on the outdoor ground (task 0629c)
+
+- **Surroundings maker > Outdoor > 6 Roads**: **Add road** – pick a kind (yard road, lane, country road, street with
+  kerbs, gravel track, farm track), then click along it in the view; **Enter** ends it. The road stands on the ground
+  from the second click on, its banks cut and filled at every click.
+- **No button first**: click a road in the view and its points show. Drag a point, press on the line to add one, **X**
+  deletes one. Banks, kerbs and side roads follow the mouse; **Esc** puts it back, **Ctrl+Z** takes one change back.
+- **Join**: start or end a road on another one, or drop its end there. The kerb opens for it; pull the end away and it
+  lets go.
+- **Pin the height** of a point with a right click, or type it on the page. With **Follow the ground** on, the road
+  fits itself to the ground again after a brush stroke beside it.
+- The **Map** shows the roads, a colour per kind.
+- Fixed: a road kept its shape but forgot its kind (street, lane …) when the project was opened again.
+
+### Review the motions of your machine (task 0779)
+
+- **Review** in the left panel: every motion of the project in one list, from the base outwards – joints, cylinders,
+  mechanisms, lead motions and the steps of your animations. **Unchecked**, **Remarks** or **All**.
+- **Click a motion:** its parts light up, its row in 4 Motion is picked and its **card** opens over the 3D view, on the
+  side with the fewest moving parts. The card says what the checks found, in words.
+- **Test move** runs the model through that motion once and puts it back exactly as it stood; or drag the slider.
+- **Try a value on the card:** click one (a limit, the travel, the seconds), type another and press Enter. Nothing
+  counts until **Apply**; **Reset**, Esc or going to another motion puts it back.
+- **Checked – next** (Enter) marks the motion and opens the next one. Change something about it later and the mark falls
+  off by itself and says why: "Its limits changed since it was checked on 12 Dec".
+- **Check all motions** moves each one through and looks for clashes on the way, with progress and Stop.
+- In the **Client view** a visitor can look through the motions and run a test move; nothing can be tried, applied or marked.
+- The crane lesson has a new step: Check the motions.
+- Fixed: Ctrl+V of a model with joints stopped the app when 4 Motion > Joints was open.
+
 ## 0.2.630 – 22 Dec 2026 – Two slings on shackles: some sets now get a lower rating (task 0816)
 
 - **8 Lifting plan > Rigging > Lifting gear…**: **two slings from one hook or ring** that hang through a shackle (or a

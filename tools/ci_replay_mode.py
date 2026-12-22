@@ -10,19 +10,21 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ci_precheck as P  # noqa: E402
+import ci_status  # noqa: E402
 
 
 def log_of(run: str) -> str:
     jobs = P.run_jobs(P.gh_api, run)
     pre = [j for j in jobs if j["name"].startswith("Precheck")][0]
-    r = subprocess.run(["gh", "api", f"repos/{P.REPO}/actions/jobs/{pre['id']}/logs"], capture_output=True,
-                       text=True, encoding="utf-8", errors="replace")
-    return r.stdout
+    try:
+        return ci_status.gh(f"repos/{P.REPO}/actions/jobs/{pre['id']}/logs", raw=True)     # task 0823: both gh
+    except RuntimeError as exc:
+        print(f"the precheck's log could not be read: {exc}", file=sys.stderr)
+        return ""
 
 
 def as_of(created: str):

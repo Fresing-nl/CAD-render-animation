@@ -314,7 +314,7 @@ kinds are not in `PICK_KINDS` yet – 0624b adds them if its page reads the pick
 
 ## 0624d – Workshop W4: tour, PC check, functions, guide, pictures for the owner
 
-**Who:** worker · **Status:** open · **Branch:** `task/0624d-workshop-w4-visible`
+**Who:** worker · **Status:** done · **Branch:** `claude/beautiful-babbage-115u3m`
 **Model:** Sonnet · effort Medium · **Area:** tour set "maker" (its file in `tour_sets/`), a PC-check line file,
 `core/functions/<family>.py`, the guide's workshop file, `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`,
 guide pictures.
@@ -331,6 +331,35 @@ The owner can find, learn and check the new parts, and judge their look.
 4. Pictures for the owner's OK (full size): the three roofs outside and inside, the mezzanine, the markings.
 
 ### Done when
-- [ ] Precheck clean (every stop, line, anchor named); tour clash test 0
-- [ ] Guide built; questions in the top 3
-- [ ] Pictures handed to the owner; report filled in
+- [x] Precheck clean (every stop, line, anchor named); tour clash test 0
+- [x] Guide built; questions in the top 3
+- [x] Pictures handed to the owner; report filled in
+
+### Report (0624d)
+**Model:** started on the session's model (brief: Sonnet · Medium) – right level for tour, PC check and guide; the
+black-floor fault took the extra digging. **Subagents:** none.
+
+**Made**
+- Four Learning hub stops in the set "maker" (saw-tooth roof, roof steel, mezzanine with stair, floor markings).
+- PC-check lines `maker.roofs` (four roofs, outside and inside; change timed) and `maker.mezzanine` (add and deck change
+  timed, markings). Function entries, four guide sections with five pictures, search words, four questions (top 3).
+- The "maker" compatibility project holds the new parts (about 1.5 MB, the owner's limit 2.5 MB).
+- **Fault found and fixed (it was on main too):** with the model's lowest point exactly on the workshop floor, the
+  app's shadow floor lay on the workshop floor and the floor rendered black (mean 0.006 against 0.57). Floor parts
+  are now drawn 1 mm higher; a test holds it.
+
+**Measured** (web machine, 4 cores, no graphics card): mezzanine added in 0.02 s, deck height changed in 0.01 s, a
+roof change at most 0.16 s; PC check lines 22 s and 9 s; a 1600 x 900 picture inside the hall about 6.5 min, outside
+1.5 min.
+
+**Runs:** full runs: the first cancelled for a merge with main (conflicts); the second red on a guide test (two
+sections in files of their own; fixed) and a Windows timing line (`scene.ocean_types`, passed next run); the third red
+only on the real-app lessons test `lessoni` ("side panel closed: Show me still does the step"), 40/40 on the web
+machine – green after re-running that job. The owner approved the pictures (22 Dec); main was
+merged once more (conflicts in the compatibility test's size limits, the tour dump and TASKS.md) and the full run of that
+merge was green (51063504409).
+
+**Left open:** `lessoni`'s side-panel step looks like a race (Show me can do the step before the test closes the panel).
+After Surroundings maker stands the test mill on the floor, the background's own shadow floor stays at its old height
+(0.9 m below, hidden under the workshop floor).
+

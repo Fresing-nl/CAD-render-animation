@@ -53,12 +53,14 @@ def _rect_distance(x, y, rect) -> np.ndarray:
     return np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0.0), np.maximum(np.maximum(y0 - y, y - y1), 0.0))
 
 
-def mesh(holes=(), sinks=(), rim=None, coast: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+def mesh(holes=(), sinks=(), rim=None, coast: float | None = None,
+         ditch: tuple | None = None) -> tuple[np.ndarray, np.ndarray]:
     """(points, quads) of the ground, facing up.
 
     ``holes``: rectangles (x0, y0, x1, y1) left free. ``rim``: ``(rect, height(x, y))`` – the ground takes that height
     along the rectangle's edge (a terrain's own border). ``sinks``: rectangles where it lies 4 cm lower (under a floor
-    of its own: a workshop's slab). ``coast``: only the land at y <= coast (the quay's edge)."""
+    of its own: a workshop's slab). ``coast``: only the land at y <= coast (the quay's edge).
+    ``ditch`` (task 0815): (y, depth, x of the road that crosses it) – a ditch along x, filled up under the road."""
     holes = [tuple(float(v) for v in h) for h in holes]
     ex, ey = [], []
     for x0, y0, x1, y1 in holes:
@@ -76,11 +78,17 @@ def mesh(holes=(), sinks=(), rim=None, coast: float | None = None) -> tuple[np.n
             ey += [y0 - d, y1 + d]
     if coast is not None:
         ey.append(coast)
+    if ditch is not None:
+        ey += [ditch[0] + d for d in (-2.8, -0.9, 0.9, 2.8)]
+        ex += [ditch[2] + d for d in (-6.4, -4.2, 4.2, 6.4)]
     xs, ys = lines(ex), lines(ey)
     X, Y = np.meshgrid(xs, ys, indexing="ij")
     Z = hills(X, Y)
     if coast is not None:                                  # flat along the water
         Z *= _smooth(0.0, 260.0, coast - Y) * (np.hypot(X, Y) < RIM_FROM) + (np.hypot(X, Y) >= RIM_FROM)
+    if ditch is not None:
+        yd, deep, xr = ditch
+        Z -= deep * (np.abs(Y - yd) < 0.95) * _smooth(4.3, 6.3, np.abs(X - xr)) * (1.0 - _smooth(380.0, 560.0, np.abs(X)))
     for rect in sinks:
         Z -= 0.04 * (_rect_distance(X, Y, rect) < 1e-6)
     if rim is not None:

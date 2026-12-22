@@ -60,7 +60,11 @@ FROZEN_ALLOWED = [
     "fresing.queue_schemes_tick", "fresing.queue_start", "fresing.queue_start_cancel", "fresing.queue_start_later",
     "fresing.queue_start_now", "fresing.queue_stop", "fresing.rebake", "fresing.rebake_cancel",
     "fresing.release_notes", "fresing.render", "fresing.render_pace_reset", "fresing.render_view",
-    "fresing.render_wait_cancel", "fresing.render_when_cool", "fresing.report_clear", "fresing.save",
+    "fresing.render_wait_cancel", "fresing.render_when_cool", "fresing.report_clear",
+    # task 0779: the review's list and card – looking and a test move that puts the model back; no try, no mark
+    "fresing.review_close", "fresing.review_go", "fresing.review_hover", "fresing.review_key", "fresing.review_move",
+    "fresing.review_press",
+    "fresing.save", "fresing.save_picture",
     "fresing.screen_pause_all",    # task 0579f: one Pause / Play of all screens
     "fresing.screen_pick", "fresing.screen_view", "fresing.screens_window",    # task 0579b2: the Screens window (View only)
     "fresing.self_test", "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
@@ -78,6 +82,7 @@ FROZEN_WINDOWS = [
     "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.one_part_again",
+    "fresing.pattern",    # task 0798
     "fresing.pc_check", "fresing.place_window", "fresing.plan_scale", "fresing.pose_save", "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
     "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.rule_set_save_as", "fresing.scheme_from_ral",
     "fresing.scheme_save", "fresing.screens_window", "fresing.sea_preset_save", "fresing.search",
@@ -96,7 +101,7 @@ FROZEN_POPUPS = [
     "fresing.library_add_texture_size",
     "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
-    "fresing.open_app_layout", "fresing.rule_set_switch", "fresing.save_as",
+    "fresing.open_app_layout", "fresing.pattern_remove", "fresing.rule_set_switch", "fresing.save_as",
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
 ]

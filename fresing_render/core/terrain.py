@@ -226,6 +226,8 @@ class Stamp:
 
     def to_data(self) -> dict:
         d = {k: (list(v) if isinstance(v, tuple) else v) for k, v in vars(self).items() if not k.startswith("_")}
+        if "kind" in d:                      # task 0629c: a road's own kind (street, lane …) was lost under the stamp's
+            d["own_kind"] = d["kind"]
         d["kind"] = self.KIND
         return d
 
@@ -240,6 +242,8 @@ def stamp_from_data(d: dict) -> Stamp:
     cls = STAMPS.get(kind) if isinstance(kind, str) else None
     if cls is None:
         raise TerrainError(f"This terrain has a '{kind}' that this version of the app does not know")
+    if "own_kind" in d:
+        d["kind"] = d.pop("own_kind")
     for k, v in list(d.items()):
         if isinstance(v, list):
             d[k] = tuple(v)

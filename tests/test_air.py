@@ -10,6 +10,7 @@ import os
 
 import numpy as np
 import pytest
+import queue_wait
 
 bpy = pytest.importorskip("bpy")
 mf = pytest.importorskip("manifold3d")
@@ -318,8 +319,6 @@ def test_queue_render_blows_the_part_clean(scene, monkeypatch):
     """The real render queue (a background run) works the chips and the air out by itself: seen from straight
     above, a patch of the block beside the pocket has chips when the program ends and is bare again (as in the
     first frame) at the end of 'Blow the part clean'."""
-    import time
-
     from PIL import Image
 
     from fresing_render.blender import logic, queue
@@ -363,10 +362,8 @@ def test_queue_render_blows_the_part_clean(scene, monkeypatch):
     queue.add_job(scene, "ANIMATION", animation=a.name)
     s.queue[0].quality = "draft"
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(scene["tmp"], "air.blend"))
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(scene) and time.time() - t0 < 900:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, scene)
     queue.sync(scene)
     job = s.queue[0]
     assert job.status == "DONE", (job.message, queue.log_tail(qdir, 40))

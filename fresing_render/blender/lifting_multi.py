@@ -247,6 +247,9 @@ def _rest_box(load):
 
 def _rest_world(ob):
     """The object's place without the lift's constraint (the constraint's empty is the identity at rest)."""
+    from . import vessel_motion
+    if vessel_motion.rig("pivot") is not None:           # task 0817: on a moving ship its motion comes off too
+        return vessel_motion.moved(ob).inverted() @ ob.matrix_world
     c = ob.constraints.get(T.CON)
     if c is None or c.target is None:
         return ob.matrix_world.copy()
@@ -274,10 +277,22 @@ def _rest_cog(load) -> np.ndarray:
     c = lifting.cog_world(load)
     if c is None:
         raise MM.LiftError("The load has no CoG: work it out again under Load.")
-    emp = _hang_empty_of_load(load)
-    if emp is not None:                                  # the marker rides on the load: take the lift's move off
-        c = np.array(emp.matrix_world.inverted() @ Vector(tuple(c)))
+    inv = _rest_inv(load)
+    if inv is not None:                                  # the marker rides on the load: take the lift's move off
+        c = np.array(inv @ Vector(tuple(c)))
     return np.asarray(c, float)
+
+
+def _rest_inv(load):
+    """now -> rest (Matrix) of the load: the lift's move off and, on a moving ship, the ship's (task 0817); None: neither."""
+    from . import lifting_rig as RG, vessel_motion
+    emp = _hang_empty_of_load(load)
+    if emp is not None:
+        return emp.matrix_world.inverted()
+    if vessel_motion.rig("pivot") is None:
+        return None
+    ob = next(iter(RG.top_objects(load)), None)
+    return vessel_motion.moved(ob).inverted() if ob is not None else None
 
 
 def _hang_empty_of_load(load):
@@ -296,8 +311,8 @@ def core_holds(scene, it, load) -> list:
         raise MM.LiftError(RG.WRAPS_MULTI)
     sling = RG.sling_of(load)
     L = RG.lengths(load, sling)
-    emp = _hang_empty_of_load(load)
-    inv = np.array(emp.matrix_world.inverted()) if emp is not None else np.eye(4)
+    inv = _rest_inv(load)
+    inv = np.array(inv) if inv is not None else np.eye(4)
     out = []
     by_name = {p.name: (p, L[i]) for i, p in enumerate(load.points)}
     for h in it.holds:

@@ -98,6 +98,10 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
         draw_player(context, layout)
 
         gap(layout)
+        from . import pattern                     # task 0798
+        note = pattern.left_out_line(scene, "the web model") if pattern.has_light(scene) else ""
+        if note:
+            wrap(layout, context, note, icon="INFO")
         wrap(layout, context, "Not in the web model: edge wear, the shine along brushed or turned metal, tool marks, "
                               "the cutaway of parts (the sea's cut-away is on the page), chips and coolant (as at the frame shown)"
                               + (", the halls and the quay." if w.env_mode == "PROJECT" else

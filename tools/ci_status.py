@@ -73,11 +73,23 @@ def _jobs(api, run_id, latest: bool = False) -> list:
     return ci_precheck.run_jobs(api, run_id, latest=latest, repo=REPO)
 
 
+# task 0823: a job's log has colour codes. A newer gh refuses such an answer without this flag; an older one (2.89)
+# does not know the flag and stops on it
+ESCAPES = "--allow-escape-sequences"
+COLOUR = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-_])")
+
+
 def gh(path: str, raw: bool = False):
-    r = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    """``gh api path``: the JSON answer, or with ``raw`` the text itself without colour codes (a job's log)."""
+    def ask(*flags):
+        return subprocess.run(["gh", "api", *flags, path], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace")
+    r = ask(ESCAPES) if raw else ask()
+    if raw and r.returncode != 0 and "unknown flag" in r.stderr:
+        r = ask()
     if r.returncode != 0:
         raise RuntimeError(f"gh api {path}: {r.stderr.strip() or r.stdout.strip()}")
-    return r.stdout if raw else json.loads(r.stdout)
+    return COLOUR.sub("", r.stdout) if raw else json.loads(r.stdout)
 
 
 def _git(*args) -> str:

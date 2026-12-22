@@ -61,5 +61,8 @@
 - undo suspects done slowly: cnc_air_click, cnc_coolant_click, lead_test, ws_machine: the same both ways; ws_marking / ws_mezzanine: redo brings the thing back, only not picked (page shows defaults)
 - big day 3 (seed 3): all 200 steps, then the test machine ran out of memory in the last save (kernel OOM at 5.1 GB for this app, three big projects open) – not the app;
   the file saved 20 steps before is whole (Blender writes a new file beside it first). One such app holds 4.7 – 5.2 GB after 80 – 200 steps.
-- F6's first times were taken with Python's profiler on AND a queue render running along: too high. New round: `repro/quiet_times.json`.
+- F6: first times taken with Python's profiler on AND a queue render running along: too high. New round: `repro/quiet_times.json`.
 - cnc_rotary_check slowly: the same both ways
+- big day 1 (seed 1): 200 steps, 0 stops. Its / day 5's flags right after a redo (moonlight; "pose reset": two joints' motion) = driven values read too early; pose reset repeated slowly on the ship
+  project and the hub: the joint's value goes back and forth right each time.
+- quiet timing round 0.2.615: 128 / 137 / 148 / 165 / 43 / 69 s (hide, show all, exclude, bring back, remove, update) – the first times were right after all; 0.2.633: 3.2 / 4.2 / 3.6 / 3.2 / 35 / 62 s. All 11 repeats of F1, F2, F4, F7 fine on 0.2.633 (`repro/fixes_again.json`).

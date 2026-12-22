@@ -8,9 +8,9 @@ the machine stands on the floor, saved scenes / templates / the background queue
 import math
 import os
 import random
-import time
 
 import pytest
+import queue_wait
 
 from fresing_render.core import surroundings as S
 
@@ -535,10 +535,8 @@ def test_queue_renders_the_surroundings(scene, tmp_path):
     for job in s.queue:
         job.quality = "draft"
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "q.blend"))
-    qdir = queue.start(bpy.context)
-    t0 = time.time()
-    while queue.is_running(scene) and time.time() - t0 < 900:
-        time.sleep(1.0)
+    qdir = queue_wait.start(queue, bpy.context)
+    queue_wait.until_done(queue, scene)
     queue.sync(scene)
     st = [(x.label, x.status, x.message) for x in s.queue]
     assert all(x.status == "DONE" for x in s.queue), (st, queue.log_tail(qdir, 40))
@@ -748,3 +746,99 @@ def test_vessel_motion_and_foam_read_the_real_hull(scene):
     assert abs(hull["middle"][0] - root.location.x - lay.ship.middle[0]) < 0.01
     lines = surroundings._measure_waterlines(scene, s, "DECK", root, -lay.ship.freeboard + root.location.z)
     assert len(lines) == 1 and np.ptp(lines[0][:, 0]) == pytest.approx(lay.ship.water_length, abs=0.01)
+
+
+# ---------------------------------------------------------------------------
+# the ship and the quay, round 2 (task 0815)
+# ---------------------------------------------------------------------------
+
+def _count(lay, *mats):
+    return sum(1 for s in lay.all_shapes() if s.mat in mats)
+
+
+@pytest.mark.parametrize("detail", ["SIMPLE", "DETAILED"])
+@pytest.mark.parametrize("size", [(2.0, 1.0, 1.5), (12.0, 3.0, 40.0), (80.0, 12.0, 30.0)])
+def test_things_around_go_from_none_to_many_and_keep_clear(size, detail):
+    lays = [S.build("QUAY", size, detail, look="REAL", things=a) for a in (0.0, 0.6, 1.0)]
+    counts = [sum(1 for _ in lay.all_shapes()) for lay in lays]
+    assert counts[0] < counts[1] < counts[2]
+    assert _count(lays[0], "fence_wire", "weeds") == _count(lays[0], "weeds"), "0 % still has a fence"
+    assert _count(lays[1], "fence_wire") > 10
+    for lay in lays:
+        for role in ("structure", "contents"):
+            for sh in lay.parts[role]:
+                if not isinstance(sh, S.Loft):
+                    assert not S.overlaps_keepout(sh, lay.keepout), (sh.mat, S.footprint(sh))
+        for sh in lay.parts["contents"]:
+            if sh.mat in ("rubber", "wood", "cardboard", "fence_wire", "gate"):
+                assert not S.blocks_view(sh, lay), (sh.mat, S.footprint(sh))
+        q = lay.quay
+        assert q.qx > size[0] / 2 + 5 and q.land > size[1] / 2 + 5, "the quay does not fit the machine"
+
+
+def test_the_concrete_ends_broken_not_straight():
+    from fresing_render.core import quay_place as Q
+    p = Q.place_for(8.0, 4.0, 10.0, 60.0, 40.0)
+    strips = Q.broken_edge(p, 8.0)
+    back = strips[0][0][1::3]
+    assert np.ptp(back[:, 1]) > 3.0, "the back edge is a straight line"
+    assert back[:, 1].max() <= -p.land - 0.05 + 1e-9, "a hole in the quay itself"
+    for pts, quads in strips:
+        q = pts[quads]
+        n = np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1])
+        assert (n[::2, 2] > -1e-9).all(), "the edge's top looks down"
+    # the road runs on where the concrete ends, straight through the gate, then bends
+    assert float(p.road_at(p.fence_y)) == p.road_x
+    assert abs(float(p.road_at(p.fence_y - 200.0)) - p.road_x) > 5.0
+
+
+@pytest.mark.parametrize("bow", [-1, 1])
+def test_the_ship_wears_her_name_on_the_side_and_the_house_has_windows(bow):
+    from fresing_render.core.ship_hull import MATS, Hull
+    h = Hull(length=78.0, beam=17.0, bow=bow)
+    marks = [s for s in h.marks(MATS) if s.mat == MATS["mark"]]
+    assert len(marks) > 100
+    for sh in marks:
+        rings = sh.rings if isinstance(sh, S.Loft) else [sh.pts]
+        for x, y, z in (p for r in rings for p in r):
+            s = (x - h.stern_x) * h.bow
+            if s < 0:                                              # on the transom
+                continue
+            assert 0.0 < abs(y - h.y) - h.half_at(s, z - h.z) < 0.05, "a mark in the plating or in the air"
+    house = h.house(True)
+    assert sum(1 for s in house if s.mat == MATS["window"]) > 25
+    assert not {"spool", "carousel", "tensioner"} & {s.mat for s in house + [x for g in h.deck_gear() for x in g]}
+
+
+def test_the_ground_behind_the_quay_has_a_ditch_the_road_crosses():
+    lay = S.build("QUAY", (12.0, 3.0, 40.0), "DETAILED", look="REAL")
+    q = lay.quay
+    patch = next(s for s in lay.parts["floor"] if isinstance(s, S.Patch) and s.mat == "quay_land")
+    p = np.asarray(patch.pts, float)
+    near = np.abs(p[:, 1] - q.ditch_y) < 1.0
+    away = near & (np.abs(p[:, 0] - q.road_x) > 25.0) & (np.abs(p[:, 0] - q.road_x) < 60.0)
+    road = near & (np.abs(p[:, 0] - q.road_x) < 3.0)
+    assert away.any() and p[away, 2].min() < -0.8, "no ditch"
+    assert road.any() and p[road, 2].min() > -0.3, "the road falls into the ditch"
+
+
+def test_things_around_in_blender(scene):
+    import json
+    s = scene.fresing
+    s.background = "QUAY"
+    assert s.env_look == "REAL" and s.env_things == 60
+
+    def names():
+        return {m.name[len(surroundings.MAT_PREFIX):] for ob in surroundings._objects(scene) for m in ob.data.materials if m}
+    assert {"fence_wire", "ship_glass", "quay_land"} <= names()
+    states.save_shot(scene, "Busy quay")
+    assert json.loads(scene.fresing.shots["Busy quay"].world)["env_things"] == 60
+    s.env_things = 0
+    assert "fence_wire" not in names() and "ship_glass" in names()
+    states.apply_shot(scene, "Busy quay")
+    assert s.env_things == 60 and "fence_wire" in names()
+    s.env_look = "PLAIN"
+    assert not {"fence_wire", "ship_glass", "quay_land", "quay_used"} & names()
+    key = surroundings.root_object()["fr_key"]
+    s.env_things = 20                                              # a plain quay has no such row: nothing changes
+    assert surroundings.root_object()["fr_key"] == key

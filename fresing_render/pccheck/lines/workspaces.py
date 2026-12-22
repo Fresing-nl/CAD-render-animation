@@ -371,7 +371,8 @@ def panel_folds(ctx):
       what="Blender's own crash box (Restart) starts the app's Blender without its layout. Checks the rule with a made-up "
            "install folder: the app's own Blender without the layout gets the line \"Started without the Fresing Render "
            "layout\", the app's start or another Blender does not; Open Fresing Render's command carries --app-template "
-           "fresing_render and the project; New project uses the app's start there. Nothing is closed or started.", order=2270)
+           "fresing_render and the project; New project uses the app's start there; after a crash the app opens again by itself, once per crash "
+           "(the rule). Nothing is closed or started.", order=2270)
 def panel_app_layout(ctx):
     from ...blender import app_layout as A
     from ...blender import panels
@@ -394,6 +395,14 @@ def panel_app_layout(ctx):
     _check(cmd[1:] == ["--app-template", "fresing_render", "C:\\Projects\\Crane.blend"],
            f"Open Fresing Render would start {cmd}")
     _check("FRESING_PT_app_layout" in panels.LEFT, "the line is not in the left panel")
+    temp, now = os.path.join(ctx.work, "app layout", "temp"), time.time()          # task 0821: after a crash by itself
+    os.makedirs(temp, exist_ok=True)
+    _check(A.crash_to_use(temp, {}, now) == "", "without a crash file the app would open again by itself")
+    with open(os.path.join(temp, "Crane.crash.txt"), "w", encoding="utf-8") as fh:
+        fh.write("test\n")
+    key = A.crash_to_use(temp, {}, now)
+    _check(key, "a crash of a moment ago is not noticed")
+    _check(A.crash_to_use(temp, {"crash": key, "at": now - 500}, now) == "", "the same crash would count twice")
 
 
 @line("panel.side_look", "Side panel look: step bars, function rows, green lines and arrows; one function open at a time",

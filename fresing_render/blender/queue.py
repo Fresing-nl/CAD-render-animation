@@ -2025,7 +2025,8 @@ def busy_job(scene) -> str:
             return "Drag over the ground"
     except Exception:                                # noqa: BLE001
         pass
-    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check")):
+    for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),
+                       ("review_marks", "Check of the motions")):
         try:
             module = importlib.import_module(f"{__package__}.{mod}")
             if module.runtime(scene).get("running"):
@@ -2809,6 +2810,8 @@ def _scene_settings(s):
             yield key, states._plain(getattr(s, key))
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
+        if s.background == "QUAY":               # task 0815
+            yield "env_things", s.env_things
     for g in s.groups:
         yield "group " + g.name, (g.material, states._plain(g.color))
 

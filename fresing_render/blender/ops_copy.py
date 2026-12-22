@@ -47,6 +47,13 @@ def can_paste(scene) -> bool:
 OPENED = [""]                          # what opening Move / turn after a paste gave (tests)
 
 
+def _open_place():
+    try:
+        OPENED[0] = str(bpy.ops.fresing.place_window("INVOKE_DEFAULT"))
+    except RuntimeError as exc:              # a window opening already: the copy is made all the same
+        print("Fresing Render: Paste: Move / turn not opened:", exc)
+
+
 def do_paste(op, context, at=None, open_place: bool = True) -> set:
     """Paste (the button, Paste here and Ctrl+V – each pushes its own undo step: an operator called from another one
     pushes none, CLAUDE.md 8)."""
@@ -75,10 +82,9 @@ def do_paste(op, context, at=None, open_place: bool = True) -> set:
     context.view_layer.objects.active = tops[0]
     _say(op, context, copy.summary(p)[0] + ". Ctrl+Z takes it away")
     if open_place and not bpy.app.background and getattr(context, "window", None) is not None:
-        try:
-            OPENED[0] = str(bpy.ops.fresing.place_window("INVOKE_DEFAULT"))
-        except RuntimeError as exc:          # a window opening already: the copy is made all the same
-            print("Fresing Render: Paste: Move / turn not opened:", exc)
+        # task 0779: not at once – with 4 Motion > Joints open its rows still point at the joints as they lay before the
+        # copy's were added, and a window opened before they are drawn again stopped Blender (every time)
+        bpy.app.timers.register(_open_place, first_interval=0.2)
     return {"FINISHED"}
 
 

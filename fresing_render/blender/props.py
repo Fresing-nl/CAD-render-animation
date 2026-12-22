@@ -5823,6 +5823,102 @@ class FRViewRender(bpy.types.PropertyGroup):
                            description="The folder the picture goes to. Empty: where the Picture's pictures go")
 
 
+def pattern_props(update=None) -> dict:
+    """Task 0798: the settings of a pattern (core/pattern.py DEFAULTS), the same for the stored pattern and for the
+    values of its window (``ops_pattern``; ``update`` there). New items of a choice go at the end."""
+    kw = {"update": update} if update is not None else {}
+    return {
+        "layout": EnumProperty(name="Layout", default="ROW", items=[
+            ("ROW", "Row", "Copies in one straight row", 0),
+            ("GRID", "Grid", "Rows beside each other", 1),
+            ("CIRCLE", "Circle", "Copies round a centre; the original stands on the circle", 2),
+            ("LINE", "Line", "Copies along a line you draw, an edge, a road or a curve", 3)],
+            description="How the copies stand", **kw),
+        "count": IntProperty(name="Number", default=5, min=1, soft_max=100, max=100000,
+                             description="How many there are in all, the original counted (along a line: how many copies "
+                                         "are put on it)", **kw),
+        "count2": IntProperty(name="Rows", default=3, min=1, soft_max=100, max=100000,
+                              description="How many rows the grid has, the original's row counted", **kw),
+        "measure": EnumProperty(name="Measured", default="MIDDLES", items=[
+            ("MIDDLES", "Between middles", "The distance from the middle of one to the middle of the next", 0),
+            ("GAP", "Free space", "The free space between one machine and the next", 1),
+            ("TOTAL", "Total length", "The whole row from the outside of the first to the outside of the last; the "
+                                      "machines are spread evenly over it", 2)],
+            description="What the typed distance means", **kw),
+        "dist": FloatProperty(name="Distance", default=5.0, soft_min=-100.0, soft_max=100.0, precision=3,
+                              subtype="DISTANCE", unit="LENGTH",
+                              description="How far apart, as Measured says. A minus puts the copies on the other side",
+                              **kw),
+        "dist2": FloatProperty(name="Between rows", default=5.0, soft_min=-100.0, soft_max=100.0, precision=3,
+                               subtype="DISTANCE", unit="LENGTH",
+                               description="How far the rows of the grid are apart, as Measured says. A minus puts them "
+                                           "on the other side", **kw),
+        "axis": EnumProperty(name="Along", default="X", items=[
+            ("X", "X", "Along the world's X", 0), ("Y", "Y", "Along the world's Y", 1),
+            ("Z", "Up", "On top of each other", 2)], description="Which way the row goes", **kw),
+        "angle": FloatProperty(name="Turn the row", default=0.0, subtype="ANGLE", unit="ROTATION", precision=1,
+                               description="Turns the direction of the row or grid about the vertical (circle: on which "
+                                           "side of the original its middle lies). The machines keep their own "
+                                           "direction", **kw),
+        "radius": FloatProperty(name="Radius", default=10.0, min=0.0, soft_max=200.0, precision=3, subtype="DISTANCE",
+                                unit="LENGTH", description="From the middle of the circle to the middle of a machine",
+                                **kw),
+        "sweep": FloatProperty(name="Part of the circle", default=6.283185307179586, min=-6.283185307179586,
+                               max=6.283185307179586, subtype="ANGLE", unit="ROTATION", precision=1,
+                               description="360° is the whole circle. Less: from the original to the last copy", **kw),
+        "turn_with": BoolProperty(name="Turn with it", default=True,
+                                  description="Each copy turns along with the circle or line. Off: all look the same way "
+                                              "as the original", **kw),
+        "turn": FloatProperty(name="Turn each", default=0.0, subtype="ANGLE", unit="ROTATION", precision=1,
+                              description="Turns every copy on its place by this much more (a machine's own front is "
+                                          "along its X)", **kw),
+        "offset": FloatProperty(name="Beside the line", default=0.0, soft_min=-50.0, soft_max=50.0, precision=3,
+                                subtype="DISTANCE", unit="LENGTH",
+                                description="How far beside the line they stand: to its left, a minus to its right", **kw),
+        "line": StringProperty(name="Line", default="", options={"HIDDEN"},
+                               description="The points of the line the copies stand on (world, metres)"),
+        "line_from": StringProperty(name="Line from", default="", options={"HIDDEN"},
+                                    description="Where the line came from: drawn, an edge, a road or a curve"),
+        "on_ground": BoolProperty(name="Each on the ground", default=False,
+                                  description="Every copy stands on the floor with its lowest point, whatever the height "
+                                              "of the original or the line", **kw),
+    }
+
+
+_PATTERN_KINDS = [("LIGHT", "Light copy", "Shows the original; no parts or joints of its own", 0),
+                  ("WORKING", "Working copy", "A copy with its own parts and joints", 1)]
+
+
+class FRPatternCopy(bpy.types.PropertyGroup):
+    """Task 0798: one place of a pattern and what stands there."""
+    key: StringProperty(name="Place", description="Which place of the pattern this is")
+    kind: EnumProperty(name="Kind", default="LIGHT", items=_PATTERN_KINDS + [
+        ("OUT", "Left out", "Nothing stands here", 2)], description="What stands on this place")
+    ob: PointerProperty(name="Copy", type=bpy.types.Object, description="The copy itself")
+    uid: StringProperty(name="Copy's ID", description="The part ID of a working copy's model")
+    place: FloatVectorProperty(name="Given place", size=16, description="Where the pattern put it")
+    work: StringProperty(name="As made", description="What a working copy looked like when the pattern made it")
+
+
+class FRPattern(bpy.types.PropertyGroup):
+    """Task 0798: copies of one original in a row, grid, circle or along a line (``pattern.py``)."""
+    key: StringProperty(name="Key", description="The pattern's own key")
+    source: PointerProperty(name="Original", type=bpy.types.Object, description="What the copies are copies of")
+    uid: StringProperty(name="Original's ID", description="The part ID of the original")
+    coll: PointerProperty(name="Shown by light copies", type=bpy.types.Collection,
+                          description="The original's objects, for its light copies")
+    kind: EnumProperty(name="Kind", default="LIGHT", items=_PATTERN_KINDS,
+                       description="What new places of this pattern get")
+    foot: FloatVectorProperty(name="Foot", size=3, description="The middle of the original's box at its lowest point, "
+                                                               "from where it stands at rest")
+    size: FloatVectorProperty(name="Size", size=3, description="The original's box")
+    rest: FloatVectorProperty(name="Rest place", size=16, description="Where the original stood when the copies were laid")
+    copies: CollectionProperty(type=FRPatternCopy)
+
+
+FRPattern.__annotations__.update(pattern_props())
+
+
 class FRPlaceSettings(bpy.types.PropertyGroup):
     space: EnumProperty(name="Measured", default="WORLD", items=[
         ("WORLD", "World", "Positions and turns in the world's X / Y / Z (Z up)"),
@@ -6940,6 +7036,21 @@ def _st_set(setting):
     return put
 
 
+def _rd_get(setting, default):
+    """Task 0629c: a field of the picked road (Outdoor > Roads)."""
+    def get(self):
+        from . import ops_maker_roads as OR
+        return OR.field_get(self.id_data, setting, default)
+    return get
+
+
+def _rd_set(setting):
+    def put(self, value):
+        from . import ops_maker_roads as OR
+        OR.field_set(self.id_data, setting, value)
+    return put
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
@@ -7385,6 +7496,56 @@ class FRMaker(bpy.types.PropertyGroup):
         name="Dig the ground", get=_wt_get("dig", True), set=_wt_set("dig"),
         description="Ticked: the pond's bed and banks are dug into the ground. Unticked (leave the ground as it is): "
                     "only the ground's own hollows inside the outline fill with water")
+    # ---- task 0629c: the Outdoor tab's Roads step (ops_maker_roads.py): the picked road, its settings, one of its points
+    road_pick: StringProperty(
+        name="Picked road", default="",
+        description="The road picked on the Roads step (its name): its settings show under the list, its points in the "
+                    "view")
+    road_point: IntProperty(
+        name="Point", default=1, min=1, soft_max=20,
+        description="Which of the road's points the height and the pin below are for, counted from its start. A click "
+                    "on a point in the view picks it")
+    road_kind: EnumProperty(
+        name="Kind", get=_rd_get("kind", 0), set=_rd_set("kind"),
+        description="The kind of road. Another kind brings its own width, lines, kerbs, surface and slopes; the "
+                    "points, pinned heights and joins stay",
+        items=[("yard", "Yard / site road", "6 m wide, no lines and no kerb", 0),
+               ("lane", "Lane", "3.5 m wide, one lane for both ways", 1),
+               ("road", "Country road", "7 m wide with lines and gravel shoulders", 2),
+               ("street", "Street with kerbs and pavements", "6.5 m wide with kerbs and pavements", 3),
+               ("track", "Gravel track", "5 m wide, painted into the ground", 4),
+               ("farm", "Farm track", "Two gravel wheel tracks with grass between them", 5)])
+    road_width: FloatProperty(
+        name="Width", min=1.0, max=60.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_rd_get("width", 6.0), set=_rd_set("width"),
+        description="How wide the road is between its edges or kerbs, without the pavements")
+    road_kerb: BoolProperty(
+        name="Kerbs and pavements", get=_rd_get("kerb", False), set=_rd_set("kerb"),
+        description="Ticked: a kerb and a pavement along both sides. They open where a side road joins")
+    road_kerb_h: FloatProperty(
+        name="Kerb height", min=0.0, max=1.0, subtype="DISTANCE", unit="LENGTH", precision=3,
+        get=_rd_get("kerb_h", 0.12), set=_rd_set("kerb_h"),
+        description="How high the kerb stands over the road's edge. 0 takes the kerbs and pavements away")
+    road_walk: FloatProperty(
+        name="Pavement width", min=0.0, max=20.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_rd_get("walk", 1.8), set=_rd_set("walk"),
+        description="How wide the pavement behind each kerb is")
+    road_markings: EnumProperty(
+        name="Lines", get=_rd_get("markings", 0), set=_rd_set("markings"),
+        description="The white lines painted on the road",
+        items=[("none", "None", "No lines on the road", 0),
+               ("centre", "Centre line", "A dashed white line along the middle", 1),
+               ("edges", "Edge lines", "A white line along both edges", 2),
+               ("edges_centre", "Edges and centre", "Edge lines and a dashed centre line", 3)])
+    road_follow: BoolProperty(
+        name="Follow the ground", get=_rd_get("follow", True), set=_rd_set("follow"),
+        description="Ticked: when you change the ground beside the road, the road's heights are fitted to it again. It "
+                    "goes off when you pin a height")
+    road_height: FloatProperty(
+        name="Height", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2,
+        get=_rd_get("height", 0.0), set=_rd_set("height"),
+        description="The road's height at this point. Typing one pins it there. The end of a side road has the height "
+                    "of the road it joins")
     # ---- task 0630b: the Outdoor tab's Buildings step (ops_maker_site.py): the picked building or yard, its settings
     site_pick: StringProperty(
         name="Picked building", default="",
@@ -7674,6 +7835,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("REAL", "Real", "A real place: a gravel pad, grass and fields to the horizon; a ship with a bow and a "
                                 "house; a used quay with a vessel alongside. It leaves a terrain of the Outdoor tab "
                                 "free", 1)])
+    env_things: IntProperty(
+        name="Things on the quay", default=60, min=0, max=100, subtype="PERCENTAGE", update=_world_changed,
+        description="How much stands on the real quay: vehicles, pallets, a fence with a gate, light poles. They keep "
+                    "clear of the machine and of the camera's side. 0 leaves only the quay, the ship and the sheds")
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",
@@ -8042,6 +8207,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     waycovers_index: IntProperty(name="Way cover row", default=0, **_row_shows("waycovers", "waycovers_index"),
         description="Which row of the way cover list is selected")
     place: PointerProperty(type=FRPlaceSettings)         # task 0292: 2 Structure > Place
+    patterns: CollectionProperty(type=FRPattern)         # task 0798: 2 Structure > Patterns
+    pattern_index: IntProperty(name="Pattern row", default=0, min=0, description="Which pattern is picked")
     view_render: PointerProperty(type=FRViewRender)      # task 0467: Render this view's last choice
     # ---- clash check (task 0065) ----
     clash: PointerProperty(type=FRClash)
@@ -8176,7 +8343,9 @@ _uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
 _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
 _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
 _uf.twins(FRMaker, "distance", None, "site_level", "site_x", "site_y")   # task 0630b
+_uf.twins(FRMaker, "distance", None, "road_width", "road_kerb_h", "road_walk", "road_height")   # task 0629c
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
+_uf.twins(FRPattern, "distance", None, "dist", "dist2", "radius", "offset")
 _uf.twin(FRPlaceSettings, "ground_height", "distance")
 _uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")
 _uf.twin(FRAnimBlock, "speed_mms", "feed", "mm/s")        # a slide: mm/s in Metric, in/min in Imperial
@@ -8208,7 +8377,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRViewRender,
             FRExplodedPart, FRExplodedView, FRInstructions,
             FRPlanLayer, FRPlan, FRMakerOutdoor, FRMaker,
-           FRPlaceSettings, FRSceneSettings)
+           FRPatternCopy, FRPattern, FRPlaceSettings, FRSceneSettings)
 
 
 def register():
