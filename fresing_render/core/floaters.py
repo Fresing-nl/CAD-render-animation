@@ -35,7 +35,10 @@ drift. Leave one out and the mean push no longer equals P / c.
 heave damping = the waves the body makes (Haskind, at its own heave period); roll and pitch: 3 % of critical + eddies
 at the sharp edges, ``EDDY`` set so that a 20 ft container of 10 t cargo rolls within +-11 degrees 95 % of the time at
 Beaufort 4 (owner's pick, 0597). Ours: that 3 %, the slow brake ``SKIN`` per m^2 of wet skin (for the container as strong
-as the study's), Cd 1, the floor's softness and friction, the line's stretch.
+as the study's), Cd 1, the floor's friction, the line's stretch.
+
+**The ground and lines** are held after every step (``Sim._held``): no corner goes into the ground, with friction, and a
+line pulls back; worked out together, so a thin plate lies flat on the ground and not in it.
 
 The same input gives the same film, bit for bit, and a body moves the same alone or among others.
 """
@@ -62,9 +65,12 @@ CELLS_MAX = 8
 SIZES = (0.05, 400.0)    # m: a side of a body
 V_MAX = 40.0             # m/s: guard
 W_MAX = 8.0              # rad/s: guard
-FLOOR_HZ = 3.0           # the floor's softness: a body on it dips g / (2 pi 3)^2 = 28 mm at most
+DEEP = 350.0             # so many wave numbers down there is nothing left (and no number runs out of room)
 FRICTION = 0.5           # on the floor
-TIE_HZ = 1.0             # a line's stretch
+ROUNDS = 8               # corners on the floor: rounds of the solver (it starts from the step before)
+LIFT_OUT = 1.0           # m/s: at most this fast out of ground it is found inside
+TIE_HZ = 2.0             # a line's stretch: 6 cm at most under a float it holds down
+HAUL = 2.0               # m/s: a body beyond its line's length is hauled in at most this fast
 
 
 # ---- the box cut by the water's surface ---------------------------------------------------------------------------
@@ -135,7 +141,16 @@ class Bodies:
     """
 
     def __init__(self, specs):
-        self.specs = [dict(s) for s in specs]
+        self.specs = []
+        for i, s in enumerate(specs):
+            if not isinstance(s, dict):
+                raise ValueError("Body %d: it needs a size and a weight" % (i + 1))
+            s = dict(s)
+            if s.get("tie") is not None:
+                if not isinstance(s["tie"], dict):
+                    raise ValueError("%s: its line needs a point and a length" % (s.get("name") or "Body %d" % (i + 1)))
+                s["tie"] = dict(s["tie"])
+            self.specs.append(s)
         n = len(self.specs)
         self.names = [str(s.get("name") or "Body %d" % (i + 1)) for i, s in enumerate(self.specs)]
         self.size, self.cg, self.inertia = np.zeros((n, 3)), np.zeros((n, 3)), np.zeros((n, 3))
@@ -149,7 +164,7 @@ class Bodies:
                 raise ValueError("%s: a side must be between %g and %g m" % (name, *SIZES))
             m = _numbers(name, "its weight", s.get("mass"), 1)[0]
             box = float(size.prod())
-            vol = _numbers(name, "its volume", s.get("volume") or box, 1)[0]
+            vol = _numbers(name, "its volume", box if s.get("volume") is None else s["volume"], 1)[0]
             if m <= 0.0:
                 raise ValueError("%s: its weight must be more than 0" % name)
             if not 0.0 < vol <= box * 1.000001:
@@ -168,12 +183,14 @@ class Bodies:
                 if v < 0.0:
                     raise ValueError("%s: %s cannot be less than 0" % (name, key))
                 getattr(self, key)[i] = v
-            if s.get("tie"):
+            if s.get("tie") is not None:
                 tie = s["tie"]
                 self.tied[i] = True
                 self.tie_point[i] = _numbers(name, "the point its line is tied to", tie.get("point"), 3)
                 self.tie_at[i] = _numbers(name, "its line's place on it", tie.get("at", (0.0, 0.0, 0.0)), 3) - self.cg[i]
                 self.tie_length[i] = _numbers(name, "its line's length", tie.get("length"), 1)[0]
+                if (np.abs(self.tie_at[i] + self.cg[i]) > size / 2.0 * 1.001).any():
+                    raise ValueError("%s: its line's place must be on its box" % name)
                 if self.tie_length[i] < 0.0:
                     raise ValueError("%s: its line's length cannot be less than 0" % name)
             # the cells, and the cells' faces on the box's skin
@@ -209,7 +226,13 @@ class Bodies:
         return len(self.names)
 
     def take(self, index) -> "Bodies":
-        return Bodies([dict(self.specs[i], name=self.names[i]) for i in np.atleast_1d(index)])
+        return Bodies([dict(self.specs[i], name=self.names[i]) for i in _index(index)])
+
+
+def _index(index):
+    """Numbers of bodies from numbers or a yes / no per body."""
+    i = np.atleast_1d(np.asarray(index))
+    return np.flatnonzero(i) if i.dtype == bool else i.astype(int)
 
 
 def _sum(values, starts):
@@ -289,51 +312,47 @@ def lying(b: Bodies, R=None, rho: float = RHO) -> Lying:
     share = b.mass / (rho * b.volume)
     sinks = share > 1.0
     want = np.minimum(share, 1.0)
-    mid = -b.cg                                               # the box's middle from the centre of gravity
 
-    def level(R, rounds=48):
-        """The water's height over the box's middle for the right wet share, and the wet part's middle (body)."""
-        q = R[:, 2, :] * half
+    def level(R, i, rounds=48):
+        """Bodies ``i``: the water's height over the box's middle for the right wet share, and the wet part's middle
+        (body axes, from the centre of gravity)."""
+        q = R[:, 2, :] * half[i]
         reach = np.abs(q).sum(-1)
         lo, hi = -reach, reach.copy()
         for _ in range(rounds):
             d = (lo + hi) / 2.0
-            deep = cut(q, d)[0] > want
+            deep = cut(q, d)[0] > want[i]
             hi, lo = np.where(deep, d, hi), np.where(deep, lo, d)
-        d = np.where(want >= 1.0, reach, (lo + hi) / 2.0)
+        d = np.where(want[i] >= 1.0, reach, (lo + hi) / 2.0)
         f, m = cut(q, d)
-        return d, mid + half * m / np.maximum(f, 1e-12)[:, None]
+        return d, half[i] * m / np.maximum(f, 1e-12)[:, None] - b.cg[i]
 
-    def find(R):
-        T = want * half.min(-1) * 2.0
-        # a stiffness no softer than any of its axes has: the steps never overshoot
-        long = b.size.max(-1)
-        gain = np.repeat((1.0 / (long * long / (12.0 * np.maximum(T, 1e-9)) + long))[:, None], 3, axis=1)
-        last = np.zeros((n, 3))
-        for _ in range(600):
-            _, c = level(R, 30)
-            turn = _cross(c, R[:, 2, :])
-            turn = np.where(sinks[:, None], 0.0, turn)
-            if np.abs(turn).max(initial=0.0) < 1e-7 * b.size.max(initial=1.0):
-                break
-            # an axis that keeps turning the same way takes longer steps, one that swings shorter ones
-            gain = np.where(turn * last >= 0.0, gain * 1.3, gain * 0.4)
-            last = turn
-            w = np.clip(turn * gain, -0.15, 0.15)
-            R = _turned(R, w)
-        return R
-
+    # each body by itself: turned until it no longer wants to turn
+    i = np.flatnonzero(~sinks)
+    R1, tilt = R0.copy(), np.zeros(n)
+    R1[i] = _turned(R0[i], np.broadcast_to([0.02, 0.013, 0.0], (len(i), 3)))
+    long, T = b.size.max(-1), want * half.min(-1) * 2.0
+    # a stiffness no softer than any of its axes has: the steps never overshoot
+    gain = np.repeat((1.0 / (long * long / (12.0 * np.maximum(T, 1e-9)) + long))[:, None], 3, axis=1)
+    last = np.zeros((n, 3))
+    for _ in range(600):
+        if not len(i):
+            break
+        _, c = level(R1[i], i, 30)
+        turn = _cross(c, R1[i, 2, :])
+        # an axis that keeps turning the same way takes longer steps, one that swings shorter ones
+        gain[i] = np.where(turn * last[i] >= 0.0, gain[i] * 1.3, gain[i] * 0.4)
+        last[i] = turn
+        go = np.abs(turn).max(-1) >= 1e-7 * long[i]
+        i, turn = i[go], turn[go]
+        R1[i] = _turned(R1[i], np.clip(turn * gain[i], -0.15, 0.15))
     if n:
-        nudge = _turned(R0, np.where(sinks[:, None], 0.0, np.broadcast_to([0.02, 0.013, 0.0], (n, 3))))
-        R1 = find(nudge)
         moved = np.arccos(np.clip((R1[:, 2, :] * R0[:, 2, :]).sum(-1), -1.0, 1.0))
         stays = (moved < 2e-3) | sinks                        # it came back: exactly as it was put in
         R1 = np.where(stays[:, None, None], R0, R1)
         tilt = np.where(stays, 0.0, moved)
-    else:
-        R1, tilt = R0, np.zeros(0)
-    d, _ = level(R1)
-    z = -d - _out(R1, mid)[:, 2]                              # the water is d over the box's middle
+    d, _ = level(R1, np.arange(n))
+    z = -d + _out(R1, b.cg)[:, 2]                             # the water is d over the box's middle
     reach = np.abs(R1[:, 2, :] * half).sum(-1)
     return Lying(R1, z, sinks, want, d + reach, reach - d, tilt)
 
@@ -343,7 +362,9 @@ def lying(b: Bodies, R=None, rho: float = RHO) -> Lying:
 class Sea:
     """The water, wind and floor the bodies feel. ``drawn``: a ``core/sea.Drawn`` (None: still water). ``wind`` (x, y)
     m/s. ``floor``: the height of the ground (z, m) as a number or ``fn(x, y) -> z``; default the sea's own depth, or
-    none in deep water. ``more``: other waves, each ``fn(x, y, t) -> height`` (a passing ship's), long ones."""
+    none in deep water; not a number = no ground there. ``more``: other waves (a passing ship's), each ``fn(x, y, t) ->
+    (height, vx, vy, k)``: at the surface the height (m) and the water's level speed (m/s), and how fast it fades with
+    depth (exp(-k z), rad/m), all arrays or numbers."""
 
     def __init__(self, drawn=None, wind=(0.0, 0.0), floor=None, more=(), rho: float = RHO):
         drawn = sea_core.as_drawn(()) if drawn is None else drawn
@@ -354,12 +375,12 @@ class Sea:
         self.current = np.array(drawn.current, float)
         self.omega = np.array([sea_core.row_omega(r) for r in rows], float)
         self.omega_w = self.omega - self.k * (dx * self.current[0] + dy * self.current[1])      # in the water
-        self.wind = np.array(wind, float)
+        self.wind = _numbers("The sea", "its wind", wind, 2)
         self.floor = floor if floor is not None else (-self.depth if self.depth > 0.0 else None)
         self.more, self.rho = tuple(more), float(rho)
         if not np.isfinite(np.concatenate([self.wind, self.current, a.ravel()])).all():
             raise ValueError("The sea, its current or the wind holds something that is not a number")
-        self.e2 = np.exp(-2.0 * np.minimum(self.k * self.depth, 350.0)) if self.depth else np.zeros_like(self.k)
+        self.e2 = np.exp(-2.0 * np.minimum(self.k * self.depth, DEEP)) if self.depth else np.zeros_like(self.k)
         inv = 1.0 / (1.0 - self.e2)
         ak, aw = self.amp * self.k, self.amp * self.omega_w * inv
         self.kx, self.ky, self.px, self.py = self.k * dx, self.k * dy, self.amp * dx, self.amp * dy
@@ -416,15 +437,25 @@ class Sea:
             d = 1.0 + self.lam * np.einsum("pr,r->p", sn, self.jyy)
             det = a * d - b * b
             hx, hy = (d * hx - b * hy) / det, (a * hy - b * hx) / det
-        extra = None
+        extra = []
         for fn in self.more:
-            e = 0.1
-            z = np.asarray(fn(x, y, t), float)
-            zx = (np.asarray(fn(x + e, y, t), float) - np.asarray(fn(x - e, y, t), float)) / (2.0 * e)
-            zy = (np.asarray(fn(x, y + e, t), float) - np.asarray(fn(x, y - e, t), float)) / (2.0 * e)
-            h, hx, hy = h + z, hx + zx, hy + zy
-            extra = (zx, zy) if extra is None else (extra[0] + zx, extra[1] + zy)
+            m = self._other(fn, x, y, t)
+            h, hx, hy = h + m[0], hx + m[1], hy + m[2]
+            extra.append(m)
         return h, hx, hy, (sn, cs, extra)
+
+    @staticmethod
+    def _other(fn, x, y, t, e=0.05, dt=0.02):
+        """Another wave at points (P,): height, slope x and y, k, speed (P, 3) and acceleration (P, 3) at the surface,
+        and how the level speed changes along x and along y, (P, 2) each – by differences."""
+        def at(x, y, t):
+            return np.array([np.broadcast_to(np.asarray(v, float), x.shape) for v in fn(x, y, t)])
+        o, a, b = at(x, y, t), at(x, y, t - dt), at(x, y, t + dt)
+        by_x = (at(x + e, y, t) - at(x - e, y, t)) / (2.0 * e)
+        by_y = (at(x, y + e, t) - at(x, y - e, t)) / (2.0 * e)
+        by_t = (b - a) / (2.0 * dt)
+        return (o[0], by_x[0], by_y[0], np.maximum(o[3], 0.0), np.stack([o[1], o[2], by_t[0]], -1),
+                np.stack([by_t[1], by_t[2], (a[0] + b[0] - 2.0 * o[0]) / (dt * dt)], -1), by_x[1:3].T, by_y[1:3].T)
 
     def below(self, under, kept):
         """The water's speed (P, 3) with the current and its acceleration (P, 3) at ``under`` m below the surface."""
@@ -432,7 +463,7 @@ class Sea:
         z = np.maximum(under, 0.0)
         if self.depth:
             z = np.minimum(z, self.depth)
-        ez = np.exp(np.multiply.outer(-z, self.k))
+        ez = np.exp(np.maximum(np.multiply.outer(-z, self.k), -DEEP))
         if self.depth:
             em = self.e2 / ez
             level, upright = ez + em, ez - em
@@ -445,9 +476,10 @@ class Sea:
         acc[:, 0], acc[:, 1] = np.einsum("pr,r->p", c, self.au), np.einsum("pr,r->p", c, self.av)
         s, c = (sn * upright, cs * upright) if self.depth else (s, c)
         vel[:, 2], acc[:, 2] = np.einsum("pr,r->p", c, self.cw), np.einsum("pr,r->p", s, self.aw)
-        if extra is not None:
-            acc[:, 0] -= G * extra[0]
-            acc[:, 1] -= G * extra[1]
+        for m in extra:
+            f = np.exp(-m[3] * np.maximum(under, 0.0))[:, None]
+            vel += m[4] * f
+            acc += m[5] * f
         return vel, acc
 
     def drift(self, under, soft=None):
@@ -458,7 +490,7 @@ class Sea:
         z = np.maximum(np.asarray(under, float), 0.0)
         if self.depth:
             z = np.minimum(z, self.depth)
-        ez = np.exp(np.multiply.outer(-z, self.k))
+        ez = np.exp(np.maximum(np.multiply.outer(-z, self.k), -DEEP))
         em = self.e2 / ez if self.depth else 0.0
         inv = 1.0 / (1.0 - self.e2)
         f = ((ez - em) * inv) ** 2 + self.lam * (ez + em) * inv
@@ -471,6 +503,29 @@ class Sea:
         (N, 3), and how its speed changes from place to place, [n, j, i] = d u_j / d x_i – of the water as it is read
         here (from the rest points, at a depth below the wavy surface), seen from the current. And how the water's
         slope and its up-down speed bend, (N, 3) each: d2 / dxx, dxy, dyy."""
+        out = self._along(x, y, under, t, soft, start)
+        for fn in self.more:
+            # (its own waves only; that a ship's waves are carried along by the sea's evens out)
+            _, hx, hy, k, v, _, by_x, by_y = self._other(fn, x, y, t)
+            f = np.exp(-k * np.maximum(under, 0.0))[:, None]
+            k = k[:, None]
+            by_z = k * v * f                                  # no eddies: d w / dx = d u / dz
+            gx = np.column_stack([by_x, k * v[:, :1]]) * f - hx[:, None] * by_z
+            gy = np.column_stack([by_y, k * v[:, 1:2]]) * f - hy[:, None] * by_z
+            u = v * f
+            out[0][:] += gx * u[:, :1] + gy * u[:, 1:2] + by_z * (u[:, 2:] - v[:, 2:])
+            out[1][:] += np.stack([gx, gy, by_z], -1)
+        return out
+
+    def other_drift(self, x, y, under, t):
+        """What ``drift`` is for the waves of ``more``."""
+        d = np.zeros((len(x), 2))
+        for fn in self.more:
+            _, hx, hy, k, v, *_ = self._other(fn, x, y, t)
+            d -= np.stack([hx, hy], -1) * (v[:, 2] * np.exp(-2.0 * k * np.maximum(under, 0.0)))[:, None]
+        return d
+
+    def _along(self, x, y, under, t, soft, start):
         n = len(x)
         if not len(self.amp):
             return np.zeros((n, 3)), np.zeros((n, 3, 3)), np.zeros((n, 3)), np.zeros((n, 3))
@@ -479,7 +534,7 @@ class Sea:
         sn, cs = np.sin(p) * soft, np.cos(p) * soft
         z = np.maximum(under, 0.0)
         z = np.minimum(z, self.depth) if self.depth else z
-        ez = np.exp(np.multiply.outer(-z, self.k))
+        ez = np.exp(np.maximum(np.multiply.outer(-z, self.k), -DEEP))
         em = self.e2 / ez if self.depth else 0.0
         level, upright = ez + em, ez - em
         add = lambda a, c: np.einsum("pr,r->p", a, c)
@@ -523,15 +578,18 @@ class State:
     vel: np.ndarray
     turn: np.ndarray
     water: tuple = field(default=None, repr=False)      # the water that moves along at the last step (added mass)
+    touch: np.ndarray = field(default=None, repr=False)  # (N, 8, 3) N s: what the floor gave each corner in that step
 
     def copy(self) -> "State":
         return State(self.pos.copy(), self.R.copy(), self.vel.copy(), self.turn.copy(),
-                     None if self.water is None else tuple(a.copy() for a in self.water))
+                     None if self.water is None else tuple(a.copy() for a in self.water),
+                     None if self.touch is None else self.touch.copy())
 
     def take(self, index) -> "State":
-        i = np.atleast_1d(index)
+        i = _index(index)
         return State(self.pos[i].copy(), self.R[i].copy(), self.vel[i].copy(), self.turn[i].copy(),
-                     None if self.water is None else tuple(a[i].copy() for a in self.water))
+                     None if self.water is None else tuple(a[i].copy() for a in self.water),
+                     None if self.touch is None else self.touch[i].copy())
 
 
 def _solve(m, A, f):
@@ -564,9 +622,9 @@ class Sim:
         self.soft_whole = sea.soften(np.sort(b.size, axis=-1)[:, 1:])
         self.v_still = np.minimum(b.mass / rho, b.volume)      # the water it pushes away, floating
         self.up_mass = np.zeros((n, 3))                        # added mass moving up, with body axis i upright
-        self.up_brake = np.zeros((n, 3))                       # N s/m
+        self.up_brake, self.up_k = np.zeros((n, 3)), np.zeros((n, 3))      # N s/m, and those waves' number
         self.turn_mass = np.zeros((n, 3, 3))                   # [i, j]: added inertia about j with i upright
-        self.lin, self.quad = np.zeros((n, 3, 3)), np.zeros((n, 3, 3))
+        self.lin, self.quad = np.zeros((2, n, 3, 3)), np.zeros((2, n, 3, 3))      # [0]: axis i up, [1]: down
         th = (np.arange(24) + 0.5) * math.pi / 24.0
         for q in range(n):
             size, m, vol = b.size[q], b.mass[q], b.volume[q]
@@ -582,6 +640,7 @@ class Sim:
                 kw = w * w / G
                 X = stiff * math.exp(-kw * T) * (np.sinc(kw * size[j] / 2.0 * np.cos(th) / math.pi)
                                                  * np.sinc(kw * size[k] / 2.0 * np.sin(th) / math.pi))
+                self.up_k[q, i] = kw
                 self.up_brake[q, i] = kw * w / (2.0 * rho * G * G) * float((X * X).mean())
                 for r, s in ((j, k), (k, j)):                  # turning about r: ``B`` across it, ``L`` along it
                     B, L = size[s], size[r]
@@ -592,14 +651,15 @@ class Sim:
                         J = (x / math.sqrt(1.0 + x * x)) * (1.0 - 0.425 * x / (1.0 + x * x))
                         ia = math.pi / 96.0 * rho * L * L * B ** 3 * J * J
                     self.turn_mass[q, i, r] = ia
-                    kg = size[i] / 2.0 + b.cg[q, i]
-                    gm = T / 2.0 + B * B / (12.0 * T) - kg
-                    self.lin[q, i, r] = 2.0 * ZETA * math.sqrt((b.inertia[q, r] + ia) * m * G * abs(gm))
-                    zz = np.linspace(-T, 0.0, 101) - (kg - T)
-                    side = float(np.trapezoid(np.abs(zz) ** 3, dx=T / 100.0))
-                    cd = max(b.eddy[q] - 0.5 * b.cd[q], 0.0)
-                    self.quad[q, i, r] = 0.5 * rho * cd * L * (B ** 4 / 32.0 + 2.0 * side)
-                self.lin[q, i, i] = SKIN * (area + 2.0 * (size[j] + size[k]) * T) * (size[j] ** 2 + size[k] ** 2) / 12.0
+                    for way, sign in enumerate((1.0, -1.0)):
+                        kg = size[i] / 2.0 + sign * b.cg[q, i]
+                        gm = T / 2.0 + B * B / (12.0 * T) - kg
+                        self.lin[way, q, i, r] = 2.0 * ZETA * math.sqrt((b.inertia[q, r] + ia) * m * G * abs(gm))
+                        zz = np.linspace(-T, 0.0, 101) - (kg - T)
+                        side = float(np.trapezoid(np.abs(zz) ** 3, dx=T / 100.0))
+                        cd = max(b.eddy[q] - 0.5 * b.cd[q], 0.0)
+                        self.quad[way, q, i, r] = 0.5 * rho * cd * L * (B ** 4 / 32.0 + 2.0 * side)
+                self.lin[:, q, i, i] = SKIN * (area + 2.0 * (size[j] + size[k]) * T) * (size[j] ** 2 + size[k] ** 2) / 12.0
         half = b.size / 2.0
         signs = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
         self.corners = (half[:, None, :] * signs[None] - b.cg[:, None, :]).reshape(-1, 3)      # (N x 8, 3)
@@ -607,25 +667,42 @@ class Sim:
     # -- putting in --
 
     def start(self, xy, yaw=0.0, R=None, t: float = 0.0, z=None) -> State:
-        """The bodies at ``xy`` (N, 2), lying as they do in still water, on the wave there and moving with the water.
+        """The bodies at ``xy`` (N, 2), lying as they do in still water, on the wave there and moving with the water (where
+        the ground is higher: on the ground).
         ``R``: which way up they are put in. ``z`` (N,): the centre of gravity's height instead, at rest and turned
         exactly as ``R`` (let go from there: hanging, on the ground)."""
         n = len(self.b)
-        xy = np.array(xy, float).reshape(n, 2)
+        xy = np.array(xy, float)
+        if xy.size != 2 * n:
+            raise ValueError("%d bodies need %d places (x, y)" % (n, n))
+        xy = xy.reshape(n, 2)
         turn = rotation(yaw=np.broadcast_to(np.asarray(yaw, float), (n,)))
         R = turn if R is None else np.einsum("nij,njk->nik", turn, np.array(R, float).reshape(n, 3, 3))
         vel, still = np.zeros((n, 3)), np.zeros((n, 3))
         if z is not None:
-            return State(np.column_stack([xy, np.broadcast_to(np.asarray(z, float), (n,))]), R, vel, still)
+            return self._wet(State(np.column_stack([xy, np.broadcast_to(np.asarray(z, float), (n,))]), R, vel, still), t)
         lie = lying(self.b, R, self.sea.rho)
         if n:
             h, _, _, kept = self.sea.surface(xy[:, 0], xy[:, 1], t, self.soft)
             deep = np.maximum(lie.draught, 0.0) / 2.0
             vel = self.sea.below(deep, kept)[0]
-            vel[:, :2] += self.sea.drift(deep, self.soft)
+            vel[:, :2] += self.sea.drift(deep, self.soft) + self.sea.other_drift(xy[:, 0], xy[:, 1], deep, t)
         else:
             h = np.zeros(0)
-        return State(np.column_stack([xy, lie.z + h]), lie.R, vel, still)
+        s = State(np.column_stack([xy, lie.z + h]), lie.R, vel, still)
+        if n and self.sea.floor is not None:                   # aground: on the ground, not in it
+            p = np.repeat(s.pos, 8, axis=0) + _out(np.repeat(s.R, 8, axis=0), self.corners)
+            up = np.nan_to_num(self.sea.floor_at(p[:, 0], p[:, 1]) - p[:, 2], nan=0.0).reshape(n, 8).max(-1)
+            s.pos[:, 2] += np.maximum(up, 0.0)
+            s.vel[up > 0.0] = 0.0
+        return self._wet(s, t)
+
+    def _wet(self, s, t):
+        """The water that moves along with a body just put in (a hit before the first step has to move it too)."""
+        if len(self.b):
+            clamped, s.water = self.clamped, self.step(s, t, 1e-9).water
+            self.clamped = clamped
+        return s
 
     # -- one step --
 
@@ -673,7 +750,7 @@ class Sim:
         wetted = np.clip(2.0 * V / np.maximum(self.v_still, 1e-12), 0.0, 1.0)
         # (only a body in the water drifts with it)
         drift = np.zeros((n, 3))
-        drift[:, :2] = sea.drift(deep, self.soft)
+        drift[:, :2] = sea.drift(deep, self.soft) + sea.other_drift(px, py, deep, t)
         wt = _in(R, np.stack([grad[:, 2, 1], -grad[:, 2, 0], np.zeros(n)], -1))      # how the water's surface turns
         # drag of the water and the wind on the skin, each piece that moves into it
         c, ax, fo = b.f_cell, b.f_axis, b.f_own
@@ -690,17 +767,16 @@ class Sim:
         wet = np.clip((above + rise) / (2.0 * rise), 0.0, 1.0)
         sp = np.maximum(((v - uc[c] - drift[fo]) * nrm).sum(-1), 0.0)
         kd = 0.5 * rho * b.cd[fo] * wet * sp
-        pull = kd * b.f_area * sp / (1.0 + dt * kd * b.f_whole / b.mass[fo])
+        heavy = (b.mass + 0.4 * rho * V)[fo]                   # with at least so much water that moves along
+        pull = kd * b.f_area * sp / (1.0 + dt * kd * b.f_whole / heavy)
         air = v.copy()
         air[:, :2] -= sea.wind
         sp_a = np.maximum((air * nrm).sum(-1), 0.0)
         kd = 0.5 * RHO_AIR * b.cd_air[fo] * (1.0 - wet) * sp_a
-        pull_a = kd * b.f_area * sp_a / (1.0 + dt * kd * b.f_whole / b.mass[fo])
+        pull_a = kd * b.f_area * sp_a / (1.0 + dt * kd * b.f_whole / heavy)
         skin = -(pull + pull_a)[:, None] * nrm
         F += _sum(skin, b.f_starts)
         M += _sum(_cross(fa, skin), b.f_starts)
-        held = self._floor(s, W, F, M, dt)
-        self._ties(s, W, F, M)
         # the water that moves along (added mass), by which way up the body lies
         up2 = R[:, 2, :] ** 2
         flat = 1.0 - up2
@@ -721,11 +797,16 @@ class Sim:
         F -= (grad * _times(A, s.vel - uw)[:, :, None]).sum(1)
         w = s.turn
         I = b.inertia
-        gyro = _cross(I * w, w)
+        # (a body spinning freely keeps its energy: the turn half way, found in a few rounds)
+        half = w
+        for _ in range(4):
+            half = w + 0.5 * dt * _cross(I * half, half) / I
+        gyro = _cross(I * half, half)
         turn = (I * w + ia0 * (w - wt0) + dt * (_in(R, M) + gyro) + ia * wt) / (I + ia)
         # damping, relative to the water (implicit: never overshoots)
-        lin = (up2[:, :, None] * self.lin).sum(1)
-        quad = (up2[:, :, None] * self.quad).sum(1)
+        down = (R[:, 2, :] < 0.0)[:, :, None]
+        lin = (up2[:, :, None] * np.where(down, self.lin[1], self.lin[0])).sum(1)
+        quad = (up2[:, :, None] * np.where(down, self.quad[1], self.quad[0])).sum(1)
         rel = turn - wt
         cb = (lin + quad * np.abs(rel)) * wetted[:, None]
         k = cb * dt / (I + ia)
@@ -736,7 +817,8 @@ class Sim:
             F[:, 1] -= about[:, 0] * q[:, 2] - about[:, 1] * q[:, 1]
         # d/dt [m v + A (v - u)] = F: the water's acceleration pushes the added mass by itself
         vel = _solve(b.mass, A, b.mass[:, None] * s.vel + _times(A0, s.vel - u0) + dt * F + _times(A, uw))
-        ch = (up2 * self.up_brake).sum(-1) * wetted
+        sunk = np.maximum(deep - 0.5 * (up2 * b.size).sum(-1), 0.0)        # deep down it makes no waves
+        ch = (up2 * self.up_brake * np.exp(-2.0 * self.up_k * sunk[:, None])).sum(-1) * wetted
         kz = ch * dt / (b.mass + A[:, 2])
         ks = SKIN * _sum(b.f_area * wet, b.f_starts) * dt / (b.mass + 0.5 * (A[:, 0] + A[:, 1]))
         kk = np.stack([ks, ks, kz], -1)
@@ -752,11 +834,10 @@ class Sim:
                               + ch * (slip[:, 2] / (1.0 + kz)) ** 2)
             watch["wet"] = V / b.volume
             watch["water"] = uw
-        still = held & (np.hypot(vel[:, 0], vel[:, 1]) < 0.05)        # lying on the ground
-        vel[still, :2] = 0.0
-        turn = np.where(still[:, None], turn - R[:, 2, :] * (turn * R[:, 2, :]).sum(-1)[:, None], turn)
         vel, turn = self._guard(vel, turn, s.pos, t)
-        return State(s.pos + 0.5 * dt * vel, _turned(R, 0.5 * dt * turn), vel, turn, (A, uw, ia, wt))
+        touch = self._held(s, vel, turn, A, ia, dt)
+        vel, turn = self._guard(vel, turn, s.pos, t)
+        return State(s.pos + 0.5 * dt * vel, _turned(R, 0.5 * dt * turn), vel, turn, (A, uw, ia, wt), touch)
 
     def _guard(self, vel, turn, pos, t):
         bad = ~(np.isfinite(vel).all(-1) & np.isfinite(turn).all(-1) & np.isfinite(pos).all(-1))
@@ -771,47 +852,109 @@ class Sim:
                 v[fast] *= (most / size[fast])[:, None]
         return vel, turn
 
-    def _floor(self, s, W, F, M, dt):
-        """The ground under the bodies' corners: soft, with friction. Returns which bodies lie on it, held by it."""
+    def _held(self, s, vel, turn, A, ia, dt):
+        """The ground under the corners and the lines: changes ``vel`` and ``turn`` so that no corner goes into the
+        ground in the step to come (with friction) and no line gets longer (a stiff spring). Returns ``State.touch``."""
         b, n = self.b, len(self.b)
+        line = np.zeros(n, bool)
+        if b.tied.any():
+            arm = _out(s.R, b.tie_at)
+            d = s.pos + arm - b.tie_point
+            far = np.sqrt((d * d).sum(-1))
+            u = d / np.maximum(far, 1e-9)[:, None]
+            out = ((vel + _cross(_out(s.R, turn), arm)) * u).sum(-1)
+            line = b.tied & (far - b.tie_length + dt * np.maximum(out, 0.0) > 0.0)
         r = _out(np.repeat(s.R, 8, axis=0), self.corners)
         p = np.repeat(s.pos, 8, axis=0) + r
         ground = self.sea.floor_at(p[:, 0], p[:, 1])
-        if ground is None:
-            return np.zeros(n, bool)
-        dip = np.maximum(ground - p[:, 2], 0.0)
-        if not dip.any():
-            return np.zeros(n, bool)
-        m = np.repeat(b.mass, 8)
-        v = np.repeat(s.vel, 8, axis=0) + _cross(np.repeat(W, 8, axis=0), r)
-        w = 2.0 * math.pi * FLOOR_HZ
-        N = np.where(dip > 0.0, np.maximum(m / 4.0 * (w * w * np.minimum(dip, 0.5) - w * v[:, 2]), 0.0), 0.0)
-        fric = FRICTION * N / (np.hypot(v[:, 0], v[:, 1]) + 12.0 * FRICTION * N * dt / m + 1e-9)
-        f = np.stack([-fric * v[:, 0], -fric * v[:, 1], N], -1)
-        starts = np.arange(0, 8 * n, 8)
-        side = np.hypot(F[:, 0], F[:, 1])
-        total = _sum(N, starts)
-        F += _sum(f, starts)
-        M += _sum(_cross(r, f), starts)
-        return (_sum((N > 0.0).astype(float), starts) >= 3.0) & (side < FRICTION * total)
-
-    def _ties(self, s, W, F, M):
-        b = self.b
-        if not b.tied.any():
-            return
-        r = _out(s.R, b.tie_at)
-        d = s.pos + r - b.tie_point
-        far = np.sqrt((d * d).sum(-1))
-        u = d / np.maximum(far, 1e-9)[:, None]
-        out = ((s.vel + _cross(W, r)) * u).sum(-1)
-        w = 2.0 * math.pi * TIE_HZ
-        pull = np.where(b.tied & (far > b.tie_length), b.mass * (w * w * (far - b.tie_length) + w * out), 0.0)
-        f = -np.maximum(pull, 0.0)[:, None] * u
-        F += f
-        M += _cross(r, f)
+        near = np.zeros(8 * n, bool)
+        if ground is not None:
+            v = np.repeat(vel, 8, axis=0) + _cross(np.repeat(_out(s.R, turn), 8, axis=0), r)
+            # (on a slope a corner may come nearer sideways too; not a number: no ground there)
+            near = p[:, 2] - ground < 0.01 + 2.0 * dt * np.sqrt((v * v).sum(-1))
+        near = near.reshape(n, 8)
+        lies = near.any(-1)
+        touch = np.zeros((n, 8, 3)) if lies.any() else None
+        # bodies on a line only have one answer; those on the ground go round
+        for who, rounds in ((np.flatnonzero(line & ~lies), 1), (np.flatnonzero(lies), ROUNDS)):
+            if not len(who):
+                continue
+            m, R = b.mass[who], s.R[who]
+            v, W = vel[who], _out(R, turn[who])
+            light = lambda f: _solve(m, A[who], f)                               # speed from a push
+            spin = lambda f: _out(R, _in(R, f) / (b.inertia[who] + ia[who]))     # turn from a torque
+            rows = []                                                            # per corner: what it needs
+            if rounds > 1:
+                rr = r.reshape(n, 8, 3)[who]
+                for c in range(8):
+                    on = near[who, c]
+                    if not on.any():
+                        continue
+                    x, y = p.reshape(n, 8, 3)[who, c, 0], p.reshape(n, 8, 3)[who, c, 1]
+                    e = 0.05
+                    g = [np.nan_to_num((self.sea.floor_at(x + ax, y + ay) - self.sea.floor_at(x - ax, y - ay)) / (2.0 * e))
+                         for ax, ay in ((e, 0.0), (0.0, e))]
+                    up = np.stack([-g[0], -g[1], np.ones(len(who))], -1)
+                    up /= np.sqrt((up * up).sum(-1))[:, None]
+                    gap = np.where(on, p.reshape(n, 8, 3)[who, c, 2] - ground.reshape(n, 8)[who, c], 1.0) * up[:, 2]
+                    # so fast it may come nearer: just to the ground; from inside it: slowly out
+                    least = np.where(gap > 0.0, -gap / dt, np.minimum(np.maximum(-gap - 1e-3, 0.0) * 0.2 / dt, LIFT_OUT))
+                    side = _cross(up, np.where(np.abs(up[:, :1]) < 0.7, [[1.0, 0.0, 0.0]], [[0.0, 1.0, 0.0]]))
+                    side /= np.sqrt((side * side).sum(-1))[:, None]
+                    ways = []
+                    for way in (up, side, _cross(up, side)):
+                        q = _cross(rr[:, c], way)
+                        dv, dw = light(way), spin(q)
+                        ways.append((way, q, dv, dw, 1.0 / ((way * dv).sum(-1) + (q * dw).sum(-1))))
+                    J = [np.zeros(len(who)) for _ in range(3)]
+                    if s.touch is not None:                    # from the step before
+                        old = s.touch[who, c]
+                        J = [np.where(on, (old * w[0]).sum(-1), 0.0) for w in ways]
+                        J[0] = np.maximum(J[0], 0.0)
+                        for j, w in zip(J, ways):
+                            v = v + w[2] * j[:, None]
+                            W = W + w[3] * j[:, None]
+                    rows.append((c, on, least, ways, J))
+            if line[who].any():
+                ua = u[who]
+                q = _cross(arm[who], ua)
+                dv, dw = light(ua), spin(q)
+                im = (ua * dv).sum(-1) + (q * dw).sum(-1)
+                w1 = 2.0 * math.pi * TIE_HZ
+                k = (m + self.sea.rho * b.volume[who]) * w1 * w1
+                more = np.minimum(far - b.tie_length, HAUL / w1)[who]
+                pull = np.zeros(len(who))
+            for _ in range(rounds):
+                if line[who].any():
+                    free = (v * ua).sum(-1) + (W * q).sum(-1) + im * pull
+                    new = (free * (k / w1 + k * dt) + k * more) * dt / (1.0 + im * dt * (k / w1 + k * dt))
+                    new = np.where(line[who], np.maximum(new, 0.0), 0.0)
+                    v, W, pull = (v - dv * (new - pull)[:, None], W - dw * (new - pull)[:, None], new)
+                for c, on, least, ways, J in rows:
+                    for a in (0, 1):
+                        old, new = J, list(J)
+                        for i in ((0,) if a == 0 else (1, 2)):
+                            way, qw, _, _, heavy = ways[i]
+                            fast = (v * way).sum(-1) + (W * qw).sum(-1)
+                            new[i] = np.where(on, J[i] + ((least if i == 0 else 0.0) - fast) * heavy, 0.0)
+                        if a == 0:
+                            new[0] = np.maximum(new[0], 0.0)
+                        else:
+                            most = FRICTION * J[0]
+                            f = np.minimum(1.0, most / np.maximum(np.hypot(new[1], new[2]), 1e-30))
+                            new[1], new[2] = new[1] * f, new[2] * f
+                        for i in ((0,) if a == 0 else (1, 2)):
+                            v = v + ways[i][2] * (new[i] - old[i])[:, None]
+                            W = W + ways[i][3] * (new[i] - old[i])[:, None]
+                        J[:] = new
+            for c, on, least, ways, J in rows:
+                touch[who, c] = sum(w[0] * j[:, None] for w, j in zip(ways, J))
+            vel[who], turn[who] = v, _in(R, W)
+        return touch
 
     def push(self, s: State, i: int, impulse, point):
         """A hit: body ``i`` gets ``impulse`` (x, y, z) N s at the world ``point``; ``s`` is changed."""
+        i = range(len(self.b))[i]
         J, r = np.array(impulse, float)[None], np.array(point, float)[None] - s.pos[i:i + 1]
         A = np.zeros((1, 6)) if s.water is None else s.water[0][i:i + 1]
         ia = 0.0 if s.water is None else s.water[2][i:i + 1]
@@ -827,9 +970,11 @@ class Sim:
         def hold(s, t):
             got = held(t) if held else None
             if got is not None and len(got[0]):
-                i = np.asarray(got[0], int)
+                i = _index(got[0])
                 s.pos[i], s.R[i], s.vel[i], s.turn[i] = (np.asarray(a, float) for a in got[1:])
             return s
+        if not fps > 0.0:
+            raise ValueError("The frames per second must be more than 0")
         sub = max(int(math.ceil(1.0 / (fps * STEP) - 1e-9)), 1)
         dt = 1.0 / (fps * sub)
         s = hold(s.copy(), t)

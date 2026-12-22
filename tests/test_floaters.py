@@ -146,6 +146,35 @@ def test_how_a_drop_of_water_speeds_up(name):
         assert np.abs(g - grad[:, :, i]).max() < 1e-4
 
 
+@pytest.mark.parametrize("name", ["GLASSY", "HARBOUR", "FJORD"])
+def test_deep_under_short_waves_nothing_moves(name):
+    """Waves of centimetres and a body metres deep: exp(-k z) and its counterpart in shallow water stay numbers."""
+    drawn = S.drawn(T.type_spec(name))
+    sea = F.Sea(drawn)
+    kept = sea.surface(np.zeros(4), np.zeros(4), 5.0)[3]
+    v, a = sea.below(np.array([3.0, 3.5, 6.0, 9.0]), kept)
+    assert np.hypot(*(v[:, :2] - drawn.current).T).max() < 0.2 and np.abs(a).max() < 0.2
+    sim = sim_of([SPAR, dict(BLOCK, mass=3000.0)], F.Sea(drawn, floor=-9.0))
+    P, _, s = sim.run(sim.start(line(2)), 15 * 25, 25)
+    assert P[-1, 1, 2] == pytest.approx(-8.5, abs=0.01) and np.abs(s.vel).max() < 0.5
+
+
+def test_another_wave_does_what_the_seas_own_does():
+    """A wave handed over by ``more`` (a passing ship's) = the same wave as a row of the sea."""
+    a, k = 0.8, 2.0 * math.pi / 126.0
+    om = math.sqrt(F.G * k)
+
+    def other(x, y, t):
+        p = k * x + 0.3 - om * t
+        return a * np.sin(p), a * om * np.sin(p), 0.0, k
+    ends = []
+    for sea in (F.Sea(S.as_drawn([(a, 1.0, 0.0, k, 0.3, om)])), F.Sea(more=[other])):
+        sim = sim_of([LOADED, PALLET, BUOY], sea)
+        ends.append(sim.run(sim.start(line(3)), 30 * 25, 25)[0])
+    off = np.abs(ends[0] - ends[1]).max((0, 1))          # it swings 0.8 m each way; a wrong drift would show in x
+    assert off[0] < 0.3 and off[2] < 0.01
+
+
 # ---- drift: what the study had wrong ------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("lam", [0.0, 0.9])
@@ -231,9 +260,9 @@ def test_too_heavy_sinks_and_lies_there():
     s = sim.start([[0.0, 0.0]])
     P, R, s = sim.run(s, 60 * 30, 30)
     bottom = P[:, 0, 2] - 0.5
-    assert bottom[-900:].max() < -7.9 and bottom.min() > -8.3
+    assert np.abs(bottom[-900:] + 8.0).max() < 0.01 and bottom.min() > -8.01
     assert np.abs(P[-1] - P[-900]).max() < 0.02
-    assert np.abs(P[1:, 0, 2] - P[:-1, 0, 2]).max() * 30 < 6.0           # it falls, it does not shoot down
+    assert np.abs(P[1:, 0, 2] - P[:-1, 0, 2]).max() * 30 < 4.0           # it falls, it does not shoot down
 
 
 def test_the_ground_may_slope():
@@ -247,6 +276,78 @@ def test_aground_in_water_shallower_than_the_draught():
     sim = sim_of([LOADED, SPAR], F.Sea(S.drawn(replace(T.type_spec("SHALLOW"), depth=1.2, hs=0.5)), wind=(8.0, 0.0)))
     P, R, _ = sim.run(sim.start(line(2)), 60 * 30, 30)
     assert np.isfinite(P).all() and np.abs(P[..., 2]).max() < 6.0
+
+
+def test_small_and_thin_things_lie_flat_on_the_ground():
+    """Not in it, not on an edge: a 5 cm bar, a 5 cm cube and a plate, put in askew."""
+    sim = sim_of([dict(size=(2.0, 0.05, 0.05), mass=39.0), dict(size=(0.05,) * 3, mass=1.0),
+                  dict(size=(1.0, 1.0, 0.05), mass=390.0)], F.Sea(floor=-3.0))
+    P, R, s = sim.run(sim.start(line(3), R=F.rotation(np.full(3, 0.4), 0.3)), 15 * 25, 25)
+    assert np.abs(P[-1, :, 2] + 2.975).max() < 1e-3 and np.sort(np.abs(R[-1, :, 2]))[:, 2].min() > 0.999
+    assert P[..., 2].min() > -2.98 and np.abs(s.vel).max() < 0.01
+
+
+def test_on_a_steep_slope_it_slides_on_a_gentle_one_it_stays():
+    for slope, slides in ((0.4, False), (1.0, True)):
+        sim = sim_of([BLOCK], F.Sea(floor=lambda x, y: -5.0 - slope * x))
+        _, _, s = sim.run(sim.start([[0.0, 0.0]]), 15 * 25, 25)
+        assert (np.hypot(*s.vel[0, [0, 2]]) > 0.5) == slides
+
+
+def test_put_in_where_the_ground_is_higher():
+    sim = sim_of([LOADED], F.Sea(floor=0.5))
+    P, _, _ = sim.run(sim.start([[0.0, 0.0]]), 50, 25)
+    assert np.abs(P[:, 0, 2] - (0.5 + 0.65)).max() < 1e-3
+
+
+def test_it_sinks_as_fast_as_its_drag_lets_it():
+    """Archimedes against the drag, also deep down where it makes no waves any more."""
+    mass = 1100.0 * float(np.prod(BOX))
+    sim = sim_of([dict(size=BOX, mass=mass)], F.Sea())
+    _, _, s = sim.run(sim.start([[0.0, 0.0]]), 40 * 25, 25)
+    assert -s.vel[0, 2] == pytest.approx(math.sqrt(2.0 * 75.0 * BOX[2] * F.G / F.RHO), rel=0.02)
+
+
+def test_spinning_in_the_air_it_gains_nothing():
+    sim = sim_of([dict(EMPTY, cd_air=0.0), dict(size=(0.1, 0.1, 5.0), mass=20.0, cd_air=0.0)], F.Sea())
+    s = sim.start(line(2), z=[2000.0, 2000.0])
+    s.turn[:] = (3.0, 2.0, 2.0)
+    I = sim.b.inertia
+
+    def has(s):
+        return np.concatenate([F._out(s.R, I * s.turn), (I * s.turn ** 2).sum(-1)[:, None]], -1)
+    _, _, e = sim.run(s, 8 * 25, 25)
+    a, b = has(s), has(e)
+    assert np.sqrt(((a - b)[:, :3] ** 2).sum(-1) / (a[:, :3] ** 2).sum(-1)).max() < 0.02
+    assert b[:, 3] == pytest.approx(a[:, 3], rel=1e-6)
+
+
+@pytest.mark.parametrize("mass", [20.0, 100.0, 300.0])
+def test_a_line_holds_a_light_float_down(mass):
+    sim = sim_of([dict(size=(1.0,) * 3, mass=mass, tie=dict(point=(0, 0, -10), length=7, at=(0, 0, -0.5)))], F.Sea())
+    P, _, _ = sim.run(sim.start([[0.0, 0.0]]), 20 * 25, 25)
+    assert 7.0 < P[-1, 0, 2] - 0.5 + 10.0 < 7.08
+
+
+def test_beyond_its_line_it_is_hauled_in_not_shot():
+    sim = sim_of([dict(BUOY, tie=dict(point=(100.0, 0.0, -10.0), length=2.0))], F.Sea())
+    fast = [np.abs(s.vel).max() for s in sim.frames(sim.start([[0.0, 0.0]]), 70 * 25, 25)]
+    assert max(fast) < 5.0 and fast[-1] < 0.3
+
+
+def test_which_way_its_axes_point_makes_no_difference():
+    """The same container drawn with its z axis down, or with x and y the other way round: the same film."""
+    sea = F.Sea(north_sea(), wind=(6.0, 2.0))
+    flip, quarter = np.diag([1.0, -1.0, -1.0]), F.rotation(yaw=math.pi / 2)
+    x, y, z = LOADED["size"]
+    films = []
+    for spec, turn in ((LOADED, np.eye(3)), (dict(LOADED, cg=(0.0, 0.0, 0.645)), flip),
+                       (dict(LOADED, size=(y, x, z)), quarter)):
+        sim = sim_of([spec], sea)
+        P, R, _ = sim.run(sim.start([[0.0, 0.0]], R=[turn]), 20 * 25, 25)
+        films.append((P, R @ turn.T))
+    for P, R in films[1:]:
+        assert np.abs(P - films[0][0]).max() < 1e-6 and np.abs(R - films[0][1]).max() < 1e-6
 
 
 def test_a_tied_one_stays_near_its_point():
@@ -283,6 +384,25 @@ def test_a_hit_keeps_the_momentum():
     assert (s.turn[0] != before.turn[0]).any() and np.abs(s.turn[1] - before.turn[1]).max() < 1e-9
 
 
+def test_a_hit_before_the_first_step():
+    """The water that moves along counts at once, or the next step makes momentum from nothing."""
+    speeds = []
+    for first in (False, True):
+        sim = sim_of([LOADED], F.Sea())
+        s = sim.start([[0.0, 0.0]])
+        s = sim.step(s, 0.0) if first else s
+        sim.push(s, -1, (0.0, 12300.0, 0.0), s.pos[0])
+        speeds.append(s.vel[0, 1])
+    assert speeds[0] == pytest.approx(speeds[1], rel=1e-6) and speeds[0] < 0.95
+
+
+def test_picking_some_and_angles_there_and_back():
+    b = F.Bodies([dict(LOADED, tie=dict(point=(0, 0, 5), length=3)), PALLET, BUOY])
+    assert b.take([True, False, True]).names == ["Container", "Buoy"] == b.take([0, 2]).names
+    r = np.random.default_rng(0).uniform(-1.5, 1.5, (3, 20))
+    assert np.abs(np.array(F.euler(F.rotation(*r))) - r).max() < 1e-12
+
+
 def test_one_without_a_number_stops_with_its_name():
     sim = sim_of([PALLET, dict(BUOY, name="Buoy 7")], F.Sea(north_sea()))
     s = sim.start(line(2))
@@ -296,6 +416,8 @@ def test_one_without_a_number_stops_with_its_name():
     (dict(size=BOX), "weight must be a number"), (dict(size=BOX, mass=0.0), "more than 0"),
     (dict(size=(1.0, 1.0), mass=1.0), "size must be 3 numbers"), (dict(size=(1.0, 1.0, math.nan), mass=1.0), "size"),
     (dict(size=(1.0, 1.0, 1e-4), mass=1.0), "between"), (dict(size=(1, 1, 1), mass=5, volume=2.0), "volume"),
+    (dict(size=(1, 1, 1), mass=5, volume=0.0), "volume"), (dict(size=(1, 1, 1), mass=5, tie=(0, 0, 0)), "line needs"),
+    (dict(size=(1, 1, 1), mass=5, tie=dict(point=(0, 0, 0), length=1, at=(5, 0, 0))), "line's place"),
     (dict(size=(1, 1, 1), mass=5, cg=(0, 0, 2)), "centre of gravity"), (dict(size=(1, 1, 1), mass="x"), "weight"),
     (dict(size=(1, 1, 1), mass=5, tie=dict(point=(0, 0, 0))), "line's length")])
 def test_a_wrong_one_is_refused_in_words(spec, words):
@@ -305,8 +427,10 @@ def test_a_wrong_one_is_refused_in_words(spec, words):
 
 
 def test_the_same_film_twice_alone_and_among_others():
-    sea = F.Sea(north_sea(), wind=(9.0, 0.0))
-    specs = MIX + MIX
+    sea = F.Sea(north_sea(), wind=(9.0, 0.0), floor=lambda x, y: np.where(x < 260.0, -7.0, -2.0))
+    turns = dict(size=(6.0, 1.0, 1.0), mass=3000.0)                          # turns over when put in
+    small, long = dict(size=(0.05,) * 3, mass=0.1), dict(size=(300.0, 40.0, 10.0), mass=6e7)
+    specs = MIX + [turns, small, long, dict(PALLET, tie=dict(point=(225, 0, -7), length=6)), LOADED, SPAR]
     xy, yaw = line(12, 25.0), np.linspace(0.0, 3.0, 12)
 
     def film(pick):
