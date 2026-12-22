@@ -262,7 +262,7 @@ put on (the window says which). Labels, logos and welds stay on the one you set 
 Three CNC mills side by side, ten cranes along a quay, pallets in a grid – and you can still change the number and the
 distance next week.
 
-![Pattern of the test crane: the window and the outlines in the view, one copy left out](img/window_pattern.jpg)
+<img class="wide" src="img/window_pattern.jpg" alt="Pattern of the test crane: the window and the outlines in the view, one copy left out">
 
 1. Select a machine, a sub-assembly or a part and choose **Pattern…** – in the right-click menu, in 2 Structure > Place
    or in 2 Structure > **Patterns**. A small window opens and the view shows an **outline** for every copy.

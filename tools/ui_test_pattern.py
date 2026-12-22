@@ -424,8 +424,7 @@ def s_out():
     h = int(subprocess.run(["identify", "-format", "%h", os.path.join(OUT, "whole_view_outlines.png")],
                            capture_output=True, text=True).stdout or 1300)
     subprocess.run(["convert", os.path.join(OUT, "window_out.png"), "(", os.path.join(OUT, "whole_view_outlines.png"),
-                    "-crop", f"{x1 - x0}x470+{win.x + x0}+{h - win.y - y0 - 250}", "+repage", ")", "-background", "#303030",
-                    "-gravity", "north", "+append", "-quality", "88", os.path.join(OUT, "guide_pattern.jpg")], check=False)
+                    "-crop", f"{x1 - x0}x470+{win.x + x0}+{h - win.y - y0 - 250}", "+repage", ")", "-gravity", "north", "+append", "-quality", "88", os.path.join(OUT, "guide_pattern.jpg")], check=False)
     tap("RET", S["xy"])                               # done with the clicks
     return 0.8
 

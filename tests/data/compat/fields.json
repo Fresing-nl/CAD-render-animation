@@ -16322,6 +16322,7 @@
     "blender/lessons/lay.py",
     "blender/lessons/winch.py",
     "blender/models_listing.py",
+    "blender/review_motions.py",
     "blender/review_things.py",
     "blender/tour_sets/crane.py",
     "blender/tour_sets/cutaway.py",
@@ -17840,6 +17841,7 @@
    "files": [
     "blender/build.py",
     "blender/models_listing.py",
+    "blender/review_motions.py",
     "blender/review_things.py",
     "blender/tour.py",
     "blender/tour_sets/crane.py",

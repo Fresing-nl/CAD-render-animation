@@ -411,9 +411,9 @@ def _taken_names(scene) -> set:
     return {o.get(build.PROP_NAME, "") for o in build.model_roots(scene)} | own
 
 
-def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str, layer=None) -> tuple:
+def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str, layer=None, pool=None) -> tuple:
     """The copied objects in the CAD pose. Returns (copy root, {original name: copy}, {original uid: copy uid}).
-    ``layer``: the view layer the originals are hidden in (a bring's other project's)."""
+    ``layer``: the view layer the originals are hidden in (a bring's other project's). ``pool``: ``_pool``'s copies."""
     root = g["root"]
     col = bpy.data.collections.new(name)    # (into the scene once it holds the copies: linking 1,700 objects into a
     copies: dict = {}                       # collection the scene shows cost 2.4 ms each on a 25k model – task 0551c)
@@ -451,7 +451,7 @@ def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str, layer=
         new_root.lock_location = new_root.lock_rotation = new_root.lock_scale = (True,) * 3
         uids[_uid(root)] = new_root[build.PROP_UID]
     for o in objs_in:
-        c = o.copy()                        # shares the mesh: the project hardly grows
+        c = pool[o.name].pop() if pool else o.copy()        # shares the mesh: the project hardly grows
         _clean(c)
         c.parent = None
         col.objects.link(c)
@@ -703,6 +703,22 @@ def _replicate(p: dict) -> bool:
     return True
 
 
+def _pool(p: dict) -> dict:
+    """{original's name: its copies, one per place} for a batch, made part by part in name order: Blender keeps the
+    objects in one list sorted by name and a new one walks from the end to its place – past all the copies made
+    before it when they are made machine by machine (99 copies of 1,000 parts: minutes)."""
+    out: dict = {}
+    n: dict = {}
+    obs: dict = {}
+    for one in p["copies"]:
+        for o in one["_obs"]:
+            n[o.name] = n.get(o.name, 0) + 1
+            obs[o.name] = o
+    for k in sorted(obs, key=str.lower):
+        out[k] = [obs[k].copy() for _i in range(n[k])][::-1]
+    return out
+
+
 def _mechanism_specs(one, taken: set) -> list:
     out = []
     uids, names_j = one["_uids"], one["names_j"]
@@ -771,6 +787,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             logic.drop_tree_cache()         # (a part tree kept while reading was the other project's)
         batch = _replicate(p)               # task 0798: one ``one`` per place, all read above only once
         taken_n = _taken_names(scene) if batch else None
+        pool = _pool(p) if batch else None
         used = build.used_uids(None if src is scene else _own_objects())
         taken_j = {j.name for j in s.joints}
         # 2. the copies' objects, and the set-up that comes along as data (way covers, hoses, labels, welds, cables)
@@ -790,7 +807,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 label = f"Parts of {_name(root)}"
             name = _free_name(one, label, _taken_names(scene) if taken_n is None else taken_n)
             top, copies, uids = _make_objects(scene, g, objs_in, one["_worlds"], scope, name,
-                                              None if src is scene else src.view_layers[0])
+                                              None if src is scene else src.view_layers[0], pool)
             used |= set(uids.values())
             if taken_n is not None:
                 taken_n.add(name)
@@ -836,8 +853,8 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             notes += cylinders.rebuild_from_specs(scene, cspecs, by_uid)
             for one in lot:
                 hoses = hoses or bool(one["_flex"])
-                _decals(one["_copies"])
-                welds.rebuild_copied(scene, one["weld_keys"])   # task 0320: the welds on the copied parts
+            _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
+            welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:
             flex.forget()
             notes += flex._rebuild(scene) or []
@@ -1106,7 +1123,7 @@ def _labels(scene, one, copies, from_scene=None) -> None:
 
 def _decals(copies) -> None:
     from . import decals
-    parts = [c for c in copies.values() if c.type == "MESH" and c.get(build.PROP_KIND) == "part"]
+    parts = [c for c in copies if c.type == "MESH" and c.get(build.PROP_KIND) == "part"]
     try:
         decals.sync(parts)
     except Exception as exc:  # noqa: BLE001 - a logo that cannot be drawn never stops a paste
