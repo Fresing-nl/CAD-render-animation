@@ -257,6 +257,8 @@ def register():
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
     from .blender import maker_water
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
+    from .blender import surroundings
+    surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
@@ -396,6 +398,8 @@ def unregister():
     maker_workshop.unregister()
     from .blender import maker_water
     maker_water.unregister()
+    from .blender import surroundings
+    surroundings.unregister()
     from .blender import maker_terrain, maker_map, maker_scatter
     from .blender import review_things
     review_things.unregister()               # task 0776

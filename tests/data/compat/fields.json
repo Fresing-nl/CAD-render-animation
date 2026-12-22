@@ -9126,6 +9126,16 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.env_look": {
+   "default": "PLAIN",
+   "file": "blender/props.py",
+   "items": {
+    "PLAIN": 0,
+    "REAL": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.env_show_in_view": {
    "default": true,
    "file": "blender/props.py",
@@ -16180,6 +16190,12 @@
    ],
    "kind": "stamp"
   },
+  "fr_pad": {
+   "files": [
+    "blender/outdoor_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_page": {
    "files": [
     "blender/form_window.py",
@@ -17611,6 +17627,7 @@
   },
   "fr_v": {
    "files": [
+    "blender/outdoor_looks.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py"
    ],

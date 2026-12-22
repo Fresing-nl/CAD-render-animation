@@ -130,6 +130,7 @@
  ["company unit presets", ["units-organisation", "setup-units"]],
  ["blender button top right", ["blender-switch"]],
  ["dirty floor in the hall", ["hall-floor"]],
+ ["grass to the horizon", ["outdoor-look"]],
  ["tensioner squeeze the cable", ["grip"]],
  ["choke a sling round a pipe", ["lifting-wrap"]],
  ["beam with two slings round it hung from a spreader", ["lifting-wrap-spreader"]],

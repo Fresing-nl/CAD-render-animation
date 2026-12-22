@@ -14,7 +14,7 @@ import math
 import random
 from dataclasses import dataclass, field, replace
 
-from . import floor_wear
+from . import floor_wear, open_ground, ship_hull
 
 # ---------------------------------------------------------------------------
 # the choices (also the items of the Background setting; numbers are stored in project files)
@@ -70,6 +70,11 @@ HALL_KINDS = ("FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE")
 
 SEA_RADIUS = 20000.0      # metres: the sea reaches (almost) the horizon
 SEA_RIM = 400.0           # the outer edge of the sea rises this much: no gap under the horizon
+
+
+def label(kind: str) -> str:
+    """A built kind's name in object names ("Vessel deck"; the open ground has no background of its own)."""
+    return KIND[kind].label if kind in KIND else {"GROUND": "Open ground"}[kind]
 
 
 def enum_items() -> list:
@@ -150,6 +155,15 @@ class Quad:
     pts: tuple
 
 
+@dataclass
+class Patch:
+    """A mesh of its own (task 0638: the open ground, a quay's top): points and quads, facing up."""
+    mat: str
+    pts: object
+    faces: object
+    smooth: bool = True
+
+
 def _rot(x: float, y: float, a: float) -> tuple[float, float]:
     c, s = math.cos(a), math.sin(a)
     return x * c - y * s, x * s + y * c
@@ -210,7 +224,7 @@ def footprint(shape) -> tuple[float, float, float, float, float, float]:
         x, y, z = shape.c
         r = shape.r
         return x - r, x + r, y - r, y + r, z - r, z + r
-    pts = [p for r in shape.rings for p in r] if isinstance(shape, Loft) else shape.pts
+    pts = [p for r in shape.rings for p in r] if isinstance(shape, Loft) else shape.pts        # (a Quad, a Patch)
     xs, ys, zs = zip(*pts)
     return min(xs), max(xs), min(ys), max(ys), min(zs), max(zs)
 
@@ -401,6 +415,9 @@ class Layout:
     view_radius: float = 0.0                     # the default camera's side stays open this far
     roof_z: float = 0.0                          # halls: lowest point of the light lines (0 = no hall)
     floor: str = "CLEAN"                         # halls (task 0637): "USED" or "CLEAN"
+    ship: object = None                          # task 0638: the vessel deck's ``core/ship_hull.Hull`` (look REAL)
+    moored: object = None                        # task 0638: the vessel lying at the quay
+    pad: tuple | None = None                     # task 0638: the gravel pad on the open ground (x, y, half x, half y)
     modules: list = field(default_factory=list)  # task 0362: Module rows (what a pack may replace)
     masters: dict = field(default_factory=dict)  # task 0637: key -> shapes at the origin (rack bays)
     copies: list = field(default_factory=list)   # task 0637: Copy rows (where the masters stand)
@@ -496,9 +513,13 @@ def _rect_lines(mat, hx, hy, width=0.1) -> list:
 
 
 def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", water_level: float = 0.0,
-          floor: str = "CLEAN") -> Layout:
+          floor: str = "CLEAN", look: str = "PLAIN", hole: tuple | None = None, rim=None, sinks=()) -> Layout:
     """Layout of a built-in surrounding for a machine of ``size`` = (x, y, z) metres. ``floor`` (halls, task 0637):
-    "USED" = the floor and its lines as in a workshop that is worked in, "CLEAN" = as new (the ids of before)."""
+    "USED" = the floor and its lines as in a workshop that is worked in, "CLEAN" = as new (the ids of before).
+    ``look`` (task 0638, DECK and QUAY): "REAL" = a ship's hull under the deck, a quay with land behind it and a vessel
+    alongside; "PLAIN" = the plain shapes of before. ``kind`` "GROUND" is the open ground under the sky. ``hole``: the
+    rectangle of the Outdoor tab's terrain (x0, y0, x1, y1), left free; ``rim``: its height at (x, y); ``sinks``: floors
+    of their own that lie on the ground (a workshop)."""
     w, d, h = (max(0.2, float(v)) for v in size)
     detailed = detail == "DETAILED"
     rng = random.Random(1234)
@@ -508,8 +529,12 @@ def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", w
     if kind == "SEA":
         lay.water_level = water_level
         lay.extent = SEA_RADIUS
+    elif kind == "GROUND":
+        _ground(lay, w, d, h, detailed, hole, rim, sinks)
     elif kind == "DECK":
-        _deck(lay, w, d, h, detailed, rng)
+        (_ship_deck if look == "REAL" else _deck)(lay, w, d, h, detailed, rng)
+    elif kind == "QUAY" and look == "REAL":
+        _harbour(lay, w, d, h, detailed, rng, hole, rim)
     elif kind == "QUAY":
         _quay(lay, w, d, h, detailed, rng)
     elif kind in HALL_KINDS:
@@ -632,6 +657,221 @@ def _quay(lay: Layout, w, d, h, detailed, rng) -> None:
         lay.add("structure", [Box("wall_panel_out", -10.0, -land + 14.0, 0.0, 50.0, 18.0, 11.0)])
     else:
         _container_stack(lay, rng, -kx - 10.0 - CONTAINER_SIZE[0], -ky - 6.0, 1, 2, 2)
+
+
+# ---- task 0638: the open ground, a real ship under the deck, a quay with life ------------------------------------
+
+def _pad(lay: Layout, hole=None) -> tuple:
+    """The gravel pad the machine stands on (x, y, half x, half y); none where a terrain is the floor."""
+    kx, ky, _ = lay.keepout
+    if hole is not None and hole[0] < 0.0 < hole[2] and hole[1] < 0.0 < hole[3]:
+        return 0.0, 0.0, -1.0, -1.0
+    return 0.0, 0.0, kx + 0.35 * max(kx, ky) + 2.0, ky + 0.35 * max(kx, ky) + 2.0
+
+
+def _ground(lay: Layout, w, d, h, detailed, hole, rim, sinks) -> None:
+    lay.extent = open_ground.RADIUS * 1.03
+    lay.pad = _pad(lay, hole)
+    holes = [hole] if hole is not None else []
+    pts, quads = open_ground.mesh(holes, sinks, (hole, rim) if hole is not None and rim is not None else None)
+    lay.add("floor", [Patch("open_ground", pts, quads)])
+    clear = max(330.0, lay.view_radius * 1.6)
+    lay.add("contents", [Loft("far_trees", r, closed=False, smooth=True)
+                         for r in open_ground.tree_rows(holes, clear, 46 if detailed else 30)])
+
+
+def _ship_deck(lay: Layout, w, d, h, detailed, rng) -> None:
+    """The vessel deck on a real hull: the machine on the open working deck, the bow and the house at -x."""
+    kx, ky, kh = lay.keepout
+    aft = max(10.0, kx + 6.0)
+    hy = max(9.0, ky + 4.0)
+    beam = 2 * hy + 0.3
+    fore = 1.45 * beam                                     # the forecastle with the house, and the bow
+    fwd = max(28.0, kx + 20.0, 4.2 * beam - fore - aft)
+    length = aft + fwd + fore
+    lay.water_level = -FREEBOARD
+    lay.extent = SEA_RADIUS
+    ship = lay.ship = ship_hull.Hull(length=length, beam=beam, depth=max(7.5, 0.42 * beam), freeboard=FREEBOARD,
+                                     stern_x=aft, fore_from=(aft + fwd) / length)
+    # (the hull's own paints; the deck's plates are the floor)
+    decks = ship.decks(ship_hull.MATS)                     # (the forecastle's deck is higher: no floor for the machine)
+    low = [q for q in decks if q.mat == ship_hull.MATS["deck"] and max(p[2] for p in q.pts) < 0.01]
+    lay.add("floor", low)
+    lay.add("structure", [q for q in decks if q not in low])
+    lay.add("structure", ship.shapes(deck=False))
+    lay.add("structure", ship.house(detailed))
+    lay.add("structure", ship.foredeck_gear())
+    # rails on the side's low edge along the working deck and round the stern
+    xf = aft - (ship.fore_s - 0.42 * beam)
+    rails = []
+    side = hy - 0.02
+    for y in (-side, side):
+        rails += _railing("rail_yellow", xf, y, aft - 1.2, y)
+    rails += _railing("rail_yellow", aft - 0.1, -side + 1.0, aft - 0.1, -2.5)
+    rails += _railing("rail_yellow", aft - 0.1, 2.5, aft - 0.1, side - 1.0)
+    lay.add("structure", rails)
+    lay.add("floor", [_line("line_worn", -fwd + 1, y, aft - 1, y, 0.12) for y in (-hy + 1.4, hy - 1.4)])
+    L, W, H = CONTAINER_SIZE
+    x0 = -kx - 2.5 - L / 2
+    if detailed:
+        _container_stack(lay, rng, x0 - L - 0.4, -W - 0.05, 2, 2, 2)
+        _container_stack(lay, rng, x0 - L - 0.4, hy - 3.0 - W, 2, 1, 1)
+    else:
+        _container_stack(lay, rng, x0, -W / 2 - 0.05, 1, 2, 1)
+    for x in _steps(-fwd + 6, aft - 4, 9.0 if detailed else 14.0):
+        for y in (-hy + 0.75, hy - 0.75):
+            lay.put("contents", [Tube("bollard", (x - 0.35, y, 0.0), (x - 0.35, y, 0.6), 0.16, 12),
+                                 Tube("bollard", (x + 0.35, y, 0.0), (x + 0.35, y, 0.6), 0.16, 12),
+                                 Box("bollard", x, y, 0.0, 1.2, 0.5, 0.06)])
+
+
+def _sagging(mat, a, b, sag: float, r: float = 0.035, n: int = 10) -> list:
+    """A line hanging from a to b (a parabola)."""
+    pts = [tuple(a[i] + (b[i] - a[i]) * t - (4.0 * sag * t * (1.0 - t) if i == 2 else 0.0) for i in range(3))
+           for t in (k / n for k in range(n + 1))]
+    return [Tube(mat, p, q, r, 6) for p, q in zip(pts, pts[1:])]
+
+
+def _shed(x, y, sx, sy, height) -> list:
+    """A harbour shed, long along y: panel walls, a low gable roof, gates towards the quay (+x)."""
+    ridge = height + 0.09 * sx
+    x0, x1, y0, y1 = x - sx / 2, x + sx / 2, y - sy / 2, y + sy / 2
+    s = [Box("wall_panel_out", x, y, 0.0, sx, sy, height), Box("plinth", x, y, 0.0, sx + 0.12, sy + 0.12, 0.9)]
+    s.append(Loft("roof_out", [[(x0 - 0.5, yy, height - 0.02), (x1 + 0.5, yy, height - 0.02), (x, yy, ridge)]
+                               for yy in (y0 - 0.5, y1 + 0.5)], closed=True, smooth=False))
+    n = max(2, int(sy / 12.0))
+    for i in range(n):
+        yy = y0 + (i + 0.5) * sy / n
+        s.append(Box("gate", x1 + 0.03, yy, 0.0, 0.14, 5.0, min(5.6, height - 1.5)))
+        s.append(Box("lamp_head", x1 + 0.35, yy, min(5.6, height - 1.5) + 0.5, 0.7, 0.3, 0.2))
+    s.append(Box("glass_dark", x1 + 0.02, y, height - 1.35, 0.08, sy - 3.0, 0.7))
+    return s
+
+
+MOORED_MAX = 38.0          # m: with a model whose half length is more, the berth stays free (a ship lies there itself)
+
+
+def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None) -> None:
+    """The quay: used concrete, a vessel alongside on its lines, sheds to the side, land behind up to the horizon."""
+    import numpy as np
+    kx, ky, kh = lay.keepout
+    edge = ky + 5.0
+    qx = max(62.0, kx + 48.0)
+    land = max(40.0, ky + 32.0)
+    lay.water_level = -QUAY_HEIGHT
+    lay.extent = SEA_RADIUS
+    coast = edge - 12.0
+    if hole is not None and not (hole[0] < qx and hole[2] > -qx and hole[1] < edge and hole[3] > -land):
+        slab_hole = None
+    else:
+        slab_hole = hole
+    # the quay's top (a terrain is left free), its wall and its ends
+    xs = [-qx, qx] + ([v for v in (slab_hole[0], slab_hole[2]) if -qx < v < qx] if slab_hole else [])
+    ys = [-land, edge] + ([v for v in (slab_hole[1], slab_hole[3]) if -land < v < edge] if slab_hole else [])
+    xs, ys = sorted(set(xs)), sorted(set(ys))
+    top = []
+    for xa, xb in zip(xs, xs[1:]):
+        for ya, yb in zip(ys, ys[1:]):
+            cx, cy = (xa + xb) / 2, (ya + yb) / 2
+            if slab_hole and slab_hole[0] < cx < slab_hole[2] and slab_hole[1] < cy < slab_hole[3]:
+                continue
+            top.append(Quad("quay_used", ((xa, ya, 0.0), (xb, ya, 0.0), (xb, yb, 0.0), (xa, yb, 0.0))))
+    lay.add("floor", top)
+    lay.add("structure", [Quad("quay_wall", ((qx, edge, -9.0), (-qx, edge, -9.0), (-qx, edge, 0.0), (qx, edge, 0.0))),
+                          Quad("quay_wall", ((-qx, edge, -9.0), (-qx, coast - 1, -9.0), (-qx, coast - 1, 0.0),
+                                             (-qx, edge, 0.0))),
+                          Quad("quay_wall", ((qx, coast - 1, -9.0), (qx, edge, -9.0), (qx, edge, 0.0),
+                                             (qx, coast - 1, 0.0)))])
+    # the land behind and beside it, and the stone slope down to the water
+    holes = [(-qx, -land, qx, edge + 1.0)] + ([hole] if hole is not None else [])
+    pts, quads = open_ground.mesh(holes, (), (hole, rim) if hole is not None and rim is not None else None, coast=coast)
+    lay.add("floor", [Patch("open_ground", pts, quads)])
+    lay.pad = (0.0, -land / 2 - 20.0, qx + 45.0, land / 2 + 60.0)
+    for side in (-1, 1):
+        run = [qx * side] + [side * float(v) for v in np.geomspace(qx + 6.0, open_ground.RADIUS * 0.98, 46)]
+        rings = []
+        for i, x in enumerate(run):
+            z = open_ground.RIM * max(0.0, (math.hypot(x, coast) - open_ground.RIM_FROM)
+                                      / (open_ground.RADIUS - open_ground.RIM_FROM)) ** 2
+            wave = 1.2 * math.sin(i * 1.9) + 0.035 * (abs(x) - qx) * (0.5 + 0.5 * math.sin(x / 170.0))
+            rings.append([(x, coast, z), (x, coast + 1.2, z + 0.35), (x, coast + 4.5 + 0.6 * wave, z - 1.4),
+                          (x, coast + 11.0 + wave, z - 5.0)])
+        lay.add("floor", [Loft("riprap", rings if side < 0 else rings[::-1], closed=False, smooth=False)])
+    # the edge: kerb, bollards, fenders, ladders, the worn line
+    lay.add("structure", [Box("kerb", 0.0, edge - 0.18, 0.0, 2 * qx, 0.36, 0.18)])
+    lay.add("floor", [_line("line_worn", -qx + 1, edge - 2.2, qx - 1, edge - 2.2, 0.15)])
+    posts = _steps(-qx + 5, qx - 5, 14.0)
+    for x in posts:
+        lay.put("contents", [Tube("bollard", (x, edge - 0.9, 0.0), (x, edge - 0.9, 0.55), 0.24, 14),
+                             Tube("bollard", (x, edge - 0.9, 0.55), (x, edge - 0.9, 0.68), 0.34, 14)])
+        lay.add("structure", [Tube("rubber", (x + 2.0, edge + 0.5, -QUAY_HEIGHT - 0.3), (x + 2.0, edge + 0.5, -0.4),
+                                   0.5, 14)])
+    for y in (edge - 4.0, edge - 16.0):
+        for xa, xb in ((-qx + 1, -kx - 0.5), (kx + 0.5, qx - 1)) if abs(y) < ky + 0.3 else ((-qx + 1, qx - 1),):
+            lay.add("floor", [Box("rail_steel", (xa + xb) / 2, y, 0.0, xb - xa, 0.12, 0.005)])
+    # the vessel alongside
+    if kx <= MOORED_MAX:
+        beam = 17.0
+        length = 78.0
+        fore = -(kx + 13.0)
+        ship = lay.moored = ship_hull.Hull(length=length, beam=beam, depth=7.2, freeboard=QUAY_HEIGHT + 0.7,
+                                           stern_x=fore + 0.56 * length, y=edge + 1.05 + beam / 2 + 0.2, z=0.7,
+                                           fore_from=0.56)
+        lay.add("structure", ship.shapes() + ship.house(detailed) + ship.foredeck_gear())
+        near = -(beam / 2 - 0.75)
+        xs_, xb_ = ship.stern_x, ship.stern_x - length
+        sy = ship.y
+        rail = []
+        for y in (sy - beam / 2 + 0.05, sy + beam / 2 - 0.05):
+            rail += [r for r in place(_railing("rail_yellow", fore + 0.42 * beam, y, xs_ - 1.2, y), 0, 0, ship.z)]
+        lay.add("structure", rail)
+
+        def bollard(x):
+            return min(posts, key=lambda v: abs(v - x))
+        lines = [((xs_ - 2.0, sy + near, 1.3), xs_ + 13.0), ((xs_ - 3.0, sy + near, 1.3), xs_ - 24.0),
+                 ((fore - 0.5, sy + near, 4.1), fore + 22.0),
+                 ((xb_ + 12.0, sy - ship.half_at(length - 12.0, ship.foredeck) + 0.4, 4.4), xb_ - 6.0)]
+        for a, to in lines:
+            b = (bollard(max(-qx + 5, min(qx - 5, to))), edge - 0.9, 0.42)
+            if abs(b[0] - a[0]) > 2.0:
+                lay.add("contents", _sagging("rope", a, b, 0.35 + 0.012 * abs(b[0] - a[0])))
+        # cargo on its open deck, and the gangway
+        for i in range(3 if detailed else 2):
+            lay.add("contents", recolor(place(container(), xs_ - 9.0 - 6.6 * i, sy + 2.0 * (i % 2) - 1.0, ship.z),
+                                        {"container_blue": ("container_white", "container_red", "container_blue")[i]}))
+        gx = fore + 6.5
+        a, b = (gx, sy - beam / 2 + 0.4, ship.z + 0.42), (gx, edge - 3.0, 0.06)
+        lay.put("contents", [Beam("galvanized", a, b, 0.9, 0.08)]
+                + [Beam("galvanized", (gx + dx, a[1], a[2] + 1.0), (gx + dx, b[1], b[2] + 1.0), 0.05, 0.05)
+                   for dx in (-0.45, 0.45)]
+                + [Beam("galvanized", (gx + dx, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t),
+                        (gx + dx, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t + 1.0), 0.05, 0.05)
+                   for dx in (-0.45, 0.45) for t in (0.0, 0.33, 0.66, 1.0)])
+    # sheds and stacks to the side, never between a camera and the machine
+    away = -(max(qx, lay.view_radius) + 26.0)
+    lay.add("structure", _shed(away, -8.0, 24.0, 58.0, 9.5))
+    lay.add("structure", _shed(away - 20.0, -78.0, 30.0, 46.0, 12.0))
+    x0 = -kx - 10.0
+    if detailed:
+        _container_stack(lay, rng, x0 - 12.0, -ky - 6.0, 2, 3, 3)
+        _container_stack(lay, rng, x0 - 12.0, -ky - 6.0 - 3 * 2.6 - 4.0, 2, 2, 2)
+        for i in range(5):
+            lay.put("contents", place(pallet_load(rng), -kx - 3.4 - 1.7 * (i % 3), ky - 1.0 - 1.4 * (i // 3), 0.0, 0.1 * i))
+    else:
+        _container_stack(lay, rng, x0 - CONTAINER_SIZE[0], -ky - 6.0, 1, 2, 2)
+    for k in range(3):                                      # rows of containers in the yard by the sheds
+        for lv in range(2 + k % 2):
+            for j in range(3):
+                col = rng.choice(("container_blue", "container_red", "container_grey", "container_green"))
+                lay.add("contents", recolor(place(container(), away + 24.0 + 6.5 * k, -land - 6.0 - 2.55 * j, lv * CONTAINER_SIZE[2]),
+                                            {"container_blue": col}))
+    for x in (-qx + 12, qx - 12):
+        lay.add("structure", [Tube("galvanized", (x, edge - 7.0, 0.0), (x, edge - 7.0, 18.0), 0.18, 10),
+                              Box("lamp_head", x, edge - 7.0, 18.0, 1.6, 0.8, 0.35)])
+        lay.add("lights", [Box("light", x, edge - 7.0, 17.97, 1.4, 0.6, 0.03)])
+    trees = open_ground.tree_rows([hole] if hole is not None else [], max(330.0, lay.view_radius * 1.6),
+                                  40 if detailed else 26, coast=coast)
+    lay.add("contents", [Loft("far_trees", r, closed=False, smooth=True) for r in trees])
 
 
 # ---- halls ---------------------------------------------------------------------

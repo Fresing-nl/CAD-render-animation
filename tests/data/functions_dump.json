@@ -5192,6 +5192,30 @@
 "short": ""
 },
 {
+"id": "scene.outdoor_look",
+"title": "Outdoors as a real place: ground to the horizon, a real ship, a quay in use",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_look",
+"guide": "outdoor-look",
+"tour": [
+"outdoor_look"
+],
+"pccheck": [
+"scene.outdoor_look"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Real outdoors"
+},
+{
 "id": "scene.light",
 "title": "Light",
 "family": "scene",
@@ -8517,7 +8541,7 @@
 "video.multi_lift"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.616",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

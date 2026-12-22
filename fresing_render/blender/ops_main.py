@@ -569,7 +569,7 @@ def _template_from_scene(scene) -> Template:
         "background", "background_color", "lighting", "light_rotation", "light_strength", "sun_elevation",
         "exposure", "floor", "floor_use_own_color", "floor_color",
         "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
-        "sky_weather")}
+        "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())}
     t.output = {k: getattr(s, k) for k in ("out_format", "out_resolution", "out_orientation", "out_dpi",
                                           "out_use_bleed", "out_bleed_mm", "out_file_type", "quality")}
     from . import decals
@@ -620,8 +620,12 @@ def apply_template(scene, t: Template) -> None:
         for gname, look in sch.looks.items():
             lk = target.looks.add()
             lk.group, lk.material, lk.color = gname, look.material, look.color
+    from . import props, states
     live = s.live_update
     s.live_update = False
+    keep, props.KEEP_LOOK[0] = props.KEEP_LOOK[0], True
+    if t.background.get("background") in states.OUTDOOR and "env_look" not in t.background:
+        s.env_look = "PLAIN"                 # a template made before the real grounds, ship and quay (task 0638)
     if t.background and "sky_weather" not in t.background:
         s.sky_weather = "SUN"                # a template made before the weather existed: a sunny sky
     for k, v in t.background.items():
@@ -635,6 +639,7 @@ def apply_template(scene, t: Template) -> None:
         except (AttributeError, TypeError, ValueError):
             pass
     s.live_update = live
+    props.KEEP_LOOK[0] = keep
     if not t.rule_set:
         rule_sets.adopt(scene, f"From template '{t.name}'")
     logic.apply_rules(scene)
