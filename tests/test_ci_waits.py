@@ -103,3 +103,25 @@ def test_a_wait_that_runs_out_fails_a_real_app_test_with_every_check_passed(caps
     ok, detail, fails = ci_real_app.judge("switch", 0, late + f"RESULT {n}/{n} passed\n", 10)
     assert not ok and "never came" in detail and "the slide over" in fails[0]
     assert in_time and ci_real_app.judge("switch", 0, in_time + f"RESULT {n}/{n} passed\n", 10)[0]
+
+
+def test_the_app_sets_the_render_engine_only_when_it_changes():
+    """Task 0791: ``scene.render.engine = "CYCLES"`` on a Cycles scene froze the app at a second import (5 of 25 busy
+    GitHub machines): Blender waits for the material preview, whose thread waits for the script's Python lock. In the
+    window it goes through ``render._set``, or stands under an ``if`` that asks for the engine first."""
+    import ast
+    import glob
+    no_window = {"material_sheet.py", "queue.py", "compat.py"}      # background Blenders and the tests' own pictures
+    new_scene = {"web3d.py"}                                        # a scene made on the line above, never shown
+    bad = []
+    for path in glob.glob(os.path.join(os.path.dirname(__file__), "..", "fresing_render", "blender", "**", "*.py"),
+                          recursive=True):
+        if os.path.basename(path) in no_window | new_scene:
+            continue
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        asked = {id(n) for i in ast.walk(tree) if isinstance(i, ast.If) and ".engine" in ast.unparse(i.test)
+                 for b in i.body for n in ast.walk(b)}
+        bad += [f"{os.path.basename(path)}:{n.lineno}" for n in ast.walk(tree) if isinstance(n, ast.Assign)
+                and id(n) not in asked and any(isinstance(t, ast.Attribute) and t.attr == "engine" for t in n.targets)]
+    assert not bad, f"set the engine with render._set: {bad}"

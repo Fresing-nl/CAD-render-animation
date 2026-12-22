@@ -2410,7 +2410,11 @@ the release → Delete); the next run on `main` publishes it again.
   (5) Random salt in a check "holds no digits" fails by chance: fix the salt. (6) A test waits for a queued render with
   `tests/queue_wait.py`: its limit fits the 15-minute job and the renderer's log says where it stood; every pytest
   piece prints where its threads are 90 s before the job's limit (`tools/ci_shard.py`). (7) The first start of a browser
-  on a fresh machine takes 2–42 s, every later page at most 6 s (`web3d_env.wake`).
+  on a fresh machine takes 2–42 s, every later page at most 6 s (`web3d_env.wake`). (8) A window or editor known by its
+  memory address (`as_pointer()`) is taken for the closed one that stood there: add its screen's `session_uid`
+  (`project_name._key`; a user's second Save window kept "Untitled").
+  (9) `scene.render.engine = "CYCLES"` on a scene that has it already still waits for a running material preview, and a
+  Cycles preview waits for the Python lock: a second import froze the app. Always `render._set` (`tests/test_ci_waits.py`).
 - **GitHub's `schedule` is no clock** (task 0584e): the merge train's `cron: "4,19,34,49 * * * *"` (every 15 min) ran 26
   times from 16 to 21 Dec 2026, 2.5 – 10 h apart, every one green – and none in its first ~34 h on `main`, which a
   session took for "the timer never runs" (wrong). Anything that must happen soon after an event is woken by events

@@ -400,17 +400,22 @@ def test_mouse_moves_over_an_everyday_frame_work_it_out_once(frame, monkeypatch)
     n, starts, _tris, _co = hover._mesh(ob.data)
     faces = list(range(0, len(starts) - 1, max(1, (len(starts) - 1) // 12)))[:12]
     clicks = [(ob.name, 0, (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))]
-    answers = []
-    for f in faces:
-        what = ops_drawn.click_does(sc, clicks, ob, *face_click(ob, f), budget=ops_drawn.HOVER_BUDGET)
-        answers.append(what[0])
+
+    def move(f):
+        return ops_drawn.click_does(sc, clicks, ob, *face_click(ob, f), budget=ops_drawn.HOVER_BUDGET)[0]
+
+    # each move works for about 20 ms ('wait' = the neutral words); how many the frame takes depends on the machine
+    # (task 0791: twelve were not enough on a busy GitHub runner). Every move gets on with it, so it ends
+    moves = 0
+    while not round_parts.ready(ob.data):
+        move(faces[moves % len(faces)])
+        moves += 1
+        assert moves < 500, "the moves over the frame never finish it"
+    # from then on every move has its answer at once (the frame is kept)
+    answers = [move(f) for f in faces]
+    assert {"end", "wheel"} >= set(answers), answers
     # before 0761: 120 whole-mesh looks per face (one per round face axis) – ~4 s per face on this frame
     assert looks == ["mesh"], looks
-    # a slow machine may not finish the frame within the first move's 20 ms ('wait': the neutral words); once it has
-    # an answer, every later move has one too (the frame is kept) – the count of moves depends on the machine, not this
-    known = [i for i, a in enumerate(answers) if a != "wait"]
-    assert known and "wait" not in answers[known[0]:] and {"end", "wheel"} >= set(answers[known[0]:]), answers
-    assert round_parts.ready(ob.data)
 
 
 def test_the_frame_ends_the_cable_and_its_holes_are_not_wheels(frame):

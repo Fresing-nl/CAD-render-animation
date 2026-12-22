@@ -618,6 +618,10 @@ def s_render_f12():
     sc.camera.location = (8.0, -8.0, 6.0)
     sc.camera.rotation_euler = (1.1, 0.0, 0.785)
     sc.fresing.quality = "draft"
+    # the checks are about F12, the saved file and the window, not the picture: at Draft's 48 samples it is over 80 s of
+    # processor time, and six tests at once on 4 cores did not finish it in 90 s (task 0791; the size stays Draft's)
+    draft = mod("blender.render").QUALITY
+    draft["draft"] = (4,) + tuple(draft["draft"][1:])
     STATE["windows"] = len(bpy.context.window_manager.windows)
     key("F12")                                                 # the app's Render image (lock.APP_KEYS)
     STATE["tries"] = 0
