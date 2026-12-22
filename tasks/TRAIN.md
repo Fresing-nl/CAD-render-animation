@@ -10,11 +10,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.632 · train/0.2.632 · 884d606109e374293063947147fac9ff6388c3e1 · tasks 0817 · started 22 Dec 15:16
-task 0817 · claude/wonderful-tesla-gseljr · 0c0ac60c818d3a008a5e703cc700e88a9efabaa8 · run 51073559578 · queued 22 Dec 15:02
-
 ## Left the train
 
 - 22 Dec 06:12 train 0.2.624 landed on main: tasks 0790, 0532e (b0eeb3c)
@@ -38,3 +33,4 @@ task 0817 · claude/wonderful-tesla-gseljr · 0c0ac60c818d3a008a5e703cc700e88a9e
 - 22 Dec 14:40 task 0624d sent back: train 0.2.630 red in run 51067886419 (its logs could not be read: gh api repos/Fresing-nl/CAD-render-animation/actions/jobs/157690606809/logs: the response contains terminal escape sequences; pass --allow-escape-sequences to o) – fix, push, wait for green, queue again
 - 22 Dec 14:56 train 0.2.630 landed on main: tasks 0816 (b71060b)
 - 22 Dec 15:15 train 0.2.631 landed on main: tasks 0629c, 0779 (69a8567)
+- 22 Dec 15:30 train 0.2.632 landed on main: tasks 0817 (042283c)
