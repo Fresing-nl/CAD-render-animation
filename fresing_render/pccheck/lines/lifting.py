@@ -1160,3 +1160,71 @@ def lifting_sling_table(ctx):
     finally:
         lifting.user_folders, sling_tables.chosen = old
         lifting.library(force=True)
+
+
+@line("lifting.crawlers", "Lifting plan: a crawler crane up close", "next",
+      what="Task 0807c: the CC-750 with its luffing jib placed from the library: boom and jib in pinned sections, the tracks' "
+           "shoes, rollers and sprockets, the cab with its glass, both winches; steepest and flattest boom: every pendant "
+           "bar still between its ropes; it drives 1 m with its shoes standing still on the ground; a picture of its upper "
+           "works from close by", order=2630)
+def lifting_crawlers(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build, cameras, lifting, logic, render
+    from ...lifting_model import classes as C
+    scene = ctx.fresh(LOADS)
+    t0 = time.time()
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", "CC-750"), (0.0, 30.0, 0.0), 0.0)
+    ctx.metric("CC-750 placed", time.time() - t0, "s")
+    lifting.apply_pose(scene, c, "Set up")
+    bpy.context.view_layer.update()
+    by = {}
+    for o in logic.descendants(c.root):
+        if o.type == "MESH":
+            by.setdefault(str(o.get(build.PROP_NAME, "")), []).append(o)
+    for name, least in (("BOOM SECTION", 3), ("JIB SECTION", 3), ("BOOM SECTION LUG", 16), ("TRACK SHOE L", 40), ("TRACK ROLLER", 8),
+                        ("DRIVE SPROCKET L", 1), ("CAB GLASS", 4), ("AUXILIARY WINCH DRUM", 1), ("JIB HEAD SHEAVE", 10)):
+        _check(len(by.get(name, ())) >= least, f"{len(by.get(name, ()))} x {name}, at least {least} expected")
+
+    def ends(name):
+        ob = by[name][0]
+        return [ob.matrix_world @ Vector(q) for q in ob.bound_box]
+
+    def gap(what):
+        """How far a pendant's bars reach in between its ropes (m; negative: they came out)."""
+        a, b = np.array(ends(f"{what} PENDANT BAR L")), np.array(ends(f"{what} PENDANT ROD L"))
+        d = b.mean(0) - a.mean(0)
+        d /= np.linalg.norm(d)
+        return float((a @ d).max() - (b @ d).min())
+    for luff in C.layout(C.CLASSES["CC-750"]).joint("Luff")["limits"]:
+        lifting.set_values(scene, c, {"Luff": luff})
+        bpy.context.view_layer.update()
+        bpy.context.view_layer.update()
+        for what in ("BOOM", "JIB"):
+            _check(gap(what) > 0.0, f"boom at {luff:g} from its CAD angle: the {what.lower()} pendant's bars left their ropes")
+    lifting.apply_pose(scene, c, "Working")
+    lifting.set_values(scene, c, {"Travel": 1000.0})
+    bpy.context.view_layer.update()
+    low = min(float((o.matrix_world @ Vector(q)).z) for o in by["TRACK SHOE L"] for q in o.bound_box)
+    _check(abs(low) < 0.03, f"driving, the lowest shoe stands {low * 1000:.0f} mm from the ground")
+    P = np.array([o.matrix_world @ Vector(q) for n in ("CRANE CAB", "MACHINERY HOUSE", "TRACK FRAME") for o in by[n] for q in o.bound_box])
+    mid = (P.min(0) + P.max(0)) / 2.0
+    cabs = np.array(ends("CRANE CAB")).mean(0) - mid
+    cabs[2] = 0.0
+    way = cabs / np.linalg.norm(cabs)
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 35.0, "PC check crawler")
+    pos, target = Vector(mid + way * 19.0 + [0.0, 0.0, 0.5]), Vector(mid)
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_crawlers.png")
+    _small_output(scene.fresing, 640, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_crawlers", "The CC-750's tracks and upper works: cab with glass, white machinery house, yellow A-frame "
+                "and lattice boom, track frames with rollers between dark shoes")
+    n = sum(len(o.data.polygons) for obs in by.values() for o in obs)
+    return f"{sum(len(v) for v in by.values())} parts, {n:,} triangles"

@@ -43,6 +43,11 @@ plate at each axle and a plate with the crane's own rated load – they hold up 
 numbers (**Make a crane…**) gets the same, to its own size. A crane placed before stays as it was: **Remove** it and
 place it again for the new hook.
 
+The **crawler cranes** (CC) are drawn so that you can film them from a few metres: boom and jib in sections pinned at the
+corners, pendant bars that slide between their ropes as the boom goes up and down, an A-frame, a cab you can look into, a
+machinery house, walkways with handrails, winches, and tracks with rollers, a sprocket and an idler whose shoes run when
+the crane drives. A crawler crane from your own numbers (**Make a crane…**) is built the same way.
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc

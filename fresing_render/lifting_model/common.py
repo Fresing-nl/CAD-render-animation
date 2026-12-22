@@ -403,13 +403,13 @@ def outrigger_set(root: Asm, kit: Kit, prefix: str, xs, side_x: float, pad_in: f
 # ---------------------------------------------------------------------------------------------------------------------
 # Mass groups, writing
 
-HOLLOW = ("CAB", "BONNET")     # parts drawn as solid blocks that are mostly air: their volume counts at HOLLOW_SHARE
+HOLLOW = ("CAB", "BONNET", "HOUSE")     # parts drawn as solid blocks that are mostly air: their volume counts at HOLLOW_SHARE
 HOLLOW_SHARE = 0.15
 
 
 def _weight(name: str) -> float:
-    """How much of a part's volume counts for its group's centre of gravity: a cab or a bonnet drawn as a solid block
-    is mostly air (task 0349: AT-40's solid cab put its carrier's centre of gravity 4.2 m forward of the slew axis,
+    """How much of a part's volume counts for its group's centre of gravity: a cab, a bonnet or a machinery house
+    drawn as a solid block is mostly air (task 0349: AT-40's solid cab put its carrier's centre of gravity 4.2 m forward of the slew axis,
     past the front outriggers)."""
     return HOLLOW_SHARE if any(w in name.upper().split() for w in HOLLOW) else 1.0
 
@@ -451,9 +451,10 @@ def count_parts(root: Asm) -> int:
 
 def write_step(root: Asm, path: str) -> None:
     """The STEP file, without the faces' 2D parameter curves (OpenCascade's reader makes them again; the file is half
-    the size)."""
+    the size), equal points and directions kept once (``step_small``: a third less again)."""
     from OCP.Interface import Interface_Static
     from OCP.STEPControl import STEPControl_Controller
+    from . import step_small
     STEPControl_Controller.Init_s()          # sets the defaults once; the setting below must come after it
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     was = Interface_Static.IVal_s("write.surfacecurve.mode")
@@ -462,3 +463,4 @@ def write_step(root: Asm, path: str) -> None:
         g.write_step(root, path)
     finally:
         Interface_Static.SetIVal_s("write.surfacecurve.mode", was)
+    step_small.shrink(path)

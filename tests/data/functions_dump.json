@@ -6926,11 +6926,12 @@
 ],
 "pccheck": [
 "lifting.place",
-"lifting.hooks"
+"lifting.hooks",
+"lifting.crawlers"
 ],
 "lesson": "ws_lifting:2",
 "since": "0.2.156",
-"changed": "0.2.628",
+"changed": "next",
 "workspaces": [
 "lifting"
 ],
