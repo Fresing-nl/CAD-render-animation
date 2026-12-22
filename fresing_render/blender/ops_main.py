@@ -134,9 +134,7 @@ class FRESING_OT_hide_selected(bpy.types.Operator):
         sel = list(context.selected_objects)
         _take_build_off(self, context)
         tree = logic.Tree(context.scene)
-        for ob in sel:
-            if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
-                logic.set_hidden(ob, True, tree)
+        logic.set_hidden_many([ob for ob in sel if ob.get(build.PROP_KIND) in build.MODEL_KINDS], True, tree)
         context.scene.fresing.bounds_valid = False
         return {"FINISHED"}
 
@@ -153,11 +151,8 @@ class FRESING_OT_show_all(bpy.types.Operator):
     def execute(self, context):
         _take_build_off(self, context)
         from .tree import ISO_HIDDEN
-        for ob in context.scene.objects:      # every object once, no recursion
-            if ob.get(build.PROP_KIND) in build.MODEL_KINDS and not ob.get(build.PROP_EXCLUDED):
-                logic.set_visible_flags(ob, False)
-                if ob.get("fr_hidden"):
-                    ob["fr_hidden"] = False
+        logic.show_every(context.scene)
+        for ob in context.scene.objects:
             if ISO_HIDDEN in ob:
                 del ob[ISO_HIDDEN]
         context.scene.fresing.isolated = ""

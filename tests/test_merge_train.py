@@ -474,6 +474,13 @@ def test_the_trains_checkout_is_the_whole_repository():
     assert "fetch-depth: 0" in keys and not [k for k in keys if k.startswith(("filter:", "sparse-checkout"))]
 
 
+def test_a_log_that_cannot_be_read_is_said():
+    """Task 0792: "no test named in the logs" hid that the train could not read them."""
+    assert mt.unnamed("== a job\nall fine\n") == "no test named in the logs"
+    said = mt.unnamed("(log not available: gh api repos/x/actions/jobs/1/logs: HTTP 403)")
+    assert "could not be read" in said and "HTTP 403" in said
+
+
 def test_a_merge_git_gives_up_on_sends_nobody_back(repo, monkeypatch):
     env, out = FakeEnv(repo), []
     three_tasks(repo)

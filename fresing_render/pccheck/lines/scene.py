@@ -1337,7 +1337,7 @@ def camera_curve(ctx):
     orbit = a.blocks.add()
     orbit.kind, orbit.camera_mode, orbit.start, orbit.duration = "CAMERA", "ORBIT", tour.PATH_END, 2.0
     orbit.orbit_angle = math.radians(360)          # task 0551d: a whole turn makes a closed loop, with no gap
-    fly.enabled = False
+    next(b for b in a.blocks if b.kind == "CAMERA" and b.camera_mode == "PATH").enabled = False   # (``fly`` again)
     a.blocks_index = len(a.blocks) - 1
     info = animation.bake(scene, a)
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))

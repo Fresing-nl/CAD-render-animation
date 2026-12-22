@@ -313,3 +313,16 @@ def test_the_precheck_sees_a_list_that_lost_something(repo):
     assert sl.check_commits(str(repo), base, o, t, good) == {Q: []}
     bad = put(repo, {Q: BASE.replace("\n]", ',\n ["t", ["b"]]\n]')}, "lost one")
     assert sl.check_commits(str(repo), base, o, t, bad) == {Q: [f"{Q}: guide question 'o' is lost"]}
+
+
+def test_a_saved_key_two_tasks_use_in_more_files_keeps_both():
+    """22 Dec 2026: 0797 and 0798 went back only because "fr_name" had been used in one more file on both sides."""
+    path = "tests/data/compat/fields.json"
+    doc = lambda kind="choice", **files: json.dumps(
+        {"fields": {}, "keys": {k: {"files": v, "kind": kind} for k, v in files.items()}, "note": ""})
+    got = sl.settle_rows(path, doc(a=["b.py", "x.py"]), doc(a=["b.py", "c.py", "x.py"]), doc(a=["a.py", "b.py"]))
+    assert json.loads(got)["keys"]["a"] == {"files": ["a.py", "b.py", "c.py"], "kind": "choice"}
+    # what the key is was changed beside a file: a person says
+    assert sl.settle_rows(path, doc(a=["b.py"]), doc(a=["b.py", "c.py"]), doc("derived", a=["b.py"])) is None
+    # taken out on one side, used in one more file on the other: a person says
+    assert sl.settle_rows(path, doc(a=["b.py"]), doc(), doc(a=["b.py", "c.py"])) is None

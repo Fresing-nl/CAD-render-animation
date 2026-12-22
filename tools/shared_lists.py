@@ -282,12 +282,23 @@ def merge_words(base: str, ours: str, theirs: str) -> str:
     return head + "".join(f"| {', '.join(words)} | {means} |\n" for (means, _), words in rows.items() if words) + tail
 
 
+def _field_row(name, vb, vo, vt):
+    """A row both sides changed: only the files that use the key (written from the code by ``compat_fields --record``)
+    – both sides' files; anything else in it is a choice someone made: a real conflict."""
+    rows = (vb, vo, vt)
+    if not all(isinstance(r, dict) and isinstance(r.get("files"), list) for r in rows) \
+            or not all(_eq({**r, "files": 0}, {**vb, "files": 0}) for r in rows):
+        _clash(name)
+    fb, fo, ft = (r["files"] for r in rows)
+    return {**vb, "files": sorted({f for f in fo + ft if (f in fo and f in ft) or f not in fb})}
+
+
 def merge_fields(base: str, ours: str, theirs: str) -> str:
     b, o, t = (_load(x) for x in (base, ours, theirs))
     got = {}
     for part in _order(list(b), list(o), list(t)):
         three = [d.get(part, _GONE) for d in (b, o, t)]
-        got[part] = merge_dicts(*three, name=part + " ") if all(isinstance(x, dict) for x in three) \
+        got[part] = merge_dicts(*three, _field_row, part + " ") if all(isinstance(x, dict) for x in three) \
             else merge3(*three, _clash, part)
     # as core/compat_fields.dump writes it
     return json.dumps(got, indent=1, sort_keys=True, ensure_ascii=False) + "\n"

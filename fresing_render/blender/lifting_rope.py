@@ -349,9 +349,9 @@ def unreeve(scene, crane, keep_cad: bool = False) -> int:
         data = lifting.item_at(lifting.path_of(crane)).data
         from . import sheet
         m = sheet.Model(scene, lifting.sheet_of(data), root=crane.root, prefix=lifting.prefix(crane))
-        for cab in (data.get("rig") or {}).get("cables") or []:
-            for ob in m.by_name.get(cab.get("part", ""), []):
-                logic.exclude([ob], excluded=False)
+        back = [ob for cab in (data.get("rig") or {}).get("cables") or [] for ob in m.by_name.get(cab.get("part", ""), [])]
+        if back:
+            logic.exclude(back, excluded=False)
     crane.reeved = False
     return n
 

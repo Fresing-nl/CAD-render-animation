@@ -214,6 +214,24 @@ def _s_folder(_s, v):
         _S["folder"] = keys[int(v)]
 
 
+def _main_view(context) -> dict | None:
+    """The main window's 3D view as a context override, when the button was pressed in a page window (the Lifting gear
+    window, Fresing Settings): a window is made from a piece of the view it is opened from, and theirs are small
+    (task 0657d: from the gear window it came out 180 px high). None: open it from where we are."""
+    from . import ops_setup
+    if context.window is None or not ops_setup.is_page_window(context.window):
+        return None
+    for win in context.window_manager.windows:
+        if ops_setup.is_page_window(win) or ops_setup.tab_of(win) or win.screen.get(ops_setup.OUTPUT_MARK):
+            continue
+        views = [a for a in win.screen.areas if a.type == "VIEW_3D"]
+        if views:
+            area = max(views, key=lambda a: a.width * a.height)
+            region = next(r for r in area.regions if r.type == "WINDOW")
+            return {"window": win, "screen": win.screen, "area": area, "region": region}
+    return None
+
+
 class FRESING_OT_sling_tables(bpy.types.Operator):
     """Make your own sling colours and sizes: the WLL, colour, width and thickness of each round and web sling your company keeps, and the lengths. It is saved as a file in your Lifting equipment folder; a Fresing Settings choice says which table the Lifting gear window uses"""
     bl_idname = "fresing.sling_tables"
@@ -280,7 +298,12 @@ class FRESING_OT_sling_tables(bpy.types.Operator):
     def invoke(self, context, event):
         from . import form_window
         start(self.start or None)
-        return form_window.open(self, context, width=820, height=860, title="Sling colours and sizes", confirm=None)
+        size = {"width": 820, "height": 860, "title": "Sling colours and sizes", "confirm": None}
+        main = _main_view(context)          # pressed in the gear window or Settings: not cut from their small areas
+        if main is None:
+            return form_window.open(self, context, **size)
+        with context.temp_override(**main):
+            return form_window.open(self, context, **size)
 
     def execute(self, context):
         return {"FINISHED"}

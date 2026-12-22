@@ -856,10 +856,9 @@ class _Kept:
     def show_moved(self) -> None:
         """A kept object hidden only because the assembly it was in is hidden, now in another assembly: shown, as a
         new object would be (step 4 hides what the new revision's hidden assemblies hold)."""
-        for ob, parent, *_rest in self.rows:
-            if ob.parent is not parent and ob.hide_render and not logic.is_hidden(ob) \
-                    and not ob.get(build.PROP_EXCLUDED):
-                logic.set_visible_flags(ob, False)
+        logic.set_visible_flags_many(
+            [ob for ob, parent, *_rest in self.rows if ob.parent is not parent and ob.hide_render
+             and not logic.is_hidden(ob) and not ob.get(build.PROP_EXCLUDED)], False)
 
     def props_of(self, ob) -> dict:
         return self.by_ptr.get(ob.as_pointer(), {})
@@ -870,6 +869,8 @@ class _Kept:
         return build.list_to_mat(v) if v is not None and len(v) == 16 else None
 
     def restore(self) -> None:
+        flips = [(r[0], r[10]) for r in self.rows if _alive(r[0]) and r[10] is not None and r[0].hide_render != r[10]]
+        logic.set_visible_flags_many([ob for ob, _h in flips], [h for _ob, h in flips])
         for ob, parent, inv, basis, ll, lr, ls, props, flags, name, hidden in self.rows:
             if not _alive(ob):
                 continue
@@ -884,8 +885,6 @@ class _Kept:
             ob.matrix_parent_inverse = inv
             ob.matrix_basis = basis
             ob.lock_location, ob.lock_rotation, ob.lock_scale = ll, lr, ls
-            if hidden is not None and ob.hide_render != hidden:
-                logic.set_visible_flags(ob, hidden)
             if (ob.hide_select, ob.hide_viewport) != flags:
                 ob.hide_select, ob.hide_viewport = flags
             if ob.name != name:
@@ -1659,8 +1658,7 @@ def _carry_over(context, st) -> dict:
             ob_new.matrix_basis = build.rest_basis(ob_new) @ d
     if to_exclude:
         logic.exclude(to_exclude, True)
-    for ob in to_hide:
-        logic.set_hidden(ob, True, tree)
+    logic.set_hidden_many(to_hide, True, tree)
     lap("settings")
     lost_faces = faces.carry_over([(o["ob"], n["ob"]) for o, n in pairs if o["kind"] == "part"])
     from . import bodies                         # task 0760: a part split into its bodies, or one part again

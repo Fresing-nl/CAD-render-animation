@@ -1431,7 +1431,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_track_drive",
-   "code": "13902155b2d48e65"
+   "code": "674cb51bff91829e"
   },
   {
    "id": "motion.hose_clash",
@@ -2935,7 +2935,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_curve",
-   "code": "9ca357cf4843d9df"
+   "code": "b3c141b53ce4869a"
   },
   {
    "id": "video.finishing",
@@ -5282,6 +5282,22 @@
    "code": "29a72b95b72df896"
   },
   {
+   "id": "lifting.sling_table",
+   "title": "A company's own sling colours: a table saved to a folder, a sling given its size, the look kept without the folder",
+   "since": "0.2.627",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0657d: the invented table 'Example Lifting Ltd slings' saved as the table window saves it into a temporary Lifting equipment folder; the pipe of test_wrap.step on two slings round it, sling A given the table's 3.2 t blue row, Put on the load – drawn blue and 62 mm wide, sling B the EN 1492 green 2 t; the project saved, the folder gone, the project opened again: the same colours and drawn slings",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_sling_table",
+   "code": "5d01e96aff4e4b9f"
+  },
+  {
    "id": "looks.words",
    "title": "Looks from words: the parts get the looks typed",
    "since": "0.2.614",
@@ -5296,6 +5312,22 @@
    "limit": 0.0,
    "fn": "looks_words",
    "code": "df9e461f469ca4d4"
+  },
+  {
+   "id": "lifting.hooks",
+   "title": "Lifting plan: the cranes' hooks up close",
+   "since": "0.2.628",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807a: the AT-40 (single hook), the CC-300 (double hook) and the KB-50 (ball with a hook) placed from the library: each has the hook for its load, a latch per hook, a sheave per loop of rope, a plate with its own rated load, its seat on the hook point the plan counts with (within 3 mm) and steel all the way under it; the test load on the AT-40's hook, a picture of it from close by",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_hooks",
+   "code": "7cf17a1bc92a1d30"
   },
   {
    "id": "heavy.scene",
@@ -6699,6 +6731,7 @@
   "lifting_ground",
   "lifting_hang",
   "lifting_hook",
+  "lifting_hooks",
   "lifting_make",
   "lifting_multi_sheet",
   "lifting_multi_slider",
@@ -6710,6 +6743,7 @@
   "lifting_plan",
   "lifting_reeve",
   "lifting_setup",
+  "lifting_sling_table",
   "lifting_user_tests",
   "lifting_wrap",
   "lifting_wrap_across",
@@ -7244,7 +7278,9 @@
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
-   "looks.words"
+   "lifting.sling_table",
+   "looks.words",
+   "lifting.hooks"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7748,7 +7784,9 @@
     "scene.screens_ready",
     "scene.water",
     "app.client_pin",
-    "looks.words"
+    "lifting.sling_table",
+    "looks.words",
+    "lifting.hooks"
    ],
    "heavy": [
     "heavy.scene",
@@ -7909,6 +7947,7 @@
     "tour.lifting_spreader",
     "tour.lifting_gear",
     "tour.lifting_wrap",
+    "tour.lifting_sling_table",
     "tour.lifting_wrap_spreader",
     "tour.multi_lift_page",
     "tour.lifting_page",
@@ -8361,7 +8400,9 @@
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
-   "looks.words"
+   "lifting.sling_table",
+   "looks.words",
+   "lifting.hooks"
   ]
  }
 }

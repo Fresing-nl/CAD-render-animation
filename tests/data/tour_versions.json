@@ -58,8 +58,8 @@
   },
   "crane_setup": {
    "added": "0.2.161",
-   "changed": "0.2.370",
-   "fp": "b509a3a7c6dae2b6"
+   "changed": "0.2.628",
+   "fp": "9ae72783f1620e05"
   },
   "cutaway": {
    "added": "0.2.64",
@@ -173,18 +173,18 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.604",
-   "fp": "ae8d4aa10762ad96"
+   "changed": "0.2.627",
+   "fp": "0e3b2fedbee8e6c9"
   },
   "lifting_make": {
    "added": "0.2.159",
-   "changed": "0.2.604",
-   "fp": "d0500ea242ad3db7"
+   "changed": "0.2.628",
+   "fp": "0031cf14a872d431"
   },
   "lifting_wrap": {
    "added": "0.2.500",
-   "changed": "0.2.604",
-   "fp": "719143ff752144ad"
+   "changed": "0.2.627",
+   "fp": "9f0da592d1569d6e"
   },
   "lifting_wrap_across": {
    "added": "0.2.620",

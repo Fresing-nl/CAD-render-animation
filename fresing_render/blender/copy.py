@@ -477,8 +477,7 @@ def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str, layer=
         for d in getattr(c, "fresing_decals", ()):        # a decal on this copy only: its own key
             d.key = "d-" + uuid.uuid4().hex[:10]
     scene.collection.children.link(col)
-    for c in hidden:
-        c.hide_set(True)
+    logic.set_eyes(hidden, True)
     top = new_root if new_root is not None else copies[root.name]
     if g["whole"]:
         for k in _ROOT_STRIP:

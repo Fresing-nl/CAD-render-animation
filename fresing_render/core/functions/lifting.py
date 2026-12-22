@@ -19,7 +19,7 @@ fn(id="lifting.first_use", order=1720, title="Lifting plan: the planning-aid lin
    workspaces=_LIFT)
 fn(id="lifting.place", order=1730, short="Place a crane", title="Place a crane from the lifting library", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_place", guide="lifting-place", tour=("lifting_place",),
-   pccheck=("lifting.place",), lesson="ws_lifting:2", since="0.2.156", changed="0.2.536", workspaces=_LIFT)     # task 0687: much quicker beside a big model
+   pccheck=("lifting.place", "lifting.hooks"), lesson="ws_lifting:2", since="0.2.156", changed="0.2.628", workspaces=_LIFT)     # task 0687: much quicker beside a big model; 0807a: real hooks
 fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",
    tour=("lifting_place",), pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)
@@ -63,6 +63,12 @@ fn(id="lifting.wrap_spreader", order=1823, short="From a spreader", title="Sling
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap-spreader",
    tour=("lifting_wrap_spreader",), pccheck=("lifting.wrap_spreader",), since="0.2.590",
    workspaces=_LIFT)   # tasks 0655a–d
+
+fn(id="lifting.sling_table", order=1826, short="Sling colours", title="A company's own sling colours and sizes: a table "
+   "of round and web slings saved in the Lifting equipment folder, the Size and Length picked in the Lifting gear window",
+   family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.sling_tables", guide="lifting-sling-table",
+   tour=("lifting_sling_table",), pccheck=("lifting.sling_table",), since="0.2.627",
+   workspaces=_LIFT)   # tasks 0657a–d
 
 fn(id="lifting.wrap_across", order=1824, short="Two padeyes", title="One sling under a part, its two ends on two padeyes of "
    "a spreader: a basket across two padeyes, level when both ends pull alike", family="lifting",

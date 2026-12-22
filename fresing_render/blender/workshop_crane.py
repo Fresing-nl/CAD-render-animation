@@ -554,6 +554,9 @@ def _unrig(scene, root):
         try:
             joints.remove(scene, j)
         except Exception:                                        # a joint too broken to take out the usual way
+            j = joints.find(scene, name)                         # (again: the try may have changed the list)
+            if j is None:
+                continue
             for ob in (j.motion, j.frame):
                 if ob is not None:
                     bpy.data.objects.remove(ob, do_unlink=True)

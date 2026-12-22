@@ -31,7 +31,7 @@ from mathutils.bvhtree import BVHTree
 
 from ..core import chips as core
 from ..core import machining as mcore
-from . import air, build, machining
+from . import air, build, live_made, machining
 
 COLLECTION = "FR Chips"
 SHAPES_COLLECTION = "FR Chip shapes"
@@ -459,7 +459,7 @@ def settings_changed(scene) -> None:
 def _collection(scene):
     col = bpy.data.collections.get(COLLECTION)
     if col is None:
-        col = bpy.data.collections.new(COLLECTION)
+        col = live_made.made("collections", bpy.data.collections.new(COLLECTION))
         col[TAG] = "collection"
     if col.name not in scene.collection.children:
         scene.collection.children.link(col)
@@ -469,7 +469,7 @@ def _collection(scene):
 def _shapes_collection():
     col = bpy.data.collections.get(SHAPES_COLLECTION)
     if col is None:
-        col = bpy.data.collections.new(SHAPES_COLLECTION)
+        col = live_made.made("collections", bpy.data.collections.new(SHAPES_COLLECTION))
         col[TAG] = "shapes"
         col.use_fake_user = True
     return col
@@ -485,7 +485,7 @@ def _node_group(shapes) -> bpy.types.NodeTree:
                 sock.default_value = shapes
             return ng
         bpy.data.node_groups.remove(ng)
-    ng = bpy.data.node_groups.new(NODE_GROUP, "GeometryNodeTree")
+    ng = live_made.made("node_groups", bpy.data.node_groups.new(NODE_GROUP, "GeometryNodeTree"))
     ng[TAG] = "nodes"
     ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
@@ -523,9 +523,9 @@ def _node_group(shapes) -> bpy.types.NodeTree:
 def _display_object(scene, name: str, role: str):
     ob = bpy.data.objects.get(name)
     if ob is None or ob.get(TAG) != role or ob.type != "MESH":
-        me = bpy.data.meshes.new(name)
+        me = live_made.made("meshes", bpy.data.meshes.new(name))
         me[TAG] = role
-        ob = bpy.data.objects.new(name, me)
+        ob = live_made.made("objects", bpy.data.objects.new(name, me))
         ob[TAG] = role
         ob.hide_select = True
     col = _collection(scene)
@@ -563,7 +563,7 @@ def _material(fam: str, colour=None) -> bpy.types.Material:
     if mat is not None and mat.get(TAG) == sig:
         return mat
     if mat is None:
-        mat = bpy.data.materials.new(name)
+        mat = live_made.made("materials", bpy.data.materials.new(name))
     try:
         mat.use_nodes = True
     except Exception:
@@ -636,7 +636,10 @@ def _material(fam: str, colour=None) -> bpy.types.Material:
 
 
 def _ensure_shapes(scene, bk) -> None:
-    """One object per chip shape and variant in the shapes collection, in instance-index order."""
+    """One object per chip shape and variant in the shapes collection: the instance index is the object's place in the
+    order of the names. Written into the objects that are there (this runs in a live update: taking them out and making
+    them again left the collection pointing at freed objects after Ctrl+Z and a redo, task 0810). Objects past the
+    shapes needed now stay: no chip picks them."""
     rt = runtime(scene)
     fam = bk.stats.get("family", "ALU")
     wp = machining.workpiece(scene)
@@ -644,25 +647,31 @@ def _ensure_shapes(scene, bk) -> None:
     key = (tuple((p.family, p.bit, p.shape, p.length, p.width, p.thick, v) for p, v in bk.shapes), fam,
            tuple(round(c, 4) for c in colour) if colour else None)
     col = _shapes_collection()
-    names = [f"FR chip {i:03d}" for i in range(len(bk.shapes))]
-    if rt.get("shapes_key") == key and [o.name for o in sorted(col.objects, key=lambda o: o.name)] == names:
+    obs = sorted(col.objects, key=lambda o: o.name)
+    if rt.get("shapes_key") == key and len(obs) >= len(bk.shapes):
         return
-    for ob in list(col.objects):
-        me = ob.data
-        bpy.data.objects.remove(ob)
-        if me is not None and me.users == 0:
-            bpy.data.meshes.remove(me)
-    for i, (p, v) in enumerate(bk.shapes):
+    for i in range(len(obs), len(bk.shapes)):
+        name = f"FR chip {i:03d}"
+        ob = bpy.data.objects.get(name)               # (there, but out of the collection after an undo)
+        if ob is None or ob.get(TAG) != "shape" or ob in obs or ob.type != "MESH":
+            me = live_made.made("meshes", bpy.data.meshes.new(name))
+            ob = live_made.made("objects", bpy.data.objects.new(name, me))
+            ob[TAG] = "shape"
+        col.objects.link(ob)
+        obs.append(ob)
+    for ob, (p, v) in zip(sorted(obs, key=lambda o: o.name), bk.shapes):
         verts, tris = core.shape_mesh(p, v)
-        me = bpy.data.meshes.new(names[i])
+        me = ob.data
+        me.clear_geometry()
         me.from_pydata(verts.tolist(), [], tris.tolist())
         me.update()
         if p.shape in ("CURL", "HELIX", "COMMA", "RIBBON", "FLAKE", "DROP"):
             me.shade_smooth()
-        me.materials.append(_material("MIST" if p.family == "MIST" else fam, colour))
-        ob = bpy.data.objects.new(names[i], me)
-        ob[TAG] = "shape"
-        col.objects.link(ob)
+        mat = _material("MIST" if p.family == "MIST" else fam, colour)
+        if not me.materials:
+            me.materials.append(mat)
+        elif me.materials[0] is not mat:
+            me.materials[0] = mat
     rt["shapes_key"] = key
 
 
@@ -789,6 +798,12 @@ def clear(scene) -> None:
         s.chips = "NONE"                              # its update removes everything
     else:
         remove(scene)
+
+
+def after_undo() -> None:
+    """Undo / redo put back older data: the shapes and the points are written again at the next draw."""
+    for rt in _RUNTIME.values():
+        rt.pop("shapes_key", None)
 
 
 def forget() -> None:

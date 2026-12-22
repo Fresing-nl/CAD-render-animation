@@ -5,6 +5,43 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.628 – 22 Dec 2026 – Real hooks on the cranes (0807a) · Milling: undo after a model update no longer stops the app (0810) · Hiding a big part of a model takes seconds, not minutes (0811)
+
+### Real hooks on the cranes (task 0807a)
+
+- **8 Lifting plan > Equipment**: the 12 cranes from the library and every crane you make from numbers have a real hook block: a forged single hook with a latch, a double hook from 160 t, a ball with a small hook on one fall of rope; sheaves for every loop of rope, striped cheek plates, pins with keeper plates and a plate with the crane's own rated load.
+- The slings now hang in the hook. Before, the hook was too short and they started a hand's breadth under it.
+- **Overhead crane** (5 Scene & Render > Workshop): its hook block is round in a close shot, with warning stripes and a better hook.
+- Load charts, reach and masses are the same as before. A crane you placed earlier stays as it was: Remove it and place it again for the new hook.
+
+### Milling: undo after a model update no longer stops the app (task 0810)
+
+- **Milling**: Update model, then Ctrl+Z a few times and Ctrl+Shift+Z in a project with milling stopped the app. Fixed; the same for projects with tool changes, coolant or a rotary axis, also while the animation plays.
+- The cut, the chips and the coolant are drawn again right after every undo and redo, and look as before.
+
+### Hiding a big part of a model takes seconds, not minutes (task 0811)
+
+- **Hide, Show all, Remove for good and Restore** now do all their parts in one go. On a ship of 25,000 parts, one block of 11,000 takes about 3 seconds, where it took half a minute to two minutes. What is hidden, what you have selected and Ctrl+Z work as before.
+- **Update model** no longer waits minutes when a big part of the model is hidden: it hides those parts again in one go too.
+- The same goes for **Show only this**, for poses and saved scenes that show or hide many parts, and for **Stop** after a built animation.
+
+## 0.2.627 – 22 Dec 2026 – A company's own sling colours and sizes (0657d) · Duplicate step no longer stops the app, and Ctrl+Z takes back only what you did (0809)
+
+### A company's own sling colours and sizes (task 0657d)
+
+- **8 Lifting plan**: make your own table of round and web sling colours and sizes (Fresing Settings > General > Sling colours and sizes), then pick a sling's Size and Length in the Lifting gear window. The Size list now opens the table too.
+- Test tour: a new stop shows a company's blue 3.2 t sling beside a green EN one.
+- The **Sling colours and sizes** window now opens at full size from the Lifting gear window and from Fresing Settings.
+
+### Duplicate step no longer stops the app, and Ctrl+Z takes back only what you did (task 0809)
+
+- Duplicate step could close the app without a word, above all in a project with many animation steps. It no longer does.
+- A copied step now also keeps how long it lasts ("To the end", "As above").
+- After leaving the Client view, Ctrl+Z no longer puts the project back in the Client view and locks it.
+- After opening a project that was saved with an exploded view shown, the first Ctrl+Z takes back only your change: the
+  exploded view stays.
+- The same kind of fault as in Duplicate step was repaired in a few other places.
+
 ## 0.2.626 – 22 Dec 2026 – Buildings on the ground: drag them where you want them (0630b) · Lifting gear with shackled drops: some sets now get a lower rating (0812)
 
 ### Buildings on the ground: drag them where you want them (task 0630b)

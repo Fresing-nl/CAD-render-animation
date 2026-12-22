@@ -423,6 +423,8 @@ OUT_OF_SCOPE = [
 
 TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> what it does, what a light theme changes)
     "tests/test_gear_nodes.py": "Checks that _theme() does not change node_backdrop: theme neutral.",
+    "tools/ui_test_sling_table.py": "Counts clearly blue pixels of the gear canvas (a company sling's picture): the "
+                                    "sling colour itself, the same on a light theme.",
     "tests/test_side_look.py": "look(ground) on dark, light (#EBEBEB) and mid grounds: already light-aware.",
     "tools/colour_inventory.py": "This checklist (its own patterns name every kind it looks for).",
     "tests/test_ui_colours.py": "The palette on Dark / Light / mid / light-3D-view grounds; Dark = today's numbers.",
