@@ -231,6 +231,7 @@ def _draw(self, context):
     layout.operator_context = "INVOKE_DEFAULT"     # task 0292: Place in a window of its own, Remove… (lists what goes)
     if _shows(sc, "structure.place"):
         layout.operator("fresing.place_window", text="Move / turn…", icon="OBJECT_ORIGIN")
+        layout.operator("fresing.ground_drag", text=drag_text(context), icon="VIEW_PAN")     # task 0797
     layout.operator_context = "EXEC_DEFAULT"     # task 0293: Copy, Paste here (where the right-click was)
     from . import ops_copy
     if _shows(sc, "structure.copy"):
@@ -253,6 +254,16 @@ def _draw(self, context):
         layout.separator()
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
     return None
+
+
+def drag_text(context) -> str:
+    """"Drag over the ground" – with the machine's name when the part right-clicked is locked and its whole machine goes."""
+    from . import ground_drag
+    objs, offered, _why = ground_drag.what_moves(context)
+    if not (offered and objs):
+        return "Drag over the ground"
+    name = ground_drag.name_of(objs[0])
+    return f"Drag '{name if len(name) <= 28 else name[:27] + '…'}' over the ground"
 
 
 TITLE = "Fresing"             # task 0388 (0380 row 30): the menu's title – Blender's own says "Object"

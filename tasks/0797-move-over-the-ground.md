@@ -38,6 +38,44 @@ Take hold of a machine, a sub-assembly, a prop or an imported model, drag it ove
 - [ ] the independent subagent's findings answered
 - [ ] full run green, report, queued for the merge train
 
+## Design (22 Dec 2026)
+
+**Files:** `core/ground_place.py` (the sums: a thing's underside, standing it upright or leaning, wheels or not – no
+Blender), `core/site_move.py` (0756's prototype for buildings: what it catches on, typed numbers; 0630b uses the same
+file), `blender/ground_drag.py` (what moves, the ground under it, one drag, what a thing keeps), `blender/
+ops_ground_drag.py` (mouse, keys, drawing, the quiet look at the ground). Shared files only get additions: `props.py`
+(`FRPlaceSettings.ground_height`, no stored value), `ui_place.py`, `context_menu.py`, `reimport.py`, `queue.busy_job`.
+
+**The gesture and why.** Select the thing, press on it, drag, let go. The key is a click-drag without Shift, Ctrl or Alt
+in the select tools' own keymaps (the way the Exploded views window's drag works since 0600). It never fights with
+- *selecting*: a click still selects (a drag starts only after the mouse moved); a drag that starts on empty ground, on
+  anything not selected, on a single part of a locked machine or with Shift / Ctrl is the box select as before;
+- *turning the view*: middle mouse and wheel stay the view's, also while something is dragged.
+Compared: a handle to take hold of (one more thing in the way, small on a far machine), a key like G (nothing on the
+screen says so; G is Blender's move and stays Place's), a button first (slower – kept as the second way: Place and the
+right-click menu; the thing then comes to the mouse and a click puts it down).
+
+**Height.** The underside is read once at the grab: the lowest faces under the thing on a grid of fine points and every
+small foot's own corner; about 80 of them are used at a mouse step, all of them (thousands) at the release, with the
+ground's own corners (a bolt head, a kerb) between them. Rays go down from 1 m above its lowest point: under a roof it
+stays under the roof, it climbs a kerb or a platform up to 1 m. When less than half of its feet find ground there, the
+face under the mouse counts, then the next one below, then above. Page Up / Page Down takes another level by hand.
+
+**Angle.** Upright: the highest contact decides; the largest gap is said. Following: the highest plane under the points
+that still lies on the ground (three contacts or more), the way it faces stays; steeper than 45° or on one line of
+contact it stays upright and says so; more than 15° is said in a warning colour. By itself a thing follows the ground
+when nearly all its feet are the app's own tracks, round faces about a lying axis that touch the ground, or parts named
+wheel / tyre / track / crawler / caster (EN, NL, DE), in at least three places (tracks: two). Unsure = upright. The two
+buttons in Place change it; the choice is kept on the thing.
+
+**What it keeps** (one custom property `fr_ground`, JSON, ≤ 1.5 kB): the choice (only when the user made one), the height
+above it, the lean, up to 12 contact points and what they stood on. "The ground under it changed" compares those points
+in a quiet moment, only for the thing Place shows, never while drawing.
+
+**Real or outline.** Real: ≤ 300 parts in a file of ≤ 8,000 objects with no built animation, hose or cable. Else the
+boxes of its 40 biggest parts and its contact points, drawn over the view; the thing follows at the release. The project
+changes once, at the release, through Place's own move: joints, cylinders, labels, cameras and hoses come along.
+
 ---
 
 ## Report (filled in by the chat that did the task)

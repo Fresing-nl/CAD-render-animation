@@ -5759,6 +5759,22 @@ _TURN_TIP = ("How it is turned, in degrees (World: about the world's axes; Model
              "Snap rounds it")
 
 
+def _ground_height_get(self):
+    from . import ground_drag
+    objs, _offered, _why = ground_drag.what_moves(bpy.context)
+    return float(ground_drag.stored(objs[0]).get("off") or 0.0) if objs else 0.0
+
+
+def _ground_height_set(self, value):
+    from . import ground_drag
+    objs, _offered, _why = ground_drag.what_moves(bpy.context)
+    for ob in objs:
+        try:
+            ground_drag.set_height(bpy.context.scene, ob, value)
+        except RuntimeError as exc:
+            bpy.context.scene.fresing.last_message = str(exc)
+
+
 def _snap_items(table):
     return [(k, label, f"Snap to {label}" if k != "OFF" else "No snap: values stay as typed or dragged")
             for k, label, _v in table]
@@ -5818,6 +5834,13 @@ class FRPlaceSettings(bpy.types.PropertyGroup):
                                  description="The direction of the edge picked for Move by (world)")
     by_edge_part: StringProperty(name="Edge on", default="",
                                  description="The part whose edge was picked for Move by")
+    # task 0797: Drag over the ground – what the selected thing keeps (stored on the thing, not here)
+    ground_height: FloatProperty(name="Height above it", get=_ground_height_get, set=_ground_height_set, precision=3,
+                                 soft_min=-1.0, soft_max=5.0, min=-20.0, max=200.0, step=1, subtype="DISTANCE",
+                                 unit="LENGTH",
+                                 description="How far above the ground this thing stands: 0.2 m on blocks or mats, 0 on "
+                                             "the ground itself. Kept for this thing; one that stands on the ground "
+                                             "already moves at once")
 
 
 # ---- exploded views (task 0480c): choices only – every place is worked out again from them (blender/xviews.py) ----
@@ -8079,6 +8102,7 @@ _uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
 _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
 _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
+_uf.twin(FRPlaceSettings, "ground_height", "distance")
 _uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")
 _uf.twin(FRAnimBlock, "speed_mms", "feed", "mm/s")        # a slide: mm/s in Metric, in/min in Imperial
 _uf.twin(FRAnimBlock, "speed_mmin", "speed", "m/min")
