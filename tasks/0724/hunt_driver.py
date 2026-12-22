@@ -248,10 +248,11 @@ def extra(name, args, case, ci):
         for i in range(1, 6):
             w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=int(x + dx * i / 5), y=int(y + dy * i / 5))
             yield 0.1
-        MEM["hold"] = (w, int(x + dx), int(y + dy))
+        MEM["hold"] = (w.as_pointer(), int(x + dx), int(y + dy))
         return " ".join(m.bl_idname for q in bpy.context.window_manager.windows for m in q.modal_operators)
     if name == "holdkey":         # a key over the spot where the mouse is held
-        w, x, y = MEM["hold"]
+        p, x, y = MEM["hold"]
+        w = next((q for q in bpy.context.window_manager.windows if q.as_pointer() == p), main_view()[0])
         kw = args[1] if len(args) > 1 else {}
         w.event_simulate(type=args[0], value="PRESS", x=x, y=y, **kw)
         w.event_simulate(type=args[0], value="RELEASE", x=x, y=y, **kw)
@@ -260,7 +261,8 @@ def extra(name, args, case, ci):
         yield 0.3
         return ""
     if name == "release":
-        w, x, y = MEM["hold"]
+        p, x, y = MEM["hold"]
+        w = next((q for q in bpy.context.window_manager.windows if q.as_pointer() == p), main_view()[0])
         try:
             w.event_simulate(type="LEFTMOUSE", value="RELEASE", x=x, y=y)
         except ReferenceError:
